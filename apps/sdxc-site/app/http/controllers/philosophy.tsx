@@ -42,28 +42,34 @@ export default createAction(routes.philosophy, async (ctx) => {
 	let roster = await readStoredSponsors(siteCache());
 	let description = describe(contentVariables().packageCount ?? "");
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title="Philosophy — sdxc"
-			description={description}
-			canonical={ctx.url.href}
-			schema={pageSchema({
-				name: "Philosophy",
-				description,
-				url: seo.canonical(ctx.url),
-				cardTitle: "Philosophy — sdxc",
-			})}
-		>
-			<SiteHeader activePath={routes.philosophy.href()} />
+	return await withBundleCache(
+		ctx.request,
+		async () => {
+			let response = ctx.render(
+				<DocumentLayout
+					assets={ctx.assets}
+					title="Philosophy — sdxc"
+					description={description}
+					canonical={ctx.url.href}
+					schema={pageSchema({
+						name: "Philosophy",
+						description,
+						url: seo.canonical(ctx.url),
+						cardTitle: "Philosophy — sdxc",
+					})}
+				>
+					<SiteHeader activePath={routes.philosophy.href()} />
 
-			<main mix={[vstack({ align: "center" }), is("100%")]}>
-				{toRemix(content.data, {
-					components: { ...LANDING_COMPONENTS, ...sponsorTags(roster.current) },
-				})}
-			</main>
-		</DocumentLayout>,
+					<main mix={[vstack({ align: "center" }), is("100%")]}>
+						{toRemix(content.data, {
+							components: { ...LANDING_COMPONENTS, ...sponsorTags(roster.current) },
+						})}
+					</main>
+				</DocumentLayout>,
+			);
+
+			return response;
+		},
+		sponsorsTag(roster),
 	);
-
-	return await withBundleCache(ctx.request, response, sponsorsTag(roster));
 });

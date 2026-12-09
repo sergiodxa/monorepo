@@ -45,10 +45,14 @@ export default createAction(routes.search, async (ctx) => {
 	}
 
 	if (parsed.data === null) {
-		let response = ctx.render(
-			<SearchView assets={ctx.assets} model={SearchResults.blank()} canonical={canonical} />,
+		return await withBundleCache(
+			ctx.request,
+			() =>
+				ctx.render(
+					<SearchView assets={ctx.assets} model={SearchResults.blank()} canonical={canonical} />,
+				),
+			ctx.url.search,
 		);
-		return await withBundleCache(ctx.request, response, ctx.url.search);
 	}
 
 	let params = PAGING.parse(ctx.url.searchParams);
@@ -56,24 +60,29 @@ export default createAction(routes.search, async (ctx) => {
 		return redirect(`${routes.search.href()}?${new URLSearchParams({ q: text })}`);
 	}
 
-	let matches = matchDocuments(await buildSearchIndex(), parsed.data);
-	if (params.data.page === 1) {
-		recordSiteEvent({ search: { surface: "page", query: text, results: matches.length } });
-	}
+	let query = parsed.data;
+	let page = params.data.page;
+	let perPage = params.data.perPage;
+	return await withBundleCache(
+		ctx.request,
+		async () => {
+			let matches = matchDocuments(await buildSearchIndex(), query);
+			if (page === 1) {
+				recordSiteEvent({ search: { surface: "page", query: text, results: matches.length } });
+			}
 
-	let model = SearchResults.results({
-		query: text,
-		parsed: parsed.data,
-		matches,
-		page: params.data.page,
-		perPage: params.data.perPage,
-		url: ctx.url,
-	});
-	let response = ctx.render(
-		<SearchView assets={ctx.assets} model={model} canonical={canonical} />,
-		{
-			headers: { "X-Robots-Tag": NOINDEX },
+			let model = SearchResults.results({
+				query: text,
+				parsed: query,
+				matches,
+				page,
+				perPage,
+				url: ctx.url,
+			});
+			return ctx.render(<SearchView assets={ctx.assets} model={model} canonical={canonical} />, {
+				headers: { "X-Robots-Tag": NOINDEX },
+			});
 		},
+		ctx.url.search,
 	);
-	return await withBundleCache(ctx.request, response, ctx.url.search);
 });

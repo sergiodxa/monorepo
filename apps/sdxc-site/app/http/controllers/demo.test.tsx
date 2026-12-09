@@ -70,7 +70,7 @@ describe("GET /showcase/:slug/demo for a landing", () => {
 		let tag = response.headers.get("ETag");
 
 		expect(response.headers.get("Cache-Control")).toContain("public");
-		expect(response.headers.get("Cache-Control")).toContain("s-maxage=3600");
+		expect(response.headers.get("Cache-Control")).toContain("s-maxage=31536000");
 		expect(tag).toBeTruthy();
 		expect(
 			(await fetchApp("/showcase/fixture/demo", { headers: { "If-None-Match": tag! } })).status,

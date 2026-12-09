@@ -15,6 +15,7 @@ import { buildSearchIndex } from "~/app/services/search";
 import routes from "~/routes/web";
 
 export default createAction(routes.searchIndex, async (ctx) => {
-	let documents = await buildSearchIndex();
-	return await withBundleCache(ctx.request, json({ documents }));
+	return await withBundleCache(ctx.request, async () =>
+		json({ documents: await buildSearchIndex() }),
+	);
 });

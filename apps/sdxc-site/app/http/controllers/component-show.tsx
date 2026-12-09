@@ -102,223 +102,237 @@ export default async function componentPage(ctx: AppContext, site: PackageSite, 
 	let activePath = pkgHref.item("ui", "components", component);
 	let canonical = seo.canonical(ctx.url);
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title={`${reference.name} — @sdxc/ui`}
-			description={reference.summary}
-			canonical={ctx.url.href}
-			schema={[
-				pageSchema({
-					name: reference.name,
-					description: reference.summary,
-					url: canonical,
-					cardTitle: `${reference.name} — @sdxc/ui`,
-				}),
-				trailSchema(
-					[
-						{ name: "Packages", url: pkgHref.index() },
-						{ name: "@sdxc/ui", url: pkgHref.site("ui") },
-					],
-					{ name: reference.name, url: canonical },
-				),
-			]}
-			siteFooter={false}
-		>
-			<DocsLayout
-				tree={tree}
-				filterQuery={ctx.url.searchParams.get("filter")}
-				activePath={activePath}
-				anchors={anchors}
-				feedback={{ sent: isFeedbackSent(ctx.url) }}
-			>
-				<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
-					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
-						<DocsPageHeader>
-							<DocsPageHeader.Crumbs>
-								<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb href={pkgHref.site("ui")}>@sdxc/ui</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb href={pkgHref.list("ui", "components")}>
-									Components
-								</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb current>{reference.name}</DocsPageHeader.Crumb>
-							</DocsPageHeader.Crumbs>
-							<DocsPageHeader.Title>
-								<EntryTitle href={activePath}>{reference.name}</EntryTitle>
-							</DocsPageHeader.Title>
-							<DocsPageHeader.Description>
-								<EntrySummary>
-									<ReferenceProse>{toHeadline(reference.summary)}</ReferenceProse>
-								</EntrySummary>
-							</DocsPageHeader.Description>
-							<DocsPageHeader.Meta>
-								<PageActions
-									markdownHref={markdownHref}
-									markdownUrl={absoluteUrl(markdownHref)}
-									sourceUrl={`${CATALOGUE_SOURCE_BASE}ui/src/${reference.module}/${component}.tsx`}
-								/>
-							</DocsPageHeader.Meta>
-						</DocsPageHeader>
-					</header>
+	return await withBundleCache(
+		ctx.request,
+		async () => {
+			let response = ctx.render(
+				<DocumentLayout
+					assets={ctx.assets}
+					title={`${reference.name} — @sdxc/ui`}
+					description={reference.summary}
+					canonical={ctx.url.href}
+					schema={[
+						pageSchema({
+							name: reference.name,
+							description: reference.summary,
+							url: canonical,
+							cardTitle: `${reference.name} — @sdxc/ui`,
+						}),
+						trailSchema(
+							[
+								{ name: "Packages", url: pkgHref.index() },
+								{ name: "@sdxc/ui", url: pkgHref.site("ui") },
+							],
+							{ name: reference.name, url: canonical },
+						),
+					]}
+					siteFooter={false}
+				>
+					<DocsLayout
+						tree={tree}
+						filterQuery={ctx.url.searchParams.get("filter")}
+						activePath={activePath}
+						anchors={anchors}
+						feedback={{ sent: isFeedbackSent(ctx.url) }}
+					>
+						<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
+							<header mix={[vstack({ gap: 4, align: "stretch" })]}>
+								<DocsPageHeader>
+									<DocsPageHeader.Crumbs>
+										<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
+										<DocsPageHeader.Crumb href={pkgHref.site("ui")}>@sdxc/ui</DocsPageHeader.Crumb>
+										<DocsPageHeader.Crumb href={pkgHref.list("ui", "components")}>
+											Components
+										</DocsPageHeader.Crumb>
+										<DocsPageHeader.Crumb current>{reference.name}</DocsPageHeader.Crumb>
+									</DocsPageHeader.Crumbs>
+									<DocsPageHeader.Title>
+										<EntryTitle href={activePath}>{reference.name}</EntryTitle>
+									</DocsPageHeader.Title>
+									<DocsPageHeader.Description>
+										<EntrySummary>
+											<ReferenceProse>{toHeadline(reference.summary)}</ReferenceProse>
+										</EntrySummary>
+									</DocsPageHeader.Description>
+									<DocsPageHeader.Meta>
+										<PageActions
+											markdownHref={markdownHref}
+											markdownUrl={absoluteUrl(markdownHref)}
+											sourceUrl={`${CATALOGUE_SOURCE_BASE}ui/src/${reference.module}/${component}.tsx`}
+										/>
+									</DocsPageHeader.Meta>
+								</DocsPageHeader>
+							</header>
 
-					<EntryContent>
-						{preview ? <Frame src={routes.frames.preview.href({ component })} /> : null}
+							<EntryContent>
+								{preview ? <Frame src={routes.frames.preview.href({ component })} /> : null}
 
-						{demos.length > 0 ? (
-							<ReferenceSection
-								id="demos"
-								title={demosTitle}
-								lead="Whole pages built only from @sdxc/ui, each for an invented product with its own palette and type. They open in a new tab."
-							>
-								<DemoLinks links={demos} />
-								<p mix={[m(0), text("sm"), fg("neutral")]}>
-									Every demo, landings and docs sites alike, is listed in the{" "}
-									<a href={routes.showcase.index.href(null, { searchParams: { kind: "demo" } })}>
-										showcase
-									</a>
-									.
-								</p>
-							</ReferenceSection>
-						) : null}
-
-						<ReferenceSection
-							id="installation"
-							title="Installation"
-							lead="An ordinary dependency: install it, import the theme once, and import the component where it is used."
-						>
-							<div mix={[vstack({ gap: 3, align: "stretch" })]}>
-								<CodeBlock labels={CODE_LABELS} code={INSTALL} language="bash">
-									<CodeBlock.Header>
-										<CodeBlock.Title>Terminal</CodeBlock.Title>
-										<CodeBlock.Copy />
-									</CodeBlock.Header>
-								</CodeBlock>
-								<CodeBlock labels={CODE_LABELS} code={THEME_IMPORT} language="typescript" />
-								{reference.module === "components" ? (
-									<>
-										<p mix={[m(0), text("base"), fg("neutral")]}>
-											Or <a href={guideHref(COPY_GUIDE)}>copy it into your project</a> to edit it:
+								{demos.length > 0 ? (
+									<ReferenceSection
+										id="demos"
+										title={demosTitle}
+										lead="Whole pages built only from @sdxc/ui, each for an invented product with its own palette and type. They open in a new tab."
+									>
+										<DemoLinks links={demos} />
+										<p mix={[m(0), text("sm"), fg("neutral")]}>
+											Every demo, landings and docs sites alike, is listed in the{" "}
+											<a
+												href={routes.showcase.index.href(null, { searchParams: { kind: "demo" } })}
+											>
+												showcase
+											</a>
+											.
 										</p>
-										<CodeBlock
-											labels={CODE_LABELS}
-											code={`sdxc ui add ${component}`}
-											language="bash"
-										>
+									</ReferenceSection>
+								) : null}
+
+								<ReferenceSection
+									id="installation"
+									title="Installation"
+									lead="An ordinary dependency: install it, import the theme once, and import the component where it is used."
+								>
+									<div mix={[vstack({ gap: 3, align: "stretch" })]}>
+										<CodeBlock labels={CODE_LABELS} code={INSTALL} language="bash">
 											<CodeBlock.Header>
 												<CodeBlock.Title>Terminal</CodeBlock.Title>
 												<CodeBlock.Copy />
 											</CodeBlock.Header>
 										</CodeBlock>
-									</>
+										<CodeBlock labels={CODE_LABELS} code={THEME_IMPORT} language="typescript" />
+										{reference.module === "components" ? (
+											<>
+												<p mix={[m(0), text("base"), fg("neutral")]}>
+													Or <a href={guideHref(COPY_GUIDE)}>copy it into your project</a> to edit
+													it:
+												</p>
+												<CodeBlock
+													labels={CODE_LABELS}
+													code={`sdxc ui add ${component}`}
+													language="bash"
+												>
+													<CodeBlock.Header>
+														<CodeBlock.Title>Terminal</CodeBlock.Title>
+														<CodeBlock.Copy />
+													</CodeBlock.Header>
+												</CodeBlock>
+											</>
+										) : null}
+									</div>
+								</ReferenceSection>
+
+								<ReferenceSection id="usage" title="Usage">
+									<div mix={[vstack({ gap: 3, align: "stretch" })]}>
+										<CodeBlock
+											labels={CODE_LABELS}
+											code={`import { ${reference.name} } from "${importPath(reference.module)}";`}
+											language="typescript"
+										/>
+										<p mix={[m(0), text("base"), fg("neutral")]}>
+											<ReferenceProse>{reference.description}</ReferenceProse>
+										</p>
+									</div>
+								</ReferenceSection>
+
+								{reference.parts.length > 0 ? (
+									<ReferenceSection
+										id="composition"
+										title="Composition"
+										lead="The parts the component publishes, each a static property of the host."
+									>
+										<CompositionTree host={reference.name} parts={reference.parts} />
+									</ReferenceSection>
 								) : null}
-							</div>
-						</ReferenceSection>
 
-						<ReferenceSection id="usage" title="Usage">
-							<div mix={[vstack({ gap: 3, align: "stretch" })]}>
-								<CodeBlock
-									labels={CODE_LABELS}
-									code={`import { ${reference.name} } from "${importPath(reference.module)}";`}
-									language="typescript"
-								/>
-								<p mix={[m(0), text("base"), fg("neutral")]}>
-									<ReferenceProse>{reference.description}</ReferenceProse>
-								</p>
-							</div>
-						</ReferenceSection>
+								{hasExamples ? (
+									<ReferenceSection id="examples" title="Examples">
+										<div mix={[vstack({ gap: 4, align: "stretch" })]}>
+											{liveExamples.map((example) => (
+												<section key={example.slug} mix={[vstack({ gap: 3, align: "stretch" })]}>
+													<h3 mix={[m(0), text("base"), weight("semibold")]}>{example.title}</h3>
+													<Frame
+														src={routes.frames.example.href({ component, example: example.slug })}
+													/>
+												</section>
+											))}
+											{examples.map((example) => (
+												<CodeBlock
+													language="tsx"
+													labels={CODE_LABELS}
+													key={example}
+													code={example}
+												/>
+											))}
+										</div>
+									</ReferenceSection>
+								) : null}
 
-						{reference.parts.length > 0 ? (
-							<ReferenceSection
-								id="composition"
-								title="Composition"
-								lead="The parts the component publishes, each a static property of the host."
-							>
-								<CompositionTree host={reference.name} parts={reference.parts} />
-							</ReferenceSection>
-						) : null}
+								<ReferenceSection
+									id="props"
+									title="Props"
+									lead="Read from the component's own types, so every prop, every default and every allowed value is listed."
+								>
+									<div mix={[vstack({ gap: 6, align: "stretch" })]}>
+										{propsBlock(reference.name, reference.props)}
 
-						{hasExamples ? (
-							<ReferenceSection id="examples" title="Examples">
-								<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-									{liveExamples.map((example) => (
-										<section key={example.slug} mix={[vstack({ gap: 3, align: "stretch" })]}>
-											<h3 mix={[m(0), text("base"), weight("semibold")]}>{example.title}</h3>
-											<Frame
-												src={routes.frames.example.href({ component, example: example.slug })}
-											/>
-										</section>
-									))}
-									{examples.map((example) => (
-										<CodeBlock language="tsx" labels={CODE_LABELS} key={example} code={example} />
-									))}
-								</div>
-							</ReferenceSection>
-						) : null}
+										{reference.parts.map((part) => (
+											<section key={part.name} mix={[vstack({ gap: 3, align: "stretch" })]}>
+												<h3
+													id={anchorFor(part.name)}
+													mix={[m(0), font("mono"), text("base"), weight("semibold")]}
+												>
+													{part.name}
+												</h3>
+												{propsBlock(part.name, part.props)}
+											</section>
+										))}
+									</div>
+								</ReferenceSection>
 
-						<ReferenceSection
-							id="props"
-							title="Props"
-							lead="Read from the component's own types, so every prop, every default and every allowed value is listed."
-						>
-							<div mix={[vstack({ gap: 6, align: "stretch" })]}>
-								{propsBlock(reference.name, reference.props)}
+								{reference.types.length > 0 ? (
+									<ReferenceSection id="types" title="Types">
+										<ReferenceTable
+											label={`${reference.name} types`}
+											columns={["Name", "Values", "What it decides"]}
+											rows={reference.types.map((type) => [
+												<code mix={[font("mono"), text("sm"), fg("neutral.emphasis")]}>
+													{type.name}
+												</code>,
+												<code mix={[font("mono"), text("sm"), fg("neutral")]}>
+													{type.values.join(" | ")}
+												</code>,
+												<span mix={[text("sm"), fg("neutral")]}>
+													<ReferenceProse>{type.description}</ReferenceProse>
+												</span>,
+											])}
+										/>
+									</ReferenceSection>
+								) : null}
 
-								{reference.parts.map((part) => (
-									<section key={part.name} mix={[vstack({ gap: 3, align: "stretch" })]}>
-										<h3
-											id={anchorFor(part.name)}
-											mix={[m(0), font("mono"), text("base"), weight("semibold")]}
-										>
-											{part.name}
-										</h3>
-										{propsBlock(part.name, part.props)}
-									</section>
-								))}
-							</div>
-						</ReferenceSection>
+								{reference.related.length > 0 ? (
+									<ReferenceSection
+										id="related"
+										title="Also exported"
+										lead="Other components this module publishes."
+									>
+										<ul mix={[m(0)]}>
+											{reference.related.map((entry) => (
+												<li key={entry.name} mix={[text("sm")]}>
+													<code mix={[font("mono")]}>{entry.name}</code>
+												</li>
+											))}
+										</ul>
+									</ReferenceSection>
+								) : null}
+							</EntryContent>
+						</article>
+					</DocsLayout>
+				</DocumentLayout>,
+			);
 
-						{reference.types.length > 0 ? (
-							<ReferenceSection id="types" title="Types">
-								<ReferenceTable
-									label={`${reference.name} types`}
-									columns={["Name", "Values", "What it decides"]}
-									rows={reference.types.map((type) => [
-										<code mix={[font("mono"), text("sm"), fg("neutral.emphasis")]}>
-											{type.name}
-										</code>,
-										<code mix={[font("mono"), text("sm"), fg("neutral")]}>
-											{type.values.join(" | ")}
-										</code>,
-										<span mix={[text("sm"), fg("neutral")]}>
-											<ReferenceProse>{type.description}</ReferenceProse>
-										</span>,
-									])}
-								/>
-							</ReferenceSection>
-						) : null}
-
-						{reference.related.length > 0 ? (
-							<ReferenceSection
-								id="related"
-								title="Also exported"
-								lead="Other components this module publishes."
-							>
-								<ul mix={[m(0)]}>
-									{reference.related.map((entry) => (
-										<li key={entry.name} mix={[text("sm")]}>
-											<code mix={[font("mono")]}>{entry.name}</code>
-										</li>
-									))}
-								</ul>
-							</ReferenceSection>
-						) : null}
-					</EntryContent>
-				</article>
-			</DocsLayout>
-		</DocumentLayout>,
+			return response;
+		},
+		adsDayTag(),
 	);
-
-	return await withBundleCache(ctx.request, response, adsDayTag());
 }
 
 /** The fragment a part's own props are linked by. */

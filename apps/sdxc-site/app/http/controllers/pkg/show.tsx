@@ -153,126 +153,134 @@ async function renderEntry(ctx: AppContext, site: PackageSite) {
 		applications.length > 0 ? `used by ${applications.join(", ")}` : null,
 	].filter((fact): fact is string => fact !== null);
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title={`${entry.name} — sdxc`}
-			description={entry.description}
-			canonical={ctx.url.href}
-			og={{ type: "article" }}
-			schema={[
-				packageSchema({
-					name: entry.name,
-					description: entry.description,
-					url: canonical,
-					license: entry.license,
-				}),
-				trailSchema([{ name: "Packages", url: pkgHref.index() }], {
-					name: entry.name,
-					url: canonical,
-				}),
-			]}
-			siteFooter={false}
-		>
-			<DocsLayout
-				tree={tree}
-				filterQuery={ctx.url.searchParams.get("filter")}
-				activePath={activePath}
-				anchors={anchors}
-				feedback={{ sent: isFeedbackSent(ctx.url) }}
-				mix={mf("h-entry")}
-				hero={
-					<PackageHero
-						group={group}
-						name={entry.name}
-						href={activePath}
-						description={entry.description}
-						example={example ?? undefined}
-						packages={[entry.name, ...entry.peers]}
-						manager={manager}
-						markdownHref={markdownHref}
-						markdownUrl={absoluteUrl(markdownHref)}
-						sourceUrl={`${SOURCE_BASE}${name}`}
-					>
-						<div mix={[hstack({ gap: 3, align: "center" }), flexWrap()]}>
-							<LinkButton
-								href={first ? guideHref(first) : pkgHref.list(name, "guides")}
-								size="lg"
-								color="brand"
-								variant="solid"
+	return await withBundleCache(
+		ctx.request,
+		async () => {
+			let response = ctx.render(
+				<DocumentLayout
+					assets={ctx.assets}
+					title={`${entry.name} — sdxc`}
+					description={entry.description}
+					canonical={ctx.url.href}
+					og={{ type: "article" }}
+					schema={[
+						packageSchema({
+							name: entry.name,
+							description: entry.description,
+							url: canonical,
+							license: entry.license,
+						}),
+						trailSchema([{ name: "Packages", url: pkgHref.index() }], {
+							name: entry.name,
+							url: canonical,
+						}),
+					]}
+					siteFooter={false}
+				>
+					<DocsLayout
+						tree={tree}
+						filterQuery={ctx.url.searchParams.get("filter")}
+						activePath={activePath}
+						anchors={anchors}
+						feedback={{ sent: isFeedbackSent(ctx.url) }}
+						mix={mf("h-entry")}
+						hero={
+							<PackageHero
+								group={group}
+								name={entry.name}
+								href={activePath}
+								description={entry.description}
+								example={example ?? undefined}
+								packages={[entry.name, ...entry.peers]}
+								manager={manager}
+								markdownHref={markdownHref}
+								markdownUrl={absoluteUrl(markdownHref)}
+								sourceUrl={`${SOURCE_BASE}${name}`}
 							>
-								{first ? first.frontmatter.title : "Read the guides"}
-							</LinkButton>
-							<LinkButton href={pkgHref.api(name)} size="lg" color="neutral" variant="outline">
-								API reference
-							</LinkButton>
-						</div>
-						{facts.length > 0 ? (
-							<p mix={[m(0), text("sm"), fg("neutral")]}>{facts.join(" · ")}</p>
-						) : null}
-						<a href={`#${HUB_ID}`} mix={[text("sm"), fg("brand")]}>
-							What's inside ↓
-						</a>
-					</PackageHero>
-				}
-			>
-				<article>
-					<PackageHero.Hub id={HUB_ID}>
-						<div mix={[vstack({ gap: 10, align: "stretch" }), m("2rem", 0, 0, 0)]}>
-							{copy ? <Typeset preset="docs">{copy}</Typeset> : null}
-
-							<DocsHub>
-								{start.length > 0 ? (
-									<DocsHub.Block kind="start">
-										<DocsHub.BlockTitle>Start here</DocsHub.BlockTitle>
-										<DocsHub.List>
-											{start.map((guide) => (
-												<DocsHub.Card key={guide.slug} href={guideHref(guide)}>
-													<DocsHub.CardEyebrow>
-														{guide.frontmatter.section.title}
-													</DocsHub.CardEyebrow>
-													<DocsHub.CardTitle>{guide.frontmatter.title}</DocsHub.CardTitle>
-													<DocsHub.CardDescription>
-														{guide.frontmatter.description}
-													</DocsHub.CardDescription>
-												</DocsHub.Card>
-											))}
-										</DocsHub.List>
-									</DocsHub.Block>
-								) : null}
-								<DocsHub.Block kind="sections">
-									<DocsHub.BlockTitle>What's inside</DocsHub.BlockTitle>
-									<DocsHub.List>
-										{cards.map((card) => (
-											<DocsHub.Card key={card.href} href={card.href}>
-												<DocsHub.CardTitle>{card.title}</DocsHub.CardTitle>
-												<DocsHub.CardDescription>{card.description}</DocsHub.CardDescription>
-												{card.count ? <DocsHub.CardCount>{card.count}</DocsHub.CardCount> : null}
-											</DocsHub.Card>
-										))}
-									</DocsHub.List>
-								</DocsHub.Block>
-							</DocsHub>
-
-							{readme ? (
-								<div mix={[mf("e-content")]}>
-									<Typeset preset="docs">{readme.overview.content}</Typeset>
+								<div mix={[hstack({ gap: 3, align: "center" }), flexWrap()]}>
+									<LinkButton
+										href={first ? guideHref(first) : pkgHref.list(name, "guides")}
+										size="lg"
+										color="brand"
+										variant="solid"
+									>
+										{first ? first.frontmatter.title : "Read the guides"}
+									</LinkButton>
+									<LinkButton href={pkgHref.api(name)} size="lg" color="neutral" variant="outline">
+										API reference
+									</LinkButton>
 								</div>
-							) : null}
-						</div>
-					</PackageHero.Hub>
-				</article>
-				{readme?.api ? (
-					<ApiAnchorForward
-						ids={readme.api.anchors.map((anchor) => anchor.id)}
-						href={pkgHref.api(name)}
-					/>
-				) : null}
-			</DocsLayout>
-		</DocumentLayout>,
-	);
+								{facts.length > 0 ? (
+									<p mix={[m(0), text("sm"), fg("neutral")]}>{facts.join(" · ")}</p>
+								) : null}
+								<a href={`#${HUB_ID}`} mix={[text("sm"), fg("brand")]}>
+									What's inside ↓
+								</a>
+							</PackageHero>
+						}
+					>
+						<article>
+							<PackageHero.Hub id={HUB_ID}>
+								<div mix={[vstack({ gap: 10, align: "stretch" }), m("2rem", 0, 0, 0)]}>
+									{copy ? <Typeset preset="docs">{copy}</Typeset> : null}
 
-	return await withBundleCache(ctx.request, response, adsDayTag());
+									<DocsHub>
+										{start.length > 0 ? (
+											<DocsHub.Block kind="start">
+												<DocsHub.BlockTitle>Start here</DocsHub.BlockTitle>
+												<DocsHub.List>
+													{start.map((guide) => (
+														<DocsHub.Card key={guide.slug} href={guideHref(guide)}>
+															<DocsHub.CardEyebrow>
+																{guide.frontmatter.section.title}
+															</DocsHub.CardEyebrow>
+															<DocsHub.CardTitle>{guide.frontmatter.title}</DocsHub.CardTitle>
+															<DocsHub.CardDescription>
+																{guide.frontmatter.description}
+															</DocsHub.CardDescription>
+														</DocsHub.Card>
+													))}
+												</DocsHub.List>
+											</DocsHub.Block>
+										) : null}
+										<DocsHub.Block kind="sections">
+											<DocsHub.BlockTitle>What's inside</DocsHub.BlockTitle>
+											<DocsHub.List>
+												{cards.map((card) => (
+													<DocsHub.Card key={card.href} href={card.href}>
+														<DocsHub.CardTitle>{card.title}</DocsHub.CardTitle>
+														<DocsHub.CardDescription>{card.description}</DocsHub.CardDescription>
+														{card.count ? (
+															<DocsHub.CardCount>{card.count}</DocsHub.CardCount>
+														) : null}
+													</DocsHub.Card>
+												))}
+											</DocsHub.List>
+										</DocsHub.Block>
+									</DocsHub>
+
+									{readme ? (
+										<div mix={[mf("e-content")]}>
+											<Typeset preset="docs">{readme.overview.content}</Typeset>
+										</div>
+									) : null}
+								</div>
+							</PackageHero.Hub>
+						</article>
+						{readme?.api ? (
+							<ApiAnchorForward
+								ids={readme.api.anchors.map((anchor) => anchor.id)}
+								href={pkgHref.api(name)}
+							/>
+						) : null}
+					</DocsLayout>
+				</DocumentLayout>,
+			);
+
+			return response;
+		},
+		adsDayTag(),
+	);
 }
 
 /**

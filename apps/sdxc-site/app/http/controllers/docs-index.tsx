@@ -129,68 +129,70 @@ export default createAction(routes.docs.index, async (ctx) => {
 			},
 		]);
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title="Documentation — sdxc"
-			description={DESCRIPTION}
-			canonical={ctx.url.href}
-			schema={pageSchema({
-				name: "Documentation",
-				description: DESCRIPTION,
-				url: seo.canonical(ctx.url),
-				cardTitle: "Documentation — sdxc",
-			})}
-			siteFooter={false}
-		>
-			<DocsLayout
-				tree={tree}
-				filterQuery={ctx.url.searchParams.get("filter")}
-				activePath={routes.docs.index.href()}
+	return await withBundleCache(ctx.request, async () => {
+		let response = ctx.render(
+			<DocumentLayout
+				assets={ctx.assets}
+				title="Documentation — sdxc"
+				description={DESCRIPTION}
+				canonical={ctx.url.href}
+				schema={pageSchema({
+					name: "Documentation",
+					description: DESCRIPTION,
+					url: seo.canonical(ctx.url),
+					cardTitle: "Documentation — sdxc",
+				})}
+				siteFooter={false}
 			>
-				<DocsHub>
-					<DocsHub.Header>
-						<DocsHub.Intro>
-							<DocsHub.Eyebrow>Guides</DocsHub.Eyebrow>
-							<DocsHub.Title>Documentation</DocsHub.Title>
-							<DocsHub.Lead>{DESCRIPTION}</DocsHub.Lead>
-						</DocsHub.Intro>
-						<DocsHub.Search>
-							<HubSearch appleKeyboard={isApplePlatform(ctx)} />
-						</DocsHub.Search>
-					</DocsHub.Header>
-					{start.length > 0 ? (
-						<DocsHub.Block kind="start">
-							<DocsHub.BlockTitle>Start here</DocsHub.BlockTitle>
+				<DocsLayout
+					tree={tree}
+					filterQuery={ctx.url.searchParams.get("filter")}
+					activePath={routes.docs.index.href()}
+				>
+					<DocsHub>
+						<DocsHub.Header>
+							<DocsHub.Intro>
+								<DocsHub.Eyebrow>Guides</DocsHub.Eyebrow>
+								<DocsHub.Title>Documentation</DocsHub.Title>
+								<DocsHub.Lead>{DESCRIPTION}</DocsHub.Lead>
+							</DocsHub.Intro>
+							<DocsHub.Search>
+								<HubSearch appleKeyboard={isApplePlatform(ctx)} />
+							</DocsHub.Search>
+						</DocsHub.Header>
+						{start.length > 0 ? (
+							<DocsHub.Block kind="start">
+								<DocsHub.BlockTitle>Start here</DocsHub.BlockTitle>
+								<DocsHub.List>
+									{start.map((card) => (
+										<DocsHub.Card key={card.href} href={card.href}>
+											{card.eyebrow ? (
+												<DocsHub.CardEyebrow>{card.eyebrow}</DocsHub.CardEyebrow>
+											) : null}
+											<DocsHub.CardTitle>{card.title}</DocsHub.CardTitle>
+											<DocsHub.CardDescription>{card.description}</DocsHub.CardDescription>
+										</DocsHub.Card>
+									))}
+								</DocsHub.List>
+							</DocsHub.Block>
+						) : null}
+						<DocsHub.Block kind="sections">
+							<DocsHub.BlockTitle>Browse by topic</DocsHub.BlockTitle>
 							<DocsHub.List>
-								{start.map((card) => (
+								{sections.map((card) => (
 									<DocsHub.Card key={card.href} href={card.href}>
-										{card.eyebrow ? (
-											<DocsHub.CardEyebrow>{card.eyebrow}</DocsHub.CardEyebrow>
-										) : null}
 										<DocsHub.CardTitle>{card.title}</DocsHub.CardTitle>
 										<DocsHub.CardDescription>{card.description}</DocsHub.CardDescription>
+										{card.count ? <DocsHub.CardCount>{card.count}</DocsHub.CardCount> : null}
 									</DocsHub.Card>
 								))}
 							</DocsHub.List>
 						</DocsHub.Block>
-					) : null}
-					<DocsHub.Block kind="sections">
-						<DocsHub.BlockTitle>Browse by topic</DocsHub.BlockTitle>
-						<DocsHub.List>
-							{sections.map((card) => (
-								<DocsHub.Card key={card.href} href={card.href}>
-									<DocsHub.CardTitle>{card.title}</DocsHub.CardTitle>
-									<DocsHub.CardDescription>{card.description}</DocsHub.CardDescription>
-									{card.count ? <DocsHub.CardCount>{card.count}</DocsHub.CardCount> : null}
-								</DocsHub.Card>
-							))}
-						</DocsHub.List>
-					</DocsHub.Block>
-				</DocsHub>
-			</DocsLayout>
-		</DocumentLayout>,
-	);
+					</DocsHub>
+				</DocsLayout>
+			</DocumentLayout>,
+		);
 
-	return await withBundleCache(ctx.request, response);
+		return response;
+	});
 });

@@ -73,188 +73,196 @@ export default async function foundationsPage(
 
 	let canonical = seo.canonical(ctx.url);
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title={`${foundations.title} — @sdxc/ui`}
-			description={foundations.summary}
-			canonical={ctx.url.href}
-			schema={[
-				pageSchema({
-					name: foundations.title,
-					description: foundations.summary,
-					url: canonical,
-					cardTitle: `${foundations.title} — @sdxc/ui`,
-				}),
-				trailSchema(
-					[
-						{ name: "Packages", url: pkgHref.index() },
-						{ name: "@sdxc/ui", url: pkgHref.site("ui") },
-					],
-					{ name: foundations.title, url: canonical },
-				),
-			]}
-			siteFooter={false}
-		>
-			<DocsLayout
-				tree={tree}
-				filterQuery={ctx.url.searchParams.get("filter")}
-				activePath={activePath}
-				anchors={anchors}
-				feedback={{ sent: isFeedbackSent(ctx.url) }}
-			>
-				<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
-					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
-						<DocsPageHeader>
-							<DocsPageHeader.Crumbs>
-								<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb href={pkgHref.site("ui")}>@sdxc/ui</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb href={pkgHref.list("ui", "guides")}>
-									Guides
-								</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb current>{foundations.title}</DocsPageHeader.Crumb>
-							</DocsPageHeader.Crumbs>
-							<DocsPageHeader.Title>
-								<EntryTitle href={activePath}>{foundations.title}</EntryTitle>
-							</DocsPageHeader.Title>
-							<DocsPageHeader.Description>
-								<EntrySummary>{foundations.summary}</EntrySummary>
-							</DocsPageHeader.Description>
-							<DocsPageHeader.Meta>
-								<PageActions
-									markdownHref={markdownHref}
-									markdownUrl={absoluteUrl(markdownHref)}
-									sourceUrl={`${CATALOGUE_SOURCE_BASE}${foundations.source}`}
-								/>
-							</DocsPageHeader.Meta>
-						</DocsPageHeader>
-					</header>
+	return await withBundleCache(
+		ctx.request,
+		async () => {
+			let response = ctx.render(
+				<DocumentLayout
+					assets={ctx.assets}
+					title={`${foundations.title} — @sdxc/ui`}
+					description={foundations.summary}
+					canonical={ctx.url.href}
+					schema={[
+						pageSchema({
+							name: foundations.title,
+							description: foundations.summary,
+							url: canonical,
+							cardTitle: `${foundations.title} — @sdxc/ui`,
+						}),
+						trailSchema(
+							[
+								{ name: "Packages", url: pkgHref.index() },
+								{ name: "@sdxc/ui", url: pkgHref.site("ui") },
+							],
+							{ name: foundations.title, url: canonical },
+						),
+					]}
+					siteFooter={false}
+				>
+					<DocsLayout
+						tree={tree}
+						filterQuery={ctx.url.searchParams.get("filter")}
+						activePath={activePath}
+						anchors={anchors}
+						feedback={{ sent: isFeedbackSent(ctx.url) }}
+					>
+						<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
+							<header mix={[vstack({ gap: 4, align: "stretch" })]}>
+								<DocsPageHeader>
+									<DocsPageHeader.Crumbs>
+										<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
+										<DocsPageHeader.Crumb href={pkgHref.site("ui")}>@sdxc/ui</DocsPageHeader.Crumb>
+										<DocsPageHeader.Crumb href={pkgHref.list("ui", "guides")}>
+											Guides
+										</DocsPageHeader.Crumb>
+										<DocsPageHeader.Crumb current>{foundations.title}</DocsPageHeader.Crumb>
+									</DocsPageHeader.Crumbs>
+									<DocsPageHeader.Title>
+										<EntryTitle href={activePath}>{foundations.title}</EntryTitle>
+									</DocsPageHeader.Title>
+									<DocsPageHeader.Description>
+										<EntrySummary>{foundations.summary}</EntrySummary>
+									</DocsPageHeader.Description>
+									<DocsPageHeader.Meta>
+										<PageActions
+											markdownHref={markdownHref}
+											markdownUrl={absoluteUrl(markdownHref)}
+											sourceUrl={`${CATALOGUE_SOURCE_BASE}${foundations.source}`}
+										/>
+									</DocsPageHeader.Meta>
+								</DocsPageHeader>
+							</header>
 
-					<EntryContent>
-						<Typeset preset="docs">
-							{foundations.intro.map((paragraph) => (
-								<p key={paragraph}>{paragraph}</p>
-							))}
-							{DEMOED_MODULES.has(foundations.module) ? (
-								<p>
-									See the components assembled into whole sites in the{" "}
-									<a href={routes.showcase.index.href(null, { searchParams: { kind: "demo" } })}>
-										showcase
-									</a>
-									.
-								</p>
-							) : null}
-						</Typeset>
-
-						<CodeBlock
-							labels={CODE_LABELS}
-							code={`import "@sdxc/ui/theme.css";\nimport { … } from "${foundations.importPath}";`}
-							language="typescript"
-						/>
-
-						<ReferenceSection id="when" title="When to reach for it">
-							<Typeset preset="docs">
-								<ul>
-									{foundations.reachFor.map((line) => (
-										<li key={line}>
-											<InlineCode text={line} />
-										</li>
+							<EntryContent>
+								<Typeset preset="docs">
+									{foundations.intro.map((paragraph) => (
+										<p key={paragraph}>{paragraph}</p>
 									))}
-								</ul>
-							</Typeset>
-						</ReferenceSection>
-
-						<ReferenceSection id="ideas" title="Shared ideas">
-							<ul
-								mix={[
-									m(0),
-									p(0),
-									raw({ listStyle: "none" }),
-									grid(),
-									gap(4),
-									gridTemplate({ columns: "repeat(auto-fill, minmax(min(100%, 16rem), 1fr))" }),
-								]}
-							>
-								{foundations.ideas.map((idea) => (
-									<li
-										key={idea.title}
-										mix={[
-											vstack({ gap: 1, align: "stretch" }),
-											p(4),
-											rounded("lg"),
-											border({ color: "neutral.border", width: 1, style: "solid" }),
-										]}
-									>
-										<span mix={[text("sm"), weight("semibold"), fg("neutral.emphasis")]}>
-											{idea.title}
-										</span>
-										<span mix={[text("sm"), leading("relaxed"), fg("neutral")]}>
-											<InlineCode text={idea.body} />
-										</span>
-									</li>
-								))}
-							</ul>
-						</ReferenceSection>
-
-						<ReferenceSection
-							id="variables"
-							title="CSS variables"
-							lead="Every custom property the namespace reads or declares, with its default and what it controls."
-						>
-							<p mix={[m(0), text("sm"), fg("neutral")]}>
-								<InlineCode text={foundations.roles} /> The roles are documented on{" "}
-								<a href={pkgHref.item("ui", "guides", THEMING_SLUG)}>Theming</a>.
-							</p>
-							{foundations.variables.map((group) => (
-								<section key={group.title} mix={[vstack({ gap: 3, align: "stretch" })]}>
-									<h3
-										id={variablesAnchor(group.title)}
-										mix={[m(0), text("lg"), fg("neutral.emphasis")]}
-									>
-										{group.title}
-									</h3>
-									{group.lead ? (
-										<p mix={[m(0), text("sm"), fg("neutral")]}>
-											<InlineCode text={group.lead} />
+									{DEMOED_MODULES.has(foundations.module) ? (
+										<p>
+											See the components assembled into whole sites in the{" "}
+											<a
+												href={routes.showcase.index.href(null, { searchParams: { kind: "demo" } })}
+											>
+												showcase
+											</a>
+											.
 										</p>
 									) : null}
-									<ReferenceTable
-										label={`${foundations.title}: ${group.title}`}
-										columns={["Variable", "Default", "What it controls"]}
-										rows={group.variables.map((variable) => [
-											<code mix={[font("mono"), text("sm"), fg("neutral.emphasis")]}>
-												{variable.name.split(", ").map((name, index) => (
-													<>
-														{index > 0 ? ", " : null}
-														<span mix={[nowrap()]}>{name}</span>
-													</>
-												))}
-											</code>,
-											<code
+								</Typeset>
+
+								<CodeBlock
+									labels={CODE_LABELS}
+									code={`import "@sdxc/ui/theme.css";\nimport { … } from "${foundations.importPath}";`}
+									language="typescript"
+								/>
+
+								<ReferenceSection id="when" title="When to reach for it">
+									<Typeset preset="docs">
+										<ul>
+											{foundations.reachFor.map((line) => (
+												<li key={line}>
+													<InlineCode text={line} />
+												</li>
+											))}
+										</ul>
+									</Typeset>
+								</ReferenceSection>
+
+								<ReferenceSection id="ideas" title="Shared ideas">
+									<ul
+										mix={[
+											m(0),
+											p(0),
+											raw({ listStyle: "none" }),
+											grid(),
+											gap(4),
+											gridTemplate({ columns: "repeat(auto-fill, minmax(min(100%, 16rem), 1fr))" }),
+										]}
+									>
+										{foundations.ideas.map((idea) => (
+											<li
+												key={idea.title}
 												mix={[
-													font("mono"),
-													text("sm"),
-													fg("neutral"),
-													raw({ overflowWrap: "break-word", wordBreak: "normal" }),
+													vstack({ gap: 1, align: "stretch" }),
+													p(4),
+													rounded("lg"),
+													border({ color: "neutral.border", width: 1, style: "solid" }),
 												]}
 											>
-												{variable.default}
-											</code>,
-											<span mix={[text("sm"), fg("neutral")]}>
-												<InlineCode text={variable.controls} />
-											</span>,
-										])}
-									/>
-								</section>
-							))}
-						</ReferenceSection>
-					</EntryContent>
-				</article>
-			</DocsLayout>
-		</DocumentLayout>,
-	);
+												<span mix={[text("sm"), weight("semibold"), fg("neutral.emphasis")]}>
+													{idea.title}
+												</span>
+												<span mix={[text("sm"), leading("relaxed"), fg("neutral")]}>
+													<InlineCode text={idea.body} />
+												</span>
+											</li>
+										))}
+									</ul>
+								</ReferenceSection>
 
-	return await withBundleCache(ctx.request, response, adsDayTag());
+								<ReferenceSection
+									id="variables"
+									title="CSS variables"
+									lead="Every custom property the namespace reads or declares, with its default and what it controls."
+								>
+									<p mix={[m(0), text("sm"), fg("neutral")]}>
+										<InlineCode text={foundations.roles} /> The roles are documented on{" "}
+										<a href={pkgHref.item("ui", "guides", THEMING_SLUG)}>Theming</a>.
+									</p>
+									{foundations.variables.map((group) => (
+										<section key={group.title} mix={[vstack({ gap: 3, align: "stretch" })]}>
+											<h3
+												id={variablesAnchor(group.title)}
+												mix={[m(0), text("lg"), fg("neutral.emphasis")]}
+											>
+												{group.title}
+											</h3>
+											{group.lead ? (
+												<p mix={[m(0), text("sm"), fg("neutral")]}>
+													<InlineCode text={group.lead} />
+												</p>
+											) : null}
+											<ReferenceTable
+												label={`${foundations.title}: ${group.title}`}
+												columns={["Variable", "Default", "What it controls"]}
+												rows={group.variables.map((variable) => [
+													<code mix={[font("mono"), text("sm"), fg("neutral.emphasis")]}>
+														{variable.name.split(", ").map((name, index) => (
+															<>
+																{index > 0 ? ", " : null}
+																<span mix={[nowrap()]}>{name}</span>
+															</>
+														))}
+													</code>,
+													<code
+														mix={[
+															font("mono"),
+															text("sm"),
+															fg("neutral"),
+															raw({ overflowWrap: "break-word", wordBreak: "normal" }),
+														]}
+													>
+														{variable.default}
+													</code>,
+													<span mix={[text("sm"), fg("neutral")]}>
+														<InlineCode text={variable.controls} />
+													</span>,
+												])}
+											/>
+										</section>
+									))}
+								</ReferenceSection>
+							</EntryContent>
+						</article>
+					</DocsLayout>
+				</DocumentLayout>,
+			);
+
+			return response;
+		},
+		adsDayTag(),
+	);
 }
 
 namespace InlineCode {

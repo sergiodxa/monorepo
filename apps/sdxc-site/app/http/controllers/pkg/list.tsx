@@ -236,65 +236,71 @@ async function listPage(
 	let markdownHref = pkgMarkdownHref.list(site.name, kind);
 	let canonical = seo.canonical(ctx.url);
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title={`${title} — ${site.entry.name}`}
-			description={description}
-			canonical={ctx.url.href}
-			schema={[
-				pageSchema({
-					name: `${title} — ${site.entry.name}`,
-					description,
-					url: canonical,
-					cardTitle: `${title} — ${site.entry.name}`,
-				}),
-				trailSchema(
-					[
-						{ name: "Packages", url: pkgHref.index() },
-						{ name: site.entry.name, url: pkgHref.site(site.name) },
-					],
-					{ name: title, url: canonical },
-				),
-			]}
-			siteFooter={false}
-		>
-			<DocsLayout
-				tree={tree}
-				filterQuery={ctx.url.searchParams.get("filter")}
-				activePath={activePath}
-				feedback={{ sent: isFeedbackSent(ctx.url) }}
-			>
-				<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
-					<DocsPageHeader>
-						<DocsPageHeader.Crumbs>
-							<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
-							<DocsPageHeader.Crumb href={pkgHref.site(site.name)}>
-								{site.entry.name}
-							</DocsPageHeader.Crumb>
-							<DocsPageHeader.Crumb current>{title}</DocsPageHeader.Crumb>
-						</DocsPageHeader.Crumbs>
-						<DocsPageHeader.Title>
-							<EntryTitle href={activePath}>{title}</EntryTitle>
-						</DocsPageHeader.Title>
-						<DocsPageHeader.Description>
-							<EntrySummary>{description}</EntrySummary>
-						</DocsPageHeader.Description>
-						<DocsPageHeader.Meta>
-							<PageActions
-								markdownHref={markdownHref}
-								markdownUrl={absoluteUrl(markdownHref)}
-								sourceUrl={`${SOURCE_BASE}${site.name}`}
-							/>
-						</DocsPageHeader.Meta>
-					</DocsPageHeader>
-					<div mix={[mf("e-content"), m(0)]}>
-						<ListBody content={content} />
-					</div>
-				</article>
-			</DocsLayout>
-		</DocumentLayout>,
-	);
+	return await withBundleCache(
+		ctx.request,
+		async () => {
+			let response = ctx.render(
+				<DocumentLayout
+					assets={ctx.assets}
+					title={`${title} — ${site.entry.name}`}
+					description={description}
+					canonical={ctx.url.href}
+					schema={[
+						pageSchema({
+							name: `${title} — ${site.entry.name}`,
+							description,
+							url: canonical,
+							cardTitle: `${title} — ${site.entry.name}`,
+						}),
+						trailSchema(
+							[
+								{ name: "Packages", url: pkgHref.index() },
+								{ name: site.entry.name, url: pkgHref.site(site.name) },
+							],
+							{ name: title, url: canonical },
+						),
+					]}
+					siteFooter={false}
+				>
+					<DocsLayout
+						tree={tree}
+						filterQuery={ctx.url.searchParams.get("filter")}
+						activePath={activePath}
+						feedback={{ sent: isFeedbackSent(ctx.url) }}
+					>
+						<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
+							<DocsPageHeader>
+								<DocsPageHeader.Crumbs>
+									<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
+									<DocsPageHeader.Crumb href={pkgHref.site(site.name)}>
+										{site.entry.name}
+									</DocsPageHeader.Crumb>
+									<DocsPageHeader.Crumb current>{title}</DocsPageHeader.Crumb>
+								</DocsPageHeader.Crumbs>
+								<DocsPageHeader.Title>
+									<EntryTitle href={activePath}>{title}</EntryTitle>
+								</DocsPageHeader.Title>
+								<DocsPageHeader.Description>
+									<EntrySummary>{description}</EntrySummary>
+								</DocsPageHeader.Description>
+								<DocsPageHeader.Meta>
+									<PageActions
+										markdownHref={markdownHref}
+										markdownUrl={absoluteUrl(markdownHref)}
+										sourceUrl={`${SOURCE_BASE}${site.name}`}
+									/>
+								</DocsPageHeader.Meta>
+							</DocsPageHeader>
+							<div mix={[mf("e-content"), m(0)]}>
+								<ListBody content={content} />
+							</div>
+						</article>
+					</DocsLayout>
+				</DocumentLayout>,
+			);
 
-	return await withBundleCache(ctx.request, response, adsDayTag());
+			return response;
+		},
+		adsDayTag(),
+	);
 }

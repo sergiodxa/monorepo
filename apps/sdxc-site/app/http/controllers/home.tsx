@@ -13,11 +13,12 @@ import { vstack } from "@sdxc/u/layout";
 import { is } from "@sdxc/u/size";
 import { createAction } from "remix/router";
 
+import { withBundleCache } from "~/app/http/caching";
 import { siteCache } from "~/app/initializers/cache";
 import { homeSchema } from "~/app/initializers/seo";
 import { readChangelog } from "~/app/services/changelog";
 import { readContent } from "~/app/services/content";
-import { readStoredSponsors } from "~/app/services/sponsors";
+import { readStoredSponsors, sponsorsTag } from "~/app/services/sponsors";
 import { LANDING_COMPONENTS } from "~/resources/components/landing";
 import { releaseTags } from "~/resources/components/release-pin";
 import RuntimeShowcase from "~/resources/components/runtime-showcase";
@@ -44,27 +45,33 @@ export default createAction(routes.home, async (ctx) => {
 		readChangelog(siteCache()),
 	]);
 
-	return ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title="sdxc"
-			description={DESCRIPTION}
-			canonical={ctx.url.href}
-			schema={homeSchema()}
-			cookie={ctx.request.headers.get("Cookie")}
-		>
-			<SiteHeader activePath={routes.home.href()} />
+	let release = releases[0]?.version ?? "";
+	return await withBundleCache(
+		ctx.request,
+		() =>
+			ctx.render(
+				<DocumentLayout
+					assets={ctx.assets}
+					title="sdxc"
+					description={DESCRIPTION}
+					canonical={ctx.url.href}
+					schema={homeSchema()}
+					cookie={ctx.request.headers.get("Cookie")}
+				>
+					<SiteHeader activePath={routes.home.href()} />
 
-			<main mix={[vstack({ align: "center" }), is("100%")]}>
-				{toRemix(content.data, {
-					components: {
-						...LANDING_COMPONENTS,
-						...sponsorTags(roster.current),
-						...releaseTags(releases[0]),
-						"runtime-showcase": RuntimeShowcase,
-					},
-				})}
-			</main>
-		</DocumentLayout>,
+					<main mix={[vstack({ align: "center" }), is("100%")]}>
+						{toRemix(content.data, {
+							components: {
+								...LANDING_COMPONENTS,
+								...sponsorTags(roster.current),
+								...releaseTags(releases[0]),
+								"runtime-showcase": RuntimeShowcase,
+							},
+						})}
+					</main>
+				</DocumentLayout>,
+			),
+		`${sponsorsTag(roster)}:${release}`,
 	);
 });

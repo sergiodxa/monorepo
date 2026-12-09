@@ -40,7 +40,7 @@ export async function markdownAnswer(
 	let response =
 		source === null
 			? text("Not found\n", { status: 404 })
-			: await withBundleCache(request, markdown(source), MARKDOWN_VARIANT);
+			: await withBundleCache(request, () => markdown(source), MARKDOWN_VARIANT);
 	return negotiated ? varyOnAccept(response) : response;
 }
 
