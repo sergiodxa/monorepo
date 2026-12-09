@@ -60,12 +60,12 @@ const BASE_URL = "https://uptime.test";
 
 /**
  * Every frame placeholder in the document that no template ever answered — the client keeps
- * showing its fallback until a closed `<template>` of the same id arrives, so only a closed
- * tag counts: a fragment that died mid-body leaves its template unterminated.
+ * showing its fallback until a closed `<template data-rmx-frame>` of the same id arrives, so
+ * only a closed tag counts: a fragment that died mid-body leaves its template unterminated.
  */
 function unresolvedFrameIds(html: string): string[] {
 	let streamed = new Set(
-		[...html.matchAll(/<template id="([^"]+)">[\s\S]*?<\/template>/g)].map(
+		[...html.matchAll(/<template id="([^"]+)" data-rmx-frame>[\s\S]*?<\/template>/g)].map(
 			(match) => match[1] ?? "",
 		),
 	);

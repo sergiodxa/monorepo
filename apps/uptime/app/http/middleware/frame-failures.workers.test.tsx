@@ -51,7 +51,7 @@ async function visit() {
 describe("a frame rendered through the renderer and frameFailures() on workerd", () => {
 	test("lands its whole fragment inside its template", async () => {
 		let html = await visit();
-		let template = /<template id="[^"]+">([\s\S]*?)<\/template>/.exec(html);
+		let template = /<template id="[^"]+" data-rmx-frame>([\s\S]*?)<\/template>/.exec(html);
 
 		expect(template?.[1]?.length).toBeGreaterThan(4096);
 		expect(template?.[1]).toContain('<li id="last-row">Last row</li>');
