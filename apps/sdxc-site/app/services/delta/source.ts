@@ -154,11 +154,13 @@ export interface DeltaDocuments {
 
 /**
  * Every generated document, each its own lazy chunk, so a request for the file list never
- * loads a megabyte of patches.
+ * loads a megabyte of patches. The production browser build leaves them out: its islands
+ * share modules with this one and read none, while the server, dev and tests read them all.
  */
-const DOCUMENTS = import.meta.glob("../../../resources/generated/delta/*.json", {
-	import: "default",
-});
+const DOCUMENTS: Record<string, () => Promise<unknown>> =
+	import.meta.env.SSR || !import.meta.env.PROD
+		? import.meta.glob("../../../resources/generated/delta/*.json", { import: "default" })
+		: {};
 
 /** Each document once loaded, per isolate. */
 let loaded = new Map<string, Promise<unknown>>();

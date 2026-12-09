@@ -26,6 +26,12 @@ export default defineConfig(({ command }) => ({
 	 */
 	define: { __BUILD_ID__: command === "build" ? JSON.stringify(BUILD_ID) : "null" },
 
+	/**
+	 * The map engine `maplibre-gl` ships as one 1.1 MB chunk that only map pages load and that
+	 * splits no further, so the limit sits just above it and any other chunk past it still warns.
+	 */
+	build: { chunkSizeWarningLimit: 1200 },
+
 	server: { port: 3007 },
 
 	resolve: { tsconfigPaths: true },
