@@ -338,17 +338,34 @@ function wrapInList(block: Textblock, kind: ListKind): Markdown.List {
  * are all quotes already.
  */
 export function toggleBlockquote(state: EditorState): EditorState {
+	return wrapBlocks(state, (covered) =>
+		covered.every((block) => block.type === "blockquote")
+			? covered.flatMap((block) => (block as Markdown.Blockquote).children)
+			: [{ type: "blockquote", attributes: {}, children: covered, position: NO_POSITION }],
+	);
+}
+
+/**
+ * Replaces the top-level blocks the selection touches with what `wrap` makes of them, keeping
+ * the selection on the same text, as wrapping them in a quote, a callout or columns does.
+ *
+ * @example wrapBlocks(state, (blocks) => [{ type: "alert", kind: "tip", attributes: {}, children: blocks, position }])
+ */
+export function wrapBlocks(
+	state: EditorState,
+	wrap: (blocks: Markdown.Block[]) => Markdown.Block[],
+): EditorState {
 	let [from, to] = ordered(state.selection);
 	let first = from.path[0] as number;
 	let last = to.path[0] as number;
 	let children = state.document.children;
-	let covered = children.slice(first, last + 1);
-	let replacement: Markdown.Block[] = covered.every((block) => block.type === "blockquote")
-		? covered.flatMap((block) => (block as Markdown.Blockquote).children)
-		: [{ type: "blockquote", attributes: {}, children: covered, position: NO_POSITION }];
 	let document: Markdown.Document = {
 		...state.document,
-		children: [...children.slice(0, first), ...replacement, ...children.slice(last + 1)],
+		children: [
+			...children.slice(0, first),
+			...wrap(children.slice(first, last + 1)),
+			...children.slice(last + 1),
+		],
 	};
 	return settle(document, carried(state, document));
 }

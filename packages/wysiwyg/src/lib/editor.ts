@@ -42,7 +42,13 @@ import {
 } from "./dom.js";
 import { deleteSelection, insertText, segmentable } from "./edit.js";
 import { TypedEventTarget } from "./events.js";
-import { defaultExtensions, keyName, keymapOf } from "./extension.js";
+import {
+	blockTagNames,
+	defaultExtensions,
+	keyName,
+	keymapOf,
+	markdownOptions,
+} from "./extension.js";
 import { toggleChecked } from "./format.js";
 import { createHistory, rebase, record, redo, undo } from "./history.js";
 import { findBlock, withBlockId } from "./ids.js";
@@ -60,7 +66,7 @@ import {
 	settle,
 	textblockAt,
 } from "./state.js";
-import { replaceAt, samePath } from "./tree.js";
+import { fillTags, replaceAt, samePath } from "./tree.js";
 
 /** The input types composition produces, which the browser applies and the editor reads back. */
 const COMPOSITION_INPUTS = new Set([
@@ -171,8 +177,8 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	constructor(document: Markdown.Document, options: Editor.Options = {}) {
 		super();
 		this.options = options;
-		this.#state = createState(document);
 		this.#extensions = options.extensions ?? defaultExtensions();
+		this.#state = createState(fillTags(document, blockTagNames(this.#extensions)));
 		this.#keys = keymapOf(this.#extensions);
 		this.#rules = this.#extensions.flatMap((extension) => extension.rules ?? []);
 	}
@@ -693,7 +699,9 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 			for (let extension of this.#extensions) node = extension.pastedHTML?.(node) ?? node;
 			blocks = fromHTML(node);
 		}
-		if (blocks.length === 0) blocks = fromText(context.text, this.options.markdown);
+		if (blocks.length === 0) {
+			blocks = fromText(context.text, markdownOptions(this.#extensions, this.options.markdown));
+		}
 		for (let extension of this.#extensions) blocks = extension.pasted?.(blocks, context) ?? blocks;
 		this.#commit(insertBlocks(state, blocks), kind);
 	}

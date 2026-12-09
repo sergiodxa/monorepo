@@ -122,23 +122,23 @@ export function markRule(pattern: RegExp, type: Exclude<MarkType, "link">): Inpu
 	};
 }
 
-/**
- * Draws a thematic break at the caret's block with a paragraph after it to keep typing in:
- * an empty block becomes the break, and a block with text keeps it, the break following.
- */
+/** Puts a divider at the caret's block, leaving the caret in an empty paragraph below it. */
 export function insertThematicBreak(state: EditorState): EditorState {
+	return insertBlock(state, { type: "thematicBreak", attributes: {}, position: NO_POSITION });
+}
+
+/**
+ * Puts `block` in place of the caret's block when that one is empty, or after it, with the
+ * caret in a new empty paragraph below, as a divider or an embed is inserted.
+ */
+export function insertBlock(state: EditorState, block: Markdown.Block): EditorState {
 	let path = state.selection.focus.path;
-	let rule: Markdown.ThematicBreak = {
-		type: "thematicBreak",
-		attributes: {},
-		position: NO_POSITION,
-	};
-	let block = nodeAt(state.document, path) as Markdown.Block;
+	let current = nodeAt(state.document, path) as Markdown.Block;
 	let empty = runsAt(state.document, path).length === 0;
 	let document = replaceAt(
 		state.document,
 		path,
-		empty ? [rule, emptyParagraph()] : [block, rule, emptyParagraph()],
+		empty ? [block, emptyParagraph()] : [current, block, emptyParagraph()],
 	);
 	let index = (path.at(-1) as number) + (empty ? 1 : 2);
 	let after = [...path.slice(0, -1), index];

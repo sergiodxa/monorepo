@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted** - 2026-12-08. Steps 1 to 6 are built; the rest is the plan below.
+**Accepted** - 2026-12-08. Steps 1 to 7 are built; the rest is the plan below.
 
 ## Background
 
@@ -165,11 +165,24 @@ interface Extension {
 
 ### Blocks set
 
-`@sdxc/wysiwyg/blocks` provides opt-in blocks (callouts over the existing `alert` node, toggles,
-columns, embeds over `@sdxc/markdown/plugin/embeds`, and others as they come), each a separate
-export with its tag definition and its view, so an app's bundle holds only the blocks it imports.
-An app's own blocks, such as a database view rendering its own component, are a tag and a view
-written the same way.
+`@sdxc/wysiwyg/blocks` provides opt-in blocks, each a function returning one extension (its tag
+definitions, its views and any filter) beside a function returning its slash commands, so an
+app's bundle holds only the blocks it imports:
+
+- `callouts()` draws the existing `alert` node with a picker for its kind.
+- `toggles()` adds `<toggle summary="…">`, drawn as an open `<details>`; folding it is the view's
+  own state and never an edit.
+- `columns()` adds `<columns>` of `<column>` tags laid out as a grid, with a filter refusing any
+  edit that would leave blocks loose in the row.
+- `embeds()` draws the tags `@sdxc/markdown/plugin/embeds` makes of a link (`youtube`, `vimeo`,
+  any provider passed in) as sandboxed players, and `embed` as a link card for a link no provider
+  claims; a link pasted on an empty line becomes the provider's tag.
+
+`markdownOptions(extensions)` gives the tag definitions to `Markdown.parse` and the renderer, so
+the document round-trips outside the editor. A tag an extension registers as holding blocks is
+given an empty paragraph when the editor receives it with none, since Markdown saves an empty
+block as nothing and the caret needs a textblock to enter. An app's own blocks, such as a
+database view rendering its own component, are a tag and a view written the same way.
 
 ### Long documents
 
@@ -224,7 +237,7 @@ than walking the document.
 - [x] Views, block selection and handles
 - [x] Caret and selection anchors
 - [x] Decorations, filters and the selection popover
-- [ ] Blocks set
+- [x] Blocks set
 - [ ] Sync protocol and presence
 - [ ] Long documents
 

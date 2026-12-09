@@ -6,6 +6,7 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./blocks": "./src/blocks.ts",
 		"./ui": "./src/ui.tsx"
 	},
 	"scripts": {

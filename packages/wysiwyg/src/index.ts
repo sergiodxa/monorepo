@@ -46,6 +46,7 @@ export {
 	toggleChecked,
 	toggleList,
 	toggleMark,
+	wrapBlocks,
 } from "./lib/format.js";
 export {
 	blocksMarkdown,
@@ -61,6 +62,7 @@ export {
 	defaultKeys,
 	keyName,
 	linkOnPaste,
+	markdownOptions,
 	normalizeKey,
 } from "./lib/extension.js";
 export { TypedEventTarget } from "./lib/events.js";
@@ -74,6 +76,7 @@ export {
 	applyInputRules,
 	blockRule,
 	deleteBetween,
+	insertBlock,
 	insertThematicBreak,
 	markdownRules,
 	markRule,

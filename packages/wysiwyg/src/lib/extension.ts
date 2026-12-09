@@ -67,6 +67,39 @@ export interface Extension {
 	 * show, or `null` to keep the one before, as a read-only region or a length limit does.
 	 */
 	filter?(next: EditorState, previous: EditorState): EditorState | null;
+	/**
+	 * The Markdown tags the extension edits, which the editor reads pasted Markdown with; parse
+	 * and render the document with {@link markdownOptions} so they round-trip there too. One
+	 * holding blocks is given an empty paragraph when it arrives with none, so it stays editable.
+	 */
+	tags?: Record<string, Markdown.TagDefinition>;
+}
+
+/** @returns The names of the tags the extensions register as holding blocks */
+export function blockTagNames(extensions: readonly Extension[]): Set<string> {
+	let names = extensions.flatMap((extension) =>
+		Object.entries(extension.tags ?? {})
+			.filter(([, definition]) => (definition.content ?? "blocks") === "blocks")
+			.map(([name]) => name),
+	);
+	return new Set(names);
+}
+
+/**
+ * @returns `options` with every tag the extensions define added, for parsing and rendering
+ * the document the editor edits; a tag `options` already defines keeps its definition
+ * @example Markdown.parse(source, markdownOptions([...defaultExtensions(), toggles()]))
+ */
+export function markdownOptions(
+	extensions: readonly Extension[],
+	options: Markdown.Options = {},
+): Markdown.Options {
+	let tags = Object.assign(
+		{},
+		...extensions.map((extension) => extension.tags ?? {}),
+		options.tags,
+	);
+	return { ...options, tags };
 }
 
 /**

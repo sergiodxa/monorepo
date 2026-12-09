@@ -267,7 +267,7 @@ export class DocumentView {
 	#createView(block: Markdown.Block, factory: NodeViewFactory): NodeView {
 		let view: NodeView = factory(block, {
 			replace: (next) => {
-				this.adopt(next, view.dom);
+				if (view.update?.(next)) this.adopt(next, view.dom);
 				this.#replace(pathOf(view.dom), next);
 			},
 		});

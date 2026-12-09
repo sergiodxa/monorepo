@@ -189,6 +189,36 @@ export function countTextblocks(blocks: Markdown.Block[]): number {
 	return count;
 }
 
+/**
+ * @returns `document` with an empty paragraph in every tag named in `names` that holds no
+ * blocks, at any depth inside tags, quotes and alerts, since a caret can only enter a textblock
+ */
+export function fillTags(
+	document: Markdown.Document,
+	names: ReadonlySet<string>,
+): Markdown.Document {
+	if (names.size === 0) return document;
+	let fill = (blocks: Markdown.Block[]): Markdown.Block[] =>
+		blocks.map((block): Markdown.Block => {
+			if (block.type === "blockquote" || block.type === "alert") {
+				return { ...block, children: fill(block.children) };
+			}
+			if (block.type !== "tag" || !isBlockList(block.children)) return block;
+			if (block.children.length === 0 && names.has(block.name)) {
+				return { ...block, children: [emptyParagraph()] };
+			}
+			return { ...block, children: fill(block.children) };
+		});
+	return { ...document, children: fill(document.children) };
+}
+
+/** @returns Whether a tag's children are blocks, which an empty list counts as */
+function isBlockList(children: Markdown.Tag["children"]): children is Markdown.Block[] {
+	return children.every(
+		(child) => (BLOCK_ONLY as ReadonlySet<string>).has(child.type) || child.type === "tag",
+	);
+}
+
 /** An empty paragraph, which is where a caret goes when nothing else can hold it. */
 export function emptyParagraph(): Markdown.Paragraph {
 	return { type: "paragraph", attributes: {}, children: [], position: NO_POSITION };
