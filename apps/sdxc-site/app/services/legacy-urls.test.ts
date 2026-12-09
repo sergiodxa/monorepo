@@ -34,6 +34,7 @@ describe("legacyTarget", () => {
 		["/docs/building-remix-apps/visual-novels", "/pkg/novel/guides/first-novel"],
 		["/docs/content-and-feeds/markdown-pipeline", "/pkg/markdown/guides/pipeline"],
 		["/docs/content-and-feeds/youtube-embeds", "/pkg/markdown/guides/youtube-embeds"],
+		["/docs/content-and-feeds/rich-text-editor", "/pkg/wysiwyg/guides/edit-markdown"],
 	])("sends %s to %s", (from, to) => {
 		expect(legacyTarget(from, "")).toBe(to);
 	});
