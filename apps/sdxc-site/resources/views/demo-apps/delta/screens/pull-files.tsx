@@ -23,7 +23,6 @@ import type { PullView, ThreadView } from "../pull-records";
 
 import { CommentBox, CommentBoxSlot } from "../comment-box";
 import { actionHref, pullHref } from "../data";
-import { COMMENT_TEMPLATE_ID } from "../diff-island";
 import { DiffPage } from "../diffs";
 import { COPY, DIFF_FILE_LABELS, TREE_LABELS } from "../labels";
 import { ME } from "../seed/people";
@@ -628,7 +627,7 @@ export function PullFilesScreen(handle: Handle<PullFilesScreen.Props>) {
 										labels: FILE_LABELS,
 									})}
 								>
-									<template id={COMMENT_TEMPLATE_ID}>
+									<template data-delta-comment-template="">
 										<CommentFields pull={pull.number} url={url} reviewing={pending > 0} />
 									</template>
 								</DiffPage>

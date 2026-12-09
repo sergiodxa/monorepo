@@ -14,6 +14,7 @@ import { raw } from "@sdxc/u/general";
 import { themeScope } from "@sdxc/ui/styles";
 import { http, HttpResponse } from "msw";
 import { setupWorker } from "msw/browser";
+import { renderToStream } from "remix/component/server";
 import { render } from "remix/component/test";
 import { afterAll, beforeAll, describe, expect, onTestFinished, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -110,12 +111,35 @@ async function resolveDeltaFrame(
 }
 
 /**
+ * Resolves Delta's named frames as HTML streamed the way a navigation's response arrives, so the
+ * runtime reads each answer through the same stream parser a visitor's browser runs.
+ */
+async function streamDeltaFrame(
+	src: string,
+	options?: { target?: string; method?: string; formData?: FormData },
+) {
+	return renderToStream(await resolveDeltaFrame(src, options), {
+		resolveClientEntry(entryId, component) {
+			STREAMED_ENTRIES.set(entryId, component);
+			return { href: entryId, exportName: "default" };
+		},
+	});
+}
+
+/** The islands a streamed frame named, by entry id, for the runtime to hydrate them from. */
+const STREAMED_ENTRIES = new Map<string, Function>();
+
+/**
  * Mounts one of Delta's screens with `main` answered, as on first paint, at its own address,
  * so the islands read the address a visitor would have.
  *
  * @param screen A page path with its query and hash, as `delta.screens` lists it.
+ * @param resolveFrame How the mounted screen's frames load after first paint.
  */
-async function mountScreen(screen: string): Promise<HTMLElement> {
+async function mountScreen(
+	screen: string,
+	resolveFrame: typeof streamDeltaFrame | typeof resolveDeltaFrame = resolveDeltaFrame,
+): Promise<HTMLElement> {
 	let start = location.href;
 	onTestFinished(() => history.replaceState(null, "", start));
 	let url = new URL(`${ROOT}/${screen}`, location.origin);
@@ -129,7 +153,7 @@ async function mountScreen(screen: string): Promise<HTMLElement> {
 			{themed(rendered.body)}
 			<FrameProbe />
 		</>,
-		{ frameInit: { resolveFrame: resolveDeltaFrame } },
+		{ frameInit: { resolveFrame, loadModule: (href) => STREAMED_ENTRIES.get(href)! } },
 	);
 	onTestFinished(() => mounted.cleanup());
 	await settle(() => mounted.container.querySelector("[data-main-screen]") !== null);
@@ -881,6 +905,22 @@ describe("Delta's pull request files", () => {
 
 		expect(root.textContent).toContain("Make it 500.");
 		expect(navigation.entries().length).toBe(entries);
+	});
+
+	test("a line's + still opens the comment form after Files changed streams into main", async () => {
+		await page.viewport(1280, 800);
+		let root = await mountScreen("delta/pull/57", streamDeltaFrame);
+		interceptNavigations();
+		root.querySelector<HTMLAnchorElement>(`a[href="${ROOT}/delta/pull/57/files"]`)!.click();
+		await settle(() => root.querySelector('[data-slot="diff"][data-diff-live]') !== null);
+		root
+			.querySelector<HTMLAnchorElement>(
+				'[data-slot="diff-file"][data-path="diffs.tsx"] a[data-comment="R34"]',
+			)!
+			.click();
+		await settle(() => root.querySelector("tr[data-delta-draft] [contenteditable=true]") !== null);
+
+		expect(root.querySelector("tr[data-delta-draft] [contenteditable=true]")).not.toBeNull();
 	});
 
 	test("without script, every + links to the comment form on its own page", async () => {
