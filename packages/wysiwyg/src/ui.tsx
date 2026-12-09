@@ -14,16 +14,16 @@ import { attrs, createRoot, css, on, ref } from "@remix-run/component";
 import { Markdown } from "@sdxc/markdown";
 import { toRemix } from "@sdxc/markdown/remix";
 
-import type { IslandRenderer } from "./lib/dom.js";
+import type { IslandRenderer, NodeViewFactory } from "./lib/dom.js";
 import type { Patch } from "./lib/patch.js";
 import type { EditorState } from "./lib/state.js";
 import type { Suggestions } from "./lib/suggest.js";
 
 import { anchorsOf, blockHoverOf, DRAGGING } from "./anchors.js";
 import { blocksMarkdown } from "./lib/blocks.js";
-import { topLevelIndex } from "./lib/dom.js";
+import { topLevelIndex, viewKey } from "./lib/dom.js";
 import { Editor } from "./lib/editor.js";
-import { NO_POSITION } from "./lib/tree.js";
+import { isBlockTag, NO_POSITION } from "./lib/tree.js";
 
 /** Dispatched from the drawn element after an edit, so a Remix ancestor listens with `on()`. */
 export class WysiwygChangeEvent extends Event {
@@ -96,6 +96,7 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 		let options = editor.options;
 		editor.attach(node, {
 			islands: islandRenderer(options.markdown, handle.props.components),
+			views: (block) => (isBlockTag(block) ? TAG_FRAME_VIEW : undefined),
 			signal,
 		});
 		editor.addEventListener(
@@ -629,11 +630,147 @@ class IslandChangeEvent extends Event {
 	}
 }
 
+/** Dispatched by a tag's header when one of its attribute fields changes. */
+class TagAttributeEvent extends Event {
+	readonly name: string;
+	readonly value: Markdown.AttributeValue;
+
+	/**
+	 * @param name - The attribute's name
+	 * @param value - Its new value, typed as the attribute was
+	 */
+	constructor(name: string, value: Markdown.AttributeValue) {
+		super("wysiwyg:attribute", { bubbles: true });
+		this.name = name;
+		this.value = value;
+	}
+}
+
 declare global {
 	interface HTMLElementEventMap {
 		"wysiwyg:island": IslandChangeEvent;
+		"wysiwyg:attribute": TagAttributeEvent;
 	}
 }
+
+/** How a tag is framed while it is edited, so its edges and name stay visible. */
+const TAG_FRAME = {
+	padding: "0.5rem 0.75rem",
+	border: "1px dashed var(--ui-neutral-border-strong, #a1a1aa)",
+	borderRadius: "0.375rem",
+	userSelect: "text",
+} as const;
+
+/** Props for {@link TagHeader}. */
+interface TagHeaderProps extends Props<"header"> {
+	node: Markdown.Tag;
+}
+
+/** A tag's name and a field for each of its attributes, each change dispatched as `wysiwyg:attribute`. */
+function TagHeader(handle: Handle<TagHeaderProps>) {
+	return () => {
+		let { node, mix, ...native } = handle.props;
+		return (
+			<header
+				mix={[
+					attrs(native),
+					css({
+						display: "flex",
+						flexWrap: "wrap",
+						alignItems: "center",
+						gap: "0.5rem",
+						marginBottom: "0.5rem",
+						fontSize: "0.85em",
+					}),
+					mix,
+				]}
+			>
+				<code>{`<${node.name}>`}</code>
+				{Object.entries(node.attributes).map(([key, value]) => (
+					<span
+						key={key}
+						mix={on("change", (event) => {
+							let next = readField(event.currentTarget, value);
+							if (next === undefined) return;
+							event.currentTarget.dispatchEvent(new TagAttributeEvent(key, next));
+						})}
+					>
+						<AttributeField name={key} value={value} />
+					</span>
+				))}
+			</header>
+		);
+	};
+}
+
+/** Props a component drawn by {@link remixView} receives. */
+export interface WysiwygViewProps<Node extends Markdown.Block = Markdown.Block> {
+	/** The node drawn, new on every edit inside it. */
+	node: Node;
+	/** Writes an edited node in its place, as a field changing one of its attributes does. */
+	replace: (node: Node) => void;
+}
+
+/**
+ * Draws a node with a Remix component. Render {@link WysiwygContent} where the node's blocks
+ * go, and they stay editable in the editor's own selection and undo; without it the node is
+ * drawn whole. The component keeps its state while the text inside it changes.
+ *
+ * @example new Editor(doc, { extensions: [...defaultExtensions(), { views: { callout: remixView(Callout) } }] })
+ */
+export function remixView<Node extends Markdown.Block>(
+	Component: (handle: Handle<WysiwygViewProps<Node>>) => () => RemixNode,
+): NodeViewFactory {
+	return (node, context) => {
+		let dom = document.createElement("div");
+		let root = createRoot(dom);
+		let draw = (next: Markdown.Block): void => {
+			root.render(<Component node={next as Node} replace={context.replace} />);
+			root.flush();
+		};
+		draw(node);
+		let content = dom.querySelector<HTMLElement>("[data-wysiwyg-content]") ?? undefined;
+		return {
+			dom,
+			content,
+			update(next) {
+				if (viewKey(next) !== viewKey(node)) return false;
+				draw(next);
+				return true;
+			},
+			destroy: () => root.dispose(),
+		};
+	};
+}
+
+/** Where a view drawn by {@link remixView} holds its node's editable blocks. */
+export function WysiwygContent(handle: Handle<Props<"div">>) {
+	return () => {
+		let { mix, ...native } = handle.props;
+		return <div data-wysiwyg-content="" mix={[attrs(native), mix]} />;
+	};
+}
+
+/** A tag holding blocks, edited in place: its name and attribute fields above its blocks. */
+function TagFrame(handle: Handle<WysiwygViewProps<Markdown.Tag>>) {
+	return () => {
+		let { node, replace } = handle.props;
+		return (
+			<section aria-label={node.name} data-tag={node.name} mix={css(TAG_FRAME)}>
+				<TagHeader
+					node={node}
+					mix={on("wysiwyg:attribute", (event) =>
+						replace({ ...node, attributes: { ...node.attributes, [event.name]: event.value } }),
+					)}
+				/>
+				<WysiwygContent />
+			</section>
+		);
+	};
+}
+
+/** Draws every tag that holds blocks in a {@link TagFrame}. */
+const TAG_FRAME_VIEW = remixView(TagFrame);
 
 /** Props for {@link TagIsland}. */
 interface TagIslandProps {
@@ -676,44 +813,16 @@ function TagIsland(handle: Handle<TagIslandProps>) {
 	return () => {
 		let node = handle.props.node;
 		return (
-			<section
-				aria-label={node.name}
-				data-tag={node.name}
-				mix={[
-					ref(follow),
-					css({
-						padding: "0.5rem 0.75rem",
-						border: "1px dashed var(--ui-neutral-border-strong, #a1a1aa)",
-						borderRadius: "0.375rem",
-						userSelect: "text",
-					}),
-				]}
-			>
-				<header
-					mix={css({
-						display: "flex",
-						flexWrap: "wrap",
-						alignItems: "center",
-						gap: "0.5rem",
-						marginBottom: "0.5rem",
-						fontSize: "0.85em",
-					})}
-				>
-					<code>{`<${node.name}>`}</code>
-					{Object.entries(node.attributes).map(([key, value]) => (
-						<span
-							key={key}
-							mix={on("change", (event) => {
-								let target = event.currentTarget;
-								let next = readField(target, value);
-								if (next === undefined) return;
-								emit(target, { ...current, attributes: { ...current.attributes, [key]: next } });
-							})}
-						>
-							<AttributeField name={key} value={value} />
-						</span>
-					))}
-				</header>
+			<section aria-label={node.name} data-tag={node.name} mix={[ref(follow), css(TAG_FRAME)]}>
+				<TagHeader
+					node={node}
+					mix={on("wysiwyg:attribute", (event) =>
+						emit(event.currentTarget, {
+							...current,
+							attributes: { ...current.attributes, [event.name]: event.value },
+						}),
+					)}
+				/>
 				<WysiwygEditor
 					editor={content}
 					components={handle.props.components}

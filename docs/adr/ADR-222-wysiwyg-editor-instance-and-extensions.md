@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted** - 2026-12-08. Steps 1 to 4 are built, with the caret and selection anchors from
+**Accepted** - 2026-12-08. Steps 1 to 5 are built, with the caret and selection anchors from
 step 6; the rest is the plan below.
 
 ## Background
@@ -125,7 +125,11 @@ interface Extension {
 - **Views** draw any node type or tag name. A view returns its element, optionally a content
   element where the editor draws the node's editable children inside the same selection and
   history, `update(node)` to take a changed node in place, and `destroy()`. A view with no content
-  element is what an island is. `@sdxc/wysiwyg/ui` provides `remixView(Component)`.
+  element is what an island is. `@sdxc/wysiwyg/ui` provides `remixView(Component)`, whose
+  component renders `WysiwygContent` where the blocks go; the view is reused while the text inside
+  it changes, so the component keeps its state. A tag holding blocks is a container the caret
+  walks into, edited like a quote, and `WysiwygEditor` frames one no extension draws with its name
+  and attribute fields; a tag with no blocks or with text content stays an island.
 - **Decorations** are ranges with attributes (search matches, spellcheck, comments, remote
   carets), drawn as wrappers the position mapping skips and mapped through patches between
   recomputations.
@@ -135,9 +139,14 @@ interface Extension {
 
 ### Selection, blocks and menus
 
-- A selection is either a text range or a set of blocks. Escape, Shift-click and dragging across
-  blocks select whole blocks, islands included, which move, delete, copy and convert as units.
-- A `blockHandles()` extension draws a grip beside each block for dragging and a "turn into" menu.
+- Top-level blocks can be selected as units (`editor.selectBlocks`), islands included: Escape
+  selects the blocks the text selection touches, the arrows and Shift-click move and extend it,
+  and the blocks delete, move, copy and cut as Markdown together. While blocks are selected the
+  state's text selection spans them, so every command converts all of them, and the browser's
+  caret is ignored and hidden.
+- `WysiwygBlockHandle` draws a grip beside the block under the pointer, placed through an anchor
+  over that block: a click selects the block, dragging moves it, and `popovertarget` opens the
+  app's own "turn into" menu.
 - A `Suggestions` extension (`new Suggestions({ trigger, items, select })`) drives the slash
   menu, mentions and emoji: `items(query, { signal })` is the app's async lookup, aborted on the
   next keystroke, and the inserted node holds what it needs to draw, so drawing stays
@@ -207,7 +216,7 @@ than walking the document.
 - [x] Patches, `transform`, `apply` and patch-based history
 - [x] Block ids
 - [x] Extensions: keys, typing rules, the paste stages, `Suggestions`, the slash menu and mentions
-- [ ] Views, block selection and handles
+- [x] Views, block selection and handles
 - [x] Caret and selection anchors
 - [ ] Decorations and filters
 - [ ] Blocks set

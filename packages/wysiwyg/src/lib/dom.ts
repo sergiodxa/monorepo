@@ -15,6 +15,7 @@ import type { Point, Selection } from "./state.js";
 import type { Path } from "./tree.js";
 
 import { comparePoints } from "./state.js";
+import { isBlockTag, isContainer, isTextblock } from "./tree.js";
 
 /** Marks an element as one character the caret steps over: an image, a break, an inline island. */
 const ATOM = "data-atom";
@@ -52,6 +53,36 @@ export type IslandRenderer = (
 	element: HTMLElement,
 	replace?: (node: Markdown.Block) => void,
 ) => (() => void) | void;
+
+/**
+ * How one node draws. `dom` is the element it draws as; `content`, when given, is where the
+ * editor draws the node's child blocks, editable in the same selection and undo as the rest,
+ * and without it the node is drawn whole. `update` takes a changed node in place, returning
+ * `false` for the editor to build a new view, and `destroy` releases what the view holds.
+ */
+export interface NodeView {
+	dom: HTMLElement;
+	content?: HTMLElement;
+	update?(node: Markdown.Block): boolean;
+	destroy?(): void;
+}
+
+/** What a view may do back to the editor. */
+export interface NodeViewContext {
+	/** Writes an edited node in place of the one drawn, as an attribute field in the view does. */
+	replace: (node: Markdown.Block) => void;
+}
+
+/** Builds the view for one node. */
+export type NodeViewFactory = (node: Markdown.Block, context: NodeViewContext) => NodeView;
+
+/** @returns The view a block draws with, or `undefined` for the editor's own drawing */
+export type ViewLookup = (node: Markdown.Block) => NodeViewFactory | undefined;
+
+/** @returns The name a view is registered under: a tag's name, otherwise the node's type */
+export function viewKey(node: Markdown.Block): string {
+	return node.type === "tag" ? node.name : node.type;
+}
 
 /** @returns A short text standing for a node with no drawing of its own */
 function labelOf(node: Markdown.Block | Markdown.Inline): string {
@@ -93,20 +124,27 @@ export class DocumentView {
 	#used = new Set<HTMLElement>();
 	#dirty = new Set<Markdown.Node>();
 	#cleanups = new Map<HTMLElement, () => void>();
+	#views: ViewLookup;
+	#byPath = new Map<string, HTMLElement>();
+	#nextByPath = new Map<string, HTMLElement>();
+	#viewOf = new WeakMap<HTMLElement, { view: NodeView; factory: NodeViewFactory }>();
 
 	/**
 	 * @param root - The `contenteditable` element the document draws into
 	 * @param replace - Called when a block island writes an edited node back
 	 * @param islands - Draws registered tags and other nodes the editor does not edit inline
+	 * @param views - The views blocks draw with, before the editor's own drawing
 	 */
 	constructor(
 		root: HTMLElement,
 		replace: (path: Path, node: Markdown.Block) => void,
 		islands: IslandRenderer = labelIsland,
+		views: ViewLookup = () => undefined,
 	) {
 		this.root = root;
 		this.#replace = replace;
 		this.#islands = islands;
+		this.#views = views;
 	}
 
 	/**
@@ -119,6 +157,7 @@ export class DocumentView {
 	draw(document: Markdown.Document, dirty?: Path): void {
 		this.#dirty.clear();
 		this.#used.clear();
+		this.#nextByPath = new Map();
 		if (dirty) {
 			let node: Markdown.Node | undefined = document;
 			for (let index of dirty) {
@@ -132,6 +171,7 @@ export class DocumentView {
 			if (current !== element) this.root.insertBefore(element, current ?? null);
 		}
 		while (this.root.childNodes.length > wanted.length) this.root.lastChild?.remove();
+		this.#byPath = this.#nextByPath;
 		for (let [element, cleanup] of this.#cleanups) {
 			if (!element.isConnected) {
 				cleanup();
@@ -161,17 +201,21 @@ export class DocumentView {
 		if (cached && !this.#used.has(cached)) {
 			if (cached.getAttribute("data-path") !== path.join(".")) renumber(cached, path);
 			this.#used.add(cached);
+			this.#nextByPath.set(path.join("."), cached);
 			return cached;
 		}
 		let element = this.#build(block, path);
 		element.setAttribute("data-path", path.join("."));
 		this.#drawn.set(block, element);
 		this.#used.add(element);
+		this.#nextByPath.set(path.join("."), element);
 		return element;
 	}
 
 	/** Builds a new element for one block. */
 	#build(block: Markdown.Block, path: Path): HTMLElement {
+		let factory = isTextblock(block) ? undefined : this.#views(block);
+		if (factory) return this.#viewed(block, path, factory);
 		return iife(() => {
 			switch (block.type) {
 				case "paragraph":
@@ -193,10 +237,62 @@ export class DocumentView {
 					}
 					return quote;
 				}
-				default:
-					return this.#island(block, "div");
+				default: {
+					if (!isBlockTag(block)) return this.#island(block, "div");
+					let frame = create("div");
+					frame.setAttribute("data-tag", block.name);
+					this.#fill(frame, block.children, path);
+					return frame;
+				}
 			}
 		});
+	}
+
+	/**
+	 * Draws `block` through a view, reusing the one drawn at the same path when it takes the
+	 * changed node, so a view keeps its own state while the text inside it is edited.
+	 */
+	#viewed(block: Markdown.Block, path: Path, factory: NodeViewFactory): HTMLElement {
+		let previous = this.#byPath.get(path.join("."));
+		let entry = previous && !this.#used.has(previous) ? this.#viewOf.get(previous) : undefined;
+		let view = entry?.factory === factory && entry.view.update?.(block) ? entry.view : undefined;
+		if (!view) view = this.#createView(block, factory);
+		let { dom, content } = view;
+		dom.setAttribute("data-view", viewKey(block));
+		if (content && isContainer(block)) this.#fill(content, block.children, path);
+		return dom;
+	}
+
+	/** Builds a view, making only its content editable and keeping its own events to itself. */
+	#createView(block: Markdown.Block, factory: NodeViewFactory): NodeView {
+		let view: NodeView = factory(block, {
+			replace: (next) => {
+				this.adopt(next, view.dom);
+				this.#replace(pathOf(view.dom), next);
+			},
+		});
+		let { dom, content } = view;
+		if (content !== dom) dom.contentEditable = "false";
+		if (content && content !== dom) content.contentEditable = "true";
+		if (!content || !isContainer(block)) dom.setAttribute("data-island", viewKey(block));
+		for (let type of CONTAINED_EVENTS) {
+			dom.addEventListener(type, (event) => {
+				if (!content?.contains(event.target as Node | null)) event.stopPropagation();
+			});
+		}
+		this.#viewOf.set(dom, { view, factory });
+		this.#cleanups.set(dom, () => view.destroy?.());
+		return view;
+	}
+
+	/** Puts the drawings of `children` into `parent` in order, moving only what is out of place. */
+	#fill(parent: HTMLElement, children: Markdown.Block[], path: Path): void {
+		let wanted = children.map((child, index) => this.#block(child, [...path, index]));
+		for (let [index, element] of wanted.entries()) {
+			let current = parent.childNodes[index];
+			if (current !== element) parent.insertBefore(element, current ?? null);
+		}
+		while (parent.childNodes.length > wanted.length) parent.lastChild?.remove();
 	}
 
 	/** A paragraph or heading: its inline content, or a filler break when it has none. */

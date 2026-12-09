@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RemixNode } from "@remix-run/component";
+import type { Handle, RemixNode } from "@remix-run/component";
 import type { RenderResult } from "@remix-run/component/test";
 import type {} from "@vitest/browser-playwright";
 
@@ -16,7 +16,15 @@ import { Markdown } from "@sdxc/markdown";
 import { afterEach, describe, expect, test } from "vitest";
 import { cdp } from "vitest/browser";
 
-import { WysiwygBlockHandle, WysiwygEditor, WysiwygSuggestions } from "./ui.js";
+import type { WysiwygViewProps } from "./ui.js";
+
+import {
+	remixView,
+	WysiwygBlockHandle,
+	WysiwygContent,
+	WysiwygEditor,
+	WysiwygSuggestions,
+} from "./ui.js";
 
 import type { Extension, SlashCommand } from "./index.js";
 
@@ -293,21 +301,76 @@ describe("paste", () => {
 	});
 });
 
-describe("islands", () => {
-	test("edits a registered tag's content in its own editor", async () => {
-		let { root, markdown } = mount("Before\n\n<callout>\nInside\n</callout>");
-		let island = root.querySelector("[data-island=callout]") as HTMLElement;
-		let inner = island.querySelector("[data-wysiwyg]") as HTMLElement;
-		inner.focus();
-		let text = inner.querySelector("[data-textblock]")?.firstChild as Text;
+describe("views", () => {
+	/** Puts the caret at the end of the text inside the first content element. */
+	function caretInside(root: HTMLElement): void {
+		let text = root.querySelector("[data-wysiwyg-content] [data-textblock]")?.firstChild as Text;
 		getSelection()?.collapse(text, text.data.length);
+	}
+
+	test("edits a tag's blocks in place, in the editor's own undo", async () => {
+		let { root, markdown } = mount("Before\n\n<callout>\nInside\n</callout>");
+		let frame = root.querySelector("[data-view=callout]");
+		root.focus();
+		caretInside(root);
 		await type("!");
 		expect(markdown()).toBe("Before\n\n<callout>\nInside!\n</callout>\n");
-		expect(root.querySelector("[data-island=callout] [data-wysiwyg]")).toBe(inner);
+		expect(root.querySelector("[data-view=callout]")).toBe(frame);
+		await shortcut("z");
+		expect(markdown()).toBe("Before\n\n<callout>\nInside\n</callout>\n");
 	});
 
-	test("deletes an island with Backspace from the paragraph after it", async () => {
-		let { root, markdown, editor } = mount("<callout>\nx\n</callout>");
+	test("Enter on an empty last block inside a tag leaves it", async () => {
+		let { root, editor, markdown } = mount("<callout>\nInside\n</callout>");
+		root.focus();
+		caretInside(root);
+		await press("Enter");
+		await press("Enter");
+		await type("After");
+		expect(markdown()).toBe("<callout>\nInside\n</callout>\n\nAfter\n");
+		expect(caretOf(editor)).toBe("1:5");
+	});
+
+	test("writes an attribute changed in the tag's header", () => {
+		let { root, markdown } = mount('<callout tone="tip">\nInside\n</callout>');
+		let field = root.querySelector<HTMLInputElement>(
+			'[data-view=callout] input[aria-label="tone"]',
+		);
+		if (!field) throw new Error("No field for tone");
+		field.value = "warn";
+		field.dispatchEvent(new Event("change", { bubbles: true }));
+		expect(markdown()).toBe('<callout tone="warn">\nInside\n</callout>\n');
+	});
+
+	test("an extension's view draws the tag and keeps its own state while its text changes", async () => {
+		let builds = 0;
+		/** A callout whose frame counts how often it is set up. */
+		function Callout(handle: Handle<WysiwygViewProps<Markdown.Tag>>) {
+			builds += 1;
+			return () => (
+				<aside data-tone={`${handle.props.node.attributes.tone as string}`}>
+					<span>Note</span>
+					<WysiwygContent />
+				</aside>
+			);
+		}
+		let views: Extension = { views: { callout: remixView(Callout) } };
+		let { root, markdown } = mount('<callout tone="tip">\nInside\n</callout>', [
+			...defaultExtensions(),
+			views,
+		]);
+		expect(root.querySelector("aside[data-tone=tip]")).not.toBeNull();
+		root.focus();
+		caretInside(root);
+		await type("!!");
+		expect(markdown()).toBe('<callout tone="tip">\nInside!!\n</callout>\n');
+		expect(builds).toBe(1);
+		expect(root.querySelector<HTMLElement>("aside > span")?.isContentEditable).toBe(false);
+	});
+
+	test("draws a tag with no blocks whole, and Backspace after it removes it", async () => {
+		let { root, markdown, editor } = mount("<callout>\n</callout>");
+		expect(root.querySelector("[data-island=callout]")).not.toBeNull();
 		let after = root.querySelector(":scope > p[data-textblock]") as HTMLElement;
 		getSelection()?.collapse(after, 0);
 		await press("Backspace");

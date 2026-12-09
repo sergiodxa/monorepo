@@ -8,7 +8,13 @@
  */
 
 export type { BlockRange, BlockSelection } from "./lib/blocks.js";
-export type { IslandRenderer } from "./lib/dom.js";
+export type {
+	IslandRenderer,
+	NodeView,
+	NodeViewContext,
+	NodeViewFactory,
+	ViewLookup,
+} from "./lib/dom.js";
 export type { Extension, KeyCommand, PasteContext } from "./lib/extension.js";
 export type { History, Step } from "./lib/history.js";
 export type { Input } from "./lib/input.js";
@@ -90,4 +96,4 @@ export {
 	settle,
 	textblockAt,
 } from "./lib/state.js";
-export { nodeAt, replaceAt } from "./lib/tree.js";
+export { isBlockTag, nodeAt, replaceAt } from "./lib/tree.js";

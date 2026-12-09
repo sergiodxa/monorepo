@@ -9,6 +9,7 @@
 
 import type { Markdown } from "@sdxc/markdown";
 
+import type { NodeViewFactory } from "./dom.js";
 import type { Editor } from "./editor.js";
 import type { PastedNode } from "./paste.js";
 import type { InputRule } from "./rules.js";
@@ -50,6 +51,11 @@ export interface Extension {
 	pasted?(blocks: Markdown.Block[], context: PasteContext): Markdown.Block[];
 	/** Runs after every change of state, for an extension that follows the selection. */
 	update?(editor: Editor): void;
+	/**
+	 * Draws nodes by tag name or node type (`callout`, `thematicBreak`); a later extension's
+	 * view for the same name wins. A view with a content element keeps the node's blocks editable.
+	 */
+	views?: Record<string, NodeViewFactory>;
 }
 
 /**

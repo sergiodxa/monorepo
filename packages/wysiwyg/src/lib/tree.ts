@@ -15,8 +15,30 @@ export type Path = number[];
 /** The blocks that hold the text a caret moves through. */
 export type Textblock = Markdown.Paragraph | Markdown.Heading | Markdown.Code;
 
+/** A registered tag whose content is blocks, such as a callout, edited in place like a quote. */
+export type BlockTag = Markdown.Tag & { children: Markdown.Block[] };
+
 /** The blocks whose children are blocks the editor walks into. */
-export type Container = Markdown.List | Markdown.ListItem | Markdown.Blockquote | Markdown.Alert;
+export type Container =
+	| Markdown.List
+	| Markdown.ListItem
+	| Markdown.Blockquote
+	| Markdown.Alert
+	| BlockTag;
+
+/** The node types only a block can be, which tell a tag holding blocks from one holding text. */
+const BLOCK_ONLY = new Set([
+	"paragraph",
+	"heading",
+	"code",
+	"list",
+	"blockquote",
+	"alert",
+	"table",
+	"thematicBreak",
+	"html",
+	"footnoteDefinition",
+]);
 
 /** A block a caret stops in or skips over whole, with where it sits. */
 export interface Leaf {
@@ -44,7 +66,29 @@ export function isContainer(node: Markdown.Node): node is Container {
 		node.type === "list" ||
 		node.type === "listItem" ||
 		node.type === "blockquote" ||
-		node.type === "alert"
+		node.type === "alert" ||
+		isBlockTag(node)
+	);
+}
+
+/**
+ * @returns Whether `node` is a tag holding blocks, which the caret walks into; a tag with no
+ * content or with text content is drawn whole instead
+ */
+export function isBlockTag(node: Markdown.Node): node is BlockTag {
+	if (node.type !== "tag" || node.children.length === 0) return false;
+	return node.children.every((child) => BLOCK_ONLY.has(child.type) || isBlockTag(child));
+}
+
+/**
+ * @returns Whether `node` wraps blocks the way a quote does, so an empty last block leaves it
+ * on Enter and a block at its start lifts out on Backspace
+ */
+export function isWrapper(
+	node: Markdown.Node | undefined,
+): node is Markdown.Blockquote | Markdown.Alert | BlockTag {
+	return (
+		node !== undefined && (node.type === "blockquote" || node.type === "alert" || isBlockTag(node))
 	);
 }
 

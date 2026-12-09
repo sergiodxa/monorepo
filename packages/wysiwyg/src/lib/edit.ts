@@ -35,6 +35,7 @@ import {
 import {
 	emptyParagraph,
 	isTextblock,
+	isWrapper,
 	leaves,
 	NO_POSITION,
 	nodeAt,
@@ -187,11 +188,7 @@ export function insertParagraph(state: EditorState): EditorState {
 	if (runs.length === 0 && parent.type === "listItem" && parent.children.length === 1) {
 		return liftAt(cleared, point.path);
 	}
-	if (
-		runs.length === 0 &&
-		(parent.type === "blockquote" || parent.type === "alert") &&
-		position === parent.children.length - 1
-	) {
+	if (runs.length === 0 && isWrapper(parent) && position === parent.children.length - 1) {
 		return liftAt(cleared, point.path);
 	}
 	let head = sliceRuns(runs, 0, point.offset);
@@ -245,7 +242,7 @@ export function insertLineBreak(state: EditorState): EditorState {
 function canLift(document: Markdown.Document, path: Path): boolean {
 	if (path.length < 2 || path.at(-1) !== 0) return false;
 	let parent = nodeAt(document, path.slice(0, -1));
-	return parent?.type === "listItem" || parent?.type === "blockquote" || parent?.type === "alert";
+	return parent?.type === "listItem" || isWrapper(parent);
 }
 
 /** Lifts the textblock at `path` out of its parent and keeps the caret in it. */
@@ -280,14 +277,14 @@ export function lift(document: Markdown.Document, path: Path): Markdown.Document
 		}
 		return replaceAt(document, listPath, replacement);
 	}
-	if (parent?.type === "blockquote" || parent?.type === "alert") {
+	if (isWrapper(parent)) {
 		let position = path.at(-1) as number;
 		let before = parent.children.slice(0, position);
 		let after = parent.children.slice(position + 1);
 		let replacement: Markdown.Block[] = [];
-		if (before.length > 0) replacement.push({ ...parent, children: before });
+		if (before.length > 0) replacement.push({ ...parent, children: before } as Markdown.Block);
 		replacement.push(parent.children[position] as Markdown.Block);
-		if (after.length > 0) replacement.push({ ...parent, children: after });
+		if (after.length > 0) replacement.push({ ...parent, children: after } as Markdown.Block);
 		return replaceAt(document, parentPath, replacement);
 	}
 	return document;

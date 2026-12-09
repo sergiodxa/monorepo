@@ -10,7 +10,7 @@
 import type { Markdown } from "@sdxc/markdown";
 
 import type { BlockSelection } from "./blocks.js";
-import type { IslandRenderer } from "./dom.js";
+import type { IslandRenderer, ViewLookup } from "./dom.js";
 import type { Extension, KeyCommand } from "./extension.js";
 import type { History } from "./history.js";
 import type { PastedNode } from "./paste.js";
@@ -31,6 +31,7 @@ import {
 	pathOf,
 	placeSelection,
 	topLevelIndex,
+	viewKey,
 	rangeToSelection,
 	rectAt,
 	readSelection,
@@ -127,6 +128,8 @@ export namespace Editor {
 	export interface AttachOptions {
 		/** Draws registered tags and the other nodes the editor shows as islands. */
 		islands?: IslandRenderer;
+		/** Views for the nodes no extension draws, as a drawing component supplies for tags. */
+		views?: ViewLookup;
 		/** Detaches the element when it aborts. */
 		signal?: AbortSignal;
 	}
@@ -186,10 +189,14 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		let controller = new AbortController();
 		this.#controller = controller;
 		this.#root = root;
+		let views = new Map(
+			this.#extensions.flatMap((extension) => Object.entries(extension.views ?? {})),
+		);
 		this.#view = new DocumentView(
 			root,
 			(path, node) => this.#replaceIsland(path, node),
 			options.islands,
+			(node) => views.get(viewKey(node)) ?? options.views?.(node),
 		);
 		root.contentEditable = "true";
 		root.setAttribute("role", "textbox");
