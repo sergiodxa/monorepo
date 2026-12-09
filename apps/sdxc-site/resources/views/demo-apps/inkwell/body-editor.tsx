@@ -203,7 +203,7 @@ export const BodyEditor = clientEntry(
 									paddingBlock: "0.25rem",
 									paddingInline: "0.25rem",
 									backgroundImage: SURFACE,
-									boxShadow: "var(--ui-shadow-stage)",
+									boxShadow: "0 12px 32px -12px rgb(0 0 0 / 0.5)",
 									"--ui-button-icon-size-md": "2.25rem",
 								}),
 							]}
@@ -300,7 +300,7 @@ export const BodyEditor = clientEntry(
 									inlineSize: "min(24rem, calc(100vw - 2rem))",
 									padding: "0.25rem 0.25rem 0.25rem 0.75rem",
 									backgroundImage: SURFACE,
-									boxShadow: "var(--ui-shadow-stage)",
+									"--ui-popover-offset": "1.125rem",
 								}),
 								on<HTMLDivElement, "toggle">("toggle", (event) => {
 									if (event.newState === "open") openLink();
