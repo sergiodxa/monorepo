@@ -4,7 +4,7 @@ description: Add edits the editor does not ship as pure functions from one state
 section:
     title: Rich-text editor
     order: 1
-order: 5
+order: 14
 lastUpdated: 2026-12-09
 outcomes:
     - "How a command reads and rewrites the block at the caret"

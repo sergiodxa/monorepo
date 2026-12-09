@@ -85,6 +85,10 @@ if (written.status !== "success")
 await posts.update(post.id, { body: written.data });
 ```
 
+A tree that passes the schema can still hold raw HTML or a `javascript:` link, so clean it
+before you store it, as [Validate a posted document](/pkg/wysiwyg/guides/validate-posted-documents)
+shows.
+
 The markdown parser and stringifier stay on the server, so the editor ships about 24 KB gzipped
 of its own code instead of about 48 KB. A form reset puts back the document the editor mounted with.
 
@@ -187,6 +191,10 @@ An `Editor` works without an element, so the same test drives keys, typing rules
 
 ## Where to go next
 
+- [Validate a posted document](/pkg/wysiwyg/guides/validate-posted-documents) — refuse unsafe
+  links, drop raw HTML and cap the length before you store a body.
+- [Move from a markdown textarea](/pkg/wysiwyg/guides/move-from-a-textarea) — open the bodies you
+  already store, and check they save back to the same page.
 - [Build a formatting toolbar](/pkg/wysiwyg/guides/toolbar) — buttons and a floating toolbar
   that know what the caret is in.
 - [Add a slash menu, mentions and blocks](/pkg/wysiwyg/guides/slash-menu-and-blocks) —

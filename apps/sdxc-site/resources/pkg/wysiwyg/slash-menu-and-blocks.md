@@ -4,7 +4,7 @@ description: Insert blocks from a menu typed at the start of a line, link people
 section:
     title: Rich-text editor
     order: 1
-order: 3
+order: 5
 lastUpdated: 2026-12-09
 outcomes:
     - "How to open a slash menu and a mention list with `WysiwygSuggestions`"
@@ -115,6 +115,8 @@ Style `::highlight(reference)` and `::highlight(reference-unknown)` in your styl
 `resolve` answers one `{ title }` or `null` per reference, in order, and is asked once per
 reference. A `#` menu item inserts its `written` text, and a mention without `href` inserts a
 plain `@octo`, so the page links both.
+[Link issues and people in comments](/pkg/wysiwyg/guides/cross-reference-comments) builds the
+whole comment box, from the lookup on the server to the linked page.
 
 ## Add blocks
 

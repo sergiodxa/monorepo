@@ -393,6 +393,8 @@ An editor that saves a document tree as JSON already has the tree, so its previe
 parser. Import the step you need from its own entry point and the browser loads only that:
 `stringify` to show the Markdown a post will be saved as, `walk` to run the same visitors the
 server runs before rendering the preview.
+[Preview, Markdown and counts beside the editor](/pkg/wysiwyg/guides/preview-and-counts) wires
+these into the editor's `change` event, with what each import adds to the bundle.
 
 ```typescript {% title="resources/components/post-preview.ts" %}
 import type { Markdown } from "@sdxc/markdown";

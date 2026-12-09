@@ -4,7 +4,7 @@ description: Drive bold, headings, lists and links from your own buttons, with p
 section:
     title: Rich-text editor
     order: 1
-order: 2
+order: 4
 lastUpdated: 2026-12-09
 outcomes:
     - "How toolbar buttons run the same commands the keyboard does"

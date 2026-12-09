@@ -5,7 +5,7 @@ section:
     title: Markdown
     order: 8
 order: 3
-lastUpdated: 2026-12-03
+lastUpdated: 2026-12-09
 outcomes:
     - "How to find GitHub, GitLab and Linear references while a document parses"
     - "How to check which references exist before linking them"
@@ -222,6 +222,8 @@ test("links pages that exist and keeps the rest as written", async () => {
 
 ## Where to go next
 
+- [Link issues and people in comments](/pkg/wysiwyg/guides/cross-reference-comments) — the same
+  references highlighted and suggested while a comment is typed.
 - [Anchor, polish and lint markdown](/pkg/markdown/guides/plugins) — the plugins
   to compose with these links in the same walk.
 - [A markdown content pipeline](/pkg/markdown/guides/pipeline) — the schema, loader

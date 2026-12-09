@@ -4,7 +4,7 @@ description: Draw a tag with your own Remix component while its blocks stay edit
 section:
     title: Rich-text editor
     order: 1
-order: 4
+order: 13
 lastUpdated: 2026-12-09
 outcomes:
     - "How to draw a tag with `remixView` and keep its blocks editable with `WysiwygContent`"
