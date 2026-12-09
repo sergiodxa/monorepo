@@ -136,6 +136,12 @@ function mountEditor(
 						Save
 					</button>
 				</form>
+				<span data-discard hidden>
+					<button type="button">Discard</button>
+				</span>
+				<a href="#discarded" id="discard-confirm" data-discard-confirm>
+					Discard Changes
+				</a>
 				<form id="settings" method="dialog">
 					<input
 						name="fontSize"
@@ -360,5 +366,23 @@ describe("theme editor", () => {
 		form.addEventListener("submit", (event) => event.preventDefault());
 		form.requestSubmit(form.querySelector<HTMLButtonElement>("#save")!);
 		expect(asks()).toBe(false);
+	});
+
+	test("offers Discard once there are edits, and lets a confirmed discard leave", async () => {
+		let { layout } = mountEditor();
+		let discard = document.querySelector<HTMLElement>("[data-discard]")!;
+		let leaveAsks = () => {
+			let event = new Event("beforeunload", { cancelable: true });
+			window.dispatchEvent(event);
+			return event.defaultPrevented;
+		};
+
+		expect(discard.hidden).toBe(true);
+		await userEvent.type(layout, "x");
+		expect(discard.hidden).toBe(false);
+		expect(leaveAsks()).toBe(true);
+
+		await userEvent.click(document.querySelector<HTMLElement>("#discard-confirm")!);
+		expect(leaveAsks()).toBe(false);
 	});
 });

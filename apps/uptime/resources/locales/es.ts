@@ -3711,6 +3711,14 @@ export default {
 				label: "Tamaño de letra",
 				hint: "Píxeles, de {$min} a {$max}.",
 			},
+			discard: {
+				open: "Descartar",
+				title: "¿Descartar los cambios sin guardar?",
+				description:
+					"Se pierden todas las ediciones desde que guardaste por última vez y el editor vuelve a abrir el tema guardado.",
+				cancel: "Seguir editando",
+				confirm: "Descartar cambios",
+			},
 			settings: {
 				open: "Ajustes",
 				title: "Ajustes del editor",

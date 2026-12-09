@@ -3680,6 +3680,14 @@ export default {
 				label: "Font size",
 				hint: "Pixels, from {$min} to {$max}.",
 			},
+			discard: {
+				open: "Discard",
+				title: "Discard unsaved changes?",
+				description:
+					"Every edit since your last save is lost, and the editor reopens with the saved theme.",
+				cancel: "Keep Editing",
+				confirm: "Discard Changes",
+			},
 			settings: {
 				open: "Settings",
 				title: "Editor Settings",

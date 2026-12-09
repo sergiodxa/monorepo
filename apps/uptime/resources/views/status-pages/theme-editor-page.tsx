@@ -64,6 +64,9 @@ const FORM_ID = "theme-editor";
 /** The editor settings dialog, opened from the toolbar. */
 const SETTINGS_ID = "theme-editor-settings";
 
+/** The dialog that confirms discarding unsaved edits. */
+const DISCARD_ID = "theme-editor-discard";
+
 /**
  * The form every editor setting belongs to, the preview's width and colours included. It
  * submits nowhere, so a save posts none of them, and the editor's script stores them instead.
@@ -395,7 +398,18 @@ export default function ThemeEditorPage(handle: Handle<ThemeEditorPage.Props>) {
 						{ label: page.name, href: editHref },
 					]}
 					actions={
-						<span mix={[wideOnly()]}>
+						<span mix={[wideOnly(), hstack({ gap: 3, align: "center" })]}>
+							<span data-discard hidden={!draft}>
+								<Button
+									type="button"
+									variant="ghost"
+									color="neutral"
+									commandfor={DISCARD_ID}
+									command="show-modal"
+								>
+									{t("page.themeEditor.discard.open")}
+								</Button>
+							</span>
 							<Switch form={FORM_ID} name="theme_enabled" value="true" defaultChecked={enabled}>
 								{t("page.themeEditor.enabled")}
 							</Switch>
@@ -413,7 +427,7 @@ export default function ThemeEditorPage(handle: Handle<ThemeEditorPage.Props>) {
 						mix={[
 							container(CONTAINER),
 							raw({
-								blockSize: "calc(100dvh - var(--ui-app-sticky-top, 0px) - 5.875rem)",
+								blockSize: "calc(100dvh - var(--ui-app-sticky-top, 0px) - 5.125rem)",
 								marginBlockEnd: "calc(-1 * var(--ui-app-gutter, 1.5rem))",
 								marginInline: "calc(-1 * var(--ui-app-gutter, 1.5rem))",
 								borderBlockStart: "1px solid var(--ui-neutral-border)",
@@ -425,6 +439,7 @@ export default function ThemeEditorPage(handle: Handle<ThemeEditorPage.Props>) {
 						<form
 							id={FORM_ID}
 							method="post"
+							autocomplete="off"
 							action={routes.actions.statusPage.updateTheme.href({ team: ctx.team.slug })}
 							data-font-size={String(size)}
 							style={`--ui-code-editor-font-size: ${size}px`}
@@ -457,6 +472,12 @@ export default function ThemeEditorPage(handle: Handle<ThemeEditorPage.Props>) {
 						</form>
 					</div>
 					<EditorSettings settings={settings} saveData={saveData} />
+					<DiscardChanges
+						href={routes.app.team.statusPages.theme.href({
+							team: ctx.team.slug,
+							statusPageId: page.id,
+						})}
+					/>
 					<ThemeEditorBehavior
 						formId={FORM_ID}
 						checkUrl={routes.actions.statusPage.checkTheme.href({ team: ctx.team.slug })}
@@ -809,6 +830,53 @@ function Toolbar(_handle: Handle) {
 					</span>
 				</div>
 			</div>
+		);
+	};
+}
+
+namespace DiscardChanges {
+	export interface Props {
+		/** The editor with the stored theme, which the confirmed discard opens. */
+		href: string;
+	}
+}
+
+/**
+ * Confirms throwing away every edit since the last save, then loads the editor afresh on the
+ * stored theme as a whole document, so no typed value survives; the editor's script lets that
+ * one page change through its unsaved guard.
+ */
+function DiscardChanges(handle: Handle<DiscardChanges.Props>) {
+	return () => {
+		let { t } = getContext().intl;
+		return (
+			<Dialog id={DISCARD_ID} aria-labelledby={`${DISCARD_ID}-title`}>
+				<Dialog.Header>
+					<Dialog.Title id={`${DISCARD_ID}-title`}>
+						{t("page.themeEditor.discard.title")}
+					</Dialog.Title>
+					<Dialog.Description>{t("page.themeEditor.discard.description")}</Dialog.Description>
+				</Dialog.Header>
+				<Dialog.Footer>
+					<Button
+						type="button"
+						variant="outline"
+						color="neutral"
+						commandfor={DISCARD_ID}
+						command="close"
+					>
+						{t("page.themeEditor.discard.cancel")}
+					</Button>
+					<LinkButton
+						href={handle.props.href}
+						color="danger"
+						data-discard-confirm
+						data-rmx-document
+					>
+						{t("page.themeEditor.discard.confirm")}
+					</LinkButton>
+				</Dialog.Footer>
+			</Dialog>
 		);
 	};
 }

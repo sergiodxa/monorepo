@@ -3719,6 +3719,14 @@ export default {
 				label: "Dimensione del testo",
 				hint: "Pixel, da {$min} a {$max}.",
 			},
+			discard: {
+				open: "Scarta",
+				title: "Scartare le modifiche non salvate?",
+				description:
+					"Tutte le modifiche dall’ultimo salvataggio vanno perse e l’editor riapre il tema salvato.",
+				cancel: "Continua a modificare",
+				confirm: "Scarta modifiche",
+			},
 			settings: {
 				open: "Impostazioni",
 				title: "Impostazioni dell’editor",

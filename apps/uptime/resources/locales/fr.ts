@@ -3736,6 +3736,14 @@ export default {
 				label: "Taille du texte",
 				hint: "Pixels, de {$min} à {$max}.",
 			},
+			discard: {
+				open: "Abandonner",
+				title: "Abandonner les modifications non enregistrées ?",
+				description:
+					"Toutes les modifications depuis le dernier enregistrement sont perdues, et l’éditeur rouvre le thème enregistré.",
+				cancel: "Continuer l’édition",
+				confirm: "Abandonner les modifications",
+			},
 			settings: {
 				open: "Réglages",
 				title: "Réglages de l’éditeur",

@@ -3664,6 +3664,14 @@ export default {
 				label: "文字サイズ",
 				hint: "ピクセル（{$min}〜{$max}）",
 			},
+			discard: {
+				open: "破棄",
+				title: "保存していない変更を破棄しますか？",
+				description:
+					"最後に保存してからの編集はすべて失われ、保存済みのテーマでエディターが開き直します。",
+				cancel: "編集を続ける",
+				confirm: "変更を破棄",
+			},
 			settings: {
 				open: "設定",
 				title: "エディタの設定",

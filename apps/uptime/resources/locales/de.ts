@@ -3734,6 +3734,14 @@ export default {
 				label: "Schriftgröße",
 				hint: "Pixel, von {$min} bis {$max}.",
 			},
+			discard: {
+				open: "Verwerfen",
+				title: "Ungespeicherte Änderungen verwerfen?",
+				description:
+					"Alle Änderungen seit dem letzten Speichern gehen verloren, und der Editor öffnet sich mit dem gespeicherten Theme.",
+				cancel: "Weiter bearbeiten",
+				confirm: "Änderungen verwerfen",
+			},
 			settings: {
 				open: "Einstellungen",
 				title: "Editor-Einstellungen",

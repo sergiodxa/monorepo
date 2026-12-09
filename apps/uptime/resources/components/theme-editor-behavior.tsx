@@ -1,7 +1,8 @@
 /**
  * The theme editor's script: checks the unsaved theme as the author types and reports its
  * problems to each file's list, refreshes the preview frame while it shows, applies and stores
- * the editor's settings, and asks before a page change would discard unsaved edits.
+ * the editor's settings, offers Discard once there are edits, and asks before any other page
+ * change would discard them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -221,12 +222,20 @@ export const ThemeEditorBehavior = clientEntry(
 							frame.srcdoc = await response.text();
 						}
 
+						/** Marks the theme unsaved and offers to discard it. */
+						function markUnsaved() {
+							unsaved = true;
+							for (let discard of document.querySelectorAll("[data-discard]")) {
+								discard.removeAttribute("hidden");
+							}
+						}
+
 						/**
 						 * Marks the theme unsaved and, once typing pauses, checks it and refreshes a
 						 * showing preview as the settings allow; saving data, both wait for the author.
 						 */
 						function edited() {
-							unsaved = true;
+							markUnsaved();
 							clearTimeout(timer);
 							if (saveData) return;
 							timer = setTimeout(() => {
@@ -254,7 +263,7 @@ export const ThemeEditorBehavior = clientEntry(
 									if (target.value !== "editor") void preview();
 									return;
 								}
-								if (target.name === "theme_enabled") unsaved = true;
+								if (target.name === "theme_enabled") markUnsaved();
 							},
 							{ signal },
 						);
@@ -271,6 +280,18 @@ export const ThemeEditorBehavior = clientEntry(
 									return;
 								}
 								leaving = true;
+							},
+							{ signal },
+						);
+						document.addEventListener(
+							"click",
+							(event) => {
+								if (
+									event.target instanceof Element &&
+									event.target.closest("[data-discard-confirm]")
+								) {
+									leaving = true;
+								}
 							},
 							{ signal },
 						);
