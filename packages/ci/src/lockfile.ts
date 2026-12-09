@@ -73,8 +73,8 @@ function withoutTrailingCommas(text: string): string {
 }
 
 /**
- * The package names a nested `packages` key walks through: `"@apps/books/@cloudflare/vite-plugin"`
- * is `["@apps/books", "@cloudflare/vite-plugin"]`, since a scoped name spans two segments.
+ * The package names a nested `packages` key walks through: `"@scope/site/@cloudflare/vite-plugin"`
+ * is `["@scope/site", "@cloudflare/vite-plugin"]`, since a scoped name spans two segments.
  */
 function keyChain(key: string): string[] {
 	if (key === "") return [];
