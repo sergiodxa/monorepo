@@ -20,6 +20,8 @@ import { securityHeaders } from "@sdxc/security-headers/middleware";
 import { remixCsp } from "@sdxc/security-headers/remix";
 import { trace } from "@sdxc/trace-context/middleware";
 import { wellKnown } from "@sdxc/well-known/middleware";
+import workersCache from "@sdxc/workers-cache/middleware";
+import { cache as platformCache } from "cloudflare:workers";
 import { env } from "cloudflare:workers";
 import { asyncContext } from "remix/middleware/async-context";
 import { cop } from "remix/middleware/cop";
@@ -35,6 +37,7 @@ import documentShellAssets from "~/app/http/middleware/assets";
 import auth, { getViewer } from "~/app/http/middleware/auth";
 import i18n from "~/app/http/middleware/i18n";
 import presentation from "~/app/http/middleware/presentation";
+import publicPageCache from "~/app/http/middleware/public-page-cache";
 import { createSessionMiddleware } from "~/app/http/middleware/session";
 import supportDesk from "~/app/http/middleware/support-desk";
 import { assetResolver } from "~/app/initializers/assets";
@@ -47,6 +50,13 @@ import requireAgent, { agentAccess } from "~/app/mcp/agent";
 import { CONTENT_SECURITY_POLICY, SECURITY_POLICY } from "~/config/security-policy";
 import { securityTxtEntry } from "~/config/security-txt";
 import routes from "~/routes/web";
+
+/**
+ * Mapped ahead of every public landing or docs controller, so the edge keeps the
+ * anonymous copy for the life of the deploy and a signed-in visitor is refused a
+ * shared entry.
+ */
+const PUBLIC_PAGE_GUARDS = [publicPageCache()];
 
 /**
  * The callback a publisher's hub delivers to, in the pattern language `cop()` matches
@@ -116,6 +126,11 @@ export function createWebRouter(options: WebRouterOptions) {
 			createSessionMiddleware(options.kv, options.cookieSecret, options.secure),
 			auth,
 			/**
+			 * After the session so an empty anonymous session still shares the edge copy, and a
+			 * signed-in visitor is refused a public declaration instead of poisoning it.
+			 */
+			workersCache({ cache: () => platformCache }),
+			/**
 			 * Publishes `ctx.flags` on every surface. It stays after `auth` because the subject
 			 * targeting is written against is the signed-in reader, and a rule that names one
 			 * reader is the whole reason an evaluation carries a subject at all.
@@ -167,7 +182,7 @@ export function createWebRouter(options: WebRouterOptions) {
 	 */
 	router.map(
 		routes.home,
-		lazy(() => import("~/app/http/controllers/home")),
+		lazy(() => import("~/app/http/controllers/home"), PUBLIC_PAGE_GUARDS),
 	);
 	router.map(
 		routes.auth,
@@ -408,23 +423,23 @@ export function createWebRouter(options: WebRouterOptions) {
 	);
 	router.map(
 		routes.marketing.feature,
-		lazy(() => import("~/app/http/controllers/marketing/feature")),
+		lazy(() => import("~/app/http/controllers/marketing/feature"), PUBLIC_PAGE_GUARDS),
 	);
 	router.map(
 		routes.marketing.useCase,
-		lazy(() => import("~/app/http/controllers/marketing/use-case")),
+		lazy(() => import("~/app/http/controllers/marketing/use-case"), PUBLIC_PAGE_GUARDS),
 	);
 	router.map(
 		routes.marketing.comparison,
-		lazy(() => import("~/app/http/controllers/marketing/comparison")),
+		lazy(() => import("~/app/http/controllers/marketing/comparison"), PUBLIC_PAGE_GUARDS),
 	);
 	router.map(
 		routes.docs.index,
-		lazy(() => import("~/app/http/controllers/docs/index")),
+		lazy(() => import("~/app/http/controllers/docs/index"), PUBLIC_PAGE_GUARDS),
 	);
 	router.map(
 		routes.docs.show,
-		lazy(() => import("~/app/http/controllers/docs/show")),
+		lazy(() => import("~/app/http/controllers/docs/show"), PUBLIC_PAGE_GUARDS),
 	);
 	router.map(
 		routes.docs.feedback,
