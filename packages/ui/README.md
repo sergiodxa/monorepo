@@ -822,8 +822,10 @@ opacity fade under reduced motion.
 
 Recipes for a `mix` array: `floatingSurface()`, `surfaceInset()`, `hitArea()`, `panelChrome()`,
 `semanticColorPanel()`, `interactiveTransition()`, `fieldStackLayout()`, `outputCaptionText()`,
-`rangeThumbAppearance(sizeVar, borderWidthVar)`, and `typewriterText()`, which hides the text a
-`Typewriter` has not revealed yet.
+`rangeThumbAppearance(sizeVar, borderWidthVar)`, `typewriterText()`, which hides the text a
+`Typewriter` has not revealed yet, and `codeBlockText({ lineNumbers?, digits?, prompt? })`, which
+sets the `pre > code` inside its host the way `CodeBlock` does, `[data-line][data-mark]` tints
+included, for code a card draws itself, such as an editor's.
 
 Landing recipes (same entry), shared because general components use them too: `landingContainer()`,
 `landingSectionSpace("hero" | "normal" | "compact")`,

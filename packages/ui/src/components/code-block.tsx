@@ -15,23 +15,17 @@ import { bg, border, borderEdge, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { absolute, hstack, inlineFlex, insBs, insIe, relative, shrink } from "@sdxc/u/layout";
-import { overflowX } from "@sdxc/u/overflow";
 import { bs, m, minIs, pi } from "@sdxc/u/size";
 import { z } from "@sdxc/u/stacking";
 import { when } from "@sdxc/u/state";
 import { font, text, truncate } from "@sdxc/u/typography";
 
 import { COPY_EXCLUDE_ATTRIBUTE } from "../mixins/copy-to-clipboard.js";
+import { codeBlockText } from "../styles/code-block-text.js";
 import { codeLines } from "../utils/code-lines.js";
 import { fileIcon } from "../utils/file-icon.js";
 
 import { CopyButton } from "./copy-button.js";
-
-/** Inline padding of every line, which a marked line splits between its bar and its text. */
-const LINE_INSET = "1rem";
-
-/** Width of the bar a marked line draws on its inline-start edge. */
-const MARK_BAR = "2px";
 
 /** Languages whose blocks are shell sessions: a `$ ` prompt marks a command, not code. */
 const SHELL_LANGUAGES = new Set(["sh", "bash", "shell", "zsh", "fish", "console", "terminal"]);
@@ -223,39 +217,15 @@ export function CodeBlock(handle: Handle<CodeBlock.Props, CodeBlock.Context>) {
 						bg("neutral.bg-tint"),
 						raw({ overflow: "hidden" }),
 						when(`&:has(> [${PART}=copy])`, raw({ "--ui-code-block-line-end": "3rem" })),
+						codeBlockText({ lineNumbers, digits, prompt: PROMPT }),
 					],
 					mix,
 				)}
 			>
 				{children ?? <DefaultHeader language={language} />}
 
-				<pre
-					data-not-typeset=""
-					data-line-numbers={lineNumbers ? "" : undefined}
-					mix={[
-						m(0),
-						overflowX("auto"),
-						fg("neutral.emphasis"),
-						font("mono"),
-						raw({
-							paddingBlock: "0.875rem",
-							paddingInline: 0,
-							border: 0,
-							borderRadius: 0,
-							background: "transparent",
-							fontSize: "0.8125rem",
-							lineHeight: 1.7,
-							whiteSpace: "pre",
-							tabSize: 4,
-							overscrollBehaviorInline: "contain",
-						}),
-					]}
-				>
-					<code
-						id={id}
-						className={language ? `language-${language}` : undefined}
-						mix={[lineRules(lineNumbers, digits)]}
-					>
+				<pre data-not-typeset="" data-line-numbers={lineNumbers ? "" : undefined}>
+					<code id={id} className={language ? `language-${language}` : undefined}>
 						{renderLines(lines)}
 					</code>
 				</pre>
@@ -383,83 +353,6 @@ CodeBlock.Copy = function CodeBlockCopy(handle: Handle<CodeBlock.CopyProps>) {
 		);
 	};
 };
-
-/**
- * Every rule the lines follow, in one block so a marked line's padding, bar and tint
- * resolve by specificity alone. The grid makes each line as wide as the longest one, so a
- * tint runs the full scroll width, and drops the newlines between lines from layout while
- * leaving them in the text a copy reads.
- *
- * Lines end on `--ui-code-block-line-end`, which a card with a floating copy button widens.
- *
- * @param lineNumbers Whether lines draw a gutter number.
- * @param digits Digits the widest line number needs.
- */
-function lineRules(lineNumbers: boolean, digits: number) {
-	let markedInset = `calc(${LINE_INSET} - ${MARK_BAR})`;
-	let tint = (tone: string) => `color-mix(in oklab, var(--ui-${tone}-fg) 12%, transparent)`;
-
-	return raw({
-		display: "grid",
-		minInlineSize: "100%",
-		inlineSize: "max-content",
-		counterReset: "line",
-		font: "inherit",
-		background: "transparent",
-		padding: 0,
-		"& > [data-line]": {
-			position: "relative",
-			minBlockSize: "1lh",
-			paddingInlineStart: LINE_INSET,
-			paddingInlineEnd: `var(--ui-code-block-line-end, ${LINE_INSET})`,
-			counterIncrement: "line",
-		},
-		"& > [data-mark]": {
-			paddingInlineStart: markedInset,
-			borderInlineStartWidth: MARK_BAR,
-			borderInlineStartStyle: "solid",
-		},
-		'& > [data-mark="highlight"]': {
-			backgroundColor: tint("brand"),
-			borderInlineStartColor: `var(--ui-brand-fg)`,
-		},
-		'& > [data-mark="add"]': {
-			backgroundColor: tint("success"),
-			borderInlineStartColor: `var(--ui-success-fg)`,
-		},
-		'& > [data-mark="remove"]': {
-			backgroundColor: tint("danger"),
-			borderInlineStartColor: `var(--ui-danger-fg)`,
-		},
-		'& > [data-mark="add"]::after, & > [data-mark="remove"]::after': {
-			position: "absolute",
-			insetInlineStart: "0.3rem",
-			userSelect: "none",
-			color: "var(--ui-neutral-fg-muted)",
-		},
-		'& > [data-mark="add"]::after': { content: '"+"' },
-		'& > [data-mark="remove"]::after': { content: '"-"' },
-		"& > [data-output]": { color: "var(--ui-neutral-fg-muted)" },
-		"& [data-prompt]::before": {
-			content: `"${PROMPT}"`,
-			userSelect: "none",
-			color: "var(--ui-neutral-fg-muted)",
-		},
-		...(lineNumbers
-			? {
-					"& > [data-line]::before": {
-						content: "counter(line)",
-						display: "inline-block",
-						inlineSize: `${digits}ch`,
-						marginInlineEnd: "1.5ch",
-						textAlign: "end",
-						userSelect: "none",
-						color: "var(--ui-neutral-fg-muted)",
-					},
-				}
-			: {}),
-	});
-}
 
 /** Props for {@link TitleIcon}. */
 interface TitleIconProps {
