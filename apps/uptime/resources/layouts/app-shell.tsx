@@ -31,9 +31,11 @@ import {
 	WorkflowIcon,
 	WrenchIcon,
 } from "@sdxc/icons";
+import { visuallyHidden } from "@sdxc/u/a11y";
+import { raw } from "@sdxc/u/general";
 import { grow, hstack, justify } from "@sdxc/u/layout";
 import { truncate } from "@sdxc/u/typography";
-import { Button, Menu } from "@sdxc/ui";
+import { Breadcrumbs, Button, Menu } from "@sdxc/ui";
 import { AppShell as Shell, readAppShellCookie } from "@sdxc/ui/app/app-shell";
 import { CommandPalette } from "@sdxc/ui/app/command-palette";
 import { KeyboardHelp } from "@sdxc/ui/app/keyboard-help";
@@ -88,6 +90,11 @@ namespace AppShell {
 		 * draws the shell without them.
 		 */
 		data?: AppShellData | null;
+		/**
+		 * Draws the header as one short row of the trail and the actions, for a workspace screen
+		 * that needs the height; the heading stays for assistive technology.
+		 */
+		compact?: boolean;
 		/** Draws the sidebar as the icon rail; read from its cookie on the request when unset. */
 		collapsed?: boolean;
 		/**
@@ -156,6 +163,7 @@ export default function AppShell(handle: Handle<AppShell.Props>) {
 			tabsLabel,
 			banner,
 			toast,
+			compact,
 			children,
 		} = handle.props;
 
@@ -398,38 +406,68 @@ export default function AppShell(handle: Handle<AppShell.Props>) {
 						</div>
 					</Shell.Topbar>
 					<Shell.Main>
-						<PageHeader>
-							{breadcrumbs?.length ? (
-								<PageHeader.Crumbs aria-label={t("breadcrumbs.label")}>
-									{breadcrumbs.map((crumb) => (
-										<PageHeader.Crumb href={crumb.href}>{crumb.label}</PageHeader.Crumb>
-									))}
-									<PageHeader.Crumb current>{heading}</PageHeader.Crumb>
-								</PageHeader.Crumbs>
-							) : null}
-							{parentCrumb?.href ? (
-								<PageHeader.Parent href={parentCrumb.href}>{parentCrumb.label}</PageHeader.Parent>
-							) : null}
-							<PageHeader.Title>{heading}</PageHeader.Title>
-							{status ? <PageHeader.Status>{status}</PageHeader.Status> : null}
-							{actions || primaryAction || overflow ? (
-								<PageHeader.Actions>
+						{compact ? (
+							<header
+								mix={[
+									hstack({ gap: 3, align: "center", justify: "between" }),
+									raw({ paddingBlockEnd: "0.75rem", minInlineSize: 0 }),
+								]}
+							>
+								<h1 mix={[visuallyHidden()]}>{heading}</h1>
+								<Breadcrumbs aria-label={t("breadcrumbs.label")}>
+									<Breadcrumbs.List>
+										{(breadcrumbs ?? []).map((crumb) => (
+											<Breadcrumbs.Item>
+												<Breadcrumbs.Link href={crumb.href}>{crumb.label}</Breadcrumbs.Link>
+											</Breadcrumbs.Item>
+										))}
+										<Breadcrumbs.Item>
+											<Breadcrumbs.Link aria-current="page">{heading}</Breadcrumbs.Link>
+										</Breadcrumbs.Item>
+									</Breadcrumbs.List>
+								</Breadcrumbs>
+								<div mix={[hstack({ gap: 3, align: "center" })]}>
 									{actions}
 									{primaryAction}
 									{overflow}
-								</PageHeader.Actions>
-							) : null}
-							{description ? <PageHeader.Description>{description}</PageHeader.Description> : null}
-							{tabs?.length ? (
-								<PageHeader.Tabs aria-label={tabsLabel}>
-									{tabs.map((tab) => (
-										<PageHeader.Tab href={tab.href} count={tab.count} current={tab.current}>
-											{tab.label}
-										</PageHeader.Tab>
-									))}
-								</PageHeader.Tabs>
-							) : null}
-						</PageHeader>
+								</div>
+							</header>
+						) : (
+							<PageHeader>
+								{breadcrumbs?.length ? (
+									<PageHeader.Crumbs aria-label={t("breadcrumbs.label")}>
+										{breadcrumbs.map((crumb) => (
+											<PageHeader.Crumb href={crumb.href}>{crumb.label}</PageHeader.Crumb>
+										))}
+										<PageHeader.Crumb current>{heading}</PageHeader.Crumb>
+									</PageHeader.Crumbs>
+								) : null}
+								{parentCrumb?.href ? (
+									<PageHeader.Parent href={parentCrumb.href}>{parentCrumb.label}</PageHeader.Parent>
+								) : null}
+								<PageHeader.Title>{heading}</PageHeader.Title>
+								{status ? <PageHeader.Status>{status}</PageHeader.Status> : null}
+								{actions || primaryAction || overflow ? (
+									<PageHeader.Actions>
+										{actions}
+										{primaryAction}
+										{overflow}
+									</PageHeader.Actions>
+								) : null}
+								{description ? (
+									<PageHeader.Description>{description}</PageHeader.Description>
+								) : null}
+								{tabs?.length ? (
+									<PageHeader.Tabs aria-label={tabsLabel}>
+										{tabs.map((tab) => (
+											<PageHeader.Tab href={tab.href} count={tab.count} current={tab.current}>
+												{tab.label}
+											</PageHeader.Tab>
+										))}
+									</PageHeader.Tabs>
+								) : null}
+							</PageHeader>
+						)}
 						{children}
 						<Toasts
 							labels={{ region: t("toasts.region"), dismiss: t("toasts.dismiss") }}

@@ -140,7 +140,7 @@ function inline(area: string) {
 }
 
 /** The viewport's width beside the editor's container: the collapsed rail and page margins. */
-const SHELL_CHROME_PX = 110;
+const SHELL_CHROME_PX = 62;
 
 /**
  * Hides a header control on a screen too narrow for the editor, where the form it submits is
@@ -315,6 +315,7 @@ export default function ThemeEditorPage(handle: Handle<ThemeEditorPage.Props>) {
 					isAdmin={ctx.membership.role === "admin"}
 					intl={ctx.intl}
 					collapsed
+					compact
 					heading={heading}
 					breadcrumbs={[
 						{
@@ -342,7 +343,10 @@ export default function ThemeEditorPage(handle: Handle<ThemeEditorPage.Props>) {
 						mix={[
 							container(CONTAINER),
 							raw({
-								blockSize: "calc(100dvh - var(--ui-app-sticky-top, 0px) - 9rem)",
+								blockSize: "calc(100dvh - var(--ui-app-sticky-top, 0px) - 5.875rem)",
+								marginBlockEnd: "calc(-1 * var(--ui-app-gutter, 1.5rem))",
+								marginInline: "calc(-1 * var(--ui-app-gutter, 1.5rem))",
+								borderBlockStart: "1px solid var(--ui-neutral-border)",
 								minBlockSize: "32rem",
 							}),
 						]}
@@ -830,7 +834,7 @@ function FilePanel(handle: Handle<FilePanel.Props>) {
 					problems={file.problems}
 					positionLabel={positionLabel(t)}
 				/>
-				<div mix={[p(0, 1, 1, 1), raw({ flex: "1 1 auto", minBlockSize: 0, display: "flex" })]}>
+				<div mix={[p(0, 2, 2, 2), raw({ flex: "1 1 auto", minBlockSize: 0, display: "flex" })]}>
 					<CodeEditor
 						id={editorId}
 						name={isLayout ? "layout" : "partial_source"}
