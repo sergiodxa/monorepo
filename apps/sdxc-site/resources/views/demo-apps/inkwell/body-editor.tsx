@@ -8,7 +8,6 @@
  */
 
 import type { EditorState, MarkType } from "@sdxc/wysiwyg";
-import type { Editor } from "@sdxc/wysiwyg/ui";
 import type { Handle, RemixNode } from "remix/component";
 
 import {
@@ -38,6 +37,7 @@ import { Button, Popover, Separator, ToggleButton } from "@sdxc/ui";
 import { Toolbar } from "@sdxc/ui/app/toolbar";
 import {
 	blockTypeAt,
+	Editor,
 	hasMark,
 	listKindAt,
 	setBlockType,
@@ -46,7 +46,7 @@ import {
 	toggleList,
 	toggleMark,
 } from "@sdxc/wysiwyg";
-import { editorFor, WysiwygEditor } from "@sdxc/wysiwyg/ui";
+import { WysiwygEditor } from "@sdxc/wysiwyg/ui";
 import { clientEntry, on, ref } from "remix/component";
 
 /** Props must be a `type` rather than an `interface` to satisfy `SerializableProps`. */
@@ -121,19 +121,25 @@ function keepFocus() {
 export const BodyEditor = clientEntry(
 	import.meta.url,
 	function BodyEditor(handle: Handle<BodyEditorProps>) {
-		let document = documentOf(handle.props.markdown);
-		let host: HTMLElement | undefined;
-		let state: EditorState | undefined;
+		let editor = new Editor(documentOf(handle.props.markdown));
+		let state = editor.state;
 		let linkField: HTMLInputElement | undefined;
 
-		/** @returns The editor inside this island, once it has mounted */
-		function editor(): Editor | undefined {
-			return editorFor(host?.querySelector("[data-wysiwyg]"));
+		/** Redraws the toolbar as the selection moves, for as long as the island is mounted. */
+		function follow(_node: HTMLElement, signal: AbortSignal): void {
+			editor.addEventListener(
+				"select",
+				(event) => {
+					state = event.state;
+					void handle.update();
+				},
+				{ signal },
+			);
 		}
 
 		/** Runs a formatting command on the editor and returns focus to it. */
 		function run(command: (state: EditorState) => EditorState): void {
-			editor()?.run(command, "format");
+			editor.run(command, "format");
 		}
 
 		/** Links the selection to the address typed into the popover, then closes it. */
@@ -151,7 +157,7 @@ export const BodyEditor = clientEntry(
 			if (!linkField) return;
 			let node = getSelection()?.focusNode;
 			let element = node instanceof Element ? node : node?.parentElement;
-			let anchor = host?.contains(element ?? null) ? element?.closest("a[href]") : null;
+			let anchor = editor.root?.contains(element ?? null) ? element?.closest("a[href]") : null;
 			linkField.value = anchor?.getAttribute("href") ?? "";
 			linkField.focus();
 		}
@@ -166,22 +172,13 @@ export const BodyEditor = clientEntry(
 		}
 
 		return () => {
-			let block = state ? blockTypeAt(state) : { type: "paragraph" as const };
-			let list = state ? listKindAt(state.document, state.selection.focus.path) : undefined;
-			let linked = state ? hasMark(state, "link") : false;
+			let block = blockTypeAt(state);
+			let list = listKindAt(state.document, state.selection.focus.path);
+			let linked = hasMark(state, "link");
 			let heading = (level: number) => block.type === "heading" && block.level === level;
 
 			return (
-				<div
-					mix={[
-						vstack({ gap: 3, align: "stretch" }),
-						ref((node) => (host = node)),
-						on("wysiwyg:select", (event) => {
-							state = event.state;
-							void handle.update();
-						}),
-					]}
-				>
+				<div mix={[vstack({ gap: 3, align: "stretch" }), ref(follow)]}>
 					<div
 						mix={[
 							raw({
@@ -212,7 +209,7 @@ export const BodyEditor = clientEntry(
 								<FormatToggle
 									label={mark.label}
 									keys={mark.keys}
-									pressed={state ? hasMark(state, mark.type) : false}
+									pressed={hasMark(state, mark.type)}
 									press={() => run((current) => toggleMark(current, mark.type))}
 								>
 									<mark.Icon size={16} aria-hidden="true" />
@@ -239,7 +236,7 @@ export const BodyEditor = clientEntry(
 							</FormatToggle>
 							<FormatToggle
 								label="Quote"
-								pressed={state ? inQuote(state) : false}
+								pressed={inQuote(state)}
 								press={() => run(toggleBlockquote)}
 							>
 								<TextQuoteIcon size={16} aria-hidden="true" />
@@ -283,10 +280,10 @@ export const BodyEditor = clientEntry(
 								<ListTodoIcon size={16} aria-hidden="true" />
 							</FormatToggle>
 							<Separator aria-orientation="vertical" mix={[raw({ blockSize: "1.25rem" })]} />
-							<HistoryButton label="Undo" keys="⌘Z" press={() => editor()?.undo()}>
+							<HistoryButton label="Undo" keys="⌘Z" press={() => editor.undo()}>
 								<Undo2Icon size={16} aria-hidden="true" />
 							</HistoryButton>
-							<HistoryButton label="Redo" keys="⌘⇧Z" press={() => editor()?.redo()}>
+							<HistoryButton label="Redo" keys="⌘⇧Z" press={() => editor.redo()}>
 								<Redo2Icon size={16} aria-hidden="true" />
 							</HistoryButton>
 						</Toolbar>
@@ -361,7 +358,7 @@ export const BodyEditor = clientEntry(
 						</Popover>
 					</div>
 					<WysiwygEditor
-						document={document}
+						editor={editor}
 						name={handle.props.name}
 						aria-label={handle.props["aria-label"]}
 						aria-placeholder={handle.props.placeholder}
