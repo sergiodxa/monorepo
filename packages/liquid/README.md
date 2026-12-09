@@ -41,9 +41,11 @@ function ProductCard(handle: Handle<{ product: { title: string } }>) {
 }
 
 let template = unwrap(
-	Liquid.parse(
-		`{% for product in products %}<product-card product={{ product }}></product-card>{% endfor %}`,
-	),
+	Liquid.parse(`
+		{% for product in products %}
+			<product-card product={{ product }} />
+		{% endfor %}
+	`),
 );
 let segments = unwrap(Liquid.evaluate(template, { variables: { products } }));
 
@@ -59,7 +61,7 @@ let node = unwrap(
 );
 ```
 
-`toRemix` places data only as text or attribute values, so a value can never become markup. An attribute written as exactly one `{{ }}` passes the original value to the component.
+`toRemix` places data only as text or attribute values, so a value can never become markup. An attribute written as exactly one `{{ }}` passes the original value to the component. A custom element, or any element registered in `components`, may close itself with `/>`; a template also rendered with `toHTML` closes it with an end tag, since browsers ignore the `/` and keep the element open.
 
 ### Check a template before saving it
 

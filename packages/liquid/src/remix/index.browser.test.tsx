@@ -134,6 +134,20 @@ describe("toRemix", () => {
 		expect(host.querySelector("monitor-card")).toBeNull();
 	});
 
+	test("closes a self-closing registered element and a self-closing custom element", () => {
+		received = null;
+		let host = mount(
+			"<div><monitor-card monitor={{ m }} /><status-bar /><p>after</p></div>",
+			{ m: { name: "API" } },
+			{ components: { "monitor-card": { component: MonitorCard } } },
+		);
+
+		expect(received!.monitor).toEqual({ name: "API" });
+		expect(host.querySelector("section[data-card] p")).toBeNull();
+		expect(host.querySelector("status-bar")!.childNodes).toHaveLength(0);
+		expect(host.querySelector("div > p")!.textContent).toBe("after");
+	});
+
 	test("leaves an unregistered custom element in place", () => {
 		let host = mount("<status-bar data-id=1><span>child</span></status-bar>");
 
