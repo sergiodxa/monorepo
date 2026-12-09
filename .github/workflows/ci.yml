@@ -18,6 +18,9 @@ defaults:
 on:
   workflow_dispatch:
   pull_request:
+    # `closed` starts a no-op run in the same concurrency group so a merge (or close)
+    # cancels any still-running jobs for that PR; jobs skip when action is closed.
+    types: [opened, synchronize, reopened, closed]
     paths-ignore:
       - "docs/**"
       - "*.md"
@@ -29,7 +32,7 @@ on:
       - "*.md"
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -37,6 +40,7 @@ jobs:
   # minute for it. Only a status from someone with write access counts; anything else runs in full.
   gate:
     name: Signoff
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -100,7 +104,7 @@ jobs:
   check:
     name: Check
     needs: gate
-    if: needs.gate.outputs.signed != 'true'
+    if: github.event.action != 'closed' && needs.gate.outputs.signed != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -130,6 +134,7 @@ jobs:
   # while the gate waits for a signoff, so the test jobs start as soon as the gate clears.
   entries:
     name: List test entries
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -148,7 +153,7 @@ jobs:
   test:
     name: Test (${{ matrix.entry }})
     needs: [gate, entries]
-    if: needs.gate.outputs.signed != 'true'
+    if: github.event.action != 'closed' && needs.gate.outputs.signed != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
