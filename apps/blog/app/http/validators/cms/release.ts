@@ -6,12 +6,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { defaulted, object, string } from "remix/data-schema";
+import { defaulted, object, optional, string } from "remix/data-schema";
 
+import { DOCUMENT_BODY, withDocumentBody } from "~/app/http/validators/cms/body";
 import { RELEASE_TITLE } from "~/app/models/releases";
 
 /** A title left out falls back to the one every releases post starts with. */
 export const ReleaseSchema = object({
 	title: defaulted(string(), RELEASE_TITLE),
 	content: defaulted(string(), ""),
-});
+	content_document: optional(DOCUMENT_BODY),
+}).transform(withDocumentBody);

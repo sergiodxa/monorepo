@@ -9,8 +9,10 @@
 
 import { Markdown } from "@sdxc/markdown";
 import { toHTML } from "@sdxc/markdown/html";
+import { parse } from "remix/data-schema";
 import { describe, expect, test } from "vitest";
 
+import { DOCUMENT_BODY } from "~/app/http/validators/cms/body";
 import { editorDocument } from "~/app/services/editor-document";
 import { seedBody } from "~/database/seed";
 
@@ -55,13 +57,11 @@ function rendered(document: Markdown.Document): string {
 		.trim();
 }
 
-/** @returns `markdown` opened in the editor and saved back without an edit */
+/** @returns `markdown` opened in the editor and saved back without an edit, as the form posts it */
 function roundTrip(markdown: string): string {
 	let json = editorDocument(markdown);
 	if (json === null) throw new Error("The body did not open in the editor");
-	let written = Markdown.stringify(JSON.parse(json) as Markdown.Document);
-	if (written.status !== "success") throw written.error;
-	return written.data;
+	return parse(DOCUMENT_BODY, json);
 }
 
 /** @returns The page `markdown` renders */

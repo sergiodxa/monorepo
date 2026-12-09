@@ -1,6 +1,7 @@
 /**
  * Tests the CMS body editor in a real browser: it opens on the document the server sends,
- * posts that body back as Markdown, and the toolbar's formatting reaches the posted field.
+ * posts that document back as JSON the server stores as Markdown, and the toolbar's
+ * formatting reaches the posted field.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,8 +10,10 @@
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
+import { parse } from "remix/data-schema";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { DOCUMENT_BODY } from "~/app/http/validators/cms/body";
 import { editorDocument } from "~/app/services/editor-document";
 import { CmsBodyEditor } from "~/resources/components/cms-body-editor";
 
@@ -31,7 +34,12 @@ function mount(markdown: string): { form: HTMLFormElement; editable: HTMLElement
 	if (json === null) throw new Error("The body did not parse");
 	mounted = render(
 		<form>
-			<CmsBodyEditor name="content" label="Content" placeholder="Start writing" document={json} />
+			<CmsBodyEditor
+				name="content_document"
+				label="Content"
+				placeholder="Start writing"
+				document={json}
+			/>
 		</form>,
 	);
 	let form = mounted.$("form");
@@ -42,9 +50,9 @@ function mount(markdown: string): { form: HTMLFormElement; editable: HTMLElement
 	return { form, editable };
 }
 
-/** @returns The Markdown the form posts for the body */
-function posted(form: HTMLFormElement): FormDataEntryValue | null {
-	return new FormData(form).get("content");
+/** @returns The Markdown the server stores for the document the form posts */
+function posted(form: HTMLFormElement): string {
+	return parse(DOCUMENT_BODY, new FormData(form).get("content_document"));
 }
 
 describe("CmsBodyEditor", () => {

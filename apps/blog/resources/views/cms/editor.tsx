@@ -110,7 +110,7 @@ export function WritingColumn(handle: Handle<WritingColumnProps>) {
 				/>
 				{document ? (
 					<CmsBodyEditor
-						name={body.name}
+						name={`${body.name}_document`}
 						label={body.label}
 						placeholder={body.placeholder}
 						document={document}

@@ -279,11 +279,30 @@ const SHORT_PREFIX: Record<PostShare.ShortKind, string> = { note: "", til: "TIL 
 export function shortContent(markdown: string): string {
 	let parsed = Markdown.parse(markdown);
 	if (isFailure(parsed)) return markdown.trim();
-	let walked = Markdown.walk(parsed.data.document, {
-		link: (node) => ({ type: "text", value: absolute(node.href), position: node.position }),
-	});
-	if (isFailure(walked)) return markdown.trim();
-	return toPlainText(walked.data, { code: true });
+	return shortText(parsed.data.document);
+}
+
+/**
+ * A note's or TIL's document as the plain text X receives, as {@link shortContent} reads it.
+ * It reads the tree alone, so the CMS editor counts the text as it is written without parsing.
+ */
+export function shortText(document: Markdown.Document): string {
+	return toPlainText(linksAsAddresses(document), { code: true });
+}
+
+/** `node` with every link in it replaced by its address as text. */
+function linksAsAddresses<Node extends Markdown.Node>(node: Node): Node {
+	if (node.type === "link") {
+		let address: Markdown.Text = {
+			type: "text",
+			value: absolute(node.href),
+			position: node.position,
+		};
+		return address as Markdown.Node as Node;
+	}
+	if (!("children" in node)) return node;
+	let children = (node.children as Markdown.Node[]).map((child) => linksAsAddresses(child));
+	return { ...node, children };
 }
 
 /** A link's address as posted: root-relative ones resolved against the site's origin. */

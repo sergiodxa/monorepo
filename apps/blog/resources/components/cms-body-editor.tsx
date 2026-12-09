@@ -1,7 +1,8 @@
 /**
  * Client island: a CMS post body as a rich-text editor. It opens on the document the server
  * parsed from the stored Markdown, offers a formatting toolbar, a `/` block menu and `:`
- * emoji suggestions, and posts the edited body as Markdown under `name`.
+ * emoji suggestions, and posts the edited document as JSON under `name`, which the server
+ * checks and writes back as Markdown, so the browser never parses or writes Markdown.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -60,7 +61,7 @@ import { clientEntry, on, ref } from "remix/component";
 
 /** Serializable props for {@link CmsBodyEditor} and {@link BodyEditor}. */
 type BodyEditorProps = {
-	/** The form field the body posts under, as Markdown. */
+	/** The form field the body's document posts under, as JSON. */
 	name: string;
 	label: string;
 	placeholder: string;
@@ -195,7 +196,7 @@ function keepFocus() {
 
 /**
  * The writing column's body: the post as it will read, edited in place. The form posts the
- * Markdown the server stores, and a reset puts back the body the page loaded with.
+ * document, which the server stores as Markdown, and a reset puts back the body it loaded with.
  */
 export const CmsBodyEditor = clientEntry(
 	import.meta.url,
@@ -206,7 +207,7 @@ export const CmsBodyEditor = clientEntry(
 
 /**
  * The editor, toolbar and menus inside an island that owns them. Every edit fires `input` from
- * the field holding the Markdown, so a wrapper can follow the body as it is written.
+ * the field holding the document's JSON, so a wrapper can follow the body as it is written.
  */
 export function BodyEditor(handle: Handle<BodyEditorProps>) {
 	let slash = slashCommands(defaultSlashCommands());

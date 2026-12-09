@@ -9,9 +9,11 @@
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
+import { parse } from "remix/data-schema";
 import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import { DOCUMENT_BODY } from "~/app/http/validators/cms/body";
 import { editorDocument } from "~/app/services/editor-document";
 import { shortBudget } from "~/app/services/share";
 import { ShortField } from "~/resources/components/short-field";
@@ -61,7 +63,13 @@ describe("ShortField", () => {
 		expect(count(result)).toContain(`${String(budget - 11)} of ${String(budget)}`);
 		let form = result.$("form");
 		if (!(form instanceof HTMLFormElement)) throw new Error("The field has no form");
-		expect(new FormData(form).get("content")).toBe("Hello world\n");
+		expect(parse(DOCUMENT_BODY, new FormData(form).get("content_document"))).toBe("Hello world\n");
+	});
+
+	test("weighs a link in the document as X does, by its address", () => {
+		let result = mount("See [the docs](https://example.com/a/very/long/path/to/the/docs).");
+		let budget = shortBudget("note");
+		expect(count(result)).toContain(`${String(budget - 28)} of ${String(budget)}`);
 	});
 
 	test("keeps the Markdown textarea when the server sends no document", () => {
