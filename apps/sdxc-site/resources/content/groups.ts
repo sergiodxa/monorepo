@@ -79,6 +79,7 @@ export const PACKAGE_GROUPS: PackageGroupDefinition[] = [
 		packages: [
 			"markdown",
 			"wysiwyg",
+			"liquid",
 			"math",
 			"diagram",
 			"synth",
