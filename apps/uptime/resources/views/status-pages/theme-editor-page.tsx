@@ -151,9 +151,27 @@ function referenceFrom(size: number): number {
 	return filesFrom(size) + REFERENCE_WIDTH_PX;
 }
 
-/** The container width from which the split view fits the preview beside an 80-column editor. */
+/**
+ * The container width from which the split view fits the preview beside an 80-column editor;
+ * the file list opens as a sheet while it shows, so the editor and preview get the whole row.
+ */
 function splitFrom(size: number): number {
-	return filesFrom(size) + PREVIEW_MIN_PX;
+	return editorWidth(size) + PREVIEW_MIN_PX;
+}
+
+/** A side column opened over the page as a sheet, from the edge it sits on. */
+function sheet() {
+	return {
+		display: "flex",
+		position: "fixed",
+		insetBlock: 0,
+		inlineSize: "min(20rem, 90vw)",
+		blockSize: "100dvh",
+		maxBlockSize: "none",
+		margin: 0,
+		border: 0,
+		boxShadow: "var(--ui-shadow-lg)",
+	};
 }
 
 /** A side column drawn in its place in the grid, rather than as a sheet. */
@@ -202,17 +220,7 @@ function layoutRules() {
 			minBlockSize: 0,
 			overflowY: "auto",
 		},
-		"& [data-part=files]:popover-open, & [data-part=reference]:popover-open": {
-			display: "flex",
-			position: "fixed",
-			insetBlock: 0,
-			inlineSize: "min(20rem, 90vw)",
-			blockSize: "100dvh",
-			maxBlockSize: "none",
-			margin: 0,
-			border: 0,
-			boxShadow: "var(--ui-shadow-lg)",
-		},
+		"& [data-part=files]:popover-open, & [data-part=reference]:popover-open": sheet(),
 		"& [data-part=files]:popover-open": { insetInlineStart: 0, insetInlineEnd: "auto" },
 		"& [data-part=reference]:popover-open": { insetInlineEnd: 0, insetInlineStart: "auto" },
 		"& [data-part=toolbar]": { gridArea: "toolbar" },
@@ -253,11 +261,27 @@ function layoutRules() {
 			[`@container ${CONTAINER} (min-width: ${splitFrom(size)}px)`]: {
 				"& [data-view-option=split]": { display: "inline-flex" },
 				"&:has([name=editor_view][value=split]:checked)": {
-					gridTemplateColumns: `${FILES_WIDTH_PX}px minmax(${editorWidth(size)}px, 1fr) minmax(${PREVIEW_MIN_PX}px, 1fr)`,
-					gridTemplateAreas: '"files toolbar toolbar" "files main preview"',
-					"& [data-part=preview]": { display: "flex", gridArea: "preview" },
-					"& [data-part=reference]:not(:popover-open)": { display: "none" },
-					"& [data-toggle=reference]": { display: "inline-flex" },
+					gridTemplateColumns: `minmax(${editorWidth(size)}px, 1fr) minmax(${PREVIEW_MIN_PX}px, 1fr)`,
+					gridTemplateAreas: '"toolbar toolbar" "main preview"',
+					"& [data-part=preview]": {
+						display: "flex",
+						gridArea: "preview",
+						borderInlineStart: "1px solid var(--ui-neutral-border)",
+					},
+					"& [data-part=files]:not(:popover-open), & [data-part=reference]:not(:popover-open)": {
+						display: "none",
+					},
+					"& [data-part=files]:popover-open": {
+						...sheet(),
+						insetInlineStart: 0,
+						insetInlineEnd: "auto",
+					},
+					"& [data-part=reference]:popover-open": {
+						...sheet(),
+						insetInlineEnd: 0,
+						insetInlineStart: "auto",
+					},
+					"& [data-toggle]": { display: "inline-flex" },
 				},
 			},
 		};
@@ -1099,13 +1123,7 @@ function PreviewPane(handle: Handle<PreviewPane.Props>) {
 			<section
 				data-part="preview"
 				aria-label={t("page.themeEditor.preview.title")}
-				mix={[
-					raw({
-						flexDirection: "column",
-						minInlineSize: 0,
-						borderInlineStart: "1px solid var(--ui-neutral-border)",
-					}),
-				]}
+				mix={[raw({ flexDirection: "column", minInlineSize: 0 })]}
 			>
 				<div
 					mix={[
