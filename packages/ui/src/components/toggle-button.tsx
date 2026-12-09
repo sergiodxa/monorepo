@@ -26,7 +26,7 @@ import type { SemanticColor } from "../utils/semantic-color.js";
 
 import { hitArea } from "../styles/hit-area.js";
 import { interactiveTransition } from "../styles/interactive-transition.js";
-import { glyphEdges } from "../utils/glyph-edges.js";
+import { glyphEdges, holdsOnlyAGlyph } from "../utils/glyph-edges.js";
 import { warnIfNoAccessibleName } from "../utils/warn-if-no-accessible-name.js";
 
 /** Semantic color role {@link ToggleButton} falls back to when `color` is omitted. */
@@ -126,6 +126,7 @@ export function ToggleButton(handle: Handle<ToggleButton.Props>) {
 		let resolvedSize = size ?? DEFAULT_SIZE;
 		let resolvedPressed = resolveAriaPressed(pressed);
 		let edges = glyphEdges(children);
+		let iconOnly = holdsOnlyAGlyph(children);
 
 		warnIfNoAccessibleName(
 			handle.props,
@@ -142,6 +143,7 @@ export function ToggleButton(handle: Handle<ToggleButton.Props>) {
 				data-size={resolvedSize}
 				data-glyph-start={edges.start || undefined}
 				data-glyph-end={edges.end || undefined}
+				data-icon-only={iconOnly || undefined}
 				mix={mergeMix(
 					[
 						when("&:focus-visible", [
@@ -201,6 +203,28 @@ export function ToggleButton(handle: Handle<ToggleButton.Props>) {
 							pie("0.75rem"),
 							when('&[data-size="sm"]', pie("0.5rem")),
 							when('&[data-size="lg"]', pie("1rem")),
+						]),
+						/**
+						 * A toggle holding a glyph and nothing else is a target for that glyph alone, so it
+						 * takes a square footprint as tall as its row, sized by the same custom properties
+						 * as an icon-only button so a toolbar resizes both with one declaration.
+						 */
+						when("&[data-icon-only]", [
+							pi(0),
+							pb(0),
+							is("var(--ui-button-icon-size-md, 2.5rem)"),
+							bs("var(--ui-button-icon-size-md, 2.5rem)"),
+							minBs("var(--ui-button-icon-size-md, 2.5rem)"),
+							when('&[data-size="sm"]', [
+								is("var(--ui-button-icon-size-sm, 2rem)"),
+								bs("var(--ui-button-icon-size-sm, 2rem)"),
+								minBs("var(--ui-button-icon-size-sm, 2rem)"),
+							]),
+							when('&[data-size="lg"]', [
+								is("var(--ui-button-icon-size-lg, 3rem)"),
+								bs("var(--ui-button-icon-size-lg, 3rem)"),
+								minBs("var(--ui-button-icon-size-lg, 3rem)"),
+							]),
 						]),
 						text("sm"),
 						data("size", "sm", text("xs")),

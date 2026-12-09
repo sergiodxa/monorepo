@@ -8,7 +8,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
+import type { Handle, Props as TagProps } from "@remix-run/component";
 
 import { LoaderCircleIcon } from "@sdxc/icons";
 import { bg, border, fg, outline } from "@sdxc/u/color";
@@ -35,7 +35,7 @@ import { spin } from "../animations/keyframes.js";
 import { hitArea } from "../styles/hit-area.js";
 import { interactiveTransition } from "../styles/interactive-transition.js";
 import { surfaceControl } from "../styles/surface-control.js";
-import { glyphEdges } from "../utils/glyph-edges.js";
+import { glyphEdges, holdsOnlyAGlyph } from "../utils/glyph-edges.js";
 import { warnIfNoAccessibleName } from "../utils/warn-if-no-accessible-name.js";
 
 import { CtaGroup } from "./cta-group.js";
@@ -104,18 +104,6 @@ export namespace Button {
 		 */
 		isPending?: boolean;
 	}
-}
-
-/**
- * Reports whether `children` is a lone glyph, which is what makes a button a target for
- * that glyph rather than for a label. A selector cannot answer this: `:only-child`
- * counts elements, so a button holding text beside one icon still matches it.
- *
- * @param children The button's own children.
- * @returns Whether the button renders a single element and no text of its own.
- */
-function holdsOnlyAGlyph(children: RemixNode): boolean {
-	return typeof children === "object" && children !== null && !Array.isArray(children);
 }
 
 /**

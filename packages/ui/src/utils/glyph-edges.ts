@@ -1,11 +1,13 @@
 /**
- * Reports which edges of a labelled control's content are elements rather than text,
- * so a button can trim the padding beside a leading or trailing glyph — a question a
- * selector cannot answer, since `:first-child` and `:last-child` skip text nodes.
+ * Reports which edges of a control's content are elements rather than text, and whether it
+ * holds a lone glyph, so a button can trim the padding beside a glyph or take a square
+ * footprint — questions a selector cannot answer, since `:first-child` skips text nodes.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+
+import type { RemixNode } from "@remix-run/component";
 
 /**
  * Which edges of a control's rendered children are elements.
@@ -51,4 +53,16 @@ export function glyphEdges(children: unknown): GlyphEdges {
 	let rendered = children.filter(rendersSomething);
 	if (rendered.length < 2) return { start: false, end: false };
 	return { start: isElementNode(rendered[0]), end: isElementNode(rendered[rendered.length - 1]) };
+}
+
+/**
+ * Reports whether `children` is a lone glyph, which is what makes a button a target for
+ * that glyph rather than for a label. A selector cannot answer this: `:only-child`
+ * counts elements, so a button holding text beside one icon still matches it.
+ *
+ * @param children The button's own children.
+ * @returns Whether the button renders a single element and no text of its own.
+ */
+export function holdsOnlyAGlyph(children: RemixNode): boolean {
+	return typeof children === "object" && children !== null && !Array.isArray(children);
 }
