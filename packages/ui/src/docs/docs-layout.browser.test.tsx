@@ -37,11 +37,13 @@ interface LayoutOptions extends Partial<DocsLayout.Props> {
 	children?: JSX.Element;
 	footer?: JSX.Element;
 	main?: boolean;
+	/** What the rail holds below the outline, such as a card. */
+	rail?: JSX.Element;
 }
 
 /** Mounts the shell with a long article and a plain sidebar under a 64px sticky header. */
 function mountLayout(options: LayoutOptions = {}) {
-	let { children, footer, main, ...props } = options;
+	let { children, footer, main, rail, ...props } = options;
 	let nav = (
 		<nav aria-label="Documentation">
 			<a href="/docs/install">Install</a>
@@ -79,6 +81,7 @@ function mountLayout(options: LayoutOptions = {}) {
 				</DocsLayout.Content>
 				<DocsLayout.Rail>
 					<DocsLayout.Outline>On this page</DocsLayout.Outline>
+					{rail}
 				</DocsLayout.Rail>
 				{footer ? <DocsLayout.Footer>{footer}</DocsLayout.Footer> : null}
 			</DocsLayout.Shell>
@@ -326,6 +329,16 @@ describe("DocsLayout with a footer", () => {
 		expect(footer.right).toBeCloseTo(rail.right, 0);
 		expect(footer.top).toBeGreaterThanOrEqual(rail.bottom);
 		expect(sidebar.bottom).toBeCloseTo(window.innerHeight, 0);
+	});
+
+	test("lifts a rail taller than the viewport off the footer at the page's end", async () => {
+		await page.viewport(1440, 900);
+		mountWithFooter(4000, { rail: <div style="block-size: 1200px">Sponsor</div> });
+		await scrollTo(document.documentElement.scrollHeight);
+		let rail = rect('[data-slot="docs-rail"]');
+		let footer = rect('[data-testid="footer"]');
+
+		expect(footer.top).toBeGreaterThanOrEqual(rail.bottom);
 	});
 
 	test("spans the article column when docked without a rail", async () => {

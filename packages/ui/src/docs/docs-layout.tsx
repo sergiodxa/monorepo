@@ -529,8 +529,9 @@ DocsLayout.Article = function DocsLayoutArticle(handle: Handle<DocsLayout.Articl
 
 /**
  * The heading rail beside the article from 75rem, sticky below the chrome and scrolling on
- * its own, stacking what it holds 1.5rem apart. It draws nothing on a page with too few
- * headings, so the shell keeps two columns.
+ * its own, stacking what it holds 1.5rem apart. It sticks within the article's row, so at the
+ * page's end it rises with the article and leaves the footer clear. It draws nothing on a
+ * page with too few headings, so the shell keeps two columns.
  *
  * @param handle Runtime handle carrying the rail's props.
  * @returns The render function producing the rail.
@@ -543,14 +544,17 @@ DocsLayout.Rail = function DocsLayoutRail(handle: Handle<DocsLayout.RailProps>) 
 
 		return (
 			<div
-				{...rest}
-				data-slot="docs-rail"
 				data-docs-layout-part="rail"
-				mix={mergeMix(
-					[
-						hidden(),
-						media(RAIL_QUERY, [
-							raw({ gridRow: "1" }),
+				mix={[
+					hidden(),
+					media(RAIL_QUERY, raw({ display: "block", gridRow: "1", alignSelf: "stretch" })),
+				]}
+			>
+				<div
+					{...rest}
+					data-slot="docs-rail"
+					mix={mergeMix(
+						[
 							vstack({ gap: 6 }),
 							sticky(),
 							insBs("var(--docs-sticky-top)"),
@@ -558,11 +562,11 @@ DocsLayout.Rail = function DocsLayoutRail(handle: Handle<DocsLayout.RailProps>) 
 							overflowY("auto"),
 							raw({ scrollbarWidth: "thin" }),
 							pb("2.5rem"),
-						]),
-					],
-					mix,
-				)}
-			/>
+						],
+						mix,
+					)}
+				/>
+			</div>
 		);
 	};
 };
