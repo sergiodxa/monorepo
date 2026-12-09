@@ -10,7 +10,7 @@
 import type { RemixNode } from "remix/component";
 
 import { formatDateTime, formatRange } from "@sdxc/dates";
-import { conditional, etag, policy, vary } from "@sdxc/http/cache";
+import { conditional, etag, vary } from "@sdxc/http/cache";
 import { notFound } from "@sdxc/http/response/html";
 import { CalendarIcon, ClockIcon } from "@sdxc/icons";
 import { MicroTime, mf } from "@sdxc/microformats/ui";
@@ -25,11 +25,13 @@ import { hover } from "@sdxc/u/state";
 import { fontSize, textAlign, textDecoration, weight } from "@sdxc/u/typography";
 import { Badge } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app";
+import { cacheTag } from "@sdxc/workers-cache";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
 import type { ServiceStatus } from "~/app/services/status-page";
 
+import { STATUS_PAGE, TAGS } from "~/app/initializers/cache";
 import { SEO } from "~/app/initializers/seo";
 import { apportionCostByTeam } from "~/app/services/cost";
 import { loadStatusCard, socialCardHash, socialCardUrl } from "~/app/services/social-card";
@@ -54,13 +56,6 @@ import routes from "~/routes/web";
  * `renderedAt` rounds to, keeping the page current and its `ETag` stable.
  */
 const CACHE_WINDOW_MS = 60_000;
-
-/**
- * How long a stale copy may be served while one request refreshes it, in
- * milliseconds. Five minutes of cover turns an incident's traffic spike into
- * cache hits behind one origin request, serving slightly-old numbers meanwhile.
- */
-const STALE_WHILE_REVALIDATE_MS = 300_000;
 
 /**
  * GET /status/:slug — the public view of a status page. Viewing it apportions
@@ -412,31 +407,31 @@ export default createAction(routes.statusPage, async (ctx) => {
 		</DocumentLayout>,
 	);
 
-	return await withCachePolicy(ctx.request, response);
+	return await withCachePolicy(ctx.request, response, slug);
 });
 
 /**
  * Gives a rendered page its HTTP cache policy and answers a still-current
- * client copy with a `304`. `Vary` includes `Cookie` since the markup is
- * translated per viewer, with a weak `ETag` matching each fresh render.
+ * client copy with a `304`. The status-page tag lets a configuration write
+ * retire the copy immediately; `Vary` includes language so each locale keeps
+ * its own entry.
  *
  * @param request - The incoming request, carrying the viewer's validators.
  * @param response - The rendered page.
+ * @param slug - The public status page slug, naming the purge tag.
  * @returns The page with its policy and validator, or a `304` carrying no body.
  */
-async function withCachePolicy(request: Request, response: Response): Promise<Response> {
+async function withCachePolicy(
+	request: Request,
+	response: Response,
+	slug: string,
+): Promise<Response> {
 	let body = await response.text();
 
 	let headers = new Headers(response.headers);
-	headers.set(
-		"Cache-Control",
-		policy({
-			visibility: "public",
-			maxAge: CACHE_WINDOW_MS,
-			staleWhileRevalidate: STALE_WHILE_REVALIDATE_MS,
-		}).toString(),
-	);
-	vary(headers, ["Accept-Language", "Cookie"]);
+	headers.set("Cache-Control", STATUS_PAGE);
+	headers.set("Cache-Tag", cacheTag([TAGS.statusPage(slug)]));
+	vary(headers, ["Accept-Language"]);
 
 	let tag = await etag(body, { weak: true });
 	if (!isFailure(tag)) headers.set("ETag", tag.data);

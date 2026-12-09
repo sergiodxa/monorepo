@@ -16,6 +16,8 @@ import type { Route } from "remix/routes";
 
 import { database } from "@sdxc/database-middleware";
 import { generateUUID } from "@sdxc/uuid/v4";
+import { createRecordingCache } from "@sdxc/workers-cache";
+import workersCache from "@sdxc/workers-cache/middleware";
 import { renderToStream } from "remix/component/server";
 import { asyncContext } from "remix/middleware/async-context";
 import { Auth } from "remix/middleware/auth";
@@ -135,7 +137,13 @@ async function send(
 	params: [string, string][],
 ): Promise<Response> {
 	let router = createRouter({
-		middleware: [asyncContext(), database(db), models(), formData() as Middleware],
+		middleware: [
+			asyncContext(),
+			database(db),
+			models(),
+			formData() as Middleware,
+			workersCache({ cache: () => createRecordingCache() }),
+		],
 	});
 	router.map(route, {
 		middleware: [

@@ -32,7 +32,9 @@ import { securityHeaders } from "@sdxc/security-headers/middleware";
 import { remixCsp } from "@sdxc/security-headers/remix";
 import { trace } from "@sdxc/trace-context/middleware";
 import { wellKnown } from "@sdxc/well-known/middleware";
+import workersCache from "@sdxc/workers-cache/middleware";
 import { x402 } from "@sdxc/x402/middleware";
+import { cache as platformCache } from "cloudflare:workers";
 import { asyncContext } from "remix/middleware/async-context";
 import { cop } from "remix/middleware/cop";
 import { csp, getCspNonce } from "remix/middleware/csp";
@@ -144,8 +146,8 @@ function adminGuards(ability: AnyAbility): Middleware[] {
 const ACCOUNT_GUARDS: Middleware[] = [requireUser];
 
 /**
- * Mapped ahead of every public landing page's controller, so the viewer's browser keeps the
- * rendered page for five minutes and a link prefetch answers the navigation that follows it.
+ * Mapped ahead of every public landing page's controller, so the edge keeps the anonymous
+ * copy for the life of the deploy and a signed-in visitor is refused a shared entry.
  */
 const PUBLIC_PAGE_GUARDS: Middleware[] = [publicPageCache()];
 
@@ -263,6 +265,11 @@ export function createWebRouter(options: WebRouterOptions) {
 			billing({ provider: polar }),
 			createSessionMiddleware(options.kv, options.cookieSecret, options.secure),
 			auth,
+			/**
+			 * After the session so an empty anonymous session still shares the edge copy, and a
+			 * signed-in visitor is refused a public declaration instead of poisoning it.
+			 */
+			workersCache({ cache: () => platformCache }),
 			/**
 			 * Publishes `ctx.flags` on every surface, machine ones included — the ad-hoc ping
 			 * endpoint reads a flag before it reads a body.

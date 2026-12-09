@@ -176,15 +176,18 @@ describe("public page caching", () => {
 		routes.marketing.feature.href({ slug: "monitors" }),
 		routes.trust.href(),
 		routes.docs.show.href({ slug: "quickstart" }),
-	])("%s lets the browser keep the page, with the CSP for its own nonce", async (path) => {
+	])("%s keeps the anonymous page at the edge, with the CSP for its own nonce", async (path) => {
 		viewer = null;
 
 		let response = await get(path, { Accept: "text/html" });
 
 		expect(response.status).toBe(200);
-		expect(response.headers.get("Cache-Control")).toBe("private, max-age=300");
+		expect(response.headers.get("Cache-Control")).toBe(
+			"public, max-age=0, s-maxage=31536000, must-revalidate",
+		);
+		expect(response.headers.get("Cache-Tag")).toBe("bundle");
 		expect(response.headers.get("Vary")?.split(", ")).toEqual(
-			expect.arrayContaining(["Cookie", "Accept-Language"]),
+			expect.arrayContaining(["Accept-Language"]),
 		);
 		let policy = response.headers.get("Content-Security-Policy-Report-Only") ?? "";
 		let nonce = (await response.text()).match(/nonce="([^"]+)"/)?.[1];
@@ -217,13 +220,14 @@ describe("public page caching", () => {
 		);
 	});
 
-	test("leaves an unknown marketing slug's 404 uncached", async () => {
+	test("keeps an unknown marketing slug's 404 out of the shared edge", async () => {
 		viewer = null;
 
 		let response = await get(routes.marketing.feature.href({ slug: "no-such-feature" }));
 
 		expect(response.status).toBe(404);
-		expect(response.headers.get("Cache-Control")).toBeNull();
+		expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+		expect(response.headers.get("Cache-Tag")).toBeNull();
 		expect(response.headers.get("Vary")).toBeNull();
 	});
 
@@ -232,7 +236,7 @@ describe("public page caching", () => {
 
 		let response = await get(routes.app.team.dashboard.index.href({ team: team.slug }));
 
-		expect(response.headers.get("Cache-Control")).not.toBe("private, max-age=300");
+		expect(response.headers.get("Cache-Control")).not.toContain("s-maxage=31536000");
 	});
 });
 
