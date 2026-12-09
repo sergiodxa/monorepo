@@ -156,6 +156,17 @@ Answers the raw MAC bytes. `options.hash` is `"SHA-1"`, `"SHA-256"` (default), `
 
 Recomputes the MAC and compares it in constant time. A string `signature` is read as hex, and a string that is not hex answers `success(false)`, so a malformed header fails closed.
 
+#### `@sdxc/crypto/sync`: `md5`, `sha1`, `sha256`, `hmac(algorithm, key, data)`
+
+The same digests returned as `Bytes` at once, for code that cannot await, such as a template filter, plus MD5 and SHA-1 for formats that still name them. `algorithm` is `"md5"`, `"sha1"` or `"sha256"`.
+
+```typescript
+import { Hex } from "@sdxc/crypto/encoding";
+import { hmac } from "@sdxc/crypto/sync";
+
+let signature = Hex.encode(hmac("sha256", secret, body));
+```
+
 #### `timingSafeEqual(left: BinaryLike, right: BinaryLike): boolean`
 
 Compares byte for byte with no early exit, so the running time depends only on the input lengths. Strings compare as their UTF-8 bytes.

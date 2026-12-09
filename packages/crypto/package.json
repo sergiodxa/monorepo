@@ -9,7 +9,8 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
-		"./encoding": "./src/encoding.ts"
+		"./encoding": "./src/encoding.ts",
+		"./sync": "./src/sync.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"
