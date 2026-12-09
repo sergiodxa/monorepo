@@ -326,7 +326,7 @@ function fromCreated(created: CreatedIssue): Issue {
 		assignee: created.assignee,
 		labels: [],
 		project: created.project,
-		description: created.description === "" ? [] : created.description.split(/\n{2,}/),
+		description: created.description,
 		createdBy: ME,
 		createdAt: at,
 		updatedAt: at,

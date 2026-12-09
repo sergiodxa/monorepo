@@ -36,8 +36,8 @@ import {
 } from "@sdxc/ui";
 import { SaveStatus } from "@sdxc/ui/app/save-status";
 
-import { EmojiTextarea } from "~/resources/views/demo-apps/emoji-textarea";
 import { expandEmoji } from "~/resources/views/demo-apps/expand-emoji";
+import { RichTextField } from "~/resources/views/demo-apps/rich-text-field";
 
 import type { Change } from "./data";
 import type { IssueView, VisitorState } from "./state";
@@ -61,6 +61,7 @@ import {
 	isClosed,
 } from "./data";
 import { PersonTile, PriorityIcon, ProjectGlyph, StatusIcon } from "./glyphs";
+import { IssueText, MENTION_PEOPLE } from "./issue-text";
 import { SAVE_LABELS } from "./labels";
 import { SavingSignal } from "./saving-signal";
 import { SAVED_WINDOW_MS, allIssues } from "./state";
@@ -549,19 +550,7 @@ function Activity(handle: Handle<{ issue: IssueView; returnTo: string; frame?: s
 							</Timeline.Time>
 						</Timeline.Line>
 						<Timeline.Body>
-							<p
-								id={`comment-${comment.id}`}
-								mix={[
-									raw({
-										margin: "0",
-										fontSize: "0.875rem",
-										lineHeight: "1.375rem",
-										whiteSpace: "pre-wrap",
-									}),
-								]}
-							>
-								{expandEmoji(comment.body)}
-							</p>
+							<IssueText id={`comment-${comment.id}`} text={comment.body} team={issue.team} />
 						</Timeline.Body>
 					</Timeline.Event>
 				),
@@ -588,14 +577,16 @@ function Activity(handle: Handle<{ issue: IssueView; returnTo: string; frame?: s
 					<label htmlFor={`cairn-comment-${issue.id}`} mix={[visuallyHidden()]}>
 						Leave a comment
 					</label>
-					<EmojiTextarea
+					<RichTextField
 						id={`cairn-comment-${issue.id}`}
 						name="body"
-						variant="cairn"
-						rows={3}
-						maxLength={600}
-						required
+						aria-label="Leave a comment"
 						placeholder="Leave a comment…"
+						variant="field"
+						required
+						toolbar
+						emoji="unicode"
+						mentions={MENTION_PEOPLE}
 					/>
 					<span mix={[raw({ display: "flex", justifyContent: "flex-end" })]}>
 						<Button type="submit" size="sm" variant="outline" color="neutral">
@@ -839,7 +830,7 @@ export function IssueDetail(handle: Handle<IssueDetail.Props>) {
 								</h2>
 							);
 						})}
-						{issue.description.length === 0 ? (
+						{issue.description.trim() === "" ? (
 							<p
 								mix={[
 									raw({ margin: "0", fontSize: "0.9375rem", color: "var(--ui-neutral-fg-muted)" }),
@@ -848,21 +839,7 @@ export function IssueDetail(handle: Handle<IssueDetail.Props>) {
 								No description yet.
 							</p>
 						) : (
-							issue.description.map((paragraph) => (
-								<p
-									mix={[
-										raw({
-											margin: "0",
-											fontSize: "0.9375rem",
-											lineHeight: "1.5rem",
-											color: "var(--ui-neutral-fg)",
-											maxInlineSize: "65ch",
-										}),
-									]}
-								>
-									{expandEmoji(paragraph)}
-								</p>
-							))
+							<IssueText text={issue.description} team={issue.team} size="description" />
 						)}
 					</div>
 					<aside

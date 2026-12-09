@@ -17,7 +17,7 @@ import { text } from "@sdxc/u/typography";
 import { Button, Dialog, HeadingScope, Label, Select } from "@sdxc/ui";
 
 import { EmojiInputField } from "~/resources/views/demo-apps/emoji-input-field";
-import { EmojiTextarea } from "~/resources/views/demo-apps/emoji-textarea";
+import { RichTextField } from "~/resources/views/demo-apps/rich-text-field";
 
 import type { PriorityId, StatusId } from "./data";
 
@@ -33,6 +33,7 @@ import {
 	TEAMS,
 	actionHref,
 } from "./data";
+import { MENTION_PEOPLE } from "./issue-text";
 
 /** What the form shows: the defaults, or what a refused post carried. */
 export interface CreateDraft {
@@ -124,13 +125,16 @@ export function CreateIssueFields(handle: Handle<CreateIssueFields.Props>) {
 				/>
 				<div mix={[vstack({ gap: 1.5, align: "stretch" })]}>
 					<Label htmlFor={`${id}-description`}>Description</Label>
-					<EmojiTextarea
+					<RichTextField
 						id={`${id}-description`}
 						name="description"
-						variant="cairn"
-						rows={4}
+						aria-label="Description"
 						placeholder="Add a description…"
 						defaultValue={draft.description}
+						variant="field"
+						toolbar
+						emoji="unicode"
+						mentions={MENTION_PEOPLE}
 					/>
 				</div>
 				<div

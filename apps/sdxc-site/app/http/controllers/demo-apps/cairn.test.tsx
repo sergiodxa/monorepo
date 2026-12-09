@@ -319,6 +319,20 @@ describe("Cairn edits", () => {
 		let body = await page("issue/WEB-140", cookiesFrom(response));
 		expect(body).toContain("Fixed by disabling Apply while the request runs.");
 	});
+
+	test("a comment's Markdown draws formatted, its mention linked to the person's issues", async () => {
+		let response = await post(href("issue/WEB-140"), [
+			["issue", "WEB-140"],
+			["intent", "comment"],
+			["body", "**Fixed** for @tomasz, see [the PR](https://example.com/pr/1)\n\n> a quote\n"],
+		]);
+		let body = await page("issue/WEB-140", cookiesFrom(response));
+		expect(body).toContain("<strong>Fixed</strong>");
+		expect(body).toContain(`href="${href("team/web?assignee=tomasz")}"`);
+		expect(body).toMatch(/data-mention="tomasz"[^>]*>@Tomasz Wren<\/a>/);
+		expect(body).toContain('href="https://example.com/pr/1"');
+		expect(body).toMatch(/<blockquote[^>]*>\s*<p[^>]*>a quote<\/p>/);
+	});
 });
 
 describe("Cairn create", () => {
@@ -338,6 +352,23 @@ describe("Cairn create", () => {
 		let body = await page("team/plat?issue=PLT-216", cookiesFrom(response));
 		expect(body).toContain("Rate-limit the export endpoint");
 		expect(body).toContain("Ten a minute per account.");
+	});
+
+	test("a description's Markdown keeps its lists and code across paragraphs", async () => {
+		let response = await post(action("new"), [
+			["title", "Cap exports"],
+			["description", "Limit `/export` per account:\n\n- ten a minute\n- a hundred a day\n"],
+			["team", "plat"],
+			["status", "todo"],
+			["priority", "2"],
+			["assignee", "none"],
+			["project", ""],
+		]);
+		let body = await page("team/plat?issue=PLT-216", cookiesFrom(response));
+		expect(body).toMatch(/<code[^>]*>\/export<\/code>/);
+		expect(body).toMatch(
+			/<ul[^>]*><li[^>]*>(?:(?!<\/li>).)*ten a minute(?:(?!<\/ul>).)*a hundred a day/,
+		);
 	});
 
 	test("an untitled issue answers the form again with everything typed and what to fix", async () => {
