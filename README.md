@@ -259,6 +259,7 @@ references live at [sdxc.dev](https://sdxc.dev).
 | [@sdxc/highlight](packages/highlight)       | Syntax highlighting as tokens, with a markdown visitor that paints code blocks                         |
 | [@sdxc/html](packages/html)                 | Read a served page: fetch or parse HTML, then query it by role and accessible name                     |
 | [@sdxc/json-feed](packages/json-feed)       | JSON Feed 1.1 builder and parser                                                                       |
+| [@sdxc/liquid](packages/liquid)             | Liquid templates: parse to JSON, evaluate to labeled segments, render as HTML or Remix components      |
 | [@sdxc/markdown](packages/markdown)         | GitHub Flavored Markdown: parse to a typed AST, transform it, write it back                            |
 | [@sdxc/math](packages/math)                 | TeX math to MathML Core, with a markdown visitor and a component                                       |
 | [@sdxc/microformats](packages/microformats) | Parse, read and write microformats2                                                                    |

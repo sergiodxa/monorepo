@@ -1,0 +1,31 @@
+{
+	"name": "@sdxc/liquid",
+	"version": "0.0.1",
+	"description": "Liquid templates: parse to JSON, evaluate to labeled segments, render as HTML or Remix components",
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./html": "./src/html/index.ts",
+		"./remix": "./src/remix/index.tsx",
+		"./plugin/check": "./src/plugin/check.ts",
+		"./plugin/shopify": "./src/plugin/shopify/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@sdxc/crypto": "workspace:*",
+		"@sdxc/result": "workspace:*",
+		"@standard-schema/spec": "^1.1.0"
+	},
+	"devDependencies": {
+		"@remix-run/component": "1.4.0",
+		"@remix-run/data-schema": "1.0.2",
+		"liquidjs": "10.31.0",
+		"liquidscript": "2.0.2"
+	},
+	"peerDependencies": {
+		"@remix-run/component": "^1.4.0"
+	}
+}

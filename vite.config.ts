@@ -24,6 +24,13 @@ import { clientEntryIdentity } from "./test/client-entry-plugin.ts";
 import { cloudflareWorkersStub } from "./test/cloudflare-workers-plugin.ts";
 
 /**
+ * Every test runs with local time in UTC, the zone GitHub's runners use, so a test reading
+ * local dates gets the same answer on a developer's machine as on CI. Set before any pool
+ * starts, so every worker inherits it.
+ */
+process.env.TZ = "UTC";
+
+/**
  * The CommonJS entry of the CSS parser `linkedom` imports. The package's `browser` field names a
  * build that only assigns a global, so a browser project resolving it by that field finds none of
  * the exports `linkedom` reads; the `main` entry carries them.
@@ -710,6 +717,8 @@ export default defineConfig({
 			"docs/vendor/**",
 			"**/openapi.snapshot.json",
 			"packages/epub/src/fixtures/**",
+			/** Shopify's liquid-spec cases, converted once and kept as the converter wrote them. */
+			"packages/liquid/src/conformance/liquid-spec/**",
 			"test/browser-public/**",
 			/** Generated Worker env types; `cf workers types` owns their layout. */
 			"**/.cloudflare/**",

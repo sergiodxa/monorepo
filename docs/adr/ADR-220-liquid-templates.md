@@ -57,12 +57,12 @@ contract for every caller, so Liquid evaluates its own conditions.
 Add `@sdxc/liquid`, a Liquid 5 engine in TypeScript, organised as three steps over plain data and
 two renderers.
 
-| Entry point                  | Contents                                                           |
-| ---------------------------- | ------------------------------------------------------------------ |
-| `@sdxc/liquid`               | `Liquid.parse`, `Liquid.walk`, `Liquid.compose`, `Liquid.evaluate` |
-| `@sdxc/liquid/html`          | `toHTML(segments)`                                                 |
-| `@sdxc/liquid/remix`         | `toRemix(segments, { components })`                                |
-| `@sdxc/liquid/plugin/<name>` | filter sets, tags and visitors, starting with `plugin/shopify`     |
+| Entry point                  | Contents                                                                               |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| `@sdxc/liquid`               | `Liquid.parse`, `Liquid.walk`, `Liquid.compose`, `Liquid.evaluate`, `Liquid.stringify` |
+| `@sdxc/liquid/html`          | `toHTML(segments)`                                                                     |
+| `@sdxc/liquid/remix`         | `toRemix(segments, { components })`                                                    |
+| `@sdxc/liquid/plugin/<name>` | filter sets, tags and visitors, starting with `plugin/shopify`                         |
 
 ### 1. Parse with no configuration
 
@@ -75,6 +75,10 @@ parser needs no list of tags or filters. A tag with a matching `{% end<name> %}`
 is a block, any other tag stands alone, and a filter parses as `{ name, args }` whether or not
 anything defines it. `raw` and `comment` are the built-in tags whose body is not Liquid; a plugin
 tag that needs the same treatment reads its body from the source kept on the node.
+
+Text stays as written and each delimiter's `-` is kept as a `trim` marker, applied when the
+template compiles; comments are nodes that render nothing. `Liquid.stringify` writes a tree back
+as Liquid with its author's layout and comments, normalizing only the spacing inside delimiters.
 
 Parsing is always strict: malformed syntax fails with a line and column.
 
@@ -166,8 +170,10 @@ function StatusPage(handle: Handle<{ segments: Liquid.Segment[] }>) {
 
 `toRemix` reads the segments as HTML and builds Remix nodes from them:
 
-- Markup segments are parsed as markup, scripts and event attributes included; the app's CSP
-  decides what runs.
+- Markup segments are parsed as markup, and a plain element keeps only safe attributes: no
+  `on*` handlers, no renderer props such as `innerHTML` or `mix`, no `javascript:` URLs. Its
+  `<script>` elements are dropped unless the caller passes `allowScripts: true` for a template
+  trusted like code, since a crashed render or script the CSP allows is worse than a refusal.
 - A value segment becomes a text node or part of an attribute value, never markup, so data
   cannot inject HTML. A value where a tag or attribute name belongs fails unless a filter labeled
   it markup, which is how the Shopify plugin keeps `{{ block.shopify_attributes }}` working.
@@ -300,5 +306,6 @@ computed when the post is saved. The package README documents both forms as a pa
 
 ## Notes
 
-- Open: whether `divided_by` truncates when both operands are integers, as Liquid does. It is the
-  difference from Ruby a template author is most likely to notice, and it costs a few lines.
+- Settled: `divided_by` floors when both operands are integers, as liquid-spec expects
+  (`{{ 7 | divided_by: 2 }}` is `3`). A float literal with no fraction, such as `7.0`, is the
+  integer 7 in JavaScript and divides as one; those cases are listed as known differences.
