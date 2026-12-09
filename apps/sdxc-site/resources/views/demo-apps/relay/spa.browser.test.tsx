@@ -12,6 +12,7 @@ import { userEvent } from "vitest/browser";
 
 import type { MountedApp } from "~/app/test/spa-harness";
 
+import { fieldMarkdown } from "~/app/test/rich-text";
 import { mountApp } from "~/app/test/spa-harness";
 import relay from "~/resources/views/demo-apps/relay";
 
@@ -72,7 +73,7 @@ function form(field: HTMLElement): HTMLFormElement {
 function body(): string | undefined {
 	let reply = document.querySelector<HTMLFormElement>("#relay-reply");
 	let input = reply?.elements.namedItem("body");
-	return input instanceof HTMLInputElement ? input.value : undefined;
+	return input instanceof HTMLInputElement ? fieldMarkdown(input.value) : undefined;
 }
 
 describe("Relay as a single-page app", () => {

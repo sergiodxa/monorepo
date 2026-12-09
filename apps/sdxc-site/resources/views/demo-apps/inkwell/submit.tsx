@@ -18,6 +18,7 @@ import { EditorScreen } from "~/resources/views/demo-apps/inkwell/editor";
 import { PostsScreen } from "~/resources/views/demo-apps/inkwell/posts";
 import { postsListPage, readPostsQuery } from "~/resources/views/demo-apps/inkwell/posts-query";
 import { href } from "~/resources/views/demo-apps/inkwell/shell";
+import { RICH_TEXT_MARKDOWN } from "~/resources/views/demo-apps/rich-text-markdown";
 
 /** A text field that may be absent, read as an empty string. */
 const OPTIONAL_TEXT = f.field(s.defaulted(s.string(), ""));
@@ -46,7 +47,7 @@ const EDITOR_FORM = f.object({
 	intent: f.field(s.optional(s.enum_(["publish", "update", "draft"]))),
 	title: OPTIONAL_TEXT,
 	excerpt: OPTIONAL_TEXT,
-	body: OPTIONAL_TEXT,
+	body: f.field(s.defaulted(RICH_TEXT_MARKDOWN, "")),
 	status: f.field(s.optional(s.enum_(["draft", "published", "scheduled"]))),
 	author: f.field(s.optional(s.string())),
 	tags: f.fields(s.array(s.string())),

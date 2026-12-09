@@ -13,6 +13,7 @@ import { page, userEvent } from "vitest/browser";
 
 import type { MountedApp } from "~/app/test/spa-harness";
 
+import { fieldMarkdown } from "~/app/test/rich-text";
 import { mountApp } from "~/app/test/spa-harness";
 import cairn from "~/resources/views/demo-apps/cairn";
 import { href } from "~/resources/views/demo-apps/cairn/data";
@@ -49,7 +50,7 @@ describe("Cairn comments", () => {
 		);
 		await userEvent.keyboard("{Enter}");
 
-		let body = (form.elements.namedItem("body") as HTMLInputElement).value;
+		let body = fieldMarkdown((form.elements.namedItem("body") as HTMLInputElement).value);
 		expect(body).toBe("**Fixed** cc @tomasz \n");
 
 		let posted: string[] = [];
@@ -58,7 +59,7 @@ describe("Cairn comments", () => {
 			"submit",
 			(event) => {
 				let value = new FormData(event.target as HTMLFormElement).get("body");
-				if (typeof value === "string") posted.push(value);
+				if (typeof value === "string") posted.push(fieldMarkdown(value));
 			},
 			{ capture: true, signal: controller.signal },
 		);

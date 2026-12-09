@@ -41,6 +41,7 @@ import {
 import { FrameRegion } from "~/resources/views/demo-apps/inkwell/placeholders";
 import { STATUS_COLOR, STATUS_LABEL } from "~/resources/views/demo-apps/inkwell/posts-query";
 import { action, Byline, href, Initials, SLUG } from "~/resources/views/demo-apps/inkwell/shell";
+import { markdownDocumentJSON } from "~/resources/views/demo-apps/rich-text-markdown";
 
 /** The id the writing form takes, which the bar's buttons and the popovers' fields submit with. */
 const FORM_ID = "post-form";
@@ -266,7 +267,7 @@ export function EditorScreen(handle: Handle<EditorScreenProps>) {
 							name="body"
 							aria-label="Body"
 							placeholder="Start writing…"
-							markdown={body}
+							document={markdownDocumentJSON(body)}
 						/>
 						<p mix={[m(0), text("xs"), fg("neutral.muted")]}>
 							{words === 0

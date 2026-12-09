@@ -89,7 +89,7 @@ export function BodyEditor({ document }: { document: Markdown.Document }) {
 
 Write the document into a hidden field on every change, so the form posts it like the textarea
 it replaces. `editor.serialize()` writes the tree as JSON for the server to check with
-`@sdxc/markdown/schema`, or markdown once `markdownClipboard()` is among the extensions:
+`@sdxc/markdown/schema` and turn into markdown:
 
 ```ts {% title="resources/components/editor.ts" %}
 import type { Editor } from "@sdxc/wysiwyg";
@@ -98,7 +98,7 @@ export function postAs(editor: Editor, field: HTMLInputElement, signal: AbortSig
 	editor.addEventListener(
 		"change",
 		(event) => {
-			field.value = editor.serialize(event.document) ?? field.value;
+			field.value = editor.serialize(event.document);
 		},
 		{ signal },
 	);

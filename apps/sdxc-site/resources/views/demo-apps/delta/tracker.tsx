@@ -15,6 +15,7 @@ import { generateUUID } from "@sdxc/uuid/v4";
 import type { DemoAppRedirect, DemoAppRequest } from "~/resources/views/demo-apps";
 
 import { readAnchors, readHistory, readRange, readTree } from "~/app/services/delta/source";
+import { postedMarkdown } from "~/resources/views/demo-apps/rich-text-markdown";
 
 import type { DeltaRoute } from "./data";
 import type { CiteContext } from "./markup";
@@ -294,7 +295,7 @@ function submitPull(
 		edit.resolved = { ...edit.resolved, [thread]: field(form, "resolved") === "true" };
 		return { page: back, hash: `thread-${thread}`, cookies: [recordCookie(number, edit)] };
 	}
-	let body = field(form, "body").trim().slice(0, 600);
+	let body = postedMarkdown(form, "body").trim().slice(0, 600);
 	if (body === "") return { page: back };
 	let comment = {
 		id: `v-${generateUUID().slice(0, 8)}`,
@@ -343,7 +344,7 @@ async function submitFiles(
 		let side = field(form, "side");
 		let start = lineOf(form, "start");
 		let end = lineOf(form, "end") ?? start;
-		let body = field(form, "body").trim().slice(0, 600);
+		let body = postedMarkdown(form, "body").trim().slice(0, 600);
 		if (!changed || (side !== "L" && side !== "R") || start === undefined || end === undefined) {
 			return null;
 		}
@@ -363,7 +364,7 @@ async function submitFiles(
 	}
 	if (verb === "review") {
 		let kind = field(form, "kind");
-		let body = field(form, "body").trim().slice(0, 600);
+		let body = postedMarkdown(form, "body").trim().slice(0, 600);
 		if (kind !== "comment" && kind !== "approve" && kind !== "changes") return null;
 		if (seed.author === ME && kind !== "comment") return null;
 		let at = Date.now();
@@ -396,7 +397,7 @@ function submitIssue(
 	let edit = editOf(state, number);
 	if (set !== null) return submitPicker(number, set, form, back, request);
 	let intent = field(form, "intent");
-	let body = field(form, "body").trim().slice(0, 600);
+	let body = postedMarkdown(form, "body").trim().slice(0, 600);
 	let cookies: string[] = [];
 	let hash: string | undefined;
 	if (body !== "" && (intent === "comment" || intent === "close" || intent === "reopen")) {

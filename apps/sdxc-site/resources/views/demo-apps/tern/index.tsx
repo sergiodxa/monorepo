@@ -29,6 +29,7 @@ import type { Thread } from "~/resources/views/demo-apps/tern/thread";
 
 import { DEMO_APP_TOAST_PARAM } from "~/resources/views/demo-apps";
 import { MAIN_FRAME, MainScreen, mainSource } from "~/resources/views/demo-apps/main-frame";
+import { postedMarkdown } from "~/resources/views/demo-apps/rich-text-markdown";
 import { CanvasPane } from "~/resources/views/demo-apps/tern/canvas";
 import {
 	CONVERSATIONS,
@@ -364,7 +365,7 @@ function submitChat(
 	let last = (next: Thread) => turnsOf(next).length - 1;
 
 	if (intent === "send") {
-		let prompt = field(form, "prompt").trim();
+		let prompt = (field(form, "suggestion") || postedMarkdown(form, "prompt")).trim();
 		if (prompt === "")
 			return isSaved(thread) || base === null ? { page } : chatScreen(thread, request);
 		let next = send(thread, prompt, fileNames(form));
@@ -379,7 +380,7 @@ function submitChat(
 
 	let edited = turnIndex(intent, "edit-");
 	if (edited !== null) {
-		let next = edit(thread, edited, field(form, "prompt"));
+		let next = edit(thread, edited, postedMarkdown(form, "prompt"));
 		return next === null ? null : chatScreen(next, request, last(next));
 	}
 

@@ -14,6 +14,7 @@ import { page, userEvent } from "vitest/browser";
 
 import type { MountedApp } from "~/app/test/spa-harness";
 
+import { fieldMarkdown } from "~/app/test/rich-text";
 import { mountApp } from "~/app/test/spa-harness";
 import parley from "~/resources/views/demo-apps/parley";
 
@@ -161,7 +162,8 @@ describe("Parley emoji", () => {
 		mounted = await mountApp(parley, "parley", "c/design");
 		let field = document.querySelector<HTMLElement>("#composer-c-design")!;
 		await vi.waitFor(() => expect(field.contentEditable).toBe("true"));
-		let text = () => (field.closest("form")!.elements.namedItem("text") as HTMLInputElement).value;
+		let text = () =>
+			fieldMarkdown((field.closest("form")!.elements.namedItem("text") as HTMLInputElement).value);
 		document.querySelector<HTMLElement>('[data-emoji-insert="composer-c-design"]')?.click();
 		let panel = document.getElementById("parley-emoji")!;
 		await vi.waitFor(() =>
@@ -199,7 +201,7 @@ describe("Parley emoji", () => {
 			"submit",
 			(event) => {
 				let text = new FormData(event.target as HTMLFormElement).get("text");
-				if (typeof text === "string") sent.push(text);
+				if (typeof text === "string") sent.push(fieldMarkdown(text));
 			},
 			{ capture: true, signal: controller.signal },
 		);

@@ -25,6 +25,7 @@ import type {
 } from "~/resources/views/demo-apps";
 
 import { DEMO_APP_TOAST_PARAM, readToastParam } from "~/resources/views/demo-apps";
+import { postedMarkdown } from "~/resources/views/demo-apps/rich-text-markdown";
 
 import { MAIN_FRAME, MainFrame, MainScreen, mainSource } from "../main-frame";
 
@@ -563,7 +564,7 @@ function submitIssue(
 	if (!issue) return null;
 
 	if (field(form, "intent") === "comment") {
-		let body = field(form, "body").trim();
+		let body = postedMarkdown(form, "body").trim();
 		if (body === "") return { page: back };
 		let comment = {
 			id: `v-${generateUUID().slice(0, 8)}`,
@@ -643,11 +644,11 @@ function submitCreate(
 	if (project !== "" && !findProject(project)) return null;
 
 	let title = field(form, "title").trim().slice(0, TITLE_LIMIT);
-	let description = field(form, "description").trim().slice(0, 600);
+	let description = postedMarkdown(form, "description").trim().slice(0, 600);
 	if (title === "") {
 		let draft: CreateDraft = {
 			title: field(form, "title"),
-			description: field(form, "description"),
+			description: postedMarkdown(form, "description"),
 			team: team.id,
 			status,
 			priority,

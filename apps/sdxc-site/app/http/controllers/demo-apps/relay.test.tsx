@@ -10,6 +10,7 @@
 import { describe, expect, test } from "vitest";
 
 import { withoutToastNonce } from "~/app/test/demo-apps";
+import { richText } from "~/app/test/rich-text";
 import { fetchApp } from "~/app/test/router";
 import { demoAppActionHref, demoAppFrameHref, demoAppHref } from "~/resources/views/demo-apps";
 import relay from "~/resources/views/demo-apps/relay";
@@ -100,8 +101,11 @@ describe("Relay triage", () => {
 	});
 
 	test("a reply comes back as sent, and an empty one comes back quietly", async () => {
-		let sent = await post("mine/2043", { intent: "reply", body: "Section 4 is attached." });
-		let empty = await post("mine/2043", { intent: "reply", body: "   " });
+		let sent = await post("mine/2043", {
+			intent: "reply",
+			body: richText("Section 4 is attached."),
+		});
+		let empty = await post("mine/2043", { intent: "reply", body: richText("   ") });
 
 		expect(withoutToastNonce(sent.headers.get("Location"))).toBe(
 			`${href("mine/2043")}?toast=reply-sent`,
@@ -113,7 +117,9 @@ describe("Relay triage", () => {
 	test("a sent reply renders its Markdown formatted under the conversation", async () => {
 		let sent = await post("mine/2043", {
 			intent: "reply",
-			body: "**Fixed** in [the release](https://example.com/notes).\n\n- one\n- two\n\n> quoted\n",
+			body: richText(
+				"**Fixed** in [the release](https://example.com/notes).\n\n- one\n- two\n\n> quoted\n",
+			),
 		});
 		let cookie = (sent.headers.get("Set-Cookie") ?? "").split(";")[0] ?? "";
 		expect(cookie).toMatch(/^relay\.replies=/);
@@ -134,12 +140,12 @@ describe("Relay triage", () => {
 	});
 
 	test("a second reply keeps the first, and each shows only on its own conversation", async () => {
-		let first = await post("mine/2043", { intent: "reply", body: "First answer\n" });
+		let first = await post("mine/2043", { intent: "reply", body: richText("First answer\n") });
 		let cookie = (first.headers.get("Set-Cookie") ?? "").split(";")[0] ?? "";
 		let second = await fetchApp(action("inbox/2041"), {
 			method: "POST",
 			headers: { cookie },
-			body: new URLSearchParams({ intent: "reply", body: "Second answer\n" }),
+			body: new URLSearchParams({ intent: "reply", body: richText("Second answer\n") }),
 		});
 		let both = (second.headers.get("Set-Cookie") ?? "").split(";")[0] ?? "";
 

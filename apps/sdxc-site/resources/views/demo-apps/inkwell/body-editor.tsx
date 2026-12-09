@@ -1,12 +1,13 @@
 /**
- * Client island: Inkwell's writing column as a rich-text editor over the post's Markdown,
- * under a formatting toolbar that pins below the editor bar. Every edit rewrites the field
+ * Client island: Inkwell's writing column as a rich-text editor over the post's document tree,
+ * under a formatting toolbar that pins below the editor bar. Every edit rewrites the JSON field
  * the form submits as `body`; the toolbar reflects the formatting where the caret sits.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Markdown } from "@sdxc/markdown";
 import type { EditorState, MarkType, SlashCommand } from "@sdxc/wysiwyg";
 import type { Handle, RemixNode } from "remix/component";
 
@@ -27,7 +28,6 @@ import {
 	TextQuoteIcon,
 	Undo2Icon,
 } from "@sdxc/icons";
-import { Markdown } from "@sdxc/markdown";
 import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
@@ -54,19 +54,16 @@ import { clientEntry, on, ref } from "remix/component";
 
 /** Props must be a `type` rather than an `interface` to satisfy `SerializableProps`. */
 type BodyEditorProps = {
-	/** The field the Markdown submits under. */
+	/** The field the document tree submits under, as JSON. */
 	name: string;
-	/** The post's body as Markdown; empty for a new post. */
-	markdown: string;
+	/**
+	 * The post's body as JSON, the tree the server parsed; JSON keeps the recursive tree within
+	 * what an island's props can declare.
+	 */
+	document: string;
 	"aria-label": string;
 	/** What the empty column says, as a textarea's placeholder would. */
 	placeholder: string;
-};
-
-/** The position a hand-built document carries, which nothing reads back. */
-const EMPTY_POSITION: Markdown.Position = {
-	start: { line: 1, column: 1, offset: 0 },
-	end: { line: 1, column: 1, offset: 0 },
 };
 
 /**
@@ -90,13 +87,6 @@ const MARKS = [
 	keys: string;
 	Icon: unknown;
 }>;
-
-/** @returns The body's tree, or an empty document for a body Markdown cannot read */
-function documentOf(source: string): Markdown.Document {
-	let parsed = Markdown.parse(source);
-	if (parsed.status === "success") return parsed.data.document;
-	return { type: "document", children: [], position: EMPTY_POSITION };
-}
 
 /** @returns Whether the caret's textblock sits inside a quote */
 function inQuote(state: EditorState): boolean {
@@ -125,7 +115,7 @@ export const BodyEditor = clientEntry(
 	import.meta.url,
 	function BodyEditor(handle: Handle<BodyEditorProps>) {
 		let slash = slashCommands();
-		let editor = new Editor(documentOf(handle.props.markdown), {
+		let editor = new Editor(JSON.parse(handle.props.document) as Markdown.Document, {
 			extensions: [...defaultExtensions(), slash, markdownClipboard()],
 		});
 		let state = editor.state;

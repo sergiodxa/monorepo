@@ -10,6 +10,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { richText } from "~/app/test/rich-text";
 import { fetchApp } from "~/app/test/router";
 import { demoAppActionHref, demoAppHref, demoAppStreamHref } from "~/resources/views/demo-apps";
 import { MAIN_FRAME } from "~/resources/views/demo-apps/main-frame";
@@ -147,7 +148,7 @@ describe("Parley messages", () => {
 	test("a message posts without script and comes back in the log", async () => {
 		let response = await post("c/design", {
 			intent: "send",
-			text: "Looks **great** @mira",
+			text: richText("Looks **great** @mira"),
 			return: "c/design",
 		});
 		expect(response.status).toBe(303);
@@ -160,7 +161,11 @@ describe("Parley messages", () => {
 	});
 
 	test("an empty message changes nothing", async () => {
-		let response = await post("c/design", { intent: "send", text: "  ", return: "c/design" });
+		let response = await post("c/design", {
+			intent: "send",
+			text: richText("  "),
+			return: "c/design",
+		});
 		expect(response.status).toBe(303);
 		expect(response.headers.getSetCookie()).toEqual([]);
 	});
@@ -168,7 +173,7 @@ describe("Parley messages", () => {
 	test("a reply in a thread lands in the thread", async () => {
 		let response = await post("c/launch-v3", {
 			intent: "send",
-			text: "Reviewing now",
+			text: richText("Reviewing now"),
 			parent: "l3",
 			return: "c/launch-v3?thread=l3",
 		});
@@ -294,7 +299,11 @@ describe("Parley messages", () => {
 describe("Parley live", () => {
 	test("the stream answers the visitor's message, then plays the channel's lines", async () => {
 		let sent = cookiesFrom(
-			await post("d/theo", { intent: "send", text: "Thanks for the fix!", return: "d/theo" }),
+			await post("d/theo", {
+				intent: "send",
+				text: richText("Thanks for the fix!"),
+				return: "d/theo",
+			}),
 		);
 		let response = await fetchApp(stream("live/d/theo"), { headers: { cookie: sent } });
 		expect(response.headers.get("content-type")).toContain("text/plain");

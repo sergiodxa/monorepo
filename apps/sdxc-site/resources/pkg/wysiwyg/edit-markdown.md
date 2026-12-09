@@ -15,8 +15,9 @@ outcomes:
 A `<textarea>` of markdown asks every writer to learn markdown. [`@sdxc/wysiwyg`](/pkg/wysiwyg)
 replaces it with a rich-text editor whose only state is the document tree
 [`@sdxc/markdown`](/pkg/markdown) parses, so the app stores, renders and validates exactly what it
-did before. This guide puts one in a form: the server parses the markdown, the editor posts the
-document tree as JSON, and the server writes it back as markdown.
+did before. The editor speaks document trees only; your server converts to and from markdown.
+This guide puts one in a form: the server parses the markdown, the editor posts the document tree
+as JSON, and the server writes it back as markdown.
 
 ```bash
 npm add @sdxc/wysiwyg @sdxc/markdown
@@ -27,7 +28,8 @@ npm add @sdxc/wysiwyg @sdxc/markdown
 Create an `Editor` from the document once, in the component's setup, and keep it: every command,
 event and undo goes through that instance. `WysiwygEditor` draws it, and given a `name` it keeps
 a hidden field holding the document tree as JSON. The editor runs in the browser, so the field is
-a `clientEntry` island that takes the tree the server parsed:
+a `clientEntry` island that takes the tree the server parsed, passed as JSON text since an
+island's props cross to the browser as JSON:
 
 ```tsx {% title="resources/components/post-body.tsx" %}
 import type { Markdown } from "@sdxc/markdown";
@@ -37,12 +39,14 @@ import { Editor } from "@sdxc/wysiwyg";
 import { WysiwygEditor } from "@sdxc/wysiwyg/ui";
 import { clientEntry } from "remix/component";
 
-type PostBodyProps = { name: string; document: Markdown.Document };
+type PostBodyProps = { name: string; document: string };
 
 export const PostBody = clientEntry(
 	import.meta.url,
 	function PostBody(handle: Handle<PostBodyProps>) {
-		let editor = new Editor(handle.props.document);
+		let editor = new Editor(
+			JSON.parse(handle.props.document) as Markdown.Document,
+		);
 
 		return () => (
 			<WysiwygEditor
@@ -63,7 +67,7 @@ let parsed = Markdown.parse(post.body);
 if (parsed.status !== "success")
 	return new Response("Unreadable post", { status: 500 });
 
-<PostBody name="body" document={parsed.data.document} />;
+<PostBody name="body" document={JSON.stringify(parsed.data.document)} />;
 ```
 
 On submit, check the posted tree with `@sdxc/markdown/schema`, which refuses a malformed one, and
@@ -84,11 +88,12 @@ await posts.update(post.id, { body: written.data });
 The markdown parser and stringifier stay on the server, so the editor's bundle is about half the
 size. A form reset puts back the document the editor mounted with.
 
-### Post markdown from the browser instead
+### Paste and copy markdown
 
-Add `markdownClipboard()` when the server should receive markdown as a textarea sent it. The field
-then posts markdown, copying writes markdown and pasted plain text reads as markdown, with the
-parser and stringifier in the bundle:
+Add `markdownClipboard()` when writers paste markdown from elsewhere or copy it out: pasted plain
+text reads as markdown, and copied blocks carry markdown as their plain text. It changes the
+clipboard only, so the field still posts the tree, and it brings the parser and stringifier into
+the bundle:
 
 ```tsx {% title="resources/components/post-body.tsx" %}
 import { defaultExtensions, Editor } from "@sdxc/wysiwyg";

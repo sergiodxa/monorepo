@@ -17,6 +17,7 @@ import {
 	readRange,
 	readTree,
 } from "~/app/services/delta/source";
+import { richText } from "~/app/test/rich-text";
 import { fetchApp } from "~/app/test/router";
 import { demoAppActionHref, demoAppHref } from "~/resources/views/demo-apps";
 import { listFolder } from "~/resources/views/demo-apps/delta/data";
@@ -350,7 +351,7 @@ describe("Delta's issue", () => {
 	});
 
 	test("a comment lands on the page, as the visitor's own, through a cookie", async () => {
-		let response = await post("delta/issues/42", { intent: "comment", body: "Ship it." });
+		let response = await post("delta/issues/42", { intent: "comment", body: richText("Ship it.") });
 
 		expect(response.status).toBe(303);
 		expect(response.headers.get("Location")).toMatch(/issues\/42#comment-v-/);
@@ -361,7 +362,7 @@ describe("Delta's issue", () => {
 	test("a comment's Markdown links its references and leaves ones with no page as text", async () => {
 		let response = await post("delta/issues/42", {
 			intent: "comment",
-			body: "Fixes #54 and #9999, see #57, thanks @mara and @nobody, **really**.\n",
+			body: richText("Fixes #54 and #9999, see #57, thanks @mara and @nobody, **really**.\n"),
 		});
 		let body = await pageWith("delta/issues/42", cookiesOf(response));
 
@@ -473,7 +474,9 @@ describe("Delta's pull request conversation", () => {
 	});
 
 	test("a reply joins its thread, and Resolve folds it", async () => {
-		let reply = await post("delta/pull/57?thread=t-57-large&do=reply", { body: "500 it is." });
+		let reply = await post("delta/pull/57?thread=t-57-large&do=reply", {
+			body: richText("500 it is."),
+		});
 		let cookie = cookiesOf(reply);
 		expect(await pageWith("delta/pull/57", cookie)).toContain("500 it is.");
 
@@ -528,7 +531,7 @@ describe("Delta's pull request files", () => {
 			side: "R",
 			start: "34",
 			end: "34",
-			body: "Make it 500.",
+			body: richText("Make it 500."),
 			mode: "review",
 		});
 		let cookie = cookiesOf(draft);
@@ -538,7 +541,7 @@ describe("Delta's pull request files", () => {
 
 		let review = await post(
 			"delta/pull/57/files?do=review",
-			{ kind: "comment", body: "One note." },
+			{ kind: "comment", body: richText("One note.") },
 			cookie,
 		);
 		expect(review.headers.get("Location")).toMatch(/toast=reviewed/);

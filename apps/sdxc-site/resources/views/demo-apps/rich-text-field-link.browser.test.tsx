@@ -13,6 +13,7 @@ import { render } from "remix/component/test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import { fieldMarkdown } from "~/app/test/rich-text";
 import { RichTextField } from "~/resources/views/demo-apps/rich-text-field";
 
 let mounted: RenderResult | undefined;
@@ -38,7 +39,7 @@ async function mount() {
 		link: () => button("Link"),
 		address: () => form.querySelector<HTMLInputElement>('[aria-label="Link address"]')!,
 		apply: () => [...form.querySelectorAll("button")].find((node) => node.textContent === "Apply")!,
-		value: () => (form.elements.namedItem("text") as HTMLInputElement).value,
+		value: () => fieldMarkdown((form.elements.namedItem("text") as HTMLInputElement).value),
 	};
 }
 

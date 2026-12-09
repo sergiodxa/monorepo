@@ -68,6 +68,7 @@ import {
 	href,
 	viewPage,
 } from "~/resources/views/demo-apps/relay/views";
+import { postedMarkdown } from "~/resources/views/demo-apps/rich-text-markdown";
 
 /** System blue at hue 257, its 600 step close to the accent Apple's own apps use. */
 const BRAND = [
@@ -115,7 +116,7 @@ const TOKENS = {
 	"--ui-table-id-max-inline-size": "26ch",
 } as const;
 
-/** What a triage form asks for: an action and, for a reply, its text. */
+/** What a triage form asks for: an action; a reply's text is its rich-text field's tree. */
 const TRIAGE_FORM = f.object({
 	intent: f.field(
 		s.enum_([
@@ -129,7 +130,6 @@ const TRIAGE_FORM = f.object({
 			...TEAMMATES.map((teammate) => `assign-${teammate.id}`),
 		]),
 	),
-	body: f.field(s.defaulted(s.string(), "")),
 });
 
 /** What a settings form saves: which section, and the auto-reply switch when it flips. */
@@ -414,7 +414,8 @@ function submitTriage(
 	if (findConversation(conversationId) === undefined) return null;
 	let parsed = s.parseSafe(TRIAGE_FORM, form);
 	if (!parsed.success) return null;
-	let { intent, body } = parsed.value;
+	let { intent } = parsed.value;
+	let body = postedMarkdown(form, "body");
 	let here = conversationPage(view, conversationId);
 
 	if (intent === "reply") {

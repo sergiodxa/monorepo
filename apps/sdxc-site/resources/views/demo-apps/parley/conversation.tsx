@@ -44,6 +44,7 @@ import { daysOf, entriesOf, readAt, unreadOf } from "~/resources/views/demo-apps
 import { ChannelGlyph, Face } from "~/resources/views/demo-apps/parley/parts";
 import { ParleyPane, TO_MAIN } from "~/resources/views/demo-apps/parley/shell";
 import { RichTextField } from "~/resources/views/demo-apps/rich-text-field";
+import { markdownDocumentJSON } from "~/resources/views/demo-apps/rich-text-markdown";
 
 /** The cookie the conversation and side panel split is remembered in. */
 export const SPLIT_COOKIE = "parley-split";
@@ -117,7 +118,7 @@ export function ChatComposer(handle: Handle<ChatComposer.Props>) {
 						name="text"
 						aria-label={placeholder}
 						placeholder={placeholder}
-						defaultValue={draft}
+						defaultDocument={draft === undefined ? undefined : markdownDocumentJSON(draft)}
 						variant="composer"
 						send
 						required

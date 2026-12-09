@@ -71,6 +71,7 @@ import {
 	sentCookie,
 } from "~/resources/views/demo-apps/parley/state";
 import { ParleyThumbnail } from "~/resources/views/demo-apps/parley/thumbnail";
+import { postedMarkdown } from "~/resources/views/demo-apps/rich-text-markdown";
 
 /** Raspberry at hue 355: warm and clear on oat, its 600 step dark enough for white text. */
 const BRAND = [
@@ -372,7 +373,7 @@ function submitConversation(
 	let read = { ...state.read, [conversation.key]: now };
 
 	if (intent === "send") {
-		let text = field(form, "text").trim().slice(0, MESSAGE_LIMIT);
+		let text = postedMarkdown(form, "text").trim().slice(0, MESSAGE_LIMIT);
 		let files = filesOf(form);
 		let parentId = field(form, "parent");
 		let parent = parentId === "" ? undefined : findEntry(conversation, parentId, state, now);

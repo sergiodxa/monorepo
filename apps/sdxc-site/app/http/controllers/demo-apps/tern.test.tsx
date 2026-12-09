@@ -11,6 +11,7 @@
 import { describe, expect, test } from "vitest";
 
 import { withoutToastNonce } from "~/app/test/demo-apps";
+import { richText } from "~/app/test/rich-text";
 import { fetchApp } from "~/app/test/router";
 import { demoAppActionHref, demoAppFrameHref, demoAppHref } from "~/resources/views/demo-apps";
 import { CANNED_REPLIES } from "~/resources/views/demo-apps/tern/data";
@@ -49,7 +50,7 @@ describe("Tern without JavaScript", () => {
 	test("sending a message answers with the chat, the message and a canned reply to stream", async () => {
 		let response = await post("c/flaky-test", {
 			intent: "send",
-			prompt: "Compare these two options in a table",
+			prompt: richText("Compare these two options in a table"),
 		});
 		let body = await response.text();
 		let reply = CANNED_REPLIES.plan[0][0];
@@ -64,7 +65,10 @@ describe("Tern without JavaScript", () => {
 
 	test("the streamed reply opens its thinking, and saved replies keep theirs closed", async () => {
 		let sent = await (
-			await post("c/flaky-test", { intent: "send", prompt: "Compare two options as a table" })
+			await post("c/flaky-test", {
+				intent: "send",
+				prompt: richText("Compare two options as a table"),
+			})
 		).text();
 		let saved = await (await fetchApp(href("c/debounce-search"))).text();
 
@@ -79,7 +83,9 @@ describe("Tern without JavaScript", () => {
 	});
 
 	test("a new chat starts from the home screen's composer and suggestions", async () => {
-		let body = await (await post("", { intent: "send", prompt: "Write a shorter email" })).text();
+		let body = await (
+			await post("", { intent: "send", prompt: richText("Write a shorter email") })
+		).text();
 
 		expect(turns(body)).toBe(2);
 		expect(body).toMatch(/<h1[^>]*>Write a shorter email<\/h1>/);
@@ -87,10 +93,10 @@ describe("Tern without JavaScript", () => {
 	});
 
 	test("the next send carries the chat so far, with no server state", async () => {
-		let first = await (await post("", { intent: "send", prompt: "Plan a trip" })).text();
+		let first = await (await post("", { intent: "send", prompt: richText("Plan a trip") })).text();
 		let thread = /name="thread" value="([^"]+)"/.exec(first)?.[1]?.replaceAll("&quot;", '"') ?? "";
 		let second = await (
-			await post("", { intent: "send", prompt: "Now fix this bug", thread })
+			await post("", { intent: "send", prompt: richText("Now fix this bug"), thread })
 		).text();
 
 		expect(turns(second)).toBe(4);
@@ -99,7 +105,7 @@ describe("Tern without JavaScript", () => {
 	});
 
 	test("an empty message on a saved chat returns to it", async () => {
-		let response = await post("c/flaky-test", { intent: "send", prompt: "   " });
+		let response = await post("c/flaky-test", { intent: "send", prompt: richText("   ") });
 		expect(response.status).toBe(303);
 		expect(response.headers.get("Location")).toBe(href("c/flaky-test"));
 	});
@@ -114,7 +120,10 @@ describe("Tern without JavaScript", () => {
 
 	test("editing a message drops what came after it and answers the new text", async () => {
 		let body = await (
-			await post("c/debounce-search", { intent: "edit-0", prompt: "Write a launch email instead" })
+			await post("c/debounce-search", {
+				intent: "edit-0",
+				prompt: richText("Write a launch email instead"),
+			})
 		).text();
 
 		expect(turns(body)).toBe(2);
@@ -124,8 +133,10 @@ describe("Tern without JavaScript", () => {
 
 	test("an action naming no turn is rejected", async () => {
 		expect((await post("c/flaky-test", { intent: "regenerate-0" })).status).toBe(400);
-		expect((await post("c/flaky-test", { intent: "edit-9", prompt: "x" })).status).toBe(400);
-		expect((await post("c/nope", { intent: "send", prompt: "x" })).status).toBe(400);
+		expect((await post("c/flaky-test", { intent: "edit-9", prompt: richText("x") })).status).toBe(
+			400,
+		);
+		expect((await post("c/nope", { intent: "send", prompt: richText("x") })).status).toBe(400);
 	});
 });
 
@@ -277,7 +288,10 @@ describe("Tern's main frame", () => {
 		let response = await fetchApp(action("c/flaky-test"), {
 			method: "POST",
 			headers: toMain,
-			body: new URLSearchParams({ intent: "send", prompt: "Compare these two options in a table" }),
+			body: new URLSearchParams({
+				intent: "send",
+				prompt: richText("Compare these two options in a table"),
+			}),
 		});
 		let body = await response.text();
 

@@ -69,6 +69,7 @@ import type { Thread } from "~/resources/views/demo-apps/tern/thread";
 
 import { absoluteUrl } from "~/config/constants";
 import { RichTextField } from "~/resources/views/demo-apps/rich-text-field";
+import { markdownDocumentJSON } from "~/resources/views/demo-apps/rich-text-markdown";
 import { TurnActivityView } from "~/resources/views/demo-apps/tern/activity";
 import { ReplyBlocks } from "~/resources/views/demo-apps/tern/blocks";
 import { MODELS, actionHref, findModel, href } from "~/resources/views/demo-apps/tern/data";
@@ -205,7 +206,7 @@ function EditDialog(handle: Handle<{ thread: Thread; index: number; turn: UserTu
 						id={`${id}-field`}
 						name="prompt"
 						aria-label="Message"
-						defaultValue={turn.text}
+						defaultDocument={markdownDocumentJSON(turn.text)}
 						required
 						emoji="unicode"
 					/>

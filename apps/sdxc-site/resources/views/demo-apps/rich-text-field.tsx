@@ -1,13 +1,15 @@
 /**
  * Client island: a demo's message or description field as a rich-text editor over Markdown,
  * with optional formatting buttons, `:` emoji, `@` mention and `#` reference suggestions, and
- * Enter to send. The form posts the Markdown under `name`, the starting text without script.
+ * Enter to send. The form posts the document tree as JSON under `name`, which the server
+ * turns into Markdown; the field starts from a tree the server parsed.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { EmojiEntry } from "@sdxc/emoji";
+import type { Markdown } from "@sdxc/markdown";
 import type { FormatAction } from "@sdxc/ui/chat/composer-format";
 import type { EditorState, Extension, MarkType, SuggestRange } from "@sdxc/wysiwyg";
 import type { Handle, RemixNode } from "remix/component";
@@ -24,7 +26,6 @@ import {
 	StrikethroughIcon,
 	TextQuoteIcon,
 } from "@sdxc/icons";
-import { Markdown } from "@sdxc/markdown";
 import { github } from "@sdxc/markdown/plugin/cross-references";
 import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
@@ -32,6 +33,7 @@ import { hstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { Button, Popover, ToggleButton } from "@sdxc/ui";
 import {
+	blocksText,
 	createState,
 	crossReferences,
 	defaultExtensions,
@@ -110,8 +112,11 @@ export type RichTextFieldProps = {
 	"aria-label": string;
 	/** What the empty field says, as a textarea's placeholder would. */
 	placeholder?: string;
-	/** The starting Markdown, such as a draft a refused send put back. */
-	defaultValue?: string;
+	/**
+	 * The starting document as JSON, the tree the server parsed, such as a draft a refused send
+	 * put back; JSON keeps the recursive tree within what an island's props can declare.
+	 */
+	defaultDocument?: string;
 	/**
 	 * `composer` sits borderless inside `@sdxc/ui/chat`'s `Composer`; `field` is a bordered box.
 	 *
@@ -175,17 +180,26 @@ const EMPTY_POSITION: Markdown.Position = {
 	end: { line: 1, column: 1, offset: 0 },
 };
 
-/** @returns The Markdown's tree, or an empty document for text Markdown cannot read */
-function documentOf(source: string): Markdown.Document {
-	let parsed = Markdown.parse(source);
-	if (parsed.status === "success") return parsed.data.document;
-	return { type: "document", children: [], position: EMPTY_POSITION };
+/** The document an empty field holds. */
+const EMPTY_DOCUMENT: Markdown.Document = {
+	type: "document",
+	children: [],
+	position: EMPTY_POSITION,
+};
+
+/** @returns The tree `json` holds, or an empty document when there is none */
+function startingDocument(json: string | undefined): Markdown.Document {
+	if (json === undefined) return EMPTY_DOCUMENT;
+	try {
+		return JSON.parse(json) as Markdown.Document;
+	} catch {
+		return EMPTY_DOCUMENT;
+	}
 }
 
 /** @returns Whether the document holds no text worth sending */
 function isEmpty(document: Markdown.Document): boolean {
-	let written = Markdown.stringify(document);
-	return written.status !== "success" || written.data.trim() === "";
+	return blocksText(document.children).trim() === "";
 }
 
 /** @returns Whether the caret's textblock sits inside a quote */
@@ -321,7 +335,7 @@ function sendKeys(): Extension {
  * takes the form data when its `navigate` event fires, so it empties after that.
  */
 function clearAfterSubmit(event: SubmitEvent, editor: Editor, signal: AbortSignal) {
-	let empty = () => editor.run(() => createState(documentOf("")), "clear");
+	let empty = () => editor.run(() => createState(EMPTY_DOCUMENT), "clear");
 	let clear = () => setTimeout(empty);
 	let navigation = editor.root?.ownerDocument.defaultView?.navigation;
 	if (navigation === undefined) return clear();
@@ -370,13 +384,13 @@ function variantMix(variant: "composer" | "field") {
 }
 
 /**
- * A rich-text field that posts Markdown under `name`: messages and comments get bold, links,
+ * A rich-text field that posts its document tree under `name`: messages and comments get bold, links,
  * quotes and lists without writing Markdown, and a composer sends on Enter.
  */
 export const RichTextField = clientEntry(
 	import.meta.url,
 	function RichTextField(handle: Handle<RichTextFieldProps>) {
-		let { emoji, mentions, references, defaultValue = "" } = handle.props;
+		let { emoji, mentions, references, defaultDocument } = handle.props;
 		let emojiMenu =
 			emoji === undefined ? undefined : emojiSuggestions(emoji === "parley" ? CATALOG : emojis);
 		let mentionMenu =
@@ -385,7 +399,7 @@ export const RichTextField = clientEntry(
 			references === undefined || references.items.length === 0
 				? undefined
 				: referenceMenu(references.items);
-		let editor = new Editor(documentOf(defaultValue), {
+		let editor = new Editor(startingDocument(defaultDocument), {
 			extensions: [
 				...defaultExtensions(),
 				...(handle.props.send ? [sendKeys()] : []),

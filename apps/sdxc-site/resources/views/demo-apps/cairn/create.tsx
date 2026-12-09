@@ -18,6 +18,7 @@ import { Button, Dialog, HeadingScope, Label, Select } from "@sdxc/ui";
 
 import { EmojiInputField } from "~/resources/views/demo-apps/emoji-input-field";
 import { RichTextField } from "~/resources/views/demo-apps/rich-text-field";
+import { markdownDocumentJSON } from "~/resources/views/demo-apps/rich-text-markdown";
 
 import type { PriorityId, StatusId } from "./data";
 
@@ -130,7 +131,7 @@ export function CreateIssueFields(handle: Handle<CreateIssueFields.Props>) {
 						name="description"
 						aria-label="Description"
 						placeholder="Add a description…"
-						defaultValue={draft.description}
+						defaultDocument={markdownDocumentJSON(draft.description)}
 						variant="field"
 						toolbar
 						emoji="unicode"

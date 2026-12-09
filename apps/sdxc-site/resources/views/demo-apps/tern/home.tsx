@@ -135,7 +135,7 @@ export function HomeScreen(handle: Handle<HomeScreen.Props>) {
 							{SUGGESTIONS.map((suggestion) => (
 								<button
 									type="submit"
-									name="prompt"
+									name="suggestion"
 									value={suggestion.prompt}
 									mix={[
 										vstack({ gap: 1, align: "start" }),

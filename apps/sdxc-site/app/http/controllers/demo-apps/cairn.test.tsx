@@ -10,6 +10,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { richText } from "~/app/test/rich-text";
 import { fetchApp } from "~/app/test/router";
 import { demoAppActionHref, demoAppFrameHref, demoAppHref } from "~/resources/views/demo-apps";
 
@@ -313,7 +314,7 @@ describe("Cairn edits", () => {
 		let response = await post(from, [
 			["issue", "WEB-140"],
 			["intent", "comment"],
-			["body", "Fixed by disabling Apply while the request runs."],
+			["body", richText("Fixed by disabling Apply while the request runs.")],
 		]);
 		expect(response.headers.get("Location")).toMatch(/\/issue\/WEB-140#comment-v-/);
 		let body = await page("issue/WEB-140", cookiesFrom(response));
@@ -324,7 +325,10 @@ describe("Cairn edits", () => {
 		let response = await post(href("issue/WEB-140"), [
 			["issue", "WEB-140"],
 			["intent", "comment"],
-			["body", "**Fixed** for @tomasz, see [the PR](https://example.com/pr/1)\n\n> a quote\n"],
+			[
+				"body",
+				richText("**Fixed** for @tomasz, see [the PR](https://example.com/pr/1)\n\n> a quote\n"),
+			],
 		]);
 		let body = await page("issue/WEB-140", cookiesFrom(response));
 		expect(body).toContain("<strong>Fixed</strong>");
@@ -339,7 +343,7 @@ describe("Cairn create", () => {
 	test("a titled issue opens beside its team's list with the next id", async () => {
 		let response = await post(action("new"), [
 			["title", "Rate-limit the export endpoint"],
-			["description", "Ten a minute per account."],
+			["description", richText("Ten a minute per account.")],
 			["team", "plat"],
 			["status", "todo"],
 			["priority", "2"],
@@ -357,7 +361,10 @@ describe("Cairn create", () => {
 	test("a description's Markdown keeps its lists and code across paragraphs", async () => {
 		let response = await post(action("new"), [
 			["title", "Cap exports"],
-			["description", "Limit `/export` per account:\n\n- ten a minute\n- a hundred a day\n"],
+			[
+				"description",
+				richText("Limit `/export` per account:\n\n- ten a minute\n- a hundred a day\n"),
+			],
 			["team", "plat"],
 			["status", "todo"],
 			["priority", "2"],
@@ -374,7 +381,7 @@ describe("Cairn create", () => {
 	test("an untitled issue answers the form again with everything typed and what to fix", async () => {
 		let response = await post(action("new"), [
 			["title", "  "],
-			["description", "Keep this text."],
+			["description", richText("Keep this text.")],
 			["team", "web"],
 			["status", "started"],
 			["priority", "1"],
@@ -526,7 +533,7 @@ describe("Cairn frames", () => {
 			body: new URLSearchParams([
 				["issue", "WEB-140"],
 				["intent", "comment"],
-				["body", "Scrolled into view after the post."],
+				["body", richText("Scrolled into view after the post.")],
 			]),
 			headers: { "X-Remix-Frame": "true", "X-Remix-Target": "cairn-issue" },
 		});

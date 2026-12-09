@@ -15,6 +15,7 @@ import { renderToStream } from "remix/component/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { fieldMarkdown } from "~/app/test/rich-text";
 import { MAIN_FRAME } from "~/resources/views/demo-apps/main-frame";
 import tern from "~/resources/views/demo-apps/tern";
 
@@ -179,7 +180,9 @@ async function composer(): Promise<HTMLElement> {
 
 /** The Markdown the composer's form posts. */
 function posted(field: HTMLElement): string {
-	return (field.closest("form")!.elements.namedItem("prompt") as HTMLInputElement).value;
+	return fieldMarkdown(
+		(field.closest("form")!.elements.namedItem("prompt") as HTMLInputElement).value,
+	);
 }
 
 /** Types a message into the composer and sends it with Enter. */

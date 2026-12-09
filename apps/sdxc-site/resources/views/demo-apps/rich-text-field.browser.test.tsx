@@ -16,7 +16,9 @@ import { userEvent } from "vitest/browser";
 
 import type { RichTextFieldProps } from "~/resources/views/demo-apps/rich-text-field";
 
+import { fieldMarkdown } from "~/app/test/rich-text";
 import { RichTextField, RichTextInsertEvent } from "~/resources/views/demo-apps/rich-text-field";
+import { markdownDocumentJSON } from "~/resources/views/demo-apps/rich-text-markdown";
 
 import "@sdxc/ui/reset.css";
 import "@sdxc/ui/theme.css";
@@ -50,7 +52,7 @@ async function mount(props: Partial<RichTextFieldProps> = {}) {
 		}
 		event.preventDefault();
 		let text = new FormData(form).get("text");
-		if (typeof text === "string") sent.push(text);
+		if (typeof text === "string") sent.push(fieldMarkdown(text));
 	});
 	let editor = document.getElementById("field") as HTMLElement;
 	return {
@@ -58,7 +60,7 @@ async function mount(props: Partial<RichTextFieldProps> = {}) {
 		editor,
 		sent,
 		refused: () => refused,
-		value: () => (form.elements.namedItem("text") as HTMLInputElement).value,
+		value: () => fieldMarkdown((form.elements.namedItem("text") as HTMLInputElement).value),
 	};
 }
 
@@ -110,7 +112,7 @@ describe("RichTextField", () => {
 	});
 
 	test("writes an inserted emoji at the caret", async () => {
-		let { editor, value } = await mount({ defaultValue: "Nice" });
+		let { editor, value } = await mount({ defaultDocument: markdownDocumentJSON("Nice") });
 		await userEvent.click(editor);
 		await userEvent.keyboard("{End} ");
 		editor.dispatchEvent(new RichTextInsertEvent("🎉"));
@@ -118,7 +120,9 @@ describe("RichTextField", () => {
 	});
 
 	test("draws a link inside the text as a link while it is edited", async () => {
-		let { editor } = await mount({ defaultValue: "See [the PR](https://example.com/pr/42)." });
+		let { editor } = await mount({
+			defaultDocument: markdownDocumentJSON("See [the PR](https://example.com/pr/42)."),
+		});
 		let link = editor.querySelector("a[href]")!;
 
 		expect(getComputedStyle(link).textDecorationLine).toBe("underline");

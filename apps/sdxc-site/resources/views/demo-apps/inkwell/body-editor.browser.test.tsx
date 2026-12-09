@@ -13,7 +13,9 @@ import { render } from "remix/component/test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import { fieldMarkdown } from "~/app/test/rich-text";
 import { BodyEditor } from "~/resources/views/demo-apps/inkwell/body-editor";
+import { markdownDocumentJSON } from "~/resources/views/demo-apps/rich-text-markdown";
 
 let mounted: RenderResult | undefined;
 
@@ -28,14 +30,19 @@ async function mount(markdown: string) {
 	let form = document.createElement("form");
 	document.body.appendChild(form);
 	mounted = render(
-		<BodyEditor name="body" aria-label="Body" placeholder="Start writing…" markdown={markdown} />,
+		<BodyEditor
+			name="body"
+			aria-label="Body"
+			placeholder="Start writing…"
+			document={markdownDocumentJSON(markdown)}
+		/>,
 		{ container: form },
 	);
 	await vi.waitFor(() => expect(form.querySelector("[contenteditable=true]")).not.toBeNull());
 	let root = form.querySelector<HTMLElement>("[data-wysiwyg]") as HTMLElement;
 	return {
 		root,
-		body: () => (form.elements.namedItem("body") as HTMLInputElement).value,
+		body: () => fieldMarkdown((form.elements.namedItem("body") as HTMLInputElement).value),
 		button: (label: string) =>
 			form.querySelector<HTMLButtonElement>(`[role=toolbar] [aria-label="${label}"]`)!,
 	};

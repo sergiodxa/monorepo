@@ -10,6 +10,7 @@
 import { describe, expect, test } from "vitest";
 
 import { withoutToastNonce } from "~/app/test/demo-apps";
+import { richText } from "~/app/test/rich-text";
 import { fetchApp } from "~/app/test/router";
 import { demoAppActionHref, demoAppHref } from "~/resources/views/demo-apps";
 import inkwell from "~/resources/views/demo-apps/inkwell";
@@ -162,7 +163,7 @@ describe("Inkwell's main frame", () => {
 			body: new URLSearchParams([
 				["intent", "update"],
 				["title", ""],
-				["body", "The press arrived in a borrowed van."],
+				["body", richText("The press arrived in a borrowed van.")],
 				["author", "ingrid"],
 			]),
 		});
@@ -328,7 +329,7 @@ describe("Inkwell forms", () => {
 				["intent", "update"],
 				["title", "  "],
 				["excerpt", "A year of ink under the fingernails"],
-				["body", "The press arrived in a borrowed van."],
+				["body", richText("The press arrived in a borrowed van.")],
 				["status", "draft"],
 				["author", "ingrid"],
 				["tags", "Essays"],
