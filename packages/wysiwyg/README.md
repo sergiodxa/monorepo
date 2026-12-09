@@ -5,149 +5,659 @@ A rich-text editor whose only state is a Markdown document tree from [`@sdxc/mar
 ## Installation
 
 ```sh
-npm add @sdxc/wysiwyg @sdxc/markdown @remix-run/component
+npm add @sdxc/wysiwyg @sdxc/markdown
 ```
 
-`@remix-run/component` is needed only for the `@sdxc/wysiwyg/ui` component.
+Install [`@remix-run/component`](https://www.npmjs.com/package/@remix-run/component) as well to draw the editor with the components in `@sdxc/wysiwyg/ui`; the `Editor` itself needs no framework.
 
 ## Usage
 
-Create an `Editor` from a parsed document and keep it. Draw it with `WysiwygEditor`, which posts
-the document as Markdown under `name`, and drive it through the instance:
+### Edit a document with pure functions
 
-```tsx
+Every edit is a function from one `EditorState` to the next, over plain JSON, so it runs on a server, in a test or in the browser alike:
+
+```ts
 import { Markdown } from "@sdxc/markdown";
-import { Editor, toggleMark } from "@sdxc/wysiwyg";
-import { WysiwygEditor } from "@sdxc/wysiwyg/ui";
-
-let editor = new Editor(Markdown.parse(source).data.document);
-
-editor.addEventListener("change", (event) => preview(event.document));
-bold.addEventListener("click", () => editor.run((state) => toggleMark(state, "strong")));
-
-<form method="post">
-	<WysiwygEditor editor={editor} name="body" aria-label="Post body" />
-	<button>Save</button>
-</form>;
-```
-
-The instance needs no framework. Attach it to any element, and abort the signal to release it:
-
-```ts
-let controller = new AbortController();
-editor.attach(element, { signal: controller.signal });
-```
-
-Every edit is a pure function over JSON, so it runs anywhere:
-
-```ts
 import { createState, insertText, toggleMark } from "@sdxc/wysiwyg";
 
-let state = createState(document);
-state = toggleMark(state, "strong");
-state = insertText(state, "Hello");
-Markdown.stringify(state.document); // "**Hello**…"
+let parsed = Markdown.parse("world");
+if (parsed.status !== "success") throw parsed.error;
+
+let state = createState(parsed.data.document);
+state = insertText(toggleMark(state, "strong"), "Hello");
+Markdown.stringify(state.document); // { status: "success", data: "**Hello**world\n" }
 ```
+
+### Put the editor in a form
+
+Create an `Editor` once, in the component's setup, and keep it: every command, event and undo goes through that instance. `WysiwygEditor` draws it, and with a `name` it keeps a hidden field holding the document as Markdown, so the form posts the same field a `<textarea>` did:
+
+```tsx
+import type { Handle } from "@remix-run/component";
+
+import { clientEntry } from "@remix-run/component";
+import { Markdown } from "@sdxc/markdown";
+import { Editor } from "@sdxc/wysiwyg";
+import { WysiwygEditor } from "@sdxc/wysiwyg/ui";
+
+export const PostBody = clientEntry(
+	import.meta.url,
+	function PostBody(handle: Handle<{ name: string; markdown: string }>) {
+		let parsed = Markdown.parse(handle.props.markdown);
+		let editor = parsed.status === "success" ? new Editor(parsed.data.document) : undefined;
+
+		return () => {
+			if (!editor) return <p>This post could not be read.</p>;
+			return (
+				<WysiwygEditor
+					editor={editor}
+					name={handle.props.name}
+					aria-label="Post body"
+					aria-placeholder="Start writing…"
+				/>
+			);
+		};
+	},
+);
+```
+
+A form reset puts back the document the editor mounted with. Writers type Markdown as they would in the textarea: `# ` makes a heading, `- ` a list, `**bold**` bolds once the closing delimiter is typed, and Cmd/Ctrl+B, I, E and Z do what they do in any editor.
+
+### Drive it from a toolbar
+
+`editor.run(command)` applies an edit as one undo step. The `select` event carries the state whenever the selection or the marks the next typed text takes change, so a button shows whether it is pressed:
+
+```tsx
+import type { Handle } from "@remix-run/component";
+import type { Markdown } from "@sdxc/markdown";
+
+import { on } from "@remix-run/component";
+import { Editor, hasMark, setBlockType, toggleMark } from "@sdxc/wysiwyg";
+import { WysiwygEditor } from "@sdxc/wysiwyg/ui";
+
+function Body(handle: Handle<{ document: Markdown.Document }>) {
+	let editor = new Editor(handle.props.document);
+	let state = editor.state;
+	editor.addEventListener(
+		"select",
+		(event) => {
+			state = event.state;
+			void handle.update();
+		},
+		{ signal: handle.signal },
+	);
+	let keepFocus = on("mousedown", (event) => event.preventDefault());
+
+	return () => (
+		<div>
+			<button
+				type="button"
+				aria-pressed={hasMark(state, "strong")}
+				mix={[keepFocus, on("click", () => editor.run((s) => toggleMark(s, "strong")))]}
+			>
+				Bold
+			</button>
+			<button
+				type="button"
+				mix={[
+					keepFocus,
+					on("click", () => editor.run((s) => setBlockType(s, { type: "heading", level: 2 }))),
+				]}
+			>
+				Heading
+			</button>
+			<WysiwygEditor editor={editor} name="body" aria-label="Body" />
+		</div>
+	);
+}
+```
+
+Cancelling `mousedown` keeps the focus and the selection in the editor while the button is pressed. `WysiwygSelectionPopover` floats the same buttons over selected text instead. The [toolbar guide](https://sdxc.dev/pkg/wysiwyg/guides/toolbar) covers both.
 
 ## API
 
-### State
+### `@sdxc/wysiwyg`
 
-- `createState(document, selection?)` starts an editor on a document: positions dropped,
-  inline content normalized, the caret at the start.
-- `EditorState` is `{ document, selection, marks }`. A `Point` is a textblock's node path and a
-  character offset, where an inline atom (image, hard break, inline tag) counts as one.
-- `normalize(document)` puts a document in the one form every edit ends in.
+#### `new Editor(document: Markdown.Document, options?: Editor.Options)`
 
-### Editing functions
+One editor: the document, the selection and the undo history, drawn into at most one element at a time. It works without an element, so a server or a test drives it the same way.
 
-Each takes a state and returns the next one.
+- `options.extensions`: How the editor responds to keys, typing and paste. Replaces the defaults, so spread `defaultExtensions()` to keep them.
+- `options.markdown`: The `Markdown.Options` pasted Markdown is read with, matching what the app parses with.
 
-- `insertText`, `insertParagraph`, `insertLineBreak`, `deleteBackward`, `deleteForward`,
-  `deleteSelection` type and delete the way the keyboard does, lifting a list item or quoted
-  paragraph out at its start.
-- `toggleMark(state, "strong" | "emphasis" | "strikethrough" | "code")` and `hasMark` format a
-  range, or the next typed text on a caret.
-- `setLink(state, href | null)` links or unlinks a range or the link around the caret.
-- `setBlockType(state, { type: "paragraph" | "heading" | "code", … })` and `blockTypeAt`.
-- `toggleList(state, "bullet" | "ordered" | "task")`, `listKindAt`, `toggleBlockquote` and
-  `toggleChecked(state, itemPath)`.
-- `applyInput(state, { inputType, data })` maps a `beforeinput` input type to one of the above.
+#### `editor.state: EditorState`
 
-### Paste
+The current document, selection and pending marks.
 
-- `fromHTML(body)` maps parsed HTML (a `DOMParser` body, or `@sdxc/html`'s) to blocks.
-- `fromText(text, options?)` reads plain text as Markdown.
-- `insertBlocks(state, blocks)` inserts blocks at the selection, joining a pasted paragraph to
-  the text around the caret.
+#### `editor.run(command: (state: EditorState) => EditorState, kind?: string): void`
 
-### History and patches
+Applies an editing function as one undo step, after the extensions' filters. Edits run with the `insertText` kind within a second of each other join into one step, as typing does.
 
-- `createHistory()`, `record`, `undo`, `redo` and `rebase` keep the patches between states, so
-  undo holds what changed rather than whole documents; typing within a second is one step.
-- `diff(before, after)`, `applyPatch`, `invert`, `transform` and `mapSelection` work with the
-  JSON patches every edit is.
+#### `editor.undo(): void`, `editor.redo(): void`
 
-### Blocks and selection
+Step back and forward through this editor's own edits; patches applied with `apply` stay.
 
-- `blockIdAt`, `findBlock` and `withBlockId` give blocks stable ids.
-- `blocksOfSelection`, `selectionOverBlocks`, `moveBlocks`, `removeBlocks` and `blocksMarkdown`
-  select, move, delete and copy whole blocks.
-- `insertBlock(state, block)` and `wrapBlocks(state, wrap)` build commands that add or wrap blocks.
+#### `editor.apply(patch: Patch, options?: { origin?: string }): void`
 
-### Extensions
+Applies a patch made elsewhere, such as another person's edit. The selection keeps its place in the text, undo skips it, filters do not run, and `change` carries the `origin`. Throws a `RangeError` when the patch names a place the document does not have.
 
-An `Extension` changes how the editor responds; every field is optional:
+#### `editor.attach(element: HTMLElement, options?: Editor.AttachOptions): void`
 
-- `keys` (combinations such as `Mod-b`, `null` to remove one) and `rules` (`blockRule`,
-  `markRule`, run after each typed character). `defaultExtensions()` holds `defaultKeys()`,
-  `markdownRules()` and `linkOnPaste()`.
-- `paste`, `pastedHTML` and `pasted` take part in a paste at each stage.
-- `views` draw nodes by tag name or node type; a `NodeView` with a `content` element keeps the
-  node's blocks editable.
-- `decorations(state)` draws highlights and block attributes that are never saved.
-- `filter(next, previous)` rewrites or refuses (`null`) an edit made in the editor.
-- `tags` registers Markdown tags; parse with `markdownOptions(extensions, options)` to read them.
+Makes `element` editable and draws the document into it, owning everything inside. `options.signal` detaches it when it aborts, and `options.views` draws nodes no extension draws. `editor.detach()` releases it, and `editor.root` is the attached element.
 
-`slashCommands(commands?)` and `mentions({ items })` are `Suggestions` extensions, and
-`defaultSlashCommands()` lists the block types.
+#### `editor.decorate(source: (state: EditorState) => Decoration[], options?: { signal?: AbortSignal }): void`
 
-### `Editor`
+Draws what `source` returns for every state until `signal` aborts, for decorations owned by something outside the editor, such as a search box. `editor.redecorate()` redraws them after the source's own input changes.
 
-- `new Editor(document, { markdown?, extensions? })` holds the state and history.
-- `state`, `run(command, kind?)`, `apply(patch, { origin? })`, `undo()` and `redo()` work with
-  or without an element.
-- `attach(element, { views?, signal? })` makes the element editable and draws into it;
-  `detach()` or aborting `signal` releases it. `root` is the attached element.
-- `decorate(source, { signal })` adds decorations from outside; `redecorate()` redraws them.
-- `change` (`EditorChangeEvent`) and `select` (`EditorSelectEvent`) fire on the instance.
+#### `editor.blockId(path: Path): string`, `editor.findBlock(id: string): Path | undefined`
 
-### Sync
+Give the block at `path` a stable id, as an edit, and find it again after other edits move it.
 
-- `createAuthority()`, `acceptPush(authority, push)` and `commitsSince` order pushes on any
-  server, storage and transport.
-- `new Collaboration(editor, { client, version })` sends local edits (`pending`, `push()`),
-  applies commits (`receive`, `reset`) and carries everyone's selection (`presence`, `setPeer`).
+#### `editor.selectedBlocks`, `editor.selectBlocks(anchor, focus?)`, `editor.deselectBlocks()`, `editor.moveBlocks(target)`
+
+Select top-level blocks as units, as Escape or a block handle does, and move them to stand before the block at `target`. While blocks are selected the text selection spans them, so a command such as `setBlockType` applies to all of them.
+
+#### `editor.rectAt(point: Point)`, `editor.selectionRect()`
+
+The viewport box of a point or of the selection while attached, for placing a popover.
+
+#### Events: `change` and `select`
+
+`change` (`EditorChangeEvent`) carries the new `document`, the `patch` that made it and the `origin` (`undefined` for an edit made in this editor). `select` (`EditorSelectEvent`) carries the `state` after the selection or pending marks change.
+
+#### `createState(document: Markdown.Document, selection?: Selection): EditorState`
+
+Starts a state on a document: positions dropped, inline content normalized, the caret at the start of the first textblock. Anything that must match an editor's tree, such as a collaboration server, starts from `createState(document).document`.
+
+#### Editing functions
+
+Each takes a state and returns the next one, so it runs through `editor.run` or on its own.
+
+- `insertText(state, text)`, `insertParagraph(state)`, `insertLineBreak(state)`, `deleteBackward(state)`, `deleteForward(state)` and `deleteSelection(state)` type and delete the way the keyboard does, lifting a list item or quoted paragraph out at its start.
+- `toggleMark(state, "strong" | "emphasis" | "strikethrough" | "code")` formats the selected range, or the next typed text on a caret; `hasMark(state, type)` answers whether the selection carries it.
+- `setLink(state, href: string | null)` links or unlinks the selection, or the link around the caret.
+- `setBlockType(state, { type: "paragraph" } | { type: "heading", level } | { type: "code", language? })` turns every textblock the selection touches into that type; `blockTypeAt(state)` reads it back.
+- `toggleList(state, "bullet" | "ordered" | "task")`, `toggleBlockquote(state)` and `toggleChecked(state, itemPath)`; `listKindAt(document, path)` reads the list kind around a path.
+- `insertBlock(state, block)` puts a block in place of the caret's block when that is empty, or after it, `insertThematicBreak(state)` a divider, and `wrapBlocks(state, wrap)` replaces the blocks the selection touches with what `wrap` returns.
+- `applyInput(state, { inputType, data })` maps a `beforeinput` input type to one of the above, or `undefined` for one the editor does not edit with.
+
+#### Building commands
+
+- `textblockAt(document, path)`, `nodeAt(document, path)` and `runsAt(document, path)` read the node at a path; `runsOf(block)` reads a textblock as runs of equally marked text and atoms, and `withRuns(block, runs)` writes them back.
+- `replaceAt(document, path, nodes)` swaps the node at `path` for any number of nodes, copying only its ancestors.
+- `settle(document, selection, marks?)` ends a command: it normalizes the document and carries the selection across. `normalize(document)` alone puts a document in that form.
+- `caret(point)`, `isCollapsed(selection)`, `ordered(selection)` and `comparePoints(a, b)` work with selections; `deleteBetween(state, from, to)` removes text within one textblock.
+- `isBlockTag(node)` tells whether a tag holds blocks the caret walks into.
+
+#### Blocks and ids
+
+- `blocksOfSelection(selection)` returns the top-level `BlockRange` a selection touches, and `selectionOverBlocks(state, range)` a text selection across a range.
+- `moveBlocks(state, range, target)` returns `{ state, range }` with the blocks moved; `removeBlocks(state, range)` deletes them; `blocksMarkdown(state, range)` writes them as Markdown for the clipboard.
+- `withBlockId(state, path)` returns `{ state, id }` with a unique id written on the block; `blockIdAt(document, path)` and `findBlock(document, id)` read it back.
+
+#### Paste
+
+- `fromHTML(body: PastedNode): Markdown.Block[]` maps parsed HTML, a `DOMParser` body or [`@sdxc/html`](https://www.npmjs.com/package/@sdxc/html)'s tree, to blocks.
+- `fromText(text, options?: Markdown.Options): Markdown.Block[]` reads plain text as Markdown.
+- `insertBlocks(state, blocks)` inserts blocks at the selection, joining a pasted paragraph to the text around the caret.
+
+#### History and patches
+
+- `createHistory()`, `record(history, before, after, kind, time)`, `undo(history, current)`, `redo(history, current)` and `rebase(history, patch)` keep the patches between states, so undo holds what changed rather than whole documents. `undo` and `redo` return `{ history, state }`, or `undefined` with nothing to step to.
+- `diff(before, after): Patch`, `applyPatch(document, patch)`, `invert(before, patch)`, `transform(patch, over)` and `mapSelection(selection, before, patch, after)` work with the JSON patches every edit is; `pointerOfPath(path)` is the JSON Pointer of a node.
+
+#### Extensions
+
+An `Extension` changes how the editor responds; every field is optional, and a later extension wins where two overlap.
+
+- `keys`: Commands by combination, such as `Mod-b` or `Mod-Shift-z`, where `Mod` is Cmd or Ctrl. `null` removes every earlier command for that key, and a command returning `false` lets the key through.
+- `rules`: `InputRule`s run after each typed character. `blockRule(pattern, transform)` handles a prefix typed at the start of a paragraph, and `markRule(pattern, type)` text between delimiters, its pattern capturing the opening delimiter, the text and the closing one.
+- `paste(context)`, `pastedHTML(node)` and `pasted(blocks, context)` take part in a paste: the whole paste, the parsed HTML, then the blocks it produced.
+- `views`: `NodeViewFactory`s by tag name or node type. A `NodeView` with a `content` element keeps the node's blocks editable inside it.
+- `decorations(state)`: `Decoration`s drawn over the document and never saved, either a text range with a named highlight or a block with attributes.
+- `filter(next, previous)`: Rewrites an edit made in this editor, or refuses it by returning `null`.
+- `tags`: The Markdown tags the extension edits. Parse and render with `markdownOptions(extensions, options?)`, which adds them to your own `Markdown.Options`.
+- `update(editor)`: Runs after every change of state, for an extension that follows the selection.
+
+`defaultExtensions()` holds `defaultKeys()` (undo, redo and the mark shortcuts), `blockKeys()` (block selection), `markdownRules()` (Markdown typed as you write) and `linkOnPaste()` (a URL pasted over text links it). `keyName(event)` and `normalizeKey(name)` read keys in the form `keys` uses, and `applyInputRules(state, rules)` runs rules outside an editor.
+
+#### `slashCommands(commands?: SlashCommand[]): Suggestions<SlashCommand>`
+
+A menu opened by `/` at the start of a line, filtering by each command's `label` and `keywords` and running the picked one. Defaults to `defaultSlashCommands()`, the headings, lists, quote, code block and divider.
+
+#### `mentions(options: { items, trigger? }): Suggestions<Item>`
+
+A menu opened by `@` (or `trigger`) anywhere in a line. `items(query, { signal })` is your lookup, aborted on the next keystroke, and picking an item writes `@label` linked to its `href`.
+
+#### `new Suggestions(options: Suggestions.Options<Item>)`
+
+The extension behind both: a `trigger`, `startOfBlock`, an `items` lookup and a `select(item, { state, range })` that returns the next state. It exposes `open`, `query`, `items`, `index` and `loading`, `highlight(index)`, `pick(index?)` and `dismiss()`, and fires `change`. `triggerAt(state, trigger, startOfBlock)` finds a trigger and query before the caret.
+
+#### `createAuthority(version?: number): Authority`
+
+The server side of a shared document: its version and its most recent commits, stored wherever the document lives.
+
+#### `acceptPush(authority: Authority, push: Push, options?: { keep?: number }): PushOutcome`
+
+Orders one push. Returns `{ status: "accepted", authority, commit }` for a push written against the current version, `{ status: "behind", commits }` with what the client is missing, or `{ status: "reload", version }` once the log, `keep` commits long (1,000 by default), no longer reaches the client's version. `commitsSince(authority, version)` reads the log.
+
+#### `new Collaboration(editor: Editor, options: { client: string; version: number })`
+
+The client side: collects local edits and fires `pending` when there are some to send. `push()` returns them once per round trip, `receive(commits)` applies commits in version order and rebases what is unconfirmed, and `reset(document, version)` starts over after a `reload`. `presence(details?)` describes this client's selection, `setPeer(client, peer)` records someone else's and fires `peers`, `peers()` lists them, and `disconnect()` stops following the editor.
+
+#### `TypedEventTarget<EventMap>`
+
+The `EventTarget` `Editor`, `Collaboration` and `Suggestions` extend, typing `addEventListener` by event name.
 
 ### `@sdxc/wysiwyg/blocks`
 
-`callouts()`, `toggles()`, `columns()` and `embeds({ providers?, frame? })`, each with its
-slash commands (`calloutCommands()` and so on), saved as Markdown that renders without the editor.
+#### `callouts()`, `toggles()`, `columns()`, `embeds(options?: EmbedsOptions)`
+
+Extensions for blocks beyond Markdown's own, each saved as Markdown that renders without the editor: a GitHub alert (`> [!TIP]`), a `<toggle summary="…">` tag, a `<columns>` tag of `<column>` tags, and the tags [`@sdxc/markdown`](https://www.npmjs.com/package/@sdxc/markdown)'s embeds plugin writes. A video link pasted on an empty line becomes an embed.
+
+- `options.providers`: The providers a link is matched against; defaults to `[youtube(), vimeo()]`. `gist` and `x` are re-exported too.
+- `options.frame`: The player address for an embed tag, or `undefined` for a link card; defaults to `embedFrame`.
+
+#### `calloutCommands()`, `toggleCommands()`, `columnCommands()`, `embedCommands()`
+
+The slash commands that insert each block, to spread into `slashCommands`.
 
 ### `@sdxc/wysiwyg/ui`
 
-- `WysiwygEditor` takes `editor`, `components`, `name`, and any `<div>` attribute. It posts the
-  document as Markdown under `name`, re-dispatches `wysiwyg:change` and `wysiwyg:select`, and
-  restyles through `--wysiwyg-*` custom properties.
-- `WysiwygSuggestions` draws a slash menu or mention list, `WysiwygSelectionPopover` a toolbar
-  over selected text, `WysiwygBlockHandle` a grip that selects and drags blocks, and
-  `WysiwygPeers` everyone else's caret.
-- `remixView(Component)` draws a node with a Remix component, with `WysiwygContent` where its
-  blocks go.
+#### `WysiwygEditor`
+
+Draws an `Editor` as a `contenteditable` area and attaches it while mounted. Takes `editor`, `components` (drawing tags and other islands, as `toRemix` takes them), `name` (posts the document as Markdown from a hidden field) and any `<div>` attribute. `aria-placeholder` shows while empty, it dispatches bubbling `wysiwyg:change` (`WysiwygChangeEvent`) and `wysiwyg:select` (`WysiwygSelectEvent`), and `--wysiwyg-*` custom properties restyle it: `--wysiwyg-border`, `--wysiwyg-padding`, `--wysiwyg-radius`, `--wysiwyg-min-height`, `--wysiwyg-line-height`, `--wysiwyg-focus-border`, `--wysiwyg-focus-ring`, `--wysiwyg-placeholder-color` and `--wysiwyg-h1-size` to `--wysiwyg-h3-size`.
+
+#### `WysiwygSuggestions`
+
+A native popover below the caret, open while its `suggestions` are, for a slash menu, mentions or anything else built on `Suggestions`. Takes `suggestions`, `editor` and a child function `(item, { active }) => RemixNode`; the arrow keys move its highlight from the editor and Enter or Tab picks.
+
+#### `WysiwygSelectionPopover`
+
+A toolbar floating over selected text, placed with CSS anchor positioning, shown while text is selected in `editor`. A press inside it keeps the editor's selection, and its fields still take focus.
+
+#### `WysiwygBlockHandle`
+
+A grip beside the block under the pointer, for `editor`: a click selects the block, and a drag moves it, or every selected block. Give it `popovertarget` to open a menu whose commands then apply to the selected blocks.
+
+#### `WysiwygPeers`
+
+Everyone else's caret in a shared document, from a `sync` (`Collaboration`), each labelled with their name and colored through `--wysiwyg-peer-color` on `[data-peer]`.
+
+#### `remixView(Component): NodeViewFactory`
+
+Draws a node with a Remix component that receives `WysiwygViewProps`: the `node` and `replace(node)`, which writes an edited node back as one undo step. Render `WysiwygContent` where the node's blocks go to keep them editable; without it the node is drawn whole.
+
+#### `anchorsOf(editor: Editor): AnchorNames`
+
+The CSS anchor names `WysiwygEditor` keeps over the `caret`, the `selection` and the hovered `block`, for a popover of your own placed with `position-anchor`.
+
+### Types
+
+- `EditorState` is `{ document, selection, marks }`. A `Selection` is an `anchor` and a `focus` `Point`, each a textblock's `Path` (node indices from the root) and a character `offset`, where an inline atom such as an image counts as one.
+- `Run`, `Mark` and `MarkType` describe a textblock's content as `runsOf` returns it; `Textblock` is a paragraph, heading or code block.
+- `BlockType` and `ListKind` are what `setBlockType` and `toggleList` take.
+- `Patch` is a list of JSON Patch `Operation`s; `History` and `Step` are what the history functions keep.
+- `Commit`, `Push`, `PushOutcome`, `Authority` and `Peer` are the messages and stored state of a shared document.
+- `Extension`, `KeyCommand`, `PasteContext`, `PastedNode`, `InputRule`, `InputRuleMatch`, `Decoration`, `NodeView`, `NodeViewContext`, `NodeViewFactory`, `ViewLookup` and `IslandRenderer` are what extensions and views are written against.
+- `SlashCommand` is `{ label, keywords?, run(state) }`; `Mention` is `{ label, href }`; `SuggestRange` is the `from` and `to` of a trigger and its query.
+- `BlockRange` is `{ from, to }`, both top-level indices included; `BlockSelection` adds the `anchor` and `focus` blocks.
+
+## Pattern: Shortcuts And Markdown Typing Rules
+
+A command is any function over the state, so a shortcut, a typing rule and a button all run the same one. Add an extension after `defaultExtensions()`: its keys run first, and `null` frees a key the defaults take.
+
+```ts
+import type { EditorState, Extension } from "@sdxc/wysiwyg";
+
+import {
+	blockRule,
+	defaultExtensions,
+	Editor,
+	markRule,
+	runsOf,
+	settle,
+	textblockAt,
+	replaceAt,
+	withRuns,
+} from "@sdxc/wysiwyg";
+
+function clearFormatting(state: EditorState): EditorState {
+	let path = state.selection.focus.path;
+	let block = textblockAt(state.document, path);
+	if (!block) return state;
+	let runs = runsOf(block).map((run) => ({ ...run, marks: [] }));
+	return settle(replaceAt(state.document, path, [withRuns(block, runs)]), state.selection);
+}
+
+let formatting: Extension = {
+	keys: {
+		"Mod-\\": (editor) => editor.run(clearFormatting, "format"),
+		"Mod-u": null,
+	},
+	rules: [blockRule(/^!! $/, clearFormatting), markRule(/(==)([^=]+)(==)$/, "strikethrough")],
+};
+
+let editor = new Editor(document, { extensions: [...defaultExtensions(), formatting] });
+```
+
+The [commands guide](https://sdxc.dev/pkg/wysiwyg/guides/commands) walks through writing one.
+
+## Pattern: A Slash Menu And Mentions
+
+`slashCommands()` and `mentions()` are extensions with state of their own. Give each to the editor and draw it with `WysiwygSuggestions`, which renders the items you return:
+
+```tsx
+import type { Mention, SlashCommand } from "@sdxc/wysiwyg";
+
+import {
+	defaultExtensions,
+	defaultSlashCommands,
+	Editor,
+	mentions,
+	slashCommands,
+} from "@sdxc/wysiwyg";
+import { WysiwygEditor, WysiwygSuggestions } from "@sdxc/wysiwyg/ui";
+
+let slash = slashCommands([
+	...defaultSlashCommands(),
+	{ label: "Clear formatting", keywords: ["plain"], run: clearFormatting },
+]);
+let people = mentions<Mention>({
+	async items(query, { signal }) {
+		let response = await fetch(`/people?q=${encodeURIComponent(query)}`, { signal });
+		return response.json();
+	},
+});
+let editor = new Editor(document, { extensions: [...defaultExtensions(), slash, people] });
+
+<>
+	<WysiwygEditor editor={editor} name="body" aria-label="Post body" />
+	<WysiwygSuggestions suggestions={slash} editor={editor} aria-label="Insert block">
+		{(command: SlashCommand, { active }) => (
+			<span aria-current={active ? "true" : undefined}>{command.label}</span>
+		)}
+	</WysiwygSuggestions>
+	<WysiwygSuggestions suggestions={people} editor={editor} aria-label="Mention">
+		{(person: Mention) => person.label}
+	</WysiwygSuggestions>
+</>;
+```
+
+A mention saves as a Markdown link, so it renders everywhere. The signal aborts when the next keystroke replaces the query, so a slow answer never shows over a newer one.
+
+## Pattern: Callouts, Toggles, Columns And Embeds
+
+Each block in `@sdxc/wysiwyg/blocks` is an extension plus its slash commands, so a bundle holds only the blocks it uses. Toggles, columns and embeds are tags, so parse the stored Markdown with `markdownOptions` everywhere the document is read, or `<toggle>` arrives as raw HTML:
+
+```tsx
+import { Markdown } from "@sdxc/markdown";
+import {
+	defaultExtensions,
+	defaultSlashCommands,
+	Editor,
+	markdownOptions,
+	slashCommands,
+} from "@sdxc/wysiwyg";
+import {
+	calloutCommands,
+	callouts,
+	columnCommands,
+	columns,
+	embedCommands,
+	embeds,
+	toggleCommands,
+	toggles,
+} from "@sdxc/wysiwyg/blocks";
+
+let slash = slashCommands([
+	...defaultSlashCommands(),
+	...calloutCommands(),
+	...toggleCommands(),
+	...columnCommands(),
+	...embedCommands(),
+]);
+let extensions = [...defaultExtensions(), callouts(), toggles(), columns(), embeds(), slash];
+
+let options = markdownOptions(extensions);
+let parsed = Markdown.parse(source, options);
+if (parsed.status !== "success") throw parsed.error;
+let editor = new Editor(parsed.data.document, { extensions, markdown: options });
+```
+
+Use the same options where the published page renders, with a component for `toggle`, `columns`, `column` and each embed tag. The [slash menu and blocks guide](https://sdxc.dev/pkg/wysiwyg/guides/slash-menu-and-blocks) shows the rendering side.
+
+## Pattern: Custom Blocks, Filters And Decorations
+
+An extension registers a tag and the view that draws it. `remixView` draws the node with your component, and `WysiwygContent` marks where its blocks go, so typing inside the card is typing in the document. A `filter` refuses edits that break the document's shape, and `decorate` highlights text without saving anything:
+
+```tsx
+import type { Markdown } from "@sdxc/markdown";
+import type { Decoration, Editor, Extension } from "@sdxc/wysiwyg";
+import type { WysiwygViewProps } from "@sdxc/wysiwyg/ui";
+import type { Handle } from "@remix-run/component";
+
+import { on } from "@remix-run/component";
+import { runsOf, textblockAt } from "@sdxc/wysiwyg";
+import { remixView, WysiwygContent } from "@sdxc/wysiwyg/ui";
+
+function ProductBlock(handle: Handle<WysiwygViewProps<Markdown.Tag>>) {
+	return () => {
+		let { node, replace } = handle.props;
+		return (
+			<article>
+				<input
+					aria-label="SKU"
+					value={String(node.attributes.sku ?? "")}
+					mix={on("change", (event) =>
+						replace({
+							...node,
+							attributes: { ...node.attributes, sku: event.currentTarget.value },
+						}),
+					)}
+				/>
+				<WysiwygContent />
+			</article>
+		);
+	};
+}
+
+let products: Extension = {
+	tags: { product: { content: "blocks" } },
+	views: { product: remixView(ProductBlock) },
+};
+
+let keepTitle: Extension = {
+	filter: (next) => (next.document.children[0]?.type === "heading" ? next : null),
+};
+
+function highlightSearch(editor: Editor, query: string, signal: AbortSignal) {
+	editor.decorate(
+		(state) =>
+			state.document.children.flatMap((_, index): Decoration[] => {
+				let block = textblockAt(state.document, [index]);
+				if (!block) return [];
+				let text = runsOf(block)
+					.map((run) => (run.kind === "text" ? run.text : " "))
+					.join("");
+				let at = text.indexOf(query);
+				if (at < 0) return [];
+				let path = [index];
+				return [
+					{
+						from: { path, offset: at },
+						to: { path, offset: at + query.length },
+						highlight: "search",
+					},
+				];
+			}),
+		{ signal },
+	);
+}
+```
+
+Style the matches with `::highlight(search)`. Filters run on edits typed, pasted or run in this editor, while patches applied from elsewhere arrive as they are. The [custom blocks guide](https://sdxc.dev/pkg/wysiwyg/guides/custom-blocks) covers each step.
+
+## Pattern: Several People In One Document
+
+The authority is a pure function over a version and a log, so it runs in any server, queue or database, over any transport that carries JSON. Start the stored document from `createState(document).document`, since patches address nodes by their place in the tree every editor starts from, and handle one push at a time per document:
+
+```ts
+import type { Markdown } from "@sdxc/markdown";
+import type { Authority, Commit, Push } from "@sdxc/wysiwyg";
+
+import { acceptPush, applyPatch, createAuthority, createState } from "@sdxc/wysiwyg";
+
+interface Shared {
+	authority: Authority;
+	document: Markdown.Document;
+}
+
+function open(document: Markdown.Document): Shared {
+	return { authority: createAuthority(), document: createState(document).document };
+}
+
+function receivePush(
+	shared: Shared,
+	push: Push,
+	broadcast: (commits: Commit[]) => void,
+	reply: (message: unknown) => void,
+): Shared {
+	let outcome = acceptPush(shared.authority, push);
+	if (outcome.status === "accepted") {
+		broadcast([outcome.commit]);
+		return {
+			authority: outcome.authority,
+			document: applyPatch(shared.document, outcome.commit.patch),
+		};
+	}
+	if (outcome.status === "behind") reply({ type: "commits", commits: outcome.commits });
+	else reply({ type: "reload", document: shared.document, version: shared.authority.version });
+	return shared;
+}
+```
+
+On the client, `Collaboration` follows the editor. Send what `push()` returns whenever `pending` fires, pass commits to `receive`, and draw everyone else's caret with `WysiwygPeers`:
+
+```tsx
+import { Collaboration, Editor } from "@sdxc/wysiwyg";
+import { WysiwygEditor, WysiwygPeers } from "@sdxc/wysiwyg/ui";
+
+let editor = new Editor(document);
+let sync = new Collaboration(editor, { client: clientId, version });
+
+sync.addEventListener("pending", () => {
+	let push = sync.push();
+	if (push) socket.send(JSON.stringify({ type: "push", push }));
+});
+editor.addEventListener("select", () => {
+	socket.send(
+		JSON.stringify({
+			type: "presence",
+			peer: sync.presence({ name: "Ada", highlight: "peer-ada" }),
+		}),
+	);
+});
+socket.addEventListener("message", (event) => {
+	let message = JSON.parse(event.data);
+	if (message.type === "commits") sync.receive(message.commits);
+	if (message.type === "reload") sync.reset(message.document, message.version);
+	if (message.type === "presence") sync.setPeer(message.peer.client, message.peer);
+});
+
+<>
+	<WysiwygEditor editor={editor} aria-label="Shared notes" />
+	<WysiwygPeers sync={sync} />
+</>;
+```
+
+Commits from others land through `editor.apply`, so they skip the writer's undo history. The [collaboration guide](https://sdxc.dev/pkg/wysiwyg/guides/collaboration) includes a test of two writers with no network.
+
+## Pattern: Use It Without Remix
+
+The `Editor` attaches to any element, so a binding for any framework creates the instance, attaches it, and aborts a signal to release it. Without `WysiwygEditor`, write the Markdown into a form field on `change`:
+
+```ts
+import { Markdown } from "@sdxc/markdown";
+import { Editor } from "@sdxc/wysiwyg";
+
+function mountEditor(
+	element: HTMLElement,
+	field: HTMLInputElement,
+	document: Markdown.Document,
+	signal: AbortSignal,
+) {
+	let editor = new Editor(document);
+	editor.attach(element, { signal });
+	editor.addEventListener(
+		"change",
+		(event) => {
+			let written = Markdown.stringify(event.document);
+			if (written.status === "success") field.value = written.data;
+		},
+		{ signal },
+	);
+	return editor;
+}
+```
+
+Commands, `undo` and `state` keep working on the instance between attachments. The [guide for other frameworks](https://sdxc.dev/pkg/wysiwyg/guides/other-frameworks) wires it into a React component.
+
+## Pattern: Test Commands Without A Browser
+
+Commands are pure and the `Editor` runs without an element, so a test reads Markdown in and Markdown out, filters, history and slash commands included:
+
+```ts
+import { Markdown } from "@sdxc/markdown";
+import { createState, Editor, insertText, setBlockType } from "@sdxc/wysiwyg";
+import { calloutCommands } from "@sdxc/wysiwyg/blocks";
+import { expect, test } from "vitest";
+
+function parse(source: string) {
+	let parsed = Markdown.parse(source);
+	if (parsed.status !== "success") throw parsed.error;
+	return parsed.data.document;
+}
+
+test("turns the paragraph into a heading", () => {
+	let state = setBlockType(createState(parse("Hello")), { type: "heading", level: 2 });
+	expect(Markdown.stringify(state.document)).toEqual({ status: "success", data: "## Hello\n" });
+});
+
+test("undoes typing as one step", () => {
+	let editor = new Editor(parse("Hello"));
+	editor.run((state) => insertText(state, "Hi "), "insertText");
+	editor.undo();
+	expect(Markdown.stringify(editor.state.document)).toEqual({ status: "success", data: "Hello\n" });
+});
+
+test("wraps the paragraph in a callout", () => {
+	let caution = calloutCommands().find((command) => command.label === "Caution");
+	let state = caution?.run(createState(parse("Careful")));
+	expect(state && Markdown.stringify(state.document)).toEqual({
+		status: "success",
+		data: "> [!CAUTION]\n> Careful\n",
+	});
+});
+```
 
 ## Versioning
 
-Releases are dated (`2026.12.8`) and make no compatibility promise; pin an exact version.
+Releases are dated rather than semantic. A version is the UTC date it was published, written `YYYY.M.D`, so `2026.9.4` is the release from 4 September 2026. At most one release goes out per day.
+
+Those numbers say when, not what: a later date means a later release and carries no compatibility promise. Any release may change or remove an export.
+
+Depend on one exact date, and move it when you are ready to take the change:
+
+```json
+{
+	"dependencies": {
+		"@sdxc/wysiwyg": "2026.9.4"
+	}
+}
+```
+
+A caret or tilde range reads the date as major, minor and patch, so it accepts every later release in the same year. An exact version keeps the upgrade yours to schedule.
 
 ## License
 
