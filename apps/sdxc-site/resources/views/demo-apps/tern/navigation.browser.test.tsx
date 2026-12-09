@@ -185,11 +185,20 @@ function posted(field: HTMLElement): string {
 	);
 }
 
-/** Types a message into the composer and sends it with Enter. */
+/**
+ * Types a message into the composer and sends it with Enter. Typing starts once the caret sits
+ * in the field and Enter waits for the whole message to reach it, so a busy machine that lands
+ * the click late still sends every character.
+ */
 async function send(text: string) {
 	let field = await composer();
 	await userEvent.click(field);
+	await vi.waitFor(() => {
+		expect(document.activeElement).toBe(field);
+		expect(field.contains(getSelection()?.anchorNode ?? null)).toBe(true);
+	});
 	await userEvent.keyboard(text);
+	await vi.waitFor(() => expect(posted(field)).toBe(`${text}\n`));
 	await userEvent.keyboard("{Enter}");
 }
 
