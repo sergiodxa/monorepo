@@ -19,6 +19,7 @@ import { cdp } from "vitest/browser";
 
 import type { WysiwygViewProps } from "./ui.js";
 
+import { markdownClipboard } from "./markdown-clipboard.js";
 import {
 	remixView,
 	WysiwygBlockHandle,
@@ -32,6 +33,7 @@ import {
 import type { Decoration, Extension, SlashCommand } from "./index.js";
 
 import {
+	BLOCKS_MIME_TYPE,
 	caret,
 	Collaboration,
 	defaultExtensions,
@@ -106,8 +108,20 @@ function mount(
 		root,
 		editor,
 		form,
-		markdown: () => (form.elements.namedItem("body") as HTMLInputElement).value,
+		markdown: () => fieldMarkdown(form),
 	};
+}
+
+/**
+ * The document the form posts as Markdown, so a test states it as text: a JSON tree is written
+ * as Markdown, and a field `markdownClipboard()` fills already holds it.
+ */
+function fieldMarkdown(form: HTMLFormElement): string {
+	let value = (form.elements.namedItem("body") as HTMLInputElement).value;
+	if (!value.startsWith("{")) return value;
+	let written = Markdown.stringify(JSON.parse(value) as Markdown.Document);
+	if (written.status !== "success") throw written.error;
+	return written.data;
 }
 
 /** Types `text` through the browser, as a keyboard's committed text arrives. */
@@ -307,10 +321,30 @@ describe("paste", () => {
 		expect(markdown()).toBe("a**b** [c](/c)\n");
 	});
 
-	test("reads pasted plain text as Markdown", () => {
+	test("pastes plain text as paragraphs, an address as a link", () => {
 		let { root, markdown } = mount("a");
+		paste(root, { "text/plain": "\n\n## Heading\n\nsee https://a.com." });
+		expect(markdown()).toBe("a## Heading\n\nsee <https://a.com>.\n");
+	});
+
+	test("reads pasted plain text as Markdown with markdownClipboard()", () => {
+		let { root, markdown } = mount("a", [...defaultExtensions(), markdownClipboard()]);
 		paste(root, { "text/plain": "\n\n## Heading\n\n- item" });
 		expect(markdown()).toBe("a\n\n## Heading\n\n- item\n");
+	});
+
+	test("pastes blocks another editor copied whole, ahead of their HTML and text", () => {
+		let source = mount("# one\n\n- [x] two");
+		source.editor.selectBlocks(0, 1);
+		let data = new DataTransfer();
+		source.root.dispatchEvent(
+			new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true }),
+		);
+		mounted?.cleanup();
+		document.body.replaceChildren();
+		let { root, markdown } = mount("\n");
+		paste(root, Object.fromEntries(data.types.map((type) => [type, data.getData(type)])));
+		expect(markdown()).toBe("# one\n\n- [x] two\n");
 	});
 });
 
@@ -398,14 +432,20 @@ describe("forms", () => {
 		expect(markdown()).toBe("Hello **there**\n");
 	});
 
-	test("fires input from the field once an edit changes the Markdown", async () => {
-		let { form } = mount("Hello");
+	test("fires input from the field once an edit changes the document", async () => {
+		let { form } = mount("Hello", [...defaultExtensions(), markdownClipboard()]);
 		let fired: string[] = [];
 		form.addEventListener("input", (event) => {
 			if (event.target instanceof HTMLInputElement) fired.push(event.target.value);
 		});
 		await type("!");
 		expect(fired).toEqual(["Hello!\n"]);
+	});
+
+	test("posts Markdown with markdownClipboard()", async () => {
+		let { form } = mount("Hello", [...defaultExtensions(), markdownClipboard()]);
+		await type("!");
+		expect((form.elements.namedItem("body") as HTMLInputElement).value).toBe("Hello!\n");
 	});
 
 	test("puts the starting document back when the form resets", async () => {
@@ -709,13 +749,29 @@ describe("block selection", () => {
 		root.dispatchEvent(
 			new ClipboardEvent("cut", { clipboardData: data, bubbles: true, cancelable: true }),
 		);
-		expect(data.getData("text/plain")).toBe("two\n");
+		expect(data.getData("text/plain")).toBe("two");
 		expect(markdown()).toBe("one\n\nthree\n");
 		expect(editor.selectedBlocks).toBeUndefined();
 	});
 
-	test("copies the selected blocks as Markdown", async () => {
+	test("copies the selected blocks as JSON, HTML and their text", async () => {
 		let { root, editor } = mount("# one\n\n- two");
+		root.focus();
+		editor.selectBlocks(0, 1);
+		let data = new DataTransfer();
+		root.dispatchEvent(
+			new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true }),
+		);
+		expect(data.getData("text/plain")).toBe("one\n\ntwo");
+		expect(data.getData("text/html")).toBe("<h1>one</h1><ul><li><p>two</p></li></ul>");
+		expect(JSON.parse(data.getData(BLOCKS_MIME_TYPE))).toMatchObject([
+			{ type: "heading" },
+			{ type: "list" },
+		]);
+	});
+
+	test("copies the selected blocks as Markdown with markdownClipboard()", async () => {
+		let { root, editor } = mount("# one\n\n- two", [...defaultExtensions(), markdownClipboard()]);
 		root.focus();
 		editor.selectBlocks(0, 1);
 		let data = new DataTransfer();
@@ -789,7 +845,7 @@ describe("block handle", () => {
 		hover(0);
 		let data = new DataTransfer();
 		handle.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: data }));
-		expect(data.getData("text/plain")).toBe("one\n");
+		expect(data.getData("text/plain")).toBe("one");
 		let last = (root.children[2] as HTMLElement).getBoundingClientRect();
 		let below = { bubbles: true, cancelable: true, dataTransfer: data, clientY: last.bottom - 1 };
 		root.dispatchEvent(new DragEvent("dragover", below));

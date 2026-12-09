@@ -1,17 +1,17 @@
 /**
  * The editor as a Remix component: a `contenteditable` area drawn from a Markdown document,
  * registered tags as islands with their own attribute fields and content editor, and a
- * hidden field carrying the Markdown when the editor sits in a form.
+ * hidden field carrying the document when the editor sits in a form.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { Handle, Props, RemixNode } from "@remix-run/component";
+import type { Markdown } from "@sdxc/markdown";
 import type { MarkdownComponent } from "@sdxc/markdown/remix";
 
 import { attrs, createRoot, css, on, ref } from "@remix-run/component";
-import { Markdown } from "@sdxc/markdown";
 import { toRemix } from "@sdxc/markdown/remix";
 
 import type { IslandRenderer, NodeViewFactory } from "./lib/dom.js";
@@ -21,7 +21,6 @@ import type { Suggestions } from "./lib/suggest.js";
 import type { Collaboration } from "./lib/sync.js";
 
 import { anchorsOf, blockHoverOf, DRAGGING } from "./anchors.js";
-import { blocksMarkdown } from "./lib/blocks.js";
 import { topLevelIndex, viewKey } from "./lib/dom.js";
 import { Editor } from "./lib/editor.js";
 import { isCollapsed } from "./lib/state.js";
@@ -72,13 +71,16 @@ export interface WysiwygEditorProps extends Omit<Props<"div">, "children" | "con
 	editor: Editor;
 	/** Components that draw tags and other islands, as `toRemix` takes them. */
 	components?: Record<string, MarkdownComponent>;
-	/** Submits the document as Markdown under this name when the editor sits in a form. */
+	/**
+	 * Submits the document under this name when the editor sits in a form, as the tree's JSON
+	 * or as the editor's extensions write it, such as Markdown with `markdownClipboard()`.
+	 */
 	name?: string;
 }
 
 /**
  * Draws an {@link Editor} as a `contenteditable` area and attaches it while mounted. With a
- * `name` it posts the document as Markdown from a hidden field, and a form reset puts back
+ * `name` it posts the document from a hidden field, and a form reset puts back
  * the document it mounted with. `aria-placeholder` shows while empty; `--wysiwyg-*` restyle it.
  *
  * @example let editor = new Editor(document); <WysiwygEditor editor={editor} name="body" />
@@ -90,7 +92,7 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 	let blockAnchor: HTMLElement | undefined;
 	let dropLine: HTMLElement | undefined;
 	let start = handle.props.editor.state;
-	let startMarkdown = markdownOf(start.document);
+	let startValue = handle.props.editor.serialize(start.document);
 
 	/** Attaches the editor to its element for as long as the element is mounted. */
 	function mount(node: HTMLDivElement, signal: AbortSignal): void {
@@ -209,12 +211,12 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 	}
 
 	/**
-	 * Keeps the hidden field holding the document as Markdown and fires `input` from it when
-	 * that changes, so whatever watches the form for edits sees the editor's as a field's.
+	 * Keeps the hidden field holding the document and fires `input` from it when that changes,
+	 * so whatever watches the form for edits sees the editor's as a field's.
 	 */
 	function writeHidden(document: Markdown.Document): void {
 		if (!hidden) return;
-		let written = markdownOf(document);
+		let written = handle.props.editor.serialize(document);
 		if (written === undefined || written === hidden.value) return;
 		hidden.value = written;
 		hidden.dispatchEvent(new Event("input", { bubbles: true }));
@@ -376,7 +378,7 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 					<input
 						type="hidden"
 						name={name}
-						defaultValue={startMarkdown}
+						defaultValue={startValue}
 						mix={ref((node) => (hidden = node))}
 					/>
 				) : null}
@@ -691,7 +693,7 @@ export function WysiwygBlockHandle(handle: Handle<WysiwygBlockHandleProps>) {
 		if (range) editor.selectBlocks(range.from, range.to);
 	}
 
-	/** Starts dragging the blocks, carrying their Markdown for a drop outside the editor. */
+	/** Starts dragging the blocks, carrying them as the clipboard does for a drop elsewhere. */
 	function dragStart(event: DragEvent): void {
 		let editor = handle.props.editor;
 		let range = rangeOf(editor);
@@ -699,7 +701,7 @@ export function WysiwygBlockHandle(handle: Handle<WysiwygBlockHandleProps>) {
 		editor.selectBlocks(range.from, range.to);
 		DRAGGING.value = { editor, range };
 		event.dataTransfer.effectAllowed = "move";
-		event.dataTransfer.setData("text/plain", blocksMarkdown(editor.state, range));
+		editor.writeClipboard(event.dataTransfer, range);
 		let first = editor.root?.children[range.from];
 		if (first) event.dataTransfer.setDragImage(first, 0, 0);
 	}
@@ -752,12 +754,6 @@ function place(anchor: HTMLElement | undefined, box: DOMRect | undefined, frame:
 	anchor.style.top = `${box.top - frame.top}px`;
 	anchor.style.width = `${Math.max(box.width, 1)}px`;
 	anchor.style.height = `${box.height}px`;
-}
-
-/** @returns The document as Markdown, or `undefined` when it holds a node Markdown cannot write */
-function markdownOf(document: Markdown.Document): string | undefined {
-	let written = Markdown.stringify(document);
-	return written.status === "success" ? written.data : undefined;
 }
 
 /** Draws each island as its own Remix root, torn down when the island leaves the document. */

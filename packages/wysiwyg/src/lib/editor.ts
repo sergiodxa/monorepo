@@ -9,7 +9,7 @@
 
 import type { Markdown } from "@sdxc/markdown";
 
-import type { BlockSelection } from "./blocks.js";
+import type { BlockRange, BlockSelection } from "./blocks.js";
 import type { Decoration } from "./decorations.js";
 import type { IslandRenderer, ViewLookup } from "./dom.js";
 import type { Extension, KeyCommand } from "./extension.js";
@@ -21,14 +21,18 @@ import type { EditorState, Point, Selection } from "./state.js";
 import type { Path } from "./tree.js";
 
 import {
-	blocksMarkdown,
+	BLOCKS_MIME_TYPE,
+	blocksJSON,
 	blocksOfSelection,
+	blocksText,
 	moveBlocks,
+	readBlocksJSON,
 	removeBlocks,
 	selectionOverBlocks,
 } from "./blocks.js";
 import { DecorationLayer } from "./decorations.js";
 import {
+	blocksHTML,
 	DocumentView,
 	pathOf,
 	placeSelection,
@@ -313,6 +317,37 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		else this.#placeSelection();
 	}
 
+	/**
+	 * The document as a form posts it: the tree as JSON with positions left out, or what the
+	 * latest extension with `serialize` writes, such as Markdown; `undefined` when it cannot.
+	 */
+	serialize(document: Markdown.Document = this.#state.document): string | undefined {
+		let writer = [...this.#extensions]
+			.reverse()
+			.find((extension) => extension.serialize !== undefined);
+		if (writer?.serialize) return writer.serialize(document);
+		return JSON.stringify(document, (key, value: unknown) =>
+			key === "position" ? undefined : value,
+		);
+	}
+
+	/**
+	 * Writes the blocks in `range` to a clipboard or drag: as JSON under {@link BLOCKS_MIME_TYPE}
+	 * for an editor to paste whole, as `text/html` while attached, and as plain text, which an
+	 * extension's `copiedText` may write instead, such as Markdown.
+	 */
+	writeClipboard(data: DataTransfer, range: BlockRange): void {
+		let blocks = this.#state.document.children.slice(range.from, range.to + 1);
+		let text: string | undefined;
+		for (let extension of [...this.#extensions].reverse()) {
+			text ??= extension.copiedText?.(blocks);
+		}
+		data.setData(BLOCKS_MIME_TYPE, blocksJSON(this.#state, range));
+		data.setData("text/plain", text ?? blocksText(blocks));
+		let html = this.#root && blocksHTML(this.#root, range);
+		if (html) data.setData("text/html", html);
+	}
+
 	/** @returns Where `point` draws in the viewport, while the editor is attached */
 	rectAt(point: Point): DOMRect | undefined {
 		return this.#root && rectAt(this.#root, point);
@@ -579,12 +614,12 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		this.#selected();
 	}
 
-	/** Copies selected blocks as Markdown, and removes them too on cut. */
+	/** Copies selected blocks with {@link writeClipboard}, and removes them too on cut. */
 	#copy(event: ClipboardEvent, cut: boolean): void {
 		let range = this.selectedBlocks;
 		if (!range || !event.clipboardData) return;
 		event.preventDefault();
-		event.clipboardData.setData("text/plain", blocksMarkdown(this.#state, range));
+		this.writeClipboard(event.clipboardData, range);
 		if (!cut) return;
 		this.#blocks = undefined;
 		this.run((state) => removeBlocks(state, range));
@@ -733,8 +768,9 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	}
 
 	/**
-	 * Inserts a clipboard or drop: plain text into a code block, otherwise its HTML mapped to
-	 * blocks, falling back to its plain text read as Markdown.
+	 * Inserts a clipboard or drop: plain text into a code block, otherwise blocks an editor
+	 * copied, then its HTML mapped to blocks, then its plain text as an extension reads it or
+	 * as paragraphs.
 	 */
 	#paste(state: EditorState, data: DataTransfer | null, kind: string): void {
 		if (!data) return;
@@ -747,18 +783,26 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 			let handled = extension.paste?.(context);
 			if (handled) return this.#commit(handled, kind);
 		}
-		let blocks: Markdown.Block[] = [];
-		if (context.html) {
+		let blocks = readBlocksJSON(data.getData(BLOCKS_MIME_TYPE) || "null");
+		if (blocks.length === 0 && context.html) {
 			let node = new DOMParser().parseFromString(context.html, "text/html")
 				.body as unknown as PastedNode;
 			for (let extension of this.#extensions) node = extension.pastedHTML?.(node) ?? node;
 			blocks = fromHTML(node);
 		}
-		if (blocks.length === 0) {
-			blocks = fromText(context.text, markdownOptions(this.#extensions, this.options.markdown));
-		}
+		if (blocks.length === 0) blocks = this.#readText(context.text);
 		for (let extension of this.#extensions) blocks = extension.pasted?.(blocks, context) ?? blocks;
 		this.#commit(insertBlocks(state, blocks), kind);
+	}
+
+	/** Pasted plain text as the latest extension with `pastedText` reads it, or as paragraphs. */
+	#readText(text: string): Markdown.Block[] {
+		let options = markdownOptions(this.#extensions, this.options.markdown);
+		for (let extension of [...this.#extensions].reverse()) {
+			let blocks = extension.pastedText?.(text, options);
+			if (blocks) return blocks;
+		}
+		return fromText(text);
 	}
 
 	/** Writes an island's edited node over the one it drew, keeping the selection where it is. */

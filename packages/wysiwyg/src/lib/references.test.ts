@@ -18,7 +18,6 @@ import {
 	crossReferences,
 	defaultExtensions,
 	Editor,
-	fromText,
 	insertBlocks,
 	insertText,
 	markdownOptions,
@@ -27,6 +26,7 @@ import {
 	runsOf,
 	textblockAt,
 } from "../index.js";
+import { markdownClipboard } from "../markdown-clipboard.js";
 import { marked, markdownOf, stateOf } from "../test/helpers.js";
 
 const SYNTAX = [github({ repository: "acme/app" }), linear({ teams: ["ENG"] })] as const;
@@ -86,7 +86,10 @@ describe("normalization", () => {
 	});
 
 	test("reads pasted references as text, in every pasted block", () => {
-		let blocks = fromText("Duplicate of #7\n\n- see #8\n\nand #9", { crossReferences: SYNTAX });
+		let blocks =
+			markdownClipboard().pastedText?.("Duplicate of #7\n\n- see #8\n\nand #9", {
+				crossReferences: SYNTAX,
+			}) ?? [];
 		let state = insertBlocks(stateOf("|"), blocks);
 		expect(markdownOf(state)).toBe("Duplicate of #7\n\n- see #8\n\nand #9\n");
 		expect(JSON.stringify(state.document)).not.toContain("crossReference");

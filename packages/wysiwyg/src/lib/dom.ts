@@ -642,3 +642,25 @@ export function topLevelIndex(root: HTMLElement, target: EventTarget | null): nu
 	let index = [...root.children].indexOf(node as Element);
 	return index === -1 ? undefined : index;
 }
+
+/**
+ * The drawn blocks in `range` as HTML for another app's paste: each block as it shows, islands
+ * included, with the editor's own `data-*`, editing and inline style attributes removed.
+ */
+export function blocksHTML(root: HTMLElement, range: { from: number; to: number }): string {
+	return [...root.children]
+		.slice(range.from, range.to + 1)
+		.map((element) => {
+			let copy = element.cloneNode(true) as Element;
+			for (let filler of copy.querySelectorAll(`[${FILLER}]`)) filler.remove();
+			for (let each of [copy, ...copy.querySelectorAll("*")]) {
+				for (let name of each.getAttributeNames()) {
+					if (/^(data-|aria-|contenteditable$|style$|role$|tabindex$)/.test(name)) {
+						each.removeAttribute(name);
+					}
+				}
+			}
+			return copy.outerHTML;
+		})
+		.join("");
+}

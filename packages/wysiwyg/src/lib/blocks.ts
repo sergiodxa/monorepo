@@ -1,19 +1,25 @@
 /**
  * Whole top-level blocks as units: the range a selection covers, removing a range and moving
- * it, and the Markdown it copies as. Block selection and block handles are built on these, and
+ * it, and what it copies as: the blocks as JSON for another editor, and their plain text. Block selection and block handles are built on these, and
  * each returns the next state like every other editing function.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { Markdown } from "@sdxc/markdown";
+import type { Markdown } from "@sdxc/markdown";
 
 import type { EditorState, Selection } from "./state.js";
 
 import { segmentable } from "./edit.js";
 import { ordered, pointAtTextblock, runsAt, settle } from "./state.js";
-import { countTextblocks, NO_POSITION } from "./tree.js";
+import { countTextblocks, holdsBlocks, stripPositions } from "./tree.js";
+
+/**
+ * The clipboard type copied blocks travel under as JSON, which an editor pastes back without
+ * loss; other apps read the `text/plain` and `text/html` written beside it.
+ */
+export const BLOCKS_MIME_TYPE = "application/x-wysiwyg-blocks+json";
 
 /** A run of top-level blocks, `from` and `to` both included, `from` never after `to`. */
 export interface BlockRange {
@@ -83,9 +89,90 @@ export function moveBlocks(
 	return { state: settled, range: moved };
 }
 
-/** @returns The blocks in `range` written as Markdown, as copying them puts on the clipboard */
-export function blocksMarkdown(state: EditorState, range: BlockRange): string {
+/** @returns The blocks in `range` as JSON for {@link BLOCKS_MIME_TYPE}, positions left out */
+export function blocksJSON(state: EditorState, range: BlockRange): string {
 	let children = state.document.children.slice(range.from, range.to + 1);
-	let written = Markdown.stringify({ type: "document", children, position: NO_POSITION });
-	return written.status === "success" ? written.data : "";
+	return JSON.stringify(children, (key, value: unknown) =>
+		key === "position" ? undefined : value,
+	);
+}
+
+/**
+ * Reads blocks copied under {@link BLOCKS_MIME_TYPE}. Another page can write that type too,
+ * so anything other than a list of nodes reads as no blocks and the paste falls back.
+ */
+export function readBlocksJSON(json: string): Markdown.Block[] {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(json);
+	} catch {
+		return [];
+	}
+	if (!Array.isArray(parsed)) return [];
+	let isNode = (value: unknown) =>
+		typeof value === "object" && value !== null && typeof Reflect.get(value, "type") === "string";
+	return parsed.every(isNode)
+		? (parsed as Markdown.Block[]).map((each) => stripPositions(each))
+		: [];
+}
+
+/**
+ * The text a reader sees in `blocks`: blocks a blank line apart, list items and table rows a
+ * line apart, cells a tab apart, line breaks kept and inline formatting dropped.
+ */
+export function blocksText(blocks: readonly Markdown.Block[]): string {
+	return blocks
+		.map((block) => blockText(block))
+		.filter((text) => text !== "")
+		.join("\n\n");
+}
+
+/** One block's text, as {@link blocksText} joins them. */
+function blockText(block: Markdown.Block): string {
+	switch (block.type) {
+		case "code":
+			return block.content.replace(/\n$/, "");
+		case "html":
+			return block.value;
+		case "comment":
+		case "thematicBreak":
+			return "";
+		case "list":
+			return block.children.map((item) => blocksText(item.children)).join("\n");
+		case "table":
+			return block.children
+				.map((row) => row.children.map((cell) => inlineText(cell.children)).join("\t"))
+				.join("\n");
+		default: {
+			let children: readonly Markdown.Node[] = block.children;
+			return holdsBlocks(children)
+				? blocksText(children as Markdown.Block[])
+				: inlineText(children as Markdown.Inline[]);
+		}
+	}
+}
+
+/** The text of inline nodes, a line break kept as a newline. */
+function inlineText(nodes: readonly Markdown.Inline[]): string {
+	return nodes
+		.map((node) => {
+			switch (node.type) {
+				case "text":
+				case "inlineCode":
+				case "inlineHtml":
+					return node.value;
+				case "softBreak":
+				case "hardBreak":
+					return "\n";
+				case "crossReference":
+					return node.written;
+				case "variable":
+				case "comment":
+				case "footnoteReference":
+					return "";
+				default:
+					return inlineText(node.children as Markdown.Inline[]);
+			}
+		})
+		.join("");
 }

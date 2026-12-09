@@ -57,6 +57,18 @@ export function stateOf(source: string, options: Markdown.Options = {}): EditorS
 	return { ...createState(clean.data.document), selection: { anchor, focus } };
 }
 
+/** @returns The top-level blocks `source` parses to, as Markdown pasted into an editor reads */
+export function blocksOf(source: string): Markdown.Block[] {
+	return createState(unwrapParse(source)).document.children;
+}
+
+/** @returns The document `source` parses to, failing the test when it does not parse */
+function unwrapParse(source: string): Markdown.Document {
+	let parsed = Markdown.parse(source);
+	if (parsed.status !== "success") throw parsed.error;
+	return parsed.data.document;
+}
+
 /** @returns The state's document written as Markdown */
 export function markdownOf(state: EditorState): string {
 	let written = Markdown.stringify(state.document);

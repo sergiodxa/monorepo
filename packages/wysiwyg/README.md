@@ -30,36 +30,45 @@ Markdown.stringify(state.document); // { status: "success", data: "**Hello**worl
 
 ### Put the editor in a form
 
-Create an `Editor` once, in the component's setup, and keep it: every command, event and undo goes through that instance. `WysiwygEditor` draws it, and with a `name` it keeps a hidden field holding the document as Markdown, so the form posts the same field a `<textarea>` did:
+Create an `Editor` once, in the component's setup, and keep it: every command, event and undo goes through that instance. `WysiwygEditor` draws it, and with a `name` it keeps a hidden field holding the document tree as JSON. Parse the stored Markdown on the server and pass the tree in, so the browser loads no Markdown parser or stringifier:
 
 ```tsx
 import type { Handle } from "@remix-run/component";
+import type { Markdown } from "@sdxc/markdown";
 
 import { clientEntry } from "@remix-run/component";
-import { Markdown } from "@sdxc/markdown";
 import { Editor } from "@sdxc/wysiwyg";
 import { WysiwygEditor } from "@sdxc/wysiwyg/ui";
 
 export const PostBody = clientEntry(
 	import.meta.url,
-	function PostBody(handle: Handle<{ name: string; markdown: string }>) {
-		let parsed = Markdown.parse(handle.props.markdown);
-		let editor = parsed.status === "success" ? new Editor(parsed.data.document) : undefined;
+	function PostBody(handle: Handle<{ name: string; document: Markdown.Document }>) {
+		let editor = new Editor(handle.props.document);
 
-		return () => {
-			if (!editor) return <p>This post could not be read.</p>;
-			return (
-				<WysiwygEditor
-					editor={editor}
-					name={handle.props.name}
-					aria-label="Post body"
-					aria-placeholder="Start writing…"
-				/>
-			);
-		};
+		return () => (
+			<WysiwygEditor
+				editor={editor}
+				name={handle.props.name}
+				aria-label="Post body"
+				aria-placeholder="Start writing…"
+			/>
+		);
 	},
 );
 ```
+
+On submit, check the tree with [`@sdxc/markdown/schema`](https://www.npmjs.com/package/@sdxc/markdown) and write it back as Markdown:
+
+```ts
+import { Markdown } from "@sdxc/markdown";
+import { documentSchema } from "@sdxc/markdown/schema";
+import * as s from "remix/data-schema";
+
+let document = s.parse(documentSchema, JSON.parse(String(form.get("body"))));
+let written = Markdown.stringify(document);
+```
+
+To post Markdown instead, add `markdownClipboard()` from `@sdxc/wysiwyg/markdown-clipboard`: the field then holds Markdown, copying writes Markdown and pasted plain text reads as Markdown, at the cost of the parser and stringifier in the bundle (about 25 KB gzipped).
 
 A form reset puts back the document the editor mounted with. Writers type Markdown as they would in the textarea: `# ` makes a heading, `- ` a list, `**bold**` bolds once the closing delimiter is typed, and Cmd/Ctrl+B, I, E and Z do what they do in any editor.
 
@@ -123,7 +132,15 @@ Cancelling `mousedown` keeps the focus and the selection in the editor while the
 One editor: the document, the selection and the undo history, drawn into at most one element at a time. It works without an element, so a server or a test drives it the same way.
 
 - `options.extensions`: How the editor responds to keys, typing and paste. Replaces the defaults, so spread `defaultExtensions()` to keep them.
-- `options.markdown`: The `Markdown.Options` pasted Markdown is read with, matching what the app parses with.
+- `options.markdown`: The `Markdown.Options` an extension reads pasted text with, matching what the app parses with.
+
+#### `editor.serialize(document?): string | undefined`
+
+The document as a form posts it: the tree as JSON without positions, or what the latest extension with `serialize` writes.
+
+#### `editor.writeClipboard(data: DataTransfer, range: BlockRange)`
+
+Writes blocks to a clipboard or drag: JSON under `BLOCKS_MIME_TYPE`, which an editor pastes whole, `text/html` while attached, and plain text.
 
 #### `editor.state: EditorState`
 
@@ -192,13 +209,13 @@ Each takes a state and returns the next one, so it runs through `editor.run` or 
 #### Blocks and ids
 
 - `blocksOfSelection(selection)` returns the top-level `BlockRange` a selection touches, and `selectionOverBlocks(state, range)` a text selection across a range.
-- `moveBlocks(state, range, target)` returns `{ state, range }` with the blocks moved; `removeBlocks(state, range)` deletes them; `blocksMarkdown(state, range)` writes them as Markdown for the clipboard.
+- `moveBlocks(state, range, target)` returns `{ state, range }` with the blocks moved; `removeBlocks(state, range)` deletes them; `blocksText(blocks)` is the text a reader sees in them.
 - `withBlockId(state, path)` returns `{ state, id }` with a unique id written on the block; `blockIdAt(document, path)` and `findBlock(document, id)` read it back.
 
 #### Paste
 
 - `fromHTML(body: PastedNode): Markdown.Block[]` maps parsed HTML, a `DOMParser` body or [`@sdxc/html`](https://www.npmjs.com/package/@sdxc/html)'s tree, to blocks.
-- `fromText(text, options?: Markdown.Options): Markdown.Block[]` reads plain text as Markdown.
+- `fromText(text): Markdown.Block[]` reads plain text as paragraphs, line breaks kept and web addresses linked.
 - `insertBlocks(state, blocks)` inserts blocks at the selection, joining a pasted paragraph to the text around the caret.
 
 #### History and patches
@@ -212,7 +229,8 @@ An `Extension` changes how the editor responds; every field is optional, and a l
 
 - `keys`: Commands by combination, such as `Mod-b` or `Mod-Shift-z`, where `Mod` is Cmd or Ctrl. `null` removes every earlier command for that key, and a command returning `false` lets the key through.
 - `rules`: `InputRule`s run after each typed character. `blockRule(pattern, transform)` handles a prefix typed at the start of a paragraph, and `markRule(pattern, type)` text between delimiters, its pattern capturing the opening delimiter, the text and the closing one.
-- `paste(context)`, `pastedHTML(node)` and `pasted(blocks, context)` take part in a paste: the whole paste, the parsed HTML, then the blocks it produced.
+- `paste(context)`, `pastedHTML(node)`, `pastedText(text, options)` and `pasted(blocks, context)` take part in a paste: the whole paste, the parsed HTML, the plain text, then the blocks it produced.
+- `copiedText(blocks)` and `serialize(document)`: The plain text copied blocks carry, and the value the form field posts.
 - `views`: `NodeViewFactory`s by tag name or node type. A `NodeView` with a `content` element keeps the node's blocks editable inside it.
 - `decorations(state, editor)`: `Decoration`s drawn over the document and never saved, either a text range with a named highlight or a block with attributes.
 - `filter(next, previous)`: Rewrites an edit made in this editor, or refuses it by returning `null`.
@@ -270,11 +288,17 @@ Extensions for blocks beyond Markdown's own, each saved as Markdown that renders
 
 The slash commands that insert each block, to spread into `slashCommands`.
 
+### `@sdxc/wysiwyg/markdown-clipboard`
+
+#### `markdownClipboard(): Extension`
+
+Markdown at the editor's edges: pasted plain text reads as Markdown with the extensions' parse options, copied blocks carry Markdown as their plain text, and `serialize` writes Markdown, so `WysiwygEditor`'s `name` field posts Markdown. It is the one import that loads the Markdown parser and stringifier.
+
 ### `@sdxc/wysiwyg/ui`
 
 #### `WysiwygEditor`
 
-Draws an `Editor` as a `contenteditable` area and attaches it while mounted. Takes `editor`, `components` (drawing tags and other islands, as `toRemix` takes them), `name` (posts the document as Markdown from a hidden field) and any `<div>` attribute. `aria-placeholder` shows while empty, it dispatches bubbling `wysiwyg:change` (`WysiwygChangeEvent`) and `wysiwyg:select` (`WysiwygSelectEvent`), and `--wysiwyg-*` custom properties restyle it: `--wysiwyg-border`, `--wysiwyg-padding`, `--wysiwyg-radius`, `--wysiwyg-min-height`, `--wysiwyg-line-height`, `--wysiwyg-focus-border`, `--wysiwyg-focus-ring`, `--wysiwyg-placeholder-color` and `--wysiwyg-h1-size` to `--wysiwyg-h3-size`.
+Draws an `Editor` as a `contenteditable` area and attaches it while mounted. Takes `editor`, `components` (drawing tags and other islands, as `toRemix` takes them), `name` (posts the document from a hidden field, as JSON or as an extension writes it) and any `<div>` attribute. `aria-placeholder` shows while empty, it dispatches bubbling `wysiwyg:change` (`WysiwygChangeEvent`) and `wysiwyg:select` (`WysiwygSelectEvent`), and `--wysiwyg-*` custom properties restyle it: `--wysiwyg-border`, `--wysiwyg-padding`, `--wysiwyg-radius`, `--wysiwyg-min-height`, `--wysiwyg-line-height`, `--wysiwyg-focus-border`, `--wysiwyg-focus-ring`, `--wysiwyg-placeholder-color` and `--wysiwyg-h1-size` to `--wysiwyg-h3-size`.
 
 #### `WysiwygSuggestions`
 
@@ -632,10 +656,11 @@ Commits from others land through `editor.apply`, so they skip the writer's undo 
 
 ## Pattern: Use It Without Remix
 
-The `Editor` attaches to any element, so a binding for any framework creates the instance, attaches it, and aborts a signal to release it. Without `WysiwygEditor`, write the Markdown into a form field on `change`:
+The `Editor` attaches to any element, so a binding for any framework creates the instance, attaches it, and aborts a signal to release it. Without `WysiwygEditor`, write the document into a form field on `change`:
 
 ```ts
-import { Markdown } from "@sdxc/markdown";
+import type { Markdown } from "@sdxc/markdown";
+
 import { Editor } from "@sdxc/wysiwyg";
 
 function mountEditor(
@@ -649,8 +674,7 @@ function mountEditor(
 	editor.addEventListener(
 		"change",
 		(event) => {
-			let written = Markdown.stringify(event.document);
-			if (written.status === "success") field.value = written.data;
+			field.value = editor.serialize(event.document) ?? field.value;
 		},
 		{ signal },
 	);

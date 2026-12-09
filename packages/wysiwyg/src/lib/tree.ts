@@ -80,6 +80,11 @@ export function isBlockTag(node: Markdown.Node): node is BlockTag {
 	return node.children.every((child) => BLOCK_ONLY.has(child.type) || isBlockTag(child));
 }
 
+/** @returns Whether `children` are blocks rather than inline content, as a tag's or element's may be */
+export function holdsBlocks(children: readonly Markdown.Node[]): boolean {
+	return children.some((child) => BLOCK_ONLY.has(child.type) || isBlockTag(child));
+}
+
 /**
  * @returns Whether `node` wraps blocks the way a quote does, so an empty last block leaves it
  * on Enter and a block at its start lifts out on Backspace

@@ -13,7 +13,7 @@ import { describe, expect, test } from "vitest";
 import type { PastedNode } from "../index.js";
 
 import { fromHTML, fromText, insertBlocks } from "../index.js";
-import { marked, stateOf } from "../test/helpers.js";
+import { blocksOf, marked, stateOf } from "../test/helpers.js";
 
 import { NO_POSITION } from "./tree.js";
 
@@ -65,31 +65,33 @@ describe("fromHTML", () => {
 });
 
 describe("fromText", () => {
-	test("reads Markdown source as what it means", () => {
-		expect(fromText("# Hi\n\n- a").map((block) => block.type)).toEqual(["heading", "list"]);
+	test("pastes each blank-line-separated chunk as a paragraph, Markdown kept as text", () => {
+		let state = insertBlocks(stateOf("|"), fromText("# Hi\r\n\r\n**a**\nb"));
+		expect(state.document.children.map((block) => block.type)).toEqual(["paragraph", "paragraph"]);
+		expect(marked(state)).toBe("\\# Hi\n\n\\*\\*a\\*\\*\\\nb|\n");
 	});
 });
 
 describe("insertBlocks", () => {
 	test("pastes one paragraph inline without splitting the block", () => {
-		expect(marked(insertBlocks(stateOf("a|b"), fromText("**x** y")))).toBe("a**x** y|b\n");
+		expect(marked(insertBlocks(stateOf("a|b"), blocksOf("**x** y")))).toBe("a**x** y|b\n");
 	});
 
 	test("joins the first and last pasted paragraphs to the text around the caret", () => {
-		expect(marked(insertBlocks(stateOf("a|b"), fromText("x\n\n## h\n\ny")))).toBe(
+		expect(marked(insertBlocks(stateOf("a|b"), blocksOf("x\n\n## h\n\ny")))).toBe(
 			"ax\n\n## h\n\ny|b\n",
 		);
 	});
 
 	test("puts the caret before the rest of the block after a pasted list", () => {
-		expect(marked(insertBlocks(stateOf("a|b"), fromText("- x\n- y")))).toBe(
+		expect(marked(insertBlocks(stateOf("a|b"), blocksOf("- x\n- y")))).toBe(
 			"a\n\n- x\n- y\n\n|b\n",
 		);
 	});
 
-	test("writes blocks as Markdown text into a code block", () => {
-		expect(marked(insertBlocks(stateOf("```\n|\n```"), fromText("**x**")))).toBe(
-			"```\n**x**|\n```\n",
+	test("writes blocks as their plain text into a code block", () => {
+		expect(marked(insertBlocks(stateOf("```\n|\n```"), blocksOf("**x**\n\n- y")))).toBe(
+			"```\nx\n\ny|\n```\n",
 		);
 	});
 });

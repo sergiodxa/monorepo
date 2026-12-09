@@ -1,6 +1,6 @@
 /**
  * The one interface every change to the editor's behavior goes through: shortcuts, typing
- * rules and paste. The built-in behavior is written as extensions too, so an app keeps,
+ * rules, the clipboard and the value a form posts. The built-in behavior is written as extensions too, so an app keeps,
  * replaces or drops each default by what it passes.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -48,6 +48,18 @@ export interface Extension {
 	paste?(context: PasteContext): EditorState | undefined;
 	/** Rewrites parsed clipboard HTML before it maps to Markdown, such as dropping a word processor's wrappers. */
 	pastedHTML?(node: PastedNode): PastedNode;
+	/**
+	 * Reads pasted plain text into blocks, with the parse options the extensions contribute; the
+	 * latest extension returning blocks wins, and without one the text pastes as paragraphs.
+	 */
+	pastedText?(text: string, options: Markdown.Options): Markdown.Block[] | undefined;
+	/** Writes copied blocks as the clipboard's plain text, in place of the text a reader sees. */
+	copiedText?(blocks: Markdown.Block[]): string | undefined;
+	/**
+	 * Writes the document as a form field posts it, in place of the tree as JSON; `undefined`
+	 * when the document holds something it cannot write, which leaves the field as it was.
+	 */
+	serialize?(document: Markdown.Document): string | undefined;
 	/** Rewrites the blocks a paste produced before they are inserted. */
 	pasted?(blocks: Markdown.Block[], context: PasteContext): Markdown.Block[];
 	/** Runs after every change of state, for an extension that follows the selection. */
@@ -69,7 +81,7 @@ export interface Extension {
 	filter?(next: EditorState, previous: EditorState): EditorState | null;
 	/**
 	 * The parse options the extension needs, such as the `tags` it edits, an `html` allowlist
-	 * or `crossReferences` syntaxes. The editor reads pasted Markdown with them; parse and render
+	 * or `crossReferences` syntaxes, passed to an extension reading pasted text; parse and render
 	 * the document with {@link markdownOptions} so they apply there too. A tag holding blocks is
 	 * given an empty paragraph when it arrives with none, so it stays editable.
 	 */

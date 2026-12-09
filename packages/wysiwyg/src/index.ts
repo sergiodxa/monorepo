@@ -1,7 +1,7 @@
 /**
  * A rich-text editor over `@sdxc/markdown`'s document tree: the `Editor` instance an app
  * keeps and attaches to any `contenteditable` element, and the pure functions it runs, each
- * from one JSON state to the next, so every edit is tested without a DOM.
+ * from one JSON state to the next. It loads no Markdown parser or stringifier.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -51,8 +51,9 @@ export {
 	wrapBlocks,
 } from "./lib/format.js";
 export {
-	blocksMarkdown,
+	BLOCKS_MIME_TYPE,
 	blocksOfSelection,
+	blocksText,
 	moveBlocks,
 	removeBlocks,
 	selectionOverBlocks,

@@ -1,18 +1,19 @@
 /**
- * Pasted content as Markdown blocks, and inserting blocks at the caret. HTML from another
- * page or a word processor keeps only what Markdown can hold; plain text is read as
- * Markdown, so pasting Markdown source pastes what it means.
+ * Pasted content as document blocks, and inserting blocks at the caret. HTML from another
+ * page or a word processor keeps only what the document tree can hold; plain text pastes as
+ * paragraphs, and an extension may read it another way, such as Markdown.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { Markdown } from "@sdxc/markdown";
+import type { Markdown } from "@sdxc/markdown";
 
 import type { Mark, Run } from "./runs.js";
 import type { EditorState } from "./state.js";
 import type { Textblock } from "./tree.js";
 
+import { blocksText } from "./blocks.js";
 import { deleteSelection, insertText } from "./edit.js";
 import { normalizeIncoming } from "./normalize.js";
 import { fromRuns, runsLength, runsOf, sliceRuns, sortMarks, withRuns } from "./runs.js";
@@ -283,34 +284,51 @@ function trimRuns(runs: Run[]): Run[] {
 }
 
 /**
- * Reads pasted plain text as Markdown, so pasting a Markdown file pastes its formatting;
- * text the parser refuses is pasted as paragraphs, one per blank-line-separated chunk.
+ * Pasted plain text as paragraphs, one per blank-line-separated chunk, each line break inside
+ * a chunk kept as a hard break and each web address made a link, so the text lands as written.
  *
  * @param text - The clipboard's plain text
- * @param options - The tags and HTML the editor's documents allow
  */
-export function fromText(text: string, options: Markdown.Options = {}): Markdown.Block[] {
-	let parsed = Markdown.parse(text, options);
-	if (parsed.status === "success") {
-		return parsed.data.document.children.map((block) => stripPositions(block));
-	}
+export function fromText(text: string): Markdown.Block[] {
 	return text
-		.split(/\n{2,}/)
+		.replace(/\r\n?/g, "\n")
+		.split(/\n\s*\n/)
 		.filter((chunk) => chunk.trim() !== "")
 		.map((chunk) => ({
 			type: "paragraph",
 			attributes: {},
-			children: [{ type: "text", value: chunk.replace(/\n/g, " "), position: NO_POSITION }],
+			children: chunk.split("\n").flatMap((line, index): Markdown.Inline[] => {
+				let inline = linkify(line);
+				return index === 0 ? inline : [{ type: "hardBreak", position: NO_POSITION }, ...inline];
+			}),
 			position: NO_POSITION,
 		}));
 }
 
+/** An `http` or `https` address, ending before trailing sentence punctuation. */
+const WEB_ADDRESS = /https?:\/\/[^\s<>]*[^\s<>.,;:!?)'"]/g;
+
+/** One line of plain text as text runs, each web address in it a link to itself. */
+function linkify(line: string): Markdown.Inline[] {
+	let inline: Markdown.Inline[] = [];
+	let text = (value: string): Markdown.Text => ({ type: "text", value, position: NO_POSITION });
+	let last = 0;
+	for (let match of line.matchAll(WEB_ADDRESS)) {
+		if (match.index > last) inline.push(text(line.slice(last, match.index)));
+		let href = match[0];
+		inline.push({ type: "link", href, children: [text(href)], position: NO_POSITION });
+		last = match.index + href.length;
+	}
+	if (last < line.length || inline.length === 0) inline.push(text(line.slice(last)));
+	return inline;
+}
+
 /**
  * Inserts blocks at the selection. A pasted paragraph at either end joins the text around
- * the caret, so pasting one sentence never splits a paragraph; in a code block the blocks
- * are written as Markdown text instead.
+ * the caret, so pasting one sentence never splits a paragraph; in a code block the blocks'
+ * plain text is inserted instead.
  *
- * @example insertBlocks(state, fromText("**bold** move"))
+ * @example insertBlocks(state, fromText("one\n\ntwo"))
  */
 export function insertBlocks(state: EditorState, blocks: Markdown.Block[]): EditorState {
 	if (blocks.length === 0) return deleteSelection(state);
@@ -318,8 +336,7 @@ export function insertBlocks(state: EditorState, blocks: Markdown.Block[]): Edit
 	let point = cleared.selection.focus;
 	let block = textblockAt(cleared.document, point.path) as Textblock;
 	if (block.type === "code") {
-		let written = Markdown.stringify({ type: "document", children: blocks, position: NO_POSITION });
-		return insertText(cleared, written.status === "success" ? written.data.replace(/\n$/, "") : "");
+		return insertText(cleared, blocksText(blocks));
 	}
 	let runs = runsOf(block);
 	let head = sliceRuns(runs, 0, point.offset);

@@ -9,14 +9,18 @@
 import { describe, expect, test } from "vitest";
 
 import {
-	blocksMarkdown,
+	BLOCKS_MIME_TYPE,
+	blocksText,
 	Editor,
 	moveBlocks,
 	removeBlocks,
 	selectionOverBlocks,
 	setBlockType,
 } from "../index.js";
-import { marked, stateOf } from "../test/helpers.js";
+import { markdownClipboard } from "../markdown-clipboard.js";
+import { blocksOf, markdownOf, marked, stateOf } from "../test/helpers.js";
+
+import { blocksJSON, readBlocksJSON } from "./blocks.js";
 
 describe("removeBlocks", () => {
 	test("removes the range and leaves the caret at what stands there now", () => {
@@ -39,7 +43,7 @@ describe("moveBlocks", () => {
 
 	test("moves a block up", () => {
 		let moved = moveBlocks(stateOf("|a\n\nb\n\nc"), { from: 2, to: 2 }, 0);
-		expect(blocksMarkdown(moved.state, { from: 0, to: 2 })).toBe("c\n\na\n\nb\n");
+		expect(markdownOf(moved.state)).toBe("c\n\na\n\nb\n");
 	});
 
 	test("leaves the document alone for a target inside the range", () => {
@@ -70,7 +74,7 @@ describe("Editor block selection", () => {
 		let editor = editorOf("one\n\ntwo\n\nthree");
 		editor.selectBlocks(0, 1);
 		editor.run((state) => setBlockType(state, { type: "heading", level: 2 }));
-		expect(blocksMarkdown(editor.state, { from: 0, to: 2 })).toBe("## one\n\n## two\n\nthree\n");
+		expect(markdownOf(editor.state)).toBe("## one\n\n## two\n\nthree\n");
 		expect(editor.selectedBlocks).toMatchObject({ from: 0, to: 1 });
 	});
 
@@ -85,7 +89,7 @@ describe("Editor block selection", () => {
 		let editor = editorOf("one\n\ntwo\n\nthree");
 		editor.selectBlocks(0);
 		editor.moveBlocks(2);
-		expect(blocksMarkdown(editor.state, { from: 0, to: 2 })).toBe("two\n\none\n\nthree\n");
+		expect(markdownOf(editor.state)).toBe("two\n\none\n\nthree\n");
 		expect(editor.selectedBlocks).toMatchObject({ from: 1, to: 1 });
 	});
 
@@ -95,5 +99,67 @@ describe("Editor block selection", () => {
 		editor.deselectBlocks();
 		expect(editor.selectedBlocks).toBeUndefined();
 		expect(marked(editor.state)).toBe("one|\n\ntwo\n");
+	});
+});
+
+describe("blocksText", () => {
+	test("writes what a reader sees, formatting dropped", () => {
+		let blocks = blocksOf(
+			"# **Title**\n\nA [link](/a) and `code`  \nnext\n\n- one\n- two\n\n> quote\n\n---\n\n```\nlet x;\n```",
+		);
+		expect(blocksText(blocks)).toBe(
+			"Title\n\nA link and code\nnext\n\none\ntwo\n\nquote\n\nlet x;",
+		);
+	});
+});
+
+describe("blocksJSON", () => {
+	test("round-trips blocks through readBlocksJSON without positions", () => {
+		let state = stateOf("|# one\n\n- [x] two\n\nthree");
+		let json = blocksJSON(state, { from: 0, to: 1 });
+		expect(json).not.toContain("position");
+		expect(readBlocksJSON(json)).toEqual(state.document.children.slice(0, 2));
+	});
+
+	test.each(["not json", "{}", "[1]", '[{"kind":"x"}]'])("reads %s as no blocks", (json) => {
+		expect(readBlocksJSON(json)).toEqual([]);
+	});
+});
+
+describe("Editor.serialize", () => {
+	test("writes the tree as JSON without positions", () => {
+		let editor = new Editor(stateOf("|**one**").document);
+		let json = editor.serialize() ?? "";
+		expect(json).not.toContain("position");
+		expect(JSON.parse(json)).toMatchObject({
+			type: "document",
+			children: [{ type: "paragraph", children: [{ type: "strong" }] }],
+		});
+	});
+
+	test("writes Markdown with markdownClipboard()", () => {
+		let editor = new Editor(stateOf("|**one**").document, { extensions: [markdownClipboard()] });
+		expect(editor.serialize()).toBe("**one**\n");
+	});
+});
+
+describe("Editor.writeClipboard", () => {
+	test("writes the blocks as JSON and as plain text", () => {
+		let data = new Map<string, string>();
+		let transfer = { setData: (type: string, value: string) => data.set(type, value) };
+		let editor = new Editor(stateOf("|# one\n\n**two**").document);
+		editor.writeClipboard(transfer as unknown as DataTransfer, { from: 0, to: 1 });
+		expect(data.get("text/plain")).toBe("one\n\ntwo");
+		expect(readBlocksJSON(data.get(BLOCKS_MIME_TYPE) ?? "")).toHaveLength(2);
+	});
+
+	test("writes Markdown as the plain text with markdownClipboard()", () => {
+		let data = new Map<string, string>();
+		let transfer = { setData: (type: string, value: string) => data.set(type, value) };
+		let editor = new Editor(stateOf("|# one\n\n**two**").document, {
+			extensions: [markdownClipboard()],
+		});
+		editor.writeClipboard(transfer as unknown as DataTransfer, { from: 0, to: 1 });
+		expect(data.get("text/plain")).toBe("# one\n\n**two**\n");
 	});
 });
