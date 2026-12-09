@@ -1,7 +1,7 @@
 /**
- * Understory's link graph: which posts a post's Markdown links to, read from the sources
- * themselves, so a post page can list the glossary terms it uses and the posts linking back
- * to it. Plain text loses link targets, so the graph reads the raw files.
+ * Understory's link graph: which posts a post's Markdown links to, read from the link
+ * targets each post carries, so a post page can list the glossary terms it uses and the
+ * posts linking back to it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,15 +9,8 @@
 
 import type { DemoBlogPost } from "~/app/services/demo-blogs";
 
-/** Every post's raw Markdown, keyed by its path relative to this file; plain strings, no parse. */
-const SOURCES = import.meta.glob<string>("./posts/*.md", {
-	query: "?raw",
-	import: "default",
-	eager: true,
-});
-
-/** The address prefix every link between Understory's posts starts with. */
-const POST_LINK = /\]\(\/showcase\/understory\/demo\/([a-z-]+\/[a-z0-9-]+)\)/g;
+/** The address every link between Understory's posts has, capturing the post's path. */
+const POST_LINK = /^\/showcase\/understory\/demo\/([a-z-]+\/[a-z0-9-]+)$/;
 
 /**
  * The post paths (`<kind>/<slug>`) one post links to, each once, in the order they appear.
@@ -25,8 +18,7 @@ const POST_LINK = /\]\(\/showcase\/understory\/demo\/([a-z-]+\/[a-z0-9-]+)\)/g;
  * @returns An empty list for a post that links nowhere inside the blog.
  */
 export function outboundPaths(post: DemoBlogPost): string[] {
-	let source = SOURCES[`./posts/${post.slug}.md`] ?? "";
-	let paths = [...source.matchAll(POST_LINK)].map((match) => match[1] ?? "");
+	let paths = post.links.map((href) => POST_LINK.exec(href)?.[1] ?? "");
 	return [...new Set(paths)].filter((path) => path !== post.path && path !== "");
 }
 

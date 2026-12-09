@@ -54,6 +54,8 @@ export interface DemoBlogPost extends s.InferOutput<typeof POST_FRONTMATTER> {
 	minutes: number;
 	/** The body as plain text, which search matches against. */
 	text: string;
+	/** Every link target in the body, in source order, which a blog's link graph reads. */
+	links: string[];
 	/**
 	 * The body painted for a stream, for a kind whose layout lists a post in full (a note);
 	 * `null` for every other kind, whose stream row is its title and lead.
@@ -81,6 +83,13 @@ function readPost(site: DemoBlogSite, slug: string, source: string): Result<Demo
 		return failure(new Error(`${slug}: the blog has no kind "${frontmatter.kind}"`));
 	}
 	let text = toPlainText(document);
+	let links: string[] = [];
+	let walked = Markdown.walk(document, {
+		link(node: Markdown.Link) {
+			links.push(node.href);
+		},
+	});
+	if (isFailure(walked)) return failure(new Error(`${slug}: ${walked.error.message}`));
 	let words = text.split(/\s+/).filter(Boolean).length;
 	let listed = site.kinds[frontmatter.kind]?.layout === "note";
 	let body = listed ? prepareArticle(document, POST_OPTIONS) : null;
@@ -91,6 +100,7 @@ function readPost(site: DemoBlogSite, slug: string, source: string): Result<Demo
 		path: `${frontmatter.kind}/${slug}`,
 		minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
 		text,
+		links,
 		body: body?.data ?? null,
 	});
 }

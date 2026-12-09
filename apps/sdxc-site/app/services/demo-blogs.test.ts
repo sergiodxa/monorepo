@@ -43,6 +43,7 @@ function post(fields: PostFields): DemoBlogPost {
 		path: `articles/${fields.slug}`,
 		minutes: 1,
 		text: fields.text ?? "",
+		links: [],
 		body: null,
 		updated: undefined,
 		url: undefined,
