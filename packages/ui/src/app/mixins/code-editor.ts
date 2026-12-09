@@ -96,19 +96,54 @@ function connect(
 	let overlay = code;
 	let gutter = numbers;
 	let tokenize: Tokenizer | undefined;
-	let lines = 0;
+	let numbered = "";
 	let releaseTab = false;
 
-	/** Redraws the overlay and, when the count changed, the line numbers. */
+	/** Redraws the overlay, then the line numbers when their count or a wrapped line's height changed. */
 	function paint(): void {
-		let value = field.value;
-		overlay.replaceChildren(highlighted(value, read().language, tokenize));
-		let count = countLines(value);
-		if (count !== lines) {
-			lines = count;
-			gutter.textContent = Array.from({ length: count }, (_, index) => index + 1).join("\n");
-			root.style.setProperty("--code-editor-digits", String(String(count).length));
-		}
+		overlay.replaceChildren(...highlightedLines(field.value, read().language, tokenize));
+		number();
+		follow();
+	}
+
+	/**
+	 * Numbers each line in the gutter. A wrapped line is as tall as its rows, so with wrapping
+	 * on every number takes its line's measured height and stays beside the line's first row.
+	 */
+	function number(): void {
+		let rows = Array.from(overlay.children, (line) =>
+			root.hasAttribute("data-wrap") ? (line as HTMLElement).offsetHeight : 0,
+		);
+		let key = rows.join(",");
+		if (key === numbered) return;
+		numbered = key;
+		gutter.replaceChildren(
+			...rows.map((height, index) => {
+				let line = document.createElement("div");
+				line.textContent = String(index + 1);
+				if (height) line.style.blockSize = `${height}px`;
+				return line;
+			}),
+		);
+		root.style.setProperty("--code-editor-digits", String(String(rows.length).length));
+	}
+
+	/** One level of indentation as the root's `data-indent` names it now: a tab, or that many spaces. */
+	function indentUnit(): { unit: string; width: number } {
+		let indent = root.dataset.indent;
+		let spaces = Number(indent);
+		if (indent === "tab" || !Number.isInteger(spaces) || spaces < 1)
+			return { unit: "\t", width: 4 };
+		return { unit: " ".repeat(spaces), width: spaces };
+	}
+
+	/** Follows a page's change to the root's wrapping or indentation, then renumbers. */
+	function configure(): void {
+		let wrap = root.hasAttribute("data-wrap");
+		field.wrap = wrap ? "soft" : "off";
+		root.style.setProperty("--code-editor-tab-size", String(indentUnit().width));
+		numbered = "";
+		number();
 		follow();
 	}
 
@@ -134,17 +169,18 @@ function connect(
 		}
 		event.preventDefault();
 		let { selectionStart: start, selectionEnd: end, value } = field;
-		if (event.shiftKey) return apply(field, outdentLines(value, start, end));
+		let { unit, width } = indentUnit();
+		if (event.shiftKey) return apply(field, outdentLines(value, start, end, width));
 		if (!value.slice(start, end).includes("\n")) {
 			return apply(field, {
 				from: start,
 				to: end,
-				text: "\t",
-				selectionStart: start + 1,
-				selectionEnd: start + 1,
+				text: unit,
+				selectionStart: start + unit.length,
+				selectionEnd: start + unit.length,
 			});
 		}
-		apply(field, indentLines(value, start, end));
+		apply(field, indentLines(value, start, end, unit));
 	}
 
 	/** Moves the caret to the `line:column` the invoking button's `value` names. */
@@ -156,7 +192,7 @@ function connect(
 		let offset = lineColumnOffset(field.value, target.line, target.column);
 		field.focus({ preventScroll: true });
 		field.setSelectionRange(offset, offset);
-		revealLine(field, countLines(field.value.slice(0, offset)));
+		revealLine(field, overlay, countLines(field.value.slice(0, offset)));
 		follow();
 	}
 
@@ -166,7 +202,18 @@ function connect(
 	field.addEventListener("blur", () => (releaseTab = false), { signal });
 	field.addEventListener("command", command, { signal });
 	field.form?.addEventListener("reset", () => setTimeout(paint), { signal });
+	let attributes = new MutationObserver(configure);
+	attributes.observe(root, { attributes: true, attributeFilter: ["data-wrap", "data-indent"] });
+	let resize = new ResizeObserver(() => {
+		if (root.hasAttribute("data-wrap")) number();
+	});
+	resize.observe(field);
+	signal.addEventListener("abort", () => {
+		attributes.disconnect();
+		resize.disconnect();
+	});
 
+	configure();
 	paint();
 	root.setAttribute("data-ready", "");
 	void loadTokenizer().then((loaded) => {
@@ -178,24 +225,33 @@ function connect(
 }
 
 /**
- * The overlay's content: each highlighted run as a `span.token.<type>` that the code token
- * rules colour, and a closing newline so a trailing empty line still takes its height.
+ * The overlay's content, one block per line so a wrapped line's height can be measured: each
+ * highlighted run as a `span.token.<type>` that the code token rules colour, split where it
+ * crosses a line break.
  */
-function highlighted(value: string, language: string, tokenize?: Tokenizer): DocumentFragment {
-	let fragment = document.createDocumentFragment();
+function highlightedLines(value: string, language: string, tokenize?: Tokenizer): HTMLElement[] {
+	let line = document.createElement("div");
+	let lines = [line];
 	let runs = tokenize ? tokenize(value, language) : [{ type: "plain", value }];
 	for (let run of runs) {
-		if (run.type === "plain") {
-			fragment.append(run.value);
-			continue;
+		let parts = run.value.split("\n");
+		for (let [index, part] of parts.entries()) {
+			if (index > 0) {
+				line = document.createElement("div");
+				lines.push(line);
+			}
+			if (!part) continue;
+			if (run.type === "plain") {
+				line.appendChild(document.createTextNode(part));
+				continue;
+			}
+			let span = document.createElement("span");
+			span.className = `token ${run.type}`;
+			span.textContent = part;
+			line.appendChild(span);
 		}
-		let span = document.createElement("span");
-		span.className = `token ${run.type}`;
-		span.textContent = run.value;
-		fragment.append(span);
 	}
-	fragment.append("\n");
-	return fragment;
+	return lines;
 }
 
 /**
@@ -219,11 +275,14 @@ function apply(field: HTMLTextAreaElement, edit: CodeEdit): void {
 	field.setSelectionRange(edit.selectionStart, edit.selectionEnd);
 }
 
-/** Scrolls `line` (1-based) to the middle of the textarea when it sits outside the visible lines. */
-function revealLine(field: HTMLTextAreaElement, line: number): void {
-	let style = getComputedStyle(field);
-	let height = Number.parseFloat(style.lineHeight);
-	let top = Number.parseFloat(style.paddingTop) + (line - 1) * height;
+/**
+ * Scrolls `line` (1-based) to the middle of the textarea when it sits outside the visible
+ * lines, placing it by the overlay's drawn line so a wrapped line above it counts in full.
+ */
+function revealLine(field: HTMLTextAreaElement, overlay: HTMLElement, line: number): void {
+	let drawn = overlay.children[line - 1] as HTMLElement | undefined;
+	let height = drawn?.offsetHeight ?? Number.parseFloat(getComputedStyle(field).lineHeight);
+	let top = drawn?.offsetTop ?? 0;
 	if (top >= field.scrollTop && top + height <= field.scrollTop + field.clientHeight) return;
 	field.scrollTop = Math.max(0, top - (field.clientHeight - height) / 2);
 }

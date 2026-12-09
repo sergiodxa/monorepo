@@ -36,6 +36,11 @@ describe("code editor text", () => {
 		expect(edit.selectionEnd).toBe(7);
 	});
 
+	test("indents by the unit given and outdents by its width", () => {
+		expect(indentLines("a\nb", 0, 3, "  ").text).toBe("  a\n  b");
+		expect(outdentLines("    a\n b", 0, 8, 2).text).toBe("  a\nb");
+	});
+
 	test("offsets clamp past the last line and past a line's end", () => {
 		expect(lineColumnOffset("ab\ncd", 2, 2)).toBe(4);
 		expect(lineColumnOffset("ab\ncd", 9, 1)).toBe(3);

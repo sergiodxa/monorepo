@@ -437,7 +437,7 @@ Dashboard and workspace components.
 - `CheckRuns`, `MergeBox` — a commit's checks (`items`, `stateOf`, and a render function drawing each `.Run` from `.Name`, `.Workflow`, `.Duration` and `.Details`) summarised by state, and a merge box of `.Row`s
   then a `.Control` (or a settled `.Outcome`) that says why it is blocked.
 - `ContributionGraph` — a year of daily counts as a grid of cells, with a `.Summary` and a `.Legend`.
-- `CodeEditor` — a highlighted `<textarea>` with a line gutter, Tab indentation and a `--go-to-line` command (island `@sdxc/ui/app/code-editor`).
+- `CodeEditor` — a highlighted `<textarea>` with a line gutter, Tab indentation by `indent` (spaces or tabs), optional `wrap` and `lineNumbers`, and a `--go-to-line` command (island `@sdxc/ui/app/code-editor`).
 - `CodeView` — a whole file with line links from `?L=`, a line menu and blame, under a `.Header` of `.Meta` and `.Actions` (island `@sdxc/ui/app/code-view`).
 - `Diff`, `ReviewThread` — a change unified or split with comment links and `threads` placed by `threadAt` and drawn by `renderThread`, and a resolvable thread anchored to its lines, built from `.Summary`, `.Excerpt`, `.Comments`, `.Suggestion` and `.Footer` (island `@sdxc/ui/app/diff`).
 - `LogViewer` — a CI job's log as `.Step`s (`.StepName`, `.StepDuration`), with search and timestamps.

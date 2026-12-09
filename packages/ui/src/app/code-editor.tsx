@@ -52,6 +52,15 @@ const PADDING_BLOCK_EM = 0.75;
 const FONT_SIZE = "var(--ui-code-editor-font-size, var(--code-editor-font-size))";
 
 /**
+ * What one Tab adds: `"tab"` for a tab character, or a count of spaces. A tab character
+ * draws as wide as the count, or four columns with `"tab"`.
+ */
+export type CodeEditorIndent = number | "tab";
+
+/** Indentation when the prop sets none. */
+const DEFAULT_INDENT: CodeEditorIndent = 2;
+
+/**
  * Props {@link CodeEditor} serializes into the page for hydration, which is why they are a
  * `type`: `SerializableProps` rejects an interface.
  */
@@ -73,6 +82,24 @@ export type CodeEditorProps = {
 	 * @default 10
 	 */
 	rows?: number;
+	/**
+	 * What Tab inserts and Shift+Tab removes. Drawn on the root as `data-indent`, which a page
+	 * may change on a mounted editor.
+	 * @default 2
+	 */
+	indent?: CodeEditorIndent;
+	/**
+	 * Wraps long lines at the editor's width instead of scrolling sideways. Drawn on the root
+	 * as `data-wrap`, which a page may add or remove on a mounted editor.
+	 * @default false
+	 */
+	wrap?: boolean;
+	/**
+	 * Shows the line number gutter. Drawn on the root as `data-line-numbers="off"` when
+	 * `false`, which a page may toggle on a mounted editor.
+	 * @default true
+	 */
+	lineNumbers?: boolean;
 	/** The `id` of a form elsewhere on the page the code posts with. */
 	form?: string;
 	required?: boolean;
@@ -83,19 +110,26 @@ export type CodeEditorProps = {
 
 /**
  * Renders the editor. Without script it is a plain monospace textarea; once hydrated its
- * text turns transparent over the highlighted copy and the gutter numbers its lines. Tab
- * indents and Shift+Tab outdents the selected lines; Escape then Tab leaves the field.
+ * text turns transparent over the highlighted copy and the gutter numbers its lines, beside
+ * the first row of a wrapped one. Tab and Shift+Tab indent; Escape then Tab leaves the field.
  *
  * @example
  * <label for="template">Template</label>
- * <CodeEditor id="template" name="body" language="html" defaultValue={page.body} />
+ * <CodeEditor id="template" name="body" language="html" defaultValue={page.body} indent={4} wrap />
  * <button type="button" commandfor="template" command={CODE_EDITOR_GO_TO_LINE} value="12:4">Line 12</button>
  */
 export const CodeEditor: EntryComponent<CodeEditorProps> = clientEntry(
 	"@sdxc/ui/app/code-editor#CodeEditor",
 	function CodeEditor(handle) {
 		return () => {
-			let { language, defaultValue = "", fontSize = DEFAULT_FONT_SIZE } = handle.props;
+			let {
+				language,
+				defaultValue = "",
+				fontSize = DEFAULT_FONT_SIZE,
+				indent = DEFAULT_INDENT,
+				wrap = false,
+				lineNumbers = true,
+			} = handle.props;
 			let rows = handle.props.rows ?? DEFAULT_ROWS;
 			let padding = `${PADDING_BLOCK_EM}em ${CODE_EDITOR_PADDING_CH}ch`;
 			let text = {
@@ -107,7 +141,7 @@ export const CodeEditor: EntryComponent<CodeEditorProps> = clientEntry(
 				fontVariantLigatures: "none",
 				lineHeight: LINE_HEIGHT,
 				letterSpacing: "normal",
-				tabSize: 4,
+				tabSize: "var(--code-editor-tab-size, 4)",
 				whiteSpace: "pre",
 				overflowWrap: "normal",
 				textAlign: "start",
@@ -116,8 +150,12 @@ export const CodeEditor: EntryComponent<CodeEditorProps> = clientEntry(
 			return (
 				<div
 					data-slot="code-editor"
+					data-indent={String(indent)}
+					data-wrap={wrap ? "" : undefined}
+					data-line-numbers={lineNumbers ? undefined : "off"}
 					style={{
 						"--code-editor-font-size": `${fontSize}px`,
+						"--code-editor-tab-size": String(indent === "tab" ? 4 : indent),
 						"--code-editor-digits": String(String(countLines(defaultValue)).length),
 					}}
 					mix={[
@@ -136,6 +174,8 @@ export const CodeEditor: EntryComponent<CodeEditorProps> = clientEntry(
 							minBlockSize: `calc(${rows} * 1lh + ${2 * PADDING_BLOCK_EM}em)`,
 							gridTemplateColumns: "auto minmax(0, 1fr)",
 							gridTemplateRows: "minmax(0, 1fr)",
+							'&[data-line-numbers="off"]': { gridTemplateColumns: "minmax(0, 1fr)" },
+							'&[data-line-numbers="off"] > [data-slot="code-editor-gutter"]': { display: "none" },
 						}),
 						when("&:has(textarea:focus-visible)", [
 							outline({ color: "neutral.ring", offset: 0 }),
@@ -161,11 +201,19 @@ export const CodeEditor: EntryComponent<CodeEditorProps> = clientEntry(
 							}),
 						]}
 					>
-						<span data-slot="code-editor-numbers" mix={raw({ display: "block" })} />
+						<span
+							data-slot="code-editor-numbers"
+							mix={raw({ display: "block", "& > div": { minBlockSize: "1lh" } })}
+						/>
 					</div>
 					<div
 						data-slot="code-editor-field"
-						mix={[grid(), relative(), overflow("hidden"), raw({ minBlockSize: 0 })]}
+						mix={[
+							grid(),
+							relative(),
+							overflow("hidden"),
+							raw({ minBlockSize: 0, gridColumn: "-2" }),
+						]}
 					>
 						<pre
 							data-slot="code-editor-highlight"
@@ -176,6 +224,7 @@ export const CodeEditor: EntryComponent<CodeEditorProps> = clientEntry(
 									...text,
 									gridArea: "1 / 1",
 									padding: 0,
+									scrollbarGutter: "stable",
 									pointerEvents: "none",
 									visibility: "hidden",
 									"[data-ready] &": { visibility: "visible" },
@@ -185,6 +234,12 @@ export const CodeEditor: EntryComponent<CodeEditorProps> = clientEntry(
 										font: "inherit",
 										inlineSize: "max-content",
 										minInlineSize: "100%",
+									},
+									"& > code > div": { minBlockSize: "1lh" },
+									"[data-wrap] & > code": {
+										inlineSize: "auto",
+										whiteSpace: "pre-wrap",
+										overflowWrap: "anywhere",
 									},
 									...codeTokenRules(),
 								}),
@@ -206,7 +261,7 @@ export const CodeEditor: EntryComponent<CodeEditorProps> = clientEntry(
 							autocapitalize="off"
 							autocomplete="off"
 							autocorrect="off"
-							wrap="off"
+							wrap={wrap ? "soft" : "off"}
 							data-language={language}
 							mix={raw({
 								...text,
@@ -218,6 +273,12 @@ export const CodeEditor: EntryComponent<CodeEditorProps> = clientEntry(
 								minBlockSize: 0,
 								resize: "none",
 								overflow: "auto",
+								scrollbarGutter: "stable",
+								"[data-wrap] &": {
+									whiteSpace: "pre-wrap",
+									overflowWrap: "anywhere",
+									overflowX: "hidden",
+								},
 								color: "inherit",
 								background: "transparent",
 								caretColor: "var(--ui-neutral-fg-emphasis, CanvasText)",

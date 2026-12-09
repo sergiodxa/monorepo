@@ -38,9 +38,14 @@ function editor(props: Partial<CodeEditorProps> = {}) {
 	return <CodeEditor id="source" name="source" language="javascript" {...props} />;
 }
 
-/** The numbers the gutter draws. */
+/** The numbers the gutter draws, in order. */
+function gutterNumbers(numbers: HTMLElement): string[] {
+	return Array.from(numbers.children, (line) => line.textContent ?? "");
+}
+
+/** How many lines the gutter numbers. */
 function gutterLines(numbers: HTMLElement): number {
-	return (numbers.textContent ?? "").split("\n").length;
+	return numbers.children.length;
 }
 
 /** `count` lines of code, each long enough to scroll sideways in a narrow editor. */
@@ -59,7 +64,7 @@ describe("CodeEditor", () => {
 		await userEvent.keyboard("let answer = 42;");
 
 		await expect.poll(() => code.querySelector(".token.keyword")?.textContent).toBe("let");
-		expect(code.textContent).toBe("let answer = 42;\n");
+		expect(code.textContent).toBe("let answer = 42;");
 		let keyword = getComputedStyle(code.querySelector(".token.keyword")!).color;
 		expect(keyword).not.toBe(getComputedStyle(code).color);
 		expect(getComputedStyle(textarea).color).toBe("rgba(0, 0, 0, 0)");
@@ -84,14 +89,14 @@ describe("CodeEditor", () => {
 		textarea.setSelectionRange(1, 1);
 		await userEvent.keyboard("{Enter}b{Enter}c");
 		expect(gutterLines(numbers)).toBe(3);
-		expect(numbers.textContent).toBe("1\n2\n3");
+		expect(gutterNumbers(numbers)).toEqual(["1", "2", "3"]);
 
 		await userEvent.keyboard("{Backspace}{Backspace}");
 		expect(gutterLines(numbers)).toBe(2);
 	});
 
 	test("Tab inserts a tab, indents selected lines, and Shift+Tab outdents them", async () => {
-		let { textarea } = await mount(editor({ defaultValue: "one\ntwo\nthree" }));
+		let { textarea } = await mount(editor({ defaultValue: "one\ntwo\nthree", indent: "tab" }));
 		await userEvent.click(textarea);
 
 		textarea.setSelectionRange(0, 0);
@@ -110,7 +115,7 @@ describe("CodeEditor", () => {
 	});
 
 	test("undo after Tab restores the text", async () => {
-		let { textarea } = await mount(editor({ defaultValue: "a\nb" }));
+		let { textarea } = await mount(editor({ defaultValue: "a\nb", indent: "tab" }));
 		await userEvent.click(textarea);
 		textarea.setSelectionRange(0, 3);
 
@@ -119,6 +124,67 @@ describe("CodeEditor", () => {
 
 		document.execCommand("undo");
 		expect(textarea.value).toBe("a\nb");
+	});
+
+	test("Tab indents by two spaces by default and follows a changed data-indent", async () => {
+		let { root, textarea } = await mount(editor({ defaultValue: "a\n    b" }));
+		await userEvent.click(textarea);
+
+		textarea.setSelectionRange(0, 0);
+		await userEvent.keyboard("{Tab}");
+		expect(textarea.value).toBe("  a\n    b");
+
+		root.dataset.indent = "4";
+		textarea.setSelectionRange(0, textarea.value.length);
+		await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+		expect(textarea.value).toBe("a\nb");
+		await expect.poll(() => getComputedStyle(textarea).tabSize).toBe("4");
+	});
+
+	test("wrapping keeps each line's number beside its first row and never scrolls sideways", async () => {
+		let { textarea, code, numbers } = await mount(
+			<div style={{ inlineSize: "320px", blockSize: "400px" }}>
+				{editor({ defaultValue: `${"x".repeat(120)}\nnext`, wrap: true })}
+			</div>,
+		);
+
+		expect(textarea.scrollWidth).toBeLessThanOrEqual(textarea.clientWidth);
+		let [first, second] = Array.from(code.children) as HTMLElement[];
+		expect(first!.offsetHeight).toBeGreaterThan(second!.offsetHeight);
+		let [one, two] = Array.from(numbers.children) as HTMLElement[];
+		expect(one!.offsetHeight).toBe(first!.offsetHeight);
+		expect(two!.getBoundingClientRect().top - one!.getBoundingClientRect().top).toBe(
+			second!.getBoundingClientRect().top - first!.getBoundingClientRect().top,
+		);
+	});
+
+	test("wrapping turns on and off on a mounted editor", async () => {
+		let { root, textarea } = await mount(
+			<div style={{ inlineSize: "320px", blockSize: "400px" }}>
+				{editor({ defaultValue: "x".repeat(120) })}
+			</div>,
+		);
+		expect(textarea.scrollWidth).toBeGreaterThan(textarea.clientWidth);
+
+		root.setAttribute("data-wrap", "");
+		await expect.poll(() => textarea.scrollWidth <= textarea.clientWidth).toBe(true);
+
+		root.removeAttribute("data-wrap");
+		await expect.poll(() => textarea.scrollWidth > textarea.clientWidth).toBe(true);
+	});
+
+	test("the gutter hides without line numbers and the code takes its width", async () => {
+		let { root, textarea } = await mount(editor({ lineNumbers: false }));
+		let gutter = root.querySelector<HTMLElement>('[data-slot="code-editor-gutter"]')!;
+
+		expect(getComputedStyle(gutter).display).toBe("none");
+		expect(textarea.getBoundingClientRect().left).toBeCloseTo(
+			root.getBoundingClientRect().left + 1,
+			0,
+		);
+
+		root.removeAttribute("data-line-numbers");
+		expect(getComputedStyle(gutter).display).not.toBe("none");
 	});
 
 	test("Escape then Tab moves focus out of the editor", async () => {

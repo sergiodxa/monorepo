@@ -7,12 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-/** The indentation one Tab adds to a line. */
-const INDENT = "\t";
-
-/** Most spaces one Shift+Tab takes off a line indented with spaces, matching the tab size. */
-const SPACES_PER_INDENT = 4;
-
 /** One edit to a field: replace `from`–`to` with `text`, then select `selectionStart`–`selectionEnd`. */
 export interface CodeEdit {
 	from: number;
@@ -40,31 +34,33 @@ export function selectedLines(
 }
 
 /**
- * Indents every line the selection touches by one tab, keeping the same text selected. A
+ * Indents every line the selection touches by one `unit`, keeping the same text selected. A
  * selection starting at a line's start stays there, so the whole line remains selected.
  *
- * @example indentLines("a\nb", 0, 3) // { from: 0, to: 3, text: "\ta\n\tb", selectionStart: 0, selectionEnd: 5 }
+ * @param unit - One level of indentation: a tab, or the spaces it stands for
+ * @example indentLines("a\nb", 0, 3, "  ") // { from: 0, to: 3, text: "  a\n  b", selectionStart: 0, selectionEnd: 7 }
  */
-export function indentLines(value: string, start: number, end: number): CodeEdit {
+export function indentLines(value: string, start: number, end: number, unit = "\t"): CodeEdit {
 	let { from, to } = selectedLines(value, start, end);
 	let lines = value.slice(from, to).split("\n");
 	let lastStart = to - lines[lines.length - 1]!.length;
 	return {
 		from,
 		to,
-		text: lines.map((line) => INDENT + line).join("\n"),
-		selectionStart: start === from ? from : start + INDENT.length,
-		selectionEnd: end + INDENT.length * (lines.length - (end < lastStart ? 1 : 0)),
+		text: lines.map((line) => unit + line).join("\n"),
+		selectionStart: start === from ? from : start + unit.length,
+		selectionEnd: end + unit.length * (lines.length - (end < lastStart ? 1 : 0)),
 	};
 }
 
 /**
  * Takes one level of indentation off every line the selection touches: a leading tab, or up
- * to four leading spaces. Lines without indentation stay as they are.
+ * to `width` leading spaces. Lines without indentation stay as they are.
  *
+ * @param width - Spaces one level of indentation holds
  * @example outdentLines("\ta\n    b", 0, 7) // text: "a\nb"
  */
-export function outdentLines(value: string, start: number, end: number): CodeEdit {
+export function outdentLines(value: string, start: number, end: number, width = 4): CodeEdit {
 	let { from, to } = selectedLines(value, start, end);
 	let lineStart = from;
 	let shiftStart = 0;
@@ -73,7 +69,7 @@ export function outdentLines(value: string, start: number, end: number): CodeEdi
 		.slice(from, to)
 		.split("\n")
 		.map((line) => {
-			let removed = indentWidth(line);
+			let removed = indentWidth(line, width);
 			if (start > lineStart) shiftStart += Math.min(removed, start - lineStart);
 			if (end > lineStart) shiftEnd += Math.min(removed, end - lineStart);
 			lineStart += line.length + 1;
@@ -88,11 +84,11 @@ export function outdentLines(value: string, start: number, end: number): CodeEdi
 	};
 }
 
-/** Characters of one indentation level at the start of `line`: 1 for a tab, up to 4 spaces. */
-function indentWidth(line: string): number {
-	if (line.startsWith(INDENT)) return INDENT.length;
+/** Characters of one indentation level at the start of `line`: 1 for a tab, up to `width` spaces. */
+function indentWidth(line: string, width: number): number {
+	if (line.startsWith("\t")) return 1;
 	let spaces = 0;
-	while (spaces < SPACES_PER_INDENT && line[spaces] === " ") spaces += 1;
+	while (spaces < width && line[spaces] === " ") spaces += 1;
 	return spaces;
 }
 
