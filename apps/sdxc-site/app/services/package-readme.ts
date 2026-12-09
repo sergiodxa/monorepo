@@ -29,7 +29,18 @@ export interface RenderedPart {
 export interface RenderedReadme {
 	overview: RenderedPart;
 	api: RenderedPart | null;
+	/** The package in use when it has no hand-picked example: `firstExample`, rendered alone. */
+	example: ReturnType<typeof toRemix> | null;
 }
+
+/** The languages a source example is written in, preferred over any shell block. */
+const SOURCE_LANGUAGES = new Set(["ts", "tsx", "typescript", "js", "jsx", "javascript"]);
+
+/** The languages a command-line package shows its use in. */
+const SHELL_LANGUAGES = new Set(["sh", "bash", "shell", "console"]);
+
+/** The longest example the hero shows whole, so it fits beside the pitch on one screen. */
+export const EXAMPLE_MAX_LINES = 24;
 
 /**
  * The package's README prepared for its site, or `null` when the file is missing or will not
@@ -62,5 +73,34 @@ export async function readRenderedReadme(entry: PackageEntry): Promise<RenderedR
 		anchors: tableOfContents(document),
 	});
 	let { api, overview } = prepared.data;
-	return { overview: render(overview), api: api === null ? null : render(api) };
+	let example = firstExample(overview);
+	return {
+		overview: render(overview),
+		api: api === null ? null : render(api),
+		example:
+			example === null
+				? null
+				: toRemix({ ...overview, children: [example] }, { components: DOCS_COMPONENTS }),
+	};
+}
+
+/**
+ * The overview's first top-level source block that fits the hero whole, else its first shell
+ * block of more than one line, since a one-line block is the install the hero already shows.
+ * It is read after highlighting so it renders as the page's own code blocks do.
+ */
+export function firstExample(document: Markdown.Document): Markdown.Code | null {
+	let fitting = document.children.filter(
+		(node): node is Markdown.Code => node.type === "code" && lineCount(node) <= EXAMPLE_MAX_LINES,
+	);
+	return (
+		fitting.find((node) => SOURCE_LANGUAGES.has(node.language ?? "")) ??
+		fitting.find((node) => SHELL_LANGUAGES.has(node.language ?? "") && lineCount(node) > 1) ??
+		null
+	);
+}
+
+/** How many lines a block draws, its trailing newline aside. */
+export function lineCount(node: Markdown.Code): number {
+	return node.content.trimEnd().split("\n").length;
 }

@@ -40,6 +40,7 @@ import {
 	sectionGuides,
 } from "~/app/services/docs";
 import { listGeneratedGuides } from "~/app/services/generated-guides";
+import { readHeroExample } from "~/app/services/hero-example";
 import { buildPackagesNav, buildPackageSiteNav } from "~/app/services/navigation";
 import { readRenderedReadme } from "~/app/services/package-readme";
 import { siteMarkdown } from "~/app/services/package-site-markdown";
@@ -129,6 +130,7 @@ async function renderEntry(ctx: AppContext, site: PackageSite) {
 	)?.title;
 
 	let readme = await readRenderedReadme(entry);
+	let example = (await readHeroExample(name)) ?? readme?.example ?? null;
 	let copy = await renderEntryCopy(ctx, name);
 	let first = own.at(0) ?? null;
 	let start = own.slice(0, START_GUIDES);
@@ -185,6 +187,7 @@ async function renderEntry(ctx: AppContext, site: PackageSite) {
 						name={entry.name}
 						href={activePath}
 						description={entry.description}
+						example={example ?? undefined}
 						packages={[entry.name, ...entry.peers]}
 						manager={manager}
 						markdownHref={markdownHref}

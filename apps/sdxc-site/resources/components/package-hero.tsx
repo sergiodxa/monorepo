@@ -11,7 +11,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { borderEdge, fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
-import { flexWrap, hstack, relative, vstack } from "@sdxc/u/layout";
+import { flexWrap, hidden, hstack, relative, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { m, maxIs } from "@sdxc/u/size";
 import { before, when } from "@sdxc/u/state";
@@ -30,6 +30,9 @@ import PageActions from "~/resources/components/page-actions";
  */
 const TALL =
 	"(min-width: 48rem) and (min-height: 36rem) and (prefers-reduced-motion: no-preference)";
+
+/** Wide enough to set the example beside the pitch rather than drop it. */
+const WIDE = "(min-width: 64rem)";
 
 /** The header's 4rem bar and 1px rule, which the hero fills the screen below. */
 const HEADER_HEIGHT = "calc(4rem + 1px)";
@@ -52,6 +55,8 @@ namespace PackageHero {
 		markdownHref: string;
 		markdownUrl: string;
 		sourceUrl: string;
+		/** The package in use, drawn beside the pitch on a wide screen and left to the README below it on a narrow one. */
+		example?: RemixNode;
 		/** The links a reader starts from, and the facts line under the install strip. */
 		children?: RemixNode;
 	}
@@ -63,7 +68,7 @@ namespace PackageHero {
  */
 export default function PackageHero(handle: Handle<PackageHero.Props>) {
 	return () => {
-		let { children, description, group, href, manager, name, packages } = handle.props;
+		let { children, description, example, group, href, manager, name, packages } = handle.props;
 
 		return (
 			<header
@@ -80,6 +85,18 @@ export default function PackageHero(handle: Handle<PackageHero.Props>) {
 				<div
 					mix={[
 						vstack({ gap: 6, align: "stretch", justify: "center" }),
+						media(
+							WIDE,
+							raw({
+								display: "grid",
+								gridTemplateColumns: example
+									? "minmax(0, 42rem) minmax(0, 1fr)"
+									: "minmax(0, 42rem)",
+								alignContent: "center",
+								alignItems: "center",
+								columnGap: "4rem",
+							}),
+						),
 						raw({
 							maxInlineSize: "88rem",
 							marginInline: "auto",
@@ -148,6 +165,15 @@ export default function PackageHero(handle: Handle<PackageHero.Props>) {
 							/>
 						</div>
 					</div>
+
+					{example ? (
+						<div
+							data-package-example=""
+							mix={[hidden(), media(WIDE, raw({ display: "block", minInlineSize: 0 }))]}
+						>
+							{example}
+						</div>
+					) : null}
 				</div>
 			</header>
 		);
