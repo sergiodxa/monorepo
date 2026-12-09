@@ -5,7 +5,7 @@ section:
     title: Markdown
     order: 8
 order: 1
-lastUpdated: 2026-12-03
+lastUpdated: 2026-12-09
 outcomes:
     - "How to parse posts with typed frontmatter and custom tags using `@sdxc/markdown`"
     - "How to transform the tree in one walk and read it without changing it"
@@ -385,6 +385,31 @@ test("answers 404 for a post that does not exist", async () => {
 
 	expect(response.status).toBe(404);
 });
+```
+
+## Preview a tree in the browser
+
+An editor that saves a document tree as JSON already has the tree, so its preview needs no
+parser. Import the step you need from its own entry point and the browser loads only that:
+`stringify` to show the Markdown a post will be saved as, `walk` to run the same visitors the
+server runs before rendering the preview.
+
+```typescript {% title="resources/components/post-preview.ts" %}
+import type { Markdown } from "@sdxc/markdown";
+
+import { headings } from "@sdxc/markdown/plugin/headings";
+import { stringify } from "@sdxc/markdown/stringify";
+import { compose, walk } from "@sdxc/markdown/walk";
+import { isFailure } from "@sdxc/result";
+
+export function previewSource(document: Markdown.Document): string {
+	let source = stringify(document);
+	return isFailure(source) ? "" : source.data;
+}
+
+export function previewTree(document: Markdown.Document) {
+	return walk(document, compose(headings()));
+}
 ```
 
 ## Where to go next
