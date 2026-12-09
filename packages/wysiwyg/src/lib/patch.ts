@@ -273,7 +273,8 @@ export function invert(before: Markdown.Document, patch: Patch): Patch {
 /**
  * Rewrites `patch` to apply after `over`, both written against the same document: indices
  * shift past elements `over` added or removed, splices shift past text it spliced, and an
- * operation inside something `over` removed or replaced is dropped.
+ * operation inside something `over` removed or replaced is dropped. Each operation in either
+ * patch is read against the document the ones before it in that patch leave.
  *
  * @param patch - The patch to rewrite
  * @param over - The patch that applies first
@@ -281,23 +282,39 @@ export function invert(before: Markdown.Document, patch: Patch): Patch {
  */
 export function transform(patch: Patch, over: Patch): Patch {
 	let result: Patch = [];
+	let current = over;
 	for (let operation of patch) {
 		let moved: Operation | undefined = operation;
-		for (let prior of over) {
-			if (!moved) break;
+		let carried: Patch = [];
+		for (let prior of current) {
+			if (!moved) {
+				carried.push(prior);
+				continue;
+			}
+			let next = transformOperation(prior, moved, "before");
+			if (next) carried.push(next);
 			moved = transformOperation(moved, prior);
 		}
 		if (moved) result.push(moved);
+		current = carried;
 	}
 	return result;
 }
 
-/** @returns `operation` rewritten to apply after `prior`, or `undefined` when its target is gone */
-function transformOperation(operation: Operation, prior: Operation): Operation | undefined {
+/**
+ * @param side - Where `operation` lands when it inserts at the very place `prior` did: after
+ * it, as the later of two edits, or before it, as the earlier one carried past the later
+ * @returns `operation` rewritten to apply after `prior`, or `undefined` when its target is gone
+ */
+function transformOperation(
+	operation: Operation,
+	prior: Operation,
+	side: "before" | "after" = "after",
+): Operation | undefined {
 	let segments = segmentsOf(operation.path);
 	let priorSegments = segmentsOf(prior.path);
 	if (operation.op === "splice" && prior.op === "splice" && operation.path === prior.path) {
-		return transformSplice(operation, prior);
+		return transformSplice(operation, prior, side);
 	}
 	let depth = priorSegments.length - 1;
 	let isPrefix = priorSegments.slice(0, depth).every((part, index) => segments[index] === part);
@@ -308,7 +325,8 @@ function transformOperation(operation: Operation, prior: Operation): Operation |
 	let inArray = Number.isInteger(index) && Number.isInteger(priorIndex);
 	let isTarget = segments.length === depth + 1;
 	if (inArray && prior.op === "add") {
-		if (index < priorIndex) return operation;
+		let tied = index === priorIndex && operation.op === "add" && isTarget;
+		if (index < priorIndex || (tied && side === "before")) return operation;
 		return { ...operation, path: pointerOf(replaced(segments, depth, index + 1)) };
 	}
 	if (inArray && prior.op === "remove") {
@@ -332,19 +350,20 @@ function replaced(segments: string[], depth: number, index: number): string[] {
 
 /**
  * Rewrites a splice to apply after another on the same text. One that starts where the
- * other inserted lands after it, so text two people type at one place keeps the order the
- * patches were applied in.
+ * other inserted lands on `side` of it, so text two people type at one place keeps the order
+ * the patches were applied in.
  */
 function transformSplice(
 	operation: Operation & { op: "splice" },
 	prior: Operation & { op: "splice" },
+	side: "before" | "after",
 ): Operation | undefined {
 	let priorEnd = prior.offset + prior.remove;
 	let inserted = prior.insert.length;
 	let start = mapOffset(operation.offset, prior.offset, priorEnd, inserted);
 	let end = mapOffset(operation.offset + operation.remove, prior.offset, priorEnd, inserted);
 	if (operation.remove === 0 && operation.offset === prior.offset) {
-		start = prior.offset + inserted;
+		start = side === "after" ? prior.offset + inserted : prior.offset;
 		end = start;
 	}
 	if (end === start && operation.insert === "") return undefined;

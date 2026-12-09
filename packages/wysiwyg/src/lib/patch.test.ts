@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Markdown } from "@sdxc/markdown";
+
 import { describe, expect, test } from "vitest";
 
 import type { EditorState, Patch } from "../index.js";
@@ -26,6 +28,8 @@ import {
 	transform,
 } from "../index.js";
 import { marked, stateOf } from "../test/helpers.js";
+
+import { NO_POSITION } from "./tree.js";
 
 /** Edits from the editing functions, each from a source with its selection marked. */
 const EDITS: [string, string, (state: EditorState) => EditorState][] = [
@@ -133,6 +137,34 @@ describe("transform", () => {
 		let first = patchOf("one|\n\ntwo", insertParagraph);
 		let second = patchOf("one\n\ntw|o", (state) => insertText(state, "!"));
 		expect(both("one\n\ntwo", first, second)).toBe("|one\n\ntw!o\n");
+	});
+
+	/** @returns A paragraph holding `text`, to add by hand */
+	function paragraph(text: string): Markdown.Paragraph {
+		return {
+			type: "paragraph",
+			attributes: {},
+			children: [{ type: "text", value: text, position: NO_POSITION }],
+			position: NO_POSITION,
+		};
+	}
+
+	test("each edit in a patch of several follows the ones before it", () => {
+		let first: Patch = [{ op: "add", path: "/children/1", value: paragraph("mid") }];
+		let second: Patch = [
+			{ op: "remove", path: "/children/0" },
+			{ op: "splice", path: "/children/0/children/0/value", offset: 0, remove: 0, insert: "y" },
+		];
+		expect(both("one\n\ntwo", first, second)).toBe("|mid\n\nytwo\n");
+	});
+
+	test("a block added where someone else added one, then typed in, keeps the typing", () => {
+		let first: Patch = [{ op: "add", path: "/children/1", value: paragraph("other") }];
+		let second: Patch = [
+			{ op: "add", path: "/children/1", value: paragraph("new") },
+			{ op: "splice", path: "/children/1/children/0/value", offset: 3, remove: 0, insert: "!" },
+		];
+		expect(both("a\n\nb", first, second)).toBe("|a\n\nother\n\nnew!\n\nb\n");
 	});
 
 	test("an edit inside a block someone removed is dropped", () => {
