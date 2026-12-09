@@ -32,26 +32,28 @@ export default createAction(routes.maintenance, async (ctx) => {
 
 	let { document, frontmatter } = page.data;
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title={`${frontmatter.title} — sdxc`}
-			description={frontmatter.description}
-			canonical={ctx.url.href}
-			schema={pageSchema({
-				name: frontmatter.title,
-				description: frontmatter.description,
-				url: seo.canonical(ctx.url),
-				cardTitle: `${frontmatter.title} — sdxc`,
-			})}
-		>
-			<SiteHeader activePath={routes.maintenance.href()} />
+	return await withBundleCache(ctx.request, async () => {
+		let response = ctx.render(
+			<DocumentLayout
+				assets={ctx.assets}
+				title={`${frontmatter.title} — sdxc`}
+				description={frontmatter.description}
+				canonical={ctx.url.href}
+				schema={pageSchema({
+					name: frontmatter.title,
+					description: frontmatter.description,
+					url: seo.canonical(ctx.url),
+					cardTitle: `${frontmatter.title} — sdxc`,
+				})}
+			>
+				<SiteHeader activePath={routes.maintenance.href()} />
 
-			<main mix={[vstack({ align: "center" }), is("100%")]}>
-				{toRemix(document, { components: LANDING_COMPONENTS })}
-			</main>
-		</DocumentLayout>,
-	);
+				<main mix={[vstack({ align: "center" }), is("100%")]}>
+					{toRemix(document, { components: LANDING_COMPONENTS })}
+				</main>
+			</DocumentLayout>,
+		);
 
-	return await withBundleCache(ctx.request, response);
+		return response;
+	});
 });

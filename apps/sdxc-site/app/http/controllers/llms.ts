@@ -14,5 +14,5 @@ import { buildLlmsTxt } from "~/app/services/llms";
 import routes from "~/routes/web";
 
 export default createAction(routes.llms, async (ctx) => {
-	return await withBundleCache(ctx.request, text(await buildLlmsTxt()));
+	return await withBundleCache(ctx.request, async () => text(await buildLlmsTxt()));
 });

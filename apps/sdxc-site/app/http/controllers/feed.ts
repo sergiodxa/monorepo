@@ -29,53 +29,55 @@ interface Entry {
 }
 
 export default createAction(routes.feed, async (ctx) => {
-	let entries: Entry[] = [];
+	return await withBundleCache(ctx.request, async () => {
+		let entries: Entry[] = [];
 
-	for (let guide of await listEveryGuide()) {
-		let { description, lastUpdated, section, title } = guide.frontmatter;
-		if (!lastUpdated) continue;
+		for (let guide of await listEveryGuide()) {
+			let { description, lastUpdated, section, title } = guide.frontmatter;
+			if (!lastUpdated) continue;
 
-		let publishedAt = new Date(lastUpdated);
-		if (Number.isNaN(publishedAt.getTime())) continue;
+			let publishedAt = new Date(lastUpdated);
+			if (Number.isNaN(publishedAt.getTime())) continue;
 
-		entries.push({
-			title,
-			description,
-			section: guide.site === null ? section.title : `@sdxc/${guide.site} › ${section.title}`,
-			href: absoluteUrl(guideHref(guide)),
-			publishedAt,
-		});
-	}
+			entries.push({
+				title,
+				description,
+				section: guide.site === null ? section.title : `@sdxc/${guide.site} › ${section.title}`,
+				href: absoluteUrl(guideHref(guide)),
+				publishedAt,
+			});
+		}
 
-	entries.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
+		entries.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
 
-	let feed = RSS.stringify({
-		channel: {
-			title: `${SITE_NAME} documentation`,
-			description: SITE_DESCRIPTION,
-			link: absoluteUrl(routes.home.href()),
-			language: "en",
-			lastBuildDate: entries[0]?.publishedAt.toUTCString(),
-			atomLink: {
-				href: absoluteUrl(routes.feed.href()),
-				rel: "self",
-				type: "application/rss+xml",
+		let feed = RSS.stringify({
+			channel: {
+				title: `${SITE_NAME} documentation`,
+				description: SITE_DESCRIPTION,
+				link: absoluteUrl(routes.home.href()),
+				language: "en",
+				lastBuildDate: entries[0]?.publishedAt.toUTCString(),
+				atomLink: {
+					href: absoluteUrl(routes.feed.href()),
+					rel: "self",
+					type: "application/rss+xml",
+				},
 			},
-		},
-		items: entries.map((entry) => ({
-			guid: { value: entry.href, isPermaLink: true },
-			title: entry.title,
-			description: entry.description,
-			link: entry.href,
-			category: [entry.section],
-			pubDate: entry.publishedAt.toUTCString(),
-		})),
+			items: entries.map((entry) => ({
+				guid: { value: entry.href, isPermaLink: true },
+				title: entry.title,
+				description: entry.description,
+				link: entry.href,
+				category: [entry.section],
+				pubDate: entry.publishedAt.toUTCString(),
+			})),
+		});
+
+		if (isFailure(feed)) {
+			currentLog()?.fail(feed.error, { feed: routes.feed.href() });
+			return text("Internal Server Error", { status: 500 });
+		}
+
+		return xml(feed.data);
 	});
-
-	if (isFailure(feed)) {
-		currentLog()?.fail(feed.error, { feed: routes.feed.href() });
-		return text("Internal Server Error", { status: 500 });
-	}
-
-	return await withBundleCache(ctx.request, xml(feed.data));
 });

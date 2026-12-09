@@ -72,68 +72,76 @@ async function renderApi(ctx: AppContext, site: PackageSite) {
 	let activePath = pkgHref.api(name);
 	let canonical = seo.canonical(ctx.url);
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title={`${title} — sdxc`}
-			description={description}
-			canonical={ctx.url.href}
-			og={{ type: "article" }}
-			schema={[
-				packageSchema({
-					name: entry.name,
-					description: entry.description,
-					url: absoluteUrl(pkgHref.site(name)),
-					license: entry.license,
-				}),
-				trailSchema(
-					[
-						{ name: "Packages", url: pkgHref.index() },
-						{ name: entry.name, url: pkgHref.site(name) },
-					],
-					{ name: "API", url: canonical },
-				),
-			]}
-			siteFooter={false}
-		>
-			<DocsLayout
-				tree={tree}
-				filterQuery={ctx.url.searchParams.get("filter")}
-				activePath={activePath}
-				anchors={api.anchors}
-				feedback={{ sent: isFeedbackSent(ctx.url) }}
-			>
-				<article mix={[mf("h-entry"), vstack({ gap: 4, align: "stretch" })]}>
-					<DocsPageHeader>
-						<DocsPageHeader.Crumbs>
-							<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
-							<DocsPageHeader.Crumb href={pkgHref.site(name)}>{entry.name}</DocsPageHeader.Crumb>
-							<DocsPageHeader.Crumb current>API</DocsPageHeader.Crumb>
-						</DocsPageHeader.Crumbs>
-						<DocsPageHeader.Title mono>
-							<EntryTitle href={activePath}>{title}</EntryTitle>
-						</DocsPageHeader.Title>
-						<DocsPageHeader.Description>
-							<EntrySummary>{description}</EntrySummary>
-						</DocsPageHeader.Description>
-						<DocsPageHeader.Meta>
-							<PageActions
-								markdownHref={markdownHref}
-								markdownUrl={absoluteUrl(markdownHref)}
-								sourceUrl={`${README_BASE}${name}/README.md`}
-							/>
-						</DocsPageHeader.Meta>
-					</DocsPageHeader>
+	return await withBundleCache(
+		ctx.request,
+		async () => {
+			let response = ctx.render(
+				<DocumentLayout
+					assets={ctx.assets}
+					title={`${title} — sdxc`}
+					description={description}
+					canonical={ctx.url.href}
+					og={{ type: "article" }}
+					schema={[
+						packageSchema({
+							name: entry.name,
+							description: entry.description,
+							url: absoluteUrl(pkgHref.site(name)),
+							license: entry.license,
+						}),
+						trailSchema(
+							[
+								{ name: "Packages", url: pkgHref.index() },
+								{ name: entry.name, url: pkgHref.site(name) },
+							],
+							{ name: "API", url: canonical },
+						),
+					]}
+					siteFooter={false}
+				>
+					<DocsLayout
+						tree={tree}
+						filterQuery={ctx.url.searchParams.get("filter")}
+						activePath={activePath}
+						anchors={api.anchors}
+						feedback={{ sent: isFeedbackSent(ctx.url) }}
+					>
+						<article mix={[mf("h-entry"), vstack({ gap: 4, align: "stretch" })]}>
+							<DocsPageHeader>
+								<DocsPageHeader.Crumbs>
+									<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
+									<DocsPageHeader.Crumb href={pkgHref.site(name)}>
+										{entry.name}
+									</DocsPageHeader.Crumb>
+									<DocsPageHeader.Crumb current>API</DocsPageHeader.Crumb>
+								</DocsPageHeader.Crumbs>
+								<DocsPageHeader.Title mono>
+									<EntryTitle href={activePath}>{title}</EntryTitle>
+								</DocsPageHeader.Title>
+								<DocsPageHeader.Description>
+									<EntrySummary>{description}</EntrySummary>
+								</DocsPageHeader.Description>
+								<DocsPageHeader.Meta>
+									<PageActions
+										markdownHref={markdownHref}
+										markdownUrl={absoluteUrl(markdownHref)}
+										sourceUrl={`${README_BASE}${name}/README.md`}
+									/>
+								</DocsPageHeader.Meta>
+							</DocsPageHeader>
 
-					<div mix={[mf("e-content")]}>
-						<Typeset preset="docs" mix={[m("2.5rem", 0, 0, 0)]}>
-							{api.content}
-						</Typeset>
-					</div>
-				</article>
-			</DocsLayout>
-		</DocumentLayout>,
+							<div mix={[mf("e-content")]}>
+								<Typeset preset="docs" mix={[m("2.5rem", 0, 0, 0)]}>
+									{api.content}
+								</Typeset>
+							</div>
+						</article>
+					</DocsLayout>
+				</DocumentLayout>,
+			);
+
+			return response;
+		},
+		adsDayTag(),
 	);
-
-	return await withBundleCache(ctx.request, response, adsDayTag());
 }

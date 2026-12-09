@@ -81,122 +81,124 @@ export default createAction(routes.showcase.show, async (ctx) => {
 					{ href: versionedShotSrc(darkScreenshotSrc(item.cover.src)), media: DARK_SCHEME },
 				];
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title={title}
-			description={item.summary}
-			canonical={ctx.url.href}
-			schema={pageSchema({
-				name: item.headline,
-				description: item.summary,
-				url: seo.canonical(ctx.url),
-				cardTitle: title,
-			})}
-			preloadImages={preloads}
-		>
-			<SiteHeader activePath={routes.showcase.index.href()} />
+	return await withBundleCache(ctx.request, async () => {
+		let response = ctx.render(
+			<DocumentLayout
+				assets={ctx.assets}
+				title={title}
+				description={item.summary}
+				canonical={ctx.url.href}
+				schema={pageSchema({
+					name: item.headline,
+					description: item.summary,
+					url: seo.canonical(ctx.url),
+					cardTitle: title,
+				})}
+				preloadImages={preloads}
+			>
+				<SiteHeader activePath={routes.showcase.index.href()} />
 
-			<main mix={[vstack({ align: "center" }), is("100%")]}>
-				<Hero>
-					<div mix={[vstack({ gap: 5, align: "start" }), maxIs("48rem")]}>
-						<nav aria-label="Breadcrumb" mix={[text("sm"), fg("neutral")]}>
-							<a href={routes.showcase.index.href()}>Showcase</a>
-							{" / "}
-							<a href={showcaseHref(filterOf(item))}>
-								{item.kind === "production" ? "In production" : `${kindLabel(item)}s`}
-							</a>
-							{" / "}
-							<span aria-current="page">{item.title}</span>
-						</nav>
-						<ShowcaseKindChips item={item} />
-						<ProseHeading level={1}>{item.headline}</ProseHeading>
-						<ProseParagraph>{item.summary}</ProseParagraph>
-						<CaseStudyActions item={item} />
+				<main mix={[vstack({ align: "center" }), is("100%")]}>
+					<Hero>
+						<div mix={[vstack({ gap: 5, align: "start" }), maxIs("48rem")]}>
+							<nav aria-label="Breadcrumb" mix={[text("sm"), fg("neutral")]}>
+								<a href={routes.showcase.index.href()}>Showcase</a>
+								{" / "}
+								<a href={showcaseHref(filterOf(item))}>
+									{item.kind === "production" ? "In production" : `${kindLabel(item)}s`}
+								</a>
+								{" / "}
+								<span aria-current="page">{item.title}</span>
+							</nav>
+							<ShowcaseKindChips item={item} />
+							<ProseHeading level={1}>{item.headline}</ProseHeading>
+							<ProseParagraph>{item.summary}</ProseParagraph>
+							<CaseStudyActions item={item} />
+						</div>
+					</Hero>
+
+					{item.cover === null ? null : (
+						<div mix={[is("100%"), maxIs(PAGE_WIDTH), p(0, 4)]}>
+							<ShowcaseScreenshot
+								id="cover"
+								src={item.cover.src}
+								alt={item.cover.alt}
+								width={item.cover.width}
+								height={item.cover.height}
+								fetchpriority="high"
+								mix={[
+									border({ color: "neutral" }),
+									raw({
+										display: "block",
+										inlineSize: "100%",
+										blockSize: "auto",
+										borderRadius: "var(--ui-radius-xl, 1rem)",
+										boxShadow: "0 24px 60px -32px color-mix(in oklch, CanvasText 35%, transparent)",
+									}),
+								]}
+							/>
+						</div>
+					)}
+
+					<div
+						mix={[
+							is("100%"),
+							maxIs(PAGE_WIDTH),
+							p(16, 4),
+							grid(),
+							gap(12),
+							media("(min-width: 64rem)", gridTemplate({ columns: "minmax(0, 1fr) 16rem" })),
+						]}
+					>
+						<article id="case-study" mix={[raw({ minInlineSize: 0, maxInlineSize: "46rem" })]}>
+							<Typeset preset="docs">
+								{toRemix(document, { components: { ...DOCS_COMPONENTS, image: CaseStudyFigure } })}
+							</Typeset>
+						</article>
+						<CaseStudyRail item={item} usage={usage} anchors={anchors} />
 					</div>
-				</Hero>
 
-				{item.cover === null ? null : (
-					<div mix={[is("100%"), maxIs(PAGE_WIDTH), p(0, 4)]}>
-						<ShowcaseScreenshot
-							id="cover"
-							src={item.cover.src}
-							alt={item.cover.alt}
-							width={item.cover.width}
-							height={item.cover.height}
-							fetchpriority="high"
-							mix={[
-								border({ color: "neutral" }),
-								raw({
-									display: "block",
-									inlineSize: "100%",
-									blockSize: "auto",
-									borderRadius: "var(--ui-radius-xl, 1rem)",
-									boxShadow: "0 24px 60px -32px color-mix(in oklch, CanvasText 35%, transparent)",
-								}),
-							]}
-						/>
-					</div>
-				)}
-
-				<div
-					mix={[
-						is("100%"),
-						maxIs(PAGE_WIDTH),
-						p(16, 4),
-						grid(),
-						gap(12),
-						media("(min-width: 64rem)", gridTemplate({ columns: "minmax(0, 1fr) 16rem" })),
-					]}
-				>
-					<article id="case-study" mix={[raw({ minInlineSize: 0, maxInlineSize: "46rem" })]}>
-						<Typeset preset="docs">
-							{toRemix(document, { components: { ...DOCS_COMPONENTS, image: CaseStudyFigure } })}
-						</Typeset>
-					</article>
-					<CaseStudyRail item={item} usage={usage} anchors={anchors} />
-				</div>
-
-				{usage.packages.length > 0 ? (
-					<SectionBlock id="built-with" title="Built with" tone="tinted">
-						<UsageList
-							id="packages"
-							title={`${usage.packages.length} @sdxc/* packages`}
-							links={usage.packages.map((name) => ({
-								label: name,
-								href: pkgHref.site(name.slice("@sdxc/".length)),
-							}))}
-						/>
-						{usage.components.length > 0 ? (
+					{usage.packages.length > 0 ? (
+						<SectionBlock id="built-with" title="Built with" tone="tinted">
 							<UsageList
-								id="components"
-								title={`${usage.components.length} @sdxc/ui components, mixins and behaviors`}
-								links={usage.components.map((component) => ({
-									label: component.name,
-									href: uiPageHref(component.path),
+								id="packages"
+								title={`${usage.packages.length} @sdxc/* packages`}
+								links={usage.packages.map((name) => ({
+									label: name,
+									href: pkgHref.site(name.slice("@sdxc/".length)),
 								}))}
 							/>
-						) : null}
-						<p mix={[m(0), text("sm"), fg("neutral"), leading("relaxed")]}>
-							Read from the imports in its source at build time.
+							{usage.components.length > 0 ? (
+								<UsageList
+									id="components"
+									title={`${usage.components.length} @sdxc/ui components, mixins and behaviors`}
+									links={usage.components.map((component) => ({
+										label: component.name,
+										href: uiPageHref(component.path),
+									}))}
+								/>
+							) : null}
+							<p mix={[m(0), text("sm"), fg("neutral"), leading("relaxed")]}>
+								Read from the imports in its source at build time.
+							</p>
+						</SectionBlock>
+					) : null}
+
+					<SectionBlock id="more" title="See more in the showcase" tone="grid" align="center">
+						<p>
+							Every item has a case study like this one, from the apps in production to each demo.
 						</p>
+						<LinkButton href={showcaseHref()} color="neutral" variant="outline">
+							Back to the showcase
+						</LinkButton>
 					</SectionBlock>
-				) : null}
+				</main>
+			</DocumentLayout>,
+		);
 
-				<SectionBlock id="more" title="See more in the showcase" tone="grid" align="center">
-					<p>
-						Every item has a case study like this one, from the apps in production to each demo.
-					</p>
-					<LinkButton href={showcaseHref()} color="neutral" variant="outline">
-						Back to the showcase
-					</LinkButton>
-				</SectionBlock>
-			</main>
-		</DocumentLayout>,
-	);
-
-	if (preloads.length > 0) response.headers.set("Link", imagePreloadLinks(preloads));
-	return await withBundleCache(ctx.request, response);
+		if (preloads.length > 0) response.headers.set("Link", imagePreloadLinks(preloads));
+		return response;
+	});
 });
 
 /**

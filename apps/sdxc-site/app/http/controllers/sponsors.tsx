@@ -39,30 +39,36 @@ export default createAction(routes.sponsors, async (ctx) => {
 
 	let roster = await readStoredSponsors(siteCache());
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title="Sponsors — sdxc"
-			description={DESCRIPTION}
-			canonical={ctx.url.href}
-			schema={pageSchema({
-				name: "Fund the work behind sdxc",
-				description: DESCRIPTION,
-				url: seo.canonical(ctx.url),
-				cardTitle: "Sponsors — sdxc",
-			})}
-		>
-			<SiteHeader activePath={routes.sponsors.href()} />
+	return await withBundleCache(
+		ctx.request,
+		async () => {
+			let response = ctx.render(
+				<DocumentLayout
+					assets={ctx.assets}
+					title="Sponsors — sdxc"
+					description={DESCRIPTION}
+					canonical={ctx.url.href}
+					schema={pageSchema({
+						name: "Fund the work behind sdxc",
+						description: DESCRIPTION,
+						url: seo.canonical(ctx.url),
+						cardTitle: "Sponsors — sdxc",
+					})}
+				>
+					<SiteHeader activePath={routes.sponsors.href()} />
 
-			<main mix={[vstack({ align: "center" }), is("100%")]}>
-				{toRemix(content.data, {
-					components: { ...LANDING_COMPONENTS, ...sponsorRosterTags(roster) },
-				})}
+					<main mix={[vstack({ align: "center" }), is("100%")]}>
+						{toRemix(content.data, {
+							components: { ...LANDING_COMPONENTS, ...sponsorRosterTags(roster) },
+						})}
 
-				<PastSponsors sponsors={roster.past} />
-			</main>
-		</DocumentLayout>,
+						<PastSponsors sponsors={roster.past} />
+					</main>
+				</DocumentLayout>,
+			);
+
+			return response;
+		},
+		sponsorsTag(roster),
 	);
-
-	return await withBundleCache(ctx.request, response, sponsorsTag(roster));
 });

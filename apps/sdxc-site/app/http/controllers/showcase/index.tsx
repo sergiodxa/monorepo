@@ -81,102 +81,110 @@ export default createAction(routes.showcase.index, async (ctx) => {
 	let showsProduction = filter === "all" || filter === "production";
 	let rest = items.filter((item) => item.kind === "demo" && matchesFilter(item, filter));
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title="Showcase — sdxc"
-			description={DESCRIPTION}
-			canonical={new URL(routes.showcase.index.href(), ctx.url).href}
-			schema={pageSchema({
-				name: "Showcase",
-				description: DESCRIPTION,
-				url: seo.canonical(ctx.url),
-				cardTitle: "Showcase — sdxc",
-			})}
-		>
-			<SiteHeader activePath={routes.showcase.index.href()} />
+	return await withBundleCache(
+		ctx.request,
+		async () => {
+			let response = ctx.render(
+				<DocumentLayout
+					assets={ctx.assets}
+					title="Showcase — sdxc"
+					description={DESCRIPTION}
+					canonical={new URL(routes.showcase.index.href(), ctx.url).href}
+					schema={pageSchema({
+						name: "Showcase",
+						description: DESCRIPTION,
+						url: seo.canonical(ctx.url),
+						cardTitle: "Showcase — sdxc",
+					})}
+				>
+					<SiteHeader activePath={routes.showcase.index.href()} />
 
-			<main mix={[vstack({ align: "center" }), is("100%")]}>
-				<Hero>
-					<div mix={[vstack({ gap: 6, align: "start" }), maxIs("44rem")]}>
-						<ProseHeading level={1}>Showcase</ProseHeading>
-						<ProseParagraph>
-							{live} applications
-							{landings > 0 ? ` and ${landings} product landings` : ""} run in production on these
-							packages
-							{apps.length > live ? ` (${apps.length - live} more application is source only)` : ""}
-							, and {counts.demo} demos for invented products show what @sdxc/ui builds: apps,
-							landing pages, documentation sites, blogs and personal sites, each in its own art
-							direction. Every one has a case study of what it demonstrates and what it is built
-							from.
-						</ProseParagraph>
-						<ShowcaseFilters current={filter} counts={counts} />
-					</div>
-				</Hero>
+					<main mix={[vstack({ align: "center" }), is("100%")]}>
+						<Hero>
+							<div mix={[vstack({ gap: 6, align: "start" }), maxIs("44rem")]}>
+								<ProseHeading level={1}>Showcase</ProseHeading>
+								<ProseParagraph>
+									{live} applications
+									{landings > 0 ? ` and ${landings} product landings` : ""} run in production on
+									these packages
+									{apps.length > live
+										? ` (${apps.length - live} more application is source only)`
+										: ""}
+									, and {counts.demo} demos for invented products show what @sdxc/ui builds: apps,
+									landing pages, documentation sites, blogs and personal sites, each in its own art
+									direction. Every one has a case study of what it demonstrates and what it is built
+									from.
+								</ProseParagraph>
+								<ShowcaseFilters current={filter} counts={counts} />
+							</div>
+						</Hero>
 
-				{showsProduction ? (
-					<SectionBlock
-						id="production"
-						eyebrow="Running in production"
-						title="Real products"
-						tone="tinted"
-					>
-						<div
-							mix={[
-								grid(),
-								gridTemplate({ columns: "repeat(auto-fill, minmax(min(100%, 26rem), 1fr))" }),
-								gap(10, 8),
-							]}
-						>
-							{production.map((item) => (
-								<ShowcaseTile
-									key={item.slug}
-									item={item}
-									size="large"
-									packageCount={packageCounts.get(item.slug)}
-								/>
-							))}
-						</div>
-					</SectionBlock>
-				) : null}
+						{showsProduction ? (
+							<SectionBlock
+								id="production"
+								eyebrow="Running in production"
+								title="Real products"
+								tone="tinted"
+							>
+								<div
+									mix={[
+										grid(),
+										gridTemplate({ columns: "repeat(auto-fill, minmax(min(100%, 26rem), 1fr))" }),
+										gap(10, 8),
+									]}
+								>
+									{production.map((item) => (
+										<ShowcaseTile
+											key={item.slug}
+											item={item}
+											size="large"
+											packageCount={packageCounts.get(item.slug)}
+										/>
+									))}
+								</div>
+							</SectionBlock>
+						) : null}
 
-				{rest.length > 0 ? (
-					<SectionBlock id="items" eyebrow="Built from @sdxc/ui" title={GRID_TITLES[filter]}>
-						<p mix={[m(0), maxIs("44rem"), text("sm"), leading("relaxed"), fg("neutral")]}>
-							Every demo invents its product, its name and its data, so it can show a whole app,
-							landing or docs site working; none of them is a real company or an sdxc product.
-						</p>
-						<div
-							mix={[
-								grid(),
-								gridTemplate({ columns: "repeat(auto-fill, minmax(min(100%, 18rem), 1fr))" }),
-								gap(10, 6),
-							]}
-						>
-							{rest.map((item) => (
-								<ShowcaseTile key={item.slug} item={item} />
-							))}
-						</div>
-					</SectionBlock>
-				) : (
-					<span id="items" />
-				)}
+						{rest.length > 0 ? (
+							<SectionBlock id="items" eyebrow="Built from @sdxc/ui" title={GRID_TITLES[filter]}>
+								<p mix={[m(0), maxIs("44rem"), text("sm"), leading("relaxed"), fg("neutral")]}>
+									Every demo invents its product, its name and its data, so it can show a whole app,
+									landing or docs site working; none of them is a real company or an sdxc product.
+								</p>
+								<div
+									mix={[
+										grid(),
+										gridTemplate({ columns: "repeat(auto-fill, minmax(min(100%, 18rem), 1fr))" }),
+										gap(10, 6),
+									]}
+								>
+									{rest.map((item) => (
+										<ShowcaseTile key={item.slug} item={item} />
+									))}
+								</div>
+							</SectionBlock>
+						) : (
+							<span id="items" />
+						)}
 
-				<SectionBlock id="build" title="Build your own." tone="grid" align="center">
-					<p>Every one of these started with one package. Start yours the same way.</p>
+						<SectionBlock id="build" title="Build your own." tone="grid" align="center">
+							<p>Every one of these started with one package. Start yours the same way.</p>
 
-					<Actions
-						cta-href="/docs/getting-started/install-and-pin"
-						cta-label="Install your first package"
-						alt-href={pkgHref.index()}
-						alt-label="Browse the packages"
-					>
-						{null}
-					</Actions>
-				</SectionBlock>
-			</main>
-		</DocumentLayout>,
+							<Actions
+								cta-href="/docs/getting-started/install-and-pin"
+								cta-label="Install your first package"
+								alt-href={pkgHref.index()}
+								alt-label="Browse the packages"
+							>
+								{null}
+							</Actions>
+						</SectionBlock>
+					</main>
+				</DocumentLayout>,
+			);
+
+			return response;
+		},
+		ctx.url.search,
 	);
-
-	return await withBundleCache(ctx.request, response, ctx.url.search);
 });

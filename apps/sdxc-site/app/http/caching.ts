@@ -1,7 +1,7 @@
 /**
- * The cache policy a documentation page answers with. Every input to such a page is a
- * file in the deployed bundle plus the code-tab choices the reader's cookies remember,
- * so the page changes when a deploy changes it or when the reader switches tabs.
+ * The cache policy for a page rendered from the deploy. The colo keeps that copy
+ * until the next deploy: the key names the build, so a new deploy never reads it,
+ * and the shared age only bounds how long an unused copy may sit.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,15 +13,17 @@ import { waitUntil } from "cloudflare:workers";
 
 import { rememberedTabsVariant } from "~/app/services/remembered-tabs";
 
-/** How long a browser reuses its own copy before revalidating against the tag. */
+/**
+ * How long a browser reuses its own copy before it asks again. The answer then
+ * carries this build's validator, so a deploy replaces the copy on that check.
+ */
 const CLIENT_MAX_AGE = "5 minutes";
 
 /**
- * How long a shared cache may serve a stored copy without asking. A deploy is what
- * changes a page and nothing purges the edge, so this is the longest window a page
- * one deploy behind is acceptable for.
+ * How long a shared cache may keep a copy of one build. The colo's key includes
+ * the build, so this is a cap on abandoned copies, not how a deploy reaches readers.
  */
-const SHARED_MAX_AGE = "1 hour";
+const DEPLOY_MAX_AGE = "365 days";
 
 /**
  * Names the build every page was rendered from. The bundler stamps it in; a runner that
@@ -33,21 +35,33 @@ function buildId(): string | null {
 }
 
 /**
- * Gives a rendered page its cache policy and its validator, and answers a client whose
- * copy is still current with a `304` carrying no body.
+ * A page the caller has already rendered, or a function that renders it. The function
+ * runs only when this build has no stored copy.
+ */
+type Rendered = Response | (() => Response | Promise<Response>);
+
+/**
+ * Gives a rendered page its cache policy and its validator, answers a repeat from the
+ * colo's copy of this build, and stores a miss there. A reader who has picked a code
+ * tab gets a private response rendered for them, never the shared copy.
  *
  * @param request - The incoming request, carrying the reader's validators.
- * @param response - The rendered page.
+ * @param source - The rendered page, or a function that renders it once this build misses.
  * @param variant - What else the page was rendered from, for the parts of it that come from outside the bundle. Naming it here is what retires a reader's copy when one of those moves between deploys.
  * @returns The page with its policy and validator, or a `304`.
  */
 export async function withBundleCache(
 	request: Request,
-	response: Response,
+	source: Rendered,
 	variant = "",
 ): Promise<Response> {
+	let hit = await readDeployCache(request, variant);
+	if (hit) return hit;
+
+	let response = typeof source === "function" ? await source() : source;
 	let body = await response.text();
-	let headers = await cacheHeaders(request, response.headers, variant);
+	let headers = await cacheHeaders(request, response.headers, variant, response.status);
+	writeDeployCache(request, variant, new Response(body, { status: response.status, headers }));
 	return await conditional(request, new Response(body, { status: response.status, headers }));
 }
 
@@ -55,16 +69,21 @@ export async function withBundleCache(
  * The response headers with the page's cache policy, `Vary` and validator applied, shared by
  * the buffered and the streamed paths so both answer a reader's copy the same way.
  */
-async function cacheHeaders(request: Request, source: Headers, variant: string): Promise<Headers> {
+async function cacheHeaders(
+	request: Request,
+	source: Headers,
+	variant: string,
+	status: number,
+): Promise<Headers> {
 	let headers = new Headers(source);
 
 	/**
-	 * A page renders the code-tab choices the reader picked, so their picks are part of
-	 * what a stored copy is a copy of: a reader who has picked stays inside their own
-	 * browser's cache, and only the page every reader gets the same way is worth a
+	 * A page renders the code-tab choices the reader picked, so their picks stay in their
+	 * own browser. The shared copy is the page every reader gets before anyone has picked,
+	 * and only a successful one is worth keeping for the life of the build.
 	 */
 	let selections = rememberedTabsVariant(request.headers.get("Cookie"));
-	let shared = selections === "";
+	let shared = selections === "" && status === 200;
 
 	/**
 	 * A stored copy is what a reader should get, and what an author editing the page
@@ -75,8 +94,7 @@ async function cacheHeaders(request: Request, source: Headers, variant: string):
 		? policy({
 				visibility: shared ? "public" : "private",
 				maxAge: CLIENT_MAX_AGE,
-				sMaxAge: shared ? SHARED_MAX_AGE : undefined,
-				staleWhileRevalidate: shared ? "1 day" : undefined,
+				sMaxAge: shared ? DEPLOY_MAX_AGE : undefined,
 			})
 		: policy({ visibility: "public", noCache: true });
 
@@ -98,11 +116,10 @@ async function cacheHeaders(request: Request, source: Headers, variant: string):
 const VALIDATOR_HEADERS = ["If-None-Match", "If-Modified-Since"];
 
 /**
- * Gives a streamed render the page's cache policy and validator and answers a repeat `GET`
- * from the colo's Workers cache, keyed by address, build and `variant`. The reader's copy
- * keeps the renderer's stream, so a page's shell and its frame fallbacks reach the browser
- * before the frames do; a stored copy comes back as one chunk, so a blocking frame can
- * inline all of it. Outside the Workers runtime, or in development, every request renders.
+ * Answers a repeat `GET` from the colo's copy of this build, keyed by address, build and
+ * `variant`, and stores a miss there. A shared page is buffered so the colo can keep it;
+ * a private page keeps the renderer's stream. Outside the Workers runtime, or in
+ * development, every request renders.
  *
  * @param request - The incoming request, whose validators are answered on either path.
  * @param variant - What the page was rendered from beyond its address, such as the cookies it read.
@@ -114,34 +131,82 @@ export async function withStreamCache(
 	variant: string,
 	render: (request: Request) => Promise<Response>,
 ): Promise<Response> {
-	let cache = edgeCache();
-	let build = buildId();
-	let key = new URL(request.url);
-	key.searchParams.set("__edge", `${build}:${variant}`);
-	let cacheable = request.method === "GET" && cache !== null && build !== null;
-
-	if (cacheable && cache !== null) {
-		let hit = await cache.match(key.href);
-		if (hit) return await conditional(request, await asOneChunk(hit));
-	}
+	let hit = await readDeployCache(request, variant);
+	if (hit) return hit;
 
 	let unvalidated = new Headers(request.headers);
 	for (let name of VALIDATOR_HEADERS) unvalidated.delete(name);
 	let rendered = await render(new Request(request, { headers: unvalidated }));
-	let headers = await cacheHeaders(request, rendered.headers, variant);
-	let control = headers.get("Cache-Control") ?? "";
-	let storable =
-		cacheable && rendered.status === 200 && control.includes("public") && rendered.body !== null;
-
-	if (!storable || cache === null || rendered.body === null) {
+	let headers = await cacheHeaders(request, rendered.headers, variant, rendered.status);
+	/**
+	 * A public page is buffered before the colo stores it, so the write does not
+	 * wait on the client reading the stream. A private or failed response keeps
+	 * the renderer's body as it was.
+	 */
+	let share =
+		request.method === "GET" &&
+		rendered.status === 200 &&
+		rendered.body !== null &&
+		(headers.get("Cache-Control") ?? "").includes("public");
+	if (!share) {
 		return await conditional(
 			request,
 			new Response(rendered.body, { status: rendered.status, headers }),
 		);
 	}
-	let [reader, stored] = rendered.body.tee();
-	waitUntil(cache.put(key.href, new Response(stored, { status: 200, headers })));
-	return await conditional(request, new Response(reader, { status: 200, headers }));
+
+	let bytes = new Uint8Array(await rendered.arrayBuffer());
+	writeDeployCache(request, variant, new Response(bytes, { status: rendered.status, headers }));
+	return await conditional(request, new Response(bytes, { status: rendered.status, headers }));
+}
+
+/**
+ * The colo's stored copy of this build, already carrying the reader's validator, or
+ * nothing when this request has to render. A reader who picked a code tab never receives
+ * the shared copy: their page is a different document.
+ */
+async function readDeployCache(request: Request, variant: string): Promise<Response | null> {
+	if (rememberedTabsVariant(request.headers.get("Cookie")) !== "") return null;
+	let cache = edgeCache();
+	let key = deployCacheKey(request, variant);
+	if (cache === null || key === null) return null;
+	let hit = await cache.match(key);
+	if (!hit) return null;
+	return await conditional(request, await asOneChunk(hit));
+}
+
+/**
+ * Keeps a successful public response under this build's key. A write that fails still
+ * leaves the caller holding the response it already rendered.
+ */
+function writeDeployCache(request: Request, variant: string, response: Response): void {
+	let cache = edgeCache();
+	let key = deployCacheKey(request, variant);
+	if (cache === null || key === null || !deployCacheable(request, response)) return;
+	waitUntil(
+		cache.put(key, response).then(
+			() => undefined,
+			() => undefined,
+		),
+	);
+}
+
+/** Whether this response is the shared copy of a successful GET for this build. */
+function deployCacheable(request: Request, response: Response): boolean {
+	if (request.method !== "GET" || response.status !== 200 || response.body === null) return false;
+	return (response.headers.get("Cache-Control") ?? "").includes("public");
+}
+
+/**
+ * The colo cache key for one build and variant, or nothing when this process has no
+ * build name to bind the copy to.
+ */
+function deployCacheKey(request: Request, variant: string): string | null {
+	let build = buildId();
+	if (build === null || request.method !== "GET") return null;
+	let key = new URL(request.url);
+	key.searchParams.set("__edge", `${build}:${variant}`);
+	return key.href;
 }
 
 /** A stored response with its whole body in one chunk, which a blocking frame inlines entire. */

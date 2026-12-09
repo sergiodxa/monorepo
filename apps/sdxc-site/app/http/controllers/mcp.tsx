@@ -46,26 +46,28 @@ export default createAction(routes.mcp, async (ctx) => {
 		throw content.error;
 	}
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title="MCP endpoint — sdxc"
-			description={DESCRIPTION}
-			canonical={ctx.url.href}
-			schema={pageSchema({
-				name: "The MCP endpoint",
-				description: DESCRIPTION,
-				url: seo.canonical(ctx.url),
-				cardTitle: "MCP endpoint — sdxc",
-			})}
-		>
-			<SiteHeader activePath={routes.mcp.href()} />
+	return await withBundleCache(ctx.request, async () => {
+		let response = ctx.render(
+			<DocumentLayout
+				assets={ctx.assets}
+				title="MCP endpoint — sdxc"
+				description={DESCRIPTION}
+				canonical={ctx.url.href}
+				schema={pageSchema({
+					name: "The MCP endpoint",
+					description: DESCRIPTION,
+					url: seo.canonical(ctx.url),
+					cardTitle: "MCP endpoint — sdxc",
+				})}
+			>
+				<SiteHeader activePath={routes.mcp.href()} />
 
-			<main mix={[vstack({ align: "center" }), is("100%")]}>
-				{toRemix(content.data, { components: LANDING_COMPONENTS })}
-			</main>
-		</DocumentLayout>,
-	);
+				<main mix={[vstack({ align: "center" }), is("100%")]}>
+					{toRemix(content.data, { components: LANDING_COMPONENTS })}
+				</main>
+			</DocumentLayout>,
+		);
 
-	return await withBundleCache(ctx.request, response);
+		return response;
+	});
 });

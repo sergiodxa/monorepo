@@ -106,152 +106,167 @@ export default async function uiExportPage(
 	let canonical = seo.canonical(ctx.url);
 	let title = `${reference.name} — ${module}`;
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title={title}
-			description={reference.summary}
-			canonical={ctx.url.href}
-			schema={[
-				pageSchema({
-					name: reference.name,
-					description: reference.summary,
-					url: canonical,
-					cardTitle: title,
-				}),
-				trailSchema(
-					[
-						{ name: "Packages", url: pkgHref.index() },
-						{ name: "@sdxc/ui", url: pkgHref.site("ui") },
-					],
-					{ name: reference.name, url: canonical },
-				),
-			]}
-			siteFooter={false}
-		>
-			<DocsLayout
-				tree={tree}
-				filterQuery={ctx.url.searchParams.get("filter")}
-				activePath={activePath}
-				anchors={anchors}
-				feedback={{ sent: isFeedbackSent(ctx.url) }}
-			>
-				<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
-					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
-						<DocsPageHeader>
-							<DocsPageHeader.Crumbs>
-								<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb href={pkgHref.site("ui")}>@sdxc/ui</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb href={pkgHref.list("ui", subpath)}>
-									{UI_SUBPATH_TITLES[subpath]}
-								</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb current>{reference.name}</DocsPageHeader.Crumb>
-							</DocsPageHeader.Crumbs>
-							<DocsPageHeader.Title mono>
-								<EntryTitle href={activePath}>{reference.name}</EntryTitle>
-							</DocsPageHeader.Title>
-							<DocsPageHeader.Description>
-								<EntrySummary>
-									<ReferenceProse>{toHeadline(reference.summary)}</ReferenceProse>
-								</EntrySummary>
-							</DocsPageHeader.Description>
-							<DocsPageHeader.Meta>
-								<PageActions
-									markdownHref={markdownHref}
-									markdownUrl={absoluteUrl(markdownHref)}
-									sourceUrl={`${CATALOGUE_SOURCE_BASE}ui/src/${reference.subpath}/${reference.module}.ts`}
+	return await withBundleCache(
+		ctx.request,
+		async () => {
+			let response = ctx.render(
+				<DocumentLayout
+					assets={ctx.assets}
+					title={title}
+					description={reference.summary}
+					canonical={ctx.url.href}
+					schema={[
+						pageSchema({
+							name: reference.name,
+							description: reference.summary,
+							url: canonical,
+							cardTitle: title,
+						}),
+						trailSchema(
+							[
+								{ name: "Packages", url: pkgHref.index() },
+								{ name: "@sdxc/ui", url: pkgHref.site("ui") },
+							],
+							{ name: reference.name, url: canonical },
+						),
+					]}
+					siteFooter={false}
+				>
+					<DocsLayout
+						tree={tree}
+						filterQuery={ctx.url.searchParams.get("filter")}
+						activePath={activePath}
+						anchors={anchors}
+						feedback={{ sent: isFeedbackSent(ctx.url) }}
+					>
+						<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
+							<header mix={[vstack({ gap: 4, align: "stretch" })]}>
+								<DocsPageHeader>
+									<DocsPageHeader.Crumbs>
+										<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
+										<DocsPageHeader.Crumb href={pkgHref.site("ui")}>@sdxc/ui</DocsPageHeader.Crumb>
+										<DocsPageHeader.Crumb href={pkgHref.list("ui", subpath)}>
+											{UI_SUBPATH_TITLES[subpath]}
+										</DocsPageHeader.Crumb>
+										<DocsPageHeader.Crumb current>{reference.name}</DocsPageHeader.Crumb>
+									</DocsPageHeader.Crumbs>
+									<DocsPageHeader.Title mono>
+										<EntryTitle href={activePath}>{reference.name}</EntryTitle>
+									</DocsPageHeader.Title>
+									<DocsPageHeader.Description>
+										<EntrySummary>
+											<ReferenceProse>{toHeadline(reference.summary)}</ReferenceProse>
+										</EntrySummary>
+									</DocsPageHeader.Description>
+									<DocsPageHeader.Meta>
+										<PageActions
+											markdownHref={markdownHref}
+											markdownUrl={absoluteUrl(markdownHref)}
+											sourceUrl={`${CATALOGUE_SOURCE_BASE}ui/src/${reference.subpath}/${reference.module}.ts`}
+										/>
+									</DocsPageHeader.Meta>
+								</DocsPageHeader>
+								<CodeBlock
+									language="tsx"
+									labels={CODE_LABELS}
+									code={`import { ${importedName(symbol)} } from "${module}";`}
 								/>
-							</DocsPageHeader.Meta>
-						</DocsPageHeader>
-						<CodeBlock
-							language="tsx"
-							labels={CODE_LABELS}
-							code={`import { ${importedName(symbol)} } from "${module}";`}
-						/>
-					</header>
+							</header>
 
-					<EntryContent>
-						{preview ? (
-							<Frame src={routes.frames.preview.href({ component: previewSlug })} />
-						) : null}
+							<EntryContent>
+								{preview ? (
+									<Frame src={routes.frames.preview.href({ component: previewSlug })} />
+								) : null}
 
-						{usage ? (
-							<ReferenceSection id="usage" title="Usage">
-								<p mix={[m(0), text("base"), fg("neutral")]}>
-									<ReferenceProse>{usage}</ReferenceProse>
-								</p>
-							</ReferenceSection>
-						) : null}
-
-						{symbol.signature ? (
-							<ReferenceSection id="signature" title="Signature">
-								<div mix={[vstack({ gap: 3, align: "stretch" })]}>
-									<CodeBlock labels={CODE_LABELS} code={symbol.signature} language="typescript" />
-									{symbol.returns ? (
-										<p mix={[m(0), text("sm"), fg("neutral")]}>
-											<ReferenceProse>{`Returns ${lowerFirst(symbol.returns)}`}</ReferenceProse>
+								{usage ? (
+									<ReferenceSection id="usage" title="Usage">
+										<p mix={[m(0), text("base"), fg("neutral")]}>
+											<ReferenceProse>{usage}</ReferenceProse>
 										</p>
-									) : null}
-								</div>
-							</ReferenceSection>
-						) : null}
+									</ReferenceSection>
+								) : null}
 
-						{symbol.parameters.length > 0 ? (
-							<ReferenceSection id="parameters" title="Parameters">
-								<RowTable
-									label={`${symbol.name} parameters`}
-									first="Parameter"
-									rows={symbol.parameters}
-								/>
-							</ReferenceSection>
-						) : null}
+								{symbol.signature ? (
+									<ReferenceSection id="signature" title="Signature">
+										<div mix={[vstack({ gap: 3, align: "stretch" })]}>
+											<CodeBlock
+												labels={CODE_LABELS}
+												code={symbol.signature}
+												language="typescript"
+											/>
+											{symbol.returns ? (
+												<p mix={[m(0), text("sm"), fg("neutral")]}>
+													<ReferenceProse>{`Returns ${lowerFirst(symbol.returns)}`}</ReferenceProse>
+												</p>
+											) : null}
+										</div>
+									</ReferenceSection>
+								) : null}
 
-						{symbol.members.length > 0 ? (
-							<ReferenceSection id="properties" title="Properties">
-								<RowTable
-									label={`${symbol.name} properties`}
-									first="Property"
-									rows={symbol.members}
-								/>
-							</ReferenceSection>
-						) : null}
+								{symbol.parameters.length > 0 ? (
+									<ReferenceSection id="parameters" title="Parameters">
+										<RowTable
+											label={`${symbol.name} parameters`}
+											first="Parameter"
+											rows={symbol.parameters}
+										/>
+									</ReferenceSection>
+								) : null}
 
-						{symbol.methods.length > 0 ? (
-							<ReferenceSection id="methods" title="Methods">
-								<MethodTable symbol={symbol} />
-							</ReferenceSection>
-						) : null}
+								{symbol.members.length > 0 ? (
+									<ReferenceSection id="properties" title="Properties">
+										<RowTable
+											label={`${symbol.name} properties`}
+											first="Property"
+											rows={symbol.members}
+										/>
+									</ReferenceSection>
+								) : null}
 
-						{symbol.examples.length > 0 ? (
-							<ReferenceSection id="examples" title="Examples">
-								<div mix={[vstack({ gap: 4, align: "stretch" })]}>
-									{symbol.examples.map((example) => (
-										<CodeBlock language="tsx" labels={CODE_LABELS} key={example} code={example} />
-									))}
-								</div>
-							</ReferenceSection>
-						) : null}
+								{symbol.methods.length > 0 ? (
+									<ReferenceSection id="methods" title="Methods">
+										<MethodTable symbol={symbol} />
+									</ReferenceSection>
+								) : null}
 
-						{companions.length > 0 ? (
-							<ReferenceSection
-								id="related"
-								title="Used with it"
-								lead={`The events, constants and types its module publishes, each imported from ${module} too.`}
-							>
-								<div mix={[vstack({ gap: 8, align: "stretch" })]}>
-									{companions.map((companion) => (
-										<Companion key={companion.name} symbol={companion} />
-									))}
-								</div>
-							</ReferenceSection>
-						) : null}
-					</EntryContent>
-				</article>
-			</DocsLayout>
-		</DocumentLayout>,
+								{symbol.examples.length > 0 ? (
+									<ReferenceSection id="examples" title="Examples">
+										<div mix={[vstack({ gap: 4, align: "stretch" })]}>
+											{symbol.examples.map((example) => (
+												<CodeBlock
+													language="tsx"
+													labels={CODE_LABELS}
+													key={example}
+													code={example}
+												/>
+											))}
+										</div>
+									</ReferenceSection>
+								) : null}
+
+								{companions.length > 0 ? (
+									<ReferenceSection
+										id="related"
+										title="Used with it"
+										lead={`The events, constants and types its module publishes, each imported from ${module} too.`}
+									>
+										<div mix={[vstack({ gap: 8, align: "stretch" })]}>
+											{companions.map((companion) => (
+												<Companion key={companion.name} symbol={companion} />
+											))}
+										</div>
+									</ReferenceSection>
+								) : null}
+							</EntryContent>
+						</article>
+					</DocsLayout>
+				</DocumentLayout>,
+			);
+
+			return response;
+		},
+		adsDayTag(),
 	);
-
-	return await withBundleCache(ctx.request, response, adsDayTag());
 }
 
 /** The fragment a companion is linked by. */

@@ -82,141 +82,149 @@ interface Crumb {
  * @returns The page, or the not-found page when no guide answers to the slug.
  */
 export async function guidePage(ctx: AppContext, site: GuideSite, slug: string, tree: NavTree) {
-	let source = await readGuide(site, slug);
-	if (source === null) return notFound(ctx, tree);
+	return await withBundleCache(
+		ctx.request,
+		async () => {
+			let source = await readGuide(site, slug);
+			if (source === null) return notFound(ctx, tree);
 
-	let parsed = Markdown.parse(source, MARKDOWN_OPTIONS);
-	if (isFailure(parsed)) {
-		ctx.log.fail(parsed.error, { slug, line: parsed.error.position?.start.line ?? null });
-		return notFound(ctx, tree);
-	}
+			let parsed = Markdown.parse(source, MARKDOWN_OPTIONS);
+			if (isFailure(parsed)) {
+				ctx.log.fail(parsed.error, { slug, line: parsed.error.position?.start.line ?? null });
+				return notFound(ctx, tree);
+			}
 
-	let prepared = prepareArticle(parsed.data.document, MARKDOWN_OPTIONS);
-	if (isFailure(prepared)) {
-		ctx.log.fail(prepared.error, { slug, line: prepared.error.position?.start.line ?? null });
-		return notFound(ctx, tree);
-	}
+			let prepared = prepareArticle(parsed.data.document, MARKDOWN_OPTIONS);
+			if (isFailure(prepared)) {
+				ctx.log.fail(prepared.error, { slug, line: prepared.error.position?.start.line ?? null });
+				return notFound(ctx, tree);
+			}
 
-	let { frontmatter } = parsed.data;
-	let document = prepared.data;
-	let anchors = tableOfContents(document);
-	let guide = { site, slug };
-	let markdownHref = guideMarkdownHref(guide);
-	let activePath = guideHref(guide);
-	let canonical = seo.canonical(ctx.url);
-	let updatedAt = new Date(frontmatter.lastUpdated);
-	let dated = !Number.isNaN(updatedAt.getTime());
+			let { frontmatter } = parsed.data;
+			let document = prepared.data;
+			let anchors = tableOfContents(document);
+			let guide = { site, slug };
+			let markdownHref = guideMarkdownHref(guide);
+			let activePath = guideHref(guide);
+			let canonical = seo.canonical(ctx.url);
+			let updatedAt = new Date(frontmatter.lastUpdated);
+			let dated = !Number.isNaN(updatedAt.getTime());
 
-	/**
-	 * `Documentation / <section> / <title>`, or `Packages / <package> / Guides / <section> /
-	 * <title>` inside a package site.
-	 */
-	let trail: Crumb[] =
-		site === null
-			? [{ label: "Documentation", href: routes.docs.index.href() }]
-			: [
-					{ label: "Packages", href: pkgHref.index() },
-					{ label: `@sdxc/${site}`, href: pkgHref.site(site) },
-					{ label: "Guides", href: pkgHref.list(site, "guides") },
-				];
-	let breadcrumbs: Crumb[] = [
-		...trail,
-		{ label: frontmatter.section.title },
-		{ label: frontmatter.title },
-	];
+			/**
+			 * `Documentation / <section> / <title>`, or `Packages / <package> / Guides / <section> /
+			 * <title>` inside a package site.
+			 */
+			let trail: Crumb[] =
+				site === null
+					? [{ label: "Documentation", href: routes.docs.index.href() }]
+					: [
+							{ label: "Packages", href: pkgHref.index() },
+							{ label: `@sdxc/${site}`, href: pkgHref.site(site) },
+							{ label: "Guides", href: pkgHref.list(site, "guides") },
+						];
+			let breadcrumbs: Crumb[] = [
+				...trail,
+				{ label: frontmatter.section.title },
+				{ label: frontmatter.title },
+			];
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title={`${frontmatter.title} — sdxc`}
-			description={frontmatter.description}
-			canonical={ctx.url.href}
-			og={{ type: "article" }}
-			schema={[
-				articleSchema({
-					name: frontmatter.title,
-					description: frontmatter.description,
-					url: canonical,
-					cardTitle: `${frontmatter.title} — sdxc`,
-					updated: frontmatter.lastUpdated,
-					section: frontmatter.section.title,
-				}),
-				trailSchema(
-					trail.flatMap((crumb) => (crumb.href ? [{ name: crumb.label, url: crumb.href }] : [])),
-					{ name: frontmatter.title, url: canonical },
-				),
-			]}
-			siteFooter={false}
-		>
-			<DocsLayout
-				tree={tree}
-				filterQuery={ctx.url.searchParams.get("filter")}
-				activePath={activePath}
-				anchors={anchors}
-				feedback={{ sent: isFeedbackSent(ctx.url) }}
-			>
-				<article mix={[mf("h-entry")]}>
-					<header mix={[vstack({ gap: 3 })]}>
-						<DocsPageHeader>
-							<DocsPageHeader.Crumbs>
-								{breadcrumbs.map((crumb, index) => (
-									<DocsPageHeader.Crumb
-										key={crumb.label}
-										href={crumb.href}
-										current={index === breadcrumbs.length - 1}
-									>
-										{crumb.label}
-									</DocsPageHeader.Crumb>
-								))}
-							</DocsPageHeader.Crumbs>
-							<DocsPageHeader.Title>
-								<EntryTitle href={activePath}>{frontmatter.title}</EntryTitle>
-							</DocsPageHeader.Title>
-							<DocsPageHeader.Description>
-								<EntrySummary>{frontmatter.description}</EntrySummary>
-							</DocsPageHeader.Description>
-							<DocsPageHeader.Meta>
-								<p mix={[m(0)]}>
-									Last updated{" "}
-									{dated ? (
-										<MicroTime property="dt-updated" value={updatedAt}>
-											{formatUpdated(frontmatter.lastUpdated)}
-										</MicroTime>
-									) : (
-										formatUpdated(frontmatter.lastUpdated)
-									)}
-									{" by "}
-									<span mix={[mf("p-author", "h-card")]}>
-										<a
-											href={AUTHOR_URL}
-											mix={[mf("p-name", "u-url"), fg("neutral"), when("&:hover", fg("brand"))]}
-										>
-											{AUTHOR_NAME}
-										</a>
-									</span>
-								</p>
-								<PageActions
-									markdownHref={markdownHref}
-									markdownUrl={absoluteUrl(markdownHref)}
-									sourceUrl={guideSourceUrl(guide)}
-								/>
-							</DocsPageHeader.Meta>
-						</DocsPageHeader>
+			let response = ctx.render(
+				<DocumentLayout
+					assets={ctx.assets}
+					title={`${frontmatter.title} — sdxc`}
+					description={frontmatter.description}
+					canonical={ctx.url.href}
+					og={{ type: "article" }}
+					schema={[
+						articleSchema({
+							name: frontmatter.title,
+							description: frontmatter.description,
+							url: canonical,
+							cardTitle: `${frontmatter.title} — sdxc`,
+							updated: frontmatter.lastUpdated,
+							section: frontmatter.section.title,
+						}),
+						trailSchema(
+							trail.flatMap((crumb) =>
+								crumb.href ? [{ name: crumb.label, url: crumb.href }] : [],
+							),
+							{ name: frontmatter.title, url: canonical },
+						),
+					]}
+					siteFooter={false}
+				>
+					<DocsLayout
+						tree={tree}
+						filterQuery={ctx.url.searchParams.get("filter")}
+						activePath={activePath}
+						anchors={anchors}
+						feedback={{ sent: isFeedbackSent(ctx.url) }}
+					>
+						<article mix={[mf("h-entry")]}>
+							<header mix={[vstack({ gap: 3 })]}>
+								<DocsPageHeader>
+									<DocsPageHeader.Crumbs>
+										{breadcrumbs.map((crumb, index) => (
+											<DocsPageHeader.Crumb
+												key={crumb.label}
+												href={crumb.href}
+												current={index === breadcrumbs.length - 1}
+											>
+												{crumb.label}
+											</DocsPageHeader.Crumb>
+										))}
+									</DocsPageHeader.Crumbs>
+									<DocsPageHeader.Title>
+										<EntryTitle href={activePath}>{frontmatter.title}</EntryTitle>
+									</DocsPageHeader.Title>
+									<DocsPageHeader.Description>
+										<EntrySummary>{frontmatter.description}</EntrySummary>
+									</DocsPageHeader.Description>
+									<DocsPageHeader.Meta>
+										<p mix={[m(0)]}>
+											Last updated{" "}
+											{dated ? (
+												<MicroTime property="dt-updated" value={updatedAt}>
+													{formatUpdated(frontmatter.lastUpdated)}
+												</MicroTime>
+											) : (
+												formatUpdated(frontmatter.lastUpdated)
+											)}
+											{" by "}
+											<span mix={[mf("p-author", "h-card")]}>
+												<a
+													href={AUTHOR_URL}
+													mix={[mf("p-name", "u-url"), fg("neutral"), when("&:hover", fg("brand"))]}
+												>
+													{AUTHOR_NAME}
+												</a>
+											</span>
+										</p>
+										<PageActions
+											markdownHref={markdownHref}
+											markdownUrl={absoluteUrl(markdownHref)}
+											sourceUrl={guideSourceUrl(guide)}
+										/>
+									</DocsPageHeader.Meta>
+								</DocsPageHeader>
 
-						<GuideOutcomes outcomes={frontmatter.outcomes} />
-					</header>
+								<GuideOutcomes outcomes={frontmatter.outcomes} />
+							</header>
 
-					<div mix={[mf("e-content")]}>
-						<Typeset preset="docs" mix={[m("2.5rem", 0, 0, 0)]}>
-							{toRemix(document, { components: DOCS_COMPONENTS })}
-						</Typeset>
-					</div>
-				</article>
-			</DocsLayout>
-		</DocumentLayout>,
+							<div mix={[mf("e-content")]}>
+								<Typeset preset="docs" mix={[m("2.5rem", 0, 0, 0)]}>
+									{toRemix(document, { components: DOCS_COMPONENTS })}
+								</Typeset>
+							</div>
+						</article>
+					</DocsLayout>
+				</DocumentLayout>,
+			);
+
+			return response;
+		},
+		adsDayTag(),
 	);
-
-	return await withBundleCache(ctx.request, response, adsDayTag());
 }
 
 /**

@@ -88,146 +88,156 @@ export default async function galleryPage(ctx: AppContext, site: PackageSite) {
 	let activePath = pkgHref.list("icons", "gallery");
 	let canonical = seo.canonical(activePath);
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title={`Gallery — ${entry.name}`}
-			description={entry.description}
-			canonical={absoluteUrl(activePath)}
-			og={{ type: "article" }}
-			schema={[
-				packageSchema({
-					name: entry.name,
-					description: entry.description,
-					url: canonical,
-					license: entry.license,
-				}),
-				trailSchema(
-					[
-						{ name: "Packages", url: pkgHref.index() },
-						{ name: entry.name, url: pkgHref.site(PACKAGE) },
-					],
-					{ name: "Gallery", url: canonical },
-				),
-			]}
-			siteFooter={false}
-		>
-			<DocsLayout
-				tree={tree}
-				activePath={pkgHref.list("icons", "gallery")}
-				anchors={ANCHORS}
-				feedback={{ sent: isFeedbackSent(ctx.url) }}
-			>
-				<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
-					<header mix={[vstack({ gap: 4, align: "stretch" })]}>
-						<DocsPageHeader>
-							<DocsPageHeader.Crumbs>
-								<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb href={pkgHref.site(PACKAGE)}>
-									{entry.name}
-								</DocsPageHeader.Crumb>
-								<DocsPageHeader.Crumb current>Gallery</DocsPageHeader.Crumb>
-							</DocsPageHeader.Crumbs>
-							<DocsPageHeader.Title mono>
-								<EntryTitle href={activePath}>{entry.name}</EntryTitle>
-							</DocsPageHeader.Title>
-							<DocsPageHeader.Description>
-								<EntrySummary>{entry.description}</EntrySummary>
-							</DocsPageHeader.Description>
-							<DocsPageHeader.Meta>
-								<PageActions
-									markdownHref={markdownHref}
-									markdownUrl={absoluteUrl(markdownHref)}
-									sourceUrl={SOURCE_URL}
-								/>
-							</DocsPageHeader.Meta>
-						</DocsPageHeader>
+	return await withBundleCache(
+		ctx.request,
+		async () => {
+			let response = ctx.render(
+				<DocumentLayout
+					assets={ctx.assets}
+					title={`Gallery — ${entry.name}`}
+					description={entry.description}
+					canonical={absoluteUrl(activePath)}
+					og={{ type: "article" }}
+					schema={[
+						packageSchema({
+							name: entry.name,
+							description: entry.description,
+							url: canonical,
+							license: entry.license,
+						}),
+						trailSchema(
+							[
+								{ name: "Packages", url: pkgHref.index() },
+								{ name: entry.name, url: pkgHref.site(PACKAGE) },
+							],
+							{ name: "Gallery", url: canonical },
+						),
+					]}
+					siteFooter={false}
+				>
+					<DocsLayout
+						tree={tree}
+						activePath={pkgHref.list("icons", "gallery")}
+						anchors={ANCHORS}
+						feedback={{ sent: isFeedbackSent(ctx.url) }}
+					>
+						<article mix={[mf("h-entry"), vstack({ gap: 10, align: "stretch" })]}>
+							<header mix={[vstack({ gap: 4, align: "stretch" })]}>
+								<DocsPageHeader>
+									<DocsPageHeader.Crumbs>
+										<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
+										<DocsPageHeader.Crumb href={pkgHref.site(PACKAGE)}>
+											{entry.name}
+										</DocsPageHeader.Crumb>
+										<DocsPageHeader.Crumb current>Gallery</DocsPageHeader.Crumb>
+									</DocsPageHeader.Crumbs>
+									<DocsPageHeader.Title mono>
+										<EntryTitle href={activePath}>{entry.name}</EntryTitle>
+									</DocsPageHeader.Title>
+									<DocsPageHeader.Description>
+										<EntrySummary>{entry.description}</EntrySummary>
+									</DocsPageHeader.Description>
+									<DocsPageHeader.Meta>
+										<PageActions
+											markdownHref={markdownHref}
+											markdownUrl={absoluteUrl(markdownHref)}
+											sourceUrl={SOURCE_URL}
+										/>
+									</DocsPageHeader.Meta>
+								</DocsPageHeader>
 
-						<InstallCommand
-							packages={[entry.name, ...entry.peers]}
-							persist="cookie"
-							selected={manager}
-							labels={CODE_LABELS}
-							aria-label={REMEMBERED_TABS[PACKAGE_MANAGER_KEY].label}
-						>
-							{TERMINAL_TITLE}
-						</InstallCommand>
+								<InstallCommand
+									packages={[entry.name, ...entry.peers]}
+									persist="cookie"
+									selected={manager}
+									labels={CODE_LABELS}
+									aria-label={REMEMBERED_TABS[PACKAGE_MANAGER_KEY].label}
+								>
+									{TERMINAL_TITLE}
+								</InstallCommand>
 
-						<Callout
-							kind="note"
-							aria-label="Credit: These icons are Lucide’s"
-							mix={[raw({ maxInlineSize: "none" })]}
-						>
-							<Callout.Title>These icons are Lucide’s</Callout.Title>
-							<p mix={[m(0), raw({ maxInlineSize: "none" })]}>
-								Every icon here is drawn by the{" "}
-								<a href={LUCIDE_LINKS.home} mix={[fg("brand")]}>
-									Lucide
-								</a>{" "}
-								contributors and published under the{" "}
-								<a href={LUCIDE_LINKS.license} mix={[fg("brand")]}>
-									ISC license
-								</a>
-								. @sdxc/icons packages Lucide {LUCIDE_VERSION} as remix/component components.
-								Lucide’s{" "}
-								<a href={LUCIDE_LINKS.docs} mix={[fg("brand")]}>
-									own documentation
-								</a>{" "}
-								covers the design guidelines behind them, and if they serve your app,{" "}
-								<a href={LUCIDE_LINKS.sponsor} mix={[fg("brand")]}>
-									sponsor Lucide
-								</a>
-								.
-							</p>
-						</Callout>
-					</header>
+								<Callout
+									kind="note"
+									aria-label="Credit: These icons are Lucide’s"
+									mix={[raw({ maxInlineSize: "none" })]}
+								>
+									<Callout.Title>These icons are Lucide’s</Callout.Title>
+									<p mix={[m(0), raw({ maxInlineSize: "none" })]}>
+										Every icon here is drawn by the{" "}
+										<a href={LUCIDE_LINKS.home} mix={[fg("brand")]}>
+											Lucide
+										</a>{" "}
+										contributors and published under the{" "}
+										<a href={LUCIDE_LINKS.license} mix={[fg("brand")]}>
+											ISC license
+										</a>
+										. @sdxc/icons packages Lucide {LUCIDE_VERSION} as remix/component components.
+										Lucide’s{" "}
+										<a href={LUCIDE_LINKS.docs} mix={[fg("brand")]}>
+											own documentation
+										</a>{" "}
+										covers the design guidelines behind them, and if they serve your app,{" "}
+										<a href={LUCIDE_LINKS.sponsor} mix={[fg("brand")]}>
+											sponsor Lucide
+										</a>
+										.
+									</p>
+								</Callout>
+							</header>
 
-					<EntryContent>
-						<ReferenceSection
-							id="usage"
-							title="Usage"
-							lead="Import the icon you know by its component, or render one chosen at runtime by name."
-						>
-							<div mix={[vstack({ gap: 3, align: "stretch" })]}>
-								<CodeBlock language="tsx" labels={CODE_LABELS} code={USAGE} />
-								<p mix={[m(0), text("sm"), fg("neutral.muted")]}>
-									Props, defaults and accessible names are in the{" "}
-									<a href={markdownHref} mix={[fg("brand")]}>
-										package reference
-									</a>
-									.
-								</p>
-							</div>
-						</ReferenceSection>
+							<EntryContent>
+								<ReferenceSection
+									id="usage"
+									title="Usage"
+									lead="Import the icon you know by its component, or render one chosen at runtime by name."
+								>
+									<div mix={[vstack({ gap: 3, align: "stretch" })]}>
+										<CodeBlock language="tsx" labels={CODE_LABELS} code={USAGE} />
+										<p mix={[m(0), text("sm"), fg("neutral.muted")]}>
+											Props, defaults and accessible names are in the{" "}
+											<a href={markdownHref} mix={[fg("brand")]}>
+												package reference
+											</a>
+											.
+										</p>
+									</div>
+								</ReferenceSection>
 
-						<ReferenceSection
-							id="icons"
-							title="Icons"
-							lead="Filter by name or tag, set the size and stroke, then open an icon for its code."
-						>
-							<div mix={[vstack({ gap: 6, align: "stretch" })]}>
-								<IconControls
-									action={pkgHref.list("icons", "gallery")}
-									gridId={GRID_ID}
-									query={query}
-									size={style.size}
-									strokeWidth={style.strokeWidth}
-									absoluteStrokeWidth={style.absoluteStrokeWidth}
-									color={style.color}
-									matching={matching}
-									total={all.length}
-									version={LUCIDE_VERSION}
-								/>
-								<IconSprite />
-								<IconGrid id={GRID_ID} icons={all} query={query} style={style} />
-								<IconDialog id={DIALOG_ID} gridId={GRID_ID} frameAttribute={ICON_FRAME_ATTRIBUTE} />
-							</div>
-						</ReferenceSection>
-					</EntryContent>
-				</article>
-			</DocsLayout>
-		</DocumentLayout>,
+								<ReferenceSection
+									id="icons"
+									title="Icons"
+									lead="Filter by name or tag, set the size and stroke, then open an icon for its code."
+								>
+									<div mix={[vstack({ gap: 6, align: "stretch" })]}>
+										<IconControls
+											action={pkgHref.list("icons", "gallery")}
+											gridId={GRID_ID}
+											query={query}
+											size={style.size}
+											strokeWidth={style.strokeWidth}
+											absoluteStrokeWidth={style.absoluteStrokeWidth}
+											color={style.color}
+											matching={matching}
+											total={all.length}
+											version={LUCIDE_VERSION}
+										/>
+										<IconSprite />
+										<IconGrid id={GRID_ID} icons={all} query={query} style={style} />
+										<IconDialog
+											id={DIALOG_ID}
+											gridId={GRID_ID}
+											frameAttribute={ICON_FRAME_ATTRIBUTE}
+										/>
+									</div>
+								</ReferenceSection>
+							</EntryContent>
+						</article>
+					</DocsLayout>
+				</DocumentLayout>,
+			);
+
+			return response;
+		},
+		`${adsDayTag()}:${ctx.url.search}`,
 	);
-
-	return await withBundleCache(ctx.request, response, `${adsDayTag()}:${ctx.url.search}`);
 }

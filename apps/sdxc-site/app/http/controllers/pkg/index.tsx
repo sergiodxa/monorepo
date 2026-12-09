@@ -49,83 +49,85 @@ async function renderIndex(ctx: AppContext) {
 	let tree = await buildPackagesNav();
 	let groups = listPackageGroups();
 
-	let response = ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title="Packages — sdxc"
-			description={DESCRIPTION}
-			canonical={ctx.url.href}
-			schema={pageSchema({
-				name: "Every package",
-				description: DESCRIPTION,
-				url: seo.canonical(ctx.url),
-				cardTitle: "Packages — sdxc",
-			})}
-			siteFooter={false}
-		>
-			<DocsLayout
-				tree={tree}
-				filterQuery={ctx.url.searchParams.get("filter")}
-				activePath={pkgHref.index()}
+	return await withBundleCache(ctx.request, async () => {
+		let response = ctx.render(
+			<DocumentLayout
+				assets={ctx.assets}
+				title="Packages — sdxc"
+				description={DESCRIPTION}
+				canonical={ctx.url.href}
+				schema={pageSchema({
+					name: "Every package",
+					description: DESCRIPTION,
+					url: seo.canonical(ctx.url),
+					cardTitle: "Packages — sdxc",
+				})}
+				siteFooter={false}
 			>
-				<article mix={[mf("h-feed")]}>
-					<DocsPageHeader>
-						<DocsPageHeader.Title>
-							<span mix={[mf("p-name")]}>Every package</span>
-						</DocsPageHeader.Title>
-						<DocsPageHeader.Description>
-							<span mix={[mf("p-summary")]}>{DESCRIPTION}</span>
-						</DocsPageHeader.Description>
-					</DocsPageHeader>
+				<DocsLayout
+					tree={tree}
+					filterQuery={ctx.url.searchParams.get("filter")}
+					activePath={pkgHref.index()}
+				>
+					<article mix={[mf("h-feed")]}>
+						<DocsPageHeader>
+							<DocsPageHeader.Title>
+								<span mix={[mf("p-name")]}>Every package</span>
+							</DocsPageHeader.Title>
+							<DocsPageHeader.Description>
+								<span mix={[mf("p-summary")]}>{DESCRIPTION}</span>
+							</DocsPageHeader.Description>
+						</DocsPageHeader>
 
-					<div mix={[m("2rem", 0, 0, 0)]}>
-						<Button
-							type="button"
-							color="neutral"
-							variant="outline"
-							commandfor={SEARCH_DIALOG_ID}
-							command="show-modal"
-						>
-							<SearchIcon size={16} aria-hidden="true" />
-							Search the packages
-							<Keyboard mix={[fg("inherit")]}>⌘K</Keyboard>
-						</Button>
-					</div>
+						<div mix={[m("2rem", 0, 0, 0)]}>
+							<Button
+								type="button"
+								color="neutral"
+								variant="outline"
+								commandfor={SEARCH_DIALOG_ID}
+								command="show-modal"
+							>
+								<SearchIcon size={16} aria-hidden="true" />
+								Search the packages
+								<Keyboard mix={[fg("inherit")]}>⌘K</Keyboard>
+							</Button>
+						</div>
 
-					<div mix={[vstack({ gap: 10, align: "stretch" }), m("3rem", 0, 0, 0)]}>
-						{groups.map((group) => (
-							<section key={group.title} mix={[vstack({ gap: 4, align: "stretch" })]}>
-								<h2
-									mix={[
-										m(0),
-										font("mono"),
-										text("xs"),
-										textTransform("uppercase"),
-										tracking("widest"),
-										fg("neutral"),
-									]}
-								>
-									{group.title}
-								</h2>
+						<div mix={[vstack({ gap: 10, align: "stretch" }), m("3rem", 0, 0, 0)]}>
+							{groups.map((group) => (
+								<section key={group.title} mix={[vstack({ gap: 4, align: "stretch" })]}>
+									<h2
+										mix={[
+											m(0),
+											font("mono"),
+											text("xs"),
+											textTransform("uppercase"),
+											tracking("widest"),
+											fg("neutral"),
+										]}
+									>
+										{group.title}
+									</h2>
 
-								<RuledGrid min="16rem">
-									{group.packages.map((entry) => (
-										<RuledCell
-											key={entry.name}
-											href={pkgHref.site(entry.directory)}
-											name={entry.name}
-											description={entry.description}
-											entry
-										/>
-									))}
-								</RuledGrid>
-							</section>
-						))}
-					</div>
-				</article>
-			</DocsLayout>
-		</DocumentLayout>,
-	);
+									<RuledGrid min="16rem">
+										{group.packages.map((entry) => (
+											<RuledCell
+												key={entry.name}
+												href={pkgHref.site(entry.directory)}
+												name={entry.name}
+												description={entry.description}
+												entry
+											/>
+										))}
+									</RuledGrid>
+								</section>
+							))}
+						</div>
+					</article>
+				</DocsLayout>
+			</DocumentLayout>,
+		);
 
-	return await withBundleCache(ctx.request, response);
+		return response;
+	});
 }
