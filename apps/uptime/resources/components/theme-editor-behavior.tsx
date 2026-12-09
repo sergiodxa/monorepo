@@ -70,7 +70,7 @@ function readSettings(form: HTMLFormElement, last: ThemeEditorSettings): ThemeEd
 	let scheme = choice("preview_scheme");
 	return {
 		fontSize: whole("fontSize", last.fontSize),
-		indent: choice("indent") === "4" ? 4 : 2,
+		indent: indentFrom(choice("indent")),
 		wrap: checked("wrap"),
 		lineNumbers: checked("lineNumbers"),
 		liveCheck: checked("liveCheck"),
@@ -82,6 +82,13 @@ function readSettings(form: HTMLFormElement, last: ThemeEditorSettings): ThemeEd
 				: (Number(width) as ThemeEditorSettings["previewWidth"]),
 		previewScheme: scheme === "light" || scheme === "dark" ? scheme : "system",
 	};
+}
+
+/** The indentation a choice names, tabs for any it does not. */
+function indentFrom(choice: string): ThemeEditorSettings["indent"] {
+	if (choice === "2") return 2;
+	if (choice === "4") return 4;
+	return "tab";
 }
 
 /** Draws every code editor in `form` with the settings' size, indentation, wrapping and gutter. */

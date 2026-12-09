@@ -152,6 +152,12 @@ function mountEditor(
 						required
 						defaultValue={String(settings.fontSize)}
 					/>
+					<input
+						type="radio"
+						name="indent"
+						value="tab"
+						defaultChecked={settings.indent === "tab"}
+					/>
 					<input type="radio" name="indent" value="2" defaultChecked={settings.indent === 2} />
 					<input type="radio" name="indent" value="4" defaultChecked={settings.indent === 4} />
 					<input type="checkbox" name="wrap" defaultChecked={settings.wrap} />

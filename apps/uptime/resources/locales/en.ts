@@ -3696,6 +3696,7 @@ export default {
 				code: "Code",
 				checking: "Checking and Preview",
 				indent: "Indentation",
+				indentTabs: "Tabs",
 				indentOption: "{$count} spaces",
 				wrap: "Wrap long lines",
 				lineNumbers: "Show line numbers",

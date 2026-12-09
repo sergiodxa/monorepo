@@ -3735,6 +3735,7 @@ export default {
 				code: "Codice",
 				checking: "Controllo e anteprima",
 				indent: "Rientro",
+				indentTabs: "Tabulazioni",
 				indentOption: "{$count} spazi",
 				wrap: "Manda a capo le righe lunghe",
 				lineNumbers: "Mostra i numeri di riga",

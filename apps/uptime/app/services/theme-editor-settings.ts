@@ -8,7 +8,7 @@
  */
 
 import { unwrap, wrap } from "@sdxc/result";
-import { boolean, enum_, number, parseSafe } from "remix/data-schema";
+import { boolean, enum_, literal, number, parseSafe, union } from "remix/data-schema";
 
 import { themeEditorSettings } from "~/app/initializers/cookies";
 
@@ -25,7 +25,7 @@ export const THEME_EDITOR_FONT_SIZES = Array.from(
 );
 
 /** The spaces one Tab may insert. */
-export const THEME_EDITOR_INDENTS = [2, 4] as const;
+export const THEME_EDITOR_INDENTS = ["tab", 2, 4] as const;
 
 /** The shortest pause, in milliseconds, before the editor checks what was typed. */
 export const THEME_EDITOR_CHECK_DELAY_MIN = 200;
@@ -65,7 +65,7 @@ export interface ThemeEditorSettings {
 /** The settings of an author who has changed none. */
 export const DEFAULT_THEME_EDITOR_SETTINGS: ThemeEditorSettings = {
 	fontSize: 15,
-	indent: 2,
+	indent: "tab",
 	wrap: false,
 	lineNumbers: true,
 	liveCheck: true,
@@ -81,10 +81,13 @@ const SCHEMAS = {
 		(value) => THEME_EDITOR_FONT_SIZES.includes(value),
 		"Not a font size the editor takes",
 	),
-	indent: number().refine(
-		(value) => THEME_EDITOR_INDENTS.some((indent) => indent === value),
-		"Not an indentation the editor takes",
-	),
+	indent: union([
+		literal("tab"),
+		number().refine(
+			(value) => THEME_EDITOR_INDENTS.some((indent) => indent === value),
+			"Not an indentation the editor takes",
+		),
+	]),
 	wrap: boolean(),
 	lineNumbers: boolean(),
 	liveCheck: boolean(),

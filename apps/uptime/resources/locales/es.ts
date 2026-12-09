@@ -3727,6 +3727,7 @@ export default {
 				code: "Código",
 				checking: "Revisión y vista previa",
 				indent: "Sangría",
+				indentTabs: "Tabulaciones",
 				indentOption: "{$count} espacios",
 				wrap: "Ajustar líneas largas",
 				lineNumbers: "Mostrar números de línea",

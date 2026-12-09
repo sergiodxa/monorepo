@@ -940,7 +940,10 @@ function EditorSettings(handle: Handle<EditorSettings.Props>) {
 							checked={String(settings.indent)}
 							options={THEME_EDITOR_INDENTS.map((indent) => ({
 								value: String(indent),
-								label: t("page.themeEditor.settings.indentOption", { count: indent }),
+								label:
+									indent === "tab"
+										? t("page.themeEditor.settings.indentTabs")
+										: t("page.themeEditor.settings.indentOption", { count: indent }),
 							}))}
 						/>
 						<Switch name="wrap" value="true" defaultChecked={settings.wrap}>

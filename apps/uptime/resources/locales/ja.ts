@@ -3680,6 +3680,7 @@ export default {
 				code: "コード",
 				checking: "チェックとプレビュー",
 				indent: "インデント",
+				indentTabs: "タブ",
 				indentOption: "スペース {$count} 個",
 				wrap: "長い行を折り返す",
 				lineNumbers: "行番号を表示",

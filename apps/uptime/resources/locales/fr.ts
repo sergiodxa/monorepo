@@ -3752,6 +3752,7 @@ export default {
 				code: "Code",
 				checking: "Vérification et aperçu",
 				indent: "Indentation",
+				indentTabs: "Tabulations",
 				indentOption: "{$count} espaces",
 				wrap: "Renvoyer les longues lignes à la ligne",
 				lineNumbers: "Afficher les numéros de ligne",

@@ -18,7 +18,7 @@ import {
 describe("parseThemeEditorSettings", () => {
 	test("starts from the defaults when nothing is stored", () => {
 		expect(parseThemeEditorSettings(null)).toEqual(DEFAULT_THEME_EDITOR_SETTINGS);
-		expect(DEFAULT_THEME_EDITOR_SETTINGS.indent).toBe(2);
+		expect(DEFAULT_THEME_EDITOR_SETTINGS.indent).toBe("tab");
 	});
 
 	test("keeps each valid setting and the default for an invalid one", () => {
@@ -39,6 +39,12 @@ describe("parseThemeEditorSettings", () => {
 			previewWidth: 768,
 			previewScheme: "dark",
 		});
+	});
+
+	test("keeps tabs or a space width the editor offers as the indentation", () => {
+		expect(parseThemeEditorSettings({ indent: 2 }).indent).toBe(2);
+		expect(parseThemeEditorSettings({ indent: "tab" }).indent).toBe("tab");
+		expect(parseThemeEditorSettings({ indent: "spaces" }).indent).toBe("tab");
 	});
 
 	test("keeps a stored preview width of null as the pane's own width", () => {

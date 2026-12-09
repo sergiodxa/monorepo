@@ -3750,6 +3750,7 @@ export default {
 				code: "Code",
 				checking: "Prüfung und Vorschau",
 				indent: "Einrückung",
+				indentTabs: "Tabs",
 				indentOption: "{$count} Leerzeichen",
 				wrap: "Lange Zeilen umbrechen",
 				lineNumbers: "Zeilennummern anzeigen",
