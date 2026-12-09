@@ -128,16 +128,21 @@ function connect(
 		root.style.setProperty("--code-editor-digits", String(String(rows.length).length));
 	}
 
-	/** One level of indentation as the root's `data-indent` names it now: a tab, or that many spaces. */
+	/**
+	 * One level of indentation as the root's `data-indent` names it now: a tab, as wide as
+	 * `data-tab-size` (4 when unset), or that many spaces.
+	 */
 	function indentUnit(): { unit: string; width: number } {
 		let indent = root.dataset.indent;
 		let spaces = Number(indent);
-		if (indent === "tab" || !Number.isInteger(spaces) || spaces < 1)
-			return { unit: "\t", width: 4 };
+		if (indent === "tab" || !Number.isInteger(spaces) || spaces < 1) {
+			let size = Number(root.dataset.tabSize);
+			return { unit: "\t", width: Number.isInteger(size) && size > 0 ? size : 4 };
+		}
 		return { unit: " ".repeat(spaces), width: spaces };
 	}
 
-	/** Follows a page's change to the root's wrapping or indentation, then renumbers. */
+	/** Follows a page's change to the root's wrapping, indentation or tab width, then renumbers. */
 	function configure(): void {
 		let wrap = root.hasAttribute("data-wrap");
 		field.wrap = wrap ? "soft" : "off";
@@ -203,7 +208,10 @@ function connect(
 	field.addEventListener("command", command, { signal });
 	field.form?.addEventListener("reset", () => setTimeout(paint), { signal });
 	let attributes = new MutationObserver(configure);
-	attributes.observe(root, { attributes: true, attributeFilter: ["data-wrap", "data-indent"] });
+	attributes.observe(root, {
+		attributes: true,
+		attributeFilter: ["data-wrap", "data-indent", "data-tab-size"],
+	});
 	let resize = new ResizeObserver(() => {
 		if (root.hasAttribute("data-wrap")) number();
 	});

@@ -141,6 +141,21 @@ describe("CodeEditor", () => {
 		await expect.poll(() => getComputedStyle(textarea).tabSize).toBe("4");
 	});
 
+	test("draws tabs at the tab size and follows a changed data-tab-size", async () => {
+		let { root, textarea } = await mount(
+			editor({ defaultValue: "a\n  b", indent: "tab", tabSize: 2 }),
+		);
+		expect(getComputedStyle(textarea).tabSize).toBe("2");
+
+		await userEvent.click(textarea);
+		textarea.setSelectionRange(0, textarea.value.length);
+		await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+		expect(textarea.value).toBe("a\nb");
+
+		root.dataset.tabSize = "8";
+		await expect.poll(() => getComputedStyle(textarea).tabSize).toBe("8");
+	});
+
 	test("wrapping keeps each line's number beside its first row and never scrolls sideways", async () => {
 		let { textarea, code, numbers } = await mount(
 			<div style={{ inlineSize: "320px", blockSize: "400px" }}>

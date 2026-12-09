@@ -60,6 +60,9 @@ export type CodeEditorIndent = number | "tab";
 /** Indentation when the prop sets none. */
 const DEFAULT_INDENT: CodeEditorIndent = 2;
 
+/** Characters a tab draws wide when the caller does not choose. */
+const DEFAULT_TAB_SIZE = 4;
+
 /**
  * Props {@link CodeEditor} serializes into the page for hydration, which is why they are a
  * `type`: `SerializableProps` rejects an interface.
@@ -89,6 +92,12 @@ export type CodeEditorProps = {
 	 */
 	indent?: CodeEditorIndent;
 	/**
+	 * How many characters wide a tab draws, and how many spaces Shift+Tab removes in place of
+	 * one. Drawn on the root as `data-tab-size`, which a page may change on a mounted editor.
+	 * @default 4
+	 */
+	tabSize?: number;
+	/**
 	 * Wraps long lines at the editor's width instead of scrolling sideways. Drawn on the root
 	 * as `data-wrap`, which a page may add or remove on a mounted editor.
 	 * @default false
@@ -115,7 +124,7 @@ export type CodeEditorProps = {
  *
  * @example
  * <label for="template">Template</label>
- * <CodeEditor id="template" name="body" language="html" defaultValue={page.body} indent={4} wrap />
+ * <CodeEditor id="template" name="body" language="html" defaultValue={page.body} indent="tab" tabSize={2} wrap />
  * <button type="button" commandfor="template" command={CODE_EDITOR_GO_TO_LINE} value="12:4">Line 12</button>
  */
 export const CodeEditor: EntryComponent<CodeEditorProps> = clientEntry(
@@ -127,6 +136,7 @@ export const CodeEditor: EntryComponent<CodeEditorProps> = clientEntry(
 				defaultValue = "",
 				fontSize = DEFAULT_FONT_SIZE,
 				indent = DEFAULT_INDENT,
+				tabSize = DEFAULT_TAB_SIZE,
 				wrap = false,
 				lineNumbers = true,
 			} = handle.props;
@@ -151,11 +161,12 @@ export const CodeEditor: EntryComponent<CodeEditorProps> = clientEntry(
 				<div
 					data-slot="code-editor"
 					data-indent={String(indent)}
+					data-tab-size={String(tabSize)}
 					data-wrap={wrap ? "" : undefined}
 					data-line-numbers={lineNumbers ? undefined : "off"}
 					style={{
 						"--code-editor-font-size": `${fontSize}px`,
-						"--code-editor-tab-size": String(indent === "tab" ? 4 : indent),
+						"--code-editor-tab-size": String(indent === "tab" ? tabSize : indent),
 						"--code-editor-digits": String(String(countLines(defaultValue)).length),
 					}}
 					mix={[
