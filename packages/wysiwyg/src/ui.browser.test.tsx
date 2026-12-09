@@ -20,7 +20,7 @@ import { WysiwygEditor, WysiwygSuggestions } from "./ui.js";
 
 import type { Extension, SlashCommand } from "./index.js";
 
-import { defaultExtensions, Editor, slashCommands, toggleList } from "./index.js";
+import { caret, defaultExtensions, Editor, slashCommands, toggleList } from "./index.js";
 
 /** An empty source position, for a document built by hand. */
 const NOWHERE: Markdown.Position = {
@@ -110,10 +110,16 @@ async function press(key: "Enter" | "Backspace", modifiers = 0): Promise<void> {
 	await cdp().send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, modifiers });
 }
 
-/** Presses a named key that types nothing, such as an arrow or Escape. */
-async function key(name: "ArrowDown" | "ArrowUp" | "Escape"): Promise<void> {
-	let codes = { ArrowDown: 40, ArrowUp: 38, Escape: 27 };
-	let event = { key: name, code: name, windowsVirtualKeyCode: codes[name] };
+/**
+ * Presses a named key that types nothing, such as an arrow or Escape, with `modifiers` held
+ * (Alt 1, Ctrl 2, Meta 4, Shift 8).
+ */
+async function key(
+	name: "ArrowDown" | "ArrowUp" | "Escape" | "Backspace",
+	modifiers = 0,
+): Promise<void> {
+	let codes = { ArrowDown: 40, ArrowUp: 38, Escape: 27, Backspace: 8 };
+	let event = { key: name, code: name, windowsVirtualKeyCode: codes[name], modifiers };
 	await cdp().send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...event });
 	await cdp().send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
 }
@@ -555,5 +561,87 @@ describe("suggestions", () => {
 		expect(Math.abs(box.left - anchor.left)).toBeLessThan(2);
 		let drawn = document.elementFromPoint(box.left + 10, box.top + 10);
 		expect(drawn && menu().contains(drawn)).toBe(true);
+	});
+});
+
+describe("block selection", () => {
+	/** @returns The indexes of the top-level elements marked selected */
+	function marked(root: HTMLElement): number[] {
+		return [...root.children].flatMap((element, index) =>
+			element.hasAttribute("data-block-selected") ? [index] : [],
+		);
+	}
+
+	test("Escape selects the caret's block, Shift and an arrow extend, Backspace removes them", async () => {
+		let { root, editor, markdown } = mount("one\n\ntwo\n\nthree");
+		root.focus();
+		editor.run((state) => ({
+			...state,
+			selection: caret({ path: [0], offset: 1 }),
+		}));
+		await key("Escape");
+		expect(marked(root)).toEqual([0]);
+		expect(getComputedStyle(root).caretColor).toBe("rgba(0, 0, 0, 0)");
+		await key("ArrowDown", 8);
+		expect(marked(root)).toEqual([0, 1]);
+		await key("Backspace");
+		expect(markdown()).toBe("three\n");
+		expect(marked(root)).toEqual([]);
+		await type("!");
+		expect(markdown()).toBe("!three\n");
+	});
+
+	test("Ctrl-Shift and an arrow moves the selected blocks", async () => {
+		let { root, editor, markdown } = mount("one\n\ntwo\n\nthree");
+		root.focus();
+		editor.selectBlocks(0);
+		await key("ArrowDown", 2 | 8);
+		await key("ArrowDown", 2 | 8);
+		expect(markdown()).toBe("two\n\nthree\n\none\n");
+		expect(marked(root)).toEqual([2]);
+	});
+
+	test("cutting removes the selected blocks and returns to text", () => {
+		let { root, editor, markdown } = mount("one\n\ntwo\n\nthree");
+		root.focus();
+		editor.selectBlocks(1);
+		let data = new DataTransfer();
+		root.dispatchEvent(
+			new ClipboardEvent("cut", { clipboardData: data, bubbles: true, cancelable: true }),
+		);
+		expect(data.getData("text/plain")).toBe("two\n");
+		expect(markdown()).toBe("one\n\nthree\n");
+		expect(editor.selectedBlocks).toBeUndefined();
+	});
+
+	test("copies the selected blocks as Markdown", async () => {
+		let { root, editor } = mount("# one\n\n- two");
+		root.focus();
+		editor.selectBlocks(0, 1);
+		let data = new DataTransfer();
+		root.dispatchEvent(
+			new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true }),
+		);
+		expect(data.getData("text/plain")).toBe("# one\n\n- two\n");
+	});
+
+	test("Shift-click extends the selection to the block clicked, a click returns to text", async () => {
+		let { root, editor } = mount("one\n\ntwo\n\nthree");
+		root.focus();
+		editor.selectBlocks(0);
+		let third = root.children[2] as HTMLElement;
+		third.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, shiftKey: true }));
+		expect(marked(root)).toEqual([0, 1, 2]);
+		third.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+		expect(marked(root)).toEqual([]);
+		expect(editor.selectedBlocks).toBeUndefined();
+	});
+
+	test("a selected block shows a highlight", () => {
+		let { root, editor } = mount("one\n\ntwo");
+		root.focus();
+		editor.selectBlocks(1);
+		let style = getComputedStyle(root.children[1] as Element);
+		expect(style.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
 	});
 });

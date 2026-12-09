@@ -201,6 +201,13 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 							"& > :first-child": { marginTop: 0 },
 							"& > :last-child": { marginBottom: 0 },
 							"& p": { margin: "0 0 0.75rem" },
+							"&[data-blocks-selected]": { caretColor: "transparent" },
+							"&[data-blocks-selected] ::selection": { background: "transparent" },
+							"& > [data-block-selected]": {
+								borderRadius: "0.25rem",
+								background:
+									"var(--wysiwyg-block-selected, color-mix(in srgb, Highlight 24%, transparent))",
+							},
 							"& :is(h1, h2, h3, h4, h5, h6)": {
 								margin: "1.25em 0 0.5em",
 								fontFamily: "var(--wysiwyg-heading-font, inherit)",

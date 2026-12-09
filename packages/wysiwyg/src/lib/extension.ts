@@ -14,6 +14,7 @@ import type { PastedNode } from "./paste.js";
 import type { InputRule } from "./rules.js";
 import type { EditorState } from "./state.js";
 
+import { blocksOfSelection, removeBlocks } from "./blocks.js";
 import { setLink, toggleMark } from "./format.js";
 import { markdownRules } from "./rules.js";
 import { isCollapsed, ordered, textblockAt } from "./state.js";
@@ -71,6 +72,52 @@ export function defaultKeys(): Record<string, KeyCommand> {
 		"Mod-e": mark("code"),
 		"Mod-Shift-x": mark("strikethrough"),
 		"Mod-u": () => true,
+		...blockKeys(),
+	};
+}
+
+/**
+ * Keys for whole blocks: Escape selects the blocks the text selection touches and returns
+ * to text; with blocks selected, the arrows move or extend the selection, Backspace and
+ * Delete remove the blocks, Mod-Shift and an arrow moves them, and Enter edits the last one.
+ */
+export function blockKeys(): Record<string, KeyCommand> {
+	let step = (by: number, extend: boolean): KeyCommand => {
+		return (editor) => {
+			let blocks = editor.selectedBlocks;
+			if (!blocks) return false;
+			if (extend) return editor.selectBlocks(blocks.anchor, blocks.focus + by);
+			editor.selectBlocks((by < 0 ? blocks.from : blocks.to) + by);
+		};
+	};
+	let remove: KeyCommand = (editor) => {
+		let range = editor.selectedBlocks;
+		if (!range) return false;
+		editor.deselectBlocks();
+		editor.run((state) => removeBlocks(state, range));
+	};
+	let move = (by: number): KeyCommand => {
+		return (editor) => {
+			let range = editor.selectedBlocks;
+			if (!range) return false;
+			editor.moveBlocks(by < 0 ? range.from - 1 : range.to + 2);
+		};
+	};
+	return {
+		Escape: (editor) => {
+			if (editor.selectedBlocks) return editor.deselectBlocks();
+			let range = blocksOfSelection(editor.state.selection);
+			editor.selectBlocks(range.from, range.to);
+		},
+		Enter: (editor) => (editor.selectedBlocks ? editor.deselectBlocks() : false),
+		Backspace: remove,
+		Delete: remove,
+		ArrowUp: step(-1, false),
+		ArrowDown: step(1, false),
+		"Shift-ArrowUp": step(-1, true),
+		"Shift-ArrowDown": step(1, true),
+		"Mod-Shift-ArrowUp": move(-1),
+		"Mod-Shift-ArrowDown": move(1),
 	};
 }
 

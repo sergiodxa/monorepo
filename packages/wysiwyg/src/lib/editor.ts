@@ -9,6 +9,7 @@
 
 import type { Markdown } from "@sdxc/markdown";
 
+import type { BlockSelection } from "./blocks.js";
 import type { IslandRenderer } from "./dom.js";
 import type { Extension, KeyCommand } from "./extension.js";
 import type { History } from "./history.js";
@@ -18,6 +19,13 @@ import type { InputRule } from "./rules.js";
 import type { EditorState, Point, Selection } from "./state.js";
 import type { Path } from "./tree.js";
 
+import {
+	blocksMarkdown,
+	blocksOfSelection,
+	moveBlocks,
+	removeBlocks,
+	selectionOverBlocks,
+} from "./blocks.js";
 import {
 	DocumentView,
 	pathOf,
@@ -37,9 +45,10 @@ import { createHistory, rebase, record, redo, undo } from "./history.js";
 import { findBlock, withBlockId } from "./ids.js";
 import { applyInput } from "./input.js";
 import { fromHTML, fromText, insertBlocks } from "./paste.js";
-import { applyPatch, diff, mapSelection } from "./patch.js";
+import { applyPatch, diff, mapSelection, transform } from "./patch.js";
 import { applyInputRules } from "./rules.js";
 import {
+	caret,
 	comparePoints,
 	createState,
 	isCollapsed,
@@ -142,6 +151,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	#root: HTMLElement | undefined;
 	#view: DocumentView | undefined;
 	#composing: EditorState | undefined;
+	#blocks: { anchor: number; focus: number } | undefined;
 	#pointing = false;
 	#controller: AbortController | undefined;
 	#extensions: Extension[];
@@ -196,7 +206,9 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		root.ownerDocument.addEventListener("selectionchange", () => this.#selectionChange(), {
 			signal,
 		});
-		root.addEventListener("pointerdown", () => (this.#pointing = true), { signal });
+		root.addEventListener("pointerdown", (event) => this.#pointerDown(event), { signal });
+		root.addEventListener("copy", (event) => this.#copy(event, false), { signal });
+		root.addEventListener("cut", (event) => this.#copy(event, true), { signal });
 		root.ownerDocument.addEventListener("pointerup", () => (this.#pointing = false), { signal });
 		root.addEventListener("focus", () => this.#focus(), { signal });
 	}
@@ -224,7 +236,60 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		this.#commit(command(this.state), kind);
 		if (!this.#root) return;
 		this.#root.focus({ preventScroll: true });
-		placeSelection(this.#root, this.#state.selection);
+		this.#placeSelection();
+	}
+
+	/**
+	 * The top-level blocks selected as units, as Escape or a block handle selects them, or
+	 * `undefined` while the selection is text. While blocks are selected the state's text
+	 * selection spans them, so a command such as `setBlockType` applies to all of them.
+	 */
+	get selectedBlocks(): BlockSelection | undefined {
+		let blocks = this.#blocks;
+		if (!blocks) return undefined;
+		let from = Math.min(blocks.anchor, blocks.focus);
+		let to = Math.max(blocks.anchor, blocks.focus);
+		return { ...blocks, from, to };
+	}
+
+	/**
+	 * Selects top-level blocks as units, from `anchor` to `focus`, which Shift and the arrow
+	 * keys then extend. Indices past either end are clamped.
+	 */
+	selectBlocks(anchor: number, focus = anchor): void {
+		let last = this.#state.document.children.length - 1;
+		let clamp = (index: number): number => Math.max(0, Math.min(index, last));
+		this.#blocks = { anchor: clamp(anchor), focus: clamp(focus) };
+		let selection = selectionOverBlocks(this.#state, this.selectedBlocks as BlockSelection);
+		if (selection) this.#state = { ...this.#state, selection, marks: null };
+		this.#placeSelection();
+		this.#selected();
+	}
+
+	/** Returns to a text selection, a caret at the end of the last block that was selected. */
+	deselectBlocks(): void {
+		let blocks = this.#blocks;
+		if (!blocks) return;
+		this.#blocks = undefined;
+		let selection = selectionOverBlocks(this.#state, { from: blocks.focus, to: blocks.focus });
+		if (selection) this.#state = { ...this.#state, selection: caret(selection.focus) };
+		this.#placeSelection();
+		this.#selected();
+	}
+
+	/**
+	 * Moves the selected blocks, or the block holding the caret, to stand before the block
+	 * at `target`, keeping them selected; a target past the last block moves them to the end.
+	 */
+	moveBlocks(target: number): void {
+		let range = this.selectedBlocks ?? blocksOfSelection(this.state.selection);
+		let moved = moveBlocks(this.#state, range, target);
+		if (moved.state === this.#state) return;
+		let wasSelected = this.#blocks !== undefined;
+		this.#blocks = undefined;
+		this.#commit(moved.state, "moveBlocks");
+		if (wasSelected) this.selectBlocks(moved.range.from, moved.range.to);
+		else this.#placeSelection();
 	}
 
 	/** @returns Where `point` draws in the viewport, while the editor is attached */
@@ -325,9 +390,11 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		let previous = this.#state;
 		this.#state = next;
 		this.#view?.draw(next.document, dirty);
-		if (this.#root && !this.#composing && this.#focused(this.#root)) {
-			placeSelection(this.#root, next.selection);
+		if (this.#blocks && next.document !== previous.document) {
+			this.#blocks = mapBlocks(this.#blocks, previous.document, next);
 		}
+		if (this.#root && !this.#composing && this.#focused(this.#root)) this.#placeSelection();
+		else this.#paintBlocks();
 		if (next.document !== previous.document) {
 			let patch = diff(previous.document, next.document);
 			this.dispatchEvent(new EditorChangeEvent(next.document, patch, origin));
@@ -348,12 +415,72 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	 */
 	#focus(): void {
 		if (this.#pointing || !this.#root) return;
-		placeSelection(this.#root, this.#state.selection);
+		this.#placeSelection();
+	}
+
+	/**
+	 * Puts the state's selection into the element; while blocks are selected it marks them
+	 * and keeps focus, so the keys still reach the editor, and the browser's caret is ignored.
+	 */
+	#placeSelection(): void {
+		let root = this.#root;
+		if (!root) return;
+		this.#paintBlocks();
+		if (!this.#blocks) return placeSelection(root, this.#state.selection);
+		if (!this.#focused(root)) root.focus({ preventScroll: true });
+	}
+
+	/**
+	 * Marks the selected top-level elements with `data-block-selected`, and the element with
+	 * `data-blocks-selected` while any are, for styles that hide the caret then.
+	 */
+	#paintBlocks(): void {
+		let root = this.#root;
+		if (!root) return;
+		let range = this.selectedBlocks;
+		root.toggleAttribute("data-blocks-selected", range !== undefined);
+		for (let [index, element] of [...root.children].entries()) {
+			let selected = range !== undefined && index >= range.from && index <= range.to;
+			element.toggleAttribute("data-block-selected", selected);
+		}
+	}
+
+	/** Tells listeners and extensions the selection changed. */
+	#selected(): void {
+		this.dispatchEvent(new EditorSelectEvent(this.#state));
+		for (let extension of this.#extensions) extension.update?.(this);
+	}
+
+	/** Selects blocks with Shift held, or leaves block selection for the text clicked into. */
+	#pointerDown(event: PointerEvent): void {
+		this.#pointing = true;
+		let root = this.#root;
+		if (!this.#blocks || !root) return;
+		let index = topLevelIndex(root, event.target);
+		if (event.shiftKey && index !== undefined) {
+			event.preventDefault();
+			this.selectBlocks(this.#blocks.anchor, index);
+			return;
+		}
+		this.#blocks = undefined;
+		this.#paintBlocks();
+		this.#selected();
+	}
+
+	/** Copies selected blocks as Markdown, and removes them too on cut. */
+	#copy(event: ClipboardEvent, cut: boolean): void {
+		let range = this.selectedBlocks;
+		if (!range || !event.clipboardData) return;
+		event.preventDefault();
+		event.clipboardData.setData("text/plain", blocksMarkdown(this.#state, range));
+		if (!cut) return;
+		this.#blocks = undefined;
+		this.run((state) => removeBlocks(state, range));
 	}
 
 	/** Takes the browser's selection into the state, which forgets marks set on a caret that moved. */
 	#syncSelection(): void {
-		if (this.#composing || !this.#root) return;
+		if (this.#composing || this.#blocks || !this.#root) return;
 		let selection = readSelection(this.#root);
 		if (!selection || sameSelection(selection, this.#state.selection)) return;
 		this.#state = { ...this.#state, selection, marks: null };
@@ -363,6 +490,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	#beforeInput(event: InputEvent): void {
 		if (this.#composing || COMPOSITION_INPUTS.has(event.inputType)) return;
 		event.preventDefault();
+		if (this.#blocks) return;
 		let state = this.state;
 		let range = RANGED_INPUTS.test(event.inputType) ? event.getTargetRanges()[0] : undefined;
 		let targeted = range && this.#root ? rangeToSelection(this.#root, range) : undefined;
@@ -529,4 +657,37 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 /** @returns Whether two selections name the same ends */
 function sameSelection(a: Selection, b: Selection): boolean {
 	return comparePoints(a.anchor, b.anchor) === 0 && comparePoints(a.focus, b.focus) === 0;
+}
+
+/** @returns The index of the top-level block holding `target`, when it is inside `root` */
+function topLevelIndex(root: HTMLElement, target: EventTarget | null): number | undefined {
+	let node = target instanceof Node ? target : null;
+	while (node && node.parentNode !== root) node = node.parentNode;
+	if (!node) return undefined;
+	let index = [...root.children].indexOf(node as Element);
+	return index === -1 ? undefined : index;
+}
+
+/**
+ * Carries selected blocks across an edit: each end follows its block past blocks added or
+ * removed before it, and an end whose block the edit replaced takes the top-level block its
+ * text selection is in now.
+ */
+function mapBlocks(
+	blocks: { anchor: number; focus: number },
+	before: Markdown.Document,
+	next: EditorState,
+): { anchor: number; focus: number } | undefined {
+	let patch = diff(before, next.document);
+	let fallback = blocksOfSelection(next.selection);
+	let follow = (index: number, otherwise: number): number => {
+		let moved = transform([{ op: "remove", path: `/children/${index}` }], patch)[0];
+		return moved ? Number(moved.path.split("/")[2]) : otherwise;
+	};
+	let forward = blocks.anchor <= blocks.focus;
+	let anchor = follow(blocks.anchor, forward ? fallback.from : fallback.to);
+	let focus = follow(blocks.focus, forward ? fallback.to : fallback.from);
+	let count = next.document.children.length;
+	if (anchor >= count || focus >= count) return undefined;
+	return { anchor, focus };
 }

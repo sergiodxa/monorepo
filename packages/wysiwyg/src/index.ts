@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+export type { BlockRange, BlockSelection } from "./lib/blocks.js";
 export type { IslandRenderer } from "./lib/dom.js";
 export type { Extension, KeyCommand, PasteContext } from "./lib/extension.js";
 export type { History, Step } from "./lib/history.js";
@@ -39,8 +40,16 @@ export {
 	toggleList,
 	toggleMark,
 } from "./lib/format.js";
+export {
+	blocksMarkdown,
+	blocksOfSelection,
+	moveBlocks,
+	removeBlocks,
+	selectionOverBlocks,
+} from "./lib/blocks.js";
 export { Editor, EditorChangeEvent, EditorSelectEvent } from "./lib/editor.js";
 export {
+	blockKeys,
 	defaultExtensions,
 	defaultKeys,
 	keyName,
