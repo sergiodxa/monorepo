@@ -17,6 +17,7 @@ import {
 	Heading2Icon,
 	Heading3Icon,
 	ItalicIcon,
+	Link2OffIcon,
 	LinkIcon,
 	ListIcon,
 	ListOrderedIcon,
@@ -28,12 +29,12 @@ import {
 	Undo2Icon,
 } from "@sdxc/icons";
 import { Markdown } from "@sdxc/markdown";
-import { bg, fg } from "@sdxc/u/color";
+import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { font } from "@sdxc/u/typography";
-import { Button, Input, Label, Popover, Separator, ToggleButton } from "@sdxc/ui";
+import { Button, Popover, Separator, ToggleButton } from "@sdxc/ui";
 import { Toolbar } from "@sdxc/ui/app/toolbar";
 import {
 	blockTypeAt,
@@ -64,6 +65,12 @@ const EMPTY_POSITION: Markdown.Position = {
 	start: { line: 1, column: 1, offset: 0 },
 	end: { line: 1, column: 1, offset: 0 },
 };
+
+/**
+ * The raised surface the toolbar and the link popover float on, painted as an image so it
+ * covers their tinted background and the column scrolling beneath stays out of sight.
+ */
+const SURFACE = "linear-gradient(var(--ui-surface-raised), var(--ui-surface-raised))";
 
 /** The link popover's id, which its toolbar button toggles. */
 const LINK_POPOVER_ID = "inkwell-link";
@@ -177,14 +184,12 @@ export const BodyEditor = clientEntry(
 				>
 					<div
 						mix={[
-							bg(),
 							raw({
 								position: "sticky",
 								insetBlockStart:
-									"calc(var(--ui-app-sticky-top, 0px) + var(--ui-app-header-height, 3.5rem))",
+									"calc(var(--ui-app-sticky-top, 0px) + var(--ui-app-header-height, 3.5rem) + 0.75rem)",
 								zIndex: 5,
-								paddingBlock: "0.5rem",
-								marginBlock: "-0.5rem",
+								alignSelf: "start",
 							}),
 							media("(scripting: none)", raw({ display: "none" })),
 						]}
@@ -192,7 +197,15 @@ export const BodyEditor = clientEntry(
 						<Toolbar
 							aria-label="Formatting"
 							mix={[
-								raw({ flexWrap: "wrap", gap: "0.125rem", "--ui-button-icon-size-md": "2.25rem" }),
+								raw({
+									flexWrap: "wrap",
+									gap: "0.125rem",
+									paddingBlock: "0.25rem",
+									paddingInline: "0.25rem",
+									backgroundImage: SURFACE,
+									boxShadow: "var(--ui-shadow-stage)",
+									"--ui-button-icon-size-md": "2.25rem",
+								}),
 							]}
 						>
 							{MARKS.map((mark) => (
@@ -282,20 +295,40 @@ export const BodyEditor = clientEntry(
 							placement="bottom-start"
 							aria-label="Link"
 							mix={[
-								vstack({ gap: 2, align: "stretch" }),
-								raw({ inlineSize: "min(20rem, calc(100vw - 2rem))" }),
+								hstack({ gap: 1, align: "center" }),
+								raw({
+									inlineSize: "min(24rem, calc(100vw - 2rem))",
+									padding: "0.25rem 0.25rem 0.25rem 0.75rem",
+									backgroundImage: SURFACE,
+									boxShadow: "var(--ui-shadow-stage)",
+								}),
 								on<HTMLDivElement, "toggle">("toggle", (event) => {
 									if (event.newState === "open") openLink();
 								}),
 							]}
 						>
-							<Label htmlFor="inkwell-link-href">Link address</Label>
-							<Input
-								id="inkwell-link-href"
+							<LinkIcon
+								size={16}
+								aria-hidden="true"
+								mix={[fg("neutral.muted"), raw({ flexShrink: "0" })]}
+							/>
+							<input
 								type="url"
-								placeholder="https://"
+								aria-label="Link address"
+								placeholder="Paste or type a link"
 								autoComplete="off"
 								mix={[
+									fg("neutral.emphasis"),
+									raw({
+										flex: "1",
+										minInlineSize: "0",
+										border: "none",
+										background: "transparent",
+										outline: "none",
+										font: "inherit",
+										fontSize: "0.875rem",
+										paddingBlock: "0.5rem",
+									}),
 									ref((node: HTMLInputElement) => (linkField = node)),
 									on<HTMLInputElement, "keydown">("keydown", (event) => {
 										if (event.key !== "Enter") return;
@@ -304,32 +337,27 @@ export const BodyEditor = clientEntry(
 									}),
 								]}
 							/>
-							<div mix={[hstack({ gap: 2, align: "center" }), raw({ justifyContent: "end" })]}>
-								{linked ? (
-									<Button
-										type="button"
-										variant="ghost"
-										color="neutral"
-										size="sm"
-										mix={[
-											on<HTMLButtonElement, "click">("click", (event) => {
-												event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
-												run((current) => setLink(current, null));
-											}),
-										]}
-									>
-										Remove link
-									</Button>
-								) : null}
+							{linked ? (
 								<Button
 									type="button"
-									color="brand"
+									variant="ghost"
+									color="neutral"
 									size="sm"
-									mix={[on("click", () => applyLink())]}
+									aria-label="Remove link"
+									title="Remove link"
+									mix={[
+										on<HTMLButtonElement, "click">("click", (event) => {
+											event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+											run((current) => setLink(current, null));
+										}),
+									]}
 								>
-									Apply
+									<Link2OffIcon size={16} aria-hidden="true" />
 								</Button>
-							</div>
+							) : null}
+							<Button type="button" color="brand" size="sm" mix={[on("click", () => applyLink())]}>
+								Apply
+							</Button>
 						</Popover>
 					</div>
 					<WysiwygEditor

@@ -72,7 +72,7 @@ describe("BodyEditor", () => {
 		let { root, body, button } = await mount("On a winter train.");
 		await select(root, "winter train");
 		await userEvent.click(button("Link"));
-		let field = document.querySelector<HTMLInputElement>("#inkwell-link-href")!;
+		let field = document.querySelector<HTMLInputElement>('input[aria-label="Link address"]')!;
 		await vi.waitFor(() => expect(document.activeElement).toBe(field));
 		await userEvent.keyboard("https://example.com/train{Enter}");
 		expect(body()).toBe("On a [winter train](https://example.com/train).\n");
