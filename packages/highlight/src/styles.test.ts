@@ -58,6 +58,14 @@ describe("styles.css", () => {
 		expect(STYLES).not.toMatch(/--highlight-[\w-]+:\s*#/);
 	});
 
+	test("paints every token type the same as a highlight range, as an editor draws it", () => {
+		let types = [...STYLES.matchAll(/^\.token\.([\w-]+) \{\n\tcolor: (var\([^)]+\));/gm)];
+		expect(types.length).toBeGreaterThan(10);
+		for (let [, type, color] of types) {
+			expect(STYLES).toContain(`::highlight(code-${type}) {\n\tcolor: ${color};`);
+		}
+	});
+
 	test("switches palettes by color-scheme rather than the system preference", () => {
 		expect(STYLES).not.toContain("prefers-color-scheme");
 	});

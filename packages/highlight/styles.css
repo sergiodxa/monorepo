@@ -119,6 +119,87 @@ pre[class*="language-"] {
 }
 
 /*
+ * The same colors for runs painted through the CSS Custom Highlight API, as a rich-text
+ * editor draws code it keeps editable: each run is a range in the highlight `code-<type>`,
+ * so the text itself carries no element to select.
+ */
+::highlight(code-comment) {
+	color: var(--highlight-comment);
+}
+
+::highlight(code-keyword) {
+	color: var(--highlight-keyword);
+}
+
+::highlight(code-builtin) {
+	color: var(--highlight-builtin);
+}
+
+::highlight(code-class-name) {
+	color: var(--highlight-class-name);
+}
+
+::highlight(code-function) {
+	color: var(--highlight-function);
+}
+
+::highlight(code-property) {
+	color: var(--highlight-property);
+}
+
+::highlight(code-tag) {
+	color: var(--highlight-tag);
+}
+
+::highlight(code-attr-name) {
+	color: var(--highlight-attr-name);
+}
+
+::highlight(code-attr-value) {
+	color: var(--highlight-attr-value);
+}
+
+::highlight(code-string) {
+	color: var(--highlight-string);
+}
+
+::highlight(code-number) {
+	color: var(--highlight-number);
+}
+
+::highlight(code-boolean) {
+	color: var(--highlight-boolean);
+}
+
+::highlight(code-constant) {
+	color: var(--highlight-constant);
+}
+
+::highlight(code-regex) {
+	color: var(--highlight-regex);
+}
+
+::highlight(code-variable) {
+	color: var(--highlight-variable);
+}
+
+::highlight(code-operator) {
+	color: var(--highlight-operator);
+}
+
+::highlight(code-punctuation) {
+	color: var(--highlight-punctuation);
+}
+
+::highlight(code-inserted) {
+	color: var(--highlight-inserted);
+}
+
+::highlight(code-deleted) {
+	color: var(--highlight-deleted);
+}
+
+/*
  * Line marks on a block painted line by line, as `toHTML` from `@sdxc/markdown`
  * draws it: one `.md-code-line` row per line, carrying `data-line`,
  * `data-highlighted` and `data-diff`. The rows form a grid, which lays out none of
