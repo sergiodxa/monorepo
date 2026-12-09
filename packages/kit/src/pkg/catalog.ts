@@ -160,6 +160,7 @@ export const PACKAGES_WITHOUT_COMMAND_LINES: readonly string[] = [
 	"webhooks",
 	"websub",
 	"workers-cache",
+	"wysiwyg",
 	"x402",
 	"xml",
 	"yaml",
