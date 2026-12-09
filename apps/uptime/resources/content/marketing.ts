@@ -2260,8 +2260,9 @@ export const comparisons: Record<string, MarketingContent.ComparisonPage> = {
 				icon: "webhook",
 			},
 			{
-				title: "Status pages included",
-				description: "No separate status-page product or add-on fee.",
+				title: "Status pages in your brand",
+				description:
+					"Included on every plan, in your own markup and styles written in Liquid, not only a logo and colors.",
 				icon: "layout-template",
 			},
 		],
@@ -2351,6 +2352,26 @@ export const comparisons: Record<string, MarketingContent.ComparisonPage> = {
 				them: "Included (multi-step API checks)",
 			},
 			{ label: "Status pages", us: "Included", them: "Included on higher tiers" },
+			{
+				label: "Status page design",
+				us: "Your own markup and styles, in Liquid",
+				them: "Custom CSS on paid plans; JavaScript with a custom domain",
+			},
+			{
+				label: "Status page address",
+				us: "Uptime's address, at /status/your-page",
+				them: "Your own domain",
+			},
+			{
+				label: "Status page design",
+				us: "Your own markup and styles, in Liquid",
+				them: "Logo, colors and layout",
+			},
+			{
+				label: "Status page address",
+				us: "Uptime's address, at /status/your-page",
+				them: "Your own domain on paid plans",
+			},
 			{ label: "Data retention", us: "365 days", them: "Varies by plan" },
 		],
 		features: [
@@ -2366,8 +2387,9 @@ export const comparisons: Record<string, MarketingContent.ComparisonPage> = {
 				icon: "target",
 			},
 			{
-				title: "Status pages included",
-				description: "No separate tier required to publish a status page.",
+				title: "Status pages in your brand",
+				description:
+					"No separate tier to publish one, and your own markup and styles in Liquid instead of CSS on top of a fixed page.",
 				icon: "layout-template",
 			},
 			{
@@ -2484,8 +2506,9 @@ export const comparisons: Record<string, MarketingContent.ComparisonPage> = {
 				icon: "rocket",
 			},
 			{
-				title: "Status pages included",
-				description: "No separate purchase required.",
+				title: "Status pages in your brand",
+				description:
+					"No separate purchase, and the whole page restyled in Liquid to follow your brand.",
 				icon: "layout-template",
 			},
 		],
@@ -2580,6 +2603,26 @@ export const comparisons: Record<string, MarketingContent.ComparisonPage> = {
 				them: "Not a core feature",
 			},
 			{ label: "Status pages", us: "Included", them: "Included on paid tiers" },
+			{
+				label: "Status page design",
+				us: "Your own markup and styles, in Liquid",
+				them: "Custom CSS",
+			},
+			{
+				label: "Status page address",
+				us: "Uptime's address, at /status/your-page",
+				them: "Your own domain",
+			},
+			{
+				label: "Status page design",
+				us: "Your own markup and styles, in Liquid",
+				them: "Logo and colors",
+			},
+			{
+				label: "Status page address",
+				us: "Uptime's address, at /status/your-page",
+				them: "Your own domain",
+			},
 			{ label: "Data retention", us: "365 days", them: "Varies by plan" },
 		],
 		features: [
@@ -2693,7 +2736,17 @@ export const comparisons: Record<string, MarketingContent.ComparisonPage> = {
 				us: "Included (HTTP and browser)",
 				them: "Included, browser and API tests",
 			},
-			{ label: "Status pages", us: "Included", them: "Not a core feature" },
+			{ label: "Status pages", us: "Included", them: "Available" },
+			{
+				label: "Status page design",
+				us: "Your own markup and styles, in Liquid",
+				them: "Logo and component layout",
+			},
+			{
+				label: "Status page address",
+				us: "Uptime's address, at /status/your-page",
+				them: "Your own domain",
+			},
 			{ label: "Learning curve", us: "Minimal", them: "Significant for full platform" },
 		],
 		features: [
@@ -2713,8 +2766,9 @@ export const comparisons: Record<string, MarketingContent.ComparisonPage> = {
 				icon: "rocket",
 			},
 			{
-				title: "Status pages included",
-				description: "No separate observability suite purchase required.",
+				title: "Status pages in your brand",
+				description:
+					"No observability suite to adopt first, and the whole page restyled in Liquid to follow your brand.",
 				icon: "layout-template",
 			},
 		],
@@ -2812,6 +2866,16 @@ export const comparisons: Record<string, MarketingContent.ComparisonPage> = {
 				them: "Included, as browser-based checks",
 			},
 			{ label: "Status pages", us: "Included", them: "Included on higher tiers" },
+			{
+				label: "Status page design",
+				us: "Your own markup and styles, in Liquid",
+				them: "Custom CSS, plus header and footer HTML",
+			},
+			{
+				label: "Status page address",
+				us: "Uptime's address, at /status/your-page",
+				them: "Your own domain on paid plans",
+			},
 			{ label: "Data retention", us: "365 days", them: "Varies by plan" },
 		],
 		features: [
@@ -2831,8 +2895,9 @@ export const comparisons: Record<string, MarketingContent.ComparisonPage> = {
 				icon: "layers",
 			},
 			{
-				title: "Status pages included",
-				description: "No separate purchase required.",
+				title: "Status pages in your brand",
+				description:
+					"No separate purchase, and the whole page restyled in Liquid, not only its header and footer.",
 				icon: "layout-template",
 			},
 		],
@@ -2915,6 +2980,16 @@ export const comparisons: Record<string, MarketingContent.ComparisonPage> = {
 				them: "Included, written as code",
 			},
 			{ label: "Status pages", us: "Included", them: "Included" },
+			{
+				label: "Status page design",
+				us: "Your own markup and styles, in Liquid",
+				them: "Logo, favicon and theme options",
+			},
+			{
+				label: "Status page address",
+				us: "Uptime's address, at /status/your-page",
+				them: "Your own domain",
+			},
 		],
 		features: [
 			{
@@ -3041,6 +3116,16 @@ export const comparisons: Record<string, MarketingContent.ComparisonPage> = {
 				them: "Not available",
 			},
 			{ label: "Status pages", us: "Included", them: "Included" },
+			{
+				label: "Status page design",
+				us: "Your own markup and styles, in Liquid",
+				them: "Logo, favicon and colors; no custom CSS",
+			},
+			{
+				label: "Status page address",
+				us: "Uptime's address, at /status/your-page",
+				them: "Your own domain",
+			},
 		],
 		features: [
 			{
@@ -3154,6 +3239,16 @@ export const comparisons: Record<string, MarketingContent.ComparisonPage> = {
 				them: "Not a core feature",
 			},
 			{ label: "Status pages", us: "Included", them: "Included on higher tiers" },
+			{
+				label: "Status page design",
+				us: "Your own markup and styles, in Liquid",
+				them: "Logo, as a paid branding add-on",
+			},
+			{
+				label: "Status page address",
+				us: "Uptime's address, at /status/your-page",
+				them: "Your own domain, in the same add-on",
+			},
 		],
 		features: [
 			{
@@ -3167,8 +3262,9 @@ export const comparisons: Record<string, MarketingContent.ComparisonPage> = {
 				icon: "dollar-sign",
 			},
 			{
-				title: "Status pages included",
-				description: "No higher tier required to publish one.",
+				title: "Status pages in your brand",
+				description:
+					"No branding add-on: every page can follow your brand, in your own markup and styles written in Liquid.",
 				icon: "layout-template",
 			},
 			{
@@ -3259,7 +3355,12 @@ export const comparisons: Record<string, MarketingContent.ComparisonPage> = {
 				us: "Included (HTTP and browser)",
 				them: "Not available",
 			},
-			{ label: "Status pages", us: "Included", them: "Included" },
+			{ label: "Status pages", us: "Included", them: "Status badges, no hosted page" },
+			{
+				label: "Status page design",
+				us: "Your own markup and styles, in Liquid",
+				them: "No hosted page to style",
+			},
 		],
 		features: [
 			{
