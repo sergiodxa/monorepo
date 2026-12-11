@@ -33,8 +33,6 @@ import { hstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { Button, Popover, ToggleButton } from "@sdxc/ui";
 import {
-	blocksText,
-	createState,
 	crossReferences,
 	defaultExtensions,
 	deleteBetween,
@@ -197,11 +195,6 @@ function startingDocument(json: string | undefined): Markdown.Document {
 	}
 }
 
-/** @returns Whether the document holds no text worth sending */
-function isEmpty(document: Markdown.Document): boolean {
-	return blocksText(document.children).trim() === "";
-}
-
 /** @returns Whether the caret's textblock sits inside a quote */
 function inQuote(state: EditorState): boolean {
 	let node: Markdown.Node = state.document;
@@ -313,7 +306,7 @@ function sendKeys(): Extension {
 			Enter: (editor) => {
 				if (editor.selectedBlocks) return false;
 				let form = editor.root?.closest("form");
-				if (stopControl(form) || isEmpty(editor.state.document)) return true;
+				if (stopControl(form) || editor.isEmpty) return true;
 				form?.requestSubmit();
 			},
 			"Shift-Enter": (editor) => {
@@ -335,8 +328,7 @@ function sendKeys(): Extension {
  * takes the form data when its `navigate` event fires, so it empties after that.
  */
 function clearAfterSubmit(event: SubmitEvent, editor: Editor, signal: AbortSignal) {
-	let empty = () => editor.run(() => createState(EMPTY_DOCUMENT), "clear");
-	let clear = () => setTimeout(empty);
+	let clear = () => setTimeout(() => editor.clear());
 	let navigation = editor.root?.ownerDocument.defaultView?.navigation;
 	if (navigation === undefined) return clear();
 	let controller = new AbortController();
@@ -345,7 +337,7 @@ function clearAfterSubmit(event: SubmitEvent, editor: Editor, signal: AbortSigna
 	setTimeout(() => {
 		if (!event.defaultPrevented) return;
 		controller.abort();
-		empty();
+		editor.clear();
 	});
 }
 
@@ -441,7 +433,7 @@ export const RichTextField = clientEntry(
 				(event) => {
 					if (event.defaultPrevented) return;
 					let skip = event.submitter instanceof HTMLButtonElement && event.submitter.formNoValidate;
-					if (handle.props.required && !skip && isEmpty(editor.state.document)) {
+					if (handle.props.required && !skip && editor.isEmpty) {
 						event.preventDefault();
 						editor.root?.focus();
 						return;
