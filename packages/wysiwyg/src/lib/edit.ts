@@ -108,6 +108,25 @@ export function insertText(state: EditorState, text: string): EditorState {
 	return caretAfter(replaceRange(state.document, from, to, inserted));
 }
 
+/**
+ * Puts one inline node over the selection as an atom: a mention pill, a sprite emoji, an
+ * image. It takes the marks text typed there would, except code, and the caret lands after
+ * it. A code block holds only text, so there the state comes back unchanged.
+ *
+ * @example insertInline(state, { type: "tag", name: "mention", attributes: { handle: "ada" }, children: [], position })
+ */
+export function insertInline(state: EditorState, node: Markdown.Inline): EditorState {
+	let [from, to] = ordered(state.selection);
+	if (textblockAt(state.document, from.path)?.type === "code") return state;
+	let marks = state.marks ?? marksAt(runsAt(state.document, from.path), from.offset);
+	let atom: Run = {
+		kind: "atom",
+		node,
+		marks: marks.filter((mark) => mark.type !== "code"),
+	};
+	return caretAfter(replaceRange(state.document, from, to, [atom]));
+}
+
 /** Removes the selected content, joining the blocks at either end. A caret is left as it is. */
 export function deleteSelection(state: EditorState): EditorState {
 	if (isCollapsed(state.selection)) return state;
@@ -226,16 +245,9 @@ function splitItem(
 
 /** Inserts a hard break, as Shift+Enter does; a code block takes a newline instead. */
 export function insertLineBreak(state: EditorState): EditorState {
-	let [from, to] = ordered(state.selection);
-	let block = textblockAt(state.document, from.path);
-	if (block?.type === "code") return insertText(state, "\n");
-	let marks = state.marks ?? marksAt(runsAt(state.document, from.path), from.offset);
-	let hardBreak: Run = {
-		kind: "atom",
-		node: { type: "hardBreak", position: NO_POSITION },
-		marks: marks.filter((mark) => mark.type !== "code"),
-	};
-	return caretAfter(replaceRange(state.document, from, to, [hardBreak]));
+	let [from] = ordered(state.selection);
+	if (textblockAt(state.document, from.path)?.type === "code") return insertText(state, "\n");
+	return insertInline(state, { type: "hardBreak", position: NO_POSITION });
 }
 
 /** @returns Whether the textblock at `path` opens a list item, quote or alert it can be lifted out of */

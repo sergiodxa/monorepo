@@ -9,10 +9,11 @@
 
 import type { Markdown } from "@sdxc/markdown";
 
-import type { MarkType } from "./runs.js";
+import type { MarkType, Run } from "./runs.js";
 import type { EditorState, Point } from "./state.js";
+import type { Textblock } from "./tree.js";
 
-import { deleteSelection, segmentable } from "./edit.js";
+import { deleteSelection, insertInline, insertText, segmentable } from "./edit.js";
 import {
 	listKindAt,
 	setBlockType,
@@ -21,7 +22,7 @@ import {
 	toggleList,
 	toggleMark,
 } from "./format.js";
-import { runsOf } from "./runs.js";
+import { findMark, runsOf, sliceRuns } from "./runs.js";
 import { isCollapsed, runsAt, settle, textblockAt } from "./state.js";
 import { NO_POSITION, emptyParagraph, nodeAt, replaceAt } from "./tree.js";
 
@@ -120,6 +121,40 @@ export function markRule(pattern: RegExp, type: Exclude<MarkType, "link">): Inpu
 			};
 		},
 	};
+}
+
+/**
+ * A rule for a completed shortcode such as `:party:`: `lookup` names what it stands for, a
+ * glyph written as text or an inline node such as a sprite emoji tag, and an unknown name
+ * stays as typed. It leaves code alone, an inline code span still open included.
+ *
+ * @example shortcodeRule((name) => (name === "party" ? "🎉" : undefined))
+ */
+export function shortcodeRule(
+	lookup: (name: string) => string | Markdown.Inline | undefined,
+): InputRule {
+	return {
+		pattern: /(?<![\w:]):([\w+-]+):$/,
+		apply({ state, match, from, to }) {
+			let runs = runsOf(textblockAt(state.document, to.path) as Textblock);
+			if (sliceRuns(runs, from.offset, to.offset).some((run) => findMark(run.marks, "code"))) {
+				return undefined;
+			}
+			if (openCodeSpan(sliceRuns(runs, 0, from.offset))) return undefined;
+			let found = lookup(match[1] as string);
+			if (found === undefined) return undefined;
+			let cleared = deleteBetween(state, from, to);
+			return typeof found === "string" ? insertText(cleared, found) : insertInline(cleared, found);
+		},
+	};
+}
+
+/** @returns Whether unmarked text before the caret opens a code span its closing backtick has not ended yet */
+function openCodeSpan(runs: Run[]): boolean {
+	let text = runs
+		.map((run) => (run.kind === "text" && !findMark(run.marks, "code") ? run.text : ""))
+		.join("");
+	return (text.match(/`/g)?.length ?? 0) % 2 === 1;
 }
 
 /** Puts a divider at the caret's block, leaving the caret in an empty paragraph below it. */

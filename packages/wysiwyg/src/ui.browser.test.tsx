@@ -38,6 +38,7 @@ import {
 	Collaboration,
 	defaultExtensions,
 	Editor,
+	insertText,
 	mentions,
 	runsOf,
 	slashCommands,
@@ -52,7 +53,7 @@ const NOWHERE: Markdown.Position = {
 };
 
 /** The tags the fixtures use, registered the way an app would register them. */
-const OPTIONS: Markdown.Options = { tags: { callout: {} } };
+const OPTIONS: Markdown.Options = { tags: { callout: {}, mention: { content: "none" } } };
 
 let mounted: RenderResult | undefined;
 
@@ -146,10 +147,18 @@ async function press(key: "Enter" | "Backspace", modifiers = 0): Promise<void> {
  * (Alt 1, Ctrl 2, Meta 4, Shift 8).
  */
 async function key(
-	name: "ArrowDown" | "ArrowUp" | "Escape" | "Backspace",
+	name: "ArrowDown" | "ArrowUp" | "ArrowLeft" | "ArrowRight" | "Escape" | "Backspace" | "Delete",
 	modifiers = 0,
 ): Promise<void> {
-	let codes = { ArrowDown: 40, ArrowUp: 38, Escape: 27, Backspace: 8 };
+	let codes = {
+		ArrowDown: 40,
+		ArrowUp: 38,
+		ArrowLeft: 37,
+		ArrowRight: 39,
+		Escape: 27,
+		Backspace: 8,
+		Delete: 46,
+	};
 	let event = { key: name, code: name, windowsVirtualKeyCode: codes[name], modifiers };
 	await cdp().send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...event });
 	await cdp().send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
@@ -1020,5 +1029,227 @@ describe("long documents", () => {
 		await cdp().send("Input.imeSetComposition", { text: "に", selectionStart: 1, selectionEnd: 1 });
 		await cdp().send("Input.insertText", { text: "日" });
 		expect(markdown().split("\n\n")[250]).toBe("Paragraph日 250");
+	});
+});
+
+describe("inline atoms", () => {
+	/** A mention pill as the page draws it, so the editor can be checked against it. */
+	function Pill(handle: Handle<{ handle?: string; children?: RemixNode }>) {
+		return () => (
+			<a data-pill="" href={`/people/${handle.props.handle}`}>{`@${handle.props.handle}`}</a>
+		);
+	}
+
+	/** Mounts `source` with the pill component, the caret after `Hi `. */
+	function withPill(source = 'Hi <mention handle="ada" /> there') {
+		let parsed = Markdown.parse(source, OPTIONS);
+		if (parsed.status !== "success") throw parsed.error;
+		let form = document.createElement("form");
+		document.body.append(form);
+		let editor = new Editor(parsed.data.document, { markdown: OPTIONS });
+		mounted = render(
+			<WysiwygEditor
+				editor={editor}
+				components={{ mention: Pill }}
+				name="body"
+				aria-label="Body"
+			/>,
+			{ container: form },
+		);
+		let root = form.querySelector<HTMLElement>("[data-wysiwyg]") as HTMLElement;
+		root.focus();
+		editor.run((state) => ({ ...state, selection: caret({ path: [0], offset: 3 }) }));
+		return { root, editor, markdown: () => fieldMarkdown(form) };
+	}
+
+	test("draws the tag with the app's component, as the page does", () => {
+		let { root } = withPill();
+		let island = root.querySelector("[data-island=mention]") as HTMLElement;
+		expect(island.getAttribute("contenteditable")).toBe("false");
+		expect(island.querySelector("a[data-pill]")?.textContent).toBe("@ada");
+		expect(getComputedStyle(island).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+	});
+
+	test("the caret steps over it as one character", async () => {
+		let { editor } = withPill();
+		await key("ArrowRight");
+		expect(caretOf(editor)).toBe("0:4");
+		await key("ArrowLeft");
+		expect(caretOf(editor)).toBe("0:3");
+	});
+
+	test("Backspace after it and Delete before it remove it whole", async () => {
+		let { editor, markdown } = withPill();
+		await key("ArrowRight");
+		await key("Backspace");
+		expect(markdown()).toBe("Hi  there\n");
+		editor.undo();
+		expect(markdown()).toBe('Hi <mention handle="ada" /> there\n');
+		editor.run((state) => ({ ...state, selection: caret({ path: [0], offset: 3 }) }));
+		await key("Delete");
+		expect(markdown()).toBe("Hi  there\n");
+	});
+
+	test("typing on either side lands beside it", async () => {
+		let { markdown } = withPill();
+		await type("x");
+		await key("ArrowRight");
+		await type("y");
+		expect(markdown()).toBe('Hi x<mention handle="ada" />y there\n');
+	});
+
+	test("copying text around it and pasting keeps it a tag", () => {
+		let { root, editor, markdown } = withPill();
+		editor.run((state) => ({
+			...state,
+			selection: { anchor: { path: [0], offset: 2 }, focus: { path: [0], offset: 5 } },
+		}));
+		let data = new DataTransfer();
+		root.dispatchEvent(
+			new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true }),
+		);
+		expect(data.getData(BLOCKS_MIME_TYPE)).toContain('"name":"mention"');
+		expect(data.getData("text/plain")).toContain("@ada");
+		editor.run((state) => ({ ...state, selection: caret({ path: [0], offset: 9 }) }));
+		root.dispatchEvent(
+			new InputEvent("beforeinput", {
+				inputType: "insertFromPaste",
+				dataTransfer: data,
+				cancelable: true,
+				bubbles: true,
+			}),
+		);
+		expect(markdown()).toBe('Hi <mention handle="ada" /> ther <mention handle="ada" /> e\n');
+	});
+
+	test("a mention item mapped to a node inserts the pill", async () => {
+		let people = mentions<{ label: string }>({
+			items: () => [{ label: "ada" }],
+			node: (person) => ({
+				type: "tag",
+				name: "mention",
+				attributes: { handle: person.label },
+				children: [],
+				position: NOWHERE,
+			}),
+		});
+		let { markdown } = mount("", [...defaultExtensions(), people], (editor) => (
+			<WysiwygSuggestions suggestions={people} editor={editor} aria-label="People">
+				{(person: { label: string }) => person.label}
+			</WysiwygSuggestions>
+		));
+		await type("cc @a");
+		await press("Enter");
+		await type("hi");
+		expect(markdown()).toBe('cc <mention handle="ada" /> hi\n');
+	});
+});
+
+describe("clear", () => {
+	test("empties the editor, keeps focus and takes the next typing", async () => {
+		let { root, editor, markdown } = mount("Hello **there**");
+		let outside = document.createElement("button");
+		document.body.append(outside);
+		editor.clear();
+		expect(editor.isEmpty).toBe(true);
+		expect(document.activeElement).toBe(root);
+		expect(markdown()).toBe("");
+		await type("next");
+		expect(markdown()).toBe("next\n");
+		editor.undo();
+		editor.undo();
+		expect(markdown()).toBe("Hello **there**\n");
+	});
+});
+
+describe("read-only and disabled", () => {
+	/** Draws an editor whose `readOnly` and `disabled` props the test changes. */
+	function controlled(source: string) {
+		let parsed = Markdown.parse(source, OPTIONS);
+		if (parsed.status !== "success") throw parsed.error;
+		let form = document.createElement("form");
+		document.body.append(form);
+		let editor = new Editor(parsed.data.document, { markdown: OPTIONS });
+		let draw = (props: { readOnly?: boolean; disabled?: boolean }) => (
+			<WysiwygEditor editor={editor} name="body" aria-label="Body" {...props} />
+		);
+		mounted = render(draw({}), { container: form });
+		let root = form.querySelector<HTMLElement>("[data-wysiwyg]") as HTMLElement;
+		let field = form.elements.namedItem("body") as HTMLInputElement;
+		let rerender = (props: { readOnly?: boolean; disabled?: boolean }) => {
+			mounted?.root.render(draw(props));
+			mounted?.root.flush();
+		};
+		return { root, editor, field, form, rerender, markdown: () => fieldMarkdown(form) };
+	}
+
+	test("read-only refuses typing, keys, paste and commands, but selects, copies and takes patches", async () => {
+		let { root, editor, rerender, markdown } = controlled("Hello\n\n- [ ] task");
+		rerender({ readOnly: true });
+		expect(root.getAttribute("contenteditable")).toBe("false");
+		expect(root.getAttribute("aria-readonly")).toBe("true");
+		expect(root.hasAttribute("aria-disabled")).toBe(false);
+		expect(root.tabIndex).toBe(0);
+		root.focus();
+		expect(document.activeElement).toBe(root);
+		root.dispatchEvent(
+			new InputEvent("beforeinput", {
+				inputType: "insertText",
+				data: "x",
+				cancelable: true,
+				bubbles: true,
+			}),
+		);
+		await shortcut("b");
+		editor.run((state) => toggleMark(state, "strong"));
+		let box = root.querySelector<HTMLInputElement>("[data-check]") as HTMLInputElement;
+		expect(box.disabled).toBe(true);
+		box.click();
+		expect(markdown()).toBe("Hello\n\n- [ ] task\n");
+		let text = root.querySelector("p") as HTMLElement;
+		getSelection()?.selectAllChildren(text);
+		expect(getSelection()?.toString()).toBe("Hello");
+		let peer = new Editor(editor.state.document);
+		peer.addEventListener("change", (event) => editor.apply(event.patch, { origin: "peer" }));
+		peer.run((state) => ({ ...state, selection: caret({ path: [0], offset: 5 }) }));
+		peer.run((state) => insertText(state, "!"));
+		expect(markdown()).toBe("Hello!\n\n- [ ] task\n");
+		expect(root.textContent).toContain("Hello!");
+		rerender({});
+		expect(root.getAttribute("contenteditable")).toBe("true");
+		expect(root.hasAttribute("aria-readonly")).toBe(false);
+		expect(root.querySelector<HTMLInputElement>("[data-check]")?.disabled).toBe(false);
+	});
+
+	test("disabled leaves the tab order and disables the field, so the form posts nothing for it", () => {
+		let { root, field, form, rerender } = controlled("Hello");
+		rerender({ disabled: true });
+		expect(root.getAttribute("aria-disabled")).toBe("true");
+		expect(root.hasAttribute("aria-readonly")).toBe(false);
+		expect(root.hasAttribute("tabindex")).toBe(false);
+		expect(field.disabled).toBe(true);
+		expect(new FormData(form).has("body")).toBe(false);
+		rerender({});
+		expect(field.disabled).toBe(false);
+		expect(new FormData(form).has("body")).toBe(true);
+	});
+
+	test("the block handle starts no drag while read-only", () => {
+		let { editor } = controlled("one\n\ntwo");
+		mounted?.root.render(
+			<>
+				<WysiwygEditor editor={editor} name="body" aria-label="Body" readOnly />
+				<WysiwygBlockHandle editor={editor} aria-label="Move" />
+			</>,
+		);
+		mounted?.root.flush();
+		let grip = document.querySelector<HTMLElement>("[data-wysiwyg-handle]") as HTMLElement;
+		let drag = new DragEvent("dragstart", {
+			cancelable: true,
+			bubbles: true,
+			dataTransfer: new DataTransfer(),
+		});
+		grip.dispatchEvent(drag);
+		expect(drag.defaultPrevented).toBe(true);
 	});
 });

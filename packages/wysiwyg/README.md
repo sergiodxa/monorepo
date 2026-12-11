@@ -150,6 +150,14 @@ The current document, selection and pending marks.
 
 Applies an editing function as one undo step, after the extensions' filters. Edits run with the `insertText` kind within a second of each other join into one step, as typing does.
 
+#### `editor.isEmpty`, `editor.clear(): void`, `editor.reset(document): void`
+
+`isEmpty` is true while the document is one empty paragraph. `clear()` empties it and `reset(document)` loads another, each as one undo step that keeps focus, as a composer does after sending.
+
+#### `editor.readOnly`, `editor.disabled`
+
+Set either to refuse typing, keys, paste, drop, `run`, undo and block moves, and to lock what islands draw. Selection, copy, `apply`, `amend`, `clear` and `reset` still work. `readOnly` keeps the element focusable with `aria-readonly`; `disabled` takes it out of the tab order with `aria-disabled`. `editor.editable` is true while neither is set.
+
 #### `editor.undo(): void`, `editor.redo(): void`
 
 Step back and forward through this editor's own edits; patches applied with `apply` stay.
@@ -198,6 +206,7 @@ Starts a state on a document: positions dropped, inline content normalized, the 
 
 Each takes a state and returns the next one, so it runs through `editor.run` or on its own.
 
+- `insertInline(state, node)` puts an inline node, such as a mention pill tag, over the selection as one character the caret steps over and a delete removes whole.
 - `insertText(state, text)`, `insertParagraph(state)`, `insertLineBreak(state)`, `deleteBackward(state)`, `deleteForward(state)` and `deleteSelection(state)` type and delete the way the keyboard does, lifting a list item or quoted paragraph out at its start.
 - `toggleMark(state, "strong" | "emphasis" | "strikethrough" | "code")` formats the selected range, or the next typed text on a caret; `hasMark(state, type)` answers whether the selection carries it.
 - `setLink(state, href: string | null)` links or unlinks the selection, or the link around the caret.
@@ -258,7 +267,7 @@ A form posted while an upload runs carries its `blob:` URL, so the server accept
 An `Extension` changes how the editor responds; every field is optional, and a later extension wins where two overlap.
 
 - `keys`: Commands by combination, such as `Mod-b` or `Mod-Shift-z`, where `Mod` is Cmd or Ctrl. `null` removes every earlier command for that key, and a command returning `false` lets the key through.
-- `rules`: `InputRule`s run after each typed character. `blockRule(pattern, transform)` handles a prefix typed at the start of a paragraph, and `markRule(pattern, type)` text between delimiters, its pattern capturing the opening delimiter, the text and the closing one.
+- `rules`: `InputRule`s run after each typed character. `blockRule(pattern, transform)` handles a prefix typed at the start of a paragraph, `markRule(pattern, type)` text between delimiters, its pattern capturing the opening delimiter, the text and the closing one, and `shortcodeRule(lookup)` a completed `:name:`, written as the text or inline node `lookup(name)` returns, outside code.
 - `paste(context)`, `pastedHTML(node)`, `pastedText(text, options)` and `pasted(blocks, context)` take part in a paste: the whole paste, the parsed HTML, the plain text, then the blocks it produced.
 - `copiedText(blocks)`: The plain text copied blocks carry.
 - `views`: `NodeViewFactory`s by tag name or node type. A `NodeView` with a `content` element keeps the node's blocks, or a code block's text, editable inside it.
@@ -274,9 +283,9 @@ An `Extension` changes how the editor responds; every field is optional, and a l
 
 A menu opened by `/` at the start of a line, filtering by each command's `label` and `keywords` and running the picked one. Defaults to `defaultSlashCommands()`, the headings, lists, quote, code block and divider.
 
-#### `mentions(options: { items, trigger? }): Suggestions<Item>`
+#### `mentions(options: { items, trigger?, node? }): Suggestions<Item>`
 
-A menu opened by `@` (or `trigger`) anywhere in a line. `items(query, { signal })` is your lookup, aborted on the next keystroke, and picking an item writes `@label` linked to its `href`, or as plain text for an item without one, which a page parsing `github()` references links.
+A menu opened by `@` (or `trigger`) anywhere in a line. `items(query, { signal })` is your lookup, aborted on the next keystroke, and picking an item writes `@label` linked to its `href`, or as plain text for an item without one, which a page parsing `github()` references links. `node(item)` writes an inline node instead, such as a `<mention>` tag drawn as a pill.
 
 #### `crossReferences(syntax, options?): CrossReferences`
 
@@ -341,7 +350,7 @@ Markdown on the clipboard: pasted plain text reads as Markdown with the extensio
 
 #### `WysiwygEditor`
 
-Draws an `Editor` as a `contenteditable` area and attaches it while mounted. Takes `editor`, `components` (drawing tags and other islands, as `toRemix` takes them), `name` (posts the document from a hidden field, as JSON or as an extension writes it) and any `<div>` attribute. `aria-placeholder` shows while empty, it dispatches bubbling `wysiwyg:change` (`WysiwygChangeEvent`) and `wysiwyg:select` (`WysiwygSelectEvent`), and `--wysiwyg-*` custom properties restyle it: `--wysiwyg-border`, `--wysiwyg-padding`, `--wysiwyg-radius`, `--wysiwyg-min-height`, `--wysiwyg-line-height`, `--wysiwyg-focus-border`, `--wysiwyg-focus-ring`, `--wysiwyg-placeholder-color` and `--wysiwyg-h1-size` to `--wysiwyg-h3-size`.
+Draws an `Editor` as a `contenteditable` area and attaches it while mounted. Takes `editor`, `components` (drawing tags and other islands, as `toRemix` takes them, so an inline tag draws as it does on the page), `name` (posts the document from a hidden field, as JSON or as an extension writes it), `readOnly` and `disabled` (set on the editor live; `disabled` also disables the hidden field) and any `<div>` attribute. `aria-placeholder` shows while empty, it dispatches bubbling `wysiwyg:change` (`WysiwygChangeEvent`) and `wysiwyg:select` (`WysiwygSelectEvent`), and `--wysiwyg-*` custom properties restyle it: `--wysiwyg-border`, `--wysiwyg-padding`, `--wysiwyg-radius`, `--wysiwyg-min-height`, `--wysiwyg-line-height`, `--wysiwyg-focus-border`, `--wysiwyg-focus-ring`, `--wysiwyg-placeholder-color` and `--wysiwyg-h1-size` to `--wysiwyg-h3-size`.
 
 #### `WysiwygSuggestions`
 
@@ -459,7 +468,28 @@ let editor = new Editor(document, { extensions: [...defaultExtensions(), slash, 
 </>;
 ```
 
-A mention saves as a Markdown link, so it renders everywhere. The signal aborts when the next keystroke replaces the query, so a slow answer never shows over a newer one.
+A mention saves as a Markdown link, so it renders everywhere. To save a pill instead, register an inline tag and map each item to it with `node`, then draw the tag with the same component in `WysiwygEditor`'s `components` and on the page:
+
+```ts
+let position = { start: { line: 1, column: 1, offset: 0 }, end: { line: 1, column: 1, offset: 0 } };
+let people = mentions<Mention>({
+	items: searchPeople,
+	node: (person) => ({
+		type: "tag",
+		name: "mention",
+		attributes: { handle: person.label },
+		children: [],
+		position,
+	}),
+});
+let extensions = [
+	...defaultExtensions(),
+	people,
+	{ markdown: { tags: { mention: { content: "none" } } } },
+];
+```
+
+The pill is one character: the caret steps over it, Backspace removes it whole, and copying and pasting text around it keeps the tag. The signal aborts when the next keystroke replaces the query, so a slow answer never shows over a newer one.
 
 ## Pattern: Issue And Pull Request References
 

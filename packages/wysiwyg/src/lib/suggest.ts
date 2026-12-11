@@ -7,12 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Markdown } from "@sdxc/markdown";
+
 import type { Editor } from "./editor.js";
 import type { Extension, KeyCommand } from "./extension.js";
 import type { BlockType, ListKind } from "./format.js";
 import type { EditorState, Point } from "./state.js";
 
-import { insertText, segmentable } from "./edit.js";
+import { insertInline, insertText, segmentable } from "./edit.js";
 import { TypedEventTarget } from "./events.js";
 import { setBlockType, toggleBlockquote, toggleList } from "./format.js";
 import { deleteBetween, insertThematicBreak } from "./rules.js";
@@ -307,13 +309,19 @@ export interface Mention {
 /**
  * Mentions: picking an item replaces `@query` with a link to it, which every Markdown
  * renderer draws, or with the plain `@label` for an item without `href`, which a page's
- * cross-reference parse links. `items` is the app's own lookup, aborted on the next keystroke.
+ * cross-reference parse links. `node` writes an inline node instead, such as a pill tag.
  *
  * @example mentions({ items: (query, { signal }) => searchPeople(query, signal) })
+ * @example mentions({ items, node: (person) => ({ type: "tag", name: "mention", attributes: { handle: person.label }, children: [], position }) })
  */
 export function mentions<Item extends Mention>(options: {
 	trigger?: string;
 	items: Suggestions.Options<Item>["items"];
+	/**
+	 * The inline node a pick writes, which the caret steps over and a delete removes whole;
+	 * returning `undefined` writes the link or plain `@label` instead.
+	 */
+	node?(item: Item): Markdown.Inline | undefined;
 }): Suggestions<Item> {
 	let trigger = options.trigger ?? "@";
 	return new Suggestions<Item>({
@@ -321,6 +329,8 @@ export function mentions<Item extends Mention>(options: {
 		items: options.items,
 		select(item, { state, range }) {
 			let next = deleteBetween(state, range.from, range.to);
+			let node = options.node?.(item);
+			if (node) return insertText({ ...insertInline(next, node), marks: [] }, " ");
 			if (item.href === undefined) return insertText(next, `${trigger}${item.label} `);
 			next = insertText(
 				{ ...next, marks: [{ type: "link", href: item.href }] },

@@ -89,9 +89,12 @@ export function moveBlocks(
 	return { state: settled, range: moved };
 }
 
-/** @returns The blocks in `range` as JSON for {@link BLOCKS_MIME_TYPE}, positions left out */
-export function blocksJSON(state: EditorState, range: BlockRange): string {
-	let children = state.document.children.slice(range.from, range.to + 1);
+/** @returns The blocks in `range`, or the blocks given, as JSON for {@link BLOCKS_MIME_TYPE}, positions left out */
+export function blocksJSON(
+	state: EditorState,
+	range: BlockRange | readonly Markdown.Block[],
+): string {
+	let children = "from" in range ? state.document.children.slice(range.from, range.to + 1) : range;
 	return JSON.stringify(children, (key, value: unknown) =>
 		key === "position" ? undefined : value,
 	);

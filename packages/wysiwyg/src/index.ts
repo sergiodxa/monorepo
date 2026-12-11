@@ -35,6 +35,7 @@ export {
 	deleteBackward,
 	deleteForward,
 	deleteSelection,
+	insertInline,
 	insertLineBreak,
 	insertParagraph,
 	insertText,
@@ -96,6 +97,7 @@ export {
 	insertThematicBreak,
 	markdownRules,
 	markRule,
+	shortcodeRule,
 } from "./lib/rules.js";
 export { runsOf, withRuns } from "./lib/runs.js";
 export type { ImageSource, UploadOptions } from "./lib/uploads.js";

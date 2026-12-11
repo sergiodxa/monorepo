@@ -76,12 +76,19 @@ export interface WysiwygEditorProps extends Omit<Props<"div">, "children" | "con
 	 * without positions; the server checks it and converts it to whatever it stores.
 	 */
 	name?: string;
+	/** Lets the writer read, select and copy but not edit, as a read-only field does; follows the prop live. */
+	readOnly?: boolean;
+	/**
+	 * Refuses edits as `readOnly` does, leaves the tab order and disables the hidden field, so
+	 * the form posts nothing for it, as a disabled form control does.
+	 */
+	disabled?: boolean;
 }
 
 /**
  * Draws an {@link Editor} as a `contenteditable` area and attaches it while mounted. With a
- * `name` it posts the document from a hidden field, and a form reset puts back
- * the document it mounted with. `aria-placeholder` shows while empty; `--wysiwyg-*` restyle it.
+ * `name` it posts the document from a hidden field, and a form reset puts back the document
+ * it mounted with. `aria-placeholder` shows while empty; `--wysiwyg-*` restyle it.
  *
  * @example let editor = new Editor(document); <WysiwygEditor editor={editor} name="body" />
  */
@@ -143,9 +150,7 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 		resized.observe(node);
 		signal.addEventListener("abort", () => resized.disconnect());
 		placeAnchors();
-		node
-			.closest("form")
-			?.addEventListener("reset", () => editor.run(() => start, "reset"), { signal });
+		node.closest("form")?.addEventListener("reset", () => editor.reset(start.document), { signal });
 	}
 
 	/**
@@ -177,7 +182,7 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 
 	/** Shows where a block dragged by its handle would land, and lets it drop there. */
 	function dragOver(node: HTMLElement, event: DragEvent): void {
-		if (DRAGGING.value?.editor !== handle.props.editor) return;
+		if (DRAGGING.value?.editor !== handle.props.editor || !handle.props.editor.editable) return;
 		event.preventDefault();
 		if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
 		showDrop(dropTarget(node, event.clientY));
@@ -223,8 +228,18 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 	}
 
 	return () => {
-		let { editor: _editor, components: _components, name, mix, ...native } = handle.props;
-		let names = anchorsOf(handle.props.editor);
+		let {
+			editor,
+			components: _components,
+			name,
+			readOnly = false,
+			disabled = false,
+			mix,
+			...native
+		} = handle.props;
+		editor.readOnly = readOnly;
+		editor.disabled = disabled;
+		let names = anchorsOf(editor);
 		return (
 			<div mix={css({ display: "grid", position: "relative" })}>
 				<span
@@ -363,7 +378,7 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 								borderRadius: "0.375rem",
 								userSelect: "none",
 							},
-							"& span[data-island]": {
+							"& span[data-island]:not([data-component])": {
 								padding: "0 0.25rem",
 								borderRadius: "0.25rem",
 								backgroundColor: "var(--ui-neutral-bg-tint, #f4f4f5)",
@@ -379,6 +394,7 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 						type="hidden"
 						name={name}
 						defaultValue={startValue}
+						disabled={disabled}
 						mix={ref((node) => (hidden = node))}
 					/>
 				) : null}
@@ -697,6 +713,7 @@ export function WysiwygBlockHandle(handle: Handle<WysiwygBlockHandleProps>) {
 	function dragStart(event: DragEvent): void {
 		let editor = handle.props.editor;
 		let range = rangeOf(editor);
+		if (!editor.editable) return event.preventDefault();
 		if (!range || !event.dataTransfer) return;
 		editor.selectBlocks(range.from, range.to);
 		DRAGGING.value = { editor, range };
@@ -767,6 +784,8 @@ function islandRenderer(
 			element.addEventListener("wysiwyg:island", (event) => replace(event.node));
 			root.render(<TagIsland node={node} markdown={markdown} components={components} />);
 		} else {
+			if (node.type === "tag" && components?.[node.name])
+				element.setAttribute("data-component", "");
 			root.render(<>{toRemix(node, { components }) ?? null}</>);
 		}
 		return () => root.dispose();

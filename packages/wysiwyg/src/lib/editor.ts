@@ -62,6 +62,7 @@ import { applyInput } from "./input.js";
 import { fromHTML, fromText, insertBlocks } from "./paste.js";
 import { applyPatch, diff, mapSelection, transform } from "./patch.js";
 import { applyInputRules } from "./rules.js";
+import { plainText, runsOf, sliceRuns, withRuns } from "./runs.js";
 import {
 	caret,
 	comparePoints,
@@ -72,7 +73,7 @@ import {
 	settle,
 	textblockAt,
 } from "./state.js";
-import { fillTags, replaceAt, samePath } from "./tree.js";
+import { fillTags, NO_POSITION, replaceAt, samePath } from "./tree.js";
 
 /** The input types composition produces, which the browser applies and the editor reads back. */
 const COMPOSITION_INPUTS = new Set([
@@ -83,6 +84,23 @@ const COMPOSITION_INPUTS = new Set([
 
 /** Input types whose target range, when the browser gives one, is what they change. */
 const RANGED_INPUTS = /^(delete|insertReplacementText|insertFromDrop)/;
+
+/** What {@link Editor.clear} leaves: one empty paragraph, which normalizing an empty document adds. */
+const EMPTY_DOCUMENT: Markdown.Document = { type: "document", children: [], position: NO_POSITION };
+
+/** Sets the ARIA state `name` to `"true"` while `on`, and removes it otherwise. */
+function setFlag(element: HTMLElement, name: string, on: boolean): void {
+	if (on) element.setAttribute(name, "true");
+	else element.removeAttribute(name);
+}
+
+/** @returns The HTML of what `range` holds, for another app's paste */
+function rangeHTML(range: Range): string {
+	let holder = range.startContainer.ownerDocument?.createElement("div");
+	if (!holder) return "";
+	holder.append(range.cloneContents());
+	return holder.innerHTML;
+}
 
 /** Dispatched on the editor after an edit changes the document. */
 export class EditorChangeEvent extends Event {
@@ -178,6 +196,9 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	#extensions: Extension[];
 	#keys: Map<string, KeyCommand[]>;
 	#rules: InputRule[];
+	#readOnly = false;
+	#disabled = false;
+	#locked: HTMLElement[] = [];
 
 	/**
 	 * @param document - The document to start from; the selection starts at its beginning
@@ -215,11 +236,11 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 			options.islands,
 			(node) => views.get(viewKey(node)) ?? options.views?.(node),
 		);
-		root.contentEditable = "true";
 		root.setAttribute("role", "textbox");
 		root.setAttribute("aria-multiline", "true");
 		root.replaceChildren();
 		this.#view.draw(this.#state.document);
+		this.#applyMode();
 		this.redecorate();
 		let signal = controller.signal;
 		options.signal?.addEventListener("abort", () => this.#release(controller), { signal });
@@ -262,10 +283,122 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	 * @example editor.run((state) => toggleList(state, "task"))
 	 */
 	run(command: (state: EditorState) => EditorState, kind = "command"): void {
+		if (!this.editable) return;
 		this.#commit(command(this.state), kind);
-		if (!this.#root) return;
+		this.#refocus();
+	}
+
+	/** Whether the document holds nothing but one empty paragraph, as a new or cleared editor does. */
+	get isEmpty(): boolean {
+		let blocks = this.#state.document.children;
+		let only = blocks[0];
+		return blocks.length === 1 && only?.type === "paragraph" && runsOf(only).length === 0;
+	}
+
+	/**
+	 * Empties the document as one undo step, with the caret in the empty paragraph and focus
+	 * kept, as a chat composer does once its message went. It works while read-only too.
+	 *
+	 * @example form.addEventListener("submit", () => setTimeout(() => editor.clear()));
+	 */
+	clear(): void {
+		this.reset(EMPTY_DOCUMENT);
+	}
+
+	/**
+	 * Replaces the whole document as one undo step, with the caret at its start, for loading
+	 * another draft into the same editor. It works while read-only, as a form reset does.
+	 */
+	reset(document: Markdown.Document): void {
+		this.#blocks = undefined;
+		let next = createState(fillTags(document, blockTagNames(this.#extensions)));
+		this.#commit(next, "reset", undefined, true);
+		this.#refocus();
+	}
+
+	/**
+	 * Whether the writer can only read and select: typing, keys, paste, drop, commands and
+	 * block moves are refused, while copy, `apply` and `amend` still work. The element stays
+	 * focusable and carries `aria-readonly`.
+	 */
+	get readOnly(): boolean {
+		return this.#readOnly;
+	}
+
+	set readOnly(value: boolean) {
+		if (value === this.#readOnly) return;
+		this.#readOnly = value;
+		this.#applyMode();
+	}
+
+	/**
+	 * Refuses every edit as {@link readOnly} does, leaves the element out of the tab order and
+	 * marks it `aria-disabled`, as a disabled form control is.
+	 */
+	get disabled(): boolean {
+		return this.#disabled;
+	}
+
+	set disabled(value: boolean) {
+		if (value === this.#disabled) return;
+		this.#disabled = value;
+		this.#applyMode();
+	}
+
+	/** Whether the writer may edit: neither {@link readOnly} nor {@link disabled}. */
+	get editable(): boolean {
+		return !this.#readOnly && !this.#disabled;
+	}
+
+	/** Puts focus and the selection back in the attached element after a command, while it is editable. */
+	#refocus(): void {
+		if (!this.#root || !this.editable) return;
 		this.#root.focus({ preventScroll: true });
 		this.#placeSelection();
+	}
+
+	/**
+	 * Writes the editing mode onto the attached element: `contenteditable`, the ARIA state and
+	 * the tab order, and locks every field and editable area drawn inside it while it reads only.
+	 */
+	#applyMode(): void {
+		let root = this.#root;
+		if (!root) return;
+		root.contentEditable = this.editable ? "true" : "false";
+		setFlag(root, "aria-readonly", this.#readOnly && !this.#disabled);
+		setFlag(root, "aria-disabled", this.#disabled);
+		if (this.#readOnly && !this.#disabled) root.tabIndex = 0;
+		else root.removeAttribute("tabindex");
+		if (this.editable) this.#unlock();
+		else this.#lock(root);
+	}
+
+	/**
+	 * Takes editing away from what islands and views drew inside `root`, their editable areas
+	 * and form fields, remembering each so {@link #unlock} gives back only what it took.
+	 */
+	#lock(root: HTMLElement): void {
+		this.#locked = this.#locked.filter((element) => element.isConnected);
+		let found = root.querySelectorAll<HTMLElement>(
+			'[contenteditable="true"], input, select, textarea, button',
+		);
+		for (let element of found) {
+			if (element.isContentEditable && element.contentEditable === "true") {
+				element.contentEditable = "false";
+			} else if ("disabled" in element && !element.disabled) {
+				(element as HTMLInputElement).disabled = true;
+			} else continue;
+			this.#locked.push(element);
+		}
+	}
+
+	/** Gives back the editing {@link #lock} took. */
+	#unlock(): void {
+		for (let element of this.#locked) {
+			if ("disabled" in element) (element as HTMLInputElement).disabled = false;
+			else element.contentEditable = "true";
+		}
+		this.#locked = [];
 	}
 
 	/**
@@ -311,6 +444,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	 * at `target`, keeping them selected; a target past the last block moves them to the end.
 	 */
 	moveBlocks(target: number): void {
+		if (!this.editable) return;
 		let range = this.selectedBlocks ?? blocksOfSelection(this.state.selection);
 		let moved = moveBlocks(this.#state, range, target);
 		if (moved.state === this.#state) return;
@@ -419,6 +553,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	 * @example input.addEventListener("change", () => editor.insertFiles([...(input.files ?? [])]));
 	 */
 	insertFiles(files: File[]): boolean {
+		if (!this.editable) return false;
 		let taken = this.#takeFiles(this.state, files);
 		if (taken && this.#root) {
 			this.#root.focus({ preventScroll: true });
@@ -451,13 +586,13 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	/** Gives pasted files to the extensions, ahead of the text and HTML the clipboard also holds. */
 	#pasteFiles(event: ClipboardEvent): void {
 		let files = [...(event.clipboardData?.files ?? [])];
-		if (this.#blocks || files.length === 0) return;
+		if (this.#blocks || files.length === 0 || !this.editable) return;
 		if (this.#takeFiles(this.state, files)) event.preventDefault();
 	}
 
 	/** Lets files dragged from outside drop here while an extension takes files. */
 	#dragOverFiles(event: DragEvent): void {
-		if (!event.dataTransfer?.types.includes("Files")) return;
+		if (!event.dataTransfer?.types.includes("Files") || !this.editable) return;
 		if (!this.#extensions.some((extension) => "files" in extension)) return;
 		event.preventDefault();
 		event.dataTransfer.dropEffect = "copy";
@@ -467,7 +602,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	#dropFiles(event: DragEvent): void {
 		let files = [...(event.dataTransfer?.files ?? [])];
 		let root = this.#root;
-		if (files.length === 0 || !root) return;
+		if (files.length === 0 || !root || !this.editable) return;
 		let selection = selectionAtPoint(root, event.clientX, event.clientY);
 		let state = selection ? { ...this.#state, selection, marks: null } : this.state;
 		if (!this.#takeFiles(state, files)) return;
@@ -478,6 +613,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 
 	/** Steps back to the state before the last edit. */
 	undo(): void {
+		if (!this.editable) return;
 		let step = undo(this.#history, this.state);
 		if (!step) return;
 		this.#history = step.history;
@@ -486,6 +622,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 
 	/** Steps forward to the state the last undo left. */
 	redo(): void {
+		if (!this.editable) return;
 		let step = redo(this.#history, this.state);
 		if (!step) return;
 		this.#history = step.history;
@@ -497,6 +634,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		if (controller !== this.#controller) return;
 		controller.abort();
 		this.#decorations.clear();
+		this.#unlock();
 		this.#view?.dispose();
 		this.#root?.removeAttribute("contenteditable");
 		this.#controller = undefined;
@@ -505,8 +643,12 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		this.#composing = undefined;
 	}
 
-	/** Records an edit for undo and shows it, unless it changed nothing. */
-	#commit(next: EditorState, kind: string, dirty?: Path): void {
+	/**
+	 * Records an edit for undo and shows it, unless it changed nothing. While the editor reads
+	 * only, it draws the current state back instead, unless `force` says the edit is the app's.
+	 */
+	#commit(next: EditorState, kind: string, dirty?: Path, force = false): void {
+		if (!force && !this.editable) return this.#refuse(dirty);
 		if (next === this.#state && !dirty) return;
 		let filtered = this.#filter(next);
 		if (!filtered) return this.#refuse(dirty);
@@ -580,6 +722,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		let previous = this.#state;
 		this.#state = next;
 		this.#view?.draw(next.document, dirty);
+		if (this.#root && !this.editable) this.#lock(this.#root);
 		if (this.#blocks && next.document !== previous.document) {
 			this.#blocks = mapBlocks(this.#blocks, previous.document, next);
 		}
@@ -684,15 +827,47 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		this.#selected();
 	}
 
-	/** Copies selected blocks with {@link writeClipboard}, and removes them too on cut. */
+	/**
+	 * Copies selected blocks with {@link writeClipboard}, or text selected within one line with
+	 * its inline nodes kept, and removes what it copied on cut.
+	 */
 	#copy(event: ClipboardEvent, cut: boolean): void {
+		let data = event.clipboardData;
+		if (!data || (cut && !this.editable)) return;
 		let range = this.selectedBlocks;
-		if (!range || !event.clipboardData) return;
+		if (!range) return this.#copyText(event, data, cut);
 		event.preventDefault();
-		this.writeClipboard(event.clipboardData, range);
+		this.writeClipboard(data, range);
 		if (!cut) return;
 		this.#blocks = undefined;
 		this.run((state) => removeBlocks(state, range));
+	}
+
+	/**
+	 * Copies text selected within one textblock as a paragraph under {@link BLOCKS_MIME_TYPE},
+	 * beside the browser's own HTML and text, so a paste keeps a mention pill or a sprite emoji.
+	 */
+	#copyText(event: ClipboardEvent, data: DataTransfer, cut: boolean): void {
+		let state = this.state;
+		let [from, to] = ordered(state.selection);
+		let block = textblockAt(state.document, from.path);
+		if (isCollapsed(state.selection) || !samePath(from.path, to.path) || block?.type === "code") {
+			return;
+		}
+		if (!block) return;
+		let runs = sliceRuns(runsOf(block), from.offset, to.offset);
+		if (!runs.some((run) => run.kind === "atom")) return;
+		let paragraph = withRuns(
+			{ type: "paragraph", attributes: {}, children: [], position: NO_POSITION },
+			runs,
+		);
+		let selection = this.#root?.ownerDocument.getSelection();
+		let html = selection && selection.rangeCount > 0 ? rangeHTML(selection.getRangeAt(0)) : "";
+		event.preventDefault();
+		data.setData(BLOCKS_MIME_TYPE, blocksJSON(state, [paragraph]));
+		data.setData("text/plain", selection?.toString() ?? plainText(runs));
+		if (html) data.setData("text/html", html);
+		if (cut) this.run(deleteSelection);
 	}
 
 	/** Takes the browser's selection into the state, which forgets marks set on a caret that moved. */
@@ -707,7 +882,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	#beforeInput(event: InputEvent): void {
 		if (this.#composing || COMPOSITION_INPUTS.has(event.inputType)) return;
 		event.preventDefault();
-		if (this.#blocks) return;
+		if (this.#blocks || !this.editable) return;
 		let state = this.state;
 		let range = RANGED_INPUTS.test(event.inputType) ? event.getTargetRanges()[0] : undefined;
 		let targeted = range && this.#root ? rangeToSelection(this.#root, range) : undefined;
@@ -748,7 +923,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	 * browser unless every command for it lets the key through.
 	 */
 	#keyDown(event: KeyboardEvent): void {
-		if (event.isComposing) return;
+		if (event.isComposing || !this.editable) return;
 		let commands = this.#keys.get(keyName(event));
 		if (!commands) return;
 		for (let command of commands) {
@@ -814,7 +989,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		if (caretInDOM && isCollapsed(caretInDOM) && samePath(caretInDOM.focus.path, path)) {
 			next = { ...next, selection: caretInDOM };
 		}
-		let filtered = this.#filter(next);
+		let filtered = this.editable ? this.#filter(next) : null;
 		if (!filtered) return this.#refuse(path);
 		this.#history = record(this.#history, base, filtered, "insertText", Date.now());
 		this.#show(filtered, path);
@@ -826,7 +1001,8 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		if (!box) return;
 		event.preventDefault();
 		let item = box.closest("li[data-path]");
-		if (item) this.#commit(toggleChecked(this.#state, pathOf(item)), "toggleChecked");
+		if (item && this.editable)
+			this.#commit(toggleChecked(this.#state, pathOf(item)), "toggleChecked");
 	}
 
 	/** Follows the browser's selection, telling listeners when it moved. */

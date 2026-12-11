@@ -138,3 +138,60 @@ describe("filters", () => {
 		expect(marked(editor.state)).toBe("|xa\n");
 	});
 });
+
+describe("Editor.clear, reset and isEmpty", () => {
+	test("isEmpty holds for one empty paragraph only", () => {
+		expect(editorOf("|").isEmpty).toBe(true);
+		expect(editorOf("|a").isEmpty).toBe(false);
+		expect(editorOf("# |").isEmpty).toBe(false);
+		expect(editorOf("|\n\n---").isEmpty).toBe(false);
+	});
+
+	test("clear empties the document as one undo step with the caret in the empty paragraph", () => {
+		let editor = editorOf("# Title\n\nbody|");
+		let changes: string[] = [];
+		editor.addEventListener("change", (event) => changes.push(event.patch.length ? "change" : ""));
+		editor.clear();
+		expect(editor.isEmpty).toBe(true);
+		expect(marked(editor.state)).toBe("|\n");
+		expect(changes).toEqual(["change"]);
+		editor.undo();
+		expect(Markdown.stringify(editor.state.document)).toEqual({
+			status: "success",
+			data: "# Title\n\nbody\n",
+		});
+	});
+
+	test("reset loads another document with the caret at its start", () => {
+		let editor = editorOf("old|");
+		editor.reset(stateOf("new **draft**|").document);
+		expect(marked(editor.state)).toBe("|new **draft**\n");
+	});
+});
+
+describe("Editor.readOnly and disabled", () => {
+	test("refuse commands, undo and block moves while patches, amend, clear and reset still land", () => {
+		let editor = editorOf("one|\n\ntwo");
+		let peer = editorOf("one\n\ntwo|");
+		type(editor, "!");
+		editor.readOnly = true;
+		expect(editor.editable).toBe(false);
+		type(editor, "?");
+		editor.undo();
+		editor.moveBlocks(2);
+		expect(marked(editor.state)).toBe("one!|\n\ntwo\n");
+		peer.addEventListener("change", (event) => editor.apply(event.patch, { origin: "peer" }));
+		type(peer, "s");
+		editor.amend((state) => insertText({ ...state, selection: stateOf("|").selection }, "x"));
+		expect(marked(editor.state)).toBe("x|one!\n\ntwos\n");
+		editor.readOnly = false;
+		editor.disabled = true;
+		type(editor, "?");
+		expect(marked(editor.state)).toBe("x|one!\n\ntwos\n");
+		editor.clear();
+		expect(editor.isEmpty).toBe(true);
+		editor.disabled = false;
+		type(editor, "ok");
+		expect(marked(editor.state)).toBe("ok|\n");
+	});
+});
