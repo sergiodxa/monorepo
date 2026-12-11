@@ -7,9 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { iife } from "@sdxc/iife";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { withBundleCache } from "./caching";
+import { withBundleCache, withStreamCache } from "./caching";
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -137,5 +138,87 @@ describe(withBundleCache.name, () => {
 		expect(picked.headers.get("Cache-Control")).toContain("private");
 		expect(picked.headers.get("Vary")?.toLowerCase()).toContain("cookie");
 		expect(picked.headers.get("ETag")).not.toBe(shared.headers.get("ETag"));
+	});
+});
+
+/** The size workerd reads a byte or string response body in. */
+const WORKERD_READ_SIZE = 4096;
+
+/** The platform `Response`, kept before a test swaps in the workerd stand-in. */
+const PLATFORM_RESPONSE = globalThis.Response;
+
+/**
+ * A `Response` that reads a byte or string body in 4 KB pieces, as workerd does, and keeps a
+ * stream body's own chunks. Node reads such a body in one piece, which hides the split.
+ */
+class WorkerdResponse extends PLATFORM_RESPONSE {
+	constructor(body?: BodyInit | null, init?: ResponseInit) {
+		super(inPieces(body), init);
+	}
+}
+
+/** A byte or string body as a stream of 4 KB chunks; any other body as it was. */
+function inPieces(body: BodyInit | null | undefined): BodyInit | null | undefined {
+	let bytes = iife(() => {
+		if (typeof body === "string") return new TextEncoder().encode(body);
+		if (body instanceof Uint8Array) return body;
+		return undefined;
+	});
+	if (bytes === undefined) return body;
+	let whole = bytes;
+	return new ReadableStream<Uint8Array>({
+		start(controller) {
+			for (let at = 0; at < whole.length; at += WORKERD_READ_SIZE) {
+				controller.enqueue(whole.slice(at, at + WORKERD_READ_SIZE));
+			}
+			controller.close();
+		},
+	});
+}
+
+/** The text of a response's first read, which is all a blocking frame inlines. */
+async function firstRead(response: Response): Promise<string> {
+	let reader = response.body?.getReader();
+	let first = await reader?.read();
+	return new TextDecoder().decode(first?.value);
+}
+
+/**
+ * A page past 4 KB answered from bytes once reached a frame in 4 KB pieces, so the frame
+ * inlined only the first and cut the page's import map in two, printing it as text.
+ */
+describe("a page a frame inlines", () => {
+	/** A page whose import map runs past the first 4 KB read. */
+	let html = `<script type="importmap">{"imports":{${'"a":"b",'.repeat(1200)}"z":"z"}}</script>`;
+
+	test("arrives in one read from a stream-cache miss and hit", async () => {
+		vi.stubGlobal("__BUILD_ID__", "b1");
+		vi.stubEnv("PROD", true);
+		vi.stubGlobal("caches", { default: memoryCache() });
+		vi.stubGlobal("Response", WorkerdResponse);
+		let render = async () =>
+			new Response(html, {
+				headers: { "content-type": "text/html", "Cache-Control": "public, max-age=60" },
+			});
+		let request = new Request("https://sdxc.dev/showcase/tern/demo");
+
+		let miss = await withStreamCache(request, "", render);
+		let hit = await withStreamCache(request, "", render);
+		vi.unstubAllEnvs();
+
+		expect(await firstRead(miss)).toBe(html);
+		expect(await firstRead(hit)).toBe(html);
+	});
+
+	test("arrives in one read from the bundle cache", async () => {
+		vi.stubGlobal("__BUILD_ID__", "b1");
+		vi.stubGlobal("Response", WorkerdResponse);
+
+		let response = await withBundleCache(
+			new Request("https://sdxc.dev/docs"),
+			new Response(html, { headers: { "content-type": "text/html" } }),
+		);
+
+		expect(await firstRead(response)).toBe(html);
 	});
 });

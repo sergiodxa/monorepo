@@ -62,7 +62,10 @@ export async function withBundleCache(
 	let body = await response.text();
 	let headers = await cacheHeaders(request, response.headers, variant, response.status);
 	writeDeployCache(request, variant, new Response(body, { status: response.status, headers }));
-	return await conditional(request, new Response(body, { status: response.status, headers }));
+	return await conditional(
+		request,
+		inOneChunk(new TextEncoder().encode(body), { status: response.status, headers }),
+	);
 }
 
 /**
@@ -140,8 +143,9 @@ export async function withStreamCache(
 	let headers = await cacheHeaders(request, rendered.headers, variant, rendered.status);
 	/**
 	 * A public page is buffered before the colo stores it, so the write does not
-	 * wait on the client reading the stream. A private or failed response keeps
-	 * the renderer's body as it was.
+	 * wait on the client reading the stream, and goes out as one chunk so a frame
+	 * that loads it inlines all of it. A private or failed response keeps the
+	 * renderer's body as it was.
 	 */
 	let share =
 		request.method === "GET" &&
@@ -157,7 +161,7 @@ export async function withStreamCache(
 
 	let bytes = new Uint8Array(await rendered.arrayBuffer());
 	writeDeployCache(request, variant, new Response(bytes, { status: rendered.status, headers }));
-	return await conditional(request, new Response(bytes, { status: rendered.status, headers }));
+	return await conditional(request, inOneChunk(bytes, { status: rendered.status, headers }));
 }
 
 /**
@@ -172,7 +176,11 @@ async function readDeployCache(request: Request, variant: string): Promise<Respo
 	if (cache === null || key === null) return null;
 	let hit = await cache.match(key);
 	if (!hit) return null;
-	return await conditional(request, await asOneChunk(hit));
+	let bytes = new Uint8Array(await hit.arrayBuffer());
+	return await conditional(
+		request,
+		inOneChunk(bytes, { status: hit.status, headers: hit.headers }),
+	);
 }
 
 /**
@@ -209,16 +217,23 @@ function deployCacheKey(request: Request, variant: string): string | null {
 	return key.href;
 }
 
-/** A stored response with its whole body in one chunk, which a blocking frame inlines entire. */
-async function asOneChunk(response: Response): Promise<Response> {
-	let bytes = new Uint8Array(await response.arrayBuffer());
+/**
+ * A page whose whole body arrives in one read. A blocking frame inlines only the first read of
+ * the page it loads, and workerd reads a byte or string body in 4 KB pieces, so a page answered
+ * from bytes is otherwise cut mid-markup wherever it runs past 4 KB.
+ *
+ * @param bytes - The whole page.
+ * @param init - The page's status and headers.
+ * @returns The page as a stream of exactly one chunk.
+ */
+export function inOneChunk(bytes: Uint8Array, init: ResponseInit): Response {
 	let body = new ReadableStream<Uint8Array>({
 		start(controller) {
 			controller.enqueue(bytes);
 			controller.close();
 		},
 	});
-	return new Response(body, { status: response.status, headers: response.headers });
+	return new Response(body, init);
 }
 
 /**
