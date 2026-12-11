@@ -38,11 +38,13 @@ import {
 	deleteBetween,
 	Editor,
 	hasMark,
+	insertInline,
 	insertParagraph,
 	insertText,
 	listKindAt,
 	referenceSuggestions,
 	setLink,
+	shortcodeRule,
 	Suggestions,
 	toggleBlockquote,
 	toggleList,
@@ -53,6 +55,9 @@ import { WysiwygEditor, WysiwygSuggestions } from "@sdxc/wysiwyg/ui";
 import { clientEntry, on, ref } from "remix/component";
 
 import { CATALOG } from "~/resources/views/demo-apps/parley/emoji";
+
+/** The tag a picked mention is drawn as, a pill the server stores as the plain `@handle`. */
+export const MENTION_TAG = "mention";
 
 /** The event a demo dispatches on the editable element to write text at its caret. */
 export const RICH_TEXT_INSERT_EVENT = "rich-text:insert";
@@ -135,6 +140,10 @@ export type RichTextFieldProps = {
 	mentions?: RichTextPerson[];
 	/** The aria-label of the mention list. */
 	mentionsLabel?: string;
+	/** Shows the text for reading, selecting and copying only, as a read-only field does. */
+	readOnly?: boolean;
+	/** Refuses edits and posts nothing for the field, as a disabled form control does. */
+	disabled?: boolean;
 	/**
 	 * Turns on GitHub-style references: `#number`, `owner/repo#number`, `@handle` and SHAs
 	 * highlight as typed, a number or handle naming nothing in the lists as unknown.
@@ -227,6 +236,19 @@ function replaceRange(state: EditorState, range: SuggestRange, text: string): Ed
 	return insertText({ ...deleteBetween(state, range.from, range.to), marks: [] }, `${text} `);
 }
 
+/**
+ * Turns a typed `:shortcode:` naming a Unicode emoji in `catalog` into its glyph; a custom
+ * emoji stays as its `:name:`, which the message renderer draws.
+ */
+function shortcodes(catalog: readonly EmojiEntry[]): Extension {
+	let glyphs = new Map<string, string>();
+	for (let entry of catalog) {
+		if (isCustomEmoji(entry)) continue;
+		for (let code of entry.shortcodes) if (!glyphs.has(code)) glyphs.set(code, entry.emoji);
+	}
+	return { rules: [shortcodeRule((name) => glyphs.get(name))] };
+}
+
 /** `:` suggestions over `catalog`, which open once the query is long enough to rank. */
 function emojiSuggestions(catalog: readonly EmojiEntry[]): Suggestions<EmojiEntry> {
 	return new Suggestions<EmojiEntry>({
@@ -237,14 +259,54 @@ function emojiSuggestions(catalog: readonly EmojiEntry[]): Suggestions<EmojiEntr
 	});
 }
 
-/** `@` suggestions over `people`, writing the plain `@handle` a message renderer links. */
+/**
+ * `@` suggestions over `people`, writing a pill the caret steps over and Backspace removes
+ * whole; the server stores it as the plain `@handle` a message renderer links.
+ */
 function mentionSuggestions(people: readonly RichTextPerson[]): Suggestions<RichTextPerson> {
 	return new Suggestions<RichTextPerson>({
 		trigger: "@",
 		items: (query) => matchPeople(people, query),
-		select: (person, { state, range }) => replaceRange(state, range, `@${person.handle}`),
+		select: (person, { state, range }) => {
+			let pill: Markdown.Tag = {
+				type: "tag",
+				name: MENTION_TAG,
+				attributes: { handle: person.handle, name: person.name },
+				children: [],
+				position: EMPTY_POSITION,
+			};
+			let next = insertInline(deleteBetween(state, range.from, range.to), pill);
+			return insertText({ ...next, marks: [] }, " ");
+		},
 	});
 }
+
+/** Registers the mention tag, so a pasted or seeded `<mention>` reads as a pill too. */
+const MENTION_TAGS: Extension = { markdown: { tags: { [MENTION_TAG]: { content: "none" } } } };
+
+/** A mention pill as the editor draws it: the person's name on a tinted chip. */
+function MentionPill(handle: Handle<{ handle?: string; name?: string; children?: RemixNode }>) {
+	return () => (
+		<span
+			data-mention={handle.props.handle}
+			title={`@${handle.props.handle}`}
+			mix={[
+				raw({
+					paddingInline: "0.1875rem",
+					borderRadius: "0.25rem",
+					fontWeight: "600",
+					color: "var(--ui-brand-fg-emphasis)",
+					backgroundColor: "var(--ui-brand-bg-tint)",
+				}),
+			]}
+		>
+			@{handle.props.name ?? handle.props.handle}
+		</span>
+	);
+}
+
+/** The components the editor draws its islands with. */
+const ISLAND_COMPONENTS = { [MENTION_TAG]: MentionPill };
 
 /** A `#` suggestion: the reference with the `#number` a pick writes. */
 type ReferenceItem = RichTextReference & { written: string };
@@ -396,7 +458,8 @@ export const RichTextField = clientEntry(
 				...defaultExtensions(),
 				...(handle.props.send ? [sendKeys()] : []),
 				...(emojiMenu ? [emojiMenu] : []),
-				...(mentionMenu ? [mentionMenu] : []),
+				...(emoji === undefined ? [] : [shortcodes(emoji === "parley" ? CATALOG : emojis)]),
+				...(mentionMenu ? [mentionMenu, MENTION_TAGS] : []),
 				...(issueMenu ? [issueMenu] : []),
 				...(references ? [referenceHighlights(references, mentions ?? [])] : []),
 				markdownClipboard(),
@@ -475,6 +538,8 @@ export const RichTextField = clientEntry(
 				toolbar,
 				labels = DEFAULT_LABELS,
 				required,
+				readOnly,
+				disabled,
 				mentionsLabel = "People to mention",
 				referencesLabel = "Issues and pull requests",
 				"aria-label": label,
@@ -482,6 +547,7 @@ export const RichTextField = clientEntry(
 				"data-shortcut-label": shortcutLabel,
 			} = handle.props;
 			let linked = hasMark(state, "link");
+			let locked = readOnly === true || disabled === true;
 			let list = listKindAt(state.document, state.selection.focus.path);
 			let linkPopover = `${id}-link`;
 			let suggestionMix = raw({
@@ -535,6 +601,7 @@ export const RichTextField = clientEntry(
 							{MARKS.map((mark) => (
 								<FormatToggle
 									label={labels[mark.label]}
+									disabled={locked}
 									pressed={hasMark(state, mark.type)}
 									press={() => run((current) => toggleMark(current, mark.type))}
 								>
@@ -548,6 +615,7 @@ export const RichTextField = clientEntry(
 								aria-label={labels.link}
 								title={labels.link}
 								aria-pressed={linked}
+								disabled={locked}
 								popovertarget={linkPopover}
 								mix={[keepFocus(), squareButton()]}
 							>
@@ -555,6 +623,7 @@ export const RichTextField = clientEntry(
 							</ToggleButton>
 							<FormatToggle
 								label={labels.quote}
+								disabled={locked}
 								pressed={inQuote(state)}
 								press={() => run(toggleBlockquote)}
 							>
@@ -562,6 +631,7 @@ export const RichTextField = clientEntry(
 							</FormatToggle>
 							<FormatToggle
 								label={labels.list}
+								disabled={locked}
 								pressed={list === "bullet"}
 								press={() => run((current) => toggleList(current, "bullet"))}
 							>
@@ -639,6 +709,9 @@ export const RichTextField = clientEntry(
 					<div mix={[raw({ minInlineSize: "0" })]}>
 						<WysiwygEditor
 							editor={editor}
+							components={ISLAND_COMPONENTS}
+							readOnly={readOnly}
+							disabled={disabled}
 							id={id}
 							name={name}
 							aria-label={label}
@@ -699,6 +772,7 @@ function squareButton() {
 /** Props accepted by {@link FormatToggle}. */
 interface FormatToggleProps {
 	label: string;
+	disabled?: boolean;
 	/** Whether the formatting applies where the caret sits. */
 	pressed: boolean;
 	press: () => void;
@@ -708,7 +782,7 @@ interface FormatToggleProps {
 /** A formatting button that shows as pressed while its formatting applies at the caret. */
 function FormatToggle(handle: Handle<FormatToggleProps>) {
 	return () => {
-		let { label, pressed, press, children } = handle.props;
+		let { label, pressed, press, disabled, children } = handle.props;
 		return (
 			<ToggleButton
 				type="button"
@@ -717,6 +791,7 @@ function FormatToggle(handle: Handle<FormatToggleProps>) {
 				aria-label={label}
 				title={label}
 				aria-pressed={pressed}
+				disabled={disabled}
 				mix={[keepFocus(), squareButton(), on("click", press)]}
 			>
 				{children}

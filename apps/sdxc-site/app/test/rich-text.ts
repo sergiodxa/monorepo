@@ -7,6 +7,9 @@
  */
 
 import { Markdown } from "@sdxc/markdown";
+import * as s from "remix/data-schema";
+
+import { RICH_TEXT_MARKDOWN } from "~/resources/views/demo-apps/rich-text-markdown";
 
 /** @returns The JSON tree a rich-text field holding `markdown` posts */
 export function richText(markdown: string): string {
@@ -19,7 +22,5 @@ export function richText(markdown: string): string {
 
 /** @returns The JSON tree a rich-text field holds, written as the Markdown a server stores */
 export function fieldMarkdown(json: string): string {
-	let written = Markdown.stringify(JSON.parse(json) as Markdown.Document);
-	if (written.status !== "success") throw written.error;
-	return written.data;
+	return s.parse(RICH_TEXT_MARKDOWN, json);
 }

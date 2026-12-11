@@ -1,8 +1,8 @@
 /**
  * Drives the demos' shared rich-text field in a real browser: Enter sends, an open menu takes
  * Enter first, an empty required field refuses the submit unless the submitter skips
- * validation, an emoji pick lands at the caret, links read as links, and references
- * highlight and complete.
+ * validation, an emoji pick lands at the caret, a mention is a pill, a shortcode becomes its
+ * emoji, a disabled field posts nothing, links read as links, and references highlight.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -42,7 +42,7 @@ async function mount(props: Partial<RichTextFieldProps> = {}) {
 		<RichTextField id="field" name="text" aria-label="Message" variant="composer" {...props} />,
 		{ container: form },
 	);
-	await vi.waitFor(() => expect(form.querySelector("[contenteditable=true]")).not.toBeNull());
+	await vi.waitFor(() => expect(form.querySelector("[contenteditable]")).not.toBeNull());
 	let sent: string[] = [];
 	let refused = 0;
 	form.addEventListener("submit", (event) => {
@@ -91,6 +91,38 @@ describe("RichTextField", () => {
 		expect(value()).toBe("cc @mira \n");
 		await userEvent.keyboard("{Enter}");
 		expect(sent).toEqual(["cc @mira \n"]);
+	});
+
+	test("draws a picked mention as a pill that Backspace removes whole", async () => {
+		let { editor, value } = await mount({
+			mentions: [{ handle: "mira", name: "Mira Okafor" }],
+		});
+		await userEvent.click(editor);
+		await userEvent.keyboard("cc @mi");
+		await vi.waitFor(() =>
+			expect(document.querySelector("[role=listbox]:popover-open [role=option]")).not.toBeNull(),
+		);
+		await userEvent.keyboard("{Enter}");
+		let pill = editor.querySelector("[data-island=mention] [data-mention=mira]");
+		expect(pill?.textContent).toBe("@Mira Okafor");
+		await userEvent.keyboard("{Backspace}{Backspace}");
+		expect(editor.querySelector("[data-island=mention]")).toBeNull();
+		expect(value()).toBe("cc \n");
+	});
+
+	test("turns a typed :shortcode: into its emoji", async () => {
+		let { editor, value } = await mount({ emoji: "unicode" });
+		await userEvent.click(editor);
+		await userEvent.keyboard("ship it :tada:");
+		expect(value()).toBe("ship it 🎉\n");
+	});
+
+	test("a disabled field refuses typing and posts nothing", async () => {
+		let { form, editor } = await mount({ disabled: true, toolbar: true });
+		expect(editor.getAttribute("aria-disabled")).toBe("true");
+		expect(editor.getAttribute("contenteditable")).toBe("false");
+		expect(new FormData(form).has("text")).toBe(false);
+		expect(form.querySelector<HTMLButtonElement>('[aria-label="Bold"]')?.disabled).toBe(true);
 	});
 
 	test("an empty required field refuses the submit and keeps focus", async () => {

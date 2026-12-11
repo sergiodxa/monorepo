@@ -424,13 +424,15 @@ export function ConversationHeader(
 /**
  * The reply composer: a rich-text field that posts the reply as Markdown, with formatting
  * buttons and `:` emoji. Enter starts a new line, so a long answer is written in paragraphs,
- * and only the Send button sends; an empty reply is refused before it posts.
+ * and only the Send button sends; an empty reply is refused before it posts. An archived
+ * conversation shows the composer disabled until it moves back to the inbox.
  */
 function ReplyComposer(handle: Handle<ConversationPane.Props>) {
 	return () => {
 		let { view, conversation } = handle.props;
 		let contact = findContact(conversation.contactId);
 		let firstName = contact?.name.split(" ")[0] ?? "the customer";
+		let archived = conversation.status === "archived";
 
 		return (
 			<form
@@ -457,14 +459,17 @@ function ReplyComposer(handle: Handle<ConversationPane.Props>) {
 					required
 					toolbar
 					emoji="unicode"
+					disabled={archived}
 					aria-label={`Reply to ${firstName}`}
 					placeholder={`Write to ${firstName}…`}
 				/>
 				<div mix={[hstack({ gap: 2, align: "center", justify: "between" }), flexWrap()]}>
 					<span mix={[text("xs"), fg("neutral.muted")]}>
-						Sends as Noor Haddad, with your signature
+						{archived
+							? "Archived. Move it to the inbox to reply"
+							: "Sends as Noor Haddad, with your signature"}
 					</span>
-					<Button type="submit" size="sm">
+					<Button type="submit" size="sm" disabled={archived}>
 						<SendIcon size={14} aria-hidden="true" />
 						Send reply
 					</Button>

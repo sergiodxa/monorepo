@@ -11,6 +11,8 @@ import { Markdown } from "@sdxc/markdown";
 import { documentSchema } from "@sdxc/markdown/schema";
 import * as s from "remix/data-schema";
 
+import { MENTION_TAG } from "~/resources/views/demo-apps/rich-text-field";
+
 /** The position a tree built here carries, which nothing reads back. */
 const EMPTY_POSITION: Markdown.Position = {
 	start: { line: 1, column: 1, offset: 0 },
@@ -18,8 +20,20 @@ const EMPTY_POSITION: Markdown.Position = {
 };
 
 /**
+ * Writes each mention pill as the plain `@handle` it stands for, so stored messages keep the
+ * text every renderer, mention count and preview already reads.
+ */
+const MENTION_TEXT = {
+	tag: (node: Markdown.Tag): Markdown.Tag | Markdown.Text => {
+		let handle = node.attributes.handle;
+		if (node.name !== MENTION_TAG || typeof handle !== "string") return node;
+		return { type: "text", value: `@${handle}`, position: node.position };
+	},
+} satisfies Markdown.Visitor;
+
+/**
  * A rich-text field's posted value: the document tree as JSON, checked node by node with the
- * document schema and written back as Markdown. A value that is no JSON, a tree the schema
+ * document schema and written back as Markdown, mention pills as their `@handle`. A value that is no JSON, a tree the schema
  * refuses, or one Markdown cannot write fails, so a malformed post is never stored.
  */
 export const RICH_TEXT_MARKDOWN = s.createSchema<unknown, string>((value, context) => {
@@ -36,7 +50,9 @@ export const RICH_TEXT_MARKDOWN = s.createSchema<unknown, string>((value, contex
 			})),
 		};
 	}
-	let written = Markdown.stringify(checked.value);
+	let plain = Markdown.walk(checked.value, MENTION_TEXT);
+	if (plain.status !== "success") return s.fail("The document cannot be written", context.path);
+	let written = Markdown.stringify(plain.data);
 	if (written.status !== "success") return s.fail("The document cannot be written", context.path);
 	return { value: written.data };
 });

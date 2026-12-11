@@ -107,6 +107,21 @@ describe("Relay as a single-page app", () => {
 		expect(location.pathname).not.toBe("/showcase/relay/demo/inbox/2041");
 	});
 
+	test("an archived conversation shows its reply box disabled", async () => {
+		mounted = await mountApp(relay, "relay", "archived/2038");
+		let field = await vi.waitFor(() => {
+			let found = document.querySelector<HTMLElement>("#relay-reply-body[contenteditable=false]");
+			if (!found) throw new Error("The reply field has not hydrated");
+			return found;
+		});
+		let reply = form(field);
+		expect(field.getAttribute("aria-disabled")).toBe("true");
+		expect(
+			reply.querySelector<HTMLButtonElement>('button[type="submit"]:not([form])')?.disabled,
+		).toBe(true);
+		expect(new FormData(reply).has("body")).toBe(false);
+	});
+
 	test("sends a reply through the conversation pane alone", async () => {
 		mounted = await mountApp(relay, "relay", "inbox/2041");
 		let list = document.querySelector("[data-split-view-item]")?.closest("ul, ol, [role='list']");
