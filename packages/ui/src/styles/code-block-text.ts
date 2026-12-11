@@ -6,6 +6,8 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { UtilityMixin } from "@sdxc/u";
+
 import { raw } from "@sdxc/u/general";
 
 /** Inline padding of every line, which a marked line splits between its bar and its text. */
@@ -34,7 +36,9 @@ export interface CodeBlockTextOptions {
  *
  * @example <figure mix={codeBlockText()}><pre><code><span data-line="" data-mark="add">…</span></code></pre></figure>
  */
-export function codeBlockText<Node extends Element = Element>(options: CodeBlockTextOptions = {}) {
+export function codeBlockText<Node extends Element = Element>(
+	options: CodeBlockTextOptions = {},
+): UtilityMixin<Node> {
 	let { lineNumbers = false, digits = 2, prompt = "$ " } = options;
 	let markedInset = `calc(${LINE_INSET} - ${MARK_BAR})`;
 	let tint = (tone: string) => `color-mix(in oklab, var(--ui-${tone}-fg) 12%, transparent)`;
