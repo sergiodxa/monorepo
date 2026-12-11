@@ -1,14 +1,14 @@
 ---
 title: Suggest emoji after a colon
-description: Open emoji suggestions after a colon and two letters, insert the glyph or a custom image, load the emoji list only when it is needed, and add a picker button.
+description: Open emoji suggestions after a colon and two letters, expand a typed :shortcode:, insert the glyph or a custom image, load the emoji list only when it is needed, and add a picker button.
 section:
     title: Rich-text editor
     order: 1
 order: 7
-lastUpdated: 2026-12-09
+lastUpdated: 2026-12-11
 outcomes:
     - "How to build a `:` suggestion list from `Suggestions`"
-    - "How to insert a Unicode glyph or a custom emoji image"
+    - "How to insert a Unicode glyph, a custom emoji image or a typed `:shortcode:`'s emoji"
     - "How to keep the emoji list out of the page's first download"
 ---
 
@@ -106,36 +106,61 @@ image, `{ src, shortcodes, category: "custom", label }`.
 ## Insert a custom emoji as an image
 
 A workspace's own emoji has no glyph, so the `select` above writes its `:name:`, which the page
-expands when it renders. To show the picture while writing, insert it as a Markdown image, whose alternative text is
-its shortcode: the editor shows the picture inline, and the stored text is
-`![:blobcat:](https://cdn.example.com/blobcat.png)`, which renders anywhere.
+expands when it renders. To show the picture while writing, insert it as an inline node with
+`insertInline`: the editor treats it as one character, so the caret steps over it and Backspace
+removes it whole. A Markdown image whose alternative text is the shortcode renders anywhere, as
+`![:blobcat:](https://cdn.example.com/blobcat.png)`:
 
 ```ts {% title="resources/components/comment-body.tsx" %}
 import type { Markdown } from "@sdxc/markdown";
 
-import { insertBlocks } from "@sdxc/wysiwyg";
+import { insertInline } from "@sdxc/wysiwyg";
 
 const NOWHERE: Markdown.Position = {
 	start: { line: 1, column: 1, offset: 0 },
 	end: { line: 1, column: 1, offset: 0 },
 };
 
-function customEmoji(src: string, name: string): Markdown.Paragraph {
+function customEmoji(src: string, name: string): Markdown.Image {
 	let alt: Markdown.Text = { type: "text", value: `:${name}:`, position: NOWHERE };
-	let image: Markdown.Image = { type: "image", src, children: [alt], position: NOWHERE };
-	return { type: "paragraph", attributes: {}, children: [image], position: NOWHERE };
+	return { type: "image", src, children: [alt], position: NOWHERE };
 }
 
 select(entry, { state, range }) {
 	let next = deleteBetween(state, range.from, range.to);
 	if (!isCustomEmoji(entry)) return insertText(next, `${entry.emoji} `);
 	let image = customEmoji(entry.src, preferredName(entry));
-	return insertText(insertBlocks(next, [image]), " ");
+	return insertText(insertInline(next, image), " ");
 },
 ```
 
-`insertBlocks` joins a single paragraph into the line around the caret, so the image lands
-inline, and the caret follows it.
+For sprite emoji drawn from one sheet, insert a tag such as `<emoji name="blobcat" />` instead,
+registered with `{ markdown: { tags: { emoji: { content: "none" } } } }` and drawn by the same
+component in `WysiwygEditor`'s `components` and on the page.
+
+## Expand a shortcode as it is typed
+
+Writers who know the name type `:party:` without waiting for the list. `shortcodeRule` turns a
+completed shortcode into what your lookup returns, a glyph as text or an inline node, and leaves
+an unknown name, a time such as `10:30:` and anything in code as typed:
+
+```ts {% title="resources/components/comment-body.tsx" %}
+import { shortcodeRule } from "@sdxc/wysiwyg";
+
+const GLYPHS: Record<string, string> = { party: "🎉", tada: "🎉", eyes: "👀" };
+
+let editor = new Editor(document, {
+	extensions: [
+		...defaultExtensions(),
+		emoji,
+		{ rules: [shortcodeRule((name) => GLYPHS[name])] },
+	],
+});
+```
+
+The swap is its own undo step, so Cmd or Ctrl+Z right after it brings `:party:` back. Look the
+name up in the catalog you already loaded for the list, or return `customEmoji(src, name)` for
+a workspace emoji.
 
 ## Add a picker button
 

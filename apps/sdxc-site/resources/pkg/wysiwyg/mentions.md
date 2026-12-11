@@ -1,14 +1,14 @@
 ---
 title: Mention people with @
-description: Suggest people from your server as the writer types after @, insert a link or a plain @handle, style the list, and link the mentions where the text renders.
+description: Suggest people from your server as the writer types after @, insert a link, a plain @handle or a pill, style the list, and link the mentions where the text renders.
 section:
     title: Rich-text editor
     order: 1
 order: 6
-lastUpdated: 2026-12-09
+lastUpdated: 2026-12-11
 outcomes:
     - "How to look people up on the server as the writer types after `@`"
-    - "How to insert a link or a plain `@handle` from the same list"
+    - "How to insert a link, a plain `@handle` or a pill from the same list"
     - "How to style the suggestion list and render mentions on the page"
 ---
 
@@ -117,6 +117,53 @@ link should follow it.
 
 A link renders anywhere Markdown renders, with no setup. A plain handle stays short in the
 stored text and in a notification email, and the page links it.
+
+## Insert a pill
+
+A pill is a tag of your own, such as `<mention handle="ana" />`, that the editor treats as one
+character: the caret steps over it, Backspace removes it whole, and copying text around it
+pastes the tag back. Register the tag, map each item to it with `node`, and draw it with the
+component the page uses:
+
+```tsx {% title="resources/components/comment-body.tsx" %}
+import type { Markdown } from "@sdxc/markdown";
+
+import { MentionPill } from "~/resources/components/mention-pill";
+
+const NOWHERE: Markdown.Position = {
+	start: { line: 1, column: 1, offset: 0 },
+	end: { line: 1, column: 1, offset: 0 },
+};
+
+let people = mentions<Person>({
+	items: searchPeople,
+	node: (person) => ({
+		type: "tag",
+		name: "mention",
+		attributes: { handle: person.label },
+		children: [],
+		position: NOWHERE,
+	}),
+});
+let editor = new Editor(document, {
+	extensions: [
+		...defaultExtensions(),
+		people,
+		{ markdown: { tags: { mention: { content: "none" } } } },
+	],
+});
+
+<WysiwygEditor
+	editor={editor}
+	components={{ mention: MentionPill }}
+	name={handle.props.name}
+	aria-label="Comment"
+/>;
+```
+
+`MentionPill` receives the tag's attributes as props, `handle` here, in the editor and on the
+page alike. Parse the stored comment with the same `tags` option, and render it with
+`toRemix(document, { components: { mention: MentionPill } })`.
 
 ## Style the list
 

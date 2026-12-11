@@ -5,11 +5,11 @@ section:
     title: Rich-text editor
     order: 1
 order: 8
-lastUpdated: 2026-12-09
+lastUpdated: 2026-12-11
 outcomes:
     - "How to submit the editor's form on Enter through a keys extension"
     - "How Enter still picks from an open suggestion list"
-    - "How to refuse an empty document and reset the editor after a submit"
+    - "How to refuse an empty document and clear the editor after a submit"
 ---
 
 In a chat composer, a comment box or a one-line field, Enter sends and Shift+Enter breaks the
@@ -25,31 +25,25 @@ npm add @sdxc/wysiwyg @sdxc/markdown
 ## Submit on Enter
 
 A key command receives the editor, and the editor's `root` is the element it edits, inside the
-form. Ask that form to submit unless the document holds no text:
+form. Ask that form to submit unless the editor is empty:
 
 ```ts {% title="resources/components/submit-with-enter.ts" %}
-import type { Markdown } from "@sdxc/markdown";
 import type { Extension } from "@sdxc/wysiwyg";
-
-import { blocksText } from "@sdxc/wysiwyg";
-
-export function isEmpty(document: Markdown.Document): boolean {
-	return blocksText(document.children).trim() === "";
-}
 
 export function submitWithEnter(): Extension {
 	return {
 		keys: {
 			Enter(editor) {
 				if (editor.selectedBlocks) return false;
-				if (!isEmpty(editor.state.document)) {
-					editor.root?.closest("form")?.requestSubmit();
-				}
+				if (!editor.isEmpty) editor.root?.closest("form")?.requestSubmit();
 			},
 		},
 	};
 }
 ```
+
+`editor.isEmpty` is true while the document is a single empty paragraph, as a new or cleared
+editor is.
 
 A command that returns nothing has handled the key, so Enter on an empty document does
 nothing. Returning `false` hands the key on: with whole blocks selected, Enter goes back to the
@@ -86,7 +80,7 @@ let editor = new Editor(document, {
 Typing `@an` and pressing Enter writes `@ana`; the next Enter sends the comment. A closed list
 lets the key through, which is how it reaches `submitWithEnter()`.
 
-## Refuse an empty submit and reset after
+## Refuse an empty submit and clear after
 
 The submit button sends an empty document as readily as Enter would, and the editor should be
 empty again once the comment went. Both belong on the form's `submit` event, from the island
@@ -101,12 +95,12 @@ function follow(node: HTMLElement, signal: AbortSignal) {
 	form.addEventListener(
 		"submit",
 		(event) => {
-			if (isEmpty(editor.state.document)) {
+			if (editor.isEmpty) {
 				event.preventDefault();
 				editor.root?.focus();
 				return;
 			}
-			setTimeout(() => form.reset());
+			setTimeout(() => editor.clear());
 		},
 		{ signal },
 	);
@@ -119,11 +113,11 @@ return () => (
 );
 ```
 
-A form reset puts every editor in it back to the document it mounted with, which for a new
-comment is an empty one. The reset waits a task, so the submission reads the comment first:
-the browser builds the form data while it dispatches `submit`, and a script that sends the form
-itself reads it in its own `submit` listener. A submit that loads a new page replaces the
-editor anyway.
+`editor.clear()` empties the document as one undo step and keeps focus in the editor, so the
+writer types the next message straight away, and Cmd or Ctrl+Z brings the sent one back. The
+clear waits a task, so the submission reads the comment first: the browser builds the form data
+while it dispatches `submit`, and a script that sends the form itself reads it in its own
+`submit` listener. A submit that loads a new page replaces the editor anyway.
 
 ## Where to go next
 
