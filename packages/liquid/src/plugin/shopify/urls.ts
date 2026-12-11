@@ -12,7 +12,11 @@ import { lookup, toText } from "../../lib/values.js";
 
 /** Joins a base URL and a path with exactly one slash between them. */
 function join(base: string, path: string): string {
-	return `${base.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+	let end = base.length;
+	while (end > 0 && base[end - 1] === "/") end--;
+	let start = 0;
+	while (start < path.length && path[start] === "/") start++;
+	return `${base.slice(0, end)}/${path.slice(start)}`;
 }
 
 /**

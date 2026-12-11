@@ -280,14 +280,38 @@ interface VerbatimBody {
 /** The end of a `raw` body: the first `endraw` tag, whatever comes before it. */
 const END_RAW = /\{%(-?)\s*endraw\s*(-?)%\}/g;
 
-/**
- * A tag inside a `comment` or `doc` body, from its `{%` to the first `%}`, read only for
- * its name: a comment reads the first word of the tag, a doc the word after its last `{%`.
- */
-const INNER_TAG = /\{%(-?)\s*(\w*)[^]*?(-?)%\}/g;
+/** A tag inside a `comment` or `doc` body, read only for its name and whitespace control. */
+interface InnerTag {
+	index: number;
+	end: number;
+	text: string;
+	trimLeft: boolean;
+	trimRight: boolean;
+}
 
-/** The name after the last `{%` of a tag, as `doc` reads its end tag. */
-const LAST_NAME = /\{%-?\s*(\w+)(?![^]*\{%)/;
+/**
+ * Finds the next tag from `from`, spanning its `{%` to the first `%}` after it. A body with
+ * no `%}` left holds no further tag, so the search ends there and stays linear in the source.
+ */
+function nextInnerTag(source: string, from: number): InnerTag | null {
+	let index = source.indexOf("{%", from);
+	if (index === -1) return null;
+	let close = source.indexOf("%}", index + 2);
+	if (close === -1) return null;
+	let trimLeft = source[index + 2] === "-";
+	let trimRight = close > index + 2 + (trimLeft ? 1 : 0) && source[close - 1] === "-";
+	return { index, end: close + 2, text: source.slice(index, close + 2), trimLeft, trimRight };
+}
+
+/** The first word of a tag, as `comment` reads it. */
+function firstName(tag: InnerTag): string {
+	return /^\{%-?\s*(\w*)/.exec(tag.text)?.[1] ?? "";
+}
+
+/** The word after the last `{%` of a tag, as `doc` reads its end tag. */
+function lastName(tag: InnerTag): string | undefined {
+	return /^\{%-?\s*(\w+)/.exec(tag.text.slice(tag.text.lastIndexOf("{%")))?.[1];
+}
 
 /**
  * Reads past the body of `raw`, `comment` or `doc`. A raw body ends at the first
@@ -296,26 +320,26 @@ const LAST_NAME = /\{%-?\s*(\w+)(?![^]*\{%)/;
  */
 function readVerbatim(source: string, from: number, name: string): VerbatimBody | null {
 	if (name === "raw") return endRaw(source, from);
-	INNER_TAG.lastIndex = from;
 	let depth = 1;
-	let match = INNER_TAG.exec(source);
-	while (match) {
-		let tag = name === "doc" ? LAST_NAME.exec(match[0])?.[1] : match[2];
-		if (name === "comment" && tag === "raw") {
-			let raw = endRaw(source, match.index + match[0].length);
+	let tag = nextInnerTag(source, from);
+	while (tag) {
+		let next = tag.end;
+		let tagName = name === "doc" ? lastName(tag) : firstName(tag);
+		if (name === "comment" && tagName === "raw") {
+			let raw = endRaw(source, tag.end);
 			if (!raw) return null;
-			INNER_TAG.lastIndex = raw.end;
-		} else if (name === "comment" && tag === "comment") {
+			next = raw.end;
+		} else if (name === "comment" && tagName === "comment") {
 			depth++;
-		} else if (tag === `end${name}` && --depth === 0) {
+		} else if (tagName === `end${name}` && --depth === 0) {
 			return {
-				contentEnd: match.index,
-				end: match.index + match[0].length,
-				trimLeft: match[1] === "-",
-				trimRight: match[3] === "-",
+				contentEnd: tag.index,
+				end: tag.end,
+				trimLeft: tag.trimLeft,
+				trimRight: tag.trimRight,
 			};
 		}
-		match = INNER_TAG.exec(source);
+		tag = nextInnerTag(source, next);
 	}
 	return null;
 }

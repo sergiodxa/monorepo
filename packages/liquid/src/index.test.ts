@@ -462,3 +462,51 @@ describe("Liquid.plugins", () => {
 		expect(toHTML(segments("{{ 'A' | shout }}", { ...plugins }))).toBe("a");
 	});
 });
+
+describe("hostile input", () => {
+	/** Runs `work` and reports how long it took, in milliseconds. */
+	function timed(work: () => void): number {
+		let start = performance.now();
+		work();
+		return performance.now() - start;
+	}
+
+	test("strip_html drops script and style blocks written in any case", () => {
+		let html = "a<SCRIPT>alert(1)</SCRIPT>b<Style>p{}</sTyLe>c<!-- x -->d<p>e</p>";
+		expect(toHTML(segments("{{ html | strip_html }}", { variables: { html } }))).toBe("abcde");
+	});
+
+	test("strip_html leaves no tag behind when blocks nest inside each other", () => {
+		let html = "<scr<script>x</script>ipt>alert(1)</script>";
+		let stripped = toHTML(segments("{{ html | strip_html | json }}", { variables: { html } }));
+		expect(stripped).not.toMatch(/&lt;script/i);
+	});
+
+	test("strip_html reads unclosed blocks in linear time", () => {
+		let html = "<script<!--<style".repeat(50_000);
+		expect(timed(() => segments("{{ html | strip_html }}", { variables: { html } }))).toBeLessThan(
+			500,
+		);
+	});
+
+	test("an unclosed comment body reads in linear time", () => {
+		let source = `{% comment %}{%${"\t".repeat(300_000)}`;
+		expect(timed(() => Liquid.parse(source))).toBeLessThan(500);
+	});
+
+	test("an unclosed doc body reads in linear time", () => {
+		let source = `{% doc %}${"{%a".repeat(100_000)}%}`;
+		expect(timed(() => Liquid.parse(source))).toBeLessThan(500);
+	});
+
+	test("a date format of many zero flags formats in linear time", () => {
+		let format = `%${"0".repeat(300_000)}`;
+		expect(timed(() => segments(`{{ 0 | date: format }}`, { variables: { format } }))).toBeLessThan(
+			500,
+		);
+	});
+
+	test("a zero flag still pads to the width after it", () => {
+		expect(toHTML(segments("{{ 0 | date: '%010s' }}"))).toBe("0000000000");
+	});
+});

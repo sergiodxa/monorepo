@@ -226,7 +226,7 @@ function padding(flags: string, found: Field): string {
 /** Formats fields already read in their zone. */
 function format(parts: Parts, pattern: string): string {
 	return pattern.replace(
-		/%([-_0^#]*)(\d*)(:?[A-Za-z%])/g,
+		/%([-_0^#]*)([1-9]\d*|)(:?[A-Za-z%])/g,
 		(whole, flags: string, width: string, letter: string) => {
 			let found = field(letter, parts);
 			if (!found) return whole;

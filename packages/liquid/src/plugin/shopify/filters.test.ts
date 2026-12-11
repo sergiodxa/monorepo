@@ -154,6 +154,12 @@ describe("URLs", () => {
 		);
 		expect(segments("{{ 'Acme' | link_to_vendor }}")[0]).toMatchObject({ type: "markup" });
 	});
+	test("a base URL full of slashes joins in linear time", () => {
+		let slashes = shopify({ assetBaseUrl: `${"/".repeat(100_000)}x` }).filters;
+		let start = performance.now();
+		expect(render("{{ 'a.css' | asset_url }}", {}, slashes)).toMatch(/x\/a\.css$/);
+		expect(performance.now() - start).toBeLessThan(500);
+	});
 });
 
 describe("HTML helpers", () => {

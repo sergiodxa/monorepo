@@ -218,6 +218,59 @@ function escape(input: unknown): unknown {
 	return input === null || input === undefined ? input : new Markup(escapeHTML(toText(input)));
 }
 
+/** The elements `strip_html` drops with their contents, each with the text that closes it. */
+const HTML_BLOCKS: [open: string, close: string][] = [
+	["<script", "</script>"],
+	["<style", "</style>"],
+	["<!--", "-->"],
+];
+
+/**
+ * Drops script, style and comment blocks with their contents across the whole text, then
+ * every other tag in what is left, matching element names in any case. Each pass searches a
+ * closer at most once per kind, so both stay linear in the input.
+ */
+function stripHtml(text: string): string {
+	return stripTags(stripBlocks(text));
+}
+
+/** Removes every {@link HTML_BLOCKS} element whose closer follows it; an unclosed one stays. */
+function stripBlocks(text: string): string {
+	let lower = text.toLowerCase();
+	let missing = new Set<string>();
+	let out = "";
+	let at = 0;
+	let open = text.indexOf("<");
+	while (open !== -1) {
+		let block = HTML_BLOCKS.find(
+			([start, close]) => lower.startsWith(start, open) && !missing.has(close),
+		);
+		let end = block ? lower.indexOf(block[1], open + block[0].length) : -1;
+		if (block && end === -1) missing.add(block[1]);
+		if (block && end !== -1) {
+			out += text.slice(at, open);
+			at = end + block[1].length;
+		}
+		open = text.indexOf("<", Math.max(at, open + 1));
+	}
+	return out + text.slice(at);
+}
+
+/** Removes every `<…>` tag; a `<` with no `>` after it stays as text, so no tag survives. */
+function stripTags(text: string): string {
+	let out = "";
+	let at = 0;
+	let open = text.indexOf("<");
+	while (open !== -1) {
+		let close = text.indexOf(">", open + 1);
+		if (close === -1) break;
+		out += text.slice(at, open);
+		at = close + 1;
+		open = text.indexOf("<", at);
+	}
+	return out + text.slice(at);
+}
+
 /** The standard filters by name; `Liquid.evaluate` puts the caller's filters on top. */
 export const STANDARD_FILTERS: Record<string, Liquid.Filter> = {
 	abs: (input) => Math.abs(toNumber(input)),
@@ -378,10 +431,7 @@ export const STANDARD_FILTERS: Record<string, Liquid.Filter> = {
 		return parts;
 	},
 	strip: (input) => toText(input).trim(),
-	strip_html: (input) =>
-		toText(input)
-			.replace(/<script[^]*?<\/script>|<!--[^]*?-->|<style[^]*?<\/style>/g, "")
-			.replace(/<[^]*?>/g, ""),
+	strip_html: (input) => stripHtml(toText(input)),
 	strip_newlines: (input) => toText(input).replace(/\r?\n/g, ""),
 	sum: (input, [key]) =>
 		flatten(input).reduce<number>((total, item) => {
