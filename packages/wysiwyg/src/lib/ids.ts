@@ -70,10 +70,20 @@ export function withBlockId(state: EditorState, path: Path): { state: EditorStat
  * since an annotation's `#id` must
  */
 function generateId(): string {
-	let bytes = crypto.getRandomValues(new Uint8Array(6));
-	return [...bytes]
-		.map((byte, index) => ALPHABET[byte % (index === 0 ? LETTERS : ALPHABET.length)])
-		.join("");
+	let id = randomCharacter(LETTERS);
+	while (id.length < 6) id += randomCharacter(ALPHABET.length);
+	return id;
+}
+
+/**
+ * Picks one of the first `count` characters of {@link ALPHABET} with equal odds, by drawing
+ * again whenever a byte lands in the remainder 256 leaves after its last whole multiple.
+ */
+function randomCharacter(count: number): string {
+	let limit = 256 - (256 % count);
+	let byte = crypto.getRandomValues(new Uint8Array(1))[0] ?? limit;
+	while (byte >= limit) byte = crypto.getRandomValues(new Uint8Array(1))[0] ?? limit;
+	return ALPHABET[byte % count] ?? "";
 }
 
 /**

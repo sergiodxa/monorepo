@@ -7,7 +7,7 @@
  */
 
 import { Markdown } from "@sdxc/markdown";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import { Editor, insertParagraph, setBlockType, toggleList } from "../index.js";
 import { stateOf } from "../test/helpers.js";
@@ -89,5 +89,18 @@ describe("block ids", () => {
 		});
 		let id = a.blockId([0]);
 		expect(b.findBlock(id)).toEqual([0]);
+	});
+});
+
+describe("id randomness", () => {
+	test("a byte past the last whole multiple of the alphabet is drawn again", () => {
+		let draws = [255, 0, 1, 2, 3, 4, 5];
+		let spy = vi.spyOn(crypto, "getRandomValues").mockImplementation((array) => {
+			if (array instanceof Uint8Array) array.fill(draws.shift() ?? 0);
+			return array;
+		});
+		let editor = editorOf("one\n\ntw|o");
+		expect(editor.blockId([1])).toBe("abcdef");
+		spy.mockRestore();
 	});
 });
