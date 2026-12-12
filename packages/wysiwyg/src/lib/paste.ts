@@ -229,7 +229,7 @@ function readInline(node: PastedNode, marks: Mark[]): Run[] {
 	if (name === "img") {
 		let image: Markdown.Image = {
 			type: "image",
-			src: node.getAttribute?.("src") ?? "",
+			src: safeURL(node.getAttribute?.("src"), "image") ?? "",
 			children: [{ type: "text", value: node.getAttribute?.("alt") ?? "", position: NO_POSITION }],
 			position: NO_POSITION,
 		};
@@ -261,9 +261,30 @@ function marksOf(node: PastedNode, name: string): Mark[] {
 	if (name === "s" || name === "del" || name === "strike" || /line-through/.test(style)) {
 		marks.push({ type: "strikethrough" });
 	}
-	let href = name === "a" ? node.getAttribute?.("href") : null;
-	if (href && !/^\s*(javascript|vbscript|data):/i.test(href)) marks.push({ type: "link", href });
+	let href = name === "a" ? safeURL(node.getAttribute?.("href"), "link") : undefined;
+	if (href) marks.push({ type: "link", href });
 	return marks;
+}
+
+/** Schemes a pasted link keeps; every other scheme drops the link and keeps its text. */
+const LINK_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
+
+/**
+ * A pasted URL when its scheme is one a link or image may carry, decided by the URL as the
+ * browser resolves it, so a tab, newline or control character inside the scheme reads as
+ * `javascript:`. Relative URLs pass; images also keep inline `data:image/` sources.
+ *
+ * @returns The URL as pasted, or nothing when its scheme is unsafe or it is empty
+ */
+function safeURL(value: string | null | undefined, kind: "link" | "image"): string | undefined {
+	if (!value?.trim()) return undefined;
+	let url = URL.parse(value, "https://paste.invalid/");
+	if (!url) return undefined;
+	if (kind === "image") {
+		let inline = url.protocol === "data:" && url.pathname.toLowerCase().startsWith("image/");
+		return inline || url.protocol === "http:" || url.protocol === "https:" ? value : undefined;
+	}
+	return LINK_PROTOCOLS.has(url.protocol) ? value : undefined;
 }
 
 /** @returns The text under `node`, line breaks kept, which is what a code block holds */

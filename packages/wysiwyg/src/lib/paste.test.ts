@@ -59,6 +59,24 @@ describe("fromHTML", () => {
 		).toBe("x\n");
 	});
 
+	test("drops script links whose scheme hides a tab, newline or control character", () => {
+		expect(
+			pasted(
+				'<p><a href="java&#9;script:alert(1)">a</a> <a href="&#1;javascript:alert(1)">b</a> ' +
+					'<a href="JaVa&#10;ScRiPt:alert(1)">c</a> <a href="mailto:me@site.com">d</a></p>',
+			),
+		).toBe("a b c [d](mailto:me@site.com)\n");
+	});
+
+	test("keeps web and inline image sources and drops script ones", () => {
+		expect(
+			pasted(
+				'<p><img src="java&#9;script:alert(1)" alt="bad"><img src="https://site.com/a.png" alt="ok">' +
+					'<img src="data:image/png;base64,AA==" alt="inline"></p>',
+			),
+		).toBe("![ok](https://site.com/a.png)![inline](data:image/png;base64,AA==)\n");
+	});
+
 	test("gathers loose inline content into paragraphs", () => {
 		expect(pasted("one<br>two<div>three</div>")).toBe("one\\\ntwo\n\nthree\n");
 	});
