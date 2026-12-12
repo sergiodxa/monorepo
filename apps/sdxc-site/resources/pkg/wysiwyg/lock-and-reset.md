@@ -50,7 +50,12 @@ return () => (
 		<button type="button" mix={on("click", toggle)}>
 			{editing ? "Done" : "Edit"}
 		</button>
-		<WysiwygEditor editor={editor} name="body" aria-label="Body" readOnly={!editing} />
+		<WysiwygEditor
+			editor={editor}
+			name="body"
+			aria-label="Body"
+			readOnly={!editing}
+		/>
 	</>
 );
 ```
@@ -67,7 +72,12 @@ a closed thread:
 
 ```tsx {% title="resources/components/reply-box.tsx" %}
 <form method="post">
-	<WysiwygEditor editor={editor} name="body" aria-label="Reply" disabled={thread.closed} />
+	<WysiwygEditor
+		editor={editor}
+		name="body"
+		aria-label="Reply"
+		disabled={thread.closed}
+	/>
 	<button type="submit" disabled={thread.closed}>
 		Send
 	</button>
