@@ -33,14 +33,17 @@ import {
 import type { Decoration, Extension, SlashCommand } from "./index.js";
 
 import {
+	acceptPush,
 	BLOCKS_MIME_TYPE,
 	caret,
 	Collaboration,
+	createAuthority,
 	defaultExtensions,
 	diff,
 	Editor,
 	insertText,
 	mentions,
+	removeBlocks,
 	runsOf,
 	shortcodeRule,
 	slashCommands,
@@ -1379,5 +1382,133 @@ describe("read-only and disabled", () => {
 		});
 		grip.dispatchEvent(drag);
 		expect(drag.defaultPrevented).toBe(true);
+	});
+});
+
+describe("two writers on one page", () => {
+	/**
+	 * Mounts two editors of `source`, each following an authority held in memory, as two
+	 * people's browsers do; `flush()` carries every push and commit until none is left.
+	 */
+	function twoWriters(source: string) {
+		let parsed = Markdown.parse(source, OPTIONS);
+		if (parsed.status !== "success") throw parsed.error;
+		let names = ["ana", "ben"];
+		let writers = names.map(() => new Editor(parsed.data.document, { markdown: OPTIONS }));
+		let syncs = writers.map(
+			(editor, index) => new Collaboration(editor, { client: names[index]!, version: 0 }),
+		);
+		let authority = createAuthority();
+		let container = document.createElement("div");
+		document.body.append(container);
+		mounted = render(
+			<>
+				<WysiwygEditor editor={writers[0]!} aria-label="Ana" />
+				<WysiwygEditor editor={writers[1]!} aria-label="Ben" />
+			</>,
+			{ container },
+		);
+		let roots = [...container.querySelectorAll<HTMLElement>("[data-wysiwyg]")];
+
+		function flush(): void {
+			for (let round = 0; round < 20; round++) {
+				let moved = false;
+				for (let sync of syncs) {
+					let push = sync.push();
+					if (!push) continue;
+					moved = true;
+					let outcome = acceptPush(authority, push);
+					if (outcome.status === "accepted") {
+						authority = outcome.authority;
+						for (let each of syncs) each.receive([outcome.commit]);
+					} else if (outcome.status === "behind") {
+						sync.receive(outcome.commits);
+					}
+				}
+				if (!moved) return;
+			}
+			throw new Error("The writers never settled");
+		}
+
+		function focusAt(index: number, offset: number): void {
+			roots[index]!.focus();
+			writers[index]!.run((state) => ({ ...state, selection: caret({ path: [0], offset }) }));
+		}
+
+		function both(): string[] {
+			return writers.map((editor) => {
+				let written = Markdown.stringify(editor.state.document);
+				if (written.status !== "success") throw written.error;
+				return written.data;
+			});
+		}
+
+		return { writers, roots, flush, focusAt, both };
+	}
+
+	test("each writer types in their own editor and sees the other's text", async () => {
+		let { roots, flush, focusAt, both } = twoWriters("Hello world");
+		focusAt(0, 11);
+		await type(" from Ana");
+		flush();
+		focusAt(1, 0);
+		await type("Ben: ");
+		flush();
+		expect(both()).toEqual(["Ben: Hello world from Ana\n", "Ben: Hello world from Ana\n"]);
+		expect(roots.map((root) => root.textContent)).toEqual([
+			"Ben: Hello world from Ana",
+			"Ben: Hello world from Ana",
+		]);
+	});
+
+	test("typing at the same spot at once converges, each caret after its own text", async () => {
+		let { writers, flush, focusAt, both } = twoWriters("ab");
+		focusAt(0, 1);
+		await type("1");
+		focusAt(1, 1);
+		await type("2");
+		flush();
+		let [ana, ben] = both();
+		expect(ana).toBe(ben);
+		await type("3");
+		flush();
+		expect(both()[0]).toBe(both()[1]);
+		let offset = writers[1]!.state.selection.focus.offset;
+		expect(both()[1]!.slice(0, offset).endsWith("23")).toBe(true);
+	});
+
+	test("one writer composes with an input method while the other types in the same paragraph", async () => {
+		let { writers, roots, flush, focusAt, both } = twoWriters("Hello");
+		focusAt(1, 5);
+		await cdp().send("Input.imeSetComposition", { text: "に", selectionStart: 1, selectionEnd: 1 });
+		writers[0]!.amend((state) =>
+			insertText({ ...state, selection: caret({ path: [0], offset: 0 }) }, "X"),
+		);
+		flush();
+		await cdp().send("Input.imeSetComposition", {
+			text: "にほん",
+			selectionStart: 3,
+			selectionEnd: 3,
+		});
+		await cdp().send("Input.insertText", { text: "日本" });
+		flush();
+		expect(both()).toEqual(["XHello日本\n", "XHello日本\n"]);
+		await type("!");
+		flush();
+		expect(both()).toEqual(["XHello日本!\n", "XHello日本!\n"]);
+		expect(roots.map((root) => root.textContent)).toEqual(["XHello日本!", "XHello日本!"]);
+	});
+
+	test("both deleting the paragraph the other kept leaves somewhere to type", async () => {
+		let { writers, roots, flush, focusAt, both } = twoWriters("one\n\ntwo");
+		writers[0]!.run((state) => removeBlocks(state, { from: 1, to: 1 }));
+		writers[1]!.run((state) => removeBlocks(state, { from: 0, to: 0 }));
+		flush();
+		expect(both()).toEqual(["", ""]);
+		focusAt(0, 0);
+		await type("hi");
+		flush();
+		expect(both()).toEqual(["hi\n", "hi\n"]);
+		expect(roots[1]!.textContent).toBe("hi");
 	});
 });
