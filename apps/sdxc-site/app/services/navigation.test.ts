@@ -248,7 +248,7 @@ describe("namespace groups", () => {
 		]);
 		expect(
 			["Landing", "Docs", "Chat", "Color", "App"].map((section) => titles(section).length),
-		).toEqual([51, 19, 13, 7, 51]);
+		).toEqual([51, 19, 13, 7, 52]);
 		expect(titles("Components")).toEqual(
 			expect.arrayContaining(["Accordion", "CtaGroup", "DialogDismiss", "Sidebar"]),
 		);

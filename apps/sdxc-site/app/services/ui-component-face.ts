@@ -212,6 +212,7 @@ const CATALOGUE = [
 	{ slug: "checkout-layout", module: "commerce" },
 	{ slug: "closing-cta", module: "landing" },
 	{ slug: "code-block", module: "components" },
+	{ slug: "code-editor", module: "app" },
 	{ slug: "code-stage", module: "landing" },
 	{ slug: "code-tabs", module: "docs" },
 	{ slug: "code-tabs-sync", module: "docs" },
@@ -1145,6 +1146,19 @@ const OVERRIDES: Record<string, Shape[]> = {
 		txt("lint", 42, 69, 6, "muted"),
 		{ kind: "circle", cx: 34, cy: 78, r: 3, tone: "label" },
 		txt("typecheck", 42, 81, 6, "muted"),
+	]),
+	"code-editor": windowScene([
+		...[38, 47, 56, 65, 74, 83].map((y, index) =>
+			txt(String(index + 1), 30, y, 6, "muted", { align: "end", font: "mono" }),
+		),
+		{ kind: "line", x1: 36, y1: 30, x2: 36, y2: 88, tone: "hairline", weight: 1 },
+		{ kind: "line", x1: 42, y1: 36, x2: 98, y2: 36, tone: "accent", weight: 2 },
+		{ kind: "line", x1: 50, y1: 45, x2: 112, y2: 45, tone: "ink", weight: 2 },
+		{ kind: "line", x1: 50, y1: 54, x2: 124, y2: 54, tone: "label", weight: 2 },
+		{ kind: "line", x1: 58, y1: 63, x2: 102, y2: 63, tone: "accent", weight: 2 },
+		{ kind: "line", x1: 58, y1: 61, x2: 58, y2: 67, tone: "ink", weight: 1 },
+		{ kind: "line", x1: 50, y1: 72, x2: 86, y2: 72, tone: "ink", weight: 2 },
+		{ kind: "line", x1: 42, y1: 81, x2: 70, y2: 81, tone: "accent", weight: 2 },
 	]),
 	"code-view": windowScene([
 		txt("24 lines · 1.04 KB", 26, 35, 6, "muted", { font: "mono" }),
