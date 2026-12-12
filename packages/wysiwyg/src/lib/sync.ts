@@ -17,6 +17,7 @@ import type { Selection } from "./state.js";
 import { TypedEventTarget } from "./events.js";
 import { applyPatch, diff, mapSelection, transform } from "./patch.js";
 import { isCollapsed } from "./state.js";
+import { emptyParagraph, textblocks } from "./tree.js";
 
 /** One accepted patch: the version it made, and the client that sent it. */
 export interface Commit {
@@ -115,6 +116,17 @@ interface CollaborationEvents {
 }
 
 /**
+ * @returns The edit that gives `document` an empty paragraph when it has nowhere to type, as
+ * when people delete the blocks each other kept at once; sent as this client's own edit, it
+ * reaches everyone, so every copy converges on a document a caret can stand in
+ */
+function textblockRefill(document: Markdown.Document): Patch {
+	if (textblocks(document).length > 0) return [];
+	let path = `/children/${document.children.length}`;
+	return [{ op: "add", path, value: emptyParagraph() }];
+}
+
+/**
  * Follows one editor in a shared document: it collects the local edits, hands them out as a
  * push, and applies commits in the authority's order, rebasing the edits not yet confirmed
  * over them. Transport is the app's: send what `push()` returns and pass back what arrives.
@@ -196,12 +208,13 @@ export class Collaboration extends TypedEventTarget<CollaborationEvents> {
 	 * reaches back to this client; edits not yet confirmed are dropped.
 	 */
 	reset(document: Markdown.Document, version: number): void {
-		this.#unconfirmed = [];
+		this.#unconfirmed = textblockRefill(document);
 		this.#sending = false;
 		this.#recent = [];
 		this.#base = document;
 		this.#version = version;
-		this.#show(document);
+		this.#show(applyPatch(document, this.#unconfirmed));
+		if (this.#unconfirmed.length > 0) this.dispatchEvent(new Event("pending"));
 	}
 
 	/** @returns This client's caret and selection, to send beside its edits */
@@ -258,6 +271,11 @@ export class Collaboration extends TypedEventTarget<CollaborationEvents> {
 			this.#unconfirmed = rebased;
 		} catch {
 			this.#unconfirmed = [];
+		}
+		let refill = textblockRefill(target);
+		if (refill.length > 0) {
+			target = applyPatch(target, refill);
+			this.#unconfirmed = [...this.#unconfirmed, ...refill];
 		}
 		this.#show(target);
 	}

@@ -309,7 +309,7 @@ Orders one push. Returns `{ status: "accepted", authority, commit }` for a push 
 
 #### `new Collaboration(editor: Editor, options: { client: string; version: number })`
 
-The client side: collects local edits and fires `pending` when there are some to send. `push()` returns them once per round trip, `receive(commits)` applies commits in version order and rebases what is unconfirmed, and `reset(document, version)` starts over after a `reload`. `presence(details?)` describes this client's selection, `setPeer(client, peer)` records someone else's and fires `peers`, `peers()` lists them, and `disconnect()` stops following the editor.
+The client side: collects local edits and fires `pending` when there are some to send. `push()` returns them once per round trip, `receive(commits)` applies commits in version order and rebases what is unconfirmed; when people delete the blocks each other kept at once, it sends an empty paragraph so every copy keeps somewhere to type, and `reset(document, version)` starts over after a `reload`. `presence(details?)` describes this client's selection, `setPeer(client, peer)` records someone else's and fires `peers`, `peers()` lists them, and `disconnect()` stops following the editor.
 
 #### `TypedEventTarget<EventMap>`
 

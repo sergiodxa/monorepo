@@ -20,12 +20,22 @@ import {
 	commitsSince,
 	createAuthority,
 	deleteBackward,
+	deleteSelection,
 	Editor,
+	insertInline,
 	insertParagraph,
 	insertText,
+	removeBlocks,
 	runsAt,
+	toggleList,
+	toggleMark,
 } from "../index.js";
 import { marked, stateOf } from "../test/helpers.js";
+
+import { textblocks } from "./tree.js";
+
+/** The inline tag the random edits insert, registered as an app registers a mention pill. */
+const OPTIONS: Markdown.Options = { tags: { mention: { content: "none" } } };
 
 /** An authority with its stored document, and the clients it has sent nothing to yet. */
 class Server {
@@ -60,7 +70,7 @@ class Client {
 	outbox: Push[] = [];
 
 	constructor(server: Server, name: string, source: string) {
-		this.editor = new Editor(server.document);
+		this.editor = new Editor(server.document, { markdown: OPTIONS });
 		this.editor.run((state) => ({ ...state, selection: stateOf(source).selection }));
 		this.sync = new Collaboration(this.editor, { client: name, version: server.authority.version });
 		this.sync.addEventListener("pending", () => {
@@ -197,6 +207,20 @@ describe("Collaboration", () => {
 		for (let client of [a, b]) expect(markdownOf(client.editor.state.document)).toBe("ab2\n");
 	});
 
+	test("two people removing the block the other kept leave an empty paragraph to type in", () => {
+		let server = new Server("one\n\ntwo");
+		let a = new Client(server, "a", "|one\n\ntwo");
+		let b = new Client(server, "b", "|one\n\ntwo");
+		a.editor.run((state) => removeBlocks(state, { from: 1, to: 1 }));
+		b.editor.run((state) => removeBlocks(state, { from: 0, to: 0 }));
+		settleAll(server);
+		for (let client of [a, b]) expect(markdownOf(client.editor.state.document)).toBe("");
+		expect(server.document.children).toHaveLength(1);
+		a.type("x");
+		settleAll(server);
+		for (let client of [a, b]) expect(markdownOf(client.editor.state.document)).toBe("x\n");
+	});
+
 	test("a commit that arrives twice is applied once", () => {
 		let server = new Server("ab");
 		let a = new Client(server, "a", "a|b");
@@ -229,6 +253,28 @@ describe("Collaboration", () => {
 		b.sync.setPeer("a", undefined);
 		expect(b.sync.peers()).toEqual([]);
 	});
+
+	test.each([11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22])(
+		"random formatting, pills, range deletes and undo converge (seed %i)",
+		(seed) => {
+			let random = seeded(seed);
+			let server = new Server("one **two**\n\n- three\n- four\n\nfive six");
+			let clients = ["a", "b", "c"].map(
+				(name) => new Client(server, name, "|one **two**\n\n- three\n- four\n\nfive six"),
+			);
+			for (let step = 0; step < 150; step++) {
+				let client = clients[Math.floor(random() * clients.length)] as Client;
+				richEdit(client, random);
+				deliverSome(server, random);
+			}
+			settleAll(server);
+			let expected = markdownOf(server.document);
+			for (let client of clients) {
+				expect(markdownOf(client.editor.state.document)).toBe(expected);
+				expect(client.sync.hasPending).toBe(false);
+			}
+		},
+	);
 
 	test.each([1, 2, 3, 4, 5, 6, 7, 8])(
 		"random edits delivered in random order converge (seed %i)",
@@ -278,6 +324,50 @@ function edit(client: Client, random: () => number): void {
 	if (roll < 0.6) client.type("xyz"[Math.floor(random() * 3)] as string);
 	else if (roll < 0.9) client.editor.run((state) => deleteBackward(state), "deleteContentBackward");
 	else client.editor.run((state) => insertParagraph(state), "insertParagraph");
+}
+
+/** @returns A random point in a random textblock of `client`'s document */
+function randomPoint(client: Client, random: () => number) {
+	let blocks = textblocks(client.editor.state.document);
+	let leaf = blocks[Math.floor(random() * blocks.length)];
+	let path = leaf?.path ?? [0];
+	let length = runsAt(client.editor.state.document, path).reduce(
+		(total, run) => total + (run.kind === "text" ? run.text.length : 1),
+		0,
+	);
+	return { path, offset: Math.floor(random() * (length + 1)) };
+}
+
+/**
+ * Selects a random caret or range, then types, deletes, splits, bolds, toggles a list, inserts
+ * a pill, or undoes or redoes this client's last step.
+ */
+function richEdit(client: Client, random: () => number): void {
+	let editor = client.editor;
+	let anchor = randomPoint(client, random);
+	let focus = random() < 0.4 ? randomPoint(client, random) : anchor;
+	editor.run((state) => ({ ...state, selection: { anchor, focus }, marks: null }));
+	let roll = random();
+	if (roll < 0.35) client.type("xyz"[Math.floor(random() * 3)] as string);
+	else if (roll < 0.5) editor.run((state) => deleteBackward(state), "deleteContentBackward");
+	else if (roll < 0.58) editor.run((state) => deleteSelection(state), "deleteContentBackward");
+	else if (roll < 0.66) editor.run((state) => insertParagraph(state), "insertParagraph");
+	else if (roll < 0.74) editor.run((state) => toggleMark(state, "strong"));
+	else if (roll < 0.8) editor.run((state) => toggleList(state, "bullet"));
+	else if (roll < 0.88) editor.run((state) => insertInline(state, pill()));
+	else if (roll < 0.95) editor.undo();
+	else editor.redo();
+}
+
+/** @returns A mention pill, an inline node the caret steps over */
+function pill(): Markdown.Tag {
+	return {
+		type: "tag",
+		name: "mention",
+		attributes: { handle: "ana" },
+		children: [],
+		position: { start: { line: 1, column: 1, offset: 0 }, end: { line: 1, column: 1, offset: 0 } },
+	};
 }
 
 /** Delivers a random share of the pushes and commits in flight, leaving the rest held. */
