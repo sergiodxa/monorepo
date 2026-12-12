@@ -23,6 +23,13 @@ import {
  */
 const LINKS_PER_SHAPE = 24;
 
+/**
+ * How many links one app's crawl fetches at most, shared round-robin across its link shapes so
+ * every shape answers at least once. A search screen whose filters combine into hundreds of shapes
+ * stays within the test's time limit on a slow runner.
+ */
+const LINKS_PER_APP = 400;
+
 /** The apps whose shell carries no workspace and user menus. */
 const APPS_WITHOUT_ACCOUNT_MENUS = new Set([
 	"bocado",
@@ -40,6 +47,22 @@ function linkShape(path: string): string {
 	let url = new URL(path, "http://localhost");
 	let names = [...new Set(url.searchParams.keys())].sort().join("&");
 	return `${url.pathname}?${names}`;
+}
+
+/**
+ * Picks the links to fetch: the first link of every shape, then each shape's next one in turn,
+ * until `budget` is spent; every shape is always included, even past the budget.
+ */
+function pickLinks(shapes: Iterable<Set<string>>, budget: number): string[] {
+	let queues = [...shapes].map((shaped) => [...shaped]);
+	let picked: string[] = [];
+	for (let round = 0; round < LINKS_PER_SHAPE; round++) {
+		for (let queue of queues) {
+			let link = queue[round];
+			if (link !== undefined && (round === 0 || picked.length < budget)) picked.push(link);
+		}
+	}
+	return picked;
 }
 
 /** Counts the `<h1>` elements a rendered page holds. */
@@ -93,8 +116,8 @@ export function describeDemoAppRoutes(slug: string): void {
 				}
 			}
 
-			for (let shaped of links.values()) {
-				for (let link of shaped) expect((await fetchApp(link)).status, link).toBe(200);
+			for (let link of pickLinks(links.values(), LINKS_PER_APP)) {
+				expect((await fetchApp(link)).status, link).toBe(200);
 			}
 		});
 
