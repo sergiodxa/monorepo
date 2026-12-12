@@ -9,11 +9,21 @@
 
 import type { Markdown } from "@sdxc/markdown";
 
-import type { EditorState, Selection } from "./state.js";
+import type { EditorState, Point, Selection } from "./state.js";
+import type { Path } from "./tree.js";
 
 import { segmentable } from "./edit.js";
+import { runsOf, sliceRuns, withRuns } from "./runs.js";
 import { ordered, pointAtTextblock, runsAt, settle } from "./state.js";
-import { countTextblocks, holdsBlocks, stripPositions } from "./tree.js";
+import {
+	comparePaths,
+	countTextblocks,
+	holdsBlocks,
+	isContainer,
+	isTextblock,
+	samePath,
+	stripPositions,
+} from "./tree.js";
 
 /**
  * The clipboard type copied blocks travel under as JSON, which an editor pastes back without
@@ -31,6 +41,49 @@ export interface BlockRange {
 export interface BlockSelection extends BlockRange {
 	anchor: number;
 	focus: number;
+}
+
+/**
+ * The part of the document a text selection covers, as blocks: the first and last textblocks
+ * cut at the selection's ends, the lists, items and quotes around them kept, so pasting it
+ * back writes the same formatting, pills and structure.
+ *
+ * @example data.setData(BLOCKS_MIME_TYPE, blocksJSON(state, selectedContent(state)))
+ */
+export function selectedContent(state: EditorState): Markdown.Block[] {
+	let [from, to] = ordered(state.selection);
+	return sliceBlocks(state.document.children, [], from, to);
+}
+
+/** The blocks under `blocks`, whose parent sits at `parentPath`, that lie between two points. */
+function sliceBlocks(
+	blocks: readonly Markdown.Block[],
+	parentPath: Path,
+	from: Point,
+	to: Point,
+): Markdown.Block[] {
+	let sliced: Markdown.Block[] = [];
+	for (let [index, block] of blocks.entries()) {
+		let path = [...parentPath, index];
+		if (comparePaths(path, from.path) < 0 && !startsWith(from.path, path)) continue;
+		if (comparePaths(path, to.path) > 0) continue;
+		if (isTextblock(block)) {
+			let start = samePath(path, from.path) ? from.offset : 0;
+			let end = samePath(path, to.path) ? to.offset : undefined;
+			sliced.push(withRuns(block, sliceRuns(runsOf(block), start, end)));
+		} else if (isContainer(block)) {
+			let children = sliceBlocks(block.children, path, from, to);
+			if (children.length > 0) sliced.push({ ...block, children } as Markdown.Block);
+		} else {
+			sliced.push(block);
+		}
+	}
+	return sliced;
+}
+
+/** @returns Whether `path` runs through `ancestor`, the way a block's path runs through its list's */
+function startsWith(path: Path, ancestor: Path): boolean {
+	return ancestor.length <= path.length && ancestor.every((value, index) => value === path[index]);
 }
 
 /** @returns The top-level blocks a text selection touches */

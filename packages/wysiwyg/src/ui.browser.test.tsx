@@ -1122,6 +1122,46 @@ describe("inline atoms", () => {
 		expect(markdown()).toBe('Hi <mention handle="ada" /> ther <mention handle="ada" /> e\n');
 	});
 
+	test("copying across paragraphs and pasting keeps the pill and formatting", () => {
+		let { root, editor, markdown } = withPill('Hi <mention handle="ada" /> there\n\n**bold** end');
+		editor.run((state) => ({
+			...state,
+			selection: { anchor: { path: [0], offset: 0 }, focus: { path: [1], offset: 4 } },
+		}));
+		let data = new DataTransfer();
+		root.dispatchEvent(
+			new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true }),
+		);
+		expect(JSON.parse(data.getData(BLOCKS_MIME_TYPE))).toHaveLength(2);
+		expect(data.getData("text/html")).toContain("<strong>");
+		editor.run((state) => ({ ...state, selection: caret({ path: [1], offset: 8 }) }));
+		root.dispatchEvent(
+			new InputEvent("beforeinput", {
+				inputType: "insertFromPaste",
+				dataTransfer: data,
+				cancelable: true,
+				bubbles: true,
+			}),
+		);
+		expect(markdown()).toBe(
+			'Hi <mention handle="ada" /> there\n\n**bold** endHi <mention handle="ada" /> there\n\n**bold**\n',
+		);
+	});
+
+	test("cutting across paragraphs removes what it copied", () => {
+		let { root, editor, markdown } = withPill("one\n\ntwo\n\nthree");
+		editor.run((state) => ({
+			...state,
+			selection: { anchor: { path: [0], offset: 1 }, focus: { path: [2], offset: 2 } },
+		}));
+		let data = new DataTransfer();
+		root.dispatchEvent(
+			new ClipboardEvent("cut", { clipboardData: data, bubbles: true, cancelable: true }),
+		);
+		expect(JSON.parse(data.getData(BLOCKS_MIME_TYPE))).toHaveLength(3);
+		expect(markdown()).toBe("oree\n");
+	});
+
 	test("a mention item mapped to a node inserts the pill", async () => {
 		let people = mentions<{ label: string }>({
 			items: () => [{ label: "ada" }],

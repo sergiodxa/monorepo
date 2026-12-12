@@ -28,6 +28,7 @@ import {
 	moveBlocks,
 	readBlocksJSON,
 	removeBlocks,
+	selectedContent,
 	selectionOverBlocks,
 } from "./blocks.js";
 import { DecorationLayer } from "./decorations.js";
@@ -62,7 +63,7 @@ import { applyInput } from "./input.js";
 import { fromHTML, fromText, insertBlocks } from "./paste.js";
 import { applyPatch, diff, mapSelection, transform } from "./patch.js";
 import { applyInputRules } from "./rules.js";
-import { plainText, runsOf, sliceRuns, withRuns } from "./runs.js";
+import { runsOf } from "./runs.js";
 import {
 	caret,
 	comparePoints,
@@ -844,28 +845,23 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	}
 
 	/**
-	 * Copies text selected within one textblock as a paragraph under {@link BLOCKS_MIME_TYPE},
-	 * beside the browser's own HTML and text, so a paste keeps a mention pill or a sprite emoji.
+	 * Copies selected text as the blocks it covers under {@link BLOCKS_MIME_TYPE}, beside the
+	 * browser's own HTML and text, so a paste into an editor keeps formatting, lists and pills
+	 * across paragraphs while other apps read the HTML. A selection inside code copies as text.
 	 */
 	#copyText(event: ClipboardEvent, data: DataTransfer, cut: boolean): void {
 		let state = this.state;
 		let [from, to] = ordered(state.selection);
-		let block = textblockAt(state.document, from.path);
-		if (isCollapsed(state.selection) || !samePath(from.path, to.path) || block?.type === "code") {
+		if (isCollapsed(state.selection)) return;
+		if (samePath(from.path, to.path) && textblockAt(state.document, from.path)?.type === "code") {
 			return;
 		}
-		if (!block) return;
-		let runs = sliceRuns(runsOf(block), from.offset, to.offset);
-		if (!runs.some((run) => run.kind === "atom")) return;
-		let paragraph = withRuns(
-			{ type: "paragraph", attributes: {}, children: [], position: NO_POSITION },
-			runs,
-		);
+		let blocks = selectedContent(state);
 		let selection = this.#root?.ownerDocument.getSelection();
 		let html = selection && selection.rangeCount > 0 ? rangeHTML(selection.getRangeAt(0)) : "";
 		event.preventDefault();
-		data.setData(BLOCKS_MIME_TYPE, blocksJSON(state, [paragraph]));
-		data.setData("text/plain", selection?.toString() ?? plainText(runs));
+		data.setData(BLOCKS_MIME_TYPE, blocksJSON(state, blocks));
+		data.setData("text/plain", selection?.toString() || blocksText(blocks));
 		if (html) data.setData("text/html", html);
 		if (cut) this.run(deleteSelection);
 	}

@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Markdown } from "@sdxc/markdown";
 import { describe, expect, test } from "vitest";
 
 import {
@@ -20,7 +21,9 @@ import {
 import { markdownClipboard } from "../markdown-clipboard.js";
 import { blocksOf, markdownOf, marked, stateOf } from "../test/helpers.js";
 
-import { blocksJSON, readBlocksJSON } from "./blocks.js";
+import { blocksJSON, readBlocksJSON, selectedContent } from "./blocks.js";
+import { insertBlocks } from "./paste.js";
+import { NO_POSITION } from "./tree.js";
 
 describe("removeBlocks", () => {
 	test("removes the range and leaves the caret at what stands there now", () => {
@@ -161,5 +164,39 @@ describe("Editor.writeClipboard", () => {
 		});
 		editor.writeClipboard(transfer as unknown as DataTransfer, { from: 0, to: 1 });
 		expect(data.get("text/plain")).toBe("# one\n\n**two**\n");
+	});
+});
+
+describe("selectedContent", () => {
+	/** @returns The blocks the selection in `source` covers, written as Markdown */
+	function copied(source: string, options: Markdown.Options = {}): string {
+		let children = selectedContent(stateOf(source, options));
+		let written = Markdown.stringify({ type: "document", children, position: NO_POSITION });
+		if (written.status !== "success") throw written.error;
+		return written.data;
+	}
+
+	test("cuts the first and last paragraphs at the selection's ends", () => {
+		expect(copied("one **t«wo**\n\nthree\n\nfo»ur")).toBe("**wo**\n\nthree\n\nfo\n");
+	});
+
+	test("keeps the list and item around a selection that starts inside one", () => {
+		expect(copied("- a«lpha\n- beta\n\nga»mma")).toBe("- lpha\n- beta\n\nga\n");
+	});
+
+	test("keeps a quote and drops the blocks outside the selection", () => {
+		expect(copied("before\n\n> q«uote\n\naft»er\n\nlast")).toBe("> uote\n\naft\n");
+	});
+
+	test("keeps an inline tag in a paragraph the selection crosses", () => {
+		let options: Markdown.Options = { tags: { mention: { content: "none" } } };
+		expect(copied('h«i <mention handle="ada" />\n\nby»e', options)).toBe(
+			'i <mention handle="ada" />\n\nby\n',
+		);
+	});
+
+	test("pastes back as the same structure, joining the text around the caret", () => {
+		let blocks = selectedContent(stateOf("one **t«wo**\n\nfo»ur"));
+		expect(markdownOf(insertBlocks(stateOf("A|B"), blocks))).toBe("A**wo**\n\nfoB\n");
 	});
 });

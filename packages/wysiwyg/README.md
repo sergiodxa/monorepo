@@ -226,7 +226,7 @@ Each takes a state and returns the next one, so it runs through `editor.run` or 
 #### Blocks and ids
 
 - `blocksOfSelection(selection)` returns the top-level `BlockRange` a selection touches, and `selectionOverBlocks(state, range)` a text selection across a range.
-- `moveBlocks(state, range, target)` returns `{ state, range }` with the blocks moved; `removeBlocks(state, range)` deletes them; `blocksText(blocks)` is the text a reader sees in them.
+- `moveBlocks(state, range, target)` returns `{ state, range }` with the blocks moved; `removeBlocks(state, range)` deletes them; `blocksText(blocks)` is the text a reader sees in them; `selectedContent(state)` is the blocks a text selection covers, its ends cut, as copying writes them.
 - `withBlockId(state, path)` returns `{ state, id }` with a unique id written on the block; `blockIdAt(document, path)` and `findBlock(document, id)` read it back.
 
 #### Paste
@@ -489,7 +489,7 @@ let extensions = [
 ];
 ```
 
-The pill is one character: the caret steps over it, Backspace removes it whole, and copying and pasting text around it keeps the tag. The signal aborts when the next keystroke replaces the query, so a slow answer never shows over a newer one.
+The pill is one character: the caret steps over it, Backspace removes it whole, and copying and pasting text around it keeps the tag, across paragraphs too. The signal aborts when the next keystroke replaces the query, so a slow answer never shows over a newer one.
 
 ## Pattern: Issue And Pull Request References
 

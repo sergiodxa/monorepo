@@ -58,6 +58,7 @@ export {
 	blocksText,
 	moveBlocks,
 	removeBlocks,
+	selectedContent,
 	selectionOverBlocks,
 } from "./lib/blocks.js";
 export {
