@@ -76,6 +76,17 @@ describe("RichTextField", () => {
 		expect(editor.textContent).toBe("");
 	});
 
+	test("Enter in a field of only spaces sends nothing, and a required one refuses", async () => {
+		let { form, editor, sent, refused } = await mount({ send: true, required: true });
+		await userEvent.click(editor);
+		await userEvent.keyboard("   ");
+		await userEvent.keyboard("{Enter}");
+		expect(sent).toEqual([]);
+		form.requestSubmit();
+		expect(sent).toEqual([]);
+		expect(refused()).toBe(1);
+	});
+
 	test("an open suggestion menu takes Enter, and the next Enter sends", async () => {
 		let { editor, sent, value } = await mount({
 			send: true,

@@ -358,6 +358,23 @@ function stopControl(form: HTMLFormElement | null | undefined): HTMLElement | nu
 }
 
 /**
+ * Whether the field holds nothing worth sending: only paragraphs of spaces and line breaks, as
+ * an empty field does. A pill, an emoji tag, a list or a code block counts as content.
+ */
+function isBlank(editor: Editor): boolean {
+	return editor.state.document.children.every(
+		(block) =>
+			block.type === "paragraph" &&
+			block.children.every(
+				(node) =>
+					node.type === "softBreak" ||
+					node.type === "hardBreak" ||
+					(node.type === "text" && node.value.trim() === ""),
+			),
+	);
+}
+
+/**
  * Enter sends the form when the document has text and Shift+Enter splits the block, as Enter
  * would without sending; Escape stops a streaming reply. Listed before the suggestions, so an
  * open menu takes Enter and Escape first, and with blocks selected the keys go to the editor.
@@ -368,7 +385,7 @@ function sendKeys(): Extension {
 			Enter: (editor) => {
 				if (editor.selectedBlocks) return false;
 				let form = editor.root?.closest("form");
-				if (stopControl(form) || editor.isEmpty) return true;
+				if (stopControl(form) || isBlank(editor)) return true;
 				form?.requestSubmit();
 			},
 			"Shift-Enter": (editor) => {
@@ -496,7 +513,7 @@ export const RichTextField = clientEntry(
 				(event) => {
 					if (event.defaultPrevented) return;
 					let skip = event.submitter instanceof HTMLButtonElement && event.submitter.formNoValidate;
-					if (handle.props.required && !skip && editor.isEmpty) {
+					if (handle.props.required && !skip && isBlank(editor)) {
 						event.preventDefault();
 						editor.root?.focus();
 						return;
