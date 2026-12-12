@@ -164,7 +164,7 @@ Step back and forward through this editor's own edits; patches applied with `app
 
 #### `editor.apply(patch: Patch, options?: { origin?: string }): void`
 
-Applies a patch made elsewhere, such as another person's edit. The selection keeps its place in the text, undo skips it, filters do not run, and `change` carries the `origin`. Throws a `RangeError` when the patch names a place the document does not have.
+Applies a patch made elsewhere, such as another person's edit. The selection keeps its place in the text, undo skips it, filters do not run, and `change` carries the `origin`. A patch to the paragraph the writer is composing in with an input method draws once the composition ends, so the composition is never cut off. Throws a `RangeError` when the patch names a place the document does not have.
 
 #### `editor.amend(command: (state: EditorState) => EditorState): void`
 

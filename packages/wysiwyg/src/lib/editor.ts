@@ -9,6 +9,8 @@
 
 import type { Markdown } from "@sdxc/markdown";
 
+import { iife } from "@sdxc/iife";
+
 import type { BlockRange, BlockSelection } from "./blocks.js";
 import type { Decoration } from "./decorations.js";
 import type { IslandRenderer, ViewLookup } from "./dom.js";
@@ -74,7 +76,7 @@ import {
 	settle,
 	textblockAt,
 } from "./state.js";
-import { fillTags, NO_POSITION, replaceAt, samePath } from "./tree.js";
+import { fillTags, isTextblock, NO_POSITION, nodeAt, replaceAt, samePath } from "./tree.js";
 
 /** The input types composition produces, which the browser applies and the editor reads back. */
 const COMPOSITION_INPUTS = new Set([
@@ -101,6 +103,20 @@ function rangeHTML(range: Range): string {
 	if (!holder) return "";
 	holder.append(range.cloneContents());
 	return holder.innerHTML;
+}
+
+/** A patch that arrived while text was being composed, with the documents on either side. */
+interface Step {
+	before: Markdown.Document;
+	patch: Patch;
+	after: Markdown.Document;
+}
+
+/** @returns `selection` carried through each step in turn, as it lands in the last document */
+function mapThrough(selection: Selection, steps: readonly Step[]): Selection {
+	let mapped = selection;
+	for (let step of steps) mapped = mapSelection(mapped, step.before, step.patch, step.after);
+	return mapped;
 }
 
 /** Dispatched on the editor after an edit changes the document. */
@@ -187,6 +203,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	#root: HTMLElement | undefined;
 	#view: DocumentView | undefined;
 	#composing: EditorState | undefined;
+	#composedOver: Step[] = [];
 	#blocks: { anchor: number; focus: number } | undefined;
 	#decorations = new DecorationLayer();
 	#sources = new Set<(state: EditorState) => Decoration[]>();
@@ -508,11 +525,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		let document = applyPatch(before.document, patch);
 		let selection = mapSelection(before.selection, before.document, patch, document);
 		this.#history = rebase(this.#history, patch);
-		let base = this.#composing;
-		if (base) {
-			let mapped = mapSelection(base.selection, base.document, patch, document);
-			this.#composing = { ...base, document, selection: mapped };
-		}
+		if (this.#composing) this.#keepComposition({ before: before.document, patch, after: document });
 		this.#show({ document, selection, marks: before.marks }, undefined, options.origin ?? "remote");
 	}
 
@@ -642,6 +655,7 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 		this.#view = undefined;
 		this.#root = undefined;
 		this.#composing = undefined;
+		this.#composedOver = [];
 	}
 
 	/**
@@ -932,13 +946,43 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	/** Remembers the state composition starts from, which is what its text is compared against. */
 	#compositionStart(): void {
 		this.#composing = this.state;
+		this.#composedOver = [];
 	}
 
-	/** Reads the composed text back into the state and redraws the block it changed. */
+	/**
+	 * Reads the composed text back into the state, mapped over any patch that arrived while it
+	 * was composed, redraws the block it changed and runs the input rules over it.
+	 */
 	#compositionEnd(): void {
 		let base = this.#composing;
 		this.#composing = undefined;
-		if (base) this.#readBack(base);
+		if (!base) return;
+		let before = this.#state;
+		this.#readBack(base, this.#composedOver);
+		this.#composedOver = [];
+		if (this.#state !== before) this.#applyRules();
+	}
+
+	/**
+	 * Records a patch that arrived mid-composition and keeps the element being composed in the
+	 * page, since the browser ends a composition whose text node is replaced; the block draws
+	 * with both changes once the composition ends.
+	 */
+	#keepComposition(step: Step): void {
+		let path = this.#composingPath();
+		this.#composedOver.push(step);
+		let root = this.#root;
+		let element = root && textblockElement(root, path);
+		let moved = mapThrough(caret({ path, offset: 0 }), [step]).focus.path;
+		let node = nodeAt(step.after, moved);
+		if (element && node && isTextblock(node)) this.#view?.adopt(node, element);
+	}
+
+	/** @returns Where the textblock being composed sits in the current document */
+	#composingPath(): Path {
+		let base = this.#composing as EditorState;
+		let start = deleteSelection(base).selection.focus;
+		return mapThrough(caret(start), this.#composedOver).focus.path;
 	}
 
 	/** Reads back any change the browser made without a cancelable `beforeinput` first. */
@@ -952,12 +996,13 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 	 * and applies the difference as typing, so whatever the browser composed lands in the
 	 * tree with the marks the text before it carries.
 	 */
-	#readBack(base: EditorState): void {
+	#readBack(base: EditorState, steps: readonly Step[] = []): void {
 		let start = deleteSelection(base);
 		let path = start.selection.focus.path;
+		let current = mapThrough(caret(start.selection.focus), steps).focus.path;
 		let root = this.#root;
-		let element = root && textblockElement(root, path);
-		if (!root || !element) return this.#show(start, path);
+		let element = root && textblockElement(root, current);
+		if (!root || !element) return this.#show(steps.length > 0 ? this.#state : start, current);
 		let before = segmentable(runsAt(start.document, path));
 		let after = textOf(element);
 		let prefix = 0;
@@ -973,22 +1018,28 @@ export class Editor extends TypedEventTarget<Editor.EventMap> {
 			suffix++;
 		}
 		let inserted = after.slice(prefix, after.length - suffix).replaceAll("￼", "");
-		let caretInDOM = readSelection(root);
-		let replaced: EditorState = {
-			...start,
-			selection: {
-				anchor: { path, offset: prefix },
-				focus: { path, offset: before.length - suffix },
-			},
+		let range: Selection = {
+			anchor: { path, offset: prefix },
+			focus: { path, offset: before.length - suffix },
 		};
+		let replaced = iife((): EditorState => {
+			if (steps.length === 0) return { ...start, selection: range };
+			if (!isCollapsed(base.selection)) {
+				let selection = mapThrough(base.selection, steps);
+				return { ...deleteSelection({ ...this.#state, selection }), marks: base.marks };
+			}
+			return { ...this.#state, marks: base.marks, selection: mapThrough(range, steps) };
+		});
 		let next = inserted ? insertText(replaced, inserted) : deleteSelection(replaced);
+		let caretInDOM = steps.length === 0 ? readSelection(root) : null;
 		if (caretInDOM && isCollapsed(caretInDOM) && samePath(caretInDOM.focus.path, path)) {
 			next = { ...next, selection: caretInDOM };
 		}
 		let filtered = this.editable ? this.#filter(next) : null;
-		if (!filtered) return this.#refuse(path);
-		this.#history = record(this.#history, base, filtered, "insertText", Date.now());
-		this.#show(filtered, path);
+		if (!filtered) return this.#refuse(current);
+		let previous = steps.length === 0 ? base : this.#state;
+		this.#history = record(this.#history, previous, filtered, "insertText", Date.now());
+		this.#show(filtered, current);
 	}
 
 	/** Ticks a task box, which is drawn outside the editable text. */

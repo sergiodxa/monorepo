@@ -37,10 +37,12 @@ import {
 	caret,
 	Collaboration,
 	defaultExtensions,
+	diff,
 	Editor,
 	insertText,
 	mentions,
 	runsOf,
+	shortcodeRule,
 	slashCommands,
 	toggleList,
 	toggleMark,
@@ -119,6 +121,28 @@ function fieldMarkdown(form: HTMLFormElement): string {
 	let written = Markdown.stringify(JSON.parse(value) as Markdown.Document);
 	if (written.status !== "success") throw written.error;
 	return written.data;
+}
+
+/** Composes `typed` through the input method and commits `text`, as choosing a candidate does. */
+async function compose(typed: string, text: string): Promise<void> {
+	for (let end = 1; end <= typed.length; end++) {
+		await cdp().send("Input.imeSetComposition", {
+			text: typed.slice(0, end),
+			selectionStart: end,
+			selectionEnd: end,
+		});
+	}
+	await cdp().send("Input.insertText", { text });
+}
+
+/** @returns The patch a peer sends after typing `text` at `offset` in the textblock at `path` */
+function peerEdit(editor: Editor, path: number[], offset: number, text: string) {
+	let before = editor.state.document;
+	let typed = insertText(
+		{ ...editor.state, selection: caret({ path, offset }), marks: null },
+		text,
+	);
+	return diff(before, typed.document);
 }
 
 /** Types `text` through the browser, as a keyboard's committed text arrives. */
@@ -270,6 +294,70 @@ describe("composition", () => {
 		expect(markdown()).toBe("a日本\n");
 		editor.undo();
 		expect(markdown()).toBe("a\n");
+	});
+
+	test("keeps a mark toggled on the caret before composing", async () => {
+		let { markdown } = mount("a");
+		await shortcut("b");
+		await compose("にほん", "日本");
+		expect(markdown()).toBe("a**日本**\n");
+	});
+
+	test("runs the input rules over the composed text", async () => {
+		let { markdown } = mount("ship it", [
+			{ rules: [shortcodeRule((name) => (name === "tada" ? "🎉" : undefined))] },
+		]);
+		await compose(" :tada:", " :tada:");
+		expect(markdown()).toBe("ship it 🎉\n");
+	});
+
+	test("an edit from a peer to the paragraph being composed keeps both", async () => {
+		let { editor, markdown, root } = mount("hello");
+		let element = root.querySelector("[data-textblock]");
+		await cdp().send("Input.imeSetComposition", { text: "に", selectionStart: 1, selectionEnd: 1 });
+		editor.apply(peerEdit(editor, [0], 0, "X"));
+		expect(root.querySelector("[data-textblock]")).toBe(element);
+		await cdp().send("Input.imeSetComposition", {
+			text: "にほん",
+			selectionStart: 3,
+			selectionEnd: 3,
+		});
+		await cdp().send("Input.insertText", { text: "日本" });
+		expect(markdown()).toBe("Xhello日本\n");
+		await type("!");
+		expect(markdown()).toBe("Xhello日本!\n");
+	});
+
+	test("opens a suggestion list on composed text, as a phone keyboard types it", async () => {
+		let people = mentions<{ label: string }>({ items: () => [{ label: "ana" }] });
+		mount("Hi", [people], (editor) => (
+			<WysiwygSuggestions suggestions={people} editor={editor} aria-label="People">
+				{(item: { label: string }) => item.label}
+			</WysiwygSuggestions>
+		));
+		let list = document.querySelector<HTMLElement>('[role="listbox"]')!;
+		await compose(" @a", " @a");
+		await expect.poll(() => list.matches(":popover-open")).toBe(true);
+	});
+
+	test("composing over a selection across paragraphs replaces it", async () => {
+		let { editor, markdown } = mount("one\n\ntwo");
+		editor.run((state) => ({
+			...state,
+			selection: { anchor: { path: [0], offset: 1 }, focus: { path: [1], offset: 1 } },
+		}));
+		await compose("に", "日");
+		expect(markdown()).toBe("o日wo\n");
+		await type("!");
+		expect(markdown()).toBe("o日!wo\n");
+	});
+
+	test("an edit from a peer to another paragraph leaves the composition alone", async () => {
+		let { editor, markdown } = mount("hello\n\nworld");
+		await cdp().send("Input.imeSetComposition", { text: "に", selectionStart: 1, selectionEnd: 1 });
+		editor.apply(peerEdit(editor, [1], 5, "!"));
+		await cdp().send("Input.insertText", { text: "日" });
+		expect(markdown()).toBe("hello日\n\nworld!\n");
 	});
 });
 
