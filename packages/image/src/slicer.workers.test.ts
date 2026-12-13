@@ -1,7 +1,7 @@
 /**
  * Runs the slicer inside workerd, whose deployed clock stands still while code runs, to show a
- * slice still ends by its pixel count there, that yielding returns to the event loop, and that
- * an aborted signal stops the work.
+ * slice still ends by its pixel count there, that yielding goes through `scheduler.wait(0)` and
+ * lets timers run between slices, and that an aborted signal stops the work.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -36,6 +36,33 @@ describe("createSlicer on workerd", () => {
 		expect(isSuccess(await slicer.yield())).toBe(true);
 		expect(ran).toBe(true);
 		expect(slicer.due(9)).toBe(false);
+	});
+
+	test("a timer scheduled before a sliced loop fires between its slices", async () => {
+		let fired = false;
+		setTimeout(() => {
+			fired = true;
+		}, 0);
+		let slicer = createSlicer("png", { budget: 1, pixelsPerMs: 10_000 });
+		let slices = 0;
+		let units = 0;
+		while (!fired && slices < 200) {
+			while (!slicer.due(1)) units += 1;
+			slices += 1;
+			expect(isSuccess(await slicer.yield())).toBe(true);
+		}
+		expect(units).toBeGreaterThan(0);
+		expect(fired).toBe(true);
+		expect(slices).toBeLessThan(200);
+	});
+
+	test("yields through workerd's own scheduler.wait(0), which lets other requests in", async () => {
+		let { scheduler } = globalThis as unknown as { scheduler: { wait(ms: number): Promise<void> } };
+		let wait = vi.spyOn(scheduler, "wait");
+		vi.resetModules();
+		let fresh = await import("./slicer.js");
+		expect(isSuccess(await fresh.createSlicer("png").yield())).toBe(true);
+		expect(wait).toHaveBeenCalledWith(0);
 	});
 
 	test("an aborted signal ends the work with aborted", async () => {

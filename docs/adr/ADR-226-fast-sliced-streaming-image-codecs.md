@@ -73,9 +73,14 @@ let image = await jpeg.decode(bytes, { signal }); // yields every ~8 ms of work
 - `due` compares the clock with the budget. workerd freezes `performance.now()` while code
   runs, so the clock cannot measure a slice there. `due` therefore also counts pixels and
   turns true after a pixel count matching the budget at the codec's measured speed.
-- The slicer yields with `scheduler.yield()` where it exists, and otherwise with a
-  `MessageChannel` message, which no runtime clamps the way browsers clamp nested
-  `setTimeout`.
+- The slicer picks its yield once, when the module loads, by feature checks alone:
+  `scheduler.yield()` where it exists; on workerd `scheduler.wait(0)`, or `setTimeout(0)`
+  without it; `setImmediate` on Node and Bun; and a `MessageChannel` message only in browsers
+  without `scheduler.yield()`, where nested `setTimeout` is clamped. On Bun, Node and workerd a
+  `MessageChannel` message runs ahead of timers and network I/O, so other requests never got a
+  turn: with a client pinging every 5 ms during a large decode, p95 latency was 150–166 ms on
+  Bun and Node and 6 ms with `setImmediate`, and on workerd a ping waited out a whole 750 ms
+  job, answered at p50 32 ms with `scheduler.wait(0)` or `setTimeout(0)`.
 - Slicing does not reduce the total CPU time, which still counts against a Worker's CPU limit.
   It lets other work run in between: a page keeps responding, and a Worker's other requests
   keep moving.

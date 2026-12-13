@@ -1,16 +1,21 @@
 /**
  * Tests for `createSlicer`: a slice ends by the clock or by the pixel count, `Infinity` never
- * yields, an aborted signal fails with `"aborted"`, and yielding prefers `scheduler.yield()`,
- * then one shared `MessageChannel`, then `setTimeout`.
+ * yields, an aborted signal fails with `"aborted"`, yielding picks the runtime's best yield once
+ * at load, and on Node a sliced loop lets timers and HTTP requests in between its slices.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import { createServer } from "node:http";
+
 import { isFailure, isSuccess } from "@sdxc/result";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { ImageError } from "./image.js";
 import { createSlicer } from "./slicer.js";
+
+/** The most slices {@link slicedLoop} runs: half a second of work at 1 ms a slice. */
+const MAX_SLICES = 500;
 
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -104,12 +109,40 @@ describe("yield", () => {
 
 	test("uses scheduler.yield() where the runtime has it", async () => {
 		let schedulerYield = vi.fn(() => Promise.resolve());
-		vi.stubGlobal("scheduler", { yield: schedulerYield });
-		await createSlicer("png").yield();
+		vi.stubGlobal("scheduler", { yield: schedulerYield, wait: vi.fn() });
+		let fresh = await freshSlicer();
+		await fresh.createSlicer("png").yield();
 		expect(schedulerYield).toHaveBeenCalledTimes(1);
 	});
 
-	test("posts through one shared MessageChannel otherwise", async () => {
+	test("waits zero ms on workerd's scheduler.wait()", async () => {
+		let wait = vi.fn((_ms: number) => Promise.resolve());
+		vi.stubGlobal("scheduler", { wait });
+		let fresh = await freshSlicer();
+		await fresh.createSlicer("png").yield();
+		expect(wait).toHaveBeenCalledWith(0);
+	});
+
+	test("uses setTimeout(0) on workerd without scheduler.wait()", async () => {
+		vi.stubGlobal("scheduler", undefined);
+		vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
+		let immediate = vi.spyOn(globalThis, "setImmediate");
+		let timeout = vi.spyOn(globalThis, "setTimeout");
+		let fresh = await freshSlicer();
+		await fresh.createSlicer("png").yield();
+		expect(timeout).toHaveBeenCalledWith(expect.any(Function), 0);
+		expect(immediate).not.toHaveBeenCalled();
+	});
+
+	test("uses setImmediate on Node and Bun", async () => {
+		vi.stubGlobal("scheduler", undefined);
+		let immediate = vi.spyOn(globalThis, "setImmediate");
+		let fresh = await freshSlicer();
+		await fresh.createSlicer("png").yield();
+		expect(immediate).toHaveBeenCalledTimes(1);
+	});
+
+	test("posts through one shared MessageChannel without setImmediate", async () => {
 		let created = 0;
 		let posted = 0;
 		/** A real channel that counts constructions and messages. */
@@ -125,9 +158,9 @@ describe("yield", () => {
 			}
 		}
 		vi.stubGlobal("scheduler", undefined);
+		vi.stubGlobal("setImmediate", undefined);
 		vi.stubGlobal("MessageChannel", CountingChannel);
-		vi.resetModules();
-		let fresh = await import("./slicer.js");
+		let fresh = await freshSlicer();
 		let slicer = fresh.createSlicer("png");
 		await slicer.yield();
 		await fresh.createSlicer("jpeg").yield();
@@ -136,12 +169,66 @@ describe("yield", () => {
 		expect(posted).toBe(4);
 	});
 
-	test("falls back to setTimeout without scheduler or MessageChannel", async () => {
+	test("falls back to setTimeout without scheduler, setImmediate or MessageChannel", async () => {
 		vi.stubGlobal("scheduler", undefined);
+		vi.stubGlobal("setImmediate", undefined);
 		vi.stubGlobal("MessageChannel", undefined);
 		let timeout = vi.spyOn(globalThis, "setTimeout");
-		let result = await createSlicer("png").yield();
+		let fresh = await freshSlicer();
+		let result = await fresh.createSlicer("png").yield();
 		expect(isSuccess(result)).toBe(true);
 		expect(timeout).toHaveBeenCalledWith(expect.any(Function), 0);
 	});
 });
+
+describe("between slices on Node", () => {
+	test("a timer scheduled before a sliced loop fires before the loop ends", async () => {
+		let fired = false;
+		setTimeout(() => {
+			fired = true;
+		}, 0);
+		let slices = await slicedLoop(() => fired);
+		expect(fired).toBe(true);
+		expect(slices).toBeLessThan(MAX_SLICES);
+	});
+
+	test("an HTTP request is answered while a sliced loop runs", async () => {
+		let server = createServer((_request, response) => response.end("pong"));
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+		let address = server.address();
+		let port = typeof address === "object" && address ? address.port : 0;
+		let body: string | undefined;
+		void fetch(`http://127.0.0.1:${port}/`)
+			.then((response) => response.text())
+			.then((text) => {
+				body = text;
+			});
+		let slices = await slicedLoop(() => body !== undefined);
+		await new Promise<void>((resolve) => server.close(() => resolve()));
+		expect(body).toBe("pong");
+		expect(slices).toBeLessThan(MAX_SLICES);
+	});
+});
+
+/**
+ * A fake codec: busy slices of 1 ms each, yielding between them, until `done` holds or
+ * {@link MAX_SLICES} pass. Resolves with the slices it ran.
+ */
+async function slicedLoop(done: () => boolean): Promise<number> {
+	let slicer = createSlicer("png", { budget: 1, pixelsPerMs: Infinity });
+	let slices = 0;
+	let units = 0;
+	while (!done() && slices < MAX_SLICES) {
+		while (!slicer.due(1)) units += 1;
+		slices += 1;
+		await slicer.yield();
+	}
+	expect(units).toBeGreaterThan(0);
+	return slices;
+}
+
+/** The slicer module loaded anew, so it picks its yield from the globals stubbed now. */
+async function freshSlicer(): Promise<typeof import("./slicer.js")> {
+	vi.resetModules();
+	return import("./slicer.js");
+}
