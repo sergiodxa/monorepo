@@ -78,7 +78,7 @@ async function chunkOf(name: string, tag: string): Promise<Uint8Array> {
 
 /** Decodes `bytes` and returns the error code it fails with. */
 async function failureCode(bytes: Uint8Array): Promise<ImageError.Code | undefined> {
-	let result = await decode(bytes);
+	let result = await decode(bytes).image();
 	if (!isFailure(result)) return undefined;
 	expect(result.error).toBeInstanceOf(ImageError);
 	expect(result.error.format).toBe("webp");
@@ -96,7 +96,7 @@ describe("lossless", () => {
 		["lossless-pal13", "a 13-color palette with alpha, 2 pixels per byte"],
 		["lossless-pal200", "a palette over 16 colors and a color cache"],
 	])("%s (%s) matches libwebp bit for bit", async (name) => {
-		let image = unwrap(await decode(await fixture(`${name}.webp`)));
+		let image = unwrap(await decode(await fixture(`${name}.webp`)).image());
 		let reference = await fixture(`${name}.rgba`);
 		expect(image.data.length).toBe(reference.length);
 		expect(maxDifference(image.data, reference)).toBe(0);
@@ -113,7 +113,7 @@ describe("lossy", () => {
 		["lossy-alpha", "VP8L-compressed alpha"],
 		["lossy-alpha-filtered", "alpha with the pre-processing flag"],
 	])("%s (%s) matches libwebp within 2 per channel", async (name) => {
-		let image = unwrap(await decode(await fixture(`${name}.webp`)));
+		let image = unwrap(await decode(await fixture(`${name}.webp`)).image());
 		let reference = await fixture(`${name}.rgba`);
 		expect(image.data.length).toBe(reference.length);
 		expect(maxDifference(image.data, reference)).toBeLessThanOrEqual(2);
@@ -122,7 +122,7 @@ describe("lossy", () => {
 	test.each(["none", "horizontal", "vertical", "gradient"])(
 		"raw alpha with the %s filter decodes to the same pixels",
 		async (filter) => {
-			let image = unwrap(await decode(await fixture(`alpha-${filter}.webp`)));
+			let image = unwrap(await decode(await fixture(`alpha-${filter}.webp`)).image());
 			let reference = await fixture("alpha-none.rgba");
 			expect(maxDifference(image.data, reference)).toBeLessThanOrEqual(2);
 			for (let index = 3; index < reference.length; index += 4) {
@@ -134,7 +134,7 @@ describe("lossy", () => {
 
 describe("containers", () => {
 	test("an animation yields its first frame at its offset on a transparent canvas", async () => {
-		let image = unwrap(await decode(await fixture("animated.webp")));
+		let image = unwrap(await decode(await fixture("animated.webp")).image());
 		expect([image.width, image.height, image.animated]).toEqual([24, 20, true]);
 		expect(maxDifference(image.data, await fixture("animated.rgba"))).toBe(0);
 		expect([...image.data.subarray(0, 4)]).toEqual([0, 0, 0, 0]);
@@ -150,7 +150,7 @@ describe("containers", () => {
 			["EXIF", new Uint8Array(5)],
 			["XMP ", new Uint8Array(4)],
 		]);
-		let image = unwrap(await decode(bytes));
+		let image = unwrap(await decode(bytes).image());
 		expect(maxDifference(image.data, await fixture("lossless-z9.rgba"))).toBe(0);
 	});
 
@@ -159,7 +159,7 @@ describe("containers", () => {
 		let padded = new Uint8Array(bytes.length + 9);
 		padded.set(bytes);
 		padded.fill(0xff, bytes.length);
-		let image = unwrap(await decode(padded));
+		let image = unwrap(await decode(padded).image());
 		expect(maxDifference(image.data, await fixture("lossy-strong.rgba"))).toBeLessThanOrEqual(2);
 	});
 
@@ -168,7 +168,7 @@ describe("containers", () => {
 			["VP8X", vp8x(0, 45, 37)],
 			["VP8 ", await chunkOf("lossy-strong.webp", "VP8 ")],
 		]);
-		let image = unwrap(await decode(bytes));
+		let image = unwrap(await decode(bytes).image());
 		for (let index = 3; index < image.data.length; index += 4) expect(image.data[index]).toBe(255);
 	});
 });
@@ -317,7 +317,7 @@ describe("failures", () => {
 					let index = 20 + (next() % (bytes.length - 20));
 					bytes[index] = next() & 0xff;
 				}
-				let result = await decode(bytes);
+				let result = await decode(bytes).image();
 				if (isFailure(result)) expect(result.error).toBeInstanceOf(ImageError);
 				else expect(result.data.data.length).toBe(result.data.width * result.data.height * 4);
 			}

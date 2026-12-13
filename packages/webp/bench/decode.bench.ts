@@ -29,7 +29,7 @@ type Decoder = (bytes: Uint8Array) => Promise<ArrayLike<number>> | ArrayLike<num
 
 /** The libraries, this package first so every other output is checked against its pixels. */
 const DECODERS: Record<string, Decoder> = {
-	"@sdxc/webp": async (bytes) => unwrap(await decode(bytes)).data,
+	"@sdxc/webp": async (bytes) => unwrap(await decode(bytes).image()).data,
 	"@stacksjs/ts-webp": (bytes) => decodeTsWebP(bytes).data,
 	"libwebpjs (@lvcabral/libwebp)": (bytes) => {
 		let pixels = new WebPDecoder().WebPDecodeRGBA(bytes, 0, bytes.length, [0], [0]);

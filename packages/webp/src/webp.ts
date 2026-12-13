@@ -5,8 +5,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { ImageCodec, ImageError, Image as SharedImage } from "@sdxc/image";
-import type { Result } from "@sdxc/result";
+import type { DecodedImage, ImageCodec, Image as SharedImage } from "@sdxc/image";
 
 /** The types `decode` returns and the `webp` codec has. */
 export namespace WebP {
@@ -20,7 +19,7 @@ export namespace WebP {
 	}
 
 	/** A decode-only `ImageCodec` whose `decode` reports `animated`. */
-	export interface Codec extends ImageCodec {
-		decode(bytes: Uint8Array): Promise<Result<Image, ImageError>>;
+	export interface Codec extends ImageCodec<never, Image> {
+		decode(input: DecodedImage.Input, options?: ImageCodec.RunOptions): DecodedImage<Image>;
 	}
 }

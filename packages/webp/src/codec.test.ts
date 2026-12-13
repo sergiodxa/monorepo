@@ -69,9 +69,9 @@ describe("webp", () => {
 		let bytes = await fixture("lossless-pal4.webp");
 		expect(images.find(bytes)).toBe(webp);
 		expect(images.byMimeType("image/webp")).toBe(webp);
-		let image = unwrap(await images.decode(bytes));
+		let image = unwrap(await images.decode(bytes).image());
 		expect([image.width, image.height]).toEqual([29, 21]);
-		let decoded = unwrap(await webp.decode(bytes));
+		let decoded = unwrap(await webp.decode(bytes).image());
 		expect(decoded.animated).toBe(false);
 	});
 });

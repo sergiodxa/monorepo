@@ -54,7 +54,7 @@ interface PrefixGroup {
 }
 
 /** Everything that decides how one entropy-coded image's pixels are read. */
-interface Codes {
+export interface Codes {
 	/** Groups by index; one the entropy image never selects is `undefined`. */
 	groups: Array<PrefixGroup | undefined>;
 	/** Group index per entropy block, or `undefined` when one group covers the image. */
@@ -71,21 +71,60 @@ export function subsample(size: number, bits: number): number {
 }
 
 /**
- * Reads an entropy-coded image of `width` by `height` pixels as ARGB words. Only the main
- * image (`spatial`) may carry an entropy image choosing prefix codes per block.
+ * An entropy-coded image being read: its codes, its pixels and where reading stopped, so the
+ * main image can be read a band at a time between yields.
  */
+export interface PixelRun {
+	codes: Codes;
+	pixels: Uint32Array;
+	width: number;
+	/** The next pixel to read; it may pass a band's end after a backward reference. */
+	position: number;
+	x: number;
+	y: number;
+	/** How many pixels from the start are in the color cache. */
+	cached: number;
+	cache: Uint32Array | undefined;
+}
+
+/**
+ * Reads the codes of an entropy-coded image of `width` by `height` pixels, ready for
+ * {@link readPixels}. Only the main image (`spatial`) may carry an entropy image choosing
+ * prefix codes per block.
+ */
+export function startCodedImage(
+	reader: BitReader,
+	width: number,
+	height: number,
+	spatial: boolean,
+): Result<PixelRun, ImageError> {
+	let codes = readCodes(reader, width, height, spatial);
+	if (isFailure(codes)) return codes;
+	let cacheBits = codes.data.cacheBits;
+	return success({
+		codes: codes.data,
+		pixels: new Uint32Array(width * height),
+		width,
+		position: 0,
+		x: 0,
+		y: 0,
+		cached: 0,
+		cache: cacheBits > 0 ? new Uint32Array(1 << cacheBits) : undefined,
+	});
+}
+
+/** Reads an entropy-coded image of `width` by `height` pixels whole, as ARGB words. */
 export function readCodedImage(
 	reader: BitReader,
 	width: number,
 	height: number,
 	spatial: boolean,
 ): Result<Uint32Array, ImageError> {
-	let codes = readCodes(reader, width, height, spatial);
-	if (isFailure(codes)) return codes;
-	let pixels = new Uint32Array(width * height);
-	let error = decodePixels(reader, codes.data, width, pixels);
+	let run = startCodedImage(reader, width, height, spatial);
+	if (isFailure(run)) return run;
+	let error = readPixels(reader, run.data, run.data.pixels.length);
 	if (error) return failure(error);
-	return success(pixels);
+	return success(run.data.pixels);
 }
 
 /** Reads the color cache size, the entropy image and the prefix code groups. */
@@ -268,38 +307,33 @@ function fillCache(
 }
 
 /**
- * Decodes the pixels into `pixels`, which already has the image's size. The bit window, the
- * position and the current group live in locals, and literals, the bulk of the work, are read
- * inline; the reader's fields are synchronized around the rarer backward references.
+ * Reads pixels of `run` until `stop`, or the image's end. The bit window, the position and the
+ * current group live in locals, and literals, the bulk of the work, are read inline; the
+ * reader's fields are synchronized around the rarer backward references.
  *
- * @returns `undefined` when every pixel was read, or why not
+ * @returns `undefined` when the pixels up to `stop` were read, or why not
  */
-function decodePixels(
-	reader: BitReader,
-	codes: Codes,
-	width: number,
-	pixels: Uint32Array,
-): ImageError | undefined {
+export function readPixels(reader: BitReader, run: PixelRun, stop: number): ImageError | undefined {
+	let { codes, pixels, width, cache } = run;
 	let total = pixels.length;
+	let end = Math.min(stop, total);
 	let mask = codes.entropy ? (1 << codes.entropyBits) - 1 : -1;
-	let cacheBits = codes.cacheBits;
-	let cache = cacheBits > 0 ? new Uint32Array(1 << cacheBits) : undefined;
-	let shift = 32 - cacheBits;
-	let cached = 0;
+	let shift = 32 - codes.cacheBits;
+	let cached = run.cached;
 	let bytes = reader.bytes;
 	let size = bytes.length;
 	let at = reader.position;
 	let window = reader.window;
 	let count = reader.count;
 	let padded = reader.padded;
-	let position = 0;
-	let x = 0;
-	let y = 0;
-	let group = groupAt(codes, 0, 0);
+	let position = run.position;
+	let x = run.x;
+	let y = run.y;
+	let group = groupAt(codes, x, y);
 	let root = 0;
 	let entry = 0;
 	let length = 0;
-	while (position < total) {
+	while (position < end) {
 		if ((x & mask) === 0) group = groupAt(codes, x, y);
 		if (count < 15) {
 			do {
@@ -393,19 +427,19 @@ function decodePixels(
 			}
 		} else if (symbol < LITERALS + LENGTH_CODES) {
 			store(reader, at, window, count, padded);
-			let run = prefixValue(symbol - LITERALS, reader);
+			let copy = prefixValue(symbol - LITERALS, reader);
 			let distance = planeDistance(width, prefixValue(readCode(group.distance, reader), reader));
 			at = reader.position;
 			window = reader.window;
 			count = reader.count;
 			padded = reader.padded;
 			if (count < padded) break;
-			if (distance > position || run > total - position) {
+			if (distance > position || copy > total - position) {
 				return corrupt("VP8L backward reference points outside the image");
 			}
-			copyBack(pixels, position, run, distance);
-			position += run;
-			x += run;
+			copyBack(pixels, position, copy, distance);
+			position += copy;
+			x += copy;
 			while (x >= width) {
 				x -= width;
 				y += 1;
@@ -426,6 +460,10 @@ function decodePixels(
 		}
 	}
 	store(reader, at, window, count, padded);
+	run.position = position;
+	run.x = x;
+	run.y = y;
+	run.cached = cached;
 	if (reader.eos) return truncated("VP8L stream ends before its last pixel");
 	return undefined;
 }

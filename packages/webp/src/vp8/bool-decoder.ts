@@ -16,8 +16,10 @@ export class BoolDecoder {
 	bytes: Uint8Array;
 	/** The next byte to load. */
 	position: number;
-	/** Where the partition's bytes end, or where the received ones do while streaming. */
+	/** Where the received bytes of the partition end; below `limit` while streaming. */
 	end: number;
+	/** Where the partition ends, as the frame declares it. */
+	readonly limit: number;
 	/** The undecoded bits; the top `bits + 8` of them are significant. */
 	value = 0;
 	/** The current range minus one, between 127 and 254 after every read. */
@@ -31,15 +33,33 @@ export class BoolDecoder {
 	eof = false;
 
 	/**
+	 * Nothing is read until the first bit, so a partition whose bytes have not arrived yet
+	 * starts clean once they do.
+	 *
 	 * @param bytes - The buffer holding the partition
 	 * @param start - The partition's first byte in `bytes`
-	 * @param end - The partition's end in `bytes`
+	 * @param limit - The partition's end in `bytes`
+	 * @param end - Where its received bytes end, `limit` once all have arrived
 	 */
-	constructor(bytes: Uint8Array, start = 0, end = bytes.length) {
+	constructor(bytes: Uint8Array, start = 0, limit = bytes.length, end = limit) {
 		this.bytes = bytes;
 		this.position = start;
-		this.end = end;
-		this.load();
+		this.limit = limit;
+		this.end = Math.min(end, limit);
+	}
+
+	/**
+	 * Points the decoder at a buffer holding more of the partition, `available` bytes of it
+	 * received. Positions are unchanged, so the buffer must hold the same bytes before them.
+	 */
+	extend(bytes: Uint8Array, available: number): void {
+		this.bytes = bytes;
+		this.end = Math.min(available, this.limit);
+	}
+
+	/** Whether a read ran past the bytes received while more of the partition is still due. */
+	get starved(): boolean {
+		return this.eof && this.end < this.limit;
 	}
 
 	/** Refills the window: three bytes at once, or one at a time near the end. */

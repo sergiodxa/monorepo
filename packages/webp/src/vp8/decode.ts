@@ -1,4 +1,4 @@
-import type { ImageError } from "@sdxc/image";
+import type { ImageError, Slicer } from "@sdxc/image";
 /**
  * Decodes a VP8 key frame row by row: a macroblock row's modes from the first partition and
  * its coefficients from a token partition, then prediction plus inverse transforms, the loop
@@ -17,12 +17,12 @@ import { MAX_PIXELS, truncated, unsupported } from "../errors.js";
 import { convertRows } from "../yuv.js";
 
 import type { FilterStrength } from "./filter.js";
-import type { FrameHeader } from "./header.js";
+import type { FrameHeader, FrameTag } from "./header.js";
 import type { ModeContext, RowModes } from "./modes.js";
 import type { BlockKinds, NonZeroContext } from "./residuals.js";
 
 import { normalEdge, simpleEdge } from "./filter.js";
-import { readFrameHeader } from "./header.js";
+import { readFrameHeader, readFrameTag } from "./header.js";
 import { createRowModes, readRowModes } from "./modes.js";
 import {
 	predictBlock,
@@ -125,9 +125,18 @@ export class LossyDecoder {
 	readonly #top: Uint8ClampedArray;
 	/** Filter strengths per segment, for 16×16 (index 0) and split (index 1) macroblocks. */
 	readonly #strengths: FilterStrength[] | undefined;
+	/** The macroblock row whose modes are read, so a row decoded again reads them once. */
+	#modesRow = -1;
+	/** The token partition's state and the coefficient context before the current row. */
+	readonly #saved = { position: 0, value: 0, range: 0, bits: 0 };
+	readonly #savedAbove: Uint8Array;
+	readonly #savedAboveY2: Uint8Array;
 
-	/** @param header - The frame's headers, positioned at the first macroblock's modes */
-	constructor(header: FrameHeader) {
+	/**
+	 * @param header - The frame's headers, positioned at the first macroblock's modes
+	 * @param out - Where the RGBA pixels go, `width * height * 4` bytes; allocated when omitted
+	 */
+	constructor(header: FrameHeader, out?: Uint8ClampedArray) {
 		this.header = header;
 		let columns = (header.width + 15) >> 4;
 		let rows = (header.height + 15) >> 4;
@@ -142,7 +151,7 @@ export class LossyDecoder {
 			v: new Uint8ClampedArray((stride / 2) * rows * 8),
 			stride,
 		};
-		this.out = new Uint8ClampedArray(header.width * header.height * 4);
+		this.out = out ?? new Uint8ClampedArray(header.width * header.height * 4);
 		this.#pixels = new Uint32Array(
 			this.out.buffer,
 			this.out.byteOffset,
@@ -160,6 +169,8 @@ export class LossyDecoder {
 		this.#blockKinds = new Int32Array(columns * 2);
 		this.#inner = new Uint8Array(columns);
 		this.#top = new Uint8ClampedArray(columns * 32);
+		this.#savedAbove = new Uint8Array(columns * 8);
+		this.#savedAboveY2 = new Uint8Array(columns);
 		if (header.filter.level > 0) {
 			this.#strengths = [];
 			for (let segment = 0; segment < 4; segment++) {
@@ -171,18 +182,60 @@ export class LossyDecoder {
 		}
 	}
 
+	/** Whether the next row's token partition ran out of the bytes received so far. */
+	get starved(): boolean {
+		let partitions = this.header.partitions;
+		return partitions[this.row % partitions.length]?.starved ?? false;
+	}
+
+	/** Points every partition at a longer buffer, `available` bytes of it received. */
+	extend(bytes: Uint8Array, available: number): void {
+		this.header.modes.extend(bytes, available);
+		for (let partition of this.header.partitions) partition.extend(bytes, available);
+	}
+
+	/**
+	 * Undoes a row that ran out of bytes: its token partition and coefficient context go back
+	 * to where the row started, so it decodes again once more bytes arrive.
+	 */
+	rewind(): void {
+		let partitions = this.header.partitions;
+		let partition = partitions[this.row % partitions.length];
+		if (!partition) return;
+		let saved = this.#saved;
+		partition.position = saved.position;
+		partition.value = saved.value;
+		partition.range = saved.range;
+		partition.bits = saved.bits;
+		partition.eof = false;
+		this.#nonZero.above.set(this.#savedAbove);
+		this.#nonZero.aboveY2.set(this.#savedAboveY2);
+		this.#coefficients.fill(0);
+	}
+
 	/**
 	 * Decodes the next macroblock row, filters it and converts the pixel rows it finishes.
 	 *
-	 * @returns `undefined`, or `"truncated"` when its modes or tokens run past their partition
+	 * @returns `undefined`, or `"truncated"` when its modes or tokens run past the bytes; check
+	 * `starved` to tell a stream still arriving from a file cut short
 	 */
 	decodeRow(): ImageError | undefined {
 		let y = this.row;
 		let header = this.header;
 		let partition = header.partitions[y % header.partitions.length];
 		if (!partition) return truncated("VP8 token partition is missing");
-		readRowModes(header, this.#modeContext, this.#modes, this.columns);
-		if (header.modes.eof) return truncated(`VP8 modes end in macroblock row ${y}`);
+		if (this.#modesRow !== y) {
+			readRowModes(header, this.#modeContext, this.#modes, this.columns);
+			if (header.modes.eof) return truncated(`VP8 modes end in macroblock row ${y}`);
+			this.#modesRow = y;
+		}
+		let saved = this.#saved;
+		saved.position = partition.position;
+		saved.value = partition.value;
+		saved.range = partition.range;
+		saved.bits = partition.bits;
+		this.#savedAbove.set(this.#nonZero.above);
+		this.#savedAboveY2.set(this.#nonZero.aboveY2);
 		let nonZero = this.#nonZero;
 		nonZero.left.fill(0);
 		nonZero.leftY2 = 0;
@@ -419,30 +472,40 @@ export class LossyDecoder {
 	}
 }
 
-/** Reads the headers of a `VP8 ` chunk payload and checks the frame's size against its data. */
-export function startLossy(data: Uint8Array): Result<LossyDecoder, ImageError> {
-	let header = readFrameHeader(data);
-	if (isFailure(header)) return header;
-	let { width, height } = header.data;
+/**
+ * Checks a frame tag's size against its first partition: every macroblock spends more than one
+ * bit of it on modes, so a frame far larger than its data fails before its pixels are allocated.
+ */
+export function checkFrameSize(tag: FrameTag): ImageError | undefined {
+	let { width, height } = tag;
 	if (width * height > MAX_PIXELS)
-		return failure(unsupported(`${width}×${height} exceeds ${MAX_PIXELS} pixels`));
+		return unsupported(`${width}×${height} exceeds ${MAX_PIXELS} pixels`);
 	let macroblocks = ((width + 15) >> 4) * ((height + 15) >> 4);
-	if (macroblocks > 8 * (header.data.partitionSize + 2)) {
-		return failure(truncated(`VP8 first partition is too short for ${macroblocks} macroblocks`));
+	if (macroblocks > 8 * (tag.partitionSize + 2)) {
+		return truncated(`VP8 first partition is too short for ${macroblocks} macroblocks`);
 	}
-	return success(new LossyDecoder(header.data));
+	return undefined;
 }
 
-/** Decodes a `VP8 ` chunk payload into straight RGBA, opaque. */
-export function decodeLossy(
+/** Decodes a complete `VP8 ` chunk payload into straight RGBA, opaque, in slices. */
+export async function decodeLossy(
 	data: Uint8Array,
-): Result<{ width: number; height: number; data: Uint8ClampedArray }, ImageError> {
-	let decoder = startLossy(data);
-	if (isFailure(decoder)) return decoder;
-	let lossy = decoder.data;
+	slicer: Slicer,
+): Promise<Result<{ width: number; height: number; data: Uint8ClampedArray }, ImageError>> {
+	let tag = readFrameTag(data);
+	if (isFailure(tag)) return tag;
+	let problem = checkFrameSize(tag.data);
+	if (problem) return failure(problem);
+	let header = readFrameHeader(data, 0, data.length, data.length);
+	if (isFailure(header)) return header;
+	let lossy = new LossyDecoder(header.data);
 	while (lossy.row < lossy.rows) {
 		let error = lossy.decodeRow();
 		if (error) return failure(error);
+		if (slicer.due(header.data.width * 16)) {
+			let resumed = await slicer.yield();
+			if (isFailure(resumed)) return resumed;
+		}
 	}
 	return success({ width: lossy.header.width, height: lossy.header.height, data: lossy.out });
 }

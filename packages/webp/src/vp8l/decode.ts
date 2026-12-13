@@ -1,4 +1,4 @@
-import type { ImageError } from "@sdxc/image";
+import type { ImageError, Slicer } from "@sdxc/image";
 /**
  * Decodes a VP8L (lossless) bitstream: the 5-byte header, the transforms in stream order, the
  * main entropy-coded image, then the inverse transforms last-read first. The same stream
@@ -14,7 +14,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 import { corrupt, MAX_PIXELS, truncated, unsupported } from "../errors.js";
 
 import { BitReader } from "./bit-reader.js";
-import { readCodedImage, subsample } from "./image-data.js";
+import { readCodedImage, readPixels, startCodedImage, subsample } from "./image-data.js";
 import {
 	inverseColor,
 	inverseColorIndexing,
@@ -112,20 +112,53 @@ function invert(transform: Transform, pixels: Uint32Array, height: number): Uint
 	return pixels;
 }
 
+/** Rows of the main image read between two questions to the slicer. */
+const BAND_ROWS = 16;
+
 /**
- * Decodes a header-less VP8L image stream of known size into ARGB words, one per pixel.
+ * Decodes a header-less VP8L image stream of known size into ARGB words, one per pixel,
+ * asking `slicer` after every band of rows and every inverse transform whether to yield.
  *
  * @param bytes - The stream from its first transform bit
  */
-export function decodeLosslessStream(
+export async function decodeLosslessStream(
 	bytes: Uint8Array,
 	width: number,
 	height: number,
-): Result<Uint32Array, ImageError> {
+	slicer: Slicer,
+): Promise<Result<Uint32Array, ImageError>> {
 	if (width * height > MAX_PIXELS)
 		return failure(unsupported(`${width}×${height} exceeds ${MAX_PIXELS} pixels`));
 	let reader = new BitReader(bytes);
-	let transforms: Transform[] = [];
+	let transforms = readTransforms(reader, width, height);
+	if (isFailure(transforms)) return transforms;
+	let codedWidth = transforms.data.width;
+	let run = startCodedImage(reader, codedWidth, height, true);
+	if (isFailure(run)) return run;
+	let total = codedWidth * height;
+	while (run.data.position < total) {
+		let error = readPixels(reader, run.data, run.data.position + codedWidth * BAND_ROWS);
+		if (error) return failure(error);
+		let resumed = await pause(slicer, codedWidth * BAND_ROWS);
+		if (isFailure(resumed)) return resumed;
+	}
+	let pixels = run.data.pixels;
+	let list = transforms.data.list;
+	for (let index = list.length - 1; index >= 0; index--) {
+		pixels = invert(list[index] as Transform, pixels, height);
+		let resumed = await pause(slicer, width * height);
+		if (isFailure(resumed)) return resumed;
+	}
+	return success(pixels);
+}
+
+/** Reads the transforms in stream order, with the width of the image the last one leaves. */
+function readTransforms(
+	reader: BitReader,
+	width: number,
+	height: number,
+): Result<{ list: Transform[]; width: number }, ImageError> {
+	let list: Transform[] = [];
 	let seen = 0;
 	let codedWidth = width;
 	while (reader.read(1)) {
@@ -134,48 +167,49 @@ export function decodeLosslessStream(
 		seen |= 1 << type;
 		let transform = readTransform(reader, type, codedWidth, height);
 		if (isFailure(transform)) return transform;
-		transforms.push(transform.data);
+		list.push(transform.data);
 		if (type === COLOR_INDEXING) codedWidth = subsample(codedWidth, transform.data.bits);
 	}
 	if (reader.eos) return failure(truncated("VP8L stream ends inside its transforms"));
-	let image = readCodedImage(reader, codedWidth, height, true);
-	if (isFailure(image)) return image;
-	let pixels = image.data;
-	for (let index = transforms.length - 1; index >= 0; index--) {
-		pixels = invert(transforms[index] as Transform, pixels, height);
-	}
-	return success(pixels);
+	return success({ list, width: codedWidth });
+}
+
+/** Yields when `slicer` says the slice that just covered `pixels` used up the budget. */
+export async function pause(slicer: Slicer, pixels: number): Promise<Result<void, ImageError>> {
+	if (!slicer.due(pixels)) return success(undefined);
+	return await slicer.yield();
 }
 
 /** Whether a `Uint32Array` stores its words least significant byte first, as nearly all do. */
 const LITTLE_ENDIAN = new Uint8Array(Uint32Array.of(1).buffer)[0] === 1;
 
 /**
- * Reorders ARGB words in place so their bytes read as straight RGBA, and returns those bytes:
- * a view over the same buffer, so the conversion allocates nothing.
+ * Writes ARGB words into `out` reordered so their bytes read as straight RGBA. `out` may be
+ * `pixels` itself, converting in place.
  */
-export function argbToRgba(pixels: Uint32Array): Uint8ClampedArray {
+export function argbToRgba(pixels: Uint32Array, out: Uint32Array): void {
 	if (LITTLE_ENDIAN) {
 		for (let index = 0; index < pixels.length; index++) {
 			let argb = pixels[index] as number;
-			pixels[index] = (argb & 0xff00ff00) | ((argb >>> 16) & 0xff) | ((argb & 0xff) << 16);
+			out[index] = (argb & 0xff00ff00) | ((argb >>> 16) & 0xff) | ((argb & 0xff) << 16);
 		}
 	} else {
 		for (let index = 0; index < pixels.length; index++) {
 			let argb = pixels[index] as number;
-			pixels[index] = (argb << 8) | (argb >>> 24);
+			out[index] = (argb << 8) | (argb >>> 24);
 		}
 	}
-	return new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.length * 4);
 }
 
-/** Decodes a complete VP8L chunk payload into its header and ARGB pixels. */
-export function decodeLossless(
+/** Decodes a complete VP8L chunk payload into its header and ARGB pixels, in slices. */
+export async function decodeLossless(
 	bytes: Uint8Array,
-): Result<{ header: LosslessHeader; pixels: Uint32Array }, ImageError> {
+	slicer: Slicer,
+): Promise<Result<{ header: LosslessHeader; pixels: Uint32Array }, ImageError>> {
 	let header = readLosslessHeader(bytes);
 	if (isFailure(header)) return header;
-	let pixels = decodeLosslessStream(bytes.subarray(5), header.data.width, header.data.height);
+	let { width, height } = header.data;
+	let pixels = await decodeLosslessStream(bytes.subarray(5), width, height, slicer);
 	if (isFailure(pixels)) return pixels;
 	return success({ header: header.data, pixels: pixels.data });
 }

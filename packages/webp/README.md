@@ -1,6 +1,8 @@
 # @sdxc/webp
 
-WebP decoder for lossy, lossless and alpha images in TypeScript, with no WebAssembly.
+WebP decoder for lossy, lossless and alpha images in TypeScript, with no WebAssembly. It decodes
+in time slices that leave the thread free between them, and reads lossy files row by row as their
+bytes arrive.
 
 ## Installation
 
@@ -20,11 +22,26 @@ both install alongside. It runs in Workers, Bun, Node and the browser.
 import { decode } from "@sdxc/webp";
 import { isFailure } from "@sdxc/result";
 
-let artwork = await decode(bytes);
+let artwork = await decode(bytes).image();
 if (isFailure(artwork)) return new Response(artwork.error.message, { status: 422 });
 artwork.data.data; // Uint8ClampedArray, straight RGBA, top row first
 artwork.data.animated; // true when this is the first frame of an animation
 ```
+
+### Decode a stream, row by row
+
+```typescript
+let decoded = decode(response.body, { signal: request.signal });
+let info = await decoded.info(); // as soon as the header arrives
+for await (let band of decoded.bands()) draw(band.y, band.data); // a macroblock row at a time
+```
+
+`decode` takes the bytes or a stream of them and returns readers at once; each reader can be
+called any number of times. A lossy image publishes its rows as each macroblock row is decoded
+and filtered, waiting for bytes in between; a lossless image or an animation publishes every row
+when its last pixel is done. The work runs in slices of `budget` milliseconds (default 8) and
+yields between them; `budget: Infinity` runs to the end. Aborting `signal` stops the work at the
+next row, fails every reader with the `aborted` code and cancels the input stream.
 
 ### Read the size without decoding
 
@@ -42,12 +59,15 @@ import { png } from "@sdxc/png";
 import { webp } from "@sdxc/webp";
 
 let images = new Images([png, webp]);
-let image = await images.decode(bytes); // whichever format the bytes are
+let image = await images.decode(bytes).image(); // whichever format the bytes are
 ```
 
 ## API
 
-### `decode(bytes: Uint8Array): Promise<Result<WebP.Image, ImageError>>`
+### `decode(input: Uint8Array | ReadableStream<Uint8Array>, options?): DecodedImage<WebP.Image>`
+
+`options` is `{ signal?: AbortSignal; budget?: number }`. The readers are `info()`, `bands()` and
+`image()`; none of them rejects.
 
 Reads simple and extended (`VP8X`) files: VP8L lossless with every transform, color cache and
 per-block prefix codes; VP8 lossy with segments and both loop filters; and `ALPH` alpha, raw or
@@ -84,14 +104,35 @@ Decode the artwork a site already serves, then hand the pixels to any encoder th
 
 ```typescript
 import { encode } from "@sdxc/png";
-import { unwrap } from "@sdxc/result";
 import { decode } from "@sdxc/webp";
 
 let response = await fetch("https://example.com/artwork.webp");
-let artwork = unwrap(await decode(new Uint8Array(await response.arrayBuffer())));
+let artwork = decode(response.body);
 
-let png = await encode(artwork); // the same straight RGBA, no conversion
+let png = await encode(artwork).bytes(); // encodes rows as they decode, no conversion
 ```
+
+## Performance
+
+Median milliseconds per decode on an Apple M5, of files `cwebp` wrote; every library's pixels
+were checked against `dwebp` first, and a dash marks a library that fails on the file or returns
+different pixels.
+
+| File                  | Runtime | @sdxc/webp | @stacksjs/ts-webp | libwebpjs | libwebp 1.6 (C) |
+| --------------------- | ------- | ---------: | ----------------: | --------: | --------------: |
+| Lossy, 2400 × 1029    | Bun 1.4 |       47.4 |             102.6 |      99.4 |            17.9 |
+| Lossy, 2400 × 1029    | Node 26 |       51.4 |             135.3 |     245.4 |                 |
+| Lossy, 720 × 1200     | Bun 1.4 |       18.7 |              43.9 |      35.2 |             7.9 |
+| Lossy, 720 × 1200     | Node 26 |       21.2 |              54.9 |      98.6 |                 |
+| Lossy with alpha, 480 | Bun 1.4 |        3.6 |               7.6 |         – |             1.2 |
+| Lossy with alpha, 480 | Node 26 |        3.9 |               9.4 |         – |                 |
+| Lossless, 720 × 1200  | Bun 1.4 |       14.1 |                 – |      60.8 |            11.4 |
+| Lossless, 720 × 1200  | Node 26 |       17.0 |                 – |     177.9 |                 |
+
+libwebp is the native library through `WebPDecodeRGBA`, with its NEON code. The default 8 ms
+budget costs no measurable time against `budget: Infinity`, and a stream in 64 KiB chunks
+decodes as fast as the same bytes passed whole. `bench/decode.bench.ts` runs the JavaScript
+comparison with `vp test bench`.
 
 ## Versioning
 

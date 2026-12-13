@@ -1,4 +1,4 @@
-import type { ImageError } from "@sdxc/image";
+import type { ImageError, Slicer } from "@sdxc/image";
 /**
  * Decodes an `ALPH` chunk into the alpha plane of a lossy image: stored raw or as the green
  * channel of a header-less VP8L stream, then unfiltered by the horizontal, vertical or
@@ -20,19 +20,20 @@ const VERTICAL = 2;
 const GRADIENT = 3;
 
 /** The plane's bytes as stored, before unfiltering. */
-function readPlane(
+async function readPlane(
 	data: Uint8Array,
 	method: number,
 	width: number,
 	height: number,
-): Result<Uint8Array, ImageError> {
+	slicer: Slicer,
+): Promise<Result<Uint8Array, ImageError>> {
 	let size = width * height;
 	if (method === 0) {
 		if (data.length - 1 < size)
 			return failure(corrupt(`ALPH holds ${data.length - 1} of ${size} raw bytes`));
 		return success(data.slice(1, 1 + size));
 	}
-	let pixels = decodeLosslessStream(data.subarray(1), width, height);
+	let pixels = await decodeLosslessStream(data.subarray(1), width, height, slicer);
 	if (isFailure(pixels)) return pixels;
 	let plane = new Uint8Array(size);
 	for (let index = 0; index < size; index++)
@@ -71,15 +72,16 @@ function unfilter(plane: Uint8Array, filter: number, width: number, height: numb
 }
 
 /**
- * Decodes an `ALPH` payload for a `width` by `height` image into one byte per pixel.
+ * Decodes an `ALPH` payload for a `width` by `height` image into one byte per pixel, in slices.
  *
  * @returns The plane, or `"corrupt"` for a reserved method, filter or bit
  */
-export function decodeAlpha(
+export async function decodeAlpha(
 	data: Uint8Array,
 	width: number,
 	height: number,
-): Result<Uint8Array, ImageError> {
+	slicer: Slicer,
+): Promise<Result<Uint8Array, ImageError>> {
 	let header = data[0];
 	if (header === undefined) return failure(corrupt("ALPH chunk is empty"));
 	let method = header & 3;
@@ -88,7 +90,7 @@ export function decodeAlpha(
 	if (method > 1 || preprocessing > 1 || header >>> 6 !== 0) {
 		return failure(corrupt(`ALPH header 0x${header.toString(16)} uses reserved values`));
 	}
-	let plane = readPlane(data, method, width, height);
+	let plane = await readPlane(data, method, width, height, slicer);
 	if (isFailure(plane)) return plane;
 	if (filter === HORIZONTAL || filter === VERTICAL || filter === GRADIENT) {
 		unfilter(plane.data, filter, width, height);

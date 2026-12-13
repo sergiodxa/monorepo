@@ -140,24 +140,36 @@ function readFilter(decoder: BoolDecoder): FilterHeader {
 }
 
 /**
- * Splits the data after the first partition into token partitions: 3-byte sizes for all but
- * the last, which takes the rest. A size past the end is clipped to what remains.
+ * Lays out the token partitions after the first one: 3-byte sizes for all but the last, which
+ * takes the rest of the frame. A size past the frame's end is clipped to what remains. The
+ * decoders read `bytes`, of which `available` have arrived.
+ *
+ * @param start - Where the partition sizes begin in `bytes`
+ * @param end - Where the frame ends in `bytes`
  */
-function readPartitions(decoder: BoolDecoder, data: Uint8Array): Result<BoolDecoder[], ImageError> {
+function readPartitions(
+	decoder: BoolDecoder,
+	bytes: Uint8Array,
+	start: number,
+	end: number,
+	available: number,
+): Result<BoolDecoder[], ImageError> {
 	let last = (1 << decoder.literal(2)) - 1;
-	if (data.length < 3 * last) return failure(truncated("VP8 partition sizes are cut short"));
-	let start = 3 * last;
+	if (end - start < 3 * last || available < start + 3 * last) {
+		return failure(truncated("VP8 partition sizes are cut short"));
+	}
+	let offset = start + 3 * last;
 	let partitions: BoolDecoder[] = [];
 	for (let index = 0; index < last; index++) {
-		let offset = index * 3;
+		let at = start + index * 3;
 		let size =
-			(data[offset] ?? 0) | ((data[offset + 1] ?? 0) << 8) | ((data[offset + 2] ?? 0) << 16);
-		size = Math.min(size, data.length - start);
-		partitions.push(new BoolDecoder(data.subarray(start, start + size)));
-		start += size;
+			(bytes[at] as number) | ((bytes[at + 1] as number) << 8) | ((bytes[at + 2] as number) << 16);
+		size = Math.min(size, end - offset);
+		partitions.push(new BoolDecoder(bytes, offset, offset + size, available));
+		offset += size;
 	}
-	if (start >= data.length) return failure(truncated("VP8 token partitions are cut short"));
-	partitions.push(new BoolDecoder(data.subarray(start)));
+	if (offset >= end) return failure(truncated("VP8 token partitions are cut short"));
+	partitions.push(new BoolDecoder(bytes, offset, end, available));
 	return success(partitions);
 }
 
@@ -210,17 +222,37 @@ function readProbabilities(decoder: BoolDecoder): Uint8Array {
 	return probabilities;
 }
 
-/** Reads every header of a `VP8 ` chunk payload. */
-export function readFrameHeader(data: Uint8Array): Result<FrameHeader, ImageError> {
-	let tag = readFrameTag(data);
+/**
+ * Where the first partition and the partition sizes after it end, relative to the payload:
+ * the bytes `readFrameHeader` needs, whatever the number of token partitions.
+ */
+export function headerLength(tag: FrameTag): number {
+	return FRAME_HEADER_SIZE + tag.partitionSize + 21;
+}
+
+/**
+ * Reads every header of a `VP8 ` chunk payload at `start` in `bytes`, `size` bytes long, of
+ * which the bytes before `available` have arrived: at least the first partition and the
+ * partition sizes, or all of them.
+ */
+export function readFrameHeader(
+	bytes: Uint8Array,
+	start: number,
+	size: number,
+	available: number,
+): Result<FrameHeader, ImageError> {
+	let end = start + size;
+	let tag = readFrameTag(bytes.subarray(start, Math.min(end, available)));
 	if (isFailure(tag)) return tag;
-	let partitionEnd = FRAME_HEADER_SIZE + tag.data.partitionSize;
-	if (partitionEnd > data.length) return failure(truncated("VP8 first partition is cut short"));
-	let decoder = new BoolDecoder(data.subarray(FRAME_HEADER_SIZE, partitionEnd));
+	let partitionEnd = start + FRAME_HEADER_SIZE + tag.data.partitionSize;
+	if (partitionEnd > Math.min(end, available)) {
+		return failure(truncated("VP8 first partition is cut short"));
+	}
+	let decoder = new BoolDecoder(bytes, start + FRAME_HEADER_SIZE, partitionEnd);
 	decoder.literal(2);
 	let segmentation = readSegmentation(decoder);
 	let filter = readFilter(decoder);
-	let partitions = readPartitions(decoder, data.subarray(partitionEnd));
+	let partitions = readPartitions(decoder, bytes, partitionEnd, end, available);
 	if (isFailure(partitions)) return partitions;
 	let quantizers = readQuantizers(decoder, segmentation);
 	decoder.read(128);
