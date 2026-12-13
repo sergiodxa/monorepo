@@ -59,7 +59,7 @@ export interface ShapingFont {
 	/** GDEF's item variation store, which GPOS VariationIndex tables point into. */
 	variationStore: ItemVariationStore | null;
 	/**
-	 * The glyph a code point maps to, `0` when the font has none; cached per code point.
+	 * The glyph a code point maps to, `0` when the font has none; the font caches it per code point.
 	 *
 	 * @param codePoint - A Unicode code point.
 	 */
@@ -93,7 +93,6 @@ export function shapingFont(font: Font): ShapingFont {
 	let morxRecord = tables.get("morx");
 	let featRecord = tables.get("feat");
 	let gdef = gdefRecord === undefined ? null : readGdef(reader, gdefRecord);
-	let glyphs = new Map<number, number>();
 	let shaping: ShapingFont = {
 		font,
 		data,
@@ -111,12 +110,7 @@ export function shapingFont(font: Font): ShapingFont {
 				? null
 				: readItemVariationStore(reader, gdef.itemVariationStore),
 		glyphIndex(codePoint) {
-			let glyph = glyphs.get(codePoint);
-			if (glyph === undefined) {
-				glyph = font.glyphIndex(codePoint);
-				glyphs.set(codePoint, glyph);
-			}
-			return glyph;
+			return font.glyphIndex(codePoint);
 		},
 		inMarkSet(set, glyph) {
 			let coverage = gdef?.markGlyphSets[set];

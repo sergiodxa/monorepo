@@ -143,11 +143,30 @@ export function mapCharacter(
 		let code = codePoint < 0x80 ? codePoint : legacyEncoder(map.keys)?.get(codePoint);
 		return code === undefined ? 0 : lookupCode(reader, map.subtable, code);
 	}
-	if (selector !== undefined && map.variations !== null) {
-		let variant = variationGlyph(reader, map.variations, codePoint, selector);
+	if (selector !== undefined) {
+		let variant = variantGlyph(reader, map, codePoint, selector);
 		if (variant !== null) return variant;
 	}
 	return lookupCode(reader, map.subtable, codePoint);
+}
+
+/**
+ * The glyph a format 14 subtable lists for a variation sequence, for fonts keyed by Unicode.
+ *
+ * @param reader - The font bytes.
+ * @param map - From `selectCharacterMap`.
+ * @param codePoint - The base character.
+ * @param selector - The variation selector that follows it.
+ * @returns The variant glyph, or `null` when the character's usual glyph draws the sequence.
+ */
+export function variantGlyph(
+	reader: Reader,
+	map: CharacterMap,
+	codePoint: number,
+	selector: number,
+): number | null {
+	if (map.keys !== "unicode" || map.variations === null) return null;
+	return variationGlyph(reader, map.variations, codePoint, selector);
 }
 
 /**
@@ -335,7 +354,7 @@ function lookupGroups(reader: Reader, count: number, code: number, constant: boo
 	let low = 0;
 	let high = reader.u32(count) - 1;
 	while (low <= high) {
-		let middle = Math.floor((low + high) / 2);
+		let middle = (low + high) >>> 1;
 		let group = count + 4 + middle * 12;
 		let start = reader.u32(group);
 		if (code < start) high = middle - 1;

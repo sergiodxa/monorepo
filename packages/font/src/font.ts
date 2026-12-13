@@ -20,9 +20,10 @@ import type { PairLookups } from "./tables.js";
 import type { FontVariation } from "./variations/variation.js";
 import type { VerticalTables } from "./vertical.js";
 
-import { isVariationSelector, mapCharacter, mappedCharacters } from "./cmap.js";
+import { isVariationSelector, mapCharacter, mappedCharacters, variantGlyph } from "./cmap.js";
 import { FontError } from "./font-error.js";
 import { contoursToCommands, decodeGlyph, glyphRange } from "./glyf.js";
+import { GlyphCache, PairCache } from "./glyph-cache.js";
 import { pickName } from "./names.js";
 import { postGlyphNamer } from "./post.js";
 import { subsetFont } from "./subset.js";
@@ -138,7 +139,9 @@ export class Font {
 
 	#data: FontData;
 	#contours = new Map<number, Point[][]>();
-	#pairs = new Map<number, number>();
+	#glyphs = new GlyphCache();
+	#advances: Float64Array | null = null;
+	#pairs = new PairCache();
 	#gpos: PairLookups | null = null;
 	#characterSet: readonly number[] | null = null;
 	#codePointsByGlyph: Map<number, number[]> | null = null;
@@ -192,10 +195,33 @@ export class Font {
 	 * @example font.glyphIndex(0x82a6, 0xe0101)
 	 */
 	glyphIndex(codePoint: number, variationSelector?: number): number {
+		if (variationSelector === undefined) {
+			let cached = this.#glyphs.get(codePoint);
+			if (cached >= 0) return cached;
+		}
 		if (!Number.isInteger(codePoint) || codePoint < 0) return 0;
-		let selector = Number.isInteger(variationSelector) ? variationSelector : undefined;
-		let glyph = mapCharacter(this.#data.reader, this.#data.cmap, codePoint, selector);
-		return glyph < this.#data.numGlyphs ? glyph : 0;
+		if (variationSelector !== undefined && Number.isInteger(variationSelector)) {
+			let { reader, cmap, numGlyphs } = this.#data;
+			let variant = variantGlyph(reader, cmap, codePoint, variationSelector);
+			if (variant !== null) return variant < numGlyphs ? variant : 0;
+		}
+		return this.#glyph(codePoint);
+	}
+
+	/**
+	 * The usual glyph of a character, read from `cmap` once per code point and remembered,
+	 * since text repeats the same few dozen characters.
+	 *
+	 * @param codePoint - A non-negative integer code point.
+	 */
+	#glyph(codePoint: number): number {
+		let cached = this.#glyphs.get(codePoint);
+		if (cached >= 0) return cached;
+		let { reader, cmap, numGlyphs } = this.#data;
+		let glyph = mapCharacter(reader, cmap, codePoint);
+		if (glyph >= numGlyphs) glyph = 0;
+		this.#glyphs.set(codePoint, glyph);
+		return glyph;
 	}
 
 	/**
@@ -386,11 +412,26 @@ export class Font {
 	 * @param glyph - Glyph index.
 	 */
 	advance(glyph: number): number {
-		let { reader, hmtxOffset, numberOfHMetrics, numGlyphs } = this.#data;
-		if (!Number.isInteger(glyph) || glyph < 0 || glyph >= numGlyphs) return 0;
-		if (this.#data.variation !== undefined) return this.#data.variation.advance(glyph);
-		let metric = Math.min(glyph, numberOfHMetrics - 1);
-		return reader.u16(hmtxOffset + metric * 4);
+		if (!this.#hasIndex(glyph)) return 0;
+		return this.#advance(glyph);
+	}
+
+	/**
+	 * A glyph's advance from `hmtx`, or the variation's, read once per glyph and remembered.
+	 *
+	 * @param glyph - A glyph index the font has.
+	 */
+	#advance(glyph: number): number {
+		this.#advances ??= new Float64Array(this.#data.numGlyphs).fill(Number.NaN);
+		let cached = this.#advances[glyph] as number;
+		if (cached === cached) return cached;
+		let { reader, hmtxOffset, numberOfHMetrics, variation } = this.#data;
+		let value =
+			variation === undefined
+				? reader.u16(hmtxOffset + Math.min(glyph, numberOfHMetrics - 1) * 4)
+				: variation.advance(glyph);
+		this.#advances[glyph] = value;
+		return value;
 	}
 
 	/**
@@ -402,12 +443,22 @@ export class Font {
 	 * @example font.kerning(font.glyphIndex(65), font.glyphIndex(86)) // "AV", negative
 	 */
 	kerning(left: number, right: number): number {
-		let { reader, numGlyphs, kernOffset, gposOffset } = this.#data;
-		if (!Number.isInteger(left) || !Number.isInteger(right)) return 0;
-		if (left < 0 || right < 0 || left >= numGlyphs || right >= numGlyphs) return 0;
+		if (!this.#hasIndex(left) || !this.#hasIndex(right)) return 0;
+		return this.#kerning(left, right);
+	}
+
+	/**
+	 * A pair's kerning, read from `kern` or GPOS once per pair and remembered.
+	 *
+	 * @param left - A glyph index the font has.
+	 * @param right - A glyph index the font has.
+	 */
+	#kerning(left: number, right: number): number {
+		let { reader, kernOffset, gposOffset } = this.#data;
+		if (kernOffset === null && gposOffset === null) return 0;
 		let key = left * 0x10000 + right;
 		let cached = this.#pairs.get(key);
-		if (cached !== undefined) return cached;
+		if (cached === cached) return cached;
 		let value = 0;
 		if (kernOffset !== null) value = kernTablePair(reader, kernOffset, left, right);
 		else if (gposOffset !== null) {
@@ -529,15 +580,17 @@ export class Font {
 		for (let index = 0; index < text.length;) {
 			let codePoint = text.codePointAt(index) ?? 0;
 			index += codePoint > 0xffff ? 2 : 1;
-			if (isVariationSelector(codePoint)) continue;
+			if (codePoint >= 0x180b && isVariationSelector(codePoint)) continue;
 			let next = text.codePointAt(index);
-			let selector = next !== undefined && isVariationSelector(next) ? next : undefined;
-			let glyph = this.glyphIndex(codePoint, selector);
+			let glyph =
+				next !== undefined && next >= 0x180b && isVariationSelector(next)
+					? this.glyphIndex(codePoint, next)
+					: this.#glyph(codePoint);
 			if (previous >= 0) {
 				pen += tracking;
-				if (kerning) pen += this.kerning(previous, glyph) * scale;
+				if (kerning) pen += this.#kerning(previous, glyph) * scale;
 			}
-			let advance = this.advance(glyph) * scale;
+			let advance = this.#advance(glyph) * scale;
 			glyphs?.push({ glyph, codePoint, x: pen, advance });
 			pen += advance;
 			previous = glyph;
