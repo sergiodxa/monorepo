@@ -14,81 +14,120 @@ const AAN_SCALE = [
 ];
 
 /**
- * The multipliers that turn AAN output into quantized coefficients, in natural order.
+ * The multipliers that turn AAN output into quantized coefficients, in zigzag order, so the
+ * quantizing loop walks both arrays in step.
  *
  * @param quantization - The table in natural order, 64 entries of 1–255
  */
 export function quantizationDivisors(quantization: ArrayLike<number>): Float64Array {
 	let divisors = new Float64Array(64);
-	for (let row = 0; row < 8; row++) {
-		for (let column = 0; column < 8; column++) {
-			let index = row * 8 + column;
-			let scale = (AAN_SCALE[row] ?? 1) * (AAN_SCALE[column] ?? 1) * 8;
-			divisors[index] = 1 / ((quantization[index] ?? 1) * scale);
-		}
+	for (let index = 0; index < 64; index++) {
+		let natural = ZIGZAG[index] ?? 0;
+		let scale = (AAN_SCALE[natural >> 3] ?? 1) * (AAN_SCALE[natural & 7] ?? 1) * 8;
+		divisors[index] = 1 / ((quantization[natural] ?? 1) * scale);
 	}
 	return divisors;
 }
 
 /**
- * Transforms the 64 level-shifted samples in `block` (natural order) in place, then writes
- * the quantized coefficients to `output` in zigzag order starting at `offset`.
+ * Transforms the 8×8 level-shifted samples at `offset` of `source` (rows `stride` apart),
+ * then writes the quantized coefficients to `output` in zigzag order starting at `at`.
+ * Rounds half up, as `Math.round` does, through an integer truncation.
+ *
+ * @param workspace - 64 entries reused across blocks
  */
 export function forwardDCT(
-	block: Float64Array,
+	source: Float32Array,
+	offset: number,
+	stride: number,
 	divisors: Float64Array,
 	output: Int16Array,
-	offset: number,
+	at: number,
+	workspace: Float64Array,
 ): void {
-	for (let row = 0; row < 8; row++) transform(block, row * 8, 1);
-	for (let column = 0; column < 8; column++) transform(block, column, 8);
-	for (let index = 0; index < 64; index++) {
-		let natural = ZIGZAG[index] ?? 0;
-		output[offset + index] = Math.round((block[natural] ?? 0) * (divisors[natural] ?? 0));
+	for (let row = 0; row < 64; row += 8) {
+		let from = offset + (row >> 3) * stride;
+		let d0 = source[from] ?? 0;
+		let d1 = source[from + 1] ?? 0;
+		let d2 = source[from + 2] ?? 0;
+		let d3 = source[from + 3] ?? 0;
+		let d4 = source[from + 4] ?? 0;
+		let d5 = source[from + 5] ?? 0;
+		let d6 = source[from + 6] ?? 0;
+		let d7 = source[from + 7] ?? 0;
+		let tmp0 = d0 + d7;
+		let tmp7 = d0 - d7;
+		let tmp1 = d1 + d6;
+		let tmp6 = d1 - d6;
+		let tmp2 = d2 + d5;
+		let tmp5 = d2 - d5;
+		let tmp3 = d3 + d4;
+		let tmp4 = d3 - d4;
+		let tmp10 = tmp0 + tmp3;
+		let tmp13 = tmp0 - tmp3;
+		let tmp11 = tmp1 + tmp2;
+		let tmp12 = tmp1 - tmp2;
+		workspace[row] = tmp10 + tmp11;
+		workspace[row + 4] = tmp10 - tmp11;
+		let z1 = (tmp12 + tmp13) * 0.707106781;
+		workspace[row + 2] = tmp13 + z1;
+		workspace[row + 6] = tmp13 - z1;
+		let odd10 = tmp4 + tmp5;
+		let odd11 = tmp5 + tmp6;
+		let odd12 = tmp6 + tmp7;
+		let z5 = (odd10 - odd12) * 0.382683433;
+		let z2 = 0.5411961 * odd10 + z5;
+		let z4 = 1.306562965 * odd12 + z5;
+		let z3 = odd11 * 0.707106781;
+		let z11 = tmp7 + z3;
+		let z13 = tmp7 - z3;
+		workspace[row + 5] = z13 + z2;
+		workspace[row + 3] = z13 - z2;
+		workspace[row + 1] = z11 + z4;
+		workspace[row + 7] = z11 - z4;
 	}
-}
-
-/** One 1-D AAN pass over the eight values at `start`, `start + step`, …, in place. */
-function transform(data: Float64Array, start: number, step: number): void {
-	let at = (index: number): number => start + index * step;
-	let d0 = data[at(0)] ?? 0;
-	let d1 = data[at(1)] ?? 0;
-	let d2 = data[at(2)] ?? 0;
-	let d3 = data[at(3)] ?? 0;
-	let d4 = data[at(4)] ?? 0;
-	let d5 = data[at(5)] ?? 0;
-	let d6 = data[at(6)] ?? 0;
-	let d7 = data[at(7)] ?? 0;
-	let tmp0 = d0 + d7;
-	let tmp7 = d0 - d7;
-	let tmp1 = d1 + d6;
-	let tmp6 = d1 - d6;
-	let tmp2 = d2 + d5;
-	let tmp5 = d2 - d5;
-	let tmp3 = d3 + d4;
-	let tmp4 = d3 - d4;
-
-	let tmp10 = tmp0 + tmp3;
-	let tmp13 = tmp0 - tmp3;
-	let tmp11 = tmp1 + tmp2;
-	let tmp12 = tmp1 - tmp2;
-	data[at(0)] = tmp10 + tmp11;
-	data[at(4)] = tmp10 - tmp11;
-	let z1 = (tmp12 + tmp13) * 0.707106781;
-	data[at(2)] = tmp13 + z1;
-	data[at(6)] = tmp13 - z1;
-
-	let odd10 = tmp4 + tmp5;
-	let odd11 = tmp5 + tmp6;
-	let odd12 = tmp6 + tmp7;
-	let z5 = (odd10 - odd12) * 0.382683433;
-	let z2 = 0.5411961 * odd10 + z5;
-	let z4 = 1.306562965 * odd12 + z5;
-	let z3 = odd11 * 0.707106781;
-	let z11 = tmp7 + z3;
-	let z13 = tmp7 - z3;
-	data[at(5)] = z13 + z2;
-	data[at(3)] = z13 - z2;
-	data[at(1)] = z11 + z4;
-	data[at(7)] = z11 - z4;
+	for (let column = 0; column < 8; column++) {
+		let d0 = workspace[column] ?? 0;
+		let d1 = workspace[column + 8] ?? 0;
+		let d2 = workspace[column + 16] ?? 0;
+		let d3 = workspace[column + 24] ?? 0;
+		let d4 = workspace[column + 32] ?? 0;
+		let d5 = workspace[column + 40] ?? 0;
+		let d6 = workspace[column + 48] ?? 0;
+		let d7 = workspace[column + 56] ?? 0;
+		let tmp0 = d0 + d7;
+		let tmp7 = d0 - d7;
+		let tmp1 = d1 + d6;
+		let tmp6 = d1 - d6;
+		let tmp2 = d2 + d5;
+		let tmp5 = d2 - d5;
+		let tmp3 = d3 + d4;
+		let tmp4 = d3 - d4;
+		let tmp10 = tmp0 + tmp3;
+		let tmp13 = tmp0 - tmp3;
+		let tmp11 = tmp1 + tmp2;
+		let tmp12 = tmp1 - tmp2;
+		workspace[column] = tmp10 + tmp11;
+		workspace[column + 32] = tmp10 - tmp11;
+		let z1 = (tmp12 + tmp13) * 0.707106781;
+		workspace[column + 16] = tmp13 + z1;
+		workspace[column + 48] = tmp13 - z1;
+		let odd10 = tmp4 + tmp5;
+		let odd11 = tmp5 + tmp6;
+		let odd12 = tmp6 + tmp7;
+		let z5 = (odd10 - odd12) * 0.382683433;
+		let z2 = 0.5411961 * odd10 + z5;
+		let z4 = 1.306562965 * odd12 + z5;
+		let z3 = odd11 * 0.707106781;
+		let z11 = tmp7 + z3;
+		let z13 = tmp7 - z3;
+		workspace[column + 40] = z13 + z2;
+		workspace[column + 24] = z13 - z2;
+		workspace[column + 8] = z11 + z4;
+		workspace[column + 56] = z11 - z4;
+	}
+	for (let index = 0; index < 64; index++) {
+		let value = (workspace[ZIGZAG[index] ?? 0] ?? 0) * (divisors[index] ?? 0);
+		output[at + index] = ((value + 16384.5) | 0) - 16384;
+	}
 }

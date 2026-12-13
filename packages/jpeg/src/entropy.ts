@@ -211,3 +211,144 @@ function flushEndOfBandRun(sink: SymbolSink, table: number, run: { length: numbe
 	sink.bits(run.length, size);
 	run.length = 0;
 }
+
+/**
+ * Tallies the baseline symbols of the zigzag block at `offset`: its DC difference from
+ * `prediction` and its AC run/size pairs, `ZRL`s and `EOB`.
+ *
+ * @returns The block's DC coefficient, the next block's prediction
+ */
+export function countBlock(
+	blocks: Int16Array,
+	offset: number,
+	prediction: number,
+	dc: Int32Array,
+	ac: Int32Array,
+): number {
+	let value = blocks[offset] ?? 0;
+	let difference = value - prediction;
+	let magnitude = difference < 0 ? -difference : difference;
+	let size = magnitude === 0 ? 0 : 32 - Math.clz32(magnitude);
+	dc[size] = (dc[size] ?? 0) + 1;
+	let zeros = 0;
+	for (let k = 1; k < 64; k++) {
+		let coefficient = blocks[offset + k] ?? 0;
+		if (coefficient === 0) {
+			zeros += 1;
+			continue;
+		}
+		while (zeros > 15) {
+			ac[0xf0] = (ac[0xf0] ?? 0) + 1;
+			zeros -= 16;
+		}
+		let symbol = (zeros << 4) | (32 - Math.clz32(coefficient < 0 ? -coefficient : coefficient));
+		ac[symbol] = (ac[symbol] ?? 0) + 1;
+		zeros = 0;
+	}
+	if (zeros > 0) ac[0] = (ac[0] ?? 0) + 1;
+	return value;
+}
+
+/**
+ * Writes the baseline codes of the zigzag block at `offset` straight into `writer`'s bytes:
+ * the DC difference from `prediction` with `dc`'s codes, then the AC coefficients with `ac`'s.
+ * The caller reserves room for the block first.
+ *
+ * @returns The block's DC coefficient, the next block's prediction
+ */
+export function writeBlock(
+	writer: BitWriter,
+	blocks: Int16Array,
+	offset: number,
+	prediction: number,
+	dc: HuffmanCodes,
+	ac: HuffmanCodes,
+): number {
+	let output = writer.output;
+	let length = writer.length;
+	let buffer = writer.buffer;
+	let count = writer.count;
+	let acCodes = ac.codes;
+	let acSizes = ac.sizes;
+	let value = blocks[offset] ?? 0;
+	let difference = value - prediction;
+	let magnitude = difference < 0 ? -difference : difference;
+	let size = magnitude === 0 ? 0 : 32 - Math.clz32(magnitude);
+	let codeSize = dc.sizes[size] ?? 0;
+	buffer = (buffer << codeSize) | (dc.codes[size] ?? 0);
+	count += codeSize;
+	while (count >= 8) {
+		count -= 8;
+		let byte = (buffer >>> count) & 0xff;
+		output[length++] = byte;
+		if (byte === 0xff) output[length++] = 0;
+	}
+	if (size > 0) {
+		buffer =
+			(buffer << size) | ((difference < 0 ? difference - 1 : difference) & ((1 << size) - 1));
+		count += size;
+	}
+	while (count >= 8) {
+		count -= 8;
+		let byte = (buffer >>> count) & 0xff;
+		output[length++] = byte;
+		if (byte === 0xff) output[length++] = 0;
+	}
+	let zeros = 0;
+	for (let k = 1; k < 64; k++) {
+		let coefficient = blocks[offset + k] ?? 0;
+		if (coefficient === 0) {
+			zeros += 1;
+			continue;
+		}
+		while (zeros > 15) {
+			codeSize = acSizes[0xf0] ?? 0;
+			buffer = (buffer << codeSize) | (acCodes[0xf0] ?? 0);
+			count += codeSize;
+			zeros -= 16;
+			while (count >= 8) {
+				count -= 8;
+				let byte = (buffer >>> count) & 0xff;
+				output[length++] = byte;
+				if (byte === 0xff) output[length++] = 0;
+			}
+		}
+		magnitude = coefficient < 0 ? -coefficient : coefficient;
+		size = 32 - Math.clz32(magnitude);
+		let symbol = (zeros << 4) | size;
+		codeSize = acSizes[symbol] ?? 0;
+		buffer = (buffer << codeSize) | (acCodes[symbol] ?? 0);
+		count += codeSize;
+		while (count >= 8) {
+			count -= 8;
+			let byte = (buffer >>> count) & 0xff;
+			output[length++] = byte;
+			if (byte === 0xff) output[length++] = 0;
+		}
+		buffer =
+			(buffer << size) | ((coefficient < 0 ? coefficient - 1 : coefficient) & ((1 << size) - 1));
+		count += size;
+		while (count >= 8) {
+			count -= 8;
+			let byte = (buffer >>> count) & 0xff;
+			output[length++] = byte;
+			if (byte === 0xff) output[length++] = 0;
+		}
+		zeros = 0;
+	}
+	if (zeros > 0) {
+		codeSize = acSizes[0] ?? 0;
+		buffer = (buffer << codeSize) | (acCodes[0] ?? 0);
+		count += codeSize;
+		while (count >= 8) {
+			count -= 8;
+			let byte = (buffer >>> count) & 0xff;
+			output[length++] = byte;
+			if (byte === 0xff) output[length++] = 0;
+		}
+	}
+	writer.length = length;
+	writer.buffer = buffer & ((1 << count) - 1);
+	writer.count = count;
+	return value;
+}
