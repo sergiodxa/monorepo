@@ -231,6 +231,10 @@ text/markdown`) writes the same list as Markdown.
   `@sdxc/pdf` in CMU Serif, the Computer Modern faces in `resources/fonts/cmu-serif/` (SIL
   Open Font License). After editing the content, run `sdxc run resume pdf`; it fails when a
   language outgrows its page, and a test fails while a checked-in PDF differs from the content.
+- Malfoid app pages' social cards (`public/apps/malfoid/**/branding/social-card*.jpg`): drawn
+  from the artwork `public/` serves, in Source Serif 4 and the pages' Mona Sans, with the words
+  in `resources/content/malfoid/social-cards.ts`. After changing either, run
+  `sdxc run apps social-cards` (`--app puzzle` or `--app stickers` for one app).
 
 ## Routes
 

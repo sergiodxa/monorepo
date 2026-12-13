@@ -63,7 +63,7 @@ export namespace MalfoidLayout {
 /** The pages with a social card of their own, each drawn in every language the copy has. */
 export type MalfoidCard = "landing" | "privacy" | "support";
 
-/** Where each card's English file lives; another language inserts its tag before `.png`. */
+/** Where each card's English file lives; another language inserts its tag before `.jpg`. */
 const CARD_FILES: Record<MalfoidCard, string> = {
 	landing: "social-card",
 	privacy: "social-card-privacy",
@@ -92,7 +92,7 @@ export function malfoidMeta(
 	listing: AppStoreListing = APP_STORE,
 ): Array<DocumentShell.MetaTag> {
 	let file = copy.locale === "en" ? CARD_FILES[card] : `${CARD_FILES[card]}.${copy.locale}`;
-	let image = new URL(`${MALFOID_ASSETS}/branding/${file}.png`, PROFILE.canonical.origin).href;
+	let image = new URL(`${MALFOID_ASSETS}/branding/${file}.jpg`, PROFILE.canonical.origin).href;
 	let alt = {
 		landing: copy.meta.socialCardAlt,
 		privacy: copy.meta.privacyCardAlt,

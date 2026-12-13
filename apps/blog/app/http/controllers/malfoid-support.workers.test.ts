@@ -172,7 +172,7 @@ describe("GET /apps/malfoid/support", () => {
 		expect(html).toContain("Please don’t include passwords, payment details");
 		expect(html).toContain('href="/apps/malfoid/privacy"');
 		expect(html).toContain(
-			'property="og:image" content="https://sergiodxa.com/apps/malfoid/branding/social-card-support.png"',
+			'property="og:image" content="https://sergiodxa.com/apps/malfoid/branding/social-card-support.jpg"',
 		);
 	});
 
@@ -227,7 +227,7 @@ describe("/apps/malfoid/support in Spanish", () => {
 		expect(html).toContain("Los stickers no aparecen");
 		expect(html).toContain('href="/apps/malfoid/privacy?lang=es-AR"');
 		expect(html).toContain(
-			'property="og:image" content="https://sergiodxa.com/apps/malfoid/branding/social-card-support.es-AR.png"',
+			'property="og:image" content="https://sergiodxa.com/apps/malfoid/branding/social-card-support.es-AR.jpg"',
 		);
 	});
 

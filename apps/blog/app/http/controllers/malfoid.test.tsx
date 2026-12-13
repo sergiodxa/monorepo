@@ -63,7 +63,7 @@ describe("GET /apps/malfoid", () => {
 
 		expect(html).toContain('name="description"');
 		expect(html).toContain(
-			'property="og:image" content="https://sergiodxa.com/apps/malfoid/branding/social-card.png"',
+			'property="og:image" content="https://sergiodxa.com/apps/malfoid/branding/social-card.jpg"',
 		);
 		expect(html).toContain('property="og:site_name" content="Malfoid Stickers"');
 		expect(html).toContain('name="twitter:card" content="summary_large_image"');
@@ -186,7 +186,7 @@ describe("GET /apps/malfoid in Spanish", () => {
 		expect(html).toContain("¿Le escribo a mi ex?");
 		expect(html).toContain('property="og:locale" content="es_AR"');
 		expect(html).toContain(
-			'property="og:image" content="https://sergiodxa.com/apps/malfoid/branding/social-card.es-AR.png"',
+			'property="og:image" content="https://sergiodxa.com/apps/malfoid/branding/social-card.es-AR.jpg"',
 		);
 		expect(html).toContain("Malfoid Stickers, reacciones tiernas y atrevidas");
 	});
@@ -243,7 +243,7 @@ describe("GET /apps/malfoid/privacy", () => {
 		expect(html).toContain('href="/apps/malfoid/privacy.md"');
 		expect(html).toContain('href="https://sergiodxa.com/apps/malfoid/support"');
 		expect(html).toContain(
-			'property="og:image" content="https://sergiodxa.com/apps/malfoid/branding/social-card-privacy.png"',
+			'property="og:image" content="https://sergiodxa.com/apps/malfoid/branding/social-card-privacy.jpg"',
 		);
 	});
 
@@ -268,7 +268,7 @@ describe("GET /apps/malfoid/privacy in Spanish", () => {
 		expect(html).toContain('href="/apps/malfoid/privacy.md?lang=es-AR"');
 		expect(html).toContain('href="https://sergiodxa.com/apps/malfoid/support?lang=es-AR"');
 		expect(html).toContain(
-			'property="og:image" content="https://sergiodxa.com/apps/malfoid/branding/social-card-privacy.es-AR.png"',
+			'property="og:image" content="https://sergiodxa.com/apps/malfoid/branding/social-card-privacy.es-AR.jpg"',
 		);
 		expect(html).toContain("Política de privacidad de Malfoid Stickers: la app no recopila datos.");
 	});

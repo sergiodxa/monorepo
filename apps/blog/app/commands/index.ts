@@ -71,4 +71,20 @@ export default commands({
 			examples: ["resume pdf", "resume pdf --out /tmp/resume"],
 		}),
 	}),
+	apps: commands({
+		"social-cards": command({
+			description: "Draw the Malfoid app pages' social cards from the artwork in public/",
+			flags: {
+				app: flag.string("app", {
+					description: "Draw only this app's cards; every app's without one",
+					schema: s.enum_(["stickers", "puzzle"]),
+				}),
+				out: flag.string("out", {
+					description:
+						"The directory standing in for public/ to write the cards under, relative to the app",
+				}),
+			},
+			examples: ["apps social-cards", "apps social-cards --app puzzle --out /tmp/cards"],
+		}),
+	}),
 });

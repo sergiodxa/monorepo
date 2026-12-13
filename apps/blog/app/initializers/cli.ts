@@ -73,3 +73,7 @@ cli.map(
 	commandset.resume.pdf,
 	lazy(() => import("~/app/commands/resume/pdf")),
 );
+cli.map(
+	commandset.apps["social-cards"],
+	lazy(() => import("~/app/commands/apps/social-cards")),
+);
