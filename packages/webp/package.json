@@ -13,5 +13,9 @@
 	"dependencies": {
 		"@sdxc/image": "workspace:*",
 		"@sdxc/result": "workspace:*"
+	},
+	"devDependencies": {
+		"@lvcabral/libwebp": "0.2.0",
+		"@stacksjs/ts-webp": "0.1.7"
 	}
 }
