@@ -10,10 +10,18 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, isSuccess, success } from "@sdxc/result";
 
+import type { ByteSource } from "./byte-stream.js";
+import type { ImageEventListener } from "./events.js";
 import type { Image, ImageBand, ImageCodec, ImageInfo } from "./image.js";
 
-import { abortable, abortError, settle } from "./abort.js";
-import { readAll } from "./byte-stream.js";
+import { abortable, abortError, disposedReason, settle } from "./abort.js";
+import { iterate, readAll, toByteSource } from "./byte-stream.js";
+import {
+	ImageErrorEvent,
+	ImageHeaderEvent,
+	ImageProgressEvent,
+	ProgressReporter,
+} from "./events.js";
 import { ImageError } from "./image.js";
 
 /** How to stop a decode from outside, for an encode whose caller aborted while reading it. */
@@ -64,20 +72,21 @@ export function failedDecode(error: ImageError): DecodedImage {
 }
 
 /**
- * A decode, returned at once like a `Response` body: the caller awaits the reader it wants.
- * Readers may be called any number of times in any order; `decoder` runs once, on the first
- * call, and a failure reaches every reader.
+ * A decode, returned at once like a `Response` body: the caller awaits the reader it wants,
+ * iterates its bands, or listens for its events. Readers may be called any number of times in
+ * any order; `decoder` runs once, on the first call, and a failure reaches every reader.
  *
  * @template Decoded - The pixels plus any fields the format reports, such as JPEG's orientation
  * @example return new DecodedImage("png", input, options, (job) => decodePNG(job));
- * @example if (source instanceof DecodedImage) await source.info();
+ * @example for await (let band of jpeg.decode(response.body)) draw(band);
+ * @example await using decoding = images.decode(request.body, { signal: request.signal });
  */
-export class DecodedImage<Decoded extends Image = Image> {
+export class DecodedImage<Decoded extends Image = Image> extends EventTarget {
 	#run: DecodeRun<Decoded> | undefined;
 	#own = new AbortController();
 	#signal: AbortSignal;
 	#format: string;
-	#input: DecodedImage.Input | undefined;
+	#input: ByteSource | undefined;
 	#budget: number | undefined;
 	#decoder: DecodedImage.Decoder<Decoded>;
 
@@ -96,15 +105,74 @@ export class DecodedImage<Decoded extends Image = Image> {
 		options: ImageCodec.RunOptions | undefined,
 		decoder: DecodedImage.Decoder<Decoded>,
 	) {
+		super();
 		this.#format = format;
-		this.#input = input;
+		this.#input = input === undefined ? undefined : toByteSource(input);
 		this.#budget = options?.budget;
 		this.#decoder = decoder;
 		this.#signal = options?.signal
 			? AbortSignal.any([options.signal, this.#own.signal])
 			: this.#own.signal;
 		registerCanceller(this, (reason) => this.#own.abort(reason));
-		if (input instanceof ReadableStream) this.#cancelInputOnEarlyAbort(input);
+		if (this.#input instanceof ReadableStream) this.#cancelInputOnEarlyAbort(this.#input);
+	}
+
+	/**
+	 * Listens for `header`, `progress`, `load` or `error` with the standard options: `signal`
+	 * removes the listener when it aborts and `once` after one call. Listening starts no work.
+	 */
+	override addEventListener<K extends keyof DecodedImage.EventMap>(
+		type: K,
+		listener: ImageEventListener<DecodedImage.EventMap[K]> | null,
+		options?: boolean | AddEventListenerOptions,
+	): void;
+	override addEventListener(
+		type: string,
+		listener: EventListenerOrEventListenerObject | null,
+		options?: boolean | AddEventListenerOptions,
+	): void;
+	override addEventListener(
+		type: string,
+		listener: EventListenerOrEventListenerObject | null,
+		options?: boolean | AddEventListenerOptions,
+	): void {
+		super.addEventListener(type, listener, options);
+	}
+
+	/** Stops a listener added with {@link DecodedImage.addEventListener}. */
+	override removeEventListener<K extends keyof DecodedImage.EventMap>(
+		type: K,
+		listener: ImageEventListener<DecodedImage.EventMap[K]> | null,
+		options?: boolean | EventListenerOptions,
+	): void;
+	override removeEventListener(
+		type: string,
+		listener: EventListenerOrEventListenerObject | null,
+		options?: boolean | EventListenerOptions,
+	): void;
+	override removeEventListener(
+		type: string,
+		listener: EventListenerOrEventListenerObject | null,
+		options?: boolean | EventListenerOptions,
+	): void {
+		super.removeEventListener(type, listener, options);
+	}
+
+	/**
+	 * The bands from the top as they decode, replayed from the first row by every iteration;
+	 * a failure rejects the loop with the `ImageError`, and leaving early stops nothing else.
+	 */
+	[Symbol.asyncIterator](): AsyncIterableIterator<ImageBand> {
+		return iterate(this.bands());
+	}
+
+	/**
+	 * Aborts unfinished work with an `"AbortError"` `DOMException`, which fails the readers with
+	 * `"aborted"` and cancels the input, releasing a decode paused after its header. Once the
+	 * decode has finished it changes nothing.
+	 */
+	async [Symbol.asyncDispose](): Promise<void> {
+		cancelDecode(this, disposedReason());
 	}
 
 	/**
@@ -132,7 +200,14 @@ export class DecodedImage<Decoded extends Image = Image> {
 	#ensure(pixels: boolean): DecodeRun<Decoded> {
 		let run = this.#run;
 		if (!run) {
-			run = new DecodeRun(this.#format, this.#input, this.#signal, this.#budget, this.#decoder);
+			run = new DecodeRun(
+				this,
+				this.#format,
+				this.#input,
+				this.#signal,
+				this.#budget,
+				this.#decoder,
+			);
 			this.#run = run;
 		}
 		if (pixels) run.wantPixels();
@@ -153,8 +228,24 @@ export class DecodedImage<Decoded extends Image = Image> {
 
 /** The types a codec's decoder works with. */
 export namespace DecodedImage {
-	/** What a decode reads: a whole file in memory, or its bytes as they arrive. */
-	export type Input = Uint8Array | ReadableStream<Uint8Array>;
+	/**
+	 * What a decode reads: a whole file in memory, a `Blob` or `File`, or its bytes as they
+	 * arrive from a `ReadableStream` or any async iterable, such as a Node stream.
+	 */
+	export type Input =
+		| Uint8Array
+		| ArrayBuffer
+		| Blob
+		| ReadableStream<Uint8Array>
+		| AsyncIterable<Uint8Array>;
+
+	/** The events a decode dispatches, by type. */
+	export interface EventMap {
+		header: ImageHeaderEvent;
+		progress: ImageProgressEvent;
+		load: Event;
+		error: ImageErrorEvent;
+	}
 
 	/**
 	 * One run of a codec's decoder, as the `DecodedImage` constructor hands it over: read the
@@ -208,21 +299,34 @@ class DecodeRun<Decoded extends Image> {
 	#waiters: Array<() => void> = [];
 	#inner = new AbortController();
 	#input: ReadableStream<Uint8Array> | undefined;
+	#target: EventTarget;
+	#progress: ProgressReporter;
 	#format: string;
-	#source: DecodedImage.Input | undefined;
+	#source: ByteSource | undefined;
 	#signal: AbortSignal;
 	#budget: number | undefined;
 	#decoder: DecodedImage.Decoder<Decoded>;
 	#onAbort = () => this.fail(abortError(this.#format, this.#signal), this.#signal.reason);
 
-	/** Holds what the decoder needs; nothing runs until {@link DecodeRun.start}. */
+	/**
+	 * Holds what the decoder needs; nothing runs until {@link DecodeRun.start}.
+	 *
+	 * @param target - The decode its events are dispatched on
+	 */
 	constructor(
+		target: EventTarget,
 		format: string,
-		source: DecodedImage.Input | undefined,
+		source: ByteSource | undefined,
 		signal: AbortSignal,
 		budget: number | undefined,
 		decoder: DecodedImage.Decoder<Decoded>,
 	) {
+		this.#target = target;
+		this.#progress = new ProgressReporter(
+			target,
+			() => this.rows,
+			() => new ImageProgressEvent(this.rows, this.image?.height ?? 0),
+		);
 		this.#format = format;
 		this.#source = source;
 		this.#signal = signal;
@@ -308,6 +412,8 @@ class DecodeRun<Decoded extends Image> {
 		this.outcome = failure(error);
 		this.#release(reason);
 		this.#wake();
+		this.#progress.flush();
+		this.#target.dispatchEvent(new ImageErrorEvent(error));
 	}
 
 	/** The job the decoder reads its input through and reports progress to. */
@@ -359,6 +465,7 @@ class DecodeRun<Decoded extends Image> {
 				this.info = info;
 				this.image = image;
 				this.#wake();
+				this.#target.dispatchEvent(new ImageHeaderEvent(info));
 			}
 		}
 		return await this.#until<Result<void, ImageError>>(() => {
@@ -376,6 +483,7 @@ class DecodeRun<Decoded extends Image> {
 		if (rows <= this.rows) return;
 		this.rows = rows;
 		this.#wake();
+		this.#progress.schedule();
 	}
 
 	/** Settles the run from the decoder's result, unless it already ended. */
@@ -392,6 +500,8 @@ class DecodeRun<Decoded extends Image> {
 		this.outcome = success(image);
 		this.#release(undefined);
 		this.#wake();
+		this.#progress.flush();
+		this.#target.dispatchEvent(new Event("load"));
 	}
 
 	/** Stops watching the caller's signal and cancels whatever input is left. */

@@ -36,14 +36,58 @@ returns a `DecodedImage` at once, like a `Response` body, and you await the read
 ```typescript
 let decoding = images.decode(request.body, { signal: request.signal });
 let info = await decoding.info(); // as soon as the header arrives
-for await (let band of decoding.bands()) draw(band); // rows from the top as they decode
+for await (let band of decoding) draw(band); // rows from the top as they decode
 let image = await decoding.image(); // every pixel
 ```
+
+`decode` takes a `Uint8Array`, an `ArrayBuffer`, a `Blob` or `File`, a `ReadableStream`, or any
+async iterable of `Uint8Array` chunks, so a Node stream (`fs.createReadStream(path)`) needs no
+adapter.
 
 Readers can be called any number of times, in any order; the work runs once. A decode read only
 through `info()` pauses after the header, so `images.decode(response.body).info()` sizes a remote
 image from its first bytes. A later `image()` or `bands()` resumes it from there, and aborting
 the signal cancels the stream.
+
+### Follow progress with events
+
+`DecodedImage` and `EncodedImage` are `EventTarget`s: a decode dispatches `header`, `progress`,
+`load` and `error`, an encode `progress`, `load` and `error`. Listeners take the standard
+options, so the request's signal removes them when the client goes away:
+
+```typescript
+let decoding = images.decode(request.body, { signal: request.signal });
+decoding.addEventListener("progress", (event) => report(event.rows / event.height), {
+	signal: request.signal,
+});
+```
+
+The signal given to `decode` or `encode` stops the work; a listener's signal only removes the
+listener. To stop listening once the work is done, combine the request's signal with your own
+controller:
+
+```typescript
+let listening = new AbortController();
+let signal = AbortSignal.any([request.signal, listening.signal]);
+decoding.addEventListener("progress", (event) => report(event.rows / event.height), { signal });
+decoding.addEventListener("load", () => listening.abort(), { once: true });
+```
+
+Adding a listener starts no work, `progress` fires at most once per slice of work, and `error`
+accompanies the readers' failure (with no listener it is ignored). `events.once(decoding,
+"load")` from `node:events` works too.
+
+### Clean up with `await using`
+
+```typescript
+await using decoding = images.decode(request.body);
+let info = await decoding.info();
+if (info.data.width > 4096) return tooLarge(); // the paused decode and its input are released
+```
+
+Leaving the scope aborts unfinished work with an `"AbortError"` `DOMException`, releasing a
+decode paused after its header and the stream it holds; a finished decode or encode is left as
+it is.
 
 ### Read the size of bytes in memory
 
@@ -58,6 +102,8 @@ import { png } from "@sdxc/png";
 
 let bytes = await png.encode(image, { alpha: "keep" }).bytes();
 return new Response(png.encode(image).stream(), { headers: { "Content-Type": "image/png" } });
+for await (let chunk of png.encode(image)) socket.write(chunk);
+let blob = await png.encode(image).blob(); // Result<Blob, ImageError>, typed image/png
 ```
 
 Each codec types its own options, so they are checked against the format. `encode` also takes a
@@ -66,7 +112,10 @@ Each codec types its own options, so they are checked against the format. `encod
 ### Share the thread and cancel
 
 `decode` and `encode` take `{ signal, budget }`. The work yields to the event loop every `budget`
-milliseconds (default 8; `Infinity` runs to the end). Aborting fails every reader with code
+milliseconds (default 8; `Infinity` runs to the end). Between slices it yields with
+`scheduler.yield()` where the runtime has it, `setImmediate` on Node and Bun, and
+`scheduler.wait(0)` (or `setTimeout(0)`) on Cloudflare Workers, so timers and other requests
+run in between; browsers without `scheduler.yield()` use a `MessageChannel` message. Aborting fails every reader with code
 `"aborted"` and the signal's reason as `cause`, and cancels the input stream, or the decode
 feeding an encode.
 
@@ -80,20 +129,27 @@ The codecs an app reads, tried in the order given. Build one and share it.
 - `find(bytes)`: the codec whose `sniff` claims the bytes, or `undefined`
 - `byMimeType(type)`: the codec for a MIME type, ignoring case and parameters
 - `probe(bytes)`: `Result<ImageInfo, ImageError>` from the header alone
-- `decode(input, { signal?, budget? })`: a `DecodedImage` from a `Uint8Array` or a
-  `ReadableStream<Uint8Array>`; a stream is sniffed from its first 32 bytes, which the codec
-  then reads again
+- `decode(input, { signal?, budget? })`: a `DecodedImage` from a `Uint8Array`, `ArrayBuffer`,
+  `Blob`, `ReadableStream<Uint8Array>` or `AsyncIterable<Uint8Array>`; anything but bytes in
+  memory is sniffed from its first 32 bytes, which the codec then reads again
 
 Input no codec claims fails every reader with code `"format"` and format `"unknown"`.
 
 ### `DecodedImage` and `EncodedImage`
 
-Both are classes, so `result instanceof DecodedImage` tells a decode from pixels in memory.
+Both are classes, so `result instanceof DecodedImage` tells a decode from pixels in memory. Both
+are `EventTarget`s, async iterable (each `for await` replays from the start) and async
+disposable.
 
 - `DecodedImage`: `info()`, `bands()` (a `ReadableStream<ImageBand>` replayed from the first row
-  on every call) and `image()`. Errors reach every reader: the promises resolve to the
-  `ImageError`, `bands()` errors with it.
-- `EncodedImage`: `stream()` (replayed from the first byte on every call) and `bytes()`. Errors
+  on every call) and `image()`; `for await` yields the bands. Errors reach every reader: the
+  promises resolve to the `ImageError`, `bands()` and iteration error with it. Events: `header`
+  (`ImageHeaderEvent`, `event.info`), `progress` (`ImageProgressEvent`, `event.rows` of
+  `event.height`), `load` and `error` (`ImageErrorEvent`, `event.error`).
+- `EncodedImage`: `stream()` (replayed from the first byte on every call), `bytes()` and
+  `blob()`, a `Blob` typed with the codec's MIME type; `for await` yields the chunks. Events:
+  `progress` (`ImageEncodeProgressEvent`, `event.bytes` written and `event.rows` of
+  `event.height` read from the source, all of them for an `Image`), `load` and `error`. Errors
   reach every reader the same way, including a source that breaks the `Image` contract (a width
   or height that is not a positive integer, or `data` that is not a `Uint8ClampedArray` of
   `width * height * 4` bytes), which fails with code `"corrupt"` and a message naming the field.
@@ -143,15 +199,17 @@ decode(input, options) {
 ```
 
 - `new DecodedImage(format, input, options, decoder)`: the decoder reads `job.input` or
-  `job.bytes()`, awaits `job.header(info, image)`, publishes finished rows with
-  `job.rows(count)` and resolves to a `Result`. `job.header` resolves once a reader wants pixels,
-  or to the failure that ended the decode, which the decoder returns. `job.signal` aborts on the
-  caller's abort.
-- `new EncodedImage(format, source, options, encoder)`: the encoder reads `job.info()`,
-  `job.bands()` or `job.image()` from the source and writes the file with `job.write(chunk)`. It
-  runs only for a valid source: an `Image` is checked at once, a decode once its header arrives.
-  A source with an `image()` method is read as a decode, so a `DecodedImage` from another
-  installed copy of this package encodes too.
+  `job.bytes()`, whatever kind of input the caller passed, awaits `job.header(info, image)`,
+  publishes finished rows with `job.rows(count)` and resolves to a `Result`. `job.header`
+  resolves once a reader wants pixels, or to the failure that ended the decode, which the
+  decoder returns. `job.signal` aborts on the caller's abort. Events, iteration and disposal
+  come with the class.
+- `new EncodedImage({ format, mimeType }, source, options, encoder)`: the encoder reads
+  `job.info()`, `job.bands()` or `job.image()` from the source and writes the file with
+  `job.write(chunk)`. It runs only for a valid source: an `Image` is checked at once, a decode
+  once its header arrives. A bare `format` string works too, leaving `blob()` untyped. A source
+  with an `image()` method is read as a decode, so a `DecodedImage` from another installed copy
+  of this package encodes too.
 - `createSlicer(format, { signal?, budget?, pixelsPerMs? })`: after each unit of work call
   `due(pixels)`, and when it is true `await yield()`, returning its failure. A slice ends by the
   clock or, where the clock stands still as in workerd, by `budget * pixelsPerMs` pixels

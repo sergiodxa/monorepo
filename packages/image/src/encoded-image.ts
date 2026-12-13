@@ -11,10 +11,13 @@ import type { Result } from "@sdxc/result";
 import { failure, isFailure, success } from "@sdxc/result";
 
 import type { DecodedImage } from "./decoded-image.js";
+import type { ImageEventListener } from "./events.js";
 import type { Image, ImageBand, ImageCodec, ImageInfo } from "./image.js";
 
-import { abortError } from "./abort.js";
+import { abortError, disposedReason } from "./abort.js";
+import { iterate } from "./byte-stream.js";
 import { cancelDecode, decoded, failedDecode, isDecodedImage } from "./decoded-image.js";
+import { ImageEncodeProgressEvent, ImageErrorEvent, ProgressReporter } from "./events.js";
 import { ImageError } from "./image.js";
 
 /**
@@ -22,10 +25,11 @@ import { ImageError } from "./image.js";
  * times in any order; `encoder` runs once, on the first call, and only for a source that keeps
  * the `Image` contract. An abort fails every reader with `"aborted"` and aborts the source too.
  *
- * @example return new EncodedImage("png", input, options, (job) => encodePNG(job, options));
- * @example if (output instanceof EncodedImage) return new Response(output.stream());
+ * @example return new EncodedImage(PNG_FORMAT, input, options, (job) => encodePNG(job, options));
+ * @example for await (let chunk of png.encode(image)) socket.write(chunk);
+ * @example let blob = await png.encode(image).blob();
  */
-export class EncodedImage {
+export class EncodedImage extends EventTarget {
 	#chunks: Uint8Array[] = [];
 	#length = 0;
 	#outcome: Result<void, ImageError> | undefined;
@@ -33,9 +37,18 @@ export class EncodedImage {
 	#started = false;
 	#waiters: Array<() => void> = [];
 	#format: string;
+	#mimeType: string;
 	#source: DecodedImage;
 	#invalid: ImageError | undefined;
 	#decoding: boolean;
+	#rows = 0;
+	#height = 0;
+	#progress = new ProgressReporter(
+		this,
+		() => this.#length + this.#rows,
+		() => new ImageEncodeProgressEvent(this.#length, this.#rows, this.#height),
+	);
+	#own = new AbortController();
 	#signal: AbortSignal;
 	#budget: number | undefined;
 	#encoder: EncodedImage.Encoder;
@@ -49,24 +62,107 @@ export class EncodedImage {
 	 * fails every reader with a `"corrupt"` `ImageError` naming the field. A source with an
 	 * `image()` method is read as a decode, so another installed copy's `DecodedImage` encodes too.
 	 *
-	 * @param format - The codec's `format`, which errors report
+	 * @param codec - The codec's `format`, which errors report, and its `mimeType`, which
+	 *   `blob()` is typed with; a bare format leaves the blob's type empty
 	 * @param source - The pixels, whole or still decoding
 	 * @param options - The caller's signal and budget
 	 * @param encoder - The codec's work
 	 */
 	constructor(
-		format: string,
+		codec: string | EncodedImage.Format,
 		source: Image | DecodedImage,
 		options: ImageCodec.RunOptions | undefined,
 		encoder: EncodedImage.Encoder,
 	) {
+		super();
+		let format = typeof codec === "string" ? codec : codec.format;
 		this.#format = format;
+		this.#mimeType = typeof codec === "string" ? "" : codec.mimeType;
 		this.#invalid = invalidSource(format, source);
 		this.#decoding = !this.#invalid && isDecodedImage(source);
 		this.#source = sourceOf(source, this.#invalid);
-		this.#signal = options?.signal ?? new AbortController().signal;
+		if (!this.#invalid && !this.#decoding) {
+			this.#height = (source as Image).height;
+			this.#rows = this.#height;
+		}
+		this.#signal = options?.signal
+			? AbortSignal.any([options.signal, this.#own.signal])
+			: this.#own.signal;
 		this.#budget = options?.budget;
 		this.#encoder = encoder;
+	}
+
+	/**
+	 * Listens for `progress`, `load` or `error` with the standard options: `signal` removes the
+	 * listener when it aborts and `once` after one call. Listening starts no work.
+	 */
+	override addEventListener<K extends keyof EncodedImage.EventMap>(
+		type: K,
+		listener: ImageEventListener<EncodedImage.EventMap[K]> | null,
+		options?: boolean | AddEventListenerOptions,
+	): void;
+	override addEventListener(
+		type: string,
+		listener: EventListenerOrEventListenerObject | null,
+		options?: boolean | AddEventListenerOptions,
+	): void;
+	override addEventListener(
+		type: string,
+		listener: EventListenerOrEventListenerObject | null,
+		options?: boolean | AddEventListenerOptions,
+	): void {
+		super.addEventListener(type, listener, options);
+	}
+
+	/** Stops a listener added with {@link EncodedImage.addEventListener}. */
+	override removeEventListener<K extends keyof EncodedImage.EventMap>(
+		type: K,
+		listener: ImageEventListener<EncodedImage.EventMap[K]> | null,
+		options?: boolean | EventListenerOptions,
+	): void;
+	override removeEventListener(
+		type: string,
+		listener: EventListenerOrEventListenerObject | null,
+		options?: boolean | EventListenerOptions,
+	): void;
+	override removeEventListener(
+		type: string,
+		listener: EventListenerOrEventListenerObject | null,
+		options?: boolean | EventListenerOptions,
+	): void {
+		super.removeEventListener(type, listener, options);
+	}
+
+	/**
+	 * The file's chunks as the encoder writes them, replayed from the first byte by every
+	 * iteration; a failure rejects the loop with the `ImageError`.
+	 */
+	[Symbol.asyncIterator](): AsyncIterableIterator<Uint8Array> {
+		return iterate(this.stream());
+	}
+
+	/**
+	 * Aborts an unfinished encode with an `"AbortError"` `DOMException`, which fails the readers
+	 * with `"aborted"` and aborts a `DecodedImage` source. Once the encode has finished it
+	 * changes nothing.
+	 */
+	async [Symbol.asyncDispose](): Promise<void> {
+		if (this.#outcome) return;
+		this.#own.abort(disposedReason());
+		if (!this.#started) {
+			this.#started = true;
+			this.#onAbort();
+		}
+	}
+
+	/**
+	 * The whole file as a `Blob` typed with the codec's MIME type, for `FormData`, object URLs
+	 * and storage APIs that take one; it holds the chunks the readers share, without a copy.
+	 */
+	async blob(): Promise<Result<Blob, ImageError>> {
+		let bytes = await this.bytes();
+		if (isFailure(bytes)) return bytes;
+		return success(new Blob(this.#chunks as Uint8Array<ArrayBuffer>[], { type: this.#mimeType }));
 	}
 
 	/** The file's bytes as the encoder writes them; every call replays from the first byte. */
@@ -133,15 +229,48 @@ export class EncodedImage {
 			let invalid = invalidSize(this.#format, info.data.width, info.data.height);
 			if (invalid) return failure(invalid);
 			if (this.#outcome) return this.#outcome;
+			this.#height = info.data.height;
 		}
 		return await this.#encoder({
 			info: () => source.info(),
-			bands: () => source.bands(),
-			image: () => source.image(),
+			bands: () => this.#counted(source.bands()),
+			image: async () => {
+				let image = await source.image();
+				if (!isFailure(image)) this.#read(image.data.height);
+				return image;
+			},
 			write: (chunk) => this.#write(chunk),
 			signal: this.#signal,
 			budget: this.#budget,
 		});
+	}
+
+	/** `bands`, recording how far the encoder has read for `progress`. */
+	#counted(bands: ReadableStream<ImageBand>): ReadableStream<ImageBand> {
+		let reader = bands.getReader();
+		return new ReadableStream<ImageBand>(
+			{
+				pull: async (controller) => {
+					try {
+						let next = await reader.read();
+						if (next.done) return controller.close();
+						this.#read(next.value.y + next.value.height);
+						controller.enqueue(next.value);
+					} catch (error) {
+						controller.error(error);
+					}
+				},
+				cancel: (reason) => reader.cancel(reason),
+			},
+			{ highWaterMark: 0 },
+		);
+	}
+
+	/** Records that the encoder has read the source's first `rows` rows. */
+	#read(rows: number): void {
+		if (rows <= this.#rows) return;
+		this.#rows = rows;
+		this.#progress.schedule();
 	}
 
 	/** Keeps a chunk for every reader; writes after the outcome are dropped. */
@@ -150,14 +279,18 @@ export class EncodedImage {
 		this.#chunks.push(chunk);
 		this.#length += chunk.length;
 		this.#wake();
+		this.#progress.schedule();
 	}
 
-	/** Records the first outcome and wakes every reader. */
+	/** Records the first outcome, wakes every reader, then dispatches `load` or `error`. */
 	#settle(outcome: Result<void, ImageError>): void {
 		if (this.#outcome) return;
 		this.#outcome = outcome;
 		this.#signal.removeEventListener("abort", this.#onAbort);
 		this.#wake();
+		this.#progress.flush();
+		if (isFailure(outcome)) this.dispatchEvent(new ImageErrorEvent(outcome.error));
+		else this.dispatchEvent(new Event("load"));
 	}
 
 	/** Resolves on the next chunk or the outcome. */
@@ -175,6 +308,19 @@ export class EncodedImage {
 
 /** The types a codec's encoder works with. */
 export namespace EncodedImage {
+	/** The codec facts an encode reports: `format` in errors, `mimeType` as the blob's type. */
+	export interface Format {
+		format: string;
+		mimeType: string;
+	}
+
+	/** The events an encode dispatches, by type. */
+	export interface EventMap {
+		progress: ImageEncodeProgressEvent;
+		load: Event;
+		error: ImageErrorEvent;
+	}
+
 	/**
 	 * One run of a codec's encoder, as the `EncodedImage` constructor hands it over: read the
 	 * pixels whole or in bands, write the file's bytes in order, then resolve.

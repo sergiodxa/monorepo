@@ -12,8 +12,9 @@ import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Image, ImageBand, ImageCodec, ImageInfo } from "./image.js";
 
-import { readHead, replay } from "./byte-stream.js";
+import { readHead, replay, toByteSource } from "./byte-stream.js";
 import { DecodedImage, failedDecode, registerCanceller } from "./decoded-image.js";
+import { ImageErrorEvent, ImageHeaderEvent, ImageProgressEvent } from "./events.js";
 import { ImageError } from "./image.js";
 
 /** Bytes every codec's `sniff` may read, so a stream is read this far before routing. */
@@ -63,24 +64,25 @@ export class Images {
 	}
 
 	/**
-	 * Pixels from the codec that claims the input. A stream is read only once a reader is
-	 * called, until its first 32 bytes have arrived, then handed to the codec replaying them
-	 * first; input no codec claims fails every reader with `"format"`.
+	 * Pixels from the codec that claims the input. A stream, `Blob` or async iterable is read
+	 * only once a reader is called, until its first 32 bytes have arrived, then handed to the
+	 * codec replaying them first; input no codec claims fails every reader with `"format"`.
 	 *
 	 * @example let image = await images.decode(request.body, { signal: request.signal }).image();
 	 */
 	decode(input: DecodedImage.Input, options?: ImageCodec.RunOptions): DecodedImage {
-		if (input instanceof ReadableStream) {
+		let source = toByteSource(input);
+		if (source instanceof ReadableStream) {
 			return new SniffedDecode(
-				input,
+				source,
 				options,
 				(bytes) => this.find(bytes),
 				() => this.#unclaimed(),
 			);
 		}
-		let codec = this.find(input);
+		let codec = this.find(source);
 		if (!codec) return failedDecode(this.#unclaimed());
-		return codec.decode(input, options);
+		return codec.decode(source, options);
 	}
 
 	/** The error for bytes no registered codec recognises, listing the formats tried. */
@@ -175,8 +177,19 @@ class SniffedDecode extends DecodedImage {
 		return this.#target;
 	}
 
-	/** Reads the first bytes, picks the codec and hands it a stream that replays them. */
+	/**
+	 * The claiming codec's decode, with its events dispatched again on this decode; a failure
+	 * to sniff dispatches `error` here, once, since the result is shared by every reader.
+	 */
 	async #sniff(): Promise<Result<DecodedImage, ImageError>> {
+		let target = await this.#claim();
+		if (isFailure(target)) this.dispatchEvent(new ImageErrorEvent(target.error));
+		else forwardEvents(target.data, this);
+		return target;
+	}
+
+	/** Reads the first bytes, picks the codec and hands it a stream that replays them. */
+	async #claim(): Promise<Result<DecodedImage, ImageError>> {
 		let head = await readHead(this.#input, SNIFF_BYTES, this.#signal);
 		if (isFailure(head)) return head;
 		let codec = this.#route(head.data.bytes);
@@ -186,4 +199,23 @@ class SniffedDecode extends DecodedImage {
 		}
 		return success(codec.decode(replay(head.data), { ...this.#options, signal: this.#signal }));
 	}
+}
+
+/**
+ * Dispatches every event of `source` again on `target` as a new event of the same kind, so a
+ * listener on a sniffed decode hears the claiming codec's. A decode from a copy of this package
+ * without events forwards nothing.
+ */
+function forwardEvents(source: DecodedImage, target: EventTarget): void {
+	if (typeof source.addEventListener !== "function") return;
+	source.addEventListener("header", (event) => {
+		target.dispatchEvent(new ImageHeaderEvent(event.info));
+	});
+	source.addEventListener("progress", (event) => {
+		target.dispatchEvent(new ImageProgressEvent(event.rows, event.height));
+	});
+	source.addEventListener("load", () => target.dispatchEvent(new Event("load")));
+	source.addEventListener("error", (event) => {
+		target.dispatchEvent(new ImageErrorEvent(event.error));
+	});
 }

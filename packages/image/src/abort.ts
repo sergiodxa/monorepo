@@ -75,6 +75,11 @@ export function abortable<T>(
 	);
 }
 
+/** The reason `await using` aborts unfinished work with, as `AbortSignal.abort()` would. */
+export function disposedReason(): DOMException {
+	return new DOMException("The image was disposed before its work finished", "AbortError");
+}
+
 /** Lets a cancellation finish in the background; a source that rejects it has nothing to undo. */
 export function settle(promise: Promise<void>): void {
 	promise.then(undefined, () => undefined);

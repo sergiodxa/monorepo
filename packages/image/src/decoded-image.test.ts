@@ -1,7 +1,8 @@
 /**
  * Tests for `DecodedImage` and `decoded` against a toy format: readers in any order run
  * the work once, bands replay as views, an `info()`-only read pauses after the header until
- * pixels are read, aborts at every stage cancel the input, and failures reach every reader.
+ * pixels are read, aborts at every stage cancel the input, failures reach every reader, and
+ * every input kind, iteration, disposal and the events behave as the readers do.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,6 +15,7 @@ import { describe, expect, test } from "vitest";
 import type { Image, ImageBand } from "./image.js";
 
 import { DecodedImage, decoded } from "./decoded-image.js";
+import { ImageErrorEvent, ImageHeaderEvent, ImageProgressEvent } from "./events.js";
 import { ImageError } from "./image.js";
 import { createSlicer } from "./slicer.js";
 
@@ -353,5 +355,234 @@ describe("decoded", () => {
 	test("reports the format and alpha it is given", async () => {
 		let info = unwrap(await decoded(decodedPixel(), { format: "png", alpha: false }).info());
 		expect(info).toMatchObject({ format: "png", alpha: false });
+	});
+});
+
+describe("DecodedImage inputs", () => {
+	test("an ArrayBuffer decodes as a view of the same memory", async () => {
+		let buffer = toyFile(2, 2).buffer as ArrayBuffer;
+		expect(unwrap(await toy(buffer).image.image()).data).toEqual(toyPixels(2, 2));
+		let seen: Uint8Array | undefined;
+		let image = new DecodedImage("toy", buffer, undefined, async (job) => {
+			let bytes = await job.bytes();
+			if (isFailure(bytes)) return bytes;
+			seen = bytes.data;
+			return failure(new ImageError("toy", "corrupt", "Only the bytes were wanted"));
+		});
+		await image.image();
+		expect(seen?.buffer).toBe(buffer);
+	});
+
+	test("a Blob decodes through its stream", async () => {
+		let blob = new Blob([toyFile(3, 2) as Uint8Array<ArrayBuffer>]);
+		expect(unwrap(await toy(blob).image.image()).data).toEqual(toyPixels(3, 2));
+	});
+
+	test("a Node stream decodes as an async iterable of chunks", async () => {
+		let { Readable } = await import("node:stream");
+		let file = toyFile(3, 3);
+		let chunks = Array.from({ length: file.length }, (_, index) => file.subarray(index, index + 1));
+		let { image } = toy(Readable.from(chunks));
+		expect(unwrap(await image.image()).data).toEqual(toyPixels(3, 3));
+	});
+
+	test("an async iterable is read one chunk at a time and returned on dispose", async () => {
+		let state = { pulled: 0, returned: false };
+		let file = toyFile(2, 2);
+		async function* chunks(): AsyncGenerator<Uint8Array> {
+			try {
+				for (let byte of file) {
+					state.pulled += 1;
+					yield Uint8Array.of(byte);
+				}
+			} finally {
+				state.returned = true;
+			}
+		}
+		let { image } = toy(chunks());
+		expect(unwrap(await image.info()).width).toBe(2);
+		expect(state.pulled).toBeLessThan(file.length);
+		await image[Symbol.asyncDispose]();
+		expect(state.returned).toBe(true);
+	});
+});
+
+describe("DecodedImage iteration", () => {
+	test("for await reads the bands of a stream input, replaying from the first row", async () => {
+		let { stream } = source(toyFile(2, 3), 2);
+		let { image, runs } = toy(stream);
+		let first: ImageBand[] = [];
+		for await (let band of image) first.push(band);
+		let second: ImageBand[] = [];
+		for await (let band of image) second.push(band);
+		expect(first.reduce((rows, band) => rows + band.height, 0)).toBe(3);
+		expect(second).toEqual([{ y: 0, width: 2, height: 3, data: toyPixels(2, 3) }]);
+		expect(runs.count).toBe(1);
+	});
+
+	test("a failure rejects the loop with the ImageError", async () => {
+		let { image } = toy(Uint8Array.of(0x00, 1, 1));
+		let caught: unknown;
+		try {
+			for await (let band of image) expect(band).toBeUndefined();
+		} catch (error) {
+			caught = error;
+		}
+		expect(caught).toBeInstanceOf(ImageError);
+		expect(caught).toMatchObject({ code: "corrupt" });
+	});
+});
+
+describe("DecodedImage disposal", () => {
+	test("await using releases a decode paused after its header and cancels the input", async () => {
+		let { stream, state } = source(toyFile(2, 2), 1);
+		let { image } = toy(stream);
+		{
+			await using paused = image;
+			expect(unwrap(await paused.info()).height).toBe(2);
+			expect(state.cancelled).toBe(false);
+		}
+		expect(state.cancelled).toBe(true);
+		let error = expectFailure(await image.image(), "aborted");
+		expect(error.cause).toBeInstanceOf(DOMException);
+		expect(error.cause).toMatchObject({ name: "AbortError" });
+	});
+
+	test("disposing before any reader cancels the input", async () => {
+		let { stream, state } = source(toyFile(2, 2), 1);
+		let { image, runs } = toy(stream);
+		await image[Symbol.asyncDispose]();
+		expect(state.cancelled).toBe(true);
+		expectFailure(await image.image(), "aborted");
+		expect(runs.count).toBe(0);
+	});
+
+	test("disposing a finished decode changes nothing", async () => {
+		let { image } = toy(toyFile(2, 2));
+		let pixels = unwrap(await image.image());
+		await image[Symbol.asyncDispose]();
+		expect(unwrap(await image.image())).toBe(pixels);
+	});
+});
+
+describe("DecodedImage events", () => {
+	/** Records every event of `image` by type, in order. */
+	function record(image: DecodedImage, options?: AddEventListenerOptions) {
+		let events: Event[] = [];
+		for (let type of ["header", "progress", "load", "error"] as const) {
+			image.addEventListener(type, (event: Event) => events.push(event), options);
+		}
+		return events;
+	}
+
+	test("header, progress and load fire in order with the decode's facts", async () => {
+		let { image } = toy(toyFile(2, 4), { budget: Infinity });
+		let events = record(image);
+		await image.image();
+		expect(events.map((event) => event.type)).toEqual(["header", "progress", "load"]);
+		expect(events[0]).toBeInstanceOf(ImageHeaderEvent);
+		expect((events[0] as ImageHeaderEvent).info).toMatchObject({ width: 2, height: 4 });
+		expect(events[1]).toBeInstanceOf(ImageProgressEvent);
+		expect(events[1]).toMatchObject({ rows: 4, height: 4 });
+	});
+
+	test("progress fires once per slice, not once per row", async () => {
+		let whole = toy(toyFile(2, 4), { budget: Infinity }).image;
+		let sliced = toy(toyFile(2, 4), { budget: 0 }).image;
+		let wholeRows: number[] = [];
+		let slicedRows: number[] = [];
+		whole.addEventListener("progress", (event) => wholeRows.push(event.rows));
+		sliced.addEventListener("progress", (event) => slicedRows.push(event.rows));
+		await Promise.all([whole.image(), sliced.image()]);
+		expect(wholeRows).toEqual([4]);
+		expect(slicedRows).toEqual([1, 2, 3, 4]);
+	});
+
+	test("adding a listener starts no work", async () => {
+		let { stream, state } = source(toyFile(2, 2), 1);
+		let { image, runs } = toy(stream);
+		record(image);
+		await tick();
+		expect(runs.count).toBe(0);
+		expect(state.offset).toBe(0);
+	});
+
+	test("error fires beside the readers' failure, and is ignored with no listener", async () => {
+		let { image } = toy(Uint8Array.of(0x00, 1, 1));
+		let events = record(image);
+		let error = expectFailure(await image.image(), "corrupt");
+		expect(events).toHaveLength(1);
+		expect(events[0]).toBeInstanceOf(ImageErrorEvent);
+		expect((events[0] as ImageErrorEvent).error).toBe(error);
+		expectFailure(await toy(Uint8Array.of(0x00, 1, 1)).image.image(), "corrupt");
+	});
+
+	test("once: true calls a listener once", async () => {
+		let { image } = toy(toyFile(2, 4), { budget: 0 });
+		let calls = 0;
+		image.addEventListener("progress", () => (calls += 1), { once: true });
+		await image.image();
+		expect(calls).toBe(1);
+	});
+
+	test("events.once from node:events resolves on load", async () => {
+		let { once } = await import("node:events");
+		let { image } = toy(toyFile(2, 2));
+		let loaded = once(image, "load");
+		void image.image();
+		let [event] = await loaded;
+		expect((event as Event).type).toBe("load");
+	});
+
+	test("a listener added with an already-aborted signal is never called", async () => {
+		let { image } = toy(toyFile(2, 4), { budget: 0 });
+		let events = record(image, { signal: AbortSignal.abort() });
+		await image.image();
+		expect(events).toEqual([]);
+	});
+
+	test("aborting a listener's signal stops its calls while the decode continues", async () => {
+		let { image } = toy(toyFile(2, 4), { budget: 0 });
+		let listening = new AbortController();
+		let heard: number[] = [];
+		let all: number[] = [];
+		image.addEventListener("progress", (event) => all.push(event.rows));
+		image.addEventListener(
+			"progress",
+			(event) => {
+				heard.push(event.rows);
+				listening.abort();
+			},
+			{ signal: listening.signal },
+		);
+		expect(unwrap(await image.image()).height).toBe(4);
+		expect(heard).toEqual([1]);
+		expect(all).toEqual([1, 2, 3, 4]);
+	});
+
+	test("AbortSignal.any works as a listener's signal", async () => {
+		let { image } = toy(toyFile(2, 4), { budget: 0 });
+		let request = new AbortController();
+		let done = new AbortController();
+		let heard: number[] = [];
+		image.addEventListener(
+			"progress",
+			(event) => {
+				heard.push(event.rows);
+				if (event.rows === 2) done.abort();
+			},
+			{ signal: AbortSignal.any([request.signal, done.signal]) },
+		);
+		await image.image();
+		expect(heard).toEqual([1, 2]);
+	});
+
+	test("one signal for the decode and its listener stops the work and the listener", async () => {
+		let controller = new AbortController();
+		let { image } = toy(toyFile(2, 4), { budget: 0, signal: controller.signal });
+		let events = record(image, { signal: controller.signal });
+		image.addEventListener("progress", () => controller.abort(), { once: true });
+		expectFailure(await image.image(), "aborted");
+		expect(events.map((event) => event.type)).toEqual(["header", "progress"]);
 	});
 });

@@ -1,7 +1,7 @@
 /**
- * Reading helpers for decodes: take a file's first bytes to sniff it and hand on a stream that
- * replays them before the rest, and read a whole stream for a decoder that needs every byte,
- * stopping on abort either way.
+ * Reading helpers for decodes: turn any accepted input into a buffer or a stream, take a file's
+ * first bytes to sniff it and replay them before the rest, read a whole stream, and iterate a
+ * stream without relying on the platform's own iterator.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,6 +12,79 @@ import { failure, isFailure, success } from "@sdxc/result";
 
 import { abortError, cancelOnAbort } from "./abort.js";
 import { ImageError } from "./image.js";
+
+/** What a decode reads once its input is normalized: a whole file, or bytes as they arrive. */
+export type ByteSource = Uint8Array | ReadableStream<Uint8Array>;
+
+/**
+ * Any input a decode accepts as a buffer or a stream: an `ArrayBuffer` as a view of the same
+ * memory, a `Blob` through its own stream, and an async iterable as a stream pulled one chunk
+ * at a time whose cancellation ends the iterator. Anything else reads as an empty file.
+ */
+export function toByteSource(input: unknown): ByteSource {
+	if (input instanceof Uint8Array || input instanceof ReadableStream) return input;
+	if (input instanceof ArrayBuffer) return new Uint8Array(input);
+	if (typeof Blob === "function" && input instanceof Blob) return input.stream();
+	if (isAsyncIterable(input)) return fromIterable(input);
+	return new Uint8Array(0);
+}
+
+/** Whether `value` can be read with `for await`. */
+function isAsyncIterable(value: unknown): value is AsyncIterable<Uint8Array> {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		typeof (value as Partial<AsyncIterable<unknown>>)[Symbol.asyncIterator] === "function"
+	);
+}
+
+/**
+ * A stream over `iterable` that asks for the next chunk only when read. Cancelling it returns
+ * the iterator, which closes a Node stream or a file handle even before the first read.
+ */
+function fromIterable(iterable: AsyncIterable<Uint8Array>): ReadableStream<Uint8Array> {
+	let iterator: AsyncIterator<Uint8Array> | undefined;
+	return new ReadableStream<Uint8Array>(
+		{
+			async pull(controller) {
+				iterator ??= iterable[Symbol.asyncIterator]();
+				let next = await iterator.next();
+				if (next.done) controller.close();
+				else controller.enqueue(next.value);
+			},
+			async cancel(reason) {
+				iterator ??= iterable[Symbol.asyncIterator]();
+				await iterator.return?.(reason);
+			},
+		},
+		{ highWaterMark: 0 },
+	);
+}
+
+/**
+ * An async iterator over `stream`, read through its own reader so it works where a
+ * `ReadableStream` is not async iterable. Leaving a `for await` early cancels the stream; a
+ * stream error rejects the next step.
+ *
+ * @template T - The chunk type
+ */
+export function iterate<T>(stream: ReadableStream<T>): AsyncIterableIterator<T> {
+	let reader = stream.getReader();
+	let iterator: AsyncIterableIterator<T> = {
+		async next() {
+			let next = await reader.read();
+			if (!next.done) return { done: false, value: next.value };
+			reader.releaseLock();
+			return { done: true, value: undefined };
+		},
+		async return(value?: unknown) {
+			await reader.cancel().catch(() => undefined);
+			return { done: true, value };
+		},
+		[Symbol.asyncIterator]: () => iterator,
+	};
+	return iterator;
+}
 
 /** The first bytes of a stream, with the reader positioned after them. */
 export interface Head {

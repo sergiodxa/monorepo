@@ -1,7 +1,8 @@
 /**
  * Tests for `Images` against fake codecs: routing by signature in registration order, MIME
  * type lookup, the `"format"` error for input no registered codec claims, and a stream's
- * sniffing: the codec reads every byte from the first, and aborts cancel the source.
+ * sniffing from any input: the codec reads every byte from the first, aborts and disposal
+ * cancel the source, and the codec's events reach the sniffed decode.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -320,6 +321,62 @@ describe("Images.decode aborts", () => {
 		let image = unwrap(await decode.image());
 		controller.abort(reason);
 		expect(unwrap(await decode.image())).toBe(image);
+	});
+});
+
+describe("Images.decode of other inputs, iteration, disposal and events", () => {
+	test("an ArrayBuffer, a Blob and an async iterable are sniffed like bytes", async () => {
+		let images = new Images([ALPHA, BETA]);
+		let bytes = file(0xbb, 40);
+		async function* chunks(): AsyncGenerator<Uint8Array> {
+			for (let index = 0; index < bytes.length; index += 7) yield bytes.slice(index, index + 7);
+		}
+		for (let input of [bytes.slice().buffer as ArrayBuffer, new Blob([bytes.slice()]), chunks()]) {
+			let image = unwrap(await images.decode(input).image());
+			expect(image.data[0]).toBe(0xbb);
+		}
+	});
+
+	test("for await iterates a sniffed stream's bands", async () => {
+		let decode = new Images([ALPHA]).decode(source(file(0xaa, 40), 3).stream);
+		let bands = [];
+		for await (let band of decode) bands.push(band);
+		expect(bands).toHaveLength(1);
+		expect(bands[0]?.data[0]).toBe(0xaa);
+	});
+
+	test("await using releases a sniffed decode paused after its header", async () => {
+		let { stream, state } = source(file(0xcc, 1000), 1);
+		let decode = new Images([headerFirstCodec(40)]).decode(stream);
+		{
+			await using paused = decode;
+			unwrap(await paused.info());
+		}
+		await tick();
+		expect(state.cancelled).toBe(true);
+		expect(state.reason).toMatchObject({ name: "AbortError" });
+		let result = await decode.image();
+		expect(isFailure(result) && result.error.code).toBe("aborted");
+	});
+
+	test("the claiming codec's events are dispatched on the sniffed decode", async () => {
+		let decode = new Images([ALPHA]).decode(source(file(0xaa, 40), 3).stream);
+		let types: string[] = [];
+		for (let type of ["header", "progress", "load", "error"] as const) {
+			decode.addEventListener(type, (event: Event) => types.push(event.type));
+		}
+		unwrap(await decode.image());
+		expect(types).toEqual(["header", "progress", "load"]);
+	});
+
+	test("unclaimed stream input dispatches error once", async () => {
+		let decode = new Images([ALPHA]).decode(source(file(0x00, 40), 3).stream);
+		let errors: ImageError[] = [];
+		decode.addEventListener("error", (event) => errors.push(event.error));
+		await decode.info();
+		await decode.image();
+		expect(errors).toHaveLength(1);
+		expect(errors[0]?.code).toBe("format");
 	});
 });
 

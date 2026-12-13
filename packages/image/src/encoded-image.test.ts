@@ -1,7 +1,7 @@
 /**
  * Tests for `EncodedImage` with a toy encoder: readers repeat in any order and the work
- * runs once, a decode still in progress encodes band by band, an abort or an invalid source
- * fails every reader, and failures reach every reader.
+ * runs once, a decode still in progress encodes band by band, an abort, a disposal or an
+ * invalid source fails every reader, and iteration, `blob()` and the events follow the readers.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,6 +15,7 @@ import type { Image } from "./image.js";
 
 import { DecodedImage, decoded } from "./decoded-image.js";
 import { EncodedImage } from "./encoded-image.js";
+import { ImageEncodeProgressEvent, ImageErrorEvent } from "./events.js";
 import { ImageError } from "./image.js";
 
 /** Writes the width and height, then one chunk per band, mirroring the source's bands. */
@@ -220,5 +221,125 @@ describe("EncodedImage validation", () => {
 		expect(result.error.message).toContain("height");
 		await expect(drain(encoded.stream())).rejects.toBe(result.error);
 		expect(runs.count).toBe(0);
+	});
+});
+
+describe("EncodedImage iteration, disposal and blob", () => {
+	test("for await reads the chunks, replaying from the first byte", async () => {
+		let { encoded, runs } = toy(image());
+		let first: number[] = [];
+		for await (let chunk of encoded) first.push(...chunk);
+		let second: number[] = [];
+		for await (let chunk of encoded) second.push(...chunk);
+		expect(Uint8Array.from(first)).toEqual(EXPECTED);
+		expect(Uint8Array.from(second)).toEqual(EXPECTED);
+		expect(runs.count).toBe(1);
+	});
+
+	test("blob() is typed with the codec's MIME type and holds the file", async () => {
+		let encoded = new EncodedImage(
+			{ format: "toy", mimeType: "image/x-toy" },
+			image(),
+			undefined,
+			toyEncoder,
+		);
+		let blob = unwrap(await encoded.blob());
+		expect(blob.type).toBe("image/x-toy");
+		expect(new Uint8Array(await blob.arrayBuffer())).toEqual(EXPECTED);
+	});
+
+	test("blob() of a failed encode is the failure", async () => {
+		let { encoded } = toy({ width: 0, height: 1, data: new Uint8ClampedArray(0) });
+		let result = await encoded.blob();
+		expect(isFailure(result) && result.error.code).toBe("corrupt");
+	});
+
+	test("await using aborts an unfinished encode and the decode feeding it", async () => {
+		let { source, state } = slowDecode();
+		let { encoded } = toy(source);
+		{
+			await using encoding = encoded;
+			let reader = encoding.stream().getReader();
+			await reader.read();
+			await reader.read();
+			reader.releaseLock();
+		}
+		expect(state.aborted).toBe(true);
+		let result = await encoded.bytes();
+		if (!isFailure(result)) throw new Error("Expected a failure");
+		expect(result.error.code).toBe("aborted");
+		expect(result.error.cause).toMatchObject({ name: "AbortError" });
+	});
+
+	test("disposing an encode no reader started fails it without running", async () => {
+		let { encoded, runs } = toy(image());
+		await encoded[Symbol.asyncDispose]();
+		let result = await encoded.bytes();
+		expect(isFailure(result) && result.error.code).toBe("aborted");
+		expect(runs.count).toBe(0);
+	});
+
+	test("disposing a finished encode changes nothing", async () => {
+		let { encoded } = toy(image());
+		let bytes = unwrap(await encoded.bytes());
+		await encoded[Symbol.asyncDispose]();
+		expect(unwrap(await encoded.bytes())).toBe(bytes);
+	});
+});
+
+describe("EncodedImage events", () => {
+	test("progress reports bytes and source rows, then load fires", async () => {
+		let { source, state } = slowDecode();
+		let { encoded } = toy(source);
+		let events: Event[] = [];
+		encoded.addEventListener("progress", (event) => events.push(event));
+		encoded.addEventListener("load", (event) => events.push(event));
+		let bytes = encoded.bytes();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		state.release();
+		unwrap(await bytes);
+		expect(events.at(-1)?.type).toBe("load");
+		let progress = events.filter((event) => event instanceof ImageEncodeProgressEvent);
+		expect(progress.length).toBeGreaterThan(1);
+		expect(progress).toContainEqual(expect.objectContaining({ rows: 1, height: 2 }));
+		expect(progress.at(-1)).toMatchObject({ bytes: EXPECTED.length, rows: 2, height: 2 });
+	});
+
+	test("an image in memory counts as read whole", async () => {
+		let { encoded } = toy(image());
+		let progress: ImageEncodeProgressEvent[] = [];
+		encoded.addEventListener("progress", (event) => progress.push(event));
+		await encoded.bytes();
+		expect(progress.every((event) => event.rows === 2 && event.height === 2)).toBe(true);
+		expect(progress.at(-1)?.bytes).toBe(EXPECTED.length);
+	});
+
+	test("error fires beside the readers' failure", async () => {
+		let { encoded } = toy({ width: 0, height: 1, data: new Uint8ClampedArray(0) });
+		let errors: ImageErrorEvent[] = [];
+		encoded.addEventListener("error", (event) => errors.push(event));
+		let result = await encoded.bytes();
+		expect(isFailure(result) && errors[0]?.error).toBe(isFailure(result) && result.error);
+	});
+
+	test("adding a listener starts no work", async () => {
+		let { encoded, runs } = toy(image());
+		encoded.addEventListener("load", () => undefined);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(runs.count).toBe(0);
+	});
+
+	test("a custom controller's abort removes the listener while the encode completes", async () => {
+		let { source, state } = slowDecode();
+		let { encoded } = toy(source);
+		let listening = new AbortController();
+		let heard = 0;
+		encoded.addEventListener("progress", () => (heard += 1), { signal: listening.signal });
+		encoded.addEventListener("progress", () => listening.abort(), { once: true });
+		let bytes = encoded.bytes();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		state.release();
+		expect(unwrap(await bytes)).toEqual(EXPECTED);
+		expect(heard).toBe(1);
 	});
 });
