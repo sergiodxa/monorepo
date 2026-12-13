@@ -51,13 +51,13 @@ const PALETTE = {
 const HOST = new URL(SITE_ORIGIN).host;
 
 /**
- * Renders the landing card as PNG bytes. Drawing is CPU work, so the route
+ * Renders the landing card as a PNG. Drawing is CPU work, so the route
  * stores the result and serves that copy until the revision in the URL changes.
  *
  * @param fonts - The faces parsed for this isolate.
- * @returns The PNG bytes.
+ * @returns The PNG, read with `bytes()` or `stream()`.
  */
-export async function renderOgImage(fonts: OgImage.Fonts): Promise<Uint8Array> {
+export function renderOgImage(fonts: OgImage.Fonts): ReturnType<typeof png.encode> {
 	let canvas = new Canvas(OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT);
 	canvas.fillRect(0, 0, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT, PALETTE.paper);
 	canvas.fillRect(

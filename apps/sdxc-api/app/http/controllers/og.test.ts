@@ -77,7 +77,7 @@ describe("GET /og.png", () => {
 
 		let bytes = new Uint8Array(await response.arrayBuffer());
 		expect(bytes[0]).toBe(0x89);
-		let decoded = await decode(bytes);
+		let decoded = await decode(bytes).image();
 		if (decoded.status === "failure") throw decoded.error;
 		expect(decoded.data.width).toBe(OG_IMAGE_WIDTH);
 		expect(decoded.data.height).toBe(OG_IMAGE_HEIGHT);
