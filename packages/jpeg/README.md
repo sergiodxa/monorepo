@@ -9,7 +9,7 @@ npm add @sdxc/jpeg
 ```
 
 Pixels and errors are the shared types of [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image),
-and decode failures are values from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result);
+and failures are values from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result);
 both install alongside. It runs in Workers, Bun, Node and the browser.
 
 ## Usage
@@ -20,9 +20,10 @@ both install alongside. It runs in Workers, Bun, Node and the browser.
 import { encode } from "@sdxc/jpeg";
 
 let data = new Uint8ClampedArray(width * height * 4); // straight RGBA, top row first
-let bytes = await encode({ width, height, data }, { quality: 86 });
+let encoded = encode({ width, height, data }, { quality: 86 });
 
-return new Response(bytes, { headers: { "content-type": "image/jpeg" } });
+return new Response(encoded.stream(), { headers: { "content-type": "image/jpeg" } });
+// or: let bytes = await encoded.bytes(); // Result<Uint8Array, ImageError>
 ```
 
 ### Decode a file
@@ -31,10 +32,30 @@ return new Response(bytes, { headers: { "content-type": "image/jpeg" } });
 import { decode } from "@sdxc/jpeg";
 import { isFailure } from "@sdxc/result";
 
-let photo = await decode(bytes);
+let photo = await decode(bytes).image();
 if (isFailure(photo)) return new Response(photo.error.message, { status: 422 });
 photo.data.data; // Uint8ClampedArray, RGBA, alpha always 255
 photo.data.orientation; // 1–8 from Exif; the pixels are as stored
+```
+
+### Decode as the bytes arrive
+
+`decode` takes a `ReadableStream` as well as bytes. `bands()` streams a baseline file's rows as
+their bytes arrive; `info()` resolves from the header and cancels the rest of the input.
+
+```typescript
+let decoded = decode(response.body, { signal: request.signal });
+for await (let band of decoded.bands()) draw(band.data, band.y); // rows band.y to band.y + band.height
+```
+
+### Slice the work and cancel it
+
+Both functions return at once and work when a reader is called, yielding to the event loop
+every `budget` milliseconds (8 by default) so a request handler or UI thread stays responsive.
+Aborting `signal` stops the work at the next row and fails every reader with `"aborted"`.
+
+```typescript
+let card = encode(image, { quality: 86, signal: AbortSignal.timeout(2000) });
 ```
 
 ### Read the size without decoding
@@ -53,29 +74,36 @@ import { jpeg } from "@sdxc/jpeg";
 import { png } from "@sdxc/png";
 
 let images = new Images([png, jpeg]);
-let image = await images.decode(bytes); // whichever format the bytes are
+let image = await images.decode(bytes).image(); // whichever format the bytes are
 ```
 
 ## API
 
-### `decode(bytes: Uint8Array): Promise<Result<JPEG.Image, ImageError>>`
+### `decode(input: Uint8Array | ReadableStream<Uint8Array>, options?): DecodedImage<JPEG.Image>`
 
-Baseline, extended and progressive Huffman-coded 8-bit JPEG: grayscale, YCbCr with any sampling
+`info()`, `bands()` and `image()` readers over one decode. Baseline, extended and progressive Huffman-coded 8-bit JPEG: grayscale, YCbCr with any sampling
 factors, RGB, and Adobe CMYK or YCCK converted to RGB, with restart markers. Pixels match libjpeg's
 default decode. Fails with `"unsupported"` for arithmetic coding, lossless, hierarchical and 12-bit
 files, `"corrupt"` for an invalid marker, table or Huffman code, and `"truncated"` for a file cut
 short.
 
-### `encode(image: Image, options?: JPEG.EncodeOptions): Promise<Uint8Array>`
+- `options.signal`: an `AbortSignal` that stops the decode
+- `options.budget`: milliseconds of work between yields, default `8`
 
-A JFIF file with Huffman tables optimized for the image. Rejects with a `RangeError` when `data` is
-not `width * height * 4` bytes or a dimension is outside 1–65535.
+### `encode(input: Image | DecodedImage, options?): EncodedImage`
+
+`bytes()` and `stream()` readers over a JFIF file. Throws a `RangeError` at once when `data` is not
+`width * height * 4` bytes or a dimension is outside 1–65535. A `DecodedImage` is encoded from its
+rows as they decode.
 
 - `options.quality`: 1–100 on libjpeg's scale, default `85`
 - `options.subsampling`: `"4:2:0"` (default) or `"4:4:4"`, which keeps small colored text sharp
 - `options.progressive`: `true` writes a progressive file a browser paints coarse-to-fine
+- `options.optimize`: `false` codes with the standard Huffman tables, so a baseline file streams
+  out row by row instead of after every pixel is read, a few percent larger; default `true`
 - `options.background`: `[red, green, blue]` that transparent pixels are composited onto, default
   white
+- `options.signal` and `options.budget`, as for `decode`
 
 ### `probe(bytes: Uint8Array): Result<JPEG.Info, ImageError>`
 
@@ -105,12 +133,31 @@ A card built around a photo or illustration weighs a fraction as JPEG what it we
 ```typescript
 import { encode } from "@sdxc/jpeg";
 
-let card = await encode(canvas.toImage(), { quality: 86, subsampling: "4:4:4", progressive: true });
+let card = encode(canvas.toImage(), { quality: 86, subsampling: "4:4:4", progressive: true });
 
-return new Response(card, {
+return new Response(card.stream(), {
 	headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" },
 });
 ```
+
+## Performance
+
+Median milliseconds per image, lower is better, on an Apple M5 with Node 26.15 running the package
+bundled as an application ships it; the files and adapters are in `bench/`. Quality 85.
+
+| Case                                |  @sdxc/jpeg | jpeg-js 0.4.4 | pdf.js 6.5 `JpegImage` |
+| ----------------------------------- | ----------: | ------------: | ---------------------: |
+| Decode 1200×630 baseline 4:2:0      |         5.6 |          12.2 |                   10.7 |
+| Decode 2400×1029 baseline 4:2:0     |        18.0 |          41.5 |                   34.0 |
+| Decode 2400×1029 baseline 4:4:4     |        22.4 |          63.8 |                   43.9 |
+| Decode 2400×1029 progressive 4:2:0  |        20.0 |          46.0 |                   34.6 |
+| Decode 1200×630 progressive (cjpeg) |         9.6 |          16.8 |                   15.8 |
+| Decode 1200×630 grayscale (cjpeg)   |         2.6 |           7.0 |                    6.0 |
+| Encode 1200×630, 4:2:0 / 4:4:4      |  9.0 / 12.5 |  22.0 (4:4:4) |                        |
+| Encode 2400×1029, 4:2:0 / 4:4:4     | 28.8 / 41.7 |  73.1 (4:4:4) |                        |
+
+Slicing at the default 8 ms budget costs under 2% on these files, 3% on the small progressive
+one.
 
 ## Versioning
 

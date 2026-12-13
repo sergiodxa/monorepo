@@ -5,6 +5,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { encode } from "./encode.js";
@@ -33,11 +34,12 @@ async function browserDecode(bytes: Uint8Array): Promise<ImageData> {
 }
 
 describe("encode in a browser", () => {
-	test.each([{}, { subsampling: "4:4:4" as const }, { progressive: true }])(
+	test.each([{}, { subsampling: "4:4:4" as const }, { progressive: true }, { optimize: false }])(
 		"Chromium decodes %o",
 		async (options) => {
 			let image = picture();
-			let decoded = await browserDecode(await encode(image, { quality: 95, ...options }));
+			let bytes = unwrap(await encode(image, { quality: 95, ...options }).bytes());
+			let decoded = await browserDecode(bytes);
 			expect([decoded.width, decoded.height]).toEqual([48, 32]);
 			let center = (16 * 48 + 24) * 4;
 			expect(Math.abs((decoded.data[center] ?? 0) - 220)).toBeLessThan(12);

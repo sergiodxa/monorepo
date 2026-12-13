@@ -31,7 +31,7 @@ import {
 	parseScan,
 } from "./frame.js";
 import { inverseDCT } from "./idct.js";
-import { END_OF_IMAGE, START_OF_SCAN, hex, readSegment } from "./markers.js";
+import { END_OF_IMAGE, START_OF_SCAN, hex, readSegment, sniff } from "./markers.js";
 import { createOutput, slotOffset, writeRows } from "./output.js";
 import { decodeScanRow, startScan } from "./scan.js";
 import { createSequentialScan, decodeSequentialRow, isSequentialWhole } from "./sequential.js";
@@ -65,6 +65,8 @@ export class Decoder {
 	ready = 0;
 	/** MCU rows whose pixels have been written. */
 	written = 0;
+	/** Pixels the last `step` covered, which a slicer counts toward its budget. */
+	work = 0;
 	#position = 2;
 	#phase: Phase = "markers";
 	#tables: Tables = createTables();
@@ -82,23 +84,32 @@ export class Decoder {
 	#predictions = new Int32Array(4);
 	/** Whether the whole-frame sequential scan has been read, so later scans are skipped. */
 	#complete = false;
+	/** Whether `bytes` is the decoder's own buffer rather than the first chunk pushed. */
+	#owned = false;
 
-	/** @param bytes - The first bytes, which must hold the `SOI` marker */
-	constructor(bytes: Uint8Array, final: boolean) {
-		this.bytes = bytes;
-		this.length = bytes.length;
-		this.final = final;
+	/** Starts with no bytes; {@link push} them as they arrive and {@link end} the file. */
+	constructor() {
+		this.bytes = new Uint8Array(0);
+		this.length = 0;
 	}
 
-	/** Appends bytes that arrived, growing the buffer by doubling. */
+	/**
+	 * Appends bytes that arrived. The first chunk is read in place, so a whole file costs no
+	 * copy; later ones go into a buffer of the decoder's own that grows by doubling.
+	 */
 	push(chunk: Uint8Array): void {
+		if (chunk.length === 0) return;
 		let needed = this.length + chunk.length;
-		if (needed > this.bytes.length || this.bytes.buffer === chunk.buffer) {
-			let grown = new Uint8Array(Math.max(needed, this.bytes.length * 2, 1 << 16));
-			grown.set(this.bytes.subarray(0, this.length));
-			this.bytes = grown;
+		if (this.length === 0) this.bytes = chunk;
+		else {
+			if (!this.#owned || needed > this.bytes.length) {
+				let grown = new Uint8Array(Math.max(needed, this.bytes.length * 2, 1 << 16));
+				grown.set(this.bytes.subarray(0, this.length));
+				this.bytes = grown;
+				this.#owned = true;
+			}
+			this.bytes.set(chunk, this.length);
 		}
-		this.bytes.set(chunk, this.length);
 		this.length = needed;
 		if (this.#reader) {
 			this.#reader.bytes = this.bytes;
@@ -114,10 +125,13 @@ export class Decoder {
 
 	/** Does one unit of work. */
 	step(): Result<Step, ImageError> {
-		if (this.#phase === "sequential") return this.#sequentialRow();
-		if (this.#phase === "scan") return this.#scanRow();
-		if (this.#phase === "reconstruct") return this.#reconstructRow();
-		if (this.#phase === "done") return success("done");
+		let phase = this.#phase;
+		let frame = this.frame;
+		this.work = frame && phase !== "markers" ? frame.width * this.mcuHeight : 0;
+		if (phase === "sequential") return this.#sequentialRow();
+		if (phase === "scan") return this.#scanRow();
+		if (phase === "reconstruct") return this.#reconstructRow();
+		if (phase === "done") return success("done");
 		return this.#segment();
 	}
 
@@ -142,6 +156,9 @@ export class Decoder {
 
 	/** Reads one marker segment, or reports that its bytes have not all arrived. */
 	#segment(): Result<Step, ImageError> {
+		if (this.length < 3 && !this.final) return success("more");
+		if (this.#position === 2 && !sniff(this.bytes))
+			return fail("format", "The bytes do not start with the JPEG SOI marker");
 		let bytes = this.bytes.subarray(0, this.length);
 		let segment = readSegment(bytes, this.#position);
 		if (segment.status === "failure") {
@@ -252,7 +269,10 @@ export class Decoder {
 		}
 		decodeSequentialRow(scan, this.#row);
 		if (reader.status !== "ok") {
-			if (!this.final && reader.marker < 0 && reader.padding > 0) {
+			if (
+				!this.final &&
+				(reader.status === "starved" || (reader.marker < 0 && reader.padding > 0))
+			) {
 				reader.restore(this.#snapshot);
 				scan.predictions.set(this.#predictions.subarray(0, scan.predictions.length));
 				return success("more");

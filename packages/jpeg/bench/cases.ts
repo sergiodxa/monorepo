@@ -14,6 +14,8 @@ import { unwrap } from "@sdxc/result";
 import * as jpegJS from "jpeg-js";
 import { JpegImage } from "pdfjs-dist/image_decoders/pdf.image_decoders.mjs";
 
+import type { JPEG } from "../src/jpeg.js";
+
 import { decode } from "../src/decode.js";
 import { encode } from "../src/encode.js";
 
@@ -48,6 +50,11 @@ function fixture(name: string): Uint8Array {
 	return new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)));
 }
 
+/** This package's encode, read whole. */
+async function encoded(image: Image, options: JPEG.EncodeOptions): Promise<Uint8Array> {
+	return unwrap(await encode(image, options).bytes());
+}
+
 /** A social card's size, with flat panels and hard edges. */
 export const CARD = picture(1200, 630, true);
 
@@ -56,15 +63,15 @@ export const PHOTO = picture(2400, 1029);
 
 /** The files the decode benchmarks read. */
 export const DECODE_CASES: DecodeCase[] = [
-	{ name: "card 1200×630 baseline 4:2:0", bytes: await encode(CARD, { quality: 85 }) },
-	{ name: "photo 2400×1029 baseline 4:2:0", bytes: await encode(PHOTO, { quality: 85 }) },
+	{ name: "card 1200×630 baseline 4:2:0", bytes: await encoded(CARD, { quality: 85 }) },
+	{ name: "photo 2400×1029 baseline 4:2:0", bytes: await encoded(PHOTO, { quality: 85 }) },
 	{
 		name: "photo 2400×1029 baseline 4:4:4",
-		bytes: await encode(PHOTO, { quality: 85, subsampling: "4:4:4" }),
+		bytes: await encoded(PHOTO, { quality: 85, subsampling: "4:4:4" }),
 	},
 	{
 		name: "photo 2400×1029 progressive 4:2:0",
-		bytes: await encode(PHOTO, { quality: 85, progressive: true }),
+		bytes: await encoded(PHOTO, { quality: 85, progressive: true }),
 	},
 	{ name: "card 1200×630 progressive (cjpeg)", bytes: fixture("card-progressive.jpg") },
 	{ name: "card 1200×630 grayscale (cjpeg)", bytes: fixture("card-grayscale.jpg") },
@@ -80,7 +87,7 @@ export const ENCODE_CASES: EncodeCase[] = [
 export const DECODERS: Decoder[] = [
 	{
 		name: "@sdxc/jpeg",
-		decode: async (bytes) => unwrap(await decode(bytes)).data,
+		decode: async (bytes) => unwrap(await decode(bytes).image()).data,
 	},
 	{
 		name: "jpeg-js",
@@ -100,11 +107,11 @@ export const DECODERS: Decoder[] = [
 export const ENCODERS: Encoder[] = [
 	{
 		name: "@sdxc/jpeg 4:2:0",
-		encode: (image) => encode(image, { quality: 85 }),
+		encode: (image) => encoded(image, { quality: 85 }),
 	},
 	{
 		name: "@sdxc/jpeg 4:4:4",
-		encode: (image) => encode(image, { quality: 85, subsampling: "4:4:4" }),
+		encode: (image) => encoded(image, { quality: 85, subsampling: "4:4:4" }),
 	},
 	{
 		name: "jpeg-js 4:4:4",

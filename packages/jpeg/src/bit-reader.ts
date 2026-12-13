@@ -152,8 +152,16 @@ export class BitReader {
 		return this.marker < 0 && !this.final ? -1 : this.position;
 	}
 
-	/** The state {@link restore} returns to. */
+	/**
+	 * The state {@link restore} returns to. Zero bits padded past the bytes that have arrived
+	 * are dropped first, so the bytes that arrive later are read in their place.
+	 */
 	save(into: ReaderSnapshot): void {
+		if (this.marker < 0 && this.padding > 0 && this.count >= this.padding) {
+			this.count -= this.padding;
+			this.buffer = this.count === 0 ? 0 : this.buffer & (-1 << (32 - this.count));
+			this.padding = 0;
+		}
 		into.position = this.position;
 		into.buffer = this.buffer;
 		into.count = this.count;

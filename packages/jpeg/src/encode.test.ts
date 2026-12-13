@@ -72,26 +72,29 @@ describe("encode", () => {
 		[{ quality: 100, subsampling: "4:4:4" as const, progressive: true }, 48],
 	])("round-trips %o above %i dB", async (options, floor) => {
 		let image = picture(67, 45);
-		let decoded = unwrap(await decode(await encode(image, options)));
+		let decoded = unwrap(await decode(unwrap(await encode(image, options).bytes())).image());
 		expect([decoded.width, decoded.height]).toEqual([67, 45]);
 		expect(psnr(image.data, decoded.data)).toBeGreaterThan(floor);
 	});
 
 	test("writes a baseline JFIF file with one scan and its optimized tables", async () => {
-		let bytes = await encode(picture(32, 32));
+		let bytes = unwrap(await encode(picture(32, 32)).bytes());
 		expect(markers(bytes)).toEqual([0xe0, 0xdb, 0xdb, 0xc0, 0xc4, 0xc4, 0xc4, 0xc4, 0xda, 0xd9]);
 		expect(String.fromCharCode(...segment(bytes, 0xe0).subarray(0, 4))).toBe("JFIF");
 	});
 
 	test("samples chroma at half resolution by default and in full for 4:4:4", async () => {
-		let half = segment(await encode(picture(16, 16)), 0xc0);
-		let full = segment(await encode(picture(16, 16), { subsampling: "4:4:4" }), 0xc0);
+		let half = segment(unwrap(await encode(picture(16, 16)).bytes()), 0xc0);
+		let full = segment(
+			unwrap(await encode(picture(16, 16), { subsampling: "4:4:4" }).bytes()),
+			0xc0,
+		);
 		expect([half[7], half[10], half[13]]).toEqual([0x22, 0x11, 0x11]);
 		expect([full[7], full[10], full[13]]).toEqual([0x11, 0x11, 0x11]);
 	});
 
 	test("writes a progressive frame with a DC scan then four AC scans, each with its own table", async () => {
-		let bytes = await encode(picture(40, 24), { progressive: true });
+		let bytes = unwrap(await encode(picture(40, 24), { progressive: true }).bytes());
 		let found = markers(bytes);
 		expect(found.filter((marker) => marker === 0xc2)).toHaveLength(1);
 		expect(found.filter((marker) => marker === 0xda)).toHaveLength(5);
@@ -102,22 +105,26 @@ describe("encode", () => {
 		expect(scaleTable(LUMINANCE_QUANTIZATION, 50)).toEqual(LUMINANCE_QUANTIZATION);
 		expect(scaleTable(LUMINANCE_QUANTIZATION, 100).every((value) => value === 1)).toBe(true);
 		expect(Math.max(...scaleTable(LUMINANCE_QUANTIZATION, 1))).toBe(255);
-		let table = segment(await encode(picture(8, 8), { quality: 75 }), 0xdb);
+		let table = segment(unwrap(await encode(picture(8, 8), { quality: 75 }).bytes()), 0xdb);
 		expect([table[0], table[1]]).toEqual([0, 8]);
 	});
 
 	test("writes smaller files at lower quality", async () => {
 		let image = picture(64, 64);
-		let low = await encode(image, { quality: 30 });
-		let high = await encode(image, { quality: 95 });
+		let low = unwrap(await encode(image, { quality: 30 }).bytes());
+		let high = unwrap(await encode(image, { quality: 95 }).bytes());
 		expect(low.length).toBeLessThan(high.length);
 	});
 
 	test("composites transparent pixels onto the background", async () => {
 		let image = picture(16, 16, 0);
-		let white = unwrap(await decode(await encode(image, { subsampling: "4:4:4" })));
+		let white = unwrap(
+			await decode(unwrap(await encode(image, { subsampling: "4:4:4" }).bytes())).image(),
+		);
 		let red = unwrap(
-			await decode(await encode(image, { subsampling: "4:4:4", background: [255, 0, 0] })),
+			await decode(
+				unwrap(await encode(image, { subsampling: "4:4:4", background: [255, 0, 0] }).bytes()),
+			).image(),
 		);
 		expect([...white.data.subarray(0, 3)].every((value) => value >= 253)).toBe(true);
 		expect(red.data[0]).toBeGreaterThan(250);
@@ -129,18 +136,20 @@ describe("encode", () => {
 		[1, 31],
 		[33, 1],
 	])("encodes a %i×%i image", async (width, height) => {
-		let decoded = unwrap(await decode(await encode(picture(width, height))));
+		let decoded = unwrap(
+			await decode(unwrap(await encode(picture(width, height)).bytes())).image(),
+		);
 		expect([decoded.width, decoded.height]).toEqual([width, height]);
 	});
 
-	test("rejects pixel data of the wrong length", async () => {
-		await expect(encode({ width: 2, height: 2, data: new Uint8ClampedArray(4) })).rejects.toThrow(
+	test("throws on pixel data of the wrong length", () => {
+		expect(() => encode({ width: 2, height: 2, data: new Uint8ClampedArray(4) })).toThrow(
 			RangeError,
 		);
 	});
 
-	test("rejects a dimension a frame header cannot hold", async () => {
-		await expect(encode({ width: 0, height: 2, data: new Uint8ClampedArray(0) })).rejects.toThrow(
+	test("throws on a dimension a frame header cannot hold", () => {
+		expect(() => encode({ width: 0, height: 2, data: new Uint8ClampedArray(0) })).toThrow(
 			RangeError,
 		);
 	});

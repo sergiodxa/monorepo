@@ -5,7 +5,14 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { ImageCodec, ImageError, ImageInfo, Image as PixelImage } from "@sdxc/image";
+import type {
+	DecodedImage,
+	EncodedImage,
+	ImageCodec,
+	ImageError,
+	ImageInfo,
+	Image as PixelImage,
+} from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
 /** The types `decode` returns and `encode` takes. */
@@ -47,6 +54,15 @@ export namespace JPEG {
 		 */
 		progressive?: boolean;
 		/**
+		 * Builds Huffman tables optimal for this image, as libjpeg's `-optimize` does, which
+		 * reads every pixel before writing a byte. `false` codes with the standard Annex K
+		 * tables instead, so a baseline file streams out row by row as the pixels arrive, a few
+		 * percent larger.
+		 *
+		 * @default true
+		 */
+		optimize?: boolean;
+		/**
 		 * The `[red, green, blue]` color, 0–255 each, that translucent pixels are composited
 		 * onto, since JPEG stores no alpha.
 		 *
@@ -70,9 +86,12 @@ export namespace JPEG {
 	}
 
 	/** An `ImageCodec` whose `encode` is always present, so `jpeg.encode(image)` needs no check. */
-	export interface Codec extends ImageCodec<EncodeOptions> {
+	export interface Codec extends ImageCodec<EncodeOptions, Image> {
 		probe(bytes: Uint8Array): Result<Info, ImageError>;
-		decode(bytes: Uint8Array): Promise<Result<Image, ImageError>>;
-		encode(image: PixelImage, options?: EncodeOptions): Promise<Uint8Array>;
+		decode(input: DecodedImage.Input, options?: ImageCodec.RunOptions): DecodedImage<Image>;
+		encode(
+			input: PixelImage | DecodedImage,
+			options?: EncodeOptions & ImageCodec.RunOptions,
+		): EncodedImage;
 	}
 }

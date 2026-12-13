@@ -18,7 +18,7 @@ import { probe } from "./probe.js";
  * progressive JFIF.
  *
  * @example let images = new Images([png, jpeg]);
- * @example let card = await jpeg.encode(canvas.toImage(), { quality: 86 });
+ * @example let card = await jpeg.encode(canvas.toImage(), { quality: 86 }).bytes();
  */
 export const jpeg: JPEG.Codec = {
 	format: "jpeg",

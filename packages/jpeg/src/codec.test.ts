@@ -70,7 +70,7 @@ describe("jpeg", () => {
 		let images = new Images([jpeg]);
 		let bytes = await fixture("baseline-444.jpg");
 		expect(unwrap(images.probe(bytes)).format).toBe("jpeg");
-		let image = unwrap(await images.decode(bytes));
-		expect(jpeg.sniff(await jpeg.encode(image))).toBe(true);
+		let image = unwrap(await images.decode(bytes).image());
+		expect(jpeg.sniff(unwrap(await jpeg.encode(image).bytes()))).toBe(true);
 	});
 });

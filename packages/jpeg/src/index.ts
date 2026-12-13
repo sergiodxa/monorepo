@@ -1,7 +1,7 @@
 /**
  * The package entry point: `decode` reads baseline and progressive JPEG into an `Image`,
- * `encode` writes one as JFIF, and `jpeg` puts both behind `@sdxc/image`'s codec contract,
- * all in TypeScript with no WebAssembly.
+ * whole or streamed, `encode` writes one as JFIF, and `jpeg` puts both behind
+ * `@sdxc/image`'s codec contract, all in TypeScript with no WebAssembly.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
