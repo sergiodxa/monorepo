@@ -77,5 +77,8 @@ export const TEXTS = {
 /** The size every width is measured at, in pixels per em. */
 export const SIZE = 12;
 
-/** The lines a paragraph wrapper measures one by one, kept short as a laid-out line is. */
-export const LINES = [...LATIN, ...DIGITS, ...ACCENTED];
+/**
+ * The lines a paragraph wrapper measures one by one, kept short as a laid-out line is: every
+ * line of the three mixes, ten times over, about the lines of a three-page invoice.
+ */
+export const LINES = Array.from({ length: 10 }, () => [...LATIN, ...DIGITS, ...ACCENTED]).flat();
