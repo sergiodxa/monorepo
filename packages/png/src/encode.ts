@@ -1,18 +1,21 @@
 /**
- * Writes an `Image` as a non-interlaced 8-bit PNG: RGB when every pixel is opaque, RGBA
- * otherwise. Each scanline takes the filter whose output has the smallest sum of signed
- * bytes, the heuristic libpng uses, which is what makes flat colours and gradients deflate well.
+ * Writes an `Image`, or the rows of a `DecodedImage` as they decode, as a non-interlaced
+ * 8-bit PNG: RGB when the pixels are opaque, RGBA otherwise. Each scanline takes the filter
+ * libpng's heuristic picks, and filtered rows reach the platform's compressor in batches.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Image } from "@sdxc/image";
+import type { DecodedImage, EncodedImage, Image, ImageBand, ImageCodec } from "@sdxc/image";
+import type { Result } from "@sdxc/result";
+
+import { createEncodedImage, createSlicer, ImageError } from "@sdxc/image";
+import { failure, isFailure, success, wrap } from "@sdxc/result";
 
 import type { PNG } from "./png.js";
 
 import { SIGNATURE, writeChunk } from "./chunks.js";
 import { chooseFilter, filterRow } from "./filters.js";
-import { compressInto } from "./zlib.js";
 
 /** The largest `IDAT` written; bigger compressed data spans several chunks. */
 const IDAT_SIZE = 1 << 16;
@@ -22,6 +25,12 @@ const IDAT_SIZE = 1 << 16;
  * is negligible, few enough that compression starts while later rows are still filtered.
  */
 const BATCH_SIZE = 1 << 18;
+
+/**
+ * Bytes of scanline data `encode` filters per millisecond, a conservative figure: where the
+ * clock cannot measure a slice, the slicer yields after this many bytes times the budget.
+ */
+const ENCODE_BYTES_PER_MS = 200_000;
 
 /** The largest width or height the `IHDR` fields can record. */
 const MAX_DIMENSION = 2 ** 31 - 1;
@@ -33,18 +42,39 @@ const ALPHA_MASK = new Uint8Array(Uint32Array.of(1).buffer)[0] === 1 ? 0xff00000
 const KEYWORD_PATTERN = /^[\x21-\x7e\xa1-\xff](?:[\x21-\x7e\xa1-\xff]| (?! ))*(?<! )$/;
 
 /**
- * Encodes `image` as PNG bytes. A well-formed image always encodes, so the promise resolves
- * with the file; it rejects with a `RangeError` for a programming error: dimensions that are
- * not positive integers, `data` that is not `width * height * 4` bytes, or `options.text`
- * holding a keyword or value `tEXt` cannot record.
+ * Encodes pixels as a PNG file. Returns at once; the work starts when a reader is called. An
+ * `Image` drops its alpha channel under `alpha: "auto"` when every pixel is opaque; a
+ * `DecodedImage` is encoded band by band as it decodes, with alpha when its header declares
+ * any. A well-formed image always encodes unless aborted. Throws a `RangeError` at once for a
+ * programming error: dimensions that are not positive integers, `data` that is not
+ * `width * height * 4` bytes, or `options.text` holding something `tEXt` cannot record.
  *
- * @param image - Straight RGBA pixels, top row first
- * @param options - Alpha handling and `tEXt` entries
- * @returns The complete file
- * @example let bytes = await encode({ width: 2, height: 1, data: new Uint8ClampedArray(8) })
- * @example await encode(image, { text: { Software: "My App" } })
+ * @param input - Straight RGBA pixels, top row first, whole or still decoding
+ * @param options - Alpha handling, `tEXt` entries, `signal` and `budget`
+ * @returns The readers: `bytes()` and `stream()`
+ * @example let file = await encode(canvas.toImage()).bytes()
+ * @example return new Response(encode(image, { text: { Software: "My App" } }).stream())
  */
-export async function encode(image: Image, options: PNG.EncodeOptions = {}): Promise<Uint8Array> {
+export function encode(
+	input: Image | DecodedImage,
+	options: PNG.EncodeOptions & ImageCodec.RunOptions = {},
+): EncodedImage {
+	let text = Object.entries(options.text ?? {}).map(([keyword, value]) =>
+		textChunk(keyword, value),
+	);
+	if (isImage(input)) validate(input);
+	return createEncodedImage("png", input, options, (job) =>
+		encodeJob(job, isImage(input) ? input : undefined, options, text),
+	);
+}
+
+/** Whether `input` is pixels in memory rather than a decode in progress. */
+function isImage(input: Image | DecodedImage): input is Image {
+	return "data" in input;
+}
+
+/** Throws a `RangeError` for an image no PNG can record. */
+function validate(image: Image): void {
 	let { width, height, data } = image;
 	if (!isDimension(width) || !isDimension(height)) {
 		throw new RangeError(`PNG dimensions must be integers from 1 to ${MAX_DIMENSION}`);
@@ -52,40 +82,212 @@ export async function encode(image: Image, options: PNG.EncodeOptions = {}): Pro
 	if (data.length !== width * height * 4) {
 		throw new RangeError(`Expected ${width * height * 4} bytes of RGBA data, got ${data.length}`);
 	}
-	let text = Object.entries(options.text ?? {}).map(([keyword, value]) =>
-		textChunk(keyword, value),
-	);
+}
 
-	let channels = options.alpha !== "keep" && isOpaque(data) ? 3 : 4;
-	let chunks = [SIGNATURE, writeChunk("IHDR", header(width, height, channels)), ...text];
-	let compressed = await compressInto(filterScanlines(image, channels));
-	for (let data of dataChunks(compressed)) chunks.push(writeChunk("IDAT", data));
-	chunks.push(writeChunk("IEND", new Uint8Array(0)));
-	return concat(chunks);
+/** The source's rows: the size, the channels to write, and the bands in order. */
+interface Source {
+	width: number;
+	height: number;
+	channels: number;
+	bands: ReadableStream<ImageBand>;
 }
 
 /**
- * Regroups the compressor's output, which arrives in pieces of any size, into `IDAT`
- * payloads of `IDAT_SIZE` bytes, the last one shorter.
- *
- * @yields One `IDAT` payload at a time
+ * The rows to write: `image` as one band, its alpha dropped when opaque, or the job's
+ * source as its bands decode, with the channels its header declares. The bands are asked
+ * for before the header, so the source decodes past it.
  */
-function* dataChunks(pieces: Uint8Array[]): Generator<Uint8Array> {
-	let pending = new Uint8Array(IDAT_SIZE);
+async function sourceOf(
+	job: EncodedImage.Job,
+	image: Image | undefined,
+	alpha: PNG.EncodeOptions["alpha"],
+): Promise<Result<Source, ImageError>> {
+	if (image) {
+		let { width, height, data } = image;
+		let channels = alpha !== "keep" && isOpaque(data) ? 3 : 4;
+		let bands = new ReadableStream<ImageBand>({
+			start(controller) {
+				controller.enqueue({ y: 0, width, height, data });
+				controller.close();
+			},
+		});
+		return success({ width, height, channels, bands });
+	}
+	let bands = job.bands();
+	let info = await job.info();
+	if (isFailure(info)) {
+		bands.cancel().catch(() => undefined);
+		return info;
+	}
+	let { width, height } = info.data;
+	let channels = alpha === "keep" || info.data.alpha ? 4 : 3;
+	return success({ width, height, channels, bands });
+}
+
+/**
+ * Runs one encode for `createEncodedImage`: the signature, `IHDR` and `tEXt`, then `IDAT`
+ * chunks as compressed data comes out, then `IEND`. Rows are filtered on this thread while
+ * the platform compresses earlier batches, with a yield whenever the budget is spent.
+ */
+async function encodeJob(
+	job: EncodedImage.Job,
+	image: Image | undefined,
+	options: PNG.EncodeOptions,
+	text: Uint8Array[],
+): Promise<Result<void, ImageError>> {
+	let source = await sourceOf(job, image, options.alpha);
+	if (isFailure(source)) return source;
+	let { width, height, channels } = source.data;
+	job.write(SIGNATURE);
+	job.write(writeChunk("IHDR", header(width, height, channels)));
+	for (let chunk of text) job.write(chunk);
+
+	let compressor = new CompressionStream("deflate");
+	let writer = compressor.writable.getWriter();
+	let chunks = new DataChunks((chunk) => job.write(chunk));
+	let reading = wrap(async () => {
+		let reader = compressor.readable.getReader();
+		for (let read = await reader.read(); !read.done; read = await reader.read()) {
+			chunks.push(read.value);
+		}
+	});
+	let filtered = await filterRows(source.data, job, async (batch) => {
+		await writer.ready;
+		writer.write(batch as Uint8Array<ArrayBuffer>).catch(() => undefined);
+	});
+	if (isFailure(filtered)) {
+		writer.abort(filtered.error).catch(() => undefined);
+		return filtered;
+	}
+	writer.close().catch(() => undefined);
+	let compressed = await reading;
+	if (isFailure(compressed)) {
+		let cause = compressed.error;
+		return failure(new ImageError("png", "corrupt", "The compressor failed", { cause }));
+	}
+	chunks.flush();
+	job.write(writeChunk("IEND", new Uint8Array(0)));
+	return success(undefined);
+}
+
+/**
+ * Filters every row of `source` with the filter libpng's heuristic picks, each preceded by
+ * its filter type byte, and hands them to `send` in batches of about `BATCH_SIZE` bytes. RGBA
+ * rows are read in place; RGB rows are packed into two alternating buffers so the row above
+ * survives.
+ */
+async function filterRows(
+	source: Source,
+	job: EncodedImage.Job,
+	send: (batch: Uint8Array) => Promise<void>,
+): Promise<Result<void, ImageError>> {
+	let { width, height, channels } = source;
+	let slicer = createSlicer("png", {
+		signal: job.signal,
+		budget: job.budget,
+		pixelsPerMs: ENCODE_BYTES_PER_MS,
+	});
+	let stride = width * channels;
+	let rowsPerBatch = Math.max(1, Math.floor(BATCH_SIZE / (stride + 1)));
+	let current = new Uint8Array(stride);
+	let packed = new Uint8Array(stride);
+	let previous: Uint8Array | undefined;
+	let batch = new Uint8Array(Math.min(rowsPerBatch, height) * (stride + 1));
 	let filled = 0;
-	for (let piece of pieces) {
-		for (let offset = 0; offset < piece.length;) {
-			let taken = Math.min(IDAT_SIZE - filled, piece.length - offset);
-			pending.set(piece.subarray(offset, offset + taken), filled);
-			filled += taken;
-			offset += taken;
-			if (filled === IDAT_SIZE) {
-				yield pending;
-				filled = 0;
+	let y = 0;
+	let reader = source.bands.getReader();
+	try {
+		for (;;) {
+			let next = await wrap(() => reader.read());
+			if (isFailure(next)) return failure(bandError(next.error));
+			if (next.data.done) break;
+			let band = next.data.value;
+			let pixels = new Uint8Array(band.data.buffer, band.data.byteOffset, band.data.length);
+			for (let j = 0; j < band.height && y < height; j++, y++) {
+				let row = scanline(pixels, j * width * 4, width, channels, current);
+				let type = chooseFilter(row, previous, channels);
+				batch[filled] = type;
+				filterRow(type, row, previous, channels, batch.subarray(filled + 1, filled + 1 + stride));
+				filled += stride + 1;
+				previous = row;
+				if (channels === 3) [current, packed] = [packed, current];
+				if (filled === batch.length) {
+					await send(batch);
+					batch = new Uint8Array(Math.min(rowsPerBatch, height - y - 1) * (stride + 1));
+					filled = 0;
+				}
+				if (slicer.due(stride)) {
+					let resumed = await slicer.yield();
+					if (isFailure(resumed)) return resumed;
+				}
 			}
 		}
+	} finally {
+		reader.cancel().catch(() => undefined);
 	}
-	if (filled > 0) yield pending.subarray(0, filled);
+	if (y < height) {
+		return failure(new ImageError("png", "truncated", "The source ended before its last row"));
+	}
+	if (filled > 0) await send(batch.subarray(0, filled));
+	return success(undefined);
+}
+
+/** The error a source's bands failed with, as an `ImageError`. */
+function bandError(cause: unknown): ImageError {
+	if (cause instanceof ImageError) return cause;
+	return new ImageError("png", "corrupt", "The source image failed to decode", { cause });
+}
+
+/**
+ * Row bytes starting at `start`: a view of the pixels for RGBA, or the row packed into
+ * `into` without its alpha bytes when `channels` is 3.
+ */
+function scanline(
+	pixels: Uint8Array,
+	start: number,
+	width: number,
+	channels: number,
+	into: Uint8Array,
+): Uint8Array {
+	if (channels === 4) return pixels.subarray(start, start + width * 4);
+	for (let x = 0, source = start, target = 0; x < width; x++, source += 4, target += 3) {
+		into[target] = pixels[source] as number;
+		into[target + 1] = pixels[source + 1] as number;
+		into[target + 2] = pixels[source + 2] as number;
+	}
+	return into;
+}
+
+/**
+ * Regroups the compressor's output, which arrives in pieces of any size, into `IDAT` chunks
+ * of `IDAT_SIZE` payload bytes, the last one shorter, written as each fills.
+ */
+class DataChunks {
+	/** The payload being filled. */
+	private pending = new Uint8Array(IDAT_SIZE);
+	/** How many bytes of `pending` hold data. */
+	private filled = 0;
+
+	/** Writes each finished chunk through `write`. */
+	constructor(private write: (chunk: Uint8Array) => void) {}
+
+	/** Adds compressed bytes, writing every chunk they complete. */
+	push(piece: Uint8Array): void {
+		for (let offset = 0; offset < piece.length;) {
+			let taken = Math.min(IDAT_SIZE - this.filled, piece.length - offset);
+			this.pending.set(piece.subarray(offset, offset + taken), this.filled);
+			this.filled += taken;
+			offset += taken;
+			if (this.filled === IDAT_SIZE) this.flush();
+		}
+	}
+
+	/** Writes the partly filled chunk, if any. */
+	flush(): void {
+		if (this.filled === 0) return;
+		this.write(writeChunk("IDAT", this.pending.subarray(0, this.filled)));
+		this.filled = 0;
+	}
 }
 
 /** Whether `value` fits an `IHDR` width or height field. */
@@ -134,75 +336,4 @@ function textChunk(keyword: string, value: string): Uint8Array {
 		bytes[index] = code;
 	}
 	return writeChunk("tEXt", bytes);
-}
-
-/**
- * The filtered image data `IDAT` compresses, in batches of whole rows: each row of
- * `channels`-byte pixels preceded by the filter type byte that scored lowest for it.
- *
- * @yields About `BATCH_SIZE` bytes of filtered rows at a time
- */
-function* filterScanlines(image: Image, channels: number): Generator<Uint8Array> {
-	let { width, height, data } = image;
-	let stride = width * channels;
-	let rowsPerBatch = Math.max(1, Math.floor(BATCH_SIZE / (stride + 1)));
-	let pixels = new Uint8Array(data.buffer, data.byteOffset, data.length);
-	let current = new Uint8Array(stride);
-	let previous = new Uint8Array(stride);
-	for (let y = 0; y < height;) {
-		let rows = Math.min(rowsPerBatch, height - y);
-		let batch = new Uint8Array(rows * (stride + 1));
-		for (let j = 0; j < rows; j++, y++) {
-			let row = scanline(pixels, width, y, channels, current);
-			let above = y === 0 ? undefined : rowAbove(pixels, y, channels, previous);
-			let best = chooseFilter(row, above, channels);
-			let start = j * (stride + 1);
-			batch[start] = best;
-			filterRow(best, row, above, channels, batch.subarray(start + 1, start + 1 + stride));
-			if (channels === 3) [current, previous] = [previous, current];
-		}
-		yield batch;
-	}
-}
-
-/**
- * The unfiltered row above `y`: a view of the pixels for RGBA, whose rows are already
- * unfiltered bytes, or `packed`, the RGB row `scanline` wrote last.
- */
-function rowAbove(pixels: Uint8Array, y: number, channels: number, packed: Uint8Array): Uint8Array {
-	if (channels === 3) return packed;
-	return pixels.subarray((y - 1) * packed.length, y * packed.length);
-}
-
-/**
- * Row `y` of the image as unfiltered bytes: a view of the pixels for RGBA, or the row packed
- * into `into` without its alpha bytes when `channels` is 3.
- */
-function scanline(
-	pixels: Uint8Array,
-	width: number,
-	y: number,
-	channels: number,
-	into: Uint8Array,
-): Uint8Array {
-	let start = y * width * 4;
-	if (channels === 4) return pixels.subarray(start, start + width * 4);
-	for (let x = 0, source = start, target = 0; x < width; x++, source += 4, target += 3) {
-		into[target] = pixels[source] as number;
-		into[target + 1] = pixels[source + 1] as number;
-		into[target + 2] = pixels[source + 2] as number;
-	}
-	return into;
-}
-
-/** Joins the file's parts into one buffer. */
-function concat(parts: Uint8Array[]): Uint8Array {
-	let length = parts.reduce((total, part) => total + part.length, 0);
-	let bytes = new Uint8Array(length);
-	let offset = 0;
-	for (let part of parts) {
-		bytes.set(part, offset);
-		offset += part.length;
-	}
-	return bytes;
 }

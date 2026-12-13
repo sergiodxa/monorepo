@@ -7,10 +7,10 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Image, ImageInfo, Slicer } from "@sdxc/image";
+import type { DecodedImage, Image, ImageCodec, ImageInfo, Slicer } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
-import { ImageError } from "@sdxc/image";
+import { createDecodedImage, createSlicer, ImageError } from "@sdxc/image";
 import { failure, isFailure, isSuccess, success, wrap } from "@sdxc/result";
 
 import type { Chunk, Pull } from "./chunks.js";
@@ -56,7 +56,7 @@ export interface Header {
 }
 
 /** Where a decode reports its progress: the header's facts, then each run of finished rows. */
-export interface DecodeSink {
+interface DecodeSink {
 	/** The header has been read and `data`, the full-size buffer rows decode into, allocated. */
 	header(info: ImageInfo, data: Uint8ClampedArray): void;
 	/** Rows `y` to `y + height - 1` of `data` hold their final pixels. */
@@ -64,8 +64,8 @@ export interface DecodeSink {
 }
 
 /** How a decode shares the thread and stops. */
-export interface DecodeOptions {
-	/** Asked after each group of rows whether to yield; absent, the decode runs to the end. */
+interface DecodeOptions {
+	/** Asked after each row, with its byte count, whether to yield; absent, the decode runs to the end. */
 	slicer?: Slicer;
 	/** Stops the decode at its next group of rows, or at once while it waits for input. */
 	signal?: AbortSignal;
@@ -76,7 +76,7 @@ export interface DecodeOptions {
  * way a file can be wrong comes back as an `ImageError` whose `code` names it. A 16-bit
  * sample is rounded to 8 bits, and pixels outside a palette's range read as opaque black.
  */
-export async function decodeFrom(
+async function decodeFrom(
 	pull: Pull,
 	options: DecodeOptions = {},
 	sink?: DecodeSink,
@@ -97,10 +97,10 @@ export async function decodeFrom(
 	let feeding = feed(reader, first, inflater.writable.getWriter(), options.signal);
 	let reading = inflater.readable.getReader();
 	let rows = await unfilter(reading, header, palette, target(data), options, sink);
-	let fed = await feeding;
 	if (options.signal?.aborted) return failure(aborted(options.signal));
-	if (isFailure(fed)) return fed;
 	if (isFailure(rows)) return rows;
+	let fed = await feeding;
+	if (isFailure(fed)) return fed;
 	return success({ width, height, data });
 }
 
@@ -329,7 +329,7 @@ async function unfilter(
 				offset += rowBytes;
 				if (!row(bytes)) return unknownFilter(bytes);
 			}
-			if (slicer?.due(pass.width)) {
+			if (slicer?.due(rowBytes - 1)) {
 				report();
 				let resumed = await slicer.yield();
 				if (isFailure(resumed)) {
@@ -431,21 +431,48 @@ function isCritical(type: string): boolean {
 }
 
 /**
- * Decodes a complete PNG file into straight 8-bit RGBA. Never rejects: every way a file can
- * be wrong comes back as an `ImageError` whose `code` names it.
+ * Decodes a PNG, whole or as its bytes arrive, into straight 8-bit RGBA. Returns at once;
+ * the work starts when a reader is called. Rows of a non-interlaced image reach `bands()` as
+ * they inflate, an Adam7 image's all at the end. Every way a file can be wrong reaches the
+ * readers as an `ImageError` whose `code` names it; 16-bit samples round to 8 bits, and a
+ * palette index past `PLTE` reads as opaque black.
  *
- * @param bytes - A complete PNG file
- * @returns The image, or the reason it could not be read
- * @example let result = await decode(bytes); if (isSuccess(result)) result.data.width
+ * @param input - A PNG file, or a stream of its bytes
+ * @param options - `signal` to abort, `budget` for milliseconds of work between yields
+ * @returns The readers: `info()`, `bands()` and `image()`
+ * @example let result = await decode(bytes).image(); if (isSuccess(result)) result.data.width
+ * @example let info = await decode(response.body).info()
  */
-export function decode(
-	bytes: Uint8Array,
-	options?: DecodeOptions,
-): Promise<Result<Image, ImageError>> {
-	let sent = false;
-	return decodeFrom(async () => {
-		if (sent) return undefined;
-		sent = true;
-		return bytes;
-	}, options);
+export function decode(input: DecodedImage.Input, options?: ImageCodec.RunOptions): DecodedImage {
+	return createDecodedImage("png", input, options, decodeJob);
+}
+
+/**
+ * Bytes of scanline data `decode` reconstructs per millisecond, a conservative figure
+ * measured across color types: where the clock cannot measure a slice, the slicer yields
+ * after this many bytes times the budget.
+ */
+const DECODE_BYTES_PER_MS = 300_000;
+
+/** Runs one decode for `createDecodedImage`, reading the job's input and reporting to it. */
+async function decodeJob(job: DecodedImage.Job): Promise<Result<void, ImageError>> {
+	let reader = job.input.getReader();
+	let slicer = createSlicer("png", {
+		signal: job.signal,
+		budget: job.budget,
+		pixelsPerMs: DECODE_BYTES_PER_MS,
+	});
+	let pull = async () => {
+		let next = await reader.read();
+		return next.done ? undefined : next.value;
+	};
+	let result = await decodeFrom(
+		pull,
+		{ slicer, signal: job.signal },
+		{
+			header: (info, data) => job.header(info, { width: info.width, height: info.height, data }),
+			rows: (y, height) => job.rows(y + height),
+		},
+	);
+	return isFailure(result) ? result : success(undefined);
 }

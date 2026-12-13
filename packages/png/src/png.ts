@@ -5,15 +5,16 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Image, ImageCodec } from "@sdxc/image";
+import type { DecodedImage, EncodedImage, Image, ImageCodec } from "@sdxc/image";
 
 /** The PNG-specific types `encode` reads and the `png` codec has. */
 export namespace PNG {
 	/** How `encode` writes an image. */
 	export interface EncodeOptions {
 		/**
-		 * `"auto"` drops the alpha channel (color type 2) when every pixel is opaque, which
-		 * shrinks the file by a quarter before compression; `"keep"` always writes RGBA.
+		 * `"auto"` drops the alpha channel (color type 2) when every pixel of an `Image` is
+		 * opaque, or when a `DecodedImage`'s header declares no alpha, which shrinks the file by
+		 * a quarter before compression; `"keep"` always writes RGBA.
 		 *
 		 * @default "auto"
 		 */
@@ -29,6 +30,9 @@ export namespace PNG {
 
 	/** An `ImageCodec` whose `encode` is always present, so `png.encode(image)` needs no check. */
 	export interface Codec extends ImageCodec<EncodeOptions> {
-		encode(image: Image, options?: EncodeOptions): Promise<Uint8Array>;
+		encode(
+			input: Image | DecodedImage,
+			options?: EncodeOptions & ImageCodec.RunOptions,
+		): EncodedImage;
 	}
 }

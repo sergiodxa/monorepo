@@ -98,7 +98,7 @@ async function build(fixture: Fixture, extra: Uint8Array[] = []): Promise<Uint8A
 
 /** The decoded pixels as `[r, g, b, a]` tuples, failing the test on a decode error. */
 async function pixels(bytes: Uint8Array): Promise<number[][]> {
-	let image = unwrap(await decode(bytes), (error) => {
+	let image = unwrap(await decode(bytes).image(), (error) => {
 		throw error;
 	});
 	return Array.from({ length: image.width * image.height }, (_, index) => [
@@ -108,7 +108,7 @@ async function pixels(bytes: Uint8Array): Promise<number[][]> {
 
 /** The failure code `decode` reports for `bytes`. */
 async function code(bytes: Uint8Array): Promise<string | undefined> {
-	let result = await decode(bytes);
+	let result = await decode(bytes).image();
 	return isFailure(result) ? result.error.code : undefined;
 }
 
@@ -331,7 +331,7 @@ describe("decode failures", () => {
 	}
 
 	test("the valid file decodes", async () => {
-		expect(isSuccess(await decode(await valid()))).toBe(true);
+		expect(isSuccess(await decode(await valid()).image())).toBe(true);
 	});
 
 	test("bytes that are not a PNG", async () => {
@@ -339,7 +339,7 @@ describe("decode failures", () => {
 	});
 
 	test("every failure is an ImageError naming the png format", async () => {
-		let result = await decode(new TextEncoder().encode("GIF89a, not a PNG"));
+		let result = await decode(new TextEncoder().encode("GIF89a, not a PNG")).image();
 		if (!isFailure(result)) throw new Error("Expected a failure");
 		expect(result.error).toBeInstanceOf(ImageError);
 		expect(result.error.format).toBe("png");

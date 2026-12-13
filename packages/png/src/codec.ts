@@ -82,7 +82,7 @@ export function probe(bytes: Uint8Array): Result<ImageInfo, ImageError> {
  * `png.encode` to write one with PNG's options checked.
  *
  * @example let images = new Images([png]);
- * @example let bytes = await png.encode(canvas.toImage(), { alpha: "keep" });
+ * @example let bytes = await png.encode(canvas.toImage(), { alpha: "keep" }).bytes();
  */
 export const png: PNG.Codec = {
 	format: "png",

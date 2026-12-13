@@ -50,7 +50,7 @@ for (let fixture of FIXTURES.decode) {
 		bench(
 			"@sdxc/png",
 			async () => {
-				let result = await decode(file);
+				let result = await decode(file).image();
 				if (isFailure(result)) throw result.error;
 			},
 			OPTIONS,
@@ -71,7 +71,14 @@ for (let fixture of FIXTURES.encode) {
 		data: Buffer.from(image.data.buffer),
 	});
 	describe(`encode ${fixture.name}`, () => {
-		bench("@sdxc/png", async () => void (await encode(image)), OPTIONS);
+		bench(
+			"@sdxc/png",
+			async () => {
+				let result = await encode(image).bytes();
+				if (isFailure(result)) throw result.error;
+			},
+			OPTIONS,
+		);
 		bench(
 			"fast-png",
 			() =>
