@@ -137,7 +137,7 @@ export interface PuzzleCopy {
 const EN: PuzzleCopy = {
 	locale: "en",
 	meta: {
-		title: "Malfoid Puzzle: cozy illustrated sliding puzzles for iPhone",
+		title: "Malfoid Puzzle: Cozy Illustrated Sliding Puzzles for iPhone",
 		description:
 			"Slide the tiles to uncover 60 illustrations of Malfoid. Three difficulties, unlimited hints, a gallery to save or share, and no ads, accounts or tracking.",
 		supportTitle: "Malfoid Puzzle Support",
@@ -379,9 +379,9 @@ const EN: PuzzleCopy = {
 const ES_AR: PuzzleCopy = {
 	locale: "es-AR",
 	meta: {
-		title: "Malfoid Puzzle: rompecabezas deslizantes ilustrados para iPhone",
+		title: "Malfoid Puzzle: rompecabezas deslizantes para iPhone",
 		description:
-			"Deslizá las piezas y descubrí 60 ilustraciones de Malfoid. Tres dificultades, pistas ilimitadas, una galería para guardar o compartir, sin publicidad, cuentas ni rastreo.",
+			"Deslizá las piezas y descubrí 60 ilustraciones de Malfoid. Tres dificultades, pistas ilimitadas y una galería, sin publicidad, cuentas ni rastreo.",
 		supportTitle: "Soporte de Malfoid Puzzle",
 		supportDescription:
 			"Cómo jugar a Malfoid Puzzle, cambiar la dificultad o el idioma, abrir la galería, guardar imágenes, poner un fondo de pantalla y cómo pedir ayuda.",

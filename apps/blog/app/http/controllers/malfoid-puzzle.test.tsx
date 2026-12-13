@@ -79,6 +79,7 @@ describe("GET /apps/malfoid/puzzle", () => {
 		expect(html).toContain('data-app-store="coming-soon"');
 		expect(html).not.toContain("apps.apple.com");
 		expect(html).not.toContain("apple-itunes-app");
+		expect(html).not.toContain("application/ld+json");
 		expect(html).toContain("Coming soon to the App Store.");
 	});
 

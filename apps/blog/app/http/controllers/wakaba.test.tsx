@@ -48,7 +48,7 @@ describe("GET /apps/wakaba", () => {
 		expect(html).toMatch(/<html lang="en" class="system wakaba/);
 		expect(headingCount(html)).toBe(1);
 		expect(html).toMatch(/<h1[^>]*>[\s\S]*Grow with every[\s\S]*session[\s\S]*<\/h1>/);
-		expect(html).toMatch(/<title[^>]*>Wakaba: Japanese vocabulary for iPhone and iPad<\/title>/);
+		expect(html).toMatch(/<title[^>]*>Wakaba: Japanese Vocabulary for iPhone and iPad<\/title>/);
 	});
 
 	test("describes the page off the site with the social card and the Wakaba icons", async () => {
@@ -70,6 +70,9 @@ describe("GET /apps/wakaba", () => {
 		expect(html).toContain('data-app-store="available"');
 		expect(html).toContain('href="https://apps.apple.com/app/id6831914175"');
 		expect(html).toContain('name="apple-itunes-app" content="app-id=6831914175"');
+		expect(html).toContain('property="og:locale:alternate" content="es_AR"');
+		expect(html).toContain('name="twitter:image:alt"');
+		expect(html).toContain('"@type":"SoftwareApplication","name":"Wakaba"');
 		expect(html).not.toContain('data-app-store="coming-soon"');
 	});
 
@@ -121,7 +124,7 @@ describe("GET /apps/wakaba in Spanish", () => {
 		expect(html).toMatch(/<h1[^>]*>[\s\S]*Crece con cada[\s\S]*práctica[\s\S]*<\/h1>/);
 		expect(html).toContain('src="/apps/wakaba/screenshots/es/path-progress-light.webp"');
 		expect(html).toContain('srcset="/apps/wakaba/screenshots/es/path-progress-dark.webp"');
-		expect(html).toContain("Descárgala en la");
+		expect(html).toContain("Descargala en el");
 		expect(html).toContain(
 			'content="https://sergiodxa.com/apps/wakaba/branding/social-card-es.png"',
 		);

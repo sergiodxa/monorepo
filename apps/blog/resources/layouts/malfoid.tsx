@@ -8,6 +8,7 @@
  */
 
 import type { DocumentAssets } from "@sdxc/assets-middleware";
+import type { SchemaOrg } from "@sdxc/seo";
 import type { Handle, RemixNode } from "remix/component";
 
 import { bg, fg } from "@sdxc/u/color";
@@ -22,6 +23,7 @@ import type { LandingCopy } from "~/resources/content/malfoid/landing";
 import type { DocumentLayout as DocumentShell } from "~/resources/layouts/document";
 import type { FooterColumn } from "~/resources/views/app-pages/footer";
 
+import { seo } from "~/app/initializers/seo";
 import { APP_STORE, MALFOID_THEME_COLORS } from "~/config/malfoid";
 import { PROFILE } from "~/config/profile";
 import { LANDING_COPY } from "~/resources/content/malfoid/landing";
@@ -100,6 +102,7 @@ export function malfoidMeta(
 		{ property: "og:type", content: "website" },
 		{ property: "og:site_name", content: "Malfoid Stickers" },
 		{ property: "og:locale", content: copy.locale === "en" ? "en_US" : "es_AR" },
+		{ property: "og:locale:alternate", content: copy.locale === "en" ? "es_AR" : "en_US" },
 		{ property: "og:title", content: title },
 		{ property: "og:description", content: description },
 		{ property: "og:url", content: url },
@@ -111,9 +114,25 @@ export function malfoidMeta(
 		{ name: "twitter:title", content: title },
 		{ name: "twitter:description", content: description },
 		{ name: "twitter:image", content: image },
+		{ name: "twitter:image:alt", content: alt },
 	];
 	if (listing.id) tags.push({ name: "apple-itunes-app", content: `app-id=${listing.id}` });
 	return tags;
+}
+
+/**
+ * Malfoid Stickers as schema.org structured data for its landing, so a search engine reads the page as
+ * the app's own: a free iMessage sticker pack for iPhone and iPad.
+ */
+function malfoidApplication(description: string, url: string): SchemaOrg.SoftwareApplication {
+	return seo.schema.softwareApplication({
+		name: "Malfoid Stickers",
+		applicationCategory: "EntertainmentApplication",
+		operatingSystem: "iOS, iPadOS",
+		description,
+		url,
+		offers: { price: "0", priceCurrency: "USD" },
+	});
 }
 
 /** The icons every page names: Malfoid's face on an emerald disc, and on ivory for iOS. */
@@ -199,6 +218,11 @@ export function MalfoidLayout(handle: Handle<MalfoidLayout.Props>) {
 				alternates={alternates}
 				themeColors={MALFOID_THEME_COLORS}
 				meta={malfoidMeta(title, description, canonical, copy, card)}
+				schema={
+					path === routes.malfoid.landing.href()
+						? malfoidApplication(description, canonical)
+						: undefined
+				}
 				bodyMix={[
 					m(0),
 					minBs("100dvh"),

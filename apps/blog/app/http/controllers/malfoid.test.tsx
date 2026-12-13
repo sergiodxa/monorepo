@@ -80,6 +80,9 @@ describe("GET /apps/malfoid", () => {
 		expect(html).not.toContain('data-app-store="coming-soon"');
 		expect(html).toContain('href="https://apps.apple.com/app/id6839029134"');
 		expect(html).toContain('name="apple-itunes-app" content="app-id=6839029134"');
+		expect(html).toContain('property="og:locale:alternate" content="es_AR"');
+		expect(html).toContain('name="twitter:image:alt"');
+		expect(html).toContain('"@type":"SoftwareApplication","name":"Malfoid Stickers"');
 	});
 
 	test("opens every one of the 200 stickers in the viewer, named by its alt text", async () => {
@@ -178,7 +181,7 @@ describe("GET /apps/malfoid in Spanish", () => {
 		expect(html).toMatch(
 			/<h1[^>]*>[\s\S]*Un poco tierna\. Un poco dramática\. Mucha actitud\.[\s\S]*Tierna\. Dramática\. Con actitud\.[\s\S]*<\/h1>/,
 		);
-		expect(html).toContain("Descárgala en la App Store");
+		expect(html).toContain("Descargala en el App Store");
 		expect(html).toContain("Abrir sticker: Malfoid sonríe con aire de superioridad");
 		expect(html).toContain("¿Le escribo a mi ex?");
 		expect(html).toContain('property="og:locale" content="es_AR"');

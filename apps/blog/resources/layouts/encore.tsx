@@ -8,6 +8,7 @@
  */
 
 import type { DocumentAssets } from "@sdxc/assets-middleware";
+import type { SchemaOrg } from "@sdxc/seo";
 import type { Handle, RemixNode } from "remix/component";
 
 import { bg, fg } from "@sdxc/u/color";
@@ -23,6 +24,7 @@ import type { EncoreCopy } from "~/resources/content/encore/copy";
 import type { DocumentLayout as DocumentShell } from "~/resources/layouts/document";
 import type { FooterColumn } from "~/resources/views/app-pages/footer";
 
+import { seo } from "~/app/initializers/seo";
 import {
 	ENCORE_APP_STORE_ID,
 	ENCORE_LOCALES,
@@ -82,6 +84,21 @@ const ICONS: Array<DocumentShell.IconLink> = [
 	},
 ];
 
+/**
+ * Encore as schema.org structured data for its landing, so a search engine reads the page as
+ * the app's own: a paid party game for iPhone, iPad, Apple Watch and Mac.
+ */
+function encoreApplication(description: string, url: string): SchemaOrg.SoftwareApplication {
+	return seo.schema.softwareApplication({
+		name: "Encore",
+		applicationCategory: "GameApplication",
+		operatingSystem: "iOS, iPadOS, watchOS, macOS",
+		description,
+		url,
+		offers: { price: "4.99", priceCurrency: "USD" },
+	});
+}
+
 /** The `og:locale` of each language. */
 const OG_LOCALES: Record<EncoreLocale, string> = { en: "en_US", "es-AR": "es_AR", ja: "ja_JP" };
 
@@ -111,6 +128,10 @@ export function encoreMeta(
 		{ property: "og:type", content: "website" },
 		{ property: "og:site_name", content: "Encore" },
 		{ property: "og:locale", content: OG_LOCALES[locale] },
+		...ENCORE_LOCALES.filter((language) => language !== locale).map((language) => ({
+			property: "og:locale:alternate",
+			content: OG_LOCALES[language],
+		})),
 		{ property: "og:title", content: title },
 		{ property: "og:description", content: description },
 		{ property: "og:url", content: url },
@@ -122,6 +143,7 @@ export function encoreMeta(
 		{ name: "twitter:title", content: title },
 		{ name: "twitter:description", content: description },
 		{ name: "twitter:image", content: image },
+		{ name: "twitter:image:alt", content: ENCORE_COPY[share].meta.socialCardAlt },
 		{ name: "apple-itunes-app", content: `app-id=${ENCORE_APP_STORE_ID}` },
 	];
 }
@@ -159,6 +181,11 @@ export function EncoreLayout(handle: Handle<EncoreLayout.Props>) {
 				icons={ICONS}
 				themeColors={ENCORE_THEME_COLORS}
 				meta={encoreMeta(title, description, canonical, locale, handle.props.share ?? "en")}
+				schema={
+					path === routes.encore.landing.href()
+						? encoreApplication(description, canonical)
+						: undefined
+				}
 				bodyMix={[
 					m(0),
 					minBs("100dvh"),

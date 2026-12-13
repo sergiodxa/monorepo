@@ -8,6 +8,7 @@
  */
 
 import type { DocumentAssets } from "@sdxc/assets-middleware";
+import type { SchemaOrg } from "@sdxc/seo";
 import type { Handle, RemixNode } from "remix/component";
 
 import { bg, fg } from "@sdxc/u/color";
@@ -22,6 +23,7 @@ import type { PuzzleCopy } from "~/resources/content/malfoid/puzzle";
 import type { DocumentLayout as DocumentShell } from "~/resources/layouts/document";
 import type { FooterColumn } from "~/resources/views/app-pages/footer";
 
+import { seo } from "~/app/initializers/seo";
 import { PUZZLE_APP_STORE, PUZZLE_THEME_COLORS } from "~/config/malfoid-puzzle";
 import { PROFILE } from "~/config/profile";
 import DocumentLayout from "~/resources/layouts/document";
@@ -93,6 +95,26 @@ export function puzzleMeta(
 	];
 	if (listing.live) tags.push({ name: "apple-itunes-app", content: `app-id=${listing.id}` });
 	return tags;
+}
+
+/**
+ * Malfoid Puzzle as schema.org structured data for its landing once the listing is live, so a
+ * search engine reads the page as a free iPhone game only when there is a game to download.
+ */
+function puzzleApplication(
+	description: string,
+	url: string,
+	listing: PuzzleListing = PUZZLE_APP_STORE,
+): SchemaOrg.SoftwareApplication | undefined {
+	if (!listing.live) return undefined;
+	return seo.schema.softwareApplication({
+		name: "Malfoid Puzzle",
+		applicationCategory: "GameApplication",
+		operatingSystem: "iOS",
+		description,
+		url,
+		offers: { price: "0", priceCurrency: "USD" },
+	});
 }
 
 /** The icons every page names: the game's tile-grid icon. */
@@ -177,6 +199,11 @@ export function MalfoidPuzzleLayout(handle: Handle<MalfoidPuzzleLayout.Props>) {
 				alternates={alternates}
 				themeColors={PUZZLE_THEME_COLORS}
 				meta={puzzleMeta(title, description, canonical, copy)}
+				schema={
+					path === routes.malfoidPuzzle.landing.href()
+						? puzzleApplication(description, canonical)
+						: undefined
+				}
 				bodyMix={[
 					m(0),
 					minBs("100dvh"),

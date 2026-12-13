@@ -14,9 +14,9 @@ import { STICKERS } from "~/resources/content/malfoid/stickers";
 /** The page a Spanish-speaking reader sees. */
 const ES_AR: AppsPage = {
 	locale: "es-AR",
-	title: "Apps",
+	title: "Apps de Sergio Xalambrí",
 	description:
-		"Apps que construyó Sergio Xalambrí: vocabulario japonés, un juego de música, monitoreo de uptime y un lector de feeds.",
+		"Apps de Sergio Xalambrí: vocabulario japonés, un juego musical, stickers para iMessage, rompecabezas deslizantes, monitoreo de uptime y un lector de feeds.",
 	heading: "Apps que construí",
 	accent: "construí",
 	eyebrow: "App Store y la web",
@@ -27,6 +27,8 @@ const ES_AR: AppsPage = {
 			wakaba: "Wakaba en iPhone: camino de aprendizaje, flashcards y práctica",
 			encore: "Encore en iPhone: carta de desafío, dorso y swipe",
 			malfoid: "Tres stickers de Malfoid: sonrojada, con aire de superioridad y llorando con drama",
+			malfoidPuzzle:
+				"Malfoid Puzzle en iPhone: un puzzle en juego, la imagen resuelta y la galería",
 		},
 		pause: "Pausar la animación",
 	},
@@ -71,6 +73,20 @@ const ES_AR: AppsPage = {
 				"Sin anuncios, rastreo ni recopilación de datos",
 			],
 			cta: "Conocé a Malfoid",
+		},
+		{
+			id: "malfoid-puzzle",
+			name: "Malfoid Puzzle",
+			href: APP_LINKS.malfoidPuzzle,
+			platform: "App Store",
+			blurb:
+				"Rompecabezas deslizantes ilustrados y tranquilos para iPhone: 60 escenas de Malfoid para volver a armar a tu ritmo, con pistas ilimitadas y cada imagen resuelta para quedártela. Gratis, sin conexión, sin anuncios ni rastreo. Próximamente en el App Store.",
+			highlights: [
+				"60 ilustraciones, de bibliotecas tranquilas a fiestas",
+				"Tres dificultades y pistas ilimitadas",
+				"Guardá en Fotos o compartí cada imagen resuelta",
+			],
+			cta: "Conocé Malfoid Puzzle",
 		},
 		{
 			id: "uptime",

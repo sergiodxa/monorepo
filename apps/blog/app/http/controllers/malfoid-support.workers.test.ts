@@ -237,7 +237,7 @@ describe("/apps/malfoid/support in Spanish", () => {
 		});
 		expect(invalid.status).toBe(400);
 		expect(await invalid.text()).toContain(
-			"Escribe tu correo electrónico para que pueda responderte.",
+			"Escribí tu correo electrónico para que pueda responderte.",
 		);
 
 		let transport = new MemoryTransport();

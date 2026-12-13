@@ -18,7 +18,7 @@ export const ES: WakabaCopy = {
 	meta: {
 		title: "Wakaba: vocabulario japonés para iPhone y iPad",
 		description:
-			"Practica vocabulario japonés unos minutos al día con tarjetas, un camino de diez niveles y cuatro compañeros, mientras un bonsái crece con cada día que practicas. Gratis, sin anuncios, suscripciones ni compras dentro de la app.",
+			"Practicá vocabulario japonés unos minutos al día con tarjetas, un camino de diez niveles y cuatro compañeros. Gratis, sin anuncios, suscripciones ni compras.",
 		socialCard: "branding/social-card-es.png",
 		socialCardAlt: "Wakaba: Crece con cada práctica. Un bonsái bermellón junto al logo 学.",
 	},
@@ -30,7 +30,7 @@ export const ES: WakabaCopy = {
 		blog: "Blog",
 		madeBy: "Hecho por",
 	},
-	appStore: { soon: "Muy pronto en la", available: "Descárgala en la" },
+	appStore: { soon: "Muy pronto en el", available: "Descargala en el" },
 	hero: {
 		eyebrow: "Vocabulario japonés para iPhone y iPad",
 		title: (
@@ -45,7 +45,7 @@ export const ES: WakabaCopy = {
 				minutos por vez.
 			</>
 		),
-		watch: "Mira crecer el árbol",
+		watch: "Mirá crecer el árbol",
 		note: "Gratis. Sin anuncios, suscripciones ni compras dentro de la app. En español e inglés.",
 		pause: "Pausar las tarjetas flotantes",
 		streak: { title: "Racha de 23 días", detail: "Practicaste hoy · 36 palabras" },
@@ -63,19 +63,19 @@ export const ES: WakabaCopy = {
 		stageLabel: "Cómo avanza una palabra por el camino de aprendizaje",
 		steps: [
 			{
-				title: "Conoce la palabra",
+				title: "Conocé la palabra",
 				body: "Cada palabra nueva se presenta, se lee en voz alta y se muestra en todas sus escrituras antes de que nada te la pregunte.",
 			},
 			{
-				title: "Practícala en sesiones cortas",
-				body: "Significado, lectura, escritura y comprensión auditiva, y también pronunciación si la activas.",
+				title: "Practicala en sesiones cortas",
+				body: "Significado, lectura, escritura y comprensión auditiva, y también pronunciación si la activás.",
 			},
 			{
-				title: "Aprueba el examen del nivel",
+				title: "Aprobá el examen del nivel",
 				body: "Cada uno de los diez niveles termina con un examen antes de que se abra el siguiente.",
 			},
 			{
-				title: "Repasa lo que se escapó",
+				title: "Repasá lo que se escapó",
 				body: "La repetición espaciada trae las palabras de vuelta, y Aka Oni te ofrece repasar los errores anteriores.",
 			},
 		],
@@ -88,7 +88,7 @@ export const ES: WakabaCopy = {
 		roles: {
 			kitsune: {
 				title: "El guía",
-				body: "Te señala la sesión recomendada en el camino, estudia contigo y festeja cada acierto.",
+				body: "Te señala la sesión recomendada en el camino, estudia con vos y festeja cada acierto.",
 				alt: "Kitsune, un zorro con pañuelo rojo, señalando el camino.",
 			},
 			oni: {
@@ -98,7 +98,7 @@ export const ES: WakabaCopy = {
 			},
 			tanuki: {
 				title: "El que alienta",
-				body: "Aplaude el esfuerzo, celebra cada sesión terminada y te ofrece escuchar palabras que ya conoces.",
+				body: "Aplaude el esfuerzo, celebra cada sesión terminada y te ofrece escuchar palabras que ya conocés.",
 				alt: "Tanuki con sombrero de paja, aplaudiendo.",
 			},
 			tengu: {
@@ -113,7 +113,7 @@ export const ES: WakabaCopy = {
 		title: "Todas las formas de escribir una palabra, en una tarjeta",
 		description: (
 			<>
-				Recorre el mazo a tu ritmo. <strong>Da vuelta una tarjeta</strong> para ver sus detalles y,
+				Recorré el mazo a tu ritmo. <strong>Da vuelta una tarjeta</strong> para ver sus detalles y,
 				si es un verbo, sus conjugaciones.
 			</>
 		),
@@ -128,21 +128,21 @@ export const ES: WakabaCopy = {
 		title: "Una palabra, cinco preguntas",
 		description: (
 			<>
-				Cada sesión mezcla las preguntas, así reconoces una palabra, la recuerdas, la escuchas y la
-				usas en una frase. <strong>Los errores vuelven</strong> hasta que dejan de serlo.
+				Cada sesión mezcla las preguntas, así reconocés una palabra, la recordás, la escuchás y la
+				usás en una frase. <strong>Los errores vuelven</strong> hasta que dejan de serlo.
 			</>
 		),
 		listLabel: "Los ejercicios de Wakaba",
 		items: [
 			{
-				title: "Escucha y elige",
-				body: "Oye la palabra en una voz japonesa y elige su significado.",
+				title: "Escuchá y elegí",
+				body: "Oí la palabra en una voz japonesa y elegí su significado.",
 			},
-			{ title: "Dilo en voz alta", body: "Opcional, y reconocido en tu propio dispositivo." },
-			{ title: "Arma la frase", body: "Vuelve a armar una frase real con sus palabras." },
-			{ title: "Conjuga el verbo", body: "Lleva たべる a la forma que pide la pregunta." },
+			{ title: "Decilo en voz alta", body: "Opcional, y reconocido en tu propio dispositivo." },
+			{ title: "Armá la frase", body: "Volvé a armar una frase real con sus palabras." },
+			{ title: "Conjugá el verbo", body: "Llevá たべる a la forma que pide la pregunta." },
 			{
-				title: "Aprende del error",
+				title: "Aprendé del error",
 				body: "Aka Oni te muestra la respuesta correcta y en qué se diferencia.",
 			},
 		],
@@ -152,8 +152,8 @@ export const ES: WakabaCopy = {
 		title: "Traza kana con el Apple Pencil",
 		description: (
 			<>
-				Escribe hiragana y katakana con el dedo en el iPhone o con el Apple Pencil en el iPad.{" "}
-				<strong>Cada trazo se compara con su orden</strong> mientras dibujas.
+				Escribí hiragana y katakana con el dedo en el iPhone o con el Apple Pencil en el iPad.{" "}
+				<strong>Cada trazo se compara con su orden</strong> mientras dibujás.
 			</>
 		),
 		items: [
@@ -164,7 +164,7 @@ export const ES: WakabaCopy = {
 	details: {
 		eyebrow: "Los detalles",
 		title: "Todo lo demás, en tu bolsillo",
-		description: "Las referencias y los detalles a los que vuelves entre sesiones.",
+		description: "Las referencias y los detalles a los que volvés entre sesiones.",
 		items: {
 			"kanji-index": {
 				title: "Kanji por número de trazos",
@@ -178,7 +178,7 @@ export const ES: WakabaCopy = {
 			},
 			phrases: {
 				title: "Más de 2100 frases",
-				body: "Frases reales para las palabras que aprendes, con la traducción en tu idioma.",
+				body: "Frases reales para las palabras que aprendés, con la traducción en tu idioma.",
 				alt: "La biblioteca de frases: 2134 frases como 水を下さい。, Agua, por favor.",
 			},
 			"kana-tables": {
@@ -193,7 +193,7 @@ export const ES: WakabaCopy = {
 			},
 			"add-word": {
 				title: "Tus propias palabras",
-				body: "Agrega una palabra que encontraste en otro lado y elige el nivel en el que la práctica la presenta.",
+				body: "Agregá una palabra que encontraste en otro lado y elegí el nivel en el que la práctica la presenta.",
 				alt: "El formulario para agregar una palabra completado para 猫: cat, gato y neko, sus escrituras ねこ y 猫, y el nivel 2.",
 			},
 		},
@@ -203,7 +203,7 @@ export const ES: WakabaCopy = {
 		title: "Un árbol que solo crece",
 		description: (
 			<>
-				Crece con los días que practicas, no con tu racha, en diez etapas desde la primera sesión
+				Crece con los días que practicás, no con tu racha, en diez etapas desde la primera sesión
 				hasta un año. <strong>Saltear un día nunca achica el árbol.</strong>
 			</>
 		),
@@ -213,7 +213,7 @@ export const ES: WakabaCopy = {
 		timeline:
 			"Días practicados, desde la primera sesión hasta un año. Varias sesiones en un mismo día cuentan una vez.",
 		weekend: {
-			title: "Saltea el fin de semana, conserva el árbol.",
+			title: "Salteá el fin de semana, conservá el árbol.",
 			body: "La racha cuenta días seguidos y vuelve a empezar después de un hueco. El bonsái cuenta cada día que practicaste, así que un fin de semana ocupado te cuesta la racha y nada más.",
 			days: ["Viernes", "Lunes"],
 			rows: { day: "Día", streak: "Racha", practised: "Días practicados", bonsai: "Bonsái" },
@@ -225,7 +225,7 @@ export const ES: WakabaCopy = {
 		eyebrow: "Widgets",
 		title: "La práctica, a un vistazo",
 		description:
-			"Pon el bonsái y una palabra en tu pantalla de inicio. Toca la palabra para abrir su tarjeta.",
+			"Poné el bonsái y una palabra en tu pantalla de inicio. Tocá la palabra para abrir su tarjeta.",
 		progress: {
 			title: "Bonsái de práctica",
 			sizes: "Pequeño y mediano",
@@ -234,7 +234,7 @@ export const ES: WakabaCopy = {
 		word: {
 			title: "Palabra del día",
 			sizes: "Pequeño, mediano y grande",
-			body: "Su escritura japonesa, su lectura, el significado y el romaji. Tócala para ver la tarjeta.",
+			body: "Su escritura japonesa, su lectura, el significado y el romaji. Tocala para ver la tarjeta.",
 		},
 	},
 	privacy: {
@@ -275,15 +275,15 @@ export const ES: WakabaCopy = {
 				],
 				[
 					"¿Puedo agregar mis propias palabras?",
-					"Sí. Agrega palabras a tu biblioteca, edita cualquier entrada y elige el nivel en el que la práctica las presenta.",
+					"Sí. Agregá palabras a tu biblioteca, editá cualquier entrada y elegí el nivel en el que la práctica las presenta.",
 				],
 			],
 		],
 	},
 	closing: {
-		title: "Planta el árbol con una sesión",
+		title: "Plantá el árbol con una sesión",
 		description: "Wakaba es gratis en iPhone y iPad, en español y en inglés.",
-		support: "¿Preguntas? Escribe a soporte",
+		support: "¿Preguntas? Escribí a soporte",
 	},
 	screens: {
 		"path-progress":

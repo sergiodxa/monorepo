@@ -67,7 +67,7 @@ const ES_AR: NowPage = {
 				{
 					title: "Encore",
 					href: NOW_LINKS.encore,
-					text: "Ya disponible en la App Store: un juego de cartas musical para fiestas, para iPhone, iPad, Apple Watch y Mac. Juntás a tus amigos, das vuelta una carta y cantan una canción que cumpla el desafío.",
+					text: "Ya disponible en el App Store: un juego de cartas musical para fiestas, para iPhone, iPad, Apple Watch y Mac. Juntás a tus amigos, das vuelta una carta y cantan una canción que cumpla el desafío.",
 				},
 			],
 		},

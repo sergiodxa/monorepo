@@ -8,8 +8,10 @@
  */
 
 import type { DocumentAssets } from "@sdxc/assets-middleware";
+import type { SchemaOrg } from "@sdxc/seo";
 import type { Handle, Props as TagProps, RemixNode } from "remix/component";
 
+import { Seo } from "@sdxc/seo";
 import { bg, colorScheme } from "@sdxc/u/color";
 import { overflow } from "@sdxc/u/overflow";
 import { when } from "@sdxc/u/state";
@@ -57,6 +59,15 @@ const AVATAR_ICONS: Array<DocumentLayout.IconLink> = [
 	{ rel: "icon", href: "/favicon.png", type: "image/png", sizes: "32x32" },
 	{ rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
 ];
+
+/**
+ * The key a meta tag is reconciled by: its property or name, plus its value for an Open Graph
+ * array such as `og:locale:alternate`, whose every entry repeats the same property.
+ */
+function metaIdentity(tag: DocumentLayout.MetaTag): string {
+	let identity = tag.property ?? tag.name ?? tag.content;
+	return tag.property?.endsWith(":alternate") ? `${identity}:${tag.content}` : identity;
+}
 
 export namespace DocumentLayout {
 	/**
@@ -131,6 +142,8 @@ export namespace DocumentLayout {
 		alternates?: Array<Alternate>;
 		/** The chrome colours, for a page whose ground is not the blog's. */
 		themeColors?: ThemeColors;
+		/** What the page is about as schema.org structured data, written as JSON-LD in `<head>`. */
+		schema?: SchemaOrg.Node | Array<SchemaOrg.Node>;
 	}
 }
 
@@ -151,6 +164,7 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 			icons = AVATAR_ICONS,
 			locale = "en",
 			meta = [],
+			schema,
 			scope,
 			themeColors = BLOG_THEME_COLORS,
 			title,
@@ -236,7 +250,7 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 						<link key={href} rel="me" href={href} data-rmx-key={`me:${href}`} />
 					))}
 					{meta.map((tag) => {
-						let identity = tag.property ?? tag.name ?? tag.content;
+						let identity = metaIdentity(tag);
 
 						return (
 							<meta
@@ -248,6 +262,7 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 							/>
 						);
 					})}
+					{schema && <Seo.JsonLd schema={schema} />}
 				</head>
 				<body mix={bodyMix}>
 					{children}

@@ -8,6 +8,7 @@
  */
 
 import type { DocumentAssets } from "@sdxc/assets-middleware";
+import type { SchemaOrg } from "@sdxc/seo";
 import type { Handle, RemixNode } from "remix/component";
 
 import { bg, fg } from "@sdxc/u/color";
@@ -22,6 +23,7 @@ import type { WakabaCopy } from "~/resources/content/wakaba/copy";
 import type { DocumentLayout as DocumentShell } from "~/resources/layouts/document";
 import type { FooterColumn, NavLink as ChromeLink } from "~/resources/views/app-pages/footer";
 
+import { seo } from "~/app/initializers/seo";
 import { PROFILE } from "~/config/profile";
 import { APP_STORE, WAKABA_THEME_COLORS } from "~/config/wakaba";
 import { EN } from "~/resources/content/wakaba/en";
@@ -79,6 +81,7 @@ export function wakabaMeta(
 		{ property: "og:type", content: "website" },
 		{ property: "og:site_name", content: "Wakaba" },
 		{ property: "og:locale", content: copy.locale === "en" ? "en_US" : "es_AR" },
+		{ property: "og:locale:alternate", content: copy.locale === "en" ? "es_AR" : "en_US" },
 		{ property: "og:title", content: title },
 		{ property: "og:description", content: description },
 		{ property: "og:url", content: url },
@@ -93,9 +96,25 @@ export function wakabaMeta(
 		{ name: "twitter:title", content: title },
 		{ name: "twitter:description", content: description },
 		{ name: "twitter:image", content: image },
+		{ name: "twitter:image:alt", content: copy.meta.socialCardAlt },
 	];
 	if (listing.id) tags.push({ name: "apple-itunes-app", content: `app-id=${listing.id}` });
 	return tags;
+}
+
+/**
+ * Wakaba as schema.org structured data for its landing, so a search engine reads the page as
+ * the app's own: a free education app for iPhone and iPad.
+ */
+function wakabaApplication(description: string, url: string): SchemaOrg.SoftwareApplication {
+	return seo.schema.softwareApplication({
+		name: "Wakaba",
+		applicationCategory: "EducationalApplication",
+		operatingSystem: "iOS, iPadOS",
+		description,
+		url,
+		offers: { price: "0", priceCurrency: "USD" },
+	});
 }
 
 /** The icons every Wakaba page names: the 学 mark in either scheme, and the app icon. */
@@ -143,6 +162,11 @@ export function WakabaLayout(handle: Handle<WakabaLayout.Props>) {
 				alternates={alternates}
 				themeColors={WAKABA_THEME_COLORS}
 				meta={wakabaMeta(title, description, canonical, copy)}
+				schema={
+					path === routes.wakaba.landing.href()
+						? wakabaApplication(description, canonical)
+						: undefined
+				}
 				bodyMix={[
 					m(0),
 					minBs("100dvh"),

@@ -21,6 +21,7 @@ import type { AppsPage } from "~/app/services/apps-page";
 import { BlogLayout } from "~/resources/layouts/blog";
 import {
 	EncoreStage,
+	MalfoidPuzzleStage,
 	MalfoidStage,
 	ReaderStage,
 	UptimeStage,
@@ -77,6 +78,14 @@ function mediaFor(app: AppsPage.App, page: AppsPage): RemixNode {
 			);
 		case "malfoid":
 			return <MalfoidStage locale={page.locale} label={page.labels.stages.malfoid} />;
+		case "malfoid-puzzle":
+			return (
+				<MalfoidPuzzleStage
+					locale={page.locale}
+					label={page.labels.stages.malfoidPuzzle}
+					pauseLabel={page.labels.pause}
+				/>
+			);
 		case "uptime":
 			return <UptimeStage pauseLabel={page.labels.pause} />;
 		case "reader":
@@ -173,6 +182,7 @@ export function AppsView() {
 				title={page.title}
 				description={page.description}
 				activePath={routes.apps.href()}
+				translated
 				wide
 			>
 				<main mix={[vstack({ gap: 0, align: "stretch" }), minIs(0)]}>

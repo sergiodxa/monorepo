@@ -211,7 +211,7 @@ describe("/apps/wakaba/support in Spanish", () => {
 			headers: { "accept-language": "es-AR" },
 		});
 		expect(await invalid.text()).toContain(
-			"Escribe tu correo electrónico para que pueda responderte.",
+			"Escribí tu correo electrónico para que pueda responderte.",
 		);
 
 		let transport = new MemoryTransport();

@@ -178,6 +178,7 @@ export function UsesView() {
 				title={page.title}
 				description={page.description}
 				activePath={routes.uses.href()}
+				translated
 			>
 				<main mix={[grid(), gap(12), minIs(0)]}>
 					<Header page={page} />

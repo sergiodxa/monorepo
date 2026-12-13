@@ -525,6 +525,7 @@ export function PressView() {
 				title={kit.title}
 				description={kit.description}
 				activePath={routes.press.index.href()}
+				translated
 			>
 				<main mix={[grid(), gap(12), minIs(0)]}>
 					<Cover kit={kit} />

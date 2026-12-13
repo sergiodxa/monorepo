@@ -1,6 +1,6 @@
 ---
 title: Malfoid Stickers Privacy Policy
-description: "Malfoid Stickers collects no data. How the companion app and the Messages sticker browser work on iPhone and iPad, what they keep on your device, and what happens when you contact support through this website."
+description: "Malfoid Stickers collects no data. How the app and the Messages sticker browser work, what they keep on your device, and how support requests are handled."
 ---
 
 Last updated: November 27, 2026

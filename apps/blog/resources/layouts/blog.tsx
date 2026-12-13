@@ -35,8 +35,10 @@ import { landingContainer } from "@sdxc/ui/styles";
 import { Frame } from "remix/component";
 
 import type { SocialCard } from "~/app/services/social-card";
+import type { DocumentLayout as DocumentShell } from "~/resources/layouts/document";
 
 import { KINDS, POST_KINDS } from "~/app/models/kinds";
+import { PAGE_LOCALES } from "~/app/services/page-locale";
 import { SOCIAL_CARD_SIZE, socialCardUrl, socialCardVersion } from "~/app/services/social-card";
 import { PROFILE } from "~/config/profile";
 import { BlogFooter } from "~/resources/components/blog-footer";
@@ -77,6 +79,11 @@ export namespace BlogLayout {
 		 */
 		insideSection?: boolean;
 		canonical?: string;
+		/**
+		 * Marks a page written in every language at `activePath?lang=`: its canonical URL then
+		 * names the language shown, and each translation is advertised as an `alternate`.
+		 */
+		translated?: boolean;
 		/** The page's ActivityStreams representation, advertised as an `alternate` link. */
 		activity?: string;
 		meta?: Array<MetaTag>;
@@ -145,9 +152,13 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 			meta = [],
 			searchQuery,
 			title,
+			translated,
 			wide,
 		} = handle.props;
+		let languages = translated && activePath ? translations(activePath, locale) : undefined;
+		let pageUrl = languages?.canonical ?? canonical;
 		let resolvedCard = resolveCard({ activePath, canonical, card, description, locale, title });
+		let tags = pageTags(meta, { description, locale, title, translated, url: pageUrl });
 
 		return (
 			<DocumentLayout
@@ -155,9 +166,10 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 				locale={locale}
 				title={title}
 				description={description}
-				canonical={canonical}
+				canonical={pageUrl}
+				alternates={languages?.alternates}
 				activity={activity}
-				meta={resolvedCard ? withCard(meta, resolvedCard, title) : meta}
+				meta={resolvedCard ? withCard(tags, resolvedCard, title) : tags}
 				bodyMix={[
 					m(0),
 					minBs("100vh"),
@@ -292,6 +304,60 @@ function resolveCard(input: {
 }
 
 /**
+ * A translated page's canonical URL in the language shown, English at the bare path, and the
+ * `alternate` of every language with English as the default for readers matching none.
+ */
+function translations(
+	path: string,
+	locale = "en",
+): { canonical: string; alternates: Array<DocumentShell.Alternate> } {
+	let at = (query: string) => new URL(`${path}${query}`, PROFILE.canonical.origin).href;
+	return {
+		canonical: at(locale === "en" ? "" : `?lang=${locale}`),
+		alternates: [
+			...PAGE_LOCALES.map((language) => ({
+				hreflang: language.split("-")[0] ?? language,
+				href: at(`?lang=${language}`),
+			})),
+			{ hreflang: "x-default", href: at("") },
+		],
+	};
+}
+
+/**
+ * The page's own tags after the title and description every share preview reads, as Open
+ * Graph and Twitter text; a tag the page sets itself, as a post does for `og:type`, wins.
+ */
+function pageTags(
+	meta: Array<BlogLayout.MetaTag>,
+	page: { description: string; locale?: string; title: string; translated?: boolean; url?: string },
+): Array<BlogLayout.MetaTag> {
+	let defaults: Array<BlogLayout.MetaTag> = [
+		{ property: "og:type", content: "website" },
+		{ property: "og:site_name", content: PROFILE.name },
+		{ property: "og:locale", content: ogLocale(page.locale) },
+		...(page.translated
+			? PAGE_LOCALES.filter((language) => language !== (page.locale ?? "en")).map((language) => ({
+					property: "og:locale:alternate",
+					content: ogLocale(language),
+				}))
+			: []),
+		{ property: "og:title", content: page.title },
+		{ property: "og:description", content: page.description },
+		...(page.url ? [{ property: "og:url", content: page.url }] : []),
+		{ name: "twitter:title", content: page.title },
+		{ name: "twitter:description", content: page.description },
+	];
+	let own = new Set(meta.map((tag) => tag.property ?? tag.name));
+	return [...defaults.filter((tag) => !own.has(tag.property ?? tag.name)), ...meta];
+}
+
+/** The Open Graph spelling of a BCP 47 tag: `es-AR` as `es_AR`, bare English as `en_US`. */
+function ogLocale(locale = "en"): string {
+	return locale === "en" ? "en_US" : locale.replace("-", "_");
+}
+
+/**
  * The page's meta tags with its social card advertised: the image, its alt text and size,
  * and a large-image Twitter card in place of whatever card type the page set.
  */
@@ -309,5 +375,6 @@ function withCard(
 		{ property: "og:image:height", content: String(SOCIAL_CARD_SIZE.height) },
 		{ name: "twitter:card", content: "summary_large_image" },
 		{ name: "twitter:image", content: image },
+		{ name: "twitter:image:alt", content: title },
 	];
 }

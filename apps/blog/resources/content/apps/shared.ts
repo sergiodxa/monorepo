@@ -13,6 +13,7 @@ export const APP_LINKS = {
 	wakaba: routes.wakaba.landing.href(),
 	encore: routes.encore.landing.href(),
 	malfoid: routes.malfoid.landing.href(),
+	malfoidPuzzle: routes.malfoidPuzzle.landing.href(),
 	uptime: "https://uptime.sergiodxa.com",
 	reader: "https://reader.sergiodxa.com",
 } as const;

@@ -16,9 +16,9 @@ export const EN: WakabaCopy = {
 	locale: "en",
 	captures: "en",
 	meta: {
-		title: "Wakaba: Japanese vocabulary for iPhone and iPad",
+		title: "Wakaba: Japanese Vocabulary for iPhone and iPad",
 		description:
-			"Practise Japanese vocabulary a few minutes a day with flashcards, a ten-level path and four companions, while a bonsai grows with every day you practise. Free, with no ads, subscriptions or in-app purchases.",
+			"Practise Japanese vocabulary a few minutes a day with flashcards, a ten-level path and four companions. Free, with no ads, subscriptions or in-app purchases.",
 		socialCard: "branding/social-card.png",
 		socialCardAlt: "Wakaba: Grow with every session. A vermilion bonsai beside the 学 logo.",
 	},

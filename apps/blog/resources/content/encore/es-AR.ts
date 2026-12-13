@@ -15,9 +15,9 @@ export const ES: EncoreCopy = {
 	badge: "es-mx",
 	languageName: "Español",
 	meta: {
-		title: "Encore: un juego musical para fiestas en iPhone, iPad, Apple Watch y Mac",
+		title: "Encore: un juego musical para fiestas en iPhone, iPad y Mac",
 		description:
-			"Sacá una carta, revelá un desafío y cantá una canción que encaje. 108 desafíos escritos a mano, en español, inglés y japonés, por un único pago de US$4,99.",
+			"Sacá una carta, revelá un desafío y cantá una canción que encaje. 108 desafíos en tres idiomas para iPhone, iPad, Apple Watch y Mac, por US$4,99 una vez.",
 		socialCardAlt:
 			"Una carta de Encore boca abajo y el desafío PEGADIZO junto a “Tu próxima noche empieza con una canción.”",
 	},

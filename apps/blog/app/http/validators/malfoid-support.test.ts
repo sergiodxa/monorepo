@@ -102,7 +102,7 @@ describe("MalfoidSupportRequestSchema", () => {
 		expect(result.success).toBe(false);
 		if (!result.success) {
 			let messages = result.issues.map((issue) => issue.message);
-			expect(messages).toContain("Escribe tu correo electrónico para que pueda responderte.");
+			expect(messages).toContain("Escribí tu correo electrónico para que pueda responderte.");
 			expect(messages).toContain("Tu mensaje debe tener al menos 10 caracteres.");
 		}
 	});

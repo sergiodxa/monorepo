@@ -324,6 +324,7 @@ export function AboutView() {
 				title={page.title}
 				description={page.description}
 				activePath={routes.about.href()}
+				translated
 			>
 				<main mix={[container("about"), grid(), gap(12), minIs(0)]}>
 					<Hero page={page} />

@@ -31,7 +31,9 @@ import { MotionLoop, PhoneFan, PhoneFrame, ProductFrame, screenCorners } from "@
 
 import type { PageLocale } from "~/app/services/page-locale";
 
+import { PUZZLE_COPY } from "~/resources/content/malfoid/puzzle";
 import { StickerImage } from "~/resources/views/malfoid/parts";
+import { PuzzlePhone } from "~/resources/views/malfoid/puzzle/parts";
 
 /** A hairline matching the product frames on the Uptime and Reader landings. */
 const HAIRLINE = "1px solid var(--ui-landing-hairline, var(--ui-neutral-border))";
@@ -307,6 +309,41 @@ export function MalfoidStage(handle: Handle<MalfoidStage.Props>) {
 					</span>
 				))}
 			</figure>
+		);
+	};
+}
+
+namespace MalfoidPuzzleStage {
+	export interface Props {
+		locale: PageLocale;
+		label: string;
+		pauseLabel: string;
+	}
+}
+
+/**
+ * Malfoid Puzzle's band media: a board in play up front, the solved art and the gallery
+ * fanned behind it, as the game draws them in the page's language.
+ *
+ * @returns The render function producing the stage.
+ */
+export function MalfoidPuzzleStage(handle: Handle<MalfoidPuzzleStage.Props>) {
+	return () => {
+		let { label, locale, pauseLabel } = handle.props;
+		let copy = PUZZLE_COPY[locale];
+		let sizes = "(min-width: 64rem) 220px, 40vw";
+		return (
+			<PhoneFan label={label} pauseLabel={pauseLabel}>
+				<PhoneFan.Start>
+					<PuzzlePhone screen="unlock-the-art" copy={copy} sizes={sizes} />
+				</PhoneFan.Start>
+				<PhoneFan.Front>
+					<PuzzlePhone screen="play-at-your-pace" copy={copy} sizes={sizes} />
+				</PhoneFan.Front>
+				<PhoneFan.End>
+					<PuzzlePhone screen="your-gallery" copy={copy} sizes={sizes} />
+				</PhoneFan.End>
+			</PhoneFan>
 		);
 	};
 }

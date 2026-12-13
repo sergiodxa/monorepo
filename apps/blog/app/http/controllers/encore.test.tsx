@@ -49,7 +49,7 @@ describe("GET /apps/encore", () => {
 		expect(html).toMatch(/<html lang="en" class="system encore/);
 		expect(headingCount(html)).toBe(1);
 		expect(html).toMatch(/<h1[^>]*>[\s\S]*Your next night starts with a song\.[\s\S]*<\/h1>/);
-		expect(html).toMatch(/<title[^>]*>Encore: a music party game for iPhone/);
+		expect(html).toMatch(/<title[^>]*>Encore: A Music Party Game for iPhone/);
 	});
 
 	test("links Apple's badge to the listing and names the app for Safari's banner", async () => {
@@ -60,6 +60,10 @@ describe("GET /apps/encore", () => {
 		expect(html).toContain('src="/apps/app-store/badge-en-us-black.svg"');
 		expect(html).toContain('alt="Download on the App Store"');
 		expect(html).toContain('name="apple-itunes-app" content="app-id=6813754400"');
+		expect(html).toContain('property="og:locale:alternate" content="es_AR"');
+		expect(html).toContain('property="og:locale:alternate" content="ja_JP"');
+		expect(html).toContain('name="twitter:image:alt"');
+		expect(html).toContain('"price":"4.99"');
 		expect(html).not.toContain('data-app-store="coming-soon"');
 	});
 

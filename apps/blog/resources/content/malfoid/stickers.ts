@@ -73,7 +73,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid gives a superior look with her chin raised.",
 			"es-AR": "Malfoid mira con superioridad y la barbilla levantada.",
 		},
-		prompt: { en: "Do you even know who I am?", "es-AR": "¿Sabes quién soy yo?" },
+		prompt: { en: "Do you even know who I am?", "es-AR": "¿Sabés quién soy yo?" },
 	},
 	"eye-roll": {
 		category: "pride-and-sarcasm",
@@ -115,7 +115,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Can you just admit you were wrong?",
-			"es-AR": "¿Puedes admitir que te equivocaste?",
+			"es-AR": "¿Podés admitir que te equivocaste?",
 		},
 	},
 	"dismissive-look-away": {
@@ -126,7 +126,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Let me explain my crypto strategy.",
-			"es-AR": "Déjame explicarte mi estrategia con cripto.",
+			"es-AR": "Dejame explicarte mi estrategia con cripto.",
 		},
 	},
 	"condescending-laugh": {
@@ -143,7 +143,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid rests her cheek on her hand, unimpressed.",
 			"es-AR": "Malfoid apoya la mejilla en una mano, sin impresionarse.",
 		},
-		prompt: { en: "Look, I made toast!", "es-AR": "¡Mira, hice una tostada!" },
+		prompt: { en: "Look, I made toast!", "es-AR": "¡Mirá, hice una tostada!" },
 	},
 	"angry-pout": {
 		category: "anger-and-frustration",
@@ -188,7 +188,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Quick question: can you explain it one more time?",
-			"es-AR": "Pregunta rápida: ¿me lo explicas otra vez?",
+			"es-AR": "Pregunta rápida: ¿me lo explicás otra vez?",
 		},
 	},
 	facepalm: {
@@ -240,7 +240,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Are you sure you can handle spicy food?",
-			"es-AR": "¿Seguro que aguantas el picante?",
+			"es-AR": "¿Seguro que aguantás el picante?",
 		},
 	},
 	blushing: {
@@ -257,7 +257,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid looks away while blushing shyly.",
 			"es-AR": "Malfoid aparta la mirada mientras se sonroja con timidez.",
 		},
-		prompt: { en: "I think I like you.", "es-AR": "Creo que me gustas." },
+		prompt: { en: "I think I like you.", "es-AR": "Creo que me gustás." },
 	},
 	"pretending-not-to-care": {
 		category: "tsundere-and-embarrassment",
@@ -283,7 +283,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Wait, did you send that to the group chat?",
-			"es-AR": "Espera, ¿eso lo mandaste al grupo?",
+			"es-AR": "Esperá, ¿eso lo mandaste al grupo?",
 		},
 	},
 	"covering-face": {
@@ -310,7 +310,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Admit it, you made this playlist for me.",
-			"es-AR": "Admítelo, hiciste esta playlist para mí.",
+			"es-AR": "Admitilo, hiciste esta playlist para mí.",
 		},
 	},
 	jealous: {
@@ -455,7 +455,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid sleeps curled up peacefully.",
 			"es-AR": "Malfoid duerme acurrucada y tranquila.",
 		},
-		prompt: { en: "Are you still up?", "es-AR": "¿Sigues despierta?" },
+		prompt: { en: "Are you still up?", "es-AR": "¿Seguís despierta?" },
 	},
 	bored: {
 		category: "sadness-and-exhaustion",
@@ -487,7 +487,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid hugs a cushion, seeking comfort.",
 			"es-AR": "Malfoid abraza un cojín en busca de consuelo.",
 		},
-		prompt: { en: "It’s okay, I’m here.", "es-AR": "Tranquila, aquí estoy." },
+		prompt: { en: "It’s okay, I’m here.", "es-AR": "Tranquila, acá estoy." },
 	},
 	confused: {
 		category: "everyday-reactions",
@@ -495,7 +495,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid tilts her head in confusion.",
 			"es-AR": "Malfoid inclina la cabeza, confundida.",
 		},
-		prompt: { en: "Wait, which Sam?", "es-AR": "Espera, ¿qué Sam?" },
+		prompt: { en: "Wait, which Sam?", "es-AR": "Esperá, ¿qué Sam?" },
 	},
 	shocked: {
 		category: "everyday-reactions",
@@ -604,7 +604,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Bring something for the potluck!",
-			"es-AR": "¡Trae algo para compartir en la cena!",
+			"es-AR": "¡Traé algo para compartir en la cena!",
 		},
 	},
 	"thanksgiving-autumn-leaves": {
@@ -637,7 +637,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid carefully helps prepare Thanksgiving dinner.",
 			"es-AR": "Malfoid ayuda con cuidado a preparar la cena de Acción de Gracias.",
 		},
-		prompt: { en: "Can you help me in the kitchen?", "es-AR": "¿Me ayudas en la cocina?" },
+		prompt: { en: "Can you help me in the kitchen?", "es-AR": "¿Me ayudás en la cocina?" },
 	},
 	"thanksgiving-sharing-rolls": {
 		category: "thanksgiving",
@@ -672,7 +672,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid looks annoyed at a tangled string of Christmas lights.",
 			"es-AR": "Malfoid mira molesta una guirnalda de luces de Navidad enredada.",
 		},
-		prompt: { en: "Can you help me decorate the tree?", "es-AR": "¿Me ayudas a armar el árbol?" },
+		prompt: { en: "Can you help me decorate the tree?", "es-AR": "¿Me ayudás a armar el árbol?" },
 	},
 	"christmas-gingerbread": {
 		category: "christmas",
@@ -715,7 +715,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid proudly shows an emerald Christmas ornament.",
 			"es-AR": "Malfoid muestra con orgullo una esfera navideña verde esmeralda.",
 		},
-		prompt: { en: "Look at the tree I decorated!", "es-AR": "¡Mira el árbol que decoré!" },
+		prompt: { en: "Look at the tree I decorated!", "es-AR": "¡Mirá el árbol que decoré!" },
 	},
 	"christmas-little-tree": {
 		category: "christmas",
@@ -778,7 +778,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid struggles to carry a bouquet bigger than she is, her face peeking over the blooms.",
 			"es-AR": "Malfoid intenta cargar un ramo enorme con el rostro asomado entre las flores.",
 		},
-		prompt: { en: "Go big or go home.", "es-AR": "Si vas a hacerlo, hazlo en grande." },
+		prompt: { en: "Go big or go home.", "es-AR": "Si vas a hacerlo, hacelo en grande." },
 	},
 	"valentines-day-love-letter": {
 		category: "valentines-day",
@@ -798,7 +798,7 @@ export const STICKER_CATALOG = {
 			"es-AR":
 				"Malfoid flota sujetando un globo de corazón rosa con los pies colgando y una expresión sorprendida.",
 		},
-		prompt: { en: "How do you feel right now?", "es-AR": "¿Cómo te sientes ahora mismo?" },
+		prompt: { en: "How do you feel right now?", "es-AR": "¿Cómo te sentís ahora mismo?" },
 	},
 	"valentines-day-sneaking-chocolate": {
 		category: "valentines-day",
@@ -879,7 +879,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "You have to wear the hat. House rules.",
-			"es-AR": "Tienes que ponerte el gorro. Son las reglas.",
+			"es-AR": "Tenés que ponerte el gorro. Son las reglas.",
 		},
 	},
 	"new-year-watching-fireworks": {
@@ -983,7 +983,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid proudly shows off a carved pumpkin with a comically crooked grin.",
 			"es-AR": "Malfoid muestra orgullosa una calabaza tallada con una sonrisa torcida.",
 		},
-		prompt: { en: "Show me your pumpkin!", "es-AR": "¡Muéstrame tu calabaza!" },
+		prompt: { en: "Show me your pumpkin!", "es-AR": "¡Mostrame tu calabaza!" },
 	},
 	"halloween-broom-malfunction": {
 		category: "halloween",
@@ -991,7 +991,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid clings to a sputtering flying broom, hair blown back and eyes alarmed.",
 			"es-AR": "Malfoid se asusta cuando su escoba voladora falla y suelta chispas inofensivas.",
 		},
-		prompt: { en: "Are you on your way?", "es-AR": "¿Ya vienes en camino?" },
+		prompt: { en: "Are you on your way?", "es-AR": "¿Ya venís en camino?" },
 	},
 	"halloween-mummy-wrap": {
 		category: "halloween",
@@ -1010,7 +1010,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Don't move. There's something on your head.",
-			"es-AR": "No te muevas. Tienes algo en la cabeza.",
+			"es-AR": "No te muevas. Tenés algo en la cabeza.",
 		},
 	},
 	"lunar-new-year-red-envelope": {
@@ -1040,7 +1040,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Are you coming to the lantern festival?",
-			"es-AR": "¿Vienes al festival de faroles?",
+			"es-AR": "¿Venís al festival de faroles?",
 		},
 	},
 	"lunar-new-year-lucky-oranges": {
@@ -1102,7 +1102,7 @@ export const STICKER_CATALOG = {
 			"es-AR":
 				"Malfoid equilibra una torre de bandejas con dulces festivos y una expresión concentrada.",
 		},
-		prompt: { en: "Can you bring the snacks?", "es-AR": "¿Puedes traer los bocadillos?" },
+		prompt: { en: "Can you bring the snacks?", "es-AR": "¿Podés traer los bocadillos?" },
 	},
 	"easter-painting-egg": {
 		category: "easter",
@@ -1163,7 +1163,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid looks up with a surprised tiny smile at a fluffy yellow chick perched on her head.",
 			"es-AR": "Malfoid mira sorprendida a un pollito amarillo posado en su cabeza.",
 		},
-		prompt: { en: "Look behind you.", "es-AR": "Mira detrás de ti." },
+		prompt: { en: "Look behind you.", "es-AR": "Mirá detrás de vos." },
 	},
 	"easter-cracked-egg": {
 		category: "easter",
@@ -1171,7 +1171,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid gasps as a decorated egg cracks open in her hands, revealing a tiny chick.",
 			"es-AR": "Malfoid se sorprende cuando un huevo decorado se abre y aparece un pollito.",
 		},
-		prompt: { en: "Guess what I found.", "es-AR": "Adivina qué encontré." },
+		prompt: { en: "Guess what I found.", "es-AR": "Adiviná qué encontré." },
 	},
 	"easter-spring-flowers": {
 		category: "easter",
@@ -1219,7 +1219,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid sits on a stool and points to the empty one beside her.",
 			"es-AR": "Malfoid invita a sentarse en un pequeño asiento vacío junto a ella.",
 		},
-		prompt: { en: "Running late, save me a seat!", "es-AR": "¡Llego tarde, guárdame un lugar!" },
+		prompt: { en: "Running late, save me a seat!", "es-AR": "¡Llego tarde, guardame un lugar!" },
 	},
 	"friendship-shoulder-pat": {
 		category: "friendship",
@@ -1235,7 +1235,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid holds out her little finger for a pinky promise, smiling earnestly.",
 			"es-AR": "Malfoid extiende el meñique para hacer una promesa con una sonrisa sincera.",
 		},
-		prompt: { en: "Promise you won't tell anyone?", "es-AR": "¿Prometes no contarle a nadie?" },
+		prompt: { en: "Promise you won't tell anyone?", "es-AR": "¿Prometés no contarle a nadie?" },
 	},
 	"friendship-shared-umbrella": {
 		category: "friendship",
@@ -1287,7 +1287,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid proudly carries a homemade cake with comically uneven icing.",
 			"es-AR": "Malfoid lleva con orgullo una torta casera con el glaseado torcido.",
 		},
-		prompt: { en: "Did you bake that yourself?", "es-AR": "¿La hiciste tú?" },
+		prompt: { en: "Did you bake that yourself?", "es-AR": "¿La hiciste vos?" },
 	},
 	"parents-day-breakfast-tray": {
 		category: "parents-day",
@@ -1329,7 +1329,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Remember when we were little?",
-			"es-AR": "¿Te acuerdas de cuando éramos chicos?",
+			"es-AR": "¿Te acordás de cuando éramos chicos?",
 		},
 	},
 	"parents-day-burnt-breakfast": {
@@ -1421,7 +1421,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Can you water my plants while I'm away?",
-			"es-AR": "¿Me riegas las plantas mientras no estoy?",
+			"es-AR": "¿Me regás las plantas mientras no estoy?",
 		},
 	},
 	"earth-day-bicycle": {
@@ -1448,7 +1448,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Look outside, it's so pretty today.",
-			"es-AR": "Mira afuera, está precioso hoy.",
+			"es-AR": "Mirá afuera, está precioso hoy.",
 		},
 	},
 	"memes-temple-tap": {
@@ -1474,7 +1474,7 @@ export const STICKER_CATALOG = {
 			"es-AR":
 				"Malfoid mira confundida mientras figuras geométricas flotan alrededor de su cabeza.",
 		},
-		prompt: { en: "Can you split the bill?", "es-AR": "¿Puedes dividir la cuenta?" },
+		prompt: { en: "Can you split the bill?", "es-AR": "¿Podés dividir la cuenta?" },
 	},
 	"memes-take-my-money": {
 		category: "memes",
@@ -1501,7 +1501,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid sprinkles golden sparkles with the bent-wrist Salt Bae gesture.",
 			"es-AR": "Malfoid esparce destellos dorados con el gesto del meme Salt Bae.",
 		},
-		prompt: { en: "Add a little extra to mine.", "es-AR": "Al mío ponle un poco más." },
+		prompt: { en: "Add a little extra to mine.", "es-AR": "Al mío ponele un poco más." },
 	},
 	"memes-disaster-smirk": {
 		category: "memes",
@@ -1552,7 +1552,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "I got my yukata for the festival. You?",
-			"es-AR": "Ya tengo mi yukata para el festival. ¿Y tú?",
+			"es-AR": "Ya tengo mi yukata para el festival. ¿Y vos?",
 		},
 	},
 	"matsuri-fan-blush": {
@@ -1564,7 +1564,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Someone at the festival asked about you.",
-			"es-AR": "Alguien en el festival preguntó por ti.",
+			"es-AR": "Alguien en el festival preguntó por vos.",
 		},
 	},
 	"matsuri-goldfish-scoop": {
@@ -1647,7 +1647,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Look up, the fireworks started.",
-			"es-AR": "Mira hacia arriba, empezaron los fuegos artificiales.",
+			"es-AR": "Mirá hacia arriba, empezaron los fuegos artificiales.",
 		},
 	},
 	"otaku-cat-grin": {
@@ -1666,7 +1666,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "It's 4 a.m. Are you still online?",
-			"es-AR": "Son las 4 de la mañana. ¿Sigues conectada?",
+			"es-AR": "Son las 4 de la mañana. ¿Seguís conectada?",
 		},
 	},
 	"otaku-one-more-episode": {
@@ -1676,7 +1676,7 @@ export const STICKER_CATALOG = {
 			"es-AR":
 				"Malfoid abraza una almohada y sostiene un control remoto, decidida a ver otro episodio a pesar del sueño.",
 		},
-		prompt: { en: "Go to sleep, it's late.", "es-AR": "Vete a dormir, ya es tarde." },
+		prompt: { en: "Go to sleep, it's late.", "es-AR": "Andate a dormir, ya es tarde." },
 	},
 	"otaku-convention-haul": {
 		category: "otaku",
@@ -1703,7 +1703,7 @@ export const STICKER_CATALOG = {
 			en: "Malfoid winks with a cheeky grin and gives a thumbs-up.",
 			"es-AR": "Malfoid guiña un ojo con una sonrisa pícara y levanta el pulgar.",
 		},
-		prompt: { en: "Leave it to me.", "es-AR": "Déjamelo a mí." },
+		prompt: { en: "Leave it to me.", "es-AR": "Dejámelo a mí." },
 	},
 	"otaku-double-peace": {
 		category: "otaku",
@@ -1781,7 +1781,7 @@ export const STICKER_CATALOG = {
 			"es-AR":
 				"Malfoid avanza con confianza mientras su larga cabellera y su túnica vuelan hacia atrás.",
 		},
-		prompt: { en: "Are you coming or not?", "es-AR": "¿Vienes o no?" },
+		prompt: { en: "Are you coming or not?", "es-AR": "¿Venís o no?" },
 	},
 	"confidence-self-hug": {
 		category: "confidence",
@@ -1800,7 +1800,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Can you cover my shift again this weekend?",
-			"es-AR": "¿Puedes cubrir mi turno otra vez este fin de semana?",
+			"es-AR": "¿Podés cubrir mi turno otra vez este fin de semana?",
 		},
 	},
 	"confidence-speaking-up": {
@@ -1823,7 +1823,7 @@ export const STICKER_CATALOG = {
 		},
 		prompt: {
 			en: "Can you carry all of these boxes?",
-			"es-AR": "¿Puedes cargar todas estas cajas?",
+			"es-AR": "¿Podés cargar todas estas cajas?",
 		},
 	},
 	"confidence-confident-bow": {

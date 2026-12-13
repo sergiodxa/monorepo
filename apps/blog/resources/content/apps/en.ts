@@ -14,9 +14,9 @@ import { STICKERS } from "~/resources/content/malfoid/stickers";
 /** The page an English-speaking reader sees. */
 const EN: AppsPage = {
 	locale: "en",
-	title: "Apps",
+	title: "Apps by Sergio Xalambrí",
 	description:
-		"Apps Sergio Xalambrí built: Japanese vocabulary, a music party game, iMessage stickers, uptime monitoring and a feed reader.",
+		"Apps Sergio Xalambrí built: Japanese vocabulary, a music party game, iMessage stickers, a sliding puzzle game, uptime monitoring and a feed reader.",
 	heading: "Apps I built",
 	accent: "built",
 	eyebrow: "App Store and the web",
@@ -27,6 +27,7 @@ const EN: AppsPage = {
 			wakaba: "Wakaba on iPhone: learning path, flashcards and practice",
 			encore: "Encore on iPhone: challenge card, card back and swipe",
 			malfoid: "Three Malfoid stickers: blushing, smug and crying dramatically",
+			malfoidPuzzle: "Malfoid Puzzle on iPhone: a puzzle in play, the solved art and the gallery",
 		},
 		pause: "Pause the animation",
 	},
@@ -71,6 +72,20 @@ const EN: AppsPage = {
 				"No ads, tracking or data collection",
 			],
 			cta: "Meet Malfoid",
+		},
+		{
+			id: "malfoid-puzzle",
+			name: "Malfoid Puzzle",
+			href: APP_LINKS.malfoidPuzzle,
+			platform: "App Store",
+			blurb:
+				"Cozy illustrated sliding puzzles for iPhone: 60 scenes of Malfoid to slide back together at your own pace, with unlimited hints and every solved picture yours to keep. Free, offline, with no ads or tracking. Coming soon to the App Store.",
+			highlights: [
+				"60 illustrations, from quiet libraries to holidays",
+				"Three difficulties and unlimited hints",
+				"Save solved art to Photos or share it",
+			],
+			cta: "See Malfoid Puzzle",
 		},
 		{
 			id: "uptime",

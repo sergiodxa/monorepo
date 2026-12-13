@@ -174,6 +174,7 @@ export function NowView() {
 				title={page.title}
 				description={page.description}
 				activePath={routes.now.href()}
+				translated
 			>
 				<main mix={[grid(), gap(10), minIs(0)]}>
 					<Header page={page} />

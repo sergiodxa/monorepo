@@ -136,7 +136,7 @@ const EN: LandingCopy = {
 	locale: "en",
 	meta: {
 		title: "Malfoid Stickers: Cute & Sassy Reactions for iMessage",
-		description: `Meet Malfoid, your favorite grumpy blonde with an attitude: ${STICKER_COUNT} free, textless iMessage stickers for iPhone and iPad. No ads, no subscriptions, no data collection.`,
+		description: `Meet Malfoid, your favorite grumpy blonde: ${STICKER_COUNT} free, textless iMessage stickers for iPhone and iPad. No ads, no subscriptions, no data collection.`,
 		socialCardAlt:
 			"Malfoid Stickers, Cute & Sassy Reactions: three stickers of Malfoid smiling smugly, crying dramatically and hugging a pink heart.",
 		privacyCardAlt:
@@ -342,8 +342,8 @@ const EN: LandingCopy = {
 const ES: LandingCopy = {
 	locale: "es-AR",
 	meta: {
-		title: "Malfoid Stickers: reacciones tiernas y atrevidas para iMessage",
-		description: `Conoce a Malfoid, tu rubia gruñona favorita con mucha actitud: ${STICKER_COUNT} stickers gratis y sin texto para iMessage en iPhone y iPad. Sin anuncios, sin suscripciones, sin recopilar datos.`,
+		title: "Malfoid Stickers: reacciones con actitud para iMessage",
+		description: `Conocé a Malfoid, tu rubia gruñona favorita: ${STICKER_COUNT} stickers gratis y sin texto para iMessage en iPhone y iPad. Sin anuncios ni suscripciones.`,
 		socialCardAlt:
 			"Malfoid Stickers, reacciones tiernas y atrevidas: tres stickers de Malfoid sonriendo con superioridad, llorando con drama y abrazando un corazón rosa.",
 		privacyCardAlt:
@@ -363,18 +363,18 @@ const ES: LandingCopy = {
 			"Reacciones tiernas y atrevidas para iMessage. Gratis, sin anuncios y sin recopilar datos.",
 		madeBy: "Hecho por",
 	},
-	appStore: { available: "Descárgala en la App Store", soon: "Muy pronto en la" },
+	appStore: { available: "Descargala en el App Store", soon: "Muy pronto en el" },
 	privacyLine:
 		"Completamente gratis. Sin anuncios. Sin suscripciones. Sin recopilar datos. Solo Malfoid.",
 	hero: {
 		eyebrow: "Stickers de iMessage para iPhone y iPad",
 		title: "Un poco tierna. Un poco dramática. Mucha actitud.",
 		shortTitle: "Tierna. Dramática. Con actitud.",
-		description: `Conoce a Malfoid, tu rubia gruñona favorita con mucha actitud. Exprésate con ${STICKER_COUNT} stickers adorables, sarcásticos, dramáticos y descaradamente atrevidos.`,
+		description: `Conocé a Malfoid, tu rubia gruñona favorita con mucha actitud. Expresate con ${STICKER_COUNT} stickers adorables, sarcásticos, dramáticos y descaradamente atrevidos.`,
 		seeAll: `Ver los ${STICKER_COUNT}`,
 	},
 	meet: {
-		eyebrow: "Conoce a Malfoid",
+		eyebrow: "Conocé a Malfoid",
 		title: "Serena. Superior. Sonrojada igual.",
 		body: [
 			"Pelo platinado, ojos plateados, horquilla de serpiente. Orgullosa, sarcástica y decidida a parecer serena.",
@@ -385,7 +385,7 @@ const ES: LandingCopy = {
 	},
 	moods: {
 		eyebrow: "Diez stickers en cada set",
-		title: "Para cada estado de ánimo, incluso los que finges no tener.",
+		title: "Para cada estado de ánimo, incluso los que fingís no tener.",
 		description:
 			"Orgullo, furia, vergüenza, alegría, desánimo y todo lo cotidiano entre medio, más un set para cada fecha especial del año.",
 		seeAll: "Ver los 10",
@@ -394,7 +394,7 @@ const ES: LandingCopy = {
 	moodNames: {
 		"pride-and-sarcasm": {
 			name: "Orgullo y sarcasmo",
-			body: "Mentón en alto, ojos en blanco, aplausos nada sinceros. Para cuando tienes razón y todos deben saberlo.",
+			body: "Mentón en alto, ojos en blanco, aplausos nada sinceros. Para cuando tenés razón y todos deben saberlo.",
 		},
 		"anger-and-frustration": {
 			name: "Enojo y frustración",
@@ -418,7 +418,7 @@ const ES: LandingCopy = {
 		},
 		friendship: {
 			name: "Amistad",
-			body: "Media galleta, un paraguas compartido, una promesa de meñique. Leal, si se lo pides bien.",
+			body: "Media galleta, un paraguas compartido, una promesa de meñique. Leal, si se lo pedís bien.",
 		},
 		memes: {
 			name: "Memes",
@@ -470,7 +470,7 @@ const ES: LandingCopy = {
 	gallery: {
 		eyebrow: "El pack completo",
 		title: "Todas y cada una de ella",
-		description: `Los ${STICKER_COUNT} stickers, tal como aparecen en Mensajes. Toca uno para verlo de cerca, respondiéndole a alguien.`,
+		description: `Los ${STICKER_COUNT} stickers, tal como aparecen en Mensajes. Tocá uno para verlo de cerca, respondiéndole a alguien.`,
 		viewer: "Stickers de Malfoid",
 		open: (alt) => `Abrir sticker: ${alt}`,
 		groups: { everyday: "Para todos los días", occasions: "Ocasiones" },
@@ -495,7 +495,7 @@ const ES: LandingCopy = {
 		eyebrow: "Privacidad",
 		title: "Tus datos no le interesan.",
 		extra: "La app no recopila absolutamente nada.",
-		link: "Lee la política de privacidad",
+		link: "Leé la política de privacidad",
 		facts: [
 			"Completamente gratis: sin anuncios, suscripciones ni compras dentro de la app.",
 			"Sin cuenta, sin inicio de sesión, nada que configurar.",
@@ -506,22 +506,22 @@ const ES: LandingCopy = {
 	},
 	install: {
 		eyebrow: "Primeros pasos",
-		title: "De la App Store al chat del grupo",
-		lead: "Sin configuración, sin cuenta. ¿No la encuentras?",
+		title: "Del App Store al chat del grupo",
+		lead: "Sin configuración, sin cuenta. ¿No la encontrás?",
 		helpLink: "La página de soporte puede ayudarte",
 		steps: [
 			{
-				title: "Consigue el pack",
-				body: "Instala Malfoid Stickers desde la App Store en tu iPhone o iPad.",
+				title: "Conseguí el pack",
+				body: "Instalá Malfoid Stickers desde el App Store en tu iPhone o iPad.",
 			},
-			{ title: "Abre Mensajes", body: "Empieza o abre cualquier conversación de iMessage." },
+			{ title: "Abrí Mensajes", body: "Empezá o abrí cualquier conversación de iMessage." },
 			{
-				title: "Encuéntrala",
-				body: "Toca + junto al campo de texto, luego Stickers, y elige Malfoid entre los packs.",
+				title: "Encontrala",
+				body: "Tocá + junto al campo de texto, luego Stickers, y elegí Malfoid entre los packs.",
 			},
 			{
 				title: "Reacciona",
-				body: "Toca un sticker para enviarlo, o mantenlo presionado y arrástralo sobre un mensaje.",
+				body: "Tocá un sticker para enviarlo, o mantenelo presionado y arrastralo sobre un mensaje.",
 			},
 		],
 	},
@@ -551,14 +551,14 @@ const ES: LandingCopy = {
 			],
 			[
 				"La instalé, pero no la encuentro.",
-				"En Mensajes, toca + junto al campo de texto, luego Stickers, y busca a Malfoid entre tus packs. La página de soporte tiene más soluciones.",
+				"En Mensajes, tocá + junto al campo de texto, luego Stickers, y buscá a Malfoid entre tus packs. La página de soporte tiene más soluciones.",
 			],
 		],
 	},
 	closing: {
-		title: "Déjala entrar a tu chat del grupo.",
+		title: "Dejala entrar a tu chat del grupo.",
 		description: "Gratis en iPhone y iPad. Ella fingirá que no le importa.",
-		support: "¿Necesitas ayuda? Visita el soporte",
+		support: "¿Necesitás ayuda? Visitá el soporte",
 	},
 };
 

@@ -42,20 +42,33 @@ describe("GET /apps", () => {
 		let html = await response.text();
 
 		expect(response.status).toBe(200);
-		expect(html).toMatch(/<title[^>]*>Apps<\/title>/);
+		expect(html).toMatch(/<title[^>]*>Apps by Sergio Xalambrí<\/title>/);
 		expect(html).toContain('lang="en"');
+		expect(html).toContain('<link rel="canonical" href="https://sergiodxa.com/apps"');
+		expect(html).toContain('hreflang="es" href="https://sergiodxa.com/apps?lang=es-AR"');
+		expect(html).toContain('property="og:title" content="Apps by Sergio Xalambrí"');
+		expect(html).toContain('name="twitter:description"');
 		expect(html).toContain("Apps I ");
 		expect(html).toContain(">built<");
 		expect(html).toContain("App Store and the web");
 		expect(html).not.toContain("See the apps");
-		for (let name of ["Wakaba", "Encore", "Malfoid Stickers", "Uptime", "Reader"]) {
+		for (let name of [
+			"Wakaba",
+			"Encore",
+			"Malfoid Stickers",
+			"Malfoid Puzzle",
+			"Uptime",
+			"Reader",
+		]) {
 			expect(html).toContain(name);
 		}
 		expect(html).toContain('href="/apps/wakaba"');
 		expect(html).toContain('href="/apps/encore"');
 		expect(html).toContain('href="/apps/malfoid"');
 		expect(html).toContain("/apps/malfoid/stickers/smug-480.webp");
-		expect(html).not.toContain("Coming soon");
+		expect(html).toContain('href="/apps/malfoid/puzzle"');
+		expect(html).toContain("/apps/malfoid/puzzle/screenshots/en/play-at-your-pace-800.webp");
+		expect(html.match(/Coming soon/g)).toEqual(["Coming soon"]);
 		expect(html).toContain('href="https://uptime.sergiodxa.com"');
 		expect(html).toContain('href="https://reader.sergiodxa.com"');
 		expect(html).toContain("/apps/wakaba/screenshots/en/path-progress-light.webp");
@@ -80,7 +93,9 @@ describe("GET /apps", () => {
 		let byQuery = await (await fetchPage("/apps?lang=es")).text();
 
 		for (let html of [byHeader, byQuery]) {
-			expect(html).toMatch(/<title[^>]*>Apps<\/title>/);
+			expect(html).toMatch(/<title[^>]*>Apps de Sergio Xalambrí<\/title>/);
+			expect(html).toContain('href="https://sergiodxa.com/apps?lang=es-AR"');
+			expect(html).toContain('property="og:locale" content="es_AR"');
 			expect(html).toContain('lang="es-AR"');
 			expect(html).toContain("Apps que ");
 			expect(html).toContain(">construí<");
