@@ -12,13 +12,22 @@ import type { PNG } from "./png.js";
 
 import { SIGNATURE, writeChunk } from "./chunks.js";
 import { chooseFilter, filterRow } from "./filters.js";
-import { deflate } from "./zlib.js";
+import { compressInto } from "./zlib.js";
 
 /** The largest `IDAT` written; bigger compressed data spans several chunks. */
 const IDAT_SIZE = 1 << 16;
 
+/**
+ * How many filtered bytes go to the compressor per write: enough that each write's overhead
+ * is negligible, few enough that compression starts while later rows are still filtered.
+ */
+const BATCH_SIZE = 1 << 18;
+
 /** The largest width or height the `IHDR` fields can record. */
 const MAX_DIMENSION = 2 ** 31 - 1;
+
+/** The alpha byte's bits in a pixel read as one 32-bit word, on this platform's byte order. */
+const ALPHA_MASK = new Uint8Array(Uint32Array.of(1).buffer)[0] === 1 ? 0xff000000 | 0 : 0xff;
 
 /** A `tEXt` keyword: 1–79 printable Latin-1 characters, no leading, trailing or double space. */
 const KEYWORD_PATTERN = /^[\x21-\x7e\xa1-\xff](?:[\x21-\x7e\xa1-\xff]| (?! ))*(?<! )$/;
@@ -48,14 +57,35 @@ export async function encode(image: Image, options: PNG.EncodeOptions = {}): Pro
 	);
 
 	let channels = options.alpha !== "keep" && isOpaque(data) ? 3 : 4;
-	let compressed = await deflate(filterScanlines(image, channels));
-
 	let chunks = [SIGNATURE, writeChunk("IHDR", header(width, height, channels)), ...text];
-	for (let offset = 0; offset < compressed.length; offset += IDAT_SIZE) {
-		chunks.push(writeChunk("IDAT", compressed.subarray(offset, offset + IDAT_SIZE)));
-	}
+	let compressed = await compressInto(filterScanlines(image, channels));
+	for (let data of dataChunks(compressed)) chunks.push(writeChunk("IDAT", data));
 	chunks.push(writeChunk("IEND", new Uint8Array(0)));
 	return concat(chunks);
+}
+
+/**
+ * Regroups the compressor's output, which arrives in pieces of any size, into `IDAT`
+ * payloads of `IDAT_SIZE` bytes, the last one shorter.
+ *
+ * @yields One `IDAT` payload at a time
+ */
+function* dataChunks(pieces: Uint8Array[]): Generator<Uint8Array> {
+	let pending = new Uint8Array(IDAT_SIZE);
+	let filled = 0;
+	for (let piece of pieces) {
+		for (let offset = 0; offset < piece.length;) {
+			let taken = Math.min(IDAT_SIZE - filled, piece.length - offset);
+			pending.set(piece.subarray(offset, offset + taken), filled);
+			filled += taken;
+			offset += taken;
+			if (filled === IDAT_SIZE) {
+				yield pending;
+				filled = 0;
+			}
+		}
+	}
+	if (filled > 0) yield pending.subarray(0, filled);
 }
 
 /** Whether `value` fits an `IHDR` width or height field. */
@@ -65,6 +95,14 @@ function isDimension(value: number): boolean {
 
 /** Whether every alpha byte is 255, so the alpha channel can be dropped without loss. */
 function isOpaque(data: Uint8ClampedArray): boolean {
+	if (data.byteOffset % 4 === 0) {
+		let words = new Uint32Array(data.buffer, data.byteOffset, data.length >> 2);
+		let mask = ALPHA_MASK;
+		for (let index = 0; index < words.length; index++) {
+			if (((words[index] as number) & mask) !== mask) return false;
+		}
+		return true;
+	}
 	for (let index = 3; index < data.length; index += 4) if (data[index] !== 255) return false;
 	return true;
 }
@@ -99,36 +137,62 @@ function textChunk(keyword: string, value: string): Uint8Array {
 }
 
 /**
- * The filtered image data `IDAT` compresses: each row of `channels`-byte pixels preceded by
- * the filter type byte that scored lowest for it.
+ * The filtered image data `IDAT` compresses, in batches of whole rows: each row of
+ * `channels`-byte pixels preceded by the filter type byte that scored lowest for it.
+ *
+ * @yields About `BATCH_SIZE` bytes of filtered rows at a time
  */
-function filterScanlines(image: Image, channels: number): Uint8Array {
-	let stride = image.width * channels;
-	let output = new Uint8Array((stride + 1) * image.height);
-	let previous: Uint8Array | undefined;
-	for (let y = 0; y < image.height; y++) {
-		let row = scanline(image, y, channels);
-		let best = chooseFilter(row, previous, channels);
-		let start = y * (stride + 1);
-		output[start] = best;
-		filterRow(best, row, previous, channels, output.subarray(start + 1, start + 1 + stride));
-		previous = row;
+function* filterScanlines(image: Image, channels: number): Generator<Uint8Array> {
+	let { width, height, data } = image;
+	let stride = width * channels;
+	let rowsPerBatch = Math.max(1, Math.floor(BATCH_SIZE / (stride + 1)));
+	let pixels = new Uint8Array(data.buffer, data.byteOffset, data.length);
+	let current = new Uint8Array(stride);
+	let previous = new Uint8Array(stride);
+	for (let y = 0; y < height;) {
+		let rows = Math.min(rowsPerBatch, height - y);
+		let batch = new Uint8Array(rows * (stride + 1));
+		for (let j = 0; j < rows; j++, y++) {
+			let row = scanline(pixels, width, y, channels, current);
+			let above = y === 0 ? undefined : rowAbove(pixels, y, channels, previous);
+			let best = chooseFilter(row, above, channels);
+			let start = j * (stride + 1);
+			batch[start] = best;
+			filterRow(best, row, above, channels, batch.subarray(start + 1, start + 1 + stride));
+			if (channels === 3) [current, previous] = [previous, current];
+		}
+		yield batch;
 	}
-	return output;
 }
 
-/** Row `y` of the image as unfiltered bytes, dropping alpha when `channels` is 3. */
-function scanline(image: Image, y: number, channels: number): Uint8Array {
-	let start = y * image.width * 4;
-	let rgba = new Uint8Array(image.data.buffer, image.data.byteOffset + start, image.width * 4);
-	if (channels === 4) return rgba;
-	let row = new Uint8Array(image.width * 3);
-	for (let x = 0; x < image.width; x++) {
-		row[x * 3] = rgba[x * 4] ?? 0;
-		row[x * 3 + 1] = rgba[x * 4 + 1] ?? 0;
-		row[x * 3 + 2] = rgba[x * 4 + 2] ?? 0;
+/**
+ * The unfiltered row above `y`: a view of the pixels for RGBA, whose rows are already
+ * unfiltered bytes, or `packed`, the RGB row `scanline` wrote last.
+ */
+function rowAbove(pixels: Uint8Array, y: number, channels: number, packed: Uint8Array): Uint8Array {
+	if (channels === 3) return packed;
+	return pixels.subarray((y - 1) * packed.length, y * packed.length);
+}
+
+/**
+ * Row `y` of the image as unfiltered bytes: a view of the pixels for RGBA, or the row packed
+ * into `into` without its alpha bytes when `channels` is 3.
+ */
+function scanline(
+	pixels: Uint8Array,
+	width: number,
+	y: number,
+	channels: number,
+	into: Uint8Array,
+): Uint8Array {
+	let start = y * width * 4;
+	if (channels === 4) return pixels.subarray(start, start + width * 4);
+	for (let x = 0, source = start, target = 0; x < width; x++, source += 4, target += 3) {
+		into[target] = pixels[source] as number;
+		into[target + 1] = pixels[source + 1] as number;
+		into[target + 2] = pixels[source + 2] as number;
 	}
-	return row;
+	return into;
 }
 
 /** Joins the file's parts into one buffer. */

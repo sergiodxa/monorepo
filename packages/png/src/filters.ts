@@ -105,6 +105,11 @@ export function filterRow(
 	return cost;
 }
 
+/** Each byte's magnitude read as a signed value, the per-byte cost libpng's heuristic sums. */
+const MAGNITUDE = Uint8Array.from({ length: 256 }, (_, value) =>
+	value < 128 ? value : 256 - value,
+);
+
 /**
  * The filter type whose output has the lowest sum of bytes read as signed values, libpng's
  * heuristic, scored for all five types in one pass over the row so only the winner is then
@@ -123,32 +128,35 @@ export function chooseFilter(
 	let upCost = 0;
 	let average = 0;
 	let paethCost = 0;
-	let value = 0;
 	for (let index = 0; index < first; index++) {
 		let current = row[index] as number;
 		let top = up[index] as number;
-		none += current < 128 ? current : 256 - current;
-		sub += current < 128 ? current : 256 - current;
-		value = (current - top) & 0xff;
-		upCost += value < 128 ? value : 256 - value;
-		paethCost += value < 128 ? value : 256 - value;
-		value = (current - (top >>> 1)) & 0xff;
-		average += value < 128 ? value : 256 - value;
+		let fromTop = MAGNITUDE[(current - top) & 0xff] as number;
+		none += MAGNITUDE[current] as number;
+		sub += MAGNITUDE[current] as number;
+		upCost += fromTop;
+		paethCost += fromTop;
+		average += MAGNITUDE[(current - (top >>> 1)) & 0xff] as number;
 	}
 	for (let index = first; index < length; index++) {
 		let current = row[index] as number;
 		let left = row[index - bpp] as number;
 		let top = up[index] as number;
 		let upLeft = up[index - bpp] as number;
-		none += current < 128 ? current : 256 - current;
-		value = (current - left) & 0xff;
-		sub += value < 128 ? value : 256 - value;
-		value = (current - top) & 0xff;
-		upCost += value < 128 ? value : 256 - value;
-		value = (current - ((left + top) >>> 1)) & 0xff;
-		average += value < 128 ? value : 256 - value;
-		value = (current - paeth(left, top, upLeft)) & 0xff;
-		paethCost += value < 128 ? value : 256 - value;
+		none += MAGNITUDE[current] as number;
+		sub += MAGNITUDE[(current - left) & 0xff] as number;
+		upCost += MAGNITUDE[(current - top) & 0xff] as number;
+		average += MAGNITUDE[(current - ((left + top) >>> 1)) & 0xff] as number;
+		let vertical = top - upLeft;
+		let horizontal = left - upLeft;
+		let both = vertical + horizontal;
+		let toLeft = vertical < 0 ? -vertical : vertical;
+		let toUp = horizontal < 0 ? -horizontal : horizontal;
+		let toUpLeft = both < 0 ? -both : both;
+		let predicted = upLeft;
+		if (toLeft <= toUp && toLeft <= toUpLeft) predicted = left;
+		else if (toUp <= toUpLeft) predicted = top;
+		paethCost += MAGNITUDE[(current - predicted) & 0xff] as number;
 	}
 	let best = 0;
 	let bestCost = none;

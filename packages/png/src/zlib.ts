@@ -34,3 +34,26 @@ async function transform(bytes: Uint8Array, stream: GenericTransformStream): Pro
 	let buffer = await new Response(stream.readable).arrayBuffer();
 	return new Uint8Array(buffer);
 }
+
+/**
+ * Compresses the concatenation of `parts` into a zlib stream, writing each part as it is
+ * produced so the platform compresses earlier parts while later ones are computed, and
+ * returns the compressed output in the pieces the stream emitted.
+ */
+export async function compressInto(parts: Iterable<Uint8Array>): Promise<Uint8Array[]> {
+	let stream = new CompressionStream("deflate");
+	let writer = stream.writable.getWriter();
+	let output: Uint8Array[] = [];
+	let reading = (async () => {
+		let reader = stream.readable.getReader();
+		for (let read = await reader.read(); !read.done; read = await reader.read())
+			output.push(read.value);
+	})();
+	for (let part of parts) {
+		await writer.ready;
+		writer.write(part as Uint8Array<ArrayBuffer>).catch(() => undefined);
+	}
+	await writer.close();
+	await reading;
+	return output;
+}

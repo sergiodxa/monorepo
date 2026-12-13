@@ -55,8 +55,10 @@ describe("chooseFilter", () => {
 
 describe("unfilterRow", () => {
 	test("reverses every filter", () => {
-		for (let bpp of [1, 3, 4]) {
-			let previous = randomRow(48, 3);
+		for (let [bpp, previous] of [1, 3, 4].flatMap((bpp) => [
+			[bpp, randomRow(48, 3)] as const,
+			[bpp, undefined] as const,
+		])) {
 			let row = randomRow(48, 9);
 			for (let type = 0; type < FILTER_COUNT; type++) {
 				let filtered = new Uint8Array(row.length);
