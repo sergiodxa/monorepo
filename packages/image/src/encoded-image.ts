@@ -14,13 +14,13 @@ import type { DecodedImage } from "./decoded-image.js";
 import type { Image, ImageBand, ImageCodec, ImageInfo } from "./image.js";
 
 import { abortError } from "./abort.js";
-import { cancelDecode, decoded, isDecodedImage } from "./decoded-image.js";
+import { cancelDecode, decoded, failedDecode, isDecodedImage } from "./decoded-image.js";
 import { ImageError } from "./image.js";
 
 /**
  * An encode, returned at once like a `Response` body. Readers may be called any number of
- * times in any order; `encoder` runs once, on the first call. An abort fails every reader with
- * `"aborted"` and aborts a `DecodedImage` source too.
+ * times in any order; `encoder` runs once, on the first call, and only for a source that keeps
+ * the `Image` contract. An abort fails every reader with `"aborted"` and aborts the source too.
  *
  * @example return new EncodedImage("png", input, options, (job) => encodePNG(job, options));
  * @example if (output instanceof EncodedImage) return new Response(output.stream());
@@ -34,6 +34,8 @@ export class EncodedImage {
 	#waiters: Array<() => void> = [];
 	#format: string;
 	#source: DecodedImage;
+	#invalid: ImageError | undefined;
+	#decoding: boolean;
 	#signal: AbortSignal;
 	#budget: number | undefined;
 	#encoder: EncodedImage.Encoder;
@@ -43,9 +45,9 @@ export class EncodedImage {
 	};
 
 	/**
-	 * Holds what the encoder needs; nothing runs until a reader is called. A source with an
-	 * `image()` method is read as a decode, so a `DecodedImage` from another installed copy of
-	 * this package encodes too.
+	 * Holds what the encoder needs; nothing runs until a reader is called. An invalid source
+	 * fails every reader with a `"corrupt"` `ImageError` naming the field. A source with an
+	 * `image()` method is read as a decode, so another installed copy's `DecodedImage` encodes too.
 	 *
 	 * @param format - The codec's `format`, which errors report
 	 * @param source - The pixels, whole or still decoding
@@ -59,7 +61,9 @@ export class EncodedImage {
 		encoder: EncodedImage.Encoder,
 	) {
 		this.#format = format;
-		this.#source = isDecodedImage(source) ? source : decoded(source);
+		this.#invalid = invalidSource(format, source);
+		this.#decoding = !this.#invalid && isDecodedImage(source);
+		this.#source = sourceOf(source, this.#invalid);
 		this.#signal = options?.signal ?? new AbortController().signal;
 		this.#budget = options?.budget;
 		this.#encoder = encoder;
@@ -98,33 +102,46 @@ export class EncodedImage {
 		return success(this.#bytes);
 	}
 
-	/** Runs the encoder once; an already-aborted signal fails without starting it. */
+	/**
+	 * Runs the encoder once; an already-aborted signal or an invalid source fails without
+	 * starting it, and an encoder that throws fails the readers with `"corrupt"`.
+	 */
 	#start(): void {
 		if (this.#started) return;
 		this.#started = true;
 		if (this.#signal.aborted) return this.#onAbort();
+		if (this.#invalid) return this.#settle(failure(this.#invalid));
 		this.#signal.addEventListener("abort", this.#onAbort, { once: true });
-		let source = this.#source;
-		let encoding: Promise<Result<void, ImageError>>;
-		try {
-			encoding = this.#encoder({
-				info: () => source.info(),
-				bands: () => source.bands(),
-				image: () => source.image(),
-				write: (chunk) => this.#write(chunk),
-				signal: this.#signal,
-				budget: this.#budget,
-			});
-		} catch (error) {
-			encoding = Promise.reject(error);
-		}
-		encoding.then(
+		this.#encode().then(
 			(result) => this.#settle(result),
 			(error) =>
 				this.#settle(
 					failure(new ImageError(this.#format, "corrupt", "The encoder threw", { cause: error })),
 				),
 		);
+	}
+
+	/**
+	 * Hands the source to the encoder: an `Image` at once, a decode once its header has arrived
+	 * and declares a size an `Image` can have, so the encoder only ever sees a valid source.
+	 */
+	async #encode(): Promise<Result<void, ImageError>> {
+		let source = this.#source;
+		if (this.#decoding) {
+			let info = await source.info();
+			if (isFailure(info)) return info;
+			let invalid = invalidSize(this.#format, info.data.width, info.data.height);
+			if (invalid) return failure(invalid);
+			if (this.#outcome) return this.#outcome;
+		}
+		return await this.#encoder({
+			info: () => source.info(),
+			bands: () => source.bands(),
+			image: () => source.image(),
+			write: (chunk) => this.#write(chunk),
+			signal: this.#signal,
+			budget: this.#budget,
+		});
 	}
 
 	/** Keeps a chunk for every reader; writes after the outcome are dropped. */
@@ -184,6 +201,47 @@ export namespace EncodedImage {
 	export interface Encoder {
 		(job: Job): Promise<Result<void, ImageError>>;
 	}
+}
+
+/** The source as a decode: itself, an `Image` wrapped, or a decode failing with `invalid`. */
+function sourceOf(source: Image | DecodedImage, invalid: ImageError | undefined): DecodedImage {
+	if (invalid) return failedDecode(invalid);
+	return isDecodedImage(source) ? source : decoded(source);
+}
+
+/**
+ * Why `source` cannot be encoded, naming the first field that breaks the `Image` contract:
+ * positive integer dimensions and a `Uint8ClampedArray` of `width * height * 4` bytes. A
+ * decode is checked once its header arrives.
+ */
+function invalidSource(format: string, source: unknown): ImageError | undefined {
+	if (typeof source !== "object" || source === null) {
+		return new ImageError(format, "corrupt", "The source must be an Image or a DecodedImage");
+	}
+	if (isDecodedImage(source as DecodedImage)) return undefined;
+	let { width, height, data } = source as Partial<Image>;
+	let invalid = invalidSize(format, width, height);
+	if (invalid) return invalid;
+	if (!(data instanceof Uint8ClampedArray)) {
+		return new ImageError(format, "corrupt", "Image data must be a Uint8ClampedArray");
+	}
+	let expected = (width as number) * (height as number) * 4;
+	if (data.length === expected) return undefined;
+	let message = `Image data holds ${data.length} bytes; a ${width}×${height} image needs ${expected}`;
+	return new ImageError(format, "corrupt", message);
+}
+
+/** Why `width` and `height` cannot size an image, naming the first that is not valid. */
+function invalidSize(format: string, width: unknown, height: unknown): ImageError | undefined {
+	for (let [field, value] of [
+		["width", width],
+		["height", height],
+	] as const) {
+		if (typeof value === "number" && Number.isInteger(value) && value >= 1) continue;
+		let message = `Image ${field} must be a positive integer, got ${String(value)}`;
+		return new ImageError(format, "corrupt", message);
+	}
+	return undefined;
 }
 
 /** `chunks` as one buffer of `length` bytes, reusing a lone chunk. */

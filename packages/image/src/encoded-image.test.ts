@@ -1,7 +1,7 @@
 /**
  * Tests for `EncodedImage` with a toy encoder: readers repeat in any order and the work
- * runs once, a decode still in progress encodes band by band, an abort fails every reader and
- * stops the decode feeding it, and failures reach every reader.
+ * runs once, a decode still in progress encodes band by band, an abort or an invalid source
+ * fails every reader, and failures reach every reader.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -177,5 +177,48 @@ describe("EncodedImage aborts", () => {
 		let bytes = unwrap(await encoded.bytes());
 		controller.abort(reason);
 		expect(unwrap(await encoded.bytes())).toBe(bytes);
+	});
+});
+
+describe("EncodedImage validation", () => {
+	test.each([
+		["width", { width: 0, height: 2, data: new Uint8ClampedArray(0) }],
+		["width", { width: 1.5, height: 2, data: new Uint8ClampedArray(12) }],
+		["height", { width: 2, height: -1, data: new Uint8ClampedArray(0) }],
+		["height", { width: 2, height: Number.NaN, data: new Uint8ClampedArray(0) }],
+		["data", { width: 1, height: 1, data: new Uint8Array(4) }],
+		["data", { width: 2, height: 2, data: new Uint8ClampedArray(15) }],
+	])("an image with an invalid %s fails every reader without running", async (field, source) => {
+		let { encoded, runs } = toy(source as unknown as Image);
+		expect(encoded).toBeInstanceOf(EncodedImage);
+		let result = await encoded.bytes();
+		if (!isFailure(result)) throw new Error("Expected a failure");
+		expect(result.error).toBeInstanceOf(ImageError);
+		expect(result.error).toMatchObject({ format: "toy", code: "corrupt" });
+		expect(result.error.message).toContain(field);
+		await expect(drain(encoded.stream())).rejects.toBe(result.error);
+		expect(runs.count).toBe(0);
+	});
+
+	test("a source that is not an object fails every reader", async () => {
+		let { encoded, runs } = toy(null as unknown as Image);
+		let result = await encoded.bytes();
+		expect(isFailure(result) && result.error.code).toBe("corrupt");
+		expect(runs.count).toBe(0);
+	});
+
+	test("a decode whose header declares an invalid size fails without running", async () => {
+		let foreign = {
+			info: async () => success({ format: "odd", width: 3, height: 0, alpha: false }),
+			bands: () => new ReadableStream(),
+			image: async () => failure(new ImageError("odd", "corrupt", "No pixels")),
+		} as unknown as DecodedImage;
+		let { encoded, runs } = toy(foreign);
+		let result = await encoded.bytes();
+		if (!isFailure(result)) throw new Error("Expected a failure");
+		expect(result.error).toMatchObject({ format: "toy", code: "corrupt" });
+		expect(result.error.message).toContain("height");
+		await expect(drain(encoded.stream())).rejects.toBe(result.error);
+		expect(runs.count).toBe(0);
 	});
 });

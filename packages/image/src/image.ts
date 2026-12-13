@@ -64,8 +64,9 @@ export interface ImageCodec<EncodeOptions = never, Decoded extends Image = Image
 	/** Bytes or a stream to pixels, in slices of `options.budget` milliseconds between yields. */
 	decode(input: DecodedImage.Input, options?: ImageCodec.RunOptions): DecodedImage<Decoded>;
 	/**
-	 * Present on formats that write; a well-formed image always encodes unless aborted. A
-	 * `DecodedImage` input is encoded as its rows decode, where the format allows.
+	 * Present on formats that write; a well-formed image always encodes unless aborted, and an
+	 * invalid image or option fails the readers. A `DecodedImage` input is encoded as its rows
+	 * decode, where the format allows.
 	 */
 	encode?(
 		input: Image | DecodedImage,
@@ -119,9 +120,9 @@ export namespace ImageError {
 	/**
 	 * `format` when the bytes are not this format, or no registered codec claims them;
 	 * `truncated` when the file ends before the format says it should; `corrupt` for an
-	 * invalid checksum, header or coded stream; `unsupported` for a valid file using a feature
-	 * the codec does not implement, which the message names; `aborted` when the caller's
-	 * `signal` aborted, with its reason as `cause`.
+	 * invalid checksum, header, coded stream or image to encode; `unsupported` for a feature or
+	 * encode option the codec does not implement, which the message names; `aborted` when the
+	 * caller's `signal` aborted, with its reason as `cause`.
 	 */
 	export type Code = "format" | "truncated" | "corrupt" | "unsupported" | "aborted";
 }

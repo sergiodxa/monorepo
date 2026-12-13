@@ -93,7 +93,10 @@ Both are classes, so `result instanceof DecodedImage` tells a decode from pixels
 - `DecodedImage`: `info()`, `bands()` (a `ReadableStream<ImageBand>` replayed from the first row
   on every call) and `image()`. Errors reach every reader: the promises resolve to the
   `ImageError`, `bands()` errors with it.
-- `EncodedImage`: `stream()` (replayed from the first byte on every call) and `bytes()`.
+- `EncodedImage`: `stream()` (replayed from the first byte on every call) and `bytes()`. Errors
+  reach every reader the same way, including a source that breaks the `Image` contract (a width
+  or height that is not a positive integer, or `data` that is not a `Uint8ClampedArray` of
+  `width * height * 4` bytes), which fails with code `"corrupt"` and a message naming the field.
 - `decoded(image, { format?, alpha? })`: an `Image` already in memory as a `DecodedImage`.
 
 ### `ImageError`
@@ -104,8 +107,8 @@ An `Error` with the `format` of the codec that failed and a `code`:
 | ------------- | ----------------------------------------------------------------- |
 | `format`      | The bytes are not this format, or no registered codec claims them |
 | `truncated`   | The file ends before the format says it should                    |
-| `corrupt`     | A checksum, header or coded stream is invalid                     |
-| `unsupported` | A valid file uses a feature the codec does not implement          |
+| `corrupt`     | A checksum, header, coded stream or `Image` to encode is invalid  |
+| `unsupported` | A file or an encode option asks for what the codec cannot do      |
 | `aborted`     | The caller's `signal` aborted; its reason is the `cause`          |
 
 The message, and `cause` where there is one, carry the format's own detail.
@@ -145,8 +148,9 @@ decode(input, options) {
   or to the failure that ended the decode, which the decoder returns. `job.signal` aborts on the
   caller's abort.
 - `new EncodedImage(format, source, options, encoder)`: the encoder reads `job.info()`,
-  `job.bands()` or `job.image()` from the source and writes the file with `job.write(chunk)`. A
-  source with an `image()` method is read as a decode, so a `DecodedImage` from another
+  `job.bands()` or `job.image()` from the source and writes the file with `job.write(chunk)`. It
+  runs only for a valid source: an `Image` is checked at once, a decode once its header arrives.
+  A source with an `image()` method is read as a decode, so a `DecodedImage` from another
   installed copy of this package encodes too.
 - `createSlicer(format, { signal?, budget?, pixelsPerMs? })`: after each unit of work call
   `due(pixels)`, and when it is true `await yield()`, returning its failure. A slice ends by the
