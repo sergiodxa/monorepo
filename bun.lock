@@ -141,7 +141,9 @@
         "@sdxc/http": "workspace:*",
         "@sdxc/icons": "workspace:*",
         "@sdxc/iife": "workspace:*",
+        "@sdxc/image": "workspace:*",
         "@sdxc/jobs": "workspace:*",
+        "@sdxc/jpeg": "workspace:*",
         "@sdxc/json-feed": "workspace:*",
         "@sdxc/json-schema": "workspace:*",
         "@sdxc/jsonc": "workspace:*",
@@ -179,6 +181,7 @@
         "@sdxc/uuid": "workspace:*",
         "@sdxc/validate": "workspace:*",
         "@sdxc/webmention": "workspace:*",
+        "@sdxc/webp": "workspace:*",
         "@sdxc/websub": "workspace:*",
         "@sdxc/well-known": "workspace:*",
         "@sdxc/workers-cache": "workspace:*",
@@ -506,6 +509,7 @@
         "@sdxc/icalendar": "workspace:*",
         "@sdxc/icons": "workspace:*",
         "@sdxc/iife": "workspace:*",
+        "@sdxc/image": "workspace:*",
         "@sdxc/jscalendar": "workspace:*",
         "@sdxc/json-schema": "workspace:*",
         "@sdxc/lazy-frame": "workspace:*",
@@ -1751,6 +1755,13 @@
       "name": "@sdxc/iife",
       "version": "0.0.1",
     },
+    "packages/image": {
+      "name": "@sdxc/image",
+      "version": "0.0.1",
+      "dependencies": {
+        "@sdxc/result": "workspace:*",
+      },
+    },
     "packages/ip": {
       "name": "@sdxc/ip",
       "version": "0.0.1",
@@ -1821,6 +1832,14 @@
         "@sdxc/cli",
         "vitest",
       ],
+    },
+    "packages/jpeg": {
+      "name": "@sdxc/jpeg",
+      "version": "0.0.1",
+      "dependencies": {
+        "@sdxc/image": "workspace:*",
+        "@sdxc/result": "workspace:*",
+      },
     },
     "packages/jscalendar": {
       "name": "@sdxc/jscalendar",
@@ -2574,6 +2593,8 @@
       "version": "0.0.1",
       "dependencies": {
         "@sdxc/font": "workspace:*",
+        "@sdxc/image": "workspace:*",
+        "@sdxc/jpeg": "workspace:*",
         "@sdxc/png": "workspace:*",
         "@sdxc/result": "workspace:*",
       },
@@ -2583,6 +2604,7 @@
       "version": "0.0.1",
       "dependencies": {
         "@sdxc/iife": "workspace:*",
+        "@sdxc/image": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/zip": "workspace:*",
       },
@@ -2665,7 +2687,7 @@
       "dependencies": {
         "@sdxc/font": "workspace:*",
         "@sdxc/iife": "workspace:*",
-        "@sdxc/png": "workspace:*",
+        "@sdxc/image": "workspace:*",
       },
     },
     "packages/rate-limit": {
@@ -3235,6 +3257,14 @@
         "@remix-run/data-schema",
         "@sdxc/cli",
       ],
+    },
+    "packages/webp": {
+      "name": "@sdxc/webp",
+      "version": "0.0.1",
+      "dependencies": {
+        "@sdxc/image": "workspace:*",
+        "@sdxc/result": "workspace:*",
+      },
     },
     "packages/websub": {
       "name": "@sdxc/websub",
@@ -4134,11 +4164,15 @@
 
     "@sdxc/iife": ["@sdxc/iife@workspace:packages/iife"],
 
+    "@sdxc/image": ["@sdxc/image@workspace:packages/image"],
+
     "@sdxc/ip": ["@sdxc/ip@workspace:packages/ip"],
 
     "@sdxc/jmap": ["@sdxc/jmap@workspace:packages/jmap"],
 
     "@sdxc/jobs": ["@sdxc/jobs@workspace:packages/jobs"],
+
+    "@sdxc/jpeg": ["@sdxc/jpeg@workspace:packages/jpeg"],
 
     "@sdxc/jscalendar": ["@sdxc/jscalendar@workspace:packages/jscalendar"],
 
@@ -4303,6 +4337,8 @@
     "@sdxc/webhooks": ["@sdxc/webhooks@workspace:packages/webhooks"],
 
     "@sdxc/webmention": ["@sdxc/webmention@workspace:packages/webmention"],
+
+    "@sdxc/webp": ["@sdxc/webp@workspace:packages/webp"],
 
     "@sdxc/websub": ["@sdxc/websub@workspace:packages/websub"],
 
