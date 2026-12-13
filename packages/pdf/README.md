@@ -9,7 +9,8 @@ npm add @sdxc/pdf
 ```
 
 Fonts are read with [`@sdxc/font`](https://www.npmjs.com/package/@sdxc/font) and PNG images with
-[`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png); failures are values from
+[`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png) through
+[`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image); failures are values from
 [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result). All three install alongside.
 Compression goes through `CompressionStream`, so it runs in Workers, Bun, Node and the browser.
 

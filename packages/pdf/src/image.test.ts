@@ -1,7 +1,3 @@
-import { encode } from "@sdxc/png";
-import { isFailure, isSuccess, unwrap } from "@sdxc/result";
-import { describe, expect, test } from "vitest";
-
 /**
  * Tests for embedded images: JPEG header parsing and pass-through, PNG decoding into RGB or
  * gray samples with a soft mask only for transparency, and how pages draw and list images.
@@ -9,6 +5,11 @@ import { describe, expect, test } from "vitest";
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import { ImageError } from "@sdxc/image";
+import { encode } from "@sdxc/png";
+import { isFailure, isSuccess, unwrap } from "@sdxc/result";
+import { describe, expect, test } from "vitest";
+
 import type { InspectedFile, InspectedObject } from "./inspect.js";
 
 import { inflate, inspect, pageContents } from "./inspect.js";
@@ -178,7 +179,8 @@ describe("PNG", () => {
 		let bytes = await png(4, 4, [1, 2, 3, 255]);
 		let result = await new PDF().image(bytes.subarray(0, bytes.length - 20));
 		expect(isFailure(result) && result.error.code).toBe("invalid-image");
-		expect(isFailure(result) && result.error.cause).toBeInstanceOf(Error);
+		expect(isFailure(result) && result.error.cause).toBeInstanceOf(ImageError);
+		expect(isFailure(result) && result.error.message).toMatch(/^The PNG cannot be read: /);
 	});
 });
 

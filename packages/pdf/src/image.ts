@@ -1,14 +1,15 @@
 /**
- * Images a document embeds: a JPEG passes through as `DCTDecode`, and a PNG is decoded with
- * `@sdxc/png` to RGB plus a soft mask when it has transparency. Each becomes one image
- * XObject, drawn as many times as pages ask for it.
+ * Images a document embeds: a JPEG passes through as `DCTDecode`, and every other format is
+ * decoded through an `@sdxc/image` registry to RGB plus a soft mask when it has transparency.
+ * Each becomes one image XObject, drawn as many times as pages ask for it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 import type { Result } from "@sdxc/result";
 
-import { decode } from "@sdxc/png";
+import { Images } from "@sdxc/image";
+import { png } from "@sdxc/png";
 import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Canvas } from "./canvas.js";
@@ -17,8 +18,8 @@ import type { Dict, ObjectTable, Ref } from "./objects.js";
 import { Name, deflate, name, num } from "./objects.js";
 import { PDFError } from "./pdf-error.js";
 
-/** The bytes every PNG file starts with. */
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+/** The formats a document decodes to pixels, chosen by each file's signature. */
+const PIXEL_FORMATS = new Images([png]);
 
 /**
  * Start-of-frame markers whose Huffman-coded 8-bit data every `DCTDecode` reader handles:
@@ -57,14 +58,14 @@ interface JPEGSource {
 	inverted: boolean;
 }
 
-/** A decoded PNG as straight RGBA, compressed only when the document is written. */
+/** A decoded image as straight RGBA, compressed only when the document is written. */
 interface PixelSource {
 	kind: "pixels";
 	data: Uint8ClampedArray;
 }
 
 /** What an image writes its XObject from. */
-export type ImageSource = JPEGSource | PixelSource;
+export type XObjectSource = JPEGSource | PixelSource;
 
 /** What a JPEG's header says about the frame. */
 interface JPEGHeader {
@@ -83,7 +84,7 @@ export class EmbeddedImage {
 	/** Height in pixels. */
 	readonly height: number;
 
-	#source: ImageSource;
+	#source: XObjectSource;
 
 	/**
 	 * @param resource - The page resource name.
@@ -91,7 +92,7 @@ export class EmbeddedImage {
 	 * @param height - Height in pixels.
 	 * @param source - The JPEG bytes or decoded pixels the XObject is written from.
 	 */
-	constructor(resource: string, width: number, height: number, source: ImageSource) {
+	constructor(resource: string, width: number, height: number, source: XObjectSource) {
 		this.resource = resource;
 		this.width = width;
 		this.height = height;
@@ -185,7 +186,8 @@ function splitPixels(data: Uint8ClampedArray): {
 
 /**
  * Reads a JPEG or PNG file into an image the document can draw. A JPEG is checked only as
- * far as its frame header, since its bytes go into the file untouched; a PNG is fully decoded.
+ * far as its frame header, since its bytes go into the file untouched; any other format is
+ * fully decoded.
  *
  * @param bytes - The file.
  * @param resource - The page resource name to give it.
@@ -197,27 +199,35 @@ export async function loadImage(
 	resource: string,
 ): Promise<Result<EmbeddedImage, PDFError>> {
 	if (bytes[0] === 0xff && bytes[1] === 0xd8) return loadJPEG(bytes, resource);
-	if (PNG_SIGNATURE.every((byte, index) => bytes[index] === byte)) {
-		return loadPNG(bytes, resource);
-	}
-	return failure(new PDFError("unsupported-image", "The image is neither a JPEG nor a PNG."));
+	return await loadPixels(bytes, resource);
 }
 
 /**
- * Decodes a PNG to pixels, which `write` later compresses as RGB and an alpha mask.
+ * Decodes an image to pixels, which `write` later compresses as RGB and an alpha mask. Bytes
+ * no registered codec claims are `unsupported-image`; a claimed file that fails to decode is
+ * `invalid-image`, with the codec's `ImageError` as `cause`.
  *
- * @param bytes - A file starting with the PNG signature.
+ * @param bytes - The file.
  * @param resource - The page resource name.
  */
-async function loadPNG(
+async function loadPixels(
 	bytes: Uint8Array,
 	resource: string,
 ): Promise<Result<EmbeddedImage, PDFError>> {
-	let decoded = await decode(bytes);
+	let decoded = await PIXEL_FORMATS.decode(bytes);
 	if (isFailure(decoded)) {
+		let { error } = decoded;
+		if (error.code === "format") {
+			return failure(
+				new PDFError("unsupported-image", "The image is neither a JPEG nor a PNG.", {
+					cause: error,
+				}),
+			);
+		}
+		let format = error.format.toUpperCase();
 		return failure(
-			new PDFError("invalid-image", `The PNG cannot be read: ${decoded.error.message}`, {
-				cause: decoded.error,
+			new PDFError("invalid-image", `The ${format} cannot be read: ${error.message}`, {
+				cause: error,
 			}),
 		);
 	}
