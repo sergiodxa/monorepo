@@ -46,6 +46,20 @@ let bytes = await png.encode(image, { alpha: "keep" });
 
 Each codec types its own options, so they are checked against the format.
 
+### Decode a stream as it arrives
+
+```typescript
+import { collect } from "@sdxc/image";
+
+let info = await images.probeStream(response.body); // reads the header, then cancels
+let stream = await images.decodeStream(request.body, { signal: request.signal });
+if (isFailure(stream)) return new Response(stream.error.message, { status: 422 });
+let image = await collect(stream.data); // or read stream.data.bands as they decode
+```
+
+`decode`, `encode` and the stream methods yield to the event loop every `budget` milliseconds
+(default 8; `Infinity` runs to the end), and an aborted `signal` fails with code `"aborted"`.
+
 ## API
 
 ### `Images`
@@ -57,6 +71,9 @@ The codecs an app reads, tried in the order given. Build one and share it.
 - `byMimeType(type)`: the codec for a MIME type, ignoring case and parameters
 - `probe(bytes)`: `Result<ImageInfo, ImageError>` from the header alone
 - `decode(bytes)`: `Promise<Result<Image, ImageError>>`
+- `probeStream(input)`: the header's facts from a `ReadableStream`'s first bytes
+- `decodeStream(input, { signal?, budget? })`: `Promise<Result<ImageStream, ImageError>>`; a
+  codec without stream methods decodes the whole stream and emits one band
 
 Bytes no codec claims fail with code `"format"` and format `"unknown"`.
 
@@ -70,6 +87,7 @@ An `Error` with the `format` of the codec that failed and a `code`:
 | `truncated`   | The file ends before the format says it should                    |
 | `corrupt`     | A checksum, header or coded stream is invalid                     |
 | `unsupported` | A valid file uses a feature the codec does not implement          |
+| `aborted`     | The caller's `signal` aborted; its reason is the `cause`          |
 
 The message, and `cause` where there is one, carry the format's own detail.
 
@@ -78,9 +96,20 @@ The message, and `cause` where there is one, carry the format's own detail.
 - `Image`: `{ width; height; data: Uint8ClampedArray }`, straight RGBA, top row first: the layout
   of the web's [`ImageData`](https://developer.mozilla.org/en-US/docs/Web/API/ImageData)
 - `ImageInfo`: `{ format; width; height; alpha }`, as the header declares
-- `ImageCodec<EncodeOptions>`: `format`, `mimeType`, `extensions`, `sniff`, `probe`, `decode`, and
-  `encode` on formats that write
+- `ImageCodec<EncodeOptions>`: `format`, `mimeType`, `extensions`, `sniff`, `probe`, `decode`,
+  `encode` on formats that write, and optional `probeStream`, `decodeStream` and `encodeStream`
 - `AnyImageCodec`: a codec of any format, as `Images` holds it
+- `ImageBand`: `{ y; width; height; data }`, rows from `y` laid out like `Image.data`
+- `ImageStream`: `{ info; bands: ReadableStream<ImageBand> }`, bands from the top row down
+- `ImageCodec.RunOptions`: `{ signal?; budget? }`
+
+### For codec authors
+
+- `createSlicer(format, { signal?, budget?, pixelsPerMs? })`: after each unit of work call
+  `due(pixels)`, and when it is true `await yield()`, returning its failure. A slice ends by the
+  clock or, where the clock stands still as in workerd, by `budget * pixelsPerMs` pixels
+  (default 20 000 per ms).
+- `collect(stream)`: an `ImageStream`'s bands as one `Image`
 
 ## Pattern: Accept an Upload in Any Registered Format
 
