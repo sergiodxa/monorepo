@@ -43,8 +43,9 @@ const CHUNK_BYTES = 1 << 16;
 
 /**
  * Encodes an image as JPEG. Returns at once; the work starts when a reader is called. A
- * `DecodedImage` with `optimize: false` is encoded as its rows decode. Throws a `RangeError` at
- * once when `data` is not `width * height * 4` bytes or a dimension is outside 1–65535.
+ * `DecodedImage` with `optimize: false` is encoded as its rows decode. An invalid image fails
+ * the readers with `"corrupt"`; a dimension over 65535 or an option outside its documented
+ * values fails them with `"unsupported"` naming it.
  *
  * @param input - Straight RGBA pixels, whole or still decoding
  * @param options - Quality and layout, `signal` to abort and `budget` between yields
@@ -57,7 +58,6 @@ export function encode(
 	options: JPEG.EncodeOptions & ImageCodec.RunOptions = {},
 ): EncodedImage {
 	let image = isDecodedImage(input) ? undefined : input;
-	if (image) validate(image);
 	return new EncodedImage("jpeg", input, options, (job) => encodeJob(job, image, options));
 }
 
@@ -66,14 +66,41 @@ function isDecodedImage(input: Image | DecodedImage): input is DecodedImage {
 	return typeof (input as Partial<DecodedImage>).image === "function";
 }
 
-/** Throws a `RangeError` for an image no JPEG frame can hold. */
-function validate(image: Image): void {
-	let { width, height, data } = image;
-	if (!isDimension(width) || !isDimension(height)) {
-		throw new RangeError(`A JPEG is 1 to ${MAX_DIMENSION} pixels each way, not ${width}×${height}`);
+/**
+ * Why `options` cannot be written, naming the first option outside its documented values:
+ * `quality` from 1 to 100, a known `subsampling`, and a `background` of three channels 0–255.
+ */
+function invalidOptions(options: JPEG.EncodeOptions): ImageError | undefined {
+	let { quality, subsampling, background } = options;
+	if (quality !== undefined && !inRange(quality, 1, 100)) {
+		return unsupported(`options.quality must be a number from 1 to 100, got ${String(quality)}`);
 	}
-	if (data.length !== width * height * 4)
-		throw new RangeError(`Expected ${width * height * 4} bytes of RGBA, got ${data.length}`);
+	if (subsampling !== undefined && subsampling !== "4:2:0" && subsampling !== "4:4:4") {
+		return unsupported(
+			`options.subsampling must be "4:2:0" or "4:4:4", got ${String(subsampling)}`,
+		);
+	}
+	if (
+		background !== undefined &&
+		!(
+			Array.isArray(background) &&
+			background.length === 3 &&
+			background.every((channel) => inRange(channel, 0, 255))
+		)
+	) {
+		return unsupported("options.background must be three channels from 0 to 255");
+	}
+	return undefined;
+}
+
+/** Whether `value` is a number from `min` to `max`, inclusive. */
+function inRange(value: unknown, min: number, max: number): boolean {
+	return typeof value === "number" && value >= min && value <= max;
+}
+
+/** An `"unsupported"` error for an option the encoder cannot write. */
+function unsupported(message: string): ImageError {
+	return new ImageError("jpeg", "unsupported", message);
 }
 
 /** Whether `size` is a dimension a frame header holds. */
@@ -87,6 +114,8 @@ async function encodeJob(
 	image: Image | undefined,
 	options: JPEG.EncodeOptions,
 ): Promise<Result<void, ImageError>> {
+	let invalid = invalidOptions(options);
+	if (invalid) return failure(invalid);
 	let slicer = createSlicer("jpeg", {
 		signal: job.signal,
 		budget: job.budget,

@@ -77,7 +77,7 @@ export interface Encoder {
  * progressive.
  */
 export function createEncoder(width: number, height: number, options: JPEG.EncodeOptions): Encoder {
-	let quality = Math.min(100, Math.max(1, Math.round(options.quality ?? 85)));
+	let quality = Math.round(options.quality ?? 85);
 	let sampling = options.subsampling === "4:4:4" ? 1 : 2;
 	let progressive = options.progressive === true;
 	let whole = progressive || options.optimize !== false;

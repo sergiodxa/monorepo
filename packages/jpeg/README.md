@@ -92,9 +92,11 @@ short.
 
 ### `encode(input: Image | DecodedImage, options?): EncodedImage`
 
-`bytes()` and `stream()` readers over a JFIF file. Throws a `RangeError` at once when `data` is not
-`width * height * 4` bytes or a dimension is outside 1–65535. A `DecodedImage` is encoded from its
-rows as they decode.
+`bytes()` and `stream()` readers over a JFIF file. A `DecodedImage` is encoded from its rows as
+they decode. Nothing throws: an invalid image (a dimension that is not a positive integer, or
+`data` that is not `width * height * 4` bytes) fails both readers with an `ImageError` coded
+`"corrupt"`; a dimension over 65535 or an option outside the values below fails them with
+`"unsupported"`, the message naming the field or option.
 
 - `options.quality`: 1–100 on libjpeg's scale, default `85`
 - `options.subsampling`: `"4:2:0"` (default) or `"4:4:4"`, which keeps small colored text sharp

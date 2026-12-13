@@ -1,14 +1,15 @@
 /**
  * Tests for `encode`: round trips through `decode` above a PSNR floor, the frame and scan
- * headers each option writes, optimized tables per scan, alpha compositing and the images it
- * refuses.
+ * headers each option writes, optimized tables per scan, alpha compositing, and the images and
+ * options it refuses through its readers.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 import type { Image } from "@sdxc/image";
 
-import { unwrap } from "@sdxc/result";
+import { EncodedImage, ImageError } from "@sdxc/image";
+import { isFailure, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { decode } from "./decode.js";
@@ -30,6 +31,27 @@ function picture(width: number, height: number, alpha = 255): Image {
 		}
 	}
 	return { width, height, data };
+}
+
+/**
+ * Asserts that `encode` returned readers that both fail with an `ImageError` of `code` whose
+ * message contains `text`.
+ */
+async function expectFailure(encoded: EncodedImage, code: string, text: string): Promise<void> {
+	expect(encoded).toBeInstanceOf(EncodedImage);
+	let result = await encoded.bytes();
+	if (!isFailure(result)) throw new Error("Expected the encode to fail");
+	expect(result.error).toBeInstanceOf(ImageError);
+	expect(result.error).toMatchObject({ format: "jpeg", code });
+	expect(result.error.message).toContain(text);
+	await expect(drain(encoded.stream())).rejects.toBe(result.error);
+}
+
+/** Every chunk of `stream`, read to the end. */
+async function drain(stream: ReadableStream<Uint8Array>): Promise<Uint8Array[]> {
+	let chunks: Uint8Array[] = [];
+	for await (let chunk of stream) chunks.push(chunk);
+	return chunks;
 }
 
 /** Peak signal-to-noise ratio of `b` against `a` over the color channels, in decibels. */
@@ -142,15 +164,26 @@ describe("encode", () => {
 		expect([decoded.width, decoded.height]).toEqual([width, height]);
 	});
 
-	test("throws on pixel data of the wrong length", () => {
-		expect(() => encode({ width: 2, height: 2, data: new Uint8ClampedArray(4) })).toThrow(
-			RangeError,
-		);
+	test.each([
+		["data", { width: 2, height: 2, data: new Uint8ClampedArray(4) }],
+		["width", { width: 0, height: 2, data: new Uint8ClampedArray(0) }],
+	])("fails the readers for an image with an invalid %s", async (field, source) => {
+		await expectFailure(encode(source), "corrupt", field);
 	});
 
-	test("throws on a dimension a frame header cannot hold", () => {
-		expect(() => encode({ width: 0, height: 2, data: new Uint8ClampedArray(0) })).toThrow(
-			RangeError,
-		);
+	test("fails the readers for a dimension a frame header cannot hold", async () => {
+		let source = { width: 65536, height: 1, data: new Uint8ClampedArray(65536 * 4) };
+		await expectFailure(encode(source), "unsupported", "65536");
+	});
+
+	test.each([
+		["options.quality", { quality: 0 }],
+		["options.quality", { quality: 101 }],
+		["options.quality", { quality: Number.NaN }],
+		["options.subsampling", { subsampling: "4:2:2" as unknown as "4:4:4" }],
+		["options.background", { background: [0, 0, 256] as const }],
+		["options.background", { background: [0, 0] as unknown as [number, number, number] }],
+	])("fails the readers for an invalid %s", async (option, options) => {
+		await expectFailure(encode(picture(8, 8), options), "unsupported", option);
 	});
 });
