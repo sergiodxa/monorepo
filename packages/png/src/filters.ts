@@ -21,26 +21,28 @@ function above(previous: Uint8Array | undefined, length: number): Uint8Array {
 }
 
 /**
- * The Paeth predictor. The distances from `left + up - upLeft` to each neighbour reduce to
- * `|up - upLeft|`, `|left - upLeft|` and their sum's magnitude, so no estimate is formed;
- * ties go to left, then up, as the specification orders them.
+ * The Paeth predictor: whichever of left, up and upper-left is closest to `left + up -
+ * upLeft`, ties going to left, then up. The distances reduce to `|up - upLeft|`,
+ * `|left - upLeft|` and their sum's magnitude, and the choice is made with sign masks
+ * instead of branches, which noisy rows would mispredict.
  */
 function paeth(left: number, up: number, upLeft: number): number {
-	let vertical = up - upLeft;
-	let horizontal = left - upLeft;
-	let both = vertical + horizontal;
-	let toLeft = vertical < 0 ? -vertical : vertical;
-	let toUp = horizontal < 0 ? -horizontal : horizontal;
-	let toUpLeft = both < 0 ? -both : both;
-	if (toLeft <= toUp && toLeft <= toUpLeft) return left;
-	if (toUp <= toUpLeft) return up;
-	return upLeft;
+	let toLeft = up - upLeft;
+	let toUp = left - upLeft;
+	let toUpLeft = toLeft + toUp;
+	toLeft = (toLeft ^ (toLeft >> 31)) - (toLeft >> 31);
+	toUp = (toUp ^ (toUp >> 31)) - (toUp >> 31);
+	toUpLeft = (toUpLeft ^ (toUpLeft >> 31)) - (toUpLeft >> 31);
+	let notLeft = ((toUp - toLeft) | (toUpLeft - toLeft)) >> 31;
+	let useUpLeft = (toUpLeft - toUp) >> 31;
+	let notLeftChoice = (up & ~useUpLeft) | (upLeft & useUpLeft);
+	return (left & ~notLeft) | (notLeftChoice & notLeft);
 }
 
 /**
- * Writes `row` filtered with `type` into `out` and returns the sum of the output bytes read
- * as signed values, the cost libpng's heuristic minimizes. Each type runs its own loop, the
- * first pixel, which has no left neighbour, split out.
+ * Writes `row` filtered with `type` into `out`. Each type runs its own loop with the first
+ * pixel, which has no left neighbour, split out; storing into a `Uint8Array` wraps every
+ * difference to a byte.
  */
 export function filterRow(
 	type: number,
@@ -48,61 +50,39 @@ export function filterRow(
 	previous: Uint8Array | undefined,
 	bpp: number,
 	out: Uint8Array,
-): number {
+): void {
 	let length = row.length;
 	let up = above(previous, length);
 	let first = Math.min(bpp, length);
-	let cost = 0;
-	let value = 0;
 	if (type === 0) {
 		out.set(row);
-		for (let index = 0; index < length; index++) {
-			value = row[index] as number;
-			cost += value < 128 ? value : 256 - value;
-		}
-		return cost;
-	}
-	for (let index = 0; index < first; index++) {
-		let predicted = 0;
-		if (type === 2 || type === 4) predicted = up[index] as number;
-		else if (type === 3) predicted = (up[index] as number) >>> 1;
-		value = ((row[index] as number) - predicted) & 0xff;
-		out[index] = value;
-		cost += value < 128 ? value : 256 - value;
-	}
-	if (type === 1) {
+	} else if (type === 1) {
+		for (let index = 0; index < first; index++) out[index] = row[index] as number;
 		for (let index = first; index < length; index++) {
-			value = ((row[index] as number) - (row[index - bpp] as number)) & 0xff;
-			out[index] = value;
-			cost += value < 128 ? value : 256 - value;
+			out[index] = (row[index] as number) - (row[index - bpp] as number);
 		}
 	} else if (type === 2) {
-		for (let index = first; index < length; index++) {
-			value = ((row[index] as number) - (up[index] as number)) & 0xff;
-			out[index] = value;
-			cost += value < 128 ? value : 256 - value;
+		for (let index = 0; index < length; index++) {
+			out[index] = (row[index] as number) - (up[index] as number);
 		}
 	} else if (type === 3) {
+		for (let index = 0; index < first; index++) {
+			out[index] = (row[index] as number) - ((up[index] as number) >>> 1);
+		}
 		for (let index = first; index < length; index++) {
-			value =
-				((row[index] as number) - (((row[index - bpp] as number) + (up[index] as number)) >>> 1)) &
-				0xff;
-			out[index] = value;
-			cost += value < 128 ? value : 256 - value;
+			out[index] =
+				(row[index] as number) - (((row[index - bpp] as number) + (up[index] as number)) >>> 1);
 		}
 	} else {
+		for (let index = 0; index < first; index++) {
+			out[index] = (row[index] as number) - (up[index] as number);
+		}
 		for (let index = first; index < length; index++) {
-			let predicted = paeth(
-				row[index - bpp] as number,
-				up[index] as number,
-				up[index - bpp] as number,
-			);
-			value = ((row[index] as number) - predicted) & 0xff;
-			out[index] = value;
-			cost += value < 128 ? value : 256 - value;
+			out[index] =
+				(row[index] as number) -
+				paeth(row[index - bpp] as number, up[index] as number, up[index - bpp] as number);
 		}
 	}
-	return cost;
 }
 
 /** Each byte's magnitude read as a signed value, the per-byte cost libpng's heuristic sums. */
@@ -147,16 +127,7 @@ export function chooseFilter(
 		sub += MAGNITUDE[(current - left) & 0xff] as number;
 		upCost += MAGNITUDE[(current - top) & 0xff] as number;
 		average += MAGNITUDE[(current - ((left + top) >>> 1)) & 0xff] as number;
-		let vertical = top - upLeft;
-		let horizontal = left - upLeft;
-		let both = vertical + horizontal;
-		let toLeft = vertical < 0 ? -vertical : vertical;
-		let toUp = horizontal < 0 ? -horizontal : horizontal;
-		let toUpLeft = both < 0 ? -both : both;
-		let predicted = upLeft;
-		if (toLeft <= toUp && toLeft <= toUpLeft) predicted = left;
-		else if (toUp <= toUpLeft) predicted = top;
-		paethCost += MAGNITUDE[(current - predicted) & 0xff] as number;
+		paethCost += MAGNITUDE[(current - paeth(left, top, upLeft)) & 0xff] as number;
 	}
 	let best = 0;
 	let bestCost = none;
@@ -219,18 +190,13 @@ export function unfilterRow(
 			row[index] = (row[index] as number) + (previous[index] as number);
 		}
 		for (let index = first; index < length; index++) {
-			let left = row[index - bpp] as number;
-			let up = previous[index] as number;
-			let upLeft = previous[index - bpp] as number;
-			let vertical = up - upLeft;
-			let horizontal = left - upLeft;
-			let both = vertical + horizontal;
-			let toLeft = vertical < 0 ? -vertical : vertical;
-			let toUp = horizontal < 0 ? -horizontal : horizontal;
-			let toUpLeft = both < 0 ? -both : both;
-			if (toLeft <= toUp && toLeft <= toUpLeft) row[index] = (row[index] as number) + left;
-			else if (toUp <= toUpLeft) row[index] = (row[index] as number) + up;
-			else row[index] = (row[index] as number) + upLeft;
+			row[index] =
+				(row[index] as number) +
+				paeth(
+					row[index - bpp] as number,
+					previous[index] as number,
+					previous[index - bpp] as number,
+				);
 		}
 	}
 	return true;

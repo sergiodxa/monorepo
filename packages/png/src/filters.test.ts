@@ -32,7 +32,8 @@ function bestByTrial(row: Uint8Array, previous: Uint8Array | undefined, bpp: num
 	let best = 0;
 	let bestCost = Infinity;
 	for (let type = 0; type < FILTER_COUNT; type++) {
-		let cost = filterRow(type, row, previous, bpp, out);
+		filterRow(type, row, previous, bpp, out);
+		let cost = out.reduce((sum, value) => sum + (value < 128 ? value : 256 - value), 0);
 		if (cost < bestCost) [best, bestCost] = [type, cost];
 	}
 	return best;
