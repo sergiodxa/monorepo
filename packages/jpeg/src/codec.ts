@@ -1,0 +1,31 @@
+/**
+ * The `jpeg` codec: JPEG behind `@sdxc/image`'s contract, so a registry of codecs recognises,
+ * sizes, decodes and encodes JPEG the same way it does every other format.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+import type { JPEG } from "./jpeg.js";
+
+import { decode } from "./decode.js";
+import { encode } from "./encode.js";
+import { sniff } from "./markers.js";
+import { probe } from "./probe.js";
+
+/**
+ * JPEG as an `ImageCodec`: `sniff` matches `FF D8 FF`, `probe` reads the frame header,
+ * `decode` returns the pixels with their Exif orientation and `encode` writes baseline or
+ * progressive JFIF.
+ *
+ * @example let images = new Images([png, jpeg]);
+ * @example let card = await jpeg.encode(canvas.toImage(), { quality: 86 });
+ */
+export const jpeg: JPEG.Codec = {
+	format: "jpeg",
+	mimeType: "image/jpeg",
+	extensions: ["jpg", "jpeg"],
+	sniff,
+	probe,
+	decode,
+	encode,
+};

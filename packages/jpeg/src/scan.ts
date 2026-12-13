@@ -1,0 +1,241 @@
+/**
+ * Decodes one scan's entropy-coded data into the frame's coefficient arrays: sequential
+ * (baseline) blocks and the four progressive kinds — DC first, DC refinement, AC first with
+ * end-of-band runs, and AC refinement — with restart markers between MCUs.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+import type { BitReader, ReadStatus } from "./bit-reader.js";
+import type { Frame, Scan, ScanComponent } from "./frame.js";
+
+import { decodeSymbol } from "./huffman.js";
+import { ZIGZAG } from "./tables.js";
+
+/** What a block decoder reads with and carries from one block to the next. */
+interface ScanState {
+	reader: BitReader;
+	scan: Scan;
+	/** Blocks left in the current end-of-band run, which code no further coefficients. */
+	endOfBandRun: number;
+}
+
+/** Decodes the block at `offset` of one component's coefficients. */
+type BlockDecoder = (state: ScanState, entry: ScanComponent, offset: number) => void;
+
+/**
+ * Decodes every MCU of `scan` from `reader`, consuming a restart marker every
+ * `restartInterval` MCUs. Stops at the first MCU that reads past the data or a bad code.
+ */
+export function decodeScan(
+	frame: Frame,
+	scan: Scan,
+	reader: BitReader,
+	restartInterval: number,
+): ReadStatus {
+	let state: ScanState = { reader, scan, endOfBandRun: 0 };
+	let decodeBlock = pickDecoder(frame, scan);
+	for (let entry of scan.components) entry.component.prediction = 0;
+	let single = scan.components.length === 1;
+	let first = scan.components[0];
+	let blocksPerLine = single && first ? Math.ceil(first.component.width / 8) : frame.mcusPerLine;
+	let total =
+		single && first
+			? blocksPerLine * Math.ceil(first.component.height / 8)
+			: frame.mcusPerLine * frame.mcusPerColumn;
+	for (let mcu = 0; mcu < total; mcu++) {
+		if (restartInterval > 0 && mcu > 0 && mcu % restartInterval === 0) restart(state);
+		let row = Math.floor(mcu / blocksPerLine);
+		let column = mcu - row * blocksPerLine;
+		if (single && first)
+			decodeBlock(state, first, (row * first.component.blocksPerLine + column) * 64);
+		else decodeMCU(state, decodeBlock, row, column);
+		if (reader.status !== "ok") return reader.status;
+	}
+	return "ok";
+}
+
+/** Decodes the blocks each component contributes to the MCU at `row`, `column`. */
+function decodeMCU(state: ScanState, decodeBlock: BlockDecoder, row: number, column: number): void {
+	for (let entry of state.scan.components) {
+		let { horizontal, vertical, blocksPerLine } = entry.component;
+		for (let v = 0; v < vertical; v++) {
+			for (let h = 0; h < horizontal; h++) {
+				let blockRow = row * vertical + v;
+				let blockColumn = column * horizontal + h;
+				decodeBlock(state, entry, (blockRow * blocksPerLine + blockColumn) * 64);
+			}
+		}
+	}
+}
+
+/** Consumes a restart marker and resets the DC predictions and end-of-band run. */
+function restart(state: ScanState): void {
+	state.reader.restart();
+	state.endOfBandRun = 0;
+	for (let entry of state.scan.components) entry.component.prediction = 0;
+}
+
+/** The block decoder for the scan's kind. */
+function pickDecoder(frame: Frame, scan: Scan): BlockDecoder {
+	if (!frame.progressive) return decodeSequential;
+	if (scan.spectralStart === 0)
+		return scan.approximationHigh === 0 ? decodeDCFirst : decodeDCRefine;
+	return scan.approximationHigh === 0 ? decodeACFirst : decodeACRefine;
+}
+
+/** A `size`-bit magnitude category value as the signed number T.81's EXTEND gives. */
+function extend(value: number, size: number): number {
+	return value < 1 << (size - 1) ? value - (1 << size) + 1 : value;
+}
+
+/** Reads one DC difference and adds it to the component's prediction. */
+function readDC(state: ScanState, entry: ScanComponent): number {
+	let size = decodeSymbol(state.reader, entry.dc);
+	if (size > 16) {
+		state.reader.corrupt();
+		return entry.component.prediction;
+	}
+	let difference = size === 0 ? 0 : extend(state.reader.bits(size), size);
+	entry.component.prediction += difference;
+	return entry.component.prediction;
+}
+
+/** A sequential block: the DC difference, then run-length coded AC coefficients. */
+function decodeSequential(state: ScanState, entry: ScanComponent, offset: number): void {
+	let reader = state.reader;
+	let coefficients = entry.component.coefficients;
+	coefficients[offset] = readDC(state, entry);
+	for (let k = 1; k < 64; k++) {
+		let symbol = decodeSymbol(reader, entry.ac);
+		let run = symbol >> 4;
+		let size = symbol & 15;
+		if (size === 0) {
+			if (run !== 15) return;
+			k += 15;
+			continue;
+		}
+		k += run;
+		if (k > 63) return reader.corrupt();
+		coefficients[offset + (ZIGZAG[k] ?? 0)] = extend(reader.bits(size), size);
+	}
+}
+
+/** The first pass over DC coefficients, scaled up by the scan's low bit position. */
+function decodeDCFirst(state: ScanState, entry: ScanComponent, offset: number): void {
+	entry.component.coefficients[offset] = readDC(state, entry) * (1 << state.scan.approximationLow);
+}
+
+/** One more bit of each DC coefficient. */
+function decodeDCRefine(state: ScanState, entry: ScanComponent, offset: number): void {
+	let coefficients = entry.component.coefficients;
+	if (state.reader.bit())
+		coefficients[offset] = (coefficients[offset] ?? 0) | (1 << state.scan.approximationLow);
+}
+
+/** Reads an end-of-band run of `1 << run` plus `run` more bits, counting this block. */
+function readEndOfBandRun(state: ScanState, run: number): void {
+	state.endOfBandRun = (1 << run) + state.reader.bits(run) - 1;
+}
+
+/** The first pass over a band of AC coefficients, scaled up by the scan's low bit position. */
+function decodeACFirst(state: ScanState, entry: ScanComponent, offset: number): void {
+	if (state.endOfBandRun > 0) {
+		state.endOfBandRun -= 1;
+		return;
+	}
+	let { reader, scan } = state;
+	let coefficients = entry.component.coefficients;
+	let scale = 1 << scan.approximationLow;
+	for (let k = scan.spectralStart; k <= scan.spectralEnd; k++) {
+		let symbol = decodeSymbol(reader, entry.ac);
+		let run = symbol >> 4;
+		let size = symbol & 15;
+		if (size === 0) {
+			if (run !== 15) return readEndOfBandRun(state, run);
+			k += 15;
+			continue;
+		}
+		k += run;
+		if (k > 63) return reader.corrupt();
+		coefficients[offset + (ZIGZAG[k] ?? 0)] = extend(reader.bits(size), size) * scale;
+	}
+}
+
+/**
+ * One more bit of a band of AC coefficients: a correction bit for each coefficient already
+ * nonzero, and newly nonzero coefficients of magnitude one placed after runs of zeros.
+ */
+function decodeACRefine(state: ScanState, entry: ScanComponent, offset: number): void {
+	let { reader, scan } = state;
+	let k = scan.spectralStart;
+	if (state.endOfBandRun === 0) k = refineBand(state, entry, offset);
+	if (state.endOfBandRun > 0) {
+		for (; k <= scan.spectralEnd; k++)
+			correct(reader, entry, offset + (ZIGZAG[k] ?? 0), scan.approximationLow);
+		state.endOfBandRun -= 1;
+	}
+}
+
+/**
+ * The coded part of a refinement block; returns where an end-of-band run starts, past the
+ * band's end when the block codes no run.
+ */
+function refineBand(state: ScanState, entry: ScanComponent, offset: number): number {
+	let { reader, scan } = state;
+	let coefficients = entry.component.coefficients;
+	let bit = 1 << scan.approximationLow;
+	let k = scan.spectralStart;
+	for (; k <= scan.spectralEnd; k++) {
+		let symbol = decodeSymbol(reader, entry.ac);
+		let run = symbol >> 4;
+		let value = 0;
+		if ((symbol & 15) !== 0) {
+			value = reader.bit() ? bit : -bit;
+		} else if (run !== 15) {
+			state.endOfBandRun = (1 << run) + reader.bits(run);
+			return k;
+		}
+		k = skipZeros(reader, entry, offset, k, run, scan);
+		if (value === 0) continue;
+		if (k > scan.spectralEnd) {
+			reader.corrupt();
+			return k;
+		}
+		coefficients[offset + (ZIGZAG[k] ?? 0)] = value;
+	}
+	return k;
+}
+
+/**
+ * Advances from `k` past `run` still-zero coefficients, correcting every nonzero one passed;
+ * returns the position of the zero coefficient that ends the run.
+ */
+function skipZeros(
+	reader: BitReader,
+	entry: ScanComponent,
+	offset: number,
+	start: number,
+	run: number,
+	scan: Scan,
+): number {
+	let remaining = run;
+	let k = start;
+	for (; k <= scan.spectralEnd; k++) {
+		let at = offset + (ZIGZAG[k] ?? 0);
+		if (entry.component.coefficients[at] !== 0) correct(reader, entry, at, scan.approximationLow);
+		else if (remaining === 0) return k;
+		else remaining -= 1;
+	}
+	return k;
+}
+
+/** Applies a correction bit to a coefficient already nonzero, growing its magnitude. */
+function correct(reader: BitReader, entry: ScanComponent, at: number, low: number): void {
+	let coefficients = entry.component.coefficients;
+	let value = coefficients[at] ?? 0;
+	if (value === 0 || !reader.bit()) return;
+	let bit = 1 << low;
+	if ((value & bit) !== 0) return;
+	coefficients[at] = value >= 0 ? value + bit : value - bit;
+}

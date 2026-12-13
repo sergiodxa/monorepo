@@ -1,0 +1,17 @@
+{
+	"name": "@sdxc/jpeg",
+	"version": "0.0.1",
+	"description": "Baseline and progressive JPEG decoder and encoder in TypeScript, with no WebAssembly",
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@sdxc/image": "workspace:*",
+		"@sdxc/result": "workspace:*"
+	}
+}
