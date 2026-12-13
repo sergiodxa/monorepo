@@ -156,6 +156,39 @@ for (let paragraph of paragraphs) {
 }
 ```
 
+## Performance
+
+Each library draws the same documents the way its own documentation shows: a text invoice
+with a logo, wrapped descriptions and page breaks, and an A2 poster of large images. This
+package's invoice lays out and draws row by row and yields to the event loop whenever 4 ms of
+work have passed; the others have no point to yield at.
+
+<!-- bench:start -->
+
+Median milliseconds per document / longest event-loop block during it, measured by a 1 ms interval, on Apple M5 (10 cores), 2026-12-13. Bold is the best in its row; "unsupported" means the library cannot draw that image. Run `bun packages/pdf/bench/run.ts` to refresh.
+
+| Bun 1.4.2                        |           @sdxc/pdf | PDFKit 0.21.0 | pdf-lib 1.17.1 | react-pdf 4.9.2 |
+| -------------------------------- | ------------------: | ------------: | -------------: | --------------: |
+| invoice, 3 pages                 |   **9.0** / **8.2** |   22.2 / 22.2 |      132 / 116 |     43.7 / 43.7 |
+| invoice, 10 pages                |  **16.3** / **8.1** |   34.0 / 34.0 |      317 / 298 |       145 / 145 |
+| invoice, 30 pages                | **42.5** / **13.8** |     112 / 112 |      852 / 818 |       798 / 798 |
+| poster, 4000×3000 JPEG           |   **1.0** / **1.0** |     3.9 / 3.9 |     15.9 / 9.9 |     42.7 / 42.7 |
+| poster, 3000×2000 PNG with alpha |  **267** / **19.9** |     297 / 297 |      701 / 576 |       420 / 420 |
+| poster, 2400×1029 lossy WebP     |         unsupported |   unsupported |    unsupported |     unsupported |
+| poster, JPEG + PNG + WebP        |         unsupported |   unsupported |    unsupported |     unsupported |
+
+| Node v26.15.0                    |          @sdxc/pdf | PDFKit 0.21.0 | pdf-lib 1.17.1 | react-pdf 4.9.2 |
+| -------------------------------- | -----------------: | ------------: | -------------: | --------------: |
+| invoice, 3 pages                 |  **7.9** / **4.4** |   24.2 / 24.2 |    89.8 / 79.9 |     47.8 / 47.8 |
+| invoice, 10 pages                | **20.3** / **7.9** |   47.1 / 47.1 |      254 / 227 |       216 / 216 |
+| invoice, 30 pages                | **56.6** / **7.8** |     130 / 130 |      714 / 684 |     1140 / 1140 |
+| poster, 4000×3000 JPEG           |  **1.5** / **1.3** |     8.8 / 8.8 |    19.4 / 13.0 |     67.7 / 67.7 |
+| poster, 3000×2000 PNG with alpha |     501 / **23.8** | **449** / 449 |     1232 / 985 |       746 / 746 |
+| poster, 2400×1029 lossy WebP     |        unsupported |   unsupported |    unsupported |     unsupported |
+| poster, JPEG + PNG + WebP        |        unsupported |   unsupported |    unsupported |     unsupported |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published, written `YYYY.M.D`, so `2026.9.4` is the release from 4 September 2026. At most one release goes out per day.
