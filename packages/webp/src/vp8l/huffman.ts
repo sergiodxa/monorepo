@@ -16,7 +16,7 @@ import { corrupt, truncated } from "../errors.js";
 import type { BitReader } from "./bit-reader.js";
 
 /** Bits the root table resolves; longer codes continue in a second-level table. */
-const ROOT_BITS = 8;
+export const ROOT_BITS = 8;
 
 /** The longest code length VP8L allows. */
 const MAX_LENGTH = 15;
@@ -25,8 +25,8 @@ const MAX_LENGTH = 15;
 const CODE_LENGTH_ORDER = [17, 18, 0, 1, 2, 3, 4, 5, 16, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 
 /**
- * A built prefix code: entries packed as `bits << 16 | value`. A one-entry table is a code with
- * a single symbol, which reads no bits.
+ * A built prefix code: entries packed as `bits << 16 | value`, the first 256 indexed by the
+ * next 8 bits. A code with a single symbol fills the root with entries of 0 bits.
  */
 export type PrefixCode = Int32Array;
 
@@ -100,7 +100,7 @@ export function buildPrefixCode(lengths: Uint8Array): PrefixCode | undefined {
 	let used = lengths.length - (count[0] ?? 0);
 	if (used === 0) return undefined;
 	let sorted = sortSymbols(lengths, count);
-	if (used === 1) return Int32Array.of(sorted[0] ?? 0);
+	if (used === 1) return new Int32Array(1 << ROOT_BITS).fill(sorted[0] ?? 0);
 	if (!isComplete(count)) return undefined;
 	return Int32Array.from(fillTable(count, sorted));
 }
@@ -140,7 +140,6 @@ function fillTable(count: Int32Array, sorted: Int32Array): number[] {
 
 /** Reads one symbol of `code` from `reader`. */
 export function readSymbol(code: PrefixCode, reader: BitReader): number {
-	if (code.length === 1) return code[0] ?? 0;
 	let bits = reader.peek(MAX_LENGTH);
 	let entry = code[bits & 0xff] ?? 0;
 	let length = entry >>> 16;

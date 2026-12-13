@@ -2,7 +2,7 @@
  * The inverses of VP8L's four transforms, each applied in place over ARGB words: the predictor
  * adds back one of 14 neighbor predictions per block, the color transform adds back the
  * green- and red-driven deltas, subtract-green adds green to red and blue, and color indexing
- * looks bundled palette indexes up.
+ * looks bundled palette indexes up. Work goes span by span, a block's mode chosen once per span.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,96 +13,191 @@ const BLACK = 0xff000000;
 
 /** Channel-wise sum of two ARGB words, each channel modulo 256. */
 function addPixels(a: number, b: number): number {
-	let alphaGreen = ((a & 0xff00ff00) + (b & 0xff00ff00)) & 0xff00ff00;
-	let redBlue = ((a & 0x00ff00ff) + (b & 0x00ff00ff)) & 0x00ff00ff;
-	return (alphaGreen | redBlue) >>> 0;
+	return (
+		(((a & 0xff00ff00) + (b & 0xff00ff00)) & 0xff00ff00) |
+		(((a & 0x00ff00ff) + (b & 0x00ff00ff)) & 0x00ff00ff)
+	);
 }
 
 /** Channel-wise floor average of two ARGB words. */
 function average(a: number, b: number): number {
-	return ((((a ^ b) & 0xfefefefe) >>> 1) + (a & b)) >>> 0;
+	return ((((a ^ b) & 0xfefefefe) >>> 1) + (a & b)) | 0;
 }
 
-/** `a` clamped to a byte. */
-function clamp(a: number): number {
-	if (a < 0) return 0;
-	return a > 255 ? 255 : a;
+/** `value` clamped to a byte. */
+function clamp(value: number): number {
+	if ((value & ~0xff) === 0) return value;
+	return value < 0 ? 0 : 255;
 }
 
 /** Channel-wise `clamp(a + b - c)`. */
 function clampAddSubtractFull(a: number, b: number, c: number): number {
-	let result = 0;
-	for (let shift = 0; shift < 32; shift += 8) {
-		let value = clamp(((a >>> shift) & 0xff) + ((b >>> shift) & 0xff) - ((c >>> shift) & 0xff));
-		result |= value << shift;
-	}
-	return result >>> 0;
+	return (
+		(clamp((a >>> 24) + (b >>> 24) - (c >>> 24)) << 24) |
+		(clamp(((a >>> 16) & 0xff) + ((b >>> 16) & 0xff) - ((c >>> 16) & 0xff)) << 16) |
+		(clamp(((a >>> 8) & 0xff) + ((b >>> 8) & 0xff) - ((c >>> 8) & 0xff)) << 8) |
+		clamp((a & 0xff) + (b & 0xff) - (c & 0xff))
+	);
 }
 
-/** Channel-wise `clamp(a + (a - b) / 2)`, the division truncating toward zero. */
+/** One channel of `clamp(a + (a - b) / 2)`, the division truncating toward zero. */
+function halfStep(a: number, b: number): number {
+	let difference = a - b;
+	return clamp(a + ((difference + (difference >>> 31)) >> 1));
+}
+
+/** Channel-wise `clamp(a + (a - b) / 2)`. */
 function clampAddSubtractHalf(a: number, b: number): number {
-	let result = 0;
-	for (let shift = 0; shift < 32; shift += 8) {
-		let x = (a >>> shift) & 0xff;
-		let y = (b >>> shift) & 0xff;
-		result |= clamp(x + Math.trunc((x - y) / 2)) << shift;
-	}
-	return result >>> 0;
+	return (
+		(halfStep(a >>> 24, b >>> 24) << 24) |
+		(halfStep((a >>> 16) & 0xff, (b >>> 16) & 0xff) << 16) |
+		(halfStep((a >>> 8) & 0xff, (b >>> 8) & 0xff) << 8) |
+		halfStep(a & 0xff, b & 0xff)
+	);
+}
+
+/** `|value|` for a 32-bit integer. */
+function abs(value: number): number {
+	let sign = value >> 31;
+	return (value ^ sign) - sign;
 }
 
 /** Left or top, whichever is closer to the gradient estimate `left + top - topLeft`. */
 function select(left: number, top: number, topLeft: number): number {
-	let estimateToLeft = 0;
-	let estimateToTop = 0;
-	for (let shift = 0; shift < 32; shift += 8) {
-		let l = (left >>> shift) & 0xff;
-		let t = (top >>> shift) & 0xff;
-		let estimate = l + t - ((topLeft >>> shift) & 0xff);
-		estimateToLeft += Math.abs(estimate - l);
-		estimateToTop += Math.abs(estimate - t);
-	}
-	return estimateToLeft < estimateToTop ? left : top;
+	let toLeft =
+		abs((top >>> 24) - (topLeft >>> 24)) +
+		abs(((top >>> 16) & 0xff) - ((topLeft >>> 16) & 0xff)) +
+		abs(((top >>> 8) & 0xff) - ((topLeft >>> 8) & 0xff)) +
+		abs((top & 0xff) - (topLeft & 0xff));
+	let toTop =
+		abs((left >>> 24) - (topLeft >>> 24)) +
+		abs(((left >>> 16) & 0xff) - ((topLeft >>> 16) & 0xff)) +
+		abs(((left >>> 8) & 0xff) - ((topLeft >>> 8) & 0xff)) +
+		abs((left & 0xff) - (topLeft & 0xff));
+	return toLeft < toTop ? left : top;
 }
 
 /**
- * The prediction for the pixel at `index` under `mode`. The top-right neighbor of the last
- * column is the first pixel of the current row, which the flat layout yields on its own.
+ * Adds `mode`'s prediction to pixels `start..end` of one row (never its first pixel), `width`
+ * apart from the row above. Each pixel's left neighbor is the one just restored. The top-right
+ * neighbor of the last column is the first pixel of the current row, which the flat layout
+ * yields on its own.
  */
-function predict(mode: number, pixels: Uint32Array, index: number, width: number): number {
-	let left = pixels[index - 1] as number;
-	let top = pixels[index - width] as number;
+function addSpan(pixels: Uint32Array, start: number, end: number, width: number, mode: number) {
+	let left = pixels[start - 1] as number;
+	let i = start;
 	switch (mode) {
 		case 1:
-			return left;
+			for (; i < end; i++) left = pixels[i] = addPixels(pixels[i] as number, left);
+			return;
 		case 2:
-			return top;
+			for (; i < end; i++) pixels[i] = addPixels(pixels[i] as number, pixels[i - width] as number);
+			return;
 		case 3:
-			return pixels[index - width + 1] as number;
+			for (; i < end; i++)
+				pixels[i] = addPixels(pixels[i] as number, pixels[i - width + 1] as number);
+			return;
 		case 4:
-			return pixels[index - width - 1] as number;
+			for (; i < end; i++)
+				pixels[i] = addPixels(pixels[i] as number, pixels[i - width - 1] as number);
+			return;
 		case 5:
-			return average(average(left, pixels[index - width + 1] as number), top);
+			for (; i < end; i++) {
+				let top = i - width;
+				let predicted = average(average(left, pixels[top + 1] as number), pixels[top] as number);
+				left = pixels[i] = addPixels(pixels[i] as number, predicted);
+			}
+			return;
 		case 6:
-			return average(left, pixels[index - width - 1] as number);
+			for (; i < end; i++) {
+				left = pixels[i] = addPixels(
+					pixels[i] as number,
+					average(left, pixels[i - width - 1] as number),
+				);
+			}
+			return;
 		case 7:
-			return average(left, top);
-		case 8:
-			return average(pixels[index - width - 1] as number, top);
-		case 9:
-			return average(top, pixels[index - width + 1] as number);
-		case 10:
-			return average(
-				average(left, pixels[index - width - 1] as number),
-				average(top, pixels[index - width + 1] as number),
-			);
-		case 11:
-			return select(left, top, pixels[index - width - 1] as number);
-		case 12:
-			return clampAddSubtractFull(left, top, pixels[index - width - 1] as number);
-		case 13:
-			return clampAddSubtractHalf(average(left, top), pixels[index - width - 1] as number);
+			for (; i < end; i++) {
+				left = pixels[i] = addPixels(
+					pixels[i] as number,
+					average(left, pixels[i - width] as number),
+				);
+			}
+			return;
 		default:
-			return BLACK;
+			addSpanGradient(pixels, start, end, width, mode);
+	}
+}
+
+/** `addSpan` for modes 8 to 15, which read the corner or combine several neighbors. */
+function addSpanGradient(
+	pixels: Uint32Array,
+	start: number,
+	end: number,
+	width: number,
+	mode: number,
+) {
+	let left = pixels[start - 1] as number;
+	let i = start;
+	switch (mode) {
+		case 8:
+			for (; i < end; i++) {
+				let top = i - width;
+				pixels[i] = addPixels(
+					pixels[i] as number,
+					average(pixels[top - 1] as number, pixels[top] as number),
+				);
+			}
+			return;
+		case 9:
+			for (; i < end; i++) {
+				let top = i - width;
+				pixels[i] = addPixels(
+					pixels[i] as number,
+					average(pixels[top] as number, pixels[top + 1] as number),
+				);
+			}
+			return;
+		case 10:
+			for (; i < end; i++) {
+				let top = i - width;
+				let predicted = average(
+					average(left, pixels[top - 1] as number),
+					average(pixels[top] as number, pixels[top + 1] as number),
+				);
+				left = pixels[i] = addPixels(pixels[i] as number, predicted);
+			}
+			return;
+		case 11:
+			for (; i < end; i++) {
+				let top = i - width;
+				let predicted = select(left, pixels[top] as number, pixels[top - 1] as number);
+				left = pixels[i] = addPixels(pixels[i] as number, predicted);
+			}
+			return;
+		case 12:
+			for (; i < end; i++) {
+				let top = i - width;
+				let predicted = clampAddSubtractFull(
+					left,
+					pixels[top] as number,
+					pixels[top - 1] as number,
+				);
+				left = pixels[i] = addPixels(pixels[i] as number, predicted);
+			}
+			return;
+		case 13:
+			for (; i < end; i++) {
+				let top = i - width;
+				let predicted = clampAddSubtractHalf(
+					average(left, pixels[top] as number),
+					pixels[top - 1] as number,
+				);
+				left = pixels[i] = addPixels(pixels[i] as number, predicted);
+			}
+			return;
+		default:
+			for (; i < end; i++) pixels[i] = addPixels(pixels[i] as number, BLACK);
 	}
 }
 
@@ -118,24 +213,23 @@ export function inversePredictor(
 	modes: Uint32Array,
 ) {
 	let blocksWide = (width + (1 << bits) - 1) >>> bits;
+	let block = 1 << bits;
 	pixels[0] = addPixels(pixels[0] as number, BLACK);
-	for (let x = 1; x < width; x++)
-		pixels[x] = addPixels(pixels[x] as number, pixels[x - 1] as number);
+	addSpan(pixels, 1, width, width, 1);
 	for (let y = 1; y < height; y++) {
 		let row = y * width;
 		let blockRow = (y >>> bits) * blocksWide;
 		pixels[row] = addPixels(pixels[row] as number, pixels[row - width] as number);
-		for (let x = 1; x < width; x++) {
+		for (let x = 0; x < width; x += block) {
 			let mode = ((modes[blockRow + (x >>> bits)] as number) >>> 8) & 0xf;
-			let index = row + x;
-			pixels[index] = addPixels(pixels[index] as number, predict(mode, pixels, index, width));
+			addSpan(pixels, row + Math.max(x, 1), row + Math.min(x + block, width), width, mode);
 		}
 	}
 }
 
-/** `(t * c) >> 5` with both bytes read as signed 8-bit values. */
+/** `(t * c) >> 5` with `t` a signed multiplier and `c` a byte read as signed. */
 function colorDelta(t: number, c: number): number {
-	return (((t << 24) >> 24) * ((c << 24) >> 24)) >> 5;
+	return (t * ((c << 24) >> 24)) >> 5;
 }
 
 /** Undoes the color transform; blue's red-driven delta uses the already restored red. */
@@ -147,17 +241,24 @@ export function inverseColor(
 	elements: Uint32Array,
 ) {
 	let blocksWide = (width + (1 << bits) - 1) >>> bits;
+	let block = 1 << bits;
 	for (let y = 0; y < height; y++) {
 		let blockRow = (y >>> bits) * blocksWide;
-		for (let x = 0; x < width; x++) {
+		let row = y * width;
+		for (let x = 0; x < width; x += block) {
 			let element = elements[blockRow + (x >>> bits)] as number;
-			let index = y * width + x;
-			let argb = pixels[index] as number;
-			let green = (argb >>> 8) & 0xff;
-			let red = ((argb >>> 16) + colorDelta(element & 0xff, green)) & 0xff;
-			let blue = (argb & 0xff) + colorDelta((element >>> 8) & 0xff, green);
-			blue = (blue + colorDelta((element >>> 16) & 0xff, red)) & 0xff;
-			pixels[index] = ((argb & 0xff00ff00) | (red << 16) | blue) >>> 0;
+			let greenToRed = (element << 24) >> 24;
+			let greenToBlue = (element << 16) >> 24;
+			let redToBlue = (element << 8) >> 24;
+			let end = row + Math.min(x + block, width);
+			for (let index = row + x; index < end; index++) {
+				let argb = pixels[index] as number;
+				let green = (argb >>> 8) & 0xff;
+				let red = ((argb >>> 16) + colorDelta(greenToRed, green)) & 0xff;
+				let blue =
+					((argb & 0xff) + colorDelta(greenToBlue, green) + colorDelta(redToBlue, red)) & 0xff;
+				pixels[index] = (argb & 0xff00ff00) | (red << 16) | blue;
+			}
 		}
 	}
 }
@@ -167,8 +268,8 @@ export function inverseSubtractGreen(pixels: Uint32Array) {
 	for (let index = 0; index < pixels.length; index++) {
 		let argb = pixels[index] as number;
 		let green = (argb >>> 8) & 0xff;
-		let redBlue = ((argb & 0x00ff00ff) + ((green << 16) | green)) & 0x00ff00ff;
-		pixels[index] = ((argb & 0xff00ff00) | redBlue) >>> 0;
+		pixels[index] =
+			(argb & 0xff00ff00) | (((argb & 0x00ff00ff) + ((green << 16) | green)) & 0x00ff00ff);
 	}
 }
 
@@ -193,11 +294,12 @@ export function inverseColorIndexing(
 	let indexMask = (1 << indexBits) - 1;
 	let perPixel = (1 << bits) - 1;
 	let pixels = new Uint32Array(width * height);
+	let out = 0;
 	for (let y = 0; y < height; y++) {
+		let source = y * packedWidth;
 		for (let x = 0; x < width; x++) {
-			let green = ((packed[y * packedWidth + (x >>> bits)] as number) >>> 8) & 0xff;
-			let index = (green >>> ((x & perPixel) * indexBits)) & indexMask;
-			pixels[y * width + x] = colors[index] as number;
+			let green = ((packed[source + (x >>> bits)] as number) >>> 8) & 0xff;
+			pixels[out++] = colors[(green >>> ((x & perPixel) * indexBits)) & indexMask] as number;
 		}
 	}
 	return pixels;

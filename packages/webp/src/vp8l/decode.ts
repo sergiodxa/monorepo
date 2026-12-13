@@ -147,18 +147,26 @@ export function decodeLosslessStream(
 	return success(pixels);
 }
 
-/** Converts ARGB words to straight RGBA bytes. */
+/** Whether a `Uint32Array` stores its words least significant byte first, as nearly all do. */
+const LITTLE_ENDIAN = new Uint8Array(Uint32Array.of(1).buffer)[0] === 1;
+
+/**
+ * Reorders ARGB words in place so their bytes read as straight RGBA, and returns those bytes:
+ * a view over the same buffer, so the conversion allocates nothing.
+ */
 export function argbToRgba(pixels: Uint32Array): Uint8ClampedArray {
-	let out = new Uint8ClampedArray(pixels.length * 4);
-	for (let index = 0; index < pixels.length; index++) {
-		let argb = pixels[index] as number;
-		let offset = index * 4;
-		out[offset] = (argb >>> 16) & 0xff;
-		out[offset + 1] = (argb >>> 8) & 0xff;
-		out[offset + 2] = argb & 0xff;
-		out[offset + 3] = argb >>> 24;
+	if (LITTLE_ENDIAN) {
+		for (let index = 0; index < pixels.length; index++) {
+			let argb = pixels[index] as number;
+			pixels[index] = (argb & 0xff00ff00) | ((argb >>> 16) & 0xff) | ((argb & 0xff) << 16);
+		}
+	} else {
+		for (let index = 0; index < pixels.length; index++) {
+			let argb = pixels[index] as number;
+			pixels[index] = (argb << 8) | (argb >>> 24);
+		}
 	}
-	return out;
+	return new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.length * 4);
 }
 
 /** Decodes a complete VP8L chunk payload into its header and ARGB pixels. */
