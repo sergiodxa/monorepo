@@ -9,6 +9,7 @@
 
 import type { Font } from "@sdxc/font";
 
+import { png } from "@sdxc/png";
 import { Canvas, color, Path, radialGradient, TRANSPARENT, withAlpha } from "@sdxc/raster";
 
 import {
@@ -104,7 +105,7 @@ export async function renderOgImage(fonts: OgImage.Fonts): Promise<Uint8Array> {
 		paint: PALETTE.inkSoft,
 	});
 	drawHost(canvas, fonts.mono);
-	return canvas.toPNG();
+	return png.encode(canvas.toImage());
 }
 
 /** A faint grid that fades out from the middle, so the type stays the loudest thing. */
