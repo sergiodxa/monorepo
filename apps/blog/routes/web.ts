@@ -136,6 +136,23 @@ export default route({
 	},
 
 	/**
+	 * Malfoid Puzzle's pages, the sliding puzzle game's own, in its emerald and gold look. The
+	 * three HTML pages are the Marketing, Support and Privacy Policy URLs of its App Store listing,
+	 * so their paths never change.
+	 */
+	malfoidPuzzle: {
+		landing: get("/apps/malfoid/puzzle"),
+		/**
+		 * Answers to the questions players ask and the support form: the form on `GET`, a request on
+		 * `POST` at the same address, so a failed submission re-renders where the visitor is.
+		 */
+		support: form("/apps/malfoid/puzzle/support"),
+		/** The game's privacy policy, plus the same policy as Markdown on its own route. */
+		privacy: get("/apps/malfoid/puzzle/privacy"),
+		privacyMarkdown: get("/apps/malfoid/puzzle/privacy.md"),
+	},
+
+	/**
 	 * The press kit sent to events and podcasts that need the author's bio and photos, which
 	 * takes invitations on `POST` at the same address, plus the same kit as Markdown, which
 	 * pastes cleanly into a speaker form.

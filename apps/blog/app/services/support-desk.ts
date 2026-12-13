@@ -19,6 +19,7 @@ import { authorEmail } from "@sdxc/spam/author-email";
 import { stopForumSpam } from "@sdxc/spam/stop-forum-spam";
 
 import type { SupportRequest } from "~/app/http/validators/encore-support";
+import type { MalfoidPuzzleSupportRequest } from "~/app/http/validators/malfoid-puzzle-support";
 import type { MalfoidSupportRequest } from "~/app/http/validators/malfoid-support";
 import type { PressContact } from "~/app/http/validators/press-contact";
 import type { WakabaSupportRequest } from "~/app/http/validators/wakaba-support";
@@ -47,6 +48,12 @@ export const WAKABA_SENDER: Address = {
 export const MALFOID_SENDER: Address = {
 	email: "malfoid@support.sergiodxa.com",
 	name: "Malfoid Stickers Support",
+};
+
+/** Mailbox Malfoid Puzzle support requests are sent from, on the same verified sending domain. */
+export const MALFOID_PUZZLE_SENDER: Address = {
+	email: "puzzle@support.sergiodxa.com",
+	name: "Malfoid Puzzle Support",
 };
 
 /** Mailbox press kit invitations are sent from, on the same verified sending domain. */
@@ -245,6 +252,33 @@ export class SupportDesk {
 		let sent = await this.#mailer.send(emails.malfoid.support, {
 			to: this.#inbox,
 			from: MALFOID_SENDER,
+			props: { request, flagged },
+		});
+		if (isFailure(sent)) {
+			return failure(new SupportDeliveryError("rejected", { cause: sent.error }));
+		}
+		return success(undefined);
+	}
+
+	/**
+	 * Mails a Malfoid Puzzle support request to the support inbox, from
+	 * {@link MALFOID_PUZZLE_SENDER}, and waits for the provider's answer. An `unsure` assessment
+	 * is delivered flagged, with its signals.
+	 *
+	 * @param request The validated submission.
+	 * @param assessment The spam assessment, flagged in the email when unsure.
+	 * @returns Success once the provider accepted the message.
+	 */
+	async deliverMalfoidPuzzle(
+		request: MalfoidPuzzleSupportRequest,
+		assessment?: SpamFilter.Assessment,
+	): Promise<Result<void, SupportDeliveryError>> {
+		if (!this.#mailer || !this.#inbox) return failure(new SupportDeliveryError("unconfigured"));
+
+		let flagged = assessment?.verdict === "unsure" ? assessment : undefined;
+		let sent = await this.#mailer.send(emails.malfoidPuzzle.support, {
+			to: this.#inbox,
+			from: MALFOID_PUZZLE_SENDER,
 			props: { request, flagged },
 		});
 		if (isFailure(sent)) {

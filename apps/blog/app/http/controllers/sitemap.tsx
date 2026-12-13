@@ -58,6 +58,12 @@ export default createAction(
 			encore: { landing: true, support: { index: true }, privacy: true, privacyMarkdown: false },
 			wakaba: { landing: true, support: { index: true }, privacy: true, privacyMarkdown: false },
 			malfoid: { landing: true, support: { index: true }, privacy: true, privacyMarkdown: false },
+			malfoidPuzzle: {
+				landing: true,
+				support: { index: true },
+				privacy: true,
+				privacyMarkdown: false,
+			},
 			press: { index: true },
 			pressMarkdown: false,
 			about: true,

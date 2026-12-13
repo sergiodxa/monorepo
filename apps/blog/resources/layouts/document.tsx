@@ -26,6 +26,7 @@ import "~/resources/css/highlight.css";
 import "~/resources/css/encore.css";
 import "~/resources/css/wakaba.css";
 import "~/resources/css/malfoid.css";
+import "~/resources/css/malfoid-puzzle.css";
 
 /**
  * The profiles `rel="me"` claims as the site owner's, which is how an IndieWeb reader

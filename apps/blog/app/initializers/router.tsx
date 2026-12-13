@@ -410,6 +410,24 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		lazy(() => import("~/app/http/controllers/malfoid-privacy").then((it) => it.markdownPage)),
 	);
 	router.map(
+		routes.malfoidPuzzle.landing,
+		lazy(() => import("~/app/http/controllers/malfoid-puzzle")),
+	);
+	router.map(
+		routes.malfoidPuzzle.support,
+		lazy(() => import("~/app/http/controllers/malfoid-puzzle-support"), contactGuards),
+	);
+	router.map(
+		routes.malfoidPuzzle.privacy,
+		lazy(() => import("~/app/http/controllers/malfoid-puzzle-privacy")),
+	);
+	router.map(
+		routes.malfoidPuzzle.privacyMarkdown,
+		lazy(() =>
+			import("~/app/http/controllers/malfoid-puzzle-privacy").then((it) => it.markdownPage),
+		),
+	);
+	router.map(
 		routes.press,
 		lazy(() => import("~/app/http/controllers/press"), contactGuards),
 	);

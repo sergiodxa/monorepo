@@ -31,6 +31,10 @@ mail.map(
 	lazy(() => import("~/app/emails/malfoid/support")),
 );
 mail.map(
+	emails.malfoidPuzzle.support,
+	lazy(() => import("~/app/emails/malfoid-puzzle/support")),
+);
+mail.map(
 	emails.press.contact,
 	lazy(() => import("~/app/emails/press/contact")),
 );
