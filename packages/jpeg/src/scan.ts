@@ -6,16 +6,24 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { BitReader, ReadStatus } from "./bit-reader.js";
+import type { BitReader } from "./bit-reader.js";
 import type { Frame, Scan, ScanComponent } from "./frame.js";
 
-import { decodeSymbol } from "./huffman.js";
+import { decodeSymbol, extend } from "./huffman.js";
 import { ZIGZAG } from "./tables.js";
 
-/** What a block decoder reads with and carries from one block to the next. */
-interface ScanState {
+/** What a block decoder reads with and carries from one block and one MCU row to the next. */
+export interface ScanState {
 	reader: BitReader;
 	scan: Scan;
+	decodeBlock: BlockDecoder;
+	restartInterval: number;
+	/** Whether the scan codes one component, so an MCU is one block of its own grid. */
+	single: boolean;
+	/** MCUs per row of the scan. */
+	mcusPerLine: number;
+	/** Rows of MCUs in the scan. */
+	mcuRows: number;
 	/** Blocks left in the current end-of-band run, which code no further coefficients. */
 	endOfBandRun: number;
 }
@@ -23,36 +31,47 @@ interface ScanState {
 /** Decodes the block at `offset` of one component's coefficients. */
 type BlockDecoder = (state: ScanState, entry: ScanComponent, offset: number) => void;
 
-/**
- * Decodes every MCU of `scan` from `reader`, consuming a restart marker every
- * `restartInterval` MCUs. Stops at the first MCU that reads past the data or a bad code.
- */
-export function decodeScan(
+/** The state for decoding `scan` one row of MCUs at a time, with DC predictions reset. */
+export function startScan(
 	frame: Frame,
 	scan: Scan,
 	reader: BitReader,
 	restartInterval: number,
-): ReadStatus {
-	let state: ScanState = { reader, scan, endOfBandRun: 0 };
-	let decodeBlock = pickDecoder(frame, scan);
+): ScanState {
 	for (let entry of scan.components) entry.component.prediction = 0;
 	let single = scan.components.length === 1;
-	let first = scan.components[0];
-	let blocksPerLine = single && first ? Math.ceil(first.component.width / 8) : frame.mcusPerLine;
-	let total =
-		single && first
-			? blocksPerLine * Math.ceil(first.component.height / 8)
-			: frame.mcusPerLine * frame.mcusPerColumn;
-	for (let mcu = 0; mcu < total; mcu++) {
-		if (restartInterval > 0 && mcu > 0 && mcu % restartInterval === 0) restart(state);
-		let row = Math.floor(mcu / blocksPerLine);
-		let column = mcu - row * blocksPerLine;
-		if (single && first)
+	let first = scan.components[0]?.component;
+	return {
+		reader,
+		scan,
+		decodeBlock: pickDecoder(frame, scan),
+		restartInterval,
+		single,
+		mcusPerLine: single && first ? Math.ceil(first.width / 8) : frame.mcusPerLine,
+		mcuRows: single && first ? Math.ceil(first.height / 8) : frame.mcusPerColumn,
+		endOfBandRun: 0,
+	};
+}
+
+/**
+ * Decodes MCU row `row` of the scan, consuming a restart marker every `restartInterval` MCUs.
+ * Stops at the first MCU that reads past the data or a bad code, leaving `reader.status` set.
+ */
+export function decodeScanRow(state: ScanState, row: number): void {
+	let { reader, mcusPerLine, restartInterval, decodeBlock } = state;
+	let first = state.scan.components[0];
+	for (let column = 0; column < mcusPerLine; column++) {
+		let mcu = row * mcusPerLine + column;
+		if (restartInterval > 0 && mcu > 0 && mcu % restartInterval === 0) {
+			restart(state);
+			if (reader.status !== "ok") return;
+		}
+		if (state.single && first)
 			decodeBlock(state, first, (row * first.component.blocksPerLine + column) * 64);
 		else decodeMCU(state, decodeBlock, row, column);
-		if (reader.status !== "ok") return reader.status;
+		reader.check();
+		if (reader.status !== "ok") return;
 	}
-	return "ok";
 }
 
 /** Decodes the blocks each component contributes to the MCU at `row`, `column`. */
@@ -82,11 +101,6 @@ function pickDecoder(frame: Frame, scan: Scan): BlockDecoder {
 	if (scan.spectralStart === 0)
 		return scan.approximationHigh === 0 ? decodeDCFirst : decodeDCRefine;
 	return scan.approximationHigh === 0 ? decodeACFirst : decodeACRefine;
-}
-
-/** A `size`-bit magnitude category value as the signed number T.81's EXTEND gives. */
-function extend(value: number, size: number): number {
-	return value < 1 << (size - 1) ? value - (1 << size) + 1 : value;
 }
 
 /** Reads one DC difference and adds it to the component's prediction. */

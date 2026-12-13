@@ -46,7 +46,7 @@ describe("decodeSymbol", () => {
 		);
 		let spec = optimalSpec(frequencies);
 		let codes = assignCodes(spec);
-		let table = buildDecodeTable(spec);
+		let table = buildDecodeTable(spec, true);
 		let symbols = Array.from({ length: 200 }, (_, index) => (index * 37) % 200);
 		let writer = new BitWriter();
 		for (let symbol of symbols) writer.bits(codes.codes[symbol] ?? 0, codes.sizes[symbol] ?? 0);
@@ -55,5 +55,17 @@ describe("decodeSymbol", () => {
 		let decoded = symbols.map(() => (table ? decodeSymbol(reader, table) : -1));
 		expect(decoded).toEqual(symbols);
 		expect(reader.status).toBe("ok");
+	});
+
+	test("resolves a short AC code and its magnitude bits in one lookup, leaving EOB to the slow path", () => {
+		let counts = new Uint8Array(16);
+		counts[1] = 2;
+		let table = buildDecodeTable({ counts, values: new Uint8Array([0x00, 0x12]) }, true);
+		let fast = table?.fast ?? new Int32Array(512);
+		expect(fast[0b00_0000000]).toBe(0);
+		let positive = fast[0b01_11_00000] ?? 0;
+		expect([positive >> 8, (positive >> 4) & 15, positive & 15]).toEqual([3, 1, 4]);
+		let negative = fast[0b01_00_00000] ?? 0;
+		expect(negative >> 8).toBe(-3);
 	});
 });

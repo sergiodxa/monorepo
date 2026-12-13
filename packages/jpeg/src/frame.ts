@@ -51,7 +51,10 @@ export interface Component {
 	blocksPerLine: number;
 	/** Blocks down, padded to whole MCUs. */
 	blocksPerColumn: number;
-	/** 64 coefficients per block in natural order. */
+	/**
+	 * 64 coefficients per block in natural order, allocated by {@link allocateCoefficients}
+	 * for a frame decoded scan by scan; empty while blocks are decoded straight to samples.
+	 */
 	coefficients: Int16Array;
 	/** The table in effect at the component's first scan, as libjpeg latches it. */
 	quantization: Uint16Array | undefined;
@@ -96,11 +99,25 @@ export interface Scan {
 
 /** A table that matches no code, standing in where a scan reads no symbols. */
 const NO_TABLE: HuffmanTable = {
-	fast: new Uint16Array(512),
+	lookup: new Int32Array(512),
+	fast: new Int32Array(512),
 	maxCode: new Int32Array(18).fill(-1),
 	offset: new Int32Array(18),
 	values: new Uint8Array(256),
 };
+
+/** The coefficients of a component no scan has needed whole yet. */
+const EMPTY_COEFFICIENTS = new Int16Array(0);
+
+/** Gives every component of `frame` zeroed coefficients for all its blocks, once. */
+export function allocateCoefficients(frame: Frame): void {
+	for (let component of frame.components) {
+		if (component.coefficients.length > 0) continue;
+		component.coefficients = new Int16Array(
+			component.blocksPerLine * component.blocksPerColumn * 64,
+		);
+	}
+}
 
 /** Empty table slots for a new decode. */
 export function createTables(): Tables {
@@ -216,7 +233,7 @@ function layOut(
 			height: Math.ceil((height * vertical) / maxVertical),
 			blocksPerLine,
 			blocksPerColumn,
-			coefficients: new Int16Array(blocksPerLine * blocksPerColumn * 64),
+			coefficients: EMPTY_COEFFICIENTS,
 			quantization: undefined,
 			prediction: 0,
 		};
@@ -270,7 +287,10 @@ export function parseHuffman(segment: Uint8Array, tables: Tables): Result<null, 
 		let total = counts.reduce((sum, count) => sum + count, 0);
 		if (total > 256 || at + 17 + total > segment.length)
 			return fail("corrupt", "The DHT segment is too short");
-		let table = buildDecodeTable({ counts, values: segment.subarray(at + 17, at + 17 + total) });
+		let table = buildDecodeTable(
+			{ counts, values: segment.subarray(at + 17, at + 17 + total) },
+			kind === 1,
+		);
 		if (!table)
 			return fail("corrupt", `DHT table ${slot} assigns more codes than its lengths hold`);
 		(kind === 0 ? tables.dc : tables.ac)[slot] = table;

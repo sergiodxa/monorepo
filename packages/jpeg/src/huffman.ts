@@ -1,6 +1,6 @@
 /**
  * Huffman tables in both directions: canonical decode tables built from a `DHT` segment, with
- * a 9-bit lookup for the short codes that make up most of a scan, and the encoder's code
+ * 9-bit lookups that resolve most codes, and most AC coefficients with their bits, in one step, and the encoder's code
  * assignment, including libjpeg's optimal table from symbol counts.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -8,20 +8,25 @@
  */
 import type { BitReader } from "./bit-reader.js";
 
-/** Bits the lookup table resolves in one step; longer codes walk `maxCode`. */
-const FAST_BITS = 9;
+/** Bits the lookup tables resolve in one step; longer codes walk `maxCode`. */
+export const LOOKAHEAD_BITS = 9;
 
 /** A table a scan decodes symbols with. */
 export interface HuffmanTable {
-	/** `(length << 8) | symbol` for every code of at most {@link FAST_BITS} bits, else 0. */
-	fast: Uint16Array;
+	/** `(length << 8) | symbol` for every code of at most {@link LOOKAHEAD_BITS} bits, else 0. */
+	lookup: Int32Array;
+	/**
+	 * `(value << 8) | (run << 4) | bits` where a code and the magnitude bits after it fit in
+	 * {@link LOOKAHEAD_BITS} bits, so one lookup yields a coefficient; 0 elsewhere and for an
+	 * AC table's `EOB` and `ZRL`, whose magnitude size is 0.
+	 */
+	fast: Int32Array;
 	/** The largest code of each length 1–16, -1 where no code has that length. */
 	maxCode: Int32Array;
 	/** What to add to a code of each length to index `values`. */
 	offset: Int32Array;
 	values: Uint8Array;
 }
-
 /** The `DHT` description of a table: how many codes of each length 1–16, then the symbols. */
 export interface HuffmanSpec {
 	counts: Uint8Array;
@@ -37,10 +42,12 @@ export interface HuffmanCodes {
 
 /**
  * The decode table for `spec`, or undefined when its counts assign more codes to a length than
- * that length holds, which no valid encoder writes.
+ * that length holds, which no valid encoder writes. `ac` leaves size-0 symbols out of `fast`,
+ * since for AC they mean `EOB` or `ZRL` rather than a zero difference.
  */
-export function buildDecodeTable(spec: HuffmanSpec): HuffmanTable | undefined {
-	let fast = new Uint16Array(1 << FAST_BITS);
+export function buildDecodeTable(spec: HuffmanSpec, ac: boolean): HuffmanTable | undefined {
+	let lookup = new Int32Array(1 << LOOKAHEAD_BITS);
+	let fast = new Int32Array(1 << LOOKAHEAD_BITS);
 	let maxCode = new Int32Array(18).fill(-1);
 	let offset = new Int32Array(18);
 	let code = 0;
@@ -50,10 +57,11 @@ export function buildDecodeTable(spec: HuffmanSpec): HuffmanTable | undefined {
 		offset[length] = index - code;
 		for (let i = 0; i < count; i++) {
 			if (code >= 1 << length) return undefined;
-			if (length <= FAST_BITS) {
-				let shift = FAST_BITS - length;
-				let entry = (length << 8) | (spec.values[index] ?? 0);
-				fast.fill(entry, code << shift, (code + 1) << shift);
+			if (length <= LOOKAHEAD_BITS) {
+				let symbol = spec.values[index] ?? 0;
+				let shift = LOOKAHEAD_BITS - length;
+				lookup.fill((length << 8) | symbol, code << shift, (code + 1) << shift);
+				if (!ac || (symbol & 15) !== 0) fillFast(fast, code, length, symbol);
 			}
 			code += 1;
 			index += 1;
@@ -63,21 +71,44 @@ export function buildDecodeTable(spec: HuffmanSpec): HuffmanTable | undefined {
 	}
 	let values = new Uint8Array(256);
 	values.set(spec.values.subarray(0, 256));
-	return { fast, maxCode, offset, values };
+	return { lookup, fast, maxCode, offset, values };
 }
 
-/** The next symbol in `reader`; marks the scan corrupt when no code matches. */
+/** Fills the `fast` entries of a code whose magnitude bits also fit in the lookahead. */
+function fillFast(fast: Int32Array, code: number, length: number, symbol: number): void {
+	let size = symbol & 15;
+	let total = length + size;
+	if (total > LOOKAHEAD_BITS) return;
+	let first = code << (LOOKAHEAD_BITS - length);
+	let last = (code + 1) << (LOOKAHEAD_BITS - length);
+	for (let index = first; index < last; index++) {
+		let bits = (index >> (LOOKAHEAD_BITS - total)) & ((1 << size) - 1);
+		let value = size === 0 ? 0 : extend(bits, size);
+		fast[index] = value * 256 + ((symbol >> 4) << 4) + total;
+	}
+}
+
+/** A `size`-bit magnitude category value as the signed number T.81's EXTEND gives. */
+export function extend(value: number, size: number): number {
+	return value < 1 << (size - 1) ? value - (1 << size) + 1 : value;
+}
+
+/**
+ * The next symbol in `reader`, for codes longer than the lookahead and every caller off the
+ * hottest loop; marks the scan corrupt when no code matches.
+ */
 export function decodeSymbol(reader: BitReader, table: HuffmanTable): number {
-	let peek = reader.peek(16);
-	let entry = table.fast[peek >>> (16 - FAST_BITS)] ?? 0;
+	if (reader.count < 16) reader.fill();
+	let buffer = reader.buffer;
+	let entry = table.lookup[buffer >>> (32 - LOOKAHEAD_BITS)] ?? 0;
 	if (entry !== 0) {
-		reader.skip(entry >> 8);
+		reader.consume(entry >> 8);
 		return entry & 0xff;
 	}
-	for (let length = FAST_BITS + 1; length <= 16; length++) {
-		let code = peek >>> (16 - length);
+	for (let length = LOOKAHEAD_BITS + 1; length <= 16; length++) {
+		let code = buffer >>> (32 - length);
 		if (code <= (table.maxCode[length] ?? -1)) {
-			reader.skip(length);
+			reader.consume(length);
 			return table.values[code + (table.offset[length] ?? 0)] ?? 0;
 		}
 	}
