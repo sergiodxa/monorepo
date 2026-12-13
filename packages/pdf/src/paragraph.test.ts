@@ -91,6 +91,55 @@ describe("layoutParagraph", () => {
 		expect(words).toEqual(LOREM.split(" "));
 	});
 
+	test("breaks each line where measuring the whole line would, kerning across joins included", () => {
+		let { pdf, regular } = setup();
+		let text = "AVATAR Tower, WAVY Yards: To Ty Te. LT AV AW Yo Wa ".repeat(12);
+		let words = text.trim().split(" ");
+		for (let width = 60; width <= 400; width += 7) {
+			let paragraph = pdf.paragraph([{ text }], { width, font: regular, size: 11 });
+			let consumed = 0;
+			for (let line of paragraph.lines) {
+				let lineText = line.fragments.map((fragment) => fragment.text).join("");
+				expect(line.width).toBeCloseTo(regular.measure(lineText, 11), 9);
+				consumed += lineText.split(" ").length;
+				let next = words[consumed];
+				if (next !== undefined && regular.measure(next, 11) <= width) {
+					expect(regular.measure(`${lineText} ${next}`, 11)).toBeGreaterThan(width);
+				}
+			}
+			expect(consumed).toBe(words.length);
+		}
+	});
+
+	test("a line of mixed styles is as wide as its fragments measured one by one", () => {
+		let { pdf, regular, bold } = setup();
+		let runs = Array.from({ length: 40 }, (_, index) => ({
+			text: index % 3 === 0 ? "Wave " : "AT&T, ",
+			font: index % 2 === 0 ? bold : regular,
+			size: index % 5 === 0 ? 14 : 10,
+		}));
+		let paragraph = pdf.paragraph(runs, { width: 150, font: regular, size: 10 });
+		expect(paragraph.lines.length).toBeGreaterThan(3);
+		for (let line of paragraph.lines) {
+			let sum = line.fragments.reduce(
+				(total, fragment) => total + fragment.font.measure(fragment.text, fragment.size),
+				0,
+			);
+			expect(line.width).toBeCloseTo(sum, 9);
+			expect(line.width).toBeLessThanOrEqual(150 + 1e-6);
+		}
+	});
+
+	test("keeps astral characters and surrogate pairs whole across breaks", () => {
+		let { pdf, regular } = setup();
+		let paragraph = pdf.paragraph([{ text: "𝒜𝒜𝒜 b 𝒜-𝒜 c" }], {
+			width: 20,
+			font: regular,
+			size: 10,
+		});
+		expect(texts(paragraph).join(" ").replace(/- /g, "-")).toBe("𝒜𝒜𝒜 b 𝒜-𝒜 c");
+	});
+
 	test("a word that fits on the line it continues stays on it", () => {
 		let { pdf, regular } = setup();
 		let full = regular.measure("one two", 10);

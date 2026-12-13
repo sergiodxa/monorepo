@@ -29,8 +29,40 @@ const BFCHAR_CHUNK = 100;
 /** The code point `encode` adds word spacing after. */
 const SPACE = 0x20;
 
-/** One step of an encoded line: a glyph to show or a `TJ` adjustment in thousandths of an em. */
-type Piece = { glyph: number } | { adjust: number };
+/** Upper-case hex digit pairs for every byte, so a glyph id's four digits are two lookups. */
+const HEX_PAIRS = Array.from({ length: 256 }, (_, byte) =>
+	byte.toString(16).padStart(2, "0").toUpperCase(),
+);
+
+/**
+ * An encoded line: glyph ids, with `TJ` adjustments in thousandths of an em recorded beside
+ * the index of the glyph they follow.
+ */
+interface Encoded {
+	glyphs: number[];
+	/** Pairs of `[glyph count before it, adjustment]`, in order. */
+	adjustments: number[];
+}
+
+/** Text measured in font units, with the glyphs at its ends for kerning against neighbors. */
+export interface Span {
+	/** The advance of every glyph plus the kerning between them, in font units. */
+	units: number;
+	/** The first glyph drawn, `-1` for text that draws none. */
+	first: number;
+	/** The last glyph drawn, `-1` for text that draws none. */
+	last: number;
+}
+
+/** Whether a code point selects a variant of the character before it rather than drawing. */
+function isVariationSelector(codePoint: number): boolean {
+	return (
+		(codePoint >= 0xfe00 && codePoint <= 0xfe0f) ||
+		(codePoint >= 0xe0100 && codePoint <= 0xe01ef) ||
+		(codePoint >= 0x180b && codePoint <= 0x180d) ||
+		codePoint === 0x180f
+	);
+}
 
 /**
  * A font a document embeds. Obtain one from `pdf.font()`; it belongs to that document and
@@ -45,8 +77,12 @@ export class EmbeddedFont {
 	#bytes: Uint8Array;
 	/** Every glyph drawn, in first-use order, with the text it was first drawn for. */
 	#used = new Map<number, string>();
-	/** The character id text writes for a glyph, decided by `write()` once the subset exists. */
-	#cid: (glyph: number) => number = (glyph) => glyph;
+	/** Each drawn glyph's id as four hex digits, decided by `write()` once the subset exists. */
+	#hex = new Map<number, string>();
+	/** Glyph ids by code point, so repeated characters skip the `cmap` lookup. */
+	#glyphs = new Map<number, number>();
+	/** Advances in font units by glyph id. */
+	#advances = new Map<number, number>();
 
 	/**
 	 * @param font - The font `@sdxc/font` parsed.
@@ -88,6 +124,63 @@ export class EmbeddedFont {
 	}
 
 	/**
+	 * The glyph a code point draws, cached per font.
+	 *
+	 * @param codePoint - A Unicode code point.
+	 */
+	glyph(codePoint: number): number {
+		let glyph = this.#glyphs.get(codePoint);
+		if (glyph === undefined) {
+			glyph = this.font.glyphIndex(codePoint);
+			this.#glyphs.set(codePoint, glyph);
+		}
+		return glyph;
+	}
+
+	/**
+	 * A glyph's advance in font units, cached per font.
+	 *
+	 * @param glyph - Glyph id.
+	 */
+	advance(glyph: number): number {
+		let advance = this.#advances.get(glyph);
+		if (advance === undefined) {
+			advance = this.font.advance(glyph);
+			this.#advances.set(glyph, advance);
+		}
+		return advance;
+	}
+
+	/**
+	 * Measures text in font units the way `measure` does, kerning included, and names the
+	 * glyphs at its ends, so the width of two spans side by side is their sum plus the kerning
+	 * between the last glyph of one and the first of the other.
+	 *
+	 * @param text - One line.
+	 */
+	span(text: string): Span {
+		let units = 0;
+		let first = -1;
+		let previous = -1;
+		for (let index = 0; index < text.length;) {
+			let codePoint = text.charCodeAt(index);
+			if (codePoint >= 0xd800 && codePoint <= 0xdbff) codePoint = text.codePointAt(index) ?? 0;
+			index += codePoint > 0xffff ? 2 : 1;
+			if (codePoint >= 0x180b && isVariationSelector(codePoint)) continue;
+			let next = text.codePointAt(index);
+			let glyph =
+				next !== undefined && next >= 0x180b && isVariationSelector(next)
+					? this.font.glyphIndex(codePoint, next)
+					: this.glyph(codePoint);
+			if (previous >= 0) units += this.font.kerning(previous, glyph);
+			else first = glyph;
+			units += this.advance(glyph);
+			previous = glyph;
+		}
+		return { units, first, last: previous };
+	}
+
+	/**
 	 * The `TJ` operand that shows `text` at `size`: glyph ids as hex strings with each
 	 * kerning pair as an adjustment, and `wordSpacing` extra points after every space.
 	 * Resolved when the file is written, so the ids match the embedded subset.
@@ -97,23 +190,27 @@ export class EmbeddedFont {
 	 * @param wordSpacing - Extra points after each space, for justified lines.
 	 */
 	encode(text: string, size: number, wordSpacing = 0): () => string {
-		let pieces: Piece[] = [];
+		let encoded: Encoded = { glyphs: [], adjustments: [] };
+		let { glyphs, adjustments } = encoded;
+		let unitsPerEm = this.font.unitsPerEm;
+		let spacing = wordSpacing !== 0 && size > 0 ? (-wordSpacing * 1000) / size : 0;
 		let previous = -1;
-		for (let character of text) {
-			let codePoint = character.codePointAt(0) ?? 0;
-			let glyph = this.font.glyphIndex(codePoint);
+		for (let index = 0; index < text.length;) {
+			let codePoint = text.charCodeAt(index);
+			if (codePoint >= 0xd800 && codePoint <= 0xdbff) codePoint = text.codePointAt(index) ?? 0;
+			let length = codePoint > 0xffff ? 2 : 1;
+			let glyph = this.glyph(codePoint);
 			if (previous >= 0) {
 				let kern = this.font.kerning(previous, glyph);
-				if (kern !== 0) pieces.push({ adjust: (-kern * 1000) / this.font.unitsPerEm });
+				if (kern !== 0) adjustments.push(glyphs.length, (-kern * 1000) / unitsPerEm);
 			}
-			pieces.push({ glyph });
-			if (!this.#used.has(glyph)) this.#used.set(glyph, character);
-			if (codePoint === SPACE && wordSpacing !== 0 && size > 0) {
-				pieces.push({ adjust: (-wordSpacing * 1000) / size });
-			}
+			glyphs.push(glyph);
+			if (!this.#used.has(glyph)) this.#used.set(glyph, text.slice(index, index + length));
+			if (codePoint === SPACE && spacing !== 0) adjustments.push(glyphs.length, spacing);
 			previous = glyph;
+			index += length;
 		}
-		return () => tjArray(pieces, this.#cid);
+		return () => tjArray(encoded, this.#hex);
 	}
 
 	/**
@@ -128,25 +225,31 @@ export class EmbeddedFont {
 		let glyphs = [...this.#used.keys()];
 		let file = this.#bytes;
 		let baseFont = postscriptName(this.font, this.resource);
-		this.#cid = (glyph) => glyph;
+		let cid = (glyph: number) => glyph;
 		if (this.font.embedding.subsetting) {
 			let subset = this.font.subset(glyphs);
 			if (!isFailure(subset)) {
 				let mapping = subset.data;
 				file = mapping.bytes;
-				this.#cid = (glyph) => mapping.glyphId(glyph);
+				cid = (glyph) => mapping.glyphId(glyph);
 				baseFont = `${subsetTag(baseFont, glyphs)}+${baseFont}`;
 			}
 		}
+		this.#hex = new Map(glyphs.map((glyph) => [glyph, hex4(cid(glyph))]));
 
 		let scale = 1000 / this.font.unitsPerEm;
 		let byCid = glyphs
-			.map((glyph) => ({ glyph, cid: this.#cid(glyph), text: this.#used.get(glyph) ?? "" }))
+			.map((glyph) => ({ glyph, cid: cid(glyph), text: this.#used.get(glyph) ?? "" }))
 			.sort((a, b) => a.cid - b.cid);
+		let mapped = byCid.filter((entry) => entry.cid !== 0 && entry.text !== "");
+		let [fileData, toUnicodeData] = await Promise.all([
+			deflate(file),
+			deflate(latin1(toUnicodeCMap(mapped))),
+		]);
 
 		let fontFile = table.add({
 			dict: { Length1: file.length, Filter: new Name("FlateDecode") },
-			data: await deflate(file),
+			data: fileData,
 		});
 		let descriptor = table.add(this.#descriptor(baseFont, fontFile, scale));
 		let widths = widthArray(
@@ -161,10 +264,9 @@ export class EmbeddedFont {
 			W: widths,
 			CIDToGIDMap: new Name("Identity"),
 		});
-		let mapped = byCid.filter(({ cid, text }) => cid !== 0 && text !== "");
 		let toUnicode = table.add({
 			dict: { Filter: new Name("FlateDecode") },
-			data: await deflate(latin1(toUnicodeCMap(mapped))),
+			data: toUnicodeData,
 		});
 		return table.add({
 			Type: new Name("Font"),
@@ -240,24 +342,31 @@ export function embedFont(bytes: Uint8Array, resource: string): Result<EmbeddedF
  * A `TJ` array: runs of glyphs share one hex string of 4-digit ids, and adjustments sit
  * between them as numbers.
  *
- * @param pieces - Glyphs and adjustments in drawing order.
- * @param cid - The id each glyph is written as.
- * @example tjArray([{ glyph: 36 }, { adjust: 74 }, { glyph: 57 }], (g) => g) // "[<0024> 74 <0039>]"
+ * @param encoded - Glyphs and the adjustments between them.
+ * @param hex - Each glyph's id as written, four hex digits.
+ * @example tjArray({ glyphs: [36, 57], adjustments: [1, 74] }, ids) // "[<0024> 74 <0039>]"
  */
-function tjArray(pieces: Piece[], cid: (glyph: number) => number): string {
-	let parts: string[] = [];
-	let run = "";
-	for (let piece of pieces) {
-		if ("glyph" in piece) {
-			run += cid(piece.glyph).toString(16).padStart(4, "0").toUpperCase();
-			continue;
+function tjArray(encoded: Encoded, hex: Map<number, string>): string {
+	let { glyphs, adjustments } = encoded;
+	let out = "[";
+	let at = 0;
+	for (let pair = 0; pair <= adjustments.length; pair += 2) {
+		let until = pair < adjustments.length ? (adjustments[pair] as number) : glyphs.length;
+		if (until > at) {
+			if (out.length > 1) out += " ";
+			out += "<";
+			for (; at < until; at++) {
+				let glyph = glyphs[at] as number;
+				out += hex.get(glyph) ?? hex4(glyph);
+			}
+			out += ">";
 		}
-		if (run !== "") parts.push(`<${run}>`);
-		run = "";
-		parts.push(num(piece.adjust));
+		if (pair < adjustments.length) {
+			if (out.length > 1) out += " ";
+			out += num(adjustments[pair + 1] as number);
+		}
 	}
-	if (run !== "") parts.push(`<${run}>`);
-	return `[${parts.join(" ")}]`;
+	return `${out}]`;
 }
 
 /**
@@ -315,7 +424,7 @@ function toUnicodeCMap(entries: { cid: number; text: string }[]): string {
  * @param value - Between 0 and 0xFFFF.
  */
 function hex4(value: number): string {
-	return value.toString(16).padStart(4, "0").toUpperCase();
+	return `${HEX_PAIRS[(value >>> 8) & 0xff]}${HEX_PAIRS[value & 0xff]}`;
 }
 
 /**

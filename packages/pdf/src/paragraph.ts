@@ -251,6 +251,19 @@ function sameStyle(a: Style, b: Style): boolean {
 }
 
 /**
+ * Whether a character collapses into a breakable space, answered without the pattern for the
+ * printable ASCII that makes up most text.
+ *
+ * @param code - The character's first UTF-16 code unit.
+ * @param char - The character.
+ */
+function collapsible(code: number, char: string): boolean {
+	if (code === 0x20) return true;
+	if (code > 0x20 && code < 0x7f) return false;
+	return COLLAPSIBLE.test(char);
+}
+
+/**
  * Cuts the runs into unbreakable segments. Leading whitespace, whitespace after another
  * space and whitespace next to a `"\n"` collapse away; a hyphen is a break opportunity only
  * after another character, so `-5` and `--flag` stay whole.
@@ -269,25 +282,43 @@ function segment(runs: Run[], base: Style): Segment[] {
 	};
 	for (let run of runs) {
 		let style = resolve(run, base);
-		for (let char of run.text) {
-			let last = segments.at(-1);
-			if (char === "\n") {
+		let text = run.text;
+		let start = 0;
+		let flush = (end: number) => {
+			if (end > start) append(pieces, text.slice(start, end), style);
+		};
+		for (let index = 0; index < text.length;) {
+			let code = text.charCodeAt(index);
+			let length = code >= 0xd800 && code <= 0xdbff && index + 1 < text.length ? 2 : 1;
+			if (code === 0x0a) {
+				flush(index);
+				start = index + 1;
+				let last = segments.at(-1);
 				if (pieces.length > 0) close("newline", style);
 				else if (last !== undefined && last.after !== "newline") last.after = "newline";
 				else close("newline", style);
-			} else if (COLLAPSIBLE.test(char)) {
+			} else if (length === 1 && collapsible(code, text[index] ?? "")) {
+				flush(index);
+				start = index + 1;
+				let last = segments.at(-1);
 				if (pieces.length > 0) close("space", style);
 				else if (last?.after === "hyphen") {
 					last.after = "space";
 					last.spaceStyle = style;
 				}
 			} else {
-				append(pieces, char, style);
+				let char = length === 1 ? (text[index] ?? "") : text.slice(index, index + 2);
 				let breaks = HYPHENS.has(char) && previous !== "" && !HYPHENS.has(previous);
 				previous = char;
-				if (breaks) close("hyphen", style);
+				if (breaks) {
+					flush(index + length);
+					start = index + length;
+					close("hyphen", style);
+				}
 			}
+			index += length;
 		}
+		flush(text.length);
 	}
 	if (pieces.length > 0) close("end", base);
 	return segments;
@@ -336,8 +367,64 @@ function width(piece: Piece): number {
 }
 
 /**
- * Breaks segments into lines greedily, measuring each candidate line whole so the width it
- * is checked against is the width it draws at.
+ * The width of pieces side by side, added up one piece at a time: each piece is measured
+ * once, and kerning applies across a join exactly where `merge` would fuse the two pieces.
+ */
+class Tally {
+	width = 0;
+	#style: Style | null = null;
+	#glyph = -1;
+
+	/**
+	 * Adds a piece's width, and the kerning between it and the previous piece when the two
+	 * share a style.
+	 *
+	 * @param piece - The next piece.
+	 */
+	add(piece: Piece): void {
+		let { font, size } = piece.style;
+		let span = font.span(piece.text);
+		let units = span.units;
+		let previous = this.#style;
+		if (
+			previous !== null &&
+			this.#glyph >= 0 &&
+			span.first >= 0 &&
+			sameStyle(previous, piece.style)
+		) {
+			units += font.font.kerning(this.#glyph, span.first);
+		}
+		this.width += (units * size) / font.font.unitsPerEm;
+		if (span.last >= 0 || previous === null || !sameStyle(previous, piece.style)) {
+			this.#glyph = span.last;
+		}
+		this.#style = piece.style;
+	}
+
+	/**
+	 * The width these pieces and `more` would have together, leaving this tally unchanged.
+	 *
+	 * @param more - Pieces that would follow.
+	 */
+	with(more: Piece[]): number {
+		let copy = this.copy();
+		for (let piece of more) copy.add(piece);
+		return copy.width;
+	}
+
+	/** An independent tally at the same point. */
+	copy(): Tally {
+		let copy = new Tally();
+		copy.width = this.width;
+		copy.#style = this.#style;
+		copy.#glyph = this.#glyph;
+		return copy;
+	}
+}
+
+/**
+ * Breaks segments into lines greedily. Each segment is measured once and the line's width
+ * grows by it and the kerning at its joins, which equals measuring the merged line whole.
  *
  * @param segments - The paragraph's segments.
  * @param limit - The line width.
@@ -346,28 +433,41 @@ function width(piece: Piece): number {
 function wrap(segments: Segment[], limit: number, base: Style): Draft[] {
 	let drafts: Draft[] = [];
 	let current: Piece[] = [];
+	let tally = new Tally();
 	let space: Style | null = null;
 	let finish = (forced: boolean, style: Style) => {
 		while (current.at(-1)?.text === " ") current.pop();
 		drafts.push({ pieces: current, forced, style });
 		current = [];
+		tally = new Tally();
 	};
 	for (let next of segments) {
 		if (next.pieces.length > 0) {
 			let placed = false;
 			if (current.length > 0) {
 				let gap = space === null ? [] : [{ text: " ", style: space }];
-				let candidate = [...current, ...gap, ...next.pieces];
-				placed = measure(candidate) <= limit + EPSILON;
-				if (placed) current = candidate;
-				else finish(false, next.style);
+				let candidate = tally.copy();
+				for (let piece of gap) candidate.add(piece);
+				for (let piece of next.pieces) candidate.add(piece);
+				placed = candidate.width <= limit + EPSILON;
+				if (placed) {
+					current.push(...gap, ...next.pieces);
+					tally = candidate;
+				} else finish(false, next.style);
 			}
 			if (!placed) {
-				if (measure(next.pieces) <= limit + EPSILON) current = [...next.pieces];
-				else
+				let alone = new Tally();
+				for (let piece of next.pieces) alone.add(piece);
+				if (alone.width <= limit + EPSILON) {
+					current = [...next.pieces];
+					tally = alone;
+				} else {
 					current = breakWord(next.pieces, limit, (pieces) =>
 						drafts.push({ pieces, forced: false, style: next.style }),
 					);
+					tally = new Tally();
+					for (let piece of current) tally.add(piece);
+				}
 			}
 		}
 		space = next.after === "space" ? next.spaceStyle : null;
