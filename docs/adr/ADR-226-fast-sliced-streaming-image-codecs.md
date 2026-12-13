@@ -51,9 +51,8 @@ the event loop and continues afterwards.
 let image = await jpeg.decode(bytes, { signal }); // yields every ~8 ms of work
 ```
 
-- `decode`, `encode` and the stream methods take `{ signal?: AbortSignal; budget?: number }`.
-  `budget` is milliseconds of work between yields, default 8. An aborted signal stops the work
-  at the next unit and resolves to an `ImageError` with code `"aborted"`.
+- `decode` and `encode` take `ImageCodec.RunOptions`, `{ signal?: AbortSignal; budget?: number }`.
+  `budget` is milliseconds of work between yields, default 8.
 - The slicer is one small object every codec shares:
 
   ```ts
@@ -82,11 +81,44 @@ let image = await jpeg.decode(bytes, { signal }); // yields every ~8 ms of work
   keep moving.
 - `sniff` and `probe` stay synchronous. They read a header and finish in microseconds.
 
-### 3. Every codec streams
+### 3. `decode` and `encode` return a body, like `Response`
 
-The contract gains three optional methods beside the whole-buffer ones:
+Decoding and encoding return an object at once, the way `new Response(body)` does, and the
+caller awaits only the reader it wants. Every reader can be called any number of times, in
+any order, like `Blob`'s.
 
 ```ts
+interface ImageCodec<EncodeOptions = never, Decoded extends Image = Image> {
+	readonly format: string;
+	readonly mimeType: string;
+	readonly extensions: ReadonlyArray<string>;
+	sniff(bytes: Uint8Array): boolean;
+	probe(bytes: Uint8Array): Result<ImageInfo, ImageError>;
+	decode(
+		input: Uint8Array | ReadableStream<Uint8Array>,
+		options?: ImageCodec.RunOptions,
+	): DecodedImage<Decoded>;
+	encode?(
+		input: Image | DecodedImage,
+		options?: EncodeOptions & ImageCodec.RunOptions,
+	): EncodedImage;
+}
+
+interface DecodedImage<Decoded extends Image = Image> {
+	/** The header's facts, as soon as the header has arrived. */
+	info(): Promise<Result<ImageInfo, ImageError>>;
+	/** Rows from the top as they decode; every call replays from the first row. */
+	bands(): ReadableStream<ImageBand>;
+	/** Every pixel, once the last row has decoded. */
+	image(): Promise<Result<Decoded, ImageError>>;
+}
+
+interface EncodedImage {
+	/** The file's bytes as the encoder writes them; every call replays from the first byte. */
+	stream(): ReadableStream<Uint8Array>;
+	bytes(): Promise<Result<Uint8Array, ImageError>>;
+}
+
 interface ImageBand {
 	/** The band's first row in the image. */
 	y: number;
@@ -95,45 +127,53 @@ interface ImageBand {
 	/** `width * height * 4` bytes, laid out like `Image.data`. */
 	data: Uint8ClampedArray;
 }
-
-interface ImageStream {
-	info: ImageInfo;
-	bands: ReadableStream<ImageBand>;
-}
-
-interface ImageCodec<EncodeOptions> {
-	/** Reads the header from the stream, then cancels it. */
-	probeStream?(input: ReadableStream<Uint8Array>): Promise<Result<ImageInfo, ImageError>>;
-	/** The header, then bands of rows from the top as the bytes arrive. */
-	decodeStream?(
-		input: ReadableStream<Uint8Array>,
-		options?: ImageCodec.RunOptions,
-	): Promise<Result<ImageStream, ImageError>>;
-	/** The file's bytes as the encoder writes them. */
-	encodeStream?(
-		input: Image | ImageStream,
-		options?: EncodeOptions & ImageCodec.RunOptions,
-	): ReadableStream<Uint8Array>;
-}
 ```
 
-- `Images` gains `probeStream` and `decodeStream`, which read enough of the stream to sniff it,
-  then hand the codec a stream that replays those bytes first.
-- `@sdxc/image` exports `collect(stream)`, which assembles an `ImageStream` into an `Image`.
-- The whole-buffer methods are the stream methods fed with one chunk, so there is one
-  implementation of each codec.
-- A format that cannot produce rows before its last byte still streams, but buffers inside:
-  interlaced PNG, progressive JPEG and lossless WebP emit their bands at the end. Encoders do
-  the same where the format needs every pixel first: optimized-Huffman and progressive JPEG.
-  Baseline JPEG and PNG encode band by band from an `ImageStream`.
-- A decoding error after the header errors the `bands` stream with the `ImageError`.
+```ts
+let photo = await jpeg.decode(bytes).image(); // Result<JPEG.Image>
+let size = await jpeg.decode(response.body).info(); // reads the header only
+let card = await jpeg.encode(image, { quality: 86 }).bytes(); // Result<Uint8Array>
+return new Response(jpeg.encode(image).stream(), { headers });
+```
+
+- **One verb per operation.** Bytes and streams go to the same `decode`, and the result is
+  read whole or in bands. There are no separate stream methods to learn or to check for.
+- **Work starts when a reader is first called** and runs once, however many readers follow.
+  A decode whose caller reads only `info()` stops after the header and cancels the input.
+- **The decoder writes into one full-size buffer** and `bands()` yields views of the rows as
+  they finish, so reading whole or in bands costs no copy, and every reader replays. The
+  encoder keeps its output the same way. A decode therefore always holds the whole image;
+  that is the price of readers that never run out.
+- **A format that produces rows only at the end** still streams: interlaced PNG, progressive
+  JPEG and lossless WebP release their bands when the last row is done. Optimized-Huffman and
+  progressive JPEG encoders read every pixel before writing.
+- **`encode` takes a `DecodedImage`** as well as an `Image`, so transcoding starts encoding
+  rows while the source is still decoding, where both formats allow it.
+- **Errors arrive through the reader.** `info()` and `image()` resolve to the `ImageError`,
+  `bands()` and `stream()` error with it. A failure before the header reaches every reader.
+- **`Images.decode(input, options)`** returns a `DecodedImage` too: it reads enough of the
+  input to sniff it, then hands the codec a stream that replays those bytes first.
+- `@sdxc/image` exports `decoded(image)`, which wraps an `Image` already in memory as a
+  `DecodedImage`, for a codec without streaming rows and for tests.
+
+### 4. Every asynchronous step can be aborted
+
+`decode`, `encode` and `Images.decode` take `signal` in their options, like `fetch`; the
+readers take none.
+
+- Aborting stops the work at its next unit, or at once while it waits for bytes. `info()` and
+  `image()` resolve to an `ImageError` with code `"aborted"` and the signal's reason as
+  `cause`; `bands()` and `stream()` error with it.
+- Aborting cancels what the work was reading: the input stream of `decode`, and the decode
+  feeding an `encode`.
+- `sniff` and `probe` are synchronous and take no signal.
 
 ## Consequences
 
 ### Positive
 
 - A page or Worker stays responsive while an image decodes, and a caller can cancel the work.
-- `probeStream(response.body)` sizes a remote or stored image from its first bytes.
+- `decode(response.body).info()` sizes a remote or stored image from its first bytes.
 - Decoding overlaps the download, and baseline JPEG and PNG encode without holding the whole
   file.
 - Each package says how it compares with the alternatives, with numbers anyone can rerun.
@@ -143,7 +183,10 @@ interface ImageCodec<EncodeOptions> {
 - Every codec's core becomes a resumable loop, which is more state to keep correct than one
   function that runs to the end.
 - Yielding costs a little throughput; the default budget keeps that within a few percent.
-- `ImageError` gains an `"aborted"` code, a change to the published contract.
+- `ImageError` gains an `"aborted"` code, and `decode` and `encode` return readers: breaking
+  changes to `@sdxc/image`, `@sdxc/png`, `@sdxc/jpeg` and `@sdxc/webp`, and to every caller.
+- Reading the whole image takes a reader call after `decode`, one more step than a function
+  that returns the pixels.
 - Each format package gains benchmark-only `devDependencies`.
 
 ### Neutral
@@ -153,11 +196,12 @@ interface ImageCodec<EncodeOptions> {
 
 ## Implementation Plan
 
-1. **`@sdxc/image`**: `ImageBand`, `ImageStream`, `ImageCodec.RunOptions`, the `"aborted"` code,
-   `createSlicer`, `collect`, and `Images.probeStream` and `decodeStream`.
-2. **Each codec, in parallel**: the benchmark first, then the resumable core with slicing, the
-   stream methods, and optimization until it leads its table. One commit per step.
-3. **README numbers** for each package, and a note on slicing and streaming in the social
+1. **`@sdxc/image`**: `DecodedImage`, `EncodedImage`, `ImageBand`, `ImageCodec.RunOptions`, the
+   `"aborted"` code, `createSlicer`, `decoded`, and `Images.decode` returning a `DecodedImage`.
+2. **Each codec, in parallel**: the benchmark first, then optimization until it leads its
+   table, then the resumable core behind the new `decode` and `encode`. One commit per step.
+3. **Every caller** of `png`, `jpeg` and `webp` moves to the readers, one commit per workspace.
+4. **README numbers** for each package, and a note on slicing and streaming in the social
    cards guide.
 
 ## Alternatives Considered
@@ -167,12 +211,24 @@ interface ImageCodec<EncodeOptions> {
 **Rejected because**: workerd has no Web Workers, and the codecs must run in a Worker. A
 browser caller can still put a sliced codec in a worker of its own.
 
-### 2. A separate synchronous and asynchronous API
+### 2. A synchronous API beside the asynchronous one
 
-**Rejected because**: two entry points per operation double what a consumer learns, and
-`budget: Infinity` already gives the run-to-the-end behavior.
+**Rejected because**: PNG decompresses through the platform's `DecompressionStream`, which is
+asynchronous, so a synchronous PNG would need a slower JavaScript inflater and the formats
+would not share it. A synchronous decode also blocks the thread, which this decision exists
+to avoid. `budget: Infinity` gives the run-to-the-end behavior.
 
-### 3. Leave the speed to WebAssembly
+### 3. Separate stream methods (`decodeStream`, `encodeStream`, `probeStream`)
+
+**Rejected because**: each operation would exist twice, every consumer would check which
+methods a codec has, and the readers give both forms from one call.
+
+### 4. Streams in the main entry and whole buffers under `/promises`, like `fs/promises`
+
+**Rejected because**: with readers, the whole-buffer form is one call on the same object
+(`decode(bytes).image()`), so a second entry would repeat the API without saving a step.
+
+### 5. Leave the speed to WebAssembly
 
 **Rejected because**: ADR-224 chose pure TypeScript for cold start and portability, and that
 reason holds.
