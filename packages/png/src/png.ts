@@ -1,25 +1,14 @@
 /**
- * The shapes `encode` takes and `decode` returns, and the error every decode failure is
- * reported as. `PNG.Image` uses the layout of the web's `ImageData`, so a pixel buffer moves
- * between a canvas and this package without conversion.
+ * The options `encode` takes. Pixels travel as `@sdxc/image`'s `Image`, so this namespace
+ * holds what is specific to PNG: the encoder options and the `png` codec's type.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { Image, ImageCodec } from "@sdxc/image";
 
-/** The types `encode` and `decode` exchange. */
+/** The PNG-specific types `encode` reads and the `png` codec has. */
 export namespace PNG {
-	/**
-	 * A bitmap in straight (non-premultiplied) RGBA, 8 bits per channel, row-major with the
-	 * top row first, so `data[(y * width + x) * 4 + 3]` is the alpha of pixel `(x, y)`.
-	 */
-	export interface Image {
-		width: number;
-		height: number;
-		/** `width * height * 4` bytes. */
-		data: Uint8ClampedArray;
-	}
-
 	/** How `encode` writes an image. */
 	export interface EncodeOptions {
 		/**
@@ -37,37 +26,9 @@ export namespace PNG {
 		 */
 		text?: Record<string, string>;
 	}
-}
 
-/**
- * Why `decode` refused a file. The `code` is stable, so a caller can branch on it and a log
- * can group by it; the message names the chunk or field involved.
- */
-export class PNGError extends Error {
-	override name = "PNGError";
-
-	/**
-	 * @param code - What went wrong
-	 * @param message - A description for logs
-	 * @param options - The underlying error, as `cause`
-	 */
-	constructor(
-		readonly code: PNGError.Code,
-		message: string,
-		options?: ErrorOptions,
-	) {
-		super(message, options);
+	/** An `ImageCodec` whose `encode` is always present, so `png.encode(image)` needs no check. */
+	export interface Codec extends ImageCodec<EncodeOptions> {
+		encode(image: Image, options?: EncodeOptions): Promise<Uint8Array>;
 	}
-}
-
-/** The types {@link PNGError} carries. */
-export namespace PNGError {
-	/**
-	 * `signature` when the bytes do not start like a PNG; `crc` when a chunk's checksum
-	 * disagrees with its contents; `header` for an `IHDR`, `PLTE` or chunk order the
-	 * specification forbids; `unsupported` for an unknown critical chunk, filter or method, or
-	 * an image too large to hold in memory; `truncated` when the file or its pixel data ends
-	 * early; `inflate` when the compressed pixel data is corrupt.
-	 */
-	export type Code = "signature" | "crc" | "header" | "unsupported" | "truncated" | "inflate";
 }

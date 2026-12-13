@@ -8,8 +8,9 @@ PNG encoder and decoder over Web Streams, with no WebAssembly.
 npm add @sdxc/png
 ```
 
-Decode failures are values from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result), which
-installs alongside. Compression goes through `CompressionStream` and `DecompressionStream`, so it
+Pixels and errors are the shared types of [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image),
+and decode failures are values from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result);
+both install alongside. Compression goes through `CompressionStream` and `DecompressionStream`, so it
 runs in Workers, Bun, Node and the browser.
 
 ## Usage
@@ -42,9 +43,29 @@ image.data.data; // Uint8ClampedArray, RGBA, 8 bits per channel
 Every color type and bit depth, palettes with transparency, 16-bit samples and Adam7 interlacing
 read back as the same 8-bit RGBA layout.
 
+### Read the size without decoding
+
+```typescript
+import { probe } from "@sdxc/png";
+
+let info = probe(bytes); // Result<{ format: "png", width, height, alpha }, ImageError>
+```
+
+`probe` reads only the chunks before the first `IDAT`, so the start of a download is enough.
+
+### Register PNG with other formats
+
+```typescript
+import { Images } from "@sdxc/image";
+import { png } from "@sdxc/png";
+
+let images = new Images([png]);
+let image = await images.decode(bytes); // routed by the file's signature
+```
+
 ## API
 
-### `encode(image: PNG.Image, options?: PNG.EncodeOptions): Promise<Uint8Array>`
+### `encode(image: Image, options?: PNG.EncodeOptions): Promise<Uint8Array>`
 
 The complete PNG file. Each scanline takes the filter that compresses best by libpng's heuristic,
 at zlib's default level. Rejects with a `RangeError` when `data` is not `width * height * 4` bytes,
@@ -55,30 +76,44 @@ a dimension is not a positive integer, or a `text` entry is not valid `tEXt`.
 - `options.text`: `tEXt` entries, such as `{ Software: "My App" }`; keywords are 1–79 Latin-1
   characters
 
-### `decode(bytes: Uint8Array): Promise<Result<PNG.Image, PNGError>>`
+### `decode(bytes: Uint8Array): Promise<Result<Image, ImageError>>`
 
 The image as 8-bit straight RGBA. 16-bit samples round to 8 bits; ancillary chunks such as `gAMA`,
 `iCCP` and `tEXt` are read past.
 
-### `PNGError`
+### `probe(bytes: Uint8Array): Result<ImageInfo, ImageError>`
 
-An `Error` with a `code`:
+The width, height and whether the file carries alpha (an alpha color type or a `tRNS` chunk), read
+from the chunks before the first `IDAT`.
+
+### `sniff(bytes: Uint8Array): boolean`
+
+Whether the bytes start with the PNG signature.
+
+### `png`
+
+The `@sdxc/image` codec for PNG: `format: "png"`, `mimeType: "image/png"`, `extensions: ["png"]`,
+and the four functions above. Its `encode` is always present.
+
+### Errors
+
+Every failure is an `ImageError` from `@sdxc/image` with `format: "png"` and a `code`:
 
 | Code          | When                                                                     |
 | ------------- | ------------------------------------------------------------------------ |
-| `signature`   | The bytes do not start with the PNG signature                            |
-| `crc`         | A chunk's CRC-32 disagrees with its contents                             |
-| `header`      | `IHDR`, `PLTE` or chunk order breaks the specification                   |
+| `format`      | The bytes do not start with the PNG signature                            |
+| `corrupt`     | A CRC, `IHDR`, `PLTE`, chunk order or the compressed pixel data is wrong |
 | `unsupported` | An unknown critical chunk, filter or method, or an image over 2²⁸ pixels |
 | `truncated`   | The file or its pixel data ends early                                    |
-| `inflate`     | The compressed pixel data is corrupt                                     |
+
+The message names the chunk or field at fault.
 
 ### Types
 
-- `PNG.Image`: `{ width: number; height: number; data: Uint8ClampedArray }`, the layout of the web's
-  [`ImageData`](https://developer.mozilla.org/en-US/docs/Web/API/ImageData)
 - `PNG.EncodeOptions`: `{ alpha?: "auto" | "keep"; text?: Record<string, string> }`
-- `PNGError.Code`: `"signature" | "crc" | "header" | "unsupported" | "truncated" | "inflate"`
+- `PNG.Codec`: the type of `png`
+
+`Image`, `ImageInfo` and `ImageError` come from `@sdxc/image`.
 
 ## Pattern: Round-Trip Assertions in Tests
 

@@ -1,11 +1,13 @@
 /**
- * Writes a `PNG.Image` as a non-interlaced 8-bit PNG: RGB when every pixel is opaque, RGBA
+ * Writes an `Image` as a non-interlaced 8-bit PNG: RGB when every pixel is opaque, RGBA
  * otherwise. Each scanline takes the filter whose output has the smallest sum of signed
  * bytes, the heuristic libpng uses, which is what makes flat colours and gradients deflate well.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { Image } from "@sdxc/image";
+
 import type { PNG } from "./png.js";
 
 import { SIGNATURE, writeChunk } from "./chunks.js";
@@ -33,10 +35,7 @@ const KEYWORD_PATTERN = /^[\x21-\x7e\xa1-\xff](?:[\x21-\x7e\xa1-\xff]| (?! ))*(?
  * @example let bytes = await encode({ width: 2, height: 1, data: new Uint8ClampedArray(8) })
  * @example await encode(image, { text: { Software: "My App" } })
  */
-export async function encode(
-	image: PNG.Image,
-	options: PNG.EncodeOptions = {},
-): Promise<Uint8Array> {
+export async function encode(image: Image, options: PNG.EncodeOptions = {}): Promise<Uint8Array> {
 	let { width, height, data } = image;
 	if (!isDimension(width) || !isDimension(height)) {
 		throw new RangeError(`PNG dimensions must be integers from 1 to ${MAX_DIMENSION}`);
@@ -103,7 +102,7 @@ function textChunk(keyword: string, value: string): Uint8Array {
  * The filtered image data `IDAT` compresses: each row of `channels`-byte pixels preceded by
  * the filter type byte that scored lowest for it.
  */
-function filterScanlines(image: PNG.Image, channels: number): Uint8Array {
+function filterScanlines(image: Image, channels: number): Uint8Array {
 	let stride = image.width * channels;
 	let output = new Uint8Array((stride + 1) * image.height);
 	let previous: Uint8Array | undefined;
@@ -119,7 +118,7 @@ function filterScanlines(image: PNG.Image, channels: number): Uint8Array {
 }
 
 /** Row `y` of the image as unfiltered bytes, dropping alpha when `channels` is 3. */
-function scanline(image: PNG.Image, y: number, channels: number): Uint8Array {
+function scanline(image: Image, y: number, channels: number): Uint8Array {
 	let start = y * image.width * 4;
 	let rgba = new Uint8Array(image.data.buffer, image.data.byteOffset + start, image.width * 4);
 	if (channels === 4) return rgba;

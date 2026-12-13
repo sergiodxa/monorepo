@@ -8,6 +8,7 @@
  */
 import { readFile } from "node:fs/promises";
 
+import { ImageError } from "@sdxc/image";
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
@@ -334,7 +335,14 @@ describe("decode failures", () => {
 	});
 
 	test("bytes that are not a PNG", async () => {
-		expect(await code(new TextEncoder().encode("GIF89a, not a PNG"))).toBe("signature");
+		expect(await code(new TextEncoder().encode("GIF89a, not a PNG"))).toBe("format");
+	});
+
+	test("every failure is an ImageError naming the png format", async () => {
+		let result = await decode(new TextEncoder().encode("GIF89a, not a PNG"));
+		if (!isFailure(result)) throw new Error("Expected a failure");
+		expect(result.error).toBeInstanceOf(ImageError);
+		expect(result.error.format).toBe("png");
 	});
 
 	test("a file cut short", async () => {
@@ -347,7 +355,7 @@ describe("decode failures", () => {
 	test("a chunk whose CRC does not match", async () => {
 		let bytes = await valid();
 		bytes[bytes.length - 20] = (bytes[bytes.length - 20] ?? 0) ^ 0xff;
-		expect(await code(bytes)).toBe("crc");
+		expect(await code(bytes)).toBe("corrupt");
 	});
 
 	test("an IHDR with a color type and bit depth PNG forbids", async () => {
@@ -355,13 +363,13 @@ describe("decode failures", () => {
 			await code(
 				await build({ width: 1, height: 1, colorType: 2, bitDepth: 4, samples: [1, 1, 1] }),
 			),
-		).toBe("header");
+		).toBe("corrupt");
 	});
 
 	test("a palette image without PLTE", async () => {
 		expect(
 			await code(await build({ width: 1, height: 1, colorType: 3, bitDepth: 8, samples: [0] })),
-		).toBe("header");
+		).toBe("corrupt");
 	});
 
 	test("an unknown critical chunk", async () => {
@@ -382,7 +390,7 @@ describe("decode failures", () => {
 	});
 
 	test("IDAT that is not zlib", async () => {
-		expect(await code(await withData(Uint8Array.of(1, 2, 3, 4, 5, 6)))).toBe("inflate");
+		expect(await code(await withData(Uint8Array.of(1, 2, 3, 4, 5, 6)))).toBe("corrupt");
 	});
 
 	test("image data shorter than the header promises", async () => {

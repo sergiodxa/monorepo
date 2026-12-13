@@ -1,21 +1,21 @@
 /**
- * Reads any valid PNG into a `PNG.Image`: every color type at every bit depth the
+ * Reads any valid PNG into an `Image`: every color type at every bit depth the
  * specification allows, palettes with `tRNS` transparency, 16-bit samples and Adam7
  * interlacing, all expanded to 8-bit straight RGBA. Ancillary chunks are read past.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { Image } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
+import { ImageError } from "@sdxc/image";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 
 import type { Chunk } from "./chunks.js";
-import type { PNG } from "./png.js";
 
 import { readChunks } from "./chunks.js";
 import { unfilterRow } from "./filters.js";
-import { PNGError } from "./png.js";
 import { inflate } from "./zlib.js";
 
 /** The bit depths each color type allows, keyed by color type. */
@@ -48,7 +48,7 @@ const ADAM7_PASSES = [
 const MAX_PIXELS = 2 ** 28;
 
 /** The `IHDR` fields decoding depends on. */
-interface Header {
+export interface Header {
 	width: number;
 	height: number;
 	bitDepth: number;
@@ -66,20 +66,24 @@ interface Palette {
 
 /**
  * Decodes PNG bytes into straight 8-bit RGBA. Never rejects: every way a file can be wrong
- * comes back as a `PNGError` whose `code` names it. A 16-bit sample is rounded to 8 bits, and
+ * comes back as an `ImageError` whose `code` names it. A 16-bit sample is rounded to 8 bits, and
  * pixels outside a palette's range read as opaque black.
  *
  * @param bytes - A complete PNG file
  * @returns The image, or the reason it could not be read
  * @example let result = await decode(bytes); if (isSuccess(result)) result.data.width
  */
-export async function decode(bytes: Uint8Array): Promise<Result<PNG.Image, PNGError>> {
+export async function decode(bytes: Uint8Array): Promise<Result<Image, ImageError>> {
 	let chunks = readChunks(bytes);
 	if (isFailure(chunks)) return chunks;
 
 	let header = readHeader(chunks.data[0]);
 	if (isFailure(header)) return header;
 	let { width, height } = header.data;
+	if (width * height > MAX_PIXELS) {
+		let message = `A ${width}×${height} image is too large to decode`;
+		return failure(new ImageError("png", "unsupported", message));
+	}
 
 	let palette = readPalette(header.data, chunks.data);
 	if (isFailure(palette)) return palette;
@@ -90,7 +94,9 @@ export async function decode(bytes: Uint8Array): Promise<Result<PNG.Image, PNGEr
 	let inflated = await wrap(() => inflate(compressed.data));
 	if (isFailure(inflated)) {
 		let cause = inflated.error;
-		return failure(new PNGError("inflate", "The IDAT data is not a valid zlib stream", { cause }));
+		return failure(
+			new ImageError("png", "corrupt", "The IDAT data is not a valid zlib stream", { cause }),
+		);
 	}
 
 	let data = new Uint8ClampedArray(width * height * 4);
@@ -113,10 +119,13 @@ export async function decode(bytes: Uint8Array): Promise<Result<PNG.Image, PNGEr
 	return success({ width, height, data });
 }
 
-/** Validates the `IHDR` chunk, which must come first, against the combinations PNG allows. */
-function readHeader(chunk: Chunk | undefined): Result<Header, PNGError> {
+/**
+ * Validates the `IHDR` chunk, which must come first, against the combinations PNG allows.
+ * The size is left to the caller, so a probe reports dimensions `decode` refuses to allocate.
+ */
+export function readHeader(chunk: Chunk | undefined): Result<Header, ImageError> {
 	if (chunk?.type !== "IHDR" || chunk.data.length !== 13) {
-		return failure(new PNGError("header", "The first chunk is not a 13-byte IHDR"));
+		return failure(new ImageError("png", "corrupt", "The first chunk is not a 13-byte IHDR"));
 	}
 	let view = new DataView(chunk.data.buffer, chunk.data.byteOffset, 13);
 	let [bitDepth = 0, colorType = 0, compression, filter, interlace] = chunk.data.subarray(8);
@@ -134,24 +143,24 @@ function readHeader(chunk: Chunk | undefined): Result<Header, PNGError> {
 		header.height > 2 ** 31 - 1
 	) {
 		return failure(
-			new PNGError("header", `IHDR declares a ${header.width}×${header.height} image`),
+			new ImageError("png", "corrupt", `IHDR declares a ${header.width}×${header.height} image`),
 		);
 	}
 	if (!BIT_DEPTHS[colorType]?.includes(bitDepth)) {
 		return failure(
-			new PNGError("header", `IHDR pairs color type ${colorType} with bit depth ${bitDepth}`),
+			new ImageError(
+				"png",
+				"corrupt",
+				`IHDR pairs color type ${colorType} with bit depth ${bitDepth}`,
+			),
 		);
 	}
 	if (compression !== 0 || filter !== 0 || (interlace !== 0 && interlace !== 1)) {
 		return failure(
-			new PNGError("unsupported", "IHDR names an unknown compression, filter or interlace method"),
-		);
-	}
-	if (header.width * header.height > MAX_PIXELS) {
-		return failure(
-			new PNGError(
+			new ImageError(
+				"png",
 				"unsupported",
-				`A ${header.width}×${header.height} image is too large to decode`,
+				"IHDR names an unknown compression, filter or interlace method",
 			),
 		);
 	}
@@ -162,24 +171,26 @@ function readHeader(chunk: Chunk | undefined): Result<Header, PNGError> {
  * Reads `PLTE` and `tRNS`, refusing an unknown critical chunk on the way. A palette image
  * needs a `PLTE` of 1–256 entries; other color types may carry one as a hint, which is ignored.
  */
-function readPalette(header: Header, chunks: Chunk[]): Result<Palette, PNGError> {
+function readPalette(header: Header, chunks: Chunk[]): Result<Palette, ImageError> {
 	let palette: Palette = { colors: undefined, transparency: undefined };
 	for (let chunk of chunks.slice(1)) {
 		if (chunk.type === "IHDR")
-			return failure(new PNGError("header", "The file holds a second IHDR"));
+			return failure(new ImageError("png", "corrupt", "The file holds a second IHDR"));
 		if (chunk.type === "PLTE") {
 			if (chunk.data.length === 0 || chunk.data.length > 768 || chunk.data.length % 3 !== 0) {
-				return failure(new PNGError("header", `PLTE holds ${chunk.data.length} bytes`));
+				return failure(new ImageError("png", "corrupt", `PLTE holds ${chunk.data.length} bytes`));
 			}
 			palette.colors = chunk.data;
 		} else if (chunk.type === "tRNS") {
 			palette.transparency = chunk.data;
 		} else if (isCritical(chunk.type) && chunk.type !== "IDAT" && chunk.type !== "IEND") {
-			return failure(new PNGError("unsupported", `The critical chunk ${chunk.type} is unknown`));
+			return failure(
+				new ImageError("png", "unsupported", `The critical chunk ${chunk.type} is unknown`),
+			);
 		}
 	}
 	if (header.colorType === 3 && !palette.colors) {
-		return failure(new PNGError("header", "A palette image has no PLTE chunk"));
+		return failure(new ImageError("png", "corrupt", "A palette image has no PLTE chunk"));
 	}
 	return success(palette);
 }
@@ -190,9 +201,10 @@ function isCritical(type: string): boolean {
 }
 
 /** Concatenates every `IDAT` payload, the one zlib stream they split between them. */
-function joinData(chunks: Chunk[]): Result<Uint8Array, PNGError> {
+function joinData(chunks: Chunk[]): Result<Uint8Array, ImageError> {
 	let parts = chunks.filter((chunk) => chunk.type === "IDAT");
-	if (parts.length === 0) return failure(new PNGError("truncated", "The file has no IDAT chunk"));
+	if (parts.length === 0)
+		return failure(new ImageError("png", "truncated", "The file has no IDAT chunk"));
 	let bytes = new Uint8Array(parts.reduce((total, part) => total + part.data.length, 0));
 	let offset = 0;
 	for (let part of parts) {
@@ -223,12 +235,14 @@ function readPass(
 	offset: number,
 	pass: Pass,
 	out: Uint8ClampedArray,
-): Result<number, PNGError> {
+): Result<number, ImageError> {
 	let channels = CHANNELS[header.colorType] ?? 1;
 	let bpp = Math.max(1, (channels * header.bitDepth) >> 3);
 	let stride = Math.ceil((pass.width * channels * header.bitDepth) / 8);
 	if (offset + (stride + 1) * pass.height > inflated.length) {
-		return failure(new PNGError("truncated", "The image data ends before its last scanline"));
+		return failure(
+			new ImageError("png", "truncated", "The image data ends before its last scanline"),
+		);
 	}
 	let previous: Uint8Array | undefined;
 	for (let j = 0; j < pass.height; j++) {
@@ -236,7 +250,9 @@ function readPass(
 		let type = inflated[start] ?? 0;
 		let row = inflated.subarray(start + 1, start + 1 + stride);
 		if (!unfilterRow(type, row, previous, bpp)) {
-			return failure(new PNGError("unsupported", `Scanline ${j} uses unknown filter type ${type}`));
+			return failure(
+				new ImageError("png", "unsupported", `Scanline ${j} uses unknown filter type ${type}`),
+			);
 		}
 		let y = pass.y0 + j * pass.dy;
 		for (let i = 0; i < pass.width; i++) {

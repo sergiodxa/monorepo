@@ -8,10 +8,9 @@
  */
 import type { Result } from "@sdxc/result";
 
+import { ImageError } from "@sdxc/image";
 import { failure, success } from "@sdxc/result";
 import { crc32 } from "@sdxc/zip";
-
-import { PNGError } from "./png.js";
 
 /** The bytes every PNG file starts with. */
 export const SIGNATURE = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
@@ -42,15 +41,17 @@ export function writeChunk(type: string, data: Uint8Array): Uint8Array {
  * Splits a file into chunks after checking its signature and every CRC, stopping after
  * `IEND`. Bytes after `IEND` are ignored; a file that ends before `IEND` is `truncated`.
  */
-export function readChunks(bytes: Uint8Array): Result<Chunk[], PNGError> {
+export function readChunks(bytes: Uint8Array): Result<Chunk[], ImageError> {
 	let prefix = Math.min(bytes.length, SIGNATURE.length);
 	for (let index = 0; index < prefix; index++) {
 		if (bytes[index] !== SIGNATURE[index]) {
-			return failure(new PNGError("signature", "The bytes do not start with a PNG signature"));
+			return failure(
+				new ImageError("png", "format", "The bytes do not start with a PNG signature"),
+			);
 		}
 	}
 	if (bytes.length < SIGNATURE.length) {
-		return failure(new PNGError("truncated", "The file ends inside the PNG signature"));
+		return failure(new ImageError("png", "truncated", "The file ends inside the PNG signature"));
 	}
 
 	let view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -63,11 +64,13 @@ export function readChunks(bytes: Uint8Array): Result<Chunk[], PNGError> {
 		let type = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
 		let expected = view.getUint32(end - 4);
 		if (crc32(bytes.subarray(offset + 4, end - 4)) !== expected) {
-			return failure(new PNGError("crc", `The ${type} chunk's CRC does not match its data`));
+			return failure(
+				new ImageError("png", "corrupt", `The ${type} chunk's CRC does not match its data`),
+			);
 		}
 		chunks.push({ type, data: bytes.subarray(offset + 8, end - 4) });
 		if (type === "IEND") return success(chunks);
 		offset = end;
 	}
-	return failure(new PNGError("truncated", "The file ends before its IEND chunk"));
+	return failure(new ImageError("png", "truncated", "The file ends before its IEND chunk"));
 }

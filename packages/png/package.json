@@ -12,6 +12,7 @@
 	},
 	"dependencies": {
 		"@sdxc/iife": "workspace:*",
+		"@sdxc/image": "workspace:*",
 		"@sdxc/result": "workspace:*",
 		"@sdxc/zip": "workspace:*"
 	}
