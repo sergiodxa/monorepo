@@ -16,6 +16,12 @@ import { crc32 } from "./crc.js";
 /** The bytes every PNG file starts with. */
 export const SIGNATURE = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
 
+/**
+ * The most `IDAT` payload bytes one piece carries, so the CRC update and the work each piece
+ * starts stay short when a whole file arrives as one buffer with a single large `IDAT`.
+ */
+export const MAX_DATA_PIECE = 1 << 18;
+
 /** One chunk as read from a file, its CRC already verified. */
 export interface Chunk {
 	/** The four-letter name, e.g. `IHDR`. */
@@ -69,6 +75,11 @@ export class ChunkReader {
 
 	/** Reads from `pull` until the input ends or the reader is done with it. */
 	constructor(private pull: Pull) {}
+
+	/** Bytes already received and not yet read: zero means the next read waits for more input. */
+	get buffered(): number {
+		return this.available;
+	}
 
 	/**
 	 * The next piece of the file, or why the file is invalid: `format` when it is not a PNG,
@@ -129,7 +140,7 @@ export class ChunkReader {
 		}
 		if (this.available === 0 && !(await this.fill(1))) return truncated();
 		let first = this.pieces[0] as Uint8Array;
-		let size = Math.min(data.remaining, first.length - this.offset);
+		let size = Math.min(data.remaining, first.length - this.offset, MAX_DATA_PIECE);
 		let piece = first.subarray(this.offset, this.offset + size);
 		this.consume(size);
 		data.remaining -= size;

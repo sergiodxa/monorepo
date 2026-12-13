@@ -16,7 +16,7 @@ import { failure, isFailure, isSuccess, success, wrap } from "@sdxc/result";
 import type { Chunk, Pull } from "./chunks.js";
 import type { Palette, RowWriter, Target } from "./pixels.js";
 
-import { ChunkReader } from "./chunks.js";
+import { ChunkReader, MAX_DATA_PIECE } from "./chunks.js";
 import { unfilterRow } from "./filters.js";
 import { CHANNELS, rowWriter, target } from "./pixels.js";
 
@@ -45,6 +45,13 @@ const ADAM7_PASSES = [
 
 /** The largest RGBA buffer `decode` allocates, so a forged header cannot exhaust memory. */
 const MAX_PIXELS = 2 ** 28;
+
+/**
+ * Compressed bytes gathered into one write to the inflater. Bun inflates a write of up to
+ * 128 KiB synchronously on the calling thread and a larger one on its thread pool, so writes
+ * above that size keep inflating off the event loop there; Node inflates off it at any size.
+ */
+const FEED_SIZE = MAX_DATA_PIECE;
 
 /** The `IHDR` fields decoding depends on. */
 export interface Header {
@@ -174,9 +181,11 @@ export function infoOf(header: Header, palette: Palette): ImageInfo {
 
 /**
  * Writes every `IDAT` payload piece, starting with `first`, to the inflater, then closes it
- * at `IEND`. A later chunk that is invalid, or input that fails, fails the decode even after
- * every row decoded, and aborts the inflater so the rows waiting on it stop. When the
- * inflater itself fails, the row reader reports why, so feeding ends quietly.
+ * at `IEND`. Pieces already received are gathered into writes of `FEED_SIZE` bytes, and
+ * whatever is gathered is written once the next piece has to wait for input, so rows still
+ * decode as a stream arrives. A later chunk that is invalid, or input that fails, fails the
+ * decode even after every row decoded, and aborts the inflater so the rows waiting on it
+ * stop. When the inflater itself fails, the row reader reports why, so feeding ends quietly.
  */
 async function feed(
 	reader: ChunkReader,
@@ -184,14 +193,18 @@ async function feed(
 	writer: WritableStreamDefaultWriter<BufferSource>,
 	signal: AbortSignal | undefined,
 ): Promise<Result<void, ImageError>> {
-	let piece: Uint8Array | undefined = first;
+	let gathered = new Gathered();
+	gathered.add(first);
 	for (;;) {
-		if (piece) {
-			let ready = await wrap(() => writer.ready);
-			if (isFailure(ready)) return success(undefined);
-			writer.write(piece as Uint8Array<ArrayBuffer>).catch(() => undefined);
+		if (gathered.size >= FEED_SIZE && !(await write(writer, gathered.take()))) {
+			return success(undefined);
 		}
-		let read = await wrap(() => reader.next());
+		let pulls = gathered.size > 0 && reader.buffered === 0;
+		let reading = wrap(() => reader.next());
+		if (pulls && (await waits(reading)) && !(await write(writer, gathered.take()))) {
+			return success(undefined);
+		}
+		let read = await reading;
 		let next = isFailure(read) ? failure(inputError(read.error, signal)) : read.data;
 		if (isSuccess(next) && next.data.kind === "chunk") {
 			let known = readAncillary(next.data, { colors: undefined, transparency: undefined });
@@ -201,11 +214,76 @@ async function feed(
 			writer.abort(next.error).catch(() => undefined);
 			return next;
 		}
+		if (next.data.kind === "data") {
+			gathered.add(next.data.data);
+			continue;
+		}
+		if (gathered.size > 0 && !(await write(writer, gathered.take()))) return success(undefined);
 		if (next.data.kind === "end") break;
-		piece = next.data.kind === "data" ? next.data.data : undefined;
 	}
 	writer.close().catch(() => undefined);
 	return success(undefined);
+}
+
+/**
+ * Whether `promise` is still pending once timers get a turn: true for input still on its
+ * way, false for input a stream had already queued, which settles within microtasks.
+ */
+function waits(promise: Promise<unknown>): Promise<boolean> {
+	return new Promise((resolve) => {
+		let timer = setTimeout(resolve, 0, true);
+		void promise.then(() => {
+			clearTimeout(timer);
+			resolve(false);
+		});
+	});
+}
+
+/**
+ * Writes `bytes` once the inflater wants more; false when the inflater has failed, whose
+ * reason the row reader reports. The write's own rejection is observed for the same reason.
+ */
+async function write(
+	writer: WritableStreamDefaultWriter<BufferSource>,
+	bytes: Uint8Array,
+): Promise<boolean> {
+	let ready = await wrap(() => writer.ready);
+	if (isFailure(ready)) return false;
+	writer.write(bytes as Uint8Array<ArrayBuffer>).catch(() => undefined);
+	return true;
+}
+
+/** `IDAT` payload pieces waiting to be written, taken as one buffer. */
+class Gathered {
+	/** The pieces in file order. */
+	private pieces: Uint8Array[] = [];
+	/** Their total length in bytes. */
+	size = 0;
+
+	/** Appends a piece; it must stay unchanged until `take()`, which holds it by reference. */
+	add(piece: Uint8Array): void {
+		this.pieces.push(piece);
+		this.size += piece.length;
+	}
+
+	/** Every piece joined in order, the lone piece itself when there is one, and empties. */
+	take(): Uint8Array {
+		let joined = this.pieces.length === 1 ? (this.pieces[0] as Uint8Array) : this.join();
+		this.pieces = [];
+		this.size = 0;
+		return joined;
+	}
+
+	/** A fresh buffer holding every piece, so the inflater owns what it is written. */
+	private join(): Uint8Array {
+		let joined = new Uint8Array(this.size);
+		let offset = 0;
+		for (let piece of this.pieces) {
+			joined.set(piece, offset);
+			offset += piece.length;
+		}
+		return joined;
+	}
 }
 
 /** Why reading the input failed: the abort, when the signal fired, or the stream's own error. */

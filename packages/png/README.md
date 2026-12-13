@@ -66,8 +66,9 @@ return new Response(encode(decode(upload.stream())).stream());
 
 Decoding and encoding yield to the event loop after every `budget` milliseconds of work (8 by
 default), so a page stays responsive and a Worker's other requests keep moving; `budget: Infinity`
-runs to the end. Aborting `signal` stops the work at the next row, fails every reader with the
-`aborted` code and cancels the input stream.
+runs to the end. Image data inflates off the event loop in Bun and Node, so a decode leaves timers
+and I/O running between its rows even with `budget: Infinity`. Aborting `signal` stops the work at
+the next row, fails every reader with the `aborted` code and cancels the input stream.
 
 ### Read the size without decoding
 
