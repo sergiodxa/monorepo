@@ -81,7 +81,7 @@ describe("encode", () => {
 		expect(run.stdout).toBe("");
 		expect(run.stderr).toMatch(/^Wrote label\.png: version \d+-H, mask \d, \d+ modules a side\n$/);
 
-		let image = unwrap(await decode(new Uint8Array(readFileSync(join(cwd, "label.png")))));
+		let image = unwrap(await decode(new Uint8Array(readFileSync(join(cwd, "label.png")))).image());
 		let read = jsQR(image.data, image.width, image.height);
 		expect(read?.data).toBe("PKG-000123");
 	});

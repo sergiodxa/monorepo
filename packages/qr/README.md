@@ -51,7 +51,8 @@ let { d, viewBox } = encoded.data.toSVGPath({ margin: 2 });
 ```typescript
 import { encode } from "@sdxc/png";
 
-let png = await encode(encoded.data.toImage({ scale: 10 })); // black on white, 10 px a module
+let png = encode(encoded.data.toImage({ scale: 10 })); // black on white, 10 px a module
+return new Response(png.stream(), { headers: { "content-type": "image/png" } });
 ```
 
 ### Handle a failure

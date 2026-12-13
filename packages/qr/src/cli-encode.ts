@@ -68,10 +68,13 @@ export default createCommand(QR_COMMANDS.encode, async (ctx) => {
 		return success();
 	}
 
-	let bytes = png
-		? await encode(qr.toImage({ margin, scale }))
-		: new TextEncoder().encode(svgDocument(qr, margin, scale));
-	let written = await wrap(() => writeFile(resolve(ctx.cwd, output), bytes));
+	let file: Uint8Array = new TextEncoder().encode(svgDocument(qr, margin, scale));
+	if (png) {
+		let bytes = await encode(qr.toImage({ margin, scale })).bytes();
+		if (isFailure(bytes)) return failure(bytes.error);
+		file = bytes.data;
+	}
+	let written = await wrap(() => writeFile(resolve(ctx.cwd, output), file));
 	if (isFailure(written)) {
 		return failure(new Error(`Could not write ${output}: ${written.error.message}`));
 	}
