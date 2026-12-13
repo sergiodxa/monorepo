@@ -10,6 +10,7 @@
 import type { Font } from "@sdxc/font";
 import type { Raster } from "@sdxc/raster";
 
+import { png } from "@sdxc/png";
 import { Canvas, color, Path, radialGradient, TRANSPARENT, withAlpha } from "@sdxc/raster";
 
 import type { SocialCard } from "~/app/services/social-card";
@@ -87,7 +88,7 @@ export async function renderSocialCard(
 	);
 	if (content.kind === "marketing") drawMarketing(canvas, content, fonts);
 	else drawStatus(canvas, content, fonts);
-	return canvas.toPNG();
+	return png.encode(canvas.toImage());
 }
 
 /** The brand mark at `size` pixels with its top-left corner at `(x, y)`. */
