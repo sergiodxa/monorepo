@@ -7,6 +7,7 @@
 	],
 	"type": "module",
 	"scripts": {
+		"bench:images": "bun scripts/bench-images/run.ts",
 		"check": "vp run check:all",
 		"check:fix": "vp check --fix",
 		"ci": "bun packages/kit/src/bin.ts ci",
