@@ -28,6 +28,9 @@ import {
 
 export { scaleTable } from "./encoder.js";
 
+/** What every encode's errors and blob report. */
+export const FORMAT: EncodedImage.Format = { format: "jpeg", mimeType: "image/jpeg" };
+
 /** The largest dimension a JPEG frame header holds. */
 const MAX_DIMENSION = 65535;
 
@@ -58,7 +61,7 @@ export function encode(
 	options: JPEG.EncodeOptions & ImageCodec.RunOptions = {},
 ): EncodedImage {
 	let image = isDecodedImage(input) ? undefined : input;
-	return new EncodedImage("jpeg", input, options, (job) => encodeJob(job, image, options));
+	return new EncodedImage(FORMAT, input, options, (job) => encodeJob(job, image, options));
 }
 
 /** Whether `input` is still decoding, told by its readers so any `DecodedImage` copy counts. */

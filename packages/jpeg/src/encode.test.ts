@@ -186,4 +186,10 @@ describe("encode", () => {
 	])("fails the readers for an invalid %s", async (option, options) => {
 		await expectFailure(encode(picture(8, 8), options), "unsupported", option);
 	});
+
+	test("blob() is typed image/jpeg", async () => {
+		let blob = unwrap(await encode(picture(8, 8)).blob());
+		expect(blob.type).toBe("image/jpeg");
+		expect(blob.size).toBeGreaterThan(0);
+	});
 });

@@ -8,7 +8,7 @@
 import type { JPEG } from "./jpeg.js";
 
 import { decode } from "./decode.js";
-import { encode } from "./encode.js";
+import { encode, FORMAT } from "./encode.js";
 import { sniff } from "./markers.js";
 import { probe } from "./probe.js";
 
@@ -21,8 +21,8 @@ import { probe } from "./probe.js";
  * @example let card = await jpeg.encode(canvas.toImage(), { quality: 86 }).bytes();
  */
 export const jpeg: JPEG.Codec = {
-	format: "jpeg",
-	mimeType: "image/jpeg",
+	format: FORMAT.format,
+	mimeType: FORMAT.mimeType,
 	extensions: ["jpg", "jpeg"],
 	sniff,
 	probe,
