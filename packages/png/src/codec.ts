@@ -11,12 +11,12 @@ import type { Result } from "@sdxc/result";
 
 import { ImageError } from "@sdxc/image";
 import { failure, isFailure, success } from "@sdxc/result";
-import { crc32 } from "@sdxc/zip";
 
 import type { Header } from "./decode.js";
 import type { PNG } from "./png.js";
 
 import { SIGNATURE } from "./chunks.js";
+import { crc32 } from "./crc.js";
 import { decode, readHeader } from "./decode.js";
 import { encode } from "./encode.js";
 

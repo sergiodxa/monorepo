@@ -10,8 +10,7 @@ import { deflateSync } from "node:zlib";
  */
 import type { Image } from "@sdxc/image";
 
-import { crc32 } from "@sdxc/zip";
-
+import { crc32 } from "../src/crc.js";
 import { chooseFilter, filterRow } from "../src/filters.js";
 
 /** One benchmark input: the file, and the pixels it holds for the encoders. */
