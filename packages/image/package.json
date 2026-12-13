@@ -1,0 +1,16 @@
+{
+	"name": "@sdxc/image",
+	"version": "0.0.1",
+	"description": "The image type and codec contract PNG, JPEG and WebP implement, with content-sniffing decode",
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@sdxc/result": "workspace:*"
+	}
+}
