@@ -13,9 +13,11 @@ import { ImageError } from "@sdxc/image";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 
 import type { Chunk } from "./chunks.js";
+import type { Palette, RowWriter, Target } from "./pixels.js";
 
 import { readChunks } from "./chunks.js";
 import { unfilterRow } from "./filters.js";
+import { CHANNELS, rowWriter, target } from "./pixels.js";
 import { inflate } from "./zlib.js";
 
 /** The bit depths each color type allows, keyed by color type. */
@@ -26,9 +28,6 @@ const BIT_DEPTHS: Record<number, number[]> = {
 	4: [8, 16],
 	6: [8, 16],
 };
-
-/** Samples per pixel, keyed by color type. */
-const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
 /**
  * The seven Adam7 passes as `[x0, y0, dx, dy]`: pass pixels sit at `(x0 + i * dx, y0 + j * dy)`.
@@ -54,14 +53,6 @@ export interface Header {
 	bitDepth: number;
 	colorType: number;
 	interlaced: boolean;
-}
-
-/** What `PLTE` and `tRNS` contribute to turning samples into colours. */
-interface Palette {
-	/** `PLTE` entries as packed RGB triples. */
-	colors: Uint8Array | undefined;
-	/** `tRNS` as stored: alpha per palette entry, or the transparent gray or RGB sample values. */
-	transparency: Uint8Array | undefined;
 }
 
 /**
@@ -100,6 +91,8 @@ export async function decode(bytes: Uint8Array): Promise<Result<Image, ImageErro
 	}
 
 	let data = new Uint8ClampedArray(width * height * 4);
+	let pixels = target(data);
+	let write = rowWriter(header.data, palette.data);
 	let offset = 0;
 	let passes = header.data.interlaced ? ADAM7_PASSES : ([[0, 0, 1, 1]] as const);
 	for (let [x0, y0, dx, dy] of passes) {
@@ -112,7 +105,7 @@ export async function decode(bytes: Uint8Array): Promise<Result<Image, ImageErro
 			height: Math.ceil(Math.max(0, height - y0) / dy),
 		};
 		if (pass.width === 0 || pass.height === 0) continue;
-		let read = readPass(header.data, palette.data, inflated.data, offset, pass, data);
+		let read = readPass(header.data, write, inflated.data, offset, pass, pixels);
 		if (isFailure(read)) return read;
 		offset = read.data;
 	}
@@ -226,15 +219,15 @@ interface Pass {
 
 /**
  * Unfilters one pass starting at `offset` in the inflated data and writes its pixels into
- * `out`. Returns the offset where the next pass begins.
+ * `out` through `write`. Returns the offset where the next pass begins.
  */
 function readPass(
 	header: Header,
-	palette: Palette,
+	write: RowWriter,
 	inflated: Uint8Array,
 	offset: number,
 	pass: Pass,
-	out: Uint8ClampedArray,
+	out: Target,
 ): Result<number, ImageError> {
 	let channels = CHANNELS[header.colorType] ?? 1;
 	let bpp = Math.max(1, (channels * header.bitDepth) >> 3);
@@ -255,90 +248,8 @@ function readPass(
 			);
 		}
 		let y = pass.y0 + j * pass.dy;
-		for (let i = 0; i < pass.width; i++) {
-			let x = pass.x0 + i * pass.dx;
-			writePixel(header, palette, row, i * channels, out, (y * header.width + x) * 4);
-		}
+		write(row, out, y * header.width + pass.x0, pass.width, pass.dx);
 		previous = row;
 	}
 	return success(offset + (stride + 1) * pass.height);
-}
-
-/**
- * Reads sample number `index` of a row at the header's bit depth: packed most-significant
- * bits first below 8 bits, big-endian at 16.
- */
-function sample(row: Uint8Array, index: number, bitDepth: number): number {
-	if (bitDepth === 8) return row[index] ?? 0;
-	if (bitDepth === 16) return ((row[index * 2] ?? 0) << 8) | (row[index * 2 + 1] ?? 0);
-	let bit = index * bitDepth;
-	let shift = 8 - bitDepth - (bit & 7);
-	return ((row[bit >> 3] ?? 0) >> shift) & ((1 << bitDepth) - 1);
-}
-
-/** Reads two-byte big-endian field `index` of a `tRNS` chunk, the form gray and RGB keys take. */
-function key(transparency: Uint8Array, index: number): number {
-	return ((transparency[index * 2] ?? 0) << 8) | (transparency[index * 2 + 1] ?? 0);
-}
-
-/** Scales a sample at `bitDepth` to 8 bits, rounding to the nearest level. */
-function scale(value: number, bitDepth: number): number {
-	return bitDepth === 8 ? value : Math.round((value * 255) / ((1 << bitDepth) - 1));
-}
-
-/**
- * Converts the pixel whose first sample is `index` into RGBA at `target`. Gray and RGB pixels
- * equal to the `tRNS` key become fully transparent; the comparison uses the raw samples, as
- * the specification requires.
- */
-function writePixel(
-	header: Header,
-	palette: Palette,
-	row: Uint8Array,
-	index: number,
-	out: Uint8ClampedArray,
-	target: number,
-): void {
-	let { bitDepth, colorType } = header;
-	let { colors, transparency } = palette;
-
-	if (colorType === 3) {
-		let entry = sample(row, index, bitDepth);
-		out[target] = colors?.[entry * 3] ?? 0;
-		out[target + 1] = colors?.[entry * 3 + 1] ?? 0;
-		out[target + 2] = colors?.[entry * 3 + 2] ?? 0;
-		out[target + 3] = entry * 3 < (colors?.length ?? 0) ? (transparency?.[entry] ?? 255) : 255;
-		return;
-	}
-
-	if (colorType === 0 || colorType === 4) {
-		let gray = sample(row, index, bitDepth);
-		let level = scale(gray, bitDepth);
-		out[target] = level;
-		out[target + 1] = level;
-		out[target + 2] = level;
-		if (colorType === 4) out[target + 3] = scale(sample(row, index + 1, bitDepth), bitDepth);
-		else
-			out[target + 3] =
-				transparency && transparency.length >= 2 && gray === key(transparency, 0) ? 0 : 255;
-		return;
-	}
-
-	let red = sample(row, index, bitDepth);
-	let green = sample(row, index + 1, bitDepth);
-	let blue = sample(row, index + 2, bitDepth);
-	out[target] = scale(red, bitDepth);
-	out[target + 1] = scale(green, bitDepth);
-	out[target + 2] = scale(blue, bitDepth);
-	if (colorType === 6) {
-		out[target + 3] = scale(sample(row, index + 3, bitDepth), bitDepth);
-		return;
-	}
-	let keyed =
-		transparency !== undefined &&
-		transparency.length >= 6 &&
-		red === key(transparency, 0) &&
-		green === key(transparency, 1) &&
-		blue === key(transparency, 2);
-	out[target + 3] = keyed ? 0 : 255;
 }
