@@ -1,0 +1,17 @@
+{
+	"name": "@sdxc/webp",
+	"version": "0.0.1",
+	"description": "WebP decoder for lossy, lossless and alpha images in TypeScript, with no WebAssembly",
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@sdxc/image": "workspace:*",
+		"@sdxc/result": "workspace:*"
+	}
+}
