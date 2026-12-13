@@ -8,6 +8,7 @@
  */
 
 import type { Font } from "@sdxc/font";
+import type { EncodedImage } from "@sdxc/image";
 import type { Raster } from "@sdxc/raster";
 
 import { png } from "@sdxc/png";
@@ -2731,7 +2732,7 @@ export function componentFaceHref(slug: string): string {
 }
 
 /**
- * Renders one component's explorer face as PNG bytes.
+ * Renders one component's explorer face as a PNG, read with `bytes()` or `stream()`.
  *
  * @param slug - The component's URL segment
  * @param fonts - Card faces to set labels in; the Worker loads them when omitted
@@ -2739,7 +2740,7 @@ export function componentFaceHref(slug: string): string {
 export async function renderComponentFace(
 	slug: string,
 	fonts?: SocialCardImage.Fonts,
-): Promise<Uint8Array> {
+): Promise<EncodedImage> {
 	let { height, width } = COMPONENT_FACE_SIZE;
 	let canvas = new Canvas(width, height);
 

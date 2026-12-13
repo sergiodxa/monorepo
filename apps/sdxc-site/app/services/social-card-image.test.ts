@@ -49,7 +49,7 @@ function inkInRow(image: { width: number; data: Uint8ClampedArray }, y: number):
 
 describe("renderSocialCard", () => {
 	test("draws the frame and the text into a 1200×630 PNG", async () => {
-		let bytes = await renderSocialCard(
+		let encoded = renderSocialCard(
 			{
 				kind: "page",
 				eyebrow: "Package",
@@ -60,7 +60,7 @@ describe("renderSocialCard", () => {
 			},
 			fonts(),
 		);
-		let result = await decode(bytes);
+		let result = await decode(encoded.stream()).image();
 		if (result.status === "failure") throw result.error;
 		let image = result.data;
 		expect([image.width, image.height]).toEqual([SOCIAL_CARD_SIZE.width, SOCIAL_CARD_SIZE.height]);
@@ -77,7 +77,7 @@ describe("renderSocialCard", () => {
 	});
 
 	test("a long title still fits between the rules", async () => {
-		let bytes = await renderSocialCard(
+		let encoded = renderSocialCard(
 			{
 				kind: "page",
 				eyebrow: "Guide",
@@ -89,7 +89,7 @@ describe("renderSocialCard", () => {
 			},
 			fonts(),
 		);
-		let result = await decode(bytes);
+		let result = await decode(encoded.stream()).image();
 		if (result.status === "failure") throw result.error;
 		expect(inkInRow(result.data, 100)).toBeLessThan(40);
 		expect(inkInRow(result.data, 530)).toBeLessThan(40);

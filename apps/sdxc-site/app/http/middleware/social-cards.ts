@@ -84,8 +84,12 @@ export default function socialCards(
 		}
 		let screenshot =
 			content.kind === "showcase" ? await readScreenshot(content.source, context.url) : null;
-		let bytes = await renderSocialCard(content, fonts.data, screenshot ?? undefined);
-		let card = new File([bytes.slice()], `${hash}.png`, { type: "image/png" });
+		let bytes = await renderSocialCard(content, fonts.data, screenshot ?? undefined).bytes();
+		if (isFailure(bytes)) {
+			currentLog()?.fail(bytes.error, { path: pagePath });
+			return new Response("The card could not be encoded\n", { status: 500 });
+		}
+		let card = new File([bytes.data.slice()], `${hash}.png`, { type: "image/png" });
 		waitUntil(Promise.resolve(storage.set(key, card)));
 		currentLog()?.set({ socialCard: { path: pagePath, rendered: true } });
 		return respond(png(card, cacheControl));
@@ -114,7 +118,7 @@ async function readScreenshot(path: string, origin: URL): Promise<Image | null> 
 		return null;
 	}
 	let { decode } = await import("@sdxc/png");
-	let decoded = await decode(bytes);
+	let decoded = await decode(bytes).image();
 	if (isFailure(decoded)) {
 		currentLog()?.fail(decoded.error, { screenshot: path });
 		return null;

@@ -122,13 +122,13 @@ describe("GET <page>.png", () => {
 		expect(card).toMatch(/^\/showcase\/keel\.png\?v=[0-9a-z]+$/);
 
 		let response = await fetchApp(card);
-		let image = await decode(new Uint8Array(await response.arrayBuffer()));
+		let image = await decode(new Uint8Array(await response.arrayBuffer())).image();
 		if (image.status === "failure") throw image.error;
 		let source = await decode(
 			new Uint8Array(
 				readFileSync(join(import.meta.dirname, "../../../public/showcase/keel/card.png")),
 			),
-		);
+		).image();
 		if (source.status === "failure") throw source.error;
 		let pixel = (data: Uint8ClampedArray, width: number, x: number, y: number) =>
 			Array.from(data.slice((y * width + x) * 4, (y * width + x) * 4 + 3));

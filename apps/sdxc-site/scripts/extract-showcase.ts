@@ -167,7 +167,7 @@ async function readCards(
 		let parsed = Markdown.frontmatter(read(study), { frontmatter: CASE_STUDY_FRONTMATTER });
 		if (isFailure(parsed)) continue;
 		let bytes = readFileSync(source);
-		let image = await decode(bytes);
+		let image = await decode(bytes).image();
 		if (isFailure(image)) continue;
 		let { accent, cover, shots, tagline, title } = parsed.data.frontmatter;
 		cards[slug] = {

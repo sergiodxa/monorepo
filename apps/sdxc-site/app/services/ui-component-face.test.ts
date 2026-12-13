@@ -11,6 +11,7 @@ import { join } from "node:path";
 
 import { parseFont } from "@sdxc/font";
 import { decode } from "@sdxc/png";
+import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { listComponents } from "~/app/services/components";
@@ -56,7 +57,7 @@ describe("renderComponentFace", () => {
 
 		for (let entry of components) {
 			expect(hasComponentFace(entry.slug)).toBe(true);
-			let bytes = await renderComponentFace(entry.slug, faceFonts);
+			let bytes = unwrap(await (await renderComponentFace(entry.slug, faceFonts)).bytes());
 			expect(isPng(bytes)).toBe(true);
 			expect(bytes.byteLength).toBeGreaterThan(200);
 		}
@@ -64,7 +65,7 @@ describe("renderComponentFace", () => {
 
 	test("falls back to a surface card for an unknown slug", async () => {
 		expect(hasComponentFace("not-a-component")).toBe(false);
-		let bytes = await renderComponentFace("not-a-component", fonts());
+		let bytes = unwrap(await (await renderComponentFace("not-a-component", fonts())).bytes());
 		expect(isPng(bytes)).toBe(true);
 	});
 
@@ -73,8 +74,7 @@ describe("renderComponentFace", () => {
 	});
 
 	test("keeps the docs-layout mark label clear of the rail", async () => {
-		let bytes = await renderComponentFace("docs-layout", fonts());
-		let image = await decode(bytes);
+		let image = await decode((await renderComponentFace("docs-layout", fonts())).stream()).image();
 		if (image.status === "failure") throw image.error;
 		let img = image.data;
 		let lum = (x: number, y: number) => {

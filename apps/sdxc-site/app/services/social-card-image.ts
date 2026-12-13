@@ -9,7 +9,7 @@
  */
 
 import type { Font } from "@sdxc/font";
-import type { Image } from "@sdxc/image";
+import type { EncodedImage, Image } from "@sdxc/image";
 import type { Raster } from "@sdxc/raster";
 
 import { png } from "@sdxc/png";
@@ -95,16 +95,16 @@ const SHOWCASE = {
 };
 
 /**
- * Renders the card as PNG bytes. Drawing is CPU work in the tens of milliseconds, so the
- * caller stores the result and serves it again rather than drawing per request.
+ * Renders the card as a PNG, read with `bytes()` or `stream()`. Drawing is CPU work in the
+ * tens of milliseconds, so the caller stores the bytes and serves them again on later requests.
  *
  * @param screenshot A showcase card's cover, decoded; without it the window shows its frame alone.
  */
-export async function renderSocialCard(
+export function renderSocialCard(
 	content: SocialCard.Content,
 	fonts: SocialCardImage.Fonts,
 	screenshot?: Image,
-): Promise<Uint8Array> {
+): EncodedImage {
 	let { height, width } = SOCIAL_CARD_SIZE;
 	let canvas = new Canvas(width, height);
 	if (content.kind === "showcase") {
