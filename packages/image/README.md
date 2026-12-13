@@ -23,14 +23,30 @@ import { isFailure } from "@sdxc/result";
 
 let images = new Images([png]);
 
-let image = await images.decode(bytes);
+let image = await images.decode(bytes).image();
 if (isFailure(image)) return new Response(image.error.message, { status: 422 });
 image.data.data; // Uint8ClampedArray, straight RGBA, 8 bits per channel
 ```
 
-The codec is picked by the file's signature, never by its name or `Content-Type`.
+The codec is picked by the file's signature, never by its name or `Content-Type`. `decode`
+returns a `DecodedImage` at once, like a `Response` body, and you await the reader you want.
 
-### Read the size without decoding
+### Decode a stream as it arrives
+
+```typescript
+let decoding = images.decode(request.body, { signal: request.signal });
+let info = await decoding.info(); // as soon as the header arrives
+for await (let band of decoding.bands()) draw(band); // rows from the top as they decode
+let image = await decoding.image(); // every pixel
+```
+
+Readers can be called any number of times, in any order; the work runs once. A decode read only
+through `info()` stops after the header and cancels the stream, so
+`images.decode(response.body).info()` sizes a remote image from its first bytes. To read the
+pixels of a stream too, call `image()` or `bands()` before the header arrives; a buffer decodes
+again when they are called later.
+
+### Read the size of bytes in memory
 
 ```typescript
 let info = images.probe(bytes); // Result<{ format: "png", width, height, alpha }, ImageError>
@@ -41,24 +57,19 @@ let info = images.probe(bytes); // Result<{ format: "png", width, height, alpha 
 ```typescript
 import { png } from "@sdxc/png";
 
-let bytes = await png.encode(image, { alpha: "keep" });
+let bytes = await png.encode(image, { alpha: "keep" }).bytes();
+return new Response(png.encode(image).stream(), { headers: { "Content-Type": "image/png" } });
 ```
 
-Each codec types its own options, so they are checked against the format.
+Each codec types its own options, so they are checked against the format. `encode` also takes a
+`DecodedImage`, so a transcode encodes rows while the source is still decoding.
 
-### Decode a stream as it arrives
+### Share the thread and cancel
 
-```typescript
-import { collect } from "@sdxc/image";
-
-let info = await images.probeStream(response.body); // reads the header, then cancels
-let stream = await images.decodeStream(request.body, { signal: request.signal });
-if (isFailure(stream)) return new Response(stream.error.message, { status: 422 });
-let image = await collect(stream.data); // or read stream.data.bands as they decode
-```
-
-`decode`, `encode` and the stream methods yield to the event loop every `budget` milliseconds
-(default 8; `Infinity` runs to the end), and an aborted `signal` fails with code `"aborted"`.
+`decode` and `encode` take `{ signal, budget }`. The work yields to the event loop every `budget`
+milliseconds (default 8; `Infinity` runs to the end). Aborting fails every reader with code
+`"aborted"` and the signal's reason as `cause`, and cancels the input stream, or the decode
+feeding an encode.
 
 ## API
 
@@ -70,12 +81,19 @@ The codecs an app reads, tried in the order given. Build one and share it.
 - `find(bytes)`: the codec whose `sniff` claims the bytes, or `undefined`
 - `byMimeType(type)`: the codec for a MIME type, ignoring case and parameters
 - `probe(bytes)`: `Result<ImageInfo, ImageError>` from the header alone
-- `decode(bytes)`: `Promise<Result<Image, ImageError>>`
-- `probeStream(input)`: the header's facts from a `ReadableStream`'s first bytes
-- `decodeStream(input, { signal?, budget? })`: `Promise<Result<ImageStream, ImageError>>`; a
-  codec without stream methods decodes the whole stream and emits one band
+- `decode(input, { signal?, budget? })`: a `DecodedImage` from a `Uint8Array` or a
+  `ReadableStream<Uint8Array>`; a stream is sniffed from its first 32 bytes, which the codec
+  then reads again
 
-Bytes no codec claims fail with code `"format"` and format `"unknown"`.
+Input no codec claims fails every reader with code `"format"` and format `"unknown"`.
+
+### `DecodedImage` and `EncodedImage`
+
+- `DecodedImage`: `info()`, `bands()` (a `ReadableStream<ImageBand>` replayed from the first row
+  on every call) and `image()`. Errors reach every reader: the promises resolve to the
+  `ImageError`, `bands()` errors with it.
+- `EncodedImage`: `stream()` (replayed from the first byte on every call) and `bytes()`.
+- `decoded(image, { format?, alpha? })`: an `Image` already in memory as a `DecodedImage`.
 
 ### `ImageError`
 
@@ -96,20 +114,39 @@ The message, and `cause` where there is one, carry the format's own detail.
 - `Image`: `{ width; height; data: Uint8ClampedArray }`, straight RGBA, top row first: the layout
   of the web's [`ImageData`](https://developer.mozilla.org/en-US/docs/Web/API/ImageData)
 - `ImageInfo`: `{ format; width; height; alpha }`, as the header declares
-- `ImageCodec<EncodeOptions>`: `format`, `mimeType`, `extensions`, `sniff`, `probe`, `decode`,
-  `encode` on formats that write, and optional `probeStream`, `decodeStream` and `encodeStream`
-- `AnyImageCodec`: a codec of any format, as `Images` holds it
 - `ImageBand`: `{ y; width; height; data }`, rows from `y` laid out like `Image.data`
-- `ImageStream`: `{ info; bands: ReadableStream<ImageBand> }`, bands from the top row down
+- `ImageCodec<EncodeOptions, Decoded>`: `format`, `mimeType`, `extensions`, `sniff`, `probe`,
+  `decode`, and `encode` on formats that write
 - `ImageCodec.RunOptions`: `{ signal?; budget? }`
+- `AnyImageCodec`: a codec of any format, as `Images` holds it
 
 ### For codec authors
 
+A codec's `decode` and `encode` return the package's readers around the codec's own work, which
+gives every format the same replay, early stop, abort and error behavior:
+
+```typescript
+decode(input, options) {
+	return createDecodedImage("toy", input, options, async (job) => {
+		let slicer = createSlicer("toy", { signal: job.signal, budget: job.budget });
+		// read job.input (or await job.bytes()), then:
+		job.header(info, image); // the full-size image the rows are written into
+		job.rows(finishedRows); // after each unit; when slicer.due(pixels), await slicer.yield()
+		return success(undefined); // or failure(new ImageError("toy", "corrupt", …))
+	});
+}
+```
+
+- `createDecodedImage(format, input, options, decoder)`: the decoder reads `job.input` or
+  `job.bytes()`, reports `job.header(info, image)`, publishes finished rows with
+  `job.rows(count)` and resolves to a `Result`. `job.signal` aborts on the caller's abort and
+  when only the header is needed.
+- `createEncodedImage(format, source, options, encoder)`: the encoder reads `job.info()`,
+  `job.bands()` or `job.image()` from the source and writes the file with `job.write(chunk)`.
 - `createSlicer(format, { signal?, budget?, pixelsPerMs? })`: after each unit of work call
   `due(pixels)`, and when it is true `await yield()`, returning its failure. A slice ends by the
   clock or, where the clock stands still as in workerd, by `budget * pixelsPerMs` pixels
   (default 20 000 per ms).
-- `collect(stream)`: an `ImageStream`'s bands as one `Image`
 
 ## Pattern: Accept an Upload in Any Registered Format
 
@@ -121,13 +158,16 @@ import { failure, isFailure } from "@sdxc/result";
 let images = new Images([png]);
 
 export async function readUpload(file: File) {
-	let bytes = new Uint8Array(await file.arrayBuffer());
-	let info = images.probe(bytes);
+	let controller = new AbortController();
+	let decoding = images.decode(file.stream(), { signal: controller.signal });
+	let pixels = decoding.image(); // asked for first, so the decode continues past the header
+	let info = await decoding.info();
 	if (isFailure(info)) return info;
 	if (info.data.width * info.data.height > 4096 * 4096) {
+		controller.abort();
 		return failure(new ImageError(info.data.format, "unsupported", "The image is too large"));
 	}
-	return await images.decode(bytes);
+	return await pixels;
 }
 ```
 

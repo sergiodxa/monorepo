@@ -10,9 +10,10 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
-import type { Image, ImageCodec, ImageInfo, ImageStream } from "./image.js";
+import type { DecodedImage, Image, ImageBand, ImageCodec, ImageInfo } from "./image.js";
 
-import { readHead, readRest, replay } from "./byte-stream.js";
+import { readHead, replay } from "./byte-stream.js";
+import { failedDecode, registerCanceller } from "./decoded-image.js";
 import { ImageError } from "./image.js";
 
 /** Bytes every codec's `sniff` may read, so a stream is read this far before routing. */
@@ -29,7 +30,8 @@ export type AnyImageCodec = ImageCodec<never>;
  * order given, so the first whose `sniff` claims the bytes decodes them.
  *
  * @example let images = new Images([png, jpeg, webp]);
- * @example let artwork = await images.decode(bytes);
+ * @example let artwork = await images.decode(bytes).image();
+ * @example let info = await images.decode(response.body).info();
  */
 export class Images {
 	readonly codecs: ReadonlyArray<AnyImageCodec>;
@@ -60,59 +62,25 @@ export class Images {
 		return codec.probe(bytes);
 	}
 
-	/** Pixels from the claiming codec; `"format"` when none claims the bytes. */
-	async decode(bytes: Uint8Array): Promise<Result<Image, ImageError>> {
-		let codec = this.find(bytes);
-		if (!codec) return failure(this.#unclaimed());
-		return await codec.decode(bytes);
-	}
-
 	/**
-	 * The header's facts from the first bytes of a stream, which is then cancelled. A codec
-	 * without `probeStream` is probed on the whole stream; `"format"` when none claims it.
+	 * Pixels from the codec that claims the input. A stream is read until its first 32 bytes
+	 * have arrived, then handed to the codec replaying them first; input no codec claims fails
+	 * every reader with `"format"`.
 	 *
-	 * @example let info = await images.probeStream(response.body);
+	 * @example let image = await images.decode(request.body, { signal: request.signal }).image();
 	 */
-	async probeStream(input: ReadableStream<Uint8Array>): Promise<Result<ImageInfo, ImageError>> {
-		let head = await readHead(input, SNIFF_BYTES);
-		if (isFailure(head)) return head;
-		let codec = this.find(head.data.bytes);
-		if (!codec) {
-			await head.data.reader.cancel();
-			return failure(this.#unclaimed());
+	decode(input: DecodedImage.Input, options?: ImageCodec.RunOptions): DecodedImage {
+		if (input instanceof ReadableStream) {
+			return new SniffedDecode(
+				input,
+				options,
+				(bytes) => this.find(bytes),
+				() => this.#unclaimed(),
+			);
 		}
-		if (codec.probeStream) return await codec.probeStream(replay(head.data));
-		let bytes = await readRest(head.data);
-		if (isFailure(bytes)) return bytes;
-		return codec.probe(bytes.data);
-	}
-
-	/**
-	 * The header, then bands of rows as the bytes arrive, from the codec that claims the
-	 * stream's first bytes. A codec without `decodeStream` decodes the whole stream and emits
-	 * the image as one band; `"format"` when none claims it.
-	 *
-	 * @example let image = await collect(unwrap(await images.decodeStream(request.body!, { signal })));
-	 */
-	async decodeStream(
-		input: ReadableStream<Uint8Array>,
-		options?: ImageCodec.RunOptions,
-	): Promise<Result<ImageStream, ImageError>> {
-		let head = await readHead(input, SNIFF_BYTES);
-		if (isFailure(head)) return head;
-		let codec = this.find(head.data.bytes);
-		if (!codec) {
-			await head.data.reader.cancel();
-			return failure(this.#unclaimed());
-		}
-		if (codec.decodeStream) return await codec.decodeStream(replay(head.data), options);
-		let bytes = await readRest(head.data);
-		if (isFailure(bytes)) return bytes;
-		let info = codec.probe(bytes.data);
-		if (isFailure(info)) return info;
-		let image = await codec.decode(bytes.data, options);
-		if (isFailure(image)) return image;
-		return success({ info: info.data, bands: singleBand(image.data) });
+		let codec = this.find(input);
+		if (!codec) return failedDecode(this.#unclaimed());
+		return codec.decode(input, options);
 	}
 
 	/** The error for bytes no registered codec recognises, listing the formats tried. */
@@ -126,12 +94,95 @@ export class Images {
 	}
 }
 
-/** A finished image as a band stream of one band holding every row. */
-function singleBand(image: Image): ImageStream["bands"] {
-	return new ReadableStream({
-		start(controller) {
-			controller.enqueue({ y: 0, width: image.width, height: image.height, data: image.data });
-			controller.close();
-		},
-	});
+/**
+ * A decode of a stream whose format is known only once its first bytes arrive. The first
+ * reader starts sniffing; every reader then forwards to the claiming codec's decode.
+ */
+class SniffedDecode implements DecodedImage {
+	#target: Promise<Result<DecodedImage, ImageError>> | undefined;
+	#own = new AbortController();
+	#signal: AbortSignal;
+	#input: ReadableStream<Uint8Array>;
+	#options: ImageCodec.RunOptions | undefined;
+	#route: (bytes: Uint8Array) => AnyImageCodec | undefined;
+	#unclaimed: () => ImageError;
+
+	/** Holds the stream and the routing; nothing is read until a reader is called. */
+	constructor(
+		input: ReadableStream<Uint8Array>,
+		options: ImageCodec.RunOptions | undefined,
+		route: (bytes: Uint8Array) => AnyImageCodec | undefined,
+		unclaimed: () => ImageError,
+	) {
+		this.#input = input;
+		this.#options = options;
+		this.#route = route;
+		this.#unclaimed = unclaimed;
+		this.#signal = options?.signal
+			? AbortSignal.any([options.signal, this.#own.signal])
+			: this.#own.signal;
+		registerCanceller(this, (reason) => this.#own.abort(reason));
+	}
+
+	/** The claiming codec's header. */
+	async info(): Promise<Result<ImageInfo, ImageError>> {
+		let target = await this.#resolve();
+		if (isFailure(target)) return target;
+		return await target.data.info();
+	}
+
+	/** The claiming codec's pixels. */
+	async image(): Promise<Result<Image, ImageError>> {
+		let target = await this.#resolve();
+		if (isFailure(target)) return target;
+		return await target.data.image();
+	}
+
+	/**
+	 * The claiming codec's bands. The codec's `bands()` is called as soon as it is known, so a
+	 * concurrent `info()` does not end the decode at the header.
+	 */
+	bands(): ReadableStream<ImageBand> {
+		let reader = this.#resolve().then((target) =>
+			isFailure(target) ? target : success(target.data.bands().getReader()),
+		);
+		return new ReadableStream<ImageBand>(
+			{
+				async pull(controller) {
+					let ready = await reader;
+					if (isFailure(ready)) return controller.error(ready.error);
+					try {
+						let next = await ready.data.read();
+						if (next.done) controller.close();
+						else controller.enqueue(next.value);
+					} catch (error) {
+						controller.error(error);
+					}
+				},
+				async cancel(reason) {
+					let ready = await reader;
+					if (!isFailure(ready)) await ready.data.cancel(reason);
+				},
+			},
+			{ highWaterMark: 0 },
+		);
+	}
+
+	/** The claiming codec's decode, sniffed once. */
+	#resolve(): Promise<Result<DecodedImage, ImageError>> {
+		this.#target ??= this.#sniff();
+		return this.#target;
+	}
+
+	/** Reads the first bytes, picks the codec and hands it a stream that replays them. */
+	async #sniff(): Promise<Result<DecodedImage, ImageError>> {
+		let head = await readHead(this.#input, SNIFF_BYTES, this.#signal);
+		if (isFailure(head)) return head;
+		let codec = this.#route(head.data.bytes);
+		if (!codec) {
+			await head.data.reader.cancel();
+			return failure(this.#unclaimed());
+		}
+		return success(codec.decode(replay(head.data), { ...this.#options, signal: this.#signal }));
+	}
 }

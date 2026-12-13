@@ -42,22 +42,116 @@ export interface ImageBand {
 }
 
 /**
- * A decode in progress: the header's facts at once, then the pixels as bands from the top row
- * down. A decoding error after the header errors `bands` with the {@link ImageError}.
+ * A decode, returned at once like a `Response` body: the caller awaits the reader it wants.
+ * Readers may be called any number of times in any order; the work starts on the first call
+ * and runs once, and a failure reaches every reader.
+ *
+ * @template Decoded - The pixels plus any fields the format reports, such as JPEG's orientation
  */
-export interface ImageStream {
-	info: ImageInfo;
-	bands: ReadableStream<ImageBand>;
+export interface DecodedImage<Decoded extends Image = Image> {
+	/**
+	 * The header's facts, as soon as the header has arrived. A decode read only through `info()`
+	 * stops after the header and cancels its input stream.
+	 */
+	info(): Promise<Result<ImageInfo, ImageError>>;
+	/**
+	 * Rows from the top as they decode, as views of the one full-size buffer; every call
+	 * replays from the first row. A failure errors the stream with the `ImageError`.
+	 */
+	bands(): ReadableStream<ImageBand>;
+	/** Every pixel, once the last row has decoded. */
+	image(): Promise<Result<Decoded, ImageError>>;
+}
+
+/** The types a codec's decoder works with. */
+export namespace DecodedImage {
+	/** What `decode` reads: a whole file in memory, or its bytes as they arrive. */
+	export type Input = Uint8Array | ReadableStream<Uint8Array>;
+
+	/**
+	 * One run of a codec's decoder, as `createDecodedImage` hands it over: read the input
+	 * through `input` or `bytes()` (one of them), report the header, publish rows, then resolve.
+	 *
+	 * @template Decoded - The pixels plus the format's own fields
+	 */
+	export interface Job<Decoded extends Image = Image> {
+		/** The file's bytes as they arrive; errors with `"aborted"` once the work stops. */
+		readonly input: ReadableStream<Uint8Array>;
+		/** The whole file, read from `input`; the bytes themselves when the input was a buffer. */
+		bytes(): Promise<Result<Uint8Array, ImageError>>;
+		/** Aborts when the caller aborts or nothing needs more than the header; pass it to `createSlicer`. */
+		readonly signal: AbortSignal;
+		/** The caller's `budget`, for `createSlicer`. */
+		readonly budget: number | undefined;
+		/**
+		 * Reports the header and the full-size image the rows are written into; `info()` resolves
+		 * here, and a decode read only through `info()` stops.
+		 */
+		header(info: ImageInfo, image: Decoded): void;
+		/** The number of rows from the top now final in the image's buffer. */
+		rows(count: number): void;
+	}
+
+	/**
+	 * A codec's decoder: reports the header and rows through the job, then resolves once the
+	 * last row is final, or to the `ImageError` that stopped it.
+	 *
+	 * @template Decoded - The pixels plus the format's own fields
+	 */
+	export interface Decoder<Decoded extends Image = Image> {
+		(job: Job<Decoded>): Promise<Result<void, ImageError>>;
+	}
+}
+
+/**
+ * An encode, returned at once like a `Response` body. Readers may be called any number of
+ * times in any order; the work starts on the first call and runs once.
+ */
+export interface EncodedImage {
+	/** The file's bytes as the encoder writes them; every call replays from the first byte. */
+	stream(): ReadableStream<Uint8Array>;
+	/** The whole file, once the encoder has finished. */
+	bytes(): Promise<Result<Uint8Array, ImageError>>;
+}
+
+/** The types a codec's encoder works with. */
+export namespace EncodedImage {
+	/**
+	 * One run of a codec's encoder, as `createEncodedImage` hands it over: read the pixels whole
+	 * or in bands, write the file's bytes in order, then resolve.
+	 */
+	export interface Job {
+		/** Size and alpha of the source, from its header when it is still decoding. */
+		info(): Promise<Result<ImageInfo, ImageError>>;
+		/** The source's rows from the top, as they decode. */
+		bands(): ReadableStream<ImageBand>;
+		/** Every pixel of the source. */
+		image(): Promise<Result<Image, ImageError>>;
+		/** Appends bytes to the file; the encoder must not change them afterwards. */
+		write(chunk: Uint8Array): void;
+		/** Aborts when the caller aborts; pass it to `createSlicer`. */
+		readonly signal: AbortSignal;
+		/** The caller's `budget`, for `createSlicer`. */
+		readonly budget: number | undefined;
+	}
+
+	/**
+	 * A codec's encoder: writes the file through the job, then resolves once the last byte is
+	 * written, or to the `ImageError` that stopped it.
+	 */
+	export interface Encoder {
+		(job: Job): Promise<Result<void, ImageError>>;
+	}
 }
 
 /**
  * One image format behind the calls every consumer needs: recognise the bytes, read the
- * header, decode to {@link Image}, and encode where the format writes. The stream methods
- * are optional, and `Images` falls back to the whole-buffer ones where a codec lacks them.
+ * header, decode to {@link Image}, and encode where the format writes.
  *
  * @template EncodeOptions - The format's own encoder options, so they are checked per format
+ * @template Decoded - The pixels plus any fields the format's decoder reports
  */
-export interface ImageCodec<EncodeOptions = never> {
+export interface ImageCodec<EncodeOptions = never, Decoded extends Image = Image> {
 	/** A short name, `"png"`, `"jpeg"`, `"webp"`, that `ImageInfo.format` and errors report. */
 	readonly format: string;
 	readonly mimeType: string;
@@ -67,29 +161,26 @@ export interface ImageCodec<EncodeOptions = never> {
 	sniff(bytes: Uint8Array): boolean;
 	/** The header's facts, read without decoding pixels. */
 	probe(bytes: Uint8Array): Result<ImageInfo, ImageError>;
-	/** Pixels, computed in slices of `options.budget` milliseconds between yields. */
-	decode(bytes: Uint8Array, options?: ImageCodec.RunOptions): Promise<Result<Image, ImageError>>;
-	/** Present on formats that write; a well-formed `Image` always encodes. */
-	encode?(image: Image, options?: EncodeOptions & ImageCodec.RunOptions): Promise<Uint8Array>;
-	/** Reads the header from the stream, then cancels it. */
-	probeStream?(input: ReadableStream<Uint8Array>): Promise<Result<ImageInfo, ImageError>>;
-	/** The header, then bands of rows from the top as the bytes arrive. */
-	decodeStream?(
-		input: ReadableStream<Uint8Array>,
-		options?: ImageCodec.RunOptions,
-	): Promise<Result<ImageStream, ImageError>>;
-	/** The file's bytes as the encoder writes them. */
-	encodeStream?(
-		input: Image | ImageStream,
+	/** Bytes or a stream to pixels, in slices of `options.budget` milliseconds between yields. */
+	decode(input: DecodedImage.Input, options?: ImageCodec.RunOptions): DecodedImage<Decoded>;
+	/**
+	 * Present on formats that write; a well-formed image always encodes unless aborted. A
+	 * `DecodedImage` input is encoded as its rows decode, where the format allows.
+	 */
+	encode?(
+		input: Image | DecodedImage,
 		options?: EncodeOptions & ImageCodec.RunOptions,
-	): ReadableStream<Uint8Array>;
+	): EncodedImage;
 }
 
 /** The types {@link ImageCodec} methods take. */
 export namespace ImageCodec {
-	/** How a decode or encode shares the thread and when it stops. */
+	/** How a decode or encode shares the thread, and when it stops. */
 	export interface RunOptions {
-		/** Stops the work at its next unit, resolving to an `ImageError` with code `"aborted"`. */
+		/**
+		 * Stops the work at its next unit, or at once while it waits for bytes: readers fail with
+		 * an `ImageError` with code `"aborted"`, and the input is cancelled.
+		 */
 		signal?: AbortSignal;
 		/**
 		 * Milliseconds of work between yields to the event loop; `Infinity` runs to the end.

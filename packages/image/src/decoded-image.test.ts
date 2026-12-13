@@ -1,0 +1,326 @@
+/**
+ * Tests for `createDecodedImage` and `decoded` against a toy format: readers in any order run
+ * the work once, bands replay as views, an `info()`-only read stops after the header, aborts
+ * at every stage cancel the input, and failures reach every reader.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+import type { Result } from "@sdxc/result";
+
+import { failure, isFailure, isSuccess, success, unwrap } from "@sdxc/result";
+import { describe, expect, test } from "vitest";
+
+import type { DecodedImage, Image, ImageBand } from "./image.js";
+
+import { createDecodedImage, decoded } from "./decoded-image.js";
+import { ImageError } from "./image.js";
+import { createSlicer } from "./slicer.js";
+
+const MAGIC = 0x77;
+
+/** A toy file: the magic byte, width, height, then RGBA rows whose bytes count up. */
+function toyFile(width: number, height: number): Uint8Array {
+	let pixels = Array.from({ length: width * height * 4 }, (_, index) => index % 251);
+	return Uint8Array.of(MAGIC, width, height, ...pixels);
+}
+
+/** The pixels a complete toy file of this size decodes to. */
+function toyPixels(width: number, height: number): Uint8ClampedArray {
+	return Uint8ClampedArray.from(toyFile(width, height).subarray(3));
+}
+
+/**
+ * Decodes the toy format from `job.input` a byte at a time, publishing each finished row and
+ * asking the slicer after it, so tests see rows arrive as the bytes do.
+ */
+async function toyDecoder(job: DecodedImage.Job): Promise<Result<void, ImageError>> {
+	let slicer = createSlicer("toy", { signal: job.signal, budget: job.budget });
+	let reader = job.input.getReader();
+	let header: number[] = [];
+	let image: Image | undefined;
+	let offset = 0;
+	while (true) {
+		let next: Awaited<ReturnType<typeof reader.read>>;
+		try {
+			next = await reader.read();
+		} catch (error) {
+			if (error instanceof ImageError) return failure(error);
+			return failure(new ImageError("toy", "truncated", "The input failed", { cause: error }));
+		}
+		if (next.done) break;
+		for (let byte of next.value) {
+			if (!image) {
+				header.push(byte);
+				if (header[0] !== MAGIC) return failure(new ImageError("toy", "corrupt", "Bad magic"));
+				if (header.length < 3) continue;
+				let [, width = 0, height = 0] = header;
+				image = { width, height, data: new Uint8ClampedArray(width * height * 4) };
+				job.header({ format: "toy", width, height, alpha: true }, image);
+				continue;
+			}
+			if (offset >= image.data.length) continue;
+			image.data[offset] = byte;
+			offset += 1;
+			if (offset % (image.width * 4) !== 0) continue;
+			job.rows(offset / (image.width * 4));
+			if (!slicer.due(image.width)) continue;
+			let resumed = await slicer.yield();
+			if (isFailure(resumed)) return resumed;
+		}
+	}
+	if (!image || offset < image.data.length) {
+		return failure(new ImageError("toy", "truncated", "The file ended early"));
+	}
+	return success(undefined);
+}
+
+/**
+ * A source serving `bytes` in chunks of `size`; from byte `stall` on, a pull never answers, like
+ * a download that stopped arriving. `state` records what was read and the cancel reason.
+ */
+function source(bytes: Uint8Array, size = 1, stall = Infinity) {
+	let state = { offset: 0, cancelled: false, reason: undefined as unknown };
+	let stream = new ReadableStream<Uint8Array>(
+		{
+			pull(controller) {
+				if (state.offset >= stall) return new Promise<void>(() => undefined);
+				if (state.offset >= bytes.length) return controller.close();
+				controller.enqueue(bytes.slice(state.offset, state.offset + size));
+				state.offset += size;
+			},
+			cancel(reason) {
+				state.cancelled = true;
+				state.reason = reason;
+			},
+		},
+		{ highWaterMark: 0 },
+	);
+	return { stream, state };
+}
+
+/** A toy decode of `input`, counting how many times the decoder ran. */
+function toy(input: DecodedImage.Input, options?: { signal?: AbortSignal; budget?: number }) {
+	let runs = { count: 0 };
+	let image = createDecodedImage("toy", input, options, (job) => {
+		runs.count += 1;
+		return toyDecoder(job);
+	});
+	return { image, runs };
+}
+
+/** Every band of `stream`. */
+async function readBands(stream: ReadableStream<ImageBand>): Promise<ImageBand[]> {
+	let bands: ImageBand[] = [];
+	for await (let band of stream) bands.push(band);
+	return bands;
+}
+
+/** Resolves after pending reads have had a chance to run. */
+function tick(): Promise<void> {
+	return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+/** Asserts `result` is a failure with `code`, returning its error. */
+function expectFailure(result: Result<unknown, ImageError>, code: ImageError.Code): ImageError {
+	if (!isFailure(result)) throw new Error(`Expected a ${code} failure`);
+	expect(result.error.code).toBe(code);
+	return result.error;
+}
+
+describe("createDecodedImage", () => {
+	test("decodes a buffer and a stream of 1-byte chunks to the same pixels", async () => {
+		let fromBytes = unwrap(await toy(toyFile(3, 2)).image.image());
+		let fromStream = unwrap(await toy(source(toyFile(3, 2), 1).stream).image.image());
+		expect(fromBytes.data).toEqual(toyPixels(3, 2));
+		expect(fromStream.data).toEqual(toyPixels(3, 2));
+		expect(fromStream.width).toBe(3);
+	});
+
+	test("readers repeat in any order and the work runs once", async () => {
+		let { image, runs } = toy(source(toyFile(2, 3), 5).stream);
+		let early = readBands(image.bands());
+		let pixels = unwrap(await image.image());
+		expect(unwrap(await image.image())).toBe(pixels);
+		expect(unwrap(await image.info())).toEqual({ format: "toy", width: 2, height: 3, alpha: true });
+		let late = await readBands(image.bands());
+		expect(late).toHaveLength(1);
+		expect(late[0]?.data).toEqual(pixels.data);
+		let rows = (await early).reduce((sum, band) => sum + band.height, 0);
+		expect(rows).toBe(3);
+		expect(runs.count).toBe(1);
+	});
+
+	test("bands arrive as rows decode, top-down, as views of the image's buffer", async () => {
+		let { image } = toy(source(toyFile(2, 4), 1).stream);
+		let bands = await readBands(image.bands());
+		let pixels = unwrap(await image.image());
+		expect(bands.length).toBeGreaterThan(1);
+		let row = 0;
+		for (let band of bands) {
+			expect(band.y).toBe(row);
+			expect(band.width).toBe(2);
+			expect(band.data.buffer).toBe(pixels.data.buffer);
+			row += band.height;
+		}
+		expect(row).toBe(4);
+	});
+
+	test("info() alone stops after the header and cancels the input", async () => {
+		let { stream, state } = source(toyFile(4, 4), 1);
+		let { image } = toy(stream);
+		expect(unwrap(await image.info()).width).toBe(4);
+		await tick();
+		expect(state.cancelled).toBe(true);
+		expect(state.offset).toBeLessThan(10);
+	});
+
+	test("pixels asked for after an info()-only stream read fail with truncated", async () => {
+		let { image } = toy(source(toyFile(2, 2), 1).stream);
+		unwrap(await image.info());
+		expectFailure(await image.image(), "truncated");
+		expect(unwrap(await image.info()).height).toBe(2);
+	});
+
+	test("pixels asked for after an info()-only buffer read decode it again", async () => {
+		let { image, runs } = toy(toyFile(2, 2));
+		unwrap(await image.info());
+		expect(unwrap(await image.image()).data).toEqual(toyPixels(2, 2));
+		expect(runs.count).toBe(2);
+	});
+
+	test("info() beside image() keeps the decode going", async () => {
+		let { stream, state } = source(toyFile(2, 2), 1);
+		let { image } = toy(stream);
+		let [info, pixels] = await Promise.all([image.info(), image.image()]);
+		expect(isSuccess(info) && isSuccess(pixels)).toBe(true);
+		expect(state.cancelled).toBe(false);
+	});
+
+	test("a failure before the header reaches every reader", async () => {
+		let { image } = toy(Uint8Array.of(1, 2, 3));
+		expectFailure(await image.info(), "corrupt");
+		expectFailure(await image.image(), "corrupt");
+		await expect(readBands(image.bands())).rejects.toMatchObject({ code: "corrupt" });
+	});
+
+	test("a failure after the header keeps info and errors bands after the rows so far", async () => {
+		let { image } = toy(toyFile(2, 3).subarray(0, 3 + 2 * 4 * 2));
+		expect(isSuccess(await image.info())).toBe(true);
+		expectFailure(await image.image(), "truncated");
+		let reader = image.bands().getReader();
+		expect((await reader.read()).value?.height).toBe(2);
+		await expect(reader.read()).rejects.toMatchObject({ code: "truncated" });
+	});
+
+	test("a decoder that throws, ends without a header or misreports the header is corrupt", async () => {
+		let throwing = createDecodedImage("toy", undefined, undefined, () => {
+			throw new Error("bug");
+		});
+		let headless = createDecodedImage("toy", undefined, undefined, async () => success(undefined));
+		let mismatched = createDecodedImage("toy", undefined, undefined, async (job) => {
+			let image = { width: 2, height: 2, data: new Uint8ClampedArray(4) };
+			job.header({ format: "toy", width: 2, height: 2, alpha: false }, image);
+			return success(undefined);
+		});
+		expect(expectFailure(await throwing.image(), "corrupt").cause).toBeInstanceOf(Error);
+		expectFailure(await headless.image(), "corrupt");
+		expectFailure(await mismatched.info(), "corrupt");
+	});
+
+	test("job.bytes() hands over a buffer input without a copy and joins a stream", async () => {
+		let bytes = toyFile(1, 1);
+		let seen: Uint8Array[] = [];
+		/** A decoder that only records the whole input. */
+		async function recorder(job: DecodedImage.Job): Promise<Result<void, ImageError>> {
+			seen.push(unwrap(await job.bytes()));
+			job.header({ format: "x", width: 1, height: 1, alpha: true }, decodedPixel());
+			return success(undefined);
+		}
+		unwrap(await createDecodedImage("x", bytes, undefined, recorder).image());
+		unwrap(await createDecodedImage("x", source(bytes, 1).stream, undefined, recorder).image());
+		expect(seen[0]).toBe(bytes);
+		expect(seen[1]).toEqual(bytes);
+	});
+});
+
+/** A 1×1 transparent image. */
+function decodedPixel(): Image {
+	return { width: 1, height: 1, data: new Uint8ClampedArray(4) };
+}
+
+describe("createDecodedImage aborts", () => {
+	let reason = new Error("navigated away");
+
+	test("an abort before any reader cancels the input and fails every reader", async () => {
+		let controller = new AbortController();
+		let { stream, state } = source(toyFile(2, 2));
+		let { image, runs } = toy(stream, { signal: controller.signal });
+		controller.abort(reason);
+		expect(state.reason).toBe(reason);
+		expect(expectFailure(await image.info(), "aborted").cause).toBe(reason);
+		expectFailure(await image.image(), "aborted");
+		await expect(readBands(image.bands())).rejects.toMatchObject({ code: "aborted" });
+		expect(runs.count).toBe(0);
+	});
+
+	test("an already-aborted signal fails at once", async () => {
+		let { stream, state } = source(toyFile(2, 2));
+		let { image } = toy(stream, { signal: AbortSignal.abort(reason) });
+		expect(expectFailure(await image.image(), "aborted").cause).toBe(reason);
+		expect(state.reason).toBe(reason);
+	});
+
+	test("an abort while waiting for bytes fails at once and cancels the input", async () => {
+		let controller = new AbortController();
+		let { stream, state } = source(toyFile(2, 2), 1, 6);
+		let { image } = toy(stream, { signal: controller.signal });
+		let pending = image.image();
+		await tick();
+		controller.abort(reason);
+		expect(expectFailure(await pending, "aborted").cause).toBe(reason);
+		await tick();
+		expect(state.reason).toBe(reason);
+	});
+
+	test("an abort between slices stops the work at its next unit", async () => {
+		let controller = new AbortController();
+		let { image } = toy(toyFile(4, 50), { signal: controller.signal, budget: 0 });
+		let reader = image.bands().getReader();
+		await reader.read();
+		controller.abort(reason);
+		await expect(reader.read()).rejects.toMatchObject({ code: "aborted", cause: reason });
+		expectFailure(await image.image(), "aborted");
+		expect(isSuccess(await image.info())).toBe(true);
+	});
+
+	test("an abort after the decode finished changes nothing", async () => {
+		let controller = new AbortController();
+		let { image } = toy(toyFile(2, 2), { signal: controller.signal });
+		let pixels = unwrap(await image.image());
+		controller.abort(reason);
+		expect(unwrap(await image.image())).toBe(pixels);
+		expect(await readBands(image.bands())).toHaveLength(1);
+	});
+});
+
+describe("decoded", () => {
+	test("wraps an image in memory with default header facts", async () => {
+		let pixel = { ...decodedPixel(), orientation: 6 };
+		let image = decoded(pixel);
+		expect(unwrap(await image.info())).toEqual({
+			format: "rgba",
+			width: 1,
+			height: 1,
+			alpha: true,
+		});
+		expect(unwrap(await image.image())).toBe(pixel);
+		let bands = await readBands(image.bands());
+		expect(bands).toEqual([{ y: 0, width: 1, height: 1, data: pixel.data }]);
+	});
+
+	test("reports the format and alpha it is given", async () => {
+		let info = unwrap(await decoded(decodedPixel(), { format: "png", alpha: false }).info());
+		expect(info).toMatchObject({ format: "png", alpha: false });
+	});
+});

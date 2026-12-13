@@ -10,9 +10,9 @@ import type { Result } from "@sdxc/result";
 
 import { failure, success } from "@sdxc/result";
 
-import type { ImageCodec } from "./image.js";
+import type { ImageCodec, ImageError } from "./image.js";
 
-import { ImageError } from "./image.js";
+import { abortError } from "./abort.js";
 
 /**
  * Pixels a codec is assumed to finish per millisecond when the clock cannot tell. Kept below
@@ -73,11 +73,7 @@ export function createSlicer(format: string, options: Slicer.Options = {}): Slic
 
 	/** The failure for an aborted signal, carrying its reason as `cause`. */
 	function aborted(): Result<void, ImageError> {
-		return failure(
-			new ImageError(format, "aborted", `The ${format} work was aborted`, {
-				cause: signal?.reason,
-			}),
-		);
+		return failure(abortError(format, signal));
 	}
 
 	return {

@@ -1,36 +1,55 @@
 /**
  * Tests for `Images` against fake codecs: routing by signature in registration order, MIME
- * type lookup, the `"format"` error for bytes no registered codec claims, and the stream
- * methods' replay of the sniffed bytes and fallback to whole-buffer codecs.
+ * type lookup, the `"format"` error for input no registered codec claims, and a stream's
+ * sniffing: the codec reads every byte from the first, and aborts cancel the source.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 import type { Result } from "@sdxc/result";
 
-import { failure, isFailure, success, unwrap } from "@sdxc/result";
+import { isFailure, success, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import type { Image, ImageCodec, ImageInfo, ImageStream } from "./image.js";
+import type { ImageCodec, ImageInfo } from "./image.js";
 
-import { collect } from "./collect.js";
+import { createDecodedImage } from "./decoded-image.js";
 import { ImageError } from "./image.js";
 import { Images } from "./images.js";
 
+/** A test codec, with the whole inputs and the options its decodes received. */
+interface FakeCodec extends ImageCodec {
+	received: Uint8Array[];
+	options: Array<ImageCodec.RunOptions | undefined>;
+}
+
 /**
- * A codec claiming bytes that start with `magic`, whose probe and decode report `format` and a
- * 1×1 image, so a test can tell which codec answered.
+ * A codec claiming bytes that start with `magic`. Its decode reads the whole input and reports
+ * a 1×1 image whose first byte is `magic`, so a test can tell which codec answered.
  */
-function fakeCodec(format: string, magic: number, mimeType = `image/${format}`): ImageCodec {
+function fakeCodec(format: string, magic: number, mimeType = `image/${format}`): FakeCodec {
+	let received: Uint8Array[] = [];
+	let options: Array<ImageCodec.RunOptions | undefined> = [];
 	return {
 		format,
 		mimeType,
 		extensions: [format],
+		received,
+		options,
 		sniff: (bytes) => bytes[0] === magic,
 		probe: (): Result<ImageInfo, ImageError> =>
 			success({ format, width: 1, height: 1, alpha: false }),
-		decode: async (): Promise<Result<Image, ImageError>> =>
-			success({ width: 1, height: magic, data: new Uint8ClampedArray(4) }),
+		decode(input, run) {
+			options.push(run);
+			return createDecodedImage(format, input, run, async (job) => {
+				let bytes = await job.bytes();
+				if (isFailure(bytes)) return bytes;
+				received.push(bytes.data);
+				let image = { width: 1, height: 1, data: Uint8ClampedArray.of(magic, 0, 0, 0) };
+				job.header({ format, width: 1, height: 1, alpha: false }, image);
+				return success(undefined);
+			});
+		},
 	};
 }
 
@@ -54,14 +73,19 @@ describe("Images", () => {
 	test("probe and decode go to the claiming codec", async () => {
 		let images = new Images([ALPHA, BETA]);
 		expect(unwrap(images.probe(Uint8Array.of(0xbb))).format).toBe("beta");
-		expect(unwrap(await images.decode(Uint8Array.of(0xbb))).height).toBe(0xbb);
+		expect(unwrap(await images.decode(Uint8Array.of(0xbb)).image()).data[0]).toBe(0xbb);
 	});
 
-	test("unclaimed bytes fail with the format code and name the formats tried", async () => {
+	test("unclaimed input fails every reader with format and names the formats tried", async () => {
 		let images = new Images([ALPHA, BETA]);
+		let fromBytes = images.decode(Uint8Array.of(1));
+		let fromStream = images.decode(new Blob([Uint8Array.of(1)]).stream());
 		let results: Result<unknown, ImageError>[] = [
 			images.probe(Uint8Array.of(1)),
-			await images.decode(Uint8Array.of(1)),
+			await fromBytes.info(),
+			await fromBytes.image(),
+			await fromStream.info(),
+			await fromStream.image(),
 		];
 		for (let result of results) {
 			if (!isFailure(result)) throw new Error("Expected a failure");
@@ -73,7 +97,7 @@ describe("Images", () => {
 	});
 
 	test("an empty registry claims nothing", async () => {
-		let result = await new Images([]).decode(Uint8Array.of(0xaa));
+		let result = await new Images([]).decode(Uint8Array.of(0xaa)).image();
 		expect(isFailure(result) && result.error.code).toBe("format");
 	});
 
@@ -99,18 +123,23 @@ function file(magic: number, length: number): Uint8Array {
 	return bytes;
 }
 
-/** A source serving `bytes` one chunk of `size` per pull, recording pulls and cancellation. */
-function source(bytes: Uint8Array, size = 1) {
-	let state = { offset: 0, cancelled: false };
+/**
+ * A source serving `bytes` one chunk of `size` per pull, recording pulls and the cancel
+ * reason; from byte `stall` on, a pull never answers, like a download that stopped arriving.
+ */
+function source(bytes: Uint8Array, size = 1, stall = Infinity) {
+	let state = { offset: 0, cancelled: false, reason: undefined as unknown };
 	let stream = new ReadableStream<Uint8Array>(
 		{
 			pull(controller) {
+				if (state.offset >= stall) return new Promise<void>(() => undefined);
 				if (state.offset >= bytes.length) return controller.close();
 				controller.enqueue(bytes.slice(state.offset, state.offset + size));
 				state.offset += size;
 			},
-			cancel() {
+			cancel(reason) {
 				state.cancelled = true;
+				state.reason = reason;
 			},
 		},
 		{ highWaterMark: 0 },
@@ -118,127 +147,84 @@ function source(bytes: Uint8Array, size = 1) {
 	return { stream, state };
 }
 
-/** Every byte of `stream`, joined. */
-async function drain(stream: ReadableStream<Uint8Array>): Promise<Uint8Array> {
-	let parts: number[] = [];
-	for await (let chunk of stream) parts.push(...chunk);
-	return Uint8Array.from(parts);
-}
-
 /**
- * A codec with stream methods: `probeStream` reads four bytes and cancels, reporting the fourth
- * as the width; `decodeStream` keeps every byte it reads in `received`.
+ * A codec whose decode reports its header after reading `header` bytes from the stream and
+ * then reads the rest, so an `info()`-only read can stop it early.
  */
-function streamingCodec() {
-	let received: Uint8Array[] = [];
-	let codec: ImageCodec = {
-		...fakeCodec("stream", 0xcc),
-		async probeStream(input) {
-			let reader = input.getReader();
-			let head: number[] = [];
-			while (head.length < 4) {
-				let next = await reader.read();
-				if (next.done) break;
-				head.push(...next.value);
-			}
-			await reader.cancel();
-			return success({ format: "stream", width: head[3] ?? 0, height: 1, alpha: false });
-		},
-		async decodeStream(input, options) {
-			received.push(await drain(input));
-			if (options?.budget === 0) return failure(new ImageError("stream", "corrupt", "budget"));
-			let info = { format: "stream", width: 1, height: 1, alpha: false };
-			return success({ info, bands: new ReadableStream() } satisfies ImageStream);
+function headerFirstCodec(header: number): ImageCodec {
+	return {
+		...fakeCodec("lead", 0xcc),
+		decode(input, options) {
+			return createDecodedImage("lead", input, options, async (job) => {
+				let read = 0;
+				for await (let chunk of job.input) {
+					read += chunk.length;
+					if (read < header) continue;
+					let image = { width: 1, height: 1, data: new Uint8ClampedArray(4) };
+					job.header({ format: "lead", width: 1, height: 1, alpha: true }, image);
+				}
+				return success(undefined);
+			});
 		},
 	};
-	return { codec, received };
 }
 
-describe("Images streams", () => {
-	test("probeStream hands the codec the sniffed bytes first, then cancels the source", async () => {
-		let { codec } = streamingCodec();
-		let { stream, state } = source(file(0xcc, 1000));
-		let info = unwrap(await new Images([ALPHA, codec]).probeStream(stream));
-		expect(info.width).toBe(3);
-		expect(state.cancelled).toBe(true);
-		expect(state.offset).toBeLessThan(1000);
-	});
+/** Resolves after pending reads have had a chance to run. */
+function tick(): Promise<void> {
+	return new Promise((resolve) => setTimeout(resolve, 0));
+}
 
-	test("decodeStream replays every byte in order across 1-byte chunks", async () => {
-		let { codec, received } = streamingCodec();
+describe("Images.decode of a stream", () => {
+	test("replays every byte in order across 1-byte chunks", async () => {
+		let codec = fakeCodec("gamma", 0xcc);
 		let bytes = file(0xcc, 300);
-		let { stream } = source(bytes, 1);
-		unwrap(await new Images([codec]).decodeStream(stream));
-		expect(received[0]).toEqual(bytes);
+		unwrap(await new Images([ALPHA, codec]).decode(source(bytes, 1).stream).image());
+		expect(codec.received[0]).toEqual(bytes);
 	});
 
-	test("decodeStream replays chunks that straddle the sniffing boundary", async () => {
-		let { codec, received } = streamingCodec();
-		let bytes = file(0xcc, 101);
-		let { stream } = source(bytes, 7);
-		unwrap(await new Images([codec]).decodeStream(stream));
-		expect(received[0]).toEqual(bytes);
+	test("replays chunks that straddle the sniffing window and files shorter than it", async () => {
+		let codec = fakeCodec("gamma", 0xcc);
+		let images = new Images([codec]);
+		let long = file(0xcc, 101);
+		let short = file(0xcc, 5);
+		unwrap(await images.decode(source(long, 7).stream).image());
+		unwrap(await images.decode(source(short, 2).stream).image());
+		expect(codec.received).toEqual([long, short]);
 	});
 
-	test("decodeStream replays a file shorter than the sniffing window", async () => {
-		let { codec, received } = streamingCodec();
-		let bytes = file(0xcc, 5);
-		unwrap(await new Images([codec]).decodeStream(source(bytes, 2).stream));
-		expect(received[0]).toEqual(bytes);
-	});
-
-	test("decodeStream passes the run options to the codec", async () => {
-		let { codec } = streamingCodec();
-		let result = await new Images([codec]).decodeStream(source(file(0xcc, 40)).stream, {
-			budget: 0,
-		});
-		expect(isFailure(result) && result.error.message).toBe("budget");
-	});
-
-	test("a codec without stream methods reads the whole stream and decodes it as one band", async () => {
-		let pixel: Image = { width: 1, height: 1, data: Uint8ClampedArray.of(1, 2, 3, 4) };
-		let whole: ImageCodec = { ...BETA, decode: async () => success(pixel) };
-		let images = new Images([ALPHA, whole]);
-		let info = unwrap(await images.probeStream(source(file(0xbb, 64), 3).stream));
-		expect(info.format).toBe("beta");
-		let decoded = unwrap(await images.decodeStream(source(file(0xbb, 64), 3).stream));
-		expect(decoded.info.format).toBe("beta");
-		expect(unwrap(await collect(decoded))).toEqual(pixel);
-	});
-
-	test("the fallback hands the whole file to probe and decode", async () => {
-		let seen: Uint8Array[] = [];
-		let codec: ImageCodec = {
-			...fakeCodec("whole", 0xdd),
-			probe(bytes) {
-				seen.push(bytes);
-				return success({ format: "whole", width: 1, height: 1, alpha: false });
-			},
-		};
-		let bytes = file(0xdd, 90);
-		unwrap(await new Images([codec]).decodeStream(source(bytes, 1).stream));
-		expect(seen[0]).toEqual(bytes);
-	});
-
-	test("unclaimed streams fail with format and cancel the source", async () => {
-		let images = new Images([ALPHA]);
-		let reads: Array<(input: ReadableStream<Uint8Array>) => Promise<Result<unknown, ImageError>>> =
-			[
-				(input: ReadableStream<Uint8Array>) => images.probeStream(input),
-				(input: ReadableStream<Uint8Array>) => images.decodeStream(input),
-			];
-		for (let read of reads) {
-			let { stream, state } = source(file(0x01, 1000), 1);
-			let result = await read(stream);
-			expect(isFailure(result) && result.error.code).toBe("format");
-			expect(state.cancelled).toBe(true);
-			expect(state.offset).toBe(32);
-		}
-	});
-
-	test("an empty stream is claimed by no codec", async () => {
-		let result = await new Images([ALPHA]).decodeStream(new Blob([]).stream());
+	test("reads nothing until a reader is called, then reads the first 32 bytes to sniff", async () => {
+		let { stream, state } = source(file(0x01, 1000), 1);
+		let decode = new Images([ALPHA]).decode(stream);
+		await tick();
+		expect(state.offset).toBe(0);
+		let result = await decode.info();
 		expect(isFailure(result) && result.error.code).toBe("format");
+		expect(state.offset).toBe(32);
+		expect(state.cancelled).toBe(true);
+	});
+
+	test("hands the codec the budget and a signal", async () => {
+		let codec = fakeCodec("gamma", 0xcc);
+		unwrap(await new Images([codec]).decode(source(file(0xcc, 40)).stream, { budget: 3 }).image());
+		expect(codec.options[0]?.budget).toBe(3);
+		expect(codec.options[0]?.signal).toBeInstanceOf(AbortSignal);
+	});
+
+	test("info() alone stops the codec after the header and cancels the source", async () => {
+		let { stream, state } = source(file(0xcc, 1000), 1);
+		let info = await new Images([headerFirstCodec(40)]).decode(stream).info();
+		expect(unwrap(info).format).toBe("lead");
+		await tick();
+		expect(state.cancelled).toBe(true);
+		expect(state.offset).toBeLessThan(50);
+	});
+
+	test("bands come from the claiming codec", async () => {
+		let decode = new Images([ALPHA]).decode(source(file(0xaa, 40), 3).stream);
+		let bands = [];
+		for await (let band of decode.bands()) bands.push(band);
+		expect(bands).toHaveLength(1);
+		expect(bands[0]?.data[0]).toBe(0xaa);
 	});
 
 	test("a source that errors fails with truncated", async () => {
@@ -249,10 +235,65 @@ describe("Images streams", () => {
 				controller.error(cause);
 			},
 		});
-		let result = await new Images([ALPHA]).probeStream(stream);
+		let result = await new Images([ALPHA]).decode(stream).info();
 		if (!isFailure(result)) throw new Error("Expected a failure");
 		expect(result.error.code).toBe("truncated");
 		expect(result.error.cause).toBe(cause);
+	});
+});
+
+describe("Images.decode aborts", () => {
+	let reason = new Error("navigated away");
+
+	/** Asserts `result` is an `"aborted"` failure carrying `reason`. */
+	function expectAborted(result: Result<unknown, ImageError>): void {
+		if (!isFailure(result)) throw new Error("Expected a failure");
+		expect(result.error.code).toBe("aborted");
+		expect(result.error.cause).toBe(reason);
+	}
+
+	test("an aborted signal cancels the source before reading it", async () => {
+		let { stream, state } = source(file(0xaa, 64));
+		let decode = new Images([ALPHA]).decode(stream, { signal: AbortSignal.abort(reason) });
+		expectAborted(await decode.info());
+		expectAborted(await decode.image());
+		expect(state.offset).toBe(0);
+		expect(state.reason).toBe(reason);
+	});
+
+	test("an abort while sniffing cancels the stalled source", async () => {
+		let controller = new AbortController();
+		let { stream, state } = source(file(0xaa, 64), 1, 10);
+		let pending = new Images([ALPHA]).decode(stream, { signal: controller.signal }).image();
+		await tick();
+		controller.abort(reason);
+		expectAborted(await pending);
+		expect(state.offset).toBe(10);
+		expect(state.reason).toBe(reason);
+	});
+
+	test("an abort while the codec reads cancels the source through the replay", async () => {
+		let controller = new AbortController();
+		let { stream, state } = source(file(0xaa, 100), 1, 50);
+		let decode = new Images([ALPHA]).decode(stream, { signal: controller.signal });
+		let pending = decode.image();
+		await tick();
+		controller.abort(reason);
+		let result = await pending;
+		expectAborted(result);
+		expect(isFailure(result) && result.error.format).toBe("alpha");
+		await tick();
+		expect(state.reason).toBe(reason);
+	});
+
+	test("an abort after the decode resolved changes nothing", async () => {
+		let controller = new AbortController();
+		let decode = new Images([ALPHA]).decode(source(file(0xaa, 40)).stream, {
+			signal: controller.signal,
+		});
+		let image = unwrap(await decode.image());
+		controller.abort(reason);
+		expect(unwrap(await decode.image())).toBe(image);
 	});
 });
 
