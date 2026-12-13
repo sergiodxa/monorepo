@@ -6,10 +6,10 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { DecodedImage, EncodedImage, Image, ImageBand, ImageCodec } from "@sdxc/image";
+import type { DecodedImage, Image, ImageBand, ImageCodec } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
-import { createEncodedImage, createSlicer, ImageError } from "@sdxc/image";
+import { createSlicer, EncodedImage, ImageError } from "@sdxc/image";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 
 import type { PNG } from "./png.js";
@@ -63,14 +63,17 @@ export function encode(
 		textChunk(keyword, value),
 	);
 	if (isImage(input)) validate(input);
-	return createEncodedImage("png", input, options, (job) =>
+	return new EncodedImage("png", input, options, (job) =>
 		encodeJob(job, isImage(input) ? input : undefined, options, text),
 	);
 }
 
-/** Whether `input` is pixels in memory rather than a decode in progress. */
+/**
+ * Whether `input` is pixels in memory rather than a decode in progress, told by the decode's
+ * `image()` method so a `DecodedImage` from another installed copy of `@sdxc/image` counts too.
+ */
 function isImage(input: Image | DecodedImage): input is Image {
-	return "data" in input;
+	return !("image" in input && typeof input.image === "function");
 }
 
 /** Throws a `RangeError` for an image no PNG can record. */
@@ -125,7 +128,7 @@ async function sourceOf(
 }
 
 /**
- * Runs one encode for `createEncodedImage`: the signature, `IHDR` and `tEXt`, then `IDAT`
+ * Runs one encode for `EncodedImage`: the signature, `IHDR` and `tEXt`, then `IDAT`
  * chunks as compressed data comes out, then `IEND`. Rows are filtered on this thread while
  * the platform compresses earlier batches, with a yield whenever the budget is spent.
  */

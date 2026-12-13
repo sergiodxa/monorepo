@@ -8,8 +8,9 @@ import { readFile } from "node:fs/promises";
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { DecodedImage, EncodedImage, Image, ImageBand } from "@sdxc/image";
+import type { Image, ImageBand } from "@sdxc/image";
 
+import { DecodedImage, EncodedImage } from "@sdxc/image";
 import { isFailure, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
@@ -97,6 +98,14 @@ async function files(): Promise<Array<[string, Uint8Array]>> {
 }
 
 describe("decode from a stream", () => {
+	test("decode and encode return DecodedImage and EncodedImage instances", async () => {
+		let bytes = await file(encode(sample(2, 2)));
+		expect(decode(bytes)).toBeInstanceOf(DecodedImage);
+		expect(decode(pieces(bytes, 1).stream)).toBeInstanceOf(DecodedImage);
+		expect(encode(sample(2, 2))).toBeInstanceOf(EncodedImage);
+		expect(encode(decode(bytes))).toBeInstanceOf(EncodedImage);
+	});
+
 	test("input split into one-byte pieces decodes to the same pixels", async () => {
 		for (let [name, bytes] of await files()) {
 			let whole = await pixels(decode(bytes));

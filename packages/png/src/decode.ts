@@ -7,10 +7,10 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { DecodedImage, Image, ImageCodec, ImageInfo, Slicer } from "@sdxc/image";
+import type { Image, ImageCodec, ImageInfo, Slicer } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
-import { createDecodedImage, createSlicer, ImageError } from "@sdxc/image";
+import { createSlicer, DecodedImage, ImageError } from "@sdxc/image";
 import { failure, isFailure, isSuccess, success, wrap } from "@sdxc/result";
 
 import type { Chunk, Pull } from "./chunks.js";
@@ -448,7 +448,7 @@ function isCritical(type: string): boolean {
  * @example let info = await decode(response.body).info()
  */
 export function decode(input: DecodedImage.Input, options?: ImageCodec.RunOptions): DecodedImage {
-	return createDecodedImage("png", input, options, decodeJob);
+	return new DecodedImage("png", input, options, decodeJob);
 }
 
 /**
@@ -458,7 +458,7 @@ export function decode(input: DecodedImage.Input, options?: ImageCodec.RunOption
  */
 const DECODE_BYTES_PER_MS = 300_000;
 
-/** Runs one decode for `createDecodedImage`, reading the job's input and reporting to it. */
+/** Runs one decode for `DecodedImage`, reading the job's input and reporting to it. */
 async function decodeJob(job: DecodedImage.Job): Promise<Result<void, ImageError>> {
 	let reader = job.input.getReader();
 	let slicer = createSlicer("png", {
