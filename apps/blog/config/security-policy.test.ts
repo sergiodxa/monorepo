@@ -15,4 +15,9 @@ describe("CONTENT_SECURITY_POLICY", () => {
 	test("loads sponsor pictures from GitHub's avatar host", () => {
 		expect(CONTENT_SECURITY_POLICY.imgSrc).toContain("https://avatars.githubusercontent.com");
 	});
+
+	test("lets the Web Analytics beacon load and report page views", () => {
+		expect(CONTENT_SECURITY_POLICY.scriptSrc).toContain("https://static.cloudflareinsights.com");
+		expect(CONTENT_SECURITY_POLICY.connectSrc).toContain("https://cloudflareinsights.com");
+	});
 });

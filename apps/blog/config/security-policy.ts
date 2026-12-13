@@ -15,11 +15,11 @@ import type { CSP, SecurityHeaders } from "@sdxc/security-headers";
  */
 export const CONTENT_SECURITY_POLICY: CSP.Directives = {
 	defaultSrc: ["self"],
-	scriptSrc: ["self"],
+	scriptSrc: ["self", "https://static.cloudflareinsights.com"],
 	styleSrc: ["self", "unsafe-inline"],
 	imgSrc: ["self", "data:", "https://avatars.githubusercontent.com"],
 	fontSrc: ["self"],
-	connectSrc: ["self"],
+	connectSrc: ["self", "https://cloudflareinsights.com"],
 	frameSrc: ["https://www.youtube-nocookie.com"],
 	frameAncestors: ["none"],
 	formAction: ["self", "https://auth.sergiodxa.com"],

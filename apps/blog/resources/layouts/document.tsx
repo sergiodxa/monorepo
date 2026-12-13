@@ -34,6 +34,12 @@ import "~/resources/css/malfoid.css";
 const REL_ME = [PROFILE.github.profile, PROFILE.x.profile, PROFILE.youtube.profile];
 
 /**
+ * Cloudflare Web Analytics' site settings for the beacon. The token is public by design: it
+ * names the site whose page views the cookieless beacon counts, and grants no access.
+ */
+const WEB_ANALYTICS_BEACON = JSON.stringify({ token: "5ef19f0dee5344c796e17792dd7481e7" });
+
+/**
  * The blog's `theme-color` pair, tracking `--ui-color-neutral-50`/`-950` by hand, since
  * `content` takes a bare color.
  */
@@ -245,6 +251,13 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 				<body mix={bodyMix}>
 					{children}
 					<script type="module" async src={script.href}></script>
+					{import.meta.env.PROD && (
+						<script
+							defer
+							src="https://static.cloudflareinsights.com/beacon.min.js"
+							data-cf-beacon={WEB_ANALYTICS_BEACON}
+						></script>
+					)}
 				</body>
 			</html>
 		);
