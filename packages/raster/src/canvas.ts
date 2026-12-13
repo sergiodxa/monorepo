@@ -170,7 +170,7 @@ export class Canvas {
 	 * The image as straight RGBA bytes, the layout of the web's `ImageData` that every
 	 * `@sdxc/image` codec encodes. Layers still open are left out.
 	 *
-	 * @example let bytes = await png.encode(canvas.toImage());
+	 * @example return new Response(png.encode(canvas.toImage()).stream());
 	 */
 	toImage(): Image {
 		let source = this.#stack[0]?.pixels ?? new Float32Array(0);

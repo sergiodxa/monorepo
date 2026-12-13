@@ -27,8 +27,8 @@ let canvas = new Canvas(1200, 630);
 canvas.fillRect(0, 0, 1200, 630, color("#0b0c10"));
 canvas.fillPath(Path.roundedRect(100, 100, 400, 200, 24), color("oklch(0.52 0.17 275)"));
 
-let bytes = await png.encode(canvas.toImage());
-return new Response(bytes, { headers: { "content-type": "image/png" } });
+let encoded = png.encode(canvas.toImage());
+return new Response(encoded.stream(), { headers: { "content-type": "image/png" } });
 ```
 
 ### Gradients and masks
@@ -132,7 +132,7 @@ with the end colours. A `[rx, ry]` radius makes an elliptical gradient.
 
 ### `imagePattern({ image, transform })`
 
-A paint from an `@sdxc/image` `Image`, as any codec's `decode` returns it,, placed on the canvas
+A paint from an `@sdxc/image` `Image`, as any codec's `decode(bytes).image()` resolves to it, placed on the canvas
 by a `matrix(a b c d e f)` transform and sampled bilinearly; fill a `Path.roundedRect` with it to
 draw a screenshot with rounded corners.
 
