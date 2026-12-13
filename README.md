@@ -287,6 +287,8 @@ references live at [sdxc.dev](https://sdxc.dev).
 | [@sdxc/epub](packages/epub)                     | Build EPUB 3.3 publications from XHTML chapters, checked against what epubcheck rejects                       |
 | [@sdxc/font](packages/font)                     | Font reader: metrics, outlines, layout, shaping, variable fonts, color glyphs, subsetting                     |
 | [@sdxc/icalendar](packages/icalendar)           | Read and write iCalendar documents, with recurrence rules and time zones                                      |
+| [@sdxc/image](packages/image)                   | The image type and codec contract PNG, JPEG and WebP implement, with content-sniffing decode                  |
+| [@sdxc/jpeg](packages/jpeg)                     | Baseline and progressive JPEG decoder and encoder in TypeScript, with no WebAssembly                          |
 | [@sdxc/jscalendar](packages/jscalendar)         | Read, validate and write RFC 8984 JSCalendar, expand recurrences, and convert to and from iCalendar           |
 | [@sdxc/jscontact](packages/jscontact)           | Read, validate and write RFC 9553 JSContact Cards, and convert them to and from vCard and jCard               |
 | [@sdxc/jsdoc](packages/jsdoc)                   | Read JSDoc out of source text into a JSON documentation model                                                 |
@@ -302,6 +304,7 @@ references live at [sdxc.dev](https://sdxc.dev).
 | [@sdxc/qr](packages/qr)                         | QR Code Model 2 encoder with optimal segmentation, SVG path data and a remix/component renderer               |
 | [@sdxc/raster](packages/raster)                 | 2D canvas for Workers: antialiased paths, gradients, masks and text, out to RGBA pixels for any image codec   |
 | [@sdxc/semver](packages/semver)                 | SemVer 2.0.0 parsing, precedence ordering and range-free version comparisons                                  |
+| [@sdxc/webp](packages/webp)                     | WebP decoder for lossy, lossless and alpha images in TypeScript, with no WebAssembly                          |
 | [@sdxc/xml](packages/xml)                       | XML parser and serializer for RSS-style feeds                                                                 |
 | [@sdxc/yaml](packages/yaml)                     | YAML reading and writing over a documented subset                                                             |
 | [@sdxc/zip](packages/zip)                       | Streaming ZIP archive writer with CRC-32, storing every entry uncompressed                                    |
