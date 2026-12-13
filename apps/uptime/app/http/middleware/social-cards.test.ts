@@ -202,7 +202,7 @@ describe("GET <status page>.png", () => {
 		expect(response.status).toBe(200);
 		expect(response.headers.get("content-type")).toBe("image/png");
 		expect(response.headers.get("cache-control")).toBe("public, max-age=300");
-		let image = await decode(new Uint8Array(await response.arrayBuffer()));
+		let image = await decode(new Uint8Array(await response.arrayBuffer())).image();
 		expect(image.status === "success" && [image.data.width, image.data.height]).toEqual([
 			1200, 630,
 		]);

@@ -94,8 +94,12 @@ export default function socialCards(
 			currentLog()?.fail(fonts.error, { path: pagePath });
 			return new Response("The card's fonts could not be read\n", { status: 500 });
 		}
-		let bytes = await renderSocialCard(content, fonts.data);
-		let card = new File([bytes.slice()], `${hash}.png`, { type: "image/png" });
+		let bytes = await renderSocialCard(content, fonts.data).bytes();
+		if (bytes.status === "failure") {
+			currentLog()?.fail(bytes.error, { path: pagePath });
+			return new Response("The card could not be encoded\n", { status: 500 });
+		}
+		let card = new File([bytes.data.slice()], `${hash}.png`, { type: "image/png" });
 		waitUntil(Promise.resolve(storage.set(key, card)));
 		currentLog()?.set({ socialCard: { path: pagePath, rendered: true } });
 		return respond(png(card, cacheControl));
