@@ -52,9 +52,26 @@ export namespace MalfoidPuzzleLayout {
 	}
 }
 
+/** The pages with a social card of their own, each naming the page in the reader's language. */
+type PuzzleCard = "landing" | "support" | "privacy";
+
+/** Each card's file name in `branding/`, before the language suffix and `.jpg`. */
+const CARD_FILES: Record<PuzzleCard, string> = {
+	landing: "social-card",
+	support: "social-card-support",
+	privacy: "social-card-privacy",
+};
+
+/** The card a page shares with: its own for support and privacy, the landing's for any other. */
+function cardOf(path: string): PuzzleCard {
+	if (path === routes.malfoidPuzzle.support.index.href()) return "support";
+	if (path === routes.malfoidPuzzle.privacy.href()) return "privacy";
+	return "landing";
+}
+
 /**
- * The tags that describe a page off the site: Open Graph and Twitter with the library
- * illustration as the card, and the Safari smart banner, which appears only once the listing
+ * The tags that describe a page off the site: Open Graph and Twitter with the page's own card
+ * in its language, and the Safari smart banner, which appears only once the listing
  * is live so it never offers an app that cannot be downloaded yet.
  *
  * @param title The page's title.
@@ -71,7 +88,14 @@ export function puzzleMeta(
 	copy: PuzzleCopy,
 	listing: PuzzleListing = PUZZLE_APP_STORE,
 ): Array<DocumentShell.MetaTag> {
-	let image = new URL(`${PUZZLE_ASSETS}/branding/social-card.jpg`, PROFILE.canonical.origin).href;
+	let page = cardOf(new URL(url).pathname);
+	let file = copy.locale === "en" ? CARD_FILES[page] : `${CARD_FILES[page]}.${copy.locale}`;
+	let image = new URL(`${PUZZLE_ASSETS}/branding/${file}.jpg`, PROFILE.canonical.origin).href;
+	let alt = {
+		landing: copy.meta.socialCardAlt,
+		support: copy.meta.supportCardAlt,
+		privacy: copy.meta.privacyCardAlt,
+	}[page];
 	let tags: Array<DocumentShell.MetaTag> = [
 		{ property: "og:type", content: "website" },
 		{ property: "og:site_name", content: "Malfoid Puzzle" },
@@ -84,14 +108,14 @@ export function puzzleMeta(
 		{ property: "og:description", content: description },
 		{ property: "og:url", content: url },
 		{ property: "og:image", content: image },
-		{ property: "og:image:alt", content: copy.meta.socialCardAlt },
+		{ property: "og:image:alt", content: alt },
 		{ property: "og:image:width", content: "1200" },
 		{ property: "og:image:height", content: "630" },
 		{ name: "twitter:card", content: "summary_large_image" },
 		{ name: "twitter:title", content: title },
 		{ name: "twitter:description", content: description },
 		{ name: "twitter:image", content: image },
-		{ name: "twitter:image:alt", content: copy.meta.socialCardAlt },
+		{ name: "twitter:image:alt", content: alt },
 	];
 	if (listing.live) tags.push({ name: "apple-itunes-app", content: `app-id=${listing.id}` });
 	return tags;

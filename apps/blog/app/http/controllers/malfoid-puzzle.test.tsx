@@ -128,6 +128,21 @@ describe("GET /apps/malfoid/puzzle", () => {
 		expect(html).toContain('property="og:site_name" content="Malfoid Puzzle"');
 		expect(html).not.toContain("aggregateRating");
 	});
+
+	test("shares the privacy policy with a card of its own, in the page's language", async () => {
+		let english = await (await fetchPage("/apps/malfoid/puzzle/privacy")).text();
+		let spanish = await (await fetchPage("/apps/malfoid/puzzle/privacy?lang=es-AR")).text();
+
+		expect(english).toContain(
+			'property="og:image" content="https://sergiodxa.com/apps/malfoid/puzzle/branding/social-card-privacy.jpg"',
+		);
+		expect(spanish).toContain(
+			'property="og:image" content="https://sergiodxa.com/apps/malfoid/puzzle/branding/social-card-privacy.es-AR.jpg"',
+		);
+		expect(spanish).toContain(
+			"Política de privacidad de Malfoid Puzzle: el juego no recopila datos.",
+		);
+	});
 });
 
 describe("GET /apps/malfoid/puzzle/privacy", () => {

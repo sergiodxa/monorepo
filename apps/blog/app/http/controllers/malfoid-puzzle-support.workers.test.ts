@@ -175,6 +175,9 @@ describe("/apps/malfoid/puzzle/support in Spanish", () => {
 		expect(html).toContain('<option value="Saving or sharing"');
 		expect(html).toContain("Guardar o compartir");
 		expect(html).toContain('href="/apps/malfoid/puzzle/privacy?lang=es-AR"');
+		expect(html).toContain(
+			'property="og:image" content="https://sergiodxa.com/apps/malfoid/puzzle/branding/social-card-support.es-AR.jpg"',
+		);
 	});
 
 	test("reports invalid fields in Spanish and keeps ?lang= on the confirmation", async () => {

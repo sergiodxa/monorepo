@@ -59,7 +59,10 @@ export interface PuzzleCopy {
 		description: string;
 		supportTitle: string;
 		supportDescription: string;
+		/** The alt text of each page's social card, which names the page beside its illustration. */
 		socialCardAlt: string;
+		supportCardAlt: string;
+		privacyCardAlt: string;
 	};
 	chrome: {
 		navLabel: string;
@@ -144,7 +147,11 @@ const EN: PuzzleCopy = {
 		supportDescription:
 			"How to play Malfoid Puzzle, change difficulty or language, open the gallery, save images and set a wallpaper, and how to ask for help.",
 		socialCardAlt:
-			"Malfoid, a chibi girl with long platinum hair, reads an emerald book in a tufted armchair in a sunlit library.",
+			"Malfoid Puzzle, cozy sliding puzzles: Malfoid reads an emerald book in a sunlit library, cut into sliding tiles with one missing.",
+		supportCardAlt:
+			"Malfoid Puzzle Support, for how to play, the gallery and saving: Malfoid holds a mug of hot cocoa, cut into sliding tiles.",
+		privacyCardAlt:
+			"Malfoid Puzzle Privacy Policy: the game collects no data. Malfoid by a frosty window, cut into sliding tiles.",
 	},
 	chrome: {
 		navLabel: "Malfoid Puzzle",
@@ -386,7 +393,11 @@ const ES_AR: PuzzleCopy = {
 		supportDescription:
 			"Cómo jugar a Malfoid Puzzle, cambiar la dificultad o el idioma, abrir la galería, guardar imágenes, poner un fondo de pantalla y cómo pedir ayuda.",
 		socialCardAlt:
-			"Malfoid, una chica chibi de pelo platinado largo, lee un libro esmeralda en un sillón capitoné de una biblioteca soleada.",
+			"Malfoid Puzzle, rompecabezas deslizantes: Malfoid lee un libro esmeralda en una biblioteca soleada, cortada en piezas con una que falta.",
+		supportCardAlt:
+			"Soporte de Malfoid Puzzle, para cómo jugar, la galería y cómo guardar: Malfoid con una taza de chocolate caliente, cortada en piezas.",
+		privacyCardAlt:
+			"Política de privacidad de Malfoid Puzzle: el juego no recopila datos. Malfoid junto a una ventana escarchada, cortada en piezas.",
 	},
 	chrome: {
 		navLabel: "Malfoid Puzzle",
