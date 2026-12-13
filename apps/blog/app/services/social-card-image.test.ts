@@ -33,7 +33,7 @@ function fonts() {
 
 /** Draws a card and decodes it back into pixels. */
 async function draw(content: SocialCard.Content) {
-	let result = await decode(await renderSocialCard(content, fonts()));
+	let result = await decode(renderSocialCard(content, fonts()).stream()).image();
 	if (result.status === "failure") throw result.error;
 	return result.data;
 }

@@ -57,10 +57,9 @@ export default createCommand(commandset.apps["social-cards"], async (ctx) => {
 		let artwork = await loadArtwork(card);
 		if (isFailure(artwork)) return artwork;
 		let image = drawAppSocialCard(card, artwork.data, fonts.data);
-		files.push({
-			path: join(ctx.flags.out ?? PUBLIC_DIRECTORY, card.path),
-			bytes: await encode(image),
-		});
+		let bytes = await encode(image);
+		if (isFailure(bytes)) return bytes;
+		files.push({ path: join(ctx.flags.out ?? PUBLIC_DIRECTORY, card.path), bytes: bytes.data });
 	}
 
 	for (let file of files) {
@@ -93,7 +92,7 @@ async function loadArtwork(card: AppCard): Promise<Result<Image[], ImageError>> 
 			: card.artwork.stickers.map((id) => `apps/malfoid/stickers/${id}-480.webp`);
 	let decoded: Image[] = [];
 	for (let path of paths) {
-		let image = await images.decode(await readProjectFile(join(PUBLIC_DIRECTORY, path)));
+		let image = await images.decode(await readProjectFile(join(PUBLIC_DIRECTORY, path))).image();
 		if (isFailure(image)) return image;
 		decoded.push(image.data);
 	}
@@ -101,8 +100,8 @@ async function loadArtwork(card: AppCard): Promise<Result<Image[], ImageError>> 
 }
 
 /** Keeps every color sample, so the small colored text and the rule stay sharp. */
-async function encode(image: Image): Promise<Uint8Array> {
-	return await jpeg.encode(image, { quality: 86, subsampling: "4:4:4" });
+async function encode(image: Image): Promise<Result<Uint8Array, ImageError>> {
+	return await jpeg.encode(image, { quality: 86, subsampling: "4:4:4" }).bytes();
 }
 
 /** A file's bytes by its path from the app's root. */

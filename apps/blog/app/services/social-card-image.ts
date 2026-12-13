@@ -9,6 +9,7 @@
  */
 
 import type { Font } from "@sdxc/font";
+import type { EncodedImage } from "@sdxc/image";
 import type { Raster } from "@sdxc/raster";
 
 import { png } from "@sdxc/png";
@@ -55,13 +56,13 @@ const MARGIN = 80;
 const HEADER_BASELINE = 100;
 
 /**
- * Renders the card as PNG bytes. Drawing is CPU work in the tens of milliseconds, so the
- * caller stores the result and serves it again rather than drawing per request.
+ * Renders the card as a PNG, read with `bytes()` or `stream()`. Drawing is CPU work in the
+ * tens of milliseconds, so the caller stores the bytes and serves them again on later requests.
  */
-export async function renderSocialCard(
+export function renderSocialCard(
 	content: SocialCard.Content,
 	fonts: SocialCardImage.Fonts,
-): Promise<Uint8Array> {
+): EncodedImage {
 	let canvas = new Canvas(SOCIAL_CARD_SIZE.width, SOCIAL_CARD_SIZE.height);
 	let sheen = backgroundSheen(canvas);
 	canvas.fillRect(0, 0, canvas.width, canvas.height, sheen);
