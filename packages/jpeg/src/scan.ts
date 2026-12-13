@@ -178,78 +178,103 @@ function decodeACFirst(state: ScanState, entry: ScanComponent, offset: number): 
 
 /**
  * One more bit of a band of AC coefficients: a correction bit for each coefficient already
- * nonzero, and newly nonzero coefficients of magnitude one placed after runs of zeros.
+ * nonzero, and newly nonzero coefficients of magnitude one placed after runs of zeros, then
+ * corrections alone for a block inside an end-of-band run. Follows libjpeg's
+ * `decode_mcu_AC_refine` in one loop, with the reader's bits in locals.
  */
 function decodeACRefine(state: ScanState, entry: ScanComponent, offset: number): void {
 	let { reader, scan } = state;
+	let coefficients = entry.component.coefficients;
+	let lookup = entry.ac.lookup;
+	let end = scan.spectralEnd;
+	let positive = 1 << scan.approximationLow;
+	let negative = -positive;
 	let k = scan.spectralStart;
-	if (state.endOfBandRun === 0) k = refineBand(state, entry, offset);
-	if (state.endOfBandRun > 0) {
-		for (; k <= scan.spectralEnd; k++)
-			correct(reader, entry, offset + (ZIGZAG[k] ?? 0), scan.approximationLow);
+	if (reader.count < 16) reader.fill();
+	let buffer = reader.buffer;
+	let count = reader.count;
+	if (state.endOfBandRun === 0) {
+		for (; k <= end; k++) {
+			if (count < 16) {
+				reader.buffer = buffer;
+				reader.count = count;
+				reader.fill();
+				buffer = reader.buffer;
+				count = reader.count;
+			}
+			let symbol = lookup[buffer >>> 23] ?? 0;
+			if (symbol !== 0) {
+				buffer <<= symbol >> 8;
+				count -= symbol >> 8;
+				symbol &= 0xff;
+			} else {
+				reader.buffer = buffer;
+				reader.count = count;
+				symbol = decodeSymbol(reader, entry.ac);
+				buffer = reader.buffer;
+				count = reader.count;
+			}
+			let run = symbol >> 4;
+			let value = 0;
+			if ((symbol & 15) !== 0) {
+				value = buffer < 0 ? positive : negative;
+				buffer <<= 1;
+				count -= 1;
+			} else if (run !== 15) {
+				reader.buffer = buffer;
+				reader.count = count;
+				state.endOfBandRun = (1 << run) + reader.bits(run);
+				buffer = reader.buffer;
+				count = reader.count;
+				break;
+			}
+			for (; k <= end; k++) {
+				let at = offset + (ZIGZAG[k] ?? 0);
+				let coefficient = coefficients[at] ?? 0;
+				if (coefficient !== 0) {
+					if (count === 0) {
+						reader.buffer = buffer;
+						reader.count = count;
+						reader.fill();
+						buffer = reader.buffer;
+						count = reader.count;
+					}
+					let bit = buffer < 0;
+					buffer <<= 1;
+					count -= 1;
+					if (bit && (coefficient & positive) === 0)
+						coefficients[at] = coefficient >= 0 ? coefficient + positive : coefficient + negative;
+				} else if (run === 0) break;
+				else run -= 1;
+			}
+			if (value === 0) continue;
+			if (k > end) {
+				reader.corrupt();
+				break;
+			}
+			coefficients[offset + (ZIGZAG[k] ?? 0)] = value;
+		}
+	}
+	if (state.endOfBandRun > 0 && reader.status === "ok") {
+		for (; k <= end; k++) {
+			let at = offset + (ZIGZAG[k] ?? 0);
+			let coefficient = coefficients[at] ?? 0;
+			if (coefficient === 0) continue;
+			if (count === 0) {
+				reader.buffer = buffer;
+				reader.count = count;
+				reader.fill();
+				buffer = reader.buffer;
+				count = reader.count;
+			}
+			let bit = buffer < 0;
+			buffer <<= 1;
+			count -= 1;
+			if (bit && (coefficient & positive) === 0)
+				coefficients[at] = coefficient >= 0 ? coefficient + positive : coefficient + negative;
+		}
 		state.endOfBandRun -= 1;
 	}
-}
-
-/**
- * The coded part of a refinement block; returns where an end-of-band run starts, past the
- * band's end when the block codes no run.
- */
-function refineBand(state: ScanState, entry: ScanComponent, offset: number): number {
-	let { reader, scan } = state;
-	let coefficients = entry.component.coefficients;
-	let bit = 1 << scan.approximationLow;
-	let k = scan.spectralStart;
-	for (; k <= scan.spectralEnd; k++) {
-		let symbol = decodeSymbol(reader, entry.ac);
-		let run = symbol >> 4;
-		let value = 0;
-		if ((symbol & 15) !== 0) {
-			value = reader.bit() ? bit : -bit;
-		} else if (run !== 15) {
-			state.endOfBandRun = (1 << run) + reader.bits(run);
-			return k;
-		}
-		k = skipZeros(reader, entry, offset, k, run, scan);
-		if (value === 0) continue;
-		if (k > scan.spectralEnd) {
-			reader.corrupt();
-			return k;
-		}
-		coefficients[offset + (ZIGZAG[k] ?? 0)] = value;
-	}
-	return k;
-}
-
-/**
- * Advances from `k` past `run` still-zero coefficients, correcting every nonzero one passed;
- * returns the position of the zero coefficient that ends the run.
- */
-function skipZeros(
-	reader: BitReader,
-	entry: ScanComponent,
-	offset: number,
-	start: number,
-	run: number,
-	scan: Scan,
-): number {
-	let remaining = run;
-	let k = start;
-	for (; k <= scan.spectralEnd; k++) {
-		let at = offset + (ZIGZAG[k] ?? 0);
-		if (entry.component.coefficients[at] !== 0) correct(reader, entry, at, scan.approximationLow);
-		else if (remaining === 0) return k;
-		else remaining -= 1;
-	}
-	return k;
-}
-
-/** Applies a correction bit to a coefficient already nonzero, growing its magnitude. */
-function correct(reader: BitReader, entry: ScanComponent, at: number, low: number): void {
-	let coefficients = entry.component.coefficients;
-	let value = coefficients[at] ?? 0;
-	if (value === 0 || !reader.bit()) return;
-	let bit = 1 << low;
-	if ((value & bit) !== 0) return;
-	coefficients[at] = value >= 0 ? value + bit : value - bit;
+	reader.buffer = buffer;
+	reader.count = count;
 }
