@@ -47,22 +47,25 @@ async function pixels(decoded: DecodedImage): Promise<Image> {
 
 /**
  * `bytes` as a stream of `size`-byte pieces; `hold` stops it after that many bytes until it
- * is cancelled, and `cancelled` records the cancellation.
+ * is cancelled, and `state` records how far it was read and the cancellation.
  */
 function pieces(bytes: Uint8Array, size: number, hold = Infinity) {
-	let offset = 0;
-	let state = { cancelled: false };
-	let stream = new ReadableStream<Uint8Array>({
-		async pull(controller) {
-			if (offset >= hold) return new Promise<void>(() => undefined);
-			if (offset >= bytes.length) return controller.close();
-			controller.enqueue(bytes.slice(offset, offset + size));
-			offset += size;
+	let state = { offset: 0, cancelled: false, reason: undefined as unknown };
+	let stream = new ReadableStream<Uint8Array>(
+		{
+			async pull(controller) {
+				if (state.offset >= hold) return new Promise<void>(() => undefined);
+				if (state.offset >= bytes.length) return controller.close();
+				controller.enqueue(bytes.slice(state.offset, state.offset + size));
+				state.offset += size;
+			},
+			cancel(reason) {
+				state.cancelled = true;
+				state.reason = reason;
+			},
 		},
-		cancel() {
-			state.cancelled = true;
-		},
-	});
+		{ highWaterMark: 0 },
+	);
 	return { stream, state };
 }
 
@@ -126,13 +129,31 @@ describe("decode from a stream", () => {
 		expect(replay.reduce((rows, band) => rows + band.height, 0)).toBe(9);
 	});
 
-	test("info() reads the header and cancels the rest of the input", async () => {
+	test("info() pauses after the header and image() resumes it to the same pixels", async () => {
 		let bytes = await file(encode(sample(50, 40)));
-		let input = pieces(bytes, 64);
-		let info = unwrap(await decode(input.stream).info());
+		let input = pieces(bytes, 1);
+		let decoded = decode(input.stream);
+		let info = unwrap(await decoded.info());
 		expect(info).toEqual({ format: "png", width: 50, height: 40, alpha: true });
 		await new Promise((resolve) => setTimeout(resolve, 0));
-		expect(input.state.cancelled).toBe(true);
+		expect(input.state.cancelled).toBe(false);
+		expect(input.state.offset).toBeLessThan(bytes.length);
+		let image = await pixels(decoded);
+		expect([...image.data]).toEqual([...(await pixels(decode(bytes))).data]);
+	});
+
+	test("an abort while paused after the header cancels the input with its reason", async () => {
+		let bytes = await file(encode(sample(50, 40)));
+		let input = pieces(bytes, 1);
+		let controller = new AbortController();
+		let reason = new Error("stop");
+		let decoded = decode(input.stream, { signal: controller.signal });
+		unwrap(await decoded.info());
+		controller.abort(reason);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(input.state.reason).toBe(reason);
+		let outcome = await decoded.image();
+		expect(isFailure(outcome) && outcome.error.code).toBe("aborted");
 	});
 
 	test("an abort while waiting for bytes fails every reader and cancels the input", async () => {

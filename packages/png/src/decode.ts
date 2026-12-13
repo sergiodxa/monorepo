@@ -57,8 +57,11 @@ export interface Header {
 
 /** Where a decode reports its progress: the header's facts, then each run of finished rows. */
 interface DecodeSink {
-	/** The header has been read and `data`, the full-size buffer rows decode into, allocated. */
-	header(info: ImageInfo, data: Uint8ClampedArray): void;
+	/**
+	 * The header has been read and `data`, the full-size buffer rows decode into, allocated;
+	 * resolves once rows are wanted, or to the failure that ended the decode.
+	 */
+	header(info: ImageInfo, data: Uint8ClampedArray): Promise<Result<void, ImageError>>;
 	/** Rows `y` to `y + height - 1` of `data` hold their final pixels. */
 	rows(y: number, height: number): void;
 }
@@ -91,7 +94,8 @@ async function decodeFrom(
 		return failure(new ImageError("png", "unsupported", message));
 	}
 	let data = new Uint8ClampedArray(width * height * 4);
-	sink?.header(infoOf(header, palette), data);
+	let resumed = await sink?.header(infoOf(header, palette), data);
+	if (resumed && isFailure(resumed)) return resumed;
 
 	let inflater = new DecompressionStream("deflate");
 	let feeding = feed(reader, first, inflater.writable.getWriter(), options.signal);
