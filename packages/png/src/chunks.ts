@@ -38,40 +38,171 @@ export function writeChunk(type: string, data: Uint8Array): Uint8Array {
 	return chunk;
 }
 
+/** What `ChunkReader.next` reads: a whole chunk, or the next piece of an `IDAT` payload. */
+export type Piece =
+	| { kind: "chunk"; type: string; data: Uint8Array }
+	| { kind: "data"; data: Uint8Array }
+	| { kind: "end" };
+
+/** Pulls the next piece of input, `undefined` once it ends. */
+export type Pull = () => Promise<Uint8Array | undefined>;
+
 /**
- * Splits a file into chunks after checking its signature and every CRC, stopping after
- * `IEND`. Bytes after `IEND` are ignored; a file that ends before `IEND` is `truncated`.
+ * Reads a file's chunks from input that arrives in pieces of any size. Every chunk but
+ * `IDAT` is gathered whole with its CRC verified; `IDAT` payloads pass through as views of
+ * the input as they arrive, so image data is never copied, and their CRC is verified when
+ * the chunk ends. Reading stops at `IEND`; input that ends before it is `truncated`.
  */
-export function readChunks(bytes: Uint8Array): Result<Chunk[], ImageError> {
-	let prefix = Math.min(bytes.length, SIGNATURE.length);
-	for (let index = 0; index < prefix; index++) {
-		if (bytes[index] !== SIGNATURE[index]) {
-			return failure(
-				new ImageError("png", "format", "The bytes do not start with a PNG signature"),
-			);
+export class ChunkReader {
+	/** Input received and not yet consumed, first piece first. */
+	private pieces: Uint8Array[] = [];
+	/** Where the unconsumed bytes of `pieces[0]` start. */
+	private offset = 0;
+	/** How many unconsumed bytes `pieces` holds. */
+	private available = 0;
+	/** Whether the input has ended. */
+	private ended = false;
+	/** Whether the signature has been checked. */
+	private started = false;
+	/** The `IDAT` being streamed: its payload bytes still to come and its running CRC. */
+	private data: { remaining: number; crc: number } | undefined;
+
+	/** Reads from `pull` until the input ends or the reader is done with it. */
+	constructor(private pull: Pull) {}
+
+	/**
+	 * The next piece of the file, or why the file is invalid: `format` when it is not a PNG,
+	 * `truncated` when it ends early, `corrupt` for a CRC that does not match.
+	 */
+	async next(): Promise<Result<Piece, ImageError>> {
+		if (!this.started) {
+			let signature = await this.take(SIGNATURE.length);
+			for (let index = 0; index < signature.length; index++) {
+				if (signature[index] !== SIGNATURE[index]) {
+					return failure(
+						new ImageError("png", "format", "The bytes do not start with a PNG signature"),
+					);
+				}
+			}
+			if (signature.length < SIGNATURE.length) {
+				return failure(
+					new ImageError("png", "truncated", "The file ends inside the PNG signature"),
+				);
+			}
+			this.started = true;
 		}
-	}
-	if (bytes.length < SIGNATURE.length) {
-		return failure(new ImageError("png", "truncated", "The file ends inside the PNG signature"));
+		if (this.data) return this.nextData(this.data);
+
+		let head = await this.take(8);
+		if (head.length < 8) return truncated();
+		let length = readUint32(head, 0);
+		let type = String.fromCharCode(
+			head[4] as number,
+			head[5] as number,
+			head[6] as number,
+			head[7] as number,
+		);
+		let crc = crc32(head.subarray(4, 8));
+		if (type === "IDAT") {
+			this.data = { remaining: length, crc };
+			return this.nextData(this.data);
+		}
+		let body = await this.take(length + 4);
+		if (body.length < length + 4) return truncated();
+		let data = body.subarray(0, length);
+		if (crc32(data, crc) !== readUint32(body, length)) return mismatch(type);
+		if (type === "IEND") return success({ kind: "end" });
+		return success({ kind: "chunk", type, data });
 	}
 
-	let view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-	let chunks: Chunk[] = [];
-	let offset = SIGNATURE.length;
-	while (offset + 12 <= bytes.length) {
-		let length = view.getUint32(offset);
-		let end = offset + 12 + length;
-		if (end > bytes.length) break;
-		let type = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
-		let expected = view.getUint32(end - 4);
-		if (crc32(bytes.subarray(offset + 4, end - 4)) !== expected) {
-			return failure(
-				new ImageError("png", "corrupt", `The ${type} chunk's CRC does not match its data`),
-			);
+	/** The next piece of the `IDAT` being streamed, checking its CRC after the last one. */
+	private async nextData(data: {
+		remaining: number;
+		crc: number;
+	}): Promise<Result<Piece, ImageError>> {
+		if (data.remaining === 0) {
+			this.data = undefined;
+			let stored = await this.take(4);
+			if (stored.length < 4) return truncated();
+			if (data.crc !== readUint32(stored, 0)) return mismatch("IDAT");
+			return this.next();
 		}
-		chunks.push({ type, data: bytes.subarray(offset + 8, end - 4) });
-		if (type === "IEND") return success(chunks);
-		offset = end;
+		if (this.available === 0 && !(await this.fill(1))) return truncated();
+		let first = this.pieces[0] as Uint8Array;
+		let size = Math.min(data.remaining, first.length - this.offset);
+		let piece = first.subarray(this.offset, this.offset + size);
+		this.consume(size);
+		data.remaining -= size;
+		data.crc = crc32(piece, data.crc);
+		return success({ kind: "data", data: piece });
 	}
+
+	/** Pulls input until `count` bytes are available; false when it ends first. */
+	private async fill(count: number): Promise<boolean> {
+		while (this.available < count && !this.ended) {
+			let piece = await this.pull();
+			if (piece === undefined) this.ended = true;
+			else if (piece.length > 0) {
+				this.pieces.push(piece);
+				this.available += piece.length;
+			}
+		}
+		return this.available >= count;
+	}
+
+	/**
+	 * The next `count` bytes, shorter only when the input ends first: a view of the input
+	 * when they lie in one piece, a copy when they span several.
+	 */
+	private async take(wanted: number): Promise<Uint8Array> {
+		await this.fill(wanted);
+		let count = Math.min(wanted, this.available);
+		let first = this.pieces[0];
+		if (first && first.length - this.offset >= count) {
+			let bytes = first.subarray(this.offset, this.offset + count);
+			this.consume(count);
+			return bytes;
+		}
+		let bytes = new Uint8Array(count);
+		for (let filled = 0; filled < count;) {
+			let piece = this.pieces[0] as Uint8Array;
+			let size = Math.min(count - filled, piece.length - this.offset);
+			bytes.set(piece.subarray(this.offset, this.offset + size), filled);
+			filled += size;
+			this.consume(size);
+		}
+		return bytes;
+	}
+
+	/** Drops `count` bytes from the front of the unconsumed input. */
+	private consume(count: number): void {
+		this.available -= count;
+		this.offset += count;
+		while (this.pieces.length > 0 && this.offset >= (this.pieces[0] as Uint8Array).length) {
+			this.offset -= (this.pieces.shift() as Uint8Array).length;
+		}
+	}
+}
+
+/** A big-endian unsigned 32-bit integer at `offset`. */
+function readUint32(bytes: Uint8Array, offset: number): number {
+	return (
+		(((bytes[offset] as number) << 24) |
+			((bytes[offset + 1] as number) << 16) |
+			((bytes[offset + 2] as number) << 8) |
+			(bytes[offset + 3] as number)) >>>
+		0
+	);
+}
+
+/** The failure for input that ends before `IEND`. */
+function truncated(): Result<never, ImageError> {
 	return failure(new ImageError("png", "truncated", "The file ends before its IEND chunk"));
+}
+
+/** The failure for a chunk whose stored CRC differs from its data's. */
+function mismatch(type: string): Result<never, ImageError> {
+	return failure(
+		new ImageError("png", "corrupt", `The ${type} chunk's CRC does not match its data`),
+	);
 }

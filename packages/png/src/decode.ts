@@ -1,24 +1,24 @@
 /**
  * Reads any valid PNG into an `Image`: every color type at every bit depth the
  * specification allows, palettes with `tRNS` transparency, 16-bit samples and Adam7
- * interlacing, all expanded to 8-bit straight RGBA. Ancillary chunks are read past.
+ * interlacing, all expanded to 8-bit straight RGBA. Rows decode as the compressed data
+ * inflates, so a stream's rows are ready before its last byte arrives.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Image } from "@sdxc/image";
+import type { Image, ImageInfo, Slicer } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
 import { ImageError } from "@sdxc/image";
-import { failure, isFailure, success, wrap } from "@sdxc/result";
+import { failure, isFailure, isSuccess, success, wrap } from "@sdxc/result";
 
-import type { Chunk } from "./chunks.js";
+import type { Chunk, Pull } from "./chunks.js";
 import type { Palette, RowWriter, Target } from "./pixels.js";
 
-import { readChunks } from "./chunks.js";
+import { ChunkReader } from "./chunks.js";
 import { unfilterRow } from "./filters.js";
 import { CHANNELS, rowWriter, target } from "./pixels.js";
-import { inflate } from "./zlib.js";
 
 /** The bit depths each color type allows, keyed by color type. */
 const BIT_DEPTHS: Record<number, number[]> = {
@@ -55,61 +55,326 @@ export interface Header {
 	interlaced: boolean;
 }
 
-/**
- * Decodes PNG bytes into straight 8-bit RGBA. Never rejects: every way a file can be wrong
- * comes back as an `ImageError` whose `code` names it. A 16-bit sample is rounded to 8 bits, and
- * pixels outside a palette's range read as opaque black.
- *
- * @param bytes - A complete PNG file
- * @returns The image, or the reason it could not be read
- * @example let result = await decode(bytes); if (isSuccess(result)) result.data.width
- */
-export async function decode(bytes: Uint8Array): Promise<Result<Image, ImageError>> {
-	let chunks = readChunks(bytes);
-	if (isFailure(chunks)) return chunks;
+/** Where a decode reports its progress: the header's facts, then each run of finished rows. */
+export interface DecodeSink {
+	/** The header has been read and `data`, the full-size buffer rows decode into, allocated. */
+	header(info: ImageInfo, data: Uint8ClampedArray): void;
+	/** Rows `y` to `y + height - 1` of `data` hold their final pixels. */
+	rows(y: number, height: number): void;
+}
 
-	let header = readHeader(chunks.data[0]);
-	if (isFailure(header)) return header;
-	let { width, height } = header.data;
+/** How a decode shares the thread and stops. */
+export interface DecodeOptions {
+	/** Asked after each group of rows whether to yield; absent, the decode runs to the end. */
+	slicer?: Slicer;
+	/** Stops the decode at its next group of rows, or at once while it waits for input. */
+	signal?: AbortSignal;
+}
+
+/**
+ * Decodes a PNG from `pull` into straight 8-bit RGBA, reporting to `sink` as it goes. Every
+ * way a file can be wrong comes back as an `ImageError` whose `code` names it. A 16-bit
+ * sample is rounded to 8 bits, and pixels outside a palette's range read as opaque black.
+ */
+export async function decodeFrom(
+	pull: Pull,
+	options: DecodeOptions = {},
+	sink?: DecodeSink,
+): Promise<Result<Image, ImageError>> {
+	let reader = new ChunkReader(pull);
+	let start = await readUntilData(reader);
+	if (isFailure(start)) return start;
+	let { header, palette, first } = start.data;
+	let { width, height } = header;
 	if (width * height > MAX_PIXELS) {
 		let message = `A ${width}×${height} image is too large to decode`;
 		return failure(new ImageError("png", "unsupported", message));
 	}
+	let data = new Uint8ClampedArray(width * height * 4);
+	sink?.header(infoOf(header, palette), data);
 
-	let palette = readPalette(header.data, chunks.data);
-	if (isFailure(palette)) return palette;
+	let inflater = new DecompressionStream("deflate");
+	let feeding = feed(reader, first, inflater.writable.getWriter(), options.signal);
+	let reading = inflater.readable.getReader();
+	let rows = await unfilter(reading, header, palette, target(data), options, sink);
+	let fed = await feeding;
+	if (options.signal?.aborted) return failure(aborted(options.signal));
+	if (isFailure(fed)) return fed;
+	if (isFailure(rows)) return rows;
+	return success({ width, height, data });
+}
 
-	let compressed = joinData(chunks.data);
-	if (isFailure(compressed)) return compressed;
+/** What the chunks before the first `IDAT` establish, and that `IDAT`'s first piece. */
+interface Start {
+	header: Header;
+	palette: Palette;
+	first: Uint8Array;
+}
 
-	let inflated = await wrap(() => inflate(compressed.data));
-	if (isFailure(inflated)) {
-		let cause = inflated.error;
+/**
+ * Reads `IHDR`, `PLTE` and `tRNS` up to the first piece of image data, refusing an unknown
+ * critical chunk on the way. A palette image needs a `PLTE` of 1–256 entries; other color
+ * types may carry one as a hint, which is ignored.
+ */
+async function readUntilData(reader: ChunkReader): Promise<Result<Start, ImageError>> {
+	let piece = await reader.next();
+	if (isFailure(piece)) return piece;
+	let chunk = piece.data.kind === "chunk" ? piece.data : undefined;
+	let header = readHeader(chunk);
+	if (isFailure(header)) return header;
+	let palette: Palette = { colors: undefined, transparency: undefined };
+	for (;;) {
+		piece = await reader.next();
+		if (isFailure(piece)) return piece;
+		let next = piece.data;
+		if (next.kind === "end") {
+			return failure(new ImageError("png", "truncated", "The file has no IDAT chunk"));
+		}
+		if (next.kind === "data") {
+			if (header.data.colorType === 3 && !palette.colors) {
+				return failure(new ImageError("png", "corrupt", "A palette image has no PLTE chunk"));
+			}
+			return success({ header: header.data, palette, first: next.data });
+		}
+		let known = readAncillary(next, palette);
+		if (isFailure(known)) return known;
+	}
+}
+
+/** Takes `PLTE` and `tRNS` into `palette`; a second `IHDR` or an unknown critical chunk fails. */
+function readAncillary(chunk: Chunk, palette: Palette): Result<void, ImageError> {
+	if (chunk.type === "IHDR") {
+		return failure(new ImageError("png", "corrupt", "The file holds a second IHDR"));
+	}
+	if (chunk.type === "PLTE") {
+		if (chunk.data.length === 0 || chunk.data.length > 768 || chunk.data.length % 3 !== 0) {
+			return failure(new ImageError("png", "corrupt", `PLTE holds ${chunk.data.length} bytes`));
+		}
+		palette.colors = chunk.data;
+	} else if (chunk.type === "tRNS") {
+		palette.transparency = chunk.data;
+	} else if (isCritical(chunk.type)) {
 		return failure(
-			new ImageError("png", "corrupt", "The IDAT data is not a valid zlib stream", { cause }),
+			new ImageError("png", "unsupported", `The critical chunk ${chunk.type} is unknown`),
 		);
 	}
+	return success(undefined);
+}
 
-	let data = new Uint8ClampedArray(width * height * 4);
-	let pixels = target(data);
-	let write = rowWriter(header.data, palette.data);
-	let offset = 0;
-	let passes = header.data.interlaced ? ADAM7_PASSES : ([[0, 0, 1, 1]] as const);
-	for (let [x0, y0, dx, dy] of passes) {
-		let pass = {
+/** The facts `ImageInfo` reports for a header: alpha from the color type or a `tRNS` chunk. */
+export function infoOf(header: Header, palette: Palette): ImageInfo {
+	let { width, height, colorType } = header;
+	let alpha = colorType === 4 || colorType === 6 || palette.transparency !== undefined;
+	return { format: "png", width, height, alpha };
+}
+
+/**
+ * Writes every `IDAT` payload piece, starting with `first`, to the inflater, then closes it
+ * at `IEND`. A later chunk that is invalid, or input that fails, fails the decode even after
+ * every row decoded, and aborts the inflater so the rows waiting on it stop. When the
+ * inflater itself fails, the row reader reports why, so feeding ends quietly.
+ */
+async function feed(
+	reader: ChunkReader,
+	first: Uint8Array,
+	writer: WritableStreamDefaultWriter<BufferSource>,
+	signal: AbortSignal | undefined,
+): Promise<Result<void, ImageError>> {
+	let piece: Uint8Array | undefined = first;
+	for (;;) {
+		if (piece) {
+			let ready = await wrap(() => writer.ready);
+			if (isFailure(ready)) return success(undefined);
+			writer.write(piece as Uint8Array<ArrayBuffer>).catch(() => undefined);
+		}
+		let read = await wrap(() => reader.next());
+		let next = isFailure(read) ? failure(inputError(read.error, signal)) : read.data;
+		if (isSuccess(next) && next.data.kind === "chunk") {
+			let known = readAncillary(next.data, { colors: undefined, transparency: undefined });
+			if (isFailure(known)) next = known;
+		}
+		if (isFailure(next)) {
+			writer.abort(next.error).catch(() => undefined);
+			return next;
+		}
+		if (next.data.kind === "end") break;
+		piece = next.data.kind === "data" ? next.data.data : undefined;
+	}
+	writer.close().catch(() => undefined);
+	return success(undefined);
+}
+
+/** Why reading the input failed: the abort, when the signal fired, or the stream's own error. */
+function inputError(cause: unknown, signal: AbortSignal | undefined): ImageError {
+	if (signal?.aborted) return aborted(signal);
+	return new ImageError("png", "truncated", "The input failed before the file ended", { cause });
+}
+
+/** The failure an aborted decode or encode ends with, carrying the signal's reason. */
+export function aborted(signal: AbortSignal): ImageError {
+	return new ImageError("png", "aborted", "The PNG work was aborted", { cause: signal.reason });
+}
+
+/** One reduced image: its size and where its pixels land in the full image. */
+interface Pass {
+	x0: number;
+	y0: number;
+	dx: number;
+	dy: number;
+	width: number;
+	height: number;
+}
+
+/** The passes a header's interlace method makes, empty ones left out. */
+function passes(header: Header): Pass[] {
+	let layout = header.interlaced ? ADAM7_PASSES : ([[0, 0, 1, 1]] as const);
+	return layout
+		.map(([x0, y0, dx, dy]) => ({
 			x0,
 			y0,
 			dx,
 			dy,
-			width: Math.ceil(Math.max(0, width - x0) / dx),
-			height: Math.ceil(Math.max(0, height - y0) / dy),
-		};
-		if (pass.width === 0 || pass.height === 0) continue;
-		let read = readPass(header.data, write, inflated.data, offset, pass, pixels);
-		if (isFailure(read)) return read;
-		offset = read.data;
+			width: Math.ceil(Math.max(0, header.width - x0) / dx),
+			height: Math.ceil(Math.max(0, header.height - y0) / dy),
+		}))
+		.filter((pass) => pass.width > 0 && pass.height > 0);
+}
+
+/**
+ * Reads the inflated stream and reconstructs every scanline in order, writing its pixels
+ * into `out`. A row inside one inflated piece is unfiltered in place; one that spans pieces
+ * is gathered into one of two scratch rows, two so the row above stays intact. Rows are
+ * reported to `sink` before every wait, and an interlaced image's only once, at the end.
+ */
+async function unfilter(
+	inflated: ReadableStreamDefaultReader<Uint8Array>,
+	header: Header,
+	palette: Palette,
+	out: Target,
+	options: DecodeOptions,
+	sink: DecodeSink | undefined,
+): Promise<Result<void, ImageError>> {
+	let { slicer, signal } = options;
+	let channels = CHANNELS[header.colorType] ?? 1;
+	let bpp = Math.max(1, (channels * header.bitDepth) >> 3);
+	let write: RowWriter = rowWriter(header, palette);
+	let all = passes(header);
+	let widest = Math.max(
+		...all.map((pass) => Math.ceil((pass.width * channels * header.bitDepth) / 8)),
+	);
+	let scratch = [new Uint8Array(widest + 1), new Uint8Array(widest + 1)] as const;
+	let which = 0;
+	let gathered = 0;
+	let passIndex = 0;
+	let pass = all[0] as Pass;
+	let rowBytes = Math.ceil((pass.width * channels * header.bitDepth) / 8) + 1;
+	let j = 0;
+	let previous: Uint8Array | undefined;
+	let reported = 0;
+
+	/** Rows finished but not yet reported, from the top; Adam7 reports only once all are done. */
+	function report(): void {
+		if (!sink || header.interlaced) return;
+		if (j > reported) sink.rows(reported, j - reported);
+		reported = j;
 	}
-	return success({ width, height, data });
+
+	/** Reverses one row's filter and writes its pixels; false for an undefined filter type. */
+	function row(bytes: Uint8Array): boolean {
+		let type = bytes[0] as number;
+		let samples = bytes.subarray(1, rowBytes);
+		if (!unfilterRow(type, samples, previous, bpp)) return false;
+		write(samples, out, (pass.y0 + j * pass.dy) * header.width + pass.x0, pass.width, pass.dx);
+		previous = samples;
+		j++;
+		if (j === pass.height) {
+			passIndex++;
+			if (passIndex < all.length) {
+				pass = all[passIndex] as Pass;
+				rowBytes = Math.ceil((pass.width * channels * header.bitDepth) / 8) + 1;
+				j = 0;
+				previous = undefined;
+			}
+		}
+		return true;
+	}
+
+	/** The failure for row bytes whose filter type PNG does not define. */
+	function unknownFilter(bytes: Uint8Array): Result<never, ImageError> {
+		inflated.cancel().catch(() => undefined);
+		let message = `Scanline ${j} uses unknown filter type ${bytes[0]}`;
+		return failure(new ImageError("png", "unsupported", message));
+	}
+
+	while (passIndex < all.length) {
+		report();
+		let read = await wrap(() => inflated.read());
+		if (isFailure(read)) return failure(inflateError(read.error, signal));
+		if (read.data.done) break;
+		let chunk = read.data.value;
+		let offset = 0;
+		while (offset < chunk.length && passIndex < all.length) {
+			if (gathered > 0 || chunk.length - offset < rowBytes) {
+				let into = scratch[which] as Uint8Array;
+				let size = Math.min(rowBytes - gathered, chunk.length - offset);
+				into.set(chunk.subarray(offset, offset + size), gathered);
+				gathered += size;
+				offset += size;
+				if (gathered < rowBytes) break;
+				gathered = 0;
+				which ^= 1;
+				if (!row(into)) return unknownFilter(into);
+			} else {
+				let bytes = chunk.subarray(offset, offset + rowBytes);
+				offset += rowBytes;
+				if (!row(bytes)) return unknownFilter(bytes);
+			}
+			if (slicer?.due(pass.width)) {
+				report();
+				let resumed = await slicer.yield();
+				if (isFailure(resumed)) {
+					inflated.cancel().catch(() => undefined);
+					return resumed;
+				}
+			} else if (signal?.aborted) {
+				inflated.cancel().catch(() => undefined);
+				return failure(aborted(signal));
+			}
+		}
+	}
+	if (passIndex < all.length) {
+		return failure(
+			new ImageError("png", "truncated", "The image data ends before its last scanline"),
+		);
+	}
+	let from = header.interlaced ? 0 : reported;
+	if (sink && from < header.height) sink.rows(from, header.height - from);
+	return drain(inflated, signal);
+}
+
+/**
+ * Reads the rest of the inflated stream once every row is decoded, so the zlib checksum at
+ * its end is verified and the chunks after the image data are read to `IEND`.
+ */
+async function drain(
+	inflated: ReadableStreamDefaultReader<Uint8Array>,
+	signal: AbortSignal | undefined,
+): Promise<Result<void, ImageError>> {
+	for (;;) {
+		let read = await wrap(() => inflated.read());
+		if (isFailure(read)) return failure(inflateError(read.error, signal));
+		if (read.data.done) return success(undefined);
+	}
+}
+
+/**
+ * Why the inflated stream failed: the abort, the feeder's own error that aborted it, or
+ * compressed data that is not a valid zlib stream.
+ */
+function inflateError(cause: unknown, signal: AbortSignal | undefined): ImageError {
+	if (signal?.aborted) return aborted(signal);
+	if (cause instanceof ImageError) return cause;
+	return new ImageError("png", "corrupt", "The IDAT data is not a valid zlib stream", { cause });
 }
 
 /**
@@ -160,96 +425,27 @@ export function readHeader(chunk: Chunk | undefined): Result<Header, ImageError>
 	return success(header);
 }
 
-/**
- * Reads `PLTE` and `tRNS`, refusing an unknown critical chunk on the way. A palette image
- * needs a `PLTE` of 1–256 entries; other color types may carry one as a hint, which is ignored.
- */
-function readPalette(header: Header, chunks: Chunk[]): Result<Palette, ImageError> {
-	let palette: Palette = { colors: undefined, transparency: undefined };
-	for (let chunk of chunks.slice(1)) {
-		if (chunk.type === "IHDR")
-			return failure(new ImageError("png", "corrupt", "The file holds a second IHDR"));
-		if (chunk.type === "PLTE") {
-			if (chunk.data.length === 0 || chunk.data.length > 768 || chunk.data.length % 3 !== 0) {
-				return failure(new ImageError("png", "corrupt", `PLTE holds ${chunk.data.length} bytes`));
-			}
-			palette.colors = chunk.data;
-		} else if (chunk.type === "tRNS") {
-			palette.transparency = chunk.data;
-		} else if (isCritical(chunk.type) && chunk.type !== "IDAT" && chunk.type !== "IEND") {
-			return failure(
-				new ImageError("png", "unsupported", `The critical chunk ${chunk.type} is unknown`),
-			);
-		}
-	}
-	if (header.colorType === 3 && !palette.colors) {
-		return failure(new ImageError("png", "corrupt", "A palette image has no PLTE chunk"));
-	}
-	return success(palette);
-}
-
 /** Whether a decoder must understand a chunk to read the image: its first letter is uppercase. */
 function isCritical(type: string): boolean {
 	return (type.charCodeAt(0) & 0x20) === 0;
 }
 
-/** Concatenates every `IDAT` payload, the one zlib stream they split between them. */
-function joinData(chunks: Chunk[]): Result<Uint8Array, ImageError> {
-	let parts = chunks.filter((chunk) => chunk.type === "IDAT");
-	if (parts.length === 0)
-		return failure(new ImageError("png", "truncated", "The file has no IDAT chunk"));
-	let bytes = new Uint8Array(parts.reduce((total, part) => total + part.data.length, 0));
-	let offset = 0;
-	for (let part of parts) {
-		bytes.set(part.data, offset);
-		offset += part.data.length;
-	}
-	return success(bytes);
-}
-
-/** One reduced image: its size and where its pixels land in the full image. */
-interface Pass {
-	x0: number;
-	y0: number;
-	dx: number;
-	dy: number;
-	width: number;
-	height: number;
-}
-
 /**
- * Unfilters one pass starting at `offset` in the inflated data and writes its pixels into
- * `out` through `write`. Returns the offset where the next pass begins.
+ * Decodes a complete PNG file into straight 8-bit RGBA. Never rejects: every way a file can
+ * be wrong comes back as an `ImageError` whose `code` names it.
+ *
+ * @param bytes - A complete PNG file
+ * @returns The image, or the reason it could not be read
+ * @example let result = await decode(bytes); if (isSuccess(result)) result.data.width
  */
-function readPass(
-	header: Header,
-	write: RowWriter,
-	inflated: Uint8Array,
-	offset: number,
-	pass: Pass,
-	out: Target,
-): Result<number, ImageError> {
-	let channels = CHANNELS[header.colorType] ?? 1;
-	let bpp = Math.max(1, (channels * header.bitDepth) >> 3);
-	let stride = Math.ceil((pass.width * channels * header.bitDepth) / 8);
-	if (offset + (stride + 1) * pass.height > inflated.length) {
-		return failure(
-			new ImageError("png", "truncated", "The image data ends before its last scanline"),
-		);
-	}
-	let previous: Uint8Array | undefined;
-	for (let j = 0; j < pass.height; j++) {
-		let start = offset + j * (stride + 1);
-		let type = inflated[start] ?? 0;
-		let row = inflated.subarray(start + 1, start + 1 + stride);
-		if (!unfilterRow(type, row, previous, bpp)) {
-			return failure(
-				new ImageError("png", "unsupported", `Scanline ${j} uses unknown filter type ${type}`),
-			);
-		}
-		let y = pass.y0 + j * pass.dy;
-		write(row, out, y * header.width + pass.x0, pass.width, pass.dx);
-		previous = row;
-	}
-	return success(offset + (stride + 1) * pass.height);
+export function decode(
+	bytes: Uint8Array,
+	options?: DecodeOptions,
+): Promise<Result<Image, ImageError>> {
+	let sent = false;
+	return decodeFrom(async () => {
+		if (sent) return undefined;
+		sent = true;
+		return bytes;
+	}, options);
 }
