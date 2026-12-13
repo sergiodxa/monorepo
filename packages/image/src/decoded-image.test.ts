@@ -1,5 +1,5 @@
 /**
- * Tests for `createDecodedImage` and `decoded` against a toy format: readers in any order run
+ * Tests for `DecodedImage` and `decoded` against a toy format: readers in any order run
  * the work once, bands replay as views, an `info()`-only read pauses after the header until
  * pixels are read, aborts at every stage cancel the input, and failures reach every reader.
  *
@@ -11,9 +11,9 @@ import type { Result } from "@sdxc/result";
 import { failure, isFailure, isSuccess, success, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import type { DecodedImage, Image, ImageBand } from "./image.js";
+import type { Image, ImageBand } from "./image.js";
 
-import { createDecodedImage, decoded } from "./decoded-image.js";
+import { DecodedImage, decoded } from "./decoded-image.js";
 import { ImageError } from "./image.js";
 import { createSlicer } from "./slicer.js";
 
@@ -103,7 +103,7 @@ function source(bytes: Uint8Array, size = 1, stall = Infinity) {
 /** A toy decode of `input`, counting how many times the decoder ran. */
 function toy(input: DecodedImage.Input, options?: { signal?: AbortSignal; budget?: number }) {
 	let runs = { count: 0 };
-	let image = createDecodedImage("toy", input, options, (job) => {
+	let image = new DecodedImage("toy", input, options, (job) => {
 		runs.count += 1;
 		return toyDecoder(job);
 	});
@@ -129,7 +129,12 @@ function expectFailure(result: Result<unknown, ImageError>, code: ImageError.Cod
 	return result.error;
 }
 
-describe("createDecodedImage", () => {
+describe("DecodedImage", () => {
+	test("the constructor and decoded() return DecodedImage instances", () => {
+		expect(toy(toyFile(1, 1)).image).toBeInstanceOf(DecodedImage);
+		expect(decoded(decodedPixel())).toBeInstanceOf(DecodedImage);
+	});
+
 	test("decodes a buffer and a stream of 1-byte chunks to the same pixels", async () => {
 		let fromBytes = unwrap(await toy(toyFile(3, 2)).image.image());
 		let fromStream = unwrap(await toy(source(toyFile(3, 2), 1).stream).image.image());
@@ -229,11 +234,11 @@ describe("createDecodedImage", () => {
 	});
 
 	test("a decoder that throws, ends without a header or misreports the header is corrupt", async () => {
-		let throwing = createDecodedImage("toy", undefined, undefined, () => {
+		let throwing = new DecodedImage("toy", undefined, undefined, () => {
 			throw new Error("bug");
 		});
-		let headless = createDecodedImage("toy", undefined, undefined, async () => success(undefined));
-		let mismatched = createDecodedImage("toy", undefined, undefined, async (job) => {
+		let headless = new DecodedImage("toy", undefined, undefined, async () => success(undefined));
+		let mismatched = new DecodedImage("toy", undefined, undefined, async (job) => {
 			let image = { width: 2, height: 2, data: new Uint8ClampedArray(4) };
 			return await job.header({ format: "toy", width: 2, height: 2, alpha: false }, image);
 		});
@@ -250,8 +255,8 @@ describe("createDecodedImage", () => {
 			seen.push(unwrap(await job.bytes()));
 			return await job.header({ format: "x", width: 1, height: 1, alpha: true }, decodedPixel());
 		}
-		unwrap(await createDecodedImage("x", bytes, undefined, recorder).image());
-		unwrap(await createDecodedImage("x", source(bytes, 1).stream, undefined, recorder).image());
+		unwrap(await new DecodedImage("x", bytes, undefined, recorder).image());
+		unwrap(await new DecodedImage("x", source(bytes, 1).stream, undefined, recorder).image());
 		expect(seen[0]).toBe(bytes);
 		expect(seen[1]).toEqual(bytes);
 	});
@@ -262,7 +267,7 @@ function decodedPixel(): Image {
 	return { width: 1, height: 1, data: new Uint8ClampedArray(4) };
 }
 
-describe("createDecodedImage aborts", () => {
+describe("DecodedImage aborts", () => {
 	let reason = new Error("navigated away");
 
 	test("an abort before any reader cancels the input and fails every reader", async () => {

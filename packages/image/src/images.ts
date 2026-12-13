@@ -10,10 +10,10 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
-import type { DecodedImage, Image, ImageBand, ImageCodec, ImageInfo } from "./image.js";
+import type { Image, ImageBand, ImageCodec, ImageInfo } from "./image.js";
 
 import { readHead, replay } from "./byte-stream.js";
-import { failedDecode, registerCanceller } from "./decoded-image.js";
+import { DecodedImage, failedDecode, registerCanceller } from "./decoded-image.js";
 import { ImageError } from "./image.js";
 
 /** Bytes every codec's `sniff` may read, so a stream is read this far before routing. */
@@ -98,7 +98,7 @@ export class Images {
  * A decode of a stream whose format is known only once its first bytes arrive. The first
  * reader starts sniffing; every reader then forwards to the claiming codec's decode.
  */
-class SniffedDecode implements DecodedImage {
+class SniffedDecode extends DecodedImage {
 	#target: Promise<Result<DecodedImage, ImageError>> | undefined;
 	#own = new AbortController();
 	#signal: AbortSignal;
@@ -114,6 +114,7 @@ class SniffedDecode implements DecodedImage {
 		route: (bytes: Uint8Array) => AnyImageCodec | undefined,
 		unclaimed: () => ImageError,
 	) {
+		super("unknown", undefined, undefined, async () => failure(unclaimed()));
 		this.#input = input;
 		this.#options = options;
 		this.#route = route;
@@ -125,14 +126,14 @@ class SniffedDecode implements DecodedImage {
 	}
 
 	/** The claiming codec's header. */
-	async info(): Promise<Result<ImageInfo, ImageError>> {
+	override async info(): Promise<Result<ImageInfo, ImageError>> {
 		let target = await this.#resolve();
 		if (isFailure(target)) return target;
 		return await target.data.info();
 	}
 
 	/** The claiming codec's pixels. */
-	async image(): Promise<Result<Image, ImageError>> {
+	override async image(): Promise<Result<Image, ImageError>> {
 		let target = await this.#resolve();
 		if (isFailure(target)) return target;
 		return await target.data.image();
@@ -142,7 +143,7 @@ class SniffedDecode implements DecodedImage {
 	 * The claiming codec's bands. The codec's `bands()` is called as soon as it is known, so a
 	 * decode paused after the header by an earlier `info()` resumes without waiting for a pull.
 	 */
-	bands(): ReadableStream<ImageBand> {
+	override bands(): ReadableStream<ImageBand> {
 		let reader = this.#resolve().then((target) =>
 			isFailure(target) ? target : success(target.data.bands().getReader()),
 		);

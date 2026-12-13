@@ -1,5 +1,5 @@
 /**
- * Tests for `createEncodedImage` with a toy encoder: readers repeat in any order and the work
+ * Tests for `EncodedImage` with a toy encoder: readers repeat in any order and the work
  * runs once, a decode still in progress encodes band by band, an abort fails every reader and
  * stops the decode feeding it, and failures reach every reader.
  *
@@ -11,10 +11,10 @@ import type { Result } from "@sdxc/result";
 import { failure, isFailure, success, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import type { DecodedImage, EncodedImage, Image } from "./image.js";
+import type { Image } from "./image.js";
 
-import { createDecodedImage, decoded } from "./decoded-image.js";
-import { createEncodedImage } from "./encoded-image.js";
+import { DecodedImage, decoded } from "./decoded-image.js";
+import { EncodedImage } from "./encoded-image.js";
 import { ImageError } from "./image.js";
 
 /** Writes the width and height, then one chunk per band, mirroring the source's bands. */
@@ -42,7 +42,7 @@ const EXPECTED = Uint8Array.of(2, 2, ...Array.from({ length: 16 }, (_, i) => i))
 /** A toy encode of `source`, counting how many times the encoder ran. */
 function toy(source: Image | DecodedImage, signal?: AbortSignal) {
 	let runs = { count: 0 };
-	let encoded = createEncodedImage("toy", source, { signal }, (job) => {
+	let encoded = new EncodedImage("toy", source, { signal }, (job) => {
 		runs.count += 1;
 		return toyEncoder(job);
 	});
@@ -65,7 +65,7 @@ function slowDecode() {
 	let gate = new Promise<void>((resolve) => {
 		state.release = resolve;
 	});
-	let source = createDecodedImage("slow", undefined, undefined, async (job) => {
+	let source = new DecodedImage("slow", undefined, undefined, async (job) => {
 		let pixels = image();
 		let resumed = await job.header({ format: "slow", width: 2, height: 2, alpha: true }, pixels);
 		if (isFailure(resumed)) return resumed;
@@ -80,7 +80,22 @@ function slowDecode() {
 	return { source, state };
 }
 
-describe("createEncodedImage", () => {
+describe("EncodedImage", () => {
+	test("the constructor returns an EncodedImage instance", () => {
+		expect(toy(image()).encoded).toBeInstanceOf(EncodedImage);
+	});
+
+	test("a source shaped like a DecodedImage from another copy encodes as a decode", async () => {
+		let inner = decoded(image());
+		let foreign = {
+			info: () => inner.info(),
+			bands: () => inner.bands(),
+			image: () => inner.image(),
+		} as unknown as DecodedImage;
+		let { encoded } = toy(foreign);
+		expect(unwrap(await encoded.bytes())).toEqual(EXPECTED);
+	});
+
 	test("bytes() and stream() read the same file, any number of times", async () => {
 		let { encoded, runs } = toy(image());
 		let first = await drain(encoded.stream());
@@ -105,7 +120,7 @@ describe("createEncodedImage", () => {
 
 	test("an encoder failure reaches every reader", async () => {
 		let error = new ImageError("toy", "unsupported", "Too wide");
-		let encoded = createEncodedImage("toy", image(), undefined, async (job) => {
+		let encoded = new EncodedImage("toy", image(), undefined, async (job) => {
 			job.write(Uint8Array.of(1));
 			return failure(error);
 		});
@@ -121,7 +136,7 @@ describe("createEncodedImage", () => {
 	});
 
 	test("an encoder that throws fails with corrupt", async () => {
-		let encoded = createEncodedImage("toy", image(), undefined, () => {
+		let encoded = new EncodedImage("toy", image(), undefined, () => {
 			throw new Error("bug");
 		});
 		let result = await encoded.bytes();
@@ -129,7 +144,7 @@ describe("createEncodedImage", () => {
 	});
 });
 
-describe("createEncodedImage aborts", () => {
+describe("EncodedImage aborts", () => {
 	let reason = new Error("client went away");
 
 	test("an already-aborted signal fails every reader without running", async () => {

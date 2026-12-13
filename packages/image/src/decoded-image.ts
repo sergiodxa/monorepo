@@ -10,7 +10,7 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, isSuccess, success } from "@sdxc/result";
 
-import type { DecodedImage, Image, ImageBand, ImageCodec, ImageInfo } from "./image.js";
+import type { Image, ImageBand, ImageCodec, ImageInfo } from "./image.js";
 
 import { abortable, abortError, settle } from "./abort.js";
 import { readAll } from "./byte-stream.js";
@@ -30,24 +30,11 @@ export function cancelDecode(target: object, reason: unknown): void {
 }
 
 /**
- * A `DecodedImage` whose work is `decoder`, run once when a reader is first called. A decode
- * read only through `info()` pauses after the header, holding `input`, until `image()` or
- * `bands()` resumes it or the signal aborts, which cancels `input`.
- *
- * @param format - The codec's `format`, which errors report
- * @param input - What the decoder reads through its job
- * @param options - The caller's signal and budget
- * @param decoder - The codec's work
- * @template Decoded - The pixels plus the format's own fields
- * @example return createDecodedImage("png", input, options, (job) => decodePNG(job));
+ * Whether `input` is a decode rather than pixels in memory, told by its `image()` method so a
+ * `DecodedImage` from another installed copy of this package is recognised too.
  */
-export function createDecodedImage<Decoded extends Image = Image>(
-	format: string,
-	input: DecodedImage.Input | undefined,
-	options: ImageCodec.RunOptions | undefined,
-	decoder: DecodedImage.Decoder<Decoded>,
-): DecodedImage<Decoded> {
-	return new Decoding(format, input, options, decoder);
+export function isDecodedImage(input: Image | DecodedImage): input is DecodedImage {
+	return "image" in input && typeof input.image === "function";
 }
 
 /**
@@ -63,7 +50,7 @@ export function decoded<Decoded extends Image>(
 ): DecodedImage<Decoded> {
 	let format = info.format ?? "rgba";
 	let { width, height } = image;
-	return createDecodedImage<Decoded>(format, undefined, undefined, async (job) => {
+	return new DecodedImage<Decoded>(format, undefined, undefined, async (job) => {
 		let resumed = await job.header({ format, width, height, alpha: info.alpha ?? true }, image);
 		if (isFailure(resumed)) return resumed;
 		job.rows(height);
@@ -73,15 +60,19 @@ export function decoded<Decoded extends Image>(
 
 /** A `DecodedImage` whose every reader fails with `error`. */
 export function failedDecode(error: ImageError): DecodedImage {
-	return createDecodedImage(error.format, undefined, undefined, async () => failure(error));
+	return new DecodedImage(error.format, undefined, undefined, async () => failure(error));
 }
 
 /**
- * The readers of one decode, all served by one run started on the first call.
+ * A decode, returned at once like a `Response` body: the caller awaits the reader it wants.
+ * Readers may be called any number of times in any order; `decoder` runs once, on the first
+ * call, and a failure reaches every reader.
  *
- * @template Decoded - The pixels plus the format's own fields
+ * @template Decoded - The pixels plus any fields the format reports, such as JPEG's orientation
+ * @example return new DecodedImage("png", input, options, (job) => decodePNG(job));
+ * @example if (source instanceof DecodedImage) await source.info();
  */
-class Decoding<Decoded extends Image> implements DecodedImage<Decoded> {
+export class DecodedImage<Decoded extends Image = Image> {
 	#run: DecodeRun<Decoded> | undefined;
 	#own = new AbortController();
 	#signal: AbortSignal;
@@ -90,7 +81,15 @@ class Decoding<Decoded extends Image> implements DecodedImage<Decoded> {
 	#budget: number | undefined;
 	#decoder: DecodedImage.Decoder<Decoded>;
 
-	/** Watches the caller's signal from the start, so an abort before any reader frees `input`. */
+	/**
+	 * Watches the caller's signal from the start, so an abort before any reader frees `input`;
+	 * nothing is read until a reader is called.
+	 *
+	 * @param format - The codec's `format`, which errors report
+	 * @param input - What the decoder reads through its job
+	 * @param options - The caller's signal and budget
+	 * @param decoder - The codec's work
+	 */
 	constructor(
 		format: string,
 		input: DecodedImage.Input | undefined,
@@ -108,17 +107,23 @@ class Decoding<Decoded extends Image> implements DecodedImage<Decoded> {
 		if (input instanceof ReadableStream) this.#cancelInputOnEarlyAbort(input);
 	}
 
-	/** The header's facts; starts the work, which pauses after the header until pixels are read. */
+	/**
+	 * The header's facts, as soon as the header has arrived. Read alone, the decode pauses after
+	 * the header, holding its input until `bands()` or `image()` resumes it or the signal aborts.
+	 */
 	info(): Promise<Result<ImageInfo, ImageError>> {
 		return this.#ensure(false).header();
 	}
 
-	/** Rows as they decode, replayed from the top; resumes a decode paused after the header. */
+	/**
+	 * Rows from the top as they decode, as views of the one full-size buffer; every call replays
+	 * from the first row, and a failure errors the stream with the `ImageError`.
+	 */
 	bands(): ReadableStream<ImageBand> {
 		return this.#ensure(true).bands();
 	}
 
-	/** Every pixel; resumes a decode paused after the header. */
+	/** Every pixel, once the last row has decoded. */
 	image(): Promise<Result<Decoded, ImageError>> {
 		return this.#ensure(true).finished();
 	}
@@ -143,6 +148,47 @@ class Decoding<Decoded extends Image> implements DecodedImage<Decoded> {
 		};
 		if (signal.aborted) cancel();
 		else signal.addEventListener("abort", cancel, { once: true });
+	}
+}
+
+/** The types a codec's decoder works with. */
+export namespace DecodedImage {
+	/** What a decode reads: a whole file in memory, or its bytes as they arrive. */
+	export type Input = Uint8Array | ReadableStream<Uint8Array>;
+
+	/**
+	 * One run of a codec's decoder, as the `DecodedImage` constructor hands it over: read the
+	 * input through `input` or `bytes()` (one of them), await `header()`, publish rows, resolve.
+	 *
+	 * @template Decoded - The pixels plus the format's own fields
+	 */
+	export interface Job<Decoded extends Image = Image> {
+		/** The file's bytes as they arrive; errors with `"aborted"` once the work stops. */
+		readonly input: ReadableStream<Uint8Array>;
+		/** The whole file, read from `input`; the bytes themselves when the input was a buffer. */
+		bytes(): Promise<Result<Uint8Array, ImageError>>;
+		/** Aborts when the caller aborts or the run ends; pass it to `createSlicer`. */
+		readonly signal: AbortSignal;
+		/** The caller's `budget`, for `createSlicer`. */
+		readonly budget: number | undefined;
+		/**
+		 * Reports the header and the full-size image the rows are written into; `info()` resolves
+		 * here. Await it before decoding rows: it resolves once a reader wants pixels, or to the
+		 * failure that ended the decode (`"aborted"`, a mismatched header), which the decoder returns.
+		 */
+		header(info: ImageInfo, image: Decoded): Promise<Result<void, ImageError>>;
+		/** The number of rows from the top now final in the image's buffer. */
+		rows(count: number): void;
+	}
+
+	/**
+	 * A codec's decoder: reports the header and rows through the job, then resolves once the
+	 * last row is final, or to the `ImageError` that stopped it.
+	 *
+	 * @template Decoded - The pixels plus the format's own fields
+	 */
+	export interface Decoder<Decoded extends Image = Image> {
+		(job: Job<Decoded>): Promise<Result<void, ImageError>>;
 	}
 }
 

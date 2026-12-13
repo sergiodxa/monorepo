@@ -13,7 +13,7 @@ import { describe, expect, test } from "vitest";
 
 import type { ImageCodec, ImageInfo } from "./image.js";
 
-import { createDecodedImage } from "./decoded-image.js";
+import { DecodedImage } from "./decoded-image.js";
 import { ImageError } from "./image.js";
 import { Images } from "./images.js";
 
@@ -41,7 +41,7 @@ function fakeCodec(format: string, magic: number, mimeType = `image/${format}`):
 			success({ format, width: 1, height: 1, alpha: false }),
 		decode(input, run) {
 			options.push(run);
-			return createDecodedImage(format, input, run, async (job) => {
+			return new DecodedImage(format, input, run, async (job) => {
 				let bytes = await job.bytes();
 				if (isFailure(bytes)) return bytes;
 				received.push(bytes.data);
@@ -67,6 +67,13 @@ describe("Images", () => {
 		let shadow = fakeCodec("shadow", 0xaa);
 		expect(new Images([ALPHA, shadow]).find(Uint8Array.of(0xaa))).toBe(ALPHA);
 		expect(new Images([shadow, ALPHA]).find(Uint8Array.of(0xaa))).toBe(shadow);
+	});
+
+	test("decode returns a DecodedImage for bytes, streams and unclaimed input", () => {
+		let images = new Images([ALPHA]);
+		expect(images.decode(Uint8Array.of(0xaa))).toBeInstanceOf(DecodedImage);
+		expect(images.decode(source(file(0xaa, 40)).stream)).toBeInstanceOf(DecodedImage);
+		expect(images.decode(Uint8Array.of(0x00))).toBeInstanceOf(DecodedImage);
 	});
 
 	test("probe and decode go to the claiming codec", async () => {
@@ -154,7 +161,7 @@ function headerFirstCodec(header: number): ImageCodec {
 	return {
 		...fakeCodec("lead", 0xcc),
 		decode(input, options) {
-			return createDecodedImage("lead", input, options, async (job) => {
+			return new DecodedImage("lead", input, options, async (job) => {
 				let read = 0;
 				for await (let chunk of job.input) {
 					read += chunk.length;

@@ -88,6 +88,8 @@ Input no codec claims fails every reader with code `"format"` and format `"unkno
 
 ### `DecodedImage` and `EncodedImage`
 
+Both are classes, so `result instanceof DecodedImage` tells a decode from pixels in memory.
+
 - `DecodedImage`: `info()`, `bands()` (a `ReadableStream<ImageBand>` replayed from the first row
   on every call) and `image()`. Errors reach every reader: the promises resolve to the
   `ImageError`, `bands()` errors with it.
@@ -126,7 +128,7 @@ gives every format the same replay, pause after the header, abort and error beha
 
 ```typescript
 decode(input, options) {
-	return createDecodedImage("toy", input, options, async (job) => {
+	return new DecodedImage("toy", input, options, async (job) => {
 		let slicer = createSlicer("toy", { signal: job.signal, budget: job.budget });
 		// read job.input (or await job.bytes()), then:
 		let resumed = await job.header(info, image); // pauses until a reader wants pixels
@@ -137,13 +139,15 @@ decode(input, options) {
 }
 ```
 
-- `createDecodedImage(format, input, options, decoder)`: the decoder reads `job.input` or
+- `new DecodedImage(format, input, options, decoder)`: the decoder reads `job.input` or
   `job.bytes()`, awaits `job.header(info, image)`, publishes finished rows with
   `job.rows(count)` and resolves to a `Result`. `job.header` resolves once a reader wants pixels,
   or to the failure that ended the decode, which the decoder returns. `job.signal` aborts on the
   caller's abort.
-- `createEncodedImage(format, source, options, encoder)`: the encoder reads `job.info()`,
-  `job.bands()` or `job.image()` from the source and writes the file with `job.write(chunk)`.
+- `new EncodedImage(format, source, options, encoder)`: the encoder reads `job.info()`,
+  `job.bands()` or `job.image()` from the source and writes the file with `job.write(chunk)`. A
+  source with an `image()` method is read as a decode, so a `DecodedImage` from another
+  installed copy of this package encodes too.
 - `createSlicer(format, { signal?, budget?, pixelsPerMs? })`: after each unit of work call
   `due(pixels)`, and when it is true `await yield()`, returning its failure. A slice ends by the
   clock or, where the clock stands still as in workerd, by `budget * pixelsPerMs` pixels

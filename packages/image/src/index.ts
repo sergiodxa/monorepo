@@ -6,19 +6,12 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-export type {
-	DecodedImage,
-	EncodedImage,
-	Image,
-	ImageBand,
-	ImageCodec,
-	ImageInfo,
-} from "./image.js";
+export type { Image, ImageBand, ImageCodec, ImageInfo } from "./image.js";
 export type { AnyImageCodec } from "./images.js";
 export type { Slicer } from "./slicer.js";
 
-export { createDecodedImage, decoded } from "./decoded-image.js";
-export { createEncodedImage } from "./encoded-image.js";
+export { DecodedImage, decoded } from "./decoded-image.js";
+export { EncodedImage } from "./encoded-image.js";
 export { ImageError } from "./image.js";
 export { Images } from "./images.js";
 export { createSlicer } from "./slicer.js";
