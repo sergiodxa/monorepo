@@ -146,6 +146,43 @@ The message names the chunk or field at fault.
 
 `Image`, `ImageInfo` and `ImageError` come from `@sdxc/image`.
 
+## Performance
+
+Mean milliseconds per call on an Apple M5, from `vp test bench --run --project packages
+packages/png/bench`, against the pure-JavaScript PNG libraries on the same generated files. The
+others inflate and deflate with pako or fflate in JavaScript (pngjs uses Node's native zlib); this
+package uses the platform's `CompressionStream` and `DecompressionStream`. fast-png's decoder returns
+raw samples without expanding them to RGBA, and its encoder skips filtering at a faster zlib level,
+so its files are 2–4.5× larger.
+
+| Bun 1.4.2              | @sdxc/png | fast-png | UPNG.js | pngjs |
+| ---------------------- | --------: | -------: | ------: | ----: |
+| decode card RGBA       |       2.2 |     15.7 |     6.5 |   3.9 |
+| decode card RGB        |       1.7 |     11.2 |     4.1 |   2.8 |
+| decode photo 2400×1029 |      16.1 |    108.4 |    36.2 |  38.6 |
+| decode card palette    |       0.9 |      4.0 |     1.9 |   4.6 |
+| decode card RGBA Adam7 |       3.2 |     18.1 |     8.8 |  12.7 |
+| decode card RGB 16-bit |      13.6 |     73.6 |    27.1 |  43.2 |
+| encode card RGBA       |       8.5 |     29.5 |    28.1 |  20.1 |
+| encode card RGB        |       6.3 |     22.5 |    10.2 |  20.7 |
+| encode photo 2400×1029 |      62.1 |    130.0 |   486.3 | 121.3 |
+
+| Node 26.15             | @sdxc/png | fast-png | UPNG.js | pngjs |
+| ---------------------- | --------: | -------: | ------: | ----: |
+| decode card RGBA       |       3.6 |      5.9 |     6.9 |   6.0 |
+| decode card RGB        |       3.1 |      4.0 |     5.0 |   6.6 |
+| decode photo 2400×1029 |      20.4 |     34.1 |    49.5 |  41.3 |
+| decode card palette    |       1.5 |      1.5 |     2.5 |   7.7 |
+| decode card RGBA Adam7 |       4.6 |      9.4 |    10.7 |  12.6 |
+| decode card RGB 16-bit |      15.8 |     33.6 |    41.7 |  57.1 |
+| encode card RGBA       |      11.6 |     18.4 |    45.1 |  20.3 |
+| encode card RGB        |       9.3 |     14.0 |    15.4 |  23.4 |
+| encode photo 2400×1029 |     130.8 |    128.0 |   692.1 | 138.0 |
+
+The cards are 1200×630. Files from `encode` are the smallest of the four: 15 KB for the RGBA card
+(fast-png 70 KB, UPNG.js 28 KB, pngjs 32 KB) and 3.26 MB for the photo (6.59, 3.31 and 4.19 MB).
+The default 8 ms `budget` costs no measurable time over `budget: Infinity`.
+
 ## Pattern: Round-Trip Assertions in Tests
 
 Decoding what a renderer encoded lets a test assert on pixels rather than on file bytes.
