@@ -178,6 +178,58 @@ readers take none.
   feeding an `encode`.
 - `sniff` and `probe` are synchronous and take no signal.
 
+### 5. The readers combine web and Node conventions
+
+`DecodedImage` and `EncodedImage` take the shape of `Response` and `Blob` from the web, and
+add what Node does better: inputs from any async iterable, `for await` over the object, and
+cleanup with `await using`. Node's `Readable` and `EventEmitter` stay out; `ReadableStream`
+and `EventTarget` run in every runtime, Workers included.
+
+```ts
+jpeg.decode(bytes); // Uint8Array or ArrayBuffer
+jpeg.decode(file); // Blob or File
+jpeg.decode(response.body); // ReadableStream
+jpeg.decode(fs.createReadStream(path)); // any AsyncIterable<Uint8Array>
+
+for await (let band of jpeg.decode(response.body)) draw(band);
+for await (let chunk of png.encode(image)) socket.write(chunk);
+
+await using decoded = images.decode(request.body, { signal });
+
+decoded.addEventListener("progress", (event) => bar(event.rows / event.height), { signal });
+await once(decoded, "load"); // node:events
+
+let blob = await png.encode(image).blob(); // Result<Blob>, typed image/png
+```
+
+- **Inputs**: `decode` takes `Uint8Array | ArrayBuffer | Blob | ReadableStream<Uint8Array> |
+AsyncIterable<Uint8Array>`. A `Blob` is read through its own stream, and an async iterable
+  is read as chunks arrive, so a Node stream or a file handle needs no adapter.
+- **Iteration**: a `DecodedImage` iterates its bands and an `EncodedImage` its chunks, through
+  `Symbol.asyncIterator` on the object itself, since a `ReadableStream` is not async iterable
+  in every browser. Each iteration replays from the start, like the readers.
+- **Disposal**: both implement `Symbol.asyncDispose`. Leaving an `await using` scope aborts
+  unfinished work, releasing a decode paused after its header and the input it holds. Where
+  the runtime lacks explicit resource management, aborting the signal does the same.
+- **Events**: both extend `EventTarget`, with `addEventListener` typed per event:
+
+  | Event      | `DecodedImage`                     | `EncodedImage`                               |
+  | ---------- | ---------------------------------- | -------------------------------------------- |
+  | `header`   | the header is read, `event.info`   | none                                         |
+  | `progress` | `event.rows` of `event.height` out | `event.bytes` written, `event.rows` consumed |
+  | `load`     | the last row is decoded            | the last byte is written                     |
+  | `error`    | `event.error`, an `ImageError`     | the same                                     |
+  - Listeners take the standard options, so `{ signal }` removes a listener when its signal
+    aborts and `{ once: true }` removes it after one call.
+  - Adding a listener does not start the work; the first reader, iteration or `encode` of a
+    `DecodedImage` does, as before.
+  - `progress` fires at most once per slice, so a listener costs the codec nothing per row.
+  - `error` accompanies the reader's failure and replaces nothing. An `error` with no listener
+    is ignored, unlike an `EventEmitter`'s.
+
+- **Outputs**: `EncodedImage.blob()` resolves to a `Blob` typed with the codec's MIME type, for
+  `FormData`, object URLs and storage APIs that take one.
+
 ## Consequences
 
 ### Positive
@@ -212,7 +264,9 @@ readers take none.
 2. **Each codec, in parallel**: the benchmark first, then optimization until it leads its
    table, then the resumable core behind the new `decode` and `encode`. One commit per step.
 3. **Every caller** of `png`, `jpeg` and `webp` moves to the readers, one commit per workspace.
-4. **README numbers** for each package, and a note on slicing and streaming in the social
+4. **`@sdxc/image`** gains the inputs, iteration, disposal, events and `blob()` of section 5,
+   implemented once in `DecodedImage` and `EncodedImage` so every codec gets them.
+5. **README numbers** for each package, and a note on slicing and streaming in the social
    cards guide.
 
 ## Alternatives Considered
