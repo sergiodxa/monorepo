@@ -1,6 +1,6 @@
 # @sdxc/raster
 
-2D canvas for Workers: antialiased paths, gradients, masks and text, out to PNG.
+2D canvas for Workers: antialiased paths, gradients, masks and text, out to RGBA pixels for any image codec.
 
 ## Installation
 

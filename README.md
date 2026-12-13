@@ -300,7 +300,7 @@ references live at [sdxc.dev](https://sdxc.dev).
 | [@sdxc/pdf](packages/pdf)                       | PDF writer with an imperative API: pages, shapes, embedded TrueType text, images and links                    |
 | [@sdxc/png](packages/png)                       | PNG encoder and decoder over Web Streams, with no WebAssembly                                                 |
 | [@sdxc/qr](packages/qr)                         | QR Code Model 2 encoder with optimal segmentation, SVG path data and a remix/component renderer               |
-| [@sdxc/raster](packages/raster)                 | 2D canvas for Workers: antialiased paths, gradients, masks and text, out to PNG                               |
+| [@sdxc/raster](packages/raster)                 | 2D canvas for Workers: antialiased paths, gradients, masks and text, out to RGBA pixels for any image codec   |
 | [@sdxc/semver](packages/semver)                 | SemVer 2.0.0 parsing, precedence ordering and range-free version comparisons                                  |
 | [@sdxc/xml](packages/xml)                       | XML parser and serializer for RSS-style feeds                                                                 |
 | [@sdxc/yaml](packages/yaml)                     | YAML reading and writing over a documented subset                                                             |
