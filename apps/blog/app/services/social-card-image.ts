@@ -11,6 +11,7 @@
 import type { Font } from "@sdxc/font";
 import type { Raster } from "@sdxc/raster";
 
+import { png } from "@sdxc/png";
 import {
 	Canvas,
 	color,
@@ -89,7 +90,7 @@ export async function renderSocialCard(
 	if (content.kind === "post") drawPost(canvas, content, fonts, sheen);
 	else if (content.kind === "listing") drawListing(canvas, content, fonts);
 	else drawPage(canvas, content, fonts, sheen);
-	return canvas.toPNG();
+	return png.encode(canvas.toImage());
 }
 
 /**
