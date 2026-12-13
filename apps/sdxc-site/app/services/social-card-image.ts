@@ -9,8 +9,10 @@
  */
 
 import type { Font } from "@sdxc/font";
+import type { Image } from "@sdxc/image";
 import type { Raster } from "@sdxc/raster";
 
+import { png } from "@sdxc/png";
 import {
 	Canvas,
 	color,
@@ -101,13 +103,13 @@ const SHOWCASE = {
 export async function renderSocialCard(
 	content: SocialCard.Content,
 	fonts: SocialCardImage.Fonts,
-	screenshot?: Raster.ImageSource,
+	screenshot?: Image,
 ): Promise<Uint8Array> {
 	let { height, width } = SOCIAL_CARD_SIZE;
 	let canvas = new Canvas(width, height);
 	if (content.kind === "showcase") {
 		drawShowcase(canvas, content, fonts, screenshot ?? null);
-		return canvas.toPNG();
+		return png.encode(canvas.toImage());
 	}
 	canvas.fillRect(0, 0, width, height, PALETTE.background);
 	canvas.fillRect(
@@ -128,7 +130,7 @@ export async function renderSocialCard(
 		drawGrid(canvas, 0, HOME_BAND);
 		drawFrame(canvas, [HOME_BAND]);
 		drawHome(canvas, content, fonts);
-		return canvas.toPNG();
+		return png.encode(canvas.toImage());
 	}
 	drawGrid(canvas, FRAME.ruleTop, FRAME.ruleBottom);
 	drawFrame(canvas, [FRAME.ruleTop, FRAME.ruleBottom]);
@@ -144,7 +146,7 @@ export async function renderSocialCard(
 		maxLines: 1,
 		paint: PALETTE.quiet,
 	});
-	return canvas.toPNG();
+	return png.encode(canvas.toImage());
 }
 
 /**
@@ -365,7 +367,7 @@ function drawShowcase(
 	canvas: Canvas,
 	content: SocialCard.ShowcaseContent,
 	fonts: SocialCardImage.Fonts,
-	screenshot: Raster.ImageSource | null,
+	screenshot: Image | null,
 ): void {
 	let { height, width } = canvas;
 	let background = color(content.background);
@@ -468,7 +470,7 @@ function drawChips(
 function drawWindow(
 	canvas: Canvas,
 	content: SocialCard.ShowcaseContent,
-	screenshot: Raster.ImageSource | null,
+	screenshot: Image | null,
 ): void {
 	let { bar, radius, width, x, y } = SHOWCASE.window;
 	let height = canvas.height - y + radius * 2;

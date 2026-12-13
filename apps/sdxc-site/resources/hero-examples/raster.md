@@ -1,6 +1,7 @@
 ```typescript {% title="app/services/og-image.ts" %}
 import type { Font } from "@sdxc/font";
 
+import { png } from "@sdxc/png";
 import { Canvas, color, Path } from "@sdxc/raster";
 
 export async function renderCard(title: string, font: Font): Promise<Response> {
@@ -18,8 +19,7 @@ export async function renderCard(title: string, font: Font): Promise<Response> {
 		align: "center",
 		paint: color("#f4f4f6"),
 	});
-
-	return new Response(await canvas.toPNG(), {
+	return new Response(await png.encode(canvas.toImage()), {
 		headers: { "content-type": "image/png" },
 	});
 }

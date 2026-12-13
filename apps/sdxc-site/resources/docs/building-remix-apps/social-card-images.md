@@ -144,6 +144,7 @@ and ends the last line with `…` when it still does not, so a long title stays 
 ```typescript {% title="app/services/social-cards/draw.ts" %}
 import type { Font } from "@sdxc/font";
 
+import { png } from "@sdxc/png";
 import { Canvas, color, linearGradient } from "@sdxc/raster";
 
 import type { CardContent } from "~/app/services/social-cards/content";
@@ -213,7 +214,7 @@ export async function drawCard(
 		paint: INK,
 	});
 
-	return canvas.toPNG();
+	return png.encode(canvas.toImage());
 }
 ```
 

@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Raster } from "@sdxc/raster";
+import type { Image } from "@sdxc/image";
 import type { Middleware } from "remix/router";
 
 import { currentLog } from "@sdxc/logger";
@@ -107,7 +107,7 @@ async function renderPage(fetchPage: (request: Request) => Promise<Response>, pa
  * A showcase card's screenshot, read from the site's own static files and decoded, or `null`
  * when it cannot be read, so the card still draws with an empty window and the miss is logged.
  */
-async function readScreenshot(path: string, origin: URL): Promise<Raster.ImageSource | null> {
+async function readScreenshot(path: string, origin: URL): Promise<Image | null> {
 	let bytes = await readShowcaseScreenshot(path, origin);
 	if (bytes === null) {
 		currentLog()?.set({ socialCard: { screenshot: path, found: false } });

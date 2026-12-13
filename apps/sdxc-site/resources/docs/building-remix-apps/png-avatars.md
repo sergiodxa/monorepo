@@ -17,12 +17,13 @@ gigabyte of pixels, or may carry metadata the uploader never meant to publish. T
 each of those, stores a square copy holding only pixels, and draws a placeholder for every
 account without an upload.
 
-[`@sdxc/png`](/pkg/png) decodes and encodes PNG in plain TypeScript, with no WebAssembly.
+[`@sdxc/png`](/pkg/png) decodes and encodes PNG in plain TypeScript, with no WebAssembly, into
+the `Image` type of [`@sdxc/image`](/pkg/image).
 [`@sdxc/file-storage-r2`](/pkg/file-storage-r2) keeps the stored copies in an R2 bucket, and
 [`@sdxc/crypto`](/pkg/crypto) hashes an account id into the placeholder's pattern.
 
 ```bash
-npm add @sdxc/crypto @sdxc/file-storage-r2 @sdxc/http @sdxc/png @sdxc/result remix
+npm add @sdxc/crypto @sdxc/file-storage-r2 @sdxc/http @sdxc/image @sdxc/png @sdxc/result remix
 ```
 
 ## Read the size before decoding
@@ -36,7 +37,7 @@ whether decoding is safe before any pixel is inflated.
 > upload, as `readAvatar` does.
 
 ```typescript {% title="app/services/avatars/read-avatar.ts" %}
-import type { PNG } from "@sdxc/png";
+import type { Image } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
 import { decode } from "@sdxc/png";
@@ -58,9 +59,7 @@ export class AvatarError extends Error {
 	}
 }
 
-export async function readAvatar(
-	file: File,
-): Promise<Result<PNG.Image, AvatarError>> {
+export async function readAvatar(file: File): Promise<Result<Image, AvatarError>> {
 	if (file.size > MAX_BYTES) {
 		return failure(
 			new AvatarError("too-large", "The image is larger than 2 MB."),
@@ -110,9 +109,9 @@ Pixel `(x, y)` starts at `(y * width + x) * 4`, so a centred square crop copies 
 per row:
 
 ```typescript {% title="app/services/avatars/crop-square.ts" %}
-import type { PNG } from "@sdxc/png";
+import type { Image } from "@sdxc/image";
 
-export function cropSquare(image: PNG.Image): PNG.Image {
+export function cropSquare(image: Image): Image {
 	let side = Math.min(image.width, image.height);
 	let left = Math.floor((image.width - side) / 2);
 	let top = Math.floor((image.height - side) / 2);

@@ -35,6 +35,7 @@ percentile response time and the share of checks that succeeded.
 import type { Font } from "@sdxc/font";
 import type { Raster } from "@sdxc/raster";
 
+import { png } from "@sdxc/png";
 import { Canvas, color, linearGradient, Path, withAlpha } from "@sdxc/raster";
 
 export interface Day {
@@ -111,7 +112,7 @@ export async function latencyChart(days: Day[], font: Font): Promise<Uint8Array>
 	strokeLine(canvas, points, 4, ACCENT);
 	drawStrip(canvas, days);
 
-	return canvas.toPNG();
+	return png.encode(canvas.toImage());
 }
 ```
 
