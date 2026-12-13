@@ -13,5 +13,9 @@
 	"dependencies": {
 		"@sdxc/image": "workspace:*",
 		"@sdxc/result": "workspace:*"
+	},
+	"devDependencies": {
+		"jpeg-js": "0.4.4",
+		"pdfjs-dist": "6.5.438"
 	}
 }
