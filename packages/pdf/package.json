@@ -13,6 +13,7 @@
 	"dependencies": {
 		"@sdxc/font": "workspace:*",
 		"@sdxc/image": "workspace:*",
+		"@sdxc/jpeg": "workspace:*",
 		"@sdxc/png": "workspace:*",
 		"@sdxc/result": "workspace:*"
 	}

@@ -9,6 +9,7 @@
 import type { Result } from "@sdxc/result";
 
 import { Images } from "@sdxc/image";
+import { jpeg } from "@sdxc/jpeg";
 import { png } from "@sdxc/png";
 import { failure, isFailure, success } from "@sdxc/result";
 
@@ -18,20 +19,11 @@ import type { Dict, ObjectTable, Ref } from "./objects.js";
 import { Name, deflate, name, num } from "./objects.js";
 import { PDFError } from "./pdf-error.js";
 
-/** The formats a document decodes to pixels, chosen by each file's signature. */
-const PIXEL_FORMATS = new Images([png]);
-
 /**
- * Start-of-frame markers whose Huffman-coded 8-bit data every `DCTDecode` reader handles:
- * baseline, extended sequential and progressive.
+ * The formats a document reads, chosen by each file's signature: JPEG is only probed and
+ * passes through, every other format is decoded to pixels.
  */
-const JPEG_DCT_FRAMES = new Set([0xc0, 0xc1, 0xc2]);
-
-/**
- * The remaining start-of-frame markers: lossless, hierarchical and arithmetic-coded frames,
- * which a JPEG may use but PDF viewers cannot reliably decode.
- */
-const JPEG_OTHER_FRAMES = new Set([0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+const FORMATS = new Images([jpeg, png]);
 
 /** The color space a JPEG's component count implies. */
 const JPEG_COLOR_SPACES: Record<number, string> = {
@@ -66,14 +58,6 @@ interface PixelSource {
 
 /** What an image writes its XObject from. */
 export type XObjectSource = JPEGSource | PixelSource;
-
-/** What a JPEG's header says about the frame. */
-interface JPEGHeader {
-	width: number;
-	height: number;
-	components: number;
-	adobe: boolean;
-}
 
 /** An image a document embeds. Obtain one from `pdf.image()`. */
 export class EmbeddedImage {
@@ -185,7 +169,7 @@ function splitPixels(data: Uint8ClampedArray): {
 }
 
 /**
- * Reads a JPEG or PNG file into an image the document can draw. A JPEG is checked only as
+ * Reads a JPEG or PNG file into an image the document can draw. A JPEG is probed only as
  * far as its frame header, since its bytes go into the file untouched; any other format is
  * fully decoded.
  *
@@ -198,7 +182,7 @@ export async function loadImage(
 	bytes: Uint8Array,
 	resource: string,
 ): Promise<Result<EmbeddedImage, PDFError>> {
-	if (bytes[0] === 0xff && bytes[1] === 0xd8) return loadJPEG(bytes, resource);
+	if (FORMATS.find(bytes) === jpeg) return loadJPEG(bytes, resource);
 	return await loadPixels(bytes, resource);
 }
 
@@ -214,7 +198,7 @@ async function loadPixels(
 	bytes: Uint8Array,
 	resource: string,
 ): Promise<Result<EmbeddedImage, PDFError>> {
-	let decoded = await PIXEL_FORMATS.decode(bytes);
+	let decoded = await FORMATS.decode(bytes);
 	if (isFailure(decoded)) {
 		let { error } = decoded;
 		if (error.code === "format") {
@@ -236,15 +220,24 @@ async function loadPixels(
 }
 
 /**
- * Validates a JPEG's header and keeps the file as is for `DCTDecode`.
+ * Keeps a JPEG's file as is for `DCTDecode`, reading only its frame header for the
+ * dimensions and the color space its component count implies. A frame the probe refuses
+ * (arithmetic, lossless, hierarchical, 12-bit) is `unsupported-image`, any other failure
+ * `invalid-image`, both with the probe's `ImageError` as `cause`.
  *
- * @param bytes - A file starting with the JPEG start-of-image marker.
+ * @param bytes - A file the JPEG codec claims.
  * @param resource - The page resource name.
  */
 function loadJPEG(bytes: Uint8Array, resource: string): Result<EmbeddedImage, PDFError> {
-	let header = readJPEGHeader(bytes);
-	if (isFailure(header)) return header;
-	let { width, height, components, adobe } = header.data;
+	let info = jpeg.probe(bytes);
+	if (isFailure(info)) {
+		let { error } = info;
+		let code: PDFError.Code = error.code === "unsupported" ? "unsupported-image" : "invalid-image";
+		return failure(
+			new PDFError(code, `The JPEG cannot be embedded: ${error.message}`, { cause: error }),
+		);
+	}
+	let { width, height, components, adobe } = info.data;
 	let colorSpace = JPEG_COLOR_SPACES[components];
 	if (colorSpace === undefined) {
 		return failure(
@@ -262,104 +255,6 @@ function loadJPEG(bytes: Uint8Array, resource: string): Result<EmbeddedImage, PD
 			inverted: adobe && components === 4,
 		}),
 	);
-}
-
-/**
- * Walks a JPEG's marker segments up to its first scan, reading the frame header and noting
- * an Adobe `APP14` segment wherever it sits before the scan.
- *
- * @param bytes - A file starting with the JPEG start-of-image marker.
- * @returns The frame's size and component count, `invalid-image` when the segments run past
- *   the file or the scan starts before any frame, `unsupported-image` for a frame or sample
- *   precision PDF viewers cannot decode.
- */
-function readJPEGHeader(bytes: Uint8Array): Result<JPEGHeader, PDFError> {
-	let offset = 2;
-	let adobe = false;
-	let frame: JPEGHeader | null = null;
-	while (offset < bytes.length) {
-		if (bytes[offset] !== 0xff) return invalidJPEG("A marker is missing between segments.");
-		while (bytes[offset] === 0xff) offset++;
-		let marker = bytes[offset++];
-		if (marker === undefined) break;
-		if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
-		if (marker === 0xd9) break;
-		if (marker === 0xda) {
-			if (frame === null) return invalidJPEG("The scan starts before the frame header.");
-			return success({ ...frame, adobe });
-		}
-		if (offset + 2 > bytes.length) break;
-		let length = readUint16(bytes, offset);
-		if (length < 2 || offset + length > bytes.length) break;
-		let segment = bytes.subarray(offset + 2, offset + length);
-		offset += length;
-		if (marker === 0xee && isAdobe(segment)) adobe = true;
-		if (JPEG_OTHER_FRAMES.has(marker)) {
-			return failure(
-				new PDFError(
-					"unsupported-image",
-					"The JPEG uses a lossless, hierarchical or arithmetic-coded frame.",
-				),
-			);
-		}
-		if (JPEG_DCT_FRAMES.has(marker)) {
-			let parsed = readFrame(segment);
-			if (isFailure(parsed)) return parsed;
-			frame = parsed.data;
-		}
-	}
-	return invalidJPEG("The JPEG ends before its first scan.");
-}
-
-/**
- * Reads a start-of-frame segment: precision, height, width and component count.
- *
- * @param segment - The segment after its length field.
- */
-function readFrame(segment: Uint8Array): Result<JPEGHeader, PDFError> {
-	if (segment.length < 6) return invalidJPEG("The frame header is truncated.");
-	let precision = segment[0];
-	let height = readUint16(segment, 1);
-	let width = readUint16(segment, 3);
-	let components = segment[5] ?? 0;
-	if (segment.length < 6 + components * 3) return invalidJPEG("The frame header is truncated.");
-	if (precision !== 8) {
-		return failure(new PDFError("unsupported-image", `The JPEG uses ${precision}-bit samples.`));
-	}
-	if (width === 0 || height === 0) {
-		return failure(
-			new PDFError("unsupported-image", "The JPEG declares its height after the first scan."),
-		);
-	}
-	return success({ width, height, components, adobe: false });
-}
-
-/**
- * Whether an `APP14` segment is Adobe's, which marks CMYK samples as stored inverted.
- *
- * @param segment - The segment after its length field.
- */
-function isAdobe(segment: Uint8Array): boolean {
-	return String.fromCharCode(...segment.subarray(0, 5)) === "Adobe";
-}
-
-/**
- * A big-endian 16-bit integer.
- *
- * @param bytes - The buffer.
- * @param offset - Where the high byte is.
- */
-function readUint16(bytes: Uint8Array, offset: number): number {
-	return ((bytes[offset] ?? 0) << 8) | (bytes[offset + 1] ?? 0);
-}
-
-/**
- * The failure for a JPEG whose structure is broken.
- *
- * @param message - What is wrong with it.
- */
-function invalidJPEG(message: string): Result<never, PDFError> {
-	return failure(new PDFError("invalid-image", message));
 }
 
 /**

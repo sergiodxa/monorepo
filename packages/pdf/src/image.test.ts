@@ -1,10 +1,12 @@
 /**
- * Tests for embedded images: JPEG header parsing and pass-through, PNG decoding into RGB or
+ * Tests for embedded images: JPEG probing and pass-through, PNG decoding into RGB or
  * gray samples with a soft mask only for transparency, and how pages draw and list images.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import { readFile } from "node:fs/promises";
+
 import { ImageError } from "@sdxc/image";
 import { encode } from "@sdxc/png";
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
@@ -44,6 +46,15 @@ function jpeg(
 	bytes.push(0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00);
 	bytes.push(0x12, 0x34, 0x56, 0xff, 0xd9);
 	return new Uint8Array(bytes);
+}
+
+/**
+ * Reads a real JPEG fixture as bytes.
+ *
+ * @param name - The file in `fixtures/`.
+ */
+async function fixture(name: string): Promise<Uint8Array> {
+	return new Uint8Array(await readFile(new URL(`./fixtures/${name}`, import.meta.url)));
 }
 
 /**
@@ -119,6 +130,25 @@ describe("JPEG", () => {
 		expect(isSuccess(await new PDF().image(jpeg({ frame: 0xc2 })))).toBe(true);
 	});
 
+	test("keeps the inverted Decode array for a real Adobe CMYK file", async () => {
+		let bytes = await fixture("cmyk.jpg");
+		let [object] = images(await drawn(bytes));
+		expect(object?.head).toContain("/Width 35 /Height 27");
+		expect(object?.head).toContain("/ColorSpace /DeviceCMYK");
+		expect(object?.head).toContain("/Decode [1 0 1 0 1 0 1 0]");
+		expect(object?.stream).toEqual(bytes);
+	});
+
+	test("embeds a real progressive file unchanged", async () => {
+		let bytes = await fixture("progressive-420.jpg");
+		let file = await drawn(bytes);
+		let [object] = images(file);
+		expect(object?.head).toContain("/ColorSpace /DeviceRGB");
+		expect(object?.head).toContain("/Filter /DCTDecode");
+		expect(object?.stream).toEqual(bytes);
+		expect(file.xrefValid).toBe(true);
+	});
+
 	test("refuses frames PDF viewers cannot decode as unsupported", async () => {
 		for (let options of [{ frame: 0xc9 }, { frame: 0xc3 }, { precision: 12 }, { components: 2 }]) {
 			let result = await new PDF().image(jpeg(options));
@@ -126,16 +156,28 @@ describe("JPEG", () => {
 		}
 	});
 
+	test("reports the probe's error as cause of an unsupported frame", async () => {
+		let result = await new PDF().image(jpeg({ frame: 0xc9 }));
+		expect(isFailure(result) && result.error.cause).toBeInstanceOf(ImageError);
+	});
+
 	test("refuses a truncated or garbled file as invalid", async () => {
 		let whole = jpeg();
 		for (let bytes of [
 			whole.subarray(0, 25),
-			whole.subarray(0, 2),
-			new Uint8Array([0xff, 0xd8, 0x00, 0x00]),
 			new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0x00, 0x08]),
 		]) {
 			let result = await new PDF().image(bytes);
 			expect(isFailure(result) && result.error.code).toBe("invalid-image");
+			expect(isFailure(result) && result.error.cause).toBeInstanceOf(ImageError);
+		}
+	});
+
+	test("refuses bytes without the full JPEG signature as unsupported", async () => {
+		let whole = jpeg();
+		for (let bytes of [whole.subarray(0, 2), new Uint8Array([0xff, 0xd8, 0x00, 0x00])]) {
+			let result = await new PDF().image(bytes);
+			expect(isFailure(result) && result.error.code).toBe("unsupported-image");
 		}
 	});
 });
