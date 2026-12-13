@@ -6,11 +6,9 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-
-import type { PNG } from "@sdxc/png";
+import type { Image } from "@sdxc/image";
 
 import { iife } from "@sdxc/iife";
-import { encode } from "@sdxc/png";
 
 import type { Shader } from "./paint.js";
 import type { Raster } from "./types.js";
@@ -169,10 +167,12 @@ export class Canvas {
 	}
 
 	/**
-	 * The image as straight RGBA bytes, the layout of the web's `ImageData` and of
-	 * `@sdxc/png`'s `encode`. Layers still open are left out.
+	 * The image as straight RGBA bytes, the layout of the web's `ImageData` that every
+	 * `@sdxc/image` codec encodes. Layers still open are left out.
+	 *
+	 * @example let bytes = await png.encode(canvas.toImage());
 	 */
-	toImage(): PNG.Image {
+	toImage(): Image {
 		let source = this.#stack[0]?.pixels ?? new Float32Array(0);
 		let data = new Uint8ClampedArray(source.length);
 		for (let index = 0; index < source.length; index += 4) {
@@ -184,11 +184,6 @@ export class Canvas {
 			data[index + 3] = Math.round(alpha * 255);
 		}
 		return { width: this.width, height: this.height, data };
-	}
-
-	/** Encodes the image as PNG bytes, ready for a `Response` or storage. */
-	toPNG(options?: Parameters<typeof encode>[1]): Promise<Uint8Array> {
-		return encode(this.toImage(), options);
 	}
 
 	/** A fresh transparent surface the size of the canvas, with nothing drawn on it yet. */

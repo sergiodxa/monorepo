@@ -8,6 +8,7 @@
  */
 
 import type { Font } from "@sdxc/font";
+import type { Image } from "@sdxc/image";
 
 export namespace Raster {
 	/** An sRGB colour with straight alpha, every channel in `0–1`. */
@@ -55,14 +56,6 @@ export namespace Raster {
 		stops: Stop[];
 	}
 
-	/** Pixels to paint from: straight-alpha sRGB RGBA bytes, as `@sdxc/png` decodes them. */
-	export interface ImageSource {
-		width: number;
-		height: number;
-		/** `width * height * 4` bytes, row by row. */
-		data: Uint8ClampedArray;
-	}
-
 	/**
 	 * An image laid on the canvas by `transform`, mapping its pixel coordinates to the canvas;
 	 * a fill shows it wherever its shape covers, so a rounded path crops it to rounded corners.
@@ -70,7 +63,8 @@ export namespace Raster {
 	 */
 	export interface ImagePattern {
 		kind: "image";
-		image: ImageSource;
+		/** Straight-alpha sRGB pixels, as any `@sdxc/image` codec decodes them. */
+		image: Image;
 		/** @default [1, 0, 0, 1, 0, 0] */
 		transform?: Matrix;
 	}

@@ -144,11 +144,13 @@ describe("text", () => {
 	});
 });
 
-describe("toPNG", () => {
-	test("encodes the image as a PNG", async () => {
-		let canvas = new Canvas(4, 4);
-		canvas.fillRect(0, 0, 4, 4, WHITE);
-		let bytes = await canvas.toPNG();
-		expect(Array.from(bytes.slice(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+describe("toImage", () => {
+	test("returns straight RGBA the size of the canvas", () => {
+		let canvas = new Canvas(4, 3);
+		canvas.fillRect(0, 0, 4, 3, WHITE);
+		let image = canvas.toImage();
+		expect(image).toMatchObject({ width: 4, height: 3 });
+		expect(image.data.length).toBe(4 * 3 * 4);
+		expect([...image.data.subarray(0, 4)]).toEqual([255, 255, 255, 255]);
 	});
 });

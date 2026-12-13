@@ -8,8 +8,10 @@
 npm add @sdxc/raster
 ```
 
-Text is set with fonts from [`@sdxc/font`](https://www.npmjs.com/package/@sdxc/font) and images
-encode through [`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png); both install alongside. The
+Text is set with fonts from [`@sdxc/font`](https://www.npmjs.com/package/@sdxc/font), which
+installs alongside. `toImage()` returns an [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image)
+`Image`, so the canvas encodes through whichever codec you install, such as
+[`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png). The
 canvas is TypeScript over typed arrays, with no WebAssembly, so it runs in Workers, Bun, Node and
 the browser.
 
@@ -18,13 +20,15 @@ the browser.
 ### Draw shapes and encode them
 
 ```typescript
+import { png } from "@sdxc/png";
 import { Canvas, color, Path } from "@sdxc/raster";
 
 let canvas = new Canvas(1200, 630);
 canvas.fillRect(0, 0, 1200, 630, color("#0b0c10"));
 canvas.fillPath(Path.roundedRect(100, 100, 400, 200, 24), color("oklch(0.52 0.17 275)"));
 
-return new Response(await canvas.toPNG(), { headers: { "content-type": "image/png" } });
+let bytes = await png.encode(canvas.toImage());
+return new Response(bytes, { headers: { "content-type": "image/png" } });
 ```
 
 ### Gradients and masks
@@ -100,7 +104,8 @@ composite, and become bytes only on output.
 - `mask(paint, draw)` — composites what `draw` drew, scaled by the paint's alpha at each pixel.
 - `text(content, options)` and `measureText(content, options)` — return
   `{ size, lines, width, height }`.
-- `toImage()` — straight RGBA bytes in the `ImageData` layout. `toPNG(options?)` — PNG bytes.
+- `toImage()` — an `@sdxc/image` `Image`: straight RGBA bytes in the `ImageData` layout, ready for
+  any codec's `encode`.
 
 ### `Path`
 
@@ -127,7 +132,7 @@ with the end colours. A `[rx, ry]` radius makes an elliptical gradient.
 
 ### `imagePattern({ image, transform })`
 
-A paint from decoded RGBA pixels (such as `@sdxc/png`'s `decode` returns), placed on the canvas
+A paint from an `@sdxc/image` `Image`, as any codec's `decode` returns it,, placed on the canvas
 by a `matrix(a b c d e f)` transform and sampled bilinearly; fill a `Path.roundedRect` with it to
 draw a screenshot with rounded corners.
 
