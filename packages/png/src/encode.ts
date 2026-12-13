@@ -17,6 +17,9 @@ import type { PNG } from "./png.js";
 import { SIGNATURE, writeChunk } from "./chunks.js";
 import { chooseFilter, filterRow } from "./filters.js";
 
+/** What every encode's errors and blob report. */
+export const FORMAT: EncodedImage.Format = { format: "png", mimeType: "image/png" };
+
 /** The largest `IDAT` written; bigger compressed data spans several chunks. */
 const IDAT_SIZE = 1 << 16;
 
@@ -60,7 +63,7 @@ export function encode(
 	options: PNG.EncodeOptions & ImageCodec.RunOptions = {},
 ): EncodedImage {
 	let text = textChunks(options.text);
-	return new EncodedImage("png", input, options, (job) =>
+	return new EncodedImage(FORMAT, input, options, (job) =>
 		encodeJob(job, isImage(input) ? input : undefined, options, text),
 	);
 }

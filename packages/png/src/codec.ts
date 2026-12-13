@@ -18,7 +18,7 @@ import type { PNG } from "./png.js";
 import { SIGNATURE } from "./chunks.js";
 import { crc32 } from "./crc.js";
 import { decode, readHeader } from "./decode.js";
-import { encode } from "./encode.js";
+import { encode, FORMAT } from "./encode.js";
 
 /**
  * Whether `bytes` start with the eight-byte PNG signature.
@@ -85,8 +85,8 @@ export function probe(bytes: Uint8Array): Result<ImageInfo, ImageError> {
  * @example let bytes = await png.encode(canvas.toImage(), { alpha: "keep" }).bytes();
  */
 export const png: PNG.Codec = {
-	format: "png",
-	mimeType: "image/png",
+	format: FORMAT.format,
+	mimeType: FORMAT.mimeType,
 	extensions: ["png"],
 	sniff,
 	probe,

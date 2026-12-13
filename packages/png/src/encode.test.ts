@@ -151,4 +151,10 @@ describe("encode", () => {
 		let alpha = "drop" as unknown as "auto";
 		await expectFailure(encode(source, { alpha }), "unsupported", "options.alpha");
 	});
+
+	test("blob() is typed image/png", async () => {
+		let blob = unwrap(await encode(image(1, 1, () => [0, 0, 0, 255])).blob());
+		expect(blob.type).toBe("image/png");
+		expect(blob.size).toBeGreaterThan(0);
+	});
 });
