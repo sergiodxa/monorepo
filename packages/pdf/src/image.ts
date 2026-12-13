@@ -198,7 +198,7 @@ async function loadPixels(
 	bytes: Uint8Array,
 	resource: string,
 ): Promise<Result<EmbeddedImage, PDFError>> {
-	let decoded = await FORMATS.decode(bytes);
+	let decoded = await FORMATS.decode(bytes).image();
 	if (isFailure(decoded)) {
 		let { error } = decoded;
 		if (error.code === "format") {

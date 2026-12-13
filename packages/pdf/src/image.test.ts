@@ -71,7 +71,7 @@ async function png(
 ): Promise<Uint8Array> {
 	let data = new Uint8ClampedArray(width * height * 4);
 	for (let index = 0; index < data.length; index += 4) data.set(rgba, index);
-	return encode({ width, height, data }, { alpha: "keep" });
+	return unwrap(await encode({ width, height, data }, { alpha: "keep" }).bytes());
 }
 
 /**
