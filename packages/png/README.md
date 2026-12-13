@@ -96,8 +96,10 @@ let image = await images.decode(bytes).image(); // routed by the file's signatur
 The PNG file, read with `bytes()` (`Promise<Result<Uint8Array, ImageError>>`) or `stream()`
 (`ReadableStream<Uint8Array>`), each callable any number of times. Each scanline takes the filter
 that compresses best by libpng's heuristic, at zlib's default level, since `CompressionStream` has no
-level setting. Throws a `RangeError` at once when `data` is not `width * height * 4` bytes, a
-dimension is not a positive integer, or a `text` entry is not valid `tEXt`.
+level setting. Nothing throws: an invalid image (a dimension that is not a positive integer, or
+`data` that is not `width * height * 4` bytes) fails both readers with an `ImageError` coded
+`"corrupt"`, and an `alpha` other than `"auto"` or `"keep"` or a `text` entry that is not valid
+`tEXt` fails them with `"unsupported"`, the message naming the field or option.
 
 - `options.alpha`: `"auto"` (default) drops the alpha channel when every pixel of an `Image` is
   opaque, or when a `DecodedImage`'s header declares no alpha; `"keep"` writes it anyway

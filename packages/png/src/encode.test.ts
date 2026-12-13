@@ -1,13 +1,13 @@
 /**
- * Tests for `encode`: what reaches the file (color type, `tEXt`, filter choices) and that
- * every image survives a round trip through `decode` byte for byte.
+ * Tests for `encode`: what reaches the file (color type, `tEXt`, filter choices), that every
+ * image survives a round trip through `decode` byte for byte, and that an image or option it
+ * refuses fails its readers.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { EncodedImage } from "@sdxc/image";
-
-import { unwrap } from "@sdxc/result";
+import { EncodedImage, ImageError } from "@sdxc/image";
+import { isFailure, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { decode } from "./decode.js";
@@ -34,6 +34,27 @@ function chunks(bytes: Uint8Array): { type: string; data: Uint8Array }[] {
 		offset += 12 + length;
 	}
 	return found;
+}
+
+/**
+ * Asserts that `encode` returned readers that both fail with an `ImageError` of `code` whose
+ * message contains `text`.
+ */
+async function expectFailure(encoded: EncodedImage, code: string, text: string): Promise<void> {
+	expect(encoded).toBeInstanceOf(EncodedImage);
+	let result = await encoded.bytes();
+	if (!isFailure(result)) throw new Error("Expected the encode to fail");
+	expect(result.error).toBeInstanceOf(ImageError);
+	expect(result.error).toMatchObject({ format: "png", code });
+	expect(result.error.message).toContain(text);
+	await expect(drain(encoded.stream())).rejects.toBe(result.error);
+}
+
+/** Every chunk of `stream`, read to the end. */
+async function drain(stream: ReadableStream<Uint8Array>): Promise<Uint8Array[]> {
+	let chunks: Uint8Array[] = [];
+	for await (let chunk of stream) chunks.push(chunk);
+	return chunks;
 }
 
 /** The file `encode` wrote, failing the test on an encode error. */
@@ -106,25 +127,28 @@ describe("encode", () => {
 		expect(await roundTrip(bytes)).toEqual(source);
 	});
 
-	test("rejects data whose length does not match the dimensions", async () => {
-		let data = new Uint8ClampedArray(15);
-		expect(() => encode({ width: 2, height: 2, data })).toThrow(RangeError);
+	test.each([
+		["data", { width: 2, height: 2, data: new Uint8ClampedArray(15) }],
+		["width", { width: 0, height: 1, data: new Uint8ClampedArray(0) }],
+		["width", { width: 1.5, height: 2, data: new Uint8ClampedArray(12) }],
+	])("fails the readers for an image with an invalid %s", async (field, source) => {
+		await expectFailure(encode(source), "corrupt", field);
 	});
 
-	test("rejects dimensions that are not positive integers", async () => {
-		expect(() => encode({ width: 0, height: 1, data: new Uint8ClampedArray(0) })).toThrow(
-			RangeError,
-		);
-		expect(() => encode({ width: 1.5, height: 2, data: new Uint8ClampedArray(12) })).toThrow(
-			RangeError,
-		);
-	});
-
-	test("rejects a tEXt keyword or value PNG cannot record", async () => {
+	test.each([
+		[{ " Lead": "x" }, '" Lead"'],
+		[{ "": "x" }, '""'],
+		[{ ["k".repeat(80)]: "x" }, "k".repeat(80)],
+		[{ Title: "snow ☃" }, '"Title"'],
+	])("fails the readers for a tEXt entry PNG cannot record: %o", async (text, named) => {
 		let source = image(1, 1, () => [0, 0, 0, 255]);
-		expect(() => encode(source, { text: { " Lead": "x" } })).toThrow(RangeError);
-		expect(() => encode(source, { text: { "": "x" } })).toThrow(RangeError);
-		expect(() => encode(source, { text: { ["k".repeat(80)]: "x" } })).toThrow(RangeError);
-		expect(() => encode(source, { text: { Title: "snow ☃" } })).toThrow(RangeError);
+		await expectFailure(encode(source, { text }), "unsupported", "options.text");
+		await expectFailure(encode(source, { text }), "unsupported", named);
+	});
+
+	test("fails the readers for an unknown alpha option", async () => {
+		let source = image(1, 1, () => [0, 0, 0, 255]);
+		let alpha = "drop" as unknown as "auto";
+		await expectFailure(encode(source, { alpha }), "unsupported", "options.alpha");
 	});
 });

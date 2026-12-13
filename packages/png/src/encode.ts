@@ -45,9 +45,9 @@ const KEYWORD_PATTERN = /^[\x21-\x7e\xa1-\xff](?:[\x21-\x7e\xa1-\xff]| (?! ))*(?
  * Encodes pixels as a PNG file. Returns at once; the work starts when a reader is called. An
  * `Image` drops its alpha channel under `alpha: "auto"` when every pixel is opaque; a
  * `DecodedImage` is encoded band by band as it decodes, with alpha when its header declares
- * any. A well-formed image always encodes unless aborted. Throws a `RangeError` at once for a
- * programming error: dimensions that are not positive integers, `data` that is not
- * `width * height * 4` bytes, or `options.text` holding something `tEXt` cannot record.
+ * any. A well-formed image always encodes unless aborted. An invalid image fails the readers
+ * with `"corrupt"`; an `alpha` other than `"auto"` or `"keep"`, or `text` holding something
+ * `tEXt` cannot record, fails them with `"unsupported"` naming the option.
  *
  * @param input - Straight RGBA pixels, top row first, whole or still decoding
  * @param options - Alpha handling, `tEXt` entries, `signal` and `budget`
@@ -59,10 +59,7 @@ export function encode(
 	input: Image | DecodedImage,
 	options: PNG.EncodeOptions & ImageCodec.RunOptions = {},
 ): EncodedImage {
-	let text = Object.entries(options.text ?? {}).map(([keyword, value]) =>
-		textChunk(keyword, value),
-	);
-	if (isImage(input)) validate(input);
+	let text = textChunks(options.text);
 	return new EncodedImage("png", input, options, (job) =>
 		encodeJob(job, isImage(input) ? input : undefined, options, text),
 	);
@@ -74,17 +71,6 @@ export function encode(
  */
 function isImage(input: Image | DecodedImage): input is Image {
 	return !("image" in input && typeof input.image === "function");
-}
-
-/** Throws a `RangeError` for an image no PNG can record. */
-function validate(image: Image): void {
-	let { width, height, data } = image;
-	if (!isDimension(width) || !isDimension(height)) {
-		throw new RangeError(`PNG dimensions must be integers from 1 to ${MAX_DIMENSION}`);
-	}
-	if (data.length !== width * height * 4) {
-		throw new RangeError(`Expected ${width * height * 4} bytes of RGBA data, got ${data.length}`);
-	}
 }
 
 /** The source's rows: the size, the channels to write, and the bands in order. */
@@ -136,14 +122,25 @@ async function encodeJob(
 	job: EncodedImage.Job,
 	image: Image | undefined,
 	options: PNG.EncodeOptions,
-	text: Uint8Array[],
+	text: Result<Uint8Array[], ImageError>,
 ): Promise<Result<void, ImageError>> {
-	let source = await sourceOf(job, image, options.alpha);
+	if (isFailure(text)) return text;
+	let { alpha } = options;
+	if (alpha !== undefined && alpha !== "auto" && alpha !== "keep") {
+		let message = `options.alpha must be "auto" or "keep", got ${String(alpha)}`;
+		return failure(new ImageError("png", "unsupported", message));
+	}
+	let source = await sourceOf(job, image, alpha);
 	if (isFailure(source)) return source;
 	let { width, height, channels } = source.data;
+	if (!isDimension(width) || !isDimension(height)) {
+		source.data.bands.cancel().catch(() => undefined);
+		let message = `A ${width}×${height} image exceeds the ${MAX_DIMENSION} pixels IHDR records`;
+		return failure(new ImageError("png", "unsupported", message));
+	}
 	job.write(SIGNATURE);
 	job.write(writeChunk("IHDR", header(width, height, channels)));
-	for (let chunk of text) job.write(chunk);
+	for (let chunk of text.data) job.write(chunk);
 
 	let compressor = new CompressionStream("deflate");
 	let writer = compressor.writable.getWriter();
@@ -324,19 +321,37 @@ function header(width: number, height: number, channels: number): Uint8Array {
 }
 
 /**
- * A `tEXt` chunk holding `keyword`, a NUL separator and `value`, both Latin-1. Throws a
- * `RangeError` for a keyword the specification forbids or a character outside Latin-1.
+ * One `tEXt` chunk per entry of `text`, built when `encode` is called so later changes to the
+ * object leave the file alone. Fails with `"unsupported"` naming the first keyword the
+ * specification forbids or the first entry holding a character outside Latin-1.
  */
-function textChunk(keyword: string, value: string): Uint8Array {
+function textChunks(text: PNG.EncodeOptions["text"]): Result<Uint8Array[], ImageError> {
+	let chunks: Uint8Array[] = [];
+	for (let [keyword, value] of Object.entries(text ?? {})) {
+		let chunk = textChunk(keyword, value);
+		if (isFailure(chunk)) return chunk;
+		chunks.push(chunk.data);
+	}
+	return success(chunks);
+}
+
+/** A `tEXt` chunk holding `keyword`, a NUL separator and `value`, both Latin-1. */
+function textChunk(keyword: string, value: string): Result<Uint8Array, ImageError> {
 	if (keyword.length > 79 || !KEYWORD_PATTERN.test(keyword)) {
-		throw new RangeError(`"${keyword}" is not a valid tEXt keyword`);
+		let message =
+			`options.text keyword "${keyword}" is not a valid tEXt keyword: 1–79 printable ` +
+			"Latin-1 characters, with no leading, trailing or double space";
+		return failure(new ImageError("png", "unsupported", message));
 	}
 	let content = `${keyword}\0${value}`;
 	let bytes = new Uint8Array(content.length);
 	for (let index = 0; index < content.length; index++) {
 		let code = content.charCodeAt(index);
-		if (code > 0xff) throw new RangeError(`tEXt "${keyword}" holds a character outside Latin-1`);
+		if (code > 0xff) {
+			let message = `options.text["${keyword}"] holds a character outside Latin-1`;
+			return failure(new ImageError("png", "unsupported", message));
+		}
 		bytes[index] = code;
 	}
-	return writeChunk("tEXt", bytes);
+	return success(writeChunk("tEXt", bytes));
 }
