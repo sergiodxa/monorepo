@@ -15,14 +15,12 @@ import type { FrameChunks } from "./riff.js";
 import { decodeAlpha } from "./alpha.js";
 import { decodeLossy } from "./vp8/decode.js";
 import { argbToRgba, decodeLossless } from "./vp8l/decode.js";
-import { planesToRgba } from "./yuv.js";
 
 /** Decodes a lossy frame and merges its alpha plane. */
 function decodeLossyFrame(frame: FrameChunks): Result<Image, ImageError> {
-	let planes = decodeLossy(frame.data);
-	if (isFailure(planes)) return planes;
-	let { width, height } = planes.data;
-	let data = planesToRgba(planes.data);
+	let lossy = decodeLossy(frame.data);
+	if (isFailure(lossy)) return lossy;
+	let { width, height, data } = lossy.data;
 	if (frame.alpha) {
 		let alpha = decodeAlpha(frame.alpha, width, height);
 		if (isFailure(alpha)) return alpha;

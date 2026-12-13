@@ -1,8 +1,8 @@
 import type { ImageError } from "@sdxc/image";
 /**
- * Decodes a VP8 key frame into Y, U and V planes: per macroblock, its modes from the first
- * partition and its coefficients from a token partition, then prediction plus inverse
- * transforms, and finally the loop filter over every macroblock in raster order.
+ * Decodes a VP8 key frame row by row: a macroblock row's modes from the first partition and
+ * its coefficients from a token partition, then prediction plus inverse transforms, the loop
+ * filter over the row, and the conversion of every pixel row the filter has finished to RGBA.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,16 +11,19 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
+import type { Planes } from "../yuv.js";
+
 import { MAX_PIXELS, truncated, unsupported } from "../errors.js";
+import { convertRows } from "../yuv.js";
 
 import type { FilterStrength } from "./filter.js";
 import type { FrameHeader } from "./header.js";
-import type { MacroblockModes, ModeContext } from "./modes.js";
-import type { NonZeroContext } from "./residuals.js";
+import type { ModeContext, RowModes } from "./modes.js";
+import type { BlockKinds, NonZeroContext } from "./residuals.js";
 
 import { normalEdge, simpleEdge } from "./filter.js";
 import { readFrameHeader } from "./header.js";
-import { DC_PRED, readModes } from "./modes.js";
+import { createRowModes, readRowModes } from "./modes.js";
 import {
 	predictBlock,
 	predictSubblock,
@@ -30,39 +33,14 @@ import {
 	WORK_SIZE,
 	Y_OFFSET,
 } from "./predict.js";
-import { readResiduals } from "./residuals.js";
-import { inverseDct } from "./transform.js";
+import { clearContext, readResiduals } from "./residuals.js";
+import { inverseDc, inverseDct } from "./transform.js";
 
-/** The decoded planes, each padded to whole macroblocks. */
-export interface Planes {
-	width: number;
-	height: number;
-	y: Uint8Array;
-	u: Uint8Array;
-	v: Uint8Array;
-	/** Bytes per row of `y`; `u` and `v` use half. */
-	stride: number;
-}
+/** Coefficients per macroblock: 16 luma, 4 U and 4 V blocks of 16. */
+const MACROBLOCK_COEFFICIENTS = 384;
 
-/** State carried across the macroblock loop. */
-interface Decoder {
-	header: FrameHeader;
-	columns: number;
-	rows: number;
-	planes: Planes;
-	work: Uint8Array;
-	coefficients: Int16Array;
-	modeContext: ModeContext;
-	nonZero: NonZeroContext;
-	/** The unfiltered bottom row of each macroblock above: 16 luma, 8 U and 8 V per column. */
-	top: Uint8Array;
-	/** Filter strength per macroblock, or `undefined` when the frame is not filtered. */
-	strengths: Array<FilterStrength | undefined>;
-	/** Whether each macroblock's inner edges are filtered. */
-	inner: Uint8Array;
-	/** Filter strengths per segment, for 16×16 (index 0) and split (index 1) macroblocks. */
-	segmentStrengths: Array<[FilterStrength, FilterStrength]> | undefined;
-}
+/** The strength that leaves a macroblock unfiltered. */
+const UNFILTERED: FilterStrength = { limit: 0, interior: 0, hevThreshold: 0 };
 
 /** The filter strength for one segment and prediction kind (RFC 6386, section 9.6). */
 function filterStrength(header: FrameHeader, segment: number, split: boolean): FilterStrength {
@@ -74,7 +52,7 @@ function filterStrength(header: FrameHeader, segment: number, split: boolean): F
 	}
 	if (filter.useDeltas) level += filter.referenceDelta + (split ? filter.modeDelta : 0);
 	level = Math.min(63, Math.max(0, level));
-	if (level === 0) return { limit: 0, interior: 0, hevThreshold: 0 };
+	if (level === 0) return UNFILTERED;
 	let interior = level;
 	if (filter.sharpness > 0) {
 		interior >>= filter.sharpness > 4 ? 2 : 1;
@@ -87,273 +65,362 @@ function filterStrength(header: FrameHeader, segment: number, split: boolean): F
 	return { limit: 2 * level + interior, interior, hevThreshold };
 }
 
-/** Sets up the decoder for a frame whose headers are read. */
-function createDecoder(header: FrameHeader): Decoder {
-	let columns = (header.width + 15) >> 4;
-	let rows = (header.height + 15) >> 4;
-	let stride = columns * 16;
-	let segmentStrengths: Decoder["segmentStrengths"];
-	if (header.filter.level > 0) {
-		segmentStrengths = [0, 1, 2, 3].map((segment) => [
-			filterStrength(header, segment, false),
-			filterStrength(header, segment, true),
-		]);
+/**
+ * Filters one plane's edges of macroblock `(x, y)`, `size` pixels square at `at`, with the
+ * normal filter: the left edge, the inner vertical edges, the top edge, the inner horizontal ones.
+ */
+function filterPlane(
+	plane: Uint8ClampedArray,
+	at: number,
+	step: number,
+	size: number,
+	strength: FilterStrength,
+	x: number,
+	y: number,
+	inner: boolean,
+) {
+	let limit = strength.limit;
+	if (x > 0) normalEdge(plane, at, 1, step, size, strength, limit + 4, true);
+	if (inner) {
+		for (let i = 4; i < size; i += 4)
+			normalEdge(plane, at + i, 1, step, size, strength, limit, false);
 	}
-	return {
-		header,
-		columns,
-		rows,
-		planes: {
+	if (y > 0) normalEdge(plane, at, step, 1, size, strength, limit + 4, true);
+	if (inner) {
+		for (let i = 4; i < size; i += 4) {
+			normalEdge(plane, at + i * step, step, 1, size, strength, limit, false);
+		}
+	}
+}
+
+/**
+ * A VP8 frame being decoded one macroblock row at a time into preallocated planes and an RGBA
+ * buffer. `rows` macroblock rows are done once `row` reaches it, and `ready` output pixel
+ * rows of `out` are final.
+ */
+export class LossyDecoder {
+	readonly header: FrameHeader;
+	readonly columns: number;
+	readonly rows: number;
+	readonly planes: Planes;
+	/** The RGBA pixels, written as words through `#pixels`. */
+	readonly out: Uint8ClampedArray;
+	/** The next macroblock row to decode. */
+	row = 0;
+	/** Output pixel rows of `out` that are final. */
+	ready = 0;
+	readonly #pixels: Uint32Array;
+	readonly #work = new Uint8ClampedArray(WORK_SIZE);
+	/** One macroblock row of coefficients, zeroed again by the transforms that read them. */
+	readonly #coefficients: Int16Array;
+	readonly #modes: RowModes;
+	readonly #modeContext: ModeContext;
+	readonly #nonZero: NonZeroContext;
+	readonly #kinds: BlockKinds = { luma: 0, chroma: 0 };
+	/** Per column: luma block kinds, chroma block kinds. */
+	readonly #blockKinds: Int32Array;
+	/** Per column: whether the inner edges are filtered. */
+	readonly #inner: Uint8Array;
+	/** The unfiltered bottom row of each macroblock above: 16 luma, 8 U and 8 V per column. */
+	readonly #top: Uint8ClampedArray;
+	/** Filter strengths per segment, for 16×16 (index 0) and split (index 1) macroblocks. */
+	readonly #strengths: FilterStrength[] | undefined;
+
+	/** @param header - The frame's headers, positioned at the first macroblock's modes */
+	constructor(header: FrameHeader) {
+		this.header = header;
+		let columns = (header.width + 15) >> 4;
+		let rows = (header.height + 15) >> 4;
+		let stride = columns * 16;
+		this.columns = columns;
+		this.rows = rows;
+		this.planes = {
 			width: header.width,
 			height: header.height,
-			y: new Uint8Array(stride * rows * 16),
-			u: new Uint8Array((stride / 2) * rows * 8),
-			v: new Uint8Array((stride / 2) * rows * 8),
+			y: new Uint8ClampedArray(stride * rows * 16),
+			u: new Uint8ClampedArray((stride / 2) * rows * 8),
+			v: new Uint8ClampedArray((stride / 2) * rows * 8),
 			stride,
-		},
-		work: new Uint8Array(WORK_SIZE),
-		coefficients: new Int16Array(384),
-		modeContext: { above: new Uint8Array(columns * 4), left: new Uint8Array(4) },
-		nonZero: {
+		};
+		this.out = new Uint8ClampedArray(header.width * header.height * 4);
+		this.#pixels = new Uint32Array(
+			this.out.buffer,
+			this.out.byteOffset,
+			header.width * header.height,
+		);
+		this.#coefficients = new Int16Array(columns * MACROBLOCK_COEFFICIENTS);
+		this.#modes = createRowModes(columns);
+		this.#modeContext = { above: new Uint8Array(columns * 4), left: new Uint8Array(4) };
+		this.#nonZero = {
 			above: new Uint8Array(columns * 8),
 			aboveY2: new Uint8Array(columns),
 			left: new Uint8Array(8),
 			leftY2: 0,
-		},
-		top: new Uint8Array(columns * 32),
-		strengths: [],
-		inner: new Uint8Array(columns * rows),
-		segmentStrengths,
-	};
-}
-
-/** Prepares the work area's borders at the start of macroblock row `y`. */
-function startRow(work: Uint8Array, y: number) {
-	for (let row = 0; row < 16; row++) work[Y_OFFSET + row * STRIDE - 1] = 129;
-	for (let row = 0; row < 8; row++) {
-		work[U_OFFSET + row * STRIDE - 1] = 129;
-		work[V_OFFSET + row * STRIDE - 1] = 129;
+		};
+		this.#blockKinds = new Int32Array(columns * 2);
+		this.#inner = new Uint8Array(columns);
+		this.#top = new Uint8ClampedArray(columns * 32);
+		if (header.filter.level > 0) {
+			this.#strengths = [];
+			for (let segment = 0; segment < 4; segment++) {
+				this.#strengths.push(
+					filterStrength(header, segment, false),
+					filterStrength(header, segment, true),
+				);
+			}
+		}
 	}
-	if (y > 0) {
-		work[Y_OFFSET - STRIDE - 1] = 129;
-		work[U_OFFSET - STRIDE - 1] = 129;
-		work[V_OFFSET - STRIDE - 1] = 129;
-	} else {
-		work.fill(127, Y_OFFSET - STRIDE - 1, Y_OFFSET - STRIDE + 20);
-		work.fill(127, U_OFFSET - STRIDE - 1, U_OFFSET - STRIDE + 8);
-		work.fill(127, V_OFFSET - STRIDE - 1, V_OFFSET - STRIDE + 8);
+
+	/**
+	 * Decodes the next macroblock row, filters it and converts the pixel rows it finishes.
+	 *
+	 * @returns `undefined`, or `"truncated"` when its modes or tokens run past their partition
+	 */
+	decodeRow(): ImageError | undefined {
+		let y = this.row;
+		let header = this.header;
+		let partition = header.partitions[y % header.partitions.length];
+		if (!partition) return truncated("VP8 token partition is missing");
+		readRowModes(header, this.#modeContext, this.#modes, this.columns);
+		if (header.modes.eof) return truncated(`VP8 modes end in macroblock row ${y}`);
+		let nonZero = this.#nonZero;
+		nonZero.left.fill(0);
+		nonZero.leftY2 = 0;
+		let modes = this.#modes;
+		for (let x = 0; x < this.columns; x++) {
+			let split = modes.split[x] === 1;
+			let coded = false;
+			if (modes.skip[x]) {
+				clearContext(nonZero, x, split);
+				this.#kinds.luma = 0;
+				this.#kinds.chroma = 0;
+			} else {
+				coded = readResiduals(
+					partition,
+					header.probabilities,
+					nonZero,
+					x,
+					split,
+					header.quantizers[modes.segment[x] as number] as Int32Array,
+					this.#coefficients,
+					x * MACROBLOCK_COEFFICIENTS,
+					this.#kinds,
+				);
+			}
+			this.#blockKinds[x * 2] = this.#kinds.luma;
+			this.#blockKinds[x * 2 + 1] = this.#kinds.chroma;
+			this.#inner[x] = split || coded ? 1 : 0;
+		}
+		if (partition.eof) return truncated(`VP8 data ends in macroblock row ${y}`);
+		this.#startRow(y);
+		for (let x = 0; x < this.columns; x++) {
+			this.#loadBorders(x, y);
+			this.#reconstruct(x, y);
+			this.#store(x, y);
+		}
+		if (this.#strengths) this.#filterRow(y);
+		this.row = y + 1;
+		this.#convert();
+		return undefined;
 	}
-}
 
-/** Copies `length` bytes from `source[from]` to `target[to]`. */
-function copy(source: Uint8Array, from: number, target: Uint8Array, to: number, length: number) {
-	for (let index = 0; index < length; index++) target[to + index] = source[from + index] as number;
-}
-
-/**
- * Moves the last four columns of a `size`-wide block, border row included, into the four
- * columns left of it, so they become the next macroblock's left neighbours.
- */
-function shiftLeftColumn(work: Uint8Array, at: number, size: number, rows: number) {
-	for (let row = -1; row < rows; row++)
-		copy(work, at + row * STRIDE + size - 4, work, at + row * STRIDE - 4, 4);
-}
-
-/**
- * Loads the borders of macroblock `(x, y)`: the left column from the previous macroblock's
- * right column, and the row above from the saved unfiltered bottom rows.
- */
-function loadBorders(decoder: Decoder, x: number, y: number) {
-	let { work, top } = decoder;
-	if (x > 0) {
-		shiftLeftColumn(work, Y_OFFSET, 16, 16);
-		shiftLeftColumn(work, U_OFFSET, 8, 8);
-		shiftLeftColumn(work, V_OFFSET, 8, 8);
+	/** Prepares the work area's left and corner borders at the start of macroblock row `y`. */
+	#startRow(y: number) {
+		let work = this.#work;
+		for (let row = 0; row < 16; row++) work[Y_OFFSET + row * STRIDE - 1] = 129;
+		for (let row = 0; row < 8; row++) {
+			work[U_OFFSET + row * STRIDE - 1] = 129;
+			work[V_OFFSET + row * STRIDE - 1] = 129;
+		}
+		if (y > 0) {
+			work[Y_OFFSET - STRIDE - 1] = 129;
+			work[U_OFFSET - STRIDE - 1] = 129;
+			work[V_OFFSET - STRIDE - 1] = 129;
+		} else {
+			work.fill(127, Y_OFFSET - STRIDE - 1, Y_OFFSET - STRIDE + 20);
+			work.fill(127, U_OFFSET - STRIDE - 1, U_OFFSET - STRIDE + 8);
+			work.fill(127, V_OFFSET - STRIDE - 1, V_OFFSET - STRIDE + 8);
+		}
 	}
-	if (y > 0) {
-		copy(top, x * 32, work, Y_OFFSET - STRIDE, 16);
-		copy(top, x * 32 + 16, work, U_OFFSET - STRIDE, 8);
-		copy(top, x * 32 + 24, work, V_OFFSET - STRIDE, 8);
+
+	/**
+	 * Loads the borders of macroblock `(x, y)`: the left columns (border row included) from the
+	 * previous macroblock's right columns, and the row above from the saved unfiltered rows.
+	 */
+	#loadBorders(x: number, y: number) {
+		let work = this.#work;
+		if (x > 0) {
+			for (let row = Y_OFFSET - STRIDE - 4; row < Y_OFFSET + 16 * STRIDE; row += STRIDE) {
+				work[row] = work[row + 16] as number;
+				work[row + 1] = work[row + 17] as number;
+				work[row + 2] = work[row + 18] as number;
+				work[row + 3] = work[row + 19] as number;
+			}
+			for (let row = U_OFFSET - STRIDE - 4; row < U_OFFSET + 8 * STRIDE; row += STRIDE) {
+				work[row] = work[row + 8] as number;
+				work[row + 1] = work[row + 9] as number;
+				work[row + 2] = work[row + 10] as number;
+				work[row + 3] = work[row + 11] as number;
+				work[row + 16] = work[row + 24] as number;
+				work[row + 17] = work[row + 25] as number;
+				work[row + 18] = work[row + 26] as number;
+				work[row + 19] = work[row + 27] as number;
+			}
+		}
+		if (y > 0) {
+			let top = this.#top;
+			let at = x * 32;
+			for (let index = 0; index < 16; index++)
+				work[Y_OFFSET - STRIDE + index] = top[at + index] as number;
+			for (let index = 0; index < 8; index++) {
+				work[U_OFFSET - STRIDE + index] = top[at + 16 + index] as number;
+				work[V_OFFSET - STRIDE + index] = top[at + 24 + index] as number;
+			}
+		}
 	}
-}
 
-/**
- * Fills the above-right pixels the right column of sub-blocks reads: the next macroblock's
- * saved row, or the last pixel above repeated at the frame's right edge, copied down beside
- * sub-block rows 1–3.
- */
-function loadAboveRight(decoder: Decoder, x: number, y: number) {
-	let { work, top } = decoder;
-	let at = Y_OFFSET - STRIDE + 16;
-	if (y > 0) {
-		if (x >= decoder.columns - 1) work.fill(top[x * 32 + 15] as number, at, at + 4);
-		else work.set(top.subarray((x + 1) * 32, (x + 1) * 32 + 4), at);
+	/**
+	 * Fills the above-right pixels the right column of sub-blocks reads: the next macroblock's
+	 * saved row, or the last pixel above repeated at the frame's right edge, copied down beside
+	 * sub-block rows 1–3.
+	 */
+	#loadAboveRight(x: number, y: number) {
+		let work = this.#work;
+		let top = this.#top;
+		let at = Y_OFFSET - STRIDE + 16;
+		if (y > 0) {
+			if (x >= this.columns - 1) work.fill(top[x * 32 + 15] as number, at, at + 4);
+			else
+				for (let index = 0; index < 4; index++)
+					work[at + index] = top[(x + 1) * 32 + index] as number;
+		}
+		for (let row = at + 4 * STRIDE; row < at + 16 * STRIDE; row += 4 * STRIDE) {
+			work[row] = work[at] as number;
+			work[row + 1] = work[at + 1] as number;
+			work[row + 2] = work[at + 2] as number;
+			work[row + 3] = work[at + 3] as number;
+		}
 	}
-	for (let row = 1; row < 4; row++) work.copyWithin(at + row * 4 * STRIDE, at, at + 4);
-}
 
-/** Whether the 16 coefficients at `offset` are all zero. */
-function isEmpty(coefficients: Int16Array, offset: number): boolean {
-	for (let index = offset; index < offset + 16; index++)
-		if (coefficients[index] !== 0) return false;
-	return true;
-}
-
-/** Adds the inverse transform of block `block` at `at` when it has coefficients. */
-function addResidual(decoder: Decoder, block: number, at: number) {
-	if (isEmpty(decoder.coefficients, block * 16)) return;
-	inverseDct(decoder.coefficients, block * 16, decoder.work, at, STRIDE);
-}
-
-/** Predicts and reconstructs macroblock `(x, y)` in the work area. */
-function reconstruct(decoder: Decoder, modes: MacroblockModes, x: number, y: number) {
-	let { work } = decoder;
-	if (modes.split) {
-		loadAboveRight(decoder, x, y);
+	/** Predicts and reconstructs macroblock `(x, y)` in the work area. */
+	#reconstruct(x: number, y: number) {
+		let work = this.#work;
+		let modes = this.#modes;
+		let coefficients = this.#coefficients;
+		let base = x * MACROBLOCK_COEFFICIENTS;
+		let luma = this.#blockKinds[x * 2] as number;
+		let split = modes.split[x] === 1;
+		if (split) this.#loadAboveRight(x, y);
+		else predictBlock(work, Y_OFFSET, 16, modes.luma[x] as number, x, y);
 		for (let block = 0; block < 16; block++) {
 			let at = Y_OFFSET + (block >> 2) * 4 * STRIDE + (block & 3) * 4;
-			predictSubblock(work, at, modes.subblocks[block] as number);
-			addResidual(decoder, block, at);
+			if (split) predictSubblock(work, at, modes.subblocks[x * 16 + block] as number);
+			let kind = (luma >>> (block * 2)) & 3;
+			if (kind > 1) inverseDct(coefficients, base + block * 16, work, at, STRIDE);
+			else if (kind === 1) inverseDc(coefficients, base + block * 16, work, at, STRIDE);
 		}
-	} else {
-		predictBlock(work, Y_OFFSET, 16, modes.luma, x, y);
-		for (let block = 0; block < 16; block++) {
-			addResidual(decoder, block, Y_OFFSET + (block >> 2) * 4 * STRIDE + (block & 3) * 4);
-		}
-	}
-	for (let [plane, offset] of [
-		[0, U_OFFSET],
-		[1, V_OFFSET],
-	] as const) {
-		predictBlock(work, offset, 8, modes.chroma, x, y);
-		for (let block = 0; block < 4; block++) {
-			addResidual(
-				decoder,
-				16 + plane * 4 + block,
-				offset + (block >> 1) * 4 * STRIDE + (block & 1) * 4,
-			);
+		let chroma = this.#blockKinds[x * 2 + 1] as number;
+		let mode = modes.chroma[x] as number;
+		predictBlock(work, U_OFFSET, 8, mode, x, y);
+		predictBlock(work, V_OFFSET, 8, mode, x, y);
+		for (let block = 0; block < 8; block++) {
+			let kind = (chroma >>> (block * 2)) & 3;
+			if (kind === 0) continue;
+			let origin = block < 4 ? U_OFFSET : V_OFFSET;
+			let at = origin + ((block >> 1) & 1) * 4 * STRIDE + (block & 1) * 4;
+			let offset = base + (16 + block) * 16;
+			if (kind > 1) inverseDct(coefficients, offset, work, at, STRIDE);
+			else inverseDc(coefficients, offset, work, at, STRIDE);
 		}
 	}
-}
 
-/** Copies the reconstructed macroblock into the planes and saves its bottom rows. */
-function store(decoder: Decoder, x: number, y: number) {
-	let { work, planes, top } = decoder;
-	let chromaStride = planes.stride / 2;
-	for (let row = 0; row < 16; row++) {
-		copy(work, Y_OFFSET + row * STRIDE, planes.y, (y * 16 + row) * planes.stride + x * 16, 16);
-	}
-	for (let row = 0; row < 8; row++) {
-		let target = (y * 8 + row) * chromaStride + x * 8;
-		copy(work, U_OFFSET + row * STRIDE, planes.u, target, 8);
-		copy(work, V_OFFSET + row * STRIDE, planes.v, target, 8);
-	}
-	copy(work, Y_OFFSET + 15 * STRIDE, top, x * 32, 16);
-	copy(work, U_OFFSET + 7 * STRIDE, top, x * 32 + 16, 8);
-	copy(work, V_OFFSET + 7 * STRIDE, top, x * 32 + 24, 8);
-}
-
-/** Decodes macroblock row `y`; a partition read past its end fails as truncated. */
-function decodeRow(decoder: Decoder, y: number): ImageError | undefined {
-	let { header } = decoder;
-	let partition = header.partitions[y % header.partitions.length];
-	if (!partition) return truncated("VP8 token partition is missing");
-	decoder.modeContext.left.fill(DC_PRED);
-	decoder.nonZero.left.fill(0);
-	decoder.nonZero.leftY2 = 0;
-	startRow(decoder.work, y);
-	for (let x = 0; x < decoder.columns; x++) {
-		let modes = readModes(header, decoder.modeContext, x);
-		let quantizer = header.quantizers[modes.segment] as Int32Array;
-		let nonZero = readResiduals(
-			partition,
-			header.probabilities,
-			decoder.nonZero,
-			x,
-			modes,
-			quantizer,
-			decoder.coefficients,
-		);
-		if (header.modes.eof || partition.eof) return truncated(`VP8 data ends in macroblock row ${y}`);
-		let index = y * decoder.columns + x;
-		decoder.strengths[index] = decoder.segmentStrengths?.[modes.segment]?.[modes.split ? 1 : 0];
-		decoder.inner[index] = modes.split || nonZero ? 1 : 0;
-		loadBorders(decoder, x, y);
-		reconstruct(decoder, modes, x, y);
-		store(decoder, x, y);
-	}
-	return undefined;
-}
-
-/** Filters the luma edges of one macroblock with the simple filter. */
-function filterSimple(decoder: Decoder, x: number, y: number, limit: number, inner: boolean) {
-	let { y: plane, stride } = decoder.planes;
-	let origin = y * 16 * stride + x * 16;
-	if (x > 0) simpleEdge(plane, origin, 1, stride, 16, limit + 4);
-	if (inner) for (let i = 4; i < 16; i += 4) simpleEdge(plane, origin + i, 1, stride, 16, limit);
-	if (y > 0) simpleEdge(plane, origin, stride, 1, 16, limit + 4);
-	if (inner)
-		for (let i = 4; i < 16; i += 4) simpleEdge(plane, origin + i * stride, stride, 1, 16, limit);
-}
-
-/** Which edges of a macroblock the loop filter runs on. */
-interface Edges {
-	left: boolean;
-	top: boolean;
-	inner: boolean;
-}
-
-/** Filters one plane's edges of one macroblock, `size` pixels square, with the normal filter. */
-function filterPlane(
-	plane: Uint8Array,
-	origin: number,
-	stride: number,
-	size: number,
-	strength: FilterStrength,
-	edges: Edges,
-) {
-	let { limit } = strength;
-	if (edges.left) normalEdge(plane, origin, 1, stride, size, strength, limit + 4, true);
-	if (edges.inner) {
-		for (let i = 4; i < size; i += 4)
-			normalEdge(plane, origin + i, 1, stride, size, strength, limit, false);
-	}
-	if (edges.top) normalEdge(plane, origin, stride, 1, size, strength, limit + 4, true);
-	if (edges.inner) {
-		for (let i = 4; i < size; i += 4) {
-			normalEdge(plane, origin + i * stride, stride, 1, size, strength, limit, false);
+	/** Copies the reconstructed macroblock into the planes and saves its bottom rows. */
+	#store(x: number, y: number) {
+		let work = this.#work;
+		let { planes } = this;
+		let top = this.#top;
+		let stride = planes.stride;
+		let chromaStride = stride >> 1;
+		let plane = planes.y;
+		let target = y * 16 * stride + x * 16;
+		for (let row = 0; row < 16; row++) {
+			let from = Y_OFFSET + row * STRIDE;
+			for (let index = 0; index < 16; index++) plane[target + index] = work[from + index] as number;
+			target += stride;
+		}
+		let u = planes.u;
+		let v = planes.v;
+		target = y * 8 * chromaStride + x * 8;
+		for (let row = 0; row < 8; row++) {
+			let fromU = U_OFFSET + row * STRIDE;
+			let fromV = V_OFFSET + row * STRIDE;
+			for (let index = 0; index < 8; index++) {
+				u[target + index] = work[fromU + index] as number;
+				v[target + index] = work[fromV + index] as number;
+			}
+			target += chromaStride;
+		}
+		let at = x * 32;
+		for (let index = 0; index < 16; index++)
+			top[at + index] = work[Y_OFFSET + 15 * STRIDE + index] as number;
+		for (let index = 0; index < 8; index++) {
+			top[at + 16 + index] = work[U_OFFSET + 7 * STRIDE + index] as number;
+			top[at + 24 + index] = work[V_OFFSET + 7 * STRIDE + index] as number;
 		}
 	}
-}
 
-/** Runs the loop filter over every macroblock in raster order. */
-function filterFrame(decoder: Decoder) {
-	let { planes, header } = decoder;
-	let chromaStride = planes.stride / 2;
-	for (let y = 0; y < decoder.rows; y++) {
-		for (let x = 0; x < decoder.columns; x++) {
-			let index = y * decoder.columns + x;
-			let strength = decoder.strengths[index];
-			if (!strength || strength.limit === 0) continue;
-			let inner = decoder.inner[index] === 1;
-			if (header.filter.simple) {
-				filterSimple(decoder, x, y, strength.limit, inner);
+	/** Runs the loop filter over macroblock row `y`, left to right. */
+	#filterRow(y: number) {
+		let strengths = this.#strengths as FilterStrength[];
+		let modes = this.#modes;
+		let { planes } = this;
+		let stride = planes.stride;
+		let chromaStride = stride >> 1;
+		let simple = this.header.filter.simple;
+		for (let x = 0; x < this.columns; x++) {
+			let strength = strengths[
+				(modes.segment[x] as number) * 2 + (modes.split[x] as number)
+			] as FilterStrength;
+			let limit = strength.limit;
+			if (limit === 0) continue;
+			let inner = this.#inner[x] === 1;
+			let origin = y * 16 * stride + x * 16;
+			if (simple) {
+				let plane = planes.y;
+				if (x > 0) simpleEdge(plane, origin, 1, stride, 16, limit + 4);
+				if (inner)
+					for (let i = 4; i < 16; i += 4) simpleEdge(plane, origin + i, 1, stride, 16, limit);
+				if (y > 0) simpleEdge(plane, origin, stride, 1, 16, limit + 4);
+				if (inner)
+					for (let i = 4; i < 16; i += 4)
+						simpleEdge(plane, origin + i * stride, stride, 1, 16, limit);
 				continue;
 			}
-			let edges = { left: x > 0, top: y > 0, inner };
-			filterPlane(planes.y, y * 16 * planes.stride + x * 16, planes.stride, 16, strength, edges);
-			filterPlane(planes.u, y * 8 * chromaStride + x * 8, chromaStride, 8, strength, edges);
-			filterPlane(planes.v, y * 8 * chromaStride + x * 8, chromaStride, 8, strength, edges);
+			let chroma = y * 8 * chromaStride + x * 8;
+			filterPlane(planes.y, origin, stride, 16, strength, x, y, inner);
+			filterPlane(planes.u, chroma, chromaStride, 8, strength, x, y, inner);
+			filterPlane(planes.v, chroma, chromaStride, 8, strength, x, y, inner);
 		}
+	}
+
+	/**
+	 * Converts the output rows the decoded macroblock rows have made final. Filtering the next
+	 * row moves up to three pixels above its edge, in luma and in chroma, and fancy upsampling
+	 * reads the chroma row below, so rows end four luma rows short of the last decoded one.
+	 */
+	#convert() {
+		let height = this.header.height;
+		let to = height;
+		if (this.row < this.rows) to = Math.min(height, this.row * 16 - 7);
+		if (to < height && this.ready > 0 && (to & 1) === 0) to -= 1;
+		if (to <= this.ready) return;
+		convertRows(this.planes, this.#pixels, this.ready, to);
+		this.ready = to;
 	}
 }
 
-/**
- * Decodes a `VP8 ` chunk payload into its Y, U and V planes. Every macroblock spends more
- * than one bit of the first partition on its fixed-probability modes, so a partition too short
- * for the frame's size fails before the planes are allocated.
- */
-export function decodeLossy(data: Uint8Array): Result<Planes, ImageError> {
+/** Reads the headers of a `VP8 ` chunk payload and checks the frame's size against its data. */
+export function startLossy(data: Uint8Array): Result<LossyDecoder, ImageError> {
 	let header = readFrameHeader(data);
 	if (isFailure(header)) return header;
 	let { width, height } = header.data;
@@ -363,11 +430,19 @@ export function decodeLossy(data: Uint8Array): Result<Planes, ImageError> {
 	if (macroblocks > 8 * (header.data.partitionSize + 2)) {
 		return failure(truncated(`VP8 first partition is too short for ${macroblocks} macroblocks`));
 	}
-	let decoder = createDecoder(header.data);
-	for (let y = 0; y < decoder.rows; y++) {
-		let error = decodeRow(decoder, y);
+	return success(new LossyDecoder(header.data));
+}
+
+/** Decodes a `VP8 ` chunk payload into straight RGBA, opaque. */
+export function decodeLossy(
+	data: Uint8Array,
+): Result<{ width: number; height: number; data: Uint8ClampedArray }, ImageError> {
+	let decoder = startLossy(data);
+	if (isFailure(decoder)) return decoder;
+	let lossy = decoder.data;
+	while (lossy.row < lossy.rows) {
+		let error = lossy.decodeRow();
 		if (error) return failure(error);
 	}
-	if (decoder.segmentStrengths) filterFrame(decoder);
-	return success(decoder.planes);
+	return success({ width: lossy.header.width, height: lossy.header.height, data: lossy.out });
 }

@@ -1,75 +1,98 @@
 /**
- * The boolean entropy decoder every VP8 partition is coded with (RFC 6386, section 7). Past
- * the end it shifts in zeros and counts them, so a decoding loop runs to its own bound and the
- * caller reports truncation once per macroblock.
+ * The boolean entropy decoder every VP8 partition is coded with (RFC 6386, section 7), in
+ * libwebp's form: a window of up to 31 bits refilled three bytes at a time, with the range kept
+ * minus one so a read is one multiply, one compare and one normalizing shift.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-/** A cursor over one VP8 partition. */
+/**
+ * A cursor over one VP8 partition. Its state is public so the token reader can hold it in
+ * locals through a block and write it back, and so a streaming decode can save and restore it.
+ */
 export class BoolDecoder {
-	readonly #bytes: Uint8Array;
-	#position = 0;
-	#value = 0;
-	#range = 255;
-	#bitCount = 0;
-	#overrun = 0;
-
-	/** @param bytes - The partition, which the decoder reads two bytes ahead into */
-	constructor(bytes: Uint8Array) {
-		this.#bytes = bytes;
-		this.#value = (this.#next() << 8) | this.#next();
-	}
+	/** The buffer the partition lives in; a streaming decode swaps in a longer one. */
+	bytes: Uint8Array;
+	/** The next byte to load. */
+	position: number;
+	/** Where the partition's bytes end, or where the received ones do while streaming. */
+	end: number;
+	/** The undecoded bits; the top `bits + 8` of them are significant. */
+	value = 0;
+	/** The current range minus one, between 127 and 254 after every read. */
+	range = 254;
+	/** How many bits of `value` lie below the 8 the next read compares; negative means refill. */
+	bits = -8;
+	/**
+	 * Whether a read needed a byte past `end`. libwebp reports a premature end on exactly this,
+	 * so a truncated partition fails where the reference decoder fails.
+	 */
+	eof = false;
 
 	/**
-	 * Whether decoding needed bytes past the partition's end. The decoder holds one byte of
-	 * look-ahead, so the first zero byte it shifts in is not yet data it decoded.
+	 * @param bytes - The buffer holding the partition
+	 * @param start - The partition's first byte in `bytes`
+	 * @param end - The partition's end in `bytes`
 	 */
-	get eof(): boolean {
-		return this.#overrun > 1;
+	constructor(bytes: Uint8Array, start = 0, end = bytes.length) {
+		this.bytes = bytes;
+		this.position = start;
+		this.end = end;
+		this.load();
 	}
 
-	/** The next input byte, or zero past the end. */
-	#next(): number {
-		let byte = this.#bytes[this.#position];
-		if (byte === undefined) {
-			this.#overrun += 1;
-			return 0;
+	/** Refills the window: three bytes at once, or one at a time near the end. */
+	load(): void {
+		let position = this.position;
+		if (position + 3 <= this.end) {
+			let bytes = this.bytes;
+			this.value =
+				(this.value << 24) |
+				((bytes[position] as number) << 16) |
+				((bytes[position + 1] as number) << 8) |
+				(bytes[position + 2] as number);
+			this.position = position + 3;
+			this.bits += 24;
+			return;
 		}
-		this.#position += 1;
-		return byte;
+		if (position < this.end) {
+			this.value = (this.value << 8) | (this.bytes[position] as number);
+			this.position = position + 1;
+			this.bits += 8;
+		} else if (!this.eof) {
+			this.value <<= 8;
+			this.bits += 8;
+			this.eof = true;
+		} else {
+			this.bits = 0;
+		}
 	}
 
 	/** Reads one bit whose probability of being 0 is `probability / 256`. */
 	read(probability: number): number {
-		let split = 1 + (((this.#range - 1) * probability) >> 8);
-		let bigSplit = split << 8;
+		if (this.bits < 0) this.load();
+		let range = this.range;
+		let position = this.bits;
+		let split = (range * probability) >>> 8;
 		let bit = 0;
-		if (this.#value >= bigSplit) {
-			this.#range -= split;
-			this.#value -= bigSplit;
+		if (this.value >>> position > split) {
+			range -= split;
+			this.value -= (split + 1) << position;
 			bit = 1;
 		} else {
-			this.#range = split;
+			range = split + 1;
 		}
-		if (this.#range < 128) {
-			let shift = Math.clz32(this.#range) - 24;
-			this.#range <<= shift;
-			this.#value <<= shift;
-			this.#bitCount += shift;
-			if (this.#bitCount >= 8) {
-				this.#bitCount -= 8;
-				this.#value |= this.#next() << this.#bitCount;
-			}
-		}
+		let shift = Math.clz32(range) - 24;
+		this.range = (range << shift) - 1;
+		this.bits = position - shift;
 		return bit;
 	}
 
 	/** Reads an unsigned `bits`-bit literal, most significant bit first, each bit at even odds. */
 	literal(bits: number): number {
 		let value = 0;
-		for (let index = 0; index < bits; index++) value = (value << 1) | this.read(128);
+		for (let index = bits - 1; index >= 0; index--) value |= this.read(128) << index;
 		return value;
 	}
 

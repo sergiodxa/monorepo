@@ -20,18 +20,32 @@ export const TM_PRED = 1;
 export const VE_PRED = 2;
 export const HE_PRED = 3;
 
-/** One macroblock's coding choices. */
-export interface MacroblockModes {
-	segment: number;
-	/** Whether the macroblock codes no coefficients. */
-	skip: boolean;
-	/** Whether luma is predicted per 4×4 sub-block, with `subblocks`. */
-	split: boolean;
-	/** The 16×16 luma mode when `split` is false. */
-	luma: number;
-	/** The 16 sub-block modes in raster order when `split` is true. */
+/**
+ * The coding choices of one macroblock row, one entry per column (`subblocks` holds 16 per
+ * column in raster order), so reading a row's modes allocates nothing.
+ */
+export interface RowModes {
+	segment: Uint8Array;
+	/** 1 when the macroblock codes no coefficients. */
+	skip: Uint8Array;
+	/** 1 when luma is predicted per 4×4 sub-block, with `subblocks`. */
+	split: Uint8Array;
+	/** The 16×16 luma mode when `split` is 0. */
+	luma: Uint8Array;
 	subblocks: Uint8Array;
-	chroma: number;
+	chroma: Uint8Array;
+}
+
+/** Storage for one row of `columns` macroblocks' modes. */
+export function createRowModes(columns: number): RowModes {
+	return {
+		segment: new Uint8Array(columns),
+		skip: new Uint8Array(columns),
+		split: new Uint8Array(columns),
+		luma: new Uint8Array(columns),
+		subblocks: new Uint8Array(columns * 16),
+		chroma: new Uint8Array(columns),
+	};
 }
 
 /** The sub-block mode context carried between macroblocks. */
@@ -67,47 +81,57 @@ function readSubblockMode(decoder: BoolDecoder, above: number, left: number): nu
 	return -node;
 }
 
-/** Reads the 16 sub-block modes of macroblock column `x`, updating the context. */
+/** Reads the 16 sub-block modes of macroblock column `x` into `modes` at `x * 16`. */
 function readSubblockModes(
 	decoder: BoolDecoder,
 	context: ModeContext,
 	x: number,
 	modes: Uint8Array,
 ) {
+	let above = context.above;
+	let leftModes = context.left;
 	for (let row = 0; row < 4; row++) {
-		let left = context.left[row] as number;
+		let left = leftModes[row] as number;
 		for (let column = 0; column < 4; column++) {
-			let mode = readSubblockMode(decoder, context.above[x * 4 + column] as number, left);
-			context.above[x * 4 + column] = mode;
-			modes[row * 4 + column] = mode;
+			let mode = readSubblockMode(decoder, above[x * 4 + column] as number, left);
+			above[x * 4 + column] = mode;
+			modes[x * 16 + row * 4 + column] = mode;
 			left = mode;
 		}
-		context.left[row] = left;
+		leftModes[row] = left;
 	}
 }
 
-/** Reads the modes of the macroblock in column `x` of the current row. */
-export function readModes(header: FrameHeader, context: ModeContext, x: number): MacroblockModes {
+/** Reads the modes of every macroblock in the next row into `modes`. */
+export function readRowModes(
+	header: FrameHeader,
+	context: ModeContext,
+	modes: RowModes,
+	columns: number,
+) {
 	let decoder = header.modes;
-	let { segmentation } = header;
-	let segment = 0;
-	if (segmentation.updateMap) {
-		let probabilities = segmentation.probabilities;
-		segment = decoder.read(probabilities[0] as number)
-			? 2 + decoder.read(probabilities[2] as number)
-			: decoder.read(probabilities[1] as number);
+	let { segmentation, skipProbability } = header;
+	let probabilities = segmentation.probabilities;
+	context.left.fill(DC_PRED);
+	for (let x = 0; x < columns; x++) {
+		let segment = 0;
+		if (segmentation.updateMap) {
+			segment = decoder.read(probabilities[0] as number)
+				? 2 + decoder.read(probabilities[2] as number)
+				: decoder.read(probabilities[1] as number);
+		}
+		modes.segment[x] = segment;
+		modes.skip[x] = skipProbability === undefined ? 0 : decoder.read(skipProbability);
+		let split = decoder.read(145) === 0;
+		modes.split[x] = split ? 1 : 0;
+		if (split) {
+			readSubblockModes(decoder, context, x, modes.subblocks);
+		} else {
+			let luma = readLumaMode(decoder);
+			modes.luma[x] = luma;
+			context.above.fill(luma, x * 4, x * 4 + 4);
+			context.left.fill(luma);
+		}
+		modes.chroma[x] = readChromaMode(decoder);
 	}
-	let skip =
-		header.skipProbability === undefined ? false : decoder.read(header.skipProbability) === 1;
-	let split = !decoder.read(145);
-	let luma = DC_PRED;
-	let subblocks = new Uint8Array(16);
-	if (split) {
-		readSubblockModes(decoder, context, x, subblocks);
-	} else {
-		luma = readLumaMode(decoder);
-		context.above.fill(luma, x * 4, x * 4 + 4);
-		context.left.fill(luma);
-	}
-	return { segment, skip, split, luma, subblocks, chroma: readChromaMode(decoder) };
 }
