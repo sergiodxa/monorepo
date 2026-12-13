@@ -63,9 +63,9 @@ export class Images {
 	}
 
 	/**
-	 * Pixels from the codec that claims the input. A stream is read until its first 32 bytes
-	 * have arrived, then handed to the codec replaying them first; input no codec claims fails
-	 * every reader with `"format"`.
+	 * Pixels from the codec that claims the input. A stream is read only once a reader is
+	 * called, until its first 32 bytes have arrived, then handed to the codec replaying them
+	 * first; input no codec claims fails every reader with `"format"`.
 	 *
 	 * @example let image = await images.decode(request.body, { signal: request.signal }).image();
 	 */
@@ -140,7 +140,7 @@ class SniffedDecode implements DecodedImage {
 
 	/**
 	 * The claiming codec's bands. The codec's `bands()` is called as soon as it is known, so a
-	 * concurrent `info()` does not end the decode at the header.
+	 * decode paused after the header by an earlier `info()` resumes without waiting for a pull.
 	 */
 	bands(): ReadableStream<ImageBand> {
 		let reader = this.#resolve().then((target) =>

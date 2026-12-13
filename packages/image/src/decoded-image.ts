@@ -1,7 +1,7 @@
 /**
  * The machinery behind every `DecodedImage`: a codec supplies a decoder that reports the header
  * and publishes rows into one full-size buffer, and this module runs it once on the first
- * reader, replays bands, stops after the header when only `info()` is read, and fans out errors.
+ * reader, replays bands, pauses after the header until pixels are read, and fans out errors.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -31,8 +31,8 @@ export function cancelDecode(target: object, reason: unknown): void {
 
 /**
  * A `DecodedImage` whose work is `decoder`, run once when a reader is first called. A decode
- * read only through `info()` stops after the header and cancels `input`; a later `image()` or
- * `bands()` decodes a buffer input again, and fails with `"truncated"` for a stream.
+ * read only through `info()` pauses after the header, holding `input`, until `image()` or
+ * `bands()` resumes it or the signal aborts, which cancels `input`.
  *
  * @param format - The codec's `format`, which errors report
  * @param input - What the decoder reads through its job
@@ -64,7 +64,8 @@ export function decoded<Decoded extends Image>(
 	let format = info.format ?? "rgba";
 	let { width, height } = image;
 	return createDecodedImage<Decoded>(format, undefined, undefined, async (job) => {
-		job.header({ format, width, height, alpha: info.alpha ?? true }, image);
+		let resumed = await job.header({ format, width, height, alpha: info.alpha ?? true }, image);
+		if (isFailure(resumed)) return resumed;
 		job.rows(height);
 		return success(undefined);
 	});
@@ -76,8 +77,7 @@ export function failedDecode(error: ImageError): DecodedImage {
 }
 
 /**
- * The readers of one decode. It keeps the current run, and replaces a run that stopped after
- * the header when pixels are asked for later.
+ * The readers of one decode, all served by one run started on the first call.
  *
  * @template Decoded - The pixels plus the format's own fields
  */
@@ -108,17 +108,17 @@ class Decoding<Decoded extends Image> implements DecodedImage<Decoded> {
 		if (input instanceof ReadableStream) this.#cancelInputOnEarlyAbort(input);
 	}
 
-	/** The header's facts; starts the work, which stops after the header if nothing else reads. */
+	/** The header's facts; starts the work, which pauses after the header until pixels are read. */
 	info(): Promise<Result<ImageInfo, ImageError>> {
 		return this.#ensure(false).header();
 	}
 
-	/** Rows as they decode, replayed from the top. */
+	/** Rows as they decode, replayed from the top; resumes a decode paused after the header. */
 	bands(): ReadableStream<ImageBand> {
 		return this.#ensure(true).bands();
 	}
 
-	/** Every pixel. */
+	/** Every pixel; resumes a decode paused after the header. */
 	image(): Promise<Result<Decoded, ImageError>> {
 		return this.#ensure(true).finished();
 	}
@@ -126,19 +126,6 @@ class Decoding<Decoded extends Image> implements DecodedImage<Decoded> {
 	/** The run that serves a reader, started and told whether pixels are wanted. */
 	#ensure(pixels: boolean): DecodeRun<Decoded> {
 		let run = this.#run;
-		if (run?.stopped && pixels) {
-			if (this.#input instanceof ReadableStream) {
-				run.fail(
-					new ImageError(
-						this.#format,
-						"truncated",
-						"The input stream was cancelled once info() had read the header",
-					),
-				);
-				return run;
-			}
-			run = undefined;
-		}
 		if (!run) {
 			run = new DecodeRun(this.#format, this.#input, this.#signal, this.#budget, this.#decoder);
 			this.#run = run;
@@ -170,8 +157,6 @@ class DecodeRun<Decoded extends Image> {
 	image: Decoded | undefined;
 	rows = 0;
 	outcome: Result<Decoded, ImageError> | undefined;
-	/** Set when the run ended after the header because only `info()` was read. */
-	stopped = false;
 	#wantsPixels = false;
 	#started = false;
 	#waiters: Array<() => void> = [];
@@ -199,9 +184,11 @@ class DecodeRun<Decoded extends Image> {
 		this.#decoder = decoder;
 	}
 
-	/** Marks that a reader needs rows, so the header does not end the run. */
+	/** Marks that a reader needs rows, which resumes a decoder paused at its header. */
 	wantPixels(): void {
+		if (this.#wantsPixels) return;
 		this.#wantsPixels = true;
+		this.#wake();
 	}
 
 	/** Runs the decoder once; an already-aborted signal fails the run without starting it. */
@@ -314,24 +301,31 @@ class DecodeRun<Decoded extends Image> {
 		return await readAll(this.#stream(), this.#format, this.#inner.signal);
 	}
 
-	/** Publishes the header; with no reader wanting pixels, the run stops here. */
-	#header(info: ImageInfo, image: Decoded): void {
-		if (this.outcome || this.stopped || this.info) return;
-		let problem = headerProblem(info, image);
-		if (problem) return this.fail(new ImageError(this.#format, "corrupt", problem));
-		this.info = info;
-		this.image = image;
-		if (!this.#wantsPixels) {
-			this.stopped = true;
-			this.#release(new ImageError(this.#format, "aborted", "Only the header was read"));
+	/**
+	 * Publishes the header, which resolves `info()` at once, then holds the decoder until a
+	 * reader wants pixels; resolves to the failure that ended the run instead, such as an abort.
+	 */
+	async #header(info: ImageInfo, image: Decoded): Promise<Result<void, ImageError>> {
+		if (!this.outcome && !this.info) {
+			let problem = headerProblem(info, image);
+			if (problem) this.fail(new ImageError(this.#format, "corrupt", problem));
+			else {
+				this.info = info;
+				this.image = image;
+				this.#wake();
+			}
 		}
-		this.#wake();
+		return await this.#until<Result<void, ImageError>>(() => {
+			if (this.outcome && isFailure(this.outcome)) return this.outcome;
+			if (this.outcome || this.#wantsPixels) return success(undefined);
+			return undefined;
+		});
 	}
 
 	/** Publishes the rows final so far, ignoring a count that goes backwards or past the end. */
 	#rows(count: number): void {
 		let image = this.image;
-		if (!image || this.outcome || this.stopped) return;
+		if (!image || this.outcome) return;
 		let rows = Math.min(Math.floor(count), image.height);
 		if (rows <= this.rows) return;
 		this.rows = rows;
@@ -340,7 +334,7 @@ class DecodeRun<Decoded extends Image> {
 
 	/** Settles the run from the decoder's result, unless it already ended. */
 	#finish(result: Result<void, ImageError>): void {
-		if (this.outcome || this.stopped) return;
+		if (this.outcome) return;
 		if (isFailure(result)) return this.fail(result.error);
 		let image = this.image;
 		if (!image) {

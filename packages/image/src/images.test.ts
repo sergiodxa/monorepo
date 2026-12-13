@@ -46,8 +46,7 @@ function fakeCodec(format: string, magic: number, mimeType = `image/${format}`):
 				if (isFailure(bytes)) return bytes;
 				received.push(bytes.data);
 				let image = { width: 1, height: 1, data: Uint8ClampedArray.of(magic, 0, 0, 0) };
-				job.header({ format, width: 1, height: 1, alpha: false }, image);
-				return success(undefined);
+				return await job.header({ format, width: 1, height: 1, alpha: false }, image);
 			});
 		},
 	};
@@ -149,7 +148,7 @@ function source(bytes: Uint8Array, size = 1, stall = Infinity) {
 
 /**
  * A codec whose decode reports its header after reading `header` bytes from the stream and
- * then reads the rest, so an `info()`-only read can stop it early.
+ * then reads the rest, so an `info()`-only read pauses it after the header.
  */
 function headerFirstCodec(header: number): ImageCodec {
 	return {
@@ -161,7 +160,12 @@ function headerFirstCodec(header: number): ImageCodec {
 					read += chunk.length;
 					if (read < header) continue;
 					let image = { width: 1, height: 1, data: new Uint8ClampedArray(4) };
-					job.header({ format: "lead", width: 1, height: 1, alpha: true }, image);
+					if (read - chunk.length >= header) continue;
+					let resumed = await job.header(
+						{ format: "lead", width: 1, height: 1, alpha: true },
+						image,
+					);
+					if (isFailure(resumed)) return resumed;
 				}
 				return success(undefined);
 			});
@@ -210,13 +214,28 @@ describe("Images.decode of a stream", () => {
 		expect(codec.options[0]?.signal).toBeInstanceOf(AbortSignal);
 	});
 
-	test("info() alone stops the codec after the header and cancels the source", async () => {
+	test("info() alone pauses the codec after the header, then image() resumes it", async () => {
 		let { stream, state } = source(file(0xcc, 1000), 1);
-		let info = await new Images([headerFirstCodec(40)]).decode(stream).info();
-		expect(unwrap(info).format).toBe("lead");
+		let decode = new Images([headerFirstCodec(40)]).decode(stream);
+		expect(unwrap(await decode.info()).format).toBe("lead");
 		await tick();
-		expect(state.cancelled).toBe(true);
-		expect(state.offset).toBeLessThan(50);
+		expect(state.offset).toBe(40);
+		expect(state.cancelled).toBe(false);
+		expect(unwrap(await decode.image()).width).toBe(1);
+		expect(state.offset).toBe(1000);
+	});
+
+	test("an abort while the codec is paused after the header cancels the source", async () => {
+		let controller = new AbortController();
+		let reason = new Error("navigated away");
+		let { stream, state } = source(file(0xcc, 1000), 1);
+		let decode = new Images([headerFirstCodec(40)]).decode(stream, { signal: controller.signal });
+		unwrap(await decode.info());
+		controller.abort(reason);
+		await tick();
+		expect(state.reason).toBe(reason);
+		let result = await decode.image();
+		expect(isFailure(result) && result.error.code).toBe("aborted");
 	});
 
 	test("bands come from the claiming codec", async () => {

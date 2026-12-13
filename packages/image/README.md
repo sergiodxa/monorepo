@@ -41,10 +41,9 @@ let image = await decoding.image(); // every pixel
 ```
 
 Readers can be called any number of times, in any order; the work runs once. A decode read only
-through `info()` stops after the header and cancels the stream, so
-`images.decode(response.body).info()` sizes a remote image from its first bytes. To read the
-pixels of a stream too, call `image()` or `bands()` before the header arrives; a buffer decodes
-again when they are called later.
+through `info()` pauses after the header, so `images.decode(response.body).info()` sizes a remote
+image from its first bytes. A later `image()` or `bands()` resumes it from there, and aborting
+the signal cancels the stream.
 
 ### Read the size of bytes in memory
 
@@ -123,14 +122,15 @@ The message, and `cause` where there is one, carry the format's own detail.
 ### For codec authors
 
 A codec's `decode` and `encode` return the package's readers around the codec's own work, which
-gives every format the same replay, early stop, abort and error behavior:
+gives every format the same replay, pause after the header, abort and error behavior:
 
 ```typescript
 decode(input, options) {
 	return createDecodedImage("toy", input, options, async (job) => {
 		let slicer = createSlicer("toy", { signal: job.signal, budget: job.budget });
 		// read job.input (or await job.bytes()), then:
-		job.header(info, image); // the full-size image the rows are written into
+		let resumed = await job.header(info, image); // pauses until a reader wants pixels
+		if (isFailure(resumed)) return resumed; // aborted while paused
 		job.rows(finishedRows); // after each unit; when slicer.due(pixels), await slicer.yield()
 		return success(undefined); // or failure(new ImageError("toy", "corrupt", …))
 	});
@@ -138,9 +138,10 @@ decode(input, options) {
 ```
 
 - `createDecodedImage(format, input, options, decoder)`: the decoder reads `job.input` or
-  `job.bytes()`, reports `job.header(info, image)`, publishes finished rows with
-  `job.rows(count)` and resolves to a `Result`. `job.signal` aborts on the caller's abort and
-  when only the header is needed.
+  `job.bytes()`, awaits `job.header(info, image)`, publishes finished rows with
+  `job.rows(count)` and resolves to a `Result`. `job.header` resolves once a reader wants pixels,
+  or to the failure that ended the decode, which the decoder returns. `job.signal` aborts on the
+  caller's abort.
 - `createEncodedImage(format, source, options, encoder)`: the encoder reads `job.info()`,
   `job.bands()` or `job.image()` from the source and writes the file with `job.write(chunk)`.
 - `createSlicer(format, { signal?, budget?, pixelsPerMs? })`: after each unit of work call
@@ -160,14 +161,13 @@ let images = new Images([png]);
 export async function readUpload(file: File) {
 	let controller = new AbortController();
 	let decoding = images.decode(file.stream(), { signal: controller.signal });
-	let pixels = decoding.image(); // asked for first, so the decode continues past the header
-	let info = await decoding.info();
+	let info = await decoding.info(); // the decode pauses here until pixels are read
 	if (isFailure(info)) return info;
 	if (info.data.width * info.data.height > 4096 * 4096) {
 		controller.abort();
 		return failure(new ImageError(info.data.format, "unsupported", "The image is too large"));
 	}
-	return await pixels;
+	return await decoding.image();
 }
 ```
 

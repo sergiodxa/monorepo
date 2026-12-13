@@ -67,7 +67,8 @@ function slowDecode() {
 	});
 	let source = createDecodedImage("slow", undefined, undefined, async (job) => {
 		let pixels = image();
-		job.header({ format: "slow", width: 2, height: 2, alpha: true }, pixels);
+		let resumed = await job.header({ format: "slow", width: 2, height: 2, alpha: true }, pixels);
+		if (isFailure(resumed)) return resumed;
 		job.rows(1);
 		job.signal.addEventListener("abort", () => {
 			state.aborted = true;

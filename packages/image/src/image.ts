@@ -51,7 +51,8 @@ export interface ImageBand {
 export interface DecodedImage<Decoded extends Image = Image> {
 	/**
 	 * The header's facts, as soon as the header has arrived. A decode read only through `info()`
-	 * stops after the header and cancels its input stream.
+	 * pauses after the header, holding its input until `bands()` or `image()` resumes it or the
+	 * caller's signal aborts.
 	 */
 	info(): Promise<Result<ImageInfo, ImageError>>;
 	/**
@@ -79,15 +80,16 @@ export namespace DecodedImage {
 		readonly input: ReadableStream<Uint8Array>;
 		/** The whole file, read from `input`; the bytes themselves when the input was a buffer. */
 		bytes(): Promise<Result<Uint8Array, ImageError>>;
-		/** Aborts when the caller aborts or nothing needs more than the header; pass it to `createSlicer`. */
+		/** Aborts when the caller aborts or the run ends; pass it to `createSlicer`. */
 		readonly signal: AbortSignal;
 		/** The caller's `budget`, for `createSlicer`. */
 		readonly budget: number | undefined;
 		/**
 		 * Reports the header and the full-size image the rows are written into; `info()` resolves
-		 * here, and a decode read only through `info()` stops.
+		 * here. Await it before decoding rows: it resolves once a reader wants pixels, or to the
+		 * failure that ended the decode (`"aborted"`, a mismatched header), which the decoder returns.
 		 */
-		header(info: ImageInfo, image: Decoded): void;
+		header(info: ImageInfo, image: Decoded): Promise<Result<void, ImageError>>;
 		/** The number of rows from the top now final in the image's buffer. */
 		rows(count: number): void;
 	}
