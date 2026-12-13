@@ -143,6 +143,8 @@ and ends the last line with `…` when it still does not, so a long title stays 
 
 ```typescript {% title="app/services/social-cards/draw.ts" %}
 import type { Font } from "@sdxc/font";
+import type { ImageError } from "@sdxc/image";
+import type { Result } from "@sdxc/result";
 
 import { png } from "@sdxc/png";
 import { Canvas, color, linearGradient } from "@sdxc/raster";
@@ -164,7 +166,7 @@ const TEXT_WIDTH = 1040;
 export async function drawCard(
 	content: CardContent,
 	fonts: CardFonts,
-): Promise<Uint8Array> {
+): Promise<Result<Uint8Array, ImageError>> {
 	let { width, height } = CARD_SIZE;
 	let canvas = new Canvas(width, height);
 
@@ -214,12 +216,13 @@ export async function drawCard(
 		paint: INK,
 	});
 
-	return png.encode(canvas.toImage());
+	return await png.encode(canvas.toImage()).bytes();
 }
 ```
 
 `y` is the baseline of the first line, and `text` answers with the `height` it drew, which is
-where the description starts.
+where the description starts. `png.encode` returns at once: `bytes()` resolves to the finished
+file, which the route below stores, and `stream()` hands it on as it is written.
 
 A card built around a photo or an illustration is far smaller as a JPEG. Encode the same pixels
 with [`@sdxc/jpeg`](/pkg/jpeg), keep colored text sharp with 4:4:4 chroma, and serve it as
@@ -228,7 +231,9 @@ with [`@sdxc/jpeg`](/pkg/jpeg), keep colored text sharp with 4:4:4 chroma, and s
 ```ts
 import { jpeg } from "@sdxc/jpeg";
 
-return jpeg.encode(canvas.toImage(), { quality: 86, subsampling: "4:4:4" });
+return await jpeg
+	.encode(canvas.toImage(), { quality: 86, subsampling: "4:4:4" })
+	.bytes();
 ```
 
 To draw artwork the site already serves into the card, decode it by its content with
@@ -243,7 +248,7 @@ import { png } from "@sdxc/png";
 import { webp } from "@sdxc/webp";
 
 let images = new Images([png, jpeg, webp]);
-let artwork = await images.decode(bytes);
+let artwork = await images.decode(bytes).image();
 
 if (isSuccess(artwork)) {
 	let image = artwork.data;
@@ -367,7 +372,13 @@ export default createAction(routes.postCard, async (ctx) => {
 	}
 
 	let bytes = await drawCard(content, fonts.data);
-	let card = new File([bytes.slice()], `${hash.data}.png`, { type: "image/png" });
+	if (isFailure(bytes)) {
+		ctx.log.fail(bytes.error, { slug });
+		return new Response("The card could not be encoded", { status: 500 });
+	}
+	let card = new File([bytes.data.slice()], `${hash.data}.png`, {
+		type: "image/png",
+	});
 	waitUntil(storage.set(key, card));
 	return respond(card, cacheControl);
 });
@@ -451,7 +462,7 @@ test("draws a 1200 by 630 card", async () => {
 		bold: await font("inter-bold"),
 	};
 
-	let image = unwrap(await decode(await drawCard(CONTENT, fonts)));
+	let image = unwrap(await decode(unwrap(await drawCard(CONTENT, fonts))).image());
 
 	expect([image.width, image.height]).toEqual([1200, 630]);
 });

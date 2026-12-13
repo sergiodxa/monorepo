@@ -5,13 +5,15 @@ import { decode, encode } from "@sdxc/png";
 import { failure, isFailure, success } from "@sdxc/result";
 
 export async function normalizeAvatar(upload: Uint8Array): Promise<Result<Uint8Array, string>> {
-	let image = await decode(upload);
-	if (isFailure(image)) return failure(image.error.code);
+	let decoded = decode(upload);
+	let info = await decoded.info(); // reads the header only
+	if (isFailure(info)) return failure(info.error.code);
 
-	let { width, height } = image.data;
+	let { width, height } = info.data;
 	if (width !== height) return failure("not-square");
 	if (width > 1024) return failure("too-large");
 
-	return success(await encode(image.data));
+	let bytes = await encode(decoded).bytes(); // decodes the rest while it encodes
+	return isFailure(bytes) ? failure(bytes.error.code) : success(bytes.data);
 }
 ```

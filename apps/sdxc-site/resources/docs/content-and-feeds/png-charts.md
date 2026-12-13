@@ -65,7 +65,7 @@ Scale each value into the plot, draw three rules with their labels, and set a ti
 latest value above it. `text` takes the font, the size, and `x` and `y` for the baseline:
 
 ```typescript {% title="app/services/reports/latency-chart.ts" %}
-export async function latencyChart(days: Day[], font: Font): Promise<Uint8Array> {
+export function latencyChart(days: Day[], font: Font): ReadableStream<Uint8Array> {
 	let canvas = new Canvas(CHART_SIZE.width, CHART_SIZE.height);
 	canvas.fillRect(0, 0, CHART_SIZE.width, CHART_SIZE.height, PAPER);
 
@@ -112,7 +112,7 @@ export async function latencyChart(days: Day[], font: Font): Promise<Uint8Array>
 	strokeLine(canvas, points, 4, ACCENT);
 	drawStrip(canvas, days);
 
-	return png.encode(canvas.toImage());
+	return png.encode(canvas.toImage()).stream();
 }
 ```
 
@@ -240,8 +240,7 @@ export default createAction(routes.reportChart, async (ctx) => {
 		return internalServerError("The chart font could not be read.");
 	}
 
-	let png = await latencyChart(report.days, font.data);
-	return new Response(png.slice(), {
+	return new Response(latencyChart(report.days, font.data), {
 		headers: {
 			"Content-Type": "image/png",
 			"Cache-Control": "public, max-age=31536000, immutable",
@@ -297,7 +296,7 @@ test("a day under 99% uptime is drawn red in the strip", async () => {
 		p95: 180,
 		uptime: index === 0 ? 0.9 : 1,
 	}));
-	let image = unwrap(await decode(await latencyChart(days, font)));
+	let image = unwrap(await decode(latencyChart(days, font)).image());
 
 	let offset = (340 * image.width + 150) * 4;
 	expect([...image.data.subarray(offset, offset + 3)]).toEqual([220, 38, 38]);

@@ -79,7 +79,7 @@ export async function readAvatar(file: File): Promise<Result<Image, AvatarError>
 		);
 	}
 
-	let image = await decode(bytes);
+	let image = await decode(bytes).image();
 	if (isFailure(image)) {
 		return failure(
 			new AvatarError("unreadable", "The image is damaged.", {
@@ -129,7 +129,7 @@ the uploader's metadata:
 
 ```typescript {% title="app/http/controllers/account/avatar.ts" %}
 import { redirect } from "@sdxc/http/response";
-import { unprocessableEntity } from "@sdxc/http/response/html";
+import { internalServerError, unprocessableEntity } from "@sdxc/http/response/html";
 import { encode } from "@sdxc/png";
 import { isFailure } from "@sdxc/result";
 import { createAction } from "remix/router";
@@ -150,8 +150,14 @@ export default createAction(routes.account.avatar, async (ctx) => {
 		return unprocessableEntity(image.error.message);
 	}
 
-	let bytes = await encode(cropSquare(image.data));
-	let file = new File([bytes.slice()], `${ctx.user.id}.png`, { type: "image/png" });
+	let bytes = await encode(cropSquare(image.data)).bytes();
+	if (isFailure(bytes)) {
+		ctx.log.fail(bytes.error);
+		return internalServerError("The avatar could not be saved.");
+	}
+	let file = new File([bytes.data.slice()], `${ctx.user.id}.png`, {
+		type: "image/png",
+	});
 	await avatars().set(`avatars/${ctx.user.id}.png`, file);
 
 	return redirect(routes.account.show.href(), { status: redirect.Status.SeeOther });
@@ -179,11 +185,12 @@ hash of the account id, so each account always gets the same one and nothing is 
 
 ```typescript {% title="app/services/avatars/identicon.ts" %}
 import type { CryptoError } from "@sdxc/crypto";
+import type { ImageError } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
 import { sha256 } from "@sdxc/crypto";
 import { encode } from "@sdxc/png";
-import { isFailure, success } from "@sdxc/result";
+import { isFailure } from "@sdxc/result";
 
 const CELL = 32;
 const GRID = 5;
@@ -202,7 +209,7 @@ const COLORS = [
 
 export async function identicon(
 	seed: string,
-): Promise<Result<Uint8Array, CryptoError>> {
+): Promise<Result<Uint8Array, CryptoError | ImageError>> {
 	let digest = await sha256(seed);
 	if (isFailure(digest)) return digest;
 	let bits = digest.data;
@@ -221,7 +228,7 @@ export async function identicon(
 		}
 	}
 
-	return success(await encode({ width: SIDE, height: SIDE, data }));
+	return await encode({ width: SIDE, height: SIDE, data }).bytes();
 }
 
 function fillCell(
@@ -285,7 +292,7 @@ import { expect, test } from "vitest";
 import { identicon } from "~/app/services/avatars/identicon";
 
 test("an identicon is mirrored left to right", async () => {
-	let image = unwrap(await decode(unwrap(await identicon("account-42"))));
+	let image = unwrap(await decode(unwrap(await identicon("account-42"))).image());
 	let pixel = (x: number, y: number) => [
 		...image.data.subarray((y * 224 + x) * 4, (y * 224 + x) * 4 + 4),
 	];
@@ -302,13 +309,15 @@ A second test rewrites the width a small PNG declares; the refusal names the siz
 
 ```typescript {% title="app/services/avatars/read-avatar.test.ts" %}
 import { encode } from "@sdxc/png";
-import { isFailure } from "@sdxc/result";
+import { isFailure, unwrap } from "@sdxc/result";
 import { expect, test } from "vitest";
 
 import { readAvatar } from "~/app/services/avatars/read-avatar";
 
 test("refuses an oversized image before decoding it", async () => {
-	let bytes = await encode({ width: 1, height: 1, data: new Uint8ClampedArray(4) });
+	let bytes = unwrap(
+		await encode({ width: 1, height: 1, data: new Uint8ClampedArray(4) }).bytes(),
+	);
 	new DataView(bytes.buffer, bytes.byteOffset).setUint32(16, 4096);
 
 	let result = await readAvatar(new File([bytes.slice()], "huge.png"));
