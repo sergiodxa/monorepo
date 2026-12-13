@@ -139,7 +139,17 @@ return new Response(jpeg.encode(image).stream(), { headers });
 - **One verb per operation.** Bytes and streams go to the same `decode`, and the result is
   read whole or in bands. There are no separate stream methods to learn or to check for.
 - **Work starts when a reader is first called** and runs once, however many readers follow.
-  A decode whose caller reads only `info()` stops after the header and cancels the input.
+  A decode whose caller reads only `info()` pauses after the header, holding the input
+  unread, and a later `image()` or `bands()` resumes it, so a caller can check the size before
+  deciding to decode. Aborting the signal releases the input:
+
+  ```ts
+  let decoded = jpeg.decode(request.body, { signal });
+  let info = await decoded.info();
+  if (isFailure(info) || info.data.width > 4000) return tooLarge(); // abort to release the body
+  let image = await decoded.image(); // resumes after the header
+  ```
+
 - **The decoder writes into one full-size buffer** and `bands()` yields views of the rows as
   they finish, so reading whole or in bands costs no copy, and every reader replays. The
   encoder keeps its output the same way. A decode therefore always holds the whole image;
@@ -173,7 +183,8 @@ readers take none.
 ### Positive
 
 - A page or Worker stays responsive while an image decodes, and a caller can cancel the work.
-- `decode(response.body).info()` sizes a remote or stored image from its first bytes.
+- `decode(response.body).info()` sizes a remote or stored image from its first bytes, and the
+  same object goes on to decode it when the size is acceptable.
 - Decoding overlaps the download, and baseline JPEG and PNG encode without holding the whole
   file.
 - Each package says how it compares with the alternatives, with numbers anyone can rerun.
