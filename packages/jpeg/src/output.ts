@@ -40,6 +40,14 @@ const CR_TO_GREEN = chromaTable((x) => -Math.round(0.71414 * ONE) * x);
 /** Cb's share of green in 16-bit fixed point, carrying the rounding half and the clamp bias. */
 const CB_TO_GREEN = chromaTable((x) => -Math.round(0.34414 * ONE) * x + ONE / 2 + CLAMP_BIAS * ONE);
 
+/** libjpeg's YCbCr factors in 16-bit fixed point, for the fused path that computes them inline. */
+const RED_CR = Math.round(1.402 * ONE);
+const GREEN_CB = -Math.round(0.34414 * ONE);
+const GREEN_CR = -Math.round(0.71414 * ONE);
+const BLUE_CB = Math.round(1.772 * ONE);
+/** The rounding half of a 16-bit fixed-point product. */
+const HALF = ONE / 2;
+
 /** Whether a `Uint32Array` stores its low byte first, so red is the low byte of a pixel. */
 const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 
@@ -87,6 +95,11 @@ export interface Output {
 	transform: ColorTransform;
 	/** The inverse DCT's workspace. */
 	workspace: Int32Array;
+	/**
+	 * Whether rows take the fused path for the most common layout: YCbCr with chroma at half
+	 * resolution both ways, upsampled and converted in one pass on a little-endian machine.
+	 */
+	fused: boolean;
 	/** Per component, the samples and offset of the current image row. */
 	sources: Uint8ClampedArray[];
 	offsets: Int32Array;
@@ -113,10 +126,21 @@ export function createOutput(frame: Frame, transform: ColorTransform): Output {
 			sums: new Int32Array(component.width),
 		};
 	});
+	let [luma, blue, red] = planes;
+	let fused =
+		LITTLE_ENDIAN &&
+		transform === "ycbcr" &&
+		luma?.upsampling === Upsampling.None &&
+		blue?.upsampling === Upsampling.WideTall &&
+		red?.upsampling === Upsampling.WideTall &&
+		blue.stride === red.stride &&
+		blue.component.height === red.component.height &&
+		blue.component.width === red.component.width;
 	return {
 		width: frame.width,
 		height: frame.height,
 		mcuHeight: frame.maxVertical * 8,
+		fused,
 		planes,
 		transform,
 		workspace: new Int32Array(64),
@@ -161,6 +185,29 @@ export function writeRows(
 	let first = mcuRow * output.mcuHeight;
 	let last = Math.min(output.height, first + output.mcuHeight);
 	let width = output.width;
+	let [luma, blue, red] = output.planes;
+	if (output.fused && luma && blue && red) {
+		for (let y = first; y < last; y++) {
+			let line = y >> 1;
+			let neighbor = Math.min(
+				blue.component.height - 1,
+				Math.max(0, line + ((y & 1) === 0 ? -1 : 1)),
+			);
+			ycbcr420Row(
+				luma.samples,
+				lineOffset(luma, y),
+				blue.samples,
+				red.samples,
+				lineOffset(blue, line),
+				lineOffset(blue, neighbor),
+				blue.component.width,
+				target32,
+				(y - targetRow) * width,
+				width,
+			);
+		}
+		return last - first;
+	}
 	for (let y = first; y < last; y++) {
 		for (let index = 0; index < output.planes.length; index++) {
 			let plane = output.planes[index];
@@ -312,13 +359,66 @@ function ycbcrRow(
 	width: number,
 ): void {
 	for (let x = 0; x < width; x++) {
-		let y = luma[lumaStart + x] ?? 0;
-		let cb = blue[blueStart + x] ?? 0;
-		let cr = red[redStart + x] ?? 0;
-		let r = CLAMP[y + (CR_TO_RED[cr] ?? 0)] ?? 0;
-		let g = CLAMP[y + (((CB_TO_GREEN[cb] ?? 0) + (CR_TO_GREEN[cr] ?? 0)) >> 16)] ?? 0;
-		let b = CLAMP[y + (CB_TO_BLUE[cb] ?? 0)] ?? 0;
+		let y = luma[lumaStart + x] as number;
+		let cb = blue[blueStart + x] as number;
+		let cr = red[redStart + x] as number;
+		let r = CLAMP[y + (CR_TO_RED[cr] as number)] ?? 0;
+		let g = CLAMP[y + (((CB_TO_GREEN[cb] as number) + (CR_TO_GREEN[cr] as number)) >> 16)] ?? 0;
+		let b = CLAMP[y + (CB_TO_BLUE[cb] as number)] ?? 0;
 		target32[at + x] = 0xff000000 | (b << 16) | (g << 8) | r;
+	}
+}
+
+/**
+ * One row of 4:2:0 YCbCr: libjpeg's 2×2 triangle filter over the chroma lines at `current`
+ * and `neighbor`, converted with the luma line at `lumaStart` into packed pixels as it goes,
+ * so the upsampled chroma is never stored. Pixels match the separate passes exactly.
+ */
+function ycbcr420Row(
+	luma: Uint8ClampedArray,
+	lumaStart: number,
+	blue: Uint8ClampedArray,
+	red: Uint8ClampedArray,
+	current: number,
+	neighbor: number,
+	chromaWidth: number,
+	target32: Uint32Array,
+	at: number,
+	width: number,
+): void {
+	let blueThis = (blue[current] as number) * 3 + (blue[neighbor] as number);
+	let redThis = (red[current] as number) * 3 + (red[neighbor] as number);
+	let bluePrevious = blueThis;
+	let redPrevious = redThis;
+	let lastChroma = chromaWidth - 1;
+	for (let x = 0; x <= lastChroma; x++) {
+		let blueNext = blueThis;
+		let redNext = redThis;
+		if (x < lastChroma) {
+			blueNext = (blue[current + x + 1] as number) * 3 + (blue[neighbor + x + 1] as number);
+			redNext = (red[current + x + 1] as number) * 3 + (red[neighbor + x + 1] as number);
+		}
+		let pixel = x * 2;
+		let cb = ((blueThis * 3 + bluePrevious + 8) >> 4) - 128;
+		let cr = ((redThis * 3 + redPrevious + 8) >> 4) - 128;
+		let y = (luma[lumaStart + pixel] as number) + CLAMP_BIAS;
+		let red8 = CLAMP[y + ((RED_CR * cr + HALF) >> 16)] as number;
+		let green8 = CLAMP[y + ((GREEN_CB * cb + GREEN_CR * cr + HALF) >> 16)] as number;
+		let blue8 = CLAMP[y + ((BLUE_CB * cb + HALF) >> 16)] as number;
+		target32[at + pixel] = 0xff000000 | (blue8 << 16) | (green8 << 8) | red8;
+		if (pixel + 1 < width) {
+			cb = ((blueThis * 3 + blueNext + 7) >> 4) - 128;
+			cr = ((redThis * 3 + redNext + 7) >> 4) - 128;
+			y = (luma[lumaStart + pixel + 1] as number) + CLAMP_BIAS;
+			red8 = CLAMP[y + ((RED_CR * cr + HALF) >> 16)] as number;
+			green8 = CLAMP[y + ((GREEN_CB * cb + GREEN_CR * cr + HALF) >> 16)] as number;
+			blue8 = CLAMP[y + ((BLUE_CB * cb + HALF) >> 16)] as number;
+			target32[at + pixel + 1] = 0xff000000 | (blue8 << 16) | (green8 << 8) | red8;
+		}
+		bluePrevious = blueThis;
+		redPrevious = redThis;
+		blueThis = blueNext;
+		redThis = redNext;
 	}
 }
 

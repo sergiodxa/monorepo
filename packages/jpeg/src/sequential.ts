@@ -143,7 +143,7 @@ function decodeBlock(scan: SequentialScan, index: number, planeIndex: number): n
 	if (reader.count < 16) reader.fill();
 	let buffer = reader.buffer;
 	let count = reader.count;
-	let entry = dc.fast[buffer >>> 23] ?? 0;
+	let entry = dc.fast[buffer >>> 23] as number;
 	let difference = 0;
 	if (entry !== 0) {
 		let length = entry & 15;
@@ -159,7 +159,7 @@ function decodeBlock(scan: SequentialScan, index: number, planeIndex: number): n
 		buffer = reader.buffer;
 		count = reader.count;
 	}
-	let prediction = (scan.predictions[planeIndex] ?? 0) + difference;
+	let prediction = (scan.predictions[planeIndex] as number) + difference;
 	scan.predictions[planeIndex] = prediction;
 	block[0] = prediction;
 	let fastAC = ac.fast;
@@ -175,7 +175,7 @@ function decodeBlock(scan: SequentialScan, index: number, planeIndex: number): n
 			count = reader.count;
 		}
 		let look = buffer >>> 23;
-		entry = fastAC[look] ?? 0;
+		entry = fastAC[look] as number;
 		if (entry !== 0) {
 			let length = entry & 15;
 			buffer <<= length;
@@ -191,7 +191,7 @@ function decodeBlock(scan: SequentialScan, index: number, planeIndex: number): n
 			continue;
 		}
 		let symbol = 0;
-		entry = lookup[look] ?? 0;
+		entry = lookup[look] as number;
 		if (entry !== 0) {
 			let length = entry >> 8;
 			buffer <<= length;

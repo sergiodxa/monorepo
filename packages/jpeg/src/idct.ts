@@ -46,14 +46,14 @@ export function inverseDCT(
 ): void {
 	for (let column = 0; column < 8; column++) {
 		let at = offset + column;
-		let c1 = coefficients[at + 8] ?? 0;
-		let c2 = coefficients[at + 16] ?? 0;
-		let c3 = coefficients[at + 24] ?? 0;
-		let c4 = coefficients[at + 32] ?? 0;
-		let c5 = coefficients[at + 40] ?? 0;
-		let c6 = coefficients[at + 48] ?? 0;
-		let c7 = coefficients[at + 56] ?? 0;
-		let d0 = (coefficients[at] ?? 0) * (quantization[column] ?? 0);
+		let c1 = coefficients[at + 8] as number;
+		let c2 = coefficients[at + 16] as number;
+		let c3 = coefficients[at + 24] as number;
+		let c4 = coefficients[at + 32] as number;
+		let c5 = coefficients[at + 40] as number;
+		let c6 = coefficients[at + 48] as number;
+		let c7 = coefficients[at + 56] as number;
+		let d0 = (coefficients[at] as number) * (quantization[column] as number);
 		if ((c1 | c2 | c3 | c4 | c5 | c6 | c7) === 0) {
 			let dc = d0 * 4;
 			workspace[column] = dc;
@@ -66,13 +66,13 @@ export function inverseDCT(
 			workspace[column + 56] = dc;
 			continue;
 		}
-		let d1 = c1 * (quantization[column + 8] ?? 0);
-		let d2 = c2 * (quantization[column + 16] ?? 0);
-		let d3 = c3 * (quantization[column + 24] ?? 0);
-		let d4 = c4 * (quantization[column + 32] ?? 0);
-		let d5 = c5 * (quantization[column + 40] ?? 0);
-		let d6 = c6 * (quantization[column + 48] ?? 0);
-		let d7 = c7 * (quantization[column + 56] ?? 0);
+		let d1 = c1 * (quantization[column + 8] as number);
+		let d2 = c2 * (quantization[column + 16] as number);
+		let d3 = c3 * (quantization[column + 24] as number);
+		let d4 = c4 * (quantization[column + 32] as number);
+		let d5 = c5 * (quantization[column + 40] as number);
+		let d6 = c6 * (quantization[column + 48] as number);
+		let d7 = c7 * (quantization[column + 56] as number);
 
 		let z1 = (d2 + d6) * FIX_0_541196100;
 		let even2 = z1 - d6 * FIX_1_847759065;
@@ -105,14 +105,14 @@ export function inverseDCT(
 	}
 	for (let row = 0; row < 64; row += 8) {
 		let out = planeOffset + (row >> 3) * stride;
-		let w0 = workspace[row] ?? 0;
-		let w1 = workspace[row + 1] ?? 0;
-		let w2 = workspace[row + 2] ?? 0;
-		let w3 = workspace[row + 3] ?? 0;
-		let w4 = workspace[row + 4] ?? 0;
-		let w5 = workspace[row + 5] ?? 0;
-		let w6 = workspace[row + 6] ?? 0;
-		let w7 = workspace[row + 7] ?? 0;
+		let w0 = workspace[row] as number;
+		let w1 = workspace[row + 1] as number;
+		let w2 = workspace[row + 2] as number;
+		let w3 = workspace[row + 3] as number;
+		let w4 = workspace[row + 4] as number;
+		let w5 = workspace[row + 5] as number;
+		let w6 = workspace[row + 6] as number;
+		let w7 = workspace[row + 7] as number;
 		if ((w1 | w2 | w3 | w4 | w5 | w6 | w7) === 0) {
 			let value = 128 + ((w0 + 16) >> 5);
 			plane[out] = value;
@@ -167,7 +167,7 @@ export function inverseDC(
 	planeOffset: number,
 	stride: number,
 ): void {
-	let value = 128 + ((dc * (quantization[0] ?? 0) * 4 + 16) >> 5);
+	let value = 128 + ((dc * (quantization[0] as number) * 4 + 16) >> 5);
 	for (let row = 0, out = planeOffset; row < 8; row++, out += stride) {
 		plane[out] = value;
 		plane[out + 1] = value;
