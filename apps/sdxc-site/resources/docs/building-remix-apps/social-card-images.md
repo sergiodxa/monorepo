@@ -25,8 +25,8 @@ bucket, [`@sdxc/crypto`](/pkg/crypto) names each card by a hash of its text, and
 [`@sdxc/seo`](/pkg/seo) writes the tags that advertise it.
 
 ```bash
-npm add @sdxc/crypto @sdxc/file-storage-r2 @sdxc/font @sdxc/http @sdxc/png \
-    @sdxc/raster @sdxc/result @sdxc/seo remix
+npm add @sdxc/crypto @sdxc/file-storage-r2 @sdxc/font @sdxc/http @sdxc/image \
+    @sdxc/jpeg @sdxc/png @sdxc/raster @sdxc/result @sdxc/seo @sdxc/webp remix
 ```
 
 A post at `/blog/hello` advertises its card as `/blog/hello.png?v=<hash>`, where the hash covers
@@ -220,6 +220,42 @@ export async function drawCard(
 
 `y` is the baseline of the first line, and `text` answers with the `height` it drew, which is
 where the description starts.
+
+A card built around a photo or an illustration is far smaller as a JPEG. Encode the same pixels
+with [`@sdxc/jpeg`](/pkg/jpeg), keep colored text sharp with 4:4:4 chroma, and serve it as
+`image/jpeg` at a `.jpg` address:
+
+```ts
+import { jpeg } from "@sdxc/jpeg";
+
+return jpeg.encode(canvas.toImage(), { quality: 86, subsampling: "4:4:4" });
+```
+
+To draw artwork the site already serves into the card, decode it by its content with
+[`@sdxc/image`](/pkg/image), whatever its format, and fill an area with it as an image paint:
+
+```ts
+import { Images } from "@sdxc/image";
+import { imagePattern } from "@sdxc/raster";
+import { isSuccess } from "@sdxc/result";
+import { jpeg } from "@sdxc/jpeg";
+import { png } from "@sdxc/png";
+import { webp } from "@sdxc/webp";
+
+let images = new Images([png, jpeg, webp]);
+let artwork = await images.decode(bytes);
+
+if (isSuccess(artwork)) {
+	let image = artwork.data;
+	canvas.fillRect(
+		720,
+		0,
+		480,
+		630,
+		imagePattern({ image, transform: [1, 0, 0, 1, 720, 0] }),
+	);
+}
+```
 
 > [!NOTE]
 > Drawing a card takes tens of milliseconds of CPU, which counts against the Worker's CPU limit
