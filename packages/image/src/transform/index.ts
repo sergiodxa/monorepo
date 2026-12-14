@@ -6,6 +6,25 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+export type { BlurOptions, SharpenOptions } from "./filters.js";
+export type { CropOptions, ExtendOptions, Region, TrimOptions } from "./geometry.js";
+export type { Color } from "./options.js";
 export type { QuantizeOptions } from "./quantize.js";
+export type { SmartCropOptions } from "./smart-crop.js";
+export type { ModulateOptions, NormalizeOptions } from "./tone.js";
 
+export { blur, sharpen } from "./filters.js";
+export { crop, extend, flip, flop, rotate, trim } from "./geometry.js";
 export { quantize } from "./quantize.js";
+export { smartCrop, smartCropRegion } from "./smart-crop.js";
+export {
+	contrast,
+	duotone,
+	flatten,
+	gamma,
+	grayscale,
+	invert,
+	modulate,
+	normalize,
+	tint,
+} from "./tone.js";

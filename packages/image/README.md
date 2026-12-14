@@ -218,6 +218,45 @@ decode(input, options) {
   clock or, where the clock stands still as in workerd, by `budget * pixelsPerMs` pixels
   (default 20 000 per ms).
 
+## `@sdxc/image/transform`
+
+Operations that take an `Image` or a `DecodedImage` and return a `DecodedImage` at once, so they
+nest, stream where they can, take `{ signal, budget }`, and fail through the readers: an option
+out of range fails with code `"unsupported"`, a broken `Image` with `"corrupt"`, a failed source
+with its own error.
+
+```typescript
+import { blur, flatten, sharpen, smartCrop, smartCropRegion } from "@sdxc/image/transform";
+
+let card = sharpen(smartCrop(jpeg.decode(response.body), { aspect: 1200 / 630 }));
+let backdrop = blur(card, { sigma: 12 });
+let region = await smartCropRegion(photo, { aspect: 1 }); // Result<{ left, top, width, height }>
+return new Response(jpeg.encode(flatten(logo, "#fff")).stream());
+```
+
+| Function                                            | Does                                                                    | Streams  |
+| --------------------------------------------------- | ----------------------------------------------------------------------- | -------- |
+| `crop({ left, top, width, height })`                | cuts a rectangle, reading only the rows it covers                       | yes      |
+| `extend({ top, right, bottom, left, background })`  | pads with a color (transparent by default)                              | yes      |
+| `rotate(angle)`                                     | turns clockwise by a multiple of 90°                                    | no       |
+| `flip()` / `flop()`                                 | mirrors top to bottom / left to right                                   | no / yes |
+| `trim({ threshold = 10, background? })`             | crops the border matching the top-left pixel or `background`            | no       |
+| `smartCrop({ width, height } \| { aspect })`        | crops the window with the most edges, detail, saturation and skin tones | no       |
+| `blur({ sigma })`                                   | Gaussian blur in premultiplied alpha                                    | yes      |
+| `sharpen({ sigma = 1, amount = 1, threshold = 0 })` | unsharp mask, with no halo against transparency                         | yes      |
+| `grayscale()`                                       | Rec. 709 luminance, computed in linear light                            | yes      |
+| `modulate({ brightness, saturation, hue })`         | CSS's `brightness()`, `saturate()` and `hue-rotate()` in one matrix     | yes      |
+| `contrast(amount)` / `gamma(value)` / `invert()`    | contrast around mid-gray, `v ** (1 / value)`, the negative              | yes      |
+| `tint(color)` / `duotone(dark, light)`              | maps luminance onto black → color → white, or dark → light              | yes      |
+| `normalize({ lower = 1, upper = 99 })`              | stretches those luma percentiles to black and white                     | no       |
+| `flatten(background)`                               | composites onto a color, opaque when the color is                       | yes      |
+
+Colors are `{ r, g, b, a? }` from 0 to 255 or CSS hex strings. Up to a sigma of 2 `blur` samples
+the Gaussian exactly; above it three extended box filters match it within a few levels at the
+same cost for any sigma. `smartCropRegion` returns the window `smartCrop` cuts, for a caller
+that crops or resizes itself. Operations that do not stream read the whole source before their
+first row; `rotate`, `flip` and `smartCrop` still report their size from the source's header.
+
 ## `@sdxc/image/analyze`
 
 Functions that read an `Image` or a `DecodedImage` and return data instead of pixels. Each takes
