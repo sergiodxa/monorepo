@@ -56,8 +56,9 @@ export default createCommand(commandset.apps["social-cards"], async (ctx) => {
 	for (let card of cards) {
 		let artwork = await loadArtwork(card);
 		if (isFailure(artwork)) return artwork;
-		let image = drawAppSocialCard(card, artwork.data, fonts.data);
-		let bytes = await encode(image);
+		let image = await drawAppSocialCard(card, artwork.data, fonts.data);
+		if (isFailure(image)) return image;
+		let bytes = await encode(image.data);
 		if (isFailure(bytes)) return bytes;
 		files.push({ path: join(ctx.flags.out ?? PUBLIC_DIRECTORY, card.path), bytes: bytes.data });
 	}

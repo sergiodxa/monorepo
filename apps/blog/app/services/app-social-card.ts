@@ -8,8 +8,9 @@
  */
 
 import type { Font } from "@sdxc/font";
-import type { Image } from "@sdxc/image";
+import type { Image, ImageError } from "@sdxc/image";
 import type { Raster } from "@sdxc/raster";
+import type { Result } from "@sdxc/result";
 
 import { Canvas, color, imagePattern, Path } from "@sdxc/raster";
 
@@ -74,11 +75,11 @@ const BOARD = { tiles: 4, gutter: 4 };
  * Draws one card at the social card size. `artwork` holds the decoded files the card's
  * artwork names, in order: one illustration for Puzzle, three stickers for Stickers.
  */
-export function drawAppSocialCard(
+export async function drawAppSocialCard(
 	card: AppCard,
 	artwork: ReadonlyArray<Image>,
 	fonts: AppSocialCard.Fonts,
-): Image {
+): Promise<Result<Image, ImageError>> {
 	let palette = PALETTES[card.family];
 	let canvas = new Canvas(SOCIAL_CARD_SIZE.width, SOCIAL_CARD_SIZE.height);
 	canvas.fillRect(0, 0, canvas.width, canvas.height, palette.background);
@@ -88,7 +89,7 @@ export function drawAppSocialCard(
 	} else {
 		drawBoard(canvas, card.artwork, artwork, palette);
 	}
-	return canvas.toImage();
+	return await canvas.render();
 }
 
 /**
