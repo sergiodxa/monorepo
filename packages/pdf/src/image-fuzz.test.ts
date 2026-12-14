@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { decoded } from "@sdxc/image";
-import { encode } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import { isSuccess, unwrap } from "@sdxc/result";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 

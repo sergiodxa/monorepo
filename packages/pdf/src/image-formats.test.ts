@@ -13,9 +13,10 @@ import { deflateSync, inflateSync } from "node:zlib";
 import type { DecodedImage } from "@sdxc/image";
 
 import { ImageError, decoded } from "@sdxc/image";
-import { decode as decodeJPEG } from "@sdxc/jpeg";
+import { decode as decodeJPEG } from "@sdxc/jpeg/decode";
 import { isFailure, unwrap } from "@sdxc/result";
-import { decode as decodeWebP, probe as probeWebP } from "@sdxc/webp";
+import { decode as decodeWebP } from "@sdxc/webp/decode";
+import { probe as probeWebP } from "@sdxc/webp/probe";
 import { describe, expect, test } from "vitest";
 
 import type { InspectedFile, InspectedObject } from "./inspect.js";

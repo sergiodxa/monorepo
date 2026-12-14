@@ -10,7 +10,8 @@ import type { DecodedImage, Image, ImageError } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
 import { Images, createSlicer } from "@sdxc/image";
-import { encode as encodeJPEG, jpeg } from "@sdxc/jpeg";
+import { jpeg } from "@sdxc/jpeg";
+import { encode as encodeJPEG } from "@sdxc/jpeg/encode";
 import { png } from "@sdxc/png";
 import { failure, isFailure, success } from "@sdxc/result";
 import { webp } from "@sdxc/webp";

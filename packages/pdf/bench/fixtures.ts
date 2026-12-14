@@ -10,8 +10,8 @@ import { readFileSync } from "node:fs";
 
 import type { Image } from "@sdxc/image";
 
-import { encode as encodeJPEG } from "@sdxc/jpeg";
-import { encode as encodePNG } from "@sdxc/png";
+import { encode as encodeJPEG } from "@sdxc/jpeg/encode";
+import { encode as encodePNG } from "@sdxc/png/encode";
 import { unwrap } from "@sdxc/result";
 
 /** Words invoice descriptions are drawn from. */

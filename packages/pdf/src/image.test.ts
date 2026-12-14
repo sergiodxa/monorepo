@@ -8,7 +8,7 @@
 import { readFile } from "node:fs/promises";
 
 import { ImageError, decoded } from "@sdxc/image";
-import { encode } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
