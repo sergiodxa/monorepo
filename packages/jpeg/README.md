@@ -78,6 +78,24 @@ import { encode } from "@sdxc/jpeg/encode";
 let card = encode(image, { quality: 86, signal: AbortSignal.timeout(2000) });
 ```
 
+### Run on a thread
+
+On Node, Bun and browsers, a decode of 0.25 megapixels or more and an encode of 0.1 megapixels or
+more run on a warm thread from `@sdxc/threads`, so the calling thread stays free. Rows, events,
+aborts and errors behave as they do inline. `thread` overrides the choice.
+
+```typescript
+import { Pool } from "@sdxc/threads";
+
+let thumbnail = decode(small, { thread: true }); // always on the shared pool
+let preview = decode(bytes, { thread: false }); // always here, in slices
+let poster = encode(image, { thread: new Pool({ size: 2 }) }); // on a pool of your own
+```
+
+A bundle keeps the threads only when it splits dynamic imports into chunks (`bun build
+--splitting`, esbuild `--splitting`, Vite), since a thread loads the codec's handler file by its
+URL. In a single-file bundle, and on Cloudflare Workers, every job runs inline.
+
 ### Read the size without decoding
 
 ```typescript
@@ -116,6 +134,8 @@ Pixels match libjpeg's default decode.
 - `options.maxPixels`: the largest frame to decode, default `100_000_000`; a larger `SOF` fails
   with `"unsupported"` before any buffer is allocated, and `Infinity` lifts the limit up to the
   2²⁸ pixels the decoder ever allocates
+- `options.thread`: `false` decodes here, `true` on the shared pool, a `Pool` on that pool;
+  unset, a frame of 0.25 megapixels or more decodes on a thread where the runtime has threads
 
 ### `encode(input: Image | DecodedImage, options?: JPEG.EncodeOptions & ImageCodec.RunOptions): EncodedImage`
 
@@ -133,6 +153,7 @@ From `@sdxc/jpeg/encode`. `bytes()`, `blob()` and `stream()` readers over a JFIF
 - `options.metadata`: `"keep"` copies an RGB ICC profile and the Exif block, without its GPS
   directory, from a `DecodedImage` source; `"strip"` (default) writes neither
 - `options.signal` and `options.budget`, as for `decode`
+- `options.thread`: as for `decode`; unset, an image of 0.1 megapixels or more encodes on a thread
 
 Nothing throws. An invalid `Image` (a dimension that is not a positive integer, or `data` that is
 not `width * height * 4` bytes) fails every reader with `"corrupt"`; a dimension over 65535 or an

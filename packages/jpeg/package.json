@@ -16,7 +16,8 @@
 	},
 	"dependencies": {
 		"@sdxc/image": "workspace:*",
-		"@sdxc/result": "workspace:*"
+		"@sdxc/result": "workspace:*",
+		"@sdxc/threads": "workspace:*"
 	},
 	"devDependencies": {
 		"jpeg-js": "0.4.4",

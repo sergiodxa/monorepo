@@ -158,6 +158,76 @@ The public APIs do not change for the codecs: `decode` and `encode` still return
   image streams, goes through the codecs and the pool. Layout stays inline, yielding between
   pages, at about 0.5 ms a page.
 
+As built for `@sdxc/jpeg`, the first codec on the pool:
+
+- `ImageCodec.RunOptions.thread` is `boolean | Pool`. Unset, a decode of 0.25 megapixels or more
+  and an encode of 0.1 megapixels or more go to the pool; `false` stays inline, `true` uses the
+  shared pool, and a `Pool` uses that pool, so a server can give image work threads of its own
+  and close them. Where `pool.threaded` is false (workerd), every job runs inline in slices.
+- The default pool is `@sdxc/threads`' shared one, reached on the first job that may run on a
+  thread; it starts no thread until a job goes to it, and its threads are unref'd while idle.
+- `@sdxc/image/thread` holds the machinery every codec reuses. A codec wraps its own decoder in
+  `threadedDecoder` and its encoder in `threadedEncoder`, and its task handler files call
+  `serveDecode` and `serveEncode` around the same functions, which run unsliced on the thread.
+- A decode reads the header on the calling thread with the codec's own header reader, so
+  `info()`, the `header` event and the pause after the header behave as inline; the job goes to
+  the pool only once a reader wants pixels. A small frame, a bad header or a frame over
+  `maxPixels` runs inline over a replay of the bytes already read, so errors match.
+- Each job talks over a `MessagePort` of its own, passed and transferred in the task's arguments:
+  the thread asks for each input chunk as its decoder reads, so a download is read no faster than
+  it decodes, and sends rows in batches every 2 ms of work, when it waits for input, and when its
+  decoder awaits anything else. Input chunks are copied before transfer, because a default
+  `ReadableStream`'s chunks may still belong to the caller.
+- Rows cross as transferred buffers, which the calling thread copies into the image, on every
+  runtime. A `SharedArrayBuffer` is not used: a view of shared memory is rejected by
+  `CompressionStream`, `crypto.subtle`, transfer lists and a browser's `ImageData`, and Node's
+  `Response` reads it wrong, so pixels a caller gets stay in an ordinary `ArrayBuffer`. The copy
+  costs 0.04 ms for a 3 MB card and 0.4–0.8 ms for 24 MB, the same as copying out of shared
+  memory, and needs no cross-origin isolation.
+- An encode reads its source's bands on the calling thread and sends each, copied, to the thread,
+  which writes the file's chunks back. A decode piped into an encode therefore still passes its
+  rows through the calling thread; sending them from one job's thread to the other's is a
+  follow-up.
+- A thread imports a handler by its file's URL. A handler that a bundler folded into the caller's
+  own file (a single-file `bun build` or esbuild bundle, CommonJS output) has the caller's URL,
+  and the codec runs inline rather than have a thread import the whole application. A handler a
+  thread cannot import (`failed` before the handler ran) also runs inline, and the codec stops
+  trying. A split bundle keeps each handler in a chunk of its own, which the entry-point test
+  checks; a bundled application test runs `bun build` for Bun and Node, split and single-file.
+- Failures keep their `ImageError` format, code and message across the thread. A crashed thread
+  fails the readers with `"corrupt"` and the `ThreadError` as `cause`; a closed pool fails them
+  with `"aborted"`. The pool replaces the thread either way.
+- Node threads load a checkout's TypeScript by stripping types, so `@sdxc/image` and `@sdxc/jpeg`
+  hold no parameter properties or `const enum`.
+
+Measured on an Apple M5, bundled with `bun build --splitting`, inline and threaded runs
+alternating, median milliseconds with the worst run in parentheses for the block:
+
+| Job (Bun 1.4.5 / Node 26.15.0)       | Wall inline | Wall threaded | Longest block inline | Longest block threaded |
+| ------------------------------------ | ----------- | ------------- | -------------------- | ---------------------- |
+| decode card 1200 × 630               | 5.0 / 7.6   | 5.8 / 7.6     | 3.7 / 5.3            | 0.1 / 0.4              |
+| decode photo 2400 × 1029             | 15.8 / 31.0 | 16.6 / 24.6   | 3.3 / 7.5            | 0.2 / 0.6              |
+| encode card, q85                     | 8.0 / 15.6  | 7.9 / 14.3    | 3.6 / 5.9            | 0.1 / 0.5              |
+| encode photo, q85                    | 26.2 / 51.7 | 26.1 / 40.0   | 3.5 / 6.2            | 0.4 / 0.7              |
+| 10 photo decodes at once, total wall | 186 / 275   | 78 / 105      |                      |                        |
+| p95 of a trivial request during them | 67.8 / 127  | 2.6 / 1.9     |                      |                        |
+
+- The longest block on the calling thread stays under 1 ms at the median. Its worst runs reach
+  2–9 ms, which are garbage collections that happen inline too.
+- Wall time matches inline on Node and is up to 0.8 ms longer on Bun for a decode, where the same
+  decoder runs about 10% slower on a worker thread than on the main one. Encodes are as fast or
+  faster, since a thread runs them unsliced.
+- Ten concurrent photo decodes finish 2.4–2.6× sooner on four threads, and a request served
+  meanwhile waits 2 ms at p95 instead of 68–127 ms.
+- The hop costs a fixed 0.1–0.3 ms, so the cut sits where that is a tenth of the work or less:
+  about 2 ms of decoding (0.25 megapixels) and 1.5 ms of encoding (0.1 megapixels), well below
+  the 10 ms estimated above.
+- For PNG, WebP, raster and pdf: a codec adds a task contract, one handler file per task, a
+  header reader for its decode, and wraps its decoder and encoder; `@sdxc/png`'s decoder needs a
+  header reader over IHDR, and its `#platform` deflate runs unchanged on the thread. Raster's
+  `render()` and pdf's image work need tasks of their own, which `@sdxc/image/thread` does not
+  cover yet.
+
 ### 4. `@sdxc/image/resize` scales images with a filter that does not alias
 
 Resizing ships as a subpath of `@sdxc/image` rather than its own package
@@ -248,7 +318,11 @@ the same bytes give the same pixels on every runtime.
 - [ ] `@sdxc/crypto`: sync hashes through `node:crypto`, scrypt in browsers
 - [ ] `@sdxc/image`: the slicer's yield
 - [x] Step 2: `@sdxc/threads`, tested on Node, Bun, Chromium and workerd
-- [ ] Steps 3–5
+- [x] Step 3: the shared machinery in `@sdxc/image/thread`, with `@sdxc/jpeg` decoding and
+      encoding on it, tested on Node, Bun, Chromium and workerd, and in bundles
+- [ ] Step 3: `@sdxc/png` and `@sdxc/webp` on the pool, raster's recorded `render()`, pdf's image
+      work, and a decode piped into an encode without passing through the calling thread
+- [ ] Steps 4–5
 
 ## Alternatives Considered
 

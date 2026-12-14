@@ -1,7 +1,7 @@
 /**
  * Run with Bun by `entries.test.ts`: bundles the root entry point and each function's subpath
  * for the browser and prints, as JSON, the package modules each bundle keeps, the codec
- * functions it defines and its minified size, so the expectations stay in the Vitest file.
+ * functions it defines, its minified size and, split into chunks, the modules of each chunk.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -46,7 +46,24 @@ function functions(source: string): string[] {
 	);
 }
 
-let report: Record<string, { modules: string[]; functions: string[]; bytes: number }> = {};
+/**
+ * The package modules of each output when `entry` is bundled with code splitting, the way a
+ * thread finds a handler file of its own.
+ */
+async function chunks(entry: string): Promise<string[][]> {
+	let build = await Bun.build({
+		entrypoints: [resolve(PACKAGE, "src", `${entry}.ts`)],
+		target: "browser",
+		splitting: true,
+	});
+	if (!build.success) throw new AggregateError(build.logs, `${entry} failed to split`);
+	return await Promise.all(build.outputs.map(async (output) => modules(await output.text())));
+}
+
+let report: Record<
+	string,
+	{ modules: string[]; functions: string[]; bytes: number; chunks: string[][] }
+> = {};
 for (let entry of ENTRIES) {
 	let source = await bundle(entry, false);
 	let minified = await bundle(entry, true);
@@ -54,6 +71,7 @@ for (let entry of ENTRIES) {
 		modules: modules(source),
 		functions: functions(source),
 		bytes: new TextEncoder().encode(minified).byteLength,
+		chunks: await chunks(entry),
 	};
 }
 

@@ -51,19 +51,24 @@ const HALF = ONE / 2;
 /** Whether a `Uint32Array` stores its low byte first, so red is the low byte of a pixel. */
 const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 
+/** Already at image resolution. */
+const UPSAMPLE_NONE = 0;
+/** libjpeg's triangle filter, 2:1 across. */
+const UPSAMPLE_WIDE = 1;
+/** libjpeg's triangle filter, 2:1 both ways. */
+const UPSAMPLE_WIDE_TALL = 2;
+/** libjpeg's triangle filter, 2:1 down. */
+const UPSAMPLE_TALL = 3;
+/** Each sample repeated, for every other ratio. */
+const UPSAMPLE_REPLICATE = 4;
+
 /** How a component's samples reach image resolution. */
-const enum Upsampling {
-	/** Already at image resolution. */
-	None,
-	/** libjpeg's triangle filter, 2:1 across. */
-	Wide,
-	/** libjpeg's triangle filter, 2:1 both ways. */
-	WideTall,
-	/** libjpeg's triangle filter, 2:1 down. */
-	Tall,
-	/** Each sample repeated, for every other ratio. */
-	Replicate,
-}
+type Upsampling =
+	| typeof UPSAMPLE_NONE
+	| typeof UPSAMPLE_WIDE
+	| typeof UPSAMPLE_WIDE_TALL
+	| typeof UPSAMPLE_TALL
+	| typeof UPSAMPLE_REPLICATE;
 
 /** One component's recent samples and how they reach image resolution. */
 export interface OutputPlane {
@@ -135,9 +140,9 @@ export function createOutput(frame: Frame, transform: ColorTransform, ink = fals
 	let fused =
 		LITTLE_ENDIAN &&
 		transform === "ycbcr" &&
-		luma?.upsampling === Upsampling.None &&
-		blue?.upsampling === Upsampling.WideTall &&
-		red?.upsampling === Upsampling.WideTall &&
+		luma?.upsampling === UPSAMPLE_NONE &&
+		blue?.upsampling === UPSAMPLE_WIDE_TALL &&
+		red?.upsampling === UPSAMPLE_WIDE_TALL &&
 		blue.stride === red.stride &&
 		blue.component.height === red.component.height &&
 		blue.component.width === red.component.width;
@@ -160,12 +165,12 @@ export function createOutput(frame: Frame, transform: ColorTransform, ink = fals
  * a component one or two samples wide is doubled across by replication, as libjpeg does.
  */
 function upsampling(scaleX: number, scaleY: number, width: number): Upsampling {
-	if (scaleX === 1 && scaleY === 1) return Upsampling.None;
-	if (scaleX === 2 && width <= 2 && scaleY <= 2) return Upsampling.Replicate;
-	if (scaleX === 2 && scaleY === 1) return Upsampling.Wide;
-	if (scaleX === 2 && scaleY === 2) return Upsampling.WideTall;
-	if (scaleX === 1 && scaleY === 2) return Upsampling.Tall;
-	return Upsampling.Replicate;
+	if (scaleX === 1 && scaleY === 1) return UPSAMPLE_NONE;
+	if (scaleX === 2 && width <= 2 && scaleY <= 2) return UPSAMPLE_REPLICATE;
+	if (scaleX === 2 && scaleY === 1) return UPSAMPLE_WIDE;
+	if (scaleX === 2 && scaleY === 2) return UPSAMPLE_WIDE_TALL;
+	if (scaleX === 1 && scaleY === 2) return UPSAMPLE_TALL;
+	return UPSAMPLE_REPLICATE;
 }
 
 /** The offset in `plane.samples` of component line `line`, wherever its MCU row's slot is. */
@@ -231,23 +236,22 @@ export function writeRows(
 /** Points `sources[index]` and `offsets[index]` at component `index`'s samples for image row `y`. */
 function prepareRow(output: Output, index: number, plane: OutputPlane, y: number): void {
 	let { component, upsampling: mode } = plane;
-	let line = mode === Upsampling.Replicate ? Math.floor(y / plane.scaleY) : y;
-	if (mode === Upsampling.WideTall || mode === Upsampling.Tall) line = y >> 1;
+	let line = mode === UPSAMPLE_REPLICATE ? Math.floor(y / plane.scaleY) : y;
+	if (mode === UPSAMPLE_WIDE_TALL || mode === UPSAMPLE_TALL) line = y >> 1;
 	let start = lineOffset(plane, line);
-	if (mode === Upsampling.None) {
+	if (mode === UPSAMPLE_NONE) {
 		output.sources[index] = plane.samples;
 		output.offsets[index] = start;
 		return;
 	}
 	output.sources[index] = plane.row;
 	output.offsets[index] = 0;
-	if (mode === Upsampling.Wide) return widen(plane.samples, start, component.width, plane.row);
-	if (mode === Upsampling.Replicate)
-		return replicate(plane.samples, start, plane.scaleX, plane.row);
+	if (mode === UPSAMPLE_WIDE) return widen(plane.samples, start, component.width, plane.row);
+	if (mode === UPSAMPLE_REPLICATE) return replicate(plane.samples, start, plane.scaleX, plane.row);
 	let top = (y & 1) === 0;
 	let neighborLine = Math.min(component.height - 1, Math.max(0, line + (top ? -1 : 1)));
 	blendRows(plane, start, lineOffset(plane, neighborLine));
-	if (mode === Upsampling.WideTall) return widenSums(plane.sums, plane.row);
+	if (mode === UPSAMPLE_WIDE_TALL) return widenSums(plane.sums, plane.row);
 	let bias = top ? 1 : 2;
 	let sums = plane.sums;
 	let row = plane.row;

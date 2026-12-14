@@ -1,6 +1,7 @@
 /**
  * Runs an encode and decode inside workerd, whose deployed clock stands still while code
- * runs, to show both finish in slices counted by pixels and stop when the signal aborts.
+ * runs, to show both finish in slices counted by pixels, run inline when asked for a thread,
+ * and stop when the signal aborts.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -37,6 +38,15 @@ describe("jpeg on workerd", () => {
 		let decoded = unwrap(await decode(bytes, { budget: 1 }).image());
 		expect([decoded.width, decoded.height]).toEqual([256, 192]);
 		expect(Math.abs((decoded.data[0] ?? 0) - (image.data[0] ?? 0))).toBeLessThan(8);
+	});
+
+	test("runs inline when asked for a thread, as workerd has none", async () => {
+		let image = gradient(640, 480);
+		let inline = unwrap(await encode(image, { thread: false }).bytes());
+		let asked = unwrap(await encode(image, { thread: true }).bytes());
+		expect(asked).toEqual(inline);
+		let decoded = unwrap(await decode(asked, { thread: true }).image());
+		expect(decoded.data).toEqual(unwrap(await decode(inline, { thread: false }).image()).data);
 	});
 
 	test("stops decoding once the signal aborts", async () => {

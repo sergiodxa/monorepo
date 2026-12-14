@@ -58,14 +58,19 @@ export class CountingSink implements SymbolSink {
 
 /** A sink that writes each symbol's code and each value's bits. */
 export class WritingSink implements SymbolSink {
+	/** The file being written. */
+	readonly writer: BitWriter;
+	/** The codes for each table key the scan uses. */
+	readonly tables: Array<HuffmanCodes | undefined>;
+
 	/**
 	 * @param writer - The file being written
 	 * @param tables - The codes for each table key the scan uses
 	 */
-	constructor(
-		readonly writer: BitWriter,
-		readonly tables: Array<HuffmanCodes | undefined>,
-	) {}
+	constructor(writer: BitWriter, tables: Array<HuffmanCodes | undefined>) {
+		this.writer = writer;
+		this.tables = tables;
+	}
 
 	/** Writes the code of `value` in table `table`. */
 	symbol(table: number, value: number): void {
