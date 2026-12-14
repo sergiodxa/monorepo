@@ -1,8 +1,8 @@
 /**
- * The application `bundled.test.ts` bundles and runs: it decodes and encodes one picture on a
- * thread and inline, warm, and prints whether they match and how much of each job's wall time
- * the calling thread spent busy, as one line of JSON. It also prints a line when it starts, so a
- * thread that imported the whole bundle would show up as a second start.
+ * The application `bundled.test.ts` bundles and runs: it decodes and encodes one picture inline
+ * and on a thread, three times each once warm, and prints one line of JSON with what they made
+ * and the CPU time each job took on the calling thread. It also prints a line when it starts,
+ * so a thread importing the whole bundle shows as a second start.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -31,22 +31,14 @@ function picture(): { width: number; height: number; data: Uint8ClampedArray } {
 }
 
 /**
- * The share of `job`'s wall time the calling thread was busy, from how late a 1 ms interval
- * fires: a thread doing the work itself is busy almost throughout.
+ * Milliseconds of CPU time the calling thread spends while `job` runs, its threads' work left
+ * out, so the figure holds on a machine busy with other work.
  */
-async function busy<T>(job: () => Promise<T>): Promise<{ share: number; value: T }> {
-	let late = 0;
-	let last = performance.now();
-	let interval = setInterval(() => {
-		let now = performance.now();
-		late += Math.max(0, now - last - 1);
-		last = now;
-	}, 1);
-	let started = performance.now();
-	let value = await job();
-	let wall = performance.now() - started;
-	clearInterval(interval);
-	return { share: late / wall, value };
+async function callerCpu(job: () => Promise<unknown>): Promise<number> {
+	let start = process.threadCpuUsage();
+	await job();
+	let used = process.threadCpuUsage(start);
+	return (used.user + used.system) / 1000;
 }
 
 let image = picture();
@@ -56,15 +48,21 @@ let report: Record<string, unknown> = {};
 for (let thread of [false, true]) {
 	await decode(bytes, { thread }).image();
 	await encode(image, { thread }).bytes();
-	let decoded = await busy(() => decode(bytes, { thread }).image());
-	let encoded = await busy(() => encode(image, { thread }).bytes());
+	let decodeCpu: number[] = [];
+	let encodeCpu: number[] = [];
+	for (let run = 0; run < 3; run++) {
+		decodeCpu.push(await callerCpu(() => decode(bytes, { thread }).image()));
+		encodeCpu.push(await callerCpu(() => encode(image, { thread }).bytes()));
+	}
+	let decoded = await decode(bytes, { thread }).image();
+	let encoded = await encode(image, { thread }).bytes();
 	report[String(thread)] = {
-		decodeBusy: decoded.share,
-		encodeBusy: encoded.share,
-		pixels: isFailure(decoded.value)
+		decodeCpu,
+		encodeCpu,
+		pixels: isFailure(decoded)
 			? 0
-			: decoded.value.data.data.reduce((sum, value) => (sum + value) % 1_000_003, 0),
-		bytes: isFailure(encoded.value) ? 0 : encoded.value.data.length,
+			: decoded.data.data.reduce((sum, value) => (sum + value) % 1_000_003, 0),
+		bytes: isFailure(encoded) ? 0 : encoded.data.length,
 	};
 }
 process.stdout.write(`${JSON.stringify(report)}\n`);
