@@ -10,10 +10,11 @@ npm add @sdxc/raster
 
 Text is set with fonts from [`@sdxc/font`](https://www.npmjs.com/package/@sdxc/font), which
 installs alongside. `toImage()` returns an [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image)
-`Image`, so the canvas encodes through whichever codec you install, such as
-[`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png). The
-canvas is TypeScript over typed arrays, with no WebAssembly, so it runs in Workers, Bun, Node and
-the browser.
+`Image`, so the canvas encodes through whichever codec you install:
+[`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png),
+[`@sdxc/jpeg`](https://www.npmjs.com/package/@sdxc/jpeg) or
+[`@sdxc/webp`](https://www.npmjs.com/package/@sdxc/webp). The canvas is TypeScript over typed
+arrays, with no WebAssembly, so it runs in Workers, Bun, Node and the browser.
 
 ## Usage
 
@@ -36,6 +37,7 @@ return new Response(encoded.stream(), { headers: { "content-type": "image/png" }
 ```typescript
 import { Canvas, color, radialGradient, TRANSPARENT } from "@sdxc/raster";
 
+let canvas = new Canvas(1200, 630);
 let glow = radialGradient({
 	center: [1020, 0],
 	radius: [720, 440],
@@ -66,12 +68,13 @@ canvas.mask(
 
 ```typescript
 import { parseFont } from "@sdxc/font";
-
+import { Canvas, color } from "@sdxc/raster";
 import { isFailure } from "@sdxc/result";
 
-let font = parseFont(fontBytes);
-if (isFailure(font)) return font;
+let font = parseFont(await (await fetch(fontUrl)).arrayBuffer());
+if (isFailure(font)) throw font.error;
 
+let canvas = new Canvas(1200, 630);
 let metrics = canvas.text("A title that may need two lines", {
 	font: font.data,
 	size: 76,
@@ -90,67 +93,334 @@ metrics.height; // where the next block starts
 The text wraps at spaces, shrinks in 2 px steps down to `minSize` until it fits `maxLines`, and
 ends with `…` when it still does not.
 
+### Draw an image into a shape
+
+```typescript
+import { Canvas, imagePattern, Path } from "@sdxc/raster";
+
+let canvas = new Canvas(1200, 630);
+let photo = { width: 420, height: 280, data: pixels }; // an @sdxc/image Image
+canvas.fillPath(
+	Path.roundedRect(60, 60, 420, 280, 20),
+	imagePattern({ image: photo, transform: [1, 0, 0, 1, 60, 60] }), // its corner at (60, 60)
+);
+```
+
 ## API
 
-### `new Canvas(width, height)`
+### `Canvas`
 
-A transparent image. Pixels are premultiplied floats blended source-over in sRGB, as browsers
-composite, and become bytes only on output.
+A fixed-size image to draw on. Pixels are premultiplied floats blended source-over in sRGB, as
+browsers composite, and become bytes only on output. Every method draws onto the innermost open
+layer, so any group of calls can be wrapped in `layer()` or `mask()` without changing them.
 
-- `fillRect(x, y, width, height, paint)` — fractional edges cover pixels partially.
-- `fillPath(path, paint, { rule })` — `"nonzero"` (default) or `"evenodd"`, with exact-area
-  antialiasing.
-- `layer({ opacity }, draw)` — draws offscreen and composites the result once.
-- `mask(paint, draw)` — composites what `draw` drew, scaled by the paint's alpha at each pixel.
-- `text(content, options)` and `measureText(content, options)` — return
-  `{ size, lines, width, height }`.
-- `toImage()` — an `@sdxc/image` `Image`: straight RGBA bytes in the `ImageData` layout, ready for
-  any codec's `encode`.
+#### `new Canvas(width: number, height: number)`
+
+A fully transparent canvas; paint a background first for an opaque image. Sizes are floored, with
+a minimum of 1. `width` and `height` are readable afterwards.
+
+#### `canvas.fillRect(x: number, y: number, width: number, height: number, paint: Raster.Paint): void`
+
+Fills an axis-aligned rectangle. Fractional edges cover their pixels partially, so a 1 px line
+placed between two pixels renders as two half-strength ones, as in a browser.
+
+#### `canvas.fillPath(path: Path, paint: Raster.Paint, options?: Raster.FillOptions): void`
+
+Fills a path with exact-area antialiasing; `options.rule` is `"nonzero"` (default) or
+`"evenodd"` for overlapping contours.
+
+#### `canvas.layer(options: Raster.LayerOptions, draw: () => void): void`
+
+Runs `draw` offscreen and composites the result once at `options.opacity` (0–1, default 1), so
+shapes that overlap inside the layer fade as one image instead of showing through each other.
+
+#### `canvas.mask(paint: Raster.Paint, draw: () => void): void`
+
+Runs `draw` offscreen and composites each pixel scaled by the paint's alpha there; a radial
+gradient to transparent fades the group out from its centre.
+
+#### `canvas.text(content: string, options: Raster.TextOptions): Raster.TextMetrics`
+
+Lays out and fills text, wrapping at spaces to `maxWidth`, shrinking toward `minSize` and then
+truncating with `…` to stay within `maxLines`. Each line fills as one path, so overlapping glyphs
+never double their ink. Returns the fitted size, lines and extent for placing what follows.
+
+#### `canvas.measureText(content: string, options: Raster.TextOptions): Raster.TextMetrics`
+
+The metrics `text` would return for the same options, without drawing; `paint` is ignored.
+
+#### `canvas.toImage(): Image`
+
+The canvas as straight RGBA bytes, the `ImageData` layout every `@sdxc/image` codec encodes.
+Layers still open are left out.
 
 ### `Path`
 
-`moveTo`, `lineTo`, `quadTo`, `cubicTo` and `close`, plus `Path.rect`, `Path.roundedRect` and
-`Path.from(commands)` for `@sdxc/font` glyph outlines. An open contour fills as if closed.
+Outlines to fill. An open contour fills as if closed, so `close()` is optional.
 
-`Path.fromSVG(d, { transform })` parses an SVG `d` attribute, arcs included, and throws a
-`RangeError` on malformed data. `transform` is an SVG `matrix(a b c d e f)` applied to every point:
+- `new Path()`: an empty path.
+- `moveTo(x, y)`, `lineTo(x, y)`, `quadTo(cx, cy, x, y)`, `cubicTo(c1x, c1y, c2x, c2y, x, y)`
+  and `close()`: build contours, each returning the path for chaining. `moveTo` closes the
+  contour before it.
+- `segments`: the flattened edges, four numbers per segment, for a caller that rasterizes
+  elsewhere.
+
+#### `Path.rect(x: number, y: number, width: number, height: number): Path`
+
+A rectangle as one clockwise contour.
+
+#### `Path.roundedRect(x: number, y: number, width: number, height: number, radius: number): Path`
+
+A rectangle with quarter-circle corners. The radius is capped at half the shorter side, so a
+large radius gives a pill, and a square with radius half its side gives a circle.
+
+#### `Path.from(commands: Iterable<Font.Command>, into?: Path): Path`
+
+Adopts an outline as `@sdxc/font`'s `font.path()` returns it; pass `into` to append many glyphs
+to one path and fill them in one call.
+
+#### `Path.fromSVG(d: string, options?: Raster.PathDataOptions): Path`
+
+Parses an SVG `d` attribute, arcs included, and throws a `RangeError` naming the position on
+malformed data. `options.transform` is an SVG `matrix(a b c d e f)` applied to every point:
 
 ```typescript
 /* A logo drawn in a 1024 viewBox, scaled to 64 px and placed at (40, 40). */
 canvas.fillPath(Path.fromSVG(d, { transform: [1 / 16, 0, 0, 1 / 16, 40, 40] }), color("#fff"));
 ```
 
-### `color(input)` / `withAlpha(color, opacity)` / `TRANSPARENT`
+### `color(input: string): Raster.Color`
 
-Parses `#rgb[a]`, `#rrggbb[aa]`, `rgb()`/`rgba()` and `oklch()` into straight-alpha sRGB, clipping
-out-of-gamut oklch. Throws a `RangeError` on anything else, since colours are written by hand.
+Parses `#rgb[a]`, `#rrggbb[aa]`, `rgb()`/`rgba()` and `oklch()`, comma or space separated with an
+optional `/ alpha`, into straight-alpha sRGB, clipping out-of-gamut oklch. Throws a `RangeError`
+naming the value on anything else, since colours are written by hand.
 
-### `linearGradient({ from, to, stops })` / `radialGradient({ center, radius, stops })`
+### `withAlpha(color: Raster.Color, opacity: number): Raster.Color`
 
-Paints whose stops are `[offset, color]` pairs, interpolated in premultiplied sRGB and padded
-with the end colours. A `[rx, ry]` radius makes an elliptical gradient.
+The same colour with its alpha multiplied by `opacity`, for a translucent variant of a token.
 
-### `imagePattern({ image, transform })`
+### `TRANSPARENT: Raster.Color`
 
-A paint from an `@sdxc/image` `Image`, as any codec's `decode(bytes).image()` resolves to it, placed on the canvas
-by a `matrix(a b c d e f)` transform; fill a `Path.roundedRect` with it to draw a screenshot with
-rounded corners. An image drawn at its size or larger is sampled bilinearly. One drawn smaller,
-such as a 1200 px photo in a 420 px slot, averages the area each canvas pixel covers, so fine
-detail turns into its average tone instead of moiré.
+Fully transparent black, the end stop of a gradient that fades out.
+
+### `linearGradient(options: { from, to, stops }): Raster.LinearGradient`
+
+A gradient along the line from `from` to `to`, both `[x, y]`. Stops are `[offset, color]` pairs,
+interpolated in premultiplied sRGB and padded with the end colours past both ends.
+
+### `radialGradient(options: { center, radius, stops }): Raster.RadialGradient`
+
+A gradient outward from `center`, reaching offset 1 at `radius`; a `[rx, ry]` radius makes it
+elliptical, as CSS `radial-gradient(rx ry at x y)` does.
+
+### `imagePattern(options: { image, transform? }): Raster.ImagePattern`
+
+A paint from an `@sdxc/image` `Image`, as any codec's `decode(bytes).image()` resolves to it,
+placed on the canvas by a `matrix(a b c d e f)` transform (default identity). An image drawn at
+its size or larger is sampled bilinearly; one drawn smaller, such as a 1200 px photo in a 420 px
+slot, averages the area each canvas pixel covers, so fine detail turns into its average tone
+instead of moiré. Edges clamp, so a slightly larger shape shows no seam.
 
 The canvas reads an image's pixels once per `Image` object and reuses what it learned for later
 fills of the same object. To draw pixels you changed in place, pass a new `Image` object.
+
+### Types
+
+All in the `Raster` namespace:
+
+- `Raster.Color`: `{ r, g, b, a }`, straight-alpha sRGB, every channel 0–1
+- `Raster.Point`: `[x, y]` in canvas pixels, y down
+- `Raster.Matrix`: `[a, b, c, d, e, f]` in SVG `matrix()` order, mapping `(x, y)` to
+  `(a·x + c·y + e, b·x + d·y + f)`
+- `Raster.Stop`: `[offset, color]`, the offset 0–1
+- `Raster.LinearGradient`, `Raster.RadialGradient` and `Raster.ImagePattern`: the paints the
+  functions above build, told apart by `kind`
+- `Raster.Paint`: a `Color` or any of those three
+- `Raster.FillOptions`: `{ rule?: "nonzero" | "evenodd" }`
+- `Raster.LayerOptions`: `{ opacity?: number }`
+- `Raster.PathDataOptions`: `{ transform?: Matrix }`
+- `Raster.TextMetrics`: `{ size, lines, width, height }`: the size after fitting, the lines as
+  wrapped, the widest line and line count times line height, in pixels
+
+#### `Raster.TextOptions`
+
+- `font`: a `Font` from `@sdxc/font`
+- `size`: pixels per em before any shrinking
+- `x`: the anchor `align` positions each line against
+- `y`: the first line's baseline
+- `align`: `"start"` (default), `"center"` or `"end"`
+- `tracking`: extra pixels after every glyph at `size`, scaled down with the text when it shrinks
+- `lineHeight`: baseline distance as a multiple of the fitted size, default `1.15`
+- `maxWidth`: wraps at spaces to this width; without it the text stays on one line
+- `maxLines`: shrinks, then truncates with an ellipsis, to stay within this many lines
+- `minSize`: the smallest size shrinking may reach, default `size`
+- `kerning`: applies the font's pair kerning, default `true`
+- `paint`: what `text` fills with; without it `text` only measures
+
+## Pattern: A Social Card From Fetched Images
+
+A link-preview card for an article: a background photo and an avatar fetched from their URLs,
+decoded whatever their format, resized to their slots, then a title and byline set in a fetched
+font. The same canvas encodes as PNG for flat colors and text, or as JPEG or WebP when a photo
+fills it.
+
+```typescript
+import type { Image } from "@sdxc/image";
+
+import { parseFont } from "@sdxc/font";
+import { Images } from "@sdxc/image";
+import { resize } from "@sdxc/image/resize";
+import { jpeg } from "@sdxc/jpeg";
+import { png } from "@sdxc/png";
+import { Canvas, color, imagePattern, linearGradient, Path, withAlpha } from "@sdxc/raster";
+import { isFailure } from "@sdxc/result";
+import { webp } from "@sdxc/webp";
+
+let images = new Images([png, jpeg, webp]);
+
+/** Decodes a remote image of any registered format and scales it to cover `width` × `height`. */
+async function fetchImage(url: string, width: number, height: number): Promise<Image | null> {
+	let response = await fetch(url);
+	if (!response.ok || !response.body) return null;
+	let image = await resize(images.decode(response.body), { width, height }).image();
+	return isFailure(image) ? null : image.data;
+}
+
+export async function socialCard(post: {
+	title: string;
+	author: string;
+	coverUrl: string;
+	avatarUrl: string;
+	fontUrl: string;
+}): Promise<Response> {
+	let [cover, avatar, fontBytes] = await Promise.all([
+		fetchImage(post.coverUrl, 1200, 630),
+		fetchImage(post.avatarUrl, 96, 96),
+		fetch(post.fontUrl).then((response) => response.arrayBuffer()),
+	]);
+	let font = parseFont(fontBytes);
+	if (isFailure(font)) return new Response(font.error.message, { status: 500 });
+
+	let canvas = new Canvas(1200, 630);
+	let ink = color("#0b0c10");
+	canvas.fillRect(0, 0, 1200, 630, ink);
+	if (cover) canvas.fillRect(0, 0, 1200, 630, imagePattern({ image: cover }));
+	canvas.fillRect(
+		0,
+		0,
+		1200,
+		630,
+		linearGradient({
+			from: [0, 120],
+			to: [0, 630],
+			stops: [
+				[0, withAlpha(ink, 0)],
+				[1, withAlpha(ink, 0.9)],
+			],
+		}),
+	);
+
+	let title = canvas.text(post.title, {
+		font: font.data,
+		size: 72,
+		minSize: 48,
+		maxLines: 3,
+		maxWidth: 1040,
+		x: 80,
+		y: 220,
+		tracking: -2,
+		paint: color("#f4f4f6"),
+	});
+
+	let top = 220 + title.height; // the title's lines, then the byline
+	if (avatar) {
+		canvas.fillPath(
+			Path.roundedRect(80, top, 96, 96, 48),
+			imagePattern({ image: avatar, transform: [1, 0, 0, 1, 80, top] }),
+		);
+	}
+	canvas.text(post.author, {
+		font: font.data,
+		size: 32,
+		x: 200,
+		y: top + 60,
+		paint: color("#c8c9d1"),
+	});
+
+	let card = jpeg.encode(canvas.toImage(), { quality: 86, subsampling: "4:4:4" });
+	// or png.encode(canvas.toImage()) for flat art, webp.encode(canvas.toImage(), { quality: 80 })
+	return new Response(card.stream(), {
+		headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" },
+	});
+}
+```
+
+## Pattern: Stack Text Blocks
+
+`measureText` answers the size and height a block will take before drawing it, so a layout can
+choose a position from the blocks above it, or center a group vertically.
+
+```typescript
+import type { Font } from "@sdxc/font";
+import type { Raster } from "@sdxc/raster";
+
+import { Canvas, color } from "@sdxc/raster";
+
+function drawCentered(canvas: Canvas, font: Font, title: string, subtitle: string) {
+	let gap = 24;
+	let heading: Raster.TextOptions = {
+		font,
+		size: 64,
+		minSize: 40,
+		maxLines: 2,
+		maxWidth: 960,
+		x: canvas.width / 2,
+		y: 0,
+		align: "center",
+	};
+	let byline: Raster.TextOptions = { ...heading, size: 28, minSize: 28, maxWidth: 840 };
+
+	let headingBox = canvas.measureText(title, heading);
+	let bylineBox = canvas.measureText(subtitle, byline);
+	let top = (canvas.height - (headingBox.height + gap + bylineBox.height)) / 2;
+
+	canvas.text(title, { ...heading, y: top + headingBox.size, paint: color("#fff") });
+	canvas.text(subtitle, {
+		...byline,
+		y: top + headingBox.height + gap + bylineBox.size,
+		paint: color("#a1a1aa"),
+	});
+}
+```
+
+## Pattern: Fill Glyphs Yourself
+
+`canvas.text` covers wrapped, aligned runs. For a single glyph or a line laid out by
+`@sdxc/font/shaping`, turn each glyph outline into a `Path` and fill the run as one shape.
+
+```typescript
+import { parseFont } from "@sdxc/font";
+import { Canvas, color, Path } from "@sdxc/raster";
+import { unwrap } from "@sdxc/result";
+
+let font = unwrap(parseFont(fontBytes));
+let canvas = new Canvas(400, 120);
+let line = font.layout("Hello", 64);
+let path = new Path();
+for (let glyph of line.glyphs) Path.from(font.path(glyph.glyph, 64, 20 + glyph.x, 90), path);
+canvas.fillPath(path, color("#111"));
+```
 
 ## Performance
 
 The steps of a 1200 × 630 social card, each drawn on a new canvas and read back with
 `toImage()`, against [pureimage](https://www.npmjs.com/package/pureimage), the other canvas on npm
-written in JavaScript, and two native renderers as a reference: @napi-rs/canvas (Skia) and
-@resvg/resvg-js, which renders SVG, so its time includes parsing the document, loading the font and
-decoding the photos embedded as PNG. The photos reach this package as new `Image` objects on every
-call, as a card built from freshly decoded images draws them, so nothing carries over between calls.
-The cases are in `bench/cases.ts`; time them under Vitest with
-`vp test bench --run --project packages packages/raster/bench`.
+written in JavaScript, and two native renderers as a reference:
+[@napi-rs/canvas](https://www.npmjs.com/package/@napi-rs/canvas) (Skia) and
+[@resvg/resvg-js](https://www.npmjs.com/package/@resvg/resvg-js), which renders SVG, so its time
+includes parsing the document, loading the font and decoding the photos embedded as PNG. The
+photos reach this package as new `Image` objects on every call, as a card built from freshly
+decoded images draws them, so nothing carries over between calls.
 
 <!-- bench:start -->
 
