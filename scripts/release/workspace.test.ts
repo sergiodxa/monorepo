@@ -224,6 +224,25 @@ describe("collectExportTargets", () => {
 		]);
 	});
 
+	test("includes the targets of an imports map after the exports", () => {
+		let targets = collectExportTargets({
+			name: "@sdxc/example",
+			exports: { ".": "./src/index.ts" },
+			imports: {
+				"#platform/zlib": {
+					node: "./src/platform/zlib.node.ts",
+					default: "./src/platform/zlib.web.ts",
+				},
+			},
+		});
+
+		expect(targets).toEqual([
+			"./src/index.ts",
+			"./src/platform/zlib.node.ts",
+			"./src/platform/zlib.web.ts",
+		]);
+	});
+
 	test("accepts a bare string exports field and a string bin", () => {
 		expect(
 			collectExportTargets({

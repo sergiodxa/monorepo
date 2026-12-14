@@ -33,8 +33,11 @@ import type { Package, PackageManifest } from "./workspace.js";
 import { nonTypeScriptTargets } from "./manifest.js";
 import { collectExportTargets, SHIPPED_FOLDERS } from "./workspace.js";
 
-/** Test files under `src/`, left out of the program so nothing test-only reaches `dist/`. */
-const TEST_FILE = /\.(?:workers\.)?test\.tsx?$/;
+/**
+ * Test files under `src/`, and the `*.cases.ts` and `*.probe.ts` modules that share one suite
+ * across runtimes, left out of the program so nothing test-only reaches `dist/`.
+ */
+const TEST_FILE = /\.(?:test|cases|probe)\.tsx?$/;
 
 /** The emitted files whose specifiers a consumer's loader resolves. */
 const EMITTED_FILE = /\.(?:js|d\.ts)$/;

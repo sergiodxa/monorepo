@@ -1,7 +1,7 @@
 /**
- * Builds two real packages into a staging directory and loads the result under Node, the one
- * check that proves emitted specifiers, declaration files and the rewritten manifest agree.
- * The staging directory lives under the OS temp dir and is removed afterwards.
+ * Builds real packages into a staging directory and loads the result under Node and Bun, the
+ * one check that proves emitted specifiers, declaration files, the rewritten manifest and its
+ * per-runtime `imports` agree. The staging directory lives under the OS temp dir and is removed.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,6 +14,7 @@ import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
+import ts from "typescript";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import type { Package, PackageManifest } from "./workspace.js";
@@ -36,6 +37,7 @@ const GIT_HEAD = "0".repeat(40);
 let stagingRoot = "";
 let typesDir = "";
 let resultDir = "";
+let zipDir = "";
 
 function packageNamed(packages: Package[], name: string): Package {
 	let pkg = packages.find((candidate) => candidate.name === name);
@@ -67,6 +69,8 @@ beforeAll(async () => {
 	let packages = await unwrap(readPackages(ROOT));
 	await stage(packageNamed(packages, "@sdxc/types"), {}, typesDir);
 	await stage(packageNamed(packages, "@sdxc/result"), { "@sdxc/types": VERSION }, resultDir);
+	zipDir = join(stagingRoot, "zip");
+	await stage(packageNamed(packages, "@sdxc/zip"), { "@sdxc/result": VERSION }, zipDir);
 }, 120_000);
 
 afterAll(async () => {
@@ -124,6 +128,85 @@ describe("buildPackage", () => {
 			]),
 		).resolves.toBeDefined();
 	}, 30_000);
+});
+
+/**
+ * Run inside the staged `@sdxc/zip` by each runtime: where `#platform/crc32` resolved, which
+ * variant answered, and the checksum the public `crc32` computes through it.
+ */
+const PLATFORM_PROBE = `
+let { crc32 } = await import("./dist/crc32.js");
+let platform = (await import("#platform/crc32")).default;
+process.stdout.write(JSON.stringify({
+	resolved: import.meta.resolve("#platform/crc32").split("/dist/")[1],
+	variant: platform.variant,
+	check: crc32(new TextEncoder().encode("123456789")),
+}));
+`;
+
+/** Runs the platform probe in the staged zip package with `command` and its arguments. */
+async function probePlatform(command: string, args: string[] = []) {
+	let { stdout } = await execFileAsync(command, [...args, join(zipDir, "probe.mjs")], {
+		cwd: zipDir,
+	});
+	return JSON.parse(stdout) as { resolved: string; variant: string; check: number };
+}
+
+describe("a package with #platform imports", () => {
+	test("publishes its imports map pointing at the emitted variants", async () => {
+		let manifest = await stagedManifest(zipDir);
+
+		expect(manifest.imports).toEqual({
+			"#platform/crc32": {
+				workerd: "./dist/platform/crc32.web.js",
+				browser: "./dist/platform/crc32.web.js",
+				bun: "./dist/platform/crc32.node.js",
+				node: "./dist/platform/crc32.node.js",
+				default: "./dist/platform/crc32.web.js",
+			},
+		});
+		for (let variant of ["crc32.web", "crc32.node"]) {
+			expect(existsSync(join(zipDir, `dist/platform/${variant}.js`))).toBe(true);
+			expect(existsSync(join(zipDir, `dist/platform/${variant}.d.ts`))).toBe(true);
+		}
+	});
+
+	test("leaves the shared cases and the Bun probe out of dist", () => {
+		expect(globSync("**/*.{cases,probe,test}.*", { cwd: join(zipDir, "dist") })).toEqual([]);
+	});
+
+	test("resolves each runtime's variant and answers the same checksum", async () => {
+		await writeFile(join(zipDir, "probe.mjs"), PLATFORM_PROBE);
+
+		let runs = await Promise.all([
+			probePlatform(process.execPath),
+			probePlatform("bun"),
+			probePlatform(process.execPath, ["--conditions=workerd"]),
+			probePlatform(process.execPath, ["--conditions=browser"]),
+		]);
+
+		expect(runs.map((run) => run.resolved)).toEqual([
+			"platform/crc32.node.js",
+			"platform/crc32.node.js",
+			"platform/crc32.web.js",
+			"platform/crc32.web.js",
+		]);
+		expect(runs.map((run) => run.check)).toEqual(Array(4).fill(0xcbf43926));
+	}, 30_000);
+
+	test("types each variant from its emitted declaration file", () => {
+		let containing = join(zipDir, "dist/crc32.d.ts");
+		let resolved = (moduleResolution: ts.ModuleResolutionKind, module: ts.ModuleKind) =>
+			ts.resolveModuleName("#platform/crc32", containing, { module, moduleResolution }, ts.sys)
+				.resolvedModule?.resolvedFileName;
+
+		expect(resolved(ts.ModuleResolutionKind.Bundler, ts.ModuleKind.ESNext)).toBe(
+			join(zipDir, "dist/platform/crc32.web.d.ts"),
+		);
+		expect(resolved(ts.ModuleResolutionKind.NodeNext, ts.ModuleKind.NodeNext)).toBe(
+			join(zipDir, "dist/platform/crc32.node.d.ts"),
+		);
+	});
 });
 
 describe("checkDistSpecifiers", () => {

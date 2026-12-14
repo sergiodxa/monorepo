@@ -68,6 +68,8 @@ export interface PackageManifest {
 	type?: string;
 	bin?: string | Record<string, string>;
 	exports?: ExportTarget;
+	/** Package-private `#` specifiers, such as the per-runtime `#platform/*` variants. */
+	imports?: Record<string, ExportTarget>;
 	scripts?: Record<string, string>;
 	dependencies?: Record<string, string>;
 	devDependencies?: Record<string, string>;
@@ -276,13 +278,14 @@ export function topologicalOrder(
 }
 
 /**
- * Every string target under `exports` and `bin`, in document order and without duplicates:
- * subpath and condition maps are recursed, fallback arrays flattened, `null` blocks skipped,
- * and `*` patterns kept verbatim for the caller to interpret.
+ * Every string target under `exports`, `imports` and `bin`, in document order and without
+ * duplicates: subpath and condition maps are recursed, fallback arrays flattened, `null`
+ * blocks skipped, and `*` patterns kept verbatim for the caller to interpret.
  */
 export function collectExportTargets(manifest: PackageManifest): string[] {
 	let targets = new Set<string>();
 	collectTargets(manifest.exports, targets);
+	collectTargets(manifest.imports, targets);
 	if (typeof manifest.bin === "string") targets.add(manifest.bin);
 	else if (manifest.bin !== undefined) {
 		for (let target of Object.values(manifest.bin)) targets.add(target);

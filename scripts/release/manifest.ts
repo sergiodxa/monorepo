@@ -1,6 +1,6 @@
 /**
  * The manifest a package publishes with, generated from its workspace manifest at release
- * time: export and bin targets move from `src/*.ts` to `dist/*.js`, `workspace:` ranges become
+ * time: export, import and bin targets move from `src/*.ts` to `dist/*.js`, `workspace:` ranges become
  * the exact versions shipping alongside, and the registry-only fields — repository, docs page,
  * author and funding — are stamped in.
  *
@@ -69,6 +69,11 @@ export function publishManifest(
 		if (isFailure(rewritten)) return rewritten;
 		output.exports = rewritten.data;
 	}
+	if (source.imports !== undefined) {
+		let rewritten = rewriteExports(source.imports);
+		if (isFailure(rewritten)) return rewritten;
+		output.imports = rewritten.data as Record<string, ExportTarget>;
+	}
 	if (source.bin !== undefined) {
 		let bin = rewriteBin(source.bin);
 		if (isFailure(bin)) return bin;
@@ -112,12 +117,15 @@ export function rewriteTarget(target: string): Result<string, Error> {
 	return success(target);
 }
 
-/** The export and bin targets the build copies verbatim into the staged package. */
+/** The export, import and bin targets the build copies verbatim into the staged package. */
 export function nonTypeScriptTargets(manifest: PackageManifest): string[] {
 	return collectExportTargets(manifest).filter((target) => !TYPESCRIPT_TARGET.test(target));
 }
 
-/** `exports` with every string target rewritten, the first refused target ending the walk. */
+/**
+ * `exports` or `imports` with every string target rewritten, the first refused target ending
+ * the walk; the keys, condition order included, stay exactly as written.
+ */
 function rewriteExports(entry: ExportTarget): Result<ExportTarget, Error> {
 	if (entry === null) return success(null);
 	if (typeof entry === "string") return rewriteTarget(entry);

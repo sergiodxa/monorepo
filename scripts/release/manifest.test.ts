@@ -83,6 +83,36 @@ describe("publishManifest", () => {
 		expect(publish({ exports }).exports).toEqual({ "./general/*": "./dist/general/*.js" });
 	});
 
+	test("rewrites every platform variant of an imports map to dist, keeping the condition order", () => {
+		let imports = {
+			"#platform/crc32": {
+				workerd: "./src/platform/crc32.web.ts",
+				browser: "./src/platform/crc32.web.ts",
+				bun: "./src/platform/crc32.node.ts",
+				node: "./src/platform/crc32.node.ts",
+				default: "./src/platform/crc32.web.ts",
+			},
+		};
+
+		let rewritten = publish({ imports }).imports?.["#platform/crc32"];
+
+		expect(rewritten).toEqual({
+			workerd: "./dist/platform/crc32.web.js",
+			browser: "./dist/platform/crc32.web.js",
+			bun: "./dist/platform/crc32.node.js",
+			node: "./dist/platform/crc32.node.js",
+			default: "./dist/platform/crc32.web.js",
+		});
+		expect(Object.keys(rewritten ?? {})).toEqual(["workerd", "browser", "bun", "node", "default"]);
+	});
+
+	test("refuses an imports target that is TypeScript outside src", () => {
+		let result = attempt({ imports: { "#platform/x": { default: "./lib/x.ts" } } });
+
+		expect(isFailure(result)).toBe(true);
+		if (isFailure(result)) expect(result.error.message).toContain("./lib/x.ts");
+	});
+
 	test("rewrites bin targets into npm's canonical form, whether a map or a single path", () => {
 		expect(publish({ bin: { spec: "./src/cli.ts" } }).bin).toEqual({ spec: "dist/cli.js" });
 		expect(publish({ bin: "./src/cli.ts" }).bin).toBe("dist/cli.js");
