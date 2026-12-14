@@ -74,7 +74,7 @@ async function roundTrip(bytes: Uint8Array) {
 describe("encode", () => {
 	test("an image with transparency round-trips as RGBA", async () => {
 		let source = image(7, 5, (x, y) => [x * 30, y * 50, (x * y) % 256, (x + y) * 20]);
-		let bytes = await file(encode(source));
+		let bytes = await file(encode(source, { palette: false }));
 		expect(bytes[25]).toBe(6);
 		let decoded = await roundTrip(bytes);
 		expect(decoded).toEqual(source);
@@ -82,7 +82,7 @@ describe("encode", () => {
 
 	test("an opaque image is written as RGB and reads back opaque", async () => {
 		let source = image(4, 3, (x, y) => [x * 60, y * 80, 200, 255]);
-		let bytes = await file(encode(source));
+		let bytes = await file(encode(source, { palette: false }));
 		expect(bytes[24]).toBe(8);
 		expect(bytes[25]).toBe(2);
 		expect(await roundTrip(bytes)).toEqual(source);
@@ -99,7 +99,7 @@ describe("encode", () => {
 		let bytes = await file(
 			encode(
 				image(1, 1, () => [0, 0, 0, 255]),
-				{ text: { Software: "sdxc" } },
+				{ text: { Software: "sdxc" }, palette: false },
 			),
 		);
 		expect(chunks(bytes).map((chunk) => chunk.type)).toEqual(["IHDR", "tEXt", "IDAT", "IEND"]);

@@ -104,6 +104,9 @@ level setting. Nothing throws: an invalid image (a dimension that is not a posit
 
 - `options.alpha`: `"auto"` (default) drops the alpha channel when every pixel of an `Image` is
   opaque, or when a `DecodedImage`'s header declares no alpha; `"keep"` writes it anyway
+- `options.palette`: `true` (default) writes an image of 256 or fewer distinct colors as an indexed
+  PNG at 1, 2, 4 or 8 bits per pixel, with `tRNS` for its translucent entries; `false` always
+  writes truecolor
 - `options.text`: `tEXt` entries, such as `{ Software: "My App" }`; keywords are 1–79 Latin-1
   characters, values Latin-1 with no NUL
 - `options.signal`, `options.budget`: see above

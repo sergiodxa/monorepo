@@ -209,7 +209,7 @@ describe("encode", () => {
 
 	test("an opaque decoding source is written without alpha", async () => {
 		let bytes = await file(encode(sample(10, 10, true)));
-		let transcoded = await file(encode(decode(bytes)));
+		let transcoded = await file(encode(decode(bytes), { palette: false }));
 		expect(transcoded[25]).toBe(2);
 	});
 

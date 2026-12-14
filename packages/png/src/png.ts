@@ -20,6 +20,14 @@ export namespace PNG {
 		 */
 		alpha?: "auto" | "keep";
 		/**
+		 * Writes an image of 256 or fewer distinct RGBA values as an indexed PNG (`PLTE`, plus
+		 * `tRNS` for its translucent entries) at 1, 2, 4 or 8 bits per pixel; `false` always
+		 * writes truecolor. `alpha: "keep"` writes RGBA either way.
+		 *
+		 * @default true
+		 */
+		palette?: boolean;
+		/**
 		 * Text written as one `tEXt` chunk per entry. Keywords are 1–79 Latin-1 characters;
 		 * values are Latin-1 with no NUL.
 		 *

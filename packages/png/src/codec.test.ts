@@ -88,7 +88,7 @@ describe("probe", () => {
 	});
 
 	test("reads only up to the first IDAT", async () => {
-		let bytes = await file(encode(filled(4, 4, [0, 0, 0, 128])));
+		let bytes = await file(encode(filled(4, 4, [0, 0, 0, 128]), { palette: false }));
 		let head = bytes.subarray(0, SIGNATURE.length + 25 + 8);
 		expect(unwrap(probe(head)).width).toBe(4);
 	});

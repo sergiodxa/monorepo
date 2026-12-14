@@ -1,7 +1,7 @@
 /**
- * Writes an `Image`, or the rows of a `DecodedImage` as they decode, as a non-interlaced
- * 8-bit PNG: RGB when the pixels are opaque, RGBA otherwise. Each scanline takes the filter
- * libpng's heuristic picks, and filtered rows reach the platform's compressor in batches.
+ * Writes an `Image`, or the rows of a `DecodedImage` as they decode, as a non-interlaced PNG:
+ * indexed when it has 256 or fewer colors, else 8-bit RGB when opaque and RGBA otherwise. Each
+ * truecolor scanline takes libpng's heuristic filter; rows reach the compressor in batches.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,10 +12,12 @@ import type { Result } from "@sdxc/result";
 import { createSlicer, EncodedImage, ImageError } from "@sdxc/image";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 
+import type { Palette } from "./palette.js";
 import type { PNG } from "./png.js";
 
 import { SIGNATURE, writeChunk } from "./chunks.js";
 import { chooseFilter, filterRow } from "./filters.js";
+import { countBands } from "./palette.js";
 
 /** What every encode's errors and blob report. */
 export const FORMAT: EncodedImage.Format = { format: "png", mimeType: "image/png" };
@@ -48,12 +50,14 @@ const KEYWORD_PATTERN = /^[\x21-\x7e\xa1-\xff](?:[\x21-\x7e\xa1-\xff]| (?! ))*(?
  * Encodes pixels as a PNG file. Returns at once; the work starts when a reader is called. An
  * `Image` drops its alpha channel under `alpha: "auto"` when every pixel is opaque; a
  * `DecodedImage` is encoded band by band as it decodes, with alpha when its header declares
- * any. A well-formed image always encodes unless aborted. An invalid image fails the readers
- * with `"corrupt"`; an `alpha` other than `"auto"` or `"keep"`, or `text` holding something
+ * any. An image of 256 or fewer distinct colors is written indexed unless `palette` is false or
+ * `alpha` is `"keep"`; a decode is then held until its last row. A well-formed image always
+ * encodes unless aborted. An invalid image fails the readers with `"corrupt"`; an `alpha` other
+ * than `"auto"` or `"keep"`, a `palette` other than a boolean, or `text` holding something
  * `tEXt` cannot record, fails them with `"unsupported"` naming the option.
  *
  * @param input - Straight RGBA pixels, top row first, whole or still decoding
- * @param options - Alpha handling, `tEXt` entries, `signal` and `budget`
+ * @param options - Alpha and palette handling, `tEXt` entries, `signal` and `budget`
  * @returns The readers: `bytes()` and `stream()`
  * @example let file = await encode(canvas.toImage()).bytes()
  * @example return new Response(encode(image, { text: { Software: "My App" } }).stream())
@@ -76,12 +80,16 @@ function isImage(input: Image | DecodedImage): input is Image {
 	return !("image" in input && typeof input.image === "function");
 }
 
-/** The source's rows: the size, the channels to write, and the bands in order. */
+/**
+ * The source's rows: the size, the channels to write, and the bands in order, with the palette
+ * they are written through when the image has 256 or fewer colors.
+ */
 interface Source {
 	width: number;
 	height: number;
 	channels: number;
 	bands: ReadableStream<ImageBand>;
+	palette?: Palette;
 }
 
 /**
@@ -133,7 +141,14 @@ async function encodeJob(
 		let message = `options.alpha must be "auto" or "keep", got ${String(alpha)}`;
 		return failure(new ImageError("png", "unsupported", message));
 	}
+	let { palette } = options;
+	if (palette !== undefined && typeof palette !== "boolean") {
+		let message = `options.palette must be a boolean, got ${String(palette)}`;
+		return failure(new ImageError("png", "unsupported", message));
+	}
 	let source = await sourceOf(job, image, alpha);
+	if (isFailure(source)) return source;
+	if (palette !== false && alpha !== "keep") source = await indexed(source.data, job);
 	if (isFailure(source)) return source;
 	let { width, height, channels } = source.data;
 	if (!isDimension(width) || !isDimension(height)) {
@@ -142,7 +157,10 @@ async function encodeJob(
 		return failure(new ImageError("png", "unsupported", message));
 	}
 	job.write(SIGNATURE);
-	job.write(writeChunk("IHDR", header(width, height, channels)));
+	let colors = source.data.palette;
+	job.write(writeChunk("IHDR", header(width, height, channels, colors?.depth)));
+	if (colors) job.write(writeChunk("PLTE", colors.plte));
+	if (colors?.trns) job.write(writeChunk("tRNS", colors.trns));
 	for (let chunk of text.data) job.write(chunk);
 
 	let compressor = new CompressionStream("deflate");
@@ -174,23 +192,39 @@ async function encodeJob(
 }
 
 /**
+ * The source written through a palette when its colors fit one, counted as its bands arrive;
+ * otherwise the source as it was, its bands replayed from the first.
+ */
+async function indexed(source: Source, job: EncodedImage.Job): Promise<Result<Source, ImageError>> {
+	let slicer = createSlicer("png", {
+		signal: job.signal,
+		budget: job.budget,
+		pixelsPerMs: ENCODE_BYTES_PER_MS,
+	});
+	let counted = await countBands(source.bands, slicer);
+	if (isFailure(counted)) return counted;
+	let { palette, bands } = counted.data;
+	return success({ ...source, bands, palette });
+}
+
+/**
  * Filters every row of `source` with the filter libpng's heuristic picks, each preceded by
  * its filter type byte, and hands them to `send` in batches of about `BATCH_SIZE` bytes. RGBA
  * rows are read in place; RGB rows are packed into two alternating buffers so the row above
- * survives.
+ * survives. Indexed rows are packed into two alternating buffers too.
  */
 async function filterRows(
 	source: Source,
 	job: EncodedImage.Job,
 	send: (batch: Uint8Array) => Promise<void>,
 ): Promise<Result<void, ImageError>> {
-	let { width, height, channels } = source;
+	let { width, height, channels, palette } = source;
 	let slicer = createSlicer("png", {
 		signal: job.signal,
 		budget: job.budget,
 		pixelsPerMs: ENCODE_BYTES_PER_MS,
 	});
-	let stride = width * channels;
+	let stride = palette ? palette.rowLength(width) : width * channels;
 	let rowsPerBatch = Math.max(1, Math.floor(BATCH_SIZE / (stride + 1)));
 	let current = new Uint8Array(stride);
 	let packed = new Uint8Array(stride);
@@ -207,13 +241,17 @@ async function filterRows(
 			let band = next.data.value;
 			let pixels = new Uint8Array(band.data.buffer, band.data.byteOffset, band.data.length);
 			for (let j = 0; j < band.height && y < height; j++, y++) {
-				let row = scanline(pixels, j * width * 4, width, channels, current);
-				let type = chooseFilter(row, previous, channels);
+				let start = j * width * 4;
+				let row = palette
+					? palette.pack(pixels, start, width, current)
+					: scanline(pixels, start, width, channels, current);
+				let bpp = palette ? 1 : channels;
+				let type = palette ? indexedFilter(row, previous) : chooseFilter(row, previous, bpp);
 				batch[filled] = type;
-				filterRow(type, row, previous, channels, batch.subarray(filled + 1, filled + 1 + stride));
+				filterRow(type, row, previous, bpp, batch.subarray(filled + 1, filled + 1 + stride));
 				filled += stride + 1;
 				previous = row;
-				if (channels === 3) [current, packed] = [packed, current];
+				if (palette || channels === 3) [current, packed] = [packed, current];
 				if (filled === batch.length) {
 					await send(batch);
 					batch = new Uint8Array(Math.min(rowsPerBatch, height - y - 1) * (stride + 1));
@@ -233,6 +271,16 @@ async function filterRows(
 	}
 	if (filled > 0) await send(batch.subarray(0, filled));
 	return success(undefined);
+}
+
+/**
+ * The filter for a row of palette indices: Up when it repeats the row above, which turns it into
+ * zeros, and None otherwise, since differences between indices predict nothing.
+ */
+function indexedFilter(row: Uint8Array, previous: Uint8Array | undefined): number {
+	if (!previous) return 0;
+	for (let index = 0; index < row.length; index++) if (row[index] !== previous[index]) return 0;
+	return 2;
 }
 
 /** The error a source's bands failed with, as an `ImageError`. */
@@ -312,14 +360,18 @@ function isOpaque(data: Uint8ClampedArray): boolean {
 	return true;
 }
 
-/** The `IHDR` payload: 8 bits per channel, color type 2 or 6, deflate, filter method 0, no interlace. */
-function header(width: number, height: number, channels: number): Uint8Array {
+/**
+ * The `IHDR` payload: color type 3 at `depth` bits per index when a palette is written,
+ * otherwise 8 bits per channel with color type 2 or 6; deflate, filter method 0, no interlace.
+ */
+function header(width: number, height: number, channels: number, depth?: number): Uint8Array {
 	let bytes = new Uint8Array(13);
 	let view = new DataView(bytes.buffer);
 	view.setUint32(0, width);
 	view.setUint32(4, height);
-	bytes[8] = 8;
-	bytes[9] = channels === 3 ? 2 : 6;
+	let truecolor = channels === 3 ? 2 : 6;
+	bytes[8] = depth ?? 8;
+	bytes[9] = depth ? 3 : truecolor;
 	return bytes;
 }
 
