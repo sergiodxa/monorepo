@@ -9,7 +9,7 @@
 import type { DecodedImage, Image, ImageBand, ImageCodec, Slicer } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
-import { EncodedImage, ImageError, createSlicer } from "@sdxc/image";
+import { EncodedImage, ImageError, createSlicer, keptMetadata } from "@sdxc/image";
 import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Encoder } from "./encoder.js";
@@ -25,6 +25,7 @@ import {
 	writeHeaders,
 	writeProgressiveScan,
 } from "./encoder.js";
+import { metadataSegments } from "./metadata.js";
 
 export { scaleTable } from "./encoder.js";
 
@@ -74,7 +75,10 @@ function isDecodedImage(input: Image | DecodedImage): input is DecodedImage {
  * `quality` from 1 to 100, a known `subsampling`, and a `background` of three channels 0–255.
  */
 function invalidOptions(options: JPEG.EncodeOptions): ImageError | undefined {
-	let { quality, subsampling, background } = options;
+	let { quality, subsampling, background, metadata } = options;
+	if (metadata !== undefined && metadata !== "strip" && metadata !== "keep") {
+		return unsupported(`options.metadata must be "strip" or "keep", got ${String(metadata)}`);
+	}
 	if (quality !== undefined && !inRange(quality, 1, 100)) {
 		return unsupported(`options.quality must be a number from 1 to 100, got ${String(quality)}`);
 	}
@@ -126,10 +130,12 @@ async function encodeJob(
 	});
 	let width = image?.width ?? 0;
 	let height = image?.height ?? 0;
+	let segments: Uint8Array | undefined;
 	if (!image) {
 		let info = await job.info();
 		if (isFailure(info)) return info;
 		({ width, height } = info.data);
+		if (options.metadata === "keep") segments = metadataSegments(keptMetadata(info.data));
 	}
 	if (!isDimension(width) || !isDimension(height)) {
 		return failure(
@@ -138,7 +144,7 @@ async function encodeJob(
 	}
 	let encoder = createEncoder(width, height, options);
 	let writer = new BitWriter(Math.min(width * height, 1 << 22) / 4 + 4096);
-	if (!encoder.whole) return encodeRows(job, encoder, writer, slicer, image);
+	if (!encoder.whole) return encodeRows(job, encoder, writer, slicer, image, segments);
 	let source = image;
 	if (!source) {
 		let whole = await job.image();
@@ -150,7 +156,7 @@ async function encodeJob(
 		let resumed = await pace(slicer, encoder);
 		if (isFailure(resumed)) return resumed;
 	}
-	writeHeaders(writer, encoder);
+	writeHeaders(writer, encoder, segments);
 	let written = encoder.progressive
 		? await writeProgressive(job, encoder, writer, slicer)
 		: await writeBaseline(job, encoder, writer, slicer);
@@ -209,7 +215,8 @@ async function writeProgressive(
 
 /**
  * A baseline file with the Annex K tables, written as each MCU row's pixels are available:
- * from `image` when it is in memory, else from the source's bands as they decode.
+ * from `image` when it is in memory, else from the source's bands as they decode. `segments`
+ * follow `APP0`.
  */
 async function encodeRows(
 	job: EncodedImage.Job,
@@ -217,8 +224,9 @@ async function encodeRows(
 	writer: BitWriter,
 	slicer: Slicer,
 	image: Image | undefined,
+	segments: Uint8Array | undefined,
 ): Promise<Result<void, ImageError>> {
-	writeHeaders(writer, encoder);
+	writeHeaders(writer, encoder, segments);
 	writeBaselineStart(writer, encoder);
 	job.write(writer.take());
 	let rows = image ? undefined : new BandRows(job.bands().getReader(), encoder);

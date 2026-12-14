@@ -194,3 +194,55 @@ describe("decode", () => {
 		}
 	});
 });
+
+describe("decode metadata", () => {
+	test("converts CMYK through the embedded profile like lcms2", async () => {
+		let decoding = decode(await fixture("cmyk-icc.jpg"));
+		let image = unwrap(await decoding.image());
+		let { rgb } = await reference("cmyk-icc.ppm");
+		expect(maxDifference(image.data, rgb)).toBeLessThanOrEqual(3);
+		expect(image.data.every((value, index) => index % 4 !== 3 || value === 255)).toBe(true);
+		let plain = unwrap(await decode(await fixture("cmyk.jpg")).image());
+		expect(maxDifference(plain.data, rgb)).toBeGreaterThan(3);
+	});
+
+	test("joins an ICC profile from APP2 pieces stored out of order, and reads XMP", async () => {
+		let info = unwrap(await decode(await fixture("cmyk-icc.jpg")).info());
+		let icc = info.metadata?.icc ?? new Uint8Array(0);
+		let view = new DataView(icc.buffer, icc.byteOffset, icc.byteLength);
+		expect(icc.length).toBe(8464);
+		expect(icc.length).toBe(view.getUint32(0));
+		expect(new TextDecoder().decode(icc.subarray(16, 20))).toBe("CMYK");
+		expect(new TextDecoder().decode(icc.subarray(36, 40))).toBe("acsp");
+		expect(new TextDecoder().decode(info.metadata?.xmp)).toMatch(/^<x:xmpmeta/);
+		expect(info.metadata?.exif).toBeUndefined();
+		expect(info.orientation).toBeUndefined();
+	});
+
+	test("leaves out a profile with a missing piece and converts CMYK naively", async () => {
+		let bytes = await fixture("cmyk-icc.jpg");
+		let broken = bytes.slice();
+		let second = findBytes(broken, "ICC_PROFILE\0");
+		broken[second + 12] = 3;
+		let decoding = decode(broken);
+		expect(unwrap(await decoding.info()).metadata?.icc).toBeUndefined();
+		let plain = unwrap(await decode(await fixture("cmyk.jpg")).image());
+		expect(unwrap(await decoding.image()).data).toEqual(plain.data);
+	});
+
+	test("reports the Exif block and its orientation in the header", async () => {
+		let info = unwrap(await decode(await fixture("exif-orientation-6.jpg")).info());
+		expect(info.orientation).toBe(6);
+		let exif = info.metadata?.exif;
+		expect(exif && String.fromCharCode(exif[0] ?? 0, exif[1] ?? 0)).toMatch(/^(II|MM)$/);
+	});
+});
+
+/** The offset of the first occurrence of `text`'s Latin-1 bytes in `bytes`. */
+function findBytes(bytes: Uint8Array, text: string): number {
+	let needle = Array.from(new TextEncoder().encode(text));
+	for (let at = 0; at + needle.length <= bytes.length; at++) {
+		if (needle.every((byte, index) => bytes[at + index] === byte)) return at;
+	}
+	return -1;
+}

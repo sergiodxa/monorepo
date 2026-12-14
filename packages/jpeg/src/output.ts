@@ -93,6 +93,8 @@ export interface Output {
 	mcuHeight: number;
 	planes: OutputPlane[];
 	transform: ColorTransform;
+	/** Whether CMYK and YCCK rows are written as C, M, Y, K ink (0 none, 255 full) instead of RGB. */
+	ink: boolean;
 	/** The inverse DCT's workspace. */
 	workspace: Int32Array;
 	/**
@@ -105,8 +107,11 @@ export interface Output {
 	offsets: Int32Array;
 }
 
-/** The output stage for `frame`, with sample memory for three MCU rows per component. */
-export function createOutput(frame: Frame, transform: ColorTransform): Output {
+/**
+ * The output stage for `frame`, with sample memory for three MCU rows per component; `ink`
+ * writes a four-component frame's samples as ink for a conversion through its ICC profile.
+ */
+export function createOutput(frame: Frame, transform: ColorTransform, ink = false): Output {
 	let planes = frame.components.map((component): OutputPlane => {
 		let stride = component.blocksPerLine * 8;
 		let lines = component.vertical * 8;
@@ -143,6 +148,7 @@ export function createOutput(frame: Frame, transform: ColorTransform): Output {
 		fused,
 		planes,
 		transform,
+		ink,
 		workspace: new Int32Array(64),
 		sources: planes.map((plane) => plane.samples),
 		offsets: new Int32Array(planes.length),
@@ -464,6 +470,13 @@ function otherRow(output: Output, target: Uint8ClampedArray, start: number): voi
 			a = 255 - a;
 			b = 255 - b;
 			c = 255 - c;
+		}
+		if (output.ink) {
+			target[at] = 255 - a;
+			target[at + 1] = 255 - b;
+			target[at + 2] = 255 - c;
+			target[at + 3] = 255 - k;
+			continue;
 		}
 		target[at] = (a * k) / 255;
 		target[at + 1] = (b * k) / 255;

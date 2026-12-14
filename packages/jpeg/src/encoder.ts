@@ -252,13 +252,21 @@ function downsample(
 	}
 }
 
-/** `SOI`, the JFIF `APP0`, both `DQT` tables and the frame header. */
-export function writeHeaders(writer: BitWriter, encoder: Encoder): void {
+/**
+ * `SOI`, the JFIF `APP0`, the `segments` given (whole application segments, such as the
+ * metadata kept from the source), both `DQT` tables and the frame header.
+ */
+export function writeHeaders(
+	writer: BitWriter,
+	encoder: Encoder,
+	segments: Uint8Array = new Uint8Array(0),
+): void {
 	let { components, tables } = encoder;
 	writer.uint16(0xffd8);
 	writer.uint16(0xffe0);
 	writer.uint16(2 + JFIF.length);
 	writer.bytes(JFIF);
+	writer.bytes(segments);
 	tables.forEach((table, slot) => {
 		writer.uint16(0xffdb);
 		writer.uint16(67);

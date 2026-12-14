@@ -6,7 +6,8 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { ImageCodec, Slicer } from "@sdxc/image";
+import type { ImageCodec, ImageInfo, Slicer } from "@sdxc/image";
+import type { ColorProfile } from "@sdxc/image/transform";
 import type { Result } from "@sdxc/result";
 
 import { DecodedImage, ImageError, createSlicer } from "@sdxc/image";
@@ -54,6 +55,8 @@ async function decodeJob(job: DecodedImage.Job<JPEG.Image>): Promise<Result<void
 	let decoder = new Decoder();
 	let image: JPEG.Image | undefined;
 	let pixels: Uint32Array | undefined;
+	let profile: ColorProfile | undefined;
+	let converted = 0;
 	for (;;) {
 		let step = decoder.step();
 		if (isFailure(step)) return stop(reader, step);
@@ -67,14 +70,24 @@ async function decodeJob(job: DecodedImage.Job<JPEG.Image>): Promise<Result<void
 			let { width, height } = decoder.frame;
 			let data = new Uint8ClampedArray(width * height * 4);
 			pixels = new Uint32Array(data.buffer);
-			image = { width, height, data, orientation: decoder.orientation ?? 1 };
-			let wanted = await job.header({ format: "jpeg", width, height, alpha: false }, image);
+			let orientation = decoder.orientation ?? 1;
+			let metadata = decoder.metadata();
+			image = { width, height, data, orientation };
+			if (decoder.frame.components.length === 4) profile = await cmykProfile(metadata);
+			decoder.ink = profile !== undefined;
+			let info: ImageInfo = { format: "jpeg", width, height, alpha: false };
+			if (decoder.orientation) info.orientation = decoder.orientation;
+			if (Object.keys(metadata).length > 0) info.metadata = metadata;
+			let wanted = await job.header(info, image);
 			if (isFailure(wanted)) return stop(reader, wanted);
 		}
 		if (image && pixels && decoder.written < decoder.ready) {
 			if (decoder.orientation) image.orientation = decoder.orientation;
 			while (decoder.written < decoder.ready) decoder.write(image.data, pixels, 0);
-			job.rows(Math.min(image.height, decoder.written * decoder.mcuHeight));
+			let rows = Math.min(image.height, decoder.written * decoder.mcuHeight);
+			profile?.convert(image.data, converted * image.width * 4, rows * image.width * 4);
+			converted = rows;
+			job.rows(rows);
 		}
 		if (step.data === "done") {
 			if (!image) return failure(corrupt());
@@ -84,6 +97,19 @@ async function decodeJob(job: DecodedImage.Job<JPEG.Image>): Promise<Result<void
 		let resumed = await pace(slicer, decoder.work);
 		if (isFailure(resumed)) return stop(reader, resumed);
 	}
+}
+
+/**
+ * The CMYK profile a four-component file embeds, which its ink converts through to sRGB; a
+ * missing, unreadable or non-CMYK profile leaves the decoder's own conversion in place. The
+ * color engine loads only for such a file.
+ */
+async function cmykProfile(metadata: ImageInfo.Metadata): Promise<ColorProfile | undefined> {
+	if (!metadata.icc) return undefined;
+	let { ColorProfile } = await import("@sdxc/image/transform");
+	let parsed = ColorProfile.parse(metadata.icc);
+	if (isFailure(parsed) || parsed.data.colorSpace !== "CMYK") return undefined;
+	return parsed.data;
 }
 
 /** Yields when the slicer says the work so far spent the budget. */

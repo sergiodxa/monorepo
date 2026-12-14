@@ -8,7 +8,7 @@
  */
 import type { Image } from "@sdxc/image";
 
-import { EncodedImage, ImageError } from "@sdxc/image";
+import { decoded, EncodedImage, ImageError } from "@sdxc/image";
 import { isFailure, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
@@ -191,5 +191,64 @@ describe("encode", () => {
 		let blob = unwrap(await encode(picture(8, 8)).blob());
 		expect(blob.type).toBe("image/jpeg");
 		expect(blob.size).toBeGreaterThan(0);
+	});
+});
+
+describe("encode metadata", () => {
+	/** A little-endian TIFF block: orientation 6 and a GPS directory whose latitude is `0x77` bytes. */
+	function exifWithGPS(): Uint8Array {
+		let bytes = new Uint8Array(8 + 2 + 24 + 4 + 18 + 24);
+		let view = new DataView(bytes.buffer);
+		bytes.set([0x49, 0x49, 42, 0, 8, 0, 0, 0]);
+		view.setUint16(8, 2, true);
+		view.setUint16(10, 0x0112, true);
+		view.setUint16(12, 3, true);
+		view.setUint32(14, 1, true);
+		view.setUint16(18, 6, true);
+		view.setUint16(22, 0x8825, true);
+		view.setUint16(24, 4, true);
+		view.setUint32(26, 1, true);
+		view.setUint32(30, 38, true);
+		view.setUint16(38, 1, true);
+		view.setUint16(40, 2, true);
+		view.setUint16(42, 5, true);
+		view.setUint32(44, 3, true);
+		view.setUint32(48, 56, true);
+		bytes.fill(0x77, 56);
+		return bytes;
+	}
+
+	/** An RGB profile header padded to `size` bytes, enough for `encode` to recognise it. */
+	function rgbProfile(size: number): Uint8Array {
+		let bytes = new Uint8Array(size).map((_, index) => index % 251);
+		bytes.set([0x52, 0x47, 0x42, 0x20], 16);
+		return bytes;
+	}
+
+	test("keeps the profile and the Exif without GPS from a decode", async () => {
+		let icc = rgbProfile(70_000);
+		let source = decoded(picture(16, 16), { metadata: { icc, exif: exifWithGPS() } });
+		for (let options of [{}, { optimize: false }, { progressive: true }]) {
+			let bytes = unwrap(await encode(source, { ...options, metadata: "keep" }).bytes());
+			let info = unwrap(await decode(bytes).info());
+			expect(info.metadata?.icc).toEqual(icc);
+			expect(info.orientation).toBe(6);
+			expect(info.metadata?.exif?.includes(0x77)).toBe(false);
+		}
+	});
+
+	test("writes no metadata by default or from an Image", async () => {
+		let source = decoded(picture(16, 16), {
+			metadata: { icc: rgbProfile(200), exif: exifWithGPS() },
+		});
+		let stripped = unwrap(await decode(unwrap(await encode(source).bytes())).info());
+		expect(stripped.metadata).toBeUndefined();
+		let image = unwrap(await encode(picture(16, 16), { metadata: "keep" }).bytes());
+		expect(unwrap(await decode(image).info()).metadata).toBeUndefined();
+	});
+
+	test("refuses an unknown metadata option", async () => {
+		// @ts-expect-error -- an invalid option a JavaScript caller could pass
+		await expectFailure(encode(picture(8, 8), { metadata: "all" }), "unsupported", "metadata");
 	});
 });

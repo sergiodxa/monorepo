@@ -21,7 +21,7 @@ export namespace JPEG {
 	 * The Exif orientation tag: 1 is upright, 3 is upside down, 6 and 8 are rotated a quarter
 	 * turn, and 2, 4, 5 and 7 are those orientations mirrored.
 	 */
-	export type Orientation = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+	export type Orientation = ImageInfo.Orientation;
 
 	/**
 	 * The pixels exactly as stored, with the orientation a viewer applies when it displays
@@ -69,6 +69,15 @@ export namespace JPEG {
 		 * @default [255, 255, 255]
 		 */
 		background?: readonly [number, number, number];
+		/**
+		 * `"keep"` copies the ICC profile, when it describes RGB, and the Exif block with its
+		 * GPS directory removed from a `DecodedImage` source's header; `"strip"` writes neither,
+		 * so an upload re-encoded by default loses its location and camera data. An `Image` in
+		 * memory carries no metadata to keep.
+		 *
+		 * @default "strip"
+		 */
+		metadata?: "strip" | "keep";
 	}
 
 	/**

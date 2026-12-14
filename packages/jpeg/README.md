@@ -83,7 +83,9 @@ let image = await images.decode(bytes).image(); // whichever format the bytes ar
 
 `info()`, `bands()` and `image()` readers over one decode. Baseline, extended and progressive Huffman-coded 8-bit JPEG: grayscale, YCbCr with any sampling
 factors, RGB, and Adobe CMYK or YCCK converted to RGB, with restart markers. Pixels match libjpeg's
-default decode. Fails with `"unsupported"` for arithmetic coding, lossless, hierarchical and 12-bit
+default decode. CMYK with an embedded CMYK profile converts through it to sRGB. `info()` reports
+the Exif `orientation` and the `exif`, `icc` (joined from its `APP2` pieces) and `xmp` metadata.
+Fails with `"unsupported"` for arithmetic coding, lossless, hierarchical and 12-bit
 files, `"corrupt"` for an invalid marker, table or Huffman code, and `"truncated"` for a file cut
 short.
 
@@ -105,6 +107,8 @@ they decode. Nothing throws: an invalid image (a dimension that is not a positiv
   out row by row instead of after every pixel is read, a few percent larger; default `true`
 - `options.background`: `[red, green, blue]` that transparent pixels are composited onto, default
   white
+- `options.metadata`: `"keep"` copies an RGB ICC profile and the Exif block, without its GPS
+  directory, from a `DecodedImage` source; `"strip"` (default) writes neither
 - `options.signal` and `options.budget`, as for `decode`
 
 ### `probe(bytes: Uint8Array): Result<JPEG.Info, ImageError>`
@@ -125,7 +129,7 @@ and `jpeg`, and the four functions above.
 ### Types
 
 - `JPEG.Image`: `Image` plus `orientation: JPEG.Orientation`
-- `JPEG.Orientation`: `1 | 2 | 3 | 4 | 5 | 6 | 7 | 8`, the Exif orientation tag
+- `JPEG.Orientation`: `ImageInfo.Orientation`, the Exif orientation tag from 1 to 8
 - `JPEG.EncodeOptions`, `JPEG.Info`, and `JPEG.Codec`, the type of `jpeg`
 
 ## Pattern: A Photographic Social Card

@@ -6,9 +6,10 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { ImageError } from "@sdxc/image";
+import type { ImageError, ImageInfo } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
+import { exifTiff, readExifOrientation } from "@sdxc/image";
 import { success } from "@sdxc/result";
 
 import type { ReaderSnapshot } from "./bit-reader.js";
@@ -20,7 +21,6 @@ import type { SequentialScan } from "./sequential.js";
 
 import { BitReader } from "./bit-reader.js";
 import { fail } from "./error.js";
-import { readOrientation } from "./exif.js";
 import {
 	allocateCoefficients,
 	createTables,
@@ -38,6 +38,12 @@ import { createSequentialScan, decodeSequentialRow, isSequentialWhole } from "./
 
 /** The most scans one file may hold, bounding the work a forged progressive file causes. */
 const MAX_SCANS = 1000;
+
+/** The identifier that opens an `APP2` segment carrying a piece of an ICC profile. */
+const ICC_TAG = "ICC_PROFILE\0";
+
+/** The identifier that opens an `APP1` segment carrying an XMP packet. */
+const XMP_TAG = "http://ns.adobe.com/xap/1.0/\0";
 
 /** Component identifiers `R`, `G`, `B`, which mark an RGB file that has no `APP14`. */
 const RGB_IDENTIFIERS = [0x52, 0x47, 0x42];
@@ -61,6 +67,17 @@ export class Decoder {
 	final = false;
 	frame: Frame | undefined;
 	orientation: JPEG.Orientation | undefined;
+	/**
+	 * Whether a four-component frame's rows are written as C, M, Y, K ink (0 none, 255 full)
+	 * rather than RGB, for a caller converting them through the file's ICC profile. Set it
+	 * before the first scan, once the `"header"` step has reported the frame.
+	 */
+	ink = false;
+	#exif: Uint8Array | undefined;
+	#xmp: Uint8Array | undefined;
+	/** The `APP2` pieces of the ICC profile by sequence number, and how many there are. */
+	#iccPieces: Uint8Array[] = [];
+	#iccCount = 0;
 	/** MCU rows whose pixels may be written. */
 	ready = 0;
 	/** MCU rows whose pixels have been written. */
@@ -197,11 +214,68 @@ export class Decoder {
 			return fail("unsupported", `Hierarchical JPEG (FF${hex(marker)})`);
 		let tag = String.fromCharCode(...payload.subarray(0, 5));
 		if (marker === 0xe0 && tag === "JFIF\0") this.#jfif = true;
-		if (marker === 0xe1 && this.orientation === undefined)
-			this.orientation = readOrientation(payload);
+		if (marker === 0xe1) this.#readApp1(payload);
+		if (marker === 0xe2) this.#readIccPiece(payload);
 		if (marker === 0xee && tag === "Adobe" && payload.length >= 12)
 			this.#adobeTransform = payload[11];
 		return success(null);
+	}
+
+	/**
+	 * The Exif, ICC and XMP blocks the segments read so far carry. An ICC profile split over
+	 * `APP2` segments is joined in sequence order, and left out while a piece is missing.
+	 */
+	metadata(): ImageInfo.Metadata {
+		let metadata: ImageInfo.Metadata = {};
+		if (this.#exif) metadata.exif = this.#exif;
+		let icc = this.#icc();
+		if (icc) metadata.icc = icc;
+		if (this.#xmp) metadata.xmp = this.#xmp;
+		return metadata;
+	}
+
+	/** Takes the first Exif block, and its orientation, and the first XMP packet from `APP1`. */
+	#readApp1(payload: Uint8Array): void {
+		if (!this.#exif) {
+			let tiff = exifTiff(payload);
+			if (tiff && tiff.byteOffset > payload.byteOffset) {
+				this.#exif = tiff.slice();
+				this.orientation = readExifOrientation(tiff);
+			}
+		}
+		if (!this.#xmp && startsWith(payload, XMP_TAG)) {
+			this.#xmp = payload.slice(XMP_TAG.length);
+		}
+	}
+
+	/** Keeps one `APP2` piece of the ICC profile; a piece that disagrees on the count is dropped. */
+	#readIccPiece(payload: Uint8Array): void {
+		if (!startsWith(payload, ICC_TAG) || payload.length < ICC_TAG.length + 2) return;
+		let sequence = payload[ICC_TAG.length] ?? 0;
+		let count = payload[ICC_TAG.length + 1] ?? 0;
+		if (sequence < 1 || sequence > count) return;
+		if (this.#iccCount === 0) this.#iccCount = count;
+		if (count !== this.#iccCount || this.#iccPieces[sequence - 1]) return;
+		this.#iccPieces[sequence - 1] = payload.slice(ICC_TAG.length + 2);
+	}
+
+	/** The ICC profile joined from its pieces, once every one has arrived. */
+	#icc(): Uint8Array | undefined {
+		let pieces: Uint8Array[] = [];
+		for (let index = 0; index < this.#iccCount; index++) {
+			let piece = this.#iccPieces[index];
+			if (!piece) return undefined;
+			pieces.push(piece);
+		}
+		if (pieces.length === 0) return undefined;
+		if (pieces.length === 1) return pieces[0];
+		let joined = new Uint8Array(pieces.reduce((total, piece) => total + piece.length, 0));
+		let offset = 0;
+		for (let piece of pieces) {
+			joined.set(piece, offset);
+			offset += piece.length;
+		}
+		return joined;
 	}
 
 	/** Parses an `SOS` header and sets up the decoding of its data. */
@@ -220,7 +294,7 @@ export class Decoder {
 		this.#position = end;
 		if (this.#complete) return this.#skipScan();
 		if (this.#scans === 1 && isSequentialWhole(frame, scan.data)) {
-			let output = createOutput(frame, this.#colorTransform(frame));
+			let output = createOutput(frame, this.#colorTransform(frame), this.ink);
 			this.#output = output;
 			this.#sequential = createSequentialScan(
 				frame,
@@ -371,7 +445,7 @@ export class Decoder {
 			this.#phase = "done";
 			return success("done");
 		}
-		this.#output = createOutput(frame, this.#colorTransform(frame));
+		this.#output = createOutput(frame, this.#colorTransform(frame), this.ink);
 		this.#row = 0;
 		this.#phase = "reconstruct";
 		return success("progress");
@@ -394,4 +468,13 @@ export class Decoder {
 		let rgb = frame.components.every((component, index) => component.id === RGB_IDENTIFIERS[index]);
 		return rgb ? "rgb" : "ycbcr";
 	}
+}
+
+/** Whether `bytes` start with the Latin-1 characters of `tag`. */
+function startsWith(bytes: Uint8Array, tag: string): boolean {
+	if (bytes.length < tag.length) return false;
+	for (let index = 0; index < tag.length; index++) {
+		if (bytes[index] !== tag.charCodeAt(index)) return false;
+	}
+	return true;
 }
