@@ -474,6 +474,21 @@ Two operations against the libraries that do the same work:
 The `@sdxc/crypto in browsers` column is the Web Crypto scrypt a browser resolves; Node, Bun and Workers run the native one.
 
 <!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                | @sdxc/crypto | @sdxc/crypto in browsers | node:crypto | scrypt-js 3.0.1 | @noble/hashes 2.5.0 | @sdxc/crypto/sync |
+| ------------------------ | -----------: | -----------------------: | ----------: | --------------: | ------------------: | ----------------: |
+| hash a password (scrypt) |  90.0 (90.5) |            195.7 (197.9) | 89.6 (91.7) |   283.5 (334.2) |       106.4 (107.2) |                   |
+| SHA-256 of 64 B          |  0.01 (0.01) |                          | 0.00 (0.00) |                 |         0.00 (0.00) |       0.00 (0.00) |
+| SHA-256 of 1 MB          |  0.33 (0.34) |                          | 0.30 (0.31) |                 |           1.9 (1.9) |       32.1 (32.8) |
+
+| Node 26.15.0             |  @sdxc/crypto | @sdxc/crypto in browsers |   node:crypto | scrypt-js 3.0.1 | @noble/hashes 2.5.0 | @sdxc/crypto/sync |
+| ------------------------ | ------------: | -----------------------: | ------------: | --------------: | ------------------: | ----------------: |
+| hash a password (scrypt) | 122.2 (124.2) |            246.0 (253.8) | 122.0 (123.9) |   416.2 (423.8) |       124.3 (180.9) |                   |
+| SHA-256 of 64 B          |   0.01 (0.01) |                          |   0.00 (0.00) |                 |         0.00 (0.00) |       0.00 (0.00) |
+| SHA-256 of 1 MB          |   0.33 (0.34) |                          |   0.30 (0.31) |                 |           2.0 (2.0) |       19.9 (20.5) |
+
 <!-- bench:end -->
 
 ## Versioning
