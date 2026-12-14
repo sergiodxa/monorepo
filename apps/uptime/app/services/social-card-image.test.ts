@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { parseFont } from "@sdxc/font";
-import { decode } from "@sdxc/png";
+import { decode } from "@sdxc/png/decode";
 import { describe, expect, test } from "vitest";
 
 import type { SocialCard } from "~/app/services/social-card";

@@ -20,7 +20,7 @@ import {
 } from "@sdxc/cloudflare-mocks";
 import { database } from "@sdxc/database-middleware";
 import { parseFont } from "@sdxc/font";
-import { decode } from "@sdxc/png";
+import { decode } from "@sdxc/png/decode";
 import { success } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 import { http, HttpResponse } from "msw";

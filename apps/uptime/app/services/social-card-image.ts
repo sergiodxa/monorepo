@@ -10,7 +10,7 @@
 import type { Font } from "@sdxc/font";
 import type { Raster } from "@sdxc/raster";
 
-import { png } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import { Canvas, color, Path, radialGradient, TRANSPARENT, withAlpha } from "@sdxc/raster";
 
 import type { SocialCard } from "~/app/services/social-card";
@@ -69,7 +69,7 @@ const MARGIN = 80;
 export function renderSocialCard(
 	content: SocialCard.Content,
 	fonts: SocialCardImage.Fonts,
-): ReturnType<typeof png.encode> {
+): ReturnType<typeof encode> {
 	let canvas = new Canvas(SOCIAL_CARD_SIZE.width, SOCIAL_CARD_SIZE.height);
 	canvas.fillRect(0, 0, canvas.width, canvas.height, PALETTE.background);
 	canvas.fillRect(
@@ -88,7 +88,7 @@ export function renderSocialCard(
 	);
 	if (content.kind === "marketing") drawMarketing(canvas, content, fonts);
 	else drawStatus(canvas, content, fonts);
-	return png.encode(canvas.toImage());
+	return encode(canvas.toImage());
 }
 
 /** The brand mark at `size` pixels with its top-left corner at `(x, y)`. */
