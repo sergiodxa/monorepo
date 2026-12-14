@@ -6,9 +6,9 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
+import type { BenchCase, Suite } from "@sdxc/bench";
 
-import { defineCase } from "../../../scripts/bench-images/suite.js";
+import { defineCase } from "@sdxc/bench";
 
 import type { Scene } from "./scenes.js";
 
@@ -52,6 +52,7 @@ function sceneCase(name: string, scene: () => Scene): BenchCase {
 /** The card's steps and the whole card, 1200 × 630, one table per runtime. */
 export const SUITE: Suite = {
 	layout: "tables",
+	external: ["@napi-rs/canvas", "@resvg/resvg-js"],
 	cases: [
 		sceneCase("Linear gradient, full canvas", SCENES.linear),
 		sceneCase("Radial gradient to transparent, full canvas", SCENES.radial),

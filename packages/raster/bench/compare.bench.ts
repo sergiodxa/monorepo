@@ -6,7 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import { benchSuite } from "../../../scripts/bench-images/vitest.js";
+import { benchSuite } from "@sdxc/bench/vitest";
 
 import { SUITE } from "./cases.js";
 

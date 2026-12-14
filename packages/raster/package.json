@@ -20,6 +20,7 @@
 	"devDependencies": {
 		"@napi-rs/canvas": "1.2.1",
 		"@resvg/resvg-js": "2.6.2",
+		"@sdxc/bench": "workspace:*",
 		"pureimage": "0.5.0"
 	}
 }
