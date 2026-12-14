@@ -11,6 +11,7 @@ import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { decode } from "./decode.js";
+import { encode } from "./encode.js";
 import { probe } from "./probe.js";
 
 /** One RIFF chunk with its pad byte. */
@@ -138,6 +139,14 @@ describe("WebP metadata", () => {
 		expect(info.orientation).toBe(6);
 		let whole = unwrap(await decode(bytes).image());
 		expect(unwrap(await decoding.image()).data).toEqual(whole.data);
+	});
+
+	test("keeps Exif that follows the image when a streamed file is re-encoded", async () => {
+		let { bytes } = await extended();
+		let encoded = await encode(decode(streamOf(bytes, 64)), { metadata: "keep" }).bytes();
+		let info = unwrap(await decode(unwrap(encoded)).info());
+		expect(info.metadata?.exif?.subarray(0, 2)).toEqual(Uint8Array.from([0x49, 0x49]));
+		expect(info.orientation).toBe(6);
 	});
 
 	test("leaves out an Exif chunk that is not TIFF", async () => {

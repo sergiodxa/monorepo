@@ -10,6 +10,7 @@ import type { DecodedImage, Image, ImageCodec } from "@sdxc/image";
 
 import { EncodedImage } from "@sdxc/image";
 import { Offloader, threadedEncoder } from "@sdxc/image/thread";
+import { isFailure } from "@sdxc/result";
 
 import type { WebP } from "./webp.js";
 
@@ -59,7 +60,25 @@ export function encode(
 		minPixels: THREAD_MIN_PIXELS,
 		offloader: OFFLOADER,
 	});
-	return new EncodedImage(ENCODE_FORMAT, input, options, encoder);
+	if (image || options.metadata !== "keep") {
+		return new EncodedImage(ENCODE_FORMAT, input, options, encoder);
+	}
+	return new EncodedImage(ENCODE_FORMAT, input, options, (job) => encoder(withFinalInfo(job)));
+}
+
+/**
+ * `job` with an `info()` that waits for the whole source, so the facts a thread receives carry
+ * Exif a streamed file holds after its image. The encoder reads every pixel before it writes,
+ * so the wait costs it nothing.
+ */
+function withFinalInfo(job: EncodedImage.Job): EncodedImage.Job {
+	return {
+		...job,
+		info: async () => {
+			let whole = await job.image();
+			return isFailure(whole) ? whole : await job.info();
+		},
+	};
 }
 
 /** Whether `input` is still decoding, told by its readers so any `DecodedImage` copy counts. */
