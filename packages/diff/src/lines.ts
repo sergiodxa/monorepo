@@ -7,7 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-/** One text split into lines, each `text.slice(starts[i], ends[i])` without its newline. */
+/**
+ * One text split into lines, each `text.slice(starts[i], ends[i])` without its newline. Only
+ * the first `length` entries of `starts` are lines; the rest is spare capacity.
+ */
 export interface Side {
 	text: string;
 	starts: Int32Array;
@@ -25,9 +28,15 @@ const FNV_OFFSET = 0x811c9dc5;
 /** FNV-1a's 32-bit prime, which spreads each character across the whole hash. */
 const FNV_PRIME = 16777619;
 
+/**
+ * The most line starts `split` reserves before it has seen a newline, so a long text without
+ * many lines, such as a minified file, never pays for a table sized by its length.
+ */
+const INITIAL_LINES = 256;
+
 /** Splits text at `\n`; a `\r` before it stays part of the line. */
 export function split(text: string): Side {
-	let starts = new Int32Array(Math.max(16, text.length >> 5));
+	let starts = new Int32Array(Math.min(Math.max(16, text.length >> 5), INITIAL_LINES));
 	let length = 0;
 	let start = 0;
 	while (start < text.length) {
@@ -40,7 +49,6 @@ export function split(text: string): Side {
 		let end = text.indexOf("\n", start);
 		start = end === -1 ? text.length + 1 : end + 1;
 	}
-	starts = starts.slice(0, length);
 	let ends = new Int32Array(length);
 	for (let i = 0; i < length - 1; i++) ends[i] = starts[i + 1]! - 1;
 	let noNewline = text.length > 0 && text.charCodeAt(text.length - 1) !== 10;
