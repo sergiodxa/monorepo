@@ -267,6 +267,16 @@ describe("parse", () => {
 			expect(value.a.polluted).toBeUndefined();
 			expect(value.a.b).toBe(1);
 		});
+
+		test("gives `__proto__` an own property in a document that is a flow mapping, at any depth", () => {
+			let top = parse("{__proto__: x}") as Record<string, unknown>;
+			let nested = parse("{a: {__proto__: x}}") as { a: Record<string, unknown> };
+
+			for (let value of [top, nested.a]) {
+				expect(Object.getOwnPropertyDescriptor(value, "__proto__")?.value).toBe("x");
+				expect(Object.getPrototypeOf(value)).toBe(Object.prototype);
+			}
+		});
 	});
 
 	describe("character-level edge cases", () => {
