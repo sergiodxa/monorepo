@@ -1,0 +1,81 @@
+/**
+ * Bundles every entry point of `@sdxc/png` under Bun and checks each function's subpath keeps
+ * only the modules that function needs: no subpath pulls in the codec object, and none carries
+ * another function's encoder or decoder.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+import { execFile } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+
+import { beforeAll, describe, expect, test } from "vitest";
+
+const execFileAsync = promisify(execFile);
+
+/** What `entries.probe.ts` reports for one bundled entry point. */
+interface Bundle {
+	modules: string[];
+	functions: string[];
+	bytes: number;
+}
+
+/** One subpath, the codec functions its bundle may define and the module paths it must leave out. */
+interface Expectation {
+	entry: string;
+	functions: string[];
+	absent: string[];
+}
+
+/** A path ending in `/` stands for every module in that folder. */
+const EXPECTATIONS: Expectation[] = [
+	{
+		entry: "decode",
+		functions: ["decode"],
+		absent: ["src/encode.ts", "src/palette.ts", "src/crc.ts", "src/probe.ts", "src/sniff.ts"],
+	},
+	{
+		entry: "encode",
+		functions: ["encode"],
+		absent: ["src/deflate-end.ts", "src/probe.ts", "src/sniff.ts"],
+	},
+	{
+		entry: "probe",
+		functions: ["probe", "sniff"],
+		absent: ["src/encode.ts", "src/zlib.ts", "src/deflate-end.ts", "src/platform/"],
+	},
+	{
+		entry: "sniff",
+		functions: ["sniff"],
+		absent: ["src/decode.ts", "src/encode.ts", "src/probe.ts", "src/platform/"],
+	},
+];
+
+let report: Record<string, Bundle> = {};
+
+beforeAll(async () => {
+	let probe = fileURLToPath(new URL("./entries.probe.ts", import.meta.url));
+	let { stdout } = await execFileAsync("bun", [probe], { maxBuffer: 1 << 24 });
+	report = JSON.parse(stdout) as Record<string, Bundle>;
+}, 60_000);
+
+describe("@sdxc/png entry points", () => {
+	test("the root bundles the codec object and every function", () => {
+		expect(report.index?.modules).toContain("src/codec.ts");
+		expect(report.index?.functions).toEqual(["decode", "encode", "probe", "sniff"]);
+	});
+
+	test.each(EXPECTATIONS)("/$entry keeps only what it needs", ({ entry, functions, absent }) => {
+		let bundle = report[entry];
+		expect(bundle?.functions).toEqual(functions);
+		expect(bundle?.modules).not.toContain("src/codec.ts");
+		for (let path of absent) {
+			let kept = bundle?.modules.filter((module) =>
+				path.endsWith("/") ? module.startsWith(path) : module === path,
+			);
+			expect(kept, `/${entry} bundles ${path}`).toEqual([]);
+		}
+		expect(bundle?.bytes).toBeLessThan(report.index?.bytes ?? 0);
+	});
+});

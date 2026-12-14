@@ -17,10 +17,24 @@ two in each direction. It runs on all four.
 
 ## Usage
 
+The root entry point exports the `png` codec object; each of its functions is also its own entry
+point, which loads only the modules that function needs:
+
+| Entry point        | Exports                |
+| ------------------ | ---------------------- |
+| `@sdxc/png`        | `png`, and `PNG` types |
+| `@sdxc/png/decode` | `decode`               |
+| `@sdxc/png/encode` | `encode`               |
+| `@sdxc/png/probe`  | `probe`                |
+| `@sdxc/png/sniff`  | `sniff`                |
+
+Import a subpath when the code needs one function of PNG, and `png` when it picks a format at run
+time or registers codecs with `@sdxc/image`.
+
 ### Encode pixels
 
 ```typescript
-import { encode } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 
 let data = new Uint8ClampedArray(width * height * 4); // straight RGBA, top row first
 let png = encode({ width, height, data });
@@ -35,7 +49,7 @@ smaller before compression. Pass `{ alpha: "keep" }` to always write RGBA.
 ### Decode a file
 
 ```typescript
-import { decode } from "@sdxc/png";
+import { decode } from "@sdxc/png/decode";
 import { isFailure } from "@sdxc/result";
 
 let image = await decode(bytes).image();
@@ -49,6 +63,8 @@ read back as the same 8-bit RGBA layout.
 ### Decode while the file downloads
 
 ```typescript
+import { decode } from "@sdxc/png/decode";
+
 let decoded = decode(response.body, { signal: request.signal });
 
 let info = await decoded.info(); // as soon as the header arrives
@@ -61,6 +77,9 @@ rows reach `bands()` as the data inflates; an Adam7 image's arrive together at t
 writes its rows while they are still decoding:
 
 ```typescript
+import { decode } from "@sdxc/png/decode";
+import { encode } from "@sdxc/png/encode";
+
 return new Response(encode(decode(upload.stream())).stream());
 ```
 
@@ -75,7 +94,7 @@ the next row, fails every reader with the `aborted` code and cancels the input s
 ### Read the size without decoding
 
 ```typescript
-import { probe } from "@sdxc/png";
+import { probe } from "@sdxc/png/probe";
 
 let info = probe(bytes); // Result<{ format: "png", width, height, alpha }, ImageError>
 ```
@@ -96,14 +115,14 @@ let image = await images.decode(bytes).image(); // routed by the file's signatur
 
 ### `encode(input: Image | DecodedImage, options?): EncodedImage`
 
-The PNG file, read with `bytes()` (`Promise<Result<Uint8Array, ImageError>>`) or `stream()`
-(`ReadableStream<Uint8Array>`), each callable any number of times. Each scanline takes the filter
-that compresses best by libpng's heuristic, at zlib level 5 on Node and Bun and at the runtime's
-default level elsewhere, since `CompressionStream` has no level setting. Nothing throws: an invalid
-image (a dimension that is not a positive integer, or `data` that is not `width * height * 4`
-bytes) fails both readers with an `ImageError` coded `"corrupt"`, and an `alpha` other than
-`"auto"` or `"keep"` or a `text` entry that is not valid `tEXt` fails them with `"unsupported"`,
-the message naming the field or option.
+From `@sdxc/png/encode`. The PNG file, read with `bytes()`
+(`Promise<Result<Uint8Array, ImageError>>`) or `stream()` (`ReadableStream<Uint8Array>`), each
+callable any number of times. Each scanline takes the filter that compresses best by libpng's
+heuristic, at zlib level 5 on Node and Bun and at the runtime's default level elsewhere, since
+`CompressionStream` has no level setting. Nothing throws: an invalid image (a dimension that is not
+a positive integer, or `data` that is not `width * height * 4` bytes) fails both readers with an
+`ImageError` coded `"corrupt"`, and an `alpha` other than `"auto"` or `"keep"` or a `text` entry
+that is not valid `tEXt` fails them with `"unsupported"`, the message naming the field or option.
 
 - `options.alpha`: `"auto"` (default) drops the alpha channel when every pixel of an `Image` is
   opaque, or when a `DecodedImage`'s header declares no alpha; `"keep"` writes it anyway
@@ -118,25 +137,26 @@ the message naming the field or option.
 
 ### `decode(input: Uint8Array | ReadableStream<Uint8Array>, options?): DecodedImage`
 
-Readers over the image as 8-bit straight RGBA: `info()`, `bands()` and `image()`, each callable any
-number of times. 16-bit samples round to 8 bits; ancillary chunks such as `gAMA`, `iCCP` and `tEXt`
-are read past. Takes `signal`, `budget` and `maxPixels` (default `100_000_000`): an `IHDR` larger
-than `maxPixels` fails with `"unsupported"` before the image is allocated, and `Infinity` lifts it.
+From `@sdxc/png/decode`. Readers over the image as 8-bit straight RGBA: `info()`, `bands()` and
+`image()`, each callable any number of times. 16-bit samples round to 8 bits; ancillary chunks such
+as `gAMA`, `iCCP` and `tEXt` are read past. Takes `signal`, `budget` and `maxPixels` (default
+`100_000_000`): an `IHDR` larger than `maxPixels` fails with `"unsupported"` before the image is
+allocated, and `Infinity` lifts it.
 
 ### `probe(bytes: Uint8Array): Result<ImageInfo, ImageError>`
 
-The width, height and whether the file carries alpha (an alpha color type or a valid `tRNS`
-chunk), read from the chunks before the first `IDAT`. A `tRNS` whose length does not fit the
-color type or the palette is ignored by `probe` and `decode` alike, as libpng ignores it.
+From `@sdxc/png/probe`. The width, height and whether the file carries alpha (an alpha color type or
+a valid `tRNS` chunk), read from the chunks before the first `IDAT`. A `tRNS` whose length does not
+fit the color type or the palette is ignored by `probe` and `decode` alike, as libpng ignores it.
 
 ### `sniff(bytes: Uint8Array): boolean`
 
-Whether the bytes start with the PNG signature.
+From `@sdxc/png/sniff`. Whether the bytes start with the PNG signature.
 
 ### `png`
 
-The `@sdxc/image` codec for PNG: `format: "png"`, `mimeType: "image/png"`, `extensions: ["png"]`,
-and the four functions above. Its `encode` is always present.
+From `@sdxc/png`. The `@sdxc/image` codec for PNG: `format: "png"`, `mimeType: "image/png"`,
+`extensions: ["png"]`, and the four functions above. Its `encode` is always present.
 
 ### Errors
 
@@ -159,7 +179,7 @@ wrong or missing zlib Adler-32 and bytes after the zlib stream are ignored.
 - `PNG.EncodeOptions`: `{ alpha?: "auto" | "keep"; text?: Record<string, string> }`
 - `PNG.Codec`: the type of `png`
 
-`Image`, `ImageInfo` and `ImageError` come from `@sdxc/image`.
+Both come from `@sdxc/png`; `Image`, `ImageInfo` and `ImageError` come from `@sdxc/image`.
 
 ## Performance
 
@@ -203,7 +223,8 @@ The default 8 ms `budget` costs no measurable time over `budget: Infinity`.
 Decoding what a renderer encoded lets a test assert on pixels rather than on file bytes.
 
 ```typescript
-import { decode, encode } from "@sdxc/png";
+import { decode } from "@sdxc/png/decode";
+import { encode } from "@sdxc/png/encode";
 import { unwrap } from "@sdxc/result";
 import { expect, test } from "vitest";
 

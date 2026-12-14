@@ -15,9 +15,11 @@ import { isFailure, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { SIGNATURE, writeChunk } from "./chunks.js";
-import { png, probe, sniff } from "./codec.js";
+import { png } from "./codec.js";
 import { decode } from "./decode.js";
 import { encode } from "./encode.js";
+import { probe } from "./probe.js";
+import { sniff } from "./sniff.js";
 
 /** A `width`×`height` image filled with one `[r, g, b, a]` pixel. */
 function filled(width: number, height: number, pixel: number[]) {

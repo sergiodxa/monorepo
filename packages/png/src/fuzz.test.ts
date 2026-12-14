@@ -20,12 +20,12 @@ import platform from "#platform/zlib";
 import type { ZlibPlatform } from "./platform/types.js";
 
 import { SIGNATURE, writeChunk } from "./chunks.js";
-import { probe } from "./codec.js";
 import { crc32 } from "./crc.js";
 import { decode } from "./decode.js";
 import { encode } from "./encode.js";
 import node from "./platform/zlib.node.js";
 import web from "./platform/zlib.web.js";
+import { probe } from "./probe.js";
 import { deflate } from "./zlib.js";
 
 /** Milliseconds one reader may take before it counts as a hang. */

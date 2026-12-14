@@ -12,7 +12,8 @@ import { PNG as PNGJS } from "pngjs";
 import UPNG from "upng-js";
 import { bench, describe } from "vitest";
 
-import { decode, encode } from "../src/index.js";
+import { decode } from "../src/decode.js";
+import { encode } from "../src/encode.js";
 
 import { fixtures } from "./fixtures.js";
 

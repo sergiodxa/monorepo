@@ -10,9 +10,9 @@ import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { SIGNATURE, writeChunk } from "./chunks.js";
-import { probe } from "./codec.js";
 import { decode } from "./decode.js";
 import { encode } from "./encode.js";
+import { probe } from "./probe.js";
 
 /** A file whose `IHDR` declares `width` × `height` RGBA, followed by one byte of image data. */
 function forged(width: number, height: number): Uint8Array {
