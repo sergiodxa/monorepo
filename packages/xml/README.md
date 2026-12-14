@@ -266,6 +266,58 @@ let digest = await crypto.subtle.digest("SHA-256", bytes);
 
 References resolve before whitespace is judged, so `&#32;` counts as the space it decodes to.
 
+## Performance
+
+Each row times one call against the libraries installed for the same job:
+
+- **parse** reads a document into a tree: this package's `XML.parse`, fast-xml-parser's
+  `XMLParser` (attributes kept, values left as strings, numeric references resolved),
+  @xmldom/xmldom's `DOMParser` and xml2js's `parseString`. The RSS feeds are a real blog's feed;
+  the Atom feed, sitemap and signed SAML response are generated in the shape services publish,
+  with namespaces, attributes, CDATA and references. Each call parses a document the number of
+  times its row names: 100 for the 20-item feed and the SAML response, 10 for the rest.
+- **write** serializes a parsed tree back to text: `XML.stringify`, fast-xml-parser's
+  `XMLBuilder` and xmlbuilder2's `create().end()`, each given the tree in its own input shape,
+  10 times per call.
+
+A library is timed only when it reads the same element names, attributes and text as this
+package. fast-xml-parser and xml2js group repeated siblings by name in their default trees, so
+the comparison leaves sibling order out; this package keeps it. A dash marks a library whose
+output differs: xmlbuilder2 writes text holding `&lt;` without escaping its `&`, so the RSS feed,
+which quotes markup in its descriptions, reads back changed.
+
+The rivals accept documents XML 1.0 refuses, which this package rejects: fast-xml-parser reads
+mismatched tags, repeated attributes and several roots, leaves an unknown reference as text, and
+expands entities a document's own DTD declares; xml2js reads several roots and repeated
+attributes; @xmldom/xmldom logs an unknown reference and keeps it as text. txml is left out
+because it leaves references undecoded.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                                  |   @sdxc/xml | fast-xml-parser 5.12.1 | @xmldom/xmldom 0.9.12 | xml2js 0.6.2 | xmlbuilder2 5.1.1 |
+| ------------------------------------------ | ----------: | ---------------------: | --------------------: | -----------: | ----------------: |
+| parse an RSS feed, 20 items, ×100          | 0.74 (0.98) |            10.1 (10.9) |           13.5 (14.0) |    6.8 (7.1) |                   |
+| parse an RSS feed, 646 items (226 KB), ×10 |   2.6 (3.0) |            32.2 (36.6) |           43.0 (44.7) |  21.7 (23.9) |                   |
+| parse an Atom feed, 50 entries, ×10        |   1.4 (1.8) |              7.9 (8.5) |             8.9 (9.4) |    8.2 (9.5) |                   |
+| parse a sitemap, 1,000 URLs, ×10           |   7.3 (7.9) |            65.9 (84.2) |         100.2 (104.1) |  55.7 (60.1) |                   |
+| parse a signed SAML response, ×100         | 0.67 (0.92) |              5.7 (7.0) |             7.3 (8.1) |    7.3 (7.7) |                   |
+| write an RSS feed, 646 items, ×10          |   2.3 (3.2) |            10.7 (11.2) |                       |              |                 – |
+| write a sitemap, 1,000 URLs, ×10           |   6.6 (7.7) |            25.0 (25.8) |                       |              |       39.6 (40.8) |
+
+| Node 26.15.0                               |   @sdxc/xml | fast-xml-parser 5.12.1 | @xmldom/xmldom 0.9.12 | xml2js 0.6.2 | xmlbuilder2 5.1.1 |
+| ------------------------------------------ | ----------: | ---------------------: | --------------------: | -----------: | ----------------: |
+| parse an RSS feed, 20 items, ×100          | 0.86 (0.92) |            11.1 (11.4) |           12.1 (13.1) |  10.1 (10.4) |                   |
+| parse an RSS feed, 646 items (226 KB), ×10 |   2.6 (2.8) |            38.4 (39.8) |           40.8 (43.7) |  36.8 (37.5) |                   |
+| parse an Atom feed, 50 entries, ×10        |   1.9 (2.1) |             9.0 (10.0) |             8.9 (9.0) |  10.7 (11.9) |                   |
+| parse a sitemap, 1,000 URLs, ×10           |   8.5 (8.9) |            76.2 (77.9) |         115.6 (118.3) |  84.3 (85.7) |                   |
+| parse a signed SAML response, ×100         |  0.97 (1.0) |              7.0 (7.2) |             7.8 (8.7) |    9.3 (9.5) |                   |
+| write an RSS feed, 646 items, ×10          |   2.2 (2.7) |            20.8 (21.0) |                       |              |                 – |
+| write a sitemap, 1,000 URLs, ×10           |   7.7 (9.2) |            40.5 (40.7) |                       |              |       73.5 (82.1) |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published, written `YYYY.M.D`, so `2026.9.4` is the release from 4 September 2026. At most one release goes out per day.
