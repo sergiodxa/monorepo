@@ -274,7 +274,7 @@ export function parseQuantization(segment: Uint8Array, tables: Tables): Result<n
 	return success(null);
 }
 
-/** Builds each table of a `DHT` payload into its DC or AC slot. */
+/** Builds each table of a `DHT` payload into its DC or AC slot; DC difference sizes stop at 15. */
 export function parseHuffman(segment: Uint8Array, tables: Tables): Result<null, ImageError> {
 	let at = 0;
 	while (at < segment.length) {
@@ -287,10 +287,10 @@ export function parseHuffman(segment: Uint8Array, tables: Tables): Result<null, 
 		let total = counts.reduce((sum, count) => sum + count, 0);
 		if (total > 256 || at + 17 + total > segment.length)
 			return fail("corrupt", "The DHT segment is too short");
-		let table = buildDecodeTable(
-			{ counts, values: segment.subarray(at + 17, at + 17 + total) },
-			kind === 1,
-		);
+		let values = segment.subarray(at + 17, at + 17 + total);
+		if (kind === 0 && values.some((size) => size > 15))
+			return fail("corrupt", `DHT DC table ${slot} holds a difference size above 15`);
+		let table = buildDecodeTable({ counts, values }, kind === 1);
 		if (!table)
 			return fail("corrupt", `DHT table ${slot} assigns more codes than its lengths hold`);
 		(kind === 0 ? tables.dc : tables.ac)[slot] = table;

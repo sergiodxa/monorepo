@@ -152,6 +152,14 @@ describe("decode", () => {
 		expect(isFailure(result) && result.error.message).toMatch(/DHT/);
 	});
 
+	test("refuses a DC table holding a size above 15 as corrupt, as libjpeg does", async () => {
+		let counts = [1, ...Array.from({ length: 15 }, () => 0)];
+		let segment = [0xff, 0xc4, 0, 2 + 17 + 1, 0x00, ...counts, 16];
+		let result = await decode(new Uint8Array([0xff, 0xd8, ...segment, 0xff, 0xd9])).image();
+		expect(isFailure(result) && result.error.code).toBe("corrupt");
+		expect(isFailure(result) && result.error.message).toMatch(/DHT/);
+	});
+
 	test("refuses a frame larger than 2^26 pixels before allocating it", async () => {
 		let frame = [0xff, 0xc0, 0, 11, 8, 0xff, 0xff, 0xff, 0xff, 1, 1, 0x11, 0];
 		let result = await decode(new Uint8Array([0xff, 0xd8, ...frame, 0xff, 0xd9])).image();
