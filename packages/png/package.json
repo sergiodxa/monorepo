@@ -37,6 +37,7 @@
 		"@sdxc/threads": "workspace:*"
 	},
 	"devDependencies": {
+		"@sdxc/bench": "workspace:*",
 		"@types/pngjs": "6.0.5",
 		"@types/upng-js": "2.1.5",
 		"fast-png": "8.0.0",

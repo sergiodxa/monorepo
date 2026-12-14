@@ -1,21 +1,20 @@
 /**
  * Every case the PNG benchmarks time, against fast-png, UPNG.js and pngjs on the same generated
  * files: decoding six layouts to RGBA and encoding three images losslessly. `vp test bench` and
- * `bun run bench:images` both read this list, so the README times exactly these calls.
+ * `bun run bench --only png` both read this list, so the README times exactly these calls.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { BenchCase, Suite } from "@sdxc/bench";
 import type { Image } from "@sdxc/image";
 
+import { defineCase } from "@sdxc/bench";
 import { isFailure } from "@sdxc/result";
 import * as fastPNG from "fast-png";
 import { PNG as PNGJS } from "pngjs";
 import UPNG from "upng-js";
 
-import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
-
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { decode } from "../src/decode.js";
 import { encode } from "../src/encode.js";
 
