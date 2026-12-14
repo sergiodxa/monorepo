@@ -91,6 +91,37 @@ describe("generateUUID", () => {
 		expect(advancedTs).toBe(firstTs + 1);
 	});
 
+	test("keeps the v7 shape and stays unique across many pool refills", async () => {
+		let generateUUID = await load();
+		let ids: string[] = [];
+		for (let index = 0; index < 20_000; index++) {
+			if (index % 3000 === 0) vi.advanceTimersByTime(1);
+			ids.push(generateUUID());
+		}
+
+		for (let id of ids) {
+			expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+		}
+		expect(new Set(ids).size).toBe(ids.length);
+		expect([...ids].sort()).toEqual(ids);
+	});
+
+	test("pads a timestamp shorter than 48 bits with zeros", async () => {
+		vi.setSystemTime(0x1234);
+		let generateUUID = await load();
+
+		expect(generateUUID().slice(0, 14)).toBe("00000000-1234-");
+	});
+
+	test("writes the counter in the digits after the version", async () => {
+		let generateUUID = await load();
+		let first = generateUUID();
+		let second = generateUUID();
+
+		expect(counterOf(second)).toBe(counterOf(first) + 1);
+		expect(second.slice(0, 14)).toBe(first.slice(0, 14));
+	});
+
 	test("keeps sorting after the clock moves backwards", async () => {
 		let generateUUID = await load();
 		let first = generateUUID();

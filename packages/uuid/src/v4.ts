@@ -1,5 +1,5 @@
 /**
- * Random UUID generation: version 4 values from the platform's `crypto.randomUUID()`,
+ * Random UUID generation: version 4 values from the platform's Web Crypto generator,
  * narrowed to the branded `UUID` type. Every free bit is random, so a value reveals nothing,
  * including when it was created.
  *
@@ -9,11 +9,9 @@
 
 import type { UUID } from "./index.js";
 
-import { assertUUID } from "./index.js";
-
 /**
  * Generates a version 4 UUID: 122 random bits, so values carry no ordering and expose no
- * creation time.
+ * creation time. Every runtime answers the canonical lowercase form, so it is a `UUID` as is.
  *
  * @returns A UUIDv4, narrowed to {@link UUID}.
  * @example
@@ -21,7 +19,5 @@ import { assertUUID } from "./index.js";
  * // "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
  */
 export function generateUUID(): UUID {
-	let id = crypto.randomUUID();
-	assertUUID(id);
-	return id;
+	return crypto.randomUUID() as UUID;
 }

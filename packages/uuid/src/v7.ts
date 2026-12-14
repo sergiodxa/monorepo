@@ -7,18 +7,19 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { UUID } from "./index.js";
+import { BYTE_HEX, ENTROPY, take } from "./lib/entropy.js";
 
-import { assertUUID } from "./index.js";
+import type { UUID } from "./index.js";
 
 /** Largest value the 12-bit `rand_a` counter holds before the timestamp has to advance. */
 const COUNTER_MAX = 0xfff;
 
 /**
- * The last timestamp written and the counter beside it, shared by every call in the isolate.
- * Keeping the timestamp from going backwards is what makes each value sort after the last.
+ * The last timestamp written, the counter beside it, and the timestamp's hyphenated hex, which
+ * every value of that millisecond starts with. Keeping the timestamp from going backwards is
+ * what makes each value sort after the last.
  */
-const CLOCK = { timestamp: -1, counter: 0 };
+const CLOCK = { timestamp: -1, counter: 0, prefix: "" };
 
 /**
  * Generates a version 7 UUID (RFC 9562): a 48-bit Unix millisecond timestamp, a 12-bit
@@ -34,23 +35,23 @@ const CLOCK = { timestamp: -1, counter: 0 };
 export function generateUUID(): UUID {
 	advance(Date.now());
 
-	let random = crypto.getRandomValues(new Uint8Array(8));
-	let bytes = new Uint8Array(16);
-	let timestamp = CLOCK.timestamp;
+	let at = take(8);
+	let bytes = ENTROPY.bytes;
+	let counter = CLOCK.counter;
 
-	for (let index = 5; index >= 0; index--) {
-		bytes[index] = timestamp % 256;
-		timestamp = Math.floor(timestamp / 256);
-	}
-
-	bytes[6] = 0x70 | (CLOCK.counter >> 8);
-	bytes[7] = CLOCK.counter & 0xff;
-	bytes[8] = 0x80 | (random[0]! & 0x3f);
-	bytes.set(random.subarray(1), 9);
-
-	let id = format(bytes);
-	assertUUID(id);
-	return id;
+	return (CLOCK.prefix +
+		BYTE_HEX[0x70 | (counter >> 8)]! +
+		BYTE_HEX[counter & 0xff]! +
+		"-" +
+		BYTE_HEX[0x80 | (bytes[at]! & 0x3f)]! +
+		BYTE_HEX[bytes[at + 1]!]! +
+		"-" +
+		BYTE_HEX[bytes[at + 2]!]! +
+		BYTE_HEX[bytes[at + 3]!]! +
+		BYTE_HEX[bytes[at + 4]!]! +
+		BYTE_HEX[bytes[at + 5]!]! +
+		BYTE_HEX[bytes[at + 6]!]! +
+		BYTE_HEX[bytes[at + 7]!]!) as UUID;
 }
 
 /**
@@ -76,15 +77,26 @@ export function getTimestamp(id: UUID): number {
  */
 function advance(now: number) {
 	if (now > CLOCK.timestamp) {
-		CLOCK.timestamp = now;
-		CLOCK.counter = seed();
+		start(now);
 		return;
 	}
 
 	CLOCK.counter++;
 	if (CLOCK.counter <= COUNTER_MAX) return;
 
-	CLOCK.timestamp++;
+	start(CLOCK.timestamp + 1);
+}
+
+/**
+ * Moves the clock to a new millisecond: writes its `xxxxxxxx-xxxx-` prefix once for every value
+ * it stamps, and seeds the counter.
+ *
+ * @param timestamp The new Unix time in milliseconds, later than the last.
+ */
+function start(timestamp: number) {
+	let hex = timestamp.toString(16).padStart(12, "0");
+	CLOCK.timestamp = timestamp;
+	CLOCK.prefix = `${hex.slice(0, 8)}-${hex.slice(8)}-`;
 	CLOCK.counter = seed();
 }
 
@@ -95,17 +107,6 @@ function advance(now: number) {
  * @returns An integer in `[0, 0x7ff]`.
  */
 function seed() {
-	let [value] = crypto.getRandomValues(new Uint16Array(1));
-	return value! & 0x7ff;
-}
-
-/**
- * Writes 16 bytes as the canonical lowercase `8-4-4-4-12` UUID string.
- *
- * @param bytes The UUID's bytes in network order.
- * @returns The hyphenated hex form.
- */
-function format(bytes: Uint8Array) {
-	let hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-	return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+	let at = take(2);
+	return ((ENTROPY.bytes[at]! << 8) | ENTROPY.bytes[at + 1]!) & 0x7ff;
 }
