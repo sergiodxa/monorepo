@@ -100,6 +100,15 @@ describe("rows of cells", () => {
 			),
 		).toBe("a,1\r\nb,\r\n");
 	});
+
+	test("fails on an object after arrays, naming its row", () => {
+		let result = stringify([["a"], { b: 1 }] as unknown as Cell[][]);
+		expect(isFailure(result) && result.error).toBeInstanceOf(CSVStringifyError);
+		expect(isFailure(result) && [result.error.message, result.error.row]).toEqual([
+			"Cannot mix arrays and objects at row 1",
+			1,
+		]);
+	});
 });
 
 describe("quoting", () => {

@@ -48,6 +48,9 @@ export function stringify(
 
 	if (Array.isArray(first)) {
 		for (let [index, row] of rows.entries()) {
+			if (!Array.isArray(row)) {
+				return failure(new CSVStringifyError("Cannot mix arrays and objects", { row: index }));
+			}
 			let record = encodeRecord(row as readonly unknown[], encoding.data, index, []);
 			if (isFailure(record)) return record;
 			output += record.data;
