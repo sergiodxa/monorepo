@@ -4,6 +4,15 @@
 	"description": "Parse and serialize RFC 9651 structured HTTP field values",
 	"license": "MIT",
 	"type": "module",
+	"imports": {
+		"#platform/base64": {
+			"workerd": "./src/platform/base64.web.ts",
+			"browser": "./src/platform/base64.web.ts",
+			"bun": "./src/platform/base64.web.ts",
+			"node": "./src/platform/base64.node.ts",
+			"default": "./src/platform/base64.web.ts"
+		}
+	},
 	"exports": {
 		".": "./src/index.ts",
 		"./schema": "./src/schema.ts"

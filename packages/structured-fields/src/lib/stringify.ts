@@ -10,9 +10,10 @@ import type { Result } from "@sdxc/result";
 
 import { failure, success } from "@sdxc/result";
 
+import base64 from "#platform/base64";
+
 import type { SF } from "./types.js";
 
-import { encodeBase64 } from "./base64.js";
 import { KEY_CHAR, KEY_START, matchesClasses, TOKEN_CHAR, TOKEN_START } from "./chars.js";
 import { StructuredFieldStringifyError } from "./errors.js";
 import { Decimal, DisplayString, Token } from "./values.js";
@@ -284,7 +285,7 @@ function serializeBareItem(value: unknown, state: State): string {
 	if (value instanceof Decimal) return serializeDecimal(value.value, state);
 	if (typeof value === "string") return serializeString(value, state);
 	if (value instanceof Token) return serializeToken(value.value, state);
-	if (value instanceof Uint8Array) return `:${encodeBase64(value)}:`;
+	if (value instanceof Uint8Array) return `:${base64.encode(value)}:`;
 	if (typeof value === "boolean") return value ? "?1" : "?0";
 	if (value instanceof Date) return serializeDate(value, state);
 	if (value instanceof DisplayString) return serializeDisplayString(value.value, state);

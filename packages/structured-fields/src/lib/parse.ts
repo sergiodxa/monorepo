@@ -10,9 +10,10 @@ import type { Result } from "@sdxc/result";
 
 import { failure, success } from "@sdxc/result";
 
+import base64 from "#platform/base64";
+
 import type { SF } from "./types.js";
 
-import { decodeBase64 } from "./base64.js";
 import { CHAR_CLASS, DIGIT, KEY_CHAR, KEY_START, TOKEN_CHAR, TOKEN_START } from "./chars.js";
 import { StructuredFieldParseError } from "./errors.js";
 import { Decimal, DisplayString, Token } from "./values.js";
@@ -438,7 +439,7 @@ function parseByteSequence(cursor: Cursor): Step<Uint8Array> {
 	if (end === -1) return cursor.fail("Byte Sequence is missing its closing `:`");
 	let content = cursor.text.slice(cursor.position, end);
 	if (!BASE64_CONTENT.test(content)) return cursor.fail("Byte Sequence is not base64");
-	let bytes = decodeBase64(content);
+	let bytes = base64.decode(content);
 	if (bytes === null) return cursor.fail("Byte Sequence is not valid base64");
 	cursor.position = end + 1;
 	return bytes;
