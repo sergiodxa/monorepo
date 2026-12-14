@@ -61,7 +61,9 @@ if (isFailure(result)) console.error(result.error.code, result.error.cause);
 else draw(result.data);
 ```
 
-A handler file passes its own `import.meta.url` to `createTask`: that is the file a thread imports to run it. `lazy()` loads the file on the task's first offload, and a bundler splits each lazily imported file into a chunk of its own, so a thread loads only that handler and what it imports.
+A handler file passes its own `import.meta.url` to `createTask`: that is the file a thread imports to run it.
+
+`lazy()` loads the file on the task's first offload. A bundler splits each lazily imported file into a chunk of its own, so a thread loads only that handler and what it imports.
 
 Cancel with a signal: a queued task is dropped, and a running one has its thread terminated and replaced.
 
@@ -116,7 +118,10 @@ Declares one task by what a caller passes and gets back, such as `task<(markdown
 
 ### `createTask(url, declaration, run)`
 
-The handler for `declaration`. `url` is the file's `import.meta.url`; `run` receives the task's arguments followed by a `Thread`, and its parameters and return value are checked against the contract. Export it as the file's default. A file may also export several handlers by name, each found by its task's name.
+The handler for `declaration`, exported as the file's default; a file may also export several handlers by name, each found by its task's name.
+
+- `url`: the file's `import.meta.url`
+- `run`: receives the task's arguments followed by a `Thread`, its parameters and return value checked against the contract
 
 ### `lazy(() => import("./handler.js"))`
 
@@ -132,7 +137,9 @@ Attaches a handler, or a `lazy()` one, to a task, and returns the runner for cha
 
 #### `threads.offload(declaration, options?)`
 
-Runs the task's handler on a warm thread and resolves to its value. On Cloudflare Workers it runs on the current thread instead. It never rejects: every problem is a `ThreadError` in the result. Arguments and results are structured-cloned unless transferred. `options` may be left out only when the task takes no arguments.
+Runs the task's handler on a warm thread, or on the current one on Cloudflare Workers, and resolves to its value. It never rejects: every problem is a `ThreadError` in the result.
+
+Arguments and results are structured-cloned unless transferred. `options` may be left out only when the task takes no arguments.
 
 - `options.args`: the task's arguments, typed from its signature.
 - `options.signal`: drops the task while queued, or terminates its thread while running (the pool starts a replacement); the result is an `aborted` error with the signal's reason as `cause`.
@@ -191,29 +198,34 @@ The failure of every result, with a `code`, and the handler's own error, the cra
 
 ### Runtimes
 
-The package picks its implementation through `package.json` `imports` conditions: `worker_threads` on Node and Bun, the Web Worker API in browsers, and inline calls on Cloudflare Workers, so a Worker bundle contains no `node:` import. Threads start from a `blob:` URL in browsers, which needs `worker-src blob:` in a page's Content Security Policy.
+The package picks its implementation through `package.json` `imports` conditions, so a Worker bundle contains no `node:` import:
+
+- `worker_threads` on Node and Bun
+- the Web Worker API in browsers, starting threads from a `blob:` URL, which needs `worker-src blob:` in a page's Content Security Policy
+- inline calls on Cloudflare Workers
 
 Each handler file is also imported once on the calling thread, where the runner reads its URL, so keep heavy setup inside the handler rather than at the file's top level.
 
-## Pattern: Render A Social Card On A Worker
+## Pattern: Render a Social Card on a Thread
 
-Drawing and encoding a 1200×630 card takes long enough to stall other requests, so the handler does both on a thread and transfers the PNG back. The font loads once per thread, on the handler's first run.
+Drawing and encoding a 1200×630 card takes long enough to stall other requests, so the handler does both on a thread. It answers the PNG as a `Blob`, which a `Response` sends as is, and loads the font once per thread, on its first run.
 
 ```typescript
 // tasks/index.ts
 import { task, tasks } from "@sdxc/threads";
 
 export default tasks({
-	cards: { render: task<(title: string) => Uint8Array>() },
+	cards: { render: task<(title: string) => Blob>() },
 });
 ```
 
 ```typescript
 // tasks/cards/render.ts
+import type { Font } from "@sdxc/font";
+
 import { readFile } from "node:fs/promises";
 
 import { parseFont } from "@sdxc/font";
-import type { Font } from "@sdxc/font";
 import { encode } from "@sdxc/png/encode";
 import { Canvas, color } from "@sdxc/raster";
 import { unwrap } from "@sdxc/result";
@@ -223,7 +235,7 @@ import taskset from "../index.js";
 
 let font: Font | undefined;
 
-export default createTask(import.meta.url, taskset.cards.render, async (title, thread) => {
+export default createTask(import.meta.url, taskset.cards.render, async (title) => {
 	font ??= unwrap(parseFont(await readFile(new URL("./Inter.ttf", import.meta.url))));
 	let canvas = new Canvas(1200, 630);
 	canvas.fillRect(0, 0, 1200, 630, color("#0b0c10"));
@@ -238,14 +250,28 @@ export default createTask(import.meta.url, taskset.cards.render, async (title, t
 		align: "center",
 		paint: color("#f4f4f6"),
 	});
-	let file = unwrap(await encode(canvas.toImage()).bytes());
-	thread.transfer(file.buffer);
-	return file;
+	return unwrap(await encode(canvas.toImage()).blob());
 });
 ```
 
 ```typescript
+// threads.ts
+import { createThreads, lazy } from "@sdxc/threads";
+
+import taskset from "./tasks/index.js";
+
+export const threads = createThreads({ tasks: taskset }).map(
+	taskset.cards.render,
+	lazy(() => import("./tasks/cards/render.js")),
+);
+```
+
+```typescript
+// card.ts
 import { isFailure } from "@sdxc/result";
+
+import taskset from "./tasks/index.js";
+import { threads } from "./threads.js";
 
 export async function socialCard(request: Request): Promise<Response> {
 	let title = new URL(request.url).searchParams.get("title") ?? "Untitled";
@@ -255,16 +281,260 @@ export async function socialCard(request: Request): Promise<Response> {
 }
 ```
 
-## Pattern: Cancel When The Client Disconnects
+## Pattern: Render Markdown Off the Request Thread
+
+A long document holds the event loop for as long as it takes to parse. On a thread, other requests keep flowing while it renders, and a document the parser rejects comes back as a `failed` error.
+
+```typescript
+// tasks/index.ts
+import { task, tasks } from "@sdxc/threads";
+
+export default tasks({
+	markdown: { render: task<(source: string) => string>() },
+});
+```
+
+```typescript
+// tasks/markdown/render.ts
+import { Markdown } from "@sdxc/markdown";
+import { toHTML } from "@sdxc/markdown/html";
+import { unwrap } from "@sdxc/result";
+import { createTask } from "@sdxc/threads";
+
+import taskset from "../index.js";
+
+export default createTask(import.meta.url, taskset.markdown.render, (source) => {
+	let { document } = unwrap(Markdown.parse(source));
+	return toHTML(document);
+});
+```
+
+```typescript
+// threads.ts
+import { createThreads, lazy } from "@sdxc/threads";
+
+import taskset from "./tasks/index.js";
+
+export const threads = createThreads({ tasks: taskset }).map(
+	taskset.markdown.render,
+	lazy(() => import("./tasks/markdown/render.js")),
+);
+```
+
+```typescript
+// preview.ts
+import { isFailure } from "@sdxc/result";
+
+import taskset from "./tasks/index.js";
+import { threads } from "./threads.js";
+
+export async function preview(request: Request): Promise<Response> {
+	let html = await threads.offload(taskset.markdown.render, { args: [await request.text()] });
+	if (isFailure(html)) {
+		let status = html.error.code === "failed" ? 422 : 503;
+		return new Response(html.error.message, { status });
+	}
+	return new Response(html.data, { headers: { "content-type": "text/html; charset=utf-8" } });
+}
+```
+
+## Pattern: Fingerprint Images to Find Duplicates
+
+Decoding and hashing a photo is pure computation, the work a thread is for. The handler computes a difference hash, which survives resizing and recompression, and the upload's bytes move to the thread instead of being copied.
+
+```typescript
+// tasks/index.ts
+import { task, tasks } from "@sdxc/threads";
+
+export default tasks({
+	images: { fingerprint: task<(file: Uint8Array) => bigint>() },
+});
+```
+
+```typescript
+// tasks/images/fingerprint.ts
+import { Images } from "@sdxc/image";
+import { resize } from "@sdxc/image/resize";
+import { jpeg } from "@sdxc/jpeg";
+import { png } from "@sdxc/png";
+import { unwrap } from "@sdxc/result";
+import { createTask } from "@sdxc/threads";
+import { webp } from "@sdxc/webp";
+
+import taskset from "../index.js";
+
+const IMAGES = new Images([png, jpeg, webp]);
+
+/** 64 bits, each set when a pixel of a 9 × 8 gray thumbnail is brighter than its right neighbour. */
+export default createTask(import.meta.url, taskset.images.fingerprint, async (file) => {
+	let decoded = IMAGES.decode(file);
+	let { data } = unwrap(await resize(decoded, { width: 9, height: 8, fit: "fill" }).image());
+	let gray = (index: number) =>
+		data[index * 4]! * 0.299 + data[index * 4 + 1]! * 0.587 + data[index * 4 + 2]! * 0.114;
+	let hash = 0n;
+	for (let y = 0; y < 8; y++) {
+		for (let x = 0; x < 8; x++) {
+			hash = (hash << 1n) | (gray(y * 9 + x) > gray(y * 9 + x + 1) ? 1n : 0n);
+		}
+	}
+	return hash;
+});
+```
+
+```typescript
+// threads.ts
+import { createThreads, lazy } from "@sdxc/threads";
+
+import taskset from "./tasks/index.js";
+
+export const threads = createThreads({ tasks: taskset }).map(
+	taskset.images.fingerprint,
+	lazy(() => import("./tasks/images/fingerprint.js")),
+);
+```
+
+```typescript
+// duplicates.ts
+import { isFailure } from "@sdxc/result";
+
+import taskset from "./tasks/index.js";
+import { threads } from "./threads.js";
+
+/** How many of the 64 bits differ; under about 10, two images look alike. */
+function distance(a: bigint, b: bigint): number {
+	let bits = a ^ b;
+	let count = 0;
+	for (; bits; bits &= bits - 1n) count++;
+	return count;
+}
+
+export async function findDuplicate(upload: Uint8Array, known: Map<string, bigint>) {
+	let fingerprint = await threads.offload(taskset.images.fingerprint, {
+		args: [upload],
+		transfer: [upload.buffer],
+	});
+	if (isFailure(fingerprint)) return fingerprint;
+	for (let [id, other] of known) {
+		if (distance(fingerprint.data, other) < 10) return { duplicateOf: id };
+	}
+	return { duplicateOf: null, fingerprint: fingerprint.data };
+}
+```
+
+## Pattern: Run a Batch on a Bounded Pool
+
+A runner given its own `Pool` caps how many tasks run at once, and the rest wait in its queue. Offload the whole batch, wait for every result, and report the failures together instead of stopping at the first.
+
+```typescript
+// tasks/index.ts
+import { task, tasks } from "@sdxc/threads";
+
+export default tasks({
+	markdown: { render: task<(source: string) => string>() },
+});
+```
+
+```typescript
+// tasks/markdown/render.ts
+import { Markdown } from "@sdxc/markdown";
+import { toHTML } from "@sdxc/markdown/html";
+import { unwrap } from "@sdxc/result";
+import { createTask } from "@sdxc/threads";
+
+import taskset from "../index.js";
+
+export default createTask(import.meta.url, taskset.markdown.render, (source) => {
+	let { document } = unwrap(Markdown.parse(source));
+	return toHTML(document);
+});
+```
+
+```typescript
+// threads.ts
+import { createThreads, lazy, Pool } from "@sdxc/threads";
+
+import taskset from "./tasks/index.js";
+
+/** Two threads for the build, so the machine keeps cores free for everything else. */
+export const threads = createThreads({ tasks: taskset, pool: new Pool({ size: 2 }) }).map(
+	taskset.markdown.render,
+	lazy(() => import("./tasks/markdown/render.js")),
+);
+```
+
+```typescript
+// build.ts
+import { isFailure } from "@sdxc/result";
+
+import taskset from "./tasks/index.js";
+import { threads } from "./threads.js";
+
+export async function buildPages(sources: Map<string, string>) {
+	let entries = [...sources];
+	let results = await Promise.all(
+		entries.map(([, source]) => threads.offload(taskset.markdown.render, { args: [source] })),
+	);
+
+	let pages = new Map<string, string>();
+	let failures: string[] = [];
+	results.forEach((result, index) => {
+		let [path] = entries[index]!;
+		if (isFailure(result)) failures.push(`${path}: ${result.error.message}`);
+		else pages.set(path, result.data);
+	});
+	threads.pool.close();
+	return { pages, failures };
+}
+```
+
+## Pattern: Cancel When the Client Disconnects
 
 Pass the request's signal, so a client that goes away frees the thread: a queued task never starts, and a running one has its thread terminated and replaced. Combine it with a timeout to bound the work either way.
 
 ```typescript
+// tasks/index.ts
+import { task, tasks } from "@sdxc/threads";
+
+export default tasks({
+	reports: { build: task<(rows: number) => string>() },
+});
+```
+
+```typescript
+// tasks/reports/build.ts
+import { createTask } from "@sdxc/threads";
+
+import taskset from "../index.js";
+
+export default createTask(import.meta.url, taskset.reports.build, (rows) => {
+	let lines = ["day,visits"];
+	for (let day = 1; day <= rows; day++) lines.push(`${day},${Math.round(Math.random() * 1000)}`);
+	return lines.join("\n");
+});
+```
+
+```typescript
+// threads.ts
+import { createThreads, lazy } from "@sdxc/threads";
+
+import taskset from "./tasks/index.js";
+
+export const threads = createThreads({ tasks: taskset }).map(
+	taskset.reports.build,
+	lazy(() => import("./tasks/reports/build.js")),
+);
+```
+
+```typescript
+// report.ts
 import { isFailure } from "@sdxc/result";
+
+import taskset from "./tasks/index.js";
+import { threads } from "./threads.js";
 
 export async function report(request: Request): Promise<Response> {
 	let signal = AbortSignal.any([request.signal, AbortSignal.timeout(5_000)]);
-	let result = await threads.offload(taskset.reports.build, { signal });
+	let result = await threads.offload(taskset.reports.build, { args: [365], signal });
 	if (isFailure(result)) {
 		if (result.error.code === "aborted") return new Response(null, { status: 503 });
 		return new Response(result.error.message, { status: 500 });
@@ -273,34 +543,59 @@ export async function report(request: Request): Promise<Response> {
 }
 ```
 
-## Pattern: Stream Progress To The Browser
+## Pattern: Stream Progress to the Browser
 
 A handler reports how far it got through `thread.progress`, and the caller turns each value into a server-sent event while the task runs. Iteration ends when the task settles.
 
 ```typescript
 // tasks/index.ts
+import { task, tasks } from "@sdxc/threads";
+
 export default tasks({
-	rows: { import: task<(rows: string[][]) => number, number>() },
+	rows: { validate: task<(rows: string[][]) => number, number>() },
 });
 ```
 
 ```typescript
-// tasks/rows/import.ts
-export default createTask(import.meta.url, taskset.rows.import, (rows, thread) => {
-	for (let index = 0; index < rows.length; index++) {
-		saveRow(rows[index]);
-		if (index % 100 === 0) thread.progress(index / rows.length);
+// tasks/rows/validate.ts
+import { createTask } from "@sdxc/threads";
+
+import taskset from "../index.js";
+
+/** Counts the rows whose second column is a valid email, reporting the fraction done every 1,000 rows. */
+export default createTask(import.meta.url, taskset.rows.validate, (rows, thread) => {
+	let valid = 0;
+	for (let [index, row] of rows.entries()) {
+		if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(row[1] ?? "")) valid++;
+		if (index % 1_000 === 0) thread.progress(index / rows.length);
 	}
-	return rows.length;
+	return valid;
 });
 ```
 
 ```typescript
+// threads.ts
+import { createThreads, lazy } from "@sdxc/threads";
+
+import taskset from "./tasks/index.js";
+
+export const threads = createThreads({ tasks: taskset }).map(
+	taskset.rows.validate,
+	lazy(() => import("./tasks/rows/validate.js")),
+);
+```
+
+```typescript
+// validate.ts
+import { isFailure } from "@sdxc/result";
 import { Progress } from "@sdxc/threads";
 
-export function importWithProgress(rows: string[][]): Response {
+import taskset from "./tasks/index.js";
+import { threads } from "./threads.js";
+
+export function validateWithProgress(rows: string[][]): Response {
 	let progress = new Progress<number>();
-	let done = threads.offload(taskset.rows.import, { args: [rows], progress });
+	let done = threads.offload(taskset.rows.validate, { args: [rows], progress });
 	let encoder = new TextEncoder();
 	let body = new ReadableStream<Uint8Array>({
 		async start(controller) {
@@ -308,7 +603,8 @@ export function importWithProgress(rows: string[][]): Response {
 				controller.enqueue(encoder.encode(`event: progress\ndata: ${fraction}\n\n`));
 			}
 			let result = await done;
-			controller.enqueue(encoder.encode(`event: done\ndata: ${result.status}\n\n`));
+			let data = isFailure(result) ? result.error.code : String(result.data);
+			controller.enqueue(encoder.encode(`event: done\ndata: ${data}\n\n`));
 			controller.close();
 		},
 	});
@@ -316,26 +612,72 @@ export function importWithProgress(rows: string[][]): Response {
 }
 ```
 
-## Pattern: The Same Code On Cloudflare Workers
+## Pattern: The Same Code on Cloudflare Workers
 
-Workers have no threads, so the runner calls the handler on the current one. The `lazy()` imports in the initializer are what include each handler file in the Worker bundle, so the same contract, handlers and calls work unchanged on Node, Bun, browsers and Workers.
+Workers have no threads, so the runner calls the handler on the current one, and the `lazy()` imports include each handler file in the Worker bundle. Inline, `thread.signal` aborts when the caller's signal does, so a handler that checks it between steps stops early.
 
 ```typescript
+// tasks/index.ts
+import { task, tasks } from "@sdxc/threads";
+
+export default tasks({
+	search: { rank: task<(query: string, documents: string[]) => string[]>() },
+});
+```
+
+```typescript
+// tasks/search/rank.ts
+import { createTask } from "@sdxc/threads";
+
+import taskset from "../index.js";
+
+export default createTask(import.meta.url, taskset.search.rank, (query, documents, thread) => {
+	let terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+	let scored: [number, string][] = [];
+	for (let document of documents) {
+		thread.signal.throwIfAborted();
+		let text = document.toLowerCase();
+		let score = terms.reduce((sum, term) => sum + text.split(term).length - 1, 0);
+		if (score > 0) scored.push([score, document]);
+	}
+	return scored
+		.sort((a, b) => b[0] - a[0])
+		.slice(0, 10)
+		.map(([, document]) => document);
+});
+```
+
+```typescript
+// threads.ts
+import { createThreads, lazy } from "@sdxc/threads";
+
+import taskset from "./tasks/index.js";
+
+export const threads = createThreads({ tasks: taskset }).map(
+	taskset.search.rank,
+	lazy(() => import("./tasks/search/rank.js")),
+);
+```
+
+```typescript
+// worker.ts
 import { isFailure } from "@sdxc/result";
+
+import taskset from "./tasks/index.js";
+import { threads } from "./threads.js";
 
 export default {
 	async fetch(request: Request): Promise<Response> {
-		let html = await threads.offload(taskset.markdown.render, {
-			args: [await request.text()],
+		let { query, documents } = (await request.json()) as { query: string; documents: string[] };
+		let ranked = await threads.offload(taskset.search.rank, {
+			args: [query, documents],
 			signal: request.signal,
 		});
-		if (isFailure(html)) return new Response(html.error.message, { status: 500 });
-		return new Response(html.data, { headers: { "content-type": "text/html" } });
+		if (isFailure(ranked)) return new Response(ranked.error.message, { status: 500 });
+		return Response.json(ranked.data);
 	},
 };
 ```
-
-Inline, `thread.signal` aborts when the caller's signal does, so a long handler that checks `thread.signal.aborted` between steps stops early.
 
 ## Performance
 
