@@ -18,7 +18,7 @@ import { sniff } from "./sniff.js";
  * `png.encode` to write one with PNG's options checked.
  *
  * @example let images = new Images([png]);
- * @example let bytes = await png.encode(canvas.toImage(), { alpha: "keep" }).bytes();
+ * @example let bytes = await png.encode(sticker, { alpha: "keep" }).bytes();
  */
 export const png: PNG.Codec = {
 	format: FORMAT.format,

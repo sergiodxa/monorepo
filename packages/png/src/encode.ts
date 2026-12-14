@@ -44,7 +44,7 @@ const OFFLOADER = new Offloader(
  * @param options - Alpha and palette handling, `tEXt` entries, `signal`, `budget` and `thread`;
  * unset, an image of 0.1 megapixels or more encodes on a thread
  * @returns The readers: `bytes()` and `stream()`
- * @example let file = await encode(canvas.toImage()).bytes()
+ * @example let file = await encode(photo).bytes()
  * @example return new Response(encode(image, { text: { Software: "My App" } }).stream())
  */
 export function encode(

@@ -225,19 +225,22 @@ function cardResponse(card: Image): Response {
 
 ## Pattern: Draw a Social Card into a Response
 
-[`@sdxc/raster`](https://www.npmjs.com/package/@sdxc/raster) paints in a Worker and hands its
+[`@sdxc/raster`](https://www.npmjs.com/package/@sdxc/raster) renders off the request thread and hands its
 pixels to `encode` as an `Image`.
 
 ```typescript
 import { encode } from "@sdxc/png/encode";
 import { Canvas, color } from "@sdxc/raster";
+import { isFailure } from "@sdxc/result";
 
-function socialCard(): Response {
+async function socialCard(): Promise<Response> {
 	let canvas = new Canvas(1200, 630);
 	canvas.fillRect(0, 0, 1200, 630, color("#0b0c10"));
 	canvas.fillRect(80, 520, 1040, 8, color("#f5c518"));
 
-	return new Response(encode(canvas.toImage()).stream(), {
+	let image = await canvas.render();
+	if (isFailure(image)) return new Response(image.error.message, { status: 500 });
+	return new Response(encode(image.data).stream(), {
 		headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" },
 	});
 }
