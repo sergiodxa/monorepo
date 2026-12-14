@@ -259,8 +259,8 @@ The Brotli decoder WOFF2 needs ships only in this entry.
 
 - `parseWoff2(bytes: Uint8Array | ArrayBuffer): Result<Font, FontError>`: reads a `.woff2`; a
   WOFF2 collection fails with `"unsupported"`
-- `decodeWoff2(bytes: Uint8Array | ArrayBuffer): Result<Uint8Array, FontError>`: the plain sfnt
-  bytes, for `parseFont`, `parseFontCollection` or a file to save
+- `decodeWoff2(bytes: Uint8Array | ArrayBuffer): Result<Uint8Array<ArrayBuffer>, FontError>`: the
+  plain sfnt bytes, for `parseFont`, `parseFontCollection` or a file to save
 
 ### `@sdxc/font/subset`
 
@@ -288,8 +288,9 @@ All on the `Font` namespace:
 - `Font.VerticalMetrics`: `{ ascender, descender, lineGap }` from `vhea`
 - `Font.Embedding`: `{ allowed: Font.EmbeddingLevel; subsetting: boolean; bitmapOnly: boolean }`
 - `Font.EmbeddingLevel`: `"installable"`, `"editable"`, `"preview-and-print"` or `"restricted"`
-- `Font.Subset`: `{ bytes, glyphs, glyphId(original) }`: a complete font file, the original id
-  of each subset glyph, and the subset id of an original glyph (`0` when left out)
+- `Font.Subset`: `{ bytes, glyphs, glyphId(original) }`: a complete font file as a
+  `Uint8Array<ArrayBuffer>`, the original id of each subset glyph, and the subset id of an
+  original glyph (`0` when left out)
 - `FontError.Code`: the codes in the table above
 
 ## Command line

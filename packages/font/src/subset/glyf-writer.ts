@@ -45,7 +45,7 @@ export function flattenedTrueType(
 	data: FontData,
 	variation: FontVariation,
 	order: readonly number[],
-): Uint8Array {
+): Uint8Array<ArrayBuffer> {
 	let glyphs = order.map((glyph) => simpleGlyph(variation.contours(glyph)));
 	let offsets = [0];
 	for (let glyph of glyphs) offsets.push((offsets.at(-1) ?? 0) + glyph.length);

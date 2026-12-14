@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { Font } from "../font.js";
 
@@ -551,5 +551,16 @@ describe("rejected WOFF2 files", () => {
 			bytes[index] = (bytes[index] ?? 0) ^ (1 << (seed % 8));
 			expect(() => decodeWoff2(bytes)).not.toThrow();
 		}
+	});
+});
+
+describe("decodeWoff2 output bytes", () => {
+	test("the sfnt is a body Response and Blob accept, on a plain ArrayBuffer", async () => {
+		let sfnt = unwrap(decodeWoff2(fixture("Mada/Mada-VF.woff2")));
+
+		expectTypeOf(sfnt).toEqualTypeOf<Uint8Array<ArrayBuffer>>();
+		expect(await new Response(sfnt).arrayBuffer()).toHaveProperty("byteLength", sfnt.length);
+		expect(new Blob([sfnt]).size).toBe(sfnt.length);
+		expect(sfnt.buffer).toBeInstanceOf(ArrayBuffer);
 	});
 });

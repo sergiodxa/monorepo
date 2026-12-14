@@ -50,7 +50,7 @@ export function subset(font: Font, glyphs: Iterable<number>): Result<Font.Subset
 	let data = fontData(font);
 	let variation = variationOf(data);
 	let order: number[];
-	let bytes: Uint8Array;
+	let bytes: Uint8Array<ArrayBuffer>;
 	if (data.cff !== null) {
 		({ bytes, order } = subsetCff({ font, data, cff: data.cff }, glyphs));
 	} else if (variation !== null) {

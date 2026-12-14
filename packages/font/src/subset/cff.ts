@@ -109,7 +109,7 @@ const FIXED = true;
 export function subsetCff(
 	source: CffSource,
 	requested: Iterable<number>,
-): { bytes: Uint8Array; order: number[] } {
+): { bytes: Uint8Array<ArrayBuffer>; order: number[] } {
 	let { data, cff } = source;
 	let order = glyphOrder(data.numGlyphs, requested);
 	let instanced = variationOf(data) !== null;

@@ -697,7 +697,7 @@ export namespace Font {
 	/** A subset font file and how the original glyph ids map into it. */
 	export interface Subset {
 		/** A complete `.ttf`, readable by `parseFont`. */
-		bytes: Uint8Array;
+		bytes: Uint8Array<ArrayBuffer>;
 		/** Original glyph id of each subset glyph, indexed by subset id; `glyphs[0]` is `0`. */
 		glyphs: readonly number[];
 		/**

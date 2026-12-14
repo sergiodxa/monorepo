@@ -117,7 +117,9 @@ interface Woff2Font {
  *   `FontError` whose `code` is `malformed`, naming the table at fault when one is.
  * @example let sfnt = decodeWoff2(new Uint8Array(await response.arrayBuffer()));
  */
-export function decodeWoff2(bytes: Uint8Array | ArrayBuffer): Result<Uint8Array, FontError> {
+export function decodeWoff2(
+	bytes: Uint8Array | ArrayBuffer,
+): Result<Uint8Array<ArrayBuffer>, FontError> {
 	let data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
 	let header = new Cursor(data);
 	if (header.tag() !== "wOF2") return malformed("The file does not start with wOF2.");
@@ -272,7 +274,7 @@ function untransform(tables: Woff2Table[], font: Woff2Font): Result<void, FontEr
  * @param tables - Every table, restored.
  * @param font - The font.
  */
-function writeSfnt(tables: Woff2Table[], font: Woff2Font): Uint8Array {
+function writeSfnt(tables: Woff2Table[], font: Woff2Font): Uint8Array<ArrayBuffer> {
 	let entries = sortedEntries(tables, font);
 	let size = 12 + entries.length * 16;
 	for (let index of entries) size += align4(tables[index]?.data.length ?? 0);
@@ -303,7 +305,11 @@ function writeSfnt(tables: Woff2Table[], font: Woff2Font): Uint8Array {
  * @param fonts - The fonts.
  * @param version - The collection header's major version.
  */
-function writeTtc(tables: Woff2Table[], fonts: Woff2Font[], version: number): Uint8Array {
+function writeTtc(
+	tables: Woff2Table[],
+	fonts: Woff2Font[],
+	version: number,
+): Uint8Array<ArrayBuffer> {
 	let headerSize = 12 + fonts.length * 4 + (version === 2 ? 12 : 0);
 	let sorted = fonts.map((font) => sortedEntries(tables, font));
 	let size = headerSize + sorted.reduce((sum, entries) => sum + 12 + entries.length * 16, 0);

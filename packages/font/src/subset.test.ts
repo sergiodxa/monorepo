@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 
 import { isFailure, unwrap } from "@sdxc/result";
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { Font } from "./font.js";
 
@@ -459,5 +459,16 @@ describe("hand-built font", () => {
 		let restricted = unwrap(parseFont(sfnt({ ...handTables(), "OS/2": os2 })));
 		let result = restricted.subset([1]);
 		expect(isFailure(result)).toBe(true);
+	});
+});
+
+describe("output bytes", () => {
+	test("a subset's bytes are a body Response and Blob accept, on a plain ArrayBuffer", async () => {
+		let { bytes } = unwrap(unwrap(parseFont(INTER)).subset([0, 1, 2]));
+
+		expectTypeOf(bytes).toEqualTypeOf<Uint8Array<ArrayBuffer>>();
+		expect(await new Response(bytes).arrayBuffer()).toHaveProperty("byteLength", bytes.length);
+		expect(new Blob([bytes]).size).toBe(bytes.length);
+		expect(bytes.buffer).toBeInstanceOf(ArrayBuffer);
 	});
 });

@@ -35,7 +35,7 @@ const CHECKSUM_MAGIC = 0xb1b0afba;
  * @param tables - Tables in any order; `head` must have its adjustment zeroed.
  * @param version - The `sfntVersion` the file starts with.
  */
-export function assemble(tables: readonly TableBytes[], version: number): Uint8Array {
+export function assemble(tables: readonly TableBytes[], version: number): Uint8Array<ArrayBuffer> {
 	let sorted = [...tables].sort((left, right) => (left.tag < right.tag ? -1 : 1));
 	let count = sorted.length;
 	let directorySize = 12 + count * 16;
