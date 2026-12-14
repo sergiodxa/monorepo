@@ -40,7 +40,8 @@ function isAsyncIterable(value: unknown): value is AsyncIterable<Uint8Array> {
 
 /**
  * A stream over `iterable` that asks for the next chunk only when read. Cancelling it returns
- * the iterator, which closes a Node stream or a file handle even before the first read.
+ * the iterator, and destroys a Node stream never read, whose iterator closes it only once
+ * started, so a stream or a file handle closes even before the first read.
  */
 function fromIterable(iterable: AsyncIterable<Uint8Array>): ReadableStream<Uint8Array> {
 	let iterator: AsyncIterator<Uint8Array> | undefined;
@@ -53,12 +54,21 @@ function fromIterable(iterable: AsyncIterable<Uint8Array>): ReadableStream<Uint8
 				else controller.enqueue(next.value);
 			},
 			async cancel(reason) {
+				if (!iterator && isDestroyable(iterable)) return void iterable.destroy();
 				iterator ??= iterable[Symbol.asyncIterator]();
 				await iterator.return?.(reason);
 			},
 		},
 		{ highWaterMark: 0 },
 	);
+}
+
+/**
+ * Whether `value` has a Node stream's `destroy()`, which releases what it holds. It is called
+ * without an error, so the stream emits only `close`.
+ */
+function isDestroyable(value: object): value is { destroy(): unknown } {
+	return typeof (value as { destroy?: unknown }).destroy === "function";
 }
 
 /**

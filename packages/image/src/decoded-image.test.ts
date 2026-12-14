@@ -386,6 +386,16 @@ describe("DecodedImage inputs", () => {
 		expect(unwrap(await image.image()).data).toEqual(toyPixels(3, 3));
 	});
 
+	test("a Node stream is destroyed when the decode is disposed before reading it", async () => {
+		let { Readable } = await import("node:stream");
+		let node = Readable.from([toyFile(2, 2)]);
+		let { image } = toy(node);
+		await image[Symbol.asyncDispose]();
+		await tick();
+		expect(node.destroyed).toBe(true);
+		expectFailure(await image.image(), "aborted");
+	});
+
 	test("an async iterable is read one chunk at a time and returned on dispose", async () => {
 		let state = { pulled: 0, returned: false };
 		let file = toyFile(2, 2);
