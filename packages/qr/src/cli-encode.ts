@@ -11,7 +11,7 @@ import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 import { createCommand, failure, success, usage } from "@sdxc/cli";
-import { encode } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import { isFailure, wrap } from "@sdxc/result";
 
 import type { QrLevel } from "./encode.js";

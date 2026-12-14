@@ -6,7 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import { encode as encodePNG } from "@sdxc/png";
+import { encode as encodePNG } from "@sdxc/png/encode";
 import { isFailure } from "@sdxc/result";
 import QRCode from "qrcode";
 import qrcodeGenerator from "qrcode-generator";

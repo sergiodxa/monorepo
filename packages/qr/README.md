@@ -49,7 +49,7 @@ let { d, viewBox } = encoded.data.toSVGPath({ margin: 2 });
 ### Draw pixels
 
 ```typescript
-import { encode } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 
 let png = encode(encoded.data.toImage({ scale: 10 })); // black on white, 10 px a module
 return new Response(png.stream(), { headers: { "content-type": "image/png" } });
@@ -166,7 +166,7 @@ cat otpauth.txt | sdxc pkg qr encode --max-version 10 -o enrol.svg
 Encode from the query string and answer an SVG by default or a PNG on request. A failure is the caller's input, so it answers 400.
 
 ```typescript
-import { encode } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import { QR } from "@sdxc/qr";
 import { isFailure } from "@sdxc/result";
 

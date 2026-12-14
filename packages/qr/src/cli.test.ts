@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { invoke } from "@sdxc/cli/test";
-import { decode } from "@sdxc/png";
+import { decode } from "@sdxc/png/decode";
 import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
