@@ -158,7 +158,12 @@ function serializeDictionary(dictionary: Record<string, SF.MemberInput>, state: 
 		let text = serializeKey(key, state);
 		if (member === true) {
 			output += text;
-		} else if (!isBareItem(member) && !isInnerList(member) && member.value === true) {
+		} else if (
+			isRecord(member) &&
+			!isBareItem(member) &&
+			!isInnerList(member) &&
+			member.value === true
+		) {
 			path.push("params");
 			output += text + serializeParameters(member.params, state);
 			path.pop();

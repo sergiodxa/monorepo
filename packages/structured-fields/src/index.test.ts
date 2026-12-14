@@ -175,6 +175,8 @@ describe("stringify", () => {
 			[0, "items", 0],
 		],
 		["a value that is no bare item", { value: null }, "item", ["value"]],
+		["a null Dictionary member", { a: 1, b: null }, "dictionary", ["b"]],
+		["an undefined Dictionary member", { a: undefined }, "dictionary", ["a"]],
 	] as const)("reports the path to %s", (_name, value, type, path) => {
 		let written = stringify(value as never, type);
 		expect(isFailure(written)).toBe(true);
