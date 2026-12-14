@@ -23,6 +23,14 @@ import { isValidName } from "./xml-names.js";
 const BUILT_IN_PREFIXES = ["xml", "xmlns"];
 
 /**
+ * The text written so far and the first failure, which ends the walk.
+ */
+interface Writer {
+	out: string;
+	error: Error | undefined;
+}
+
+/**
  * Serializes plain XML document data into a string.
  *
  * @param input - The document data to serialize
@@ -33,100 +41,90 @@ export function stringifyDocument(input: XML.Document): Result<string, Error> {
 		return failure(new Error(`Invalid root element name "${input.root.name}".`));
 	}
 
-	let root = stringifyElement(input.root, new Set(BUILT_IN_PREFIXES));
-	if (root.status === "failure") return root;
+	let writer: Writer = { out: "", error: undefined };
+	if (!writeElement(writer, input.root, new Set(BUILT_IN_PREFIXES))) {
+		return failure(writer.error as Error);
+	}
 
 	let declaration = stringifyDeclaration(input.declaration);
-	if (!declaration) return root;
+	if (!declaration) return success(writer.out);
 
-	return success(`${declaration}\n${root.data}`);
+	return success(`${declaration}\n${writer.out}`);
 }
 
 /**
  * Writes one element and everything under it, threading the namespace prefixes
  * declared so far down the tree so a child can use a prefix an ancestor declared.
+ * Every check runs before the element's own text is written, in document order,
+ * so the failure reported is the first one a reader of the tree would meet.
  */
-function stringifyElement(
-	element: XML.Element,
-	inheritedPrefixes: Set<string>,
-): Result<string, Error> {
-	let attributes = element.attributes ?? {};
+function writeElement(writer: Writer, element: XML.Element, inherited: Set<string>): boolean {
+	let attributes = Object.entries(element.attributes ?? {});
 	let children = element.children ?? [];
-	let prefixes = extendPrefixes(attributes, inheritedPrefixes);
+	let prefixes = extendPrefixes(attributes, inherited);
 
 	let elementPrefix = prefixOf(element.name);
 	if (elementPrefix && !prefixes.has(elementPrefix)) {
-		return failure(
-			new Error(
-				`Missing namespace declaration for prefix "${elementPrefix}" on element "${element.name}".`,
-			),
+		writer.error = new Error(
+			`Missing namespace declaration for prefix "${elementPrefix}" on element "${element.name}".`,
 		);
+		return false;
 	}
 
-	let serializedAttributes = stringifyAttributes(attributes, prefixes);
-	if (serializedAttributes.status === "failure") return serializedAttributes;
+	let open = `<${element.name}`;
+	for (let [name, value] of attributes) {
+		if (!isValidName(name)) {
+			writer.error = new Error(`Invalid attribute name "${name}".`);
+			return false;
+		}
 
-	let open = `<${element.name}${serializedAttributes.data}`;
-	if (children.length === 0) return success(`${open}/>`);
+		let prefix = prefixOf(name);
+		if (prefix && !prefixes.has(prefix)) {
+			writer.error = new Error(
+				`Missing namespace declaration for prefix "${prefix}" on attribute "${name}".`,
+			);
+			return false;
+		}
 
-	let content = "";
+		open = `${open} ${name}="${escapeAttribute(value)}"`;
+	}
+
+	if (children.length === 0) {
+		writer.out += `${open}/>`;
+		return true;
+	}
+
+	writer.out += `${open}>`;
 	for (let child of children) {
 		if (typeof child === "string") {
-			content += escapeText(child);
+			writer.out += escapeText(child);
 			continue;
 		}
 
 		if (!isValidName(child.name)) {
-			return failure(new Error(`Invalid element name "${child.name}".`));
+			writer.error = new Error(`Invalid element name "${child.name}".`);
+			return false;
 		}
 
-		let serializedChild = stringifyElement(child, prefixes);
-		if (serializedChild.status === "failure") return serializedChild;
-
-		content += serializedChild.data;
+		if (!writeElement(writer, child, prefixes)) return false;
 	}
 
-	return success(`${open}>${content}</${element.name}>`);
-}
-
-/**
- * Writes the attribute list in declaration order, which keeps a serialized feed
- * byte-for-byte stable between runs.
- */
-function stringifyAttributes(
-	attributes: Record<string, string>,
-	prefixes: Set<string>,
-): Result<string, Error> {
-	let serialized = "";
-
-	for (let [name, value] of Object.entries(attributes)) {
-		if (!isValidName(name)) return failure(new Error(`Invalid attribute name "${name}".`));
-
-		let prefix = prefixOf(name);
-		if (prefix && !prefixes.has(prefix)) {
-			return failure(
-				new Error(`Missing namespace declaration for prefix "${prefix}" on attribute "${name}".`),
-			);
-		}
-
-		serialized += ` ${name}="${escapeAttribute(value)}"`;
-	}
-
-	return success(serialized);
+	writer.out += `</${element.name}>`;
+	return true;
 }
 
 /**
  * Collects the prefixes an element declares, so they cover the element itself
- * and everything nested inside it.
+ * and everything nested inside it. An element declaring none shares its
+ * parent's set, which nothing below it changes.
  */
-function extendPrefixes(
-	attributes: Record<string, string>,
-	inheritedPrefixes: Set<string>,
-): Set<string> {
-	let prefixes = new Set(inheritedPrefixes);
+function extendPrefixes(attributes: Array<[string, string]>, inherited: Set<string>): Set<string> {
+	let prefixes = inherited;
 
-	for (let name of Object.keys(attributes)) {
-		if (name.startsWith("xmlns:")) prefixes.add(name.slice("xmlns:".length));
+	for (let [name] of attributes) {
+		if (!name.startsWith("xmlns:")) continue;
+		if (prefixes === inherited) prefixes = new Set(inherited);
+		prefixes.add(name.slice("xmlns:".length));
 	}
 
 	return prefixes;

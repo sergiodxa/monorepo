@@ -7,15 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-const TEXT_PATTERN = /[<>&]/g;
-const ATTRIBUTE_PATTERN = /[<>&"\t\n\r]/g;
-
-const NAMED_REPLACEMENTS: Record<string, string> = {
-	"<": "&lt;",
-	">": "&gt;",
-	"&": "&amp;",
-	'"': "&quot;",
-};
+const TEXT_PATTERN = /[<>&]/;
+const ATTRIBUTE_PATTERN = /[<>&"\t\n\r]/;
 
 /**
  * Escapes a text node. `>` is escaped alongside `<` and `&` so that a literal
@@ -25,7 +18,9 @@ const NAMED_REPLACEMENTS: Record<string, string> = {
  * @returns The escaped text
  */
 export function escapeText(value: string): string {
-	return value.replace(TEXT_PATTERN, replaceCharacter);
+	let first = value.search(TEXT_PATTERN);
+	if (first === -1) return value;
+	return escapeFrom(value, first, false);
 }
 
 /**
@@ -37,13 +32,42 @@ export function escapeText(value: string): string {
  * @returns The escaped value, safe to place between double quotes
  */
 export function escapeAttribute(value: string): string {
-	return value.replace(ATTRIBUTE_PATTERN, replaceCharacter);
+	let first = value.search(ATTRIBUTE_PATTERN);
+	if (first === -1) return value;
+	return escapeFrom(value, first, true);
 }
 
 /**
- * Maps one character to its entity, falling back to a decimal numeric reference
- * for the whitespace that attribute values escape.
+ * Copies `value` from its first character needing a reference, replacing each
+ * such character in one pass. Attribute values also escape `"`, tab, line feed
+ * and carriage return, which text leaves as they are.
  */
-function replaceCharacter(character: string): string {
-	return NAMED_REPLACEMENTS[character] ?? `&#${character.charCodeAt(0)};`;
+function escapeFrom(value: string, first: number, attribute: boolean): string {
+	let out = value.slice(0, first);
+	let cursor = first;
+
+	for (let index = first; index < value.length; index++) {
+		let replacement = referenceFor(value.charCodeAt(index), attribute);
+		if (replacement === undefined) continue;
+		out += value.slice(cursor, index) + replacement;
+		cursor = index + 1;
+	}
+
+	return out + value.slice(cursor);
+}
+
+/**
+ * The reference that stands for one character, or `undefined` when it is written
+ * as itself.
+ */
+function referenceFor(code: number, attribute: boolean): string | undefined {
+	if (code === 60) return "&lt;";
+	if (code === 62) return "&gt;";
+	if (code === 38) return "&amp;";
+	if (!attribute) return undefined;
+	if (code === 34) return "&quot;";
+	if (code === 9) return "&#9;";
+	if (code === 10) return "&#10;";
+	if (code === 13) return "&#13;";
+	return undefined;
 }

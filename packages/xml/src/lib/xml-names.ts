@@ -73,11 +73,27 @@ function isAsciiNameRest(code: number): boolean {
 
 /**
  * Reports whether a name can be written into a tag or attribute as-is, so the
- * serializer emits output that parses back into the tree it was given.
+ * serializer emits output that parses back into the tree it was given. An
+ * all-ASCII name is checked by code; one reaching past ASCII by the pattern.
  *
  * @param value - The element or attribute name to check
  * @returns Whether the whole value is one XML name
  */
 export function isValidName(value: string): boolean {
+	if (typeof value !== "string") return EXACT_PATTERN.test(value);
+	let code = value.charCodeAt(0);
+	if (code < 128 && !isAsciiNameStart(code)) return false;
+
+	if (code < 128) {
+		let index = 1;
+		while (index < value.length) {
+			code = value.charCodeAt(index);
+			if (code >= 128) break;
+			if (!isNameCode(code)) return false;
+			index++;
+		}
+		if (index === value.length) return true;
+	}
+
 	return EXACT_PATTERN.test(value);
 }
