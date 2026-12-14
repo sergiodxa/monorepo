@@ -15,7 +15,7 @@ import { Base64Url } from "@sdxc/crypto";
 import { isFailure, unwrap } from "@sdxc/result";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, expectTypeOf, test } from "vitest";
 
 import { TransparencyService } from "./client.js";
 
@@ -163,8 +163,13 @@ describe("submit", () => {
 				});
 			}),
 		);
-		expect(unwrap(await client().submit(STATEMENT))).toEqual(RECEIPT);
+		let receipt = unwrap(await client().submit(STATEMENT));
+		expect(receipt).toEqual(RECEIPT);
 		expect(polls).toBe(3);
+		expectTypeOf(receipt).toEqualTypeOf<Uint8Array<ArrayBuffer>>();
+		expect(new Blob([receipt]).size).toBe(receipt.length);
+		expect(await new Response(receipt).arrayBuffer()).toHaveProperty("byteLength", receipt.length);
+		expect(receipt.buffer).toBeInstanceOf(ArrayBuffer);
 	});
 
 	test("waits out a 429 and keeps polling", async () => {

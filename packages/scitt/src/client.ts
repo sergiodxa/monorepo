@@ -35,14 +35,14 @@ export interface Registration {
 	/** The Receipt resource; poll it, or fetch it later for a fresh receipt. */
 	location: URL;
 	/** The Receipt, when the service registered the statement synchronously. */
-	receipt: Uint8Array | null;
+	receipt: Uint8Array<ArrayBuffer> | null;
 	/** Milliseconds the service asked the client to wait before polling. */
 	retryAfter: number | undefined;
 }
 
 /** The state of a Receipt resource. */
 export type ReceiptStatus =
-	| { status: "registered"; receipt: Uint8Array }
+	| { status: "registered"; receipt: Uint8Array<ArrayBuffer> }
 	| { status: "running"; retryAfter: number | undefined };
 
 /** Options for one request. */
@@ -167,7 +167,7 @@ export class TransparencyService {
 	async waitForReceipt(
 		entry: URL | string,
 		options: RequestOptions & { retryAfter?: number } = {},
-	): Promise<Result<Uint8Array, ServiceError>> {
+	): Promise<Result<Uint8Array<ArrayBuffer>, ServiceError>> {
 		let wait = options.retryAfter;
 		for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
 			if (wait !== undefined && wait > 0) {
@@ -198,7 +198,7 @@ export class TransparencyService {
 	async submit(
 		statement: Uint8Array,
 		options: RequestOptions = {},
-	): Promise<Result<Uint8Array, ServiceError>> {
+	): Promise<Result<Uint8Array<ArrayBuffer>, ServiceError>> {
 		let registration = await this.register(statement, options);
 		if (isFailure(registration)) return registration;
 		if (registration.data.receipt) return success(registration.data.receipt);
@@ -294,13 +294,15 @@ export class TransparencyService {
 			body?: Uint8Array;
 			signal?: AbortSignal;
 		},
-	): Promise<Result<{ status: number; headers: Headers; body: Uint8Array }, ServiceError>> {
+	): Promise<
+		Result<{ status: number; headers: Headers; body: Uint8Array<ArrayBuffer> }, ServiceError>
+	> {
 		let headers = new Headers(this.headers);
 		headers.set("accept", init.accept);
 		if (init.contentType) headers.set("content-type", init.contentType);
 
 		let response: Response;
-		let body: Uint8Array;
+		let body: Uint8Array<ArrayBuffer>;
 		try {
 			response = await fetch(url, {
 				method: init.method ?? "GET",
