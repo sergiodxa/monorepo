@@ -4,6 +4,15 @@
 	"description": "Streaming ZIP archive writer with CRC-32, storing every entry uncompressed",
 	"license": "MIT",
 	"type": "module",
+	"imports": {
+		"#platform/crc32": {
+			"workerd": "./src/platform/crc32.web.ts",
+			"browser": "./src/platform/crc32.web.ts",
+			"bun": "./src/platform/crc32.node.ts",
+			"node": "./src/platform/crc32.node.ts",
+			"default": "./src/platform/crc32.web.ts"
+		}
+	},
 	"exports": {
 		".": "./src/index.ts"
 	},
