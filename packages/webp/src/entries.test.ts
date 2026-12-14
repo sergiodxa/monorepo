@@ -1,6 +1,6 @@
 /**
- * Bundles every entry point of `@sdxc/webp` under Bun and checks each function's subpath keeps
- * only the modules that function needs: no subpath pulls in the codec object, and none carries
+ * Checks each function subpath of `@sdxc/webp` exports only that function and, bundled under
+ * Bun, keeps only the modules it needs: no subpath pulls in the codec object, and none carries
  * another function's lossy or lossless encoder, or decoder.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -92,6 +92,11 @@ describe("@sdxc/webp entry points", () => {
 	test("the root bundles the codec object and every function", () => {
 		expect(report.index?.modules).toContain("src/codec.ts");
 		expect(report.index?.functions).toEqual(["decode", "encode", "probe", "sniff"]);
+	});
+
+	test.each(EXPECTATIONS)("/$entry exports only its function", async ({ entry }) => {
+		let module: object = await import(`./${entry}.js`);
+		expect(Object.keys(module)).toEqual([entry]);
 	});
 
 	test.each(EXPECTATIONS)("/$entry keeps only what it needs", ({ entry, functions, absent }) => {

@@ -21,7 +21,7 @@ import { encodeLossy } from "./vp8-enc/encode.js";
 import { encodeLossless, usesAlpha } from "./vp8l-enc/encode.js";
 
 /** What every encode's errors and blob report. */
-export const ENCODE_FORMAT: EncodedImage.Format = { format: "webp", mimeType: "image/webp" };
+const ENCODE_FORMAT: EncodedImage.Format = { format: "webp", mimeType: "image/webp" };
 
 /** The largest width or height a VP8 or VP8L header records. */
 const MAX_DIMENSION = 16383;
