@@ -14,6 +14,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 import type { EncodedImage } from "../encoded-image.js";
 import type { Image, ImageBand } from "../image.js";
 
+import { abortError } from "../abort.js";
 import { ImageError } from "../image.js";
 
 import type { Offloader } from "./offloader.js";
@@ -64,6 +65,8 @@ export function threadedEncoder(spec: ThreadedEncode): EncodedImage.Encoder {
 		if (!wantsThread(job.thread, pixels, spec.minPixels)) return await spec.encoder(job);
 		let runner = await spec.offloader.runner(pool);
 		if (!runner) return await spec.encoder(job);
+		let bands = await producing(job.bands().getReader(), job.signal);
+		if (!bands) return failure(abortError(spec.format, job.signal));
 		let request: EncodeRequest = {
 			format: spec.format,
 			info: info.data,
@@ -78,7 +81,7 @@ export function threadedEncoder(spec: ThreadedEncode): EncodedImage.Encoder {
 			request,
 			transfer: [],
 			signal: job.signal,
-			feed: (send) => void pump(job.bands().getReader(), send),
+			feed: (send) => void pump(bands, send),
 			output: (message) => {
 				if (message.type === "chunk") job.write(message.data);
 			},
@@ -86,6 +89,7 @@ export function threadedEncoder(spec: ThreadedEncode): EncodedImage.Encoder {
 			disable: () => spec.offloader.disable(),
 		});
 		if (outcome !== UNAVAILABLE) return outcome;
+		bands.cancel().catch(() => undefined);
 		return await spec.encoder(job);
 	};
 }
@@ -99,11 +103,53 @@ export function codecOptions(options: object): Record<string, unknown> {
 	return codec;
 }
 
-/** Sends the source's bands to the job as they decode, each copied out of the source's buffer. */
-export async function pump(
+/** What `pump` reads: a source's bands, from the first one on. */
+export interface BandReader {
+	read(): Promise<{ done: false; value: ImageBand } | { done: true; value?: undefined }>;
+	cancel(reason?: unknown): Promise<void>;
+}
+
+/**
+ * `reader` once its first band, end or failure has arrived, replaying it to the next read; a
+ * job waits here before it takes a thread, so every job holding a thread has a source already
+ * producing on a thread or inline, and concurrent chains never fill the pool with jobs waiting
+ * on sources queued behind them. Resolves `undefined` once `signal` aborts first.
+ */
+export async function producing(
 	reader: ReadableStreamDefaultReader<ImageBand>,
-	send: Sender,
-): Promise<void> {
+	signal: AbortSignal,
+): Promise<BandReader | undefined> {
+	let first = reader.read().then(
+		(result) => ({ result }),
+		(error: unknown) => ({ error }),
+	);
+	let onAbort: () => void = () => undefined;
+	let aborted = new Promise<undefined>((resolve) => {
+		onAbort = () => resolve(undefined);
+		if (signal.aborted) onAbort();
+		signal.addEventListener("abort", onAbort, { once: true });
+	});
+	let arrived = await Promise.race([first, aborted]);
+	signal.removeEventListener("abort", onAbort);
+	if (!arrived) {
+		reader.cancel(signal.reason).catch(() => undefined);
+		return undefined;
+	}
+	let held: typeof arrived | undefined = arrived;
+	return {
+		read: async () => {
+			let next = held;
+			held = undefined;
+			if (!next) return await reader.read();
+			if ("error" in next) throw next.error;
+			return next.result;
+		},
+		cancel: (reason) => reader.cancel(reason),
+	};
+}
+
+/** Sends the source's bands to the job as they decode, each copied out of the source's buffer. */
+export async function pump(reader: BandReader, send: Sender): Promise<void> {
 	try {
 		while (true) {
 			let next = await reader.read();

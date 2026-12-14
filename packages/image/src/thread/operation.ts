@@ -13,6 +13,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Image, ImageBand, ImageCodec, ImageInfo } from "../image.js";
 
+import { abortError } from "../abort.js";
 import { DecodedImage, decodeBuffer, isDecodedImage } from "../decoded-image.js";
 import { ImageError } from "../image.js";
 import { createSlicer } from "../slicer.js";
@@ -22,7 +23,7 @@ import type { Offloader } from "./offloader.js";
 import type { OperationRequest, OperationTask, ToThread } from "./protocol.js";
 
 import { RowSender } from "./decode.js";
-import { BandSource, codecOptions, pump } from "./encode.js";
+import { BandSource, codecOptions, producing, pump } from "./encode.js";
 import { poolOf } from "./offloader.js";
 import { UNAVAILABLE, runSession } from "./session.js";
 
@@ -129,7 +130,11 @@ async function runOperation<O extends ImageCodec.RunOptions>(
 	let resumed = await job.header(info.data, image);
 	if (isFailure(resumed)) return resumed;
 	let bands = isDecodedImage(source) ? source.bands() : inBands(source, spec.format, job.signal);
-	let reader = bands.getReader();
+	let reader = await producing(bands.getReader(), job.signal);
+	if (!reader) {
+		if (isDecodedImage(source)) source[Symbol.asyncDispose]().catch(() => undefined);
+		return failure(abortError(spec.format, job.signal));
+	}
 	let request: OperationRequest = {
 		format: spec.format,
 		operation: spec.name,

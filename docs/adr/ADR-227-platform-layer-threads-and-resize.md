@@ -188,6 +188,14 @@ As built for `@sdxc/jpeg`, the first codec on the pool:
   which writes the file's chunks back. A decode piped into an encode therefore still passes its
   rows through the calling thread; sending them from one job's thread to the other's is a
   follow-up.
+- An encode or operation whose source is a decode or another operation asks for a thread only
+  once the source's first band has arrived. A source starts when its bands are first read, so a
+  consumer that took a thread first would hold it while its source queued behind it: as many
+  concurrent `encode(resize(decode(bytes)))` chains as the pool has threads filled every thread
+  with a waiting consumer and never settled. Waiting for the first band means every job on a
+  thread reads from a source already running on a thread or inline, so chains of any depth and
+  number settle; a source that holds its first rows until it ends (a progressive JPEG, an
+  interlaced PNG) runs before its consumer instead of beside it.
 - A thread imports a handler by its file's URL. A handler that a bundler folded into the caller's
   own file (a single-file `bun build` or esbuild bundle, CommonJS output) has the caller's URL,
   and the codec runs inline rather than have a thread import the whole application. A handler a
