@@ -9,7 +9,7 @@ import type { ImageCodec, ImageError, ImageInfo, Slicer } from "@sdxc/image";
  */
 import type { Result } from "@sdxc/result";
 
-import { createSlicer, DecodedImage } from "@sdxc/image";
+import { checkMaxPixels, createSlicer, DecodedImage } from "@sdxc/image";
 import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Container } from "./riff.js";
@@ -61,7 +61,8 @@ interface Run {
  * or bitstream as `"corrupt"`, and an abort as `"aborted"`.
  *
  * @param input - A WebP file, or a stream of its bytes
- * @param options - `signal` to abort, `budget` for milliseconds of work between yields
+ * @param options - `signal` to abort, `budget` for milliseconds of work between yields,
+ * `maxPixels` to refuse a larger canvas before allocating it (default 100 megapixels)
  * @returns The readers: `info()`, `bands()` and `image()`, which reports `animated`
  * @example let result = await decode(bytes).image(); if (isSuccess(result)) result.data.animated
  * @example let info = await decode(response.body).info()
@@ -160,9 +161,19 @@ async function readPayload(
 	return success(source.bytes.subarray(chunk.start, end));
 }
 
-/** A transparent image the decode writes into. */
-function createImage(width: number, height: number, animated: boolean): WebP.Image {
-	return { width, height, data: new Uint8ClampedArray(width * height * 4), animated };
+/**
+ * A transparent image the decode writes into, or an `"unsupported"` failure, before any
+ * allocation, for one larger than the caller's `maxPixels`.
+ */
+function createImage(
+	run: Run,
+	width: number,
+	height: number,
+	animated: boolean,
+): Result<WebP.Image, ImageError> {
+	let fits = checkMaxPixels(FORMAT, width, height, run.job.maxPixels);
+	if (isFailure(fits)) return fits;
+	return success({ width, height, data: new Uint8ClampedArray(width * height * 4), animated });
 }
 
 /**
@@ -177,10 +188,11 @@ async function bitstreamImage(
 	canvas: WebP.Image | undefined,
 ): Promise<Result<WebP.Image, ImageError>> {
 	if (!canvas) {
-		let image = createImage(width, height, false);
-		let wanted = await run.job.header({ format: FORMAT, width, height, alpha }, image);
+		let image = createImage(run, width, height, false);
+		if (isFailure(image)) return image;
+		let wanted = await run.job.header({ format: FORMAT, width, height, alpha }, image.data);
 		if (isFailure(wanted)) return wanted;
-		return success(image);
+		return image;
 	}
 	if (canvas.width !== width || canvas.height !== height) {
 		return failure(
@@ -305,7 +317,9 @@ async function decodeExtended(run: Run, chunk: Chunk): Promise<Result<void, Imag
 	let canvas = readCanvas(payload.data);
 	if (isFailure(canvas)) return canvas;
 	let { width, height, animated } = canvas.data;
-	let image = createImage(width, height, animated);
+	let created = createImage(run, width, height, animated);
+	if (isFailure(created)) return created;
+	let image = created.data;
 	let info = await extendedInfo(run, payload.data[0] ?? 0, chunk.next, canvas.data);
 	if (isFailure(info)) return info;
 	let wanted = await run.job.header(info.data, image);

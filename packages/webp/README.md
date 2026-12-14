@@ -86,8 +86,9 @@ let image = await images.decode(bytes).image(); // whichever format the bytes ar
 
 ### `decode(input: Uint8Array | ReadableStream<Uint8Array>, options?): DecodedImage<WebP.Image>`
 
-`options` is `{ signal?: AbortSignal; budget?: number }`. The readers are `info()`, `bands()` and
-`image()`; none of them rejects.
+`options` is `{ signal?: AbortSignal; budget?: number; maxPixels?: number }`. The readers are
+`info()`, `bands()` and `image()`; none of them rejects. A canvas or bitstream larger than
+`maxPixels` (default `100_000_000`; `Infinity` lifts it) fails before the image is allocated.
 
 Reads simple and extended (`VP8X`) files: VP8L lossless with every transform, color cache and
 per-block prefix codes; VP8 lossy with segments and both loop filters; and `ALPH` alpha, raw or
@@ -97,12 +98,12 @@ XMP chunks are read past.
 
 Fails with `"format"` for bytes that are not a RIFF `WEBP` file, `"truncated"` for a file or
 bitstream cut short, `"corrupt"` for an invalid container, header or bitstream, and `"unsupported"`
-for a canvas over 2²⁸ pixels.
+for a canvas over `maxPixels` or 2²⁸ pixels.
 
 ### `encode(input: Image | DecodedImage, options?): EncodedImage`
 
 `options` is
-`{ lossless?: boolean; effort?: number; metadata?: "strip" | "keep"; signal?: AbortSignal; budget?: number }`.
+`{ quality?: number; lossless?: boolean; effort?: number; alphaQuality?: number; metadata?: "strip" | "keep"; signal?: AbortSignal; budget?: number }`.
 The readers are `bytes()`, `stream()` and `blob()` (typed `image/webp`); none of them rejects. Fails
 with `"unsupported"` for an image wider or taller than 16383 pixels or an option outside its
 values, and with `"corrupt"` for an `Image` whose data does not match its size.
