@@ -343,21 +343,21 @@ Warm round trips and a burst of short jobs against piscina and tinypool, each wi
 
 <!-- bench:start -->
 
-Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.2 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
 
-| Bun 1.4.2                             | @sdxc/threads | piscina 5.4.0 | tinypool 2.2.0 |
+| Bun 1.4.5                             | @sdxc/threads | piscina 5.4.0 | tinypool 2.2.0 |
 | ------------------------------------- | ------------: | ------------: | -------------: |
-| round trip, no data                   |   0.03 (0.09) |   0.01 (0.09) |    0.02 (0.15) |
-| round trip, 1200×630 RGBA copied      |    2.5 (11.5) |     2.0 (7.0) |      2.1 (6.2) |
-| round trip, 1200×630 RGBA transferred |    0.49 (3.8) |    0.63 (6.1) |     0.64 (5.3) |
-| 64 jobs of 0.5 ms on 4 threads        |   11.8 (52.8) |   10.4 (43.8) |     9.4 (31.3) |
+| round trip, no data                   |   0.02 (0.03) |   0.02 (0.03) |    0.02 (0.03) |
+| round trip, 1200×630 RGBA copied      |    0.62 (1.2) |    0.61 (1.3) |     0.60 (1.2) |
+| round trip, 1200×630 RGBA transferred |   0.11 (0.56) |   0.15 (0.73) |    0.13 (0.63) |
+| 64 jobs of 0.5 ms on 4 threads        |    8.6 (10.1) |     8.5 (9.4) |     8.6 (10.0) |
 
 | Node 26.15.0                          | @sdxc/threads | piscina 5.4.0 | tinypool 2.2.0 |
 | ------------------------------------- | ------------: | ------------: | -------------: |
-| round trip, no data                   |   0.03 (0.10) |   0.02 (0.11) |    0.02 (0.04) |
-| round trip, 1200×630 RGBA copied      |    0.70 (1.8) |     1.3 (4.1) |      1.2 (4.2) |
-| round trip, 1200×630 RGBA transferred |   0.02 (0.07) |   0.03 (0.05) |    0.03 (0.06) |
-| 64 jobs of 0.5 ms on 4 threads        |    9.6 (15.3) |    9.3 (12.6) |    10.0 (15.4) |
+| round trip, no data                   |   0.01 (0.02) |   0.02 (0.03) |    0.01 (0.03) |
+| round trip, 1200×630 RGBA copied      |   0.35 (0.78) |    0.61 (1.3) |     0.58 (1.3) |
+| round trip, 1200×630 RGBA transferred |   0.01 (0.03) |   0.01 (0.03) |    0.03 (0.03) |
+| 64 jobs of 0.5 ms on 4 threads        |    8.6 (10.6) |    8.7 (10.9) |      8.5 (9.0) |
 
 <!-- bench:end -->
 
