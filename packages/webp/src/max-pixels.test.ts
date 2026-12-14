@@ -18,15 +18,9 @@ import { decode } from "./decode.js";
 function forged(width: number, height: number): Uint8Array {
 	let bytes = new Uint8Array(26);
 	let view = new DataView(bytes.buffer);
-	bytes.set(
-		[..."RIFF"].map((letter) => letter.charCodeAt(0)),
-		0,
-	);
+	bytes.set(new TextEncoder().encode("RIFF"), 0);
 	view.setUint32(4, 18, true);
-	bytes.set(
-		[..."WEBPVP8L"].map((letter) => letter.charCodeAt(0)),
-		8,
-	);
+	bytes.set(new TextEncoder().encode("WEBPVP8L"), 8);
 	view.setUint32(16, 5, true);
 	bytes[20] = 0x2f;
 	view.setUint32(21, ((width - 1) | ((height - 1) << 14)) >>> 0, true);
