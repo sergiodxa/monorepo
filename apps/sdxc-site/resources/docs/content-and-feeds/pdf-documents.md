@@ -421,7 +421,7 @@ each document reuses its pixels, written without loss unless you set `quality`:
 ```typescript {% title="app/services/statements/pdf.ts" %}
 import { PDF } from "@sdxc/pdf";
 import { isFailure, success } from "@sdxc/result";
-import { decode } from "@sdxc/webp";
+import { decode } from "@sdxc/webp/decode";
 
 import PHOTO from "~/resources/images/photo.webp.bin";
 

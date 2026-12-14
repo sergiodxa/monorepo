@@ -11,7 +11,7 @@ import type { Font } from "@sdxc/font";
 import type { EncodedImage } from "@sdxc/image";
 import type { Raster } from "@sdxc/raster";
 
-import { png } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import {
 	Canvas,
 	color,
@@ -2777,7 +2777,7 @@ export async function renderComponentFace(
 	let shapes = FACES[slug] ?? FALLBACK;
 	for (let shape of shapes) drawShape(canvas, shape, resolved);
 
-	return png.encode(canvas.toImage());
+	return encode(canvas.toImage());
 }
 
 /**

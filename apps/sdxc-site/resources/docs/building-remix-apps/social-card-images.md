@@ -474,7 +474,7 @@ decodes the PNG to check its size; a second checks that the hash follows the tex
 
 ```typescript {% title="app/services/social-cards/draw.test.ts" %}
 import { parseFont } from "@sdxc/font";
-import { decode } from "@sdxc/png";
+import { decode } from "@sdxc/png/decode";
 import { unwrap } from "@sdxc/result";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";

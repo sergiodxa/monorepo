@@ -275,7 +275,7 @@ Decoding the PNG gives the pixels back as RGBA, so a test can check that a down 
 import { readFileSync } from "node:fs";
 
 import { parseFont } from "@sdxc/font";
-import { decode } from "@sdxc/png";
+import { decode } from "@sdxc/png/decode";
 import { unwrap } from "@sdxc/result";
 import { expect, test } from "vitest";
 

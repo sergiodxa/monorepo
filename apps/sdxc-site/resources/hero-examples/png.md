@@ -1,7 +1,8 @@
 ```typescript {% title="app/services/avatars/normalize.ts" %}
 import type { Result } from "@sdxc/result";
 
-import { decode, encode } from "@sdxc/png";
+import { decode } from "@sdxc/png/decode";
+import { encode } from "@sdxc/png/encode";
 import { failure, isFailure, success } from "@sdxc/result";
 
 export async function normalizeAvatar(upload: Uint8Array): Promise<Result<Uint8Array, string>> {

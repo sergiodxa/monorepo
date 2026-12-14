@@ -40,7 +40,7 @@ whether decoding is safe before any pixel is inflated.
 import type { Image } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
-import { decode } from "@sdxc/png";
+import { decode } from "@sdxc/png/decode";
 import { failure, isFailure, success } from "@sdxc/result";
 
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -130,7 +130,7 @@ the uploader's metadata:
 ```typescript {% title="app/http/controllers/account/avatar.ts" %}
 import { redirect } from "@sdxc/http/response";
 import { internalServerError, unprocessableEntity } from "@sdxc/http/response/html";
-import { encode } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import { isFailure } from "@sdxc/result";
 import { createAction } from "remix/router";
 
@@ -189,7 +189,7 @@ import type { ImageError } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
 import { sha256 } from "@sdxc/crypto";
-import { encode } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import { isFailure } from "@sdxc/result";
 
 const CELL = 32;
@@ -285,7 +285,7 @@ export default createAction(routes.avatar, async (ctx) => {
 Decoding what your code encoded lets a test assert on pixels instead of compressed bytes:
 
 ```typescript {% title="app/services/avatars/identicon.test.ts" %}
-import { decode } from "@sdxc/png";
+import { decode } from "@sdxc/png/decode";
 import { unwrap } from "@sdxc/result";
 import { expect, test } from "vitest";
 
@@ -308,7 +308,7 @@ A second test rewrites the width a small PNG declares; the refusal names the siz
 `decode` never ran:
 
 ```typescript {% title="app/services/avatars/read-avatar.test.ts" %}
-import { encode } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import { isFailure, unwrap } from "@sdxc/result";
 import { expect, test } from "vitest";
 

@@ -13,7 +13,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { Markdown } from "@sdxc/markdown";
-import { decode } from "@sdxc/png";
+import { decode } from "@sdxc/png/decode";
 import { color } from "@sdxc/raster";
 import { isFailure } from "@sdxc/result";
 

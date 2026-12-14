@@ -43,7 +43,7 @@ explains, then hands the bytes to the upload's own checks:
 ```typescript {% title="app/jobs/avatars/copy.ts" %}
 import { createJobHandler } from "@sdxc/jobs";
 import { follow, readBytes, release } from "@sdxc/outbound";
-import { encode } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import { isFailure } from "@sdxc/result";
 
 import jobs from "~/app/jobs";

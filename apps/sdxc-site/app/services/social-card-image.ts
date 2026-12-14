@@ -12,7 +12,7 @@ import type { Font } from "@sdxc/font";
 import type { EncodedImage, Image } from "@sdxc/image";
 import type { Raster } from "@sdxc/raster";
 
-import { png } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import {
 	Canvas,
 	color,
@@ -109,7 +109,7 @@ export function renderSocialCard(
 	let canvas = new Canvas(width, height);
 	if (content.kind === "showcase") {
 		drawShowcase(canvas, content, fonts, screenshot ?? null);
-		return png.encode(canvas.toImage());
+		return encode(canvas.toImage());
 	}
 	canvas.fillRect(0, 0, width, height, PALETTE.background);
 	canvas.fillRect(
@@ -130,7 +130,7 @@ export function renderSocialCard(
 		drawGrid(canvas, 0, HOME_BAND);
 		drawFrame(canvas, [HOME_BAND]);
 		drawHome(canvas, content, fonts);
-		return png.encode(canvas.toImage());
+		return encode(canvas.toImage());
 	}
 	drawGrid(canvas, FRAME.ruleTop, FRAME.ruleBottom);
 	drawFrame(canvas, [FRAME.ruleTop, FRAME.ruleBottom]);
@@ -146,7 +146,7 @@ export function renderSocialCard(
 		maxLines: 1,
 		paint: PALETTE.quiet,
 	});
-	return png.encode(canvas.toImage());
+	return encode(canvas.toImage());
 }
 
 /**

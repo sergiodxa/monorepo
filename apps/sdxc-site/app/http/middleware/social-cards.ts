@@ -117,7 +117,7 @@ async function readScreenshot(path: string, origin: URL): Promise<Image | null> 
 		currentLog()?.set({ socialCard: { screenshot: path, found: false } });
 		return null;
 	}
-	let { decode } = await import("@sdxc/png");
+	let { decode } = await import("@sdxc/png/decode");
 	let decoded = await decode(bytes).image();
 	if (isFailure(decoded)) {
 		currentLog()?.fail(decoded.error, { screenshot: path });

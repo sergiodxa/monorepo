@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { parseFont } from "@sdxc/font";
-import { decode } from "@sdxc/png";
+import { decode } from "@sdxc/png/decode";
 import { success } from "@sdxc/result";
 import { createMemoryFileStorage } from "remix/file-storage/memory";
 import { beforeAll, describe, expect, test, vi } from "vitest";
