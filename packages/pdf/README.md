@@ -8,14 +8,17 @@ PDF writer with an imperative API: pages, shapes, embedded TrueType text, images
 npm add @sdxc/pdf
 ```
 
-Fonts are read with [`@sdxc/font`](https://www.npmjs.com/package/@sdxc/font); images with
-[`@sdxc/jpeg`](https://www.npmjs.com/package/@sdxc/jpeg),
-[`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png) and
-[`@sdxc/webp`](https://www.npmjs.com/package/@sdxc/webp) through
-[`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image); failures are values from
-[`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result). All of them install alongside.
-Compression goes through `node:zlib` streams on Node and Bun and `CompressionStream` in Workers
-and the browser, off the main thread where the runtime offers one.
+These install alongside it:
+
+- [`@sdxc/font`](https://www.npmjs.com/package/@sdxc/font) reads the fonts.
+- [`@sdxc/jpeg`](https://www.npmjs.com/package/@sdxc/jpeg),
+  [`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png) and
+  [`@sdxc/webp`](https://www.npmjs.com/package/@sdxc/webp) read the images, through
+  [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image).
+- [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result) carries the failures.
+
+It runs in Workers, Bun, Node and the browser. Compression uses `node:zlib` on Node and Bun and
+`CompressionStream` elsewhere.
 
 ## Usage
 
@@ -50,8 +53,8 @@ page.text("Invoice", { x: 40, y: 40, font: font.data, size: 24 });
 page.text("$1,200.00", { x: 572, y: 40, font: font.data, size: 24, align: "right" });
 ```
 
-`y` is the top of the line box. Text is kerned the way `@sdxc/font` measures it, copies and
-searches as the original characters, and embeds only the glyphs the document draws.
+`y` is the top of the line box. Text is kerned, copies and searches as the original characters,
+and embeds only the glyphs the document draws.
 
 ### Wrap a paragraph with links
 
@@ -59,20 +62,22 @@ searches as the original characters, and embeds only the glyphs the document dra
 let paragraph = pdf.paragraph(
 	[
 		{ text: "Read the " },
-		{ text: "full report", href: "https://example.com/report", font: bold.data },
+		{ text: "full report", href: "https://example.com/report", font: bold },
 		{ text: " for the details behind every number on this page." },
 	],
-	{ width: 532, font: regular.data, size: 10, lineHeight: 1.4, align: "justify" },
+	{ width: 532, font: regular, size: 10, lineHeight: 1.4, align: "justify" },
 );
 let y = page.paragraph(paragraph, { x: 40, y: 88 }); // the y below its last line
 ```
 
-Lines break at spaces and after hyphens. A paragraph knows its `height` and `lines` before it is
-drawn.
+Lines break at spaces, after hyphens and at `"\n"`. A paragraph knows its `height` and `lines`
+before it is drawn.
 
 ### Embed an image
 
 ```typescript
+import { isFailure } from "@sdxc/result";
+
 let logo = await pdf.image(jpegPngOrWebPBytes);
 if (isFailure(logo)) return new Response(logo.error.message, { status: 422 });
 page.image(logo.data, { x: 40, y: 40, width: 120 }); // height keeps the aspect ratio
@@ -83,60 +88,106 @@ page.link({ x: 40, y: 40, width: 120, height: 40 }, "https://example.com");
 
 ### `new PDF(options?: PDF.Options)`
 
-A document. `size` is `"letter"` (default), `"legal"`, `"a4"`, `"a5"` or `[width, height]`;
-`title`, `author`, `subject`, `keywords` and `lang` fill the document's metadata, and `createdAt`
-sets its date. Without `createdAt` the file carries no date, and the same calls always write the
-same bytes.
+A document. Draw on it with explicit calls; it places nothing and adds no page on its own.
+
+- `size`: `"letter"` (default), `"legal"`, `"a4"`, `"a5"` or `[width, height]` in points.
+- `title`, `author`, `subject`, `keywords` (a `string[]`): the document's metadata.
+- `lang`: a BCP 47 tag (`"en"`, `"es-AR"`) for screen readers.
+- `createdAt`: the creation and modification date. Without it the file carries no date, and the
+  same calls always write the same bytes.
 
 ### `pdf.font(bytes: Uint8Array): Result<PDF.Font, PDFError>`
 
-Registers a TrueType font. A font whose license forbids embedding fails with `restricted-font`;
-one whose license forbids subsetting embeds whole. `font.measure(text, size)`,
-`font.ascent(size)` and `font.descent(size)` answer in points.
+Registers a TrueType font, written into the file only when a page draws with it. A font whose
+license forbids embedding fails with `restricted-font`; one that forbids subsetting embeds whole.
 
 ### `pdf.image(source: PDF.ImageSource, options?: PDF.ImageReadOptions): Promise<Result<PDF.Image, PDFError>>`
 
-Reads a JPEG, PNG or WebP file, or a `DecodedImage` from `@sdxc/image` to reuse pixels decoded
-once; `image.width` and `image.height` are in pixels. The work happens here, in slices, so
-`bytes()` only copies the result. A JPEG passes through unchanged and a PNG through PNG
-predictors without decoding where its layout allows; other images are written without loss.
+Reads a JPEG, PNG or WebP file, or a `DecodedImage` from `@sdxc/image`. The work happens here,
+in slices, and the image is written once however many pages draw it.
 
-A lossy WebP is written as a JPEG at `options.quality` (default `90`), its alpha as a lossless
-soft mask: PDF has no WebP filter, and a JPEG keeps already-lossy pixels close at a fraction of
-the size and compression time of lossless samples. Pass the `DecodedImage` instead to keep every
-pixel, or set `quality` on a `DecodedImage` to write it as a JPEG.
+- A JPEG passes through unchanged.
+- A PNG passes through its predictors without decoding where its layout allows.
+- A lossy WebP is written as a JPEG at `quality` (default `90`), its alpha as a lossless mask.
+- A `DecodedImage` is written without loss, or as a JPEG when `quality` is set.
+
+`quality` is 1 to 100; anything else fails with `invalid-option`.
 
 ### `pdf.paragraph(runs: PDF.Run[], options: PDF.ParagraphOptions): PDF.Paragraph`
 
-Wraps runs to `options.width`. Each run may set its own `font`, `size`, `color` and `href`, and
-inherits the rest from `options`, which also takes `lineHeight` (a multiple of the font size,
-default `1.2`) and `align` (`"left"`, `"center"`, `"right"` or `"justify"`).
-`paragraph.split(height)` answers `[fits, rest]` in whole lines, `rest` being `null` when
-everything fits.
+Wraps runs of text to a width without drawing them, so the caller can read the height and split
+at a page break.
 
-### `pdf.page(options?: { size?: PDF.Size }): PDF.Page`
+- `options.width`, `font` and `size` (points): the wrapping width and the style runs inherit.
+- `options.lineHeight`: a multiple of each run's font size (default `1.2`).
+- `options.color`: default `"#000000"`.
+- `options.align`: `"left"` (default), `"center"`, `"right"` or `"justify"`. A justified
+  paragraph leaves its last line, and lines ending in `"\n"`, at the left.
+- Each run is `{ text, font?, size?, color?, href? }`; an `href` links every line fragment the
+  run occupies.
 
-Appends a page. The package never adds a page on its own.
+### `pdf.page(options?: PDF.PageOptions): PDF.Page`
 
-### `pdf.stream(): ReadableStream<Uint8Array>` and `pdf.bytes(): Promise<Uint8Array>`
+Appends a page, `options.size` overriding the document's.
 
-The finished document. Writing yields to the event loop between pages whenever 8 ms of work
-have passed, and `stream()` hands out each object as its own chunk.
+### `pdf.stream(): ReadableStream<Uint8Array>`
 
-### Page methods
+The finished document for a `Response` body, each object a chunk of its own. Writing yields to
+the event loop between pages whenever 8 ms of work have passed.
+
+### `pdf.bytes(): Promise<Uint8Array>`
+
+The finished document's bytes, reflecting every page as drawn when it is called.
+
+### `PDF.Page`
+
+A page from `pdf.page()`, with `width` and `height` in points. What is drawn later paints over
+what was drawn before.
 
 | Method                                                                 | Draws                                                           |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------- |
 | `text(text, { x, y, font, size, color?, align? })`                     | One line; `align` says whether `x` is its left, center or right |
 | `paragraph(paragraph, { x, y })`                                       | A wrapped paragraph; returns the y below its last line          |
-| `line({ from, to, width?, color? })`                                   | A straight stroke                                               |
-| `rect({ x, y, width, height, fill?, stroke?, strokeWidth?, radius? })` | A rectangle, optionally rounded                                 |
-| `image(image, { x, y, width, height? })`                               | An image                                                        |
+| `line({ from, to, width?, color? })`                                   | A straight stroke, 1 point wide by default                      |
+| `rect({ x, y, width, height, fill?, stroke?, strokeWidth?, radius? })` | A rectangle; `radius` rounds the corners                        |
+| `image(image, { x, y, width, height? })`                               | An image; without `height` it keeps the aspect ratio            |
 | `link({ x, y, width, height }, href)`                                  | A clickable area over whatever is drawn there                   |
+
+`text` draws one line and ignores line breaks. A `rect` with neither `fill` nor `stroke` draws
+nothing.
+
+### `PDF.Paragraph`
+
+A laid-out paragraph with `width`, `lines` and `height` (the sum of the line heights).
+
+`paragraph.split(height: number): [PDF.Paragraph, PDF.Paragraph | null]` splits after the last
+whole line that fits, `null` when everything fits. When not even the first line fits, the first
+half is empty and the rest is the whole paragraph.
+
+Each line has `y` (from the paragraph's top), `baseline`, `height`, `width` (before alignment)
+and `fragments`: text in one style, with its `x`, `width` and `href`.
+
+### `PDF.Font`
+
+A font from `pdf.font()`, which measures text with the metrics it draws with.
+
+- `font.measure(text, size)`: the kerned width of one line, in points.
+- `font.ascent(size)` / `font.descent(size)`: above and below the baseline, in points.
+- `font.font`: the parsed font from `@sdxc/font`, for measuring beyond these.
+- `font.glyph(codePoint)`, `font.advance(glyph)`, `font.span(text)`: glyph ids and widths in
+  font units, cached per font.
+
+`resource`, `encode()` and `write()` serve the document's own writer.
+
+### `PDF.Image`
+
+An image from `pdf.image()`, with `width` and `height` in pixels. `resource` and `write()` serve
+the document's own writer.
 
 ### `PDFError`
 
-An `Error` with a `code`:
+An `Error` with a `code`, and the font or image reader's own error as `cause`. Drawing never
+fails, so this is the only error the package produces.
 
 | Code                | When                                           |
 | ------------------- | ---------------------------------------------- |
@@ -146,42 +197,260 @@ An `Error` with a `code`:
 | `unsupported-image` | Any other bytes, or a variant PDF cannot embed |
 | `invalid-option`    | `quality` is not a number from 1 to 100        |
 
-## Pattern: Flow Paragraphs Across Pages
+### Types
 
-Layout runs in your loop, so yield from it too: with `createSlicer` from `@sdxc/image`, a long
-document gives other requests a turn every few milliseconds rather than holding the thread for
-all of its pages.
+The `PDF` namespace names every value the methods take and return:
+
+- `PDF.Options`, `PDF.PageOptions`, `PDF.Size`: the document and its pages.
+- `PDF.ImageSource` (`Uint8Array` or `DecodedImage`), `PDF.ImageReadOptions` (`{ quality? }`).
+- `PDF.Run`, `PDF.ParagraphOptions`: what `pdf.paragraph()` takes.
+- `PDF.TextOptions`, `PDF.LineOptions`, `PDF.RectOptions`, `PDF.ImageOptions`, `PDF.LinkBox`:
+  what the page methods take.
+- `PDF.Color`: `#rrggbb`, or the short `#rgb`.
+- `PDF.Font`, `PDF.Image`, `PDF.Page`, `PDF.Paragraph`: the objects above.
+- `PDFError.Code`: the codes above.
+
+## Pattern: A Multi-Page Invoice
+
+An invoice is mostly text: a header, a table whose rows run onto as many pages as they need, and
+a total. Each row is a paragraph, so a long description wraps and moves whole to the next page.
 
 ```typescript
 import { createSlicer } from "@sdxc/image";
 import { PDF } from "@sdxc/pdf";
+import { isFailure, success } from "@sdxc/result";
 
-let slicer = createSlicer("pdf", { budget: 4 });
-let margin = 40;
-let page = pdf.page();
-let y = margin;
-for (let paragraph of paragraphs) {
-	let rest: PDF.Paragraph | null = paragraph;
-	while (rest) {
-		let [fits, overflow] = rest.split(page.height - margin - y);
-		y = page.paragraph(fits, { x: margin, y }) + 8;
-		if (overflow) {
-			page = pdf.page();
-			y = margin;
-		}
-		rest = overflow;
+interface Item {
+	description: string;
+	quantity: number;
+	price: number;
+}
+
+let MARGIN = 40;
+
+export async function invoice(items: Item[], regular: Uint8Array, bold: Uint8Array) {
+	let pdf = new PDF({ size: "a4", title: "Invoice 2026-041", lang: "en" });
+	let regularFont = pdf.font(regular);
+	if (isFailure(regularFont)) return regularFont;
+	let boldFont = pdf.font(bold);
+	if (isFailure(boldFont)) return boldFont;
+	let body = regularFont.data;
+	let heading = boldFont.data;
+	let money = new Intl.NumberFormat("en", { style: "currency", currency: "USD" });
+
+	let page = pdf.page();
+	let right = page.width - MARGIN;
+	let y = MARGIN;
+
+	function tableHeader() {
+		page.text("Description", { x: MARGIN, y, font: heading, size: 10 });
+		page.text("Amount", { x: right, y, font: heading, size: 10, align: "right" });
+		y += 18;
+		page.line({ from: [MARGIN, y], to: [right, y], width: 0.5, color: "#999" });
+		y += 8;
 	}
-	if (slicer.due(0)) await slicer.yield();
+
+	page.text("Invoice", { x: MARGIN, y, font: heading, size: 24 });
+	y += 48;
+	tableHeader();
+
+	let slicer = createSlicer("pdf", { budget: 4 });
+	let total = 0;
+	for (let item of items) {
+		let amount = item.quantity * item.price;
+		total += amount;
+		let text = `${item.quantity} × ${item.description}`;
+		let row = pdf.paragraph([{ text }], { width: right - MARGIN - 100, font: body, size: 10 });
+		if (y + row.height > page.height - MARGIN) {
+			page = pdf.page();
+			y = MARGIN;
+			tableHeader();
+		}
+		page.text(money.format(amount), { x: right, y, font: body, size: 10, align: "right" });
+		y = page.paragraph(row, { x: MARGIN, y }) + 6;
+		if (slicer.due(0)) await slicer.yield();
+	}
+
+	y += 12;
+	let label = `Total ${money.format(total)}`;
+	page.text(label, { x: right, y, font: heading, size: 14, align: "right" });
+	return success(await pdf.bytes());
 }
 ```
 
+`createSlicer` from `@sdxc/image` gives other requests a turn while a long invoice lays out.
+
+## Pattern: Headers and Footers With Page Numbers
+
+Pages keep everything drawn on them until the file is written, so draw the footers last, once
+the page count is known.
+
+```typescript
+import { PDF } from "@sdxc/pdf";
+
+export function numberPages(pages: PDF.Page[], font: PDF.Font, title: string) {
+	for (let [index, page] of pages.entries()) {
+		let bottom = page.height - 30;
+		page.text(title, { x: 40, y: 20, font, size: 8, color: "#666" });
+		page.line({ from: [40, bottom - 6], to: [page.width - 40, bottom - 6], color: "#ccc" });
+		let label = `Page ${index + 1} of ${pages.length}`;
+		page.text(label, { x: page.width - 40, y: bottom, font, size: 8, align: "right" });
+	}
+}
+```
+
+Keep each page `pdf.page()` returns in an array, and call this before `pdf.stream()`.
+
+## Pattern: Paragraphs Across Pages With Mixed Fonts
+
+`split` breaks a paragraph at whole lines, so long text flows across pages without a line cut in
+half. Runs mix fonts, sizes, colors and links inside one paragraph.
+
+```typescript
+import { PDF } from "@sdxc/pdf";
+
+export function article(pdf: PDF, regular: PDF.Font, bold: PDF.Font, sections: string[]) {
+	let margin = 50;
+	let page = pdf.page();
+	let y = margin;
+	for (let [index, section] of sections.entries()) {
+		let rest: PDF.Paragraph | null = pdf.paragraph(
+			[
+				{ text: `${index + 1}. `, font: bold, color: "#1d4ed8" },
+				{ text: section },
+				{ text: "\nSource", href: `https://example.com/sources/${index + 1}`, size: 8 },
+			],
+			{
+				width: page.width - margin * 2,
+				font: regular,
+				size: 11,
+				lineHeight: 1.5,
+				align: "justify",
+			},
+		);
+		while (rest) {
+			let [fits, overflow] = rest.split(page.height - margin - y);
+			y = page.paragraph(fits, { x: margin, y }) + 12;
+			if (overflow) {
+				page = pdf.page();
+				y = margin;
+			}
+			rest = overflow;
+		}
+	}
+}
+```
+
+## Pattern: A Poster of Large Photos
+
+Image reading is the slow part of a poster, so read every image at once; each reads in slices
+and the event loop stays free. A JPEG is copied into the file without decoding.
+
+```typescript
+import { PDF } from "@sdxc/pdf";
+import { isFailure, success } from "@sdxc/result";
+
+let A2: PDF.Size = [1190.55, 1683.78];
+
+export async function poster(photos: Uint8Array[]) {
+	let pdf = new PDF({ size: A2, title: "Exhibition" });
+	let page = pdf.page();
+	let read = await Promise.all(photos.map((bytes) => pdf.image(bytes)));
+	let width = (page.width - 60) / 2;
+	let y = 20;
+	for (let [index, image] of read.entries()) {
+		if (isFailure(image)) return image;
+		let height = (width * image.data.height) / image.data.width;
+		let x = index % 2 === 0 ? 20 : 40 + width;
+		page.image(image.data, { x, y, width, height });
+		if (index % 2 === 1) y += height + 20;
+	}
+	return success(pdf.stream());
+}
+```
+
+## Pattern: Downscale Photos Before Embedding
+
+A 24-megapixel photo printed 8 cm wide wastes megabytes. Resize the decode with
+`@sdxc/image/resize` and embed it as a JPEG; the PDF never holds the full-size pixels.
+
+```typescript
+import { resize } from "@sdxc/image/resize";
+import { decode } from "@sdxc/jpeg/decode";
+import { PDF } from "@sdxc/pdf";
+import { isFailure, success } from "@sdxc/result";
+
+export async function thumbnailSheet(pdf: PDF, photos: Blob[]) {
+	let page = pdf.page({ size: "a4" });
+	for (let [index, photo] of photos.entries()) {
+		let small = resize(decode(photo), { width: 600 }); // 300 dpi at 2 inches
+		let image = await pdf.image(small, { quality: 85 });
+		if (isFailure(image)) return image;
+		let x = 40 + (index % 3) * 180;
+		let y = 40 + Math.floor(index / 3) * 180;
+		page.image(image.data, { x, y, width: 144 });
+	}
+	return success(page);
+}
+```
+
+## Pattern: Reuse One Decode for the PDF and a Preview
+
+`pdf.image` takes a `DecodedImage` as well as a file, so pixels decoded once feed both the PDF
+and a WebP preview. PNG and WebP files work the same way as bytes.
+
+```typescript
+import { Images } from "@sdxc/image";
+import { png } from "@sdxc/png";
+import { PDF } from "@sdxc/pdf";
+import { isFailure, success } from "@sdxc/result";
+import { webp } from "@sdxc/webp";
+import { encode } from "@sdxc/webp/encode";
+
+let images = new Images([png, webp]);
+
+export async function diagramWithPreview(file: Uint8Array) {
+	let decoding = images.decode(file);
+	let pdf = new PDF({ title: "Diagram" });
+	let image = await pdf.image(decoding); // lossless
+	if (isFailure(image)) return image;
+	pdf.page().image(image.data, { x: 40, y: 40, width: 532 });
+	let preview = await encode(decoding, { quality: 80 }).blob();
+	if (isFailure(preview)) return preview;
+	return success({ pdf: await pdf.bytes(), preview: preview.data });
+}
+```
+
+## Pattern: Stream the PDF as a Response
+
+`stream()` hands the file out object by object, so a large document starts downloading without
+being joined into one buffer.
+
+```typescript
+import { PDF } from "@sdxc/pdf";
+
+export function download(pdf: PDF, filename: string): Response {
+	return new Response(pdf.stream(), {
+		headers: {
+			"content-type": "application/pdf",
+			"content-disposition": `attachment; filename="${filename}"`,
+		},
+	});
+}
+```
+
+Use `inline` instead of `attachment` to open it in the browser's viewer.
+
 ## Performance
 
-Each library draws the same documents the way its own documentation shows: a text invoice
-with a logo, wrapped descriptions and page breaks, and an A2 poster of large images. This
-package's invoice lays out and draws row by row and yields to the event loop whenever 4 ms of
-work have passed, and its poster reads every image at once; the others have no point to yield
-at. PDFKit, pdf-lib and react-pdf cannot draw WebP.
+PDFKit, pdf-lib and react-pdf each draw the same documents the way their own documentation
+shows:
+
+- A text invoice of 3, 10 and 30 pages, with a logo, wrapped descriptions and page breaks.
+- An A2 poster of a large JPEG, a PNG with alpha and a lossy WebP.
+
+This package yields to the event loop every 4 ms while laying out the invoice; the others have no
+point to yield at. PDFKit, pdf-lib and react-pdf cannot draw WebP.
 
 <!-- bench:start -->
 
