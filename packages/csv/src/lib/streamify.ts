@@ -35,14 +35,14 @@ const CHUNK_SIZE = 16_384;
 export function streamify<Row extends CellRecord<Row>>(
 	rows: Iterable<Row> | AsyncIterable<Row>,
 	options: StringifyOptions<Row> & { columns: Column<Row>[] },
-): ReadableStream<Uint8Array> {
+): ReadableStream<Uint8Array<ArrayBuffer>> {
 	let encoder = new TextEncoder();
 	let keys = options.columns.map((column) => column.key);
 	let iterator: Iterator<Row> | AsyncIterator<Row> | undefined;
 	let encoding: Encoding | undefined;
 	let index = 0;
 
-	return new ReadableStream<Uint8Array>({
+	return new ReadableStream<Uint8Array<ArrayBuffer>>({
 		/**
 		 * Sends the BOM and header before the first row is read, so a slow source still
 		 * starts the download.

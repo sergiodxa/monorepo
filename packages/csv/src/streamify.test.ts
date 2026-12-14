@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { isFailure } from "@sdxc/result";
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { Cell, Column } from "./lib/types.js";
 
@@ -122,5 +122,17 @@ describe("streamify", () => {
 		await reader.read();
 		await reader.cancel();
 		expect(finished).toBe(true);
+	});
+});
+
+describe("streamify output bytes", () => {
+	test("yields chunks on a plain ArrayBuffer, a body Response and Blob accept", async () => {
+		let stream = streamify(ROWS, { columns: COLUMNS });
+
+		expectTypeOf(stream).toEqualTypeOf<ReadableStream<Uint8Array<ArrayBuffer>>>();
+		let chunks: Uint8Array<ArrayBuffer>[] = [];
+		for await (let chunk of stream) chunks.push(chunk);
+		expect(chunks.every((chunk) => chunk.buffer instanceof ArrayBuffer)).toBe(true);
+		expect(new Blob(chunks).size).toBeGreaterThan(0);
 	});
 });

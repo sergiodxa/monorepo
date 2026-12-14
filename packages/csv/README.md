@@ -110,7 +110,7 @@ spaces are quoted, and every record ends in CRLF.
 
 ### `streamify(rows, options: StringifyOptions & { columns })`
 
-Writes an `Iterable` or `AsyncIterable` of objects as a `ReadableStream<Uint8Array>` holding the
+Writes an `Iterable` or `AsyncIterable` of objects as a `ReadableStream<Uint8Array<ArrayBuffer>>` holding the
 text `stringify` would. The header goes out before the first row is read, rows go out in chunks of
 about 16 KB, cancelling stops the source iterator, and a bad cell errors the stream with a
 `CSVStringifyError`.
