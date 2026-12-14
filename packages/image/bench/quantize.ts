@@ -66,7 +66,7 @@ function quantizeCase(name: string, image: () => Image | Promise<Image>): BenchC
 				},
 			},
 			{
-				name: "sharp",
+				name: "sharp palette",
 				title: "sharp {version} palette (libimagequant, native)",
 				package: "sharp",
 				native: true,

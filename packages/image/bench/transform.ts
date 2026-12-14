@@ -90,7 +90,7 @@ async function run(decoded: { image(): Promise<unknown> }): Promise<unknown> {
 /** `sharp` as a native column, whose time is the same from every runtime. */
 function sharpLibrary(work: (pipeline: Sharp) => Sharp): LibraryDefinition<Input> {
 	return {
-		name: "sharp",
+		name: "sharp transform",
 		title: "sharp {version} (native)",
 		package: "sharp",
 		native: true,

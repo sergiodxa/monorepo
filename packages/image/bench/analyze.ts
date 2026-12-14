@@ -219,7 +219,7 @@ function statsCase(): BenchCase {
 				run: async (image) => [unwrap(await averageColor(image)), unwrap(await histogram(image))],
 			},
 			{
-				name: "sharp",
+				name: "sharp stats",
 				title: "sharp {version} `stats()` (native)",
 				package: "sharp",
 				native: true,

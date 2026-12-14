@@ -66,7 +66,7 @@ function resizeCase(name: string, source: () => Image, width: number, height: nu
 		},
 		libraries: [
 			{
-				name: "@sdxc/image/resize",
+				name: "@sdxc/image",
 				run: async ({ image }) => {
 					let result = await resize(image, { width, height, fit: "fill" }).image();
 					if (isFailure(result)) throw result.error;
@@ -112,8 +112,8 @@ function resizeCase(name: string, source: () => Image, width: number, height: nu
 						.getRawImage().data,
 			},
 			{
-				name: "sharp",
-				title: "sharp {version} (native libvips)",
+				name: "sharp resize",
+				title: "sharp {version} `resize` (native)",
 				package: "sharp",
 				native: true,
 				run: ({ image, buffer }) =>
