@@ -10,7 +10,7 @@
 import type { Image, ImageCodec, ImageInfo, Slicer } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
-import { createSlicer, DecodedImage, ImageError } from "@sdxc/image";
+import { checkMaxPixels, createSlicer, DecodedImage, ImageError } from "@sdxc/image";
 import { failure, isFailure, isSuccess, success, wrap } from "@sdxc/result";
 
 import type { Chunk, Pull } from "./chunks.js";
@@ -82,6 +82,8 @@ interface DecodeOptions {
 	slicer?: Slicer;
 	/** Stops the decode at its next group of rows, or at once while it waits for input. */
 	signal?: AbortSignal;
+	/** The caller's limit, checked against `IHDR` before the image is allocated. */
+	maxPixels?: number;
 }
 
 /**
@@ -99,6 +101,8 @@ async function decodeFrom(
 	if (isFailure(start)) return start;
 	let { header, palette, first, found } = start.data;
 	let { width, height } = header;
+	let fits = checkMaxPixels("png", width, height, options.maxPixels);
+	if (isFailure(fits)) return fits;
 	if (width * height > MAX_PIXELS) {
 		let message = `A ${width}×${height} image is too large to decode`;
 		return failure(new ImageError("png", "unsupported", message));
@@ -651,7 +655,8 @@ function isCritical(type: string): boolean {
  * palette index past `PLTE` reads as opaque black.
  *
  * @param input - A PNG file, or a stream of its bytes
- * @param options - `signal` to abort, `budget` for milliseconds of work between yields
+ * @param options - `signal` to abort, `budget` for milliseconds of work between yields,
+ * `maxPixels` to refuse a larger image before allocating it (default 100 megapixels)
  * @returns The readers: `info()`, `bands()` and `image()`
  * @example let result = await decode(bytes).image(); if (isSuccess(result)) result.data.width
  * @example let info = await decode(response.body).info()
@@ -681,7 +686,7 @@ async function decodeJob(job: DecodedImage.Job): Promise<Result<void, ImageError
 	};
 	let result = await decodeFrom(
 		pull,
-		{ slicer, signal: job.signal },
+		{ slicer, signal: job.signal, maxPixels: job.maxPixels },
 		{
 			header: (info, data) => job.header(info, { width: info.width, height: info.height, data }),
 			rows: (y, height) => job.rows(y + height),

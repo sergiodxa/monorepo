@@ -117,7 +117,8 @@ level setting. Nothing throws: an invalid image (a dimension that is not a posit
 
 Readers over the image as 8-bit straight RGBA: `info()`, `bands()` and `image()`, each callable any
 number of times. 16-bit samples round to 8 bits; ancillary chunks such as `gAMA`, `iCCP` and `tEXt`
-are read past. Takes `signal` and `budget`.
+are read past. Takes `signal`, `budget` and `maxPixels` (default `100_000_000`): an `IHDR` larger
+than `maxPixels` fails with `"unsupported"` before the image is allocated, and `Infinity` lifts it.
 
 ### `probe(bytes: Uint8Array): Result<ImageInfo, ImageError>`
 
@@ -142,7 +143,7 @@ Every failure is an `ImageError` from `@sdxc/image` with `format: "png"` and a `
 | ------------- | -------------------------------------------------------------------------------- |
 | `format`      | The bytes do not start with the PNG signature                                    |
 | `corrupt`     | `IHDR`, `PLTE`, chunk order, a scanline's filter type or the pixel data is wrong |
-| `unsupported` | An unknown critical chunk or method, or an image over 2²⁸ pixels                 |
+| `unsupported` | An unknown critical chunk or method, or an image over `maxPixels` or 2²⁸ pixels  |
 | `truncated`   | The file or its pixel data ends early                                            |
 | `aborted`     | The caller's `signal` aborted; its reason is the `cause`                         |
 
