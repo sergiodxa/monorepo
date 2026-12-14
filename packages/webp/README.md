@@ -148,25 +148,54 @@ let png = await encode(artwork).bytes(); // encodes rows as they decode, no conv
 
 ## Performance
 
-Median milliseconds per decode on an Apple M5, of files `cwebp` wrote; every library's pixels
-were checked against `dwebp` first, and a dash marks a library that fails on the file or returns
-different pixels.
+Decoding files `cwebp` wrote, against the pure-JavaScript WebP decoders on npm and native
+libwebp through `WebPDecodeRGBA`, which runs the same in either runtime and is timed once. Every
+library's pixels are checked against this package's, which match `dwebp`, and a dash marks a
+library that fails on the file or returns different pixels. The default 8 ms budget costs no
+measurable time against `budget: Infinity`, and a stream in 64 KiB chunks decodes as fast as the
+same bytes passed whole.
 
-| File                  | Runtime | @sdxc/webp | @stacksjs/ts-webp | libwebpjs | libwebp 1.6 (C) |
-| --------------------- | ------- | ---------: | ----------------: | --------: | --------------: |
-| Lossy, 2400 × 1029    | Bun 1.4 |       47.4 |             102.6 |      99.4 |            17.9 |
-| Lossy, 2400 × 1029    | Node 26 |       51.4 |             135.3 |     245.4 |                 |
-| Lossy, 720 × 1200     | Bun 1.4 |       18.7 |              43.9 |      35.2 |             7.9 |
-| Lossy, 720 × 1200     | Node 26 |       21.2 |              54.9 |      98.6 |                 |
-| Lossy with alpha, 480 | Bun 1.4 |        3.6 |               7.6 |         – |             1.2 |
-| Lossy with alpha, 480 | Node 26 |        3.9 |               9.4 |         – |                 |
-| Lossless, 720 × 1200  | Bun 1.4 |       14.1 |                 – |      60.8 |            11.4 |
-| Lossless, 720 × 1200  | Node 26 |       17.0 |                 – |     177.9 |                 |
+Encoding the blog's 1200 × 630 social card and a 2400 × 1029 photo, lossy at quality 80 and
+lossless, each library at its default effort, against the pure-JavaScript encoders on npm,
+libwebp compiled to WebAssembly (`@jsquash/webp`), sharp, and native libwebp through
+`WebPEncodeRGBA`. Every file is checked to decode before it is timed. At quality 80 the files
+match libwebp's in size and fidelity, with an RGB PSNR of 39.99 dB on the card and 39.10 dB on
+the photo against libwebp's 40.44 and 39.23; ts-webp's files are twice the size at 39.04 and
+35.90 dB. The cases are in `bench/cases.ts`; regenerate the tables with `bun run bench:images`.
 
-libwebp is the native library through `WebPDecodeRGBA`, with its NEON code. The default 8 ms
-budget costs no measurable time against `budget: Infinity`, and a stream in 64 KiB chunks
-decodes as fast as the same bytes passed whole. `bench/decode.bench.ts` runs the JavaScript
-comparison with `vp test bench`.
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.2 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| File                                   | Runtime      |      @sdxc/webp | @stacksjs/ts-webp 0.1.7 | libwebpjs 0.2.0 | libwebp 1.6.0 (C) | slim-webp-enc 1.4.0 | picowebpjs 1.0.0 | @jsquash/webp 1.5.0 (WebAssembly) | sharp 0.35.6 (libvips, native) |
+| -------------------------------------- | ------------ | --------------: | ----------------------: | --------------: | ----------------: | ------------------: | ---------------: | --------------------------------: | -----------------------------: |
+| Lossy, 2400 × 1029                     | Bun 1.4.2    |     51.0 (53.6) |           108.0 (111.8) |   101.9 (119.5) |       17.7 (18.5) |                     |                  |                                   |                                |
+| Lossy, 2400 × 1029                     | Node 26.15.0 |     51.4 (60.9) |           132.3 (146.0) |   239.4 (251.7) |                   |                     |                  |                                   |                                |
+| Lossy, 720 × 1200                      | Bun 1.4.2    |     21.3 (24.5) |             47.2 (52.6) |     40.7 (43.2) |         8.1 (8.7) |                     |                  |                                   |                                |
+| Lossy, 720 × 1200                      | Node 26.15.0 |     20.8 (22.6) |             57.1 (58.8) |     94.6 (99.4) |                   |                     |                  |                                   |                                |
+| Lossy with alpha, 480                  | Bun 1.4.2    |       4.0 (5.1) |              8.5 (10.0) |               – |         1.3 (1.5) |                     |                  |                                   |                                |
+| Lossy with alpha, 480                  | Node 26.15.0 |       4.1 (4.6) |               9.1 (9.6) |               – |                   |                     |                  |                                   |                                |
+| Lossy with lossless alpha, 480 (cwebp) | Bun 1.4.2    |       3.8 (4.7) |               7.8 (9.1) |               – |         1.1 (1.3) |                     |                  |                                   |                                |
+| Lossy with lossless alpha, 480 (cwebp) | Node 26.15.0 |       4.1 (4.7) |              9.6 (11.4) |               – |                   |                     |                  |                                   |                                |
+| Lossless, 720 × 1200 (cwebp)           | Bun 1.4.2    |     15.3 (16.7) |                       – |     60.3 (68.8) |       11.6 (12.6) |                     |                  |                                   |                                |
+| Lossless, 720 × 1200 (cwebp)           | Node 26.15.0 |     18.9 (19.6) |                       – |   174.1 (185.2) |                   |                     |                  |                                   |                                |
+| Encode q80, card 1200 × 630            | Bun 1.4.2    |     83.9 (85.8) |             27.3 (28.6) |                 |       26.1 (27.6) |       166.3 (231.8) |    530.7 (561.2) |                       34.6 (36.2) |                    27.3 (28.8) |
+| Encode q80, card 1200 × 630            | Node 26.15.0 |    86.9 (104.0) |             28.9 (30.2) |                 |                   |       167.2 (266.3) |    473.0 (489.5) |                       31.0 (33.1) |                    23.7 (26.4) |
+| Encode q80, photo 2400 × 1029          | Bun 1.4.2    |   459.9 (476.6) |           130.5 (154.3) |                 |     142.1 (152.9) |      967.4 (1212.6) |  2125.2 (2190.2) |                     181.1 (224.4) |                  135.9 (143.1) |
+| Encode q80, photo 2400 × 1029          | Node 26.15.0 |   426.2 (443.9) |           148.0 (156.4) |                 |                   |      922.7 (1029.7) |  1834.6 (1864.5) |                     157.8 (163.9) |                  124.6 (132.0) |
+| Encode lossless, card 1200 × 630       | Bun 1.4.2    |   208.2 (245.2) |             12.1 (14.6) |                 |     144.4 (161.4) |                     |                  |                     162.3 (165.4) |                  143.5 (173.5) |
+| Encode lossless, card 1200 × 630       | Node 26.15.0 |   314.1 (335.6) |             16.5 (31.8) |                 |                   |                     |                  |                     169.2 (186.8) |                  148.8 (155.0) |
+| Encode lossless, photo 2400 × 1029     | Bun 1.4.2    |  933.8 (1037.4) |             80.5 (85.4) |                 |     716.3 (733.9) |                     |                  |                     797.6 (857.9) |                  787.4 (806.9) |
+| Encode lossless, photo 2400 × 1029     | Node 26.15.0 | 1291.9 (1361.3) |           137.0 (207.2) |                 |                   |                     |                  |                     853.4 (873.1) |                  881.7 (925.8) |
+
+| File size                          | @sdxc/webp | @stacksjs/ts-webp 0.1.7 | slim-webp-enc 1.4.0 | picowebpjs 1.0.0 | @jsquash/webp 1.5.0 (WebAssembly) | sharp 0.35.6 (libvips, native) |
+| ---------------------------------- | ---------: | ----------------------: | ------------------: | ---------------: | --------------------------------: | -----------------------------: |
+| Encode q80, card 1200 × 630        |      43 KB |                   87 KB |               56 KB |            48 KB |                             44 KB |                          44 KB |
+| Encode q80, photo 2400 × 1029      |     336 KB |                  611 KB |              374 KB |           337 KB |                            337 KB |                         337 KB |
+| Encode lossless, card 1200 × 630   |     229 KB |                  243 KB |                     |                  |                            228 KB |                         227 KB |
+| Encode lossless, photo 2400 × 1029 |    2.70 MB |                 2.85 MB |                     |                  |                           2.68 MB |                        2.68 MB |
+
+<!-- bench:end -->
 
 ## Versioning
 

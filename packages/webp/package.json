@@ -15,7 +15,11 @@
 		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {
+		"@graysonlang/slim-webp-enc": "1.4.0",
+		"@jsquash/webp": "1.5.0",
 		"@lvcabral/libwebp": "0.2.0",
-		"@stacksjs/ts-webp": "0.1.7"
+		"@stacksjs/ts-webp": "0.1.7",
+		"picowebpjs": "1.0.0",
+		"sharp": "0.35.6"
 	}
 }

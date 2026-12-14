@@ -41,6 +41,7 @@ type PackageName = (typeof PACKAGES)[number];
 const EXTERNAL: Partial<Record<PackageName, string[]>> = {
 	font: ["fontkit"],
 	image: ["sharp"],
+	webp: ["sharp", "@jsquash/webp"],
 	pdf: ["pdfkit", "pdf-lib", "@pdf-lib/fontkit", "@react-pdf/renderer", "react"],
 	raster: ["@napi-rs/canvas", "@resvg/resvg-js"],
 	threads: ["piscina", "tinypool"],
