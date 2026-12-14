@@ -26,6 +26,12 @@ import { clamp, compressionOf, createSegment, filterLevel } from "./quant.js";
 import { chooseProbabilities, putTokens } from "./tokens.js";
 import { toPlanes } from "./yuv.js";
 
+/**
+ * Macroblocks coded between yields: at the slowest effort about 4 ms of work, so a wide
+ * image's row never runs past the budget in one step.
+ */
+const SPAN_MACROBLOCKS = 32;
+
 /** Segments VP8 allows. */
 const SEGMENTS = 4;
 
@@ -130,18 +136,25 @@ export function* encodeLossy(
 		);
 		decisions = createDecisions(columns, rows);
 		for (let y = 0; y < rows; y++) {
-			coder.codeRow(y, decisions);
-			yield columns * 256 * 4;
+			for (let x = 0; x < columns; x += SPAN_MACROBLOCKS) {
+				let end = Math.min(columns, x + SPAN_MACROBLOCKS);
+				coder.codeSpan(y, x, end, decisions);
+				yield (end - x) * 256 * 4;
+			}
 		}
-		if (pass + 1 < passes) probabilities = fittedProbabilities(decisions, false);
+		if (pass + 1 < passes) probabilities = yield* fittedProbabilities(decisions, false);
 	}
-	return writeFrame(image.width, image.height, frame, decisions);
+	return yield* writeFrame(image.width, image.height, frame, decisions);
 }
 
-/** Token probabilities fitted to `decisions`' tokens, with or without skipped macroblocks. */
-function fittedProbabilities(decisions: Decisions, skip: boolean): Uint8Array {
+/**
+ * Token probabilities fitted to `decisions`' tokens, with or without skipped macroblocks.
+ *
+ * @yields The pixels of each macroblock row once its tokens are counted
+ */
+function* fittedProbabilities(decisions: Decisions, skip: boolean): Generator<number, Uint8Array> {
 	let counts = new Uint32Array(DEFAULT_COEFFICIENT_PROBABILITIES.length * 2);
-	putTokens(
+	yield* putTokens(
 		{ encoder: undefined, counts, probabilities: DEFAULT_COEFFICIENT_PROBABILITIES },
 		decisions,
 		skip,
@@ -156,22 +169,26 @@ function branchProbability(a: number, b: number): number {
 	return clamp(Math.floor((255 * a + (total >> 1)) / total), 1, 255);
 }
 
-/** Writes the frame tag, the first partition with every macroblock's modes, and the tokens. */
-function writeFrame(
+/**
+ * Writes the frame tag, the first partition with every macroblock's modes, and the tokens.
+ *
+ * @yields The pixels of each macroblock row once a pass over the tokens or modes covers it
+ */
+function* writeFrame(
 	width: number,
 	height: number,
 	frame: FrameSetup,
 	decisions: Decisions,
-): Uint8Array {
+): Generator<number, Uint8Array> {
 	let total = decisions.columns * decisions.rows;
 	let skipped = 0;
 	for (let index = 0; index < total; index++) if (decisions.coded[index] === 0) skipped++;
 	let skipProbability = clamp(Math.trunc(((total - skipped) * 255) / total), 1, 255);
 	let skip = skipProbability < SKIP_THRESHOLD;
-	let probabilities = fittedProbabilities(decisions, skip);
+	let probabilities = yield* fittedProbabilities(decisions, skip);
 
 	let tokens = new BoolEncoder(total * 64);
-	putTokens({ encoder: tokens, counts: undefined, probabilities }, decisions, skip);
+	yield* putTokens({ encoder: tokens, counts: undefined, probabilities }, decisions, skip);
 	let tokenBytes = tokens.finish();
 
 	let header = new BoolEncoder(total * 4 + 1024);
@@ -194,7 +211,7 @@ function writeFrame(
 	}
 	header.putUniform(skip ? 1 : 0);
 	if (skip) header.putLiteral(skipProbability, 8);
-	writeModes(header, decisions, segmentProbabilities, skip ? skipProbability : 0);
+	yield* writeModes(header, decisions, segmentProbabilities, skip ? skipProbability : 0);
 	let first = header.finish();
 
 	let bytes = new Uint8Array(10 + first.length + tokenBytes.length);
@@ -241,13 +258,17 @@ function writeSegmentHeader(
 	return probabilities;
 }
 
-/** Writes every macroblock's segment, skip flag and prediction modes. */
-function writeModes(
+/**
+ * Writes every macroblock's segment, skip flag and prediction modes.
+ *
+ * @yields The pixels of each macroblock row once its modes are written
+ */
+function* writeModes(
 	header: BoolEncoder,
 	decisions: Decisions,
 	segmentProbabilities: Uint8Array | undefined,
 	skipProbability: number,
-) {
+): Generator<number, void> {
 	let { columns, rows } = decisions;
 	let topModes = new Uint8Array(columns * 4);
 	let leftModes = new Uint8Array(4);
@@ -273,6 +294,7 @@ function writeModes(
 			}
 			writeChromaMode(header, decisions.chroma[index] as number);
 		}
+		yield columns * 64;
 	}
 }
 

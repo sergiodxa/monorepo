@@ -20,6 +20,12 @@ export const DISTANCE_CODES = 40;
 /** `n * log2(n)` for small counts, the bulk of every entropy sum. */
 export const SLOG2_SIZE = 4096;
 
+/** Histogram pairs scored between yields while clustering, about 2 ms of work. */
+const PAIRS_PER_STEP = 512;
+
+/** The units one step of {@link PAIRS_PER_STEP} pairs reports, each pair weighed as 64 pixels. */
+const PAIR_UNITS = PAIRS_PER_STEP * 64;
+
 /** The `n * log2(n)` table. */
 const SLOG2 = Float64Array.from({ length: SLOG2_SIZE }, (_, n) => (n > 0 ? n * Math.log2(n) : 0));
 
@@ -171,11 +177,12 @@ function mergedCost(a: Histogram, b: Histogram): number {
  * any, or `limit` groups remain. Empty blocks join group 0.
  *
  * @returns Each block's group, numbered from 0 in first-use order, and the groups' histograms
+ * @yields Units of work, every {@link PAIRS_PER_STEP} pairs scored
  */
-export function clusterHistograms(
+export function* clusterHistograms(
 	blocks: Histogram[],
 	limit: number,
-): { assignment: Uint16Array; groups: Histogram[] } {
+): Generator<number, { assignment: Uint16Array; groups: Histogram[] }> {
 	let clusters: Array<Histogram | undefined> = [];
 	let members: number[][] = [];
 	let costs: number[] = [];
@@ -188,12 +195,17 @@ export function clusterHistograms(
 	}
 	let count = clusters.length;
 	let gains = new Float64Array(count * count);
+	let scored = 0;
 	for (let a = 0; a < count; a++) {
 		for (let b = a + 1; b < count; b++) {
 			gains[a * count + b] =
 				(costs[a] as number) +
 				(costs[b] as number) -
 				mergedCost(clusters[a] as Histogram, clusters[b] as Histogram);
+			if (++scored === PAIRS_PER_STEP) {
+				scored = 0;
+				yield PAIR_UNITS;
+			}
 		}
 	}
 	let alive = count;
@@ -230,6 +242,10 @@ export function clusterHistograms(
 				(costs[a] as number) +
 				(costs[b] as number) -
 				mergedCost(clusters[a] as Histogram, clusters[b] as Histogram);
+			if (++scored === PAIRS_PER_STEP) {
+				scored = 0;
+				yield PAIR_UNITS;
+			}
 		}
 	}
 	let assignment = new Uint16Array(blocks.length);

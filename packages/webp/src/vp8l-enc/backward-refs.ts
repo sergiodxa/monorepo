@@ -22,6 +22,24 @@ const CACHE_MULTIPLIER = 0x1e35a7bd;
 /** The largest color cache, in bits. */
 export const MAX_CACHE_BITS = 10;
 
+/**
+ * Tokens or pixels a whole-image pass visits between yields: a few milliseconds of the slowest
+ * pass, so a large image's passes stay within the budget.
+ */
+export const TOKEN_STEP = 1 << 16;
+
+/** Pixels the chain search parses between yields. */
+const REFS_STEP = 4096;
+
+/**
+ * Chain candidates, plus every 16 pixels compared, the search tries between yields: a couple
+ * of milliseconds, however long the chains a repetitive image builds.
+ */
+const PROBE_STEP = 1 << 16;
+
+/** {@link TOKEN_STEP} minus one, which a token index masks to find each step's end. */
+export const TOKEN_STEP_MASK = TOKEN_STEP - 1;
+
 /** Distance codes 1–120 as `[dx, dy]` pairs: a neighbor `dx + dy * width` pixels back. */
 // prettier-ignore
 const NEIGHBORS = [
@@ -106,7 +124,7 @@ function pairHash(pixels: Uint32Array, at: number): number {
 
 /**
  * Parses `pixels`, `width` wide, into literals and copies, yielding the pixels covered after
- * every row's worth of work so a caller can pace it. Copies of 3 or more pixels from the left
+ * every {@link REFS_STEP} or {@link PROBE_STEP} so a caller can pace it. Copies of 3 or more pixels from the left
  * or above, and of 4 or more from elsewhere, are taken; ties keep the cheaper distance.
  *
  * @yields The pixels parsed since the last yield
@@ -129,6 +147,7 @@ export function* findRefs(
 	let inserted = 0;
 	let result = { length: 0, distance: 0 };
 	let reported = 0;
+	let probes = 0;
 	let at = 0;
 
 	/** Adds every position before `to` to the chains. */
@@ -166,8 +185,10 @@ export function* findRefs(
 			let tries = chainLimit;
 			let floor = position - window;
 			while (candidate >= 0 && candidate >= floor && tries-- > 0) {
+				probes++;
 				if (pixels[candidate + best] === pixels[position + best]) {
 					let length = matchLength(pixels, candidate, position, limit);
+					probes += length >> 4;
 					if (length > best && length >= 4) {
 						best = length;
 						bestDistance = position - candidate;
@@ -204,9 +225,10 @@ export function* findRefs(
 			values[count++] = pixels[at] as number;
 			at++;
 		}
-		if (at - reported >= width) {
+		if (at - reported >= REFS_STEP || probes >= PROBE_STEP) {
 			yield at - reported;
 			reported = at;
+			probes = 0;
 		}
 	}
 	return { lengths, values, count };
@@ -313,12 +335,14 @@ export function* greedyRefs(
  * The color cache size, in bits from 0 to {@link MAX_CACHE_BITS}, that codes the literals of
  * `refs` in the fewest bits by an entropy estimate. Candidates are tried largest first, and the
  * search stops once two in a row cost more than the best, as the cost falls toward one size.
+ *
+ * @yields Pixels visited, every {@link TOKEN_STEP}
  */
-export function chooseCacheBits(
+export function* chooseCacheBits(
 	refs: Refs,
 	pixels: Uint32Array,
 	candidates: ReadonlyArray<number>,
-): number {
+): Generator<number, number> {
 	if (candidates.length === 0) return 0;
 	if (candidates.length === 1) return candidates[0] as number;
 	let histograms = {
@@ -332,7 +356,7 @@ export function chooseCacheBits(
 	let bestCost = Infinity;
 	let worse = 0;
 	for (let bits of [...candidates].sort((a, b) => b - a)) {
-		let cost = cacheCost(refs, pixels, bits, histograms, cache);
+		let cost = yield* cacheCost(refs, pixels, bits, histograms, cache);
 		if (cost < bestCost) {
 			bestCost = cost;
 			best = bits;
@@ -356,14 +380,16 @@ interface CacheHistograms {
  * The estimated bits for the literals of `refs` under a `bits`-bit color cache, plus a charge
  * for the cache's larger green code. Every pixel, copied or literal, enters the simulated
  * cache, as it does in the decoder's.
+ *
+ * @yields Pixels visited, every {@link TOKEN_STEP}
  */
-function cacheCost(
+function* cacheCost(
 	refs: Refs,
 	pixels: Uint32Array,
 	bits: number,
 	histograms: CacheHistograms,
 	cache: Int32Array,
-): number {
+): Generator<number, number> {
 	let { green, red, blue, alpha } = histograms;
 	green.fill(0);
 	red.fill(0);
@@ -374,7 +400,12 @@ function cacheCost(
 	let shift = 32 - bits;
 	let lengths = refs.lengths;
 	let position = 0;
+	let step = TOKEN_STEP;
 	for (let index = 0; index < refs.count; index++) {
+		if (position >= step) {
+			yield TOKEN_STEP;
+			step = position + TOKEN_STEP;
+		}
 		let length = lengths[index] as number;
 		if (length > 0) {
 			if (size > 0) {
@@ -410,13 +441,26 @@ function cacheCost(
 	);
 }
 
-/** Turns the literals of `refs` that a `bits`-bit color cache holds into cache hits. */
-export function applyCache(refs: Refs, pixels: Uint32Array, bits: number): void {
+/**
+ * Turns the literals of `refs` that a `bits`-bit color cache holds into cache hits.
+ *
+ * @yields Pixels visited, every {@link TOKEN_STEP}
+ */
+export function* applyCache(
+	refs: Refs,
+	pixels: Uint32Array,
+	bits: number,
+): Generator<number, void> {
 	if (bits === 0) return;
 	let cache = new Int32Array(1 << bits);
 	let shift = 32 - bits;
 	let position = 0;
+	let step = TOKEN_STEP;
 	for (let index = 0; index < refs.count; index++) {
+		if (position >= step) {
+			yield TOKEN_STEP;
+			step = position + TOKEN_STEP;
+		}
 		let length = refs.lengths[index] as number;
 		if (length > 0) {
 			for (let end = position + length; position < end; position++) {

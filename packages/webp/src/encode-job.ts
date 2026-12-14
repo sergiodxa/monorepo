@@ -133,10 +133,12 @@ function* encodeFile(
 	if (options.lossless) {
 		let pixels = yield* argbPixels(image);
 		let alpha = usesAlpha(pixels);
+		yield pixels.length >> 2;
 		let stream = yield* weighted(encodeLossless(pixels, width, height, effort, true), lossless);
 		return container(width, height, alpha, [["VP8L", stream]], kept);
 	}
 	let alpha = hasAlpha(image);
+	yield (width * height) >> 2;
 	let chunks: Array<readonly [string, Uint8Array]> = [];
 	if (alpha) {
 		let plane = yield* weighted(encodeAlpha(image, options.alphaQuality ?? 100, effort), lossless);

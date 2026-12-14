@@ -113,6 +113,7 @@ function* compress(
 	for (let index = 0; index < plane.length; index++) {
 		pixels[index] = ((plane[index] as number) << 8) | 0xff000000;
 	}
+	yield plane.length >> 2;
 	return yield* encodeLossless(pixels, width, height, effort, false);
 }
 
@@ -132,20 +133,25 @@ export function* encodeAlpha(
 	for (let index = 0; index < plane.length; index++) plane[index] = data[index * 4 + 3] as number;
 	let levels = quality <= 70 ? 2 + Math.floor(quality / 5) : 16 + (quality - 70) * 8;
 	let reduced = levels < 256;
+	yield plane.length >> 2;
 	if (reduced) plane = reduceLevels(plane, levels);
 	yield plane.length >> 2;
 	let filter = NONE;
 	if (effort >= TRIAL_EFFORT) {
 		let smallest = Infinity;
 		for (let candidate of [NONE, HORIZONTAL, VERTICAL, GRADIENT]) {
-			let trial = yield* compress(applyFilter(plane, candidate, width, height), width, height, 0);
+			let filtered = applyFilter(plane, candidate, width, height);
+			yield plane.length >> 2;
+			let trial = yield* compress(filtered, width, height, 0);
 			if (trial.length < smallest) {
 				smallest = trial.length;
 				filter = candidate;
 			}
 		}
 	}
-	let stream = yield* compress(applyFilter(plane, filter, width, height), width, height, effort);
+	let filtered = applyFilter(plane, filter, width, height);
+	yield plane.length >> 2;
+	let stream = yield* compress(filtered, width, height, effort);
 	let payload = new Uint8Array(1 + stream.length);
 	payload[0] = 1 | (filter << 2) | ((reduced ? 1 : 0) << 4);
 	payload.set(stream, 1);

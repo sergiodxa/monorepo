@@ -11,7 +11,14 @@ import type { BitWriter } from "./bit-writer.js";
 import type { Histogram } from "./entropy.js";
 import type { PrefixCode } from "./huffman.js";
 
-import { applyCache, chooseCacheBits, findRefs, greedyRefs } from "./backward-refs.js";
+import {
+	applyCache,
+	chooseCacheBits,
+	findRefs,
+	greedyRefs,
+	TOKEN_STEP,
+	TOKEN_STEP_MASK,
+} from "./backward-refs.js";
 import {
 	addToken,
 	clusterHistograms,
@@ -90,8 +97,8 @@ export function* writeImage(
 		refs = yield* greedyRefs(pixels, width, cacheBits);
 	} else {
 		refs = yield* findRefs(pixels, width, options);
-		cacheBits = chooseCacheBits(refs, pixels, options.cacheBits);
-		applyCache(refs, pixels, cacheBits);
+		cacheBits = yield* chooseCacheBits(refs, pixels, options.cacheBits);
+		yield* applyCache(refs, pixels, cacheBits);
 	}
 	yield pixels.length >> 2;
 	if (cacheBits > 0) {
@@ -106,17 +113,17 @@ export function* writeImage(
 	let histograms: Histogram[];
 	if (entropyBits > 0 && options.maxGroups > 1) {
 		blocksWide = subsample(width, entropyBits);
-		let blocks = blockHistograms(refs, width, entropyBits, blocksWide, height, cacheBits);
-		let clustered = clusterHistograms(blocks, options.maxGroups);
+		let blocks = yield* blockHistograms(refs, width, entropyBits, blocksWide, height, cacheBits);
+		let clustered = yield* clusterHistograms(blocks, options.maxGroups);
 		yield pixels.length >> 2;
 		if (clustered.groups.length > 1) {
 			assignment = clustered.assignment;
 			histograms = clustered.groups;
 		} else {
-			histograms = [totalHistogram(refs, cacheBits)];
+			histograms = [yield* totalHistogram(refs, cacheBits)];
 		}
 	} else {
-		histograms = [totalHistogram(refs, cacheBits)];
+		histograms = [yield* totalHistogram(refs, cacheBits)];
 	}
 	if (main) {
 		if (assignment) {
@@ -154,32 +161,45 @@ export function* writeImage(
 		writeCode(writer, group.alpha, LITERALS);
 		writeCode(writer, group.distance, DISTANCE_CODES);
 		groups.push(group);
+		yield greenSize * 64;
 	}
 	yield* writeTokens(writer, refs, groups, assignment, width, entropyBits, blocksWide);
 }
 
-/** One histogram over every token of `refs`. */
-function totalHistogram(refs: Refs, cacheBits: number): Histogram {
+/**
+ * One histogram over every token of `refs`.
+ *
+ * @yields Tokens counted, every {@link TOKEN_STEP}
+ */
+function* totalHistogram(refs: Refs, cacheBits: number): Generator<number, Histogram> {
 	let histogram = createHistogram(cacheBits);
-	for (let index = 0; index < refs.count; index++) addToken(histogram, refs, index);
+	for (let index = 0; index < refs.count; index++) {
+		if ((index & TOKEN_STEP_MASK) === TOKEN_STEP_MASK) yield TOKEN_STEP;
+		addToken(histogram, refs, index);
+	}
 	return histogram;
 }
 
-/** A histogram per entropy block, each token counted in the block where it starts. */
-function blockHistograms(
+/**
+ * A histogram per entropy block, each token counted in the block where it starts.
+ *
+ * @yields Tokens counted, every {@link TOKEN_STEP}
+ */
+function* blockHistograms(
 	refs: Refs,
 	width: number,
 	bits: number,
 	blocksWide: number,
 	height: number,
 	cacheBits: number,
-): Histogram[] {
+): Generator<number, Histogram[]> {
 	let blocks: Histogram[] = [];
 	let total = blocksWide * subsample(height, bits);
 	for (let index = 0; index < total; index++) blocks.push(createHistogram(cacheBits));
 	let x = 0;
 	let y = 0;
 	for (let index = 0; index < refs.count; index++) {
+		if ((index & TOKEN_STEP_MASK) === TOKEN_STEP_MASK) yield TOKEN_STEP;
 		let block = (y >> bits) * blocksWide + (x >> bits);
 		addToken(blocks[block] as Histogram, refs, index);
 		let length = refs.lengths[index] as number;

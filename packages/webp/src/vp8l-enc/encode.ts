@@ -194,6 +194,7 @@ export function* encodeLossless(
 	let settings = SETTINGS[Math.max(0, Math.min(6, effort))] as Settings;
 	let writer = new BitWriter(pixels.length + 1024);
 	let alpha = usesAlpha(pixels);
+	yield pixels.length >> 2;
 	if (header) {
 		writer.write(SIGNATURE, 8);
 		writer.write(width - 1, 14);
@@ -203,6 +204,7 @@ export function* encodeLossless(
 	}
 	let image = settings.image;
 	let palette = findPalette(pixels);
+	yield pixels.length >> 2;
 	let main = pixels;
 	let mainWidth = width;
 	if (palette) {
@@ -219,6 +221,7 @@ export function* encodeLossless(
 		writer.write(1, 1);
 		writer.write(SUBTRACT_GREEN, 2);
 		subtractGreen(pixels);
+		yield pixels.length >> 2;
 		let predicted = yield* predictorTransform(pixels, width, height, {
 			bits: settings.predictorBits,
 			modes: settings.modes,

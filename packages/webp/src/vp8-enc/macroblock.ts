@@ -248,10 +248,13 @@ export class MacroblockCoder {
 		this.#topModes = new Uint8Array(planes.columns * 4);
 	}
 
-	/** Decides and reconstructs macroblock row `y` into `out`. */
-	codeRow(y: number, out: Decisions): void {
-		this.#startRow(y);
-		for (let x = 0; x < this.#planes.columns; x++) {
+	/**
+	 * Decides and reconstructs macroblocks `from` to `to` of row `y` into `out`. Spans of a row
+	 * are coded left to right, the first starting at column 0.
+	 */
+	codeSpan(y: number, from: number, to: number, out: Decisions): void {
+		if (from === 0) this.#startRow(y);
+		for (let x = from; x < to; x++) {
 			this.#loadBorders(x, y);
 			this.#loadSource(x, y);
 			this.#code(x, y, out);

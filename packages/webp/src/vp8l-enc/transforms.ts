@@ -9,6 +9,12 @@
 import { SLOG2_SIZE, slog2 } from "./entropy.js";
 import { subsample } from "./image.js";
 
+/**
+ * Pixels times candidates the block searches cover between yields: about 2 ms, so a large
+ * block or a wide image splits its row of blocks into several steps.
+ */
+const TILE_WORK = 1 << 18;
+
 /** Per-channel `(a + b) >> 1` of two ARGB words. */
 function average2(a: number, b: number): number {
 	return (((a ^ b) & 0xfefefefe) >>> 1) + (a & b);
@@ -283,7 +289,8 @@ function residualBlock(
  * block plus their entropy joined with every residual chosen so far, which favors modes that
  * keep the whole image's histograms narrow.
  *
- * @yields The pixels times the modes tried, once per row of blocks
+ * @yields The pixels times the modes tried, after each mode's residuals for a row of blocks and
+ * every {@link TILE_WORK} of block searches
  */
 export function* predictorTransform(
 	pixels: Uint32Array,
@@ -306,6 +313,7 @@ export function* predictorTransform(
 	for (let by = 0; by < blocksHigh; by++) {
 		let y0 = by * size;
 		let y1 = Math.min(height, y0 + size);
+		let work = 0;
 		if (modes.length > 1) {
 			for (let index = 0; index < modes.length; index++) {
 				for (let y = Math.max(y0, 1); y < y1; y++) {
@@ -313,6 +321,7 @@ export function* predictorTransform(
 					let out = (index * size + y - y0) * width;
 					residualSpan(modes[index] as number, pixels, row + 1, row + width, width, band, out + 1);
 				}
+				yield width * (y1 - y0);
 			}
 		}
 		for (let bx = 0; bx < blocksWide; bx++) {
@@ -345,8 +354,13 @@ export function* predictorTransform(
 			modeImage[by * blocksWide + bx] = (0xff000000 | (best << 8)) >>> 0;
 			residualBlock(best, pixels, width, x0, x1, y0, y1, residuals);
 			if (searched) accumulate(accumulated.counts, residuals, width, innerX, x1, innerY, y1);
+			work += (x1 - x0) * (y1 - y0) * modes.length;
+			if (work >= TILE_WORK) {
+				yield work;
+				work = 0;
+			}
 		}
-		yield width * (y1 - y0) * modes.length;
+		if (work > 0) yield work;
 	}
 	return { residuals, modes: modeImage };
 }
@@ -558,7 +572,7 @@ function countBlue(
  * entropy, with a small preference for the previous block's multipliers and zero. Returns the
  * multiplier image (`red_to_blue << 16 | green_to_blue << 8 | green_to_red`).
  *
- * @yields Units of work done, once per row of blocks
+ * @yields Units of work done, every {@link TILE_WORK} of candidate pixels searched
  */
 export function* crossColorTransform(
 	pixels: Uint32Array,
@@ -581,6 +595,8 @@ export function* crossColorTransform(
 	let deltaA = new Int32Array(256);
 	let deltaB = new Int32Array(256);
 	let previous = 0;
+	let work = 0;
+	let searched = 0;
 	for (let by = 0; by < blocksHigh; by++) {
 		let y0 = by * size;
 		let y1 = Math.min(height, y0 + size);
@@ -669,6 +685,8 @@ export function* crossColorTransform(
 			let code = (0xff000000 | (r2b << 16) | (g2b << 8) | g2r) >>> 0;
 			image[by * blocksWide + bx] = code;
 			previous = code;
+			work += (x1 - x0) * (y1 - y0) * 4;
+			searched += (x1 - x0) * (y1 - y0) * iterations * 4;
 			for (let y = y0; y < y1; y++) {
 				for (let at = y * width + x0, end = y * width + x1; at < end; at++) {
 					let pixel = pixels[at] as number;
@@ -680,8 +698,13 @@ export function* crossColorTransform(
 					pixels[at] = ((pixel & 0xff00ff00) | (red << 16) | blue) >>> 0;
 				}
 			}
+			if (searched >= TILE_WORK) {
+				yield work;
+				work = 0;
+				searched = 0;
+			}
 		}
-		yield width * (y1 - y0) * 4;
+		if (work > 0) yield work;
 	}
 	return image;
 }

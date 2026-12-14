@@ -208,8 +208,13 @@ export function putBlock(
  * contexts as the decoder will.
  *
  * @param skip - Whether macroblocks with no levels are skipped
+ * @yields The pixels of each macroblock row once its tokens are coded
  */
-export function putTokens(sink: TokenSink, decisions: Decisions, skip: boolean): void {
+export function* putTokens(
+	sink: TokenSink,
+	decisions: Decisions,
+	skip: boolean,
+): Generator<number, void> {
 	let { columns, rows, levels } = decisions;
 	let topNz = new Uint8Array(columns * 9);
 	let leftNz = new Uint8Array(9);
@@ -232,6 +237,7 @@ export function putTokens(sink: TokenSink, decisions: Decisions, skip: boolean):
 			let base = index * MACROBLOCK_LEVELS;
 			putMacroblock(sink, levels, base, decisions.lasts, index * BLOCKS, split, topNz, leftNz, x);
 		}
+		yield columns * 256;
 	}
 }
 
