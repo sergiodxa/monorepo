@@ -34,7 +34,9 @@ Add `"@sdxc/bench": "workspace:*"` to the package's `devDependencies` and run `b
 - Compare against the packages people actually install for the same job, read from npm
   downloads, not the ones that are easy to beat. Two or three is usual.
 - Add each as an exact-pinned devDependency, from the package directory:
-  `bun add -d --exact <rival>`. The table labels each column with the installed version.
+  `bun add -d --exact <rival>`. The table labels each column with the installed version. A
+  rival that ships no types gets a `declare module "<rival>"` file in `bench/` covering only the
+  calls the suite makes.
 - Compare only identical work. Leave out a library that produces something different (nanoid
   generates no UUIDs), or give the suite a `verify` that disqualifies differing output.
 - Where the libraries differ in a way that matters (a validator that accepts uppercase, a
@@ -76,7 +78,9 @@ export const SUITE: Suite = { layout: "tables", cases: [PARSE_CASE] };
   drop the row on a machine that lacks a fixture. Read fixtures with
   `new URL("./fixtures/x", import.meta.url)`: files in `bench/` keep their own URL when bundled.
 - **`run`** is one timed call. Return its output so the work stays observable. Wrap work that
-  takes under a microsecond in a loop of a `TIMES` constant and say so in the README.
+  takes under a microsecond in a loop of a `TIMES` constant and say so in the README. Size a call
+  that allocates many small strings or objects to a few milliseconds: at a fraction of one, a
+  minor collection lands inside some calls and not others, and Bun reports the row as noisy.
 - **`package`** names the npm package whose installed version labels the column; **`title`**
   overrides the header (`"@sdxc/qr + @sdxc/png"`), with `{version}` where the version goes.
 - **`encodes: true`** adds the size of each library's output to the table, for cases that
