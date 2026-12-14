@@ -22,4 +22,4 @@ async function observeInBun(): Promise<Observations> {
 	return JSON.parse(stdout) as Observations;
 }
 
-describeThreaded("Pool on Bun", observeInBun, { variant: "web", sharedMemory: true });
+describeThreaded("Pool on Bun", observeInBun, { variant: "node", sharedMemory: true });

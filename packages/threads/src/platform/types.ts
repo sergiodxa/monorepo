@@ -66,23 +66,49 @@ export interface WorkerPlatform {
  * value cannot be cloned, sends a flattened error instead.
  */
 export const JOB_LOOP = `
-let handle = async ({ id, url, name, args }, post) => {
+let modules = new Map();
+let never = new AbortController().signal;
+let fail = (id, error, post) => {
+	let failure = error instanceof Error ? error : new Error(String(error));
+	post({ id, type: "error", error: { name: failure.name, message: failure.message, stack: failure.stack } }, []);
+	settled();
+};
+let settled = () => undefined;
+let send = (id, value, transfer, post) => {
+	try {
+		post({ id, type: "result", value }, transfer);
+	} catch (error) {
+		return fail(id, error, post);
+	}
+	settled();
+};
+let call = (module, { id, url, name, args }, post) => {
 	let transfer = [];
 	let job = {
-		signal: new AbortController().signal,
+		signal: never,
 		progress: (value) => post({ id, type: "progress", value }, []),
 		transfer: (...items) => { transfer.push(...items); },
 	};
 	try {
-		let module = await import(url);
 		if (typeof module[name] !== "function") {
 			throw new TypeError(url + " has no exported function named " + name);
 		}
-		let value = await module[name](...args, job);
-		post({ id, type: "result", value }, transfer);
+		let value = module[name](...args, job);
+		if (typeof value?.then !== "function") return send(id, value, transfer, post);
+		value.then((settled) => send(id, settled, transfer, post), (error) => fail(id, error, post));
 	} catch (error) {
-		let failure = error instanceof Error ? error : new Error(String(error));
-		post({ id, type: "error", error: { name: failure.name, message: failure.message, stack: failure.stack } }, []);
+		fail(id, error, post);
 	}
+};
+let handle = (request, post) => {
+	let module = modules.get(request.url);
+	if (module) return call(module, request, post);
+	import(request.url).then(
+		(loaded) => {
+			modules.set(request.url, loaded);
+			call(loaded, request, post);
+		},
+		(error) => fail(request.id, error, post),
+	);
 };
 `;

@@ -113,5 +113,9 @@ export function describeThreaded(
 				after: { value: 10 },
 			});
 		});
+
+		test("a thread runs thousands of jobs back to back", () => {
+			expect(observed.backToBack).toEqual({ succeeded: 5_000, jobs: 5_000 });
+		});
 	});
 }

@@ -8,7 +8,7 @@
 		"#platform/worker": {
 			"workerd": "./src/platform/worker.inline.ts",
 			"browser": "./src/platform/worker.web.ts",
-			"bun": "./src/platform/worker.web.ts",
+			"bun": "./src/platform/worker.node.ts",
 			"node": "./src/platform/worker.node.ts",
 			"default": "./src/platform/worker.web.ts"
 		}

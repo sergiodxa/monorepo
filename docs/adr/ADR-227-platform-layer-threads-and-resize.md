@@ -116,10 +116,11 @@ As built, the package refines this shape:
   loop as source text, so no worker file has to sit beside a bundle; pages need
   `worker-src blob:` in their CSP. A Node thread retries a missing `.js` module as `.ts`, so jobs
   run from a checkout's TypeScript sources too.
-- `#platform/worker` resolves `worker_threads` on Node, the Web Worker API on Bun and in
-  browsers (Bun's Web Worker measured a little faster than its `worker_threads`: a 1200 × 630
-  RGBA copy 1.57 against 1.79 ms, a transfer 0.11 against 0.14 ms), and an inline variant on
-  workerd.
+- `#platform/worker` resolves `worker_threads` on Node and Bun, and the Web Worker API in
+  browsers. An idle thread blocks in `Atomics.wait` and takes jobs with `receiveMessageOnPort`
+  from a `MessageChannel`, which put Bun level with piscina and tinypool. Jobs are not
+  pipelined: hiding one ~12 µs hop per job saves under 2 % of a burst, and a job sent to a busy
+  thread could no longer be terminated when aborted. workerd gets an inline variant.
 - Where jobs run inline, `run({ load: () => import("./job.js") })` imports the module, because a
   Worker bundler includes only modules it can see; without `load`, `run` imports the URL.
 - `Pool` also offers `threaded`, `sharedMemory` and `close()`, and `ThreadError` carries one of

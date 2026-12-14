@@ -41,6 +41,7 @@ export interface Observations {
 	crash: { outcome: Outcome; nextAdd: Outcome };
 	size: { distinct: number; size: number };
 	closed: { running: Outcome; queued: Outcome; after: Outcome };
+	backToBack: { succeeded: number; jobs: number };
 }
 
 /** Flattens a result for comparison. */
@@ -150,6 +151,22 @@ async function closed(jobs: URL): Promise<Observations["closed"]> {
 }
 
 /**
+ * Thousands of jobs one after another on one thread, each sent as the previous result lands,
+ * the pattern in which a thread goes back to waiting for work after every job.
+ */
+async function backToBack(jobs: URL): Promise<Observations["backToBack"]> {
+	let pool = new Pool({ size: 1 });
+	let count = 5_000;
+	let succeeded = 0;
+	for (let index = 0; index < count; index++) {
+		let result = await pool.run<number>(jobs, "add", [index, 1]);
+		if (!isFailure(result) && result.data === index + 1) succeeded += 1;
+	}
+	pool.close();
+	return { succeeded, jobs: count };
+}
+
+/**
  * Runs every threaded scenario against `jobs`, the URL of `jobs.cases.ts` as the runtime
  * serves it.
  */
@@ -173,6 +190,7 @@ export async function observe(jobs: URL): Promise<Observations> {
 		crash: await crash(jobs),
 		size: await size(jobs),
 		closed: await closed(jobs),
+		backToBack: await backToBack(jobs),
 	};
 	pool.close();
 	return observations;
