@@ -266,6 +266,8 @@ return new Response(jpeg.encode(flatten(logo, "#fff")).stream());
 | `extend({ top, right, bottom, left, background })`  | pads with a color (transparent by default)                              | yes      |
 | `rotate(angle)`                                     | turns clockwise by a multiple of 90°                                    | no       |
 | `flip()` / `flop()`                                 | mirrors top to bottom / left to right                                   | no / yes |
+| `orient()`                                          | applies the Exif orientation and resets it to 1                         | no       |
+| `toSRGB({ profile? })`                              | converts through the ICC profile into sRGB                              | yes      |
 | `trim({ threshold = 10, background? })`             | crops the border matching the top-left pixel or `background`            | no       |
 | `smartCrop({ width, height } \| { aspect })`        | crops the window with the most edges, detail, saturation and skin tones | no       |
 | `blur({ sigma })`                                   | Gaussian blur in premultiplied alpha                                    | yes      |
