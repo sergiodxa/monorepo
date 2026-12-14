@@ -63,6 +63,7 @@ describe("decode", () => {
 		["narrow-422.jpg", "narrow-422.ppm"],
 		["grayscale.jpg", "grayscale.pgm"],
 		["rgb.jpg", "rgb.ppm"],
+		["rgb-jfif.jpg", "rgb-jfif.ppm"],
 		["cmyk.jpg", "cmyk.ppm"],
 		["progressive-420.jpg", "progressive-420.ppm"],
 		["progressive-444.jpg", "progressive-444.ppm"],
@@ -77,6 +78,16 @@ describe("decode", () => {
 		expect(image.data.length).toBe(width * height * 4);
 		expect(maxDifference(image.data, rgb)).toBeLessThanOrEqual(2);
 		expect(image.data.every((value, index) => index % 4 !== 3 || value === 255)).toBe(true);
+	});
+
+	test("reads four components under an Adobe transform of 1 as YCCK, as libjpeg does", async () => {
+		let original = await fixture("cmyk.jpg");
+		let withTransform = async (transform: number) => {
+			let bytes = original.slice();
+			bytes[0x11] = transform;
+			return unwrap(await decode(bytes).image()).data;
+		};
+		expect(await withTransform(1)).toEqual(await withTransform(2));
 	});
 
 	test("reports the Exif orientation and leaves the pixels as stored", async () => {

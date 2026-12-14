@@ -377,16 +377,21 @@ export class Decoder {
 		return success("progress");
 	}
 
-	/** How the components map to RGB, by count, then Adobe's transform flag, then JFIF and IDs. */
+	/**
+	 * How the components map to RGB, by count, then in libjpeg's order: four are YCCK unless
+	 * Adobe's transform flag is absent or 0; three are YCbCr under a JFIF marker, then as the
+	 * Adobe flag says, then as their IDs say.
+	 */
 	#colorTransform(frame: Frame): ColorTransform {
 		let count = frame.components.length;
 		if (count === 1) return "gray";
 		if (count === 4) {
 			if (this.#adobeTransform === undefined) return "cmyk";
-			return this.#adobeTransform === 2 ? "ycck" : "inverted-cmyk";
+			return this.#adobeTransform === 0 ? "inverted-cmyk" : "ycck";
 		}
+		if (this.#jfif) return "ycbcr";
 		if (this.#adobeTransform !== undefined) return this.#adobeTransform === 0 ? "rgb" : "ycbcr";
 		let rgb = frame.components.every((component, index) => component.id === RGB_IDENTIFIERS[index]);
-		return !this.#jfif && rgb ? "rgb" : "ycbcr";
+		return rgb ? "rgb" : "ycbcr";
 	}
 }
