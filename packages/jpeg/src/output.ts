@@ -119,7 +119,7 @@ export function createOutput(frame: Frame, transform: ColorTransform): Output {
 			stride,
 			lines,
 			quantization,
-			upsampling: upsampling(scaleX, scaleY),
+			upsampling: upsampling(scaleX, scaleY, component.width),
 			scaleX,
 			scaleY,
 			row: new Uint8ClampedArray(component.width * scaleX + 1),
@@ -149,9 +149,13 @@ export function createOutput(frame: Frame, transform: ColorTransform): Output {
 	};
 }
 
-/** The filter libjpeg's default decode uses for a component scaled by `scaleX` × `scaleY`. */
-function upsampling(scaleX: number, scaleY: number): Upsampling {
+/**
+ * The filter libjpeg's default decode uses for a component scaled by `scaleX` × `scaleY`:
+ * a component one or two samples wide is doubled across by replication, as libjpeg does.
+ */
+function upsampling(scaleX: number, scaleY: number, width: number): Upsampling {
 	if (scaleX === 1 && scaleY === 1) return Upsampling.None;
+	if (scaleX === 2 && width <= 2 && scaleY <= 2) return Upsampling.Replicate;
 	if (scaleX === 2 && scaleY === 1) return Upsampling.Wide;
 	if (scaleX === 2 && scaleY === 2) return Upsampling.WideTall;
 	if (scaleX === 1 && scaleY === 2) return Upsampling.Tall;

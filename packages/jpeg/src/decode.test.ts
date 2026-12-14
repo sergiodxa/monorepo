@@ -59,6 +59,8 @@ describe("decode", () => {
 		["baseline-440.jpg", "baseline-440.ppm"],
 		["baseline-411.jpg", "baseline-411.ppm"],
 		["baseline-444.jpg", "baseline-444.ppm"],
+		["narrow-420.jpg", "narrow-420.ppm"],
+		["narrow-422.jpg", "narrow-422.ppm"],
 		["grayscale.jpg", "grayscale.pgm"],
 		["rgb.jpg", "rgb.ppm"],
 		["cmyk.jpg", "cmyk.ppm"],
