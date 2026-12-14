@@ -30,7 +30,7 @@ const MAX_DIMENSION = 16383;
  * Units of work the encoders report per millisecond, below the slowest effort measured: where
  * the clock cannot measure a slice, the slicer yields after this many units times the budget.
  */
-const ENCODE_UNITS_PER_MS = 10_000;
+const ENCODE_UNITS_PER_MS = 20_000;
 
 /** Rows converted to ARGB between yields. */
 const CONVERT_ROWS = 64;

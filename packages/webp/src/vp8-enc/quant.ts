@@ -43,13 +43,14 @@ const FREQUENCY_SHARPENING = Uint8Array.of(
 	90,
 );
 
-/** One block type's quantization: the step, reciprocal, bias and zero threshold per position. */
+/**
+ * One block type's quantization: the step, reciprocal, bias and sharpening per
+ * scan position, so the quantizer walks them in the order it writes levels.
+ */
 export interface Matrix {
 	q: Int32Array;
 	iq: Int32Array;
 	bias: Int32Array;
-	/** The largest magnitude that quantizes to zero. */
-	zthresh: Int32Array;
 	sharpen: Int32Array;
 }
 
@@ -91,19 +92,18 @@ function matrix(dc: number, ac: number, type: number): Matrix {
 		q: new Int32Array(16),
 		iq: new Int32Array(16),
 		bias: new Int32Array(16),
-		zthresh: new Int32Array(16),
 		sharpen: new Int32Array(16),
 	};
 	let biases = BIASES[type] as number[];
-	for (let index = 0; index < 16; index++) {
-		let q = index === 0 ? dc : ac;
+	for (let n = 0; n < 16; n++) {
+		let j = ZIGZAG[n] as number;
+		let q = j === 0 ? dc : ac;
 		let iq = Math.floor((1 << QFIX) / q);
-		let bias = (biases[index === 0 ? 0 : 1] as number) << (QFIX - 8);
-		m.q[index] = q;
-		m.iq[index] = iq;
-		m.bias[index] = bias;
-		m.zthresh[index] = Math.floor(((1 << QFIX) - 1 - bias) / iq);
-		if (type === 0) m.sharpen[index] = ((FREQUENCY_SHARPENING[index] as number) * q) >> 11;
+		let bias = (biases[j === 0 ? 0 : 1] as number) << (QFIX - 8);
+		m.q[n] = q;
+		m.iq[n] = iq;
+		m.bias[n] = bias;
+		if (type === 0) m.sharpen[n] = ((FREQUENCY_SHARPENING[j] as number) * q) >> 11;
 	}
 	return m;
 }
@@ -171,28 +171,25 @@ export function quantize(
 	dequantized: Int16Array,
 ): number {
 	let last = -1;
-	let { q, iq, bias, zthresh, sharpen } = m;
-	for (let n = 0; n < 16; n++) {
-		let j = ZIGZAG[n] as number;
-		if (n < first) {
-			levels[levelsAt + n] = 0;
-			dequantized[at + j] = 0;
-			continue;
-		}
-		let value = input[at + j] as number;
-		let sign = value < 0;
-		let coefficient = (sign ? -value : value) + (sharpen[j] as number);
-		if (coefficient > (zthresh[j] as number)) {
-			let level = (coefficient * (iq[j] as number) + (bias[j] as number)) >> QFIX;
-			if (level > MAX_LEVEL) level = MAX_LEVEL;
-			if (sign) level = -level;
-			levels[levelsAt + n] = level;
-			dequantized[at + j] = level * (q[j] as number);
-			if (level !== 0) last = n;
-		} else {
-			levels[levelsAt + n] = 0;
-			dequantized[at + j] = 0;
-		}
+	let q = m.q;
+	let iq = m.iq;
+	let bias = m.bias;
+	let sharpen = m.sharpen;
+	if (first > 0) {
+		levels[levelsAt] = 0;
+		dequantized[at] = 0;
+	}
+	for (let n = first; n < 16; n++) {
+		let j = at + (ZIGZAG[n] as number);
+		let value = input[j] as number;
+		let sign = value >> 31;
+		let coefficient = (value ^ sign) - sign + (sharpen[n] as number);
+		let level = (coefficient * (iq[n] as number) + (bias[n] as number)) >> QFIX;
+		if (level > MAX_LEVEL) level = MAX_LEVEL;
+		level = (level ^ sign) - sign;
+		levels[levelsAt + n] = level;
+		dequantized[j] = level * (q[n] as number);
+		last = level !== 0 ? n : last;
 	}
 	return last;
 }

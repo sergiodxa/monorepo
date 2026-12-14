@@ -38,6 +38,9 @@ const FILTER_STRENGTH = 60;
 /** The skip probability above which coding skip flags costs more than it saves. */
 const SKIP_THRESHOLD = 250;
 
+/** Sub-block modes fully scored per block, by effort; the rest are ranked out by a cheap guess. */
+const CANDIDATES = [0, 3, 3, 4, 4, 10, 10];
+
 /** What the frame header carries besides the per-macroblock data. */
 interface FrameSetup {
 	segments: Segment[];
@@ -113,14 +116,14 @@ export function* encodeLossy(
 			planes,
 			frame.segments,
 			frame.segmentMap,
-			{ subblocks: effort >= 1 },
+			{ subblocks: effort >= 1, candidates: CANDIDATES[effort] as number },
 			levelCosts(probabilities),
 			probabilities,
 		);
 		decisions = createDecisions(columns, rows);
 		for (let y = 0; y < rows; y++) {
 			coder.codeRow(y, decisions);
-			yield columns * 256 * (effort >= 1 ? 4 : 1);
+			yield columns * 256 * 4;
 		}
 		if (pass + 1 < passes) probabilities = fittedProbabilities(decisions, false);
 	}

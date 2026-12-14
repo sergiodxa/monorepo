@@ -7,7 +7,7 @@ import {
 	WORK_SIZE,
 	Y_OFFSET,
 } from "../vp8/predict.js";
-import { inverseDct, inverseWalshHadamard } from "../vp8/transform.js";
+import { inverseWalshHadamard } from "../vp8/transform.js";
 
 /**
  * The lossy encoder's mode decision: for each macroblock it predicts, transforms, quantizes and
@@ -29,6 +29,8 @@ import {
 } from "./costs.js";
 import { quantize } from "./quant.js";
 import {
+	addInverseDct,
+	hadamardDifference,
 	forwardDct,
 	forwardWalshHadamard,
 	spectralDistortion,
@@ -44,6 +46,9 @@ export const Y2_LEVELS = 24 * 16;
 
 /** The weight of distortion against rate in a score. */
 const DISTORTION_WEIGHT = 256;
+
+/** Scales a block's Hadamard difference to the units of a score's rate term. */
+const GUESS_WEIGHT = 256;
 
 /** Block types selecting token probabilities. */
 export const TYPE_Y_AFTER_Y2 = 0;
@@ -105,10 +110,26 @@ function copyBlock(from: Uint8ClampedArray, to: Uint8ClampedArray, at: number, s
 	}
 }
 
-/** What the encoder searches: sub-block modes and the spectral distortion term. */
+/** Copies `count` values from `from[fromAt..]` to `to[toAt..]`, short enough to loop inline. */
+function copy(
+	from: ArrayLike<number>,
+	fromAt: number,
+	to: Uint8ClampedArray | Int16Array,
+	toAt: number,
+	count: number,
+) {
+	for (let index = 0; index < count; index++) to[toAt + index] = from[fromAt + index] as number;
+}
+
+/** What the encoder searches. */
 export interface SearchOptions {
 	/** Tries 4×4 sub-block prediction besides the 16×16 modes. */
 	subblocks: boolean;
+	/**
+	 * How many of the ten sub-block modes, ranked by prediction error plus mode cost, are
+	 * transformed and scored by rate and distortion; the rest are judged unlikely to win.
+	 */
+	candidates: number;
 }
 
 /** Chooses and reconstructs every macroblock of a frame, one row at a time. */
@@ -140,6 +161,9 @@ export class MacroblockCoder {
 	readonly #dc = new Int16Array(16);
 	readonly #dequantizedDc = new Int16Array(16);
 	readonly #modes4 = new Uint8Array(16);
+	/** Sub-block modes in the order they are scored, best guesses first. */
+	readonly #order = new Uint8Array(10);
+	readonly #guesses = new Float64Array(10);
 	/** The source's texture energy per 4×4 luma block, measured once per macroblock. */
 	readonly #energy = new Int32Array(16);
 	/** The unfiltered bottom rows of the row above: 16 luma, 8 U and 8 V per column. */
@@ -221,9 +245,9 @@ export class MacroblockCoder {
 		if (y > 0) {
 			let top = this.#top;
 			let at = x * 32;
-			work.set(top.subarray(at, at + 16), Y_OFFSET - STRIDE);
-			work.set(top.subarray(at + 16, at + 24), U_OFFSET - STRIDE);
-			work.set(top.subarray(at + 24, at + 32), V_OFFSET - STRIDE);
+			copy(top, at, work, Y_OFFSET - STRIDE, 16);
+			copy(top, at + 16, work, U_OFFSET - STRIDE, 8);
+			copy(top, at + 24, work, V_OFFSET - STRIDE, 8);
 		}
 	}
 
@@ -234,7 +258,7 @@ export class MacroblockCoder {
 		let at = Y_OFFSET - STRIDE + 16;
 		if (y > 0) {
 			if (x >= this.#planes.columns - 1) work.fill(top[x * 32 + 15] as number, at, at + 4);
-			else work.set(top.subarray((x + 1) * 32, (x + 1) * 32 + 4), at);
+			else copy(top, (x + 1) * 32, work, at, 4);
 		}
 		for (let row = at + 4 * STRIDE; row < at + 16 * STRIDE; row += 4 * STRIDE) {
 			work.copyWithin(row, at, at + 4);
@@ -247,14 +271,14 @@ export class MacroblockCoder {
 		let source = this.#source;
 		let at = y * 16 * stride + x * 16;
 		for (let row = 0; row < 16; row++) {
-			source.set(luma.subarray(at + row * stride, at + row * stride + 16), Y_OFFSET + row * STRIDE);
+			copy(luma, at + row * stride, source, Y_OFFSET + row * STRIDE, 16);
 		}
 		let chromaStride = stride >> 1;
 		at = y * 8 * chromaStride + x * 8;
 		for (let row = 0; row < 8; row++) {
 			let from = at + row * chromaStride;
-			source.set(u.subarray(from, from + 8), U_OFFSET + row * STRIDE);
-			source.set(v.subarray(from, from + 8), V_OFFSET + row * STRIDE);
+			copy(u, from, source, U_OFFSET + row * STRIDE, 8);
+			copy(v, from, source, V_OFFSET + row * STRIDE, 8);
 		}
 	}
 
@@ -402,7 +426,7 @@ export class MacroblockCoder {
 			}
 			inverseWalshHadamard(this.#dequantizedDc, dequantized, 0);
 			for (let block = 0; block < 16; block++) {
-				inverseDct(dequantized, block * 16, trial, lumaAt(block), STRIDE);
+				addInverseDct(dequantized, block * 16, trial, lumaAt(block), STRIDE);
 			}
 			let distortion = squaredError(source, trial, Y_OFFSET, STRIDE, 16, 16);
 			let spectral = 0;
@@ -478,12 +502,14 @@ export class MacroblockCoder {
 			let bestMode = 0;
 			let bestLast = -1;
 			let offset = block * 16;
-			for (let mode = 0; mode < 10; mode++) {
+			let candidates = this.#rank(at, modeCosts, segment.lambdaI4);
+			for (let candidate = 0; candidate < candidates; candidate++) {
+				let mode = this.#order[candidate] as number;
 				predictSubblock(work, at, mode);
 				copyBlock(work, trial, at, 4);
 				forwardDct(source, trial, at, STRIDE, coefficients, offset);
 				let last = quantize(coefficients, offset, 0, segment.y1, levels, offset, dequantized);
-				inverseDct(dequantized, offset, trial, at, STRIDE);
+				addInverseDct(dequantized, offset, trial, at, STRIDE);
 				let rate = residualCost(
 					levels,
 					offset,
@@ -510,7 +536,7 @@ export class MacroblockCoder {
 					bestModeScore =
 						(rate + header) * segment.lambdaMode + DISTORTION_WEIGHT * (distortion + spectral);
 					copyBlock(trial, best, at, 4);
-					bestLevels.set(levels.subarray(offset, offset + 16), offset);
+					copy(levels, offset, bestLevels, offset, 16);
 				}
 			}
 			total += bestModeScore;
@@ -522,6 +548,40 @@ export class MacroblockCoder {
 			nz[4 + row] = flag;
 		}
 		return true;
+	}
+
+	/**
+	 * Orders the sub-block modes for the block at `at` by Hadamard prediction error plus mode
+	 * cost into `#order`, which the decision scores in turn.
+	 *
+	 * @returns How many of them to score: all ten, or the configured best guesses
+	 */
+	#rank(at: number, modeCosts: number, lambda: number): number {
+		let count = this.#options.candidates;
+		let order = this.#order;
+		if (count >= 10) {
+			for (let mode = 0; mode < 10; mode++) order[mode] = mode;
+			return 10;
+		}
+		let work = this.#work;
+		let source = this.#source;
+		let guesses = this.#guesses;
+		for (let mode = 0; mode < 10; mode++) {
+			predictSubblock(work, at, mode);
+			guesses[mode] =
+				hadamardDifference(source, work, at, STRIDE) * GUESS_WEIGHT +
+				(SUBBLOCK_MODE_COSTS[modeCosts + mode] as number) * lambda;
+			let slot = mode;
+			while (
+				slot > 0 &&
+				(guesses[order[slot - 1] as number] as number) > (guesses[mode] as number)
+			) {
+				order[slot] = order[slot - 1] as number;
+				slot--;
+			}
+			order[slot] = mode;
+		}
+		return count;
 	}
 
 	/**
@@ -559,7 +619,7 @@ export class MacroblockCoder {
 				let offset = 256 + block * 16;
 				forwardDct(source, trial, at, STRIDE, coefficients, offset);
 				let last = quantize(coefficients, offset, 0, segment.uv, levels, offset, dequantized);
-				inverseDct(dequantized, offset, trial, at, STRIDE);
+				addInverseDct(dequantized, offset, trial, at, STRIDE);
 				let plane = block >> 2;
 				let above = plane * 2 + (block & 1);
 				let left = 4 + plane * 2 + ((block >> 1) & 1);

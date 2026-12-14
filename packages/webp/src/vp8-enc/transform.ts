@@ -83,6 +83,65 @@ export function forwardWalshHadamard(blocks: Int16Array, out: Int16Array): void 
 	}
 }
 
+/**
+ * Adds the inverse DCT of dequantized `input[inAt..inAt + 16]` to the prediction at `out[at]`,
+ * each pixel clamped by the array, in the exact integer form decoders run, so the encoder's
+ * reconstruction is the decoder's. A block whose only coefficient is its DC takes a shortcut
+ * with the same result, and an empty block is left as predicted.
+ */
+export function addInverseDct(
+	input: Int16Array,
+	inAt: number,
+	out: Uint8ClampedArray,
+	at: number,
+	stride: number,
+): void {
+	let nonDc = 0;
+	for (let k = inAt + 1; k < inAt + 16; k++) nonDc |= input[k] as number;
+	if (nonDc === 0) {
+		let first = input[inAt] as number;
+		if (first === 0) return;
+		let dc = (first + 4) >> 3;
+		for (let row = at; row < at + 4 * stride; row += stride) {
+			out[row] = (out[row] as number) + dc;
+			out[row + 1] = (out[row + 1] as number) + dc;
+			out[row + 2] = (out[row + 2] as number) + dc;
+			out[row + 3] = (out[row + 3] as number) + dc;
+		}
+		return;
+	}
+	let temp = SCRATCH;
+	for (let i = 0; i < 4; i++) {
+		let i0 = input[inAt + i] as number;
+		let i4 = input[inAt + 4 + i] as number;
+		let i8 = input[inAt + 8 + i] as number;
+		let i12 = input[inAt + 12 + i] as number;
+		let a = i0 + i8;
+		let b = i0 - i8;
+		let c = ((i4 * 35468) >> 16) - (((i12 * 20091) >> 16) + i12);
+		let d = ((i4 * 20091) >> 16) + i4 + ((i12 * 35468) >> 16);
+		temp[i * 4] = a + d;
+		temp[i * 4 + 1] = b + c;
+		temp[i * 4 + 2] = b - c;
+		temp[i * 4 + 3] = a - d;
+	}
+	for (let i = 0; i < 4; i++) {
+		let dc = (temp[i] as number) + 4;
+		let t4 = temp[4 + i] as number;
+		let t8 = temp[8 + i] as number;
+		let t12 = temp[12 + i] as number;
+		let a = dc + t8;
+		let b = dc - t8;
+		let c = ((t4 * 35468) >> 16) - (((t12 * 20091) >> 16) + t12);
+		let d = ((t4 * 20091) >> 16) + t4 + ((t12 * 35468) >> 16);
+		let row = at + i * stride;
+		out[row] = (out[row] as number) + ((a + d) >> 3);
+		out[row + 1] = (out[row + 1] as number) + ((b + c) >> 3);
+		out[row + 2] = (out[row + 2] as number) + ((b - c) >> 3);
+		out[row + 3] = (out[row + 3] as number) + ((a - d) >> 3);
+	}
+}
+
 /** The weights of each Hadamard coefficient in the spectral distortion. */
 const DISTORTION_WEIGHTS = Uint16Array.of(38, 32, 20, 9, 32, 28, 17, 7, 20, 17, 10, 4, 9, 7, 4, 2);
 
@@ -146,6 +205,43 @@ export function squaredError(
 			let difference = (a[x] as number) - (b[x] as number);
 			sum += difference * difference;
 		}
+	}
+	return sum;
+}
+
+/**
+ * The sum of absolute Hadamard coefficients of `a - b` over the 4×4 block at `at`: a cheap
+ * stand-in for the bits a residual will cost, which tracks it better than squared error.
+ */
+export function hadamardDifference(
+	a: Uint8ClampedArray,
+	b: Uint8ClampedArray,
+	at: number,
+	stride: number,
+): number {
+	let temp = SCRATCH;
+	for (let i = 0; i < 4; i++) {
+		let row = at + i * stride;
+		let d0 = (a[row] as number) - (b[row] as number);
+		let d1 = (a[row + 1] as number) - (b[row + 1] as number);
+		let d2 = (a[row + 2] as number) - (b[row + 2] as number);
+		let d3 = (a[row + 3] as number) - (b[row + 3] as number);
+		let a0 = d0 + d2;
+		let a1 = d1 + d3;
+		let a2 = d1 - d3;
+		let a3 = d0 - d2;
+		temp[i * 4] = a0 + a1;
+		temp[i * 4 + 1] = a3 + a2;
+		temp[i * 4 + 2] = a3 - a2;
+		temp[i * 4 + 3] = a0 - a1;
+	}
+	let sum = 0;
+	for (let i = 0; i < 4; i++) {
+		let a0 = (temp[i] as number) + (temp[8 + i] as number);
+		let a1 = (temp[4 + i] as number) + (temp[12 + i] as number);
+		let a2 = (temp[4 + i] as number) - (temp[12 + i] as number);
+		let a3 = (temp[i] as number) - (temp[8 + i] as number);
+		sum += Math.abs(a0 + a1) + Math.abs(a3 + a2) + Math.abs(a3 - a2) + Math.abs(a0 - a1);
 	}
 	return sum;
 }
