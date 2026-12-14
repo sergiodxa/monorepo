@@ -32,7 +32,8 @@ const DECODE_PIXELS_PER_MS = 60_000;
  * `"truncated"`.
  *
  * @param input - A JPEG file, or a stream of its bytes
- * @param options - `signal` to abort, `budget` for milliseconds of work between yields
+ * @param options - `signal` to abort, `budget` for milliseconds of work between yields,
+ * `maxPixels` to refuse a larger frame before allocating it (default 100 megapixels)
  * @returns The readers: `info()`, `bands()` and `image()`, whose pixels carry the Exif orientation
  * @example let photo = await decode(bytes).image(); if (isSuccess(photo)) photo.data.orientation;
  * @example let size = await decode(response.body).info();
@@ -52,7 +53,7 @@ async function decodeJob(job: DecodedImage.Job<JPEG.Image>): Promise<Result<void
 		pixelsPerMs: DECODE_PIXELS_PER_MS,
 	});
 	let reader = job.input.getReader();
-	let decoder = new Decoder();
+	let decoder = new Decoder(job.maxPixels);
 	let image: JPEG.Image | undefined;
 	let pixels: Uint32Array | undefined;
 	let profile: ColorProfile | undefined;

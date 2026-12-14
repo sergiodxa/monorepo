@@ -91,6 +91,9 @@ short.
 
 - `options.signal`: an `AbortSignal` that stops the decode
 - `options.budget`: milliseconds of work between yields, default `8`
+- `options.maxPixels`: the largest frame to decode, default `100_000_000`; a larger `SOF` fails
+  with `"unsupported"` before any buffer is allocated, and `Infinity` lifts the limit up to the
+  2²⁸ pixels the decoder ever allocates
 
 ### `encode(input: Image | DecodedImage, options?): EncodedImage`
 

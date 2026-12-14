@@ -9,7 +9,8 @@
 import type { ImageError } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
-import { success } from "@sdxc/result";
+import { checkMaxPixels } from "@sdxc/image";
+import { isFailure, success } from "@sdxc/result";
 
 import type { HuffmanTable } from "./huffman.js";
 
@@ -17,8 +18,8 @@ import { fail } from "./error.js";
 import { buildDecodeTable } from "./huffman.js";
 import { ZIGZAG } from "./tables.js";
 
-/** The largest image `decode` allocates, so a forged header cannot exhaust memory. */
-export const MAX_PIXELS = 2 ** 26;
+/** The largest image `decode` ever allocates, whatever the caller's `maxPixels`: a 1 GiB RGBA buffer. */
+export const MAX_PIXELS = 2 ** 28;
 
 /** Frame types this package decodes: baseline, extended sequential and progressive Huffman. */
 const SUPPORTED_FRAMES = new Set([0xc0, 0xc1, 0xc2]);
@@ -156,8 +157,15 @@ export function parseFrameType(marker: number, segment: Uint8Array): Result<null
 	return success(null);
 }
 
-/** Parses a `SOFn` payload into a frame with zeroed coefficients for every component. */
-export function parseFrame(marker: number, segment: Uint8Array): Result<Frame, ImageError> {
+/**
+ * Parses a `SOFn` payload into a frame with zeroed coefficients for every component; a frame
+ * larger than `maxPixels` fails with `"unsupported"` before any coefficient is allocated.
+ */
+export function parseFrame(
+	marker: number,
+	segment: Uint8Array,
+	maxPixels: number,
+): Result<Frame, ImageError> {
 	let header = readFrameHeader(segment);
 	if (header.status === "failure") return header;
 	let type = parseFrameType(marker, segment);
@@ -168,8 +176,10 @@ export function parseFrame(marker: number, segment: Uint8Array): Result<Frame, I
 	}
 	if (segment.length < 6 + componentCount * 3)
 		return fail("corrupt", "The SOF segment is too short");
+	let fits = checkMaxPixels("jpeg", width, height, maxPixels);
+	if (isFailure(fits)) return fits;
 	if (width * height > MAX_PIXELS)
-		return fail("unsupported", `A ${width}×${height} image exceeds 2^26 pixels`);
+		return fail("unsupported", `A ${width}×${height} image exceeds 2^28 pixels`);
 	let components = readComponents(segment, componentCount);
 	if (components.status === "failure") return components;
 	return success(layOut(marker === 0xc2, width, height, components.data));

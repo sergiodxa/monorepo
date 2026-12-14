@@ -104,10 +104,18 @@ export class Decoder {
 	/** Whether `bytes` is the decoder's own buffer rather than the first chunk pushed. */
 	#owned = false;
 
-	/** Starts with no bytes; {@link push} them as they arrive and {@link end} the file. */
-	constructor() {
+	/** The caller's limit, checked against the `SOFn` frame before it is allocated. */
+	#maxPixels: number;
+
+	/**
+	 * Starts with no bytes; {@link push} them as they arrive and {@link end} the file.
+	 *
+	 * @param maxPixels - The largest frame to decode
+	 */
+	constructor(maxPixels: number) {
 		this.bytes = new Uint8Array(0);
 		this.length = 0;
+		this.#maxPixels = maxPixels;
 	}
 
 	/**
@@ -197,7 +205,7 @@ export class Decoder {
 	#apply(marker: number, payload: Uint8Array): Result<null, ImageError> {
 		if (isFrameMarker(marker)) {
 			if (this.frame) return fail("corrupt", "The file holds a second SOF frame header");
-			let frame = parseFrame(marker, payload);
+			let frame = parseFrame(marker, payload, this.#maxPixels);
 			if (frame.status === "failure") return frame;
 			this.frame = frame.data;
 			return success(null);
