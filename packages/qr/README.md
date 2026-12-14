@@ -293,6 +293,27 @@ Encoding at level M against qrcode and qrcode-generator, with this package's lev
 qrcode-generator encodes text as one byte segment, while this package and qrcode split it into the segments with the fewest bits.
 
 <!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                 |    @sdxc/qr | qrcode 1.5.4 | qrcode-generator 2.0.4 |
+| ------------------------- | ----------: | -----------: | ---------------------: |
+| URL to matrix             | 0.28 (0.30) |  0.07 (0.10) |            0.45 (0.48) |
+| otpauth URI to matrix     | 0.52 (0.56) |  0.22 (0.24) |              1.2 (1.4) |
+| URL to SVG                | 0.29 (0.33) |  0.07 (0.11) |            0.46 (0.50) |
+| URL to PNG, 8 px a module |  0.77 (1.0) |    3.0 (3.3) |                        |
+
+| Node 26.15.0              |    @sdxc/qr | qrcode 1.5.4 | qrcode-generator 2.0.4 |
+| ------------------------- | ----------: | -----------: | ---------------------: |
+| URL to matrix             | 0.36 (0.40) |  0.09 (0.10) |            0.48 (0.58) |
+| otpauth URI to matrix     | 0.67 (0.71) |  0.23 (0.26) |              1.5 (1.6) |
+| URL to SVG                | 0.38 (0.42) |  0.10 (0.11) |            0.58 (0.62) |
+| URL to PNG, 8 px a module |   1.1 (1.2) |    3.1 (3.3) |                        |
+
+| File size                 | @sdxc/qr | qrcode 1.5.4 |
+| ------------------------- | -------: | -----------: |
+| URL to PNG, 8 px a module |     1 KB |         2 KB |
+
 <!-- bench:end -->
 
 ## Credits
