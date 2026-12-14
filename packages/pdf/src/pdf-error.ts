@@ -32,8 +32,14 @@ export class PDFError extends Error {
 export namespace PDFError {
 	/**
 	 * `invalid-font` when `@sdxc/font` cannot read the file; `restricted-font` when the font's
-	 * license forbids embedding; `invalid-image` when a JPEG or PNG is corrupt or truncated;
-	 * `unsupported-image` for bytes that are neither, or a variant no PDF filter reads.
+	 * license forbids embedding; `invalid-image` when a JPEG, PNG or WebP is corrupt or
+	 * truncated; `unsupported-image` for any other bytes, or a variant no PDF filter reads;
+	 * `invalid-option` for an option outside its documented values.
 	 */
-	export type Code = "invalid-font" | "restricted-font" | "invalid-image" | "unsupported-image";
+	export type Code =
+		| "invalid-font"
+		| "restricted-font"
+		| "invalid-image"
+		| "unsupported-image"
+		| "invalid-option";
 }

@@ -14,8 +14,12 @@ import { isSuccess } from "@sdxc/result";
 import type { Canvas } from "./canvas.js";
 import type { Color as ColorValue } from "./color.js";
 import type { EmbeddedFont } from "./font.js";
-import type { ImageOptions as ImageBox } from "./image.js";
-import type { EmbeddedImage } from "./image.js";
+import type {
+	EmbeddedImage,
+	ImageOptions as ImageBox,
+	ImageSource as ImageSourceValue,
+	LoadOptions,
+} from "./image.js";
 import type { LinkBox as LinkArea } from "./link.js";
 import type { Ref } from "./objects.js";
 import type { Page as PageClass } from "./page.js";
@@ -59,7 +63,8 @@ const ENCODER = new TextEncoder();
 export class PDF {
 	#options: PDF.Options;
 	#fonts: EmbeddedFont[] = [];
-	#images: EmbeddedImage[] = [];
+	/** Images by the order `image()` was called in, which names them and orders their objects. */
+	#images: (EmbeddedImage | undefined)[] = [];
 	#pages: Canvas[] = [];
 
 	/**
@@ -84,15 +89,24 @@ export class PDF {
 	}
 
 	/**
-	 * Reads a JPEG or PNG for drawing. An image is written into the file once, however many
-	 * times pages draw it, and only when some page does.
+	 * Reads a JPEG, PNG or WebP file, or pixels already decoded, for drawing. A JPEG passes
+	 * through unchanged; a lossy WebP is written as a JPEG at `options.quality`; anything else
+	 * is compressed without loss. All the work happens here, sliced so other requests keep
+	 * running, and an image is written into the file once however many pages draw it.
 	 *
-	 * @param bytes - The image file.
+	 * @param source - The image file, or a `DecodedImage` from `@sdxc/image` to reuse its pixels.
+	 * @param options - The JPEG quality for a lossy WebP, or for a `DecodedImage` when set.
 	 * @returns The image with its pixel size, or a `PDFError` naming why it cannot be used.
+	 * @example let photo = await pdf.image(await file.bytes(), { quality: 85 });
 	 */
-	async image(bytes: Uint8Array): Promise<Result<PDF.Image, PDFError>> {
-		let result = await loadImage(bytes, `Im${this.#images.length + 1}`);
-		if (isSuccess(result)) this.#images.push(result.data);
+	async image(
+		source: PDF.ImageSource,
+		options: PDF.ImageReadOptions = {},
+	): Promise<Result<PDF.Image, PDFError>> {
+		let index = this.#images.length;
+		this.#images.push(undefined);
+		let result = await loadImage(source, `Im${index + 1}`, options);
+		if (isSuccess(result)) this.#images[index] = result.data;
 		return result;
 	}
 
@@ -168,7 +182,7 @@ export class PDF {
 		let usedImages = new Set(this.#pages.flatMap((page) => [...page.images]));
 		let imageRefs = new Map<EmbeddedImage, Ref>();
 		for (let image of this.#images) {
-			if (usedImages.has(image)) imageRefs.set(image, await image.write(table));
+			if (image !== undefined && usedImages.has(image)) imageRefs.set(image, image.write(table));
 		}
 
 		let contents: Promise<Uint8Array>[] = [];
@@ -276,6 +290,11 @@ export namespace PDF {
 		/** Written as the creation and modification date; omitted, the file carries no date and stays byte-stable. */
 		createdAt?: Date;
 	}
+
+	/** How `pdf.image()` writes a source it compresses itself. */
+	export type ImageReadOptions = LoadOptions;
+	/** What `pdf.image()` reads: a file's bytes, or a `DecodedImage` from `@sdxc/image`. */
+	export type ImageSource = ImageSourceValue;
 
 	/** What `pdf.page()` accepts. */
 	export interface PageOptions {

@@ -464,7 +464,10 @@ function posterSlots(count: number): Array<{ x: number; y: number; width: number
 	}));
 }
 
-/** The poster with this package; every image goes through `pdf.image()` whatever its format. */
+/**
+ * The poster with this package: every image goes through `pdf.image()` whatever its format,
+ * all read at once so their compression runs side by side.
+ */
 async function sdxcPoster({ fonts: files, images }: PosterInput): Promise<Uint8Array> {
 	let pdf = new PDF({ size: [POSTER_WIDTH, POSTER_HEIGHT], title: "Fast Software Night" });
 	let regular = unwrap(pdf.font(files.regular));
@@ -472,8 +475,8 @@ async function sdxcPoster({ fonts: files, images }: PosterInput): Promise<Uint8A
 	let page = pdf.page();
 	page.text("Fast Software Night", { x: 60, y: 80, font: bold, size: 72 });
 	let slots = posterSlots(images.length);
-	for (let [index, { bytes }] of images.entries()) {
-		let image = await pdf.image(bytes);
+	let read = await Promise.all(images.map(({ bytes }) => pdf.image(bytes)));
+	for (let [index, image] of read.entries()) {
 		if (isFailure(image)) throw image.error;
 		let slot = slots[index] ?? { x: 0, y: 0, width: 0 };
 		page.image(image.data, { ...slot, height: 360 });

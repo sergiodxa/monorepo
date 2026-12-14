@@ -78,6 +78,57 @@ export async function inflate(bytes: Uint8Array): Promise<Uint8Array> {
 }
 
 /**
+ * An image stream's samples as a viewer reads them: inflated, then with PNG row filters undone
+ * when its `DecodeParms` name a PNG predictor.
+ *
+ * @param object - An image XObject, or `null` for none.
+ */
+export async function samples(object: InspectedObject | null | undefined): Promise<number[]> {
+	let data = await inflate(object?.stream ?? new Uint8Array());
+	let parms =
+		/\/DecodeParms << \/Predictor 15 \/Colors (\d+) \/BitsPerComponent (\d+) \/Columns (\d+) >>/.exec(
+			object?.head ?? "",
+		);
+	if (parms === null) return [...data];
+	let [colors, bits, columns] = parms.slice(1).map(Number) as [number, number, number];
+	let bpp = Math.max(1, (colors * bits) / 8);
+	let rowBytes = Math.ceil((colors * bits * columns) / 8);
+	let out: number[] = [];
+	let above: number[] = Array.from({ length: rowBytes }, () => 0);
+	for (let start = 0; start < data.length; start += rowBytes + 1) {
+		let filter = data[start] ?? 0;
+		let row: number[] = [];
+		for (let index = 0; index < rowBytes; index++) {
+			let left = index >= bpp ? (row[index - bpp] ?? 0) : 0;
+			let up = above[index] ?? 0;
+			let upLeft = index >= bpp ? (above[index - bpp] ?? 0) : 0;
+			let predicted = [0, left, up, (left + up) >> 1, paeth(left, up, upLeft)][filter] ?? 0;
+			row.push(((data[start + 1 + index] ?? 0) + predicted) & 0xff);
+		}
+		out.push(...row);
+		above = row;
+	}
+	return out;
+}
+
+/**
+ * The PNG Paeth predictor, for reading filtered rows back.
+ *
+ * @param left - The byte to the left.
+ * @param up - The byte above.
+ * @param upLeft - The byte above and to the left.
+ */
+export function paeth(left: number, up: number, upLeft: number): number {
+	let estimate = left + up - upLeft;
+	let toLeft = Math.abs(estimate - left);
+	let toUp = Math.abs(estimate - up);
+	let toUpLeft = Math.abs(estimate - upLeft);
+	if (toLeft <= toUp && toLeft <= toUpLeft) return left;
+	if (toUp <= toUpLeft) return up;
+	return upLeft;
+}
+
+/**
  * The inflated content of every page, in page order, as text.
  *
  * @param file - An inspected file.

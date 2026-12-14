@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { decoded } from "@sdxc/image";
 import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
@@ -134,5 +135,14 @@ describe("PDF", () => {
 			}
 		}
 		expect(await ticksDuring(() => pdf.bytes())).toBeGreaterThan(1);
+	});
+
+	test("lets other tasks run while it reads a large image", async () => {
+		let data = new Uint8ClampedArray(2000 * 1500 * 4);
+		for (let index = 0; index < data.length; index++) data[index] = (index * 7) & 0xff;
+		let pdf = new PDF();
+		expect(
+			await ticksDuring(() => pdf.image(decoded({ width: 2000, height: 1500, data }))),
+		).toBeGreaterThan(1);
 	});
 });

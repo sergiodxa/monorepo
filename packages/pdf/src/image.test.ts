@@ -7,14 +7,14 @@
  */
 import { readFile } from "node:fs/promises";
 
-import { ImageError } from "@sdxc/image";
+import { ImageError, decoded } from "@sdxc/image";
 import { encode } from "@sdxc/png";
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import type { InspectedFile, InspectedObject } from "./inspect.js";
 
-import { inflate, inspect, pageContents } from "./inspect.js";
+import { inspect, pageContents, samples } from "./inspect.js";
 import { PDF } from "./pdf.js";
 
 /**
@@ -192,9 +192,7 @@ describe("PNG", () => {
 		expect(object?.head).toContain("/ColorSpace /DeviceRGB /BitsPerComponent 8");
 		expect(object?.head).toContain("/Filter /FlateDecode");
 		expect(object?.head).not.toContain("/SMask");
-		expect([...(await inflate(object?.stream ?? new Uint8Array()))]).toEqual(
-			Array.from({ length: 6 }, () => [255, 0, 0]).flat(),
-		);
+		expect(await samples(object)).toEqual(Array.from({ length: 6 }, () => [255, 0, 0]).flat());
 	});
 
 	test("adds a DeviceGray soft mask holding the alpha channel", async () => {
@@ -204,17 +202,24 @@ describe("PNG", () => {
 		let mask = file.objects.get(Number(ref));
 		expect(mask?.head).toContain("/Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8");
 		expect(mask?.head).not.toContain("/SMask");
-		expect([...(await inflate(mask?.stream ?? new Uint8Array()))]).toEqual([64, 64, 64, 64]);
-		expect([...(await inflate(color?.stream ?? new Uint8Array()))]).toEqual(
-			Array.from({ length: 4 }, () => [0, 128, 255]).flat(),
-		);
+		expect(await samples(mask)).toEqual([64, 64, 64, 64]);
+		expect(await samples(color)).toEqual(Array.from({ length: 4 }, () => [0, 128, 255]).flat());
 		expect(file.xrefValid).toBe(true);
 	});
 
-	test("writes an all-gray image with one sample per pixel", async () => {
-		let [object] = images(await drawn(await png(2, 1, [90, 90, 90, 255])));
+	test("writes decoded pixels that are all gray with one sample per pixel", async () => {
+		let pixels = decoded({
+			width: 2,
+			height: 1,
+			data: new Uint8ClampedArray([90, 90, 90, 255, 7, 7, 7, 255]),
+		});
+		let pdf = new PDF();
+		let image = unwrap(await pdf.image(pixels));
+		pdf.page().image(image, { x: 0, y: 0, width: 10 });
+		let [object] = images(inspect(await pdf.bytes()));
 		expect(object?.head).toContain("/ColorSpace /DeviceGray");
-		expect([...(await inflate(object?.stream ?? new Uint8Array()))]).toEqual([90, 90]);
+		expect(object?.head).not.toContain("/SMask");
+		expect(await samples(object)).toEqual([90, 7]);
 	});
 
 	test("reports a corrupt PNG as invalid with the decoder's error as cause", async () => {
