@@ -363,6 +363,28 @@ describe("quality", () => {
 		}
 	});
 
+	test.each([
+		[24, 48],
+		[48, 17],
+	] as const)(
+		"lanczos3 matches the float reference on its largest sums, %i to %i",
+		async (size, length) => {
+			let across = matrix(size, length, 0, size, "lanczos3")[length >> 1] as number[];
+			let lit = across.map((weight) => weight > 0);
+			for (let alpha of [false, true]) {
+				let source = image(size, size, (x, y) => {
+					let on = lit[x] === true && lit[y] === true;
+					if (alpha) return [255, 255, 255, on ? 255 : 0];
+					return on ? [255, 255, 255, 255] : [0, 0, 0, 255];
+				});
+				let result = await pixels(resize(source, { width: length, height: length, fit: "fill" }));
+				expect(
+					maxDifference(result.data, reference(source, length, length, "lanczos3")),
+				).toBeLessThanOrEqual(1);
+			}
+		},
+	);
+
 	test("a flat image stays flat under every filter and scale", async () => {
 		let source = image(33, 17, () => [17, 99, 230, 128]);
 		for (let filter of FILTERS) {

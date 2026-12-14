@@ -24,8 +24,8 @@ const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 
 /**
  * Streams one resize: {@link Resampler.push} each source row in order, and output rows appear
- * in `output` from the top, {@link Resampler.rows} of them so far. Pure and synchronous, so a
- * caller decides when to yield and where it runs.
+ * in `output` from the top, {@link Resampler.rows} of them so far. Every sum stays within 32
+ * bits (the sharpest kernel's largest reaches 0.8 × 2³¹), so the loops run on `Math.imul`.
  */
 export class Resampler {
 	/** Output rows written so far, from the top. */
@@ -125,13 +125,13 @@ export class Resampler {
 				for (let end = tap + count; tap < end; tap++, source++) {
 					let weight = weights[tap] as number;
 					let pixel = pixels[source] as number;
-					r += weight * (pixel & 255);
-					g += weight * ((pixel >>> 8) & 255);
-					b += weight * ((pixel >>> 16) & 255);
+					r = (r + Math.imul(weight, pixel & 255)) | 0;
+					g = (g + Math.imul(weight, (pixel >>> 8) & 255)) | 0;
+					b = (b + Math.imul(weight, (pixel >>> 16) & 255)) | 0;
 				}
-				ring[target] = (r * 255 + HALF_WEIGHT) >> WEIGHT_BITS;
-				ring[target + 1] = (g * 255 + HALF_WEIGHT) >> WEIGHT_BITS;
-				ring[target + 2] = (b * 255 + HALF_WEIGHT) >> WEIGHT_BITS;
+				ring[target] = (Math.imul(r, 255) + HALF_WEIGHT) >> WEIGHT_BITS;
+				ring[target + 1] = (Math.imul(g, 255) + HALF_WEIGHT) >> WEIGHT_BITS;
+				ring[target + 2] = (Math.imul(b, 255) + HALF_WEIGHT) >> WEIGHT_BITS;
 				ring[target + 3] = 65_025;
 			}
 			return;
@@ -154,10 +154,10 @@ export class Resampler {
 			let a = 0;
 			for (let end = tap + count; tap < end; tap++, source += 4) {
 				let weight = weights[tap] as number;
-				r += weight * (premultiplied[source] as number);
-				g += weight * (premultiplied[source + 1] as number);
-				b += weight * (premultiplied[source + 2] as number);
-				a += weight * (premultiplied[source + 3] as number);
+				r = (r + Math.imul(weight, premultiplied[source] as number)) | 0;
+				g = (g + Math.imul(weight, premultiplied[source + 1] as number)) | 0;
+				b = (b + Math.imul(weight, premultiplied[source + 2] as number)) | 0;
+				a = (a + Math.imul(weight, premultiplied[source + 3] as number)) | 0;
 			}
 			ring[target] = (r + HALF_WEIGHT) >> WEIGHT_BITS;
 			ring[target + 1] = (g + HALF_WEIGHT) >> WEIGHT_BITS;
@@ -227,9 +227,9 @@ export class Resampler {
 				for (let tap = 0; tap < count; tap++) {
 					let weight = taps[tap] as number;
 					let source = (rows[tap] as number) + index;
-					r += weight * (ring[source] as number);
-					g += weight * (ring[source + 1] as number);
-					b += weight * (ring[source + 2] as number);
+					r = (r + Math.imul(weight, ring[source] as number)) | 0;
+					g = (g + Math.imul(weight, ring[source + 1] as number)) | 0;
+					b = (b + Math.imul(weight, ring[source + 2] as number)) | 0;
 				}
 				output[target] = r * ALPHA_SCALE;
 				output[target + 1] = g * ALPHA_SCALE;
@@ -246,10 +246,10 @@ export class Resampler {
 			for (let tap = 0; tap < count; tap++) {
 				let weight = taps[tap] as number;
 				let source = (rows[tap] as number) + index;
-				r += weight * (ring[source] as number);
-				g += weight * (ring[source + 1] as number);
-				b += weight * (ring[source + 2] as number);
-				alpha += weight * (ring[source + 3] as number);
+				r = (r + Math.imul(weight, ring[source] as number)) | 0;
+				g = (g + Math.imul(weight, ring[source + 1] as number)) | 0;
+				b = (b + Math.imul(weight, ring[source + 2] as number)) | 0;
+				alpha = (alpha + Math.imul(weight, ring[source + 3] as number)) | 0;
 			}
 			if (alpha <= 0) {
 				output[target] = 0;
