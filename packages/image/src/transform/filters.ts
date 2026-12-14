@@ -219,14 +219,11 @@ export function sharpen(source: Source, options: SharpenOptions = {}): DecodedIm
 	});
 }
 
-/** One channel of the unsharp mask: `value` moved away from `blurred` past the threshold. */
-function masked(value: number, blurred: number, amount: number, threshold: number): number {
-	let difference = value - blurred;
-	if (difference > threshold || difference < -threshold) return value + amount * difference;
-	return value;
-}
-
-/** Writes one sharpened row of an opaque image, whose blur holds red, green and blue only. */
+/**
+ * Writes one sharpened row of an opaque image, whose blur holds red, green and blue only. At a
+ * threshold of 0 every difference counts, and a zero difference adds nothing, so that row
+ * skips the comparison, whose outcome on a noisy image no branch predictor can guess.
+ */
 function unsharpOpaque(
 	data: Uint8ClampedArray,
 	offset: number,
@@ -237,24 +234,33 @@ function unsharpOpaque(
 	mask: { amount: number; threshold: number },
 ): void {
 	let { amount, threshold } = mask;
+	if (threshold === 0) {
+		for (
+			let x = 0, read = offset, blur = 0, write = start;
+			x < width;
+			x++, read += 4, blur += 3, write += 4
+		) {
+			let red = data[read] as number;
+			let green = data[read + 1] as number;
+			let blue = data[read + 2] as number;
+			output[write] = red + amount * (red - (blurred[blur] as number));
+			output[write + 1] = green + amount * (green - (blurred[blur + 1] as number));
+			output[write + 2] = blue + amount * (blue - (blurred[blur + 2] as number));
+			output[write + 3] = 255;
+		}
+		return;
+	}
 	for (
 		let x = 0, read = offset, blur = 0, write = start;
 		x < width;
 		x++, read += 4, blur += 3, write += 4
 	) {
-		output[write] = masked(data[read] as number, blurred[blur] as number, amount, threshold);
-		output[write + 1] = masked(
-			data[read + 1] as number,
-			blurred[blur + 1] as number,
-			amount,
-			threshold,
-		);
-		output[write + 2] = masked(
-			data[read + 2] as number,
-			blurred[blur + 2] as number,
-			amount,
-			threshold,
-		);
+		for (let channel = 0; channel < 3; channel++) {
+			let value = data[read + channel] as number;
+			let difference = value - (blurred[blur + channel] as number);
+			output[write + channel] =
+				difference > threshold || difference < -threshold ? value + amount * difference : value;
+		}
 		output[write + 3] = 255;
 	}
 }
