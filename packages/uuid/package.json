@@ -7,6 +7,15 @@
 		"sdxc-uuid": "./src/cli.ts"
 	},
 	"type": "module",
+	"imports": {
+		"#platform/v4": {
+			"workerd": "./src/platform/v4.web.ts",
+			"browser": "./src/platform/v4.web.ts",
+			"bun": "./src/platform/v4.web.ts",
+			"node": "./src/platform/v4.node.ts",
+			"default": "./src/platform/v4.web.ts"
+		}
+	},
 	"exports": {
 		".": "./src/index.ts",
 		"./v4": "./src/v4.ts",

@@ -1,5 +1,5 @@
 /**
- * Random UUID generation: version 4 values from the platform's Web Crypto generator,
+ * Random UUID generation: version 4 values from the platform's Web Crypto randomness,
  * narrowed to the branded `UUID` type. Every free bit is random, so a value reveals nothing,
  * including when it was created.
  *
@@ -7,7 +7,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import platform from "#platform/v4";
+
 import type { UUID } from "./index.js";
+
+/**
+ * The fastest generator this runtime has: Node writes values from a pooled draw, every other
+ * runtime calls its native Web Crypto generator.
+ */
+const GENERATE = platform.generate ?? (() => crypto.randomUUID());
 
 /**
  * Generates a version 4 UUID: 122 random bits, so values carry no ordering and expose no
@@ -19,5 +27,5 @@ import type { UUID } from "./index.js";
  * // "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
  */
 export function generateUUID(): UUID {
-	return crypto.randomUUID() as UUID;
+	return GENERATE() as UUID;
 }
