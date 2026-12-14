@@ -1,8 +1,8 @@
 /**
  * Every case the crypto benchmarks time: hashing a password with scrypt at this package's
  * policy against `node:crypto`, scrypt-js and `@noble/hashes`, and SHA-256, SHA-1, MD5 and
- * HMAC-SHA256 against `node:crypto` and `@noble/hashes`. `bun run bench:images` reads this
- * list, so the README times exactly these calls.
+ * HMAC-SHA256 against `node:crypto` and `@noble/hashes`. `bun run bench --only crypto` reads
+ * this list, so the README times exactly these calls.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,16 +10,16 @@
 /// <reference types="bun" />
 import { createHash, createHmac, scrypt as nodeScrypt } from "node:crypto";
 
+import type { BenchCase, Suite } from "@sdxc/bench";
+
 import { hmac as nobleHmac } from "@noble/hashes/hmac.js";
 import { md5 as nobleMd5, sha1 as nobleSha1 } from "@noble/hashes/legacy.js";
 import { scryptAsync } from "@noble/hashes/scrypt.js";
 import { sha256 as nobleSha256 } from "@noble/hashes/sha2.js";
+import { defineCase } from "@sdxc/bench";
 import { isFailure } from "@sdxc/result";
 import { scrypt as scryptJS } from "scrypt-js";
 
-import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
-
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { hmac, password, sha256 } from "../src/index.js";
 import portableDigest from "../src/platform/digest.web.js";
 import portable from "../src/platform/scrypt.web.js";
