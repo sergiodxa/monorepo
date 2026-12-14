@@ -570,7 +570,7 @@ function readFlow(text: string, start: number, number: number): { value: unknown
 			index += item.length;
 		} else {
 			let entry = readFlowEntry(text, index, number, close);
-			mapping[entry.key] = entry.value;
+			setEntry(mapping, entry.key, entry.value);
 			index += entry.length;
 		}
 

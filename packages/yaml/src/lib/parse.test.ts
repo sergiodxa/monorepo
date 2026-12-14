@@ -256,6 +256,17 @@ describe("parse", () => {
 			expect(Object.getPrototypeOf(value)).toBe(Object.prototype);
 			expect(value.a).toBe(2);
 		});
+
+		test("gives a flow mapping naming `__proto__` an own property", () => {
+			let value = parse("a: {__proto__: {polluted: true}, b: 1}") as {
+				a: Record<string, unknown>;
+			};
+
+			expect(Object.hasOwn(value.a, "__proto__")).toBe(true);
+			expect(Object.getPrototypeOf(value.a)).toBe(Object.prototype);
+			expect(value.a.polluted).toBeUndefined();
+			expect(value.a.b).toBe(1);
+		});
 	});
 
 	describe("character-level edge cases", () => {
