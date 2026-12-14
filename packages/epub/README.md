@@ -52,7 +52,7 @@ let response = new Response(built.data.stream(), {
 	},
 });
 
-let bytes = await built.data.bytes(); // Result<Uint8Array, ZipError>
+let bytes = await built.data.bytes(); // Result<Uint8Array<ArrayBuffer>, ZipError>
 ```
 
 ### Add a cover, styles and images
@@ -151,11 +151,11 @@ GIF, WebP, SVG, WOFF, WOFF2, OTF, TTF, MP3 or M4A.
 
 A built publication; `EPUB.build` is the only way to get one.
 
-#### `epub.stream(): ReadableStream<Uint8Array>`
+#### `epub.stream(): ReadableStream<Uint8Array<ArrayBuffer>>`
 
 The `.epub` bytes, `mimetype` first and every entry stored uncompressed.
 
-#### `epub.bytes(): Promise<Result<Uint8Array, ZipError>>`
+#### `epub.bytes(): Promise<Result<Uint8Array<ArrayBuffer>, ZipError>>`
 
 The `.epub` in one buffer; it fails only for a publication past 4 GiB.
 

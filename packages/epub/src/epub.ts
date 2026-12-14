@@ -264,7 +264,7 @@ export class EPUB {
 	 * The publication as a stream of `application/epub+zip` bytes, `mimetype` first and every
 	 * entry stored. Every file is in memory, so the stream never waits on a source.
 	 */
-	stream(): ReadableStream<Uint8Array> {
+	stream(): ReadableStream<Uint8Array<ArrayBuffer>> {
 		return this.#zip.stream();
 	}
 
@@ -273,7 +273,7 @@ export class EPUB {
 	 *
 	 * @returns The `.epub` bytes, or the `ZipError` for an archive past 4 GiB
 	 */
-	async bytes(): Promise<Result<Uint8Array, ZipError>> {
+	async bytes(): Promise<Result<Uint8Array<ArrayBuffer>, ZipError>> {
 		return await this.#zip.bytes();
 	}
 }

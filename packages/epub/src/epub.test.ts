@@ -6,9 +6,9 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import { isFailure, isSuccess } from "@sdxc/result";
+import { isFailure, isSuccess, unwrap } from "@sdxc/result";
 import { unzipSync } from "fflate";
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { EPUB } from "./epub.js";
 import {
@@ -562,5 +562,21 @@ describe("the written publication", () => {
 		expect(view.getUint16(28, true)).toBe(0);
 		expect(new TextDecoder().decode(bytes.subarray(30, 58))).toBe("mimetypeapplication/epub+zip");
 		expect(Object.keys(unzipSync(bytes))[0]).toBe("mimetype");
+	});
+});
+
+describe("output bytes", () => {
+	test("bytes() and stream() are bodies Response and Blob accept, on plain ArrayBuffers", async () => {
+		let epub = unwrap(EPUB.build(input()));
+
+		let bytes = unwrap(await epub.bytes());
+		let stream = epub.stream();
+
+		expectTypeOf(bytes).toEqualTypeOf<Uint8Array<ArrayBuffer>>();
+		expectTypeOf(stream).toEqualTypeOf<ReadableStream<Uint8Array<ArrayBuffer>>>();
+		expect(await new Response(bytes).arrayBuffer()).toHaveProperty("byteLength", bytes.length);
+		expect(new Blob([bytes]).size).toBe(bytes.length);
+		expect(bytes.buffer).toBeInstanceOf(ArrayBuffer);
+		for await (let chunk of stream) expect(chunk.buffer).toBeInstanceOf(ArrayBuffer);
 	});
 });
