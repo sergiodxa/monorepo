@@ -64,7 +64,7 @@ export function isDecodedImage(input: Image | DecodedImage): input is DecodedIma
  * any `orientation` and `metadata` given.
  *
  * @template Decoded - The pixels plus any fields they carry
- * @example let source = decoded(canvas.toImage());
+ * @example let source = decoded({ width, height, data });
  */
 export function decoded<Decoded extends Image>(
 	image: Decoded,
