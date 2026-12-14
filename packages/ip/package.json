@@ -18,7 +18,11 @@
 		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {
-		"@sdxc/cli": "workspace:*"
+		"@sdxc/bench": "workspace:*",
+		"@sdxc/cli": "workspace:*",
+		"ip-address": "10.7.7",
+		"ipaddr.js": "2.5.0",
+		"is-ip": "5.0.1"
 	},
 	"peerDependencies": {
 		"@sdxc/cli": "workspace:*"

@@ -262,6 +262,51 @@ if (isSuccess(target)) recordProbe(target.data, Date.now()); // { target: "2001:
 recordProbe("10.0.0.1", Date.now()); // type error: a string is not an IP
 ```
 
+## Performance
+
+Each row times one call over a batch, with ipaddr.js, ip-address and is-ip doing the same job:
+
+- **validate**: whether each of 20,000 client addresses is an address, a tenth of them header
+  values that are not (`unknown`, a port, a list), with `IP.parse`, `ipaddr.isValid`,
+  `Address4.isValid || Address6.isValid` and is-ip's `isIP`.
+- **canonicalize**: parse 20,000 addresses and print the canonical text, with `toString()` and
+  ip-address's `correctForm()`.
+- **classify**: whether each of 20,000 addresses is public, with `isPublic` and
+  `ipaddr.process(text).range() === "unicast"`.
+- **parse rules**: read 300 CIDR rules into ranges and print them, 40 times per call.
+- **match**: parse each of 4,000 addresses and test it against an allow list of 300 rules
+  parsed ahead of time, with `contains`, ipaddr.js's `match` and ip-address's `isInSubnet`.
+
+The inputs are ones every library answers the same way. The rivals accept text this package
+refuses: ipaddr.js reads `010.0.0.1` as `8.0.0.1` and `0x7f.1` as `127.0.0.1`, and all three
+accept a zone identifier (`fe80::1%eth0`). ipaddr.js and ip-address print an IPv4-mapped address
+in hex (`::ffff:c000:201`) where this package writes the dotted quad RFC 5952 recommends, so the
+canonicalize row leaves mapped addresses out, and the classify row draws addresses only from
+ranges both libraries name alike (public, private, loopback, link-local, multicast,
+unique-local).
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                                    |  @sdxc/ip | ipaddr.js 2.5.0 | ip-address 10.7.7 |   is-ip 5.0.1 |
+| -------------------------------------------- | --------: | --------------: | ----------------: | ------------: |
+| validate 20,000 client addresses             | 1.6 (1.7) |       5.1 (5.4) |         9.0 (9.1) | 500.3 (516.9) |
+| canonicalize 20,000 client addresses         | 1.8 (2.7) |     13.6 (14.0) |         9.4 (9.9) |               |
+| classify 20,000 addresses as public or not   | 1.9 (1.9) |     14.5 (14.8) |                   |               |
+| parse 300 CIDR rules, ×40                    | 1.3 (1.4) |       7.9 (8.3) |         5.2 (5.5) |               |
+| match 4,000 addresses against 300 CIDR rules | 2.3 (2.5) |       6.5 (6.7) |       13.8 (17.8) |               |
+
+| Node 26.15.0                                 |  @sdxc/ip | ipaddr.js 2.5.0 | ip-address 10.7.7 |     is-ip 5.0.1 |
+| -------------------------------------------- | --------: | --------------: | ----------------: | --------------: |
+| validate 20,000 client addresses             | 3.2 (3.4) |     15.3 (15.9) |       18.3 (19.4) | 3572.1 (3585.8) |
+| canonicalize 20,000 client addresses         | 3.0 (3.9) |     16.9 (17.9) |       16.2 (17.6) |                 |
+| classify 20,000 addresses as public or not   | 2.2 (2.3) |     17.1 (17.3) |                   |                 |
+| parse 300 CIDR rules, ×40                    | 1.8 (1.8) |     15.1 (15.8) |         7.2 (7.3) |                 |
+| match 4,000 addresses against 300 CIDR rules | 2.5 (2.5) |       6.9 (7.2) |       25.1 (25.2) |                 |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published, written `YYYY.M.D`, so `2026.9.4` is the release from 4 September 2026. At most one release goes out per day.
