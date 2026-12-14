@@ -12,6 +12,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Image, ImageBand, ImageCodec, ImageInfo } from "./image.js";
 
+import { settle } from "./abort.js";
 import { readHead, replay, toByteSource } from "./byte-stream.js";
 import { DecodedImage, failedDecode, registerCanceller } from "./decoded-image.js";
 import { ImageErrorEvent, ImageHeaderEvent, ImageProgressEvent } from "./events.js";
@@ -125,6 +126,20 @@ class SniffedDecode extends DecodedImage {
 			? AbortSignal.any([options.signal, this.#own.signal])
 			: this.#own.signal;
 		registerCanceller(this, (reason) => this.#own.abort(reason));
+		this.#cancelInputOnEarlyAbort();
+	}
+
+	/**
+	 * Cancels the input with the signal's reason when the caller aborts or disposes before any
+	 * reader starts sniffing; once sniffing starts, the reads it makes watch the signal.
+	 */
+	#cancelInputOnEarlyAbort(): void {
+		let signal = this.#signal;
+		let cancel = () => {
+			if (!this.#target) settle(this.#input.cancel(signal.reason));
+		};
+		if (signal.aborted) cancel();
+		else signal.addEventListener("abort", cancel, { once: true });
 	}
 
 	/** The claiming codec's header. */

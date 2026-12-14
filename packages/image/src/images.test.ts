@@ -288,6 +288,21 @@ describe("Images.decode aborts", () => {
 		expect(state.reason).toBe(reason);
 	});
 
+	test("an abort or a disposal before any reader cancels the source", async () => {
+		let controller = new AbortController();
+		let aborted = source(file(0xaa, 64));
+		let decode = new Images([ALPHA]).decode(aborted.stream, { signal: controller.signal });
+		controller.abort(reason);
+		await tick();
+		expect(aborted.state.reason).toBe(reason);
+		expectAborted(await decode.image());
+		let disposed = source(file(0xaa, 64));
+		await new Images([ALPHA]).decode(disposed.stream)[Symbol.asyncDispose]();
+		await tick();
+		expect(disposed.state.cancelled).toBe(true);
+		expect(disposed.state.offset).toBe(0);
+	});
+
 	test("an abort while sniffing cancels the stalled source", async () => {
 		let controller = new AbortController();
 		let { stream, state } = source(file(0xaa, 64), 1, 10);
