@@ -355,6 +355,42 @@ pure-JavaScript JPEG codecs. jpeg-js encodes 4:4:4 only, and pdf.js only decodes
 - Slicing at the default 8 ms budget costs under 2%, and 3% on the small progressive file
 
 <!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                                |  @sdxc/jpeg | jpeg-js 0.4.4 | pdf.js 6.5.438 `JpegImage` |
+| ---------------------------------------- | ----------: | ------------: | -------------------------: |
+| decode card 1200×630 baseline 4:2:0      |   4.2 (4.9) |    9.7 (10.7) |                  7.9 (8.8) |
+| decode photo 2400×1029 baseline 4:2:0    | 14.4 (15.6) |   30.4 (32.0) |                25.5 (26.6) |
+| decode photo 2400×1029 baseline 4:4:4    | 17.1 (18.0) |   44.4 (46.3) |                33.9 (35.0) |
+| decode photo 2400×1029 progressive 4:2:0 | 16.0 (16.9) |   30.7 (32.2) |                25.3 (26.3) |
+| decode card 1200×630 progressive (cjpeg) |   8.3 (8.9) |   13.1 (13.8) |                12.1 (12.7) |
+| decode card 1200×630 grayscale (cjpeg)   |   1.9 (2.5) |     6.3 (6.9) |                  4.4 (4.9) |
+| encode card 1200×630 4:2:0               |   7.0 (7.4) |               |                            |
+| encode card 1200×630 4:4:4               | 10.0 (10.5) |   20.7 (21.5) |                            |
+| encode photo 2400×1029 4:2:0             | 21.6 (22.4) |               |                            |
+| encode photo 2400×1029 4:4:4             | 32.2 (33.4) |   58.5 (59.6) |                            |
+
+| Node 26.15.0                             |  @sdxc/jpeg | jpeg-js 0.4.4 | pdf.js 6.5.438 `JpegImage` |
+| ---------------------------------------- | ----------: | ------------: | -------------------------: |
+| decode card 1200×630 baseline 4:2:0      |   5.1 (5.6) |   10.8 (20.9) |                10.2 (12.5) |
+| decode photo 2400×1029 baseline 4:2:0    | 17.2 (18.2) |   39.7 (58.2) |                34.7 (37.4) |
+| decode photo 2400×1029 baseline 4:4:4    | 21.9 (22.9) |   63.1 (79.3) |                42.9 (46.1) |
+| decode photo 2400×1029 progressive 4:2:0 | 20.7 (21.7) |   43.4 (62.2) |                34.2 (36.4) |
+| decode card 1200×630 progressive (cjpeg) | 10.0 (10.5) |   16.6 (28.4) |                15.8 (19.1) |
+| decode card 1200×630 grayscale (cjpeg)   |   2.5 (2.8) |     7.1 (7.7) |                  5.8 (6.7) |
+| encode card 1200×630 4:2:0               |   8.8 (9.0) |               |                            |
+| encode card 1200×630 4:4:4               | 12.2 (12.8) |   20.4 (26.5) |                            |
+| encode photo 2400×1029 4:2:0             | 28.4 (29.1) |               |                            |
+| encode photo 2400×1029 4:4:4             | 40.1 (40.9) |   71.3 (79.2) |                            |
+
+| File size                    | @sdxc/jpeg | jpeg-js 0.4.4 |
+| ---------------------------- | ---------: | ------------: |
+| encode card 1200×630 4:2:0   |     107 KB |               |
+| encode card 1200×630 4:4:4   |     144 KB |        150 KB |
+| encode photo 2400×1029 4:2:0 |     324 KB |               |
+| encode photo 2400×1029 4:4:4 |     453 KB |        466 KB |
+
 <!-- bench:end -->
 
 ## Versioning
