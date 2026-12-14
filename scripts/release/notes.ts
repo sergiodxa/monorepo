@@ -79,9 +79,10 @@ function renderSection(
 ): string {
 	let lines = [`## ${member.name}`];
 	if (commits.length > 0) {
+		let folded = foldCorrections(commits);
 		let ordered = [
-			...commits.filter((commit) => commit.breaking),
-			...commits.filter((commit) => !commit.breaking),
+			...folded.filter((commit) => commit.breaking),
+			...folded.filter((commit) => !commit.breaking),
 		];
 		for (let commit of ordered) lines.push(renderLinkedTitle(commit, repoUrl));
 	} else if (member.reason === "new") {
@@ -94,6 +95,30 @@ function renderSection(
 		lines.push("Republished.");
 	}
 	return lines.join("\n");
+}
+
+/**
+ * The section's commits with each correction of a commit in the same list folded into it: the
+ * correction gets no line, and the latest `Release-Title` among them replaces the corrected
+ * commit's title. A correction of a commit from an earlier release keeps its own line.
+ */
+function foldCorrections(commits: Commit[]): Commit[] {
+	let titles = new Map<string, string>();
+	let folded = new Set<string>();
+	for (let correction of commits) {
+		let prefix = correction.corrects;
+		if (prefix === null) continue;
+		let target = commits.find((commit) => commit.sha.startsWith(prefix));
+		if (target === undefined || target === correction) continue;
+		folded.add(correction.sha);
+		if (correction.correctedTitle !== null) titles.set(target.sha, correction.correctedTitle);
+	}
+	return commits
+		.filter((commit) => !folded.has(commit.sha))
+		.map((commit) => {
+			let title = titles.get(commit.sha);
+			return title === undefined ? commit : { ...commit, title };
+		});
 }
 
 /** The commit as one list item: its summary, then a link to the commit holding the full note. */

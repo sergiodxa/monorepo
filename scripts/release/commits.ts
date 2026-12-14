@@ -41,6 +41,9 @@ const ROOT_TSCONFIG = "tsconfig.json";
 /** The trailer naming the commit whose published note this commit's body replaces. */
 const CORRECTION_TRAILER = /^Release-Note-For:\s*(?<sha>[0-9a-f]{7,40})\s*$/im;
 
+/** The trailer a correction adds to replace the corrected commit's title as well as its note. */
+const TITLE_TRAILER = /^Release-Title:[ \t]*(?<title>\S.*?)\s*$/im;
+
 /** The body `git revert` writes, which names no effect on a consumer. */
 const REVERT_BODY = /^This reverts commit [0-9a-f]{7,40}\.$/;
 
@@ -57,6 +60,11 @@ export interface Commit {
 	files: string[];
 	/** The sha a `Release-Note-For` trailer names; the body is that commit's replacement note. */
 	corrects: string | null;
+	/**
+	 * The summary a `Release-Title` trailer gives the commit `corrects` names, printed in place of
+	 * that commit's own title; null on a correction that keeps the title, and on any other commit.
+	 */
+	correctedTitle: string | null;
 }
 
 /**
@@ -85,6 +93,7 @@ export function parseCommits(log: string): Result<Commit[], Error> {
 				.map((line) => line.trim())
 				.filter((line) => line !== ""),
 			corrects: correctedSha(rawBody),
+			correctedTitle: correctedSha(rawBody) === null ? null : correctedTitleOf(rawBody),
 		});
 	}
 	return success(commits);
@@ -223,6 +232,10 @@ export async function attributeCorrections(
 
 function correctedSha(body: string): string | null {
 	return CORRECTION_TRAILER.exec(body)?.groups?.sha ?? null;
+}
+
+function correctedTitleOf(body: string): string | null {
+	return TITLE_TRAILER.exec(body)?.groups?.title ?? null;
 }
 
 /** The body without its final paragraph when that paragraph is made only of trailer lines. */

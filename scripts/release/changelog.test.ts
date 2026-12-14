@@ -24,6 +24,7 @@ function commit(sha: string, overrides: Partial<Commit> = {}): Commit {
 		body: `body ${sha}`,
 		files: [],
 		corrects: null,
+		correctedTitle: null,
 		...overrides,
 	};
 }
@@ -111,6 +112,34 @@ describe("buildChangelog", () => {
 		);
 		expect(entries).toEqual([
 			expect.objectContaining({ body: "second fix", correctedIn: "2026.10.3" }),
+		]);
+	});
+
+	test("prints the latest Release-Title in place of the corrected commit's title", () => {
+		let original = commit("1234567890abcdef", { title: "keep metadata through every transform" });
+		let entries = buildChangelog(
+			[
+				release("2026.10.1", { "@sdxc/pdf": [original] }),
+				release("2026.10.2", {
+					"@sdxc/pdf": [
+						commit("aaaaaaa", {
+							corrects: "1234567",
+							correctedTitle: "prepare large images on a thread",
+						}),
+					],
+				}),
+				release("2026.10.3", {
+					"@sdxc/pdf": [commit("bbbbbbb", { body: "final note", corrects: "1234567" })],
+				}),
+			],
+			"2026.10.3",
+		);
+		expect(entries).toEqual([
+			expect.objectContaining({
+				title: "Prepare large images on a thread",
+				body: "final note",
+				correctedIn: "2026.10.3",
+			}),
 		]);
 	});
 

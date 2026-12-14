@@ -47,6 +47,7 @@ function commit(sha: string, files: string[]): Commit {
 		body: "",
 		files,
 		corrects: null,
+		correctedTitle: null,
 	};
 }
 
@@ -91,6 +92,7 @@ describe("parseCommits", () => {
 				body: "Adds the P-521 curve.\n\nKeys rotate daily.",
 				files: ["packages/jwt/src/jwk.ts", "packages/jwt/src/jwk.test.ts"],
 				corrects: null,
+				correctedTitle: null,
 			},
 			{
 				sha: "b".repeat(40),
@@ -101,6 +103,7 @@ describe("parseCommits", () => {
 				body: "",
 				files: ["packages/jwt/src/jwt.ts"],
 				corrects: null,
+				correctedTitle: null,
 			},
 			{
 				sha: "c".repeat(40),
@@ -111,6 +114,7 @@ describe("parseCommits", () => {
 				body: "",
 				files: ["README.md"],
 				corrects: null,
+				correctedTitle: null,
 			},
 			{
 				sha: "d".repeat(40),
@@ -121,6 +125,7 @@ describe("parseCommits", () => {
 				body: "",
 				files: [],
 				corrects: null,
+				correctedTitle: null,
 			},
 		]);
 	});
@@ -175,6 +180,33 @@ describe("Release-Note-For", () => {
 
 		expect(parsed?.corrects).toBe("3f2a91c");
 		expect(parsed?.body).toBe("Import `sign` from `@sdxc/jwt/sign`.");
+	});
+
+	test("records a Release-Title trailer as the corrected commit's new title", () => {
+		let log = record(
+			"e".repeat(40),
+			"feat(pdf): Prepare large images on a thread",
+			"The note.\n\nRelease-Note-For: 3f2a91c\nRelease-Title: Prepare large images on a thread\n",
+			[],
+		);
+
+		let [parsed] = unwrap(parseCommits(log));
+
+		expect(parsed?.correctedTitle).toBe("Prepare large images on a thread");
+		expect(parsed?.body).toBe("The note.");
+	});
+
+	test("ignores a Release-Title trailer on a commit that corrects nothing", () => {
+		let log = record(
+			"e".repeat(40),
+			"feat(pdf): Add maxDpi",
+			"The note.\n\nRelease-Title: Other\n",
+			[],
+		);
+
+		let [parsed] = unwrap(parseCommits(log));
+
+		expect(parsed?.correctedTitle).toBeNull();
 	});
 
 	test("attributes an empty correction to the packages of the commit it names", async () => {

@@ -59,20 +59,21 @@ export interface ReleaseCommits {
  * The changelog for the release `built`: every entry from releases in the twelve months before
  * it, and only the breaking entries from older ones unless a correction shipped inside the window.
  * A correction contributes no line of its own when the commit it names is in `releases`; that
- * commit's lines carry its body and the release that shipped it instead.
+ * commit's lines carry its body, the latest `Release-Title`, and the release that shipped it.
  */
 export function buildChangelog(releases: ReleaseCommits[], built: string): ChangelogEntry[] {
 	let sorted = [...releases].sort((a, b) => compareReleases(a.version, b.version));
 	let shas = sorted.flatMap((release) =>
 		[...release.commitsByPackage.values()].flat().map((commit) => commit.sha),
 	);
-	let corrections = new Map<string, { body: string; release: string }>();
+	let corrections = new Map<string, { body: string; release: string; title: string | null }>();
 	for (let release of sorted) {
 		for (let commit of [...release.commitsByPackage.values()].flat()) {
 			if (commit.corrects === null) continue;
 			let target = shas.find((sha) => sha.startsWith(commit.corrects ?? ""));
 			if (target !== undefined) {
-				corrections.set(target, { body: commit.body, release: release.version });
+				let title = commit.correctedTitle ?? corrections.get(target)?.title ?? null;
+				corrections.set(target, { body: commit.body, release: release.version, title });
 			}
 		}
 	}
@@ -91,7 +92,7 @@ export function buildChangelog(releases: ReleaseCommits[], built: string): Chang
 					package: name,
 					type: commit.type,
 					breaking: commit.breaking,
-					title: releaseSummary(commit.title),
+					title: releaseSummary(correction?.title ?? commit.title),
 					body: correction?.body ?? commit.body,
 					...(correction === undefined ? {} : { correctedIn: correction.release }),
 				});

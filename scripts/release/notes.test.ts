@@ -50,6 +50,7 @@ function commit(overrides: Partial<Commit>): Commit {
 		body: "",
 		files: [],
 		corrects: null,
+		correctedTitle: null,
 		...overrides,
 	};
 }
@@ -105,6 +106,37 @@ describe("renderNotes", () => {
 			].join("\n"),
 		);
 		expect(notes).not.toContain("Body paragraphs");
+	});
+
+	test("folds a correction into the commit it names and prints its Release-Title", () => {
+		let original = "a".repeat(40);
+		let notes = unwrap(
+			renderNotes({
+				version: "2026.9.3",
+				previousTag: null,
+				members: [{ name: "@sdxc/jwt", reason: "changed" }],
+				commitsByPackage: new Map([
+					[
+						"@sdxc/jwt",
+						[
+							commit({ sha: original, title: "a stale title" }),
+							commit({ sha: "b".repeat(40), title: "a stale title", corrects: "aaaaaaa" }),
+							commit({
+								sha: "c".repeat(40),
+								type: "docs",
+								title: "retitle the signing commit",
+								corrects: "aaaaaaa",
+								correctedTitle: "add ES512 signing keys",
+							}),
+						],
+					],
+				]),
+				packages: PACKAGES,
+				repoUrl: REPO_URL,
+			}),
+		);
+
+		expect(notes).toBe(`## @sdxc/jwt\n${linked("Add ES512 signing keys", original)}\n`);
 	});
 
 	test("omits the compare footer on the first release ever", () => {
