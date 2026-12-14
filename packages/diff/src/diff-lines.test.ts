@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, test } from "vitest";
 
-import { random } from "./fixtures/inputs.js";
+import { edited, file, random, sourceLines } from "./fixtures/inputs.js";
 
 import type { Hunk, Line } from "./index.js";
 
@@ -177,6 +177,24 @@ describe("diffLines matches git diff --histogram", () => {
 });
 
 describe("every algorithm produces a valid edit", () => {
+	test("gives each of many evenly spaced edits its own hunk", () => {
+		let lines = sourceLines(2_000, 11);
+		let { hunks } = diffLines(file(lines), file(edited(lines, 50)), { words: false });
+
+		expect(hunks).toHaveLength(40);
+		for (let [n, hunk] of hunks.entries()) {
+			expect(hunk.lines.map((line) => line.kind)).toEqual([
+				"context",
+				"context",
+				"context",
+				"del",
+				"add",
+				...(n === 39 ? [] : ["context", "context", "context"]),
+			]);
+			expect(hunk.lines[3]!.old).toBe(50 * (n + 1));
+		}
+	});
+
 	test("hunks rebuild the new text from the old on random inputs", () => {
 		let next = random(42);
 		for (let round = 0; round < 200; round++) {

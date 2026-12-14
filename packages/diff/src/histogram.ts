@@ -27,8 +27,9 @@ interface Anchor {
 }
 
 /**
- * Per-diff scratch space indexed by line id or old-side position. `stamp` tags which region
- * last wrote an id's record, so nothing is cleared between regions.
+ * Per-diff scratch space indexed by line id or old-side position, describing old lines
+ * `[lo, hi)`. `stamp` tags which region last wrote an id's record, so nothing is cleared
+ * between regions.
  */
 interface Index {
 	stamp: Int32Array;
@@ -36,6 +37,21 @@ interface Index {
 	count: Int32Array;
 	next: Int32Array;
 	serial: number;
+	lo: number;
+	hi: number;
+}
+
+/** An index with nothing in it yet, for `ids` distinct lines over `length` old lines. */
+function emptyIndex(ids: number, length: number): Index {
+	return {
+		stamp: new Int32Array(ids),
+		first: new Int32Array(ids),
+		count: new Int32Array(ids),
+		next: new Int32Array(length),
+		serial: 0,
+		lo: 0,
+		hi: -1,
+	};
 }
 
 /**
@@ -44,6 +60,8 @@ interface Index {
  */
 function scan(a: Int32Array, aLo: number, aHi: number, index: Index): void {
 	index.serial++;
+	index.lo = aLo;
+	index.hi = aHi;
 	let { stamp, first, count, next, serial } = index;
 	for (let ptr = aHi - 1; ptr >= aLo; ptr--) {
 		let id = a[ptr]!;
@@ -58,6 +76,21 @@ function scan(a: Int32Array, aLo: number, aHi: number, index: Index): void {
 			next[ptr] = -1;
 		}
 	}
+}
+
+/**
+ * Narrows `index` from `[index.lo, index.hi)` to the suffix starting at `aLo`, by removing the
+ * lines before it in order: each removed line is its id's first occurrence, so the id's next
+ * occurrence becomes its first. What is left equals a fresh `scan` of the suffix.
+ */
+function dropPrefix(a: Int32Array, aLo: number, index: Index): void {
+	let { stamp, first, count, next } = index;
+	for (let ptr = index.lo; ptr < aLo; ptr++) {
+		let id = a[ptr]!;
+		first[id] = next[ptr]!;
+		if (--count[id]! === 0) stamp[id] = 0;
+	}
+	index.lo = aLo;
 }
 
 /**
@@ -133,7 +166,8 @@ function findAnchor(
 	index: Index,
 	budget: Budget,
 ): Anchor {
-	scan(a, aLo, aHi, index);
+	if (index.hi === aHi && index.lo <= aLo) dropPrefix(a, aLo, index);
+	else scan(a, aLo, aHi, index);
 	budget.remaining -= aHi - aLo;
 	let anchor: Anchor = {
 		found: false,
@@ -168,13 +202,8 @@ export function histogram(
 	changedB: Uint8Array,
 	budget: Budget,
 ): void {
-	let index: Index = {
-		stamp: new Int32Array(ids),
-		first: new Int32Array(ids),
-		count: new Int32Array(ids),
-		next: new Int32Array(a.length),
-		serial: 0,
-	};
+	let index = emptyIndex(ids, a.length);
+	let nested: Index | undefined;
 	let seen: Uint8Array | undefined;
 	let stack = [aLo, aHi, bLo, bHi];
 	while (stack.length > 0) {
@@ -193,7 +222,9 @@ export function histogram(
 			markRange(changedB, y0, y1);
 			continue;
 		}
-		let anchor = findAnchor(a, x0, x1, b, y0, y1, index, budget);
+		let inside = x0 >= index.lo && x1 <= index.hi && x1 !== index.hi;
+		if (inside) nested ??= emptyIndex(ids, a.length);
+		let anchor = findAnchor(a, x0, x1, b, y0, y1, inside ? nested! : index, budget);
 		if (anchor.hasCommon && anchor.count > MAX_CHAIN_LENGTH) {
 			seen ??= new Uint8Array(ids);
 			myersDiscarding(a, x0, x1, b, y0, y1, changedA, changedB, budget, seen);
