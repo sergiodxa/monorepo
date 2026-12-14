@@ -14,8 +14,8 @@ Fonts are read with [`@sdxc/font`](https://www.npmjs.com/package/@sdxc/font); im
 [`@sdxc/webp`](https://www.npmjs.com/package/@sdxc/webp) through
 [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image); failures are values from
 [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result). All of them install alongside.
-Compression goes through `CompressionStream`, so it runs in Workers, Bun, Node and the browser,
-off the main thread where the runtime offers one.
+Compression goes through `node:zlib` streams on Node and Bun and `CompressionStream` in Workers
+and the browser, off the main thread where the runtime offers one.
 
 ## Usage
 

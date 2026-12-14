@@ -8,6 +8,8 @@
  */
 import { createSlicer } from "@sdxc/image";
 
+import platform from "#platform/zlib";
+
 import type { Dict, Value } from "./objects.js";
 
 import { FEED_SIZE, Hex, Name, deflater } from "./objects.js";
@@ -262,10 +264,10 @@ async function inflateRows(
 	batch: (rows: Uint8Array, count: number) => unknown,
 ): Promise<boolean> {
 	let slicer = createSlicer("pdf");
-	let stream = new DecompressionStream("deflate");
+	let stream = platform.inflate();
 	let writer = stream.writable.getWriter();
 	let feeding = (async () => {
-		for (let chunk of feedWrites(data)) await writer.write(chunk as Uint8Array<ArrayBuffer>);
+		for (let chunk of feedWrites(data)) await writer.write(chunk);
 		await writer.close();
 	})().catch(() => undefined);
 	let reader = stream.readable.getReader();
@@ -303,9 +305,9 @@ async function inflateRows(
 }
 
 /**
- * The image data cut into writes of exactly `FEED_SIZE` bytes, the last one shorter, so the
- * inflater runs off the event loop wherever its runtime keys that on write size. A write inside
- * one piece is a view of it; one spanning pieces is a copy.
+ * The image data cut into writes of exactly `FEED_SIZE` bytes, the last one shorter, so a file
+ * of many small `IDAT` chunks costs the inflater few writes. A write inside one piece is a view
+ * of it; one spanning pieces is a copy.
  *
  * @param data - The `IDAT` contents in order.
  * @yields Each write in order.
