@@ -15,6 +15,7 @@ import type { Image, ImageBand, ImageCodec, ImageInfo } from "../../image.js";
 import { DecodedImage, isDecodedImage } from "../../decoded-image.js";
 import { ImageError } from "../../image.js";
 import { createSlicer } from "../../slicer.js";
+import { forward } from "../run.js";
 
 import { ColorProfile } from "./profile.js";
 
@@ -41,8 +42,8 @@ export interface ToSRGBOptions extends ImageCodec.RunOptions {
  * P3, Adobe RGB and ProPhoto, gray profiles, and LUT profiles. The result's info drops
  * `metadata.icc`, since its pixels are now sRGB. A source with no profile, an sRGB profile, a
  * profile that fails to parse, or a CMYK profile (whose JPEG pixels were converted when they
- * decoded) passes through: the same image object and info. Never throws; a failed source passes
- * its error through.
+ * decoded) passes through: the same pixels and info, its rows streaming as they decode. Never
+ * throws; a failed source passes its error through.
  *
  * @param source - Pixels in memory, or a decode still streaming, converted as its rows arrive
  * @example let photo = await toSRGB(jpeg.decode(bytes)).image();
@@ -96,8 +97,8 @@ async function passThrough(
 }
 
 /**
- * Converts a decode as its bands arrive, or passes its pixels through once decoded; an abort
- * of the conversion disposes the source, releasing its input.
+ * Converts a decode as its bands arrive, or hands its header and bands through as they arrive
+ * when there is nothing to convert; an abort of the conversion disposes the source.
  */
 async function convertDecode(
 	source: DecodedImage,
@@ -107,11 +108,7 @@ async function convertDecode(
 	let info = await source.info();
 	if (isFailure(info)) return info;
 	let profile = convertible(override ?? info.data.metadata?.icc);
-	if (!profile) {
-		let image = await source.image();
-		if (isFailure(image)) return image;
-		return await passThrough(info.data, image.data, job);
-	}
+	if (!profile) return await forward(source, info.data, job);
 	let metadata: ImageInfo.Metadata = { ...info.data.metadata };
 	delete metadata.icc;
 	let converted: ImageInfo = { ...info.data, format: FORMAT, metadata };

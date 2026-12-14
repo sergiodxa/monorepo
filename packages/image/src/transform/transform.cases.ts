@@ -8,7 +8,7 @@
  */
 import { isFailure, success } from "@sdxc/result";
 
-import type { Image, ImageError } from "../image.js";
+import type { Image, ImageError, ImageInfo } from "../image.js";
 
 import { DecodedImage } from "../decoded-image.js";
 
@@ -79,6 +79,39 @@ export function streamed(image: Image, seed: number): DecodedImage {
 		}
 		return success(undefined);
 	});
+}
+
+/** A decode that holds its last rows back until {@link Held.release}. */
+export interface Held {
+	decode: DecodedImage;
+	release(): void;
+}
+
+/**
+ * `image` as a decode reporting `info`'s orientation and metadata, that publishes its first
+ * `rows` rows and then waits for `release()`, so a test can tell a transform that streams
+ * from one that waits for the input to end.
+ */
+export function held(
+	image: Image,
+	rows: number,
+	info: Partial<Omit<ImageInfo, "width" | "height">> = {},
+): Held {
+	let { promise: released, resolve } = Promise.withResolvers<void>();
+	let decode = new DecodedImage("held", undefined, undefined, async (job) => {
+		let target: Image = { ...image, data: new Uint8ClampedArray(image.data.length) };
+		let header = { format: "held", alpha: true, ...info, width: image.width, height: image.height };
+		let resumed = await job.header(header, target);
+		if (isFailure(resumed)) return resumed;
+		let stride = image.width * 4;
+		target.data.set(image.data.subarray(0, rows * stride));
+		job.rows(rows);
+		await released;
+		target.data.set(image.data);
+		job.rows(image.height);
+		return success(undefined);
+	});
+	return { decode, release: () => resolve() };
 }
 
 /** The output's pixels, throwing its error so a test fails with the message. */

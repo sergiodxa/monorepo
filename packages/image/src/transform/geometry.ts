@@ -163,8 +163,9 @@ function extendPlan(
 }
 
 /**
- * The source turned clockwise by `angle` degrees; any multiple of 90 is accepted, negative
- * ones counterclockwise. Every turn but 0 needs the whole source before its first row.
+ * The source turned clockwise by `angle` degrees, negative multiples of 90 counterclockwise;
+ * all but 0 read the whole source first. The Exif orientation is kept and applies on top: for
+ * an unmirrored one, `orient(rotate(x, 90))` is `rotate(orient(x), 90)`.
  *
  * @example let upright = rotate(photo, 90);
  */
@@ -283,7 +284,7 @@ const TURNS: Record<number, TurnRows> = {
 
 /**
  * The source upside down. The first output row is the source's last, so it reads the whole
- * source first.
+ * source first. The Exif orientation is kept and still applies on top of the flip.
  *
  * @example let mirrored = flip(photo);
  */
@@ -312,7 +313,7 @@ export function flip(source: Source, options: ImageCodec.RunOptions = {}): Decod
 
 /**
  * The source mirrored left to right. Each output row is its source row reversed, so it
- * streams.
+ * streams. The Exif orientation is kept and still applies on top of the mirror.
  *
  * @example let mirrored = flop(selfie);
  */

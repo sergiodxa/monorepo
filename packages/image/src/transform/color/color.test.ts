@@ -15,6 +15,8 @@ import type { Image, ImageInfo } from "../../image.js";
 
 import { DecodedImage } from "../../decoded-image.js";
 import { ImageError } from "../../image.js";
+import { crop } from "../geometry.js";
+import { held } from "../transform.cases.js";
 
 import { parametric, readCurve } from "./curves.js";
 import { decodeSRGB } from "./math.js";
@@ -353,6 +355,30 @@ describe("toSRGB", () => {
 			rest += next.value.height;
 		}
 		expect(rest).toBe(2);
+	});
+
+	test("converts through the profile a crop carries over", async () => {
+		let icc = await fixture("DisplayP3-v4.icc");
+		let image = sample();
+		let cropped = crop(source(image, { icc }), { left: 0, top: 0, width: image.width, height: 1 });
+		let converted = unwrap(await toSRGB(cropped).image());
+		let expected = sample().data.slice(0, image.width * 4);
+		unwrap(ColorProfile.parse(icc)).convert(expected);
+		expect(converted.data).toEqual(expected);
+	});
+
+	test("streams a source with nothing to convert before its input ends", async () => {
+		for (let metadata of [undefined, { icc: await fixture("sRGB-v4.icc") }]) {
+			let image = sample();
+			let input = held(image, 1, metadata ? { metadata } : {});
+			let passing = toSRGB(input.decode);
+			expect(unwrap(await passing.info()).metadata).toEqual(metadata);
+			let reader = passing.bands().getReader();
+			let first = await reader.read();
+			expect(first.value).toMatchObject({ y: 0, height: 1 });
+			input.release();
+			expect(unwrap(await passing.image()).data).toEqual(image.data);
+		}
 	});
 
 	test("aborts with the signal and releases the source", async () => {

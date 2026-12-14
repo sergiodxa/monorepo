@@ -1,6 +1,7 @@
 /**
  * Tests for `orient`: all eight Exif orientations against flips and quarter turns composed by
- * hand, the rewritten header and Exif, the pass-through of upright pixels, and failures.
+ * hand, the rewritten header and Exif, upright pixels streaming through, the orientation a
+ * rotation keeps, and failures.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,7 +15,9 @@ import { DecodedImage, decoded } from "../decoded-image.js";
 import { readExifOrientation } from "../exif.js";
 import { ImageError } from "../image.js";
 
+import { rotate } from "./geometry.js";
 import { orient } from "./orient.js";
+import { held } from "./transform.cases.js";
 
 /** A `width` × `height` image whose every pixel is distinct: its index in the red and green bytes. */
 function numbered(width: number, height: number): Image {
@@ -129,6 +132,25 @@ describe("orient", () => {
 		let result = orient(decoding);
 		expect(unwrap(await result.image())).toBe(source);
 		expect(unwrap(await result.info())).toEqual(unwrap(await decoding.info()));
+	});
+
+	test("streams an upright source's rows before its input ends", async () => {
+		let source = numbered(3, 4);
+		let input = held(source, 2, { orientation: 1 });
+		let upright = orient(input.decode);
+		expect(unwrap(await upright.info())).toMatchObject({ format: "held", width: 3, height: 4 });
+		let first = await upright.bands().getReader().read();
+		expect(first.value).toMatchObject({ y: 0, height: 2 });
+		input.release();
+		expect(indices(unwrap(await upright.image()))).toEqual(indices(source));
+	});
+
+	test("applies the orientation a rotation keeps on top of the turn", async () => {
+		let source = numbered(5, 3);
+		let turned = rotate(decoded(source, { orientation: 6 }), 90);
+		expect(unwrap(await turned.info()).orientation).toBe(6);
+		let shown = unwrap(await orient(turned).image());
+		expect(indices(shown)).toEqual(clockwise(displayed(indices(source), 6)));
 	});
 
 	test("reads the orientation an Image in memory carries", async () => {

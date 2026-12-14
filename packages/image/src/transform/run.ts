@@ -13,7 +13,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 import type { Image, ImageBand, ImageCodec, ImageInfo } from "../image.js";
 import type { Slicer } from "../slicer.js";
 
-import { DecodedImage, isDecodedImage } from "../decoded-image.js";
+import { DecodedImage, decodeBuffer, isDecodedImage } from "../decoded-image.js";
 import { ImageError } from "../image.js";
 import { createSlicer } from "../slicer.js";
 
@@ -156,6 +156,56 @@ export async function eachRow(
 	return success(undefined);
 }
 
+/**
+ * The source header's fields an output keeps: its Exif orientation, which still says how to
+ * show the stored pixels, and its metadata, ICC profile included, since the output's colors
+ * are in the source's color space.
+ */
+export function carried(info: ImageInfo): Pick<ImageInfo, "orientation" | "metadata"> {
+	let kept: Pick<ImageInfo, "orientation" | "metadata"> = {};
+	if (info.orientation !== undefined) kept.orientation = info.orientation;
+	if (info.metadata !== undefined) kept.metadata = info.metadata;
+	return kept;
+}
+
+/**
+ * Hands a decode through unchanged: `info` is reported at once, then each source band as it
+ * arrives, in the source's own buffer when this package created the decode and in a copy
+ * otherwise, so a step with nothing to do streams like the decode beneath it.
+ */
+export async function forward(
+	source: DecodedImage,
+	info: ImageInfo,
+	job: DecodedImage.Job,
+): Promise<Result<void, ImageError>> {
+	let shared = decodeBuffer(source);
+	let target = shared ? success(shared) : allocate(info.width, info.height);
+	if (isFailure(target)) return target;
+	let resumed = await job.header(info, target.data);
+	if (isFailure(resumed)) return resumed;
+	let opened = await openRows(source, job.signal);
+	if (isFailure(opened)) return opened;
+	let rows = opened.data;
+	try {
+		let done = 0;
+		for (;;) {
+			let read = await rows.next();
+			if (isFailure(read)) return read;
+			let band = read.data;
+			if (!band) break;
+			if (!shared) target.data.data.set(band.data, band.y * band.width * 4);
+			done = band.y + band.height;
+			job.rows(done);
+		}
+		if (done < info.height) {
+			return failure(new ImageError(FORMAT, "truncated", `The source ended after ${done} rows`));
+		}
+		return success(undefined);
+	} finally {
+		rows.close();
+	}
+}
+
 /** A blank `width` × `height` image, or an `"unsupported"` failure past the size limit. */
 export function allocate(width: number, height: number): Result<Image, ImageError> {
 	if (width * height > MAX_PIXELS) {
@@ -217,7 +267,8 @@ export function streamRows(
 			let { width, height, alpha, pixelsPerMs } = planned.data;
 			let output = allocate(width, height);
 			if (isFailure(output)) return output;
-			let resumed = await job.header({ format: FORMAT, width, height, alpha }, output.data);
+			let header = { format: FORMAT, width, height, alpha, ...carried(rows.info) };
+			let resumed = await job.header(header, output.data);
 			if (isFailure(resumed)) return resumed;
 			let slicer = createSlicer(FORMAT, { signal: job.signal, budget: job.budget, pixelsPerMs });
 			let stage = planned.data.stage(output.data.data);
@@ -296,7 +347,8 @@ export function wholeImage(
 				let allocated = allocate(width, height);
 				if (isFailure(allocated)) return allocated;
 				output = allocated.data;
-				let resumed = await job.header({ format: FORMAT, width, height, alpha }, output);
+				let header = { format: FORMAT, width, height, alpha, ...carried(rows.info) };
+				let resumed = await job.header(header, output);
 				if (isFailure(resumed)) return resumed;
 			}
 			let cost = operation.scan ? rows.info.width : 0;
@@ -314,7 +366,8 @@ export function wholeImage(
 				let allocated = allocate(plan.width, plan.height);
 				if (isFailure(allocated)) return allocated;
 				output = allocated.data;
-				let header = { format: FORMAT, width: plan.width, height: plan.height, alpha: plan.alpha };
+				let { width, height, alpha } = plan;
+				let header = { format: FORMAT, width, height, alpha, ...carried(rows.info) };
 				let resumed = await job.header(header, output);
 				if (isFailure(resumed)) return resumed;
 			}

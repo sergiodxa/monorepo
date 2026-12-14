@@ -22,6 +22,7 @@ import { Nearest } from "./quantize/nearest.js";
 import { fromOklab, toOklab } from "./quantize/oklab.js";
 import { choosePalette } from "./quantize/palette.js";
 import { Remapper } from "./quantize/remap.js";
+import { carried } from "./run.js";
 
 /** What the output's header and every error report. */
 const FORMAT = "quantize";
@@ -161,7 +162,8 @@ async function readImage(
 ): Promise<Result<Read, ImageError>> {
 	let problem = imageProblem(image);
 	if (problem) return failure(new ImageError(FORMAT, "corrupt", problem));
-	let target = await start(image.width, image.height, !isOpaque(image.data), job);
+	let header = { width: image.width, height: image.height, alpha: !isOpaque(image.data) };
+	let target = await start(header, job);
 	if (isFailure(target)) return target;
 	let histogram = new Histogram(colors);
 	let counted = await count(histogram, { y: 0, ...image }, slicer);
@@ -182,7 +184,7 @@ async function readDecode(
 	let info = await source.info();
 	if (isFailure(info)) return info;
 	let { width, height, alpha } = info.data;
-	let target = await start(width, height, alpha, job);
+	let target = await start({ width, height, alpha, ...carried(info.data) }, job);
 	if (isFailure(target)) return target;
 	let reader = source.bands().getReader();
 	let release = () => {
@@ -245,15 +247,17 @@ async function count(
 	return success(undefined);
 }
 
-/** Reports the header with a blank output image and waits until a reader wants pixels. */
+/**
+ * Reports `header` with a blank output image and waits until a reader wants pixels; the
+ * source's orientation and metadata ride along, since quantizing keeps the color space.
+ */
 async function start(
-	width: number,
-	height: number,
-	alpha: boolean,
+	header: Omit<ImageInfo, "format">,
 	job: DecodedImage.Job,
 ): Promise<Result<Image, ImageError>> {
+	let { width, height } = header;
 	let image: Image = { width, height, data: new Uint8ClampedArray(width * height * 4) };
-	let info: ImageInfo = { format: FORMAT, width, height, alpha };
+	let info: ImageInfo = { ...header, format: FORMAT };
 	let resumed = await job.header(info, image);
 	if (isFailure(resumed)) return resumed;
 	return success(image);

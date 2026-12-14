@@ -17,6 +17,8 @@ import { withExifOrientation } from "../exif.js";
 import { ImageError } from "../image.js";
 import { createSlicer } from "../slicer.js";
 
+import { forward } from "./run.js";
+
 /** The format `orient` reports in its header and in the errors it raises itself. */
 const FORMAT = "orient";
 
@@ -40,7 +42,7 @@ interface Mapping {
 /**
  * Applies the orientation of `source`: a decode's `info().orientation`, or the `orientation`
  * field an `Image` such as a decoded JPEG carries. All eight Exif orientations are handled;
- * orientation 1 hands the source's own pixels and header through. Returns at once and never
+ * orientation 1 hands the source's header through at once and its rows as they decode. Never
  * throws: the source's failure reaches every reader as it is.
  *
  * @param source - Pixels in memory, or a decode, read whole once its header is reported
@@ -53,7 +55,10 @@ export function orient(source: Image | DecodedImage, options: OrientOptions = {}
 		let info = await sourceInfo(source);
 		if (isFailure(info)) return info;
 		let orientation = info.data.orientation ?? 1;
-		if (orientation === 1) return await passThrough(source, info.data, job);
+		if (orientation === 1) {
+			if (isDecodedImage(source)) return await forward(source, info.data, job);
+			return await passThrough(source, info.data, job);
+		}
 		let mapping = mappingOf(orientation, info.data.width, info.data.height);
 		let width = mapping.swaps ? info.data.height : info.data.width;
 		let height = mapping.swaps ? info.data.width : info.data.height;
@@ -115,17 +120,15 @@ async function sourceImage(
 	return image;
 }
 
-/** Hands an upright source through: its header as reported, and its own pixel buffer. */
+/** Hands upright pixels in memory through: `info`, and the image itself. */
 async function passThrough(
-	source: Image | DecodedImage,
+	image: Image,
 	info: ImageInfo,
 	job: Job,
 ): Promise<Result<void, ImageError>> {
-	let pixels = await sourceImage(source, job.signal);
-	if (isFailure(pixels)) return pixels;
-	let resumed = await job.header(info, pixels.data);
+	let resumed = await job.header(info, image);
 	if (isFailure(resumed)) return resumed;
-	job.rows(pixels.data.height);
+	job.rows(image.height);
 	return success(undefined);
 }
 

@@ -37,6 +37,18 @@ export function cancelDecode(target: object, reason: unknown): void {
 	CANCELLERS.get(target)?.(reason);
 }
 
+/** How to reach the buffer a decode writes its rows into, once its header is reported. */
+const BUFFERS = new WeakMap<object, () => Image | undefined>();
+
+/**
+ * The full-size image `target` publishes its rows into, so a step that changes no pixel can
+ * report the same buffer and stream its rows as they land; `undefined` before the header, or
+ * for a decode another installed copy of this package created.
+ */
+export function decodeBuffer(target: object): Image | undefined {
+	return BUFFERS.get(target)?.();
+}
+
 /**
  * Whether `input` is a decode rather than pixels in memory, told by its `image()` method so a
  * `DecodedImage` from another installed copy of this package is recognised too.
@@ -116,6 +128,7 @@ export class DecodedImage<Decoded extends Image = Image> extends EventTarget {
 			? AbortSignal.any([options.signal, this.#own.signal])
 			: this.#own.signal;
 		registerCanceller(this, (reason) => this.#own.abort(reason));
+		BUFFERS.set(this, () => this.#run?.image);
 		if (this.#input instanceof ReadableStream) this.#cancelInputOnEarlyAbort(this.#input);
 	}
 

@@ -1,6 +1,6 @@
 /**
  * Tests for `quantize`: the color limit, determinism, what dithering buys on a gradient, alpha,
- * images already within the limit, streamed sources, invalid input and aborts.
+ * images already within the limit, streamed sources, carried metadata, invalid input and aborts.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,7 +12,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Image, ImageBand } from "../image.js";
 
-import { DecodedImage } from "../decoded-image.js";
+import { DecodedImage, decoded } from "../decoded-image.js";
 import { ImageError } from "../image.js";
 
 import { quantize } from "./quantize.js";
@@ -164,6 +164,14 @@ describe("quantize", () => {
 	test("reports the source's size and alpha in its header", async () => {
 		let info = await quantize(noisy(12, 9)).info();
 		expect(info).toEqual(success({ format: "quantize", width: 12, height: 9, alpha: false }));
+	});
+
+	test("keeps the source's orientation and metadata", async () => {
+		let metadata = { exif: new Uint8Array([0x4d, 0x4d]), icc: new Uint8Array([1, 2, 3]) };
+		let info = unwrap(
+			await quantize(decoded(noisy(12, 9), { orientation: 8, metadata }), { colors: 4 }).info(),
+		);
+		expect(info).toMatchObject({ format: "quantize", orientation: 8, metadata });
 	});
 
 	test("a streamed source and its bands give the same pixels as the whole image", async () => {

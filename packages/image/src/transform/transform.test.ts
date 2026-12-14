@@ -1,18 +1,18 @@
 /**
  * Tests every transform holds to the `DecodedImage` contract: a tiny budget slices the work
  * without changing a pixel, an abort at any moment fails the readers with `"aborted"` and
- * disposes a streamed source, a failed source passes its error through, and a broken `Image`
- * fails with `"corrupt"` instead of throwing.
+ * disposes a streamed source, a failed source passes its error through, a broken `Image` fails
+ * with `"corrupt"` instead of throwing, and the source's orientation and metadata carry over.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import { failure, isFailure } from "@sdxc/result";
+import { failure, isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import type { ImageCodec } from "../image.js";
 
-import { DecodedImage } from "../decoded-image.js";
+import { DecodedImage, decoded } from "../decoded-image.js";
 import { ImageError } from "../image.js";
 
 import type { Source } from "./run.js";
@@ -110,6 +110,18 @@ describe.each(OPERATIONS)("%s", (_name, operation) => {
 	test("fails on an Image that breaks the contract", async () => {
 		let error = await errorOf(operation({ width: 4, height: 4, data: new Uint8ClampedArray(3) }));
 		expect(error?.code).toBe("corrupt");
+	});
+
+	test("keeps the source's orientation and metadata, ICC profile included", async () => {
+		let metadata = {
+			exif: new Uint8Array([0x4d, 0x4d, 0, 42]),
+			icc: new Uint8Array([1, 2, 3]),
+			xmp: new Uint8Array([4]),
+		};
+		let output = operation(decoded(source, { format: "jpeg", orientation: 6, metadata }));
+		let info = await output.info();
+		expect(isSuccess(info) && info.data).toMatchObject({ format: "transform", orientation: 6 });
+		expect(isSuccess(info) && info.data.metadata).toEqual(metadata);
 	});
 
 	test("fails with truncated when the source's rows stop short", async () => {

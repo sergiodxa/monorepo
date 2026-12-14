@@ -97,7 +97,8 @@ function table(map: (value: number) => number): Uint8Array {
 
 /**
  * The source in shades of gray: each pixel's Rec. 709 luminance, computed in linear light
- * and encoded back to sRGB, so a gray keeps the brightness the color had. Alpha is kept.
+ * and encoded back to sRGB, so a gray keeps the brightness the color had. Alpha and the ICC
+ * profile are kept: the grays are read in the output's own color space.
  *
  * @example let mono = grayscale(photo);
  */
@@ -306,8 +307,8 @@ export function invert(source: Source, options: ImageCodec.RunOptions = {}): Dec
 
 /**
  * The source recolored with `color` by luminance: black stays black, white stays white, and
- * mid-gray takes `color`, so the image keeps its light and shade in one hue. The color's
- * alpha is ignored and the source's kept.
+ * mid-gray takes `color`, so the image keeps its light and shade in one hue. The source's
+ * alpha and ICC profile are kept, so `color` is read in the output's own color space.
  *
  * @example let sepia = tint(photo, "#a0784f");
  */
@@ -327,7 +328,8 @@ export function tint(
 
 /**
  * The source mapped by luminance onto the gradient from `dark` to `light`: black becomes
- * `dark` and white `light`. The colors' alpha is ignored and the source's kept.
+ * `dark` and white `light`. The colors' alpha is ignored and the source's kept; both colors
+ * are read in the output's color space, whose ICC profile is kept.
  *
  * @example let brand = duotone(photo, "#1b1464", "#ffd23f");
  */
