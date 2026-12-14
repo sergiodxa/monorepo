@@ -233,12 +233,14 @@ Cap the version, and fall back to the link when the data needs more modules than
 import { QR } from "@sdxc/qr";
 import { isFailure } from "@sdxc/result";
 
-let encoded = QR.encode(url, { level: "L", maxVersion: 6 });
+export function shareCode(url: string) {
+	let encoded = QR.encode(url, { level: "L", maxVersion: 6 });
+	if (!isFailure(encoded)) return { qr: encoded.data, link: url };
+	if (encoded.error.code !== "too-long") return { qr: null, link: url };
 
-if (isFailure(encoded) && encoded.error.code === "too-long") {
 	let { needed, available } = encoded.error.bits;
-	let overBy = Math.ceil((needed - available) / 8);
-	// Show the link alone, and shorten the URL by `overBy` bytes to fit a version 6 code
+	let overBy = Math.ceil((needed - available) / 8); // bytes to cut for a version 6 code
+	return { qr: null, link: url, overBy };
 }
 ```
 
@@ -282,7 +284,13 @@ if (isSuccess(encoded)) {
 
 ## Performance
 
-Encoding at level M against qrcode and qrcode-generator, with this package's level boost off so every library builds the same symbol size: a URL and an authenticator URI to a module matrix, a URL to an SVG document, and a URL to a PNG file at 8 pixels a module through [`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png) (qrcode-generator writes GIF only). qrcode-generator encodes text as one byte segment, while this package and qrcode split it into the segments with the fewest bits. The cases are in `bench/cases.ts`.
+Encoding at level M against qrcode and qrcode-generator, with this package's level boost off so every library builds the same symbol size:
+
+- a URL and an authenticator URI to a module matrix
+- a URL to an SVG document
+- a URL to a PNG file at 8 pixels a module, through [`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png) (qrcode-generator writes GIF only)
+
+qrcode-generator encodes text as one byte segment, while this package and qrcode split it into the segments with the fewest bits.
 
 <!-- bench:start -->
 <!-- bench:end -->
