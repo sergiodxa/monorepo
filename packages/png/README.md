@@ -382,35 +382,41 @@ pure-JavaScript PNG libraries. Those inflate and deflate with pako or fflate, ex
 uses Node's zlib. fast-png's decoder skips expanding to RGBA, and its encoder skips filtering, so
 its files are larger.
 
-Mean milliseconds per call on an Apple M5.
+<!-- bench:start -->
 
-| Bun 1.4.2              | @sdxc/png | fast-png | UPNG.js | pngjs |
-| ---------------------- | --------: | -------: | ------: | ----: |
-| decode card RGBA       |       2.2 |     15.7 |     6.5 |   3.9 |
-| decode card RGB        |       1.7 |     11.2 |     4.1 |   2.8 |
-| decode photo 2400×1029 |      16.1 |    108.4 |    36.2 |  38.6 |
-| decode card palette    |       0.9 |      4.0 |     1.9 |   4.6 |
-| decode card RGBA Adam7 |       3.2 |     18.1 |     8.8 |  12.7 |
-| decode card RGB 16-bit |      13.6 |     73.6 |    27.1 |  43.2 |
-| encode card RGBA       |       8.5 |     29.5 |    28.1 |  20.1 |
-| encode card RGB        |       6.3 |     22.5 |    10.2 |  20.7 |
-| encode photo 2400×1029 |      62.1 |    130.0 |   486.3 | 121.3 |
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
 
-| Node 26.15             | @sdxc/png | fast-png | UPNG.js | pngjs |
-| ---------------------- | --------: | -------: | ------: | ----: |
-| decode card RGBA       |       3.6 |      5.9 |     6.9 |   6.0 |
-| decode card RGB        |       3.1 |      4.0 |     5.0 |   6.6 |
-| decode photo 2400×1029 |      20.4 |     34.1 |    49.5 |  41.3 |
-| decode card palette    |       1.5 |      1.5 |     2.5 |   7.7 |
-| decode card RGBA Adam7 |       4.6 |      9.4 |    10.7 |  12.6 |
-| decode card RGB 16-bit |      15.8 |     33.6 |    41.7 |  57.1 |
-| encode card RGBA       |      11.6 |     18.4 |    45.1 |  20.3 |
-| encode card RGB        |       9.3 |     14.0 |    15.4 |  23.4 |
-| encode photo 2400×1029 |     130.8 |    128.0 |   692.1 | 138.0 |
+| Bun 1.4.5              |   @sdxc/png | fast-png 8.0.0 | UPNG.js 2.1.0 |   pngjs 7.0.0 |
+| ---------------------- | ----------: | -------------: | ------------: | ------------: |
+| decode card RGBA       |   2.3 (3.2) |    14.8 (21.6) |     6.1 (7.1) |     3.7 (4.4) |
+| decode card RGB        |   1.6 (2.3) |    10.2 (10.9) |     3.9 (4.7) |     2.5 (3.1) |
+| decode photo 2400×1029 | 15.0 (16.0) |   99.7 (101.0) |   33.4 (34.9) |   35.1 (36.6) |
+| decode card palette    |  0.81 (1.3) |      3.4 (3.8) |     1.7 (2.1) |     2.1 (2.7) |
+| decode card RGBA Adam7 |   3.2 (3.7) |    17.4 (20.0) |     8.7 (9.6) |     6.8 (7.3) |
+| decode card RGB 16-bit | 13.0 (13.7) |    75.4 (80.6) |   26.8 (28.1) |   37.1 (38.4) |
+| encode card RGBA       |  9.2 (12.7) |    54.1 (68.3) |   30.1 (43.9) |   20.7 (23.2) |
+| encode card RGB        |   2.2 (3.3) |    21.7 (31.8) |   10.0 (13.2) |   21.6 (30.5) |
+| encode photo 2400×1029 | 65.5 (81.0) |  128.9 (141.2) | 490.6 (498.4) | 123.0 (138.0) |
 
-The cards are 1200×630. Files from `encode` are the smallest of the four: 15 KB for the RGBA card
-(fast-png 70 KB, UPNG.js 28 KB, pngjs 32 KB) and 3.26 MB for the photo (6.59, 3.31 and 4.19 MB).
-The default 8 ms `budget` costs no measurable time over `budget: Infinity`.
+| Node 26.15.0           |     @sdxc/png | fast-png 8.0.0 | UPNG.js 2.1.0 |   pngjs 7.0.0 |
+| ---------------------- | ------------: | -------------: | ------------: | ------------: |
+| decode card RGBA       |     2.6 (3.8) |      5.9 (7.7) |     7.0 (9.0) |     6.1 (6.7) |
+| decode card RGB        |     2.8 (3.9) |      4.1 (4.8) |     5.1 (6.9) |     4.7 (5.2) |
+| decode photo 2400×1029 |   14.4 (20.5) |    35.0 (45.3) |   48.7 (57.0) |   36.4 (37.7) |
+| decode card palette    |     1.6 (2.2) |      1.4 (1.8) |     2.5 (3.3) |     5.1 (5.5) |
+| decode card RGBA Adam7 |     3.8 (4.5) |     9.0 (14.1) |   10.0 (12.6) |     8.2 (8.4) |
+| decode card RGB 16-bit |   11.9 (12.7) |    31.9 (32.4) |   39.1 (43.3) |   52.8 (56.9) |
+| encode card RGBA       |   11.6 (13.3) |    17.4 (20.4) |   47.6 (58.0) |   20.5 (24.8) |
+| encode card RGB        |     4.7 (5.7) |    13.5 (19.1) |   14.0 (16.7) |   21.7 (23.7) |
+| encode photo 2400×1029 | 115.0 (118.6) |  122.4 (126.2) | 687.5 (729.8) | 135.7 (150.6) |
+
+| File size              | @sdxc/png | fast-png 8.0.0 | UPNG.js 2.1.0 | pngjs 7.0.0 |
+| ---------------------- | --------: | -------------: | ------------: | ----------: |
+| encode card RGBA       |     17 KB |          70 KB |         28 KB |       32 KB |
+| encode card RGB        |      5 KB |          29 KB |          9 KB |        8 KB |
+| encode photo 2400×1029 |   3.26 MB |        6.59 MB |       3.31 MB |     4.19 MB |
+
+<!-- bench:end -->
 
 ## Versioning
 
