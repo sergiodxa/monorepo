@@ -164,6 +164,31 @@ type Operation =
   whether it decoded inline or on a thread. A crashed thread fails with `"corrupt"` and the
   `ThreadError` as `cause`, a closed pool with `"aborted"`.
 
+### 7. Measured
+
+On an Apple M5 at a load average of about 5, bundled with `bun build --splitting`, a
+2400 × 1600 photo resized to 1200 px wide, chained calls and transcodes alternating, five runs
+each, median milliseconds. The block is the longest a 1 ms interval fired late; CPU is the calling
+thread's own time.
+
+| Job (Bun 1.4.5 / Node 26.15.0) | Wall chained | Wall transcode | Block chained | Block transcode | CPU chained | CPU transcode |
+| ------------------------------ | ------------ | -------------- | ------------- | --------------- | ----------- | ------------- |
+| JPEG → WebP q75, one           | 124 / 150    | 146 / 179      | 1.5 / 2.4     | 1.9 / 1.3       | 5.1 / 8.0   | 1.3 / 1.1     |
+| JPEG → WebP q75, 10 at once    | 468 / 617    | 466 / 626      | 15.0 / 23.6   | 2.4 / 1.9       | 50 / 70     | 4.7 / 10.2    |
+| PNG → JPEG q85, one            | 47 / 60      | 52 / 71        | 1.7 / 1.7     | 1.5 / 1.3       | 4.3 / 8.7   | 1.0 / 1.0     |
+| PNG → JPEG q85, 10 at once     | 232 / 304    | 192 / 244      | 18.5 / 27.1   | 2.3 / 2.9       | 49 / 69     | 5.8 / 8.4     |
+
+- Ten at once cost the calling thread 7–10× less CPU, and its longest block falls from 15–27 ms
+  to 2–3 ms: it no longer copies every decoded and resized row.
+- Ten JPEG → WebP transcodes take as long as the chain, since both keep four threads busy; ten
+  PNG → JPEG finish about 20% sooner.
+- A single transcode is 10–20 ms slower than the chain, which overlaps the decode, the resize
+  and the encode on three threads. The transcode runs them one after another on one thread, the
+  price of keeping the pixels there; a server running many at once does not pay it.
+- Measuring this found the chained calls deadlocked once concurrent pipelines reached the pool
+  size, each consumer holding a thread while its source waited in the queue; ADR-227 records
+  that fix.
+
 ## Consequences
 
 ### Positive
