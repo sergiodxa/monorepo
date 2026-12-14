@@ -20,6 +20,24 @@ interface Line {
 	indent: number;
 	content: string;
 	number: number;
+	/**
+	 * Whether the content is only whitespace, decided once since every reader of the line
+	 * asks.
+	 */
+	blank: boolean;
+	/**
+	 * The key the line opens, found on first request and kept, since the node dispatch and
+	 * the mapping both look for it; `undefined` until asked.
+	 */
+	key: Key | null | undefined;
+}
+
+/**
+ * A line's key and the text following its colon, already trimmed.
+ */
+interface Key {
+	key: string;
+	rest: string;
 }
 
 /**
@@ -38,19 +56,39 @@ class Reader {
 	 * @param source - YAML source text
 	 */
 	constructor(source: string) {
-		let raws = source.split(/\r?\n/);
+		let raws = source.split("\n");
+		let count = raws.length;
 
 		/**
 		 * A source ending in a line break splits into a final empty string that stands for
 		 * no line, and counting it would hand a `+` chomped block one newline too many.
 		 */
-		if (raws.length > 1 && raws.at(-1) === "") raws.pop();
+		if (count > 1 && raws[count - 1] === "") count--;
 
-		this.#lines = raws.map((raw, index) => {
+		let lines: Line[] = [];
+		for (let index = 0; index < count; index++) {
+			let raw = raws[index] ?? "";
+
+			/**
+			 * A carriage return belongs to the line break only when a line feed follows it, so
+			 * a lone one at the very end of the source stays part of the text.
+			 */
+			let end = raw.length;
+			if (index < raws.length - 1 && raw.charCodeAt(end - 1) === 13) end--;
+
 			let indent = 0;
-			while (raw[indent] === " ") indent++;
-			return { indent, content: raw.slice(indent), number: index + 1 };
-		});
+			while (raw.charCodeAt(indent) === 32) indent++;
+			let content = indent === 0 && end === raw.length ? raw : raw.slice(indent, end);
+			lines.push({
+				indent,
+				content,
+				number: index + 1,
+				blank: isBlank(content),
+				key: undefined,
+			});
+		}
+
+		this.#lines = lines;
 	}
 
 	/**
@@ -95,23 +133,24 @@ class Reader {
 		while (this.current) {
 			let line = this.current;
 
-			if (line.content.trim() === "" || line.content.startsWith("#")) {
+			let first = line.content.charCodeAt(0);
+			if (line.blank || first === 35) {
 				this.advance();
 				continue;
 			}
 
-			if (line.content.startsWith("\t")) {
+			if (first === 9) {
 				throw new YAMLParseError("Tabs are not allowed as indentation", line.number);
 			}
 
-			if (line.indent > 0) return line;
+			if (line.indent > 0 || (first !== 46 && first !== 45 && first !== 37)) return line;
 			if (line.content.trimEnd() === "...") return null;
 
 			if (line.content.startsWith("---")) {
 				throw new YAMLParseError("Source must hold a single document", line.number);
 			}
 
-			if (line.content.startsWith("%")) {
+			if (first === 37) {
 				throw new YAMLParseError("Directives are not supported", line.number);
 			}
 
@@ -168,7 +207,7 @@ function parseNode(reader: Reader, indent: number, boundary = indent): unknown {
 	if (!line) return null;
 
 	if (isSequenceEntry(line.content)) return parseSequence(reader, indent);
-	if (findKey(line.content, line.number)) return parseMapping(reader, indent);
+	if (keyOf(line)) return parseMapping(reader, indent);
 
 	reader.advance();
 	return parseValue(reader, line, line.content, boundary);
@@ -190,7 +229,7 @@ function parseMapping(reader: Reader, indent: number): Record<string, unknown> {
 			throw new YAMLParseError("Unexpected indentation", line.number);
 		}
 
-		let entry = findKey(line.content, line.number);
+		let entry = keyOf(line);
 		if (!entry) throw new YAMLParseError("Expected a key", line.number);
 
 		if (entry.key === "<<") {
@@ -202,17 +241,7 @@ function parseMapping(reader: Reader, indent: number): Record<string, unknown> {
 		}
 
 		reader.advance();
-
-		/**
-		 * Defined rather than assigned so a document naming `__proto__` as a key gets an
-		 * own property, which is what assigning it would instead hand to the prototype.
-		 */
-		Object.defineProperty(mapping, entry.key, {
-			value: parseValue(reader, line, entry.rest, indent),
-			enumerable: true,
-			writable: true,
-			configurable: true,
-		});
+		setEntry(mapping, entry.key, parseValue(reader, line, entry.rest, indent));
 	}
 
 	return mapping;
@@ -244,7 +273,13 @@ function parseSequence(reader: Reader, indent: number): unknown[] {
 			continue;
 		}
 
-		reader.replace({ indent: indent + 1 + offset, content: entry, number: line.number });
+		reader.replace({
+			indent: indent + 1 + offset,
+			content: entry,
+			number: line.number,
+			blank: false,
+			key: undefined,
+		});
 		sequence.push(parseNode(reader, indent + 1 + offset, indent));
 	}
 
@@ -333,7 +368,7 @@ function parseBlockScalar(reader: Reader, line: Line, header: string, indent: nu
 
 	while (reader.current) {
 		let next = reader.current;
-		let blank = next.content.trim() === "";
+		let blank = next.blank;
 		if (!blank && next.indent <= indent) break;
 		if (!blank && blockIndent === 0) blockIndent = next.indent;
 		if (!blank && next.indent < blockIndent) break;
@@ -342,13 +377,13 @@ function parseBlockScalar(reader: Reader, line: Line, header: string, indent: nu
 	}
 
 	let trailing = 0;
-	while (collected.at(-1)?.content.trim() === "") {
+	while (collected.at(-1)?.blank) {
 		collected.pop();
 		trailing++;
 	}
 
 	let lines = collected.map((entry) => {
-		if (entry.content.trim() === "") return "";
+		if (entry.blank) return "";
 		return " ".repeat(entry.indent - blockIndent) + entry.content;
 	});
 
@@ -405,14 +440,14 @@ function parsePlain(reader: Reader, first: string, indent: number, number: numbe
 	while (reader.current) {
 		let next = reader.current;
 
-		if (next.content.trim() === "") {
+		if (next.blank) {
 			blanks++;
 			reader.advance();
 			continue;
 		}
 
 		if (next.indent <= indent) break;
-		if (findKey(next.content, next.number)) {
+		if (keyOf(next)) {
 			throw new YAMLParseError("Nested mappings are not allowed here", next.number);
 		}
 
@@ -596,6 +631,17 @@ function readFlowEntry(
  */
 function readQuoted(text: string, number: number): { value: string; length: number } {
 	let quote = text[0];
+
+	/**
+	 * Most quoted scalars hold no escape, so the closing quote ends a single slice; a
+	 * backslash or a doubled single quote sends the scalar through the full reader.
+	 */
+	let close = text.indexOf(quote ?? "", 1);
+	if (close !== -1) {
+		let escaped = quote === '"' ? text.lastIndexOf("\\", close) > 0 : text[close + 1] === "'";
+		if (!escaped) return { value: text.slice(1, close), length: close + 1 };
+	}
+
 	let value = "";
 	let index = 1;
 
@@ -693,28 +739,72 @@ function readEscape(
  * @param number - The line's number
  * @returns The key and the rest of the line, or `null` when the line holds no key
  */
-function findKey(content: string, number: number): { key: string; rest: string } | null {
-	if (content.startsWith("? ") || content.trimEnd() === "?") {
+function findKey(content: string, number: number): Key | null {
+	let first = content.charCodeAt(0);
+	if (first === 63 && (content.startsWith("? ") || content.trimEnd() === "?")) {
 		throw new YAMLParseError("Explicit keys are not supported", number);
 	}
 
-	if (content.startsWith('"') || content.startsWith("'")) {
+	if (first === 34 || first === 39) {
 		let quoted = readQuoted(content, number);
 		let after = content.slice(quoted.length);
 		if (!after.startsWith(":")) return null;
 		return { key: quoted.value, rest: after.slice(1).trim() };
 	}
 
-	if (content.startsWith("[") || content.startsWith("{")) return null;
+	if (first === 91 || first === 123) return null;
 
-	for (let index = 0; index < content.length; index++) {
-		if (content[index] !== ":") continue;
-		let next = content[index + 1];
-		if (next !== undefined && next !== " ") continue;
+	for (let index = content.indexOf(":"); index !== -1; index = content.indexOf(":", index + 1)) {
+		if (index + 1 < content.length && content.charCodeAt(index + 1) !== 32) continue;
 		return { key: content.slice(0, index).trimEnd(), rest: content.slice(index + 1).trim() };
 	}
 
 	return null;
+}
+
+/**
+ * The key a line opens, read once per line and kept on it.
+ *
+ * @param line - The line to read
+ * @returns The key and the rest of the line, or `null` when the line holds no key
+ */
+function keyOf(line: Line): Key | null {
+	if (line.key === undefined) line.key = findKey(line.content, line.number);
+	return line.key;
+}
+
+/**
+ * Stores one mapping entry as an own property.
+ *
+ * A document naming `__proto__` as a key is defined rather than assigned, since assigning
+ * it would replace the object's prototype instead of adding a property.
+ *
+ * @param mapping - The object being filled
+ * @param key - The entry's key
+ * @param value - The entry's value
+ */
+function setEntry(mapping: Record<string, unknown>, key: string, value: unknown): void {
+	if (key === "__proto__") {
+		Object.defineProperty(mapping, key, {
+			value,
+			enumerable: true,
+			writable: true,
+			configurable: true,
+		});
+	} else mapping[key] = value;
+}
+
+/**
+ * Whether a line's content holds only whitespace.
+ *
+ * @param content - The line's text, without its indentation
+ * @returns `true` for an empty or whitespace-only line
+ */
+function isBlank(content: string): boolean {
+	if (content === "") return true;
+	let first = content.charCodeAt(0);
+	if (first > 32 && first < 127) return false;
+	return content.trim() === "";
 }
 
 /**
@@ -725,6 +815,8 @@ function findKey(content: string, number: number): { key: string; rest: string }
  * @param number - The line's number
  */
 function rejectNodeProperty(text: string, number: number): void {
+	if (/^[\w$(./<=+;^~]/.test(text)) return;
+
 	let value = text.trimStart();
 	let marker = value[0];
 
@@ -760,6 +852,9 @@ function isSequenceEntry(content: string): boolean {
  * @returns The text up to the comment
  */
 function stripComment(text: string): string {
+	let hash = text.indexOf("#");
+	if (hash === -1) return text;
+
 	let quote: string | null = null;
 
 	for (let index = 0; index < text.length; index++) {

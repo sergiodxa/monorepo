@@ -23,12 +23,30 @@ export interface StringifyOptions {
 }
 
 /**
- * A value written out: `head` goes on the line its key or dash opens, and `body`
- * carries the lines beneath it.
+ * The state of one serialization: the lines written so far, each already carrying its
+ * full indentation, and the path to the value being written.
  */
-interface Emitted {
-	head: string | null;
-	body: string[];
+interface Writer {
+	lines: string[];
+	/**
+	 * The spaces one mapping level adds, repeated once per serialization.
+	 */
+	pad: string;
+	seen: Set<object>;
+	/**
+	 * Keys and indexes from the root to the value being written, joined only when an error
+	 * reports where it happened.
+	 */
+	path: (string | number)[];
+}
+
+/**
+ * A scalar written out: `head` goes on the line its key or dash opens, and `body`
+ * carries a block scalar's lines beneath it, without their indentation.
+ */
+interface Scalar {
+	head: string;
+	body: string[] | null;
 }
 
 /**
@@ -45,29 +63,10 @@ const ESCAPES: Record<string, string> = {
 };
 
 /**
- * The characters a plain scalar may not open with, since YAML reads each of them
- * as the start of something other than text.
+ * Matches a string opening on a character a plain scalar may not open with, since YAML
+ * reads each of them as the start of something other than text.
  */
-const OPENERS = new Set([
-	"#",
-	"&",
-	"*",
-	"!",
-	"|",
-	">",
-	"'",
-	'"',
-	"%",
-	"@",
-	"`",
-	",",
-	"[",
-	"]",
-	"{",
-	"}",
-	"?",
-	":",
-]);
+const OPENER = /^[#&*!|>'"%@`,[\]{}?:]/;
 
 /**
  * Writes a value as a YAML document, ending in a line break.
@@ -86,20 +85,25 @@ export function stringify(
 	value: unknown,
 	options?: StringifyOptions,
 ): Result<string, YAMLStringifyError> {
-	let indent = options?.indent ?? 2;
+	let pad = " ".repeat(options?.indent ?? 2);
+	let writer: Writer = { lines: [], pad, seen: new Set(), path: [] };
 
 	try {
-		let emitted = emit(value, indent, new Set(), "");
+		let resolved = unwrap(value, writer);
+
+		if (isCollection(resolved) && writeCollection(writer, resolved, "", "") > 0) {
+			return success(`${writer.lines.join("\n")}\n`);
+		}
 
 		/**
 		 * A block scalar standing as the whole document still needs its content indented,
 		 * since no key or dash above it supplies the indentation the parser reads it by.
 		 */
-		let pad = " ".repeat(indent);
-		let body = emitted.body.map((line) => (line === "" ? "" : pad + line));
-		let lines = emitted.head === null ? emitted.body : [emitted.head, ...body];
+		let scalar = writeScalar(resolved);
+		writer.lines.push(scalar.head);
+		if (scalar.body) pushBody(writer, scalar.body, pad);
 
-		return success(`${lines.join("\n")}\n`);
+		return success(`${writer.lines.join("\n")}\n`);
 	} catch (error) {
 		if (error instanceof YAMLStringifyError) return failure(error);
 		throw error;
@@ -107,122 +111,184 @@ export function stringify(
 }
 
 /**
- * Writes one value, returning the line its parent opens on and the lines below it.
+ * Whether a resolved value is an object or array, which is written over lines of its
+ * own rather than as a scalar after its key or dash.
  *
- * @param value - The value to write
- * @param indent - Spaces each nesting level adds
- * @param seen - Objects on the path to here, which a cycle would revisit
- * @param path - Path to this value, for the error a cycle or a bad type reports
- * @returns The value's head line and body lines
+ * @param value - A value `unwrap` returned
+ * @returns `true` for an object or array
  */
-function emit(value: unknown, indent: number, seen: Set<object>, path: string): Emitted {
-	let resolved = unwrap(value, path);
+function isCollection(value: null | boolean | number | string | object): value is object {
+	return typeof value === "object" && value !== null;
+}
 
-	if (resolved === null) return { head: "null", body: [] };
-	if (typeof resolved === "boolean") return { head: String(resolved), body: [] };
-	if (typeof resolved === "number") return { head: writeNumber(resolved), body: [] };
-	if (typeof resolved === "string") return writeString(resolved);
-
-	if (seen.has(resolved)) {
-		throw new YAMLStringifyError("Converting circular structure to YAML", path);
+/**
+ * Writes the entries of an object or array, the first one's line opening with `first`
+ * and every other line with `prefix`, and counts the entries written.
+ *
+ * An object whose every entry is dropped writes nothing and counts zero, so its parent
+ * writes `{}` in its place.
+ *
+ * @param writer - The serialization being written
+ * @param value - The object or array to write
+ * @param prefix - Indentation of the collection's own lines
+ * @param first - What the first line opens with in place of `prefix`, which a sequence
+ * entry sets to its dash so a mapping keeps its first key on the dash's line
+ * @returns How many entries were written
+ */
+function writeCollection(writer: Writer, value: object, prefix: string, first: string): number {
+	if (writer.seen.has(value)) {
+		throw new YAMLStringifyError("Converting circular structure to YAML", writer.path.join("."));
 	}
 
-	seen.add(resolved);
-	let emitted = Array.isArray(resolved)
-		? writeSequence(resolved, indent, seen, path)
-		: writeMapping(resolved as Record<string, unknown>, indent, seen, path);
-	seen.delete(resolved);
+	writer.seen.add(value);
+	let written = Array.isArray(value)
+		? writeSequence(writer, value, prefix, first)
+		: writeMapping(writer, value as Record<string, unknown>, prefix, first);
+	writer.seen.delete(value);
 
-	return emitted;
+	return written;
+}
+
+/**
+ * Writes a mapping's entries, dropping the ones `JSON.stringify` would drop.
+ *
+ * @param writer - The serialization being written
+ * @param value - The object to write
+ * @param prefix - Indentation of the mapping's keys
+ * @param first - What the first key's line opens with in place of `prefix`
+ * @returns How many entries were written
+ */
+function writeMapping(
+	writer: Writer,
+	value: Record<string, unknown>,
+	prefix: string,
+	first: string,
+): number {
+	let written = 0;
+
+	for (let key of Object.keys(value)) {
+		let entry = value[key];
+		if (entry === undefined || typeof entry === "function" || typeof entry === "symbol") continue;
+
+		let lead = `${written++ === 0 ? first : prefix}${writeKey(key)}:`;
+		writeEntry(writer, key, entry, lead, prefix + writer.pad, false);
+	}
+
+	return written;
+}
+
+/**
+ * Writes a sequence's entries, turning the ones `JSON.stringify` drops into `null`.
+ *
+ * Continuation lines line up under the text after the dash, which is what lets a
+ * mapping keep its first key on the dash's own line.
+ *
+ * @param writer - The serialization being written
+ * @param value - The array to write
+ * @param prefix - Indentation of the sequence's dashes
+ * @param first - What the first dash's line opens with in place of `prefix`
+ * @returns How many entries were written
+ */
+function writeSequence(writer: Writer, value: unknown[], prefix: string, first: string): number {
+	for (let index = 0; index < value.length; index++) {
+		let lead = `${index === 0 ? first : prefix}-`;
+		writeEntry(writer, index, value[index], lead, `${prefix}  `, true);
+	}
+
+	return value.length;
+}
+
+/**
+ * Writes one mapping or sequence entry after its `lead`, the key and colon or the dash.
+ *
+ * A scalar follows the lead on its line; a collection starts on the next line under a
+ * key, or on the dash's own line when `inline`, and one with no entries is written `{}`.
+ *
+ * @param writer - The serialization being written
+ * @param key - The entry's key or index, for the path an error reports
+ * @param value - The entry's value
+ * @param lead - The line's text up to the value, indentation included
+ * @param inner - Indentation of the lines beneath the lead
+ * @param inline - Whether a collection's first line shares the lead's line
+ */
+function writeEntry(
+	writer: Writer,
+	key: string | number,
+	value: unknown,
+	lead: string,
+	inner: string,
+	inline: boolean,
+): void {
+	writer.path.push(key);
+	let resolved = unwrap(value, writer);
+
+	if (isCollection(resolved) && !(Array.isArray(resolved) && resolved.length === 0)) {
+		/**
+		 * A collection that writes nothing leaves `slot` at the end of the lines, or at its
+		 * own key, and `{}` lands there either way.
+		 */
+		let slot = writer.lines.length;
+		if (!inline) writer.lines.push(lead);
+		if (writeCollection(writer, resolved, inner, inline ? `${lead} ` : inner) === 0) {
+			writer.lines[slot] = `${lead} {}`;
+		}
+	} else {
+		let scalar = writeScalar(resolved);
+		writer.lines.push(`${lead} ${scalar.head}`);
+		if (scalar.body) pushBody(writer, scalar.body, inner);
+	}
+
+	writer.path.pop();
+}
+
+/**
+ * Writes a block scalar's lines under its header, leaving its empty lines unindented.
+ *
+ * @param writer - The serialization being written
+ * @param body - The block's lines, without indentation
+ * @param prefix - Indentation the lines take
+ */
+function pushBody(writer: Writer, body: string[], prefix: string): void {
+	for (let line of body) writer.lines.push(line === "" ? "" : prefix + line);
+}
+
+/**
+ * Writes a scalar, or an empty collection, as the text its key or dash carries.
+ *
+ * @param value - A value `unwrap` returned that is not a collection with entries
+ * @returns The scalar's head and, for a block, its lines
+ */
+function writeScalar(value: null | boolean | number | string | object): Scalar {
+	if (value === null) return { head: "null", body: null };
+	if (typeof value === "boolean") return { head: String(value), body: null };
+	if (typeof value === "number") return { head: writeNumber(value), body: null };
+	if (typeof value === "string") return writeString(value);
+
+	return { head: Array.isArray(value) ? "[]" : "{}", body: null };
 }
 
 /**
  * Reduces a value to one the writer handles, applying `toJSON` where a value has it.
  *
  * @param value - The value to reduce
- * @param path - Path to this value, for the error an unwritable type reports
+ * @param writer - The serialization being written, for the path an unwritable type reports
  * @returns The value to write, `null` for one YAML has no notation for
  */
-function unwrap(value: unknown, path: string): null | boolean | number | string | object {
+function unwrap(value: unknown, writer: Writer): null | boolean | number | string | object {
 	if (value === null || value === undefined) return null;
 
 	if (typeof value === "object" && "toJSON" in value && typeof value.toJSON === "function") {
-		return unwrap(value.toJSON() as unknown, path);
+		return unwrap(value.toJSON() as unknown, writer);
 	}
 
 	if (typeof value === "bigint") {
-		throw new YAMLStringifyError("A bigint has no YAML representation", path);
+		throw new YAMLStringifyError("A bigint has no YAML representation", writer.path.join("."));
 	}
 
 	if (typeof value === "function" || typeof value === "symbol") return null;
 	if (typeof value === "object") return value;
 
 	return value as boolean | number | string;
-}
-
-/**
- * Writes a mapping, dropping the entries `JSON.stringify` would drop.
- *
- * @param value - The object to write
- * @param indent - Spaces each nesting level adds
- * @param seen - Objects on the path to here
- * @param path - Path to this object
- * @returns The mapping's lines
- */
-function writeMapping(
-	value: Record<string, unknown>,
-	indent: number,
-	seen: Set<object>,
-	path: string,
-): Emitted {
-	let body: string[] = [];
-	let pad = " ".repeat(indent);
-
-	for (let [key, entry] of Object.entries(value)) {
-		if (entry === undefined || typeof entry === "function" || typeof entry === "symbol") continue;
-
-		let emitted = emit(entry, indent, seen, path === "" ? key : `${path}.${key}`);
-		let written = writeKey(key);
-
-		if (emitted.head === null) body.push(`${written}:`);
-		else body.push(`${written}: ${emitted.head}`);
-
-		body.push(...emitted.body.map((line) => (line === "" ? "" : pad + line)));
-	}
-
-	if (body.length === 0) return { head: "{}", body: [] };
-	return { head: null, body };
-}
-
-/**
- * Writes a sequence, turning the entries `JSON.stringify` drops into `null`.
- *
- * @param value - The array to write
- * @param indent - Spaces each nesting level adds
- * @param seen - Objects on the path to here
- * @param path - Path to this array
- * @returns The sequence's lines
- */
-function writeSequence(value: unknown[], indent: number, seen: Set<object>, path: string): Emitted {
-	if (value.length === 0) return { head: "[]", body: [] };
-
-	let body: string[] = [];
-
-	for (let [index, entry] of value.entries()) {
-		let emitted = emit(entry, indent, seen, path === "" ? String(index) : `${path}.${index}`);
-		let lines = emitted.head === null ? emitted.body : [emitted.head, ...emitted.body];
-
-		/**
-		 * Continuation lines line up under the text after the dash, which is what lets a
-		 * mapping keep its first key on the dash's own line.
-		 */
-		for (let [position, line] of lines.entries()) {
-			if (position === 0) body.push(`- ${line}`);
-			else body.push(line === "" ? "" : `  ${line}`);
-		}
-	}
-
-	return { head: null, body };
 }
 
 /**
@@ -247,15 +313,15 @@ function writeNumber(value: number): string {
  * @param value - The string to write
  * @returns The scalar's head line and, for a block, its content lines
  */
-function writeString(value: string): Emitted {
+function writeString(value: string): Scalar {
 	if (value.includes("\n")) {
 		let block = writeBlock(value);
 		if (block) return block;
 	}
 
-	if (isPlain(value)) return { head: value, body: [] };
+	if (isPlain(value)) return { head: value, body: null };
 
-	return { head: quote(value), body: [] };
+	return { head: quote(value), body: null };
 }
 
 /**
@@ -265,7 +331,7 @@ function writeString(value: string): Emitted {
  * @param value - The string to write
  * @returns The block's lines, or `null` to leave the string to the quoting path
  */
-function writeBlock(value: string): Emitted | null {
+function writeBlock(value: string): Scalar | null {
 	let trailing = countTrailingBreaks(value);
 	if (trailing > 1) return null;
 
@@ -297,14 +363,37 @@ function countTrailingBreaks(value: string): number {
  * @returns `true` when the string is safe to write plain
  */
 function isPlain(value: string): boolean {
-	if (value === "" || value !== value.trim()) return false;
-	if (resolvePlain(value) !== value) return false;
-	if (value === "---" || value === "...") return false;
-	if (/[\n\t\r]/.test(value)) return false;
-	if (value.includes(": ") || value.includes(" #") || value.endsWith(":")) return false;
-	if (value.startsWith("- ") || value === "-") return false;
+	if (value === "" || OPENER.test(value)) return false;
+	if (!isVisible(value.charCodeAt(0)) || !isVisible(value.charCodeAt(value.length - 1))) {
+		if (value !== value.trim()) return false;
+	}
 
-	return !OPENERS.has(value[0] ?? "");
+	if (value === "---" || value === "..." || value === "-" || value.startsWith("- ")) return false;
+	if (value.endsWith(":") || !hasPlainText(value)) return false;
+
+	return resolvePlain(value) === value;
+}
+
+/**
+ * Whether a character is printable ASCII other than a space, which trimming never
+ * removes.
+ *
+ * @param code - A UTF-16 code unit
+ * @returns `true` for a character from `!` to `~`
+ */
+function isVisible(code: number): boolean {
+	return code > 32 && code < 127;
+}
+
+/**
+ * Whether a string's text stays one plain scalar: no tab or line break, no `: ` that
+ * would open a mapping, and no ` #` that would open a comment.
+ *
+ * @param value - The string to scan
+ * @returns `true` when nothing inside the string breaks a plain scalar
+ */
+function hasPlainText(value: string): boolean {
+	return !/[\n\t\r]|: | #/.test(value);
 }
 
 /**

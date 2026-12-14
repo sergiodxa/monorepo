@@ -144,6 +144,65 @@ describe("stringify", () => {
 		});
 	});
 
+	describe("layout edge cases", () => {
+		test("quotes exactly the strings that would read back differently", () => {
+			expect(
+				write({
+					a: "\u00A0x",
+					b: "x ",
+					c: "a: b",
+					d: "a #b",
+					e: "a#b",
+					f: "- a",
+					g: "-a",
+					h: ".5",
+					i: "~",
+					j: "a:",
+					k: "é ok",
+				}),
+			).toBe(
+				'a: "\u00A0x"\nb: "x "\nc: "a: b"\nd: "a #b"\ne: a#b\nf: "- a"\ng: -a\nh: ".5"\ni: "~"\nj: "a:"\nk: é ok\n',
+			);
+		});
+
+		test("nests sequences, empty collections and blocks at a wider indent", () => {
+			let value = {
+				list: [[1, [2]], { a: [], b: {}, c: { d: undefined } }, [], {}],
+				text: ["one\ntwo\n", "x\n\ny"],
+			};
+
+			expect(write(value, 4)).toBe(
+				[
+					"list:",
+					"    - - 1",
+					"      - - 2",
+					"    - a: []",
+					"      b: {}",
+					"      c: {}",
+					"    - []",
+					"    - {}",
+					"text:",
+					"    - |",
+					"      one",
+					"      two",
+					"    - |-",
+					"      x",
+					"",
+					"      y",
+					"",
+				].join("\n"),
+			);
+		});
+
+		test("writes a mapping whose entries are all dropped as an empty mapping", () => {
+			expect(write({ a: undefined })).toBe("{}\n");
+		});
+
+		test("keeps a nested mapping's first key on its dashes' line", () => {
+			expect(write([[[]], [{ a: 1, b: [1] }]])).toBe("- - []\n- - a: 1\n    b:\n      - 1\n");
+		});
+	});
+
 	describe("failures", () => {
 		test("declines a circular structure, naming the path back to itself", () => {
 			let value: Record<string, unknown> = { items: [{}] };
@@ -155,6 +214,15 @@ describe("stringify", () => {
 			if (!isFailure(result)) return;
 			expect(result.error).toBeInstanceOf(YAMLStringifyError);
 			expect(result.error.path).toBe("items.0.parent");
+		});
+
+		test("names the indexes back to a sequence that contains itself", () => {
+			let value: unknown[] = [];
+			value.push([value]);
+
+			let result = stringify(value);
+
+			expect(isFailure(result) && result.error.path).toBe("0.0");
 		});
 
 		test("declines a bigint, which YAML has no notation for", () => {

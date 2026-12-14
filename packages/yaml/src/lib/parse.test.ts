@@ -258,6 +258,81 @@ describe("parse", () => {
 		});
 	});
 
+	describe("character-level edge cases", () => {
+		test("keeps a lone carriage return out of the line break and trims it from a plain value", () => {
+			expect(parse("a: b\r")).toEqual({ a: "b" });
+		});
+
+		test("drops spaces around a key's colon and after its value", () => {
+			expect(parse("a  : 1\nb: 1   \n")).toEqual({ a: 1, b: 1 });
+		});
+
+		test("reads a colon followed by a tab as part of a plain scalar", () => {
+			expect(parse("a:\t1")).toBe("a:\t1");
+		});
+
+		test("reads doubled single quotes and escaped double quotes, in values and keys", () => {
+			expect(parse('a: \'it\'\'s\'\nb: "x\\"y"\nc: "\\u00e9"\n"d\\"e": 1\n')).toEqual({
+				a: "it's",
+				b: 'x"y',
+				c: "é",
+				'd"e': 1,
+			});
+		});
+
+		test("resolves only the exact spellings of each core schema scalar", () => {
+			let source = [
+				"~",
+				"Null",
+				"nULL",
+				"TRUE",
+				"tRUE",
+				".5",
+				"+.inf",
+				"-.INF",
+				"1e3",
+				"-12",
+				"0x",
+			];
+			let rest = ["1.4.5", "-x"];
+
+			expect(parse([...source, ...rest].map((text) => `- ${text}`).join("\n"))).toEqual([
+				null,
+				null,
+				"nULL",
+				true,
+				"tRUE",
+				0.5,
+				Number.POSITIVE_INFINITY,
+				Number.NEGATIVE_INFINITY,
+				1000,
+				-12,
+				"0x",
+				"1.4.5",
+				"-x",
+			]);
+		});
+
+		test("keeps a hash inside quotes and one with no space before it", () => {
+			expect(parse('a: "x # y" # c\nb: x#y\n')).toEqual({ a: "x # y", b: "x#y" });
+		});
+
+		test("reads an indented document and flow collections nested in a sequence entry", () => {
+			expect(parse("  - a\n  - b\n")).toEqual(["a", "b"]);
+			expect(parse("a:\n  - b: 1\n    c: [1, {d: e}]\n")).toEqual({
+				a: [{ b: 1, c: [1, { d: "e" }] }],
+			});
+		});
+
+		test("fails on a bare dash as a value", () => {
+			let result = parseYAML("a: -");
+
+			expect(isFailure(result) && result.error.message).toBe(
+				"A value may not start with a reserved character at line 1",
+			);
+		});
+	});
+
 	describe("failures", () => {
 		test.for([
 			["a duplicate key", "a: 1\na: 2"],
