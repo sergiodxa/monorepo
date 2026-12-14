@@ -8,7 +8,6 @@
 	"type": "module",
 	"scripts": {
 		"bench": "bun scripts/bench.ts",
-		"bench:images": "bun scripts/bench-images/run.ts",
 		"check": "vp run check:all",
 		"check:fix": "vp check --fix",
 		"ci": "bun packages/kit/src/bin.ts ci",
