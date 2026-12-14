@@ -139,7 +139,9 @@ Recomputes the MAC and compares it in constant time. A string `signature` is rea
 
 #### `@sdxc/crypto/sync`: `md5(data)`, `sha1(data)`, `sha256(data)`, `hmac(algorithm: SyncAlgorithm, key, data)`
 
-The same digests returned as `Bytes` at once, computed in JavaScript, for code that cannot await, such as a template filter, plus MD5 and SHA-1 for formats that still name them. `SyncAlgorithm` is `"md5"`, `"sha1"` or `"sha256"`.
+The same digests returned as `Bytes` at once, for code that cannot await, such as a template filter, plus MD5 and SHA-1 for formats that still name them. `SyncAlgorithm` is `"md5"`, `"sha1"` or `"sha256"`.
+
+Node and Bun compute them with `node:crypto`. Workers and browsers compute them in JavaScript, so the entry needs no `nodejs_compat` flag; every runtime returns the same bytes.
 
 ```typescript
 import { Hex } from "@sdxc/crypto/encoding";
@@ -466,12 +468,12 @@ let publicKey = await crypto.subtle.importKey("spki", der, algorithm, false, ["v
 
 ## Performance
 
-Two operations against the libraries that do the same work:
+Password hashing and digests against the libraries that do the same work:
 
 - **scrypt**: one password at this package's policy (`N = 2^15, r = 8, p = 3`, a 32-byte key), against `node:crypto`'s `scrypt`, scrypt-js and `@noble/hashes`.
-- **SHA-256**: against `node:crypto`'s `createHash` and `@noble/hashes`.
+- **Digests**: SHA-256, HMAC-SHA256, SHA-1 and MD5, against `node:crypto`'s `createHash` and `createHmac` and `@noble/hashes`. Rows of small inputs time many calls, so they read above a hundredth of a millisecond.
 
-The `@sdxc/crypto in browsers` column is the Web Crypto scrypt a browser resolves; Node, Bun and Workers run the native one.
+The `@sdxc/crypto in browsers` column is the Web Crypto scrypt a browser resolves; Node, Bun and Workers run the native one. The `@sdxc/crypto/sync in browsers and Workers` column is the JavaScript digest those runtimes run; Node and Bun run `node:crypto`.
 
 <!-- bench:start -->
 

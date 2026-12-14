@@ -1,7 +1,7 @@
 /**
- * The contract every `#platform/scrypt` variant meets. TypeScript checks each variant file
- * against it, so the runtime-specific implementations keep one signature and the tests can
- * name which variant a runtime resolved.
+ * The contracts every `#platform/scrypt` and `#platform/digest` variant meets. TypeScript
+ * checks each variant file against its contract, so the runtime-specific implementations keep
+ * one signature and the tests can name which variant a runtime resolved.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -35,4 +35,17 @@ export interface ScryptPlatform {
 		length: number,
 		cost: ScryptCost,
 	): Promise<Result<Bytes, CryptoError>>;
+}
+
+/** A digest `@sdxc/crypto/sync` computes synchronously. */
+export type DigestAlgorithm = "md5" | "sha1" | "sha256";
+
+/** One runtime's synchronous digests, answering exactly the bytes every other variant answers. */
+export interface DigestPlatform {
+	/** The file the runtime resolved, which the per-variant tests assert. */
+	variant: "node" | "web";
+	/** Digests `message`, returning a fresh buffer the caller owns. */
+	digest(algorithm: DigestAlgorithm, message: Uint8Array): Bytes;
+	/** RFC 2104 HMAC of `message` under `key`, returning a fresh buffer the caller owns. */
+	hmac(algorithm: DigestAlgorithm, key: Uint8Array, message: Uint8Array): Bytes;
 }
