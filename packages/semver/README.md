@@ -215,6 +215,53 @@ readVersions(["1.0.0", "v2.1.0", "1.2", " 3.0.0"]);
 // two SemVer values, rejected: ["1.2", " 3.0.0"]
 ```
 
+## Performance
+
+Each row times one call over a batch, with semver and compare-versions doing the same job on a
+generated registry listing: release histories with patch trains and alpha, beta, rc, canary
+and nightly prereleases, shuffled.
+
+- **validate**: whether each of 20,000 entries is a version, one in twenty a dist-tag name or a
+  short, padded or empty-prerelease version, with `isSemVer`, `semver.valid` and
+  compare-versions' `validateStrict`.
+- **parse**: read 100,000 such entries into their elements, with `parse` and `semver.parse`.
+- **sort**: order 5,000 versions oldest first with `compare`, `semver.compare` and
+  `compareVersions`.
+- **caret**: test 20,000 versions against `^2.3.1`, with `satisfies(version, "^", "2.3.1")`,
+  `semver.satisfies(version, "^2.3.1")` and compare-versions' `satisfies`.
+- **rules**: evaluate 20,000 stored rules, each a version, a comparison and the version it was
+  written against, with `satisfies`, semver's `gte`/`lt`/`eq`… or `satisfies` for `~` and `^`,
+  and compare-versions' `compare` or `satisfies`.
+
+The inputs are ones every library answers the same way. semver leaves a prerelease out of a
+range unless the range names that same version, where `satisfies` ranks it by precedence, so
+semver runs with `includePrerelease: true`. semver trims surrounding whitespace, and
+compare-versions reads partial versions (`1.2`) and wildcards in comparisons and lets a
+prerelease of the rule's own version through `^` and `~`, so the listing holds no padded text
+and rules are written against releases with no prerelease of their own.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                            | @sdxc/semver | semver 7.8.6 | compare-versions 6.1.1 |
+| ------------------------------------ | -----------: | -----------: | ---------------------: |
+| validate 20,000 published versions   |  0.33 (0.37) |    2.5 (2.7) |            0.36 (0.40) |
+| parse 100,000 published versions     |    6.3 (8.3) |  15.0 (16.7) |                        |
+| sort 5,000 published versions        |    2.7 (2.8) |  15.1 (15.2) |              7.1 (7.2) |
+| test 20,000 versions against ^2.3.1  |  0.61 (0.63) |    7.9 (8.2) |              3.2 (3.3) |
+| evaluate 20,000 stored version rules |  0.79 (0.83) |  19.3 (21.7) |              2.7 (2.9) |
+
+| Node 26.15.0                         | @sdxc/semver | semver 7.8.6 | compare-versions 6.1.1 |
+| ------------------------------------ | -----------: | -----------: | ---------------------: |
+| validate 20,000 published versions   |  0.58 (0.63) |    4.0 (4.3) |              1.2 (1.3) |
+| parse 100,000 published versions     |  11.2 (14.1) |  24.5 (32.5) |                        |
+| sort 5,000 published versions        |    3.4 (4.1) |  16.9 (18.6) |              9.2 (9.8) |
+| test 20,000 versions against ^2.3.1  |  0.89 (0.91) |  10.8 (12.9) |              5.3 (5.7) |
+| evaluate 20,000 stored version rules |    1.1 (1.1) |  18.4 (19.9) |              4.5 (5.0) |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published, written `YYYY.M.D`, so `2026.9.4` is the release from 4 September 2026. At most one release goes out per day.
