@@ -29,7 +29,7 @@ import { renderReport, replaceBlock, resultKey } from "./table.js";
 const ROOT = join(import.meta.dirname, "../..");
 
 /** The packages whose READMEs carry a generated comparison. */
-const PACKAGES = ["png", "jpeg", "webp", "font", "pdf", "raster", "threads"] as const;
+const PACKAGES = ["png", "jpeg", "webp", "font", "pdf", "raster", "image", "threads"] as const;
 
 /** A package whose README carries a generated comparison. */
 type PackageName = (typeof PACKAGES)[number];
@@ -40,6 +40,7 @@ type PackageName = (typeof PACKAGES)[number];
  */
 const EXTERNAL: Partial<Record<PackageName, string[]>> = {
 	font: ["fontkit"],
+	image: ["sharp"],
 	pdf: ["pdfkit", "pdf-lib", "@pdf-lib/fontkit", "@react-pdf/renderer", "react"],
 	raster: ["@napi-rs/canvas", "@resvg/resvg-js"],
 	threads: ["piscina", "tinypool"],
