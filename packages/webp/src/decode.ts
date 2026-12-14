@@ -1,4 +1,4 @@
-import type { ImageCodec, ImageError, Slicer } from "@sdxc/image";
+import type { ImageCodec, ImageError, ImageInfo, Slicer } from "@sdxc/image";
 /**
  * Reads a WebP file into straight RGBA as its bytes arrive: lossy rows are published a
  * macroblock row at a time, lossless and animated images once their last pixel is decoded.
@@ -18,6 +18,7 @@ import type { WebP } from "./webp.js";
 import { decodeAlpha } from "./alpha.js";
 import { corrupt, FORMAT, MAX_PIXELS, notWebP, truncated, unsupported } from "./errors.js";
 import { decodeFrame, mergeAlpha, pixelWords } from "./frame.js";
+import { addMetadata, EXIF_FLAG, ICC_FLAG, XMP_FLAG } from "./metadata.js";
 import { fourCC, isWebP, readCanvas, readContainer, uint32 } from "./riff.js";
 import { Source } from "./source.js";
 import { checkFrameSize, LossyDecoder } from "./vp8/decode.js";
@@ -47,6 +48,11 @@ interface Run {
 	job: DecodedImage.Job<WebP.Image>;
 	slicer: Slicer;
 	source: Source;
+	/**
+	 * An extended file's published header and where its chunks start, when `VP8X` declares
+	 * Exif or XMP the header could not carry yet, since they follow the image.
+	 */
+	trailing?: { info: ImageInfo; start: number };
 }
 
 /**
@@ -81,7 +87,11 @@ async function decodeJob(job: DecodedImage.Job<WebP.Image>): Promise<Result<void
 	if (isFailure(first)) return first;
 	let decoded = await decodeChunks(run, first.data);
 	if (isFailure(decoded)) return decoded;
-	return await readRest(run.source);
+	let rest = await readRest(run.source);
+	if (isFailure(rest)) return rest;
+	let { trailing, source } = run;
+	if (trailing) addMetadata(trailing.info, source.bytes, trailing.start, source.limit);
+	return rest;
 }
 
 /** Decodes the image the first chunk starts: a simple bitstream, or the extended form. */
@@ -294,9 +304,11 @@ async function decodeExtended(run: Run, chunk: Chunk): Promise<Result<void, Imag
 	if (isFailure(payload)) return payload;
 	let canvas = readCanvas(payload.data);
 	if (isFailure(canvas)) return canvas;
-	let { width, height, alpha, animated } = canvas.data;
+	let { width, height, animated } = canvas.data;
 	let image = createImage(width, height, animated);
-	let wanted = await run.job.header({ format: FORMAT, width, height, alpha }, image);
+	let info = await extendedInfo(run, payload.data[0] ?? 0, chunk.next, canvas.data);
+	if (isFailure(info)) return info;
+	let wanted = await run.job.header(info.data, image);
 	if (isFailure(wanted)) return wanted;
 	if (animated) return await decodeAnimation(run, image);
 	let offset = chunk.next;
@@ -315,6 +327,35 @@ async function decodeExtended(run: Run, chunk: Chunk): Promise<Result<void, Imag
 		offset = next.data.next;
 	}
 	return failure(corrupt("WebP has no VP8 or VP8L image chunk"));
+}
+
+/**
+ * The header of an extended file, with its metadata: the `ICCP` chunk `VP8X` declares is
+ * waited for, as it precedes the image; Exif and XMP are taken when they have already
+ * arrived, as with a file in memory, and otherwise added to the header once the file ends.
+ */
+async function extendedInfo(
+	run: Run,
+	flags: number,
+	start: number,
+	canvas: { width: number; height: number; alpha: boolean },
+): Promise<Result<ImageInfo, ImageError>> {
+	let { width, height, alpha } = canvas;
+	let info: ImageInfo = { format: FORMAT, width, height, alpha };
+	if (flags & ICC_FLAG) {
+		let next = await readChunk(run.source, start);
+		if (isFailure(next)) return next;
+		if (next.data.tag === "ICCP") {
+			let payload = await readPayload(run.source, next.data);
+			if (isFailure(payload)) return payload;
+		}
+	}
+	let { source } = run;
+	addMetadata(info, source.bytes, start, Math.min(source.length, source.limit));
+	let wanted = (flags & EXIF_FLAG ? 1 : 0) + (flags & XMP_FLAG ? 1 : 0);
+	let found = (info.metadata?.exif ? 1 : 0) + (info.metadata?.xmp ? 1 : 0);
+	if (found < wanted) run.trailing = { info, start };
+	return success(info);
 }
 
 /** Reads the whole animation, decodes its first frame and draws it on the canvas. */
