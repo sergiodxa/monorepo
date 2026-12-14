@@ -122,26 +122,41 @@ await benchSuite(SUITE, 1_500);
 
 ```bash
 vp test bench --run --project packages packages/<name>/bench   # quick, unbundled, while iterating
+bun run bench --only <name> --check --case parse --library "@sdxc/<name>" --library <rival>
 bun run bench --only <name> --check                            # bundled, prints the block
 bun run bench --only <name>                                    # bundled, rewrites the README
 bun run bench --only <name> --runtime node                     # one runtime
 bun run bench                                                  # every package with a suite
 ```
 
+Iterate on the rows you are changing: `vp test bench` for a quick unbundled read, or the
+bundled runner narrowed with `--case` (a case whose name contains the text, case ignored) and
+`--library` (the library with exactly that name, as its column is keyed), each repeatable,
+against `@sdxc/<name>` and the fastest rival. A filtered run prints only and needs `--check`,
+since a partial table is never published. Run the full suite once, without filters, to write the
+README.
+
 `bun run bench` runs this checkout's `sdxc-bench compare <workspace>` for every workspace with a
 `bench/cases.ts`, in order; `--only` takes a directory name and repeats, `--runtime` (`bun` or
-`node`) repeats, and `--check` prints a `## packages/<name>` heading before each block. It exits
-with the worst code any run returned, and 2 on an unknown flag or name. From a package
-directory, `bunx --bun sdxc-bench compare [directory] [--runtime bun|node]… [--check] [--json]`
+`node`) repeats, `--check` prints a `## packages/<name>` heading before each block, and
+`--case` and `--library` pass through. It exits with the worst code any run returned, and 2 on an
+unknown flag or name, or on a filter without `--check`. From a package directory,
+`bunx --bun sdxc-bench compare [directory] [--runtime bun|node]… [--check] [--case <text>]…
+[--library <name>]… [--json]`
 does the same for one package (`--bun` matters: the bin's `node` shebang would start Node);
 `--json` prints the block, the noisy rows and every measurement.
-`compare` exits 2 outside Bun, on an unknown runtime or without `bench/cases.ts`, and 1 when the
-README has no markers or a bundle or child process fails.
+`compare` exits 2 outside Bun, on an unknown runtime, without `bench/cases.ts`, on a filter that
+matches nothing or a filter without `--check`, and 1 when the README has no markers or a bundle
+or child process fails.
 
 Each runtime gets its own bundle, as an application ships it, and every library on every case
-runs in a fresh process: 500 ms of warmup, then at least 2.5 s and 10 calls. A measurement whose
-p95 exceeds 1.5× its median reruns up to twice, and any still noisy is listed at the end.
-Publish a table only from a run with no noisy rows, on an idle machine.
+runs in a fresh process: at least 3 calls and 200 ms of warmup, then timed calls until the median
+settles. Once 30 calls and 300 ms are timed, the run stops when the median of all calls is within
+1% of the median of the first half; it stops at 2.5 s at the latest, after at least 10 calls,
+however long each takes. A call of a few milliseconds finishes in well under a second. A
+measurement whose p95 exceeds 1.5× its median reruns up to twice on a run that writes the README;
+`--check` lists it without rerunning. Publish a table only from a run with no noisy rows, on an
+idle machine.
 
 ## The README
 
@@ -154,7 +169,9 @@ rerun the command.
 ## Making the package lead
 
 1. **Measure first** with `bun run bench --only <name> --check` on both runtimes, and keep the
-   numbers: every commit body quotes before and after.
+   numbers: every commit body quotes before and after. While changing a hot path, rerun only its
+   rows with `--case` and `--library` (see [Running](#running)) against the fastest rival, and
+   run the full suite again for the after numbers.
 2. **Pin behavior before touching a hot path.** Add tests that hold the current output on the
    inputs the change touches (every character position of a validator, every branch of a
    parser), so the fast version must answer exactly as the slow one did.

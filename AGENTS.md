@@ -45,7 +45,9 @@ bun run kit:reference           # Rewrite the command reference in packages/kit/
 bun run bench                   # Rerun every package comparison against its npm rivals
                                  # (`sdxc-bench compare` in each workspace with a
                                  # bench/cases.ts) and rewrite their README tables. Needs Bun;
-                                 # `--only <directory>`, `--runtime bun|node`, `--check`
+                                 # `--only <directory>`, `--runtime bun|node`, `--check`;
+                                 # `--case <text>` / `--library <name>` (repeatable, need
+                                 # `--check`) time part of a table while iterating
 bun run kit:registry            # Write sdxc ui's component registry into packages/kit, so a
                                  # kit run from this checkout (a global `sdxc` linked to
                                  # packages/kit/src/bin.ts) can list and copy components
