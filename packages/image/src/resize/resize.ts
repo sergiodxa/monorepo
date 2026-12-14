@@ -28,7 +28,7 @@ import { Resampler } from "./resampler.js";
  * Source pixels a resize filters per millisecond on the slowest measured runtime, so a slice
  * on a clock that stands still, as in workerd, ends at or before its budget.
  */
-const PIXELS_PER_MS = 40_000;
+const PIXELS_PER_MS = 80_000;
 
 /** The options {@link resize} takes. */
 export interface ResizeOptions extends ImageCodec.RunOptions {
