@@ -1,8 +1,6 @@
 # @sdxc/webp
 
 WebP decoder and encoder for lossy, lossless and alpha images in TypeScript, with no WebAssembly.
-It decodes and encodes in time slices that leave the thread free between them, and reads lossy
-files row by row as their bytes arrive.
 
 ## Installation
 
@@ -11,8 +9,8 @@ npm add @sdxc/webp
 ```
 
 Pixels and errors are the shared types of [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image),
-and decode failures are values from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result);
-both install alongside. It runs in Workers, Bun, Node and the browser.
+and failures are values from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result); both
+install alongside. It runs in Workers, Bun, Node and the browser.
 
 ## Usage
 
@@ -31,6 +29,19 @@ encoder:
 Import a subpath when the code needs one function of WebP, and `webp` when it picks a format at
 run time or registers codecs with `@sdxc/image`.
 
+### Encode pixels
+
+```typescript
+import { encode } from "@sdxc/webp/encode";
+
+let image = { width, height, data: new Uint8ClampedArray(width * height * 4) }; // straight RGBA
+let photo = encode(image, { quality: 80 }); // lossy, the default
+let exact = encode(image, { lossless: true });
+
+return new Response(photo.stream(), { headers: { "content-type": "image/webp" } });
+// or: let bytes = await exact.bytes(); // Result<Uint8Array, ImageError>
+```
+
 ### Decode a file
 
 ```typescript
@@ -43,53 +54,28 @@ artwork.data.data; // Uint8ClampedArray, straight RGBA, top row first
 artwork.data.animated; // true when this is the first frame of an animation
 ```
 
-### Decode a stream, row by row
+### Decode as the bytes arrive
+
+`decode` takes a `ReadableStream`, a `Blob`, an `ArrayBuffer` or an async iterable as well as
+bytes. A lossy image's rows reach `bands()` 16 at a time as their bytes arrive.
 
 ```typescript
 import { decode } from "@sdxc/webp/decode";
 
-let decoded = decode(response.body, { signal: request.signal });
-let info = await decoded.info(); // as soon as the header arrives
-for await (let band of decoded.bands()) draw(band.y, band.data); // a macroblock row at a time
+let decoded = decode(file.stream(), { signal: AbortSignal.timeout(5000) });
+let info = await decoded.info(); // Result<ImageInfo, ImageError>, from the first chunk
+for await (let band of decoded.bands()) draw(band); // rows band.y to band.y + band.height
 ```
 
-`decode` takes the bytes or a stream of them and returns readers at once; each reader can be
-called any number of times. A lossy image publishes its rows as each macroblock row is decoded
-and filtered, waiting for bytes in between; a lossless image or an animation publishes every row
-when its last pixel is done. The work runs in slices of `budget` milliseconds (default 8) and
-yields between them; `budget: Infinity` runs to the end. Aborting `signal` stops the work at the
-next row, fails every reader with the `aborted` code and cancels the input stream.
-
-### Encode a file
-
-```typescript
-import { encode } from "@sdxc/webp/encode";
-
-let photo = await encode(image, { quality: 80 }).bytes(); // Result<Uint8Array>
-let exact = await encode(image, { lossless: true }).bytes();
-return new Response(encode(image).stream(), {
-	headers: { "Content-Type": "image/webp" },
-});
-```
-
-`encode` takes an `Image` or a `DecodedImage` and returns its readers at once: `bytes()`, `stream()`
-and `blob()`, each callable any number of times. By default it writes a lossy VP8 file at `quality`
-80 (0 smallest to 100 closest): each macroblock's prediction modes are chosen by rate and
-distortion, busier areas take a coarser quantizer, and an alpha channel is stored losslessly in an
-`ALPH` chunk, or with fewer levels at an `alphaQuality` below 100. `lossless: true` writes a VP8L
-file that decodes to exactly the pixels given, choosing its transforms per image: color indexing for
-256 colors or fewer, else subtract-green, a predictor chosen per block and cross-color, then LZ77, a
-color cache and, from `effort: 4`, prefix codes chosen per region. `effort` runs from 0 (fastest) to
-6 (smallest) in either mode, 4 by default. `metadata: "keep"` copies a `DecodedImage`'s RGB ICC
-profile and its Exif, GPS removed, into `ICCP` and `EXIF` chunks; by default both are stripped. The
-work runs in `budget`-millisecond slices like `decode`, and `signal` aborts it.
-
-### Read the size without decoding
+### Read the header without decoding
 
 ```typescript
 import { probe } from "@sdxc/webp/probe";
+import { sniff } from "@sdxc/webp/sniff";
 
-let info = probe(bytes); // Result<{ format: "webp", width, height, alpha }, ImageError>
+if (sniff(bytes)) {
+	let info = probe(bytes); // Result<{ format: "webp", width, height, alpha }, ImageError>
+}
 ```
 
 ### Register WebP with other formats
@@ -105,83 +91,295 @@ let image = await images.decode(bytes).image(); // whichever format the bytes ar
 
 ## API
 
-### `decode(input: Uint8Array | ReadableStream<Uint8Array>, options?): DecodedImage<WebP.Image>`
+### `decode(input: DecodedImage.Input, options?: ImageCodec.RunOptions): DecodedImage<WebP.Image>`
 
-From `@sdxc/webp/decode`. `options` is
-`{ signal?: AbortSignal; budget?: number; maxPixels?: number }`. The readers are `info()`, `bands()`
-and `image()`; none of them rejects. A canvas or bitstream larger than `maxPixels` (default
-`100_000_000`; `Infinity` lifts it) fails before the image is allocated.
+From `@sdxc/webp/decode`. Readers over the image as straight RGBA, from a `Uint8Array`,
+`ArrayBuffer`, `Blob`, `ReadableStream<Uint8Array>` or `AsyncIterable<Uint8Array>`. Pixels match
+libwebp's default decode.
 
-Reads simple and extended (`VP8X`) files: VP8L lossless with every transform, color cache and
-per-block prefix codes; VP8 lossy with segments and both loop filters; and `ALPH` alpha, raw or
-compressed, with any of its filters. Pixels match libwebp's default decode. An animation returns its
-first frame on a transparent canvas of the animation's size, with `animated: true`. ICC, Exif and
-XMP chunks are read past.
+- Reads simple and extended (`VP8X`) files, lossy (VP8), lossless (VP8L) and `ALPH` alpha
+- Covers every VP8L transform, the color cache and per-block prefix codes, VP8 segments and both
+  loop filters, and raw or compressed alpha with any filter
+- Publishes a lossy image's rows 16 at a time as its bytes arrive, a lossless image's at the end
+- Decodes an animation's first frame onto a transparent canvas of the animation's size, with
+  `animated: true`
+- Reports the ICC profile, Exif with its orientation, and XMP in `info().metadata`; Exif and XMP
+  stored after the image are added when a stream reaches them
 
-Fails with `"format"` for bytes that are not a RIFF `WEBP` file, `"truncated"` for a file or
-bitstream cut short, `"corrupt"` for an invalid container, header or bitstream, and `"unsupported"`
-for a canvas over `maxPixels` or 2²⁸ pixels.
+### `encode(input: Image | DecodedImage, options?: WebP.EncodeOptions & ImageCodec.RunOptions): EncodedImage`
 
-### `encode(input: Image | DecodedImage, options?): EncodedImage`
+From `@sdxc/webp/encode`. Readers over a lossy VP8 file by default, or a lossless VP8L file. A
+`DecodedImage` is read whole before encoding starts.
 
-From `@sdxc/webp/encode`. `options` is
-`{ quality?: number; lossless?: boolean; effort?: number; alphaQuality?: number; metadata?: "strip" | "keep"; signal?: AbortSignal; budget?: number }`.
-The readers are `bytes()`, `stream()` and `blob()` (typed `image/webp`); none of them rejects. Fails
-with `"unsupported"` for an image wider or taller than 16383 pixels or an option outside its
-values, and with `"corrupt"` for an `Image` whose data does not match its size.
+- `options.quality`: 0 (smallest) to 100 (closest), default `80`; busier areas of a lossy image
+  take a coarser quantizer
+- `options.lossless`: `true` writes a file that decodes to exactly the pixels given, RGB under
+  transparent pixels included; default `false`
+- `options.effort`: an integer from 0 (fastest) to 6 (smallest), default `4`, in either mode
+- `options.alphaQuality`: 0 to 100, default `100`; below 100 a lossy file keeps fewer alpha levels
+  (2 at 0), with fully transparent and opaque pixels exact
+- `options.metadata`: `"keep"` copies an RGB ICC profile and the Exif block, without its GPS
+  directory, from a `DecodedImage`; `"strip"` (default) writes neither
+- `options.signal`, `options.budget`: see [Run options](#run-options)
+
+A lossy file stores alpha in an `ALPH` chunk. A lossless file uses a palette for 256 colors or
+fewer, else subtract-green, per-block predictors and cross-color, with LZ77 and a color cache.
+
+Nothing throws. An `Image` whose `data` is not `width * height * 4` bytes fails the readers with
+`"corrupt"`; a side over 16383 pixels or an invalid option fails them with `"unsupported"`, naming
+it.
 
 ### `probe(bytes: Uint8Array): Result<ImageInfo, ImageError>`
 
-From `@sdxc/webp/probe`. Width, height and alpha from the first chunk alone: the `VP8X` canvas, or
-the `VP8 ` or `VP8L` header.
+From `@sdxc/webp/probe`. `width`, `height` and `alpha` from the first chunk alone: the `VP8X`
+canvas, or the `VP8 ` or `VP8L` header, so the first few dozen bytes of a download are enough.
 
 ### `sniff(bytes: Uint8Array): boolean`
 
-From `@sdxc/webp/sniff`. Whether the bytes start with `RIFF`, a size, and `WEBP`.
+From `@sdxc/webp/sniff`. Whether the bytes start with `RIFF`, a size, and `WEBP`, the check
+`Images` runs to pick this codec.
 
-### `webp`
+### `webp: WebP.Codec`
 
-From `@sdxc/webp`. The `ImageCodec` for `@sdxc/image`: `format: "webp"`, `mimeType: "image/webp"`,
-extension `webp`, and the four functions above.
+From `@sdxc/webp`. The `ImageCodec` for `@sdxc/image`'s `Images`: `format: "webp"`,
+`mimeType: "image/webp"`, `extensions: ["webp"]`, and `sniff`, `probe`, `decode` and `encode` as
+above. Its `encode` is always present, so `webp.encode(image)` needs no check.
+
+### Readers
+
+`decode` returns a `DecodedImage` and `encode` an `EncodedImage`, both documented in
+[`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image). Work starts on the first reader call,
+and every reader can be called any number of times.
+
+- `DecodedImage`: `info()`, `bands()` (a `ReadableStream<ImageBand>`) and `image()`
+- `EncodedImage`: `bytes()`, `blob()` (typed `image/webp`) and `stream()`
+
+Every promise resolves to a `Result`, so none rejects; `stream()` and `bands()` error instead.
+
+### Run options
+
+`ImageCodec.RunOptions` from `@sdxc/image`, taken by `decode` and `encode`:
+
+- `signal`: an `AbortSignal` that stops the work at the next row, fails every reader with
+  `"aborted"` and cancels the input stream
+- `budget`: milliseconds of work between yields to the event loop, default `8`; `Infinity` runs to
+  the end
+- `maxPixels`: the largest canvas `decode` allocates, default `100_000_000`; a larger header fails
+  with `"unsupported"`, and `Infinity` lifts it up to the decoder's own 2²⁸ pixels
+
+### Errors
+
+Every reader resolves to a `Result` whose failure is an `ImageError` with `format: "webp"` and a
+`code`. The message names the chunk or field at fault.
+
+| Code          | When                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------- |
+| `format`      | The bytes are not a RIFF `WEBP` file                                                   |
+| `truncated`   | The file or a bitstream ends before the size it declares                               |
+| `corrupt`     | An invalid container, header or bitstream, or an `Image` to encode with the wrong size |
+| `unsupported` | A VP8 interframe, a canvas over `maxPixels`, a side over 16383 to encode, or an option |
+| `aborted`     | The caller's `signal` aborted; its reason is the `cause`                               |
 
 ### Types
 
 - `WebP.Image`: `Image` plus `animated: boolean`
-- `WebP.EncodeOptions`: the options `encode` takes
+- `WebP.EncodeOptions`: the `encode` options above, without `signal` and `budget`
 - `WebP.Codec`: the type of `webp`
 
-All come from `@sdxc/webp`.
+All come from `@sdxc/webp`; `Image`, `ImageInfo`, `ImageBand` and `ImageError` come from
+`@sdxc/image`.
 
-## Pattern: Draw WebP Artwork into a PNG
+## Pattern: Convert Uploads to WebP
 
-Decode the artwork a site already serves, then hand the pixels to any encoder that takes an `Image`.
+`Images` decodes whichever format arrives, `orient` turns a camera photo upright, and the WebP
+goes back as the response. Reading `info()` first answers a bad file with a status code.
 
 ```typescript
-import { encode } from "@sdxc/png/encode";
+import { Images } from "@sdxc/image";
+import { orient } from "@sdxc/image/transform";
+import { jpeg } from "@sdxc/jpeg";
+import { png } from "@sdxc/png";
+import { isFailure } from "@sdxc/result";
+import { webp } from "@sdxc/webp";
+
+let images = new Images([jpeg, png, webp]);
+
+async function toWebP(request: Request): Promise<Response> {
+	if (!request.body) return new Response("Send an image", { status: 400 });
+
+	let upload = images.decode(request.body, { signal: request.signal, maxPixels: 25_000_000 });
+	let info = await upload.info();
+	if (isFailure(info)) return new Response(info.error.message, { status: 415 });
+
+	let file = await webp.encode(orient(upload), { quality: 80 }).blob(); // typed image/webp
+	if (isFailure(file)) return new Response(file.error.message, { status: 422 });
+	return new Response(file.data);
+}
+```
+
+## Pattern: Choose Lossless or Lossy, and the Effort
+
+Lossless suits screenshots, diagrams and pixel art; lossy suits photos. When the content is
+unknown, encode both at a fast effort and keep the smaller.
+
+- `effort: 0` encodes fastest, for a larger file
+- `effort: 6` spends the most time for the smallest file, worth it for assets encoded once
+
+```typescript
+import type { Image } from "@sdxc/image";
+
+import { isFailure } from "@sdxc/result";
+import { encode } from "@sdxc/webp/encode";
+
+async function smallest(image: Image) {
+	let [lossless, lossy] = await Promise.all([
+		encode(image, { lossless: true, effort: 2 }).bytes(),
+		encode(image, { quality: 82, effort: 2 }).bytes(),
+	]);
+	if (isFailure(lossless)) return lossy;
+	if (isFailure(lossy)) return lossless;
+	return lossless.data.length <= lossy.data.length * 1.1 ? lossless : lossy; // favor exact
+}
+```
+
+## Pattern: Transparent Images with a Smaller Alpha Plane
+
+A lossy file stores alpha losslessly by default. For a soft shadow or a feathered cutout,
+`alphaQuality` keeps fewer levels in the semi-transparent edge, while fully transparent and
+opaque pixels stay exact.
+
+```typescript
+import type { Image } from "@sdxc/image";
+
+import { encode } from "@sdxc/webp/encode";
+
+function sticker(cutout: Image) {
+	return encode(cutout, { quality: 85, alphaQuality: 60 });
+}
+
+function logo(mark: Image) {
+	return encode(mark, { lossless: true }); // hard edges and few colors: exact and small
+}
+```
+
+## Pattern: A Thumbnail While the Original Downloads
+
+The decode reads the response body as it arrives and `resize` filters rows as they decode, so
+the thumbnail is ready as the last byte lands. A lossy original streams; a lossless one resizes at
+the end.
+
+```typescript
+import { resize } from "@sdxc/image/resize";
+import { isFailure } from "@sdxc/result";
 import { decode } from "@sdxc/webp/decode";
+import { encode } from "@sdxc/webp/encode";
 
-let response = await fetch("https://example.com/artwork.webp");
-let artwork = decode(response.body);
+async function thumbnail(url: string, signal: AbortSignal) {
+	let response = await fetch(url, { signal });
+	if (!response.ok || !response.body) return null;
 
-let png = await encode(artwork).bytes(); // encodes rows as they decode, no conversion
+	let original = decode(response.body, { signal, maxPixels: 40_000_000 });
+	let small = resize(original, { width: 320, height: 320, fit: "cover", signal });
+	let bytes = await encode(small, { quality: 75 }).bytes();
+	if (isFailure(bytes)) return null; // the source's own error: "format", "truncated", …
+	return bytes.data;
+}
+```
+
+## Pattern: A Still Poster for an Animated WebP
+
+`decode` returns an animation's first frame and sets `animated`, so a gallery can serve the
+original for playback and a still image for previews and reduced-motion visitors.
+
+```typescript
+import { isFailure } from "@sdxc/result";
+import { decode } from "@sdxc/webp/decode";
+import { encode } from "@sdxc/webp/encode";
+
+async function poster(bytes: Uint8Array) {
+	let frame = await decode(bytes).image();
+	if (isFailure(frame)) return frame;
+	if (!frame.data.animated) return { animated: false, poster: bytes };
+
+	let still = await encode(frame.data, { quality: 80 }).bytes();
+	if (isFailure(still)) return still;
+	return { animated: true, poster: still.data };
+}
+```
+
+## Pattern: Pick a Decoder by Sniffing
+
+The `sniff` entry points load nothing but the signature check, so a router that knows its formats
+loads only the decoder each file needs.
+
+```typescript
+import { decode as decodePNG } from "@sdxc/png/decode";
+import { sniff as isPNG } from "@sdxc/png/sniff";
+import { decode as decodeWebP } from "@sdxc/webp/decode";
+import { sniff as isWebP } from "@sdxc/webp/sniff";
+
+function decodeArtwork(bytes: Uint8Array) {
+	if (isWebP(bytes)) return decodeWebP(bytes);
+	if (isPNG(bytes)) return decodePNG(bytes);
+	return null; // neither: answer 415
+}
+```
+
+## Pattern: Serve WebP to Browsers That Accept It
+
+Encode WebP when the request's `Accept` header lists it, and JPEG otherwise. `Vary: Accept` keeps
+a shared cache from handing one browser's format to another.
+
+```typescript
+import type { Image } from "@sdxc/image";
+
+import { jpeg } from "@sdxc/jpeg";
+import { webp } from "@sdxc/webp";
+
+function negotiate(request: Request, image: Image): Response {
+	let accepts = request.headers.get("accept")?.includes("image/webp") ?? false;
+	let file = accepts ? webp.encode(image, { quality: 80 }) : jpeg.encode(image, { quality: 85 });
+	return new Response(file.stream(), {
+		headers: {
+			"content-type": accepts ? "image/webp" : "image/jpeg",
+			"cache-control": "public, max-age=86400",
+			vary: "accept",
+		},
+	});
+}
+```
+
+## Pattern: Keep the Color Profile Without the Location
+
+Encoders strip metadata by default. `metadata: "keep"` copies an RGB ICC profile and the Exif
+block, minus its GPS directory, from the decode it encodes.
+
+```typescript
+import { Images } from "@sdxc/image";
+import { jpeg } from "@sdxc/jpeg";
+import { webp } from "@sdxc/webp";
+
+let images = new Images([jpeg, webp]);
+
+function reencode(photo: Blob) {
+	return webp.encode(images.decode(photo), { quality: 85, metadata: "keep" });
+}
 ```
 
 ## Performance
 
 Decoding files `cwebp` wrote, against the pure-JavaScript WebP decoders on npm and native
-libwebp through `WebPDecodeRGBA`, which runs the same in either runtime and is timed once. Every
-library's pixels are checked against this package's, which match `dwebp`, and a dash marks a
-library that fails on the file or returns different pixels. The default 8 ms budget costs no
-measurable time against `budget: Infinity`, and a stream in 64 KiB chunks decodes as fast as the
-same bytes passed whole.
+libwebp's `WebPDecodeRGBA`, timed once as it runs the same in both runtimes. A dash marks a
+library that fails on the file or whose pixels differ from `dwebp`'s.
 
-Encoding the blog's 1200 × 630 social card and a 2400 × 1029 photo, lossy at quality 80 and
-lossless, each library at its default effort, against the pure-JavaScript encoders on npm,
-libwebp compiled to WebAssembly (`@jsquash/webp`), sharp, and native libwebp through
-`WebPEncodeRGBA`. Every file is checked to decode before it is timed. At quality 80 the files
-match libwebp's in size and fidelity, with an RGB PSNR of 39.99 dB on the card and 39.10 dB on
-the photo against libwebp's 40.44 and 39.23; ts-webp's files are twice the size at 39.04 and
-35.90 dB. The cases are in `bench/cases.ts`; regenerate the tables with `bun run bench:images`.
+Encoding a 1200 × 630 social card and a 2400 × 1029 photo, lossy at quality 80 and lossless, at
+each library's default effort. The others are the pure-JavaScript encoders, `@jsquash/webp`
+(libwebp in WebAssembly), sharp and native libwebp. Every file is checked to decode first.
+
+At quality 80, RGB PSNR matches libwebp's within half a decibel:
+
+- Card: 39.99 dB, against libwebp's 40.44 and ts-webp's 39.04 at twice the size
+- Photo: 39.10 dB, against libwebp's 39.23 and ts-webp's 35.90 at twice the size
 
 <!-- bench:start -->
 
