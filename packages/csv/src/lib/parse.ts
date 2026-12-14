@@ -10,6 +10,9 @@ import type { Result } from "@sdxc/result";
 
 import { failure, success } from "@sdxc/result";
 
+import platform from "#platform/reader";
+
+import type { RecordBuilder, ReaderPlatform } from "../platform/types.js";
 
 import type { Delimiter, ParseOptions, Parsed, ParseWarning } from "./types.js";
 
@@ -58,13 +61,13 @@ export function parse(
 	if (!DELIMITERS.has(delimiter)) {
 		return failure(new CSVParseError(`Unknown delimiter ${JSON.stringify(delimiter)}`, 1));
 	}
-	return read(source, delimiter, options.header !== false);
+	return read(source, delimiter, options.header !== false, platform);
 }
 
 /**
- * Reads every record in one pass. Each kind of boundary (delimiter, quote, CR, LF) keeps a
- * cursor at its next occurrence, found with `indexOf`, so an unquoted field is one slice.
- * Line numbers are counted only when a warning or failure needs one.
+ * Reads every record in one pass, finding the end of an unquoted field either by comparing
+ * each character code or through a cursor per boundary (delimiter, quote, CR, LF) kept at its
+ * next `indexOf` match. Line numbers are counted only when a warning or failure needs one.
  *
  * A structural problem in the text outranks a field count mismatch found earlier, and a
  * mismatch outranks a duplicate header, so the failure reported is the one an editor fixes
@@ -73,13 +76,16 @@ export function parse(
  * @param source - The CSV text, possibly starting with a BOM
  * @param delimiter - The field separator
  * @param header - Whether the first record names the keys of every later one
+ * @param runtime - How this runtime scans fields and keys records
  * @returns The records and warnings, or the first structural problem
  */
-function read(
+export function read(
 	source: string,
 	delimiter: Delimiter,
 	header: boolean,
+	runtime: ReaderPlatform,
 ): Result<Parsed<Record<string, string>> | Parsed<string[]>, CSVParseError> {
+	let scanByCode = runtime.scanByCode;
 	let length = source.length;
 	let separator = delimiter.charCodeAt(0);
 	let index = source.charCodeAt(0) === 0xfeff ? 1 : 0;
@@ -89,6 +95,7 @@ function read(
 	let head: string[] | undefined;
 	let headAt = 0;
 	let assign = true;
+	let build: RecordBuilder | undefined;
 	let width = -1;
 	let mismatchAt = -1;
 	let mismatchCount = 0;
@@ -123,14 +130,25 @@ function read(
 				return failure(new CSVParseError("Unexpected text after a closing quote", lines.at(index)));
 			}
 		} else {
-			if (nextDelimiter < index) nextDelimiter = find(source, delimiter, index);
-			if (nextLF < index) nextLF = find(source, "\n", index);
-			if (nextCR < index) nextCR = find(source, "\r", index);
-			let end = nextDelimiter;
-			if (nextLF < end) end = nextLF;
-			if (nextCR < end) end = nextCR;
-			if (nextQuote < index) nextQuote = find(source, '"', index);
-			if (nextQuote < end) {
+			let end = index;
+			let bare = false;
+			if (scanByCode) {
+				for (; end < length; end += 1) {
+					let code = source.charCodeAt(end);
+					if (code === separator || code === LF || code === CR) break;
+					if (code === QUOTE) bare = true;
+				}
+			} else {
+				if (nextDelimiter < index) nextDelimiter = find(source, delimiter, index);
+				if (nextLF < index) nextLF = find(source, "\n", index);
+				if (nextCR < index) nextCR = find(source, "\r", index);
+				end = nextDelimiter;
+				if (nextLF < end) end = nextLF;
+				if (nextCR < end) end = nextCR;
+				if (nextQuote < index) nextQuote = find(source, '"', index);
+				bare = nextQuote < end;
+			}
+			if (bare) {
 				warnings.push({
 					line: lines.at(index),
 					message: "Bare quote inside an unquoted field kept as text",
@@ -161,7 +179,10 @@ function read(
 				head = fields;
 				headAt = recordStart;
 				assign = !fields.includes("__proto__");
-			} else if (mismatchAt === -1) rows.push(record(head, fields, assign));
+				build = runtime.compileRecord(fields);
+			} else if (mismatchAt === -1) {
+				rows.push(build ? build(fields) : record(head, fields, assign));
+			}
 			fields = [];
 		} else fields.length = 0;
 		recordStart = index;

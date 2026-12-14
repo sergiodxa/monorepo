@@ -7,6 +7,15 @@
 	"exports": {
 		".": "./src/index.ts"
 	},
+	"imports": {
+		"#platform/reader": {
+			"workerd": "./src/platform/reader.web.ts",
+			"browser": "./src/platform/reader.web.ts",
+			"bun": "./src/platform/reader.bun.ts",
+			"node": "./src/platform/reader.node.ts",
+			"default": "./src/platform/reader.web.ts"
+		}
+	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"
 	},
