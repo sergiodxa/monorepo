@@ -1,8 +1,8 @@
 # @sdxc/webp
 
-WebP decoder for lossy, lossless and alpha images in TypeScript, with no WebAssembly. It decodes
-in time slices that leave the thread free between them, and reads lossy files row by row as their
-bytes arrive.
+WebP decoder and encoder for lossy, lossless and alpha images in TypeScript, with no WebAssembly.
+It decodes and encodes in time slices that leave the thread free between them, and reads lossy
+files row by row as their bytes arrive.
 
 ## Installation
 
@@ -48,20 +48,24 @@ next row, fails every reader with the `aborted` code and cancels the input strea
 ```typescript
 import { encode } from "@sdxc/webp";
 
-let file = await encode(image, { lossless: true }).bytes(); // Result<Uint8Array>
-return new Response(encode(image, { lossless: true }).stream(), {
+let photo = await encode(image, { quality: 80 }).bytes(); // Result<Uint8Array>
+let exact = await encode(image, { lossless: true }).bytes();
+return new Response(encode(image).stream(), {
 	headers: { "Content-Type": "image/webp" },
 });
 ```
 
-`encode` takes an `Image` or a `DecodedImage` and returns its readers at once: `bytes()`,
-`stream()` and `blob()`, each callable any number of times. `lossless: true` writes a VP8L file
-that decodes to exactly the pixels given, choosing its transforms per image: color indexing for
-256 colors or fewer, else subtract-green, a predictor chosen per block and cross-color, then LZ77,
-a color cache and, from `effort: 4`, prefix codes chosen per region. `effort` runs from 0 (fastest)
-to 6 (smallest), 4 by default. `metadata: "keep"` copies a `DecodedImage`'s RGB ICC profile and
-its Exif, GPS removed, into `ICCP` and `EXIF` chunks; by default both are stripped. The work runs
-in `budget`-millisecond slices like `decode`, and `signal` aborts it.
+`encode` takes an `Image` or a `DecodedImage` and returns its readers at once: `bytes()`, `stream()`
+and `blob()`, each callable any number of times. By default it writes a lossy VP8 file at `quality`
+80 (0 smallest to 100 closest): each macroblock's prediction modes are chosen by rate and
+distortion, busier areas take a coarser quantizer, and an alpha channel is stored losslessly in an
+`ALPH` chunk, or with fewer levels at an `alphaQuality` below 100. `lossless: true` writes a VP8L
+file that decodes to exactly the pixels given, choosing its transforms per image: color indexing for
+256 colors or fewer, else subtract-green, a predictor chosen per block and cross-color, then LZ77, a
+color cache and, from `effort: 4`, prefix codes chosen per region. `effort` runs from 0 (fastest) to
+6 (smallest) in either mode, 4 by default. `metadata: "keep"` copies a `DecodedImage`'s RGB ICC
+profile and its Exif, GPS removed, into `ICCP` and `EXIF` chunks; by default both are stripped. The
+work runs in `budget`-millisecond slices like `decode`, and `signal` aborts it.
 
 ### Read the size without decoding
 

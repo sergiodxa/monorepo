@@ -1,8 +1,7 @@
 /**
- * Tests for `encode`: lossless files decode to the exact input through this package's decoder
- * and, where installed, libwebp's `dwebp`; small palettes are color indexed; a decode in
- * progress encodes too; kept metadata reads back; and an abort, an option or a size it refuses
- * fails the readers.
+ * Tests for `encode`: lossless files decode exactly and lossy ones close to the input, through
+ * this package's decoder and `dwebp` where installed; alpha, palettes, sources, kept metadata,
+ * and the aborts, options and sizes that fail the readers.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -184,6 +183,129 @@ describe("lossless", () => {
 	});
 });
 
+/** The peak signal-to-noise ratio of `actual` against `expected` over RGB, in decibels. */
+function psnr(expected: Uint8ClampedArray, actual: Uint8ClampedArray | Uint8Array): number {
+	let error = 0;
+	let count = 0;
+	for (let index = 0; index < expected.length; index++) {
+		if ((index & 3) === 3) continue;
+		let difference = (expected[index] as number) - (actual[index] as number);
+		error += difference * difference;
+		count++;
+	}
+	return error === 0 ? Infinity : 10 * Math.log10((255 * 255 * count) / error);
+}
+
+/** The alpha bytes of RGBA `data`. */
+function alphaOf(data: Uint8ClampedArray | Uint8Array): number[] {
+	return Array.from(data.filter((_, index) => (index & 3) === 3));
+}
+
+describe("lossy", () => {
+	test("is the default, and decodes close to the input", async () => {
+		let input = photo(97, 61);
+		let bytes = await encoded(input, {});
+		expect(firstChunk(bytes)[0]).toBe("VP8 ");
+		expect(psnr(input.data, await readBack(bytes))).toBeGreaterThan(30);
+	});
+
+	test.each([0, 1, 2, 3, 4, 5, 6])("decodes close to the input at effort %i", async (effort) => {
+		let input = photo(70, 50);
+		let bytes = await encoded(input, { effort });
+		expect(psnr(input.data, await readBack(bytes))).toBeGreaterThan(30);
+	});
+
+	test("spends more bytes and keeps more detail at higher quality", async () => {
+		let input = photo(96, 64);
+		let low = await encoded(input, { quality: 10 });
+		let high = await encoded(input, { quality: 95 });
+		expect(high.length).toBeGreaterThan(low.length);
+		let lowScore = psnr(input.data, await readBack(low));
+		expect(psnr(input.data, await readBack(high))).toBeGreaterThan(lowScore + 5);
+	});
+
+	test.each([
+		[1, 1],
+		[17, 9],
+		[1, 300],
+		[300, 1],
+		[16383, 1],
+		[1, 16383],
+	])("writes a %i×%i image", async (width, height) => {
+		let input = photo(width, height);
+		let bytes = await encoded(input, { effort: 1 });
+		let output = unwrap(await decode(bytes).image());
+		expect([output.width, output.height]).toEqual([width, height]);
+		expect(psnr(input.data, output.data)).toBeGreaterThan(24);
+	});
+
+	test("writes a solid image in a few dozen bytes, exactly", async () => {
+		let input = image(64, 64, () => [200, 100, 50, 255]);
+		let bytes = await encoded(input, {});
+		expect(bytes.length).toBeLessThan(100);
+		expect(psnr(input.data, await readBack(bytes))).toBeGreaterThan(40);
+	});
+
+	test("keeps alpha exactly by default, in an ALPH chunk", async () => {
+		let input = photo(64, 40, true);
+		let bytes = await encoded(input, {});
+		expect(firstChunk(bytes)[0]).toBe("VP8X");
+		let output = await readBack(bytes);
+		expect(alphaOf(output)).toEqual(alphaOf(input.data));
+		expect(psnr(input.data, output)).toBeGreaterThan(30);
+	});
+
+	test("reduces alpha levels at a lower alphaQuality, keeping 0 and 255", async () => {
+		let input = image(64, 32, (x, y) => [
+			x * 4,
+			y * 8,
+			90,
+			Math.min(255, Math.max(0, (y - 8) * 32 + x)),
+		]);
+		let output = await readBack(await encoded(input, { alphaQuality: 20 }));
+		let alpha = alphaOf(output);
+		let expected = alphaOf(input.data);
+		expect(new Set(alpha).size).toBeLessThanOrEqual(6);
+		for (let index = 0; index < alpha.length; index++) {
+			if (expected[index] === 0 || expected[index] === 255) {
+				expect(alpha[index]).toBe(expected[index]);
+			} else
+				expect(Math.abs((alpha[index] as number) - (expected[index] as number))).toBeLessThan(40);
+		}
+	});
+
+	test("never throws on random images", async () => {
+		let next = random(11);
+		for (let round = 0; round < 25; round++) {
+			let width = 1 + Math.floor(next() * 50);
+			let height = 1 + Math.floor(next() * 50);
+			let translucent = next() < 0.4;
+			let input = image(width, height, () => [
+				Math.floor(next() * 256),
+				Math.floor(next() * 256),
+				Math.floor(next() * 256),
+				translucent ? Math.floor(next() * 256) : 255,
+			]);
+			let options = {
+				quality: Math.floor(next() * 101),
+				alphaQuality: Math.floor(next() * 101),
+				effort: Math.floor(next() * 7),
+			};
+			let output = unwrap(await decode(await encoded(input, options)).image());
+			expect(output.data.length).toBe(input.data.length);
+		}
+	});
+
+	test.skipIf(!HAS_DWEBP)("decodes to the same pixels in dwebp as here", async () => {
+		for (let input of [photo(97, 61), photo(50, 33, true), photo(16, 16)]) {
+			for (let effort of [0, 4, 6]) {
+				let bytes = await encoded(input, { effort });
+				expect(dwebp(bytes)).toEqual(new Uint8Array((await readBack(bytes)).buffer));
+			}
+		}
+	});
+});
+
 describe("sources", () => {
 	test("encodes a DecodedImage once it has decoded", async () => {
 		let input = photo(50, 40, true);
@@ -340,6 +462,9 @@ describe("options", () => {
 		[{ effort: 2.5 }, "options.effort"],
 		[{ lossless: "yes" as unknown as boolean }, "options.lossless"],
 		[{ metadata: "all" as unknown as "keep" }, "options.metadata"],
+		[{ quality: 101 }, "options.quality"],
+		[{ quality: Number.NaN }, "options.quality"],
+		[{ alphaQuality: -1 }, "options.alphaQuality"],
 	])("refuses %o", async (options, text) => {
 		await expectFailure(encode(photo(4, 4), { lossless: true, ...options }), "unsupported", text);
 	});

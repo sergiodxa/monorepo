@@ -21,6 +21,13 @@ export namespace WebP {
 	/** How `encode` writes an image. */
 	export interface EncodeOptions {
 		/**
+		 * 0 (smallest file) to 100 (closest to the source) for a lossy file: it sets the
+		 * quantizer, and with it how much detail survives.
+		 *
+		 * @default 80
+		 */
+		quality?: number;
+		/**
 		 * Writes a lossless VP8L file whose pixels decode exactly as given, RGB under
 		 * transparent pixels included.
 		 *
@@ -33,6 +40,13 @@ export namespace WebP {
 		 * @default 4
 		 */
 		effort?: number;
+		/**
+		 * 0 to 100: how many alpha levels a lossy file keeps, from 2 at 0 to all 256 at 100,
+		 * which stores alpha exactly. Fully transparent and opaque pixels stay exact.
+		 *
+		 * @default 100
+		 */
+		alphaQuality?: number;
 		/**
 		 * `"keep"` copies the ICC profile, when it describes RGB, and the Exif block with its
 		 * GPS directory removed from a `DecodedImage` source's header into `ICCP` and `EXIF`;

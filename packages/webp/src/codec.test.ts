@@ -1,6 +1,6 @@
 /**
  * Tests for the `webp` codec: `sniff` on the RIFF signature, `probe` on each first-chunk
- * header, and decoding through `Images` alongside other codecs.
+ * header, and decoding and encoding through `Images` alongside other codecs.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -73,5 +73,17 @@ describe("webp", () => {
 		expect([image.width, image.height]).toEqual([29, 21]);
 		let decoded = unwrap(await webp.decode(bytes).image());
 		expect(decoded.animated).toBe(false);
+	});
+
+	test("encodes a lossy file that Images finds and decodes", async () => {
+		let images = new Images([webp]);
+		let data = new Uint8ClampedArray(24 * 16 * 4).map((_, index) =>
+			(index & 3) === 3 ? 255 : 200,
+		);
+		let bytes = unwrap(await webp.encode({ width: 24, height: 16, data }).bytes());
+		expect(images.find(bytes)).toBe(webp);
+		expect(unwrap(images.probe(bytes))).toMatchObject({ width: 24, height: 16, alpha: false });
+		let image = unwrap(await images.decode(bytes).image());
+		expect([image.width, image.height]).toEqual([24, 16]);
 	});
 });

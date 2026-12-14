@@ -16,6 +16,8 @@ import type { KeptMetadata } from "./encode-container.js";
 import type { WebP } from "./webp.js";
 
 import { container } from "./encode-container.js";
+import { encodeAlpha } from "./vp8-enc/alpha.js";
+import { encodeLossy } from "./vp8-enc/encode.js";
 import { encodeLossless, usesAlpha } from "./vp8l-enc/encode.js";
 
 /** What every encode's errors and blob report. */
@@ -40,9 +42,11 @@ const CONVERT_ROWS = 64;
  * with `"unsupported"` naming it.
  *
  * @param input - Straight RGBA pixels, whole or still decoding
- * @param options - `lossless` and `effort`, `signal` to abort and `budget` between yields
+ * @param options - `quality`, `lossless`, `effort`, `alphaQuality`, `metadata`, `signal` to
+ * abort and `budget` between yields
  * @returns The readers: `bytes()`, `stream()` and `blob()`
- * @example let file = await encode(image, { lossless: true }).bytes();
+ * @example let file = await encode(image, { quality: 75 }).bytes();
+ * @example let exact = await encode(image, { lossless: true }).bytes();
  * @example return new Response(encode(image, { lossless: true, effort: 6 }).stream(), { headers });
  */
 export function encode(
@@ -70,12 +74,17 @@ function inRange(value: unknown, min: number, max: number): boolean {
 
 /**
  * Why `options` cannot be written, naming the first option outside its documented values:
- * `effort` an integer from 0 to 6, `lossless` a boolean and `metadata` `"strip"` or `"keep"`.
+ * `quality` and `alphaQuality` numbers from 0 to 100, `effort` an integer from 0 to 6,
+ * `lossless` a boolean and `metadata` `"strip"` or `"keep"`.
  */
 function invalidOptions(options: WebP.EncodeOptions): ImageError | undefined {
-	let { lossless, effort, metadata } = options;
-	if (metadata !== undefined && metadata !== "strip" && metadata !== "keep") {
-		return unsupported(`options.metadata must be "strip" or "keep", got ${String(metadata)}`);
+	let { quality, alphaQuality, lossless, effort, metadata } = options;
+	if (quality !== undefined && !inRange(quality, 0, 100)) {
+		return unsupported(`options.quality must be a number from 0 to 100, got ${String(quality)}`);
+	}
+	if (alphaQuality !== undefined && !inRange(alphaQuality, 0, 100)) {
+		let value = String(alphaQuality);
+		return unsupported(`options.alphaQuality must be a number from 0 to 100, got ${value}`);
 	}
 	if (effort !== undefined && !(Number.isInteger(effort) && inRange(effort, 0, 6))) {
 		return unsupported(`options.effort must be an integer from 0 to 6, got ${String(effort)}`);
@@ -83,8 +92,8 @@ function invalidOptions(options: WebP.EncodeOptions): ImageError | undefined {
 	if (lossless !== undefined && typeof lossless !== "boolean") {
 		return unsupported(`options.lossless must be a boolean, got ${String(lossless)}`);
 	}
-	if (lossless !== true) {
-		return unsupported("Lossy WebP encoding is not available yet; pass lossless: true");
+	if (metadata !== undefined && metadata !== "strip" && metadata !== "keep") {
+		return unsupported(`options.metadata must be "strip" or "keep", got ${String(metadata)}`);
 	}
 	return undefined;
 }
@@ -137,10 +146,25 @@ function* encodeFile(
 	kept: KeptMetadata,
 ): Generator<number, Uint8Array> {
 	let { width, height } = image;
-	let pixels = yield* argbPixels(image);
-	let alpha = usesAlpha(pixels);
-	let stream = yield* encodeLossless(pixels, width, height, options.effort ?? 4, true);
-	return container(width, height, alpha, [["VP8L", stream]], kept);
+	let effort = options.effort ?? 4;
+	if (options.lossless) {
+		let pixels = yield* argbPixels(image);
+		let alpha = usesAlpha(pixels);
+		let stream = yield* encodeLossless(pixels, width, height, effort, true);
+		return container(width, height, alpha, [["VP8L", stream]], kept);
+	}
+	let alpha = hasAlpha(image);
+	let chunks: Array<readonly [string, Uint8Array]> = [];
+	if (alpha) chunks.push(["ALPH", yield* encodeAlpha(image, options.alphaQuality ?? 100, effort)]);
+	chunks.push(["VP8 ", yield* encodeLossy(image, options.quality ?? 80, effort, alpha)]);
+	return container(width, height, alpha, chunks, kept);
+}
+
+/** Whether any pixel of `image` is less than opaque. */
+function hasAlpha(image: Image): boolean {
+	let { data } = image;
+	for (let at = 3; at < data.length; at += 4) if ((data[at] as number) < 255) return true;
+	return false;
 }
 
 /**

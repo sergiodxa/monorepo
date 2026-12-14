@@ -305,7 +305,7 @@ references live at [sdxc.dev](https://sdxc.dev).
 | [@sdxc/qr](packages/qr)                         | QR Code Model 2 encoder with optimal segmentation, SVG path data and a remix/component renderer               |
 | [@sdxc/raster](packages/raster)                 | 2D canvas for Workers: antialiased paths, gradients, masks and text, out to RGBA pixels for any image codec   |
 | [@sdxc/semver](packages/semver)                 | SemVer 2.0.0 parsing, precedence ordering and range-free version comparisons                                  |
-| [@sdxc/webp](packages/webp)                     | WebP decoder for lossy, lossless and alpha images in TypeScript, with no WebAssembly                          |
+| [@sdxc/webp](packages/webp)                     | WebP decoder and encoder for lossy, lossless and alpha images in TypeScript, with no WebAssembly              |
 | [@sdxc/xml](packages/xml)                       | XML parser and serializer for RSS-style feeds                                                                 |
 | [@sdxc/yaml](packages/yaml)                     | YAML reading and writing over a documented subset                                                             |
 | [@sdxc/zip](packages/zip)                       | Streaming ZIP archive writer with CRC-32, storing every entry uncompressed                                    |
