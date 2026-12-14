@@ -275,7 +275,7 @@ function drawReference(target: Float32Array, list: Step[]): void {
 	}
 }
 
-/** Premultiplied floats as straight bytes, rounding as `toImage()` documents. */
+/** Premultiplied floats as straight bytes, rounding as `render()` documents. */
 function toBytes(pixels: Float32Array): Uint8ClampedArray {
 	let data = new Uint8ClampedArray(pixels.length);
 	for (let index = 0; index < pixels.length; index += 4) {
