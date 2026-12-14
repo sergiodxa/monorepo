@@ -8,10 +8,16 @@
  */
 import type { Image } from "@sdxc/image";
 
+import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { Canvas } from "./canvas.js";
 import { imagePattern } from "./paint.js";
+
+/** The canvas's pixels, rendered wherever the default sends a canvas of its size. */
+async function rendered(canvas: Canvas): Promise<Image> {
+	return unwrap(await canvas.render());
+}
 
 /**
  * An opaque image of one-pixel stripes over a slow gradient, the worst case for aliasing: a
@@ -102,26 +108,29 @@ function pointSampled(
 }
 
 describe("minified image patterns", () => {
-	test.each([0.35, 0.26, 0.13, 0.6])("at %f stays within 4 steps of the area average", (scale) => {
-		let image = stripes(256, 192);
-		let width = Math.floor(256 * scale);
-		let height = Math.floor(192 * scale);
-		let canvas = new Canvas(width, height);
-		canvas.fillRect(
-			0,
-			0,
-			width,
-			height,
-			imagePattern({ image, transform: [scale, 0, 0, scale, 0, 0] }),
-		);
-		let reference = supersampled(image, scale, width, height);
-		let drawn = meanError(canvas.toImage().data, reference);
-		let aliased = meanError(pointSampled(image, scale, width, height), reference);
-		expect(drawn).toBeLessThan(4);
-		expect(aliased).toBeGreaterThan(drawn * 3);
-	});
+	test.each([0.35, 0.26, 0.13, 0.6])(
+		"at %f stays within 4 steps of the area average",
+		async (scale) => {
+			let image = stripes(256, 192);
+			let width = Math.floor(256 * scale);
+			let height = Math.floor(192 * scale);
+			let canvas = new Canvas(width, height);
+			canvas.fillRect(
+				0,
+				0,
+				width,
+				height,
+				imagePattern({ image, transform: [scale, 0, 0, scale, 0, 0] }),
+			);
+			let reference = supersampled(image, scale, width, height);
+			let drawn = meanError((await rendered(canvas)).data, reference);
+			let aliased = meanError(pointSampled(image, scale, width, height), reference);
+			expect(drawn).toBeLessThan(4);
+			expect(aliased).toBeGreaterThan(drawn * 3);
+		},
+	);
 
-	test("a rotated, minified image is filtered too", () => {
+	test("a rotated, minified image is filtered too", async () => {
 		let image = stripes(128, 128);
 		let canvas = new Canvas(64, 64);
 		let angle = Math.PI / 2;
@@ -129,13 +138,13 @@ describe("minified image patterns", () => {
 		let cos = Math.cos(angle) * scale;
 		let sin = Math.sin(angle) * scale;
 		canvas.fillRect(0, 0, 64, 64, imagePattern({ image, transform: [cos, sin, -sin, cos, 32, 0] }));
-		let { data } = canvas.toImage();
+		let { data } = await rendered(canvas);
 		let reds = [];
 		for (let y = 4; y < 28; y++) reds.push(data[(y * 64 + 16) * 4] ?? 0);
 		expect(Math.max(...reds) - Math.min(...reds)).toBeLessThan(40);
 	});
 
-	test("an image shrunk past its last halving keeps its full colour", () => {
+	test("an image shrunk past its last halving keeps its full colour", async () => {
 		let data = new Uint8ClampedArray(5 * 3 * 4);
 		for (let index = 0; index < data.length; index += 4) data.set([255, 0, 0, 255], index);
 		let canvas = new Canvas(4, 4);
@@ -146,19 +155,19 @@ describe("minified image patterns", () => {
 			4,
 			imagePattern({ image: { width: 5, height: 3, data }, transform: [0.01, 0, 0, 0.01, 0, 0] }),
 		);
-		expect(Array.from(canvas.toImage().data.slice(0, 4))).toEqual([255, 0, 0, 255]);
+		expect(Array.from((await rendered(canvas)).data.slice(0, 4))).toEqual([255, 0, 0, 255]);
 	});
 
-	test("an image at its size or larger stays bilinear and exact", () => {
+	test("an image at its size or larger stays bilinear and exact", async () => {
 		let image = stripes(8, 8);
 		let canvas = new Canvas(8, 8);
 		canvas.fillRect(0, 0, 8, 8, imagePattern({ image }));
-		expect(canvas.toImage().data).toEqual(image.data);
+		expect((await rendered(canvas)).data).toEqual(image.data);
 	});
 });
 
 describe("image reuse", () => {
-	test("filling the same image again draws the same pixels", () => {
+	test("filling the same image again draws the same pixels", async () => {
 		let image = stripes(200, 100);
 		let pattern = imagePattern({ image, transform: [0.3, 0, 0, 0.3, 1, 2] });
 		let first = new Canvas(64, 32);
@@ -166,10 +175,10 @@ describe("image reuse", () => {
 		let second = new Canvas(64, 32);
 		second.fillRect(0, 0, 64, 32, pattern);
 		second.fillRect(0, 0, 64, 32, pattern);
-		expect(second.toImage().data).toEqual(first.toImage().data);
+		expect((await rendered(second)).data).toEqual((await rendered(first)).data);
 	});
 
-	test("a new Image object with changed pixels draws the change", () => {
+	test("a new Image object with changed pixels draws the change", async () => {
 		let image = stripes(64, 64);
 		let canvas = new Canvas(16, 16);
 		canvas.fillRect(0, 0, 16, 16, imagePattern({ image, transform: [0.25, 0, 0, 0.25, 0, 0] }));
@@ -182,15 +191,15 @@ describe("image reuse", () => {
 			16,
 			imagePattern({ image: { ...image, data }, transform: [0.25, 0, 0, 0.25, 0, 0] }),
 		);
-		expect(canvas.toImage().data[0]).toBe(0);
+		expect((await rendered(canvas)).data[0]).toBe(0);
 	});
 
-	test("a translucent image is never treated as opaque", () => {
+	test("a translucent image is never treated as opaque", async () => {
 		let image = stripes(64, 64);
 		image.data[3] = 0;
 		let canvas = new Canvas(16, 16);
 		canvas.fillRect(0, 0, 16, 16, { r: 0, g: 0, b: 1, a: 1 });
 		canvas.fillRect(0, 0, 16, 16, imagePattern({ image, transform: [0.25, 0, 0, 0.25, 0, 0] }));
-		expect(canvas.toImage().data[2]).toBeGreaterThan(0);
+		expect((await rendered(canvas)).data[2]).toBeGreaterThan(0);
 	});
 });

@@ -13,7 +13,7 @@ and the browser. Two companions complete it:
 
 - [`@sdxc/font`](https://www.npmjs.com/package/@sdxc/font), which installs alongside, supplies
   the fonts text is set in.
-- `toImage()` returns an [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image) `Image`, which
+- `render()` resolves to an [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image) `Image`, which
   [`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png),
   [`@sdxc/jpeg`](https://www.npmjs.com/package/@sdxc/jpeg) or
   [`@sdxc/webp`](https://www.npmjs.com/package/@sdxc/webp) encodes, whichever you install.
@@ -25,14 +25,37 @@ and the browser. Two companions complete it:
 ```typescript
 import { encode } from "@sdxc/png/encode";
 import { Canvas, color, Path } from "@sdxc/raster";
+import { isFailure } from "@sdxc/result";
 
 let canvas = new Canvas(1200, 630);
 canvas.fillRect(0, 0, 1200, 630, color("#0b0c10"));
 canvas.fillPath(Path.roundedRect(100, 100, 400, 200, 24), color("oklch(0.52 0.17 275)"));
 
-let encoded = encode(canvas.toImage());
-return new Response(encoded.stream(), { headers: { "content-type": "image/png" } });
+let image = await canvas.render();
+if (isFailure(image)) return new Response(image.error.message, { status: 500 });
+return new Response(encode(image.data).stream(), { headers: { "content-type": "image/png" } });
 ```
+
+Drawing calls record what to draw and return at once. `render()` draws the recording into
+pixels and can be called again after more drawing.
+
+### Render off the request thread
+
+A full card is 10–30 ms of drawing. On Node, Bun and browsers, `render()` sends a recording that
+large to a worker thread from [`@sdxc/threads`](https://www.npmjs.com/package/@sdxc/threads), so
+the calling thread stays free for other requests. A small one is drawn where it is called.
+
+```typescript
+import { Pool } from "@sdxc/threads";
+
+await canvas.render({ thread: false }); // always here, yielding between drawing calls
+await canvas.render({ thread: true }); // always on the shared pool
+await canvas.render({ thread: new Pool({ size: 2 }), signal: request.signal });
+```
+
+Cloudflare Workers have no threads, so there every render is drawn in place, yielding to other
+requests between drawing calls. A bundle must split dynamic imports into chunks (`bun build
+--splitting`, Vite) for a thread to load the renderer; a single-file bundle draws in place.
 
 ### Gradients and masks
 
@@ -112,9 +135,9 @@ canvas.fillPath(
 
 ### `Canvas`
 
-A fixed-size image to draw on. Pixels are premultiplied floats blended source-over in sRGB, as
-browsers composite, and become bytes only on output. Every method draws onto the innermost open
-layer, so any group of calls can be wrapped in `layer()` or `mask()` without changing them.
+A fixed-size image to draw on. Every method records onto the innermost open layer, so any group
+of calls can be wrapped in `layer()` or `mask()` without changing them. Pixels are premultiplied
+floats blended source-over in sRGB, as browsers composite, and become bytes only on output.
 
 #### `new Canvas(width: number, height: number)`
 
@@ -129,7 +152,8 @@ placed between two pixels renders as two half-strength ones, as in a browser.
 #### `canvas.fillPath(path: Path, paint: Raster.Paint, options?: Raster.FillOptions): void`
 
 Fills a path with exact-area antialiasing; `options.rule` is `"nonzero"` (default) or
-`"evenodd"` for overlapping contours.
+`"evenodd"` for overlapping contours. The path is copied, so changing it afterwards leaves this
+fill as recorded.
 
 #### `canvas.layer(options: Raster.LayerOptions, draw: () => void): void`
 
@@ -143,18 +167,27 @@ gradient to transparent fades the group out from its centre.
 
 #### `canvas.text(content: string, options: Raster.TextOptions): Raster.TextMetrics`
 
-Lays out and fills text, wrapping at spaces to `maxWidth`, shrinking toward `minSize` and then
-truncating with `…` to stay within `maxLines`. Each line fills as one path, so overlapping glyphs
-never double their ink. Returns the fitted size, lines and extent for placing what follows.
+Lays out text and records its fill, wrapping at spaces to `maxWidth`, shrinking toward `minSize`
+and then truncating with `…` to stay within `maxLines`. Each line fills as one path, so
+overlapping glyphs never double their ink. Returns the fitted size, lines and extent at once,
+for placing what follows.
 
 #### `canvas.measureText(content: string, options: Raster.TextOptions): Raster.TextMetrics`
 
 The metrics `text` would return for the same options, without drawing; `paint` is ignored.
 
-#### `canvas.toImage(): Image`
+#### `canvas.render(options?: Raster.RenderOptions): Promise<Result<Image, ImageError>>`
 
-The canvas as straight RGBA bytes, the `ImageData` layout every `@sdxc/image` codec encodes.
-Layers still open are left out.
+Draws everything recorded so far into straight RGBA bytes, the `ImageData` layout every
+`@sdxc/image` codec encodes, in an ordinary `ArrayBuffer` of its own. Layers still open are left
+out.
+
+- `options.thread`: unset, a render estimated at about 2 ms or more runs on the shared pool and a
+  smaller one here; `false` keeps it here, `true` uses the shared pool, a `Pool` uses that pool.
+- `options.signal`: stops the render, queued, running on a thread or drawing here.
+
+A failure is an `ImageError` with code `"aborted"` when the signal fired or the pool closed, or
+`"corrupt"` when the thread rendering it crashed.
 
 ### `Path`
 
@@ -225,8 +258,9 @@ placed on the canvas by a `matrix(a b c d e f)` transform (default identity).
   covers, so fine detail turns into its average tone instead of moiré.
 - Edges clamp, so a slightly larger shape shows no seam.
 
-The canvas reads an image's pixels once per `Image` object and reuses what it learned for later
-fills of the same object. To draw pixels you changed in place, pass a new `Image` object.
+The canvas reads an image's pixels when it renders, once per `Image` object however many fills
+use it, so keep the pixels unchanged until the render settles. A render on a thread copies them
+there and leaves yours as they are.
 
 ### Types
 
@@ -243,6 +277,7 @@ All in the `Raster` namespace:
 - `Raster.FillOptions`: `{ rule?: "nonzero" | "evenodd" }`
 - `Raster.LayerOptions`: `{ opacity?: number }`
 - `Raster.PathDataOptions`: `{ transform?: Matrix }`
+- `Raster.RenderOptions`: `{ signal?: AbortSignal; thread?: boolean | Pool }`
 - `Raster.TextMetrics`: `{ size, lines, width, height }`: the size after fitting, the lines as
   wrapped, the widest line and line count times line height, in pixels
 
@@ -351,7 +386,9 @@ export async function socialCard(post: {
 		paint: color("#c8c9d1"),
 	});
 
-	let card = encode(canvas.toImage(), { quality: 86, subsampling: "4:4:4" });
+	let image = await canvas.render();
+	if (isFailure(image)) return new Response(image.error.message, { status: 500 });
+	let card = encode(image.data, { quality: 86, subsampling: "4:4:4" });
 	return new Response(card.stream(), {
 		headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" },
 	});
@@ -427,11 +464,12 @@ import type { Font } from "@sdxc/font";
 
 import { encode } from "@sdxc/png/encode";
 import { Canvas, color, linearGradient, Path } from "@sdxc/raster";
+import { isFailure } from "@sdxc/result";
 
 const QUOTE_MARK =
 	"M0 64V36C0 16 10 4 30 0l4 8C22 12 17 20 17 32h15v32H0ZM40 64V36C40 16 50 4 70 0l4 8C62 12 57 20 57 32h15v32H40Z";
 
-export function quoteCard(font: Font, quote: string, author: string): Response {
+export async function quoteCard(font: Font, quote: string, author: string): Promise<Response> {
 	let canvas = new Canvas(1080, 1080);
 	let background = linearGradient({
 		from: [0, 0],
@@ -466,7 +504,9 @@ export function quoteCard(font: Font, quote: string, author: string): Response {
 		paint: color("#c4b5fd"),
 	});
 
-	return new Response(encode(canvas.toImage()).stream(), {
+	let image = await canvas.render();
+	if (isFailure(image)) return new Response(image.error.message, { status: 500 });
+	return new Response(encode(image.data).stream(), {
 		headers: { "content-type": "image/png" },
 	});
 }
@@ -481,8 +521,9 @@ points and back.
 ```typescript
 import { encode } from "@sdxc/png/encode";
 import { Canvas, color, linearGradient, Path, withAlpha } from "@sdxc/raster";
+import { isFailure } from "@sdxc/result";
 
-export function sparkline(values: number[], width = 240, height = 64): Response {
+export async function sparkline(values: number[], width = 240, height = 64): Promise<Response> {
 	let min = Math.min(...values);
 	let range = Math.max(...values) - min || 1;
 	let step = width / Math.max(values.length - 1, 1);
@@ -515,7 +556,9 @@ export function sparkline(values: number[], width = 240, height = 64): Response 
 	let [lastX, lastY] = points.at(-1) ?? [0, height];
 	canvas.fillPath(Path.roundedRect(lastX - 4, lastY - 4, 8, 8, 4), line);
 
-	return new Response(encode(canvas.toImage()).stream(), {
+	let image = await canvas.render();
+	if (isFailure(image)) return new Response(image.error.message, { status: 500 });
+	return new Response(encode(image.data).stream(), {
 		headers: { "content-type": "image/png" },
 	});
 }
@@ -564,7 +607,9 @@ export async function avatar(photo: ReadableStream<Uint8Array>, size = 256): Pro
 		imagePattern({ image: face.data, transform: [1, 0, 0, 1, inset, inset] }),
 	);
 
-	return new Response(encode(canvas.toImage()).stream(), {
+	let image = await canvas.render();
+	if (isFailure(image)) return new Response(image.error.message, { status: 500 });
+	return new Response(encode(image.data).stream(), {
 		headers: { "content-type": "image/png" },
 	});
 }
@@ -602,7 +647,9 @@ export async function poster(font: Font, title: string): Promise<Response> {
 		Path.roundedRect(card.x, card.y + 32, card.width, card.height, card.radius),
 		color("#00000099"),
 	);
-	let shadow = await blur(shadowCanvas.toImage(), { sigma: 28 }).image();
+	let shape = await shadowCanvas.render();
+	if (isFailure(shape)) return new Response(shape.error.message, { status: 500 });
+	let shadow = await blur(shape.data, { sigma: 28 }).image();
 	if (isFailure(shadow)) return new Response(shadow.error.message, { status: 500 });
 
 	let canvas = new Canvas(width, height);
@@ -651,7 +698,9 @@ export async function poster(font: Font, title: string): Promise<Response> {
 		paint: color("#0f172a"),
 	});
 
-	return new Response(encode(canvas.toImage()).stream(), {
+	let image = await canvas.render();
+	if (isFailure(image)) return new Response(image.error.message, { status: 500 });
+	return new Response(encode(image.data).stream(), {
 		headers: { "content-type": "image/png" },
 	});
 }
@@ -697,7 +746,9 @@ export async function watermark(
 		canvas.text(label, { ...text, paint: color("#fff") });
 	});
 
-	return new Response(encode(canvas.toImage(), { quality: 88 }).stream(), {
+	let marked = await canvas.render();
+	if (isFailure(marked)) return new Response(marked.error.message, { status: 500 });
+	return new Response(encode(marked.data, { quality: 88 }).stream(), {
 		headers: { "content-type": "image/jpeg" },
 	});
 }
@@ -705,7 +756,7 @@ export async function watermark(
 
 ## Pattern: Answer PNG, JPEG Or WebP From One Canvas
 
-`toImage()` hands every encoder the same pixels, so the format is a choice made per request:
+`render()` hands every encoder the same pixels, so the format is a choice made per request:
 WebP for clients that accept it, otherwise JPEG for photographic cards and PNG for flat ones.
 
 ```typescript
@@ -736,8 +787,8 @@ export function imageResponse(request: Request, image: Image, photographic: bool
 
 ## Performance
 
-The steps of a 1200 × 630 social card, each drawn on a new canvas and read back with
-`toImage()`, against:
+The steps of a 1200 × 630 social card, each drawn on a new canvas and rendered on the calling
+thread with `render({ thread: false })`, against:
 
 - [pureimage](https://www.npmjs.com/package/pureimage), the other canvas on npm written in
   JavaScript

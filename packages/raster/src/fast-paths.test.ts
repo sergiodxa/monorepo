@@ -8,6 +8,7 @@
  */
 import type { Image } from "@sdxc/image";
 
+import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import type { Shader } from "./paint.js";
@@ -17,6 +18,11 @@ import { Canvas } from "./canvas.js";
 import { compilePaint, imagePattern, linearGradient, radialGradient, shadeSpan } from "./paint.js";
 import { Path } from "./path.js";
 import { rasterize, windingCoverage } from "./rasterize.js";
+
+/** The canvas's pixels, rendered wherever the default sends a canvas of its size. */
+async function rendered(canvas: Canvas): Promise<Image> {
+	return unwrap(await canvas.render());
+}
 
 const WIDTH = 48;
 const HEIGHT = 36;
@@ -300,13 +306,16 @@ function firstDifference(
 }
 
 describe("fast paths match the per-pixel reference", () => {
-	test.each(Array.from({ length: 400 }, (_, index) => index + 1))("random scene %i", (seed) => {
-		let next = random(seed * 2654435761);
-		let list = steps(next, 0);
-		let canvas = new Canvas(WIDTH, HEIGHT);
-		drawCanvas(canvas, list);
-		let reference = new Float32Array(WIDTH * HEIGHT * 4);
-		drawReference(reference, list);
-		expect(firstDifference(canvas.toImage().data, toBytes(reference))).toBeUndefined();
-	});
+	test.each(Array.from({ length: 400 }, (_, index) => index + 1))(
+		"random scene %i",
+		async (seed) => {
+			let next = random(seed * 2654435761);
+			let list = steps(next, 0);
+			let canvas = new Canvas(WIDTH, HEIGHT);
+			drawCanvas(canvas, list);
+			let reference = new Float32Array(WIDTH * HEIGHT * 4);
+			drawReference(reference, list);
+			expect(firstDifference((await rendered(canvas)).data, toBytes(reference))).toBeUndefined();
+		},
+	);
 });

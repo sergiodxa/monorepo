@@ -33,7 +33,7 @@ export interface Coverage {
  * @param rule - `nonzero` clamps the winding sum; `evenodd` folds it so overlaps cancel
  */
 export function rasterize(
-	segments: readonly number[],
+	segments: ArrayLike<number>,
 	canvasWidth: number,
 	canvasHeight: number,
 	rule: "nonzero" | "evenodd" = "nonzero",

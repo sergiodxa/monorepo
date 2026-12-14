@@ -7,6 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Image } from "@sdxc/image";
+
+import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import type { Raster } from "./types.js";
@@ -14,6 +17,11 @@ import type { Raster } from "./types.js";
 import { Canvas } from "./canvas.js";
 import { color } from "./color.js";
 import { Path } from "./path.js";
+
+/** The canvas's pixels, rendered wherever the default sends a canvas of its size. */
+async function rendered(canvas: Canvas): Promise<Image> {
+	return unwrap(await canvas.render());
+}
 
 const RED = color("#f00");
 
@@ -26,20 +34,20 @@ function expectSamePath(actual: Path, expected: Path): void {
 }
 
 /** The area `path` covers when filled, in pixels. */
-function filledArea(path: Path, size = 200): number {
+async function filledArea(path: Path, size = 200): Promise<number> {
 	let canvas = new Canvas(size, size);
 	canvas.fillPath(path, RED);
-	let { data } = canvas.toImage();
+	let { data } = await rendered(canvas);
 	let total = 0;
 	for (let index = 3; index < data.length; index += 4) total += (data[index] ?? 0) / 255;
 	return total;
 }
 
 /** Whether the pixel at `(x, y)` is inked once `path` is filled. */
-function inks(path: Path, x: number, y: number, size = 100): boolean {
+async function inks(path: Path, x: number, y: number, size = 100): Promise<boolean> {
 	let canvas = new Canvas(size, size);
 	canvas.fillPath(path, RED);
-	return (canvas.toImage().data[(y * size + x) * 4 + 3] ?? 0) > 0;
+	return ((await rendered(canvas)).data[(y * size + x) * 4 + 3] ?? 0) > 0;
 }
 
 describe("lines", () => {
@@ -96,19 +104,19 @@ describe("curves", () => {
 		expectSamePath(Path.fromSVG("M0 0L10 0S20 10 20 0"), expected);
 	});
 
-	test("Q and q fill a parabola's area", () => {
+	test("Q and q fill a parabola's area", async () => {
 		/** A parabolic segment covers two thirds of the triangle's bounding box. */
 		let expected = (2 / 3) * 80 * 40;
 		let path = Path.fromSVG("M10 10Q50 90 90 10Z");
-		expect(filledArea(path) / expected).toBeCloseTo(1, 2);
+		expect((await filledArea(path)) / expected).toBeCloseTo(1, 2);
 		expectSamePath(path, new Path().moveTo(10, 10).quadTo(50, 90, 90, 10).close());
 		expectSamePath(Path.fromSVG("M10 10q40 80 80 0z"), path);
 	});
 
-	test("T reflects the previous quadratic control point", () => {
+	test("T reflects the previous quadratic control point", async () => {
 		let path = Path.fromSVG("M10 50Q30 90 50 50T90 50Z");
-		expect(inks(path, 30, 60)).toBe(true);
-		expect(inks(path, 70, 40)).toBe(true);
+		expect(await inks(path, 30, 60)).toBe(true);
+		expect(await inks(path, 70, 40)).toBe(true);
 		let relative = Path.fromSVG("m10 50q20 40 40 0t40 0z");
 		expectSamePath(relative, path);
 	});
@@ -122,34 +130,34 @@ describe("curves", () => {
 });
 
 describe("arcs", () => {
-	test("two half arcs fill a circle of area πr²", () => {
+	test("two half arcs fill a circle of area πr²", async () => {
 		let circle = Path.fromSVG("M10 100A90 90 0 1 0 190 100A90 90 0 1 0 10 100Z");
-		expect(filledArea(circle) / (Math.PI * 90 * 90)).toBeCloseTo(1, 2);
+		expect((await filledArea(circle)) / (Math.PI * 90 * 90)).toBeCloseTo(1, 2);
 		let relative = Path.fromSVG("m10 100a90 90 0 1 0 180 0a90 90 0 1 0-180 0z");
 		expectSamePath(relative, circle);
 	});
 
-	test("the sweep flag picks the side the arc bulges to", () => {
+	test("the sweep flag picks the side the arc bulges to", async () => {
 		let clockwise = Path.fromSVG("M10 50A40 40 0 0 1 90 50Z");
-		expect(inks(clockwise, 50, 20)).toBe(true);
-		expect(inks(clockwise, 50, 80)).toBe(false);
+		expect(await inks(clockwise, 50, 20)).toBe(true);
+		expect(await inks(clockwise, 50, 80)).toBe(false);
 		let counter = Path.fromSVG("M10 50A40 40 0 0 0 90 50Z");
-		expect(inks(counter, 50, 20)).toBe(false);
-		expect(inks(counter, 50, 80)).toBe(true);
+		expect(await inks(counter, 50, 20)).toBe(false);
+		expect(await inks(counter, 50, 80)).toBe(true);
 	});
 
-	test("the large-arc flag picks the longer of the two arcs", () => {
+	test("the large-arc flag picks the longer of the two arcs", async () => {
 		let angle = 2 * Math.asin(0.8);
 		let small = 1250 * (angle - Math.sin(angle));
 		let options: Raster.PathDataOptions = { transform: [1, 0, 0, 1, 50, 50] };
-		let short = filledArea(Path.fromSVG("M10 50A50 50 0 0 1 90 50Z", options));
-		let long = filledArea(Path.fromSVG("M10 50A50 50 0 1 1 90 50Z", options));
+		let short = await filledArea(Path.fromSVG("M10 50A50 50 0 0 1 90 50Z", options));
+		let long = await filledArea(Path.fromSVG("M10 50A50 50 0 1 1 90 50Z", options));
 		expect(short / small).toBeCloseTo(1, 2);
 		expect(long / (Math.PI * 2500 - small)).toBeCloseTo(1, 2);
 	});
 
-	test("radii too small to reach the endpoint grow to a half circle", () => {
-		let area = filledArea(Path.fromSVG("M10 50A1 1 0 0 1 90 50Z"));
+	test("radii too small to reach the endpoint grow to a half circle", async () => {
+		let area = await filledArea(Path.fromSVG("M10 50A1 1 0 0 1 90 50Z"));
 		expect(area / ((Math.PI * 40 * 40) / 2)).toBeCloseTo(1, 2);
 	});
 
@@ -203,11 +211,11 @@ describe("transform", () => {
 		);
 	});
 
-	test("carries arcs through the transform", () => {
+	test("carries arcs through the transform", async () => {
 		let circle = Path.fromSVG("M-1 0A1 1 0 1 0 1 0A1 1 0 1 0-1 0Z", {
 			transform: [40, 0, 0, 40, 50, 50],
 		});
-		expect(filledArea(circle, 100) / (Math.PI * 1600)).toBeCloseTo(1, 2);
+		expect((await filledArea(circle, 100)) / (Math.PI * 1600)).toBeCloseTo(1, 2);
 	});
 });
 

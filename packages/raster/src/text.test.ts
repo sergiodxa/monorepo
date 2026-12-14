@@ -9,11 +9,19 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import type { Image } from "@sdxc/image";
+
 import { parseFont } from "@sdxc/font";
+import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { Canvas } from "./canvas.js";
 import { color } from "./color.js";
+
+/** The canvas's pixels, rendered wherever the default sends a canvas of its size. */
+async function rendered(canvas: Canvas): Promise<Image> {
+	return unwrap(await canvas.render());
+}
 
 /** Inter Regular, the face `@sdxc/font` tests against. */
 const FONT = (() => {
@@ -27,8 +35,8 @@ const FONT = (() => {
 const WHITE = color("#fff");
 
 /** The leftmost and rightmost columns holding any ink, or `null` for a blank canvas. */
-function inkedColumns(canvas: Canvas): [number, number] | null {
-	let { data, height, width } = canvas.toImage();
+async function inkedColumns(canvas: Canvas): Promise<[number, number] | null> {
+	let { data, height, width } = await rendered(canvas);
 	let left = Infinity;
 	let right = -Infinity;
 	for (let y = 0; y < height; y++) {
@@ -115,40 +123,40 @@ describe("measureText", () => {
 });
 
 describe("text", () => {
-	test("draws ink where the text is", () => {
+	test("draws ink where the text is", async () => {
 		let canvas = new Canvas(200, 60);
 		canvas.text("Hello", { font: FONT, size: 32, x: 10, y: 40, paint: WHITE });
-		let columns = inkedColumns(canvas);
+		let columns = await inkedColumns(canvas);
 		expect(columns).not.toBeNull();
 		expect(columns?.[0]).toBeGreaterThanOrEqual(10);
 		expect(columns?.[1]).toBeLessThan(10 + FONT.measure("Hello", 32) + 2);
 	});
 
-	test("centres and end-aligns about x", () => {
+	test("centres and end-aligns about x", async () => {
 		let centred = new Canvas(400, 60);
 		centred.text("Centre", { font: FONT, size: 32, x: 200, y: 40, align: "center", paint: WHITE });
-		let [left = 0, right = 0] = inkedColumns(centred) ?? [];
+		let [left = 0, right = 0] = (await inkedColumns(centred)) ?? [];
 		expect(Math.abs(200 - left - (right - 200))).toBeLessThan(6);
 
 		let ended = new Canvas(400, 60);
 		ended.text("End", { font: FONT, size: 32, x: 390, y: 40, align: "end", paint: WHITE });
-		expect(inkedColumns(ended)?.[1]).toBeLessThanOrEqual(390);
-		expect(inkedColumns(ended)?.[1]).toBeGreaterThan(380);
+		expect((await inkedColumns(ended))?.[1]).toBeLessThanOrEqual(390);
+		expect((await inkedColumns(ended))?.[1]).toBeGreaterThan(380);
 	});
 
-	test("without a paint it only measures", () => {
+	test("without a paint it only measures", async () => {
 		let canvas = new Canvas(200, 60);
 		let metrics = canvas.text("Hello", { font: FONT, size: 32, x: 10, y: 40 });
 		expect(metrics.lines).toEqual(["Hello"]);
-		expect(inkedColumns(canvas)).toBeNull();
+		expect(await inkedColumns(canvas)).toBeNull();
 	});
 });
 
-describe("toImage", () => {
-	test("returns straight RGBA the size of the canvas", () => {
+describe("render", () => {
+	test("returns straight RGBA the size of the canvas", async () => {
 		let canvas = new Canvas(4, 3);
 		canvas.fillRect(0, 0, 4, 3, WHITE);
-		let image = canvas.toImage();
+		let image = await rendered(canvas);
 		expect(image).toMatchObject({ width: 4, height: 3 });
 		expect(image.data.length).toBe(4 * 3 * 4);
 		expect([...image.data.subarray(0, 4)]).toEqual([255, 255, 255, 255]);

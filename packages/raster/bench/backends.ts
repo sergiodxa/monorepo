@@ -11,6 +11,7 @@ import type { Image } from "@sdxc/image";
 
 import { createCanvas, GlobalFonts, ImageData } from "@napi-rs/canvas";
 import { Resvg } from "@resvg/resvg-js";
+import { unwrap } from "@sdxc/result";
 import * as PImage from "pureimage";
 
 import type { Raster } from "../src/index.js";
@@ -94,12 +95,15 @@ export function drawRaster(canvas: Canvas, scene: Scene, ops: Op[]): void {
 	}
 }
 
-/** The scene drawn by `@sdxc/raster`, ending in the straight RGBA bytes `toImage()` returns. */
-export function prepareRaster(scene: Scene): () => Uint8ClampedArray {
-	return () => {
+/**
+ * The scene drawn by `@sdxc/raster` on the calling thread, ending in the straight RGBA bytes
+ * `render()` resolves to, so the timing compares drawing work with the other libraries'.
+ */
+export function prepareRaster(scene: Scene): () => Promise<Uint8ClampedArray> {
+	return async () => {
 		let canvas = new Canvas(scene.width, scene.height);
 		drawRaster(canvas, scene, scene.ops);
-		return canvas.toImage().data;
+		return unwrap(await canvas.render({ thread: false })).data;
 	};
 }
 

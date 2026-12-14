@@ -8,7 +8,7 @@
  */
 
 import type { Font } from "@sdxc/font";
-import type { Image } from "@sdxc/image";
+import type { Image, ImageCodec } from "@sdxc/image";
 
 export namespace Raster {
 	/** An sRGB colour with straight alpha, every channel in `0–1`. */
@@ -109,6 +109,19 @@ export namespace Raster {
 		kerning?: boolean;
 		/** Required by `text`, ignored by `measureText`. */
 		paint?: Paint;
+	}
+
+	/** When a render stops, and where it runs. */
+	export interface RenderOptions {
+		/** Stops the render: a queued or running job ends and the result is an `"aborted"` failure. */
+		signal?: AbortSignal;
+		/**
+		 * Where the recording replays. Unset, a render estimated at about 2 ms of work or more goes
+		 * to the shared `@sdxc/threads` pool and a smaller one runs here in slices; `false` keeps it
+		 * here, `true` uses the shared pool, and a `Pool` uses that pool. Cloudflare Workers have no
+		 * threads, so every render runs here.
+		 */
+		thread?: ImageCodec.Thread;
 	}
 
 	/** Where text landed, so a caller can place what follows it. */

@@ -305,6 +305,71 @@ is the longest a 1 ms interval fired late, and CPU is the calling thread's own t
 - Ten posters at once finish only 10–20% sooner: their deflating runs on libuv's four threads
   either way. A request served meanwhile waits under 1 ms at p95 instead of about 60 ms.
 
+As built for `@sdxc/raster`:
+
+- Every drawing call appends to one `Float64Array`: an op code, the command's estimated cost in
+  nanoseconds, then its operands, which are coordinates, a paint's numbers (a tag, then a
+  colour, a gradient's geometry and stops, or an image's index and transform), a path's
+  flattened edges, or a text line's glyph slots and origins. Float64 keeps every bit the caller
+  passed. A job is three typed arrays and a list of images, so it crosses to a thread in a few
+  buffer copies, with no object per command to clone.
+- The calling thread and a thread run the same replay over the same job, so their pixels are
+  identical by construction. The whole pixel suite runs a second time with every render forced
+  onto a thread, and a shared suite compares both byte for byte on Node, Bun and Chromium.
+- Text is laid out on the calling thread as it is recorded, so `text()` and `measureText()`
+  still return metrics synchronously for layout code. A line records its glyph ids and pen
+  positions. Fonts never cross: `Font` keeps its file private, and a variable instance or a
+  collection member cannot be rebuilt from the file alone. The canvas ships each glyph's outline
+  in font units instead, packed once per font and glyph in a `WeakMap` every canvas shares, and
+  the thread scales and flattens it with `Font.path`'s arithmetic. A thread imports no font
+  parser and parses nothing, on its first render or any later one; a card's outlines are a few
+  tens of kilobytes copied with the job.
+- An image an image pattern names is registered once per canvas. A threaded render copies its
+  pixels once and transfers the copy, so the caller's `Image` stays usable for later renders;
+  the thread builds the minification halvings per render. Inline, the caller's own objects are
+  sampled and their halvings cached per object, as before. Both read pixels when `render()`
+  runs, not when a fill is recorded.
+- The result's `data` is allocated by whichever thread replayed and, from a thread,
+  transferred back, so it is always an ordinary `ArrayBuffer`, never shared memory.
+- `thread` follows the codecs. Unset, a render goes to the pool when its estimate reaches 2 ms:
+  per pixel by paint (0.3 ns copying an opaque colour to 5 ns sampling an image), coverage per
+  pixel of a path's box, 40 ns an edge, 25 µs a glyph, a layer's allocation and composite, an
+  image's halvings, and 3.5 ns a pixel to allocate and quantise the canvas. Calibrated on Bun,
+  estimates land within 2× of measured times. A 1200 × 630 canvas alone is 2.6 ms, so every
+  card goes to the pool, while icons and QR-sized canvases stay inline.
+- Inline, the replay yields through `@sdxc/image`'s slicer between commands and between 64-row
+  bands of quantising, counting estimated nanoseconds where workerd's clock stands still. A
+  single command still runs whole.
+- Raster keeps its own small offloading in `render.ts` rather than `@sdxc/image/thread`'s
+  `Offloader`, since a render is one call with no port to stream over. It keeps the same rules: a
+  handler file a single-file bundle folded into the caller's, or one a thread cannot load, sends
+  renders inline. The handler answers what its replay threw as a value, so a `failed` task means
+  only that the file did not load.
+- Failures are `ImageError`s of format `"raster"`: `aborted` for the signal or a closed pool,
+  `corrupt` for a crashed thread (the `ThreadError` as `cause`) or a replay that threw.
+- A task handler that draws already runs on a thread, so it passes `thread: false`; raster does
+  not detect that it runs on a worker.
+
+Measured on an Apple M5 under a load average of 15–30 from other work, bundled with
+`bun build --splitting`, inline and threaded runs alternating, median milliseconds with the
+worst run in parentheses for the block. A card fetches a 1200 × 800 JPEG from a local server,
+decodes it, and draws a linear and a radial gradient, the photo in a rounded slot, a three-line
+title in a CFF serif and a byline in a TrueType sans; inline decodes and renders with
+`thread: false`, threaded leaves both unset:
+
+| Job (Bun 1.4.5 / Node 26.15.0)       | Inline      | Threaded    |
+| ------------------------------------ | ----------- | ----------- |
+| one card, wall                       | 33.0 / 34.3 | 35.0 / 33.8 |
+| one card, longest block              | 16.9 / 14.2 | 1.7 / 2.0   |
+| one card, worst block of 15 runs     | 45.8 / 18.3 | 3.8 / 3.1   |
+| 10 cards at once, total wall         | 298 / 293   | 115 / 125   |
+| p95 of a trivial request during them | 69 / 114    | 0.5 / 6.6   |
+
+- The calling thread's longest block falls from one gradient fill's 14–17 ms to about 2 ms,
+  most of it recording the text and copying the photo for the thread.
+- Ten cards at once finish 2.3–2.6× sooner on four threads, and a request served meanwhile
+  waits 0.5–7 ms at p95 instead of 69–114 ms.
+
 ### 4. `@sdxc/image/resize` scales images with a filter that does not alias
 
 Resizing ships as a subpath of `@sdxc/image` rather than its own package
@@ -399,8 +464,10 @@ the same bytes give the same pixels on every runtime.
       encoding on it, tested on Node, Bun, Chromium and workerd, and in bundles
 - [x] Step 3: pdf's image work on the pool, with `maxDpi` from step 4, tested on Node, Bun,
       Chromium and workerd, and in bundles
-- [ ] Step 3: `@sdxc/png` and `@sdxc/webp` on the pool, raster's recorded `render()`, and a
-      decode piped into an encode without passing through the calling thread
+- [x] Step 3: raster's recorded `render()`, tested on Node, Bun, Chromium and workerd, and in
+      bundles
+- [ ] Step 3: `@sdxc/png` and `@sdxc/webp` on the pool, and a decode piped into an encode
+      without passing through the calling thread
 - [ ] Steps 4–5
 
 ## Alternatives Considered

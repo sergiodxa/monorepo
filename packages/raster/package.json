@@ -13,7 +13,9 @@
 	"dependencies": {
 		"@sdxc/font": "workspace:*",
 		"@sdxc/iife": "workspace:*",
-		"@sdxc/image": "workspace:*"
+		"@sdxc/image": "workspace:*",
+		"@sdxc/result": "workspace:*",
+		"@sdxc/threads": "workspace:*"
 	},
 	"devDependencies": {
 		"@napi-rs/canvas": "1.2.1",
