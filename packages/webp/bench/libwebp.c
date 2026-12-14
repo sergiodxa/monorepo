@@ -1,5 +1,5 @@
 /*
- * Times libwebp for the bench:images runner: WebPDecodeRGBA on a file, or WebPEncodeRGBA
+ * Times libwebp for `sdxc-bench compare`: WebPDecodeRGBA on a file, or WebPEncodeRGBA
  * (quality 0-100) or WebPEncodeLosslessRGBA (quality -1) on raw RGBA pixels. Runs for
  * warmup_ms, then prints the milliseconds of each timed call, one per line, until at least
  * time_ms have passed and min_samples calls were timed.

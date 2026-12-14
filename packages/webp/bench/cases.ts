@@ -11,19 +11,18 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import type { BenchCase, Suite } from "@sdxc/bench";
 import type { Image } from "@sdxc/image";
 
 import { encodeWebP as encodeSlim } from "@graysonlang/slim-webp-enc";
 import encodeJsquash, { init as initJsquash } from "@jsquash/webp/encode.js";
 import { WebPDecoder } from "@lvcabral/libwebp/libwebp.mjs";
+import { defineCase } from "@sdxc/bench";
 import { isFailure, unwrap, wrap } from "@sdxc/result";
 import { decode as decodeTsWebP, encode as encodeTsWebP } from "@stacksjs/ts-webp";
 import { Vp8LossyEncoder } from "picowebpjs";
 import sharp from "sharp";
 
-import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
-
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { decode } from "../src/decode.js";
 import { encode } from "../src/encode.js";
 
@@ -289,6 +288,7 @@ function samePixels(output: unknown, reference: unknown): string | undefined {
 /** The files, one row per runtime under each, with libwebp's native time beside the first. */
 export const SUITE: Suite = {
 	layout: "rows",
+	external: ["sharp", "@jsquash/webp"],
 	rowHeader: "File",
 	verify,
 	cases: [

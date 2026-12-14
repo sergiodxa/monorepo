@@ -12,9 +12,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isFailure, wrap } from "@sdxc/result";
+import type { SampleOptions } from "@sdxc/bench";
 
-import type { SampleOptions } from "../../../scripts/bench-images/suite.js";
+import { isFailure, wrap } from "@sdxc/result";
 
 /** The harness source, beside this file. */
 const SOURCE = fileURLToPath(new URL("./libwebp.c", import.meta.url));
