@@ -17,7 +17,7 @@ import type { Image } from "../src/index.js";
 
 import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { card, photo } from "../../png/bench/fixtures.js";
-import { encode } from "../../png/src/index.js";
+import { encode } from "../../png/src/encode.js";
 import { quantize } from "../src/transform/index.js";
 
 /** A photographic social card, decoded once by `sharp` into RGBA. */
