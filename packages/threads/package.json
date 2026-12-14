@@ -23,6 +23,7 @@
 		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {
+		"@sdxc/bench": "workspace:*",
 		"piscina": "5.4.0",
 		"tinypool": "2.2.0"
 	}

@@ -1,18 +1,19 @@
 /**
  * Every case the thread pool benchmarks time, against piscina and tinypool with the same pool
  * size and the same jobs: one warm round trip with no data, a 1200×630 RGBA buffer copied and
- * transferred, and a burst of short CPU-bound jobs. `bun run bench:images` reads this list.
+ * transferred, and a burst of short CPU-bound jobs. `bun run bench --only threads` reads this
+ * list.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { BenchCase, Suite } from "@sdxc/bench";
+
+import { defineCase } from "@sdxc/bench";
 import { isFailure } from "@sdxc/result";
 import { Piscina } from "piscina";
 import { Tinypool } from "tinypool";
 
-import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
-
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { createThreads, Pool } from "../src/index.js";
 
 import * as handlers from "./jobs.js";
@@ -111,6 +112,7 @@ async function bounce(job: Runner): Promise<number> {
 /** The pool comparison, one table per runtime. */
 export const SUITE: Suite = {
 	layout: "tables",
+	external: ["piscina", "tinypool"],
 	cases: [
 		poolCase("round trip, no data", (job) => job.run("echo", 1)),
 		poolCase("round trip, 1200×630 RGBA copied", (job) =>
