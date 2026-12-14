@@ -9,7 +9,7 @@
 
 import type { Font } from "@sdxc/font";
 
-import { png } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import { Canvas, color, Path, radialGradient, TRANSPARENT, withAlpha } from "@sdxc/raster";
 
 import {
@@ -57,7 +57,7 @@ const HOST = new URL(SITE_ORIGIN).host;
  * @param fonts - The faces parsed for this isolate.
  * @returns The PNG, read with `bytes()` or `stream()`.
  */
-export function renderOgImage(fonts: OgImage.Fonts): ReturnType<typeof png.encode> {
+export function renderOgImage(fonts: OgImage.Fonts): ReturnType<typeof encode> {
 	let canvas = new Canvas(OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT);
 	canvas.fillRect(0, 0, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT, PALETTE.paper);
 	canvas.fillRect(
@@ -105,7 +105,7 @@ export function renderOgImage(fonts: OgImage.Fonts): ReturnType<typeof png.encod
 		paint: PALETTE.inkSoft,
 	});
 	drawHost(canvas, fonts.mono);
-	return png.encode(canvas.toImage());
+	return encode(canvas.toImage());
 }
 
 /** A faint grid that fades out from the middle, so the type stays the loudest thing. */
