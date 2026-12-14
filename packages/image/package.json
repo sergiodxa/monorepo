@@ -8,8 +8,9 @@
 		".": "./src/index.ts",
 		"./analyze": "./src/analyze/index.ts",
 		"./resize": "./src/resize/index.ts",
-		"./transform": "./src/transform/index.ts",
-		"./thread": "./src/thread/index.ts"
+		"./thread": "./src/thread/index.ts",
+		"./transcode": "./src/transcode/index.ts",
+		"./transform": "./src/transform/index.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"
@@ -19,6 +20,9 @@
 		"@sdxc/threads": "workspace:*"
 	},
 	"devDependencies": {
+		"@sdxc/jpeg": "workspace:*",
+		"@sdxc/png": "workspace:*",
+		"@sdxc/webp": "workspace:*",
 		"blurhash": "2.0.5",
 		"colorthief": "3.5.0",
 		"image-js": "1.7.1",

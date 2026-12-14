@@ -246,7 +246,7 @@ function intoImage<Decoded extends Image>(
  * failure; the job asks for each chunk as it needs it, so the input is read no faster than it
  * decodes, as it is inline.
  */
-async function forward(
+export async function forward(
 	reader: ReadableStreamDefaultReader<Uint8Array>,
 	send: Sender,
 ): Promise<void> {
@@ -382,9 +382,9 @@ export class RowSender<Decoded extends Image = Image> {
  * reads, ending or failing as the caller's own input did. `waiting` runs before each request,
  * so rows decoded so far reach the caller while the decode waits for bytes.
  */
-function inputStream(
+export function inputStream(
 	port: MessagePort,
-	request: DecodeRequest,
+	request: Pick<DecodeRequest, "chunks" | "ended">,
 	waiting: () => void,
 ): ReadableStream<Uint8Array> {
 	let pending = [...request.chunks];

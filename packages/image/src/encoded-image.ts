@@ -21,6 +21,12 @@ import { ImageEncodeProgressEvent, ImageErrorEvent, ProgressReporter } from "./e
 import { ImageError } from "./image.js";
 
 /**
+ * Passed as the source by an encode that writes a file it reads from elsewhere, such as a
+ * transcode's input: its job holds no pixels, and progress counts bytes alone.
+ */
+export const NO_SOURCE: unique symbol = Symbol("no source");
+
+/**
  * An encode, returned at once like a `Response` body. Readers may be called any number of
  * times in any order; `encoder` runs once, on the first call, and only for a source that keeps
  * the `Image` contract. An abort fails every reader with `"aborted"` and aborts the source too.
@@ -79,10 +85,13 @@ export class EncodedImage extends EventTarget {
 		let format = typeof codec === "string" ? codec : codec.format;
 		this.#format = format;
 		this.#mimeType = typeof codec === "string" ? "" : codec.mimeType;
-		this.#invalid = invalidSource(format, source);
-		this.#decoding = !this.#invalid && isDecodedImage(source);
-		this.#source = sourceOf(source, this.#invalid);
-		if (!this.#invalid && !this.#decoding) {
+		let sourceless = (source as unknown) === NO_SOURCE;
+		this.#invalid = sourceless ? undefined : invalidSource(format, source);
+		this.#decoding = !sourceless && !this.#invalid && isDecodedImage(source);
+		this.#source = sourceless
+			? failedDecode(new ImageError(format, "unsupported", "This encode reads no pixels"))
+			: sourceOf(source, this.#invalid);
+		if (!sourceless && !this.#invalid && !this.#decoding) {
 			this.#height = (source as Image).height;
 			this.#rows = this.#height;
 		}

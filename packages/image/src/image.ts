@@ -100,6 +100,12 @@ export interface ImageCodec<EncodeOptions = never, Decoded extends Image = Image
 		input: Image | DecodedImage,
 		options?: EncodeOptions & ImageCodec.RunOptions,
 	): EncodedImage;
+	/**
+	 * Loads the files a thread imports to run this codec inside a larger job on one thread, such
+	 * as a transcode; each resolves to a module of its own whose `default` names its URL. A codec
+	 * without them still transcodes, step by step on the calling thread.
+	 */
+	readonly modules?: ImageCodec.Modules<EncodeOptions>;
 }
 
 /** The types {@link ImageCodec} methods take. */
@@ -136,6 +142,33 @@ export namespace ImageCodec {
 
 	/** Where a decode or encode runs: the codec decides, here, the shared pool, or a given pool. */
 	export type Thread = boolean | Pool;
+
+	/**
+	 * The modules {@link ImageCodec.modules} loads, each a file a thread can import by the URL its
+	 * `default` export names, holding the codec's own `decode` or `encode`.
+	 *
+	 * @template EncodeOptions - The format's own encoder options
+	 */
+	export interface Modules<EncodeOptions = never> {
+		decode(): Promise<DecodeModule>;
+		encode?(): Promise<EncodeModule<EncodeOptions>>;
+	}
+
+	/** A module holding a codec's `decode`, as {@link Modules.decode} loads it. */
+	export interface DecodeModule {
+		readonly default: { readonly url: string };
+		decode(input: DecodedImage.Input, options?: RunOptions): DecodedImage;
+	}
+
+	/**
+	 * A module holding a codec's `encode`, as {@link Modules.encode} loads it.
+	 *
+	 * @template EncodeOptions - The format's own encoder options
+	 */
+	export interface EncodeModule<EncodeOptions = never> {
+		readonly default: { readonly url: string };
+		encode(input: Image | DecodedImage, options?: EncodeOptions & RunOptions): EncodedImage;
+	}
 }
 
 /**

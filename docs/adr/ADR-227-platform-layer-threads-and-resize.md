@@ -472,8 +472,9 @@ the same bytes give the same pixels on every runtime.
 - [x] Step 3: `@sdxc/png` and `@sdxc/webp` on the pool, with every inline WebP encode step
       yielding within the budget
 - [x] Step 4: `@sdxc/image/resize`, and `resize`, `blur`, `sharpen` and `quantize` on the pool
-- [ ] Step 3: a decode piped into an encode without passing through the calling thread, which
-      needs a transcode call, since a `DecodedImage` can still be read after an encode starts
+- [x] Step 3: a decode piped into an encode without passing through the calling thread, as
+      `@sdxc/image/transcode` ([ADR-232](./ADR-232-transcode-on-one-thread.md)), since a
+      `DecodedImage` can still be read after an encode starts
 - [ ] Step 5: native browser decoding
 
 ## Alternatives Considered

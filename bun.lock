@@ -1771,6 +1771,9 @@
         "@sdxc/threads": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/jpeg": "workspace:*",
+        "@sdxc/png": "workspace:*",
+        "@sdxc/webp": "workspace:*",
         "blurhash": "2.0.5",
         "colorthief": "3.5.0",
         "image-js": "1.7.1",

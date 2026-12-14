@@ -42,6 +42,33 @@ export interface OperationRequest {
 	options: Record<string, unknown>;
 }
 
+/** What a transcode on a thread starts with: where to find its codecs, its input so far, its steps. */
+export interface TranscodeRequest {
+	/** The output's format, which errors the thread raises itself report. */
+	format: string;
+	/** The URL of the module holding the source codec's `decode`. */
+	decode: string;
+	/** The URL of the module holding the target codec's `encode`. */
+	encode: string;
+	/** The bytes the caller read before handing the transcode over, copies it can keep. */
+	chunks: Uint8Array[];
+	/** Whether `chunks` are the whole file, so no more arrive on the port. */
+	ended: boolean;
+	/** The caller's `maxPixels`, absent for each step's default. */
+	maxPixels?: number;
+	/** The operations, each a name and the arguments after the source. */
+	operations: ReadonlyArray<readonly [string, ...unknown[]]>;
+	/** The target codec's own options. */
+	options: Record<string, unknown>;
+}
+
+/**
+ * The signature the transcode task is declared with: the job's port and its request.
+ *
+ * @example export default tasks({ image: { transcode: task<TranscodeTask>() } });
+ */
+export type TranscodeTask = (port: MessagePort, request: TranscodeRequest) => void;
+
 /**
  * The signature an image operation's task is declared with: the job's port and its request.
  *

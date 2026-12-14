@@ -16,13 +16,14 @@ Install the format packages you read alongside it:
 
 ## Usage
 
-The package has five entry points:
+The package has six entry points:
 
 | Entry point             | Exports                                                           |
 | ----------------------- | ----------------------------------------------------------------- |
 | `@sdxc/image`           | `Images`, `DecodedImage`, `EncodedImage`, `ImageError`, the types |
 | `@sdxc/image/transform` | crops, rotations, filters, tone and color operations, `quantize`  |
 | `@sdxc/image/resize`    | `resize`                                                          |
+| `@sdxc/image/transcode` | `transcode`: decode, operations and encode in one call            |
 | `@sdxc/image/analyze`   | colors, histograms, placeholders and perceptual hashes            |
 | `@sdxc/image/thread`    | running a codec's work or an operation on a thread, for authors   |
 
@@ -73,7 +74,8 @@ export function thumbnail(upload: Blob): Response {
 ```
 
 Every operation takes an `Image` or a `DecodedImage` and returns a `DecodedImage`, so they nest
-and stream into the encoder band by band.
+and stream into the encoder band by band. When you need only the file, `transcode` runs the same
+steps as one call, on one thread.
 
 ### Read data from pixels
 
@@ -311,7 +313,9 @@ installed copy of this package encodes too.
 `threadedEncoder` wrap the codec's own work and decide where it runs; `serveDecode` and
 `serveEncode` run that work inside the codec's task handler, a file of its own declared with
 `createTask` from `@sdxc/threads`. `offload` and `serveOperation` do the same for an operation
-that returns a `DecodedImage`, given its cost estimate.
+that returns a `DecodedImage`, given its cost estimate. A codec object's optional `modules`
+loads the task files that also export its public `decode` and `encode`, so `transcode` can run
+the codec on a thread by their URLs.
 
 #### Types
 
@@ -446,6 +450,44 @@ let card = resize(decoding, { width: 1200, height: 630, signal }); // cover: fil
   `"box"` (exact area average) or `"bilinear"` (softest and fastest).
 
 Aborting the signal also aborts the decode feeding the resize.
+
+### `@sdxc/image/transcode`
+
+#### `transcode(input: DecodedImage.Input, options: TranscodeOptions): EncodedImage`
+
+Decodes `input`, applies `operations` and encodes the result, writing the same bytes as the
+chained calls. On a thread the whole chain runs in one job, so only the compressed file crosses,
+in and out; the pixels never reach the calling thread.
+
+```typescript
+import { transcode } from "@sdxc/image/transcode";
+import { jpeg } from "@sdxc/jpeg";
+import { webp } from "@sdxc/webp";
+
+let file = transcode(upload, {
+	from: jpeg,
+	to: webp,
+	operations: [["orient"], ["resize", { width: 1600 }], ["sharpen", { amount: 0.5 }]],
+	encode: { quality: 80 },
+	signal,
+});
+let bytes = await file.bytes(); // or file.stream(), as the encoder writes
+```
+
+- `from`: the input's codec, or an `Images` registry that picks one by the input's first bytes.
+- `to`: the output's codec; `encode` takes its options, typed by it.
+- `operations` (`Operation[]`): each a tuple of an operation's name and its arguments after the
+  source, as the function takes them, without run options: `["resize", { width }]`,
+  `["rotate", 90]`, `["duotone", dark, light]`. Every operation of `@sdxc/image/transform`
+  and `resize` is available.
+- `thread`: unset, a source of 65 536 pixels or more (or a resize to that size) goes to a
+  thread; `false` runs the chain here in slices, `true` or a `Pool` sends it to that pool.
+  Workers runtimes run it here. A codec without thread modules, or a single-file bundle, runs
+  the chained calls here, each step deciding where it runs.
+- `signal`, `budget` and `maxPixels` apply to every step.
+
+A stream input is read here only until its header, then as the decoder asks for more. Failures
+are the failing step's `ImageError`, with its format, code and message, wherever it ran.
 
 ### `@sdxc/image/analyze`
 
@@ -587,6 +629,42 @@ export async function convert(request: Request): Promise<Response> {
 }
 ```
 
+## Pattern: User-Uploaded Photo to a Resized WebP
+
+Phones store photos sideways with an orientation tag, in sizes no page shows. Turn them upright,
+fit them in 1600 × 1600, and write WebP without the camera's metadata, in one job off the
+request's thread.
+
+```typescript
+import { Images } from "@sdxc/image";
+import { transcode } from "@sdxc/image/transcode";
+import { jpeg } from "@sdxc/jpeg";
+import { png } from "@sdxc/png";
+import { isFailure } from "@sdxc/result";
+import { webp } from "@sdxc/webp";
+
+let images = new Images([jpeg, png, webp]);
+
+export async function upload(request: Request, key: string): Promise<Response> {
+	if (!request.body) return new Response("No image", { status: 400 });
+	let file = transcode(request.body, {
+		from: images,
+		to: webp,
+		operations: [["orient"], ["resize", { width: 1600, height: 1600, fit: "contain" }]],
+		encode: { quality: 80 },
+		maxPixels: 50_000_000,
+		signal: request.signal,
+	});
+	let bytes = await file.bytes();
+	if (isFailure(bytes)) return new Response(bytes.error.message, { status: 422 });
+	await bucket.put(key, bytes.data);
+	return new Response(null, { status: 201 });
+}
+```
+
+The upload streams to the thread as it decodes, so a large photo never sits in memory whole on
+the request's thread. WebP drops Exif and GPS unless `encode` sets `metadata: "keep"`.
+
 ## Pattern: Refuse Huge Uploads
 
 `probe` reads the size from the header without decoding, so an oversized upload is refused
@@ -723,6 +801,7 @@ reference:
 - Analysis: the BlurHash and ThumbHash reference encoders, Color Thief and node-vibrant.
 - Quantize: image-q, plus sharp's libimagequant palette.
 - Transforms: jimp and image-js.
+- Transcode: the same steps as chained calls, and sharp's own pipeline.
 
 <!-- bench:start -->
 
