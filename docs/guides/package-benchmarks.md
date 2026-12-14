@@ -86,6 +86,8 @@ export const SUITE: Suite = { layout: "tables", cases: [PARSE_CASE] };
   takes under a microsecond in a loop of a `TIMES` constant and say so in the README. Size a call
   that allocates many small strings or objects to a few milliseconds: at a fraction of one, a
   minor collection lands inside some calls and not others, and Bun reports the row as noisy.
+  `run` may return a promise, which the runner awaits, so a streaming case drains its stream
+  inside the call.
 - **`package`** names the npm package whose installed version labels the column; **`title`**
   overrides the header (`"@sdxc/qr + @sdxc/png"`), with `{version}` where the version goes.
 - **`encodes: true`** adds the size of each library's output to the table, for cases that
@@ -183,11 +185,18 @@ rerun the command.
    or code that reads them from two producers slows down. Compare ways of building a string
    with the result read once (`out.charCodeAt(0)`): `+=` returns a rope whose copying the
    timed call never pays, and the caller does.
+   Time each candidate in a process of its own, as the runner does: a harness that times several
+   in one process shares a heap whose collections land on whichever runs later, and it can rank
+   two shapes the other way round. On JavaScriptCore a template literal joins three strings
+   faster than `+` with a variable operand.
 4. **Try a native tool** where a runtime has one for the same job (`node:zlib`, `node:crypto`,
    `crypto.randomUUID()`, a `Bun.*` API), as a `#platform/*` variant following
    [Platform Variants](./platform-variants.md). Keep it only when it measurably wins and its
    output equals the portable one; workerd may use the Node file under `nodejs_compat` when its
    cases pass there.
+   When two pure-JavaScript shapes win on different engines (a `charCodeAt` loop on
+   JavaScriptCore, `indexOf` on V8), a variant may carry which one the shared code takes, so the
+   hot loop stays in one function.
 5. **Record what didn't win** in the report, so the next attempt starts past it.
 
 ## Commits
