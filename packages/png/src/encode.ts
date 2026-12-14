@@ -326,7 +326,7 @@ function header(width: number, height: number, channels: number): Uint8Array {
 /**
  * One `tEXt` chunk per entry of `text`, built when `encode` is called so later changes to the
  * object leave the file alone. Fails with `"unsupported"` naming the first keyword the
- * specification forbids or the first entry holding a character outside Latin-1.
+ * specification forbids or the first entry holding a NUL or a character outside Latin-1.
  */
 function textChunks(text: PNG.EncodeOptions["text"]): Result<Uint8Array[], ImageError> {
 	let chunks: Uint8Array[] = [];
@@ -338,7 +338,7 @@ function textChunks(text: PNG.EncodeOptions["text"]): Result<Uint8Array[], Image
 	return success(chunks);
 }
 
-/** A `tEXt` chunk holding `keyword`, a NUL separator and `value`, both Latin-1. */
+/** A `tEXt` chunk holding `keyword`, a NUL separator and `value`, both Latin-1 with no NUL. */
 function textChunk(keyword: string, value: string): Result<Uint8Array, ImageError> {
 	if (keyword.length > 79 || !KEYWORD_PATTERN.test(keyword)) {
 		let message =
@@ -350,8 +350,8 @@ function textChunk(keyword: string, value: string): Result<Uint8Array, ImageErro
 	let bytes = new Uint8Array(content.length);
 	for (let index = 0; index < content.length; index++) {
 		let code = content.charCodeAt(index);
-		if (code > 0xff) {
-			let message = `options.text["${keyword}"] holds a character outside Latin-1`;
+		if (code > 0xff || (code === 0 && index > keyword.length)) {
+			let message = `options.text["${keyword}"] holds a NUL or a character outside Latin-1`;
 			return failure(new ImageError("png", "unsupported", message));
 		}
 		bytes[index] = code;

@@ -105,7 +105,7 @@ level setting. Nothing throws: an invalid image (a dimension that is not a posit
 - `options.alpha`: `"auto"` (default) drops the alpha channel when every pixel of an `Image` is
   opaque, or when a `DecodedImage`'s header declares no alpha; `"keep"` writes it anyway
 - `options.text`: `tEXt` entries, such as `{ Software: "My App" }`; keywords are 1–79 Latin-1
-  characters
+  characters, values Latin-1 with no NUL
 - `options.signal`, `options.budget`: see above
 
 ### `decode(input: Uint8Array | ReadableStream<Uint8Array>, options?): DecodedImage`

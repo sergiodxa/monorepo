@@ -21,7 +21,7 @@ export namespace PNG {
 		alpha?: "auto" | "keep";
 		/**
 		 * Text written as one `tEXt` chunk per entry. Keywords are 1–79 Latin-1 characters;
-		 * values are Latin-1.
+		 * values are Latin-1 with no NUL.
 		 *
 		 * @example { Software: "My App", Title: "Social card" }
 		 */

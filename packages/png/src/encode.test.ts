@@ -140,6 +140,7 @@ describe("encode", () => {
 		[{ "": "x" }, '""'],
 		[{ ["k".repeat(80)]: "x" }, "k".repeat(80)],
 		[{ Title: "snow ☃" }, '"Title"'],
+		[{ Comment: "one\0two" }, '"Comment"'],
 	])("fails the readers for a tEXt entry PNG cannot record: %o", async (text, named) => {
 		let source = image(1, 1, () => [0, 0, 0, 255]);
 		await expectFailure(encode(source, { text }), "unsupported", "options.text");
