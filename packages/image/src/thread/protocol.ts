@@ -29,6 +29,26 @@ export interface EncodeRequest {
 	options: Record<string, unknown>;
 }
 
+/** What an image operation, such as a resize, on a thread starts with. */
+export interface OperationRequest {
+	/** The operation's own format, which its errors report. */
+	format: string;
+	/** Which operation of the handler's table runs. */
+	operation: string;
+	/** The source's header. */
+	info: ImageInfo;
+	/** Whether the source is pixels in memory rather than a decode, which some operations treat apart. */
+	whole: boolean;
+	options: Record<string, unknown>;
+}
+
+/**
+ * The signature an image operation's task is declared with: the job's port and its request.
+ *
+ * @example export default tasks({ image: { resize: task<OperationTask>() } });
+ */
+export type OperationTask = (port: MessagePort, request: OperationRequest) => void;
+
 /**
  * The signature a codec declares its decode task with: the job's port and its request.
  *

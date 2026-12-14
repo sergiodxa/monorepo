@@ -24,7 +24,7 @@ The package has five entry points:
 | `@sdxc/image/transform` | crops, rotations, filters, tone and color operations, `quantize`  |
 | `@sdxc/image/resize`    | `resize`                                                          |
 | `@sdxc/image/analyze`   | colors, histograms, placeholders and perceptual hashes            |
-| `@sdxc/image/thread`    | running a codec's decode or encode on a thread, for codec authors |
+| `@sdxc/image/thread`    | running a codec's work or an operation on a thread, for authors   |
 
 ### Decode whatever format the bytes are
 
@@ -195,10 +195,10 @@ Every decode, encode, transform, resize and analysis takes these:
 - `maxPixels`: the most pixels a decode or an operation's output may hold (default
   `100_000_000`). A larger header fails with code `"unsupported"` before any buffer is
   allocated; `Infinity` lifts it. `probe` and encoders ignore it.
-- `thread`: where a codec's decode or encode runs. Unset, a codec that offloads sends a large job
-  to a shared [`@sdxc/threads`](https://www.npmjs.com/package/@sdxc/threads) pool and runs a
-  small one inline; `false` keeps it inline, `true` uses the shared pool, and a `Pool` uses that
-  pool. Cloudflare Workers have no threads, so every job runs inline there.
+- `thread`: where a decode, an encode or a heavy operation runs. Unset, a large job goes to a
+  shared [`@sdxc/threads`](https://www.npmjs.com/package/@sdxc/threads) pool and a small one runs
+  inline; `false` keeps it inline, `true` uses the shared pool, and a `Pool` uses that pool.
+  Cloudflare Workers have no threads, so every job runs inline there.
 
 ```typescript
 let photo = await images.decode(upload, { maxPixels: 25_000_000, budget: 4 }).image();
@@ -207,6 +207,10 @@ let photo = await images.decode(upload, { maxPixels: 25_000_000, budget: 4 }).im
 On a thread, readers, events, aborts and errors behave as they do inline, and pixels and bytes
 arrive in ordinary `ArrayBuffer`s. The shared pool starts its first thread on the first job sent
 to it.
+
+`resize` goes to a thread from 0.8 source megapixels, `blur` and `sharpen` from 0.32, and
+`quantize` from 80 000 pixels; the other transforms run inline. Bundled, the threads need a build
+that splits dynamic imports into chunks (`bun build --splitting`, esbuild, Vite).
 
 Between slices the work yields with `scheduler.yield()` where the runtime has it, `setImmediate`
 on Node and Bun, `scheduler.wait(0)` on Cloudflare Workers, and a `MessageChannel` message in
@@ -306,7 +310,8 @@ installed copy of this package encodes too.
 `@sdxc/image/thread` runs a codec's decoder or encoder on a thread. `threadedDecoder` and
 `threadedEncoder` wrap the codec's own work and decide where it runs; `serveDecode` and
 `serveEncode` run that work inside the codec's task handler, a file of its own declared with
-`createTask` from `@sdxc/threads`.
+`createTask` from `@sdxc/threads`. `offload` and `serveOperation` do the same for an operation
+that returns a `DecodedImage`, given its cost estimate.
 
 #### Types
 

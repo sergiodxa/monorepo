@@ -17,8 +17,8 @@ import { ImageError } from "../image.js";
 
 import type { Source } from "./run.js";
 
-import { blur, sharpen } from "./filters.js";
 import { crop, extend, flip, flop, rotate, trim } from "./geometry.js";
+import { blur, sharpen } from "./offloaded.js";
 import { smartCrop } from "./smart-crop.js";
 import {
 	contrast,

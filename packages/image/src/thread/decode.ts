@@ -6,6 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { Result } from "@sdxc/result";
 import type { TaskDeclaration } from "@sdxc/threads";
 
 import { isFailure, success } from "@sdxc/result";
@@ -283,26 +284,8 @@ export async function serveDecode<Decoded extends Image>(
 	request: DecodeRequest,
 	decoder: DecodedImage.Decoder<Decoded>,
 ): Promise<void> {
-	let input = inputStream(port, request, () => flush());
-	let send = (message: FromThread, transfer: Transferable[] = []) =>
-		port.postMessage(message, transfer);
-	let image: Decoded | undefined;
-	let ready = 0;
-	let sent = 0;
-	let flushed = performance.now();
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	let flush = (last = false): void => {
-		clearTimeout(timer);
-		timer = undefined;
-		if (!image || ready <= sent) return;
-		let stride = image.width * 4;
-		let data = last
-			? image.data.subarray(sent * stride, ready * stride)
-			: image.data.slice(sent * stride, ready * stride);
-		send({ type: "rows", y: sent, rows: ready - sent, data }, [data.buffer]);
-		sent = ready;
-		flushed = performance.now();
-	};
+	let rows = new RowSender<Decoded>(port);
+	let input = inputStream(port, request, () => rows.flush());
 	let whole = request.ended && request.chunks.length === 1 ? request.chunks[0] : undefined;
 	let job: DecodedImage.Job<Decoded> = {
 		input,
@@ -312,32 +295,86 @@ export async function serveDecode<Decoded extends Image>(
 		maxPixels: request.maxPixels,
 		thread: false,
 		header: async (_info, decoded) => {
-			image = decoded;
+			rows.image = decoded;
 			return success(undefined);
 		},
-		rows: (count) => {
-			if (!image) return;
-			ready = Math.max(ready, Math.min(Math.floor(count), image.height));
-			if (performance.now() - flushed >= BATCH_MS) flush();
-			else timer ??= setTimeout(flush, 0);
-		},
+		rows: (count) => rows.rows(count),
 	};
-	send({ type: "ready" });
-	let result = await decoder(job);
-	if (isFailure(result)) send({ type: "error", error: serializeError(result.error) });
-	else if (!image) {
-		let missing = new ImageError(
-			request.format,
-			"corrupt",
-			"The decoder finished without a header",
-		);
-		send({ type: "error", error: serializeError(missing) });
-	} else {
-		ready = image.height;
-		flush(true);
-		send({ type: "done", fields: fields(image) });
+	rows.ready();
+	rows.finish(request.format, await decoder(job));
+}
+
+/**
+ * Sends the caller the rows of an image a thread fills, in batches over at most `BATCH_MS` of
+ * work, then the outcome, and closes the port.
+ *
+ * @template Decoded - The pixels plus the format's own fields
+ */
+export class RowSender<Decoded extends Image = Image> {
+	/** The image the rows land in, once its header has been reported. */
+	image: Decoded | undefined;
+	#port: MessagePort;
+	#ready = 0;
+	#sent = 0;
+	#flushed = performance.now();
+	#timer: ReturnType<typeof setTimeout> | undefined;
+
+	/** @param port - The job's port */
+	constructor(port: MessagePort) {
+		this.#port = port;
 	}
-	port.close();
+
+	/** Tells the caller the handler runs, so it starts feeding the job. */
+	ready(): void {
+		this.#send({ type: "ready" });
+	}
+
+	/** Records that the top `count` rows are final, sending them once a batch's time is up. */
+	rows(count: number): void {
+		if (!this.image) return;
+		this.#ready = Math.max(this.#ready, Math.min(Math.floor(count), this.image.height));
+		if (performance.now() - this.#flushed >= BATCH_MS) this.flush();
+		else this.#timer ??= setTimeout(() => this.flush(), 0);
+	}
+
+	/**
+	 * Sends the final rows not sent yet, copied so the image stays whole, or for the `last`
+	 * batch moved out of it.
+	 */
+	flush(last = false): void {
+		clearTimeout(this.#timer);
+		this.#timer = undefined;
+		let { image } = this;
+		if (!image || this.#ready <= this.#sent) return;
+		let stride = image.width * 4;
+		let from = this.#sent * stride;
+		let to = this.#ready * stride;
+		let data = last ? image.data.subarray(from, to) : image.data.slice(from, to);
+		let message: FromThread = { type: "rows", y: this.#sent, rows: this.#ready - this.#sent, data };
+		this.#send(message, [data.buffer]);
+		this.#sent = this.#ready;
+		this.#flushed = performance.now();
+	}
+
+	/** Sends the last rows and the outcome, or the failure, and closes the port. */
+	finish(format: string, result: Result<void, ImageError>): void {
+		let { image } = this;
+		if (isFailure(result)) this.#send({ type: "error", error: serializeError(result.error) });
+		else if (!image) {
+			let missing = new ImageError(format, "corrupt", "The decoder finished without a header");
+			this.#send({ type: "error", error: serializeError(missing) });
+		} else {
+			this.#ready = image.height;
+			this.flush(true);
+			this.#send({ type: "done", fields: fields(image) });
+		}
+		this.#port.close();
+	}
+
+	/** Posts to the caller, moving `transfer`. */
+	#send(message: FromThread, transfer: Transferable[] = []): void {
+		this.#port.postMessage(message, transfer);
+	}
 }
 
 /**

@@ -10,4 +10,4 @@ export type { FilterName } from "./filters.js";
 export type { FitName } from "./plan.js";
 export type { ResizeOptions } from "./resize.js";
 
-export { resize } from "./resize.js";
+export { resize } from "./offloaded.js";

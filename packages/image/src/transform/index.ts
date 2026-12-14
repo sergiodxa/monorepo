@@ -15,10 +15,9 @@ export type { SmartCropOptions } from "./smart-crop.js";
 export type { ModulateOptions, NormalizeOptions } from "./tone.js";
 
 export { ColorProfile, toSRGB } from "./color/index.js";
-export { blur, sharpen } from "./filters.js";
 export { crop, extend, flip, flop, rotate, trim } from "./geometry.js";
 export { orient } from "./orient.js";
-export { quantize } from "./quantize.js";
+export { blur, quantize, sharpen } from "./offloaded.js";
 export { smartCrop, smartCropRegion } from "./smart-crop.js";
 export {
 	contrast,

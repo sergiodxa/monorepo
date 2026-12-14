@@ -91,7 +91,7 @@ export function threadedEncoder(spec: ThreadedEncode): EncodedImage.Encoder {
 }
 
 /** The caller's options without the run options, which cannot or need not cross. */
-function codecOptions(options: object): Record<string, unknown> {
+export function codecOptions(options: object): Record<string, unknown> {
 	let codec: Record<string, unknown> = {};
 	for (let [key, value] of Object.entries(options)) {
 		if (!RUN_OPTIONS.has(key) && value !== undefined) codec[key] = value;
@@ -100,7 +100,10 @@ function codecOptions(options: object): Record<string, unknown> {
 }
 
 /** Sends the source's bands to the job as they decode, each copied out of the source's buffer. */
-async function pump(reader: ReadableStreamDefaultReader<ImageBand>, send: Sender): Promise<void> {
+export async function pump(
+	reader: ReadableStreamDefaultReader<ImageBand>,
+	send: Sender,
+): Promise<void> {
 	try {
 		while (true) {
 			let next = await reader.read();
@@ -158,15 +161,15 @@ export async function serveEncode(
 }
 
 /** The source's bands as they arrive on the thread, replayed to every reader. */
-class BandSource {
+export class BandSource {
 	#bands: ImageBand[] = [];
 	#ended = false;
 	#error: Error | undefined;
 	#waiters: Array<() => void> = [];
-	#request: EncodeRequest;
+	#request: Pick<EncodeRequest, "format" | "info">;
 
 	/** @param request - The job's request, whose header sizes the image */
-	constructor(request: EncodeRequest) {
+	constructor(request: Pick<EncodeRequest, "format" | "info">) {
 		this.#request = request;
 	}
 

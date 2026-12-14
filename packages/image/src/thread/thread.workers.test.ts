@@ -1,12 +1,15 @@
 /**
- * Codec jobs on workerd, which has no threads: `thread: true` and the default both run the
- * codec inline, in slices, with the same pixels, bytes and failures.
+ * Codec jobs and image operations on workerd, which has no threads: `thread: true` and the
+ * default both run them inline, in slices, with the same pixels, bytes and failures.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 import { isFailure, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
+
+import { resize } from "../resize/index.js";
+import { blur } from "../transform/offloaded.js";
 
 import { MODE, ORIGIN, fakeDecode, fakeEncode, fakeFile } from "./cases/fake.cases.js";
 import { poolOf } from "./offloader.js";
@@ -29,5 +32,17 @@ describe("codec jobs on workerd", () => {
 			"corrupt",
 			"Mode three fails",
 		]);
+	});
+
+	test("run image operations inline, with the pixels the option leaves alone", async () => {
+		let data = new Uint8ClampedArray(64 * 48 * 4).map((_, index) => (index * 37) & 0xff);
+		let image = { width: 64, height: 48, data };
+		for (let run of [
+			(thread: boolean) => resize(image, { width: 20, thread }),
+			(thread: boolean) => blur(image, { sigma: 2, thread }),
+		]) {
+			let [here, there] = [unwrap(await run(false).image()), unwrap(await run(true).image())];
+			expect(there.data).toEqual(here.data);
+		}
 	});
 });

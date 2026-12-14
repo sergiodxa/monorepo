@@ -15,7 +15,7 @@ import type { Image, ImageBand } from "../image.js";
 import { DecodedImage, decoded } from "../decoded-image.js";
 import { ImageError } from "../image.js";
 
-import { quantize } from "./quantize.js";
+import { quantize } from "./offloaded.js";
 
 /** A deterministic image of random RGB, opaque unless `alpha` sets each row's alpha. */
 function noisy(width: number, height: number, alpha?: (y: number) => number): Image {

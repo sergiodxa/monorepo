@@ -10,7 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Image } from "../image.js";
 
-import { blur, sharpen } from "./filters.js";
+import { blur, sharpen } from "./offloaded.js";
 import {
 	errorOf,
 	fromBands,
