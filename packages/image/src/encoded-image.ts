@@ -51,6 +51,7 @@ export class EncodedImage extends EventTarget {
 	#own = new AbortController();
 	#signal: AbortSignal;
 	#budget: number | undefined;
+	#thread: ImageCodec.Thread | undefined;
 	#encoder: EncodedImage.Encoder;
 	#onAbort = () => {
 		cancelDecode(this.#source, this.#signal.reason);
@@ -89,6 +90,7 @@ export class EncodedImage extends EventTarget {
 			? AbortSignal.any([options.signal, this.#own.signal])
 			: this.#own.signal;
 		this.#budget = options?.budget;
+		this.#thread = options?.thread;
 		this.#encoder = encoder;
 	}
 
@@ -242,6 +244,7 @@ export class EncodedImage extends EventTarget {
 			write: (chunk) => this.#write(chunk),
 			signal: this.#signal,
 			budget: this.#budget,
+			thread: this.#thread,
 		});
 	}
 
@@ -345,6 +348,8 @@ export namespace EncodedImage {
 		readonly signal: AbortSignal;
 		/** The caller's `budget`, for `createSlicer`. */
 		readonly budget: number | undefined;
+		/** The caller's `thread` option, which a codec that offloads reads to decide where to run. */
+		readonly thread?: ImageCodec.Thread;
 	}
 
 	/**

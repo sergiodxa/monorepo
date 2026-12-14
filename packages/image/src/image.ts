@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 import type { Result } from "@sdxc/result";
+import type { Pool } from "@sdxc/threads";
 
 import type { DecodedImage } from "./decoded-image.js";
 import type { EncodedImage } from "./encoded-image.js";
@@ -124,7 +125,17 @@ export namespace ImageCodec {
 		 * @default 100_000_000
 		 */
 		maxPixels?: number;
+		/**
+		 * Where the work runs. Unset, the codec sends a job worth a thread (a large decode, an
+		 * encode) to the shared pool and runs a small one here in slices; `false` keeps it here,
+		 * `true` sends it to the pool, and a `Pool` sends it to that pool. Where the runtime has
+		 * no threads (Cloudflare Workers), every job runs here.
+		 */
+		thread?: Thread;
 	}
+
+	/** Where a decode or encode runs: the codec decides, here, the shared pool, or a given pool. */
+	export type Thread = boolean | Pool;
 }
 
 /**
@@ -134,19 +145,21 @@ export namespace ImageCodec {
 export class ImageError extends Error {
 	override name = "ImageError";
 
+	/** The codec's `format`, or `"unknown"` when no codec claimed the bytes. */
+	readonly format: string;
+	/** What went wrong, the field a caller branches on. */
+	readonly code: ImageError.Code;
+
 	/**
 	 * @param format - The codec's `format`, or `"unknown"` when no codec claimed the bytes
 	 * @param code - What went wrong
 	 * @param message - A description for logs, naming the marker, chunk or stream at fault
 	 * @param options - The underlying error, as `cause`
 	 */
-	constructor(
-		readonly format: string,
-		readonly code: ImageError.Code,
-		message: string,
-		options?: ErrorOptions,
-	) {
+	constructor(format: string, code: ImageError.Code, message: string, options?: ErrorOptions) {
 		super(message, options);
+		this.format = format;
+		this.code = code;
 	}
 }
 

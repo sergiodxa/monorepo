@@ -8,13 +8,15 @@
 		".": "./src/index.ts",
 		"./analyze": "./src/analyze/index.ts",
 		"./resize": "./src/resize/index.ts",
-		"./transform": "./src/transform/index.ts"
+		"./transform": "./src/transform/index.ts",
+		"./thread": "./src/thread/index.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@sdxc/result": "workspace:*"
+		"@sdxc/result": "workspace:*",
+		"@sdxc/threads": "workspace:*"
 	},
 	"devDependencies": {
 		"blurhash": "2.0.5",

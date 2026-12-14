@@ -104,6 +104,7 @@ export class DecodedImage<Decoded extends Image = Image> extends EventTarget {
 	#input: ByteSource | undefined;
 	#budget: number | undefined;
 	#maxPixels: number;
+	#thread: ImageCodec.Thread | undefined;
 	#decoder: DecodedImage.Decoder<Decoded>;
 
 	/**
@@ -126,6 +127,7 @@ export class DecodedImage<Decoded extends Image = Image> extends EventTarget {
 		this.#input = input === undefined ? undefined : toByteSource(input);
 		this.#budget = options?.budget;
 		this.#maxPixels = options?.maxPixels ?? DEFAULT_MAX_PIXELS;
+		this.#thread = options?.thread;
 		this.#decoder = decoder;
 		this.#signal = options?.signal
 			? AbortSignal.any([options.signal, this.#own.signal])
@@ -223,7 +225,7 @@ export class DecodedImage<Decoded extends Image = Image> extends EventTarget {
 				this.#format,
 				this.#input,
 				this.#signal,
-				{ budget: this.#budget, maxPixels: this.#maxPixels },
+				{ budget: this.#budget, maxPixels: this.#maxPixels, thread: this.#thread },
 				this.#decoder,
 			);
 			this.#run = run;
@@ -285,6 +287,8 @@ export namespace DecodedImage {
 		 * header's size with `checkMaxPixels` before allocating the image.
 		 */
 		readonly maxPixels: number;
+		/** The caller's `thread` option, which a codec that offloads reads to decide where to run. */
+		readonly thread?: ImageCodec.Thread;
 		/**
 		 * Reports the header and the full-size image the rows are written into; `info()` resolves
 		 * here. Await it before decoding rows: it resolves once a reader wants pixels, or to the
@@ -310,6 +314,7 @@ export namespace DecodedImage {
 interface Limits {
 	budget: number | undefined;
 	maxPixels: number;
+	thread: ImageCodec.Thread | undefined;
 }
 
 /**
@@ -453,6 +458,7 @@ class DecodeRun<Decoded extends Image> {
 			signal: this.#inner.signal,
 			budget: this.#limits.budget,
 			maxPixels: this.#limits.maxPixels,
+			thread: this.#limits.thread,
 			header: (info, image) => this.#header(info, image),
 			rows: (count) => this.#rows(count),
 		};
