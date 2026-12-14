@@ -163,6 +163,41 @@ describe("containers", () => {
 		expect(maxDifference(image.data, await fixture("lossy-strong.rgba"))).toBeLessThanOrEqual(2);
 	});
 
+	test("the last ALPH before the bitstream gives a still image its alpha, as libwebp reads it", async () => {
+		let header = vp8x(0x10, 37, 29);
+		let alph = await chunkOf("lossy-alpha.webp", "ALPH");
+		let vp8 = await chunkOf("lossy-alpha.webp", "VP8 ");
+		let flat = new Uint8Array(1 + 37 * 29).fill(7);
+		flat[0] = 0;
+		let expected = await fixture("lossy-alpha.rgba");
+		let last = unwrap(
+			await decode(
+				riff([
+					["VP8X", header],
+					["ALPH", flat],
+					["ALPH", alph],
+					["VP8 ", vp8],
+				]),
+			).image(),
+		);
+		for (let index = 3; index < expected.length; index += 4) {
+			expect(last.data[index]).toBe(expected[index]);
+		}
+		let flatLast = unwrap(
+			await decode(
+				riff([
+					["VP8X", header],
+					["ALPH", alph],
+					["ALPH", flat],
+					["VP8 ", vp8],
+				]),
+			).image(),
+		);
+		for (let index = 3; index < flatLast.data.length; index += 4) {
+			expect(flatLast.data[index]).toBe(7);
+		}
+	});
+
 	test("a lossy image without ALPH in a VP8X container is opaque", async () => {
 		let bytes = riff([
 			["VP8X", vp8x(0, 45, 37)],

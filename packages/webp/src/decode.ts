@@ -284,7 +284,11 @@ async function decodeLosslessChunk(
 	return success(undefined);
 }
 
-/** Decodes the extended form: reports the `VP8X` canvas, then draws its still image or first frame. */
+/**
+ * Decodes the extended form: reports the `VP8X` canvas, then draws its still image or first
+ * frame. A still lossy image takes its alpha from the last `ALPH` before its bitstream, the
+ * one libwebp reads.
+ */
 async function decodeExtended(run: Run, chunk: Chunk): Promise<Result<void, ImageError>> {
 	let payload = await readPayload(run.source, chunk);
 	if (isFailure(payload)) return payload;
@@ -303,7 +307,7 @@ async function decodeExtended(run: Run, chunk: Chunk): Promise<Result<void, Imag
 		let { tag } = next.data;
 		if (tag === "VP8 ") return await decodeLossyChunk(run, next.data, image, alphaChunk);
 		if (tag === "VP8L") return await decodeLosslessChunk(run, next.data, image);
-		if (tag === "ALPH" && !alphaChunk) {
+		if (tag === "ALPH") {
 			let data = await readPayload(run.source, next.data);
 			if (isFailure(data)) return data;
 			alphaChunk = data.data;
