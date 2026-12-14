@@ -47,14 +47,16 @@ export interface HeaderReader<Decoded extends Image = Image> {
 /** The types {@link HeaderReader} reports. */
 export namespace HeaderReader {
 	/**
-	 * Where a header read stands; `image()` allocates the full-size image the rows fill.
+	 * Where a header read stands; `image()` allocates the full-size image the rows fill, and
+	 * `complete()`, where the codec gives one, resolves to the info once its asynchronous parts
+	 * (an inflated profile) are read, `info` holding the size until then.
 	 *
 	 * @template Decoded - The pixels plus the format's own fields
 	 */
 	export type Status<Decoded extends Image> =
 		| { status: "more" }
 		| { status: "inline" }
-		| { status: "header"; info: ImageInfo; image(): Decoded };
+		| { status: "header"; info: ImageInfo; image(): Decoded; complete?(): Promise<ImageInfo> };
 }
 
 /**
@@ -98,7 +100,8 @@ export function threadedDecoder<Decoded extends Image>(
 				: undefined;
 		if (!header || !runner) return await spec.decoder(replayJob(job, read, reader, spec.format));
 		let image = header.image();
-		let wanted = await job.header(header.info, image);
+		let info = header.complete ? await header.complete() : header.info;
+		let wanted = await job.header(info, image);
 		if (isFailure(wanted)) {
 			reader.cancel(wanted.error).catch(() => undefined);
 			return wanted;

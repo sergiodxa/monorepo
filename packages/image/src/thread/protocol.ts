@@ -24,6 +24,8 @@ export interface DecodeRequest {
 export interface EncodeRequest {
 	format: string;
 	info: ImageInfo;
+	/** Whether the source is pixels in memory rather than a decode, which some codecs treat apart. */
+	whole: boolean;
 	options: Record<string, unknown>;
 }
 

@@ -43,6 +43,8 @@ export interface ThreadedEncode {
 	/** Encodes of fewer pixels run inline unless the caller asks for a thread. */
 	minPixels: number;
 	offloader: Offloader<TaskDeclaration<EncodeTask>>;
+	/** Whether the source is pixels in memory, which the task reads from `request.whole`. */
+	whole?: boolean;
 }
 
 /**
@@ -65,6 +67,7 @@ export function threadedEncoder(spec: ThreadedEncode): EncodedImage.Encoder {
 		let request: EncodeRequest = {
 			format: spec.format,
 			info: info.data,
+			whole: spec.whole ?? false,
 			options: codecOptions(spec.options),
 		};
 		let outcome = await runSession({
@@ -118,7 +121,7 @@ async function pump(reader: ReadableStreamDefaultReader<ImageBand>, send: Sender
  *
  * @param port - The job's port, the first argument of the task
  * @param request - The second argument of the task
- * @param encoder - Runs the codec's encoder with its options from the request
+ * @param encoder - Runs the codec's encoder with its options and the request
  * @example export default createTask(import.meta.url, taskset.jpeg.encode, (port, request) => serveEncode(port, request, (job, options) => encodeJPEG(job, options)));
  */
 export async function serveEncode(
@@ -127,6 +130,7 @@ export async function serveEncode(
 	encoder: (
 		job: EncodedImage.Job,
 		options: Record<string, unknown>,
+		request: EncodeRequest,
 	) => Promise<Result<void, ImageError>>,
 ): Promise<void> {
 	let source = new BandSource(request);
@@ -147,7 +151,7 @@ export async function serveEncode(
 		thread: false,
 	};
 	send({ type: "ready" });
-	let result = await encoder(job, request.options);
+	let result = await encoder(job, request.options, request);
 	if (isFailure(result)) send({ type: "error", error: serializeError(result.error) });
 	else send({ type: "done", fields: {} });
 	port.close();
