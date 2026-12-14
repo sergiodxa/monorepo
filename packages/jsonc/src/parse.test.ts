@@ -43,12 +43,22 @@ function random(seed: number): () => number {
 	};
 }
 
-/** The seeds with one character deleted, inserted or replaced, a few thousand times over. */
-function mutations(): string[] {
+/** JSONC documents with comments, trailing commas and escaped quotes beside them. */
+const JSONC_SEEDS = [
+	'{"a": 1, // one\n "b": [1, 2, /* two */ ], "s": "q\\"/*no*/\\\\", }',
+	'\uFEFF[1, {"k": "v",}, "//", ] // end',
+	'{\r\n"x": 1, //c\r"y": [true, false, null, -1.5e3,],\r\n}',
+	'["\\\\\\"", "a/b", 1 /**/, {"": {}}, [[], ], ]',
+];
+
+/** `seeds` with one character deleted, inserted or replaced, a few thousand times over. */
+function mutations(
+	seeds = SEEDS,
+	alphabet = '{}[]:,"\\-+.0123456789eEtfnulrsax \n\t\u0001',
+): string[] {
 	let next = random(42);
-	let alphabet = '{}[]:,"\\-+.0123456789eEtfnulrsax \n\t\u0001';
 	let corpus: string[] = [];
-	for (let seed of SEEDS) {
+	for (let seed of seeds) {
 		for (let round = 0; round < 800; round += 1) {
 			let at = Math.floor(next() * (seed.length + 1));
 			let char = alphabet[Math.floor(next() * alphabet.length)] ?? "x";
@@ -134,6 +144,39 @@ describe("parse", () => {
 			expect(result.error.reason).toBe("Expected ',' or '}' after a property value");
 			expect([result.error.line, result.error.column]).toEqual([4, 3]);
 		}
+	});
+
+	test("keeps the values on either side of a comment apart", () => {
+		for (let text of ["[1/**/2]", "[1//c\n2]", '{"a"/**/"b"}']) {
+			let result = parse(text);
+			let spaced = parse(strip(text).replaceAll("/", " "));
+
+			expect(isFailure(result), text).toBe(true);
+			expect(isFailure(result) && result.error.offset).toBe(
+				isFailure(spaced) && spaced.error.offset,
+			);
+		}
+	});
+
+	test("accepts exactly the documents whose stripped text JSON.parse accepts, with its values", () => {
+		let compared = 0;
+		for (let text of mutations(JSONC_SEEDS, '{}[]:,"\\/*-.01e \n\r\t\uFEFFx')) {
+			let result = parse(text);
+			let expected: unknown;
+			try {
+				expected = JSON.parse(strip(text));
+			} catch {
+				expect(isFailure(result), JSON.stringify(text)).toBe(true);
+				continue;
+			}
+			if (isFailure(result)) {
+				expect(result.error.reason, JSON.stringify(text)).toBe("Unterminated block comment");
+				continue;
+			}
+			expect(result.data, JSON.stringify(text)).toEqual(expected);
+			compared += 1;
+		}
+		expect(compared).toBeGreaterThan(100);
 	});
 
 	test("counts CRLF and lone CR as single line breaks", () => {

@@ -25,6 +25,15 @@ describe("strip", () => {
 		expect(strip(text)).toBe(text);
 	});
 
+	test("ends a string at a quote after an even run of backslashes", () => {
+		expect(strip('["a\\\\", /* c */ 1]')).toBe('["a\\\\",         1]');
+		expect(strip('["a\\\\\\" /* c */", 1]')).toBe('["a\\\\\\" /* c */", 1]');
+	});
+
+	test("ends a line comment at a carriage return", () => {
+		expect(strip("[1, // c\r2]")).toBe("[1,     \r2]");
+	});
+
 	test("blanks a comma before a closing bracket, past whitespace and comments", () => {
 		expect(strip("[1, 2, /* end */\n]")).toBe("[1, 2           \n]");
 		expect(strip('{"a": 1,}')).toBe('{"a": 1 }');

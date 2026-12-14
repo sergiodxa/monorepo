@@ -1,7 +1,7 @@
 /**
- * JSONC parsing: the same-length stripping pass, then `JSON.parse` for the value, so accepted
- * input and the values it produces are exactly what `JSON.parse` gives, while a failure carries
- * a line and column of this package's own computing that read the same on every engine.
+ * JSONC parsing: one pass that drops comments and trailing commas, then `JSON.parse` for the
+ * value, so accepted input and its values are exactly what `JSON.parse` gives, while a failure
+ * carries a line and column of this package's own computing that read the same on every engine.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,7 +15,7 @@ import type { Issue } from "./strip.js";
 
 import { check } from "./check.js";
 import { JSONCParseError } from "./errors.js";
-import { scan } from "./strip.js";
+import { compact, scan } from "./strip.js";
 
 /**
  * The value JSONC `text` holds. Comments and trailing commas are accepted; JSON5 extensions
@@ -27,12 +27,12 @@ import { scan } from "./strip.js";
  * if (isSuccess(parsed)) parsed.data; // { port: 8080 }
  */
 export function parse(text: string): Result<unknown, JSONCParseError> {
-	let scanned = scan(text);
-	if (scanned.issue !== null) return failure(toError(text, scanned.issue));
+	let compacted = compact(text);
+	if (compacted.issue !== null) return failure(toError(text, compacted.issue));
 	try {
-		return success(JSON.parse(scanned.text));
+		return success(JSON.parse(compacted.text));
 	} catch (error) {
-		let found = check(scanned.text) ?? {
+		let found = check(scan(text).text) ?? {
 			offset: 0,
 			reason: error instanceof Error ? error.message : String(error),
 		};
