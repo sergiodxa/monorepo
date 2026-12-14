@@ -92,6 +92,41 @@ async function loadConfig(path: string) {
 }
 ```
 
+## Performance
+
+Each row times the same document read by every library, against the packages people install for reading JSONC: [jsonc-parser](https://www.npmjs.com/package/jsonc-parser), [strip-json-comments](https://www.npmjs.com/package/strip-json-comments) followed by `JSON.parse`, [json5](https://www.npmjs.com/package/json5) and [comment-json](https://www.npmjs.com/package/comment-json).
+
+- **parse**: a `tsconfig.json`, VS Code `settings.json`, a `wrangler.jsonc` and a `devcontainer.json`, each read 100 times per call, and a 455 KB `bun.lock` read 5 times per call. Every library must produce the same value.
+- **strip**: the same `wrangler.jsonc` 100 times and the lockfile 5 times, turned into JSON text with comments and trailing commas blanked, against strip-json-comments with `trailingCommas: true`, which writes the same text.
+
+json5 accepts more than JSONC (unquoted keys, single quotes, hexadecimal numbers), and comment-json attaches the comments to the value it returns; on these documents every library answers the same value.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                        | @sdxc/jsonc | jsonc-parser 3.3.1 | strip-json-comments 5.1.0 + JSON.parse | json5 2.2.3 | comment-json 5.0.0 |
+| -------------------------------- | ----------: | -----------------: | -------------------------------------: | ----------: | -----------------: |
+| parse tsconfig.json ×100         | 0.16 (0.18) |        0.52 (0.71) |                            0.66 (0.80) |   1.7 (1.9) |          2.3 (2.8) |
+| parse VS Code settings.json ×100 | 0.29 (0.40) |          1.1 (1.3) |                              1.1 (1.3) |   4.4 (4.4) |          4.4 (4.9) |
+| parse wrangler.jsonc ×100        | 0.34 (0.46) |          1.1 (1.3) |                              1.2 (1.4) |   3.7 (3.8) |          4.5 (5.3) |
+| parse devcontainer.json ×100     | 0.18 (0.20) |        0.53 (0.74) |                             0.96 (1.1) |   2.1 (2.3) |          2.2 (2.8) |
+| parse 455 KB bun.lock ×5         |   3.3 (3.8) |        10.6 (11.2) |                             9.1 (10.2) | 34.2 (35.5) |        40.4 (44.2) |
+| strip wrangler.jsonc ×100        | 0.32 (0.34) |                    |                              1.0 (1.2) |             |                    |
+| strip 455 KB bun.lock ×5         |   1.2 (1.3) |                    |                              6.0 (6.5) |             |                    |
+
+| Node 26.15.0                     | @sdxc/jsonc | jsonc-parser 3.3.1 | strip-json-comments 5.1.0 + JSON.parse | json5 2.2.3 | comment-json 5.0.0 |
+| -------------------------------- | ----------: | -----------------: | -------------------------------------: | ----------: | -----------------: |
+| parse tsconfig.json ×100         | 0.27 (0.30) |        0.66 (0.70) |                              1.0 (1.1) |   3.3 (3.3) |          2.1 (2.3) |
+| parse VS Code settings.json ×100 | 0.49 (0.53) |          1.3 (1.4) |                              2.3 (2.4) |   7.2 (7.3) |          4.4 (4.5) |
+| parse wrangler.jsonc ×100        | 0.62 (0.67) |          1.3 (1.4) |                              1.9 (2.0) |   6.8 (7.0) |          4.6 (4.7) |
+| parse devcontainer.json ×100     | 0.33 (0.37) |        0.66 (0.70) |                              1.4 (1.4) |   4.0 (4.2) |          2.0 (2.4) |
+| parse 455 KB bun.lock ×5         |   4.9 (5.3) |        10.3 (11.2) |                            10.2 (11.0) | 59.5 (63.2) |        48.2 (58.0) |
+| strip wrangler.jsonc ×100        | 0.37 (0.41) |                    |                              1.4 (1.5) |             |                    |
+| strip 455 KB bun.lock ×5         |   1.8 (1.9) |                    |                              6.1 (6.5) |             |                    |
+
+<!-- bench:end -->
+
 ## Command line
 
 ```sh

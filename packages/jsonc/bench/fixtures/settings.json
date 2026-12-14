@@ -1,0 +1,93 @@
+{
+	// Editor
+	"editor.fontFamily": "'Berkeley Mono', 'JetBrains Mono', Menlo, monospace",
+	"editor.fontSize": 14,
+	"editor.lineHeight": 1.6,
+	"editor.tabSize": 2,
+	"editor.insertSpaces": false,
+	"editor.rulers": [100],
+	"editor.wordWrap": "off",
+	"editor.minimap.enabled": false,
+	"editor.renderWhitespace": "boundary",
+	"editor.cursorBlinking": "solid",
+	"editor.bracketPairColorization.enabled": true,
+	"editor.guides.bracketPairs": "active",
+	"editor.stickyScroll.enabled": true,
+	"editor.inlineSuggest.enabled": true,
+	"editor.formatOnSave": true,
+	"editor.codeActionsOnSave": {
+		"source.fixAll.oxc": "explicit",
+		"source.organizeImports": "never", // the formatter sorts imports
+	},
+	"editor.defaultFormatter": "oxc.oxc-vscode",
+
+	// Files
+	"files.trimTrailingWhitespace": true,
+	"files.insertFinalNewline": true,
+	"files.trimFinalNewlines": true,
+	"files.autoSave": "onFocusChange",
+	"files.exclude": {
+		"**/.git": true,
+		"**/.DS_Store": true,
+		"**/node_modules": true,
+		"**/.wrangler": true,
+	},
+	"files.associations": {
+		"*.jsonc": "jsonc",
+		"tsconfig*.json": "jsonc",
+		"wrangler.json": "jsonc",
+		"*.spec": "markdown",
+	},
+	"search.exclude": {
+		"**/bun.lock": true,
+		"**/dist": true,
+		"**/build": true,
+	},
+
+	/* Workbench */
+	"workbench.colorTheme": "GitHub Dark Default",
+	"workbench.iconTheme": "material-icon-theme",
+	"workbench.startupEditor": "none",
+	"workbench.editor.enablePreview": false,
+	"workbench.editor.labelFormat": "short",
+	"workbench.tree.indent": 16,
+	"breadcrumbs.enabled": true,
+
+	// Terminal
+	"terminal.integrated.fontSize": 13,
+	"terminal.integrated.defaultProfile.osx": "zsh",
+	"terminal.integrated.scrollback": 10000,
+	"terminal.integrated.env.osx": {
+		"FORCE_COLOR": "1",
+	},
+
+	// Languages
+	"typescript.preferences.importModuleSpecifier": "non-relative",
+	"typescript.preferences.importModuleSpecifierEnding": "js",
+	"typescript.updateImportsOnFileMove.enabled": "always",
+	"typescript.tsdk": "node_modules/typescript/lib",
+	"js/ts.implicitProjectConfig.checkJs": true,
+	"[markdown]": {
+		"editor.wordWrap": "on",
+		"editor.quickSuggestions": { "comments": "off", "strings": "off", "other": "off" },
+	},
+	"[json][jsonc]": {
+		"editor.defaultFormatter": "oxc.oxc-vscode",
+	},
+	"[makefile]": {
+		"editor.insertSpaces": false, // make needs tabs
+	},
+
+	// Git
+	"git.autofetch": true,
+	"git.confirmSync": false,
+	"git.enableSmartCommit": true,
+	"git.pruneOnFetch": true,
+	"diffEditor.ignoreTrimWhitespace": false,
+
+	// Telemetry and noise
+	"telemetry.telemetryLevel": "off",
+	"update.mode": "manual",
+	"extensions.ignoreRecommendations": true,
+	"security.workspace.trust.untrustedFiles": "open",
+}

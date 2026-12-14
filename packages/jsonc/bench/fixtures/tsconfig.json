@@ -1,0 +1,46 @@
+{
+	// Shared by every workspace; each one extends it and adds its own `include`.
+	"compilerOptions": {
+		/* Language and environment */
+		"target": "ES2024",
+		"lib": ["ES2024", "DOM", "DOM.Iterable"],
+		"jsx": "react-jsx",
+		"jsxImportSource": "@remix-run/component",
+
+		/* Modules */
+		"module": "ESNext",
+		"moduleResolution": "Bundler",
+		"resolveJsonModule": true,
+		"allowImportingTsExtensions": true,
+		"rewriteRelativeImportExtensions": true,
+		"types": ["bun", "@cloudflare/workers-types"],
+		"paths": {
+			"~/*": ["./app/*"],
+			"#resources/*": ["./resources/*"], // views, layouts and locales
+		},
+
+		/* Emit */
+		"noEmit": true,
+		"declaration": true,
+		"declarationMap": true,
+		"sourceMap": true,
+
+		/* Interop constraints */
+		"isolatedModules": true,
+		"verbatimModuleSyntax": true,
+		"esModuleInterop": true,
+		"forceConsistentCasingInFileNames": true,
+
+		/* Type checking */
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"noImplicitOverride": true,
+		"noFallthroughCasesInSwitch": true,
+		"exactOptionalPropertyTypes": false, // too noisy with Remix's optional props
+		"noPropertyAccessFromIndexSignature": false,
+
+		/* Completeness */
+		"skipLibCheck": true,
+	},
+	"exclude": ["node_modules", "build", "dist", ".wrangler"],
+}

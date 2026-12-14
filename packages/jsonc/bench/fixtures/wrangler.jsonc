@@ -1,0 +1,87 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "status-page",
+	"main": "./bootstrap/worker.ts",
+	"compatibility_date": "2026-11-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"workers_dev": false,
+	"observability": { "enabled": true, "head_sampling_rate": 1 },
+	"placement": { "mode": "smart" },
+
+	// Static files built by Vite; everything else reaches the Worker.
+	"assets": {
+		"directory": "./build/client",
+		"binding": "ASSETS",
+		"not_found_handling": "none",
+		"run_worker_first": ["/api/*", "/auth/*"],
+	},
+
+	"routes": [
+		{ "pattern": "status.example.com", "custom_domain": true },
+		{ "pattern": "www.status.example.com", "custom_domain": true },
+	],
+
+	/*
+	 * Storage. The database holds monitors and their checks; KV caches rendered pages for a
+	 * minute; R2 keeps exported reports.
+	 */
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "status-page",
+			"database_id": "8a6f1c2e-3b4d-4e5f-9a8b-7c6d5e4f3a2b",
+			"migrations_dir": "./database/migrations",
+		},
+	],
+	"kv_namespaces": [
+		{ "binding": "CACHE", "id": "3f2e1d0c9b8a7f6e5d4c3b2a19087f6e" },
+		{ "binding": "SESSIONS", "id": "a1b2c3d4e5f60718293a4b5c6d7e8f90" },
+	],
+	"r2_buckets": [{ "binding": "REPORTS", "bucket_name": "status-page-reports" }],
+
+	// Background work
+	"queues": {
+		"producers": [{ "binding": "JOBS", "queue": "status-page-jobs" }],
+		"consumers": [
+			{
+				"queue": "status-page-jobs",
+				"max_batch_size": 25,
+				"max_batch_timeout": 5,
+				"max_retries": 3,
+				"dead_letter_queue": "status-page-jobs-dlq",
+			},
+		],
+	},
+	"durable_objects": {
+		"bindings": [{ "name": "MONITOR", "class_name": "Monitor" }],
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Monitor"] }],
+
+	"triggers": {
+		"crons": [
+			"* * * * *", // every minute: due checks
+			"0 * * * *", // every hour: certificate expiry
+			"0 3 * * *", // every day at 03:00 UTC: prune old checks
+		],
+	},
+
+	"vars": {
+		"APP_URL": "https://status.example.com",
+		"LOG_LEVEL": "info",
+		"CHECK_TIMEOUT_MS": 10000,
+	},
+
+	"dev": { "port": 3000, "local_protocol": "http" },
+
+	"env": {
+		"staging": {
+			"name": "status-page-staging",
+			"routes": [{ "pattern": "staging.status.example.com", "custom_domain": true }],
+			"vars": {
+				"APP_URL": "https://staging.status.example.com",
+				"LOG_LEVEL": "debug",
+				"CHECK_TIMEOUT_MS": 10000,
+			},
+		},
+	},
+}

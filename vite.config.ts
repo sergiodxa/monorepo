@@ -717,6 +717,8 @@ export default defineConfig({
 			"docs/vendor/**",
 			"**/openapi.snapshot.json",
 			"packages/epub/src/fixtures/**",
+			/** Config files and a lockfile timed as their authors wrote them. */
+			"packages/jsonc/bench/fixtures/**",
 			/** Shopify's liquid-spec cases, converted once and kept as the converter wrote them. */
 			"packages/liquid/src/conformance/liquid-spec/**",
 			"test/browser-public/**",

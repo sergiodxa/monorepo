@@ -1,0 +1,53 @@
+// For format details, see https://aka.ms/devcontainer.json.
+{
+	"name": "Bun and Node",
+	"image": "mcr.microsoft.com/devcontainers/typescript-node:1-24-bookworm",
+
+	// Features to add to the dev container. More info: https://containers.dev/features.
+	"features": {
+		"ghcr.io/devcontainers/features/github-cli:1": {},
+		"ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
+			"moby": false,
+		},
+		"ghcr.io/shyim/devcontainers-features/bun:0": {
+			"version": "latest",
+		},
+	},
+
+	// Use 'forwardPorts' to make a list of ports inside the container available locally.
+	"forwardPorts": [3000, 8787],
+	"portsAttributes": {
+		"3000": { "label": "App", "onAutoForward": "notify" },
+		"8787": { "label": "Wrangler", "onAutoForward": "silent" },
+	},
+
+	// Use 'postCreateCommand' to run commands after the container is created.
+	"postCreateCommand": "bun install --frozen-lockfile",
+	"postStartCommand": "git config --global --add safe.directory ${containerWorkspaceFolder}",
+
+	"mounts": [
+		"source=${localEnv:HOME}/.ssh,target=/home/node/.ssh,type=bind,readonly",
+		"source=bun-cache,target=/home/node/.bun/install/cache,type=volume",
+	],
+	"containerEnv": {
+		"BUN_INSTALL_CACHE_DIR": "/home/node/.bun/install/cache",
+	},
+
+	// Configure tool-specific properties.
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"oxc.oxc-vscode",
+				"oven.bun-vscode",
+				"github.vscode-github-actions",
+				"cloudflare.cloudflare-workers-bindings-extension",
+			],
+			"settings": {
+				"terminal.integrated.defaultProfile.linux": "zsh",
+			},
+		},
+	},
+
+	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
+	// "remoteUser": "root"
+}
