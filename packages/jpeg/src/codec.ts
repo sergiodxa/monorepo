@@ -19,7 +19,7 @@ import { sniff } from "./sniff.js";
  * progressive JFIF.
  *
  * @example let images = new Images([png, jpeg]);
- * @example let card = await jpeg.encode(canvas.toImage(), { quality: 86 }).bytes();
+ * @example let card = await jpeg.encode(image, { quality: 86 }).bytes();
  */
 export const jpeg: JPEG.Codec = {
 	format: FORMAT.format,
