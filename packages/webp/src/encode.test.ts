@@ -1,7 +1,8 @@
 /**
  * Tests for `encode`: lossless files decode to the exact input through this package's decoder
  * and, where installed, libwebp's `dwebp`; small palettes are color indexed; a decode in
- * progress encodes too; and an abort, an option or a size it refuses fails the readers.
+ * progress encodes too; kept metadata reads back; and an abort, an option or a size it refuses
+ * fails the readers.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -251,11 +252,94 @@ describe("readers", () => {
 	});
 });
 
+/** A big-endian TIFF block: orientation 8 and a GPS directory whose latitude is `0x77` bytes. */
+function exifWithGPS(): Uint8Array {
+	let bytes = new Uint8Array(8 + 2 + 24 + 4 + 18 + 24);
+	let view = new DataView(bytes.buffer);
+	bytes.set([0x4d, 0x4d, 0, 42, 0, 0, 0, 8]);
+	view.setUint16(8, 2);
+	view.setUint16(10, 0x0112);
+	view.setUint16(12, 3);
+	view.setUint32(14, 1);
+	view.setUint16(18, 8);
+	view.setUint16(22, 0x8825);
+	view.setUint16(24, 4);
+	view.setUint32(26, 1);
+	view.setUint32(30, 38);
+	view.setUint16(38, 1);
+	view.setUint16(40, 2);
+	view.setUint16(42, 5);
+	view.setUint32(44, 3);
+	view.setUint32(48, 56);
+	bytes.fill(0x77, 56);
+	return bytes;
+}
+
+/** An RGB profile header padded to `size` bytes, enough for `encode` to recognise it. */
+function rgbProfile(size: number): Uint8Array {
+	let bytes = new Uint8Array(size).map((_, index) => index % 251);
+	bytes.set([0x52, 0x47, 0x42, 0x20], 16);
+	return bytes;
+}
+
+/** The tags of the file's chunks in order. */
+function chunkTags(bytes: Uint8Array): string[] {
+	let view = new DataView(bytes.buffer, bytes.byteOffset);
+	let tags: string[] = [];
+	for (let offset = 12; offset + 8 <= bytes.length;) {
+		let size = view.getUint32(offset + 4, true);
+		tags.push(String.fromCharCode(...bytes.subarray(offset, offset + 4)));
+		offset += 8 + size + (size & 1);
+	}
+	return tags;
+}
+
+describe("metadata", () => {
+	test("keeps the profile and GPS-free Exif that decode reads back", async () => {
+		let icc = rgbProfile(3001);
+		let input = photo(33, 17);
+		let source = decoded(input, { metadata: { icc, exif: exifWithGPS() } });
+		let bytes = await encoded(source, { lossless: true, metadata: "keep" });
+		expect(chunkTags(bytes)).toEqual(["VP8X", "ICCP", "VP8L", "EXIF"]);
+		let decoding = decode(bytes);
+		expect(unwrap(await decoding.image()).data).toEqual(input.data);
+		let info = unwrap(await decoding.info());
+		expect(info.metadata?.icc).toEqual(icc);
+		expect(info.orientation).toBe(8);
+		expect(info.metadata?.exif?.includes(0x77)).toBe(false);
+	});
+
+	test("writes no metadata by default", async () => {
+		let source = decoded(photo(8, 8), { metadata: { icc: rgbProfile(200), exif: exifWithGPS() } });
+		let bytes = await encoded(source, { lossless: true });
+		expect(chunkTags(bytes)).toEqual(["VP8L"]);
+		let info = unwrap(await decode(bytes).info());
+		expect(info.metadata).toBeUndefined();
+		expect(info.orientation).toBeUndefined();
+	});
+
+	test("writes only the metadata the source has, and none for an Image", async () => {
+		let source = decoded(photo(8, 8), { metadata: { exif: exifWithGPS() } });
+		let bytes = await encoded(source, { lossless: true, metadata: "keep" });
+		expect(chunkTags(bytes)).toEqual(["VP8X", "VP8L", "EXIF"]);
+		let plain = await encoded(photo(8, 8), { lossless: true, metadata: "keep" });
+		expect(chunkTags(plain)).toEqual(["VP8L"]);
+	});
+
+	test.skipIf(!HAS_DWEBP)("decodes with metadata in dwebp", async () => {
+		let input = photo(21, 13, true);
+		let source = decoded(input, { metadata: { icc: rgbProfile(500), exif: exifWithGPS() } });
+		let bytes = await encoded(source, { lossless: true, metadata: "keep" });
+		expect(dwebp(bytes)).toEqual(new Uint8Array(input.data.buffer));
+	});
+});
+
 describe("options", () => {
 	test.each([
 		[{ effort: 7 }, "options.effort"],
 		[{ effort: 2.5 }, "options.effort"],
 		[{ lossless: "yes" as unknown as boolean }, "options.lossless"],
+		[{ metadata: "all" as unknown as "keep" }, "options.metadata"],
 	])("refuses %o", async (options, text) => {
 		await expectFailure(encode(photo(4, 4), { lossless: true, ...options }), "unsupported", text);
 	});

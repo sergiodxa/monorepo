@@ -162,7 +162,7 @@ function entropyBitsFor(width: number, height: number): number {
 }
 
 /** Whether any pixel's alpha byte is below 255. */
-function usesAlpha(pixels: Uint32Array): boolean {
+export function usesAlpha(pixels: Uint32Array): boolean {
 	for (let index = 0; index < pixels.length; index++) {
 		if ((pixels[index] as number) < 0xff000000) return true;
 	}

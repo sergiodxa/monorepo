@@ -33,6 +33,15 @@ export namespace WebP {
 		 * @default 4
 		 */
 		effort?: number;
+		/**
+		 * `"keep"` copies the ICC profile, when it describes RGB, and the Exif block with its
+		 * GPS directory removed from a `DecodedImage` source's header into `ICCP` and `EXIF`;
+		 * `"strip"` writes neither, so an upload re-encoded by default loses its location and
+		 * camera data. An `Image` in memory carries no metadata to keep.
+		 *
+		 * @default "strip"
+		 */
+		metadata?: "strip" | "keep";
 	}
 
 	/** An `ImageCodec` whose `encode` is always present, so `webp.encode(image)` needs no check. */

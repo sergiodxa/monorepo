@@ -1,14 +1,22 @@
 /**
  * The RIFF container an encoded WebP travels in: the simple form holding one `VP8 ` or `VP8L`
  * chunk, and the extended form whose `VP8X` header announces an `ALPH` chunk beside a lossy
- * bitstream. Chunks are padded to an even size, as RIFF requires.
+ * bitstream and kept `ICCP` and `EXIF` chunks. Chunks are padded to an even size, as RIFF requires.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import { EXIF_FLAG, ICC_FLAG } from "./metadata.js";
+
 /** The `VP8X` flag announcing an alpha channel. */
 const ALPHA_FLAG = 0x10;
+
+/** The metadata blocks an encode copies into the file. */
+export interface KeptMetadata {
+	icc?: Uint8Array;
+	exif?: Uint8Array;
+}
 
 /** Writes the four characters of `tag` at `offset`. */
 function writeTag(bytes: Uint8Array, offset: number, tag: string): void {
@@ -48,11 +56,39 @@ export function riff(chunks: ReadonlyArray<readonly [string, Uint8Array]>): Uint
 	return bytes;
 }
 
-/** The `VP8X` payload for a `width` by `height` canvas, flagging alpha when `alpha` is set. */
-export function extendedHeader(width: number, height: number, alpha: boolean): Uint8Array {
+/** The `VP8X` payload for a `width` by `height` canvas, flagging alpha and kept metadata. */
+export function extendedHeader(
+	width: number,
+	height: number,
+	alpha: boolean,
+	kept: KeptMetadata,
+): Uint8Array {
 	let bytes = new Uint8Array(10);
-	bytes[0] = alpha ? ALPHA_FLAG : 0;
+	bytes[0] = (alpha ? ALPHA_FLAG : 0) | (kept.icc ? ICC_FLAG : 0) | (kept.exif ? EXIF_FLAG : 0);
 	writeUint24(bytes, 4, width - 1);
 	writeUint24(bytes, 7, height - 1);
 	return bytes;
+}
+
+/**
+ * The file around `image`, the bitstream chunks in order: the simple form when an `ALPH`
+ * chunk and metadata are both absent, else `VP8X` (flagging `alpha`), then `ICCP` before the
+ * image and `EXIF` after it.
+ */
+export function container(
+	width: number,
+	height: number,
+	alpha: boolean,
+	image: ReadonlyArray<readonly [string, Uint8Array]>,
+	kept: KeptMetadata,
+): Uint8Array {
+	let extended = image.some(([tag]) => tag === "ALPH") || kept.icc || kept.exif;
+	if (!extended) return riff(image);
+	let chunks: Array<readonly [string, Uint8Array]> = [
+		["VP8X", extendedHeader(width, height, alpha, kept)],
+	];
+	if (kept.icc) chunks.push(["ICCP", kept.icc]);
+	chunks.push(...image);
+	if (kept.exif) chunks.push(["EXIF", kept.exif]);
+	return riff(chunks);
 }

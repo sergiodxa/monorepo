@@ -9,13 +9,14 @@
 import type { DecodedImage, Image, ImageCodec } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
-import { createSlicer, EncodedImage, ImageError } from "@sdxc/image";
+import { createSlicer, EncodedImage, ImageError, keptMetadata } from "@sdxc/image";
 import { failure, isFailure, success } from "@sdxc/result";
 
+import type { KeptMetadata } from "./encode-container.js";
 import type { WebP } from "./webp.js";
 
-import { riff } from "./encode-container.js";
-import { encodeLossless } from "./vp8l-enc/encode.js";
+import { container } from "./encode-container.js";
+import { encodeLossless, usesAlpha } from "./vp8l-enc/encode.js";
 
 /** What every encode's errors and blob report. */
 export const ENCODE_FORMAT: EncodedImage.Format = { format: "webp", mimeType: "image/webp" };
@@ -69,10 +70,13 @@ function inRange(value: unknown, min: number, max: number): boolean {
 
 /**
  * Why `options` cannot be written, naming the first option outside its documented values:
- * `effort` an integer from 0 to 6 and `lossless` a boolean.
+ * `effort` an integer from 0 to 6, `lossless` a boolean and `metadata` `"strip"` or `"keep"`.
  */
 function invalidOptions(options: WebP.EncodeOptions): ImageError | undefined {
-	let { lossless, effort } = options;
+	let { lossless, effort, metadata } = options;
+	if (metadata !== undefined && metadata !== "strip" && metadata !== "keep") {
+		return unsupported(`options.metadata must be "strip" or "keep", got ${String(metadata)}`);
+	}
 	if (effort !== undefined && !(Number.isInteger(effort) && inRange(effort, 0, 6))) {
 		return unsupported(`options.effort must be an integer from 0 to 6, got ${String(effort)}`);
 	}
@@ -99,6 +103,7 @@ async function encodeJob(
 		if (isFailure(whole)) return whole;
 		source = whole.data;
 	}
+	let kept = await keptFrom(job, image, options.metadata);
 	let { width, height } = source;
 	if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
 		return failure(unsupported(`A ${width}×${height} image exceeds WebP's 16383 pixels a side`));
@@ -108,7 +113,7 @@ async function encodeJob(
 		budget: job.budget,
 		pixelsPerMs: ENCODE_UNITS_PER_MS,
 	});
-	let steps = encodeFile(source, options);
+	let steps = encodeFile(source, options, kept);
 	let step = steps.next();
 	while (!step.done) {
 		if (slicer.due(step.value)) {
@@ -126,10 +131,30 @@ async function encodeJob(
  *
  * @yields Units of work done since the last yield, about one per pixel visited
  */
-function* encodeFile(image: Image, options: WebP.EncodeOptions): Generator<number, Uint8Array> {
+function* encodeFile(
+	image: Image,
+	options: WebP.EncodeOptions,
+	kept: KeptMetadata,
+): Generator<number, Uint8Array> {
+	let { width, height } = image;
 	let pixels = yield* argbPixels(image);
-	let stream = yield* encodeLossless(pixels, image.width, image.height, options.effort ?? 4, true);
-	return riff([["VP8L", stream]]);
+	let alpha = usesAlpha(pixels);
+	let stream = yield* encodeLossless(pixels, width, height, options.effort ?? 4, true);
+	return container(width, height, alpha, [["VP8L", stream]], kept);
+}
+
+/**
+ * The ICC profile and Exif block `metadata: "keep"` copies from a decode's header, read once
+ * the image has decoded so Exif stored after the pixels counts; nothing for `"strip"` or an `Image`.
+ */
+async function keptFrom(
+	job: EncodedImage.Job,
+	image: Image | undefined,
+	metadata: WebP.EncodeOptions["metadata"],
+): Promise<KeptMetadata> {
+	if (image || metadata !== "keep") return {};
+	let info = await job.info();
+	return isFailure(info) ? {} : keptMetadata(info.data);
 }
 
 /**

@@ -59,8 +59,9 @@ return new Response(encode(image, { lossless: true }).stream(), {
 that decodes to exactly the pixels given, choosing its transforms per image: color indexing for
 256 colors or fewer, else subtract-green, a predictor chosen per block and cross-color, then LZ77,
 a color cache and, from `effort: 4`, prefix codes chosen per region. `effort` runs from 0 (fastest)
-to 6 (smallest), 4 by default. The work runs in `budget`-millisecond slices like `decode`, and
-`signal` aborts it.
+to 6 (smallest), 4 by default. `metadata: "keep"` copies a `DecodedImage`'s RGB ICC profile and
+its Exif, GPS removed, into `ICCP` and `EXIF` chunks; by default both are stripped. The work runs
+in `budget`-millisecond slices like `decode`, and `signal` aborts it.
 
 ### Read the size without decoding
 
@@ -100,7 +101,8 @@ for a canvas over 2²⁸ pixels.
 
 ### `encode(input: Image | DecodedImage, options?): EncodedImage`
 
-`options` is `{ lossless?: boolean; effort?: number; signal?: AbortSignal; budget?: number }`.
+`options` is
+`{ lossless?: boolean; effort?: number; metadata?: "strip" | "keep"; signal?: AbortSignal; budget?: number }`.
 The readers are `bytes()`, `stream()` and `blob()` (typed `image/webp`); none of them rejects. Fails
 with `"unsupported"` for an image wider or taller than 16383 pixels or an option outside its
 values, and with `"corrupt"` for an `Image` whose data does not match its size.
