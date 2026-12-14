@@ -15,9 +15,10 @@ Every package README follows this structure:
 3. **Usage** - Two to five focused examples, smallest one first
 4. **API** - Every public export, one or two sentences each
 5. **Patterns** - How the exports combine on a real task
-6. **Versioning** - Dated releases, no compatibility promise, pin an exact date
-7. **License** - `MIT`
-8. **Author** - `[Sergio Xalambrí](https://sergiodxa.com)`
+6. **Performance** - For a package compared against alternatives, the generated benchmark table
+7. **Versioning** - Dated releases, no compatibility promise, pin an exact date
+8. **License** - `MIT`
+9. **Author** - `[Sergio Xalambrí](https://sergiodxa.com)`
 
 ## Rules
 
@@ -95,6 +96,15 @@ handler, pairing it with another published package, customizing a default, or
 handling its errors. Place them after the API reference, give each a
 descriptive title, and include a complete code example. They show a reader how
 the exports combine, which the API reference alone never conveys.
+
+### Performance
+
+A package whose `bench/cases.ts` exports a `SUITE` for `bun run bench:images` carries a
+`## Performance` section: one paragraph naming what is compared (the libraries, the inputs and
+any setting that differs between them), then the generated table between
+`<!-- bench:start -->` and `<!-- bench:end -->` markers. The generated block opens with the
+sentence on the machine, the runtimes and the method, so never edit inside the markers; rerun
+the command instead.
 
 ### Versioning
 
