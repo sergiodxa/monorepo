@@ -86,14 +86,18 @@ An empty archive. Entries are written in the order `add` receives them.
 
 #### `zip.add(path: string, source: ZipSource, options?: ZipEntryOptions): Result<void, ZipError>`
 
-Adds an entry under a `/`-separated relative path. Fails with `invalid-entry` for an empty name,
-a leading `/`, a backslash, an empty, `.` or `..` segment, a control character, a duplicate, a
-`modified` outside 1980–2107, or a name or comment over 65,535 bytes; fails with `too-large` for
-the 65,536th entry or bytes over 4 GiB. A refused entry leaves the archive unchanged.
+Adds an entry under a `/`-separated relative path.
 
 - `options.modified`: the entry's timestamp, recorded with two-second precision; defaults to
   1980-01-01
 - `options.comment`: a comment written in the central directory
+
+A refused entry leaves the archive unchanged and fails with:
+
+- `invalid-entry`: an empty name, a leading `/`, a backslash, an empty, `.` or `..` segment, a
+  control character, a duplicate, a `modified` outside 1980–2107, or a name or comment over
+  65,535 bytes
+- `too-large`: the 65,536th entry, or bytes over 4 GiB
 
 #### `zip.stream(): ReadableStream<Uint8Array>`
 
@@ -144,7 +148,9 @@ the last entry is generated.
 ```typescript
 import { Zip } from "@sdxc/zip";
 
-function csvStream(pages: () => AsyncIterable<string[][]>): ReadableStream<Uint8Array> {
+type Pages = () => AsyncIterable<string[][]>;
+
+function csvStream(pages: Pages): ReadableStream<Uint8Array> {
 	let encoder = new TextEncoder();
 	let iterator = pages()[Symbol.asyncIterator]();
 	return new ReadableStream({
@@ -157,16 +163,10 @@ function csvStream(pages: () => AsyncIterable<string[][]>): ReadableStream<Uint8
 	});
 }
 
-export async function handleExport(request: Request): Promise<Response> {
+export function exportResponse(orders: Pages, customers: Pages): Response {
 	let zip = new Zip();
-	zip.add(
-		"orders.csv",
-		csvStream(() => listOrderPages()),
-	);
-	zip.add(
-		"customers.csv",
-		csvStream(() => listCustomerPages()),
-	);
+	zip.add("orders.csv", csvStream(orders));
+	zip.add("customers.csv", csvStream(customers));
 	zip.add("README.txt", `Exported on ${new Date().toISOString()}\n`);
 
 	return new Response(zip.stream(), {
@@ -214,21 +214,24 @@ content and a cache can skip re-uploading it. Stored entries also satisfy format
 uncompressed first entry, such as EPUB's `mimetype`.
 
 ```typescript
+import { Hex, sha256 } from "@sdxc/crypto";
 import { isFailure } from "@sdxc/result";
 import { Zip } from "@sdxc/zip";
 
-let modified = new Date("2026-01-01T00:00:00Z");
+const MODIFIED = new Date("2026-01-01T00:00:00Z");
 
-let zip = new Zip();
-zip.add("mimetype", "application/epub+zip", { modified });
-zip.add("META-INF/container.xml", containerXml, { modified });
-zip.add("OEBPS/content.opf", packageDocument, { modified });
+export async function epub(files: Record<string, string>) {
+	let zip = new Zip();
+	zip.add("mimetype", "application/epub+zip", { modified: MODIFIED });
+	for (let [path, content] of Object.entries(files)) zip.add(path, content, { modified: MODIFIED });
 
-let archive = await zip.bytes();
-if (isFailure(archive)) throw archive.error;
+	let archive = await zip.bytes();
+	if (isFailure(archive)) return archive;
 
-let digest = await crypto.subtle.digest("SHA-256", archive.data);
-let etag = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+	let digest = await sha256(archive.data);
+	if (isFailure(digest)) return digest;
+	return { bytes: archive.data, etag: Hex.encode(digest.data) };
+}
 ```
 
 ## Pattern: A Source That Fails Partway
@@ -240,21 +243,26 @@ A failing stream source surfaces as `source-failed` with the original error as `
 import { isFailure } from "@sdxc/result";
 import { Zip } from "@sdxc/zip";
 
-let zip = new Zip();
-zip.add("report.csv", reportStream);
-zip.add("raw.json", rawStream);
+export async function bundleReports(
+	report: ReadableStream<Uint8Array>,
+	raw: ReadableStream<Uint8Array>,
+): Promise<Response> {
+	let zip = new Zip();
+	zip.add("report.csv", report);
+	zip.add("raw.json", raw);
 
-let result = await zip.bytes();
-if (isFailure(result)) {
-	if (result.error.code === "source-failed") {
-		return Response.json(
-			{ entry: result.error.entry, reason: String(result.error.cause) },
-			{ status: 502 },
-		);
+	let result = await zip.bytes();
+	if (isFailure(result)) {
+		if (result.error.code === "source-failed") {
+			return Response.json(
+				{ entry: result.error.entry, reason: String(result.error.cause) },
+				{ status: 502 },
+			);
+		}
+		return Response.json({ message: result.error.message }, { status: 413 });
 	}
-	return Response.json({ message: result.error.message }, { status: 413 });
+	return new Response(result.data, { headers: { "content-type": "application/zip" } });
 }
-return new Response(result.data, { headers: { "content-type": "application/zip" } });
 ```
 
 ## Pattern: Checksumming A Stream In Chunks
