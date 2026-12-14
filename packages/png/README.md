@@ -9,11 +9,13 @@ npm add @sdxc/png
 ```
 
 Pixels and errors are the shared types of [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image),
-and decode failures are values from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result);
-both install alongside. Compression goes through `node:zlib` streams on Node, which run it on
-zlib's thread pool, and through `CompressionStream` and `DecompressionStream` in Workers and the
-browser; Bun deflates with `node:zlib` and inflates with `DecompressionStream`, the faster of its
-two in each direction. It runs on all four.
+and failures are values from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result); both
+install alongside. It runs in Workers, Bun, Node and the browser, compressing with what each
+runtime ships:
+
+- Node: `node:zlib` streams, which run on zlib's thread pool
+- Bun: `node:zlib` to deflate and `DecompressionStream` to inflate, the faster of its two each way
+- Workers and the browser: `CompressionStream` and `DecompressionStream`
 
 ## Usage
 
@@ -36,15 +38,14 @@ time or registers codecs with `@sdxc/image`.
 ```typescript
 import { encode } from "@sdxc/png/encode";
 
-let data = new Uint8ClampedArray(width * height * 4); // straight RGBA, top row first
-let png = encode({ width, height, data });
+let image = { width, height, data: new Uint8ClampedArray(width * height * 4) }; // straight RGBA
+let file = encode(image);
 
-return new Response(png.stream(), { headers: { "content-type": "image/png" } });
+return new Response(file.stream(), { headers: { "content-type": "image/png" } });
+// or: let bytes = await file.bytes(); // Result<Uint8Array, ImageError>
 ```
 
-`encode` returns at once; `stream()` yields the file as it is written and `bytes()` resolves to
-`Result<Uint8Array, ImageError>`. An image with no transparent pixel is written as RGB, a quarter
-smaller before compression. Pass `{ alpha: "keep" }` to always write RGBA.
+An opaque image is written as RGB, and one of 256 colors or fewer as an indexed PNG.
 
 ### Decode a file
 
@@ -54,49 +55,31 @@ import { isFailure } from "@sdxc/result";
 
 let image = await decode(bytes).image();
 if (isFailure(image)) return new Response(image.error.message, { status: 422 });
-image.data.data; // Uint8ClampedArray, RGBA, 8 bits per channel
+image.data.data; // Uint8ClampedArray, straight RGBA, 8 bits per channel
 ```
 
-Every color type and bit depth, palettes with transparency, 16-bit samples and Adam7 interlacing
-read back as the same 8-bit RGBA layout.
+### Decode as the bytes arrive
 
-### Decode while the file downloads
+`decode` takes a `ReadableStream`, a `Blob`, an `ArrayBuffer` or an async iterable as well as
+bytes. A non-interlaced image's rows reach `bands()` as they inflate.
 
 ```typescript
 import { decode } from "@sdxc/png/decode";
 
-let decoded = decode(response.body, { signal: request.signal });
-
-let info = await decoded.info(); // as soon as the header arrives
-for await (let band of decoded.bands()) draw(band); // rows from the top as they inflate
+let decoded = decode(file.stream(), { signal: AbortSignal.timeout(5000) });
+let info = await decoded.info(); // Result<ImageInfo, ImageError>, from the first chunks
+for await (let band of decoded.bands()) draw(band); // rows band.y to band.y + band.height
 ```
 
-`decode` takes the bytes or a stream of them and returns readers at once. A non-interlaced image's
-rows reach `bands()` as the data inflates; an Adam7 image's arrive together at the end. Reading only
-`info()` stops after the header and cancels the stream. `encode` accepts a `DecodedImage` too, and
-writes its rows while they are still decoding:
-
-```typescript
-import { decode } from "@sdxc/png/decode";
-import { encode } from "@sdxc/png/encode";
-
-return new Response(encode(decode(upload.stream())).stream());
-```
-
-### Share the thread, cancel the work
-
-Decoding and encoding yield to the event loop after every `budget` milliseconds of work (8 by
-default), so a page stays responsive and a Worker's other requests keep moving; `budget: Infinity`
-runs to the end. Image data inflates off the event loop in Bun and Node, so a decode leaves timers
-and I/O running between its rows even with `budget: Infinity`. Aborting `signal` stops the work at
-the next row, fails every reader with the `aborted` code and cancels the input stream.
-
-### Read the size without decoding
+### Read the header without decoding
 
 ```typescript
 import { probe } from "@sdxc/png/probe";
+import { sniff } from "@sdxc/png/sniff";
 
-let info = probe(bytes); // Result<{ format: "png", width, height, alpha }, ImageError>
+if (sniff(bytes)) {
+	let info = probe(bytes); // Result<{ format: "png", width, height, alpha }, ImageError>
+}
 ```
 
 `probe` reads only the chunks before the first `IDAT`, so the start of a download is enough.
@@ -105,90 +88,285 @@ let info = probe(bytes); // Result<{ format: "png", width, height, alpha }, Imag
 
 ```typescript
 import { Images } from "@sdxc/image";
+import { jpeg } from "@sdxc/jpeg";
 import { png } from "@sdxc/png";
 
-let images = new Images([png]);
-let image = await images.decode(bytes).image(); // routed by the file's signature
+let images = new Images([png, jpeg]);
+let image = await images.decode(bytes).image(); // whichever format the bytes are
 ```
 
 ## API
 
-### `encode(input: Image | DecodedImage, options?): EncodedImage`
+### `decode(input: DecodedImage.Input, options?: ImageCodec.RunOptions): DecodedImage`
 
-From `@sdxc/png/encode`. The PNG file, read with `bytes()`
-(`Promise<Result<Uint8Array, ImageError>>`) or `stream()` (`ReadableStream<Uint8Array>`), each
-callable any number of times. Each scanline takes the filter that compresses best by libpng's
-heuristic, at zlib level 5 on Node and Bun and at the runtime's default level elsewhere, since
-`CompressionStream` has no level setting. Nothing throws: an invalid image (a dimension that is not
-a positive integer, or `data` that is not `width * height * 4` bytes) fails both readers with an
-`ImageError` coded `"corrupt"`, and an `alpha` other than `"auto"` or `"keep"` or a `text` entry
-that is not valid `tEXt` fails them with `"unsupported"`, the message naming the field or option.
+From `@sdxc/png/decode`. Readers over the image as 8-bit straight RGBA, from a `Uint8Array`,
+`ArrayBuffer`, `Blob`, `ReadableStream<Uint8Array>` or `AsyncIterable<Uint8Array>`.
 
-- `options.alpha`: `"auto"` (default) drops the alpha channel when every pixel of an `Image` is
-  opaque, or when a `DecodedImage`'s header declares no alpha; `"keep"` writes it anyway
-- `options.palette`: `true` (default) writes an image of 256 or fewer distinct colors as an indexed
-  PNG at 1, 2, 4 or 8 bits per pixel, with `tRNS` for its translucent entries; `false` always
-  writes truecolor
-- `options.text`: `tEXt` entries, such as `{ Software: "My App" }`; keywords are 1–79 Latin-1
+- Reads every color type and bit depth, palettes with `tRNS` transparency, and Adam7 interlacing
+- Rounds 16-bit samples to 8 bits, and reads a palette index past `PLTE` as opaque black
+- Publishes a non-interlaced image's rows as they inflate, an Adam7 image's all at the end
+- Reports an `iCCP` profile, an `eXIf` block with its orientation, and XMP in `info().metadata`
+- Ignores chunk CRCs, and once the last row decodes, a wrong Adler-32 or bytes after the data
+
+### `encode(input: Image | DecodedImage, options?: PNG.EncodeOptions & ImageCodec.RunOptions): EncodedImage`
+
+From `@sdxc/png/encode`. Readers over a non-interlaced PNG: indexed for 256 colors or fewer, else
+RGB when opaque and RGBA otherwise. Each scanline takes libpng's heuristic filter, compressed at
+zlib level 5 on Node and Bun and at the runtime's default elsewhere.
+
+- `options.alpha`: `"auto"` (default) drops alpha when every pixel is opaque, or when a
+  `DecodedImage`'s header declares none; `"keep"` always writes RGBA
+- `options.palette`: `true` (default) writes 256 colors or fewer as `PLTE` plus `tRNS` at 1, 2, 4
+  or 8 bits per pixel; `false` always writes truecolor
+- `options.text`: `tEXt` entries such as `{ Software: "My App" }`; keywords are 1–79 Latin-1
   characters, values Latin-1 with no NUL
-- `options.metadata`: `"keep"` copies an RGB ICC profile (`iCCP`) and the Exif block (`eXIf`),
-  without its GPS directory, from a `DecodedImage` source; `"strip"` (default) writes neither
-- `options.signal`, `options.budget`: see above
+- `options.metadata`: `"keep"` copies an RGB ICC profile and the Exif block, without its GPS
+  directory, from a `DecodedImage`; `"strip"` (default) writes neither
+- `options.signal`, `options.budget`: see [Run options](#run-options)
 
-### `decode(input: Uint8Array | ReadableStream<Uint8Array>, options?): DecodedImage`
+A `DecodedImage` is written row by row as it decodes. While `palette` is on, its colors are counted
+first, so a source of 256 colors or fewer is held until its last row.
 
-From `@sdxc/png/decode`. Readers over the image as 8-bit straight RGBA: `info()`, `bands()` and
-`image()`, each callable any number of times. 16-bit samples round to 8 bits; ancillary chunks such
-as `gAMA`, `iCCP` and `tEXt` are read past. Takes `signal`, `budget` and `maxPixels` (default
-`100_000_000`): an `IHDR` larger than `maxPixels` fails with `"unsupported"` before the image is
-allocated, and `Infinity` lifts it.
+Nothing throws. An invalid `Image` (a dimension that is not a positive integer, or `data` that is
+not `width * height * 4` bytes) fails the readers with `"corrupt"`; an invalid option fails them
+with `"unsupported"`, naming it.
 
 ### `probe(bytes: Uint8Array): Result<ImageInfo, ImageError>`
 
-From `@sdxc/png/probe`. The width, height and whether the file carries alpha (an alpha color type or
-a valid `tRNS` chunk), read from the chunks before the first `IDAT`. A `tRNS` whose length does not
-fit the color type or the palette is ignored by `probe` and `decode` alike, as libpng ignores it.
+From `@sdxc/png/probe`. `width`, `height` and `alpha` (an alpha color type or a valid `tRNS`),
+read from the chunks before the first `IDAT`. A `tRNS` whose length does not fit the color type is
+ignored here and in `decode`, as libpng ignores it.
 
 ### `sniff(bytes: Uint8Array): boolean`
 
-From `@sdxc/png/sniff`. Whether the bytes start with the PNG signature.
+From `@sdxc/png/sniff`. Whether the bytes start with the eight-byte PNG signature, the check
+`Images` runs to pick this codec.
 
-### `png`
+### `png: PNG.Codec`
 
-From `@sdxc/png`. The `@sdxc/image` codec for PNG: `format: "png"`, `mimeType: "image/png"`,
-`extensions: ["png"]`, and the four functions above. Its `encode` is always present.
+From `@sdxc/png`. The `ImageCodec` for `@sdxc/image`'s `Images`: `format: "png"`,
+`mimeType: "image/png"`, `extensions: ["png"]`, and `sniff`, `probe`, `decode` and `encode` as
+above. Its `encode` is always present, so `png.encode(image)` needs no check.
+
+### Readers
+
+`decode` returns a `DecodedImage` and `encode` an `EncodedImage`, both documented in
+[`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image). Work starts on the first reader call,
+and every reader can be called any number of times.
+
+- `DecodedImage`: `info()`, `bands()` (a `ReadableStream<ImageBand>`) and `image()`
+- `EncodedImage`: `bytes()`, `blob()` (typed `image/png`) and `stream()`
+
+Every promise resolves to a `Result`, so none rejects; `stream()` and `bands()` error instead.
+
+### Run options
+
+`ImageCodec.RunOptions` from `@sdxc/image`, taken by `decode` and `encode`:
+
+- `signal`: an `AbortSignal` that stops the work at the next row, fails every reader with
+  `"aborted"` and cancels the input stream
+- `budget`: milliseconds of work between yields to the event loop, default `8`; `Infinity` runs to
+  the end. On Node and Bun the data inflates off the event loop either way
+- `maxPixels`: the largest image `decode` allocates, default `100_000_000`; a larger `IHDR` fails
+  with `"unsupported"`, and `Infinity` lifts it up to the decoder's own 2²⁸ pixels
 
 ### Errors
 
-Every failure is an `ImageError` from `@sdxc/image` with `format: "png"` and a `code`:
+Every reader resolves to a `Result` whose failure is an `ImageError` with `format: "png"` and a
+`code`. The message names the chunk or field at fault.
 
 | Code          | When                                                                             |
 | ------------- | -------------------------------------------------------------------------------- |
 | `format`      | The bytes do not start with the PNG signature                                    |
-| `corrupt`     | `IHDR`, `PLTE`, chunk order, a scanline's filter type or the pixel data is wrong |
-| `unsupported` | An unknown critical chunk or method, or an image over `maxPixels` or 2²⁸ pixels  |
 | `truncated`   | The file or its pixel data ends early                                            |
+| `corrupt`     | `IHDR`, `PLTE`, chunk order, a scanline's filter type or the pixel data is wrong |
+| `unsupported` | An unknown critical chunk or method, an image over `maxPixels`, or an option     |
 | `aborted`     | The caller's `signal` aborted; its reason is the `cause`                         |
-
-The message names the chunk or field at fault. Like browsers, `decode` and `probe` read past
-damage that leaves every row intact: chunk CRCs go unchecked, and once the last row decodes, a
-wrong or missing zlib Adler-32 and bytes after the zlib stream are ignored.
 
 ### Types
 
-- `PNG.EncodeOptions`: `{ alpha?: "auto" | "keep"; text?: Record<string, string> }`
+- `PNG.EncodeOptions`: the `encode` options above, without `signal` and `budget`
 - `PNG.Codec`: the type of `png`
 
-Both come from `@sdxc/png`; `Image`, `ImageInfo` and `ImageError` come from `@sdxc/image`.
+Both come from `@sdxc/png`; `Image`, `ImageInfo`, `ImageBand` and `ImageError` come from
+`@sdxc/image`.
+
+## Pattern: A Small Indexed PNG for a Flat Card
+
+An antialiased card holds thousands of colors, too many for the default palette. `quantize`
+reduces them first, and `encode` writes the result at 8 bits per pixel or fewer instead of 24 or
+32. Compare sizes on your own cards, since a smooth gradient can compress better as truecolor.
+
+```typescript
+import type { Image } from "@sdxc/image";
+
+import { quantize } from "@sdxc/image/transform";
+import { encode } from "@sdxc/png/encode";
+
+function cardResponse(card: Image): Response {
+	let reduced = quantize(card, { colors: 64, dither: false }); // flat fills need no dithering
+	let file = encode(reduced, { text: { Software: "Card renderer" } });
+	return new Response(file.stream(), { headers: { "content-type": "image/png" } });
+}
+```
+
+## Pattern: Draw a Social Card into a Response
+
+[`@sdxc/raster`](https://www.npmjs.com/package/@sdxc/raster) paints in a Worker and hands its
+pixels to `encode` as an `Image`.
+
+```typescript
+import { encode } from "@sdxc/png/encode";
+import { Canvas, color } from "@sdxc/raster";
+
+function socialCard(): Response {
+	let canvas = new Canvas(1200, 630);
+	canvas.fillRect(0, 0, 1200, 630, color("#0b0c10"));
+	canvas.fillRect(80, 520, 1040, 8, color("#f5c518"));
+
+	return new Response(encode(canvas.toImage()).stream(), {
+		headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" },
+	});
+}
+```
+
+## Pattern: Re-encode an Upload as It Streams
+
+`encode` writes a `DecodedImage`'s rows while it is still decoding. Read the header first so a
+bad file gets a status code before the body starts. `palette: false` keeps a few-color image
+streaming too.
+
+```typescript
+import { decode } from "@sdxc/png/decode";
+import { encode } from "@sdxc/png/encode";
+import { isFailure } from "@sdxc/result";
+
+async function clean(request: Request): Promise<Response> {
+	if (!request.body) return new Response("Send a PNG", { status: 400 });
+
+	let upload = decode(request.body, { signal: request.signal, maxPixels: 25_000_000 });
+	let info = await upload.info();
+	if (isFailure(info)) return new Response(info.error.message, { status: 422 });
+
+	let file = encode(upload, { palette: false, signal: request.signal }); // metadata stripped
+	return new Response(file.stream(), { headers: { "content-type": "image/png" } });
+}
+```
+
+## Pattern: Keep the Color Profile Without the Location
+
+Encoders strip metadata by default. `metadata: "keep"` copies the RGB ICC profile and the Exif
+block, minus its GPS directory, so colors stay right and the camera data survives.
+
+```typescript
+import { decode } from "@sdxc/png/decode";
+import { encode } from "@sdxc/png/encode";
+import { isFailure } from "@sdxc/result";
+
+async function reencode(file: Blob) {
+	let source = decode(file);
+	let info = await source.info();
+	if (isFailure(info)) return info;
+	info.data.metadata?.icc; // the profile, when the file has one
+
+	return await encode(source, { metadata: "keep" }).bytes();
+}
+```
+
+## Pattern: Accept Damaged Files the Way Browsers Do
+
+`decode` reads past damage that leaves every row intact, so a file a browser shows also decodes
+here. What remains is a broken image; map its `code` to a response.
+
+- A wrong chunk CRC is ignored
+- A wrong or missing Adler-32, or bytes after the zlib stream, are ignored once the last row decodes
+
+```typescript
+import type { ImageError } from "@sdxc/image";
+
+import { decode } from "@sdxc/png/decode";
+import { isFailure } from "@sdxc/result";
+
+let STATUS: Record<ImageError.Code, number> = {
+	format: 415,
+	truncated: 422,
+	corrupt: 422,
+	unsupported: 422,
+	aborted: 499,
+};
+
+async function readUpload(file: Blob) {
+	let image = await decode(file).image();
+	if (isFailure(image)) {
+		return new Response(image.error.message, { status: STATUS[image.error.code] });
+	}
+	return image.data; // straight RGBA
+}
+```
+
+## Pattern: Refuse Huge Uploads Before Decoding
+
+`probe` sizes the image from its first chunks, and `maxPixels` makes the decoder refuse a forged
+header before it allocates anything.
+
+```typescript
+import { decode } from "@sdxc/png/decode";
+import { probe } from "@sdxc/png/probe";
+import { isFailure } from "@sdxc/result";
+
+let MAX_PIXELS = 16_000_000;
+
+async function accept(file: Blob) {
+	let head = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
+	let info = probe(head);
+	if (isFailure(info)) return new Response(info.error.message, { status: 415 });
+	if (info.data.width * info.data.height > MAX_PIXELS) {
+		return new Response("Image too large", { status: 413 });
+	}
+	return await decode(file, { maxPixels: MAX_PIXELS }).image();
+}
+```
+
+## Pattern: Transcode a PNG to WebP or JPEG
+
+Any encoder that takes an `Image` or a `DecodedImage` accepts a PNG decode, so converting is one
+call. JPEG has no alpha, so translucent pixels are composited onto its `background`.
+
+```typescript
+import { jpeg } from "@sdxc/jpeg";
+import { decode } from "@sdxc/png/decode";
+import { webp } from "@sdxc/webp";
+
+function convert(file: Blob, to: "webp" | "jpeg") {
+	let source = decode(file);
+	if (to === "webp") return webp.encode(source, { quality: 85 });
+	return jpeg.encode(source, { quality: 85, background: [255, 255, 255] });
+}
+```
+
+## Pattern: Keep Alpha for Compositing
+
+A sprite or layer that is opaque today may be drawn over other art later. `alpha: "keep"` always
+writes RGBA, so every file of a set has the same color type.
+
+```typescript
+import type { Image } from "@sdxc/image";
+
+import { encode } from "@sdxc/png/encode";
+
+async function saveLayer(layer: Image) {
+	return await encode(layer, { alpha: "keep" }).bytes(); // RGBA even when every pixel is opaque
+}
+```
 
 ## Performance
 
-Mean milliseconds per call on an Apple M5, from `vp test bench --run --project packages
-packages/png/bench`, against the pure-JavaScript PNG libraries on the same generated files. The
-others inflate and deflate with pako or fflate in JavaScript (pngjs uses Node's native zlib); this
-package deflates with `node:zlib` and inflates with `node:zlib` on Node and `DecompressionStream` on
-Bun. fast-png's decoder returns raw samples without expanding them to RGBA, and its encoder skips
-filtering at a faster zlib level, so its files are 2–4.5× larger.
+Decoding and encoding generated 1200 × 630 cards and a 2400 × 1029 photo against the
+pure-JavaScript PNG libraries. Those inflate and deflate with pako or fflate, except pngjs, which
+uses Node's zlib. fast-png's decoder skips expanding to RGBA, and its encoder skips filtering, so
+its files are larger.
+
+Mean milliseconds per call on an Apple M5.
 
 | Bun 1.4.2              | @sdxc/png | fast-png | UPNG.js | pngjs |
 | ---------------------- | --------: | -------: | ------: | ----: |
@@ -217,26 +395,6 @@ filtering at a faster zlib level, so its files are 2–4.5× larger.
 The cards are 1200×630. Files from `encode` are the smallest of the four: 15 KB for the RGBA card
 (fast-png 70 KB, UPNG.js 28 KB, pngjs 32 KB) and 3.26 MB for the photo (6.59, 3.31 and 4.19 MB).
 The default 8 ms `budget` costs no measurable time over `budget: Infinity`.
-
-## Pattern: Round-Trip Assertions in Tests
-
-Decoding what a renderer encoded lets a test assert on pixels rather than on file bytes.
-
-```typescript
-import { decode } from "@sdxc/png/decode";
-import { encode } from "@sdxc/png/encode";
-import { unwrap } from "@sdxc/result";
-import { expect, test } from "vitest";
-
-test("the first pixel is red", async () => {
-	let data = new Uint8ClampedArray(4 * 4 * 4).fill(255);
-	data.set([255, 0, 0, 255], 0);
-
-	let file = unwrap(await encode({ width: 4, height: 4, data }).bytes());
-	let image = unwrap(await decode(file).image());
-	expect([...image.data.subarray(0, 4)]).toEqual([255, 0, 0, 255]);
-});
-```
 
 ## Versioning
 
