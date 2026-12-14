@@ -12,7 +12,7 @@ import type { Font } from "@sdxc/font";
 import type { EncodedImage } from "@sdxc/image";
 import type { Raster } from "@sdxc/raster";
 
-import { png } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import {
 	Canvas,
 	color,
@@ -91,7 +91,7 @@ export function renderSocialCard(
 	if (content.kind === "post") drawPost(canvas, content, fonts, sheen);
 	else if (content.kind === "listing") drawListing(canvas, content, fonts);
 	else drawPage(canvas, content, fonts, sheen);
-	return png.encode(canvas.toImage());
+	return encode(canvas.toImage());
 }
 
 /**

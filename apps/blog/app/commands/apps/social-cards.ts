@@ -18,7 +18,7 @@ import { createCommand } from "@sdxc/cli";
 import { parseFont } from "@sdxc/font";
 import { instance } from "@sdxc/font/variations";
 import { parseWoff2 } from "@sdxc/font/woff2";
-import { jpeg } from "@sdxc/jpeg";
+import { encode as encodeJPEG } from "@sdxc/jpeg/encode";
 import { isFailure, success } from "@sdxc/result";
 
 import type { AppSocialCard } from "~/app/services/app-social-card";
@@ -101,7 +101,7 @@ async function loadArtwork(card: AppCard): Promise<Result<Image[], ImageError>> 
 
 /** Keeps every color sample, so the small colored text and the rule stay sharp. */
 async function encode(image: Image): Promise<Result<Uint8Array, ImageError>> {
-	return await jpeg.encode(image, { quality: 86, subsampling: "4:4:4" }).bytes();
+	return await encodeJPEG(image, { quality: 86, subsampling: "4:4:4" }).bytes();
 }
 
 /** A file's bytes by its path from the app's root. */
