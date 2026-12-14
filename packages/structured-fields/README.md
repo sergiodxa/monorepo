@@ -290,6 +290,66 @@ if (isFailure(result)) {
 }
 ```
 
+## Performance
+
+Parsing and serializing real header values against the packages people install for RFC 8941
+and RFC 9651: structured-headers' `parseList`, `parseDictionary` and `parseItem` with their
+`serialize*` counterparts, and structured-field-values' `decodeList`, `decodeDict` and
+`decodeItem` with their `encode*` counterparts. Each library serializes the model its own
+parser built.
+
+- **List fields**: 8 values in the shape of `Accept-CH`, `Cache-Status`, `Proxy-Status`,
+  `Sec-CH-UA`, `Accept` and Inner Lists with parameters, 250 times per call.
+- **Dictionary fields**: 8 values in the shape of `Priority`, `Permissions-Policy`,
+  `Signature-Input`, `Signature` (a 256-byte Byte Sequence), `Content-Digest` and
+  `CDN-Cache-Control`, one mixing every member shape and one of bare flags, 250 times per call.
+- **Item fields**: 10 values: an `Idempotency-Key`, client hints, Integers, a Decimal, a Token
+  with parameters, a Byte Sequence, a Date and an escaped String, 1,000 times per call.
+- **Display String Items**: 5 percent-encoded UTF-8 values, 1,000 times per call, against
+  structured-headers alone, since structured-field-values reads no Display Strings.
+- **Malformed fields**: 12 values every library rejects (a trailing comma, an unclosed String
+  or Inner List, an uppercase key, a bad escape, out-of-range numbers, invalid base64), 250
+  times per call; this package returns a failure where the others throw.
+
+Every library reads each field to the same values and writes the same text. They differ from
+the RFC elsewhere, so the inputs avoid those cases:
+
+- structured-headers fails a Date followed by anything, such as another member or a parameter
+  (`t=@1659578233, u=1`), so the only Date stands alone as an Item.
+- structured-field-values reads no Display Strings, accepts a Token, key or Byte Sequence
+  carrying whitespace or a control character, a String carrying non-ASCII text, and an Item
+  with leading or trailing spaces, all of which the RFC rejects.
+- Both read a Decimal as a plain number, so `1.0` comes back as the Integer `1`; the inputs
+  carry no whole-number Decimals.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                   | @sdxc/structured-fields | structured-headers 2.1.1 | structured-field-values 2.0.4 |
+| --------------------------- | ----------------------: | -----------------------: | ----------------------------: |
+| parse List fields           |              0.96 (1.2) |                2.6 (2.9) |                     2.3 (2.6) |
+| parse Dictionary fields     |              0.95 (1.2) |                1.9 (2.2) |                     3.0 (3.3) |
+| parse Item fields           |               1.1 (1.4) |                2.1 (2.4) |                     2.3 (2.5) |
+| parse Display String Items  |              0.81 (1.2) |                1.3 (1.4) |                               |
+| serialize List fields       |             0.59 (0.83) |               0.89 (1.1) |                   0.71 (0.91) |
+| serialize Dictionary fields |             0.55 (0.79) |                1.7 (2.0) |                     1.7 (2.0) |
+| serialize Item fields       |              0.85 (1.0) |                1.6 (1.9) |                     1.3 (1.5) |
+| reject malformed fields     |             0.71 (0.98) |                1.1 (1.4) |                     2.7 (3.1) |
+
+| Node 26.15.0                | @sdxc/structured-fields | structured-headers 2.1.1 | structured-field-values 2.0.4 |
+| --------------------------- | ----------------------: | -----------------------: | ----------------------------: |
+| parse List fields           |               1.0 (1.1) |                3.2 (3.4) |                     2.2 (2.4) |
+| parse Dictionary fields     |               1.0 (1.1) |                2.5 (2.7) |                     2.8 (3.1) |
+| parse Item fields           |               1.1 (1.2) |                3.2 (3.5) |                     2.5 (2.8) |
+| parse Display String Items  |               1.4 (1.4) |                2.3 (2.6) |                               |
+| serialize List fields       |              0.93 (1.0) |                1.7 (1.8) |                     1.1 (1.2) |
+| serialize Dictionary fields |             0.90 (0.97) |                2.1 (2.3) |                     2.0 (2.2) |
+| serialize Item fields       |               1.2 (1.3) |                2.3 (2.5) |                     1.6 (1.7) |
+| reject malformed fields     |               3.3 (3.5) |                4.3 (4.5) |                     8.6 (9.0) |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published,
