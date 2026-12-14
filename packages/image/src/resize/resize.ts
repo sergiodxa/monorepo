@@ -73,7 +73,11 @@ export function resize(source: Image | DecodedImage, options: ResizeOptions = {}
 		if (isDecodedImage(source)) return await resizeDecode(source, size, job);
 		let problem = imageProblem(source);
 		if (problem) return failure(new ImageError(FORMAT, "corrupt", problem));
-		let started = await start(source.width, source.height, true, size, job);
+		let started = await start(
+			{ width: source.width, height: source.height, alpha: true },
+			size,
+			job,
+		);
 		if (isFailure(started)) return started;
 		let { resampler, slicer } = started.data;
 		let rowLength = source.width * 4;
@@ -100,8 +104,8 @@ async function resizeDecode(
 ): Promise<Result<void, ImageError>> {
 	let info = await source.info();
 	if (isFailure(info)) return info;
-	let { width, height, alpha } = info.data;
-	let started = await start(width, height, alpha, size, job);
+	let { width, height } = info.data;
+	let started = await start(info.data, size, job);
 	if (isFailure(started)) return started;
 	let { resampler, slicer } = started.data;
 	let reader = source.bands().getReader();
@@ -157,16 +161,16 @@ async function readBand(
 
 /**
  * Plans the resize, reports the header, and waits until a reader wants pixels; resolves to the
- * resampler and slicer the row loop drives.
+ * resampler and slicer the row loop drives. The header keeps the source's alpha flag, Exif
+ * orientation and metadata, which describe the pixels whatever their size.
  */
 async function start(
-	width: number,
-	height: number,
-	alpha: boolean,
+	source: Pick<ImageInfo, "width" | "height" | "alpha" | "orientation" | "metadata">,
 	size: SizeOptions,
 	job: Job,
 ): Promise<Result<{ resampler: Resampler; slicer: Slicer }, ImageError>> {
-	let planned = planResize(width, height, size);
+	let { alpha } = source;
+	let planned = planResize(source.width, source.height, size);
 	if (isFailure(planned)) return planned;
 	let plan: Plan = planned.data;
 	let image: Image = {
@@ -175,6 +179,8 @@ async function start(
 		data: new Uint8ClampedArray(plan.width * plan.height * 4),
 	};
 	let info: ImageInfo = { format: FORMAT, width: plan.width, height: plan.height, alpha };
+	if (source.orientation !== undefined) info.orientation = source.orientation;
+	if (source.metadata !== undefined) info.metadata = source.metadata;
 	let resumed = await job.header(info, image);
 	if (isFailure(resumed)) return resumed;
 	let slicer = createSlicer(FORMAT, {

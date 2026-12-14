@@ -261,6 +261,15 @@ describe("output size", () => {
 		expect(info).toEqual(success({ format: "resize", width, height, alpha: true }));
 	});
 
+	test("keeps the source's orientation and metadata in its header", async () => {
+		let metadata = { exif: new Uint8Array([1, 2]), icc: new Uint8Array([3]) };
+		let info = await resize(decoded(source, { orientation: 6, metadata }), { width: 10 }).info();
+		expect(isSuccess(info) && info.data.orientation).toBe(6);
+		expect(isSuccess(info) && info.data.metadata).toBe(metadata);
+		let plain = await resize(source, { width: 10 }).info();
+		expect(isSuccess(plain) && "orientation" in plain.data).toBe(false);
+	});
+
 	test("keeps the source's alpha flag from its header", async () => {
 		let opaque = decoded(source, { alpha: false });
 		let info = await resize(opaque, { width: 10 }).info();
