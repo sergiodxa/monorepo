@@ -138,15 +138,17 @@ and the four functions above. Its `encode` is always present.
 
 Every failure is an `ImageError` from `@sdxc/image` with `format: "png"` and a `code`:
 
-| Code          | When                                                                     |
-| ------------- | ------------------------------------------------------------------------ |
-| `format`      | The bytes do not start with the PNG signature                            |
-| `corrupt`     | A CRC, `IHDR`, `PLTE`, chunk order or the compressed pixel data is wrong |
-| `unsupported` | An unknown critical chunk, filter or method, or an image over 2²⁸ pixels |
-| `truncated`   | The file or its pixel data ends early                                    |
-| `aborted`     | The caller's `signal` aborted; its reason is the `cause`                 |
+| Code          | When                                                                             |
+| ------------- | -------------------------------------------------------------------------------- |
+| `format`      | The bytes do not start with the PNG signature                                    |
+| `corrupt`     | `IHDR`, `PLTE`, chunk order, a scanline's filter type or the pixel data is wrong |
+| `unsupported` | An unknown critical chunk or method, or an image over 2²⁸ pixels                 |
+| `truncated`   | The file or its pixel data ends early                                            |
+| `aborted`     | The caller's `signal` aborted; its reason is the `cause`                         |
 
-The message names the chunk or field at fault.
+The message names the chunk or field at fault. Like browsers, `decode` and `probe` read past
+damage that leaves every row intact: chunk CRCs go unchecked, and once the last row decodes, a
+wrong or missing zlib Adler-32 and bytes after the zlib stream are ignored.
 
 ### Types
 

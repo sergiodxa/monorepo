@@ -8,6 +8,9 @@
  */
 import { readFile } from "node:fs/promises";
 
+import type { Image } from "@sdxc/image";
+import type { Result } from "@sdxc/result";
+
 import { ImageError } from "@sdxc/image";
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
@@ -110,6 +113,19 @@ async function pixels(bytes: Uint8Array): Promise<number[][]> {
 async function code(bytes: Uint8Array): Promise<string | undefined> {
 	let result = await decode(bytes).image();
 	return isFailure(result) ? result.error.code : undefined;
+}
+
+/** `bytes` decoded whole and as a stream of 1000-byte chunks. */
+async function bothWays(bytes: Uint8Array): Promise<Array<Result<Image, ImageError>>> {
+	let offset = 0;
+	let stream = new ReadableStream<Uint8Array>({
+		pull(controller) {
+			if (offset >= bytes.length) return controller.close();
+			controller.enqueue(bytes.slice(offset, offset + 1000));
+			offset += 1000;
+		},
+	});
+	return [await decode(bytes).image(), await decode(stream).image()];
 }
 
 describe("decode color types", () => {
@@ -365,12 +381,6 @@ describe("decode failures", () => {
 		expect(await code(bytes.subarray(0, 40))).toBe("truncated");
 	});
 
-	test("a chunk whose CRC does not match", async () => {
-		let bytes = await valid();
-		bytes[bytes.length - 20] = (bytes[bytes.length - 20] ?? 0) ^ 0xff;
-		expect(await code(bytes)).toBe("corrupt");
-	});
-
 	test("an IHDR with a color type and bit depth PNG forbids", async () => {
 		expect(
 			await code(
@@ -394,12 +404,13 @@ describe("decode failures", () => {
 		).toBe("unsupported");
 	});
 
-	test("a scanline with an undefined filter type", async () => {
-		expect(
-			await code(
-				await withData(await deflate(Uint8Array.of(0, 7, 7, 7, 7, 7, 7, 9, 0, 0, 0, 0, 0, 0))),
-			),
-		).toBe("unsupported");
+	test("a scanline with an undefined filter type is corrupt, whole and streamed", async () => {
+		let bytes = await withData(
+			await deflate(Uint8Array.of(0, 7, 7, 7, 7, 7, 7, 9, 0, 0, 0, 0, 0, 0)),
+		);
+		for (let result of await bothWays(bytes)) {
+			expect(isFailure(result) && result.error.code).toBe("corrupt");
+		}
 	});
 
 	test("IDAT that is not zlib", async () => {
@@ -408,5 +419,82 @@ describe("decode failures", () => {
 
 	test("image data shorter than the header promises", async () => {
 		expect(await code(await withData(await deflate(Uint8Array.of(0, 1, 2, 3))))).toBe("truncated");
+	});
+});
+
+describe("decode damage browsers read past", () => {
+	let width = 300;
+	let height = 250;
+	/** Unfiltered RGBA rows of varied bytes, so the zlib stream is long and its output large. */
+	let rows = Uint8Array.from({ length: (width * 4 + 1) * height }, (_, index) =>
+		index % (width * 4 + 1) === 0 ? 0 : (index * 7919) % 251,
+	);
+	let expected = rows.filter((_, index) => index % (width * 4 + 1) !== 0);
+
+	/** A file of the image whose `IDAT` chunks hold `data`, one chunk per entry. */
+	function file(...data: Uint8Array[]): Uint8Array {
+		let header = new Uint8Array(13);
+		new DataView(header.buffer).setUint32(0, width);
+		new DataView(header.buffer).setUint32(4, height);
+		header.set([8, 6, 0, 0, 0], 8);
+		let parts = [SIGNATURE, writeChunk("IHDR", header)];
+		parts.push(writeChunk("tEXt", new TextEncoder().encode("Comment\0kept")));
+		for (let piece of data) parts.push(writeChunk("IDAT", piece));
+		parts.push(writeChunk("IEND", new Uint8Array(0)));
+		return Uint8Array.from(parts.flatMap((part) => [...part]));
+	}
+
+	/** Expects `bytes` to decode to the image, whole and streamed. */
+	async function expectImage(bytes: Uint8Array): Promise<void> {
+		for (let result of await bothWays(bytes)) {
+			let image = unwrap(result, (error) => {
+				throw error;
+			});
+			expect(image.data).toEqual(new Uint8ClampedArray(expected));
+		}
+	}
+
+	test("a wrong Adler-32", async () => {
+		let zlib = await deflate(rows);
+		zlib[zlib.length - 1] = (zlib[zlib.length - 1] ?? 0) ^ 0xff;
+		await expectImage(file(zlib));
+	});
+
+	test("a missing Adler-32", async () => {
+		await expectImage(file((await deflate(rows)).subarray(0, -4)));
+	});
+
+	test("bytes after the zlib stream, in its IDAT and in another", async () => {
+		let zlib = await deflate(rows);
+		let extra = new Uint8Array(100).fill(0x55);
+		await expectImage(file(Uint8Array.from([...zlib, ...extra])));
+		await expectImage(file(zlib, extra));
+	});
+
+	test("CRCs that do not match, on critical and ancillary chunks", async () => {
+		let bytes = file(await deflate(rows));
+		let view = new DataView(bytes.buffer);
+		for (let offset = SIGNATURE.length; offset < bytes.length;) {
+			let end = offset + 12 + view.getUint32(offset);
+			bytes[end - 1] = (bytes[end - 1] ?? 0) ^ 0xff;
+			offset = end;
+		}
+		await expectImage(bytes);
+	});
+
+	test("deflate data cut short still fails, the same way whole and streamed", async () => {
+		let zlib = await deflate(rows);
+		let results = await bothWays(file(zlib.subarray(0, zlib.length >> 1)));
+		let codes = results.map((result) => isFailure(result) && result.error.code);
+		expect(codes[0]).toBe("corrupt");
+		expect(codes[1]).toBe(codes[0]);
+	});
+
+	test("deflate data invalid before its end stays corrupt", async () => {
+		let zlib = await deflate(rows);
+		zlib.fill(0xff, 2, 40);
+		for (let result of await bothWays(file(zlib))) {
+			expect(isFailure(result) && result.error.code).toBe("corrupt");
+		}
 	});
 });

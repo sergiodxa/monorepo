@@ -22,7 +22,7 @@ export const SIGNATURE = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a,
  */
 export const MAX_DATA_PIECE = 1 << 18;
 
-/** One chunk as read from a file, its CRC already verified. */
+/** One chunk as read from a file. */
 export interface Chunk {
 	/** The four-letter name, e.g. `IHDR`. */
 	type: string;
@@ -55,9 +55,9 @@ export type Pull = () => Promise<Uint8Array | undefined>;
 
 /**
  * Reads a file's chunks from input that arrives in pieces of any size. Every chunk but
- * `IDAT` is gathered whole with its CRC verified; `IDAT` payloads pass through as views of
- * the input as they arrive, so image data is never copied, and their CRC is verified when
- * the chunk ends. Reading stops at `IEND`; input that ends before it is `truncated`.
+ * `IDAT` is gathered whole; `IDAT` payloads pass through as views of the input as they
+ * arrive, so image data is never copied. CRCs are skipped unread, as browsers read PNG, so a
+ * chunk damaged in transit still yields its data. Input that ends before `IEND` is `truncated`.
  */
 export class ChunkReader {
 	/** Input received and not yet consumed, first piece first. */
@@ -70,8 +70,8 @@ export class ChunkReader {
 	private ended = false;
 	/** Whether the signature has been checked. */
 	private started = false;
-	/** The `IDAT` being streamed: its payload bytes still to come and its running CRC. */
-	private data: { remaining: number; crc: number } | undefined;
+	/** The `IDAT` being streamed: its payload bytes still to come. */
+	private data: { remaining: number } | undefined;
 
 	/** Reads from `pull` until the input ends or the reader is done with it. */
 	constructor(private pull: Pull) {}
@@ -83,7 +83,7 @@ export class ChunkReader {
 
 	/**
 	 * The next piece of the file, or why the file is invalid: `format` when it is not a PNG,
-	 * `truncated` when it ends early, `corrupt` for a CRC that does not match.
+	 * `truncated` when it ends early.
 	 */
 	async next(): Promise<Result<Piece, ImageError>> {
 		if (!this.started) {
@@ -113,29 +113,23 @@ export class ChunkReader {
 			head[6] as number,
 			head[7] as number,
 		);
-		let crc = crc32(head.subarray(4, 8));
 		if (type === "IDAT") {
-			this.data = { remaining: length, crc };
+			this.data = { remaining: length };
 			return this.nextData(this.data);
 		}
 		let body = await this.take(length + 4);
 		if (body.length < length + 4) return truncated();
 		let data = body.subarray(0, length);
-		if (crc32(data, crc) !== readUint32(body, length)) return mismatch(type);
 		if (type === "IEND") return success({ kind: "end" });
 		return success({ kind: "chunk", type, data });
 	}
 
-	/** The next piece of the `IDAT` being streamed, checking its CRC after the last one. */
-	private async nextData(data: {
-		remaining: number;
-		crc: number;
-	}): Promise<Result<Piece, ImageError>> {
+	/** The next piece of the `IDAT` being streamed, skipping its CRC after the last one. */
+	private async nextData(data: { remaining: number }): Promise<Result<Piece, ImageError>> {
 		if (data.remaining === 0) {
 			this.data = undefined;
 			let stored = await this.take(4);
 			if (stored.length < 4) return truncated();
-			if (data.crc !== readUint32(stored, 0)) return mismatch("IDAT");
 			return this.next();
 		}
 		if (this.available === 0 && !(await this.fill(1))) return truncated();
@@ -144,7 +138,6 @@ export class ChunkReader {
 		let piece = first.subarray(this.offset, this.offset + size);
 		this.consume(size);
 		data.remaining -= size;
-		data.crc = crc32(piece, data.crc);
 		return success({ kind: "data", data: piece });
 	}
 
@@ -209,11 +202,4 @@ function readUint32(bytes: Uint8Array, offset: number): number {
 /** The failure for input that ends before `IEND`. */
 function truncated(): Result<never, ImageError> {
 	return failure(new ImageError("png", "truncated", "The file ends before its IEND chunk"));
-}
-
-/** The failure for a chunk whose stored CRC differs from its data's. */
-function mismatch(type: string): Result<never, ImageError> {
-	return failure(
-		new ImageError("png", "corrupt", `The ${type} chunk's CRC does not match its data`),
-	);
 }

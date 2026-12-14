@@ -16,7 +16,6 @@ import type { Header } from "./decode.js";
 import type { PNG } from "./png.js";
 
 import { SIGNATURE } from "./chunks.js";
-import { crc32 } from "./crc.js";
 import { decode, fitsTransparency, readHeader } from "./decode.js";
 import { encode, FORMAT } from "./encode.js";
 
@@ -33,8 +32,8 @@ export function sniff(bytes: Uint8Array): boolean {
 /**
  * Reads a PNG's dimensions and whether it carries alpha from `IHDR`, and from a valid
  * `tRNS` chunk for the color types that store transparency there. Only the chunks before the
- * first `IDAT` are read, so the first few hundred bytes of a download are enough; `IHDR`'s CRC
- * is checked, and an image too large for `decode` still reports its size.
+ * first `IDAT` are read, so the first few hundred bytes of a download are enough. CRCs go
+ * unchecked, as in `decode`, and an image too large for `decode` still reports its size.
  *
  * @param bytes - A PNG file, or its beginning up to the first `IDAT`
  * @returns The header's facts, or why they could not be read
@@ -60,11 +59,6 @@ export function probe(bytes: Uint8Array): Result<ImageInfo, ImageError> {
 		if (!header) {
 			let end = offset + 12 + length;
 			if (end > bytes.length) break;
-			if (crc32(bytes.subarray(offset + 4, end - 4)) !== view.getUint32(end - 4)) {
-				return failure(
-					new ImageError("png", "corrupt", `The ${type} chunk's CRC does not match its data`),
-				);
-			}
 			let read = readHeader({ type, data: bytes.subarray(offset + 8, end - 4) });
 			if (isFailure(read)) return read;
 			header = read.data;

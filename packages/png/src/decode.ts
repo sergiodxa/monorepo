@@ -18,6 +18,7 @@ import type { MetadataChunks } from "./metadata.js";
 import type { Palette, RowWriter, Target } from "./pixels.js";
 
 import { ChunkReader, MAX_DATA_PIECE } from "./chunks.js";
+import { deflateEnd } from "./deflate-end.js";
 import { unfilterRow } from "./filters.js";
 import { collectMetadata, readMetadata } from "./metadata.js";
 import { CHANNELS, rowWriter, target } from "./pixels.js";
@@ -108,9 +109,13 @@ async function decodeFrom(
 	if (resumed && isFailure(resumed)) return resumed;
 
 	let inflater = new DecompressionStream("deflate");
-	let feeding = feed(reader, first, inflater.writable.getWriter(), options.signal);
-	let reading = inflater.readable.getReader();
-	let rows = await unfilter(reading, header, palette, target(data), options, sink);
+	let retained: Uint8Array[] = [];
+	let feeding = feed(reader, first, inflater.writable.getWriter(), options.signal, retained);
+	let inflated = new Inflated(inflater.readable.getReader(), options.signal, async () => {
+		let fed = await feeding;
+		return isFailure(fed) ? fed : success(reinflate(retained));
+	});
+	let rows = await unfilter(inflated, header, palette, target(data), options, sink);
 	if (options.signal?.aborted) return failure(aborted(options.signal));
 	if (isFailure(rows)) return rows;
 	let fed = await feeding;
@@ -218,25 +223,25 @@ export function infoOf(header: Header, palette: Palette): ImageInfo {
  * whatever is gathered is written once the next piece has to wait for input, so rows still
  * decode as a stream arrives. A later chunk that is invalid, or input that fails, fails the
  * decode even after every row decoded, and aborts the inflater so the rows waiting on it
- * stop. When the inflater itself fails, the row reader reports why, so feeding ends quietly.
+ * stop. Once the inflater fails, the chunks are still read to `IEND`, unwritten. Every piece
+ * is kept in `retained`, for {@link reinflate}.
  */
 async function feed(
 	reader: ChunkReader,
 	first: Uint8Array,
 	writer: WritableStreamDefaultWriter<BufferSource>,
 	signal: AbortSignal | undefined,
+	retained: Uint8Array[],
 ): Promise<Result<void, ImageError>> {
 	let gathered = new Gathered();
+	let open = true;
 	gathered.add(first);
+	retained.push(first);
 	for (;;) {
-		if (gathered.size >= FEED_SIZE && !(await write(writer, gathered.take()))) {
-			return success(undefined);
-		}
-		let pulls = gathered.size > 0 && reader.buffered === 0;
+		if (gathered.size >= FEED_SIZE) open = await write(writer, gathered.take());
+		let pulls = open && gathered.size > 0 && reader.buffered === 0;
 		let reading = wrap(() => reader.next());
-		if (pulls && (await waits(reading)) && !(await write(writer, gathered.take()))) {
-			return success(undefined);
-		}
+		if (pulls && (await waits(reading))) open = await write(writer, gathered.take());
 		let read = await reading;
 		let next = isFailure(read) ? failure(inputError(read.error, signal)) : read.data;
 		if (isSuccess(next) && next.data.kind === "chunk") {
@@ -248,13 +253,14 @@ async function feed(
 			return next;
 		}
 		if (next.data.kind === "data") {
-			gathered.add(next.data.data);
+			if (open) gathered.add(next.data.data);
+			retained.push(next.data.data);
 			continue;
 		}
-		if (gathered.size > 0 && !(await write(writer, gathered.take()))) return success(undefined);
+		if (gathered.size > 0) open = await write(writer, gathered.take());
 		if (next.data.kind === "end") break;
 	}
-	writer.close().catch(() => undefined);
+	if (open) writer.close().catch(() => undefined);
 	return success(undefined);
 }
 
@@ -362,7 +368,7 @@ function passes(header: Header): Pass[] {
  * reported to `sink` before every wait, and an interlaced image's only once, at the end.
  */
 async function unfilter(
-	inflated: ReadableStreamDefaultReader<Uint8Array>,
+	inflated: Inflated,
 	header: Header,
 	palette: Palette,
 	out: Target,
@@ -416,17 +422,17 @@ async function unfilter(
 
 	/** The failure for row bytes whose filter type PNG does not define. */
 	function unknownFilter(bytes: Uint8Array): Result<never, ImageError> {
-		inflated.cancel().catch(() => undefined);
-		let message = `Scanline ${j} uses unknown filter type ${bytes[0]}`;
-		return failure(new ImageError("png", "unsupported", message));
+		inflated.cancel();
+		let message = `Scanline ${j} uses undefined filter type ${bytes[0]}`;
+		return failure(new ImageError("png", "corrupt", message));
 	}
 
 	while (passIndex < all.length) {
 		report();
-		let read = await wrap(() => inflated.read());
-		if (isFailure(read)) return failure(inflateError(read.error, signal));
-		if (read.data.done) break;
-		let chunk = read.data.value;
+		let read = await inflated.read();
+		if (isFailure(read)) return read;
+		if (read.data === undefined) break;
+		let chunk = read.data;
 		let offset = 0;
 		while (offset < chunk.length && passIndex < all.length) {
 			if (gathered > 0 || chunk.length - offset < rowBytes) {
@@ -448,11 +454,11 @@ async function unfilter(
 				report();
 				let resumed = await slicer.yield();
 				if (isFailure(resumed)) {
-					inflated.cancel().catch(() => undefined);
+					inflated.cancel();
 					return resumed;
 				}
 			} else if (signal?.aborted) {
-				inflated.cancel().catch(() => undefined);
+				inflated.cancel();
 				return failure(aborted(signal));
 			}
 		}
@@ -464,22 +470,114 @@ async function unfilter(
 	}
 	let from = header.interlaced ? 0 : reported;
 	if (sink && from < header.height) sink.rows(from, header.height - from);
-	return drain(inflated, signal);
+	await inflated.drain();
+	return success(undefined);
+}
+
+/** Waits for every `IDAT` piece, then reinflates them; `undefined` when they have no valid end. */
+interface Recover {
+	(): Promise<Result<ReadableStreamDefaultReader<Uint8Array> | undefined, ImageError>>;
 }
 
 /**
- * Reads the rest of the inflated stream once every row is decoded, so the zlib checksum at
- * its end is verified and the chunks after the image data are read to `IEND`.
+ * The inflated image data, read through the platform's inflater. An inflater fails on a bad
+ * or missing Adler-32 or on bytes past the zlib stream and may drop the rows of its last
+ * output; a failure before the last row reinflates the data once without them, so such a
+ * file decodes as it does in browsers. Data that is invalid before its end stays `corrupt`.
  */
-async function drain(
-	inflated: ReadableStreamDefaultReader<Uint8Array>,
-	signal: AbortSignal | undefined,
-): Promise<Result<void, ImageError>> {
-	for (;;) {
-		let read = await wrap(() => inflated.read());
-		if (isFailure(read)) return failure(inflateError(read.error, signal));
-		if (read.data.done) return success(undefined);
+class Inflated {
+	#reader: ReadableStreamDefaultReader<Uint8Array>;
+	#signal: AbortSignal | undefined;
+	#recover: Recover | undefined;
+	/** Bytes handed out so far, which a reinflated stream skips. */
+	#received = 0;
+	/** Bytes of a reinflated stream still to skip. */
+	#skip = 0;
+
+	/**
+	 * @param reader - The platform inflater's output
+	 * @param recover - Called once, when the inflater fails before the data ends
+	 */
+	constructor(
+		reader: ReadableStreamDefaultReader<Uint8Array>,
+		signal: AbortSignal | undefined,
+		recover: Recover,
+	) {
+		this.#reader = reader;
+		this.#signal = signal;
+		this.#recover = recover;
 	}
+
+	/** The next inflated bytes, `undefined` once the data ends, or why inflating failed. */
+	async read(): Promise<Result<Uint8Array | undefined, ImageError>> {
+		for (;;) {
+			let read = await wrap(() => this.#reader.read());
+			if (isFailure(read)) {
+				let recovered = await this.#recovered(read.error);
+				if (isFailure(recovered)) return recovered;
+				continue;
+			}
+			if (read.data.done) return success(undefined);
+			let chunk = read.data.value;
+			if (this.#skip >= chunk.length) {
+				this.#skip -= chunk.length;
+				continue;
+			}
+			chunk = chunk.subarray(this.#skip);
+			this.#skip = 0;
+			this.#received += chunk.length;
+			return success(chunk);
+		}
+	}
+
+	/** Switches to the reinflated data after the inflater failed with `cause`, or why it cannot. */
+	async #recovered(cause: unknown): Promise<Result<void, ImageError>> {
+		let recover = this.#recover;
+		this.#recover = undefined;
+		if (!recover || this.#signal?.aborted || cause instanceof ImageError) {
+			return failure(inflateError(cause, this.#signal));
+		}
+		let reader = await recover();
+		if (isFailure(reader)) return reader;
+		if (!reader.data) return failure(inflateError(cause, this.#signal));
+		this.#reader = reader.data;
+		this.#skip = this.#received;
+		return success(undefined);
+	}
+
+	/**
+	 * Reads the rest once every row is decoded, so the feeder's writes go through and it reads
+	 * the chunks to `IEND`; the checksum and any bytes past the zlib stream go unchecked.
+	 */
+	async drain(): Promise<void> {
+		for (;;) {
+			let read = await wrap(() => this.#reader.read());
+			if (isFailure(read) || read.data.done) return;
+		}
+	}
+
+	/** Stops the inflater. */
+	cancel(): void {
+		this.#reader.cancel().catch(() => undefined);
+	}
+}
+
+/**
+ * The deflate data of the zlib stream `pieces` hold, inflated again up to its last block, so
+ * a wrong Adler-32 or the bytes after the stream never reach the inflater; `undefined` when
+ * the data has no valid end.
+ */
+function reinflate(pieces: Uint8Array[]): ReadableStreamDefaultReader<Uint8Array> | undefined {
+	let data = new Gathered();
+	for (let piece of pieces) data.add(piece);
+	let joined = data.take();
+	let end = deflateEnd(joined);
+	if (end === undefined) return undefined;
+	let inflater = new DecompressionStream("deflate-raw");
+	let writer = inflater.writable.getWriter();
+	writer.write(joined.subarray(2, end) as Uint8Array<ArrayBuffer>).catch(() => undefined);
+	writer.close().catch(() => undefined);
+	return inflater.readable.getReader();
 }
 
 /**

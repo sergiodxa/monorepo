@@ -16,6 +16,7 @@ import { describe, expect, test } from "vitest";
 
 import { SIGNATURE, writeChunk } from "./chunks.js";
 import { png, probe, sniff } from "./codec.js";
+import { decode } from "./decode.js";
 import { encode } from "./encode.js";
 
 /** A `width`×`height` image filled with one `[r, g, b, a]` pixel. */
@@ -117,7 +118,14 @@ describe("probe", () => {
 		expect(code(bytes.subarray(0, SIGNATURE.length + 25))).toBe("truncated");
 	});
 
-	test("an IHDR whose CRC does not match is corrupt", async () => {
+	test("an IHDR whose CRC does not match still reports its size, as decode reads it", async () => {
+		let bytes = await file(encode(filled(3, 2, [0, 0, 0, 255])));
+		bytes[SIGNATURE.length + 24] = (bytes[SIGNATURE.length + 24] ?? 0) ^ 0xff;
+		expect(unwrap(probe(bytes))).toMatchObject({ width: 3, height: 2 });
+		expect(unwrap(await decode(bytes).info())).toMatchObject({ width: 3, height: 2 });
+	});
+
+	test("an IHDR with an impossible size is corrupt", async () => {
 		let bytes = await file(encode(filled(1, 1, [0, 0, 0, 255])));
 		bytes[SIGNATURE.length + 8] = (bytes[SIGNATURE.length + 8] ?? 0) ^ 0xff;
 		expect(code(bytes)).toBe("corrupt");
