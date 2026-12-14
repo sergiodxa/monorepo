@@ -122,12 +122,15 @@ The public APIs do not change for the codecs: `decode` and `encode` still return
   image streams, goes through the codecs and the pool. Layout stays inline, yielding between
   pages, at about 0.5 ms a page.
 
-### 4. `@sdxc/resize` scales images with a filter that does not alias
+### 4. `@sdxc/image/resize` scales images with a filter that does not alias
+
+Resizing ships as a subpath of `@sdxc/image` rather than its own package
+([ADR-229](./ADR-229-image-transforms-as-image-subpaths.md)).
 
 A new package resizes an `Image` or a `DecodedImage`:
 
 ```ts
-import { resize } from "@sdxc/resize";
+import { resize } from "@sdxc/image/resize";
 
 let thumb = resize(decoded, { width: 420, filter: "lanczos3", signal });
 let image = await thumb.image(); // thumb is a DecodedImage: bands, events and signals apply
@@ -158,7 +161,7 @@ the same bytes give the same pixels on every runtime.
 
 ### Negative
 
-- Two new packages, `@sdxc/threads` and `@sdxc/resize`, to publish and maintain.
+- A new package, `@sdxc/threads`, to publish and maintain.
 - Every `#platform` variant is a second implementation to keep equal; the shared test suite is
   what holds them together.
 - `@sdxc/raster`'s `toImage()` becomes `render()`, a breaking change for every caller.
@@ -178,7 +181,7 @@ the same bytes give the same pixels on every runtime.
 2. `@sdxc/threads`, with the job protocol, cancellation, transfer and `SharedArrayBuffer`
    bands, tested on Node, Bun, browsers and workerd.
 3. The codecs on the pool, with blocking measured per workload before and after.
-4. `@sdxc/resize`, then raster's recorded `render()` and pdf's `maxDpi`.
+4. `@sdxc/image/resize`, then raster's recorded `render()` and pdf's `maxDpi`.
 5. Native browser decoding.
 
 ## Alternatives Considered
