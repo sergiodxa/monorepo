@@ -262,14 +262,18 @@ if (isSuccess(artwork)) {
 }
 ```
 
-A photo downloaded for the card is usually far larger than its slot. Resize it to the slot first
-with `resize` from [`@sdxc/image/resize`](/pkg/image): Lanczos-3 keeps it sharp without
-aliasing, a `cover` fit crops it to the slot's shape, and the resize filters rows while the photo
-is still downloading:
+A photo downloaded for the card is usually far larger than its slot, and a phone photo may be
+stored sideways or in a wide-gamut color space. Turn it upright with `orient` and convert it to
+sRGB with `toSRGB`, both from [`@sdxc/image/transform`](/pkg/image), then resize it to the slot
+with `resize` from `@sdxc/image/resize`: Lanczos-3 keeps it sharp without aliasing, a `cover` fit
+crops it to the slot's shape, and decoding overlaps the download. Display P3, Adobe RGB and CMYK
+photos keep their colors, and since encoders write no Exif or ICC data unless asked, a card made
+from an upload carries no location data:
 
 ```ts
 import { Images } from "@sdxc/image";
 import { resize } from "@sdxc/image/resize";
+import { orient, toSRGB } from "@sdxc/image/transform";
 import { jpeg } from "@sdxc/jpeg";
 import { png } from "@sdxc/png";
 import { imagePattern } from "@sdxc/raster";
@@ -280,7 +284,7 @@ let images = new Images([png, jpeg, webp]);
 let response = await fetch(photoURL, { signal: request.signal });
 let photo =
 	response.ok && response.body
-		? await resize(images.decode(response.body), {
+		? await resize(toSRGB(orient(images.decode(response.body))), {
 				width: 420,
 				height: 630,
 			}).image()
