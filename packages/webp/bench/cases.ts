@@ -132,6 +132,9 @@ function rgbOf(image: Image): Uint8Array {
 	return rgb;
 }
 
+/** The column for this package at its fastest effort; the plain column is the default, 4. */
+const FAST = "@sdxc/webp, effort 0";
+
 /** sharp's version for its column. */
 const SHARP = "sharp {version} (libvips, native)";
 
@@ -145,6 +148,10 @@ function lossyCase(name: string, image: () => Promise<Image>): BenchCase {
 			{
 				name: "@sdxc/webp",
 				run: async (pixels) => unwrap(await encode(pixels, { quality: 80 }).bytes()),
+			},
+			{
+				name: FAST,
+				run: async (pixels) => unwrap(await encode(pixels, { quality: 80, effort: 0 }).bytes()),
 			},
 			{
 				name: "@stacksjs/ts-webp",
@@ -199,6 +206,10 @@ function losslessCase(name: string, image: () => Promise<Image>): BenchCase {
 			{
 				name: "@sdxc/webp",
 				run: async (pixels) => unwrap(await encode(pixels, { lossless: true }).bytes()),
+			},
+			{
+				name: FAST,
+				run: async (pixels) => unwrap(await encode(pixels, { lossless: true, effort: 0 }).bytes()),
 			},
 			{
 				name: "@stacksjs/ts-webp",

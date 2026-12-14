@@ -373,45 +373,46 @@ libwebp's `WebPDecodeRGBA`, timed once as it runs the same in both runtimes. A d
 library that fails on the file or whose pixels differ from `dwebp`'s.
 
 Encoding a 1200 × 630 social card and a 2400 × 1029 photo, lossy at quality 80 and lossless, at
-each library's default effort. The others are the pure-JavaScript encoders, `@jsquash/webp`
-(libwebp in WebAssembly), sharp and native libwebp. Every file is checked to decode first.
+each library's default effort, 4 for this package, with its fastest `effort: 0` in a column of its
+own: it runs as fast as the fastest JavaScript encoder and writes smaller files. The others are
+the pure-JavaScript encoders, `@jsquash/webp` (libwebp in WebAssembly), sharp and native libwebp. Every file is checked to decode first.
 
 At quality 80, RGB PSNR matches libwebp's within half a decibel:
 
-- Card: 39.99 dB, against libwebp's 40.44 and ts-webp's 39.04 at twice the size
+- Card: 39.97 dB, against libwebp's 40.44 and ts-webp's 39.04 at twice the size
 - Photo: 39.10 dB, against libwebp's 39.23 and ts-webp's 35.90 at twice the size
 
 <!-- bench:start -->
 
-Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.2 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
 
-| File                                   | Runtime      |      @sdxc/webp | @stacksjs/ts-webp 0.1.7 | libwebpjs 0.2.0 | libwebp 1.6.0 (C) | slim-webp-enc 1.4.0 | picowebpjs 1.0.0 | @jsquash/webp 1.5.0 (WebAssembly) | sharp 0.35.6 (libvips, native) |
-| -------------------------------------- | ------------ | --------------: | ----------------------: | --------------: | ----------------: | ------------------: | ---------------: | --------------------------------: | -----------------------------: |
-| Lossy, 2400 × 1029                     | Bun 1.4.2    |     51.0 (53.6) |           108.0 (111.8) |   101.9 (119.5) |       17.7 (18.5) |                     |                  |                                   |                                |
-| Lossy, 2400 × 1029                     | Node 26.15.0 |     51.4 (60.9) |           132.3 (146.0) |   239.4 (251.7) |                   |                     |                  |                                   |                                |
-| Lossy, 720 × 1200                      | Bun 1.4.2    |     21.3 (24.5) |             47.2 (52.6) |     40.7 (43.2) |         8.1 (8.7) |                     |                  |                                   |                                |
-| Lossy, 720 × 1200                      | Node 26.15.0 |     20.8 (22.6) |             57.1 (58.8) |     94.6 (99.4) |                   |                     |                  |                                   |                                |
-| Lossy with alpha, 480                  | Bun 1.4.2    |       4.0 (5.1) |              8.5 (10.0) |               – |         1.3 (1.5) |                     |                  |                                   |                                |
-| Lossy with alpha, 480                  | Node 26.15.0 |       4.1 (4.6) |               9.1 (9.6) |               – |                   |                     |                  |                                   |                                |
-| Lossy with lossless alpha, 480 (cwebp) | Bun 1.4.2    |       3.8 (4.7) |               7.8 (9.1) |               – |         1.1 (1.3) |                     |                  |                                   |                                |
-| Lossy with lossless alpha, 480 (cwebp) | Node 26.15.0 |       4.1 (4.7) |              9.6 (11.4) |               – |                   |                     |                  |                                   |                                |
-| Lossless, 720 × 1200 (cwebp)           | Bun 1.4.2    |     15.3 (16.7) |                       – |     60.3 (68.8) |       11.6 (12.6) |                     |                  |                                   |                                |
-| Lossless, 720 × 1200 (cwebp)           | Node 26.15.0 |     18.9 (19.6) |                       – |   174.1 (185.2) |                   |                     |                  |                                   |                                |
-| Encode q80, card 1200 × 630            | Bun 1.4.2    |     83.9 (85.8) |             27.3 (28.6) |                 |       26.1 (27.6) |       166.3 (231.8) |    530.7 (561.2) |                       34.6 (36.2) |                    27.3 (28.8) |
-| Encode q80, card 1200 × 630            | Node 26.15.0 |    86.9 (104.0) |             28.9 (30.2) |                 |                   |       167.2 (266.3) |    473.0 (489.5) |                       31.0 (33.1) |                    23.7 (26.4) |
-| Encode q80, photo 2400 × 1029          | Bun 1.4.2    |   459.9 (476.6) |           130.5 (154.3) |                 |     142.1 (152.9) |      967.4 (1212.6) |  2125.2 (2190.2) |                     181.1 (224.4) |                  135.9 (143.1) |
-| Encode q80, photo 2400 × 1029          | Node 26.15.0 |   426.2 (443.9) |           148.0 (156.4) |                 |                   |      922.7 (1029.7) |  1834.6 (1864.5) |                     157.8 (163.9) |                  124.6 (132.0) |
-| Encode lossless, card 1200 × 630       | Bun 1.4.2    |   208.2 (245.2) |             12.1 (14.6) |                 |     144.4 (161.4) |                     |                  |                     162.3 (165.4) |                  143.5 (173.5) |
-| Encode lossless, card 1200 × 630       | Node 26.15.0 |   314.1 (335.6) |             16.5 (31.8) |                 |                   |                     |                  |                     169.2 (186.8) |                  148.8 (155.0) |
-| Encode lossless, photo 2400 × 1029     | Bun 1.4.2    |  933.8 (1037.4) |             80.5 (85.4) |                 |     716.3 (733.9) |                     |                  |                     797.6 (857.9) |                  787.4 (806.9) |
-| Encode lossless, photo 2400 × 1029     | Node 26.15.0 | 1291.9 (1361.3) |           137.0 (207.2) |                 |                   |                     |                  |                     853.4 (873.1) |                  881.7 (925.8) |
+| File                                   | Runtime      |      @sdxc/webp | @stacksjs/ts-webp 0.1.7 | libwebpjs 0.2.0 | libwebp 1.6.0 (C) | @sdxc/webp, effort 0 | slim-webp-enc 1.4.0 | picowebpjs 1.0.0 | @jsquash/webp 1.5.0 (WebAssembly) | sharp 0.35.6 (libvips, native) |
+| -------------------------------------- | ------------ | --------------: | ----------------------: | --------------: | ----------------: | -------------------: | ------------------: | ---------------: | --------------------------------: | -----------------------------: |
+| Lossy, 2400 × 1029                     | Bun 1.4.5    |     50.1 (61.3) |           107.7 (115.7) |    99.7 (123.8) |       17.1 (19.6) |                      |                     |                  |                                   |                                |
+| Lossy, 2400 × 1029                     | Node 26.15.0 |     57.4 (75.2) |           151.9 (171.0) |   278.6 (306.6) |                   |                      |                     |                  |                                   |                                |
+| Lossy, 720 × 1200                      | Bun 1.4.5    |     20.0 (22.0) |             44.9 (52.3) |     38.6 (48.4) |         7.9 (8.0) |                      |                     |                  |                                   |                                |
+| Lossy, 720 × 1200                      | Node 26.15.0 |     23.1 (34.2) |             63.4 (76.2) |   106.4 (135.0) |                   |                      |                     |                  |                                   |                                |
+| Lossy with alpha, 480                  | Bun 1.4.5    |       3.6 (4.5) |               7.8 (9.9) |               – |         1.2 (1.2) |                      |                     |                  |                                   |                                |
+| Lossy with alpha, 480                  | Node 26.15.0 |       4.5 (6.4) |             10.5 (15.0) |               – |                   |                      |                     |                  |                                   |                                |
+| Lossy with lossless alpha, 480 (cwebp) | Bun 1.4.5    |       3.6 (4.3) |               7.7 (9.4) |               – |         1.1 (1.2) |                      |                     |                  |                                   |                                |
+| Lossy with lossless alpha, 480 (cwebp) | Node 26.15.0 |      8.6 (10.2) |             10.7 (15.3) |               – |                   |                      |                     |                  |                                   |                                |
+| Lossless, 720 × 1200 (cwebp)           | Bun 1.4.5    |     14.7 (18.1) |                       – |     56.5 (65.8) |       12.1 (13.9) |                      |                     |                  |                                   |                                |
+| Lossless, 720 × 1200 (cwebp)           | Node 26.15.0 |     33.0 (37.5) |                       – |   220.4 (243.8) |                   |                      |                     |                  |                                   |                                |
+| Encode q80, card 1200 × 630            | Bun 1.4.5    |     76.6 (90.4) |             29.6 (39.5) |                 |       26.8 (34.2) |          22.1 (27.0) |       181.7 (244.2) |    659.6 (687.2) |                       35.3 (38.9) |                    30.2 (36.7) |
+| Encode q80, card 1200 × 630            | Node 26.15.0 |   171.8 (187.1) |             33.8 (43.7) |                 |                   |          41.0 (50.2) |       181.2 (255.8) |    508.5 (584.1) |                       34.8 (48.5) |                    26.5 (32.9) |
+| Encode q80, photo 2400 × 1029          | Bun 1.4.5    |   521.7 (635.7) |           141.9 (163.3) |                 |     138.0 (199.8) |        110.4 (124.8) |       895.1 (985.6) |  2029.4 (2695.3) |                     197.6 (215.1) |                  241.2 (265.3) |
+| Encode q80, photo 2400 × 1029          | Node 26.15.0 |   475.0 (627.9) |           162.9 (196.6) |                 |                   |        128.8 (171.4) |     1182.0 (1268.8) |  2431.6 (3065.2) |                     171.1 (206.0) |                  138.2 (200.4) |
+| Encode lossless, card 1200 × 630       | Bun 1.4.5    |   167.9 (201.2) |             12.2 (13.3) |                 |     184.6 (247.4) |          10.5 (12.0) |                     |                  |                     178.4 (234.3) |                  152.7 (173.7) |
+| Encode lossless, card 1200 × 630       | Node 26.15.0 |   247.9 (294.0) |             20.6 (39.0) |                 |                   |          13.0 (17.8) |                     |                  |                     185.1 (233.1) |                  156.0 (185.1) |
+| Encode lossless, photo 2400 × 1029     | Bun 1.4.5    |   878.3 (961.0) |             87.1 (93.0) |                 |     798.2 (859.3) |         88.7 (124.7) |                     |                  |                    920.3 (1220.2) |                 928.2 (1113.5) |
+| Encode lossless, photo 2400 × 1029     | Node 26.15.0 | 1086.0 (1300.4) |           151.1 (259.4) |                 |                   |          84.9 (90.2) |                     |                  |                    994.3 (1125.9) |                  875.5 (963.0) |
 
-| File size                          | @sdxc/webp | @stacksjs/ts-webp 0.1.7 | slim-webp-enc 1.4.0 | picowebpjs 1.0.0 | @jsquash/webp 1.5.0 (WebAssembly) | sharp 0.35.6 (libvips, native) |
-| ---------------------------------- | ---------: | ----------------------: | ------------------: | ---------------: | --------------------------------: | -----------------------------: |
-| Encode q80, card 1200 × 630        |      43 KB |                   87 KB |               56 KB |            48 KB |                             44 KB |                          44 KB |
-| Encode q80, photo 2400 × 1029      |     336 KB |                  611 KB |              374 KB |           337 KB |                            337 KB |                         337 KB |
-| Encode lossless, card 1200 × 630   |     229 KB |                  243 KB |                     |                  |                            228 KB |                         227 KB |
-| Encode lossless, photo 2400 × 1029 |    2.70 MB |                 2.85 MB |                     |                  |                           2.68 MB |                        2.68 MB |
+| File size                          | @sdxc/webp | @stacksjs/ts-webp 0.1.7 | @sdxc/webp, effort 0 | slim-webp-enc 1.4.0 | picowebpjs 1.0.0 | @jsquash/webp 1.5.0 (WebAssembly) | sharp 0.35.6 (libvips, native) |
+| ---------------------------------- | ---------: | ----------------------: | -------------------: | ------------------: | ---------------: | --------------------------------: | -----------------------------: |
+| Encode q80, card 1200 × 630        |      43 KB |                   87 KB |                59 KB |               56 KB |            48 KB |                             44 KB |                          44 KB |
+| Encode q80, photo 2400 × 1029      |     336 KB |                  611 KB |               442 KB |              374 KB |           337 KB |                            337 KB |                         337 KB |
+| Encode lossless, card 1200 × 630   |     229 KB |                  243 KB |               240 KB |                     |                  |                            228 KB |                         227 KB |
+| Encode lossless, photo 2400 × 1029 |    2.70 MB |                 2.85 MB |              2.81 MB |                     |                  |                           2.68 MB |                        2.68 MB |
 
 <!-- bench:end -->
 
