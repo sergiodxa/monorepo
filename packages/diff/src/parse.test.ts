@@ -267,12 +267,72 @@ describe("parseHunks", () => {
 
 describe("stringifyPatch", () => {
 	test("writes git's output back byte for byte", () => {
-		for (let name of ["headers.patch", "keys/histogram.patch", "no-newline/histogram.patch"]) {
+		for (let name of [
+			"headers.patch",
+			"show.patch",
+			"keys/histogram.patch",
+			"merged-blocks/histogram.patch",
+			"no-newline/histogram.patch",
+			"purity-test/histogram.patch",
+			"styles-test/histogram.patch",
+		]) {
 			let text = fixture(`git/${name}`);
 			let entries = parsePatch(text).map((file) => ({ ...file, hunks: parseHunks(text, file) }));
 
-			expect(stringifyPatch(entries), name).toBe(text);
+			expect(stringifyPatch(entries), name).toBe(text.slice(text.indexOf("diff --git ")));
 		}
+	});
+
+	test("writes every line kind, a missing final newline on each, empty hunks and sections", () => {
+		let patch = stringifyPatch([
+			{
+				oldPath: "a.txt",
+				newPath: "a.txt",
+				status: "modified",
+				binary: false,
+				hunks: [
+					{
+						oldStart: 1,
+						oldLines: 2,
+						newStart: 1,
+						newLines: 2,
+						section: "function main() {",
+						lines: [
+							{ kind: "context", text: "same", old: 1, new: 1 },
+							{ kind: "del", text: "old", old: 2, noNewline: true },
+							{ kind: "add", text: "new", new: 2, noNewline: true },
+						],
+					},
+					{ oldStart: 0, oldLines: 0, newStart: 3, newLines: 1, lines: [] },
+					{
+						oldStart: 9,
+						oldLines: 1,
+						newStart: 9,
+						newLines: 1,
+						lines: [{ kind: "context", text: "", old: 9, new: 9, noNewline: true }],
+					},
+				],
+			},
+		]);
+
+		expect(patch).toBe(
+			[
+				"diff --git a/a.txt b/a.txt",
+				"--- a/a.txt",
+				"+++ b/a.txt",
+				"@@ -1,2 +1,2 @@ function main() {",
+				" same",
+				"-old",
+				"\\ No newline at end of file",
+				"+new",
+				"\\ No newline at end of file",
+				"@@ -0,0 +3 @@",
+				"@@ -9 +9 @@",
+				" ",
+				"\\ No newline at end of file",
+				"",
+			].join("\n"),
+		);
 	});
 
 	test("writes an empty patch for no entries", () => {
