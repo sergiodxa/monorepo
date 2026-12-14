@@ -72,42 +72,204 @@ await done;
 
 Imports `module` on a thread of the shared `pool`, calls its export `name` with `args` followed by a `Thread`, and resolves to what it returns. It never rejects: every problem is a `ThreadError` in the result. Arguments and results are structured-cloned unless transferred.
 
-- `options.signal`: drops the job while queued, or terminates its thread while running; the result is an `aborted` error with the signal's reason as `cause`.
-- `options.transfer`: buffers in `args` to move instead of copy.
+- `options.signal`: drops the job while queued, or terminates its thread while running (the pool starts a replacement); the result is an `aborted` error with the signal's reason as `cause`.
+- `options.transfer`: buffers in `args` to move instead of copy; they detach on the caller's side.
 - `options.progress`: a `Progress` that receives every `thread.progress()` value.
 - `options.load`: imports the module where jobs run inline. On Cloudflare Workers, pass `() => import("./job.js")` so the bundler includes the module.
 
 ### `Pool`
 
-A set of warm threads, each running one job at a time, with a queue in front. Threads start on demand, keep a process alive only while they work, and a thread that crashes or is terminated is replaced. `new Pool({ size })` defaults to `min(4, cores - 1)`.
+A set of warm threads, each running one job at a time, with a queue in front. Threads start on demand, keep a process alive only while they work, and a thread that crashes or is terminated is replaced.
 
-- `pool.offload(...)`: as `offload`, on this pool.
-- `pool.close()`: terminates every thread; running and queued jobs resolve to a `closed` error, and a later `offload` starts threads again.
-- `pool.threaded`: `false` on Cloudflare Workers, where jobs run inline on the current thread.
-- `pool.sharedMemory`: whether a `SharedArrayBuffer` can be created here; in a browser, only on cross-origin isolated pages.
-- `pool.size`: the most threads at once.
+#### `new Pool(options?: Pool.Options)`
+
+- `options.size`: the most threads at once. Default `min(4, cores - 1)`, and at least `1`.
+
+#### `pool.offload<T>(module, name, args?, options?): Promise<Result<T, ThreadError>>`
+
+As `offload`, on this pool.
+
+#### `pool.close(): void`
+
+Terminates every thread; running and queued jobs resolve to a `closed` error, and a later `offload` starts threads again.
+
+#### `pool.size`, `pool.threaded`, `pool.sharedMemory`
+
+The most threads at once; whether jobs run on threads, `false` on Cloudflare Workers, where they run inline on the current thread; and whether a `SharedArrayBuffer` can be created here, which in a browser holds only on cross-origin isolated pages.
 
 ### `pool`
 
-The shared pool `offload` uses, one per process or page.
+The shared `Pool` that `offload` uses, one per process or page, sized by default. Its threads start on its first job.
 
 ### `Thread<P>`
 
-The last argument of every job call: the thread the export runs for, which on Cloudflare Workers is the current one. `progress(value)` reports to the caller, `transfer(...buffers)` moves buffers in the result back instead of copying them, and `signal` aborts when an inline job is cancelled.
+The last argument of every job call: the thread the export runs for, which on Cloudflare Workers is the current one. Job modules import only this type, so they load on a thread with nothing else from the package.
+
+- `thread.progress(value: P)`: sends `value` to the caller's `Progress`; ignored when the caller passed none.
+- `thread.transfer(...buffers: Transferable[])`: moves these buffers back with the result instead of copying them. The job must not touch them afterwards.
+- `thread.signal`: aborts with the caller's reason when the job runs inline and the caller gives up; on a thread the job is terminated instead.
 
 ### `Progress<T>`
 
-An async iterable of a job's progress values, which ends when the job settles. Values queue until read.
+`new Progress<T>()` is an async iterable of one job's progress values, which ends when the job settles. Values queue until read; values reported on a thread arrive structured-cloned.
 
 ### `ThreadError`
 
-The failure of every result, with a `code`: `aborted` (the signal fired), `crashed` (the thread died), `failed` (the module did not load, has no such export, the export threw, or a value could not be cloned; the job's error is the `cause`) or `closed` (the pool closed).
+The failure of every result, with a `code`, and the job's own error, the crash or the signal's reason as `cause`. `new ThreadError(code, message, options?)` builds one.
 
-## Runtimes
+| Code      | When                                                                                          |
+| --------- | --------------------------------------------------------------------------------------------- |
+| `aborted` | The caller's signal fired, before or while the job ran                                        |
+| `crashed` | The thread died while running the job                                                         |
+| `failed`  | The module did not load, has no such export, the export threw, or a value could not be cloned |
+| `closed`  | The pool closed before the job finished                                                       |
+
+### Types
+
+- `Pool.Options`: `{ size?: number }`.
+- `Pool.OffloadOptions`: `{ signal?, transfer?, progress?, load? }`, as `offload` lists them.
+- `ThreadError.Code`: `"aborted" | "crashed" | "failed" | "closed"`.
+
+### Runtimes
 
 The package picks its implementation through `package.json` `imports` conditions: `worker_threads` on Node, the Web Worker API on Bun and in browsers, and inline calls on Cloudflare Workers, so a Worker bundle contains no `node:` import. Threads start from a `blob:` URL in browsers, which needs `worker-src blob:` in a page's Content Security Policy.
 
-## Benchmarks
+## Pattern: Render A Social Card On A Worker
+
+Drawing and encoding a 1200×630 card takes long enough to stall other requests, so the job module does both on a thread and transfers the PNG back. The font loads once per thread, when the module first imports.
+
+```typescript
+// card-job.ts
+import { readFile } from "node:fs/promises";
+
+import { parseFont } from "@sdxc/font";
+import { encode } from "@sdxc/png";
+import { Canvas, color } from "@sdxc/raster";
+import { unwrap } from "@sdxc/result";
+import type { Thread } from "@sdxc/threads";
+
+let font = unwrap(parseFont(await readFile(new URL("./Inter.ttf", import.meta.url))));
+
+export async function renderCard(title: string, thread: Thread) {
+	let canvas = new Canvas(1200, 630);
+	canvas.fillRect(0, 0, 1200, 630, color("#0b0c10"));
+	canvas.text(title, {
+		font,
+		size: 76,
+		minSize: 52,
+		maxLines: 2,
+		maxWidth: 1000,
+		x: 600,
+		y: 260,
+		align: "center",
+		paint: color("#f4f4f6"),
+	});
+	let file = unwrap(await encode(canvas.toImage()).bytes());
+	thread.transfer(file.buffer);
+	return file;
+}
+```
+
+```typescript
+import { isFailure } from "@sdxc/result";
+import { offload } from "@sdxc/threads";
+
+let CARD_JOB = new URL("./card-job.js", import.meta.url);
+
+export async function socialCard(request: Request): Promise<Response> {
+	let title = new URL(request.url).searchParams.get("title") ?? "Untitled";
+	let card = await offload<Uint8Array>(CARD_JOB, "renderCard", [title]);
+	if (isFailure(card)) return new Response(card.error.message, { status: 500 });
+	return new Response(card.data, { headers: { "content-type": "image/png" } });
+}
+```
+
+## Pattern: Cancel When The Client Disconnects
+
+Pass the request's signal, so a client that goes away frees the thread: a queued job never starts, and a running one has its thread terminated and replaced. Combine it with a timeout to bound the work either way.
+
+```typescript
+import { isFailure } from "@sdxc/result";
+import { offload } from "@sdxc/threads";
+
+export async function report(request: Request): Promise<Response> {
+	let signal = AbortSignal.any([request.signal, AbortSignal.timeout(5_000)]);
+	let result = await offload<string>(new URL("./report-job.js", import.meta.url), "build", [], {
+		signal,
+	});
+	if (isFailure(result)) {
+		if (result.error.code === "aborted") return new Response(null, { status: 503 });
+		return new Response(result.error.message, { status: 500 });
+	}
+	return new Response(result.data, { headers: { "content-type": "text/csv" } });
+}
+```
+
+## Pattern: Stream Progress To The Browser
+
+A job reports how far it got through `thread.progress`, and the caller turns each value into a server-sent event while the job runs. Iteration ends when the job settles.
+
+```typescript
+// import-job.ts
+import type { Thread } from "@sdxc/threads";
+
+export function importRows(rows: string[][], thread: Thread<number>) {
+	for (let index = 0; index < rows.length; index++) {
+		saveRow(rows[index]);
+		if (index % 100 === 0) thread.progress(index / rows.length);
+	}
+	return rows.length;
+}
+```
+
+```typescript
+import { offload, Progress } from "@sdxc/threads";
+
+export function importWithProgress(rows: string[][]): Response {
+	let progress = new Progress<number>();
+	let done = offload<number>(new URL("./import-job.js", import.meta.url), "importRows", [rows], {
+		progress,
+	});
+	let encoder = new TextEncoder();
+	let body = new ReadableStream<Uint8Array>({
+		async start(controller) {
+			for await (let fraction of progress) {
+				controller.enqueue(encoder.encode(`event: progress\ndata: ${fraction}\n\n`));
+			}
+			let result = await done;
+			controller.enqueue(encoder.encode(`event: done\ndata: ${result.status}\n\n`));
+			controller.close();
+		},
+	});
+	return new Response(body, { headers: { "content-type": "text/event-stream" } });
+}
+```
+
+## Pattern: The Same Code On Cloudflare Workers
+
+Workers have no threads, so the pool runs the export inline on the current one. A bundler includes only modules it sees imported, so pass `load` with a static `import()`; the module URL still names the job for messages, and Node, Bun and browsers keep using threads.
+
+```typescript
+import { isFailure } from "@sdxc/result";
+import { offload } from "@sdxc/threads";
+
+export default {
+	async fetch(request: Request): Promise<Response> {
+		let html = await offload<string>(
+			new URL("./markdown-job.js", import.meta.url),
+			"renderMarkdown",
+			[await request.text()],
+			{ load: () => import("./markdown-job.js"), signal: request.signal },
+		);
+		if (isFailure(html)) return new Response(html.error.message, { status: 500 });
+		return new Response(html.data, { headers: { "content-type": "text/html" } });
+	},
+};
+```
+
+Inline, `thread.signal` aborts when the caller's signal does, so a long job that checks `thread.signal.aborted` between steps stops early.
+
+## Performance
 
 Warm round trips and a burst of short jobs against piscina and tinypool, each with four threads. The cases are in `bench/cases.ts`.
 
