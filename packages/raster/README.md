@@ -141,6 +141,43 @@ detail turns into its average tone instead of moiré.
 The canvas reads an image's pixels once per `Image` object and reuses what it learned for later
 fills of the same object. To draw pixels you changed in place, pass a new `Image` object.
 
+## Performance
+
+The steps of a 1200 × 630 social card, each drawn on a new canvas and read back with
+`toImage()`, against [pureimage](https://www.npmjs.com/package/pureimage), the other canvas on npm
+written in JavaScript, and two native renderers as a reference: @napi-rs/canvas (Skia) and
+@resvg/resvg-js, which renders SVG, so its time includes parsing the document, loading the font and
+decoding the photos embedded as PNG. The photos reach this package as new `Image` objects on every
+call, as a card built from freshly decoded images draws them, so nothing carries over between calls.
+The cases are in `bench/cases.ts`; time them under Vitest with
+`vp test bench --run --project packages packages/raster/bench`.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.2 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.2                                   | @sdxc/raster | pureimage 0.5.0 | @napi-rs/canvas 1.2.1 (native Skia) | @resvg/resvg-js 2.6.2 (native, from SVG) |
+| ------------------------------------------- | -----------: | --------------: | ----------------------------------: | ---------------------------------------: |
+| Linear gradient, full canvas                |    2.1 (3.0) |     49.6 (52.4) |                           1.9 (2.9) |                                2.6 (3.2) |
+| Radial gradient to transparent, full canvas |    4.0 (4.9) |     54.6 (61.4) |                           2.6 (3.5) |                                3.6 (4.0) |
+| Solid fill + 24 rounded rects + 4 hairlines |    3.7 (4.5) |     28.2 (31.1) |                          0.80 (2.0) |                                1.1 (1.9) |
+| 10 photos minified into rounded slots       |    6.6 (7.4) |     48.4 (99.1) |                           2.2 (3.1) |                              61.6 (62.6) |
+| Text: 3-line title, description, site       |   0.88 (2.0) |       6.6 (7.8) |                          0.48 (1.1) |                                3.5 (4.6) |
+| Masked hairline grid + translucent layer    |    4.1 (5.4) |   186.4 (192.0) |                           3.7 (5.0) |                               9.9 (10.7) |
+| Whole card                                  |  20.6 (22.5) |   448.9 (530.1) |                          9.1 (10.2) |                              79.8 (81.1) |
+
+| Node 26.15.0                                | @sdxc/raster | pureimage 0.5.0 |
+| ------------------------------------------- | -----------: | --------------: |
+| Linear gradient, full canvas                |    3.4 (3.9) |     35.7 (37.2) |
+| Radial gradient to transparent, full canvas |    5.5 (6.1) |     45.1 (46.9) |
+| Solid fill + 24 rounded rects + 4 hairlines |    3.2 (3.9) |     18.9 (21.1) |
+| 10 photos minified into rounded slots       |   9.3 (10.2) |     33.5 (35.8) |
+| Text: 3-line title, description, site       |   0.89 (1.7) |       3.4 (4.0) |
+| Masked hairline grid + translucent layer    |    3.6 (4.6) |   178.5 (189.3) |
+| Whole card                                  |  20.3 (21.2) |   380.9 (431.7) |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published, written `YYYY.M.D`, so `2026.9.4` is the release from 4 September 2026. At most one release goes out per day.
