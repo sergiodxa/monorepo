@@ -1,6 +1,6 @@
 /**
  * The channel a running job reports progress through: the caller creates one, hands it to
- * `run`, and reads each value the job passes to `job.progress()` with `for await`, which ends
+ * `run`, and reads each value the job passes to `thread.progress()` with `for await`, which ends
  * when the job settles. Values queue until read, so a slow reader still sees every one.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)

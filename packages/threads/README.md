@@ -14,11 +14,11 @@ Put the work in a module of its own, then name the module and the export:
 
 ```typescript
 // resize-job.ts
-import type { Job } from "@sdxc/threads";
+import type { Thread } from "@sdxc/threads";
 
-export function resize(pixels: Uint8ClampedArray, width: number, job: Job) {
+export function resize(pixels: Uint8ClampedArray, width: number, thread: Thread) {
 	let output = shrink(pixels, width);
-	job.transfer(output.buffer);
+	thread.transfer(output.buffer);
 	return output;
 }
 ```
@@ -47,11 +47,11 @@ Report progress from a running job, and share memory with it:
 
 ```typescript
 // decode-job.ts
-export function decode(bytes: Uint8Array, rows: SharedArrayBuffer, job: Job<number>) {
+export function decode(bytes: Uint8Array, rows: SharedArrayBuffer, thread: Thread<number>) {
 	let view = new Uint8ClampedArray(rows);
 	for (let row = 0; row < height; row++) {
 		decodeRow(bytes, row, view);
-		job.progress(row + 1);
+		thread.progress(row + 1);
 	}
 }
 ```
@@ -70,11 +70,11 @@ await done;
 
 ### `run<T>(module: URL | string, name: string, args?: unknown[], options?: Pool.RunOptions): Promise<Result<T, ThreadError>>`
 
-Imports `module` on a thread of the shared `pool`, calls its export `name` with `args` followed by a `Job`, and resolves to what it returns. It never rejects: every problem is a `ThreadError` in the result. Arguments and results are structured-cloned unless transferred.
+Imports `module` on a thread of the shared `pool`, calls its export `name` with `args` followed by a `Thread`, and resolves to what it returns. It never rejects: every problem is a `ThreadError` in the result. Arguments and results are structured-cloned unless transferred.
 
 - `options.signal`: drops the job while queued, or terminates its thread while running; the result is an `aborted` error with the signal's reason as `cause`.
 - `options.transfer`: buffers in `args` to move instead of copy.
-- `options.progress`: a `Progress` that receives every `job.progress()` value.
+- `options.progress`: a `Progress` that receives every `thread.progress()` value.
 - `options.load`: imports the module where jobs run inline. On Cloudflare Workers, pass `() => import("./job.js")` so the bundler includes the module.
 
 ### `Pool`
@@ -91,9 +91,9 @@ A set of warm threads, each running one job at a time, with a queue in front. Th
 
 The shared pool `run` uses, one per process or page.
 
-### `Job<P>`
+### `Thread<P>`
 
-The last argument of every job call: `progress(value)` reports to the caller, `transfer(...buffers)` moves buffers in the result back instead of copying them, and `signal` aborts when an inline job is cancelled.
+The last argument of every job call: the thread the export runs for, which on Cloudflare Workers is the current one. `progress(value)` reports to the caller, `transfer(...buffers)` moves buffers in the result back instead of copying them, and `signal` aborts when an inline job is cancelled.
 
 ### `Progress<T>`
 

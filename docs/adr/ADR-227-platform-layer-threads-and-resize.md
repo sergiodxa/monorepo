@@ -106,9 +106,10 @@ let result = await run(new URL("./decode-job.js", import.meta.url), "decode", [b
 
 As built, the package refines this shape:
 
-- The export receives a `Job` after its arguments: `job.progress(value)` reaches the caller's
-  `Progress`, an async iterable that ends when the job settles, and `job.transfer(...buffers)`
-  moves buffers in the result back. Results are copied unless the job transfers them, because
+- The export receives a `Thread` after its arguments, its line back to the thread that called
+  it (the current one on workerd): `thread.progress(value)` reaches the caller's `Progress`, an
+  async iterable that ends when the job settles, and `thread.transfer(...buffers)` moves buffers
+  in the result back. Results are copied unless the job transfers them, because
   a job that returns a buffer its module caches between jobs would otherwise detach it.
 - Threads hold the process open while they run a job and are unref'd while idle, so a script
   awaiting a job gets its result and then exits.

@@ -12,9 +12,9 @@ import { failure, isFailure, success, wrap } from "@sdxc/result";
 
 import platform from "#platform/worker";
 
-import type { Job } from "./job.js";
 import type { JobReply, SerializedError, ThreadPort } from "./platform/types.js";
 import type { Progress } from "./progress.js";
+import type { Thread } from "./thread.js";
 
 import { ThreadError } from "./error.js";
 import { END, PUSH } from "./progress.js";
@@ -33,8 +33,8 @@ interface Task {
 	release(): void;
 }
 
-/** A started thread and the task it runs, `undefined` while idle. */
-interface Thread {
+/** A started worker and the task it runs, `undefined` while idle. */
+interface Slot {
 	port: ThreadPort;
 	task: Task | undefined;
 }
@@ -77,7 +77,7 @@ export class Pool {
 	readonly sharedMemory =
 		typeof SharedArrayBuffer === "function" && globalThis.crossOriginIsolated !== false;
 
-	#threads = new Set<Thread>();
+	#threads = new Set<Slot>();
 	#queue: Task[] = [];
 	#nextId = 1;
 
@@ -89,12 +89,12 @@ export class Pool {
 	}
 
 	/**
-	 * Imports `module` on a thread and calls its export `name` with `args` and a {@link Job},
+	 * Imports `module` on a thread and calls its export `name` with `args` and a {@link Thread},
 	 * resolving to what it returns. Arguments are structured-cloned, except what `transfer` lists.
 	 *
 	 * @param module - The job module's absolute URL, usually `new URL("./job.js", import.meta.url)`
 	 * @param name - The export to call; it may be async
-	 * @param args - The arguments before the `Job`
+	 * @param args - The arguments before the `Thread`
 	 * @param options - A signal, buffers to transfer, a progress channel and an inline loader
 	 * @returns The export's value, or a `ThreadError`; this never rejects
 	 * @template T - The value the export resolves to
@@ -183,16 +183,16 @@ export class Pool {
 		}
 	}
 
-	#idle(): Thread | undefined {
+	#idle(): Slot | undefined {
 		for (let thread of this.#threads) if (!thread.task) return thread;
 		return undefined;
 	}
 
 	/** Starts a thread when the pool has room, idle and not holding the process open. */
-	#start(): Thread | undefined {
+	#start(): Slot | undefined {
 		let { spawn } = platform;
 		if (!spawn || this.#threads.size >= this.size) return undefined;
-		let thread: Thread = {
+		let thread: Slot = {
 			task: undefined,
 			port: spawn({
 				message: (reply) => this.#reply(thread, reply),
@@ -204,7 +204,7 @@ export class Pool {
 		return thread;
 	}
 
-	#reply(thread: Thread, reply: JobReply): void {
+	#reply(thread: Slot, reply: JobReply): void {
 		let task = thread.task;
 		if (!task || task.id !== reply.id) return;
 		if (reply.type === "progress") return task.progress?.[PUSH](reply.value);
@@ -217,7 +217,7 @@ export class Pool {
 	}
 
 	/** Resolves the thread's task and gives the thread the next one. */
-	#finish(thread: Thread, result: Result<unknown, ThreadError>): void {
+	#finish(thread: Slot, result: Result<unknown, ThreadError>): void {
 		let task = thread.task;
 		thread.task = undefined;
 		thread.port.unref();
@@ -226,7 +226,7 @@ export class Pool {
 	}
 
 	/** A thread died on its own: its task fails, and a replacement starts warm. */
-	#crash(thread: Thread, error: Error): void {
+	#crash(thread: Slot, error: Error): void {
 		this.#threads.delete(thread);
 		let task = thread.task;
 		if (task) {
@@ -288,7 +288,7 @@ export class Pool {
 	}
 
 	/**
-	 * Runs the job on the current thread. An abort resolves at once and aborts `job.signal`, so
+	 * Runs the job on the current thread. An abort resolves at once and aborts `thread.signal`, so
 	 * a job that checks it stops; its eventual value is discarded.
 	 */
 	async #inline<T>(
@@ -299,7 +299,7 @@ export class Pool {
 	): Promise<Result<T, ThreadError>> {
 		let { signal, progress, load } = options;
 		let controller = new AbortController();
-		let job: Job = {
+		let thread: Thread = {
 			signal: controller.signal,
 			progress: (value) => progress?.[PUSH](value),
 			transfer: () => undefined,
@@ -327,7 +327,7 @@ export class Pool {
 				let exported = loaded[name];
 				if (typeof exported !== "function")
 					throw new TypeError(`${url} has no exported function named ${name}`);
-				return (await exported(...args, job)) as T;
+				return (await exported(...args, thread)) as T;
 			});
 			if (!isFailure(called)) return called;
 			return failure(
@@ -364,7 +364,7 @@ export namespace Pool {
 		signal?: AbortSignal;
 		/** Buffers in `args` to move to the thread instead of copying; they detach here. */
 		transfer?: Transferable[];
-		/** Receives every value the job passes to `job.progress()`. */
+		/** Receives every value the job passes to `thread.progress()`. */
 		progress?: Progress<unknown>;
 		/**
 		 * Imports the module where jobs run inline (Cloudflare Workers). A static
@@ -379,7 +379,7 @@ export const pool = new Pool();
 
 /**
  * Runs a job on the shared {@link pool}: imports `module` on a warm thread and calls its export
- * `name` with `args` and a {@link Job}.
+ * `name` with `args` and a {@link Thread}.
  *
  * @returns The export's value, or a `ThreadError` that says why there is none
  * @template T - The value the export resolves to

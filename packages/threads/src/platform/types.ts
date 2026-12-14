@@ -84,7 +84,7 @@ let send = (id, value, transfer, post) => {
 };
 let call = (module, { id, url, name, args }, post) => {
 	let transfer = [];
-	let job = {
+	let thread = {
 		signal: never,
 		progress: (value) => post({ id, type: "progress", value }, []),
 		transfer: (...items) => { transfer.push(...items); },
@@ -93,7 +93,7 @@ let call = (module, { id, url, name, args }, post) => {
 		if (typeof module[name] !== "function") {
 			throw new TypeError(url + " has no exported function named " + name);
 		}
-		let value = module[name](...args, job);
+		let value = module[name](...args, thread);
 		if (typeof value?.then !== "function") return send(id, value, transfer, post);
 		value.then((settled) => send(id, settled, transfer, post), (error) => fail(id, error, post));
 	} catch (error) {

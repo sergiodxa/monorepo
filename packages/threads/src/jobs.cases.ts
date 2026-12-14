@@ -6,7 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Job } from "./job.js";
+import type { Thread } from "./thread.js";
 
 /** Different in every thread that loads this module, so a test can tell threads apart. */
 const IDENTITY = Math.random();
@@ -31,9 +31,9 @@ export function spin(ms: number): number {
 }
 
 /** Never settles until the thread is terminated, or, inline, until the job is aborted. */
-export function hang(_ms: number, job: Job): Promise<string> {
+export function hang(_ms: number, thread: Thread): Promise<string> {
 	return new Promise((resolve) => {
-		job.signal.addEventListener("abort", () => resolve("stopped"), { once: true });
+		thread.signal.addEventListener("abort", () => resolve("stopped"), { once: true });
 	});
 }
 
@@ -56,18 +56,18 @@ export function unclonable(): () => void {
 }
 
 /** Doubles every byte into a new buffer and transfers it back, with the input's length. */
-export function double(bytes: Uint8Array, job: Job): { length: number; doubled: Uint8Array } {
+export function double(bytes: Uint8Array, thread: Thread): { length: number; doubled: Uint8Array } {
 	let doubled = bytes.map((byte) => byte * 2);
-	job.transfer(doubled.buffer);
+	thread.transfer(doubled.buffer);
 	return { length: bytes.length, doubled };
 }
 
 /** Writes `rows` values into shared memory, reporting each one as it lands. */
-export function rows(shared: SharedArrayBuffer, count: number, job: Job<number>): number {
+export function rows(shared: SharedArrayBuffer, count: number, thread: Thread<number>): number {
 	let view = new Int32Array(shared);
 	for (let row = 0; row < count; row++) {
 		Atomics.store(view, row, row + 1);
-		job.progress(row + 1);
+		thread.progress(row + 1);
 	}
 	return count;
 }

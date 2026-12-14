@@ -6,7 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-export type { Job } from "./job.js";
+export type { Thread } from "./thread.js";
 
 export { ThreadError } from "./error.js";
 export { Pool, pool, run } from "./pool.js";

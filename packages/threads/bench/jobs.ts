@@ -1,11 +1,11 @@
 /**
  * The jobs every compared pool runs, written for this package: each takes one argument, as
- * piscina and tinypool pass a task, and `bounce` transfers its buffer back through the `Job`.
+ * piscina and tinypool pass a task, and `bounce` transfers its buffer back through the `Thread`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Job } from "../src/job.js";
+import type { Thread } from "../src/thread.js";
 
 /** Returns its input, structured-cloned both ways: the cost of the hop itself. */
 export function echo<T>(value: T): T {
@@ -13,8 +13,8 @@ export function echo<T>(value: T): T {
 }
 
 /** Returns the buffer it received, moved back rather than copied. */
-export function bounce(buffer: ArrayBuffer, job: Job): ArrayBuffer {
-	job.transfer(buffer);
+export function bounce(buffer: ArrayBuffer, thread: Thread): ArrayBuffer {
+	thread.transfer(buffer);
 	return buffer;
 }
 
