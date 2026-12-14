@@ -42,6 +42,7 @@ const PACKAGES = [
 	"crypto",
 	"qr",
 	"uuid",
+	"yaml",
 ] as const;
 
 /** A package whose README carries a generated comparison. */

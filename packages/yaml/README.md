@@ -223,6 +223,42 @@ let written = stringify({ items: [{ parent: 1n }] });
 if (isFailure(written)) written.error.path; // "items.0.parent"
 ```
 
+## Performance
+
+Parsing and writing against yaml and js-yaml, the two YAML packages people install:
+
+- **Front matter**: a blog post's 13-line header, read and written 1,000 times per sample.
+- **Config**: an 80-line CI workflow with comments, flow sequences and a literal block, 100 times per sample.
+- **Large document**: a 530 KB OpenAPI description with 200 paths and 200 schemas, once per sample.
+
+js-yaml reads and writes with its `CORE_SCHEMA`, the YAML 1.2 core schema this package and yaml resolve scalars by; its default schema also turns dates into `Date` objects. Every parser returns the same value on all three documents. The writers each pick their own quoting and line folding, so their text differs, but every output reads back as the same value.
+
+yaml builds a document tree that keeps comments and source positions, and js-yaml reads the whole YAML 1.2 grammar, anchors and tags included. This package reads a documented subset in one pass over the lines, and writes each line once at its final indentation.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                         |  @sdxc/yaml |  yaml 2.9.1 | js-yaml 5.6.0 |
+| --------------------------------- | ----------: | ----------: | ------------: |
+| parse front matter ×1,000         |   1.8 (2.0) | 25.4 (27.4) |     3.9 (5.2) |
+| parse CI config ×100              |  0.96 (1.2) | 12.7 (14.1) |     1.6 (1.9) |
+| parse 530 KB OpenAPI document     |   4.3 (5.6) | 52.2 (57.7) |     5.3 (7.3) |
+| stringify front matter ×1,000     |  0.91 (1.1) | 15.0 (16.5) |    8.8 (10.4) |
+| stringify CI config ×100          | 0.45 (0.66) |   8.8 (9.5) |     3.1 (3.3) |
+| stringify 530 KB OpenAPI document |   2.0 (2.8) | 36.1 (37.5) |   12.3 (13.2) |
+
+| Node 26.15.0                      |  @sdxc/yaml |  yaml 2.9.1 | js-yaml 5.6.0 |
+| --------------------------------- | ----------: | ----------: | ------------: |
+| parse front matter ×1,000         |   1.7 (1.8) | 38.5 (42.3) |     4.1 (4.9) |
+| parse CI config ×100              | 0.80 (0.87) | 18.2 (21.6) |     1.6 (1.9) |
+| parse 530 KB OpenAPI document     |   3.4 (5.2) | 70.3 (81.0) |     5.6 (7.1) |
+| stringify front matter ×1,000     |   1.5 (1.6) | 16.6 (17.9) |     7.3 (7.7) |
+| stringify CI config ×100          | 0.58 (0.65) |   7.5 (8.9) |     2.7 (2.9) |
+| stringify 530 KB OpenAPI document |   2.8 (3.4) | 27.4 (31.0) |   10.9 (12.1) |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published,
