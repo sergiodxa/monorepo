@@ -6,8 +6,9 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { SampleOptions, Suite } from "./suite.js";
+import type { Suite } from "./suite.js";
 
+import { SAMPLING, sample } from "./sampling.js";
 import { verifyTask } from "./suite.js";
 
 /** The case and library list the runner reads before measuring anything. */
@@ -42,32 +43,16 @@ export interface Measurement {
 	unavailable?: boolean;
 }
 
-/** How long each library runs per case; slow calls still get `minSamples` timed calls. */
-const SAMPLE_OPTIONS: SampleOptions = { warmupMs: 500, timeMs: 2_500, minSamples: 10 };
-
-/** Calls kept per measurement, so a sub-millisecond call stops growing the sample array. */
-const MAX_SAMPLES = 5_000;
-
 /** The value at `quantile` (0–1) of samples sorted ascending. */
 function quantile(sorted: number[], at: number): number {
 	return sorted[Math.min(sorted.length - 1, Math.floor(at * sorted.length))] ?? Number.NaN;
 }
 
-/** Times `run` after a warmup, at least `minSamples` calls and at least `timeMs` long. */
-async function sample(run: () => unknown, options: SampleOptions): Promise<number[]> {
-	let start = performance.now();
-	for (let calls = 0; calls < 3 || performance.now() - start < options.warmupMs; calls++) {
-		await run();
-	}
-	let samples: number[] = [];
-	start = performance.now();
-	while (samples.length < options.minSamples || performance.now() - start < options.timeMs) {
-		let before = performance.now();
-		await run();
-		samples.push(performance.now() - before);
-		if (samples.length >= MAX_SAMPLES) break;
-	}
-	return samples;
+/** One call of `run`, resolving to how long it took. */
+async function timed(run: () => unknown): Promise<number> {
+	let before = performance.now();
+	await run();
+	return performance.now() - before;
 }
 
 /** Resolves after `ms` milliseconds, giving the block probe a turn. */
@@ -101,31 +86,19 @@ function probe(): { reset(): void; widest(): number; stop(): void } {
  * Times `run` as {@link sample} does and records each call's longest event-loop block, capped
  * at the call's own duration; the loop idles 2 ms around each call so the probe sees its edges.
  */
-async function sampleBlocking(
-	run: () => unknown,
-	options: SampleOptions,
-): Promise<{ times: number[]; blocks: number[] }> {
-	let start = performance.now();
-	for (let calls = 0; calls < 3 || performance.now() - start < options.warmupMs; calls++) {
-		await run();
-	}
+async function sampleBlocking(run: () => unknown): Promise<{ times: number[]; blocks: number[] }> {
 	let loop = probe();
-	let times: number[] = [];
 	let blocks: number[] = [];
-	start = performance.now();
-	while (times.length < options.minSamples || performance.now() - start < options.timeMs) {
+	let times = await sample(async () => {
 		await sleep(2);
 		loop.reset();
-		let before = performance.now();
-		await run();
-		let took = performance.now() - before;
+		let took = await timed(run);
 		await sleep(2);
-		times.push(took);
 		blocks.push(Math.min(loop.widest(), took));
-		if (times.length >= MAX_SAMPLES) break;
-	}
+		return took;
+	}, SAMPLING);
 	loop.stop();
-	return { times, blocks };
+	return { times, blocks: blocks.slice(-times.length) };
 }
 
 /** The median and 95th percentile of `samples`. */
@@ -146,7 +119,8 @@ async function measure(
 	let task = tasks?.find((candidate) => candidate.library === library?.name);
 	if (!tasks || !task) return { ...none, unavailable: true };
 	if (task.measure) {
-		let samples = await task.measure(SAMPLE_OPTIONS);
+		let { warmupMs, timeMs, minSamples } = SAMPLING;
+		let samples = await task.measure({ warmupMs, timeMs, minSamples });
 		return samples && samples.length > 0 ? summarize(samples) : { ...none, unavailable: true };
 	}
 	if (!task.run) return { ...none, unavailable: true };
@@ -156,8 +130,9 @@ async function measure(
 		suite.cases[caseIndex]?.encodes && checked.output instanceof Uint8Array
 			? checked.output.byteLength
 			: undefined;
-	if (!suite.blocking) return { ...summarize(await sample(task.run, SAMPLE_OPTIONS)), size };
-	let { times, blocks } = await sampleBlocking(task.run, SAMPLE_OPTIONS);
+	let { run } = task;
+	if (!suite.blocking) return { ...summarize(await sample(() => timed(run), SAMPLING)), size };
+	let { times, blocks } = await sampleBlocking(run);
 	return { ...summarize(times), block: summarize(blocks).median, size };
 }
 
