@@ -55,14 +55,14 @@ export interface FileSlice {
 	text(): Promise<Result<string, NativeError>>;
 	/** The text parsed as JSON. Fails with `invalid` when it does not parse. */
 	json(): Promise<Result<unknown, NativeError>>;
-	bytes(): Promise<Result<Uint8Array, NativeError>>;
+	bytes(): Promise<Result<Uint8Array<ArrayBuffer>, NativeError>>;
 	/**
 	 * The bytes in 1 MiB chunks, each read when the consumer asks for it, so a large file
 	 * never sits in memory whole. A failed read errors the stream with the `NativeError`.
 	 *
 	 * @example return new Response(movie.stream(), { headers: { "Content-Type": movie.type } });
 	 */
-	stream(): ReadableStream<Uint8Array>;
+	stream(): ReadableStream<Uint8Array<ArrayBuffer>>;
 }
 
 /**
@@ -357,7 +357,7 @@ export async function rename(from: string, to: string): Promise<Result<void, Nat
 export interface ResolvedBookmark {
 	path: string;
 	/** The same data, or fresh data when the file moved or was renamed. */
-	bookmark: Uint8Array;
+	bookmark: Uint8Array<ArrayBuffer>;
 	stale: boolean;
 }
 
@@ -365,7 +365,9 @@ export interface ResolvedBookmark {
  * Bookmark data for `path` that survives a quit and the file being moved. In the App
  * Sandbox it also keeps the access the user granted by picking the file in a panel.
  */
-export async function bookmark(path: string): Promise<Result<Uint8Array, NativeError>> {
+export async function bookmark(
+	path: string,
+): Promise<Result<Uint8Array<ArrayBuffer>, NativeError>> {
 	let data = await call<string>("files", "bookmark", { path });
 	if (isFailure(data)) return data;
 	return success(new Uint8Array(base64ToBuffer(data.data)));
@@ -476,7 +478,10 @@ function rangeArgs(range: ByteRange): ByteRange {
 }
 
 /** The bytes of `range` of the file at `path`, decoded from the base64 Swift sends. */
-async function readBytes(path: string, range: ByteRange): Promise<Result<Uint8Array, NativeError>> {
+async function readBytes(
+	path: string,
+	range: ByteRange,
+): Promise<Result<Uint8Array<ArrayBuffer>, NativeError>> {
 	let data = await call<string>("files", "read", { path, ...rangeArgs(range) });
 	if (isFailure(data)) return data;
 	return success(new Uint8Array(base64ToBuffer(data.data)));
@@ -512,10 +517,10 @@ async function readJSON(path: string, range: ByteRange): Promise<Result<unknown,
  * `range` of the file at `path` as a pull stream of `CHUNK_BYTES` reads. A range counted from
  * the end reads the file's size once first; a short read means the file ended.
  */
-function streamBytes(path: string, range: ByteRange): ReadableStream<Uint8Array> {
+function streamBytes(path: string, range: ByteRange): ReadableStream<Uint8Array<ArrayBuffer>> {
 	let position = 0;
 	let end: number | undefined;
-	return new ReadableStream<Uint8Array>(
+	return new ReadableStream<Uint8Array<ArrayBuffer>>(
 		{
 			async start(controller) {
 				let start = range.start ?? 0;

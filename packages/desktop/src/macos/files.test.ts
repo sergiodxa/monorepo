@@ -5,12 +5,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Result } from "@sdxc/result";
+
 import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
 import { sendEvent, stubNative } from "../test.js";
+
+import type { NativeError } from "./call.js";
 
 import * as files from "./files.js";
 
@@ -116,6 +120,21 @@ describe("files", () => {
 			{ path: "~/a.txt", start: 2, end: 4 },
 			{ path: "~/a.txt", start: -2 },
 		]);
+	});
+
+	test("bytes() and stream() are bodies Response and Blob accept", async () => {
+		STUB.native = stubNative({ "files.read": { value: "aGk=" } });
+		let handle = files.file("~/a.txt");
+		let bytes = await handle.bytes();
+		let stream = handle.stream();
+
+		expectTypeOf(bytes).toEqualTypeOf<Result<Uint8Array<ArrayBuffer>, NativeError>>();
+		expectTypeOf(stream).toEqualTypeOf<ReadableStream<Uint8Array<ArrayBuffer>>>();
+		if (isFailure(bytes)) throw bytes.error;
+		expect(await new Response(bytes.data).text()).toBe("hi");
+		expect(await new Blob([bytes.data]).text()).toBe("hi");
+		expect(bytes.data.buffer).toBeInstanceOf(ArrayBuffer);
+		await stream.cancel();
 	});
 
 	test("fails a slice that cuts through a character with invalid", async () => {
