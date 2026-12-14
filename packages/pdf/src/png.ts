@@ -10,7 +10,7 @@ import { createSlicer } from "@sdxc/image";
 
 import type { Dict, Value } from "./objects.js";
 
-import { Hex, Name, deflater } from "./objects.js";
+import { FEED_SIZE, Hex, Name, deflater } from "./objects.js";
 
 /** The eight bytes every PNG file starts with. */
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -265,7 +265,7 @@ async function inflateRows(
 	let stream = new DecompressionStream("deflate");
 	let writer = stream.writable.getWriter();
 	let feeding = (async () => {
-		for (let chunk of data) await writer.write(chunk as Uint8Array<ArrayBuffer>);
+		for (let chunk of feedWrites(data)) await writer.write(chunk as Uint8Array<ArrayBuffer>);
 		await writer.close();
 	})().catch(() => undefined);
 	let reader = stream.readable.getReader();
@@ -300,6 +300,32 @@ async function inflateRows(
 		await feeding;
 	}
 	return rows.done;
+}
+
+/**
+ * The image data cut into writes of exactly `FEED_SIZE` bytes, the last one shorter, so the
+ * inflater runs off the event loop wherever its runtime keys that on write size. A write inside
+ * one piece is a view of it; one spanning pieces is a copy.
+ *
+ * @param data - The `IDAT` contents in order.
+ * @yields Each write in order.
+ */
+function* feedWrites(data: Uint8Array[]): Generator<Uint8Array> {
+	let gathered: Uint8Array[] = [];
+	let size = 0;
+	for (let piece of data) {
+		for (let offset = 0; offset < piece.length;) {
+			let part = piece.subarray(offset, offset + FEED_SIZE - size);
+			gathered.push(part);
+			size += part.length;
+			offset += part.length;
+			if (size < FEED_SIZE) continue;
+			yield concatenate(gathered);
+			gathered = [];
+			size = 0;
+		}
+	}
+	if (size > 0) yield concatenate(gathered);
 }
 
 /**

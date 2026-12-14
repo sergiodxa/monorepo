@@ -283,6 +283,13 @@ function isStream(object: Value | Stream): object is Stream {
 	);
 }
 
+/**
+ * Bytes joined into one write to the platform compressor or inflater. Bun runs a write of up
+ * to 128 KiB synchronously on the calling thread and a larger one on its thread pool, so writes
+ * above that size keep the work off the event loop there; Node runs it off the loop at any size.
+ */
+export const FEED_SIZE = 1 << 18;
+
 /** A zlib compressor fed in pieces, for data produced a batch at a time. */
 export interface Deflater {
 	/**
@@ -296,18 +303,30 @@ export interface Deflater {
 
 /**
  * A compressor writing the zlib format a `FlateDecode` filter reads, through the platform's
- * `CompressionStream`, so the work runs wherever the runtime runs its compression.
+ * `CompressionStream`, so the work runs wherever the runtime runs its compression. Pieces are
+ * gathered into writes of `FEED_SIZE` bytes; data under that in total goes in one final write.
  */
 export function deflater(): Deflater {
 	let stream = new CompressionStream("deflate");
 	let writer = stream.writable.getWriter();
 	let output = new Response(stream.readable).arrayBuffer();
+	let gathered: Uint8Array[] = [];
+	let size = 0;
+	let send = () => {
+		let joined = gathered.length === 1 ? (gathered[0] as Uint8Array) : concat(gathered);
+		gathered = [];
+		size = 0;
+		writer.write(joined as Uint8Array<ArrayBuffer>).catch(() => undefined);
+		return writer.ready;
+	};
 	return {
 		write(chunk) {
-			writer.write(chunk as Uint8Array<ArrayBuffer>).catch(() => undefined);
-			return writer.ready;
+			gathered.push(chunk);
+			size += chunk.length;
+			return size < FEED_SIZE ? Promise.resolve() : send();
 		},
 		async finish() {
+			if (size > 0) send().catch(() => undefined);
 			writer.close().catch(() => undefined);
 			return new Uint8Array(await output);
 		},
