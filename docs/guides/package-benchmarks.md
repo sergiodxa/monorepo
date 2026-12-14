@@ -88,7 +88,10 @@ export const SUITE: Suite = { layout: "tables", cases: [PARSE_CASE] };
   `new URL("./fixtures/x", import.meta.url)`: files in `bench/` keep their own URL when bundled.
   Text fixtures in a format the formatter reads (`.json`, `.jsonc`, `.yaml`, `.md`) get an
   entry in `fmt.ignorePatterns` in the root `vite.config.ts`, so they stay as their authors
-  wrote them.
+  wrote them. Strings a generator builds with `+` or template literals are ropes until first
+  read, and a `charCodeAt` loop over them ran a quarter slower on V8 than over the flat strings
+  `JSON.parse` or a file read hands a caller: return generated text through
+  `JSON.parse(JSON.stringify(list))`.
 - **`run`** is one timed call. Return its output so the work stays observable. Wrap work that
   takes under a microsecond in a loop of a `TIMES` constant and say so in the README. Size a call
   that allocates many small strings or objects to a few milliseconds: at a fraction of one, a
