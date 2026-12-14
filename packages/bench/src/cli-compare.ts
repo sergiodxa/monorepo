@@ -46,7 +46,7 @@ export default createCommand(BENCH_COMMANDS.compare, async (ctx) => {
 	if (process.versions.bun === undefined) {
 		return exit(
 			2,
-			"sdxc-bench compare bundles the cases with Bun.build and runs under Bun only: run it with `bunx sdxc-bench compare` or `bun x sdxc-bench compare`.",
+			"sdxc-bench compare bundles the cases with Bun.build and runs under Bun only: run it with `bunx --bun sdxc-bench compare`, since the bin's node shebang otherwise starts Node.",
 		);
 	}
 	let runtimes = ctx.flags.runtime.length > 0 ? ctx.flags.runtime : [...RUNTIMES];

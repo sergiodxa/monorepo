@@ -114,7 +114,8 @@ or a bare millisecond number (`200`). Exit `1` when a budget fails or every
 request errors; exit `2` for usage or an invalid duration.
 
 `compare` requires Bun, which bundles the cases for each runtime; under Node it
-exits `2`. `--check` prints the block without writing, `--json` prints the report.
+exits `2`. The bin starts with a `node` shebang, so run it as
+`bunx --bun sdxc-bench compare`. `--check` prints the block without writing, `--json` prints the report.
 After writing, it formats the README with the nearest installed `vp`.
 
 ## API

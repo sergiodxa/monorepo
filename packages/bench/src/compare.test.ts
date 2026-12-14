@@ -20,7 +20,7 @@ import { cli } from "./cli.js";
 import { columnsOf } from "./compare.js";
 import { END_MARKER, START_MARKER } from "./table.js";
 
-/** The bin's source entry, run with Bun the way `bunx sdxc-bench` runs it. */
+/** The bin's source entry, run with Bun the way `bunx --bun sdxc-bench` runs it. */
 const CLI_ENTRY = join(import.meta.dirname, "cli.ts");
 
 /**
@@ -68,6 +68,7 @@ describe("compare", () => {
 		let run = await invoke(cli, ["compare", "."]);
 		expect(run.code).toBe(2);
 		expect(run.stderr).toContain("runs under Bun only");
+		expect(run.stderr).toContain("bunx --bun sdxc-bench compare");
 	});
 
 	test("is a usage error without bench/cases.ts", async () => {
