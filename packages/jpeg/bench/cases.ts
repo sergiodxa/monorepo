@@ -1,7 +1,7 @@
 /**
- * The files and pixels every benchmark run measures, and one adapter per library that decodes
- * a file to RGBA or encodes RGBA at quality 85, so each runtime's harness times the same work.
- * Baseline files are written at load time; the progressive and grayscale ones are cjpeg output.
+ * Every case the JPEG benchmarks time, against jpeg-js and pdf.js's `JpegImage`: decoding six
+ * files to RGBA and encoding two pictures at quality 85. Baseline files are written when a case
+ * is prepared; the progressive and grayscale ones are committed `cjpeg` output.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,36 +14,14 @@ import { unwrap } from "@sdxc/result";
 import * as jpegJS from "jpeg-js";
 import { JpegImage } from "pdfjs-dist/image_decoders/pdf.image_decoders.mjs";
 
+import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
 import type { JPEG } from "../src/jpeg.js";
 
+import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { decode } from "../src/decode.js";
 import { encode } from "../src/encode.js";
 
 import { picture } from "./picture.js";
-
-/** A file to decode, named for the benchmark table. */
-export interface DecodeCase {
-	name: string;
-	bytes: Uint8Array;
-}
-
-/** Pixels to encode, named for the benchmark table. */
-export interface EncodeCase {
-	name: string;
-	image: Image;
-}
-
-/** A library's decoder, returning the RGBA it produced so no runtime discards the work. */
-export interface Decoder {
-	name: string;
-	decode(bytes: Uint8Array): Promise<Uint8Array | Uint8ClampedArray>;
-}
-
-/** A library's encoder at quality 85 with its sampling named in `name`. */
-export interface Encoder {
-	name: string;
-	encode(image: Image): Promise<Uint8Array>;
-}
 
 /** Reads a committed fixture: `cjpeg -quality 85` of `picture(1200, 630, true)`. */
 function fixture(name: string): Uint8Array {
@@ -56,65 +34,85 @@ async function encoded(image: Image, options: JPEG.EncodeOptions): Promise<Uint8
 }
 
 /** A social card's size, with flat panels and hard edges. */
-export const CARD = picture(1200, 630, true);
+function card(): Image {
+	return picture(1200, 630, true);
+}
 
 /** A wide photograph's size, all texture and gradients. */
-export const PHOTO = picture(2400, 1029);
+function photo(): Image {
+	return picture(2400, 1029);
+}
 
-/** The files the decode benchmarks read. */
-export const DECODE_CASES: DecodeCase[] = [
-	{ name: "card 1200×630 baseline 4:2:0", bytes: await encoded(CARD, { quality: 85 }) },
-	{ name: "photo 2400×1029 baseline 4:2:0", bytes: await encoded(PHOTO, { quality: 85 }) },
-	{
-		name: "photo 2400×1029 baseline 4:4:4",
-		bytes: await encoded(PHOTO, { quality: 85, subsampling: "4:4:4" }),
-	},
-	{
-		name: "photo 2400×1029 progressive 4:2:0",
-		bytes: await encoded(PHOTO, { quality: 85, progressive: true }),
-	},
-	{ name: "card 1200×630 progressive (cjpeg)", bytes: fixture("card-progressive.jpg") },
-	{ name: "card 1200×630 grayscale (cjpeg)", bytes: fixture("card-grayscale.jpg") },
-];
+/** Decoding the file `bytes()` builds to RGBA with every library. */
+function decodeCase(name: string, bytes: () => Uint8Array | Promise<Uint8Array>): BenchCase {
+	return defineCase({
+		name,
+		input: bytes,
+		libraries: [
+			{
+				name: "@sdxc/jpeg",
+				run: async (file) => unwrap(await decode(file).image()).data,
+			},
+			{
+				name: "jpeg-js",
+				package: "jpeg-js",
+				run: (file) => jpegJS.decode(file, { useTArray: true, formatAsRGBA: true }).data,
+			},
+			{
+				name: "pdf.js",
+				title: "pdf.js {version} `JpegImage`",
+				package: "pdfjs-dist",
+				run: (file) => {
+					let image = new JpegImage();
+					image.parse(file);
+					return image.getData({ width: image.width, height: image.height, forceRGBA: true });
+				},
+			},
+		],
+	});
+}
 
-/** The pixels the encode benchmarks write. */
-export const ENCODE_CASES: EncodeCase[] = [
-	{ name: "card 1200×630", image: CARD },
-	{ name: "photo 2400×1029", image: PHOTO },
-];
+/**
+ * Encoding `image()` at quality 85 with chroma `subsampling`; jpeg-js writes 4:4:4 only, so it
+ * runs on that row alone.
+ */
+function encodeCase(name: string, image: () => Image, subsampling: "4:2:0" | "4:4:4"): BenchCase {
+	return defineCase({
+		name,
+		encodes: true,
+		input: image,
+		libraries: [
+			{ name: "@sdxc/jpeg", run: (pixels) => encoded(pixels, { quality: 85, subsampling }) },
+			...(subsampling === "4:4:4"
+				? [
+						{
+							name: "jpeg-js",
+							package: "jpeg-js",
+							run: (pixels: Image) => new Uint8Array(jpegJS.encode(pixels, 85).data),
+						},
+					]
+				: []),
+		],
+	});
+}
 
-/** Every decoder compared, this package first. */
-export const DECODERS: Decoder[] = [
-	{
-		name: "@sdxc/jpeg",
-		decode: async (bytes) => unwrap(await decode(bytes).image()).data,
-	},
-	{
-		name: "jpeg-js",
-		decode: async (bytes) => jpegJS.decode(bytes, { useTArray: true, formatAsRGBA: true }).data,
-	},
-	{
-		name: "pdfjs JpegImage",
-		decode: async (bytes) => {
-			let image = new JpegImage();
-			image.parse(bytes);
-			return image.getData({ width: image.width, height: image.height, forceRGBA: true });
-		},
-	},
-];
-
-/** Every encoder compared; jpeg-js writes 4:4:4 only, so this package runs both samplings. */
-export const ENCODERS: Encoder[] = [
-	{
-		name: "@sdxc/jpeg 4:2:0",
-		encode: (image) => encoded(image, { quality: 85 }),
-	},
-	{
-		name: "@sdxc/jpeg 4:4:4",
-		encode: (image) => encoded(image, { quality: 85, subsampling: "4:4:4" }),
-	},
-	{
-		name: "jpeg-js 4:4:4",
-		encode: async (image) => new Uint8Array(jpegJS.encode(image, 85).data),
-	},
-];
+/** The decode and encode cases, one table per runtime. */
+export const SUITE: Suite = {
+	layout: "tables",
+	cases: [
+		decodeCase("decode card 1200×630 baseline 4:2:0", () => encoded(card(), { quality: 85 })),
+		decodeCase("decode photo 2400×1029 baseline 4:2:0", () => encoded(photo(), { quality: 85 })),
+		decodeCase("decode photo 2400×1029 baseline 4:4:4", () =>
+			encoded(photo(), { quality: 85, subsampling: "4:4:4" }),
+		),
+		decodeCase("decode photo 2400×1029 progressive 4:2:0", () =>
+			encoded(photo(), { quality: 85, progressive: true }),
+		),
+		decodeCase("decode card 1200×630 progressive (cjpeg)", () => fixture("card-progressive.jpg")),
+		decodeCase("decode card 1200×630 grayscale (cjpeg)", () => fixture("card-grayscale.jpg")),
+		encodeCase("encode card 1200×630 4:2:0", card, "4:2:0"),
+		encodeCase("encode card 1200×630 4:4:4", card, "4:4:4"),
+		encodeCase("encode photo 2400×1029 4:2:0", photo, "4:2:0"),
+		encodeCase("encode photo 2400×1029 4:4:4", photo, "4:4:4"),
+	],
+};
