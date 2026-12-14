@@ -11,9 +11,9 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { isFailure, isSuccess } from "@sdxc/result";
+import { isFailure, isSuccess, unwrap } from "@sdxc/result";
 import { unzipSync } from "fflate";
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 
 import { crc32 } from "./crc32.js";
 import { Zip, ZipError } from "./zip.js";
@@ -311,5 +311,28 @@ describe("Zip", () => {
 		await reader.cancel("client went away");
 
 		expect(cancelled).toBe(true);
+	});
+});
+
+describe("output bytes", () => {
+	test("bytes() is a body Response and Blob accept, on a plain ArrayBuffer", async () => {
+		let zip = new Zip();
+		zip.add("shared.bin", new Uint8Array(new SharedArrayBuffer(4)));
+
+		let bytes = unwrap(await zip.bytes());
+
+		expectTypeOf(bytes).toEqualTypeOf<Uint8Array<ArrayBuffer>>();
+		expect(await new Response(bytes).arrayBuffer()).toHaveProperty("byteLength", bytes.length);
+		expect(new Blob([bytes]).size).toBe(bytes.length);
+		expect(bytes.buffer).toBeInstanceOf(ArrayBuffer);
+	});
+
+	test("stream() yields only chunks on a plain ArrayBuffer, copying shared input", async () => {
+		let zip = new Zip();
+		zip.add("shared.bin", new Uint8Array(new SharedArrayBuffer(4)));
+		let stream = zip.stream();
+
+		expectTypeOf(stream).toEqualTypeOf<ReadableStream<Uint8Array<ArrayBuffer>>>();
+		for await (let chunk of stream) expect(chunk.buffer).toBeInstanceOf(ArrayBuffer);
 	});
 });

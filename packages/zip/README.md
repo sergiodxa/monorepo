@@ -70,7 +70,7 @@ zip.add("notes.txt", "Hello");
 
 let bytes = await zip.bytes();
 if (isFailure(bytes)) throw bytes.error;
-bytes.data; // Uint8Array, ready to store or measure
+bytes.data; // Uint8Array<ArrayBuffer>, ready for a Response, a Blob or crypto.subtle
 ```
 
 ## API
@@ -99,13 +99,13 @@ A refused entry leaves the archive unchanged and fails with:
   65,535 bytes
 - `too-large`: the 65,536th entry, or bytes over 4 GiB
 
-#### `zip.stream(): ReadableStream<Uint8Array>`
+#### `zip.stream(): ReadableStream<Uint8Array<ArrayBuffer>>`
 
 The archive as a stream, ready for a `Response` body. It errors with a `ZipError` when a source
 stream fails (`source-failed`, the source's error as `cause`) or the archive passes 4 GiB
 (`too-large`). Cancelling it, or a failure, cancels every stream source it has not reached.
 
-#### `zip.bytes(): Promise<Result<Uint8Array, ZipError>>`
+#### `zip.bytes(): Promise<Result<Uint8Array<ArrayBuffer>, ZipError>>`
 
 The whole archive in one buffer, or the `ZipError` the stream failed with.
 

@@ -47,7 +47,7 @@ export interface WrittenRecord extends EntryRecord {
  * The header written immediately before an entry's data. The CRC-32 and both sizes are set
  * and bit 3 is clear, so a streaming reader finds the end of the data from the header alone.
  */
-export function localHeader(entry: EntryRecord): Uint8Array {
+export function localHeader(entry: EntryRecord): Uint8Array<ArrayBuffer> {
 	let bytes = new Uint8Array(30 + entry.name.length);
 	let view = new DataView(bytes.buffer);
 	view.setUint32(0, 0x04034b50, true);
@@ -66,7 +66,7 @@ export function localHeader(entry: EntryRecord): Uint8Array {
 }
 
 /** One entry's record in the central directory, which is what unarchivers list from. */
-export function centralHeader(entry: WrittenRecord): Uint8Array {
+export function centralHeader(entry: WrittenRecord): Uint8Array<ArrayBuffer> {
 	let bytes = new Uint8Array(46 + entry.name.length + entry.comment.length);
 	let view = new DataView(bytes.buffer);
 	view.setUint32(0, 0x02014b50, true);
@@ -92,7 +92,11 @@ export function centralHeader(entry: WrittenRecord): Uint8Array {
 }
 
 /** The trailing record that locates the central directory, for an archive on one disk. */
-export function endOfCentralDirectory(count: number, size: number, offset: number): Uint8Array {
+export function endOfCentralDirectory(
+	count: number,
+	size: number,
+	offset: number,
+): Uint8Array<ArrayBuffer> {
 	let bytes = new Uint8Array(22);
 	let view = new DataView(bytes.buffer);
 	view.setUint32(0, 0x06054b50, true);

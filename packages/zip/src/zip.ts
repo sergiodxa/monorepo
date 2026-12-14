@@ -151,13 +151,13 @@ export class Zip {
 	 *
 	 * @returns The archive's bytes, `application/zip`
 	 */
-	stream(): ReadableStream<Uint8Array> {
+	stream(): ReadableStream<Uint8Array<ArrayBuffer>> {
 		let pending = [...this.#entries];
 		let written: WrittenRecord[] = [];
 		let offset = 0;
 		let index = 0;
 
-		return new ReadableStream<Uint8Array>({
+		return new ReadableStream<Uint8Array<ArrayBuffer>>({
 			async pull(controller) {
 				let entry = pending[index++];
 				if (!entry) {
@@ -199,13 +199,13 @@ export class Zip {
 	 *
 	 * @returns The archive, or the `ZipError` the stream failed with
 	 */
-	async bytes(): Promise<Result<Uint8Array, ZipError>> {
+	async bytes(): Promise<Result<Uint8Array<ArrayBuffer>, ZipError>> {
 		let reader = this.stream().getReader();
-		let chunks: Uint8Array[] = [];
+		let chunks: Uint8Array<ArrayBuffer>[] = [];
 		try {
 			for (;;) {
 				let chunk = await reader.read();
-				if (chunk.done) return success(concat(chunks));
+				if (chunk.done) return success(owned(concat(chunks)));
 				chunks.push(chunk.value);
 			}
 		} catch (error) {
@@ -239,8 +239,8 @@ function pathProblem(path: string): string | undefined {
 }
 
 /** Reads an entry's content into one buffer, so its CRC-32 and size precede the data. */
-async function readSource(entry: PendingEntry): Promise<Result<Uint8Array, ZipError>> {
-	if (entry.source instanceof Uint8Array) return success(entry.source);
+async function readSource(entry: PendingEntry): Promise<Result<Uint8Array<ArrayBuffer>, ZipError>> {
+	if (entry.source instanceof Uint8Array) return success(owned(entry.source));
 
 	let reader: ReadableStreamDefaultReader<Uint8Array>;
 	try {
@@ -254,7 +254,7 @@ async function readSource(entry: PendingEntry): Promise<Result<Uint8Array, ZipEr
 	try {
 		for (;;) {
 			let { done, value } = await reader.read();
-			if (done) return success(concat(chunks, size));
+			if (done) return success(owned(concat(chunks, size)));
 			if (!(value instanceof Uint8Array)) {
 				await reader.cancel();
 				return failure(
@@ -298,13 +298,22 @@ async function cancelSources(entries: readonly PendingEntry[], reason: unknown):
 function centralDirectory(
 	written: readonly WrittenRecord[],
 	offset: number,
-): Result<Uint8Array, ZipError> {
+): Result<Uint8Array<ArrayBuffer>, ZipError> {
 	let headers = written.map(centralHeader);
 	let size = headers.reduce((total, header) => total + header.length, 0);
 	if (offset > MAX_32 || size > MAX_32) {
 		return failure(new ZipError("too-large", "The archive passed 4 GiB"));
 	}
-	return success(concat([...headers, endOfCentralDirectory(written.length, size, offset)]));
+	return success(owned(concat([...headers, endOfCentralDirectory(written.length, size, offset)])));
+}
+
+/**
+ * The bytes on a plain `ArrayBuffer`, copying a view of a `SharedArrayBuffer`, so every chunk
+ * the archive yields is a body `Response`, `Blob` and `crypto.subtle` accept.
+ */
+function owned(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+	if (bytes.buffer instanceof ArrayBuffer) return bytes as Uint8Array<ArrayBuffer>;
+	return new Uint8Array(bytes);
 }
 
 /** Joins chunks into one buffer; one chunk is answered as it is. */
