@@ -143,7 +143,7 @@ Drawing and encoding a 1200×630 card takes long enough to stall other requests,
 import { readFile } from "node:fs/promises";
 
 import { parseFont } from "@sdxc/font";
-import { encode } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import { Canvas, color } from "@sdxc/raster";
 import { unwrap } from "@sdxc/result";
 import type { Thread } from "@sdxc/threads";
