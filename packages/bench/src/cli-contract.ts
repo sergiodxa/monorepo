@@ -90,12 +90,24 @@ export const BENCH_COMMANDS = commands({
 			check: flag.boolean("check", {
 				description: "Print the generated block and leave the README unchanged",
 			}),
+			case: flag
+				.string("case", {
+					description:
+						"Only cases whose name contains this text, case ignored; prints only, with --check",
+				})
+				.multiple(),
+			library: flag
+				.string("library", {
+					description: "Only the library with exactly this name; prints only, with --check",
+				})
+				.multiple(),
 			json: JSON_OUTPUT,
 		},
 		examples: [
 			"compare packages/qr",
 			"compare --runtime node --check",
 			"compare packages/uuid --check --json",
+			"compare packages/csv --check --case parse --library @sdxc/csv --library papaparse",
 		],
 	}),
 });

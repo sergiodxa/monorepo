@@ -1,7 +1,8 @@
 /**
  * `bun run bench`: runs `sdxc-bench compare` in every workspace that keeps a `bench/cases.ts`,
  * found through the root `workspaces` globs, so a package joins by adding its suite and nothing
- * central lists it. `--only <directory>` narrows the run; `--runtime` and `--check` pass through.
+ * central lists it. `--only <directory>` narrows the run; `--runtime`, `--check`, and the
+ * `--case`/`--library` filters (which print only) pass through.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -41,10 +42,12 @@ export function benchWorkspaces(root: string): string[] {
 
 /**
  * Runs `compare` for each selected workspace in turn, a heading before each block under
- * `--check`; exits with the worst code any run returned, 2 on unknown flags or names.
+ * `--check`; exits with the worst code any run returned, 2 on unknown flags or names, and 2 on
+ * `--case` or `--library` without `--check`, before any run starts.
  */
 function main(argv: string[]): void {
-	let usage = "Usage: bun run bench [--only <directory>]… [--runtime bun|node]… [--check]";
+	let usage =
+		"Usage: bun run bench [--only <directory>]… [--runtime bun|node]… [--check] [--case <text>]… [--library <name>]…";
 	let parsed = wrap(
 		() =>
 			parseArgs({
@@ -53,11 +56,24 @@ function main(argv: string[]): void {
 					only: { type: "string", multiple: true },
 					runtime: { type: "string", multiple: true },
 					check: { type: "boolean", default: false },
+					case: { type: "string", multiple: true },
+					library: { type: "string", multiple: true },
 				},
 			}).values,
 	);
 	if (isFailure(parsed)) {
 		process.stderr.write(`${usage}\n`);
+		process.exitCode = 2;
+		return;
+	}
+	let filters = [
+		...(parsed.data.case ?? []).flatMap((name) => ["--case", name]),
+		...(parsed.data.library ?? []).flatMap((name) => ["--library", name]),
+	];
+	if (filters.length > 0 && !parsed.data.check) {
+		process.stderr.write(
+			`--case and --library measure part of a table, which is never written to a README: add --check.\n${usage}\n`,
+		);
 		process.exitCode = 2;
 		return;
 	}
@@ -74,6 +90,7 @@ function main(argv: string[]): void {
 		: workspaces;
 	let passed = (parsed.data.runtime ?? []).flatMap((runtime) => ["--runtime", runtime]);
 	if (parsed.data.check) passed.push("--check");
+	passed.push(...filters);
 	let worst = 0;
 	for (let workspace of selected) {
 		if (parsed.data.check) process.stdout.write(`\n## ${workspace}\n\n`);

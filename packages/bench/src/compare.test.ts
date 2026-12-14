@@ -17,7 +17,7 @@ import { describe, expect, test } from "vitest";
 import type { Listing } from "./child.js";
 
 import { cli } from "./cli.js";
-import { columnsOf } from "./compare.js";
+import { columnsOf, selectListing } from "./compare.js";
 import { END_MARKER, START_MARKER } from "./table.js";
 
 /** The bin's source entry, run with Bun the way `bunx --bun sdxc-bench` runs it. */
@@ -120,6 +120,88 @@ describe("compare", () => {
 		let readme = await readFile(join(directory, "README.md"), "utf8");
 		expect(readme).toBe(`# fixture\n\n${body.block}\n\nAfter.\n`);
 	}, 60_000);
+
+	test("refuses --case or --library without --check, before measuring", async () => {
+		for (let filter of [
+			["--case", "add"],
+			["--library", "ours"],
+		]) {
+			let run = await invoke(cli, ["compare", ".", ...filter]);
+			expect(run.code).toBe(2);
+			expect(run.stderr).toContain("add --check");
+		}
+	});
+
+	test("prints only the cases and libraries the filters keep", async () => {
+		let readme = `# fixture\n\n${START_MARKER}\nold\n${END_MARKER}\n`;
+		let directory = await fixturePackage(readme);
+		let run = runUnderBun([
+			"compare",
+			directory,
+			"--runtime",
+			"bun",
+			"--check",
+			"--json",
+			"--case",
+			"ADD",
+			"--library",
+			"ours",
+		]);
+		expect(run.code).toBe(0);
+		let body = JSON.parse(run.stdout) as {
+			written: boolean;
+			block: string;
+			report: { results: Array<{ library: string }> };
+		};
+		expect(body.written).toBe(false);
+		expect(body.report.results).toEqual([expect.objectContaining({ library: "ours" })]);
+		expect(body.block).not.toContain("theirs");
+		expect(await readFile(join(directory, "README.md"), "utf8")).toBe(readme);
+	}, 60_000);
+
+	test("is a usage error when a filter matches nothing", async () => {
+		let directory = await fixturePackage("# fixture\n");
+		let run = runUnderBun(["compare", directory, "--runtime", "bun", "--check", "--case", "nope"]);
+		expect(run.code).toBe(2);
+		expect(run.stderr).toContain('No case name contains "nope"');
+	}, 60_000);
+});
+
+describe("selectListing", () => {
+	let listing: Listing = {
+		layout: "tables",
+		cases: [
+			{ name: "parse small", libraries: [{ name: "ours" }, { name: "theirs" }] },
+			{ name: "parse large", libraries: [{ name: "theirs" }, { name: "ours" }] },
+			{ name: "stringify", libraries: [{ name: "ours" }] },
+		],
+	};
+
+	test("keeps every case and library without filters", () => {
+		let selected = selectListing(listing, { cases: [], libraries: [] });
+		expect(selected).toMatchObject({
+			data: [
+				{ index: 0, libraries: [0, 1] },
+				{ index: 1, libraries: [0, 1] },
+				{ index: 2, libraries: [0] },
+			],
+		});
+	});
+
+	test("matches cases by substring and libraries by exact name, keeping full-listing indexes", () => {
+		let selected = selectListing(listing, { cases: ["Parse"], libraries: ["ours"] });
+		expect(selected).toMatchObject({
+			data: [
+				{ index: 0, libraries: [0] },
+				{ index: 1, libraries: [1] },
+			],
+		});
+	});
+
+	test("fails on a library name that is only a substring", () => {
+		let selected = selectListing(listing, { cases: [], libraries: ["our"] });
+		expect(selected).toMatchObject({ error: { name: "FilterError" } });
+	});
 });
 
 describe("columnsOf", () => {

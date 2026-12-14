@@ -33,14 +33,39 @@ export type RuntimeName = (typeof RUNTIMES)[number];
 /** The p95-to-median ratio above which a measurement is rerun as noisy. */
 export const P95_LIMIT = 1.5;
 
-/** Extra runs a noisy measurement gets before the quietest one is kept. */
+/** Extra runs a noisy measurement gets before the quietest one is kept, on a run that publishes. */
 export const RETRIES = 2;
 
 /** What {@link compare} needs besides the package directory. */
 export interface CompareOptions {
 	runtimes: readonly RuntimeName[];
+	/** Extra runs for a noisy measurement; a run that only prints passes 0 and reports it. */
+	retries?: number;
+	/** Narrows the run to some cases and libraries, for a printed partial table. */
+	filter?: Filter;
 	/** Receives each progress line as it happens, for a terminal to show. */
 	progress?: (text: string) => void;
+}
+
+/**
+ * Which rows and columns a run measures: a case whose name contains any `cases` entry (case
+ * ignored), and a library whose name equals any `libraries` entry; an empty list keeps all.
+ */
+export interface Filter {
+	cases: string[];
+	libraries: string[];
+}
+
+/** A case a filtered run measures, with the indexes of its kept libraries in the full listing. */
+export interface SelectedCase {
+	index: number;
+	benchCase: Listing["cases"][number];
+	libraries: number[];
+}
+
+/** A `--case` or `--library` entry that names nothing in the suite: a usage error. */
+export class FilterError extends Error {
+	override name = "FilterError";
 }
 
 /** A finished comparison: the report the README block renders, and what stayed noisy. */
@@ -195,13 +220,13 @@ export function noisy(measurement: Measurement): boolean {
 function measure(
 	runtime: RuntimeName,
 	file: string,
-	caseIndex: number,
-	libraryIndex: number,
+	[caseIndex, libraryIndex]: [number, number],
+	retries: number,
 ): Result<Measurement, Error> {
 	let args = ["run", String(caseIndex), String(libraryIndex)];
 	let best = child<Measurement>(runtime, file, args);
 	if (isFailure(best)) return best;
-	for (let retry = 0; retry < RETRIES && noisy(best.data); retry++) {
+	for (let retry = 0; retry < retries && noisy(best.data); retry++) {
 		let next = child<Measurement>(runtime, file, args);
 		if (isFailure(next)) return next;
 		if (next.data.p95 / next.data.median < best.data.p95 / best.data.median) best = next;
@@ -226,23 +251,67 @@ export async function columnsOf(listing: Listing, directory: string): Promise<Co
 	return columns;
 }
 
-/** Times every library on every case under each runtime, a native library under the first only. */
-function measureAll(
+/**
+ * `listing` narrowed to the cases and libraries `filter` keeps, each library carrying its index
+ * in the full listing, which is how the child process names it; fails naming a filter entry that
+ * matches nothing, so a typo never prints an empty table.
+ */
+export function selectListing(
 	listing: Listing,
+	filter: Filter,
+): Result<SelectedCase[], FilterError> {
+	let unmatchedCase = filter.cases.find(
+		(wanted) =>
+			!listing.cases.some((benchCase) =>
+				benchCase.name.toLowerCase().includes(wanted.toLowerCase()),
+			),
+	);
+	if (unmatchedCase !== undefined) {
+		return failure(new FilterError(`No case name contains "${unmatchedCase}".`));
+	}
+	let names = listing.cases.flatMap((benchCase) => benchCase.libraries.map(({ name }) => name));
+	let unmatchedLibrary = filter.libraries.find((wanted) => !names.includes(wanted));
+	if (unmatchedLibrary !== undefined) {
+		return failure(
+			new FilterError(
+				`No library is named "${unmatchedLibrary}"; the suite has ${[...new Set(names)].join(", ")}.`,
+			),
+		);
+	}
+	let caseKept = (name: string) =>
+		filter.cases.length === 0 ||
+		filter.cases.some((wanted) => name.toLowerCase().includes(wanted.toLowerCase()));
+	let libraryKept = (name: string) =>
+		filter.libraries.length === 0 || filter.libraries.includes(name);
+	return success(
+		listing.cases.flatMap((benchCase, index) => {
+			if (!caseKept(benchCase.name)) return [];
+			let libraries = benchCase.libraries.flatMap((library, libraryIndex) =>
+				libraryKept(library.name) ? [libraryIndex] : [],
+			);
+			return libraries.length > 0 ? [{ index, benchCase, libraries }] : [];
+		}),
+	);
+}
+
+/** Times every selected library on every selected case under each runtime, a native one once. */
+function measureAll(
+	selected: SelectedCase[],
 	bundles: Map<RuntimeName, string>,
-	runtimes: readonly RuntimeName[],
-	progress: (text: string) => void,
+	options: { runtimes: readonly RuntimeName[]; retries: number; progress: (text: string) => void },
 ): Result<{ results: Map<string, Measurement>; noisy: string[] }, Error> {
+	let { runtimes, retries, progress } = options;
 	let [first] = runtimes;
 	let results = new Map<string, Measurement>();
 	let unsteady: string[] = [];
 	for (let runtime of runtimes) {
 		let file = bundles.get(runtime) ?? "";
-		for (let [caseIndex, benchCase] of listing.cases.entries()) {
-			for (let [libraryIndex, library] of benchCase.libraries.entries()) {
-				if (library.native && runtime !== first) continue;
+		for (let { index: caseIndex, benchCase, libraries } of selected) {
+			for (let libraryIndex of libraries) {
+				let library = benchCase.libraries[libraryIndex];
+				if (!library || (library.native && runtime !== first)) continue;
 				progress(`${runtime}: ${benchCase.name} / ${library.name}… `);
-				let measured = measure(runtime, file, caseIndex, libraryIndex);
+				let measured = measure(runtime, file, [caseIndex, libraryIndex], retries);
 				if (isFailure(measured)) return measured;
 				results.set(resultKey(runtime, benchCase.name, library.name), measured.data);
 				progress(
@@ -302,8 +371,17 @@ export async function compare(
 		let [first = "bun"] = options.runtimes;
 		let listing = child<Listing>(first, bundles.data.get(first) ?? "", ["list"]);
 		if (isFailure(listing)) return listing;
-		let columns = await columnsOf(listing.data, root);
-		let measured = measureAll(listing.data, bundles.data, options.runtimes, progress);
+		let filter = options.filter ?? { cases: [], libraries: [] };
+		let selected = selectListing(listing.data, filter);
+		if (isFailure(selected)) return selected;
+		let columns = (await columnsOf(listing.data, root)).filter(
+			(column) => filter.libraries.length === 0 || filter.libraries.includes(column.name),
+		);
+		let measured = measureAll(selected.data, bundles.data, {
+			runtimes: options.runtimes,
+			retries: options.retries ?? RETRIES,
+			progress,
+		});
 		if (isFailure(measured)) return measured;
 		return success({
 			report: {

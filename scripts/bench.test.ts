@@ -1,11 +1,12 @@
 /**
- * Tests for `bun run bench`'s discovery: every workspace with a `bench/cases.ts` under the root
- * `workspaces` globs, and none without one.
+ * Tests for `bun run bench`: discovery finds every workspace with a `bench/cases.ts` under the
+ * root `workspaces` globs and none without one, and a filter without `--check` stops every run.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 /// <reference types="bun" />
+import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,4 +27,17 @@ test("finds the workspaces that keep a bench/cases.ts", async () => {
 	}
 	await mkdir(join(root, "packages/plain/src"), { recursive: true });
 	expect(benchWorkspaces(root)).toEqual(["apps/site", "packages/alpha", "packages/zeta"]);
+});
+
+test("refuses --case or --library without --check before running any workspace", () => {
+	for (let filter of [
+		["--case", "parse"],
+		["--library", "@sdxc/qr"],
+	]) {
+		let run = spawnSync("bun", [join(import.meta.dirname, "bench.ts"), "--only", "qr", ...filter], {
+			encoding: "utf8",
+		});
+		expect(run.status).toBe(2);
+		expect(run.stderr).toContain("add --check");
+	}
 });

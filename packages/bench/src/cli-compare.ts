@@ -19,6 +19,7 @@ import type { Report } from "./table.js";
 import { BENCH_COMMANDS } from "./cli-contract.js";
 import {
 	CASES_FILE,
+	FilterError,
 	P95_LIMIT,
 	RETRIES,
 	RUNTIMES,
@@ -38,11 +39,19 @@ function reportJson(report: Report) {
 }
 
 /**
- * Exits 2 when not run under Bun, on an unknown `--runtime`, or when `bench/cases.ts` is
- * missing; 1 when the README lacks its markers or a bundle or child process fails. Progress and
- * noisy measurements go to stderr; the block, or under `--json` the report, to stdout.
+ * Exits 2 when not run under Bun, on an unknown `--runtime`, when `bench/cases.ts` is missing,
+ * on a `--case` or `--library` matching nothing, and on a filter without `--check`, since a
+ * partial table is never published; 1 when the README lacks its markers or a process fails.
+ * Progress and noisy rows go to stderr; the block, or under `--json` the report, to stdout.
  */
 export default createCommand(BENCH_COMMANDS.compare, async (ctx) => {
+	let filter = { cases: ctx.flags.case, libraries: ctx.flags.library };
+	if (!ctx.flags.check && (filter.cases.length > 0 || filter.libraries.length > 0)) {
+		return exit(
+			2,
+			"--case and --library measure part of the table, which is never written to the README: add --check.",
+		);
+	}
 	if (process.versions.bun === undefined) {
 		return exit(
 			2,
@@ -64,9 +73,13 @@ export default createCommand(BENCH_COMMANDS.compare, async (ctx) => {
 
 	let compared = await compare(directory, {
 		runtimes: RUNTIMES.filter((name): name is RuntimeName => runtimes.includes(name)),
+		retries: ctx.flags.check ? 0 : RETRIES,
+		filter,
 		progress: ctx.stderr,
 	});
-	if (isFailure(compared)) return exit(1, compared.error.message);
+	if (isFailure(compared)) {
+		return exit(compared.error instanceof FilterError ? 2 : 1, compared.error.message);
+	}
 	let { report, noisy } = compared.data;
 	let block = renderReport(report);
 
@@ -77,8 +90,9 @@ export default createCommand(BENCH_COMMANDS.compare, async (ctx) => {
 		ctx.stderr(`Rewrote the benchmark table in ${readmePath}.\n`);
 	}
 	if (noisy.length > 0) {
+		let reruns = ctx.flags.check ? "without reruns" : `after ${RETRIES} reruns`;
 		ctx.stderr(
-			`\nNoisy after ${RETRIES} reruns (p95 above ${P95_LIMIT}× the median):\n  ${noisy.join("\n  ")}\n`,
+			`\nNoisy ${reruns} (p95 above ${P95_LIMIT}× the median):\n  ${noisy.join("\n  ")}\n`,
 		);
 	}
 	if (ctx.flags.json) {

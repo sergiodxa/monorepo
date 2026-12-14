@@ -88,8 +88,10 @@ export const SUITE: Suite = {
 
 `sdxc-bench compare` (under Bun) bundles the cases for Bun and Node, times each
 library on each case in its own process, and rewrites the table between
-`<!-- bench:start -->` and `<!-- bench:end -->` in the README. `external` lists
-packages left out of the bundle, such as native addons. While iterating,
+`<!-- bench:start -->` and `<!-- bench:end -->` in the README, sampling each until
+its median settles (2.5 s at most). `external` lists packages left out of the bundle,
+such as native addons. `--case <text>` and `--library <name>` time part of the table
+and print it under `--check`. While iterating,
 `benchSuite(SUITE, 1_500)` from `@sdxc/bench/vitest` registers the same cases with
 Vitest's `bench`.
 
