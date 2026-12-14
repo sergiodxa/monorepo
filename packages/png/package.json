@@ -33,7 +33,8 @@
 	"dependencies": {
 		"@sdxc/iife": "workspace:*",
 		"@sdxc/image": "workspace:*",
-		"@sdxc/result": "workspace:*"
+		"@sdxc/result": "workspace:*",
+		"@sdxc/threads": "workspace:*"
 	},
 	"devDependencies": {
 		"@types/pngjs": "6.0.5",

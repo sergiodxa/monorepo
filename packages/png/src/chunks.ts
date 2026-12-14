@@ -73,8 +73,13 @@ export class ChunkReader {
 	/** The `IDAT` being streamed: its payload bytes still to come. */
 	private data: { remaining: number } | undefined;
 
+	/** Where input comes from. */
+	private pull: Pull;
+
 	/** Reads from `pull` until the input ends or the reader is done with it. */
-	constructor(private pull: Pull) {}
+	constructor(pull: Pull) {
+		this.pull = pull;
+	}
 
 	/** Bytes already received and not yet read: zero means the next read waits for more input. */
 	get buffered(): number {

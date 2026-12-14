@@ -39,11 +39,12 @@ class Bits {
 	/** Whether a read went past the last byte, so the stream ends after its data does. */
 	ended = false;
 
+	/** The deflate data. */
+	private bytes: Uint8Array;
+
 	/** Starts at byte `start` of `bytes`. */
-	constructor(
-		private bytes: Uint8Array,
-		start: number,
-	) {
+	constructor(bytes: Uint8Array, start: number) {
+		this.bytes = bytes;
 		this.position = start * 8;
 	}
 

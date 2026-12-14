@@ -122,7 +122,7 @@ zlib level 5 on Node and Bun and at the runtime's default elsewhere.
   characters, values Latin-1 with no NUL
 - `options.metadata`: `"keep"` copies an RGB ICC profile and the Exif block, without its GPS
   directory, from a `DecodedImage`; `"strip"` (default) writes neither
-- `options.signal`, `options.budget`: see [Run options](#run-options)
+- `options.signal`, `options.budget`, `options.thread`: see [Run options](#run-options)
 
 A `DecodedImage` is written row by row as it decodes. While `palette` is on, its colors are counted
 first, so a source of 256 colors or fewer is held until its last row.
@@ -169,6 +169,19 @@ Every promise resolves to a `Result`, so none rejects; `stream()` and `bands()` 
   the end. On Node and Bun the data inflates off the event loop either way
 - `maxPixels`: the largest image `decode` allocates, default `100_000_000`; a larger `IHDR` fails
   with `"unsupported"`, and `Infinity` lifts it up to the decoder's own 2²⁸ pixels
+- `thread`: `false` runs the work here, `true` on the shared `@sdxc/threads` pool, a `Pool` on that
+  pool. Unset, a decode of 0.25 megapixels or more and an encode of 0.1 megapixels or more run on a
+  thread where the runtime has threads
+
+```typescript
+import { decode } from "@sdxc/png/decode";
+
+let preview = decode(bytes, { thread: false }); // always here, in slices
+```
+
+On a thread, readers, events, aborts and errors behave as inline. A bundle keeps the threads only
+when it splits dynamic imports into chunks (`bun build --splitting`, esbuild, Vite); a single-file
+bundle, and Cloudflare Workers, run every job inline.
 
 ### Errors
 
@@ -185,7 +198,7 @@ Every reader resolves to a `Result` whose failure is an `ImageError` with `forma
 
 ### Types
 
-- `PNG.EncodeOptions`: the `encode` options above, without `signal` and `budget`
+- `PNG.EncodeOptions`: the `encode` options above, without the run options
 - `PNG.Codec`: the type of `png`
 
 Both come from `@sdxc/png`; `Image`, `ImageInfo`, `ImageBand` and `ImageError` come from
