@@ -5,7 +5,7 @@ section:
     title: Images & documents
     order: 8.6
 order: 8
-lastUpdated: 2026-10-26
+lastUpdated: 2026-12-13
 outcomes:
     - "How to create a PDF with an embedded font and an image using `@sdxc/pdf`"
     - "How to wrap paragraphs with links and flow them across pages"
@@ -19,18 +19,18 @@ PDF from the Worker that serves it: a header with a logo, the line items, a note
 link, and terms that continue on a new page when the first one fills.
 
 [`@sdxc/pdf`](/pkg/pdf) writes the file through explicit drawing calls. It reads fonts with
-[`@sdxc/font`](/pkg/font) and PNG images with [`@sdxc/png`](/pkg/png), which install alongside,
-and uses no WebAssembly.
+[`@sdxc/font`](/pkg/font) and JPEG, PNG and WebP images with [`@sdxc/image`](/pkg/image), which
+install alongside, and uses no WebAssembly.
 
 ```bash
-npm add @sdxc/http @sdxc/pdf @sdxc/result remix
+npm add @sdxc/http @sdxc/pdf @sdxc/result @sdxc/webp remix
 ```
 
 ## Bundle the font and the logo
 
-`@sdxc/pdf` embeds TrueType `.ttf` fonts with `glyf` outlines, and images as PNG or JPEG. Rename
-each file with a `.bin` extension, for example `resources/fonts/inter-regular.ttf.bin` and
-`resources/images/logo.png.bin`: Wrangler and the Cloudflare Vite plugin bundle a `.bin` import
+`@sdxc/pdf` embeds TrueType `.ttf` fonts with `glyf` outlines, and JPEG, PNG or WebP images.
+Rename each file with a `.bin` extension, for example `resources/fonts/inter-regular.ttf.bin`
+and `resources/images/logo.png.bin`: Wrangler and the Cloudflare Vite plugin bundle a `.bin` import
 as a data module, which the Worker receives as an `ArrayBuffer`. Declare that shape once for
 TypeScript:
 
@@ -402,6 +402,41 @@ test("long terms continue on the next pages", async () => {
 	let bytes = await unwrap(await invoicePdf({ ...INVOICE, terms }, ASSETS)).bytes();
 	expect(pageCount(bytes)).toBeGreaterThan(1);
 });
+```
+
+## Choose the image format
+
+`pdf.image()` embeds a JPEG as it is, and a PNG without decoding or compressing it again
+wherever its layout allows. PDF has no WebP filter, so a lossy WebP is written as a JPEG at
+`quality` (default `90`) with its transparency as a mask, and a lossless WebP stays lossless:
+
+```typescript
+let photo = await pdf.image(webpBytes, { quality: 80 });
+```
+
+To put the same image in many documents, decode it once and pass the decoding instead of the
+bytes. `decode` from [`@sdxc/webp`](/pkg/webp) answers a `DecodedImage` from `@sdxc/image`, and
+each document reuses its pixels, written without loss unless you set `quality`:
+
+```typescript {% title="app/services/statements/pdf.ts" %}
+import { PDF } from "@sdxc/pdf";
+import { isFailure, success } from "@sdxc/result";
+import { decode } from "@sdxc/webp";
+
+import PHOTO from "~/resources/images/photo.webp.bin";
+
+export async function statementPdfs(numbers: string[]) {
+	let photo = decode(new Uint8Array(PHOTO));
+	let files: Uint8Array[] = [];
+	for (let number of numbers) {
+		let pdf = new PDF({ size: "letter", title: `Statement ${number}` });
+		let image = await pdf.image(photo);
+		if (isFailure(image)) return image;
+		pdf.page().image(image.data, { x: 48, y: 48, width: 516 });
+		files.push(await pdf.bytes());
+	}
+	return success(files);
+}
 ```
 
 ## Where to go next
