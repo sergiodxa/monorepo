@@ -24,3 +24,6 @@ export default createTask(import.meta.url, taskset.png.encode, (port, request) =
 		return await encodePNG(job, image?.data, options, textChunks(options.text));
 	}),
 );
+
+/** The public `encode`, which a transcode running on this thread calls with `thread: false`. */
+export { encode } from "./encode.js";
