@@ -19,8 +19,8 @@ both install alongside. It runs in Workers, Bun, Node and the browser.
 ```typescript
 import { encode } from "@sdxc/jpeg";
 
-let data = new Uint8ClampedArray(width * height * 4); // straight RGBA, top row first
-let encoded = encode({ width, height, data }, { quality: 86 });
+let image = { width, height, data: new Uint8ClampedArray(width * height * 4) }; // straight RGBA
+let encoded = encode(image, { quality: 86 });
 
 return new Response(encoded.stream(), { headers: { "content-type": "image/jpeg" } });
 // or: let bytes = await encoded.bytes(); // Result<Uint8Array, ImageError>
@@ -40,12 +40,16 @@ photo.data.orientation; // 1–8 from Exif; the pixels are as stored
 
 ### Decode as the bytes arrive
 
-`decode` takes a `ReadableStream` as well as bytes. `bands()` streams a baseline file's rows as
-their bytes arrive; `info()` resolves from the header and cancels the rest of the input.
+`decode` takes a `ReadableStream`, a `Blob`, an `ArrayBuffer` or an async iterable as well as
+bytes. `bands()` streams a baseline file's rows as their bytes arrive; `info()` resolves from the
+header and pauses the rest of the input until a reader wants pixels.
 
 ```typescript
-let decoded = decode(response.body, { signal: request.signal });
-for await (let band of decoded.bands()) draw(band.data, band.y); // rows band.y to band.y + band.height
+import { decode } from "@sdxc/jpeg";
+
+let decoded = decode(request.body, { signal: request.signal });
+let info = await decoded.info(); // Result<ImageInfo, ImageError>, from the first bytes
+for await (let band of decoded.bands()) draw(band); // rows band.y to band.y + band.height
 ```
 
 ### Slice the work and cancel it
@@ -55,6 +59,8 @@ every `budget` milliseconds (8 by default) so a request handler or UI thread sta
 Aborting `signal` stops the work at the next row and fails every reader with `"aborted"`.
 
 ```typescript
+import { encode } from "@sdxc/jpeg";
+
 let card = encode(image, { quality: 86, signal: AbortSignal.timeout(2000) });
 ```
 
@@ -79,37 +85,38 @@ let image = await images.decode(bytes).image(); // whichever format the bytes ar
 
 ## API
 
-### `decode(input: Uint8Array | ReadableStream<Uint8Array>, options?): DecodedImage<JPEG.Image>`
+### `decode(input: DecodedImage.Input, options?: ImageCodec.RunOptions): DecodedImage<JPEG.Image>`
 
-`info()`, `bands()` and `image()` readers over one decode. Baseline, extended and progressive Huffman-coded 8-bit JPEG: grayscale, YCbCr with any sampling
-factors, RGB, and Adobe CMYK or YCCK converted to RGB, with restart markers. Pixels match libjpeg's
-default decode. CMYK with an embedded CMYK profile converts through it to sRGB. `info()` reports
-the Exif `orientation` and the `exif`, `icc` (joined from its `APP2` pieces) and `xmp` metadata.
-Fails with `"unsupported"` for arithmetic coding, lossless, hierarchical and 12-bit
-files, `"corrupt"` for an invalid marker, table or Huffman code, and `"truncated"` for a file cut
-short.
+`info()`, `bands()` and `image()` readers over one decode, from a `Uint8Array`, `ArrayBuffer`,
+`Blob`, `ReadableStream<Uint8Array>` or `AsyncIterable<Uint8Array>`. Reads baseline, extended and
+progressive Huffman-coded 8-bit JPEG: grayscale, YCbCr with any sampling factors, RGB, and Adobe
+CMYK or YCCK converted to RGB, with restart markers. Pixels match libjpeg's default decode. CMYK
+with an embedded CMYK profile converts through it to sRGB. `info()` reports the Exif
+`orientation` and the `exif`, `icc` (joined from its `APP2` pieces) and `xmp` metadata. A baseline
+file's rows reach `bands()` as their bytes arrive; a progressive file's all arrive at the end.
 
-- `options.signal`: an `AbortSignal` that stops the decode
-- `options.budget`: milliseconds of work between yields, default `8`
+- `options.signal`: an `AbortSignal` that stops the decode and cancels the input
+- `options.budget`: milliseconds of work between yields, default `8`; `Infinity` runs to the end
 - `options.maxPixels`: the largest frame to decode, default `100_000_000`; a larger `SOF` fails
   with `"unsupported"` before any buffer is allocated, and `Infinity` lifts the limit up to the
   2²⁸ pixels the decoder ever allocates
 
-### `encode(input: Image | DecodedImage, options?): EncodedImage`
+### `encode(input: Image | DecodedImage, options?: JPEG.EncodeOptions & ImageCodec.RunOptions): EncodedImage`
 
-`bytes()` and `stream()` readers over a JFIF file. A `DecodedImage` is encoded from its rows as
-they decode. Nothing throws: an invalid image (a dimension that is not a positive integer, or
-`data` that is not `width * height * 4` bytes) fails both readers with an `ImageError` coded
-`"corrupt"`; a dimension over 65535 or an option outside the values below fails them with
-`"unsupported"`, the message naming the field or option.
+`bytes()`, `blob()` and `stream()` readers over a JFIF file. A `DecodedImage` encoded with
+`optimize: false` is written from its rows as they decode. Nothing throws: an invalid image (a
+dimension that is not a positive integer, or `data` that is not `width * height * 4` bytes)
+fails every reader with `"corrupt"`; a dimension over 65535 or an option outside the values
+below fails them with `"unsupported"`, the message naming the field or option.
 
 - `options.quality`: 1–100 on libjpeg's scale, default `85`
 - `options.subsampling`: `"4:2:0"` (default) or `"4:4:4"`, which keeps small colored text sharp
-- `options.progressive`: `true` writes a progressive file a browser paints coarse-to-fine
+- `options.progressive`: `true` writes a progressive file a browser paints coarse-to-fine;
+  default `false`
 - `options.optimize`: `false` codes with the standard Huffman tables, so a baseline file streams
   out row by row instead of after every pixel is read, a few percent larger; default `true`
-- `options.background`: `[red, green, blue]` that transparent pixels are composited onto, default
-  white
+- `options.background`: `[red, green, blue]`, 0–255 each, that translucent pixels are composited
+  onto, default `[255, 255, 255]`
 - `options.metadata`: `"keep"` copies an RGB ICC profile and the Exif block, without its GPS
   directory, from a `DecodedImage` source; `"strip"` (default) writes neither
 - `options.signal` and `options.budget`, as for `decode`
@@ -118,55 +125,146 @@ they decode. Nothing throws: an invalid image (a dimension that is not a positiv
 
 The frame header's facts, read without decoding: `width`, `height`, `components` (1, 3 or 4),
 `progressive`, `precision`, and `adobe` (an `APP14` segment, which marks CMYK as inverted). Frames
-`decode` refuses fail with `"unsupported"`.
+`decode` refuses fail with `"unsupported"`, naming the feature.
 
 ### `sniff(bytes: Uint8Array): boolean`
 
-Whether the bytes start with `FF D8 FF`.
+Whether the bytes start with `FF D8 FF`, the check `Images` runs to pick this codec.
 
-### `jpeg`
+### `jpeg: JPEG.Codec`
 
-The `ImageCodec` for `@sdxc/image`: `format: "jpeg"`, `mimeType: "image/jpeg"`, extensions `jpg`
-and `jpeg`, and the four functions above.
+The `ImageCodec` for `@sdxc/image`'s `Images`: `format: "jpeg"`, `mimeType: "image/jpeg"`,
+`extensions: ["jpg", "jpeg"]`, and `sniff`, `probe`, `decode` and `encode` as above. Its `encode`
+is always present, so `jpeg.encode(image)` needs no check.
+
+### Errors
+
+Every reader resolves to a `Result` whose failure is an `ImageError` with `format: "jpeg"` and a
+`code`:
+
+| Code          | When                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| `format`      | The bytes do not start with the `SOI` marker                                             |
+| `truncated`   | The file ends before its frame header or its last scan                                   |
+| `corrupt`     | An invalid marker, table or Huffman code, or an `Image` to encode with the wrong shape   |
+| `unsupported` | Arithmetic coding, lossless, hierarchical or 12-bit; a frame past `maxPixels`; an option |
+| `aborted`     | The caller's `signal` aborted; its reason is the `cause`                                 |
 
 ### Types
 
-- `JPEG.Image`: `Image` plus `orientation: JPEG.Orientation`
-- `JPEG.Orientation`: `ImageInfo.Orientation`, the Exif orientation tag from 1 to 8
-- `JPEG.EncodeOptions`, `JPEG.Info`, and `JPEG.Codec`, the type of `jpeg`
+- `JPEG.Image`: `Image` plus `orientation: JPEG.Orientation`, the pixels as stored with the
+  rotation a viewer applies
+- `JPEG.Orientation`: the Exif orientation tag from 1 to 8; 1 is upright, 3 upside down, 6 and 8
+  a quarter turn, and 2, 4, 5 and 7 those mirrored
+- `JPEG.EncodeOptions`: the `encode` options above, without `signal` and `budget`
+- `JPEG.Info`: `ImageInfo` plus `components`, `adobe`, `progressive` and `precision`, for a
+  caller that embeds the JPEG stream as is (a PDF's `DCTDecode`) and must name its color space
+- `JPEG.Codec`: the type of `jpeg`
 
-## Pattern: A Photographic Social Card
+## Pattern: Resize a Photo While It Downloads
 
-A card built around a photo or illustration weighs a fraction as JPEG what it weighs as PNG.
+The decode reads the response body as it arrives, the resize filters rows as they decode, and
+`optimize: false` lets the encoder write each row as the resize finishes it, so the whole
+pipeline holds a few rows at a time and nothing waits for the full download.
 
 ```typescript
-import { encode } from "@sdxc/jpeg";
+import { resize } from "@sdxc/image/resize";
+import { decode, encode } from "@sdxc/jpeg";
+import { isFailure } from "@sdxc/result";
 
-let card = encode(canvas.toImage(), { quality: 86, subsampling: "4:4:4", progressive: true });
+async function thumbnail(url: string, signal: AbortSignal) {
+	let response = await fetch(url, { signal });
+	if (!response.ok || !response.body) return null;
 
-return new Response(card.stream(), {
-	headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" },
-});
+	let photo = decode(response.body, { signal, maxPixels: 40_000_000 });
+	let small = resize(photo, { width: 640, signal });
+	let bytes = await encode(small, { quality: 80, optimize: false }).bytes();
+	if (isFailure(bytes)) return null; // the source's own error: "format", "truncated", …
+	return bytes.data;
+}
+```
+
+## Pattern: Stream a JPEG Response
+
+`stream()` starts the response before the last byte is encoded. A failure after the headers are
+sent can only error the body, so read the header first: a file that is not a JPEG, too large or
+unsupported is answered with a status code, and only the pixel work streams.
+
+```typescript
+import { resize } from "@sdxc/image/resize";
+import { decode, encode } from "@sdxc/jpeg";
+import { isFailure } from "@sdxc/result";
+
+async function handle(request: Request): Promise<Response> {
+	if (!request.body) return new Response("Send a JPEG", { status: 400 });
+
+	let upload = decode(request.body, { signal: request.signal, maxPixels: 25_000_000 });
+	let info = await upload.info();
+	if (isFailure(info)) return new Response(info.error.message, { status: 422 });
+
+	let preview = resize(upload, { width: 1200, height: 630, signal: request.signal });
+	let jpeg = encode(preview, { quality: 82, progressive: true, signal: request.signal });
+	return new Response(jpeg.stream(), {
+		headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" },
+	});
+}
+```
+
+## Pattern: Keep Camera Data Without the Location
+
+Encoders strip metadata by default. `metadata: "keep"` copies the RGB color profile and the Exif
+block from the source, removing its GPS directory, so a re-encoded upload keeps its camera,
+lens and capture time but not where it was taken. `orient` turns the pixels upright and rewrites
+the Exif orientation to 1 so a viewer does not rotate them a second time.
+
+```typescript
+import { orient } from "@sdxc/image/transform";
+import { decode, encode } from "@sdxc/jpeg";
+import { isFailure } from "@sdxc/result";
+
+async function reencodeUpload(file: File) {
+	let upright = orient(decode(file));
+	let bytes = await encode(upright, { quality: 88, metadata: "keep" }).bytes();
+	if (isFailure(bytes)) return bytes; // an ImageError the caller answers with a 422
+	return bytes; // Exif without GPS, the RGB profile, orientation 1
+}
+```
+
+## Pattern: Preview a CMYK Print File
+
+Print files are often Adobe CMYK JPEGs with the press profile embedded. `probe` tells them apart
+without decoding, `decode` converts their ink values through the embedded profile into sRGB (or
+with the naive conversion when the file has none), and the preview is an ordinary RGB JPEG a
+browser shows with the right colors.
+
+```typescript
+import { resize } from "@sdxc/image/resize";
+import { decode, encode, probe } from "@sdxc/jpeg";
+import { isFailure } from "@sdxc/result";
+
+async function printPreview(bytes: Uint8Array) {
+	let header = probe(bytes);
+	if (isFailure(header)) return header;
+	let isCMYK = header.data.components === 4;
+
+	let preview = resize(decode(bytes), { width: 800 });
+	let jpeg = await encode(preview, { quality: 85 }).bytes();
+	if (isFailure(jpeg)) return jpeg;
+	return { isCMYK, preview: jpeg.data };
+}
 ```
 
 ## Performance
 
-Median milliseconds per image, lower is better, on an Apple M5 with Node 26.15 running the package
-bundled as an application ships it; the files and adapters are in `bench/`. Quality 85.
+Decoding and encoding against [jpeg-js](https://www.npmjs.com/package/jpeg-js) and the
+`JpegImage` decoder of [pdf.js](https://www.npmjs.com/package/pdfjs-dist), the fastest
+maintained pure-JavaScript JPEG codecs: a 1200 × 630 social card and a 2400 × 1029 photo at
+quality 85 in 4:2:0, 4:4:4 and progressive, and `cjpeg`'s progressive and grayscale output.
+jpeg-js encodes 4:4:4 only, and pdf.js only decodes. Slicing at the default 8 ms budget costs
+under 2% on these files, 3% on the small progressive one.
 
-| Case                                |  @sdxc/jpeg | jpeg-js 0.4.4 | pdf.js 6.5 `JpegImage` |
-| ----------------------------------- | ----------: | ------------: | ---------------------: |
-| Decode 1200×630 baseline 4:2:0      |         5.6 |          12.2 |                   10.7 |
-| Decode 2400×1029 baseline 4:2:0     |        18.0 |          41.5 |                   34.0 |
-| Decode 2400×1029 baseline 4:4:4     |        22.4 |          63.8 |                   43.9 |
-| Decode 2400×1029 progressive 4:2:0  |        20.0 |          46.0 |                   34.6 |
-| Decode 1200×630 progressive (cjpeg) |         9.6 |          16.8 |                   15.8 |
-| Decode 1200×630 grayscale (cjpeg)   |         2.6 |           7.0 |                    6.0 |
-| Encode 1200×630, 4:2:0 / 4:4:4      |  9.0 / 12.5 |  22.0 (4:4:4) |                        |
-| Encode 2400×1029, 4:2:0 / 4:4:4     | 28.8 / 41.7 |  73.1 (4:4:4) |                        |
-
-Slicing at the default 8 ms budget costs under 2% on these files, 3% on the small progressive
-one.
+<!-- bench:start -->
+<!-- bench:end -->
 
 ## Versioning
 
