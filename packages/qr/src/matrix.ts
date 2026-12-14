@@ -87,14 +87,50 @@ export function placeCodewords(matrix: Matrix, codewords: Uint8Array): void {
 
 /** Flip every data module the mask pattern selects; applying the same mask again undoes it. */
 export function applyMask(matrix: Matrix, mask: number): void {
-	let { size } = matrix;
-	for (let y = 0; y < size; y++) {
-		for (let x = 0; x < size; x++) {
-			let index = y * size + x;
-			if (!matrix.reserved[index] && maskSelects(mask, x, y))
-				matrix.dark[index] = (matrix.dark[index] ?? 0) ^ 1;
+	let { size, dark, reserved } = matrix;
+	let tile = maskTile();
+	for (let y = 0, index = 0; y < size; y++) {
+		let row = (y % 12) * 6;
+		for (let x = 0, column = 0; x < size; x++, index++) {
+			if (reserved[index] === 0)
+				dark[index] = (dark[index] ?? 0) ^ (((tile[row + column] ?? 0) >>> mask) & 1);
+			if (++column === 6) column = 0;
 		}
 	}
+}
+
+/**
+ * The mask with the lowest penalty, scored with its format bits drawn; ties go to the lower
+ * number. Each candidate is drawn on a copy, so `matrix` comes back as it went in.
+ */
+export function bestMask(matrix: Matrix, level: QrLevel): number {
+	let { size, dark, reserved } = matrix;
+	let tile = maskTile();
+	let flips = new Uint8Array(size * size);
+	for (let y = 0, index = 0; y < size; y++) {
+		let row = (y % 12) * 6;
+		for (let x = 0, column = 0; x < size; x++, index++) {
+			if (reserved[index] === 0) flips[index] = tile[row + column] ?? 0;
+			if (++column === 6) column = 0;
+		}
+	}
+
+	let candidate: Matrix = { size, dark: new Uint8Array(size * size), reserved };
+	let best = 0;
+	let lowest = Infinity;
+	for (let mask = 0; mask < 8; mask++) {
+		let masked = candidate.dark;
+		for (let index = 0; index < masked.length; index++) {
+			masked[index] = (dark[index] ?? 0) ^ (((flips[index] ?? 0) >>> mask) & 1);
+		}
+		drawFormatBits(candidate, level, mask);
+		let penalty = penaltyScore(candidate);
+		if (penalty < lowest) {
+			best = mask;
+			lowest = penalty;
+		}
+	}
+	return best;
 }
 
 /**
@@ -144,25 +180,30 @@ export function penaltyScore(matrix: Matrix): number {
 	let score = 0;
 
 	for (let line = 0; line < size; line++) {
-		score += linePenalty(size, (position) => dark[line * size + position] ?? 0);
-		score += linePenalty(size, (position) => dark[position * size + line] ?? 0);
-	}
-
-	for (let y = 0; y < size - 1; y++) {
-		for (let x = 0; x < size - 1; x++) {
-			let color = dark[y * size + x];
-			if (
-				color === dark[y * size + x + 1] &&
-				color === dark[(y + 1) * size + x] &&
-				color === dark[(y + 1) * size + x + 1]
-			) {
-				score += PENALTY_N2;
-			}
-		}
+		score += linePenalty(dark, line * size, 1, size);
+		score += linePenalty(dark, line, size, size);
 	}
 
 	let darkCount = 0;
-	for (let module of dark) darkCount += module;
+	for (let y = 0; y < size - 1; y++) {
+		let index = y * size;
+		let below = index + size;
+		let topLeft = dark[index] ?? 0;
+		let bottomLeft = dark[below] ?? 0;
+		darkCount += topLeft;
+		for (let x = 1; x < size; x++) {
+			let topRight = dark[index + x] ?? 0;
+			let bottomRight = dark[below + x] ?? 0;
+			darkCount += topRight;
+			if (topLeft === topRight && topLeft === bottomLeft && topLeft === bottomRight) {
+				score += PENALTY_N2;
+			}
+			topLeft = topRight;
+			bottomLeft = bottomRight;
+		}
+	}
+	for (let index = (size - 1) * size; index < size * size; index++) darkCount += dark[index] ?? 0;
+
 	let total = size * size;
 	let k = Math.ceil(Math.abs(darkCount * 20 - total * 10) / total) - 1;
 	return score + k * PENALTY_N4;
@@ -210,6 +251,27 @@ function setFunction(matrix: Matrix, x: number, y: number, dark: boolean): void 
 	matrix.reserved[index] = 1;
 }
 
+/**
+ * Which masks invert a module, for x modulo 6 and y modulo 12, bit k set when mask k does:
+ * every pattern of ISO/IEC 18004 Table 10 repeats within that tile. Filled on first use by
+ * `maskTile()`.
+ */
+const MASK_TILE = { table: new Uint8Array(72), ready: false };
+
+/** The mask tile, filled on the first call. */
+function maskTile(): Uint8Array {
+	if (MASK_TILE.ready) return MASK_TILE.table;
+	for (let y = 0; y < 12; y++) {
+		for (let x = 0; x < 6; x++) {
+			let bits = 0;
+			for (let mask = 0; mask < 8; mask++) bits |= (maskSelects(mask, x, y) ? 1 : 0) << mask;
+			MASK_TILE.table[y * 6 + x] = bits;
+		}
+	}
+	MASK_TILE.ready = true;
+	return MASK_TILE.table;
+}
+
 /** Whether mask pattern `mask` inverts the module at (x, y), per ISO/IEC 18004 Table 10. */
 function maskSelects(mask: number, x: number, y: number): boolean {
 	switch (mask) {
@@ -233,54 +295,78 @@ function maskSelects(mask: number, x: number, y: number): boolean {
 }
 
 /**
- * N1 and N3 for one row or column. N1 scores each run of five or more same-colored modules;
- * N3 scores each 1:1:3:1:1 dark-light pattern with four light modules on either side, tracked
- * through the lengths of the last seven runs.
+ * N1 and N3 for the `size` modules from `start`, `step` apart. N1 scores each run of five or
+ * more same-colored modules; N3 scores each 1:1:3:1:1 dark-light pattern with four light
+ * modules on either side, read from the lengths of the last seven runs, newest first.
+ * The first run recorded absorbs the light quiet zone before the line.
  */
-function linePenalty(size: number, moduleAt: (position: number) => number): number {
+function linePenalty(dark: Uint8Array, start: number, step: number, size: number): number {
 	let score = 0;
 	let runColor = 0;
 	let runLength = 0;
-	let history = [0, 0, 0, 0, 0, 0, 0];
+	let h0 = 0;
+	let h1 = 0;
+	let h2 = 0;
+	let h3 = 0;
+	let h4 = 0;
+	let h5 = 0;
+	let h6 = 0;
 
-	/** Record a finished run; the first run absorbs the light quiet zone before the line. */
-	function pushRun(length: number) {
-		let run = length;
-		if (history[0] === 0) run += size;
-		history.pop();
-		history.unshift(run);
-	}
-
-	/** Finder-like patterns ending at the newest light run, counting either side's margin. */
-	function finderPatterns(): number {
-		let [latest = 0, a = 0, b = 0, c = 0, d = 0, e = 0, earliest = 0] = history;
-		let core = a > 0 && b === a && c === a * 3 && d === a && e === a;
-		return (
-			(core && latest >= a * 4 && earliest >= a ? 1 : 0) +
-			(core && earliest >= a * 4 && latest >= a ? 1 : 0)
-		);
-	}
-
-	for (let position = 0; position < size; position++) {
-		let color = moduleAt(position);
+	for (let position = 0, index = start; position < size; position++, index += step) {
+		let color = dark[index] ?? 0;
 		if (color === runColor) {
 			runLength++;
 			if (runLength === 5) score += PENALTY_N1;
 			else if (runLength > 5) score++;
-		} else {
-			pushRun(runLength);
-			if (!runColor) score += finderPatterns() * PENALTY_N3;
-			runColor = color;
-			runLength = 1;
+			continue;
 		}
+		h6 = h5;
+		h5 = h4;
+		h4 = h3;
+		h3 = h2;
+		h2 = h1;
+		h1 = h0;
+		h0 = h1 === 0 ? runLength + size : runLength;
+		if (runColor === 0) score += finderPatterns(h0, h1, h2, h3, h4, h5, h6) * PENALTY_N3;
+		runColor = color;
+		runLength = 1;
 	}
 
-	if (runColor) {
-		pushRun(runLength);
+	if (runColor !== 0) {
+		h6 = h5;
+		h5 = h4;
+		h4 = h3;
+		h3 = h2;
+		h2 = h1;
+		h1 = h0;
+		h0 = h1 === 0 ? runLength + size : runLength;
 		runLength = 0;
 	}
-	pushRun(runLength + size);
-	return score + finderPatterns() * PENALTY_N3;
+	h6 = h5;
+	h5 = h4;
+	h4 = h3;
+	h3 = h2;
+	h2 = h1;
+	h1 = h0;
+	h0 = h1 === 0 ? runLength + size * 2 : runLength + size;
+	return score + finderPatterns(h0, h1, h2, h3, h4, h5, h6) * PENALTY_N3;
+}
+
+/**
+ * Finder-like patterns ending at the newest light run `latest`: a 1:1:3:1:1 core of runs
+ * `a`–`e`, with four modules of light on one side and at least one on the other.
+ */
+function finderPatterns(
+	latest: number,
+	a: number,
+	b: number,
+	c: number,
+	d: number,
+	e: number,
+	earliest: number,
+): number {
+	if (a === 0 || b !== a || c !== a * 3 || d !== a || e !== a) return 0;
+	return (latest >= a * 4 && earliest >= a ? 1 : 0) + (earliest >= a * 4 && latest >= a ? 1 : 0);
 }
 
 /** Bit `index` of `value` as a boolean. */

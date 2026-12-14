@@ -34,23 +34,31 @@ export function svgPath(
 	symbol: Pick<QR, "size" | "isDark">,
 	options: SvgPathOptions = {},
 ): SvgPath {
-	let { margin = 4 } = options;
-	let commands: string[] = [];
+	let { size } = symbol;
+	let dark = new Uint8Array(size * size);
+	for (let y = 0; y < size; y++) {
+		for (let x = 0; x < size; x++) dark[y * size + x] = symbol.isDark(x, y) ? 1 : 0;
+	}
+	return modulesPath(size, dark, options);
+}
 
-	for (let y = 0; y < symbol.size; y++) {
-		let x = 0;
-		while (x < symbol.size) {
-			if (!symbol.isDark(x, y)) {
-				x++;
-				continue;
-			}
+/** Path data for a row-major grid of `size` × `size` modules, one for dark. */
+export function modulesPath(size: number, dark: Uint8Array, options: SvgPathOptions = {}): SvgPath {
+	let { margin = 4 } = options;
+	let d = "";
+
+	for (let y = 0; y < size; y++) {
+		let row = y * size;
+		let top = ` ${y + margin}h`;
+		for (let x = 0; x < size; x++) {
+			if (dark[row + x] === 0) continue;
 			let start = x;
-			while (symbol.isDark(x, y)) x++;
+			while (x < size && dark[row + x] === 1) x++;
 			let width = x - start;
-			commands.push(`M${start + margin} ${y + margin}h${width}v1h-${width}z`);
+			d += `M${start + margin}${top}${width}v1h-${width}z`;
 		}
 	}
 
-	let size = symbol.size + margin * 2;
-	return { d: commands.join(""), viewBox: `0 0 ${size} ${size}`, size };
+	let side = size + margin * 2;
+	return { d, viewBox: `0 0 ${side} ${side}`, size: side };
 }

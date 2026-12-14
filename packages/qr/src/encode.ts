@@ -12,20 +12,14 @@ import { failure, success } from "@sdxc/result";
 
 import type { Matrix } from "./matrix.js";
 import type { ImageOptions, QrImage } from "./raster.js";
-import type { Segment } from "./segment.js";
+import type { BitBuffer, Segment } from "./segment.js";
 import type { SvgPath, SvgPathOptions } from "./svg-path.js";
 
-import {
-	applyMask,
-	drawFormatBits,
-	functionPatterns,
-	penaltyScore,
-	placeCodewords,
-} from "./matrix.js";
+import { applyMask, bestMask, drawFormatBits, functionPatterns, placeCodewords } from "./matrix.js";
 import { raster } from "./raster.js";
-import { reedSolomonDivisor, reedSolomonRemainder } from "./reed-solomon.js";
-import { appendBits, bytesSegments, textSegments, totalBits, writeSegments } from "./segment.js";
-import { svgPath } from "./svg-path.js";
+import { writeErrorCorrection } from "./reed-solomon.js";
+import { bytesSegments, textSegments, totalBits, writeSegments } from "./segment.js";
+import { modulesPath } from "./svg-path.js";
 import {
 	dataCodewordCount,
 	eccCodewordsPerBlock,
@@ -232,7 +226,7 @@ export class QR {
 	 * @example let { d, viewBox } = qr.toSVGPath();
 	 */
 	toSVGPath(options: SvgPathOptions = {}): SvgPath {
-		return svgPath(this, options);
+		return modulesPath(this.size, this.#dark, options);
 	}
 
 	/**
@@ -257,18 +251,16 @@ export function dataCodewords(
 	version: number,
 	level: QrLevel,
 ): Uint8Array {
-	let bits = writeSegments(segments, version);
 	let capacity = dataCodewordCount(version, level) * 8;
-	appendBits(bits, 0, Math.min(4, capacity - bits.length));
-	appendBits(bits, 0, (8 - (bits.length % 8)) % 8);
-	for (let pad = 0xec; bits.length < capacity; pad ^= 0xec ^ 0x11) appendBits(bits, pad, 8);
-
-	let codewords = new Uint8Array(capacity / 8);
-	for (let index = 0; index < bits.length; index++) {
-		codewords[index >>> 3] =
-			(codewords[index >>> 3] ?? 0) | ((bits[index] ?? 0) << (7 - (index & 7)));
+	let buffer: BitBuffer = { bytes: new Uint8Array(capacity / 8), length: 0 };
+	writeSegments(segments, version, buffer);
+	buffer.length += Math.min(4, capacity - buffer.length);
+	let { bytes } = buffer;
+	for (let index = (buffer.length + 7) >>> 3, pad = 0xec; index < bytes.length; index++) {
+		bytes[index] = pad;
+		pad ^= 0xec ^ 0x11;
 	}
-	return codewords;
+	return bytes;
 }
 
 /**
@@ -282,46 +274,25 @@ export function interleave(data: Uint8Array, version: number, level: QrLevel): U
 	let rawCodewords = Math.floor(rawDataModules(version) / 8);
 	let shortBlocks = blockCount - (rawCodewords % blockCount);
 	let shortDataLength = Math.floor(rawCodewords / blockCount) - eccLength;
-	let divisor = reedSolomonDivisor(eccLength);
 
-	let dataBlocks: Uint8Array[] = [];
-	let eccBlocks: Uint8Array[] = [];
+	let result = new Uint8Array(rawCodewords);
+	let ecc = new Uint8Array(eccLength);
 	for (let block = 0, offset = 0; block < blockCount; block++) {
 		let length = shortDataLength + (block < shortBlocks ? 0 : 1);
 		let blockData = data.subarray(offset, offset + length);
 		offset += length;
-		dataBlocks.push(blockData);
-		eccBlocks.push(reedSolomonRemainder(blockData, divisor));
-	}
-
-	let result = new Uint8Array(rawCodewords);
-	let position = 0;
-	for (let index = 0; index <= shortDataLength; index++) {
-		for (let blockData of dataBlocks) {
-			if (index < blockData.length) result[position++] = blockData[index] ?? 0;
+		for (let index = 0; index < shortDataLength; index++) {
+			result[index * blockCount + block] = blockData[index] ?? 0;
 		}
-	}
-	for (let index = 0; index < eccLength; index++) {
-		for (let ecc of eccBlocks) result[position++] = ecc[index] ?? 0;
+		if (block >= shortBlocks) {
+			result[shortDataLength * blockCount + block - shortBlocks] = blockData[shortDataLength] ?? 0;
+		}
+		writeErrorCorrection(blockData, ecc);
+		for (let index = 0; index < eccLength; index++) {
+			result[data.length + index * blockCount + block] = ecc[index] ?? 0;
+		}
 	}
 	return result;
-}
-
-/** The mask with the lowest penalty, scored with its format bits drawn; ties go to the lower number. */
-function bestMask(matrix: Matrix, level: QrLevel): number {
-	let best = 0;
-	let lowest = Infinity;
-	for (let candidate = 0; candidate < 8; candidate++) {
-		applyMask(matrix, candidate);
-		drawFormatBits(matrix, level, candidate);
-		let penalty = penaltyScore(matrix);
-		if (penalty < lowest) {
-			best = candidate;
-			lowest = penalty;
-		}
-		applyMask(matrix, candidate);
-	}
-	return best;
 }
 
 /** An integer version within 1–40. */

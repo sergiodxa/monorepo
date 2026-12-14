@@ -15,7 +15,15 @@ export interface Segment {
 	mode: QrMode;
 	/** Characters for numeric and alphanumeric, bytes for byte mode: what the count field holds. */
 	count: number;
-	bits: number[];
+	/** Data bits, most significant first; a byte segment's are its bytes. */
+	data: Uint8Array;
+	bitLength: number;
+}
+
+/** Bits written so far into a zero-filled byte array, most significant bit of each byte first. */
+export interface BitBuffer {
+	bytes: Uint8Array;
+	length: number;
 }
 
 /** The four-bit indicator that opens each segment. */
@@ -32,15 +40,23 @@ const CHAR_COUNT_BITS: Readonly<Record<QrMode, readonly [number, number, number]
 	byte: [8, 16, 16],
 };
 
-/** The 45 characters alphanumeric mode encodes, in value order. */
-const ALPHANUMERIC_CHARSET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
-
 /** Modes in the order the dynamic programme indexes its cost arrays. */
 const MODES: readonly QrMode[] = ["byte", "alphanumeric", "numeric"];
 
-/** Append `length` bits of `value`, most significant first. */
-export function appendBits(bits: number[], value: number, length: number): void {
-	for (let index = length - 1; index >= 0; index--) bits.push((value >>> index) & 1);
+/** Append the low `length` bits of `value`, at most 24, most significant first. */
+export function appendBits(buffer: BitBuffer, value: number, length: number): void {
+	let { bytes } = buffer;
+	let position = buffer.length;
+	let remaining = length;
+	while (remaining > 0) {
+		let free = 8 - (position & 7);
+		let take = free < remaining ? free : remaining;
+		let chunk = (value >>> (remaining - take)) & ((1 << take) - 1);
+		bytes[position >>> 3] = (bytes[position >>> 3] ?? 0) | (chunk << (free - take));
+		position += take;
+		remaining -= take;
+	}
+	buffer.length = position;
 }
 
 /** The width of a segment's count field at `version`. */
@@ -55,19 +71,30 @@ export function charCountBits(mode: QrMode, version: number): number {
 export function totalBits(segments: readonly Segment[], version: number): number {
 	let total = 0;
 	for (let segment of segments)
-		total += 4 + charCountBits(segment.mode, version) + segment.bits.length;
+		total += 4 + charCountBits(segment.mode, version) + segment.bitLength;
 	return total;
 }
 
-/** Write every segment's header and data into one bit stream for `version`. */
-export function writeSegments(segments: readonly Segment[], version: number): number[] {
-	let bits: number[] = [];
+/** Write every segment's header and data into `buffer` for `version`. */
+export function writeSegments(
+	segments: readonly Segment[],
+	version: number,
+	buffer: BitBuffer,
+): void {
 	for (let segment of segments) {
-		appendBits(bits, MODE_INDICATOR[segment.mode], 4);
-		appendBits(bits, segment.count, charCountBits(segment.mode, version));
-		for (let bit of segment.bits) bits.push(bit);
+		appendBits(buffer, MODE_INDICATOR[segment.mode], 4);
+		appendBits(buffer, segment.count, charCountBits(segment.mode, version));
+		let { data, bitLength } = segment;
+		let whole = bitLength >>> 3;
+		if ((buffer.length & 7) === 0) {
+			buffer.bytes.set(data.subarray(0, whole), buffer.length >>> 3);
+			buffer.length += whole * 8;
+		} else {
+			for (let index = 0; index < whole; index++) appendBits(buffer, data[index] ?? 0, 8);
+		}
+		let tail = bitLength & 7;
+		if (tail > 0) appendBits(buffer, (data[whole] ?? 0) >>> (8 - tail), tail);
 	}
-	return bits;
 }
 
 /** Bytes as byte-mode segments, split where a run outgrows the count field at `version`. */
@@ -75,10 +102,8 @@ export function bytesSegments(bytes: Uint8Array, version: number): Segment[] {
 	let limit = 2 ** charCountBits("byte", version) - 1;
 	let segments: Segment[] = [];
 	for (let start = 0; start < bytes.length; start += limit) {
-		let chunk = bytes.subarray(start, start + limit);
-		let bits: number[] = [];
-		for (let byte of chunk) appendBits(bits, byte, 8);
-		segments.push({ mode: "byte", count: chunk.length, bits });
+		let data = bytes.subarray(start, start + limit);
+		segments.push({ mode: "byte", count: data.length, data, bitLength: data.length * 8 });
 	}
 	return segments;
 }
@@ -89,80 +114,87 @@ export function bytesSegments(bytes: Uint8Array, version: number): Segment[] {
  * than its count field allows is split into several segments of the same mode.
  */
 export function textSegments(text: string, version: number): Segment[] {
-	let characters = Array.from(text);
-	if (characters.length === 0) return [];
+	if (text.length === 0) return [];
 
-	let modes = optimalModes(characters, version);
+	let starts = new Uint32Array(text.length + 1);
+	let points = new Uint32Array(text.length);
+	let count = 0;
+	for (let offset = 0; offset < text.length; count++) {
+		let codePoint = text.codePointAt(offset) ?? 0;
+		starts[count] = offset;
+		points[count] = codePoint;
+		offset += codePoint > 0xffff ? 2 : 1;
+	}
+	starts[count] = text.length;
+
+	let modes = optimalModes(points.subarray(0, count), version);
 	let segments: Segment[] = [];
-	let start = 0;
-	for (let index = 1; index <= characters.length; index++) {
-		if (index < characters.length && modes[index] === modes[start]) continue;
-		let run = characters.slice(start, index).join("");
-		let mode = modes[start] ?? "byte";
-		if (mode === "byte") segments.push(...bytesSegments(new TextEncoder().encode(run), version));
-		else segments.push(...characterSegments(mode, run, version));
+	let encoder: TextEncoder | undefined;
+	for (let start = 0, index = 1; index <= count; index++) {
+		if (index < count && modes[index] === modes[start]) continue;
+		let run = text.slice(starts[start], starts[index]);
+		let mode = MODES[modes[start] ?? 0] ?? "byte";
+		if (mode === "byte") {
+			encoder ??= new TextEncoder();
+			segments.push(...bytesSegments(encoder.encode(run), version));
+		} else segments.push(...characterSegments(mode, run, version));
 		start = index;
 	}
 	return segments;
 }
 
 /**
- * The mode each character is encoded in. Forward pass: for every character and every
- * mode, the cheapest cost of the prefix ending in that mode and the mode the previous
- * character took. Backward pass: walk those choices from the cheapest final mode.
+ * The index into `MODES` each code point is encoded in. Forward pass: for every code point
+ * and every mode, the cheapest cost of the prefix ending in that mode and the mode the
+ * previous code point took. Backward pass: walk those choices from the cheapest final mode.
  */
-function optimalModes(characters: readonly string[], version: number): QrMode[] {
+function optimalModes(points: Uint32Array, version: number): Uint8Array {
 	let headCosts = MODES.map((mode) => (4 + charCountBits(mode, version)) * 6);
-	let previousCosts = headCosts.slice();
-	let choices: (QrMode | undefined)[][] = [];
+	let previous = Float64Array.from(headCosts);
+	let costs = new Float64Array(3);
+	let extended = new Float64Array(3);
+	let choices = new Uint8Array(points.length * 3);
 
-	for (let character of characters) {
-		let costs = [Infinity, Infinity, Infinity];
-		let from: (QrMode | undefined)[] = [undefined, undefined, undefined];
+	for (let index = 0; index < points.length; index++) {
+		let codePoint = points[index] ?? 0;
+		let from = index * 3;
+		costs[0] = (previous[0] ?? Infinity) + utf8Length(codePoint) * 8 * 6;
+		choices[from] = 0;
+		costs[1] = alphanumericValue(codePoint) >= 0 ? (previous[1] ?? Infinity) + 33 : Infinity;
+		choices[from + 1] = 1;
+		costs[2] = codePoint >= 0x30 && codePoint <= 0x39 ? (previous[2] ?? Infinity) + 20 : Infinity;
+		choices[from + 2] = 2;
 
-		costs[0] = (previousCosts[0] ?? Infinity) + utf8Length(character) * 8 * 6;
-		from[0] = "byte";
-		if (ALPHANUMERIC_CHARSET.includes(character)) {
-			costs[1] = (previousCosts[1] ?? Infinity) + 33;
-			from[1] = "alphanumeric";
-		}
-		if (character >= "0" && character <= "9") {
-			costs[2] = (previousCosts[2] ?? Infinity) + 20;
-			from[2] = "numeric";
-		}
-
-		let extended = costs.slice();
-		for (let to = 0; to < MODES.length; to++) {
-			for (let source = 0; source < MODES.length; source++) {
+		extended.set(costs);
+		for (let to = 0; to < 3; to++) {
+			for (let source = 0; source < 3; source++) {
 				let extendedCost = extended[source] ?? Infinity;
 				if (extendedCost === Infinity) continue;
 				let switched = Math.ceil(extendedCost / 6) * 6 + (headCosts[to] ?? Infinity);
 				if (switched < (costs[to] ?? Infinity)) {
 					costs[to] = switched;
-					from[to] = MODES[source];
+					choices[from + to] = source;
 				}
 			}
 		}
-
-		choices.push(from);
-		previousCosts = costs;
+		previous.set(costs);
 	}
 
-	let mode: QrMode | undefined;
+	let mode = 0;
 	let cheapest = Infinity;
-	for (let index = 0; index < MODES.length; index++) {
-		if ((previousCosts[index] ?? Infinity) < cheapest) {
-			cheapest = previousCosts[index] ?? Infinity;
-			mode = MODES[index];
+	for (let index = 0; index < 3; index++) {
+		if ((previous[index] ?? Infinity) < cheapest) {
+			cheapest = previous[index] ?? Infinity;
+			mode = index;
 		}
 	}
 
-	let result: QrMode[] = [];
-	for (let index = characters.length - 1; index >= 0; index--) {
-		mode = choices[index]?.[MODES.indexOf(mode ?? "byte")] ?? "byte";
-		result.push(mode);
+	let result = new Uint8Array(points.length);
+	for (let index = points.length - 1; index >= 0; index--) {
+		mode = choices[index * 3 + mode] ?? 0;
+		result[index] = mode;
 	}
-	return result.reverse();
+	return result;
 }
 
 /**
@@ -177,31 +209,64 @@ function characterSegments(
 	let limit = 2 ** charCountBits(mode, version) - 1;
 	let segments: Segment[] = [];
 	for (let start = 0; start < run.length; start += limit) {
-		let chunk = run.slice(start, start + limit);
-		let bits: number[] = [];
+		let end = Math.min(run.length, start + limit);
+		let length = end - start;
+		let bitLength =
+			mode === "numeric"
+				? Math.floor(length / 3) * 10 + (length % 3 === 0 ? 0 : (length % 3) * 3 + 1)
+				: Math.floor(length / 2) * 11 + (length % 2) * 6;
+		let buffer: BitBuffer = { bytes: new Uint8Array((bitLength + 7) >>> 3), length: 0 };
 		if (mode === "numeric") {
-			for (let index = 0; index < chunk.length; index += 3) {
-				let digits = chunk.slice(index, index + 3);
-				appendBits(bits, Number(digits), digits.length * 3 + 1);
+			for (let index = start; index < end; index += 3) {
+				let digits = Math.min(3, end - index);
+				let value = 0;
+				for (let digit = 0; digit < digits; digit++)
+					value = value * 10 + run.charCodeAt(index + digit) - 0x30;
+				appendBits(buffer, value, digits * 3 + 1);
 			}
 		} else {
-			for (let index = 0; index < chunk.length; index += 2) {
-				let first = ALPHANUMERIC_CHARSET.indexOf(chunk.charAt(index));
-				if (index + 1 < chunk.length) {
-					appendBits(bits, first * 45 + ALPHANUMERIC_CHARSET.indexOf(chunk.charAt(index + 1)), 11);
-				} else {
-					appendBits(bits, first, 6);
-				}
+			for (let index = start; index < end; index += 2) {
+				let first = alphanumericValue(run.charCodeAt(index));
+				if (index + 1 < end)
+					appendBits(buffer, first * 45 + alphanumericValue(run.charCodeAt(index + 1)), 11);
+				else appendBits(buffer, first, 6);
 			}
 		}
-		segments.push({ mode, count: chunk.length, bits });
+		segments.push({ mode, count: length, data: buffer.bytes, bitLength });
 	}
 	return segments;
 }
 
-/** Bytes `character` takes in UTF-8; a lone surrogate takes the three of U+FFFD, as `TextEncoder` writes it. */
-function utf8Length(character: string): number {
-	let codePoint = character.codePointAt(0) ?? 0;
+/** The value alphanumeric mode gives a character, in the order `0–9`, `A–Z`, then ` $%*+-./:`; -1 outside the set. */
+function alphanumericValue(codePoint: number): number {
+	if (codePoint >= 0x30 && codePoint <= 0x39) return codePoint - 0x30;
+	if (codePoint >= 0x41 && codePoint <= 0x5a) return codePoint - 0x41 + 10;
+	switch (codePoint) {
+		case 0x20:
+			return 36;
+		case 0x24:
+			return 37;
+		case 0x25:
+			return 38;
+		case 0x2a:
+			return 39;
+		case 0x2b:
+			return 40;
+		case 0x2d:
+			return 41;
+		case 0x2e:
+			return 42;
+		case 0x2f:
+			return 43;
+		case 0x3a:
+			return 44;
+		default:
+			return -1;
+	}
+}
+
+/** Bytes a code point takes in UTF-8; a lone surrogate takes the three of U+FFFD, as `TextEncoder` writes it. */
+function utf8Length(codePoint: number): number {
 	if (codePoint < 0x80) return 1;
 	if (codePoint < 0x800) return 2;
 	if (codePoint < 0x10000) return 3;

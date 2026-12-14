@@ -290,7 +290,7 @@ Encoding at level M against qrcode and qrcode-generator, with this package's lev
 - a URL to an SVG document
 - a URL to a PNG file at 8 pixels a module, through [`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png) (qrcode-generator writes GIF only)
 
-qrcode-generator encodes text as one byte segment, while this package and qrcode split it into the segments with the fewest bits.
+qrcode-generator encodes text as one byte segment, while this package and qrcode split it into the segments with the fewest bits. All three score the eight masks with the standard's penalty rules, and on both inputs this package and qrcode choose the same version and mask.
 
 <!-- bench:start -->
 
@@ -298,17 +298,17 @@ Median milliseconds per call, with the 95th percentile in parentheses; lower is 
 
 | Bun 1.4.5                 |    @sdxc/qr | qrcode 1.5.4 | qrcode-generator 2.0.4 |
 | ------------------------- | ----------: | -----------: | ---------------------: |
-| URL to matrix             | 0.28 (0.30) |  0.07 (0.10) |            0.45 (0.48) |
-| otpauth URI to matrix     | 0.52 (0.56) |  0.22 (0.24) |              1.2 (1.4) |
-| URL to SVG                | 0.29 (0.33) |  0.07 (0.11) |            0.46 (0.50) |
-| URL to PNG, 8 px a module |  0.77 (1.0) |    3.0 (3.3) |                        |
+| URL to matrix             | 0.04 (0.05) |  0.07 (0.11) |            0.46 (0.52) |
+| otpauth URI to matrix     | 0.09 (0.09) |  0.23 (0.24) |              1.2 (1.5) |
+| URL to SVG                | 0.05 (0.05) |  0.08 (0.11) |            0.48 (0.60) |
+| URL to PNG, 8 px a module | 0.56 (0.87) |    3.1 (3.4) |                        |
 
 | Node 26.15.0              |    @sdxc/qr | qrcode 1.5.4 | qrcode-generator 2.0.4 |
 | ------------------------- | ----------: | -----------: | ---------------------: |
-| URL to matrix             | 0.36 (0.40) |  0.09 (0.10) |            0.48 (0.58) |
-| otpauth URI to matrix     | 0.67 (0.71) |  0.23 (0.26) |              1.5 (1.6) |
-| URL to SVG                | 0.38 (0.42) |  0.10 (0.11) |            0.58 (0.62) |
-| URL to PNG, 8 px a module |   1.1 (1.2) |    3.1 (3.3) |                        |
+| URL to matrix             | 0.05 (0.06) |  0.10 (0.11) |            0.60 (0.68) |
+| otpauth URI to matrix     | 0.12 (0.14) |  0.25 (0.30) |              1.3 (1.6) |
+| URL to SVG                | 0.06 (0.07) |  0.11 (0.12) |            0.56 (0.76) |
+| URL to PNG, 8 px a module |  0.92 (1.1) |    3.3 (3.6) |                        |
 
 | File size                 | @sdxc/qr | qrcode 1.5.4 |
 | ------------------------- | -------: | -----------: |
