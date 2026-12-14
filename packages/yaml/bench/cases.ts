@@ -1,18 +1,18 @@
 /**
  * Every case the YAML benchmarks time: parsing front matter, a CI config and a large API
  * description, and writing the same three values back, against yaml and js-yaml.
- * `bun run bench:images` reads this list, so the README times exactly these calls.
+ * `bun run bench --only yaml` reads this list, so the README times exactly these calls.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { BenchCase, Suite } from "@sdxc/bench";
+
+import { defineCase } from "@sdxc/bench";
 import { isFailure } from "@sdxc/result";
 import { load, dump, CORE_SCHEMA } from "js-yaml";
 import YAML from "yaml";
 
-import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
-
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { parse, stringify } from "../src/index.js";
 
 /** A blog post's front matter, the block a Markdown pipeline reads once per file. */
