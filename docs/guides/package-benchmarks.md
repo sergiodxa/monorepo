@@ -150,7 +150,11 @@ rerun the command.
 3. **Optimize** where a profile points: no exceptions thrown and caught on a normal path,
    lookup tables over regular expressions or `Array.from().join()`, one buffer reused across
    calls, work hoisted out of a per-call path. Keep output identical; when a faster shape wins
-   on one runtime and loses on the other, keep the one that wins on both.
+   on one runtime and loses on the other, keep the one that wins on both. Build every object of
+   one type as a literal with the same keys in the same order, whichever function returns it,
+   or code that reads them from two producers slows down. Compare ways of building a string
+   with the result read once (`out.charCodeAt(0)`): `+=` returns a rope whose copying the
+   timed call never pays, and the caller does.
 4. **Try a native tool** where a runtime has one for the same job (`node:zlib`, `node:crypto`,
    `crypto.randomUUID()`, a `Bun.*` API), as a `#platform/*` variant following
    [Platform Variants](./platform-variants.md). Keep it only when it measurably wins and its
