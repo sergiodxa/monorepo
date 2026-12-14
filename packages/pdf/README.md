@@ -499,27 +499,37 @@ point to yield at. PDFKit, pdf-lib and react-pdf cannot draw WebP.
 
 <!-- bench:start -->
 
-Median milliseconds per document / longest event-loop block during it, measured by a 1 ms interval, on Apple M5 (10 cores), 2026-12-14. Bold is the best in its row; "unsupported" means the library cannot draw that image. Run `bun run bench:images --only pdf` to refresh.
+Median milliseconds per call / the longest event-loop block during it, watched by a 1 ms interval (median over calls); lower is better. A dash marks a library that cannot do the case. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
 
-| Bun 1.4.2                        |           @sdxc/pdf | PDFKit 0.21.0 | pdf-lib 1.17.1 | react-pdf 4.9.2 |
-| -------------------------------- | ------------------: | ------------: | -------------: | --------------: |
-| invoice, 3 pages                 |   **2.7** / **2.7** |   12.5 / 12.5 |    74.9 / 66.1 |     26.9 / 26.9 |
-| invoice, 10 pages                |   **5.9** / **5.8** |   26.9 / 26.9 |      240 / 225 |       128 / 128 |
-| invoice, 30 pages                |  **16.5** / **8.3** |   85.6 / 85.6 |     1001 / 961 |       828 / 828 |
-| poster, 4000×3000 JPEG           |   **0.6** / **0.6** |     4.0 / 4.0 |     15.1 / 9.7 |     45.6 / 45.6 |
-| poster, 3000×2000 PNG with alpha |   **185** / **2.9** |     280 / 280 |      626 / 521 |       387 / 387 |
-| poster, 2400×1029 lossy WebP     | **72.9** / **11.0** |   unsupported |    unsupported |     unsupported |
-| poster, JPEG + PNG + WebP        |  **244** / **13.3** |   unsupported |    unsupported |     unsupported |
+| Bun 1.4.5                        |    @sdxc/pdf | PDFKit 0.21.0 | pdf-lib 1.17.1 | react-pdf 4.9.2 |
+| -------------------------------- | -----------: | ------------: | -------------: | --------------: |
+| invoice, 3 pages                 |    3.0 / 1.8 |   11.0 / 11.0 |    66.1 / 58.3 |     24.5 / 24.5 |
+| invoice, 10 pages                |    5.1 / 3.5 |   25.0 / 25.0 |  206.3 / 193.2 |   114.7 / 114.7 |
+| invoice, 30 pages                |   13.3 / 7.7 |   71.6 / 71.6 |  614.8 / 589.5 |   664.9 / 664.9 |
+| poster, 4000×3000 JPEG           |    2.3 / 1.1 |     3.6 / 3.6 |     12.9 / 8.3 |     40.4 / 40.4 |
+| poster, 3000×2000 PNG with alpha |  175.5 / 1.7 | 274.5 / 274.5 |  620.0 / 514.0 |   391.6 / 391.6 |
+| poster, 2400×1029 lossy WebP     |  72.2 / 10.7 |             – |              – |               – |
+| poster, JPEG + PNG + WebP        | 233.6 / 11.3 |             – |              – |               – |
 
-| Node v26.15.0                    |          @sdxc/pdf | PDFKit 0.21.0 | pdf-lib 1.17.1 | react-pdf 4.9.2 |
-| -------------------------------- | -----------------: | ------------: | -------------: | --------------: |
-| invoice, 3 pages                 |  **4.0** / **2.2** |   20.7 / 20.7 |    77.4 / 68.7 |     41.8 / 41.8 |
-| invoice, 10 pages                |  **7.1** / **4.4** |   44.3 / 44.3 |      229 / 214 |       161 / 161 |
-| invoice, 30 pages                | **16.5** / **7.6** |   98.4 / 98.4 |      640 / 613 |     1042 / 1042 |
-| poster, 4000×3000 JPEG           |  **1.1** / **1.0** |     7.5 / 7.5 |    17.8 / 11.8 |     59.1 / 59.1 |
-| poster, 3000×2000 PNG with alpha |  **331** / **2.8** |     412 / 412 |      788 / 650 |       555 / 555 |
-| poster, 2400×1029 lossy WebP     | **91.6** / **9.3** |   unsupported |    unsupported |     unsupported |
-| poster, JPEG + PNG + WebP        | **431** / **17.7** |   unsupported |    unsupported |     unsupported |
+| Node 26.15.0                     |    @sdxc/pdf | PDFKit 0.21.0 | pdf-lib 1.17.1 | react-pdf 4.9.2 |
+| -------------------------------- | -----------: | ------------: | -------------: | --------------: |
+| invoice, 3 pages                 |    3.7 / 1.9 |   20.4 / 20.4 |    71.0 / 62.6 |     37.6 / 37.6 |
+| invoice, 10 pages                |    6.7 / 3.9 |   38.2 / 38.2 |  211.5 / 197.5 |   159.7 / 159.7 |
+| invoice, 30 pages                |   15.5 / 7.0 |   97.0 / 97.0 |  614.1 / 586.7 |   924.5 / 924.5 |
+| poster, 4000×3000 JPEG           |    1.2 / 1.1 |     7.2 / 7.2 |    16.9 / 11.3 |     57.5 / 57.5 |
+| poster, 3000×2000 PNG with alpha |  294.8 / 2.1 | 381.9 / 381.9 |  768.6 / 633.0 |   551.8 / 551.8 |
+| poster, 2400×1029 lossy WebP     |   83.4 / 6.3 |             – |              – |               – |
+| poster, JPEG + PNG + WebP        | 381.6 / 10.2 |             – |              – |               – |
+
+| File size                        | @sdxc/pdf | PDFKit 0.21.0 | pdf-lib 1.17.1 | react-pdf 4.9.2 |
+| -------------------------------- | --------: | ------------: | -------------: | --------------: |
+| invoice, 3 pages                 |     66 KB |        259 KB |          92 KB |           92 KB |
+| invoice, 10 pages                |     88 KB |        733 KB |         129 KB |          126 KB |
+| invoice, 30 pages                |    147 KB |       2.15 MB |         231 KB |          220 KB |
+| poster, 4000×3000 JPEG           |   3.42 MB |       3.42 MB |        3.42 MB |         3.42 MB |
+| poster, 3000×2000 PNG with alpha |   9.16 MB |      16.53 MB |       16.26 MB |        16.53 MB |
+| poster, 2400×1029 lossy WebP     |    726 KB |               |                |                 |
+| poster, JPEG + PNG + WebP        |  13.28 MB |               |                |                 |
 
 <!-- bench:end -->
 
