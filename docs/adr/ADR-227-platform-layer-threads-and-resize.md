@@ -263,6 +263,48 @@ Measured the same way, median milliseconds with the worst run in parentheses for
 - Ten concurrent jobs finish 2.4–2.9× sooner on the shared pool, and a request served meanwhile
   waits 1.5–6 ms at p95 instead of 60–111 ms.
 
+As built for `@sdxc/pdf`:
+
+- `new PDF({ thread })` takes the codecs' `boolean | Pool`. It sits on the document rather than
+  on `pdf.image()`, because image work also runs in `bytes()` and `stream()`, where a `maxDpi`
+  downscale happens and no per-call options exist. Unset, an image of 0.25 megapixels or more
+  goes to the pool.
+- One task, `pdf.image`, runs an image's whole preparation on one thread: sniffing, the PNG
+  re-inflate and alpha split, decoding, resizing, splitting pixels into color and alpha planes,
+  and deflating them. A file's pixels never come back to the calling thread, and the samples
+  return as transferred buffers. The calling thread runs the same function inline, forwarding
+  `thread` to the codecs it calls, so the bytes match wherever the work ran.
+- On the thread every codec runs with `thread: false` and no budget, so a pool never starts a
+  pool. A `DecodedImage` decodes where its own codec chose, then its pixels are copied over.
+- `maxDpi` on `pdf.image()` caps pixels per inch at the largest box any page draws the image in.
+  Pages record each box's points per pixel; `bytes()` scales the oversized images together,
+  from the original file or pixels, and caches the result per size. The full-size samples stay
+  as the fallback, so a downscale that fails, or a crash, still writes the file.
+- A crashed thread fails `pdf.image()` with `invalid-image` and the `ThreadError` as `cause`; a
+  closed pool or the new `signal` option fails it with `aborted`. A thread that cannot load the
+  handler sends this and every later image inline.
+- Layout and page content stay inline, yielding between pages.
+
+Measured on an Apple M5 under a load average of about 20 from other work, bundled with
+`bun build --splitting`, inline and threaded runs alternating, median milliseconds; the block
+is the longest a 1 ms interval fired late, and CPU is the calling thread's own time:
+
+| Job (Bun 1.4.5 / Node 26.15.0)       | Wall inline | Wall threaded | Block inline | Block threaded | CPU inline | CPU threaded |
+| ------------------------------------ | ----------- | ------------- | ------------ | -------------- | ---------- | ------------ |
+| 30-page invoice                      | 19 / 26     | 20 / 28       | 6.0 / 5.6    | 5.9 / 5.7      | 17 / 23    | 18 / 24      |
+| poster, 3000 × 2000 PNG              | 235 / 359   | 241 / 401     | 1.0 / 1.9    | 1.4 / 1.4      | 22 / 39    | 5.7 / 7.9    |
+| poster, JPEG + PNG + WebP            | 303 / 506   | 268 / 394     | 12.4 / 17.6  | 1.7 / 1.5      | 110 / 173  | 6.6 / 9.6    |
+| 10 of those posters at once, wall    | 1365 / 2146 | 1129 / 1937   |              |                |            |              |
+| p95 of a trivial request during them | 56 / 61     | 0.7 / 0.5     |              |                |            |              |
+
+- The invoice has one 240 × 80 logo, under the threshold, so it runs inline either way and its
+  block is the same: none of its work is image work.
+- A PNG with alpha was already cheap for the calling thread, since zlib runs on libuv's pool and
+  the split is sliced; a thread cuts its CPU there to a quarter. The WebP's decode and JPEG
+  re-encode are what threads take off it.
+- Ten posters at once finish only 10–20% sooner: their deflating runs on libuv's four threads
+  either way. A request served meanwhile waits under 1 ms at p95 instead of about 60 ms.
+
 ### 4. `@sdxc/image/resize` scales images with a filter that does not alias
 
 Resizing ships as a subpath of `@sdxc/image` rather than its own package
@@ -355,8 +397,10 @@ the same bytes give the same pixels on every runtime.
 - [x] Step 2: `@sdxc/threads`, tested on Node, Bun, Chromium and workerd
 - [x] Step 3: the shared machinery in `@sdxc/image/thread`, with `@sdxc/jpeg` decoding and
       encoding on it, tested on Node, Bun, Chromium and workerd, and in bundles
-- [ ] Step 3: `@sdxc/png` and `@sdxc/webp` on the pool, raster's recorded `render()`, pdf's image
-      work, and a decode piped into an encode without passing through the calling thread
+- [x] Step 3: pdf's image work on the pool, with `maxDpi` from step 4, tested on Node, Bun,
+      Chromium and workerd, and in bundles
+- [ ] Step 3: `@sdxc/png` and `@sdxc/webp` on the pool, raster's recorded `render()`, and a
+      decode piped into an encode without passing through the calling thread
 - [ ] Steps 4–5
 
 ## Alternatives Considered

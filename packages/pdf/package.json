@@ -25,6 +25,7 @@
 		"@sdxc/jpeg": "workspace:*",
 		"@sdxc/png": "workspace:*",
 		"@sdxc/result": "workspace:*",
+		"@sdxc/threads": "workspace:*",
 		"@sdxc/webp": "workspace:*"
 	},
 	"devDependencies": {

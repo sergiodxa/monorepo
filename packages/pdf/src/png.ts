@@ -7,12 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 import { createSlicer } from "@sdxc/image";
+import { isSuccess } from "@sdxc/result";
 
 import platform from "#platform/zlib";
 
-import type { Dict, Value } from "./objects.js";
+import type { Dict } from "./objects.js";
 
-import { FEED_SIZE, Hex, Name, deflater } from "./objects.js";
+import { FEED_SIZE, deflater } from "./objects.js";
 
 /** The eight bytes every PNG file starts with. */
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -50,9 +51,15 @@ interface Layout {
 	data: Uint8Array[];
 }
 
+/**
+ * A color space as plain data, so samples cross between threads unchanged: a device space by
+ * name, or a palette of RGB triples that the samples index.
+ */
+export type ColorSpace = "DeviceGray" | "DeviceRGB" | "DeviceCMYK" | { palette: Uint8Array };
+
 /** One compressed image stream with the dictionary entries that describe its samples. */
 export interface FlateImage {
-	colorSpace: Value;
+	colorSpace: ColorSpace;
 	bitsPerComponent: number;
 	/** The `DecodeParms` that undo PNG row filters, for samples that keep them. */
 	parms?: Dict;
@@ -67,15 +74,31 @@ export interface EmbeddablePNG {
 	mask: FlateImage | null;
 }
 
+/** How the inflating shares the thread, and when it stops. */
+export interface EmbedOptions {
+	/** Stops the work at its next batch, which answers `null`. */
+	signal?: AbortSignal;
+	/**
+	 * Milliseconds of work between yields; `Infinity` runs to the end, as on a thread.
+	 *
+	 * @default 8
+	 */
+	budget?: number;
+}
+
 /**
  * Embeds a PNG through PNG predictors when its layout allows: non-interlaced, and without a
- * `tRNS` chunk, whose transparency needs a decoded image. `null` for any other file, or one
+ * `tRNS` chunk, whose transparency needs a decoded image. `null` for any other file, one
  * whose image data does not inflate to exactly the rows its header promises, so the caller
- * decodes it and reports what is wrong.
+ * decodes it and reports what is wrong, or an aborted run.
  *
  * @param bytes - A file the PNG codec claims.
+ * @param options - The budget between yields and the signal that stops it.
  */
-export async function embedPNG(bytes: Uint8Array): Promise<EmbeddablePNG | null> {
+export async function embedPNG(
+	bytes: Uint8Array,
+	options: EmbedOptions = {},
+): Promise<EmbeddablePNG | null> {
 	let layout = readLayout(bytes);
 	if (layout === null) return null;
 	let { width, height, bitDepth, colorType, palette } = layout;
@@ -83,15 +106,8 @@ export async function embedPNG(bytes: Uint8Array): Promise<EmbeddablePNG | null>
 	let sampleBytes = bitDepth === 16 ? 2 : 1;
 	let rowBytes = 1 + Math.ceil((width * channels * bitDepth) / 8);
 	let colorChannels = alpha ? channels - 1 : channels;
-	let colorSpace: Value = colorChannels === 3 ? new Name("DeviceRGB") : new Name("DeviceGray");
-	if (palette !== null) {
-		colorSpace = [
-			new Name("Indexed"),
-			new Name("DeviceRGB"),
-			palette.length / 3 - 1,
-			new Hex(palette),
-		];
-	}
+	let colorSpace: ColorSpace = colorChannels === 3 ? "DeviceRGB" : "DeviceGray";
+	if (palette !== null) colorSpace = { palette };
 	let parms = (colors: number): Dict => ({
 		Predictor: 15,
 		Colors: colors,
@@ -100,7 +116,7 @@ export async function embedPNG(bytes: Uint8Array): Promise<EmbeddablePNG | null>
 	});
 	let rows = new Rows(rowBytes, height);
 	if (!alpha) {
-		let valid = await inflateRows(layout.data, rows, () => {});
+		let valid = await inflateRows(layout.data, rows, options, () => {});
 		if (!valid) return null;
 		let data = concatenate(layout.data);
 		return {
@@ -114,7 +130,7 @@ export async function embedPNG(bytes: Uint8Array): Promise<EmbeddablePNG | null>
 	let splitter = new AlphaSplitter(width, colorChannels, sampleBytes);
 	let color = deflater();
 	let mask = deflater();
-	let valid = await inflateRows(layout.data, rows, (batch, count) => {
+	let valid = await inflateRows(layout.data, rows, options, (batch, count) => {
 		let [colorRows, alphaRows] = splitter.split(batch, count);
 		return Promise.all([color.write(colorRows), mask.write(alphaRows)]);
 	});
@@ -127,7 +143,7 @@ export async function embedPNG(bytes: Uint8Array): Promise<EmbeddablePNG | null>
 		mask: splitter.opaque
 			? null
 			: {
-					colorSpace: new Name("DeviceGray"),
+					colorSpace: "DeviceGray",
 					bitsPerComponent: bitDepth,
 					parms: parms(1),
 					data: maskData,
@@ -252,18 +268,20 @@ class Rows {
 /**
  * Inflates the image data and hands every batch of whole rows to `batch`, awaiting it and
  * yielding whenever the budget is spent. Resolves to whether the data was a valid zlib stream
- * holding exactly the promised rows with known filter types.
+ * holding exactly the promised rows with known filter types, and `false` once aborted.
  *
  * @param data - The `IDAT` contents in order.
  * @param rows - The row collector.
+ * @param options - The budget between yields and the signal that stops it.
  * @param batch - Receives each batch of whole filtered rows and their count.
  */
 async function inflateRows(
 	data: Uint8Array[],
 	rows: Rows,
+	options: EmbedOptions,
 	batch: (rows: Uint8Array, count: number) => unknown,
 ): Promise<boolean> {
-	let slicer = createSlicer("pdf");
+	let slicer = createSlicer("pdf", options);
 	let stream = platform.inflate();
 	let writer = stream.writable.getWriter();
 	let feeding = (async () => {
@@ -281,8 +299,8 @@ async function inflateRows(
 		let whole = rows.take(joined);
 		if (whole === null) return false;
 		if (whole[1] > 0) await batch(whole[0], whole[1]);
-		if (slicer.due(joined.length >> 2)) await slicer.yield();
-		return true;
+		if (!slicer.due(joined.length >> 2)) return true;
+		return isSuccess(await slicer.yield());
 	};
 	try {
 		while (true) {

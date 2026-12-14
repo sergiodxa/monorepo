@@ -16,7 +16,15 @@ import { PDF } from "./pdf.js";
 
 /** An empty canvas for a page `height` points tall. */
 function canvas(height: number): Canvas {
-	return { width: 600, height, ops: [], fonts: new Set(), images: new Set(), links: [] };
+	return {
+		width: 600,
+		height,
+		ops: [],
+		fonts: new Set(),
+		images: new Set(),
+		extents: new Map(),
+		links: [],
+	};
 }
 
 describe("addLink", () => {

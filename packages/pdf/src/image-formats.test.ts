@@ -21,9 +21,9 @@ import { describe, expect, test } from "vitest";
 
 import type { InspectedFile, InspectedObject } from "./inspect.js";
 
-import { isLossyWebP } from "./image.js";
 import { inspect, paeth, samples } from "./inspect.js";
 import { PDF } from "./pdf.js";
+import { isLossyWebP } from "./prepare.js";
 
 /** CRC-32 lookup table for PNG chunk checksums. */
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {

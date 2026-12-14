@@ -10,18 +10,26 @@ import platform from "#platform/zlib";
 
 /** A reference to an indirect object, written `n 0 R`. */
 export class Ref {
+	readonly id: number;
+
 	/**
 	 * @param id - The object number, starting at 1.
 	 */
-	constructor(readonly id: number) {}
+	constructor(id: number) {
+		this.id = id;
+	}
 }
 
 /** A PDF name, written `/Value` with every byte outside the regular set escaped as `#xx`. */
 export class Name {
+	readonly value: string;
+
 	/**
 	 * @param value - The name without its leading slash.
 	 */
-	constructor(readonly value: string) {}
+	constructor(value: string) {
+		this.value = value;
+	}
 }
 
 /**
@@ -29,26 +37,38 @@ export class Name {
  * with a byte-order mark, which every viewer reads as Unicode.
  */
 export class Text {
+	readonly value: string;
+
 	/**
 	 * @param value - The text as JavaScript holds it.
 	 */
-	constructor(readonly value: string) {}
+	constructor(value: string) {
+		this.value = value;
+	}
 }
 
 /** A byte string written as `< … >` hex, for binary values such as an image palette. */
 export class Hex {
+	readonly bytes: Uint8Array;
+
 	/**
 	 * @param bytes - The string's bytes.
 	 */
-	constructor(readonly bytes: Uint8Array) {}
+	constructor(bytes: Uint8Array) {
+		this.bytes = bytes;
+	}
 }
 
 /** A value written verbatim, for operands this model has no type for (a date is a `Text`). */
 export class Raw {
+	readonly value: string;
+
 	/**
 	 * @param value - PDF syntax, written as is.
 	 */
-	constructor(readonly value: string) {}
+	constructor(value: string) {
+		this.value = value;
+	}
 }
 
 /** Any direct value. A plain object is a dictionary whose keys are names. */

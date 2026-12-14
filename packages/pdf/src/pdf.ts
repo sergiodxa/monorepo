@@ -6,6 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { ImageCodec } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
 import { createSlicer } from "@sdxc/image";
@@ -91,13 +92,14 @@ export class PDF {
 	/**
 	 * Reads a JPEG, PNG or WebP file, or pixels already decoded, for drawing. A JPEG passes
 	 * through unchanged; a lossy WebP is written as a JPEG at `options.quality`; anything else
-	 * is compressed without loss. All the work happens here, sliced so other requests keep
-	 * running, and an image is written into the file once however many pages draw it.
+	 * is compressed without loss, on a thread for a large image and sliced inline otherwise. An
+	 * image is written into the file once however many pages draw it.
 	 *
 	 * @param source - The image file, or a `DecodedImage` from `@sdxc/image` to reuse its pixels.
-	 * @param options - The JPEG quality for a lossy WebP, or for a `DecodedImage` when set.
+	 * @param options - The JPEG quality for a lossy WebP or a `DecodedImage`, `maxDpi`, `signal`.
 	 * @returns The image with its pixel size, or a `PDFError` naming why it cannot be used.
 	 * @example let photo = await pdf.image(await file.bytes(), { quality: 85 });
+	 * @example let poster = await pdf.image(bytes, { maxDpi: 300 });
 	 */
 	async image(
 		source: PDF.ImageSource,
@@ -105,7 +107,7 @@ export class PDF {
 	): Promise<Result<PDF.Image, PDFError>> {
 		let index = this.#images.length;
 		this.#images.push(undefined);
-		let result = await loadImage(source, `Im${index + 1}`, options);
+		let result = await loadImage(source, `Im${index + 1}`, options, this.#options.thread);
 		if (isSuccess(result)) this.#images[index] = result.data;
 		return result;
 	}
@@ -134,6 +136,7 @@ export class PDF {
 			ops: [],
 			fonts: new Set(),
 			images: new Set(),
+			extents: new Map(),
 			links: [],
 		};
 		this.#pages.push(canvas);
@@ -164,8 +167,9 @@ export class PDF {
 
 	/**
 	 * Writes the document as the chunks of its file. Fonts are subset first, so page content
-	 * can name the embedded glyph ids; each page's content is built in turn with a yield
-	 * whenever the budget is spent, and every deflate runs alongside the rest.
+	 * can name the embedded glyph ids; images a `maxDpi` caps are scaled together; each page's
+	 * content is built in turn with a yield whenever the budget is spent, and every deflate runs
+	 * alongside the rest.
 	 */
 	async #write(): Promise<Uint8Array<ArrayBuffer>[]> {
 		let table = new ObjectTable();
@@ -179,10 +183,22 @@ export class PDF {
 		for (let font of this.#fonts) {
 			if (usedFonts.has(font)) fontRefs.set(font, await font.write(table));
 		}
-		let usedImages = new Set(this.#pages.flatMap((page) => [...page.images]));
+		let extents = new Map<EmbeddedImage, number>();
+		for (let page of this.#pages) {
+			for (let [image, extent] of page.extents) {
+				extents.set(image, Math.max(extents.get(image) ?? 0, extent));
+			}
+		}
+		let drawn = new Set(this.#pages.flatMap((page) => [...page.images]));
+		let used = this.#images.filter(
+			(image): image is EmbeddedImage => image !== undefined && drawn.has(image),
+		);
+		let samples = await Promise.all(
+			used.map((image) => image.samples(extents.get(image) ?? 0, this.#options.thread)),
+		);
 		let imageRefs = new Map<EmbeddedImage, Ref>();
-		for (let image of this.#images) {
-			if (image !== undefined && usedImages.has(image)) imageRefs.set(image, image.write(table));
+		for (let [index, image] of used.entries()) {
+			imageRefs.set(image, image.write(table, samples[index]));
 		}
 
 		let contents: Promise<Uint8Array>[] = [];
@@ -289,6 +305,13 @@ export namespace PDF {
 		lang?: string;
 		/** Written as the creation and modification date; omitted, the file carries no date and stays byte-stable. */
 		createdAt?: Date;
+		/**
+		 * Where image work runs, in `pdf.image()` and in a `maxDpi` downscale when the file is
+		 * written. Unset, an image of a quarter megapixel or more goes to the shared pool from
+		 * `@sdxc/threads`; `false` keeps it here in slices, `true` sends every image to the
+		 * shared pool, and a `Pool` to that pool. Cloudflare Workers run every image here.
+		 */
+		thread?: ImageCodec.Thread;
 	}
 
 	/** How `pdf.image()` writes a source it compresses itself. */

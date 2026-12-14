@@ -104,6 +104,7 @@ describe("showText", () => {
 			ops: [],
 			fonts: new Set(),
 			images: new Set(),
+			extents: new Map(),
 			links: [],
 		};
 		showText(canvas, {

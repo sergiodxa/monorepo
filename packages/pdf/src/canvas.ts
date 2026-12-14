@@ -32,5 +32,7 @@ export interface Canvas {
 	readonly fonts: Set<EmbeddedFont>;
 	/** The images the page draws, listed in its resources by `resource` name. */
 	readonly images: Set<EmbeddedImage>;
+	/** The most points per pixel the page draws each image at, on either axis, for `maxDpi`. */
+	readonly extents: Map<EmbeddedImage, number>;
 	readonly links: LinkArea[];
 }

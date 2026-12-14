@@ -13,7 +13,15 @@ import { drawLine, drawRect } from "./shapes.js";
 
 /** An empty letter-size canvas. */
 function canvas(): Canvas {
-	return { width: 612, height: 792, ops: [], fonts: new Set(), images: new Set(), links: [] };
+	return {
+		width: 612,
+		height: 792,
+		ops: [],
+		fonts: new Set(),
+		images: new Set(),
+		extents: new Map(),
+		links: [],
+	};
 }
 
 describe("drawLine", () => {

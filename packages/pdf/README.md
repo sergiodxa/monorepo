@@ -95,6 +95,13 @@ A document. Draw on it with explicit calls; it places nothing and adds no page o
 - `lang`: a BCP 47 tag (`"en"`, `"es-AR"`) for screen readers.
 - `createdAt`: the creation and modification date. Without it the file carries no date, and the
   same calls always write the same bytes.
+- `thread`: where image work runs. Unset, an image of a quarter megapixel or more goes to the
+  shared pool from `@sdxc/threads`; `false` keeps every image on the calling thread, in slices;
+  `true` sends every image to the shared pool; a `Pool` sends it to that pool.
+
+`thread` sits on the document because image work happens in two places: `pdf.image()`, and
+`bytes()` or `stream()` when a `maxDpi` downscale runs. Cloudflare Workers have no threads, so
+they run every image inline. The file holds the same bytes wherever the work ran.
 
 ### `pdf.font(bytes: Uint8Array): Result<PDF.Font, PDFError>`
 
@@ -104,14 +111,26 @@ license forbids embedding fails with `restricted-font`; one that forbids subsett
 ### `pdf.image(source: PDF.ImageSource, options?: PDF.ImageReadOptions): Promise<Result<PDF.Image, PDFError>>`
 
 Reads a JPEG, PNG or WebP file, or a `DecodedImage` from `@sdxc/image`. The work happens here,
-in slices, and the image is written once however many pages draw it.
+on a thread for a large image and in slices otherwise, and the image is written once however
+many pages draw it.
 
 - A JPEG passes through unchanged.
 - A PNG passes through its predictors without decoding where its layout allows.
 - A lossy WebP is written as a JPEG at `quality` (default `90`), its alpha as a lossless mask.
 - A `DecodedImage` is written without loss, or as a JPEG when `quality` is set.
 
-`quality` is 1 to 100; anything else fails with `invalid-option`.
+A file is decoded, split and compressed on one thread, so its pixels never return to the
+calling thread. A `DecodedImage` decodes wherever its codec chose, then its pixels are copied
+to the thread.
+
+- `quality`: 1 to 100; anything else fails with `invalid-option`.
+- `maxDpi`: the most pixels per inch the file keeps at the largest box a page draws the image
+  in. A denser image is scaled down with Lanczos-3 when the document is written.
+- `signal`: stops the work; the result fails with `aborted`.
+
+`maxDpi` suits images that arrive larger than the page shows them, such as uploads or camera
+photos: 300 for print, 150 for the screen. A scaled JPEG or lossy WebP is written again as a
+JPEG at `quality`. A downscale that fails keeps the full image, so writing never fails.
 
 ### `pdf.paragraph(runs: PDF.Run[], options: PDF.ParagraphOptions): PDF.Paragraph`
 
@@ -181,28 +200,30 @@ A font from `pdf.font()`, which measures text with the metrics it draws with.
 
 ### `PDF.Image`
 
-An image from `pdf.image()`, with `width` and `height` in pixels. `resource` and `write()` serve
-the document's own writer.
+An image from `pdf.image()`, with `width` and `height` in pixels as read; a `maxDpi` downscale
+changes only what the file stores. `resource`, `samples()` and `write()` serve the document's own
+writer.
 
 ### `PDFError`
 
 An `Error` with a `code`, and the font or image reader's own error as `cause`. Drawing never
 fails, so this is the only error the package produces.
 
-| Code                | When                                           |
-| ------------------- | ---------------------------------------------- |
-| `invalid-font`      | `@sdxc/font` cannot read the file              |
-| `restricted-font`   | The font's license forbids embedding           |
-| `invalid-image`     | A JPEG, PNG or WebP is corrupt or truncated    |
-| `unsupported-image` | Any other bytes, or a variant PDF cannot embed |
-| `invalid-option`    | `quality` is not a number from 1 to 100        |
+| Code                | When                                                |
+| ------------------- | --------------------------------------------------- |
+| `invalid-font`      | `@sdxc/font` cannot read the file                   |
+| `restricted-font`   | The font's license forbids embedding                |
+| `invalid-image`     | A JPEG, PNG or WebP is corrupt or truncated         |
+| `unsupported-image` | Any other bytes, or a variant PDF cannot embed      |
+| `invalid-option`    | `quality` is not 1 to 100, or `maxDpi` not positive |
+| `aborted`           | The `signal` fired, or the pool closed mid-image    |
 
 ### Types
 
 The `PDF` namespace names every value the methods take and return:
 
 - `PDF.Options`, `PDF.PageOptions`, `PDF.Size`: the document and its pages.
-- `PDF.ImageSource` (`Uint8Array` or `DecodedImage`), `PDF.ImageReadOptions` (`{ quality? }`).
+- `PDF.ImageSource` (`Uint8Array` or `DecodedImage`), `PDF.ImageReadOptions` (`{ quality?, maxDpi?, signal? }`).
 - `PDF.Run`, `PDF.ParagraphOptions`: what `pdf.paragraph()` takes.
 - `PDF.TextOptions`, `PDF.LineOptions`, `PDF.RectOptions`, `PDF.ImageOptions`, `PDF.LinkBox`:
   what the page methods take.
@@ -343,8 +364,9 @@ export function article(pdf: PDF, regular: PDF.Font, bold: PDF.Font, sections: s
 
 ## Pattern: A Poster of Large Photos
 
-Image reading is the slow part of a poster, so read every image at once; each reads in slices
-and the event loop stays free. A JPEG is copied into the file without decoding.
+Image reading is the slow part of a poster, so read every image at once. Large images go to the
+thread pool side by side, and the event loop stays free. A JPEG is copied into the file without
+decoding.
 
 ```typescript
 import { PDF } from "@sdxc/pdf";
@@ -369,10 +391,33 @@ export async function poster(photos: Uint8Array[]) {
 }
 ```
 
+## Pattern: Print Uploads at 300 dpi
+
+Uploaded photos are often far denser than a page shows them. With `maxDpi`, each image keeps
+only the pixels its largest box needs, measured when the file is written, so a layout can draw
+it at any size and the file stays small.
+
+```typescript
+import { PDF } from "@sdxc/pdf";
+import { isFailure, success } from "@sdxc/result";
+
+export async function catalog(products: Array<{ name: string; photo: Uint8Array }>) {
+	let pdf = new PDF({ size: "a4", title: "Catalog" });
+	for (let product of products) {
+		let photo = await pdf.image(product.photo, { maxDpi: 300, quality: 88 });
+		if (isFailure(photo)) return photo;
+		let page = pdf.page();
+		page.image(photo.data, { x: 40, y: 40, width: 360 }); // 5 inches: at most 1500 px across
+	}
+	return success(await pdf.bytes());
+}
+```
+
 ## Pattern: Downscale Photos Before Embedding
 
 A 24-megapixel photo printed 8 cm wide wastes megabytes. Resize the decode with
-`@sdxc/image/resize` and embed it as a JPEG; the PDF never holds the full-size pixels.
+`@sdxc/image/resize` and embed it as a JPEG; unlike `maxDpi`, the PDF never holds the
+full-size pixels, which suits a sheet of many large photos.
 
 ```typescript
 import { resize } from "@sdxc/image/resize";
