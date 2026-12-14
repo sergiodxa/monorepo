@@ -29,7 +29,19 @@ import { renderReport, replaceBlock, resultKey } from "./table.js";
 const ROOT = join(import.meta.dirname, "../..");
 
 /** The packages whose READMEs carry a generated comparison. */
-const PACKAGES = ["png", "jpeg", "webp", "font", "pdf", "raster", "image", "threads"] as const;
+const PACKAGES = [
+	"png",
+	"jpeg",
+	"webp",
+	"font",
+	"pdf",
+	"raster",
+	"image",
+	"threads",
+	"zip",
+	"crypto",
+	"qr",
+] as const;
 
 /** A package whose README carries a generated comparison. */
 type PackageName = (typeof PACKAGES)[number];
