@@ -13,6 +13,7 @@ import { failure, success } from "@sdxc/result";
 import type { SF } from "./types.js";
 
 import { encodeBase64 } from "./base64.js";
+import { KEY_CHAR, KEY_START, matchesClasses, TOKEN_CHAR, TOKEN_START } from "./chars.js";
 import { StructuredFieldStringifyError } from "./errors.js";
 import { Decimal, DisplayString, Token } from "./values.js";
 
@@ -25,27 +26,26 @@ const MAX_INTEGER = 999_999_999_999_999;
 /** A Decimal's integer part may carry at most twelve digits. */
 const MAX_DECIMAL_INTEGER_DIGITS = 12;
 
-/** The key grammar (section 3.1.2). */
-const KEY = /^[a-z*][a-z0-9_\-.*]*$/;
-
-/** The token grammar (section 3.3.4). */
-const TOKEN = /^[A-Za-z*][!#$%&'*+\-.^_`|~0-9A-Za-z:/]*$/;
-
-/** The characters an sf-string may carry: visible ASCII and space. */
-const STRING_CHARS = /^[\x20-\x7e]*$/;
-
 /** A UTF-16 surrogate without its pair, which has no UTF-8 encoding. */
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
 /** Encodes a Display String's text into the octets it percent-encodes. */
 const UTF8 = new TextEncoder();
 
+/** Each octet's lowercase `%xx` escape. */
+const PERCENT_ESCAPES: string[] = Array.from(
+	{ length: 256 },
+	(_, octet) => `%${octet.toString(16).padStart(2, "0")}`,
+);
+
 /**
- * Carries the first failure out of nested serialization without throwing; `null` means
- * every step so far succeeded.
+ * The serialization in progress: the first failure, `null` while every step succeeded,
+ * and the path to the value being written, pushed and popped around each nested value so
+ * only a failure copies it.
  */
-interface Failed {
+interface State {
 	error: StructuredFieldStringifyError | null;
+	path: Path;
 }
 
 /**
@@ -60,25 +60,24 @@ export function stringifyField<Type extends SF.FieldType>(
 	value: SF.InputOf[Type],
 	type: Type,
 ): Result<string, StructuredFieldStringifyError> {
-	let state: Failed = { error: null };
+	let state: State = { error: null, path: [] };
 	let text: string;
 	if (type === "list") text = serializeList(value as SF.InputOf["list"], state);
 	else if (type === "dictionary")
 		text = serializeDictionary(value as SF.InputOf["dictionary"], state);
-	else text = serializeItem(value as SF.InputOf["item"], [], state);
+	else text = serializeItem(value as SF.InputOf["item"], state);
 	return state.error ? failure(state.error) : success(text);
 }
 
 /**
- * Records a failure unless an earlier one is already recorded.
+ * Records a failure at the current path unless an earlier one is already recorded.
  *
- * @param state - The shared failure slot
+ * @param state - The serialization in progress
  * @param message - Why the value has no representation
- * @param path - Where the value sits
  * @returns `""`, so a serializer writes `return reject(…)`
  */
-function reject(state: Failed, message: string, path: Path): string {
-	state.error ??= new StructuredFieldStringifyError(message, path);
+function reject(state: State, message: string): string {
+	state.error ??= new StructuredFieldStringifyError(message, state.path.slice());
 	return "";
 }
 
@@ -116,15 +115,25 @@ function isInnerList(value: unknown): value is SF.InnerListInput {
 }
 
 /**
- * Serializes a List (section 4.1.1), members joined by `, `.
+ * Serializes a List (section 4.1.1), members joined by `, `. A hole in a sparse array
+ * writes nothing between its commas.
  *
  * @param list - The members
- * @param state - The shared failure slot
+ * @param state - The serialization in progress
  * @returns The text
  */
-function serializeList(list: SF.MemberInput[], state: Failed): string {
-	if (!Array.isArray(list)) return reject(state, "List must be an array", []);
-	return list.map((member, index) => serializeMember(member, [index], state)).join(", ");
+function serializeList(list: SF.MemberInput[], state: State): string {
+	if (!Array.isArray(list)) return reject(state, "List must be an array");
+	let output = "";
+	for (let index = 0; index < list.length; index++) {
+		if (index > 0) output += ", ";
+		let member = list[index];
+		if (member === undefined && !(index in list)) continue;
+		state.path.push(index);
+		output += serializeMember(member as SF.MemberInput, state);
+		state.path.pop();
+	}
+	return output;
 }
 
 /**
@@ -132,36 +141,44 @@ function serializeList(list: SF.MemberInput[], state: Failed): string {
  * bare key followed by its parameters.
  *
  * @param dictionary - The members, keyed
- * @param state - The shared failure slot
+ * @param state - The serialization in progress
  * @returns The text
  */
-function serializeDictionary(dictionary: Record<string, SF.MemberInput>, state: Failed): string {
-	if (!isRecord(dictionary)) return reject(state, "Dictionary must be an object", []);
-	let parts: string[] = [];
-	for (let [key, member] of Object.entries(dictionary)) {
-		let text = serializeKey(key, [key], state);
+function serializeDictionary(dictionary: Record<string, SF.MemberInput>, state: State): string {
+	if (!isRecord(dictionary)) return reject(state, "Dictionary must be an object");
+	let output = "";
+	let first = true;
+	let path = state.path;
+	for (let key of Object.keys(dictionary)) {
+		let member = dictionary[key] as SF.MemberInput;
+		if (first) first = false;
+		else output += ", ";
+		path.push(key);
+		let text = serializeKey(key, state);
 		if (member === true) {
-			parts.push(text);
+			output += text;
 		} else if (!isBareItem(member) && !isInnerList(member) && member.value === true) {
-			parts.push(text + serializeParameters(member.params, [key, "params"], state));
+			path.push("params");
+			output += text + serializeParameters(member.params, state);
+			path.pop();
 		} else {
-			parts.push(`${text}=${serializeMember(member, [key], state)}`);
+			output += `${text}=${serializeMember(member, state)}`;
 		}
+		path.pop();
 	}
-	return parts.join(", ");
+	return output;
 }
 
 /**
  * Serializes a List or Dictionary member in any of its accepted forms.
  *
  * @param member - A bare item, an Item or an Inner List
- * @param path - Where the member sits
- * @param state - The shared failure slot
+ * @param state - The serialization in progress, its path at the member
  * @returns The text
  */
-function serializeMember(member: SF.MemberInput, path: Path, state: Failed): string {
-	if (isInnerList(member)) return serializeInnerList(member, path, state);
-	return serializeItem(member, path, state);
+function serializeMember(member: SF.MemberInput, state: State): string {
+	if (isInnerList(member)) return serializeInnerList(member, state);
+	return serializeItem(member, state);
 }
 
 /**
@@ -169,51 +186,69 @@ function serializeMember(member: SF.MemberInput, path: Path, state: Failed): str
  * parentheses, then the list's parameters.
  *
  * @param list - The items and parameters
- * @param path - Where the Inner List sits
- * @param state - The shared failure slot
+ * @param state - The serialization in progress, its path at the Inner List
  * @returns The text
  */
-function serializeInnerList(list: SF.InnerListInput, path: Path, state: Failed): string {
-	if (!Array.isArray(list.items)) return reject(state, "Inner List items must be an array", path);
-	let items = list.items.map((item, index) =>
-		serializeItem(item, [...path, "items", index], state),
-	);
-	return `(${items.join(" ")})${serializeParameters(list.params, [...path, "params"], state)}`;
+function serializeInnerList(list: SF.InnerListInput, state: State): string {
+	let items = list.items;
+	if (!Array.isArray(items)) return reject(state, "Inner List items must be an array");
+	let path = state.path;
+	let output = "(";
+	path.push("items");
+	for (let index = 0; index < items.length; index++) {
+		if (index > 0) output += " ";
+		let item = items[index];
+		if (item === undefined && !(index in items)) continue;
+		path.push(index);
+		output += serializeItem(item as SF.BareItem | SF.ItemInput, state);
+		path.pop();
+	}
+	path.pop();
+	path.push("params");
+	output += `)${serializeParameters(list.params, state)}`;
+	path.pop();
+	return output;
 }
 
 /**
  * Serializes an Item (section 4.1.3), written bare or with parameters.
  *
  * @param item - A bare item, or its value with parameters
- * @param path - Where the Item sits
- * @param state - The shared failure slot
+ * @param state - The serialization in progress, its path at the Item
  * @returns The text
  */
-function serializeItem(item: SF.BareItem | SF.ItemInput, path: Path, state: Failed): string {
-	if (isBareItem(item)) return serializeBareItem(item, path, state);
+function serializeItem(item: SF.BareItem | SF.ItemInput, state: State): string {
+	if (isBareItem(item)) return serializeBareItem(item, state);
 	if (!isRecord(item) || !("value" in item)) {
-		return reject(state, "Expected a bare item, an Item or an Inner List", path);
+		return reject(state, "Expected a bare item, an Item or an Inner List");
 	}
-	let value = serializeBareItem(item.value, [...path, "value"], state);
-	return value + serializeParameters(item.params, [...path, "params"], state);
+	let path = state.path;
+	path.push("value");
+	let value = serializeBareItem(item.value, state);
+	path[path.length - 1] = "params";
+	value += serializeParameters(item.params, state);
+	path.pop();
+	return value;
 }
 
 /**
  * Serializes Parameters (section 4.1.1.2); a `true` value writes the bare key.
  *
  * @param params - The parameters, absent for none
- * @param path - Where the parameters sit
- * @param state - The shared failure slot
+ * @param state - The serialization in progress, its path at the parameters
  * @returns The text, each parameter prefixed with `;`
  */
-function serializeParameters(params: SF.Parameters | undefined, path: Path, state: Failed): string {
+function serializeParameters(params: SF.Parameters | undefined, state: State): string {
 	if (params === undefined) return "";
-	if (!isRecord(params)) return reject(state, "Parameters must be an object", path);
+	if (!isRecord(params)) return reject(state, "Parameters must be an object");
 	let output = "";
+	let path = state.path;
 	for (let key of Object.keys(params)) {
 		let value = params[key];
-		output += `;${serializeKey(key, [...path, key], state)}`;
-		if (value !== true) output += `=${serializeBareItem(value, [...path, key], state)}`;
+		path.push(key);
+		output += `;${serializeKey(key, state)}`;
+		if (value !== true) output += `=${serializeBareItem(value, state)}`;
+		path.pop();
 	}
 	return output;
 }
@@ -222,17 +257,12 @@ function serializeParameters(params: SF.Parameters | undefined, path: Path, stat
  * Serializes a key (section 4.1.1.3).
  *
  * @param key - The key
- * @param path - Where the keyed value sits
- * @param state - The shared failure slot
+ * @param state - The serialization in progress, its path at the keyed value
  * @returns The key
  */
-function serializeKey(key: string, path: Path, state: Failed): string {
-	if (!KEY.test(key)) {
-		return reject(
-			state,
-			"Key must be lowercase letters, digits, `_-.*`, first a letter or `*`",
-			path,
-		);
+function serializeKey(key: string, state: State): string {
+	if (!matchesClasses(key, KEY_START, KEY_CHAR)) {
+		return reject(state, "Key must be lowercase letters, digits, `_-.*`, first a letter or `*`");
 	}
 	return key;
 }
@@ -242,37 +272,35 @@ function serializeKey(key: string, path: Path, state: Failed): string {
  * A `number` that is an integer is an Integer, and any other `number` a Decimal.
  *
  * @param value - The bare item
- * @param path - Where it sits
- * @param state - The shared failure slot
+ * @param state - The serialization in progress, its path at the value
  * @returns The text
  */
-function serializeBareItem(value: unknown, path: Path, state: Failed): string {
+function serializeBareItem(value: unknown, state: State): string {
 	if (typeof value === "number") {
 		return Number.isInteger(value)
-			? serializeInteger(value, path, state)
-			: serializeDecimal(value, path, state);
+			? serializeInteger(value, state)
+			: serializeDecimal(value, state);
 	}
-	if (value instanceof Decimal) return serializeDecimal(value.value, path, state);
-	if (typeof value === "string") return serializeString(value, path, state);
-	if (value instanceof Token) return serializeToken(value.value, path, state);
+	if (value instanceof Decimal) return serializeDecimal(value.value, state);
+	if (typeof value === "string") return serializeString(value, state);
+	if (value instanceof Token) return serializeToken(value.value, state);
 	if (value instanceof Uint8Array) return `:${encodeBase64(value)}:`;
 	if (typeof value === "boolean") return value ? "?1" : "?0";
-	if (value instanceof Date) return serializeDate(value, path, state);
-	if (value instanceof DisplayString) return serializeDisplayString(value.value, path, state);
-	return reject(state, "Value is not a Structured Field bare item", path);
+	if (value instanceof Date) return serializeDate(value, state);
+	if (value instanceof DisplayString) return serializeDisplayString(value.value, state);
+	return reject(state, "Value is not a Structured Field bare item");
 }
 
 /**
  * Serializes an Integer (section 4.1.4), at most fifteen digits.
  *
  * @param value - An integral number
- * @param path - Where it sits
- * @param state - The shared failure slot
+ * @param state - The serialization in progress, its path at the value
  * @returns The digits, `-` first when negative
  */
-function serializeInteger(value: number, path: Path, state: Failed): string {
+function serializeInteger(value: number, state: State): string {
 	if (Math.abs(value) > MAX_INTEGER)
-		return reject(state, "Integer is outside ±999,999,999,999,999", path);
+		return reject(state, "Integer is outside ±999,999,999,999,999");
 	return String(value + 0);
 }
 
@@ -283,22 +311,39 @@ function serializeInteger(value: number, path: Path, state: Failed): string {
  * the decimal text it was written as, to `0.002`.
  *
  * @param value - The number
- * @param path - Where it sits
- * @param state - The shared failure slot
+ * @param state - The serialization in progress, its path at the value
  * @returns The text
  */
-function serializeDecimal(value: number, path: Path, state: Failed): string {
-	if (!Number.isFinite(value)) return reject(state, "Decimal must be a finite number", path);
+function serializeDecimal(value: number, state: State): string {
+	if (!Number.isFinite(value)) return reject(state, "Decimal must be a finite number");
 	let magnitude = Math.abs(value);
-	if (magnitude >= 1e12) return reject(state, "Decimal has more than 12 integer digits", path);
+	if (magnitude >= 1e12) return reject(state, "Decimal has more than 12 integer digits");
+
+	let exact = writtenDecimal(magnitude);
+	if (exact !== null) return value < 0 ? `-${exact}` : exact;
 
 	let thousandths = roundToThousandths(magnitude);
 	let integer = thousandths / 1000n;
 	if (integer.toString().length > MAX_DECIMAL_INTEGER_DIGITS) {
-		return reject(state, "Decimal has more than 12 integer digits", path);
+		return reject(state, "Decimal has more than 12 integer digits");
 	}
 	let fraction = (thousandths % 1000n).toString().padStart(3, "0").replace(/0+$/, "") || "0";
 	return `${value < 0 ? "-" : ""}${integer}.${fraction}`;
+}
+
+/**
+ * Writes a magnitude whose shortest representation already has at most three fractional
+ * digits and no exponent, which needs no rounding: `toString` never ends a fraction in `0`.
+ *
+ * @param magnitude - A non-negative number below 1e12
+ * @returns The Decimal text without a sign, or `null` when the number needs rounding
+ */
+function writtenDecimal(magnitude: number): string | null {
+	let text = magnitude.toString();
+	let dot = text.indexOf(".");
+	if (dot === -1) return text.includes("e") ? null : `${text}.0`;
+	if (text.length - dot - 1 > 3 || text.includes("e")) return null;
+	return text;
 }
 
 /**
@@ -325,27 +370,32 @@ function roundToThousandths(magnitude: number): bigint {
  * Serializes a String (section 4.1.6): visible ASCII and space, escaping `"` and `\`.
  *
  * @param value - The string
- * @param path - Where it sits
- * @param state - The shared failure slot
+ * @param state - The serialization in progress, its path at the value
  * @returns The quoted text
  */
-function serializeString(value: string, path: Path, state: Failed): string {
-	if (!STRING_CHARS.test(value)) {
-		return reject(state, "String may only carry visible ASCII and space; use DisplayString", path);
+function serializeString(value: string, state: State): string {
+	let escapes = false;
+	for (let index = 0; index < value.length; index++) {
+		let code = value.charCodeAt(index);
+		if (code < 0x20 || code > 0x7e) {
+			return reject(state, "String may only carry visible ASCII and space; use DisplayString");
+		}
+		if (code === 0x22 || code === 0x5c) escapes = true;
 	}
-	return `"${value.replace(/["\\]/g, "\\$&")}"`;
+	return escapes ? `"${value.replace(/["\\]/g, "\\$&")}"` : `"${value}"`;
 }
 
 /**
  * Serializes a Token (section 4.1.7).
  *
  * @param value - The token text
- * @param path - Where it sits
- * @param state - The shared failure slot
+ * @param state - The serialization in progress, its path at the value
  * @returns The token
  */
-function serializeToken(value: string, path: Path, state: Failed): string {
-	if (!TOKEN.test(value)) return reject(state, "Token breaks the token grammar", path);
+function serializeToken(value: string, state: State): string {
+	if (!matchesClasses(value, TOKEN_START, TOKEN_CHAR)) {
+		return reject(state, "Token breaks the token grammar");
+	}
 	return value;
 }
 
@@ -353,33 +403,52 @@ function serializeToken(value: string, path: Path, state: Failed): string {
  * Serializes a Date (section 4.1.10): `@` and whole seconds since the epoch.
  *
  * @param value - The Date
- * @param path - Where it sits
- * @param state - The shared failure slot
+ * @param state - The serialization in progress, its path at the value
  * @returns The text
  */
-function serializeDate(value: Date, path: Path, state: Failed): string {
+function serializeDate(value: Date, state: State): string {
 	let time = value.getTime();
-	if (Number.isNaN(time)) return reject(state, "Date is invalid", path);
-	if (time % 1000 !== 0) return reject(state, "Date must be whole seconds", path);
-	return `@${serializeInteger(time / 1000, path, state)}`;
+	if (Number.isNaN(time)) return reject(state, "Date is invalid");
+	if (time % 1000 !== 0) return reject(state, "Date must be whole seconds");
+	return `@${serializeInteger(time / 1000, state)}`;
 }
 
 /**
  * Serializes a Display String (section 4.1.11): `%"`, then each UTF-8 octet as itself
  * when it is visible ASCII other than `%` and `"`, and as lowercase `%xx` otherwise.
+ * ASCII text is escaped from its characters directly, which are its own octets.
  *
  * @param value - The Unicode text
- * @param path - Where it sits
- * @param state - The shared failure slot
+ * @param state - The serialization in progress, its path at the value
  * @returns The text
  */
-function serializeDisplayString(value: string, path: Path, state: Failed): string {
-	if (LONE_SURROGATE.test(value))
-		return reject(state, "Display String has an unpaired surrogate", path);
+function serializeDisplayString(value: string, state: State): string {
+	let output = '%"';
+	let runStart = 0;
+	for (let index = 0; index < value.length; index++) {
+		let code = value.charCodeAt(index);
+		if (code >= 0x80) return serializeDisplayOctets(value, state);
+		if (code === 0x25 || code === 0x22 || code < 0x20 || code > 0x7e) {
+			output += value.slice(runStart, index) + PERCENT_ESCAPES[code];
+			runStart = index + 1;
+		}
+	}
+	return `${output}${value.slice(runStart)}"`;
+}
+
+/**
+ * Serializes a Display String carrying non-ASCII text through its UTF-8 octets.
+ *
+ * @param value - The Unicode text
+ * @param state - The serialization in progress, its path at the value
+ * @returns The text
+ */
+function serializeDisplayOctets(value: string, state: State): string {
+	if (LONE_SURROGATE.test(value)) return reject(state, "Display String has an unpaired surrogate");
 	let output = '%"';
 	for (let octet of UTF8.encode(value)) {
 		if (octet === 0x25 || octet === 0x22 || octet < 0x20 || octet > 0x7e) {
-			output += `%${octet.toString(16).padStart(2, "0")}`;
+			output += PERCENT_ESCAPES[octet];
 		} else {
 			output += String.fromCharCode(octet);
 		}
