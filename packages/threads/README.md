@@ -208,7 +208,7 @@ Each handler file is also imported once on the calling thread, where the runner 
 
 ## Pattern: Render a Social Card on a Thread
 
-Drawing and encoding a 1200×630 card takes long enough to stall other requests, so the handler does both on a thread. It answers the PNG as a `Blob`, which a `Response` sends as is, and loads the font once per thread, on its first run.
+Drawing and encoding a 1200×630 card takes long enough to stall other requests, so the handler does both on a thread. It already runs on one, so it renders the canvas with `thread: false`. It answers the PNG as a `Blob`, which a `Response` sends as is, and loads the font once per thread, on its first run.
 
 ```typescript
 // tasks/index.ts
@@ -250,7 +250,8 @@ export default createTask(import.meta.url, taskset.cards.render, async (title) =
 		align: "center",
 		paint: color("#f4f4f6"),
 	});
-	return unwrap(await encode(canvas.toImage()).blob());
+	let image = unwrap(await canvas.render({ thread: false }));
+	return unwrap(await encode(image).blob());
 });
 ```
 
