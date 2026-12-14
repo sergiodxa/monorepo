@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-13
+**Accepted** - 2026-12-13
 
 ## Background
 
