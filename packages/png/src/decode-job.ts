@@ -355,6 +355,7 @@ async function unfilter(
 	let j = 0;
 	let previous: Uint8Array | undefined;
 	let reported = 0;
+	let used = 0;
 
 	/** Rows finished but not yet reported, from the top; Adam7 reports only once all are done. */
 	function report(): void {
@@ -425,6 +426,7 @@ async function unfilter(
 				return failure(aborted(signal));
 			}
 		}
+		used += offset;
 	}
 	if (passIndex < all.length) {
 		return failure(
@@ -433,8 +435,7 @@ async function unfilter(
 	}
 	let from = header.interlaced ? 0 : reported;
 	if (sink && from < header.height) sink.rows(from, header.height - from);
-	await inflated.drain();
-	return success(undefined);
+	return await inflated.drain(used);
 }
 
 /** Waits for every `IDAT` piece, then reinflates them; `undefined` when they have no valid end. */
@@ -509,14 +510,30 @@ class Inflated {
 	}
 
 	/**
-	 * Reads the rest once every row is decoded, so the feeder's writes go through and it reads
-	 * the chunks to `IEND`; the checksum and any bytes past the zlib stream go unchecked.
+	 * Reads the rest once every row is decoded, so the feeder reads the chunks to `IEND`. A
+	 * failure here meets the same rule as one before the last row, whichever comes first being a
+	 * matter of timing: the file decodes only if its data reinflates to the `used` bytes.
+	 *
+	 * @param used - The inflated bytes the rows took
 	 */
-	async drain(): Promise<void> {
+	async drain(used: number): Promise<Result<void, ImageError>> {
 		for (;;) {
 			let read = await wrap(() => this.#reader.read());
-			if (isFailure(read) || read.data.done) return;
+			if (isFailure(read)) {
+				let recovered = await this.#recovered(read.error);
+				if (isFailure(recovered)) return recovered;
+				continue;
+			}
+			if (read.data.done) break;
+			let length = read.data.value.length;
+			let skipped = Math.min(this.#skip, length);
+			this.#skip -= skipped;
+			this.#received += length - skipped;
 		}
+		if (this.#received - this.#skip >= used) return success(undefined);
+		return failure(
+			new ImageError("png", "truncated", "The image data ends before its last scanline"),
+		);
 	}
 
 	/** Stops the inflater. */
