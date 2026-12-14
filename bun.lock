@@ -3323,6 +3323,7 @@
       "dependencies": {
         "@sdxc/image": "workspace:*",
         "@sdxc/result": "workspace:*",
+        "@sdxc/threads": "workspace:*",
       },
       "devDependencies": {
         "@graysonlang/slim-webp-enc": "1.4.0",
