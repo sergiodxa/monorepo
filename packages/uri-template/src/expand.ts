@@ -8,7 +8,7 @@
  */
 import type { Result } from "@sdxc/result";
 
-import { failure, isFailure, success } from "@sdxc/result";
+import { failure, success } from "@sdxc/result";
 
 import type { Expression, OperatorRules, TemplatePart, VariableSpec } from "./syntax.js";
 
@@ -34,12 +34,6 @@ export type VariableValue =
 /** Values by variable name. */
 export type Variables = Readonly<Record<string, VariableValue>>;
 
-/** A defined value, normalized: a string, a list, or ordered key/value pairs. */
-type Defined =
-	| { kind: "string"; value: string }
-	| { kind: "list"; items: string[] }
-	| { kind: "pairs"; pairs: [string, string][] };
-
 /**
  * Expands `parts` with `variables`.
  *
@@ -52,90 +46,125 @@ export function expandParts(
 	variables: Variables,
 ): Result<string, UriTemplateError> {
 	let out = "";
-	for (let part of parts) {
+	for (let index = 0; index < parts.length; index++) {
+		let part = parts[index] as TemplatePart;
 		if (typeof part === "string") {
 			out += part;
 			continue;
 		}
 		let expanded = expandExpression(part, variables);
-		if (isFailure(expanded)) return expanded;
-		out += expanded.data;
+		if (typeof expanded !== "string") {
+			return failure(
+				new UriTemplateError(
+					part.offset,
+					`The prefix modifier on "${expanded.name}" needs a string value`,
+				),
+			);
+		}
+		out += expanded;
 	}
 	return success(out);
 }
 
-/** Appendix A for one expression: each defined variable expanded, joined by the separator. */
-function expandExpression(
-	expression: Expression,
-	variables: Variables,
-): Result<string, UriTemplateError> {
+/**
+ * Appendix A for one expression: each defined variable expanded, joined by the separator, or
+ * the variable whose prefix modifier met a list or associative array.
+ */
+function expandExpression(expression: Expression, variables: Variables): string | VariableSpec {
 	let rules = OPERATORS[expression.operator];
-	let items: string[] = [];
-	for (let spec of expression.variables) {
-		let value = normalize(Object.hasOwn(variables, spec.name) ? variables[spec.name] : undefined);
-		if (value === null) continue;
-		if (spec.prefix !== null && value.kind !== "string") {
-			return failure(
-				new UriTemplateError(
-					expression.offset,
-					`The prefix modifier on "${spec.name}" needs a string value`,
-				),
-			);
+	let specs = expression.variables;
+	let out = "";
+	let written = false;
+	for (let index = 0; index < specs.length; index++) {
+		let spec = specs[index] as VariableSpec;
+		let value = variables[spec.name];
+		if (value === undefined || value === null || !Object.hasOwn(variables, spec.name)) continue;
+		let text: string;
+		if (typeof value !== "object") {
+			text = expandString(spec, typeof value === "string" ? value : String(value), rules);
+		} else if (Array.isArray(value)) {
+			if (value.length === 0) continue;
+			if (spec.prefix !== null) return spec;
+			text = isPairs(value)
+				? expandPairs(spec, value as readonly (readonly [string, Scalar])[], rules)
+				: expandList(spec, value as readonly Scalar[], rules);
+		} else {
+			let pairs = Object.entries(value as Readonly<Record<string, Scalar>>);
+			if (pairs.length === 0) continue;
+			if (spec.prefix !== null) return spec;
+			text = expandPairs(spec, pairs, rules);
 		}
-		items.push(expandVariable(spec, value, rules));
+		out += (written ? rules.separator : rules.first) + text;
+		written = true;
 	}
-	return success(items.length === 0 ? "" : rules.first + items.join(rules.separator));
+	return out;
 }
 
-/** One defined variable as its operator writes it. */
-function expandVariable(spec: VariableSpec, value: Defined, rules: OperatorRules): string {
-	let encode = (text: string) => encodeValue(text, rules.allowReserved);
-	/** `name=value` for named operators, with the operator's form for an empty value. */
-	let named = (name: string, text: string) => {
-		if (!rules.named) return text;
-		return text === "" ? name + rules.ifEmpty : `${name}=${text}`;
-	};
-
-	if (value.kind === "string") {
-		let text = value.value;
-		if (spec.prefix !== null) text = Array.from(text).slice(0, spec.prefix).join("");
-		return named(spec.name, encode(text));
+/** Whether every item of a list is a `[key, value]` pair, which makes it an associative array. */
+function isPairs(list: readonly unknown[]): boolean {
+	for (let index = 0; index < list.length; index++) {
+		let item = list[index];
+		if (!Array.isArray(item) || item.length !== 2) return false;
 	}
-	if (!spec.explode) {
-		let items =
-			value.kind === "list"
-				? value.items.map(encode)
-				: value.pairs.flatMap(([key, item]) => [encode(key), encode(item)]);
-		return named(spec.name, items.join(","));
-	}
-	if (value.kind === "list") {
-		return value.items.map((item) => named(spec.name, encode(item))).join(rules.separator);
-	}
-	return value.pairs
-		.map(([key, item]) =>
-			rules.named ? named(encode(key), encode(item)) : `${encode(key)}=${encode(item)}`,
-		)
-		.join(rules.separator);
+	return true;
 }
 
-/** A value as one of the three kinds, or `null` when section 2.3 counts it as undefined. */
-function normalize(value: VariableValue): Defined | null {
-	if (value === null || value === undefined) return null;
-	if (typeof value !== "object") return { kind: "string", value: String(value) };
-	if (Array.isArray(value)) {
-		if (value.length === 0) return null;
-		if (value.every((item) => Array.isArray(item) && item.length === 2)) {
-			let pairs = (value as readonly (readonly [string, Scalar])[]).map(
-				([key, item]): [string, string] => [key, String(item)],
-			);
-			return { kind: "pairs", pairs };
-		}
-		return { kind: "list", items: (value as readonly Scalar[]).map(String) };
+/** `name=value` for named operators, with the operator's form for an empty value. */
+function named(name: string, text: string, rules: OperatorRules): string {
+	if (!rules.named) return text;
+	return text === "" ? name + rules.ifEmpty : `${name}=${text}`;
+}
+
+/** A string value, cut to its prefix length in code points when the variable has one. */
+function expandString(spec: VariableSpec, value: string, rules: OperatorRules): string {
+	let text = spec.prefix !== null && value.length > spec.prefix ? cut(value, spec.prefix) : value;
+	return named(spec.name, encodeValue(text, rules.allowReserved), rules);
+}
+
+/** The first `count` code points of `value`, a lone surrogate counting as one. */
+function cut(value: string, count: number): string {
+	let end = 0;
+	for (let taken = 0; taken < count && end < value.length; taken++) {
+		let code = value.charCodeAt(end);
+		let next = value.charCodeAt(end + 1);
+		end += code >= 0xd800 && code <= 0xdbff && next >= 0xdc00 && next <= 0xdfff ? 2 : 1;
 	}
-	let entries = Object.entries(value as Record<string, Scalar>);
-	if (entries.length === 0) return null;
-	return {
-		kind: "pairs",
-		pairs: entries.map(([key, item]): [string, string] => [key, String(item)]),
-	};
+	return value.slice(0, end);
+}
+
+/** A list: its items joined by `,`, or with `*` each item as its own named or separated item. */
+function expandList(spec: VariableSpec, items: readonly Scalar[], rules: OperatorRules): string {
+	let out = "";
+	for (let index = 0; index < items.length; index++) {
+		let text = encodeValue(String(items[index]), rules.allowReserved);
+		if (!spec.explode) out += index === 0 ? text : `,${text}`;
+		else {
+			let item = named(spec.name, text, rules);
+			out += index === 0 ? item : rules.separator + item;
+		}
+	}
+	return spec.explode ? out : named(spec.name, out, rules);
+}
+
+/**
+ * An associative array: keys and values alternating with `,`, or with `*` each member as
+ * `key=value`, named by its key for the named operators.
+ */
+function expandPairs(
+	spec: VariableSpec,
+	pairs: readonly (readonly [string, Scalar])[],
+	rules: OperatorRules,
+): string {
+	let out = "";
+	for (let index = 0; index < pairs.length; index++) {
+		let [rawKey, rawValue] = pairs[index] as readonly [string, Scalar];
+		let key = encodeValue(String(rawKey), rules.allowReserved);
+		let text = encodeValue(String(rawValue), rules.allowReserved);
+		if (!spec.explode) out += index === 0 ? `${key},${text}` : `,${key},${text}`;
+		else {
+			let item = rules.named ? named(key, text, rules) : `${key}=${text}`;
+			out += index === 0 ? item : rules.separator + item;
+		}
+	}
+	return spec.explode ? out : named(spec.name, out, rules);
 }
