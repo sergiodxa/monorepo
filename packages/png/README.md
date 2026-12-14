@@ -194,8 +194,8 @@ Both come from `@sdxc/png`; `Image`, `ImageInfo`, `ImageBand` and `ImageError` c
 ## Pattern: A Small Indexed PNG for a Flat Card
 
 An antialiased card holds thousands of colors, too many for the default palette. `quantize`
-reduces them first, and `encode` writes the result at 8 bits per pixel or fewer instead of 24 or
-32. Compare sizes on your own cards, since a smooth gradient can compress better as truecolor.
+reduces them first, and `encode` writes the result at 8 bits per pixel or fewer, against 24 or
+32 for truecolor. Compare sizes on your own cards: a smooth gradient can compress better unreduced.
 
 ```typescript
 import type { Image } from "@sdxc/image";
