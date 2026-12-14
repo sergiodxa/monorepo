@@ -8,7 +8,18 @@
 import { describe, expect, test } from "vitest";
 
 import { inspect } from "./inspect.js";
-import { Hex, Name, ObjectTable, Raw, Text, name, num, serialize, writeFile } from "./objects.js";
+import {
+	Hex,
+	Name,
+	ObjectTable,
+	Raw,
+	Text,
+	concat,
+	name,
+	num,
+	serialize,
+	writeFile,
+} from "./objects.js";
 
 describe("num", () => {
 	test("writes at most four decimals with no exponent or negative zero", () => {
@@ -61,7 +72,7 @@ describe("writeFile", () => {
 			data: new Uint8Array([1, 2, 3]),
 		});
 		table.set(root, { Type: new Name("Catalog"), Data: stream });
-		let file = inspect(writeFile(table, root, null));
+		let file = inspect(concat(writeFile(table, root, null)));
 		expect(file.text.startsWith("%PDF-1.7\n")).toBe(true);
 		expect(file.xrefValid).toBe(true);
 		expect(file.trailer).toBe("<< /Size 3 /Root 1 0 R >>");
@@ -73,7 +84,7 @@ describe("writeFile", () => {
 		let table = new ObjectTable();
 		let root = table.allocate();
 		table.allocate();
-		let file = inspect(writeFile(table, root, null));
+		let file = inspect(concat(writeFile(table, root, null)));
 		expect(file.objects.get(2)?.head).toBe("null");
 	});
 });

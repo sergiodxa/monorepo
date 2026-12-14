@@ -5,10 +5,33 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { inspect, pageContents } from "./inspect.js";
+import { concat } from "./objects.js";
 import { PDF } from "./pdf.js";
+
+/**
+ * Counts timer callbacks while `work` runs, so a test sees whether the work let other tasks
+ * in. Each tick schedules the next with `setTimeout`, which only fires on a fresh turn.
+ */
+async function ticksDuring(work: () => Promise<unknown>): Promise<number> {
+	let ticks = 0;
+	let running = true;
+	let tick = () => {
+		if (!running) return;
+		ticks += 1;
+		setTimeout(tick, 0);
+	};
+	setTimeout(tick, 0);
+	await work();
+	running = false;
+	return ticks;
+}
 
 /** The object whose head matches `pattern`. */
 function find(file: ReturnType<typeof inspect>, pattern: RegExp): string {
@@ -83,10 +106,33 @@ describe("PDF", () => {
 		expect(await draw()).toEqual(await draw());
 	});
 
-	test("streams the same bytes it answers", async () => {
+	test("streams the same bytes it answers, one object per chunk", async () => {
 		let pdf = new PDF();
 		pdf.page().line({ from: [0, 0], to: [1, 1] });
-		let streamed = new Uint8Array(await new Response(pdf.stream()).arrayBuffer());
-		expect(streamed).toEqual(await pdf.bytes());
+		pdf.page().line({ from: [0, 0], to: [2, 2] });
+		let chunks: Uint8Array[] = [];
+		for await (let chunk of pdf.stream()) chunks.push(chunk);
+		expect(chunks.length).toBeGreaterThan(5);
+		expect(concat(chunks)).toEqual(await pdf.bytes());
+	});
+
+	test("lets other tasks run while it writes a long document", async () => {
+		let inter = new Uint8Array(
+			readFileSync(join(import.meta.dirname, "../../font/src/fixtures/inter-regular.ttf")),
+		);
+		let pdf = new PDF();
+		let font = unwrap(pdf.font(inter));
+		for (let index = 0; index < 400; index++) {
+			let page = pdf.page();
+			for (let line = 0; line < 40; line++) {
+				page.text(`Line ${line} of page ${index}, AVATAR WAVY Tower`, {
+					x: 40,
+					y: 40 + line * 14,
+					font,
+					size: 10,
+				});
+			}
+		}
+		expect(await ticksDuring(() => pdf.bytes())).toBeGreaterThan(1);
 	});
 });

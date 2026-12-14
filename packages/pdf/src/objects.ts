@@ -207,9 +207,9 @@ export function hex(bytes: Uint8Array): string {
  * @param table - The document's objects.
  * @param root - The catalog.
  * @param info - The document information dictionary, when the document has metadata.
- * @returns The file's bytes.
+ * @returns The file in order, as the chunks it was written in.
  */
-export function writeFile(table: ObjectTable, root: Ref, info: Ref | null): Uint8Array {
+export function writeFile(table: ObjectTable, root: Ref, info: Ref | null): Uint8Array[] {
 	let encoder = new TextEncoder();
 	let chunks: Uint8Array[] = [];
 	let offset = 0;
@@ -237,7 +237,7 @@ export function writeFile(table: ObjectTable, root: Ref, info: Ref | null): Uint
 	let trailer: Dict = { Size: offsets.length + 1, Root: root, Info: info ?? undefined };
 	lines.push(`trailer\n${serialize(trailer)}\nstartxref\n${xref}\n%%EOF\n`);
 	push(encoder.encode(lines.join("")));
-	return concat(chunks);
+	return chunks;
 }
 
 /**
@@ -283,16 +283,44 @@ function isStream(object: Value | Stream): object is Stream {
 	);
 }
 
+/** A zlib compressor fed in pieces, for data produced a batch at a time. */
+export interface Deflater {
+	/**
+	 * Queues a piece, which must not change afterwards; resolves once the compressor can take
+	 * the next one, so a producer keeps one piece in flight while it builds the next.
+	 */
+	write(chunk: Uint8Array): Promise<void>;
+	/** Ends the input and resolves to the whole compressed stream. */
+	finish(): Promise<Uint8Array>;
+}
+
 /**
- * Compresses bytes to the zlib format a `FlateDecode` filter reads, through the platform's
- * `CompressionStream`.
+ * A compressor writing the zlib format a `FlateDecode` filter reads, through the platform's
+ * `CompressionStream`, so the work runs wherever the runtime runs its compression.
+ */
+export function deflater(): Deflater {
+	let stream = new CompressionStream("deflate");
+	let writer = stream.writable.getWriter();
+	let output = new Response(stream.readable).arrayBuffer();
+	return {
+		write(chunk) {
+			writer.write(chunk as Uint8Array<ArrayBuffer>).catch(() => undefined);
+			return writer.ready;
+		},
+		async finish() {
+			writer.close().catch(() => undefined);
+			return new Uint8Array(await output);
+		},
+	};
+}
+
+/**
+ * Compresses bytes to the zlib format a `FlateDecode` filter reads.
  *
  * @param bytes - The uncompressed stream data.
  */
 export async function deflate(bytes: Uint8Array): Promise<Uint8Array> {
-	let stream = new CompressionStream("deflate");
-	let writer = stream.writable.getWriter();
-	writer.write(bytes as Uint8Array<ArrayBuffer>).catch(() => undefined);
-	writer.close().catch(() => undefined);
-	return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+	let compressor = deflater();
+	compressor.write(bytes).catch(() => undefined);
+	return await compressor.finish();
 }

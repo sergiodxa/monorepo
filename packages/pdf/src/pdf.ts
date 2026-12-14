@@ -8,6 +8,7 @@
  */
 import type { Result } from "@sdxc/result";
 
+import { createSlicer } from "@sdxc/image";
 import { isSuccess } from "@sdxc/result";
 
 import type { Canvas } from "./canvas.js";
@@ -30,7 +31,7 @@ import type { TextOptions as TextStyle } from "./text.js";
 import { embedFont } from "./font.js";
 import { loadImage } from "./image.js";
 import { linkAnnotation } from "./link.js";
-import { Name, ObjectTable, Text, deflate, writeFile } from "./objects.js";
+import { Name, ObjectTable, Text, concat, deflate, writeFile } from "./objects.js";
 import { Page } from "./page.js";
 import { layoutParagraph } from "./paragraph.js";
 
@@ -44,6 +45,9 @@ const PAGE_SIZES = {
 
 /** The `Producer` every document names in its information dictionary. */
 const PRODUCER = "@sdxc/pdf";
+
+/** Encodes page content, which is ASCII since names and strings escape everything else. */
+const ENCODER = new TextEncoder();
 
 /**
  * A PDF document drawn through explicit calls: register fonts and images, add pages, place
@@ -122,23 +126,39 @@ export class PDF {
 		return new Page(canvas);
 	}
 
-	/** The finished document as a stream, for a `Response` body. */
+	/**
+	 * The finished document as a stream, for a `Response` body. Each object is a chunk of its
+	 * own, so the file is never copied into one buffer.
+	 */
 	stream(): ReadableStream<Uint8Array> {
-		let bytes = () => this.bytes();
+		let chunks: Uint8Array[] | undefined;
+		let index = 0;
 		return new ReadableStream<Uint8Array>({
-			async start(controller) {
-				controller.enqueue(await bytes());
-				controller.close();
+			pull: async (controller) => {
+				chunks ??= await this.#write();
+				let chunk = chunks[index++];
+				if (chunk === undefined) controller.close();
+				else controller.enqueue(chunk);
 			},
 		});
 	}
 
 	/** The finished document's bytes. Reflects every page as drawn when it is called. */
 	async bytes(): Promise<Uint8Array> {
+		return concat(await this.#write());
+	}
+
+	/**
+	 * Writes the document as the chunks of its file. Fonts are subset first, so page content
+	 * can name the embedded glyph ids; each page's content is built in turn with a yield
+	 * whenever the budget is spent, and every deflate runs alongside the rest.
+	 */
+	async #write(): Promise<Uint8Array[]> {
 		let table = new ObjectTable();
 		let catalog = table.allocate();
 		let pages = table.allocate();
 		let info = table.allocate();
+		let slicer = createSlicer("pdf");
 
 		let usedFonts = new Set(this.#pages.flatMap((page) => [...page.fonts]));
 		let fontRefs = new Map<EmbeddedFont, Ref>();
@@ -151,14 +171,21 @@ export class PDF {
 			if (usedImages.has(image)) imageRefs.set(image, await image.write(table));
 		}
 
-		let kids: Ref[] = [];
+		let contents: Promise<Uint8Array>[] = [];
 		for (let page of this.#pages) {
+			let content = page.ops.map((op) => (typeof op === "string" ? op : op())).join("\n");
+			contents.push(deflate(ENCODER.encode(content)));
+			if (slicer.due(0)) await slicer.yield();
+		}
+		let compressed = await Promise.all(contents);
+
+		let kids: Ref[] = [];
+		for (let [index, page] of this.#pages.entries()) {
 			let ref = table.allocate();
 			kids.push(ref);
-			let content = page.ops.map((op) => (typeof op === "string" ? op : op())).join("\n");
-			let contents = table.add({
+			let contentRef = table.add({
 				dict: { Filter: new Name("FlateDecode") },
-				data: await deflate(new TextEncoder().encode(content)),
+				data: compressed[index] ?? new Uint8Array(0),
 			});
 			let annots = page.links.map((area) => table.add(linkAnnotation(area)));
 			let fonts = Object.fromEntries([...page.fonts].map((f) => [f.resource, fontRefs.get(f)]));
@@ -171,7 +198,7 @@ export class PDF {
 					Font: page.fonts.size > 0 ? fonts : undefined,
 					XObject: page.images.size > 0 ? images : undefined,
 				},
-				Contents: contents,
+				Contents: contentRef,
 				Annots: annots.length > 0 ? annots : undefined,
 			});
 		}
