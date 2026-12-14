@@ -91,7 +91,7 @@ describe("streaming", () => {
 	test("lossy bands cover the image in order, in more than one band", async () => {
 		let bytes = await fixture("lossy-low.webp");
 		let whole = unwrap(await decode(bytes).image());
-		let bands = await collect(decode(bytes, { budget: 0 }).bands());
+		let bands = await collect(decode(bytes, { budget: 0, thread: false }).bands());
 		expect(bands.length).toBeGreaterThan(1);
 		let y = 0;
 		for (let band of bands) {
@@ -108,7 +108,7 @@ describe("streaming", () => {
 
 	test("a lossless image publishes its rows once, as one band", async () => {
 		let bytes = await fixture("lossless-z9.webp");
-		let bands = await collect(decode(bytes, { budget: 0 }).bands());
+		let bands = await collect(decode(bytes, { budget: 0, thread: false }).bands());
 		let image = unwrap(await decode(bytes).image());
 		expect(bands.map((band) => [band.y, band.height])).toEqual([[0, image.height]]);
 	});

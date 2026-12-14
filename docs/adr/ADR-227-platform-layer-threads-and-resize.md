@@ -228,6 +228,41 @@ alternating, median milliseconds with the worst run in parentheses for the block
   `render()` and pdf's image work need tasks of their own, which `@sdxc/image/thread` does not
   cover yet.
 
+As built for `@sdxc/webp`, the second codec on the pool:
+
+- The cuts are lower than JPEG's, because WebP does more work per pixel: a decode of 0.1
+  megapixels or more (about 1.7 ms, lossy or lossless) and an encode of 32 768 pixels or more
+  (about 1 ms at effort 0, 3 ms at the default effort 4) go to the pool.
+- The header reader parses RIFF and the first chunk with the same `VP8 ` frame tag, `VP8L`
+  header and `VP8X` canvas readers the decoder uses, waiting for the `ICCP` chunk a `VP8X`
+  declares. An extended file whose declared Exif or XMP has not arrived with the header, as
+  when a stream stores them after the image, decodes inline, where the decoder adds them to the
+  header once the file ends.
+- The encoder reads the whole image before encoding, so a thread gets every band before it
+  starts, and sends the file back in one chunk.
+
+Measured the same way, median milliseconds with the worst run in parentheses for the block:
+
+| Job (Bun 1.4.5 / Node 26.15.0)       | Wall inline | Wall threaded | Longest block inline  | Longest block threaded |
+| ------------------------------------ | ----------- | ------------- | --------------------- | ---------------------- |
+| decode card 1200 × 630, lossy        | 15.1 / 13.1 | 12.8 / 13.1   | 8.5 (16) / 7.1 (15)   | 1.2 (17) / 0.5 (1.1)   |
+| decode photo 2400 × 1029, lossy      | 69.1 / 62.0 | 74.2 / 60.9   | 16.1 (19) / 12.7 (17) | 3.6 (14) / 0.8 (1.0)   |
+| decode card, lossless                | 12.0 / 13.8 | 11.9 / 12.4   | 3.3 (7.0) / 3.1 (7.9) | 1.2 (6.2) / 0.5 (1.9)  |
+| encode card, q80 effort 0            | 26.8 / 26.2 | 25.6 / 27.5   | 11.3 (16) / 10.4 (16) | 0.3 (1.4) / 0.5 (0.8)  |
+| encode card, q80                     | 77.5 / 93.3 | 78.2 / 90.6   | 6.4 (9.3) / 8.8 (13)  | 0.2 (0.7) / 0.5 (0.7)  |
+| encode card, lossless                | 189 / 297   | 216 / 293     | 67 (69) / 88 (99)     | 1.5 (5.4) / 0.6 (13)   |
+| encode photo, q80                    | 477 / 589   | 432 / 501     | 48 (70) / 48 (71)     | 0.9 (6.4) / 7.9 (8.9)  |
+| 10 photo decodes at once, total wall | 684 / 602   | 247 / 239     |                       |                        |
+| p95 of a trivial request during them | 84 / 68     | 6.3 / 1.7     |                       |                        |
+| 10 card encodes at once, total wall  | 742 / 1083  | 305 / 373     |                       |                        |
+| p95 of a trivial request during them | 60 / 111    | 3.7 / 1.5     |                       |                        |
+
+- Inline, the lossless encoder and the lossy encoder's whole-image steps block for 48–99 ms
+  between yields, well past the 8 ms budget; on a thread the calling thread stays under 1 ms at
+  the median, which makes the pool the default for nearly every encode.
+- Ten concurrent jobs finish 2.4–2.9× sooner on the shared pool, and a request served meanwhile
+  waits 1.5–6 ms at p95 instead of 60–111 ms.
+
 ### 4. `@sdxc/image/resize` scales images with a filter that does not alias
 
 Resizing ships as a subpath of `@sdxc/image` rather than its own package

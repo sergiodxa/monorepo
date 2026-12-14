@@ -10,7 +10,8 @@ npm add @sdxc/webp
 
 Pixels and errors are the shared types of [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image),
 and failures are values from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result); both
-install alongside. It runs in Workers, Bun, Node and the browser.
+install alongside, as does `@sdxc/threads`, which runs large jobs on a thread. It runs in Workers,
+Bun, Node and the browser.
 
 ## Usage
 
@@ -120,7 +121,7 @@ From `@sdxc/webp/encode`. Readers over a lossy VP8 file by default, or a lossles
   (2 at 0), with fully transparent and opaque pixels exact
 - `options.metadata`: `"keep"` copies an RGB ICC profile and the Exif block, without its GPS
   directory, from a `DecodedImage`; `"strip"` (default) writes neither
-- `options.signal`, `options.budget`: see [Run options](#run-options)
+- `options.signal`, `options.budget`, `options.thread`: see [Run options](#run-options)
 
 A lossy file stores alpha in an `ALPH` chunk. A lossless file uses a palette for 256 colors or
 fewer, else subtract-green, per-block predictors and cross-color, with LZ77 and a color cache.
@@ -166,6 +167,26 @@ Every promise resolves to a `Result`, so none rejects; `stream()` and `bands()` 
   the end
 - `maxPixels`: the largest canvas `decode` allocates, default `100_000_000`; a larger header fails
   with `"unsupported"`, and `Infinity` lifts it up to the decoder's own 2²⁸ pixels
+- `thread`: `false` runs here, in slices; `true` on the shared pool of
+  [`@sdxc/threads`](https://www.npmjs.com/package/@sdxc/threads); a `Pool` on that pool. Unset, a
+  decode of 0.1 megapixels or more and an encode of 32 768 pixels (181 × 181) or more run on a
+  thread where the runtime has threads
+
+On a thread the same decoder and encoder run unsliced, and rows, events, aborts and errors reach
+the readers as they do inline, so the calling thread stays free:
+
+```typescript
+import { Pool } from "@sdxc/threads";
+
+let icon = encode(small, { thread: true }); // always on the shared pool
+let preview = decode(bytes, { thread: false }); // always here, in slices
+let poster = encode(image, { lossless: true, thread: new Pool({ size: 2 }) }); // a pool of your own
+```
+
+A bundle keeps the threads only when it splits dynamic imports into chunks (`bun build
+--splitting`, esbuild `--splitting`, Vite), since a thread loads the codec's handler file by its
+URL. In a single-file bundle, and on Cloudflare Workers, every job runs inline. An extended file
+streamed with its Exif or XMP after the image decodes inline, so its header gains them at the end.
 
 ### Errors
 
@@ -183,7 +204,7 @@ Every reader resolves to a `Result` whose failure is an `ImageError` with `forma
 ### Types
 
 - `WebP.Image`: `Image` plus `animated: boolean`
-- `WebP.EncodeOptions`: the `encode` options above, without `signal` and `budget`
+- `WebP.EncodeOptions`: the `encode` options above, without `signal`, `budget` and `thread`
 - `WebP.Codec`: the type of `webp`
 
 All come from `@sdxc/webp`; `Image`, `ImageInfo`, `ImageBand` and `ImageError` come from
