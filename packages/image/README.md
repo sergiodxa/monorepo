@@ -8,20 +8,33 @@ The image type and codec contract PNG, JPEG and WebP implement, with content-sni
 npm add @sdxc/image
 ```
 
-Install the format packages you read alongside it, such as
-[`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png). Failures are values from
+Install the format packages you read alongside it:
+[`@sdxc/jpeg`](https://www.npmjs.com/package/@sdxc/jpeg),
+[`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png) and
+[`@sdxc/webp`](https://www.npmjs.com/package/@sdxc/webp). Failures are values from
 [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result).
 
 ## Usage
+
+The package has four entry points:
+
+| Entry point             | Exports                                                           |
+| ----------------------- | ----------------------------------------------------------------- |
+| `@sdxc/image`           | `Images`, `DecodedImage`, `EncodedImage`, `ImageError`, the types |
+| `@sdxc/image/transform` | crops, rotations, filters, tone and color operations, `quantize`  |
+| `@sdxc/image/resize`    | `resize`                                                          |
+| `@sdxc/image/analyze`   | colors, histograms, placeholders and perceptual hashes            |
 
 ### Decode whatever format the bytes are
 
 ```typescript
 import { Images } from "@sdxc/image";
+import { jpeg } from "@sdxc/jpeg";
 import { png } from "@sdxc/png";
 import { isFailure } from "@sdxc/result";
+import { webp } from "@sdxc/webp";
 
-let images = new Images([png]);
+let images = new Images([jpeg, png, webp]);
 
 let image = await images.decode(bytes).image();
 if (isFailure(image)) return new Response(image.error.message, { status: 422 });
@@ -29,356 +42,668 @@ image.data.data; // Uint8ClampedArray, straight RGBA, 8 bits per channel
 ```
 
 The codec is picked by the file's signature, never by its name or `Content-Type`. `decode`
-returns a `DecodedImage` at once, like a `Response` body, and you await the reader you want.
+returns a `DecodedImage` at once, and you await the reader you want.
 
 ### Decode a stream as it arrives
 
 ```typescript
+if (!request.body) return new Response("No image", { status: 400 });
 let decoding = images.decode(request.body, { signal: request.signal });
 let info = await decoding.info(); // as soon as the header arrives
 for await (let band of decoding) draw(band); // rows from the top as they decode
-let image = await decoding.image(); // every pixel
+let image = await decoding.image(); // every pixel; the work ran once
 ```
 
-`decode` takes a `Uint8Array`, an `ArrayBuffer`, a `Blob` or `File`, a `ReadableStream`, or any
-async iterable of `Uint8Array` chunks, so a Node stream (`fs.createReadStream(path)`) needs no
-adapter.
-
-Readers can be called any number of times, in any order; the work runs once. A decode read only
-through `info()` pauses after the header, so `images.decode(response.body).info()` sizes a remote
-image from its first bytes. A later `image()` or `bands()` resumes it from there, and aborting
-the signal cancels the stream.
-
-### Follow progress with events
-
-`DecodedImage` and `EncodedImage` are `EventTarget`s: a decode dispatches `header`, `progress`,
-`load` and `error`, an encode `progress`, `load` and `error`. Listeners take the standard
-options, so the request's signal removes them when the client goes away:
+### Transform, resize and encode
 
 ```typescript
-let decoding = images.decode(request.body, { signal: request.signal });
-decoding.addEventListener("progress", (event) => report(event.rows / event.height), {
-	signal: request.signal,
-});
+import { resize } from "@sdxc/image/resize";
+import { orient, sharpen } from "@sdxc/image/transform";
+import { decode } from "@sdxc/jpeg/decode";
+import { encode } from "@sdxc/webp/encode";
+
+export function thumbnail(upload: Blob): Response {
+	let photo = orient(decode(upload));
+	let thumb = sharpen(resize(photo, { width: 420 }));
+	return new Response(encode(thumb, { quality: 80 }).stream(), {
+		headers: { "content-type": "image/webp" },
+	});
+}
 ```
 
-The signal given to `decode` or `encode` stops the work; a listener's signal only removes the
-listener. To stop listening once the work is done, combine the request's signal with your own
-controller:
+Every operation takes an `Image` or a `DecodedImage` and returns a `DecodedImage`, so they nest
+and stream into the encoder band by band.
+
+### Read data from pixels
 
 ```typescript
-let listening = new AbortController();
-let signal = AbortSignal.any([request.signal, listening.signal]);
-decoding.addEventListener("progress", (event) => report(event.rows / event.height), { signal });
-decoding.addEventListener("load", () => listening.abort(), { once: true });
+import { blurhash, dominantColor } from "@sdxc/image/analyze";
+import { decode } from "@sdxc/jpeg/decode";
+
+let decoding = decode(bytes);
+let accent = await dominantColor(decoding); // Result<{ r, g, b, share } | undefined>
+let placeholder = await blurhash(decoding, { x: 4, y: 3 }); // Result<string>
 ```
 
-Adding a listener starts no work, `progress` fires at most once per slice of work, and `error`
-accompanies the readers' failure (with no listener it is ignored). `events.once(decoding,
-"load")` from `node:events` works too.
+## API
 
-### Clean up with `await using`
+### `@sdxc/image`
 
-```typescript
-await using decoding = images.decode(request.body);
-let info = await decoding.info();
-if (info.data.width > 4096) return tooLarge(); // the paused decode and its input are released
-```
+#### `new Images(codecs: ReadonlyArray<AnyImageCodec>)`
 
-Leaving the scope aborts unfinished work with an `"AbortError"` `DOMException`, releasing a
-decode paused after its header and the stream it holds; a finished decode or encode is left as
-it is.
+The codecs an app reads, tried in the order given and kept as `images.codecs`. Build one and
+share it.
 
-### Read the size of bytes in memory
+#### `images.find(bytes: Uint8Array): AnyImageCodec | undefined`
+
+The codec whose `sniff` claims the first 32 bytes.
+
+#### `images.byMimeType(type: string): AnyImageCodec | undefined`
+
+The codec for a MIME type, ignoring case and parameters, so `"image/JPEG; q=1"` finds JPEG.
+
+#### `images.probe(bytes: Uint8Array): Result<ImageInfo, ImageError>`
+
+The header's facts, read without decoding a pixel. Bytes no codec claims fail with code
+`"format"` and format `"unknown"`.
 
 ```typescript
 let info = images.probe(bytes); // Result<{ format: "png", width, height, alpha }, ImageError>
 ```
 
-### Encode through the codec
+#### `images.decode(input: DecodedImage.Input, options?: ImageCodec.RunOptions): DecodedImage`
+
+Pixels from the codec that claims the input. A stream, `Blob` or async iterable is read once a
+reader is called, sniffed from its first 32 bytes, and replayed into the codec. Unclaimed input
+fails every reader with code `"format"`.
+
+#### `DecodedImage<Decoded extends Image = Image>`
+
+A decode, returned at once like a `Response` body. Readers can be called any number of times,
+in any order; the work runs once. It is an `EventTarget`, async iterable and async disposable,
+and `result instanceof DecodedImage` tells a decode from pixels in memory.
+
+- `decoding.info(): Promise<Result<ImageInfo, ImageError>>`: the header, as soon as it
+  arrives. Read alone, the decode pauses after the header, so a remote image is sized from its
+  first bytes.
+- `decoding.bands(): ReadableStream<ImageBand>`: rows from the top as they decode, replayed from
+  the first row on every call.
+- `decoding.image(): Promise<Result<Decoded, ImageError>>`: every pixel, once the last row has
+  decoded.
+- `for await (let band of decoding)`: the bands; a failure rejects the loop with the
+  `ImageError`.
+- `await using decoding = …`: leaving the scope aborts unfinished work, releasing a decode
+  paused after its header and the stream it holds.
+
+| Event      | Class                | Carries                                  |
+| ---------- | -------------------- | ---------------------------------------- |
+| `header`   | `ImageHeaderEvent`   | `event.info`                             |
+| `progress` | `ImageProgressEvent` | `event.rows` final of `event.height`     |
+| `load`     | `Event`              | nothing; the last row is final           |
+| `error`    | `ImageErrorEvent`    | `event.error`, the readers' `ImageError` |
 
 ```typescript
-import { png } from "@sdxc/png";
-
-let bytes = await png.encode(image, { alpha: "keep" }).bytes();
-return new Response(png.encode(image).stream(), { headers: { "Content-Type": "image/png" } });
-for await (let chunk of png.encode(image)) socket.write(chunk);
-let blob = await png.encode(image).blob(); // Result<Blob, ImageError>, typed image/png
+let decoding = images.decode(upload, { signal: request.signal });
+decoding.addEventListener("progress", (event) => report(event.rows / event.height), {
+	signal: request.signal,
+});
 ```
 
-`quantize(image, { colors: 64 })` from `@sdxc/image/transform` reduces an image to a dithered
-palette, which `@sdxc/png` writes as a much smaller indexed file.
+Adding a listener starts no work, and `progress` fires at most once per slice. The signal given
+to `decode` stops the work; a listener's own signal only removes the listener.
 
-Each codec types its own options, so they are checked against the format. `encode` also takes a
-`DecodedImage`, so a transcode encodes rows while the source is still decoding.
+#### `decoded<Decoded extends Image>(image: Decoded, info?: Partial<ImageInfo>): DecodedImage<Decoded>`
 
-### Metadata, orientation and color
+An `Image` already in memory as a `DecodedImage`. The header reports `format` (default
+`"rgba"`), `alpha` (default `true`), and any `orientation` and `metadata` given.
 
-A decode's `info()` reports the Exif `orientation` (absent means 1) and the raw `metadata` the
-file carries: `exif` (a TIFF block), `icc` (an ICC profile) and `xmp`. JPEG reads them from
-`APP1`, `APP2` and `APP14`, PNG from `eXIf`, `iCCP` and XMP `iTXt` before the image data, and
-WebP from `EXIF`, `ICCP` and `XMP `; a malformed block is left out and never fails the decode.
+#### `EncodedImage`
+
+An encode, returned at once by a codec's `encode`. Like a decode it is an `EventTarget`, async
+iterable and async disposable, and its readers share one run.
+
+- `encoded.stream(): ReadableStream<Uint8Array>`: the file as the encoder writes it, replayed
+  from the first byte on every call.
+- `encoded.bytes(): Promise<Result<Uint8Array, ImageError>>`: the whole file.
+- `encoded.blob(): Promise<Result<Blob, ImageError>>`: the whole file as a `Blob` typed with
+  the codec's MIME type.
+- `for await (let chunk of encoded)`: the chunks; `await using` aborts an unfinished encode
+  and the decode feeding it.
+- Events: `progress` (`ImageEncodeProgressEvent`: `event.bytes` written, `event.rows` of
+  `event.height` read), `load` and `error`.
 
 ```typescript
-import { orient, toSRGB } from "@sdxc/image/transform";
+import { encode } from "@sdxc/png/encode";
 
-let photo = toSRGB(orient(jpeg.decode(request.body))); // upright, in sRGB
-let bytes = await jpeg.encode(photo, { metadata: "keep" }).bytes();
+let bytes = await encode(image, { alpha: "keep" }).bytes();
+let blob = await encode(image).blob(); // Result<Blob, ImageError>, typed image/png
+for await (let chunk of encode(image)) socket.write(chunk);
 ```
 
-`orient` applies all eight orientations and reports orientation 1 with its Exif rewritten to
-match. `toSRGB` converts through the profile (matrix and curve profiles such as Display P3,
-Adobe RGB and ProPhoto, gray, and lookup-table profiles) and drops `icc` from the header; an
-image with no profile, or one already in sRGB, passes through as the same pixels. A CMYK JPEG
-with an embedded CMYK profile is converted through it by the decoder itself.
+An encode of a `DecodedImage` writes rows while the source still decodes. A source that breaks
+the `Image` contract fails with code `"corrupt"` and a message naming the field.
 
-Encoders write no metadata unless asked: `metadata: "keep"` copies an RGB profile and the Exif
-block, with its GPS directory removed, from a `DecodedImage` source, so uploads lose their
-location by default. `keptMetadata(info)`, `readExifOrientation(exif)` and `withoutExifGPS(exif)`
-are exported for codec authors.
+#### `ImageCodec.RunOptions`
 
-### Share the thread and cancel
+Every decode, encode, transform, resize and analysis takes these:
 
-`decode` and `encode` take `{ signal, budget }`. The work yields to the event loop every `budget`
-milliseconds (default 8; `Infinity` runs to the end). Between slices it yields with
-`scheduler.yield()` where the runtime has it, `setImmediate` on Node and Bun, and
-`scheduler.wait(0)` (or `setTimeout(0)`) on Cloudflare Workers, so timers and other requests
-run in between; browsers without `scheduler.yield()` use a `MessageChannel` message. Aborting fails every reader with code
-`"aborted"` and the signal's reason as `cause`, and cancels the input stream, or the decode
-feeding an encode.
-
-### Limit the image size
-
-Every decode, and every transform or resize, takes `maxPixels` (default `100_000_000`, 100
-megapixels). A header, or an output size, past it fails every reader with code `"unsupported"`
-and a message like `"40000×40000 exceeds maxPixels 100000000"` before any pixel buffer is
-allocated, so a forged header cannot exhaust memory. `Infinity` lifts the limit; `probe` still
-reports the size, and encoders ignore the option.
+- `signal`: aborting fails every reader with code `"aborted"`, the signal's reason as `cause`,
+  and cancels the input stream or the decode feeding the work.
+- `budget`: milliseconds of work between yields to the event loop (default `8`); `Infinity`
+  runs to the end.
+- `maxPixels`: the most pixels a decode or an operation's output may hold (default
+  `100_000_000`). A larger header fails with code `"unsupported"` before any buffer is
+  allocated; `Infinity` lifts it. `probe` and encoders ignore it.
 
 ```typescript
-let photo = await images.decode(request.body, { maxPixels: 25_000_000 }).image();
+let photo = await images.decode(upload, { maxPixels: 25_000_000, budget: 4 }).image();
 ```
 
-## API
+Between slices the work yields with `scheduler.yield()` where the runtime has it, `setImmediate`
+on Node and Bun, `scheduler.wait(0)` on Cloudflare Workers, and a `MessageChannel` message in
+older browsers.
 
-### `Images`
+#### `ImageError`
 
-The codecs an app reads, tried in the order given. Build one and share it.
+An `Error` with the `format` of the codec that failed and a `code`. The message, and `cause`
+where there is one, carry the format's own detail.
 
-- `new Images(codecs)`
-- `find(bytes)`: the codec whose `sniff` claims the bytes, or `undefined`
-- `byMimeType(type)`: the codec for a MIME type, ignoring case and parameters
-- `probe(bytes)`: `Result<ImageInfo, ImageError>` from the header alone
-- `decode(input, { signal?, budget?, maxPixels? })`: a `DecodedImage` from a `Uint8Array`, `ArrayBuffer`,
-  `Blob`, `ReadableStream<Uint8Array>` or `AsyncIterable<Uint8Array>`; anything but bytes in
-  memory is sniffed from its first 32 bytes, which the codec then reads again
+| Code          | When                                                                |
+| ------------- | ------------------------------------------------------------------- |
+| `format`      | The bytes are not this format, or no registered codec claims them   |
+| `truncated`   | The file ends before the format says it should                      |
+| `corrupt`     | A checksum, header, coded stream or `Image` to encode is invalid    |
+| `unsupported` | A feature, an option or an image past `maxPixels` the codec refuses |
+| `aborted`     | The caller's `signal` aborted; its reason is the `cause`            |
 
-Input no codec claims fails every reader with code `"format"` and format `"unknown"`.
+#### Events
 
-### `DecodedImage` and `EncodedImage`
+- `ImageHeaderEvent`: `header`, with `info`.
+- `ImageProgressEvent`: `progress` on a decode, with `rows` and `height`.
+- `ImageEncodeProgressEvent`: `progress` on an encode, adding `bytes` written.
+- `ImageErrorEvent`: `error`, with `error`; with no listener it is ignored.
+- `ImageEventListener<E>`: a function or `handleEvent` object typed with the event it receives.
 
-Both are classes, so `result instanceof DecodedImage` tells a decode from pixels in memory. Both
-are `EventTarget`s, async iterable (each `for await` replays from the start) and async
-disposable.
+#### Metadata
 
-- `DecodedImage`: `info()`, `bands()` (a `ReadableStream<ImageBand>` replayed from the first row
-  on every call) and `image()`; `for await` yields the bands. Errors reach every reader: the
-  promises resolve to the `ImageError`, `bands()` and iteration error with it. Events: `header`
-  (`ImageHeaderEvent`, `event.info`), `progress` (`ImageProgressEvent`, `event.rows` of
-  `event.height`), `load` and `error` (`ImageErrorEvent`, `event.error`).
-- `EncodedImage`: `stream()` (replayed from the first byte on every call), `bytes()` and
-  `blob()`, a `Blob` typed with the codec's MIME type; `for await` yields the chunks. Events:
-  `progress` (`ImageEncodeProgressEvent`, `event.bytes` written and `event.rows` of
-  `event.height` read from the source, all of them for an `Image`), `load` and `error`. Errors
-  reach every reader the same way, including a source that breaks the `Image` contract (a width
-  or height that is not a positive integer, or `data` that is not a `Uint8ClampedArray` of
-  `width * height * 4` bytes), which fails with code `"corrupt"` and a message naming the field.
-- `decoded(image, { format?, alpha? })`: an `Image` already in memory as a `DecodedImage`.
+A decode's `info()` reports the Exif `orientation` (absent means 1) and the raw `metadata`
+blocks: `exif` (a TIFF structure), `icc` (an ICC profile) and `xmp`. A malformed block is left
+out and never fails the decode.
 
-### `ImageError`
+Encoders write no metadata unless asked. `metadata: "keep"` copies an RGB profile and the Exif
+block, with its GPS directory removed, from a `DecodedImage` source.
 
-An `Error` with the `format` of the codec that failed and a `code`:
+- `keptMetadata(info: ImageInfo): { icc?; exif? }`: what `metadata: "keep"` writes for a
+  source.
+- `readExifOrientation(exif: Uint8Array): ImageInfo.Orientation | undefined`: tag 0x0112, in
+  either byte order, with or without an `Exif\0\0` prefix.
+- `withoutExifGPS(exif: Uint8Array): Uint8Array | undefined`: a copy with the GPS directory
+  removed and zeroed; `undefined` for a malformed block.
+- `exifTiff(exif: Uint8Array): Uint8Array | undefined`: the TIFF structure, dropping an
+  `Exif\0\0` prefix, as a view of the same memory.
 
-| Code          | When                                                              |
-| ------------- | ----------------------------------------------------------------- |
-| `format`      | The bytes are not this format, or no registered codec claims them |
-| `truncated`   | The file ends before the format says it should                    |
-| `corrupt`     | A checksum, header, coded stream or `Image` to encode is invalid  |
-| `unsupported` | A file, an option or an image past `maxPixels` the codec refuses  |
-| `aborted`     | The caller's `signal` aborted; its reason is the `cause`          |
-
-The message, and `cause` where there is one, carry the format's own detail.
-
-### Types
-
-- `Image`: `{ width; height; data: Uint8ClampedArray }`, straight RGBA, top row first: the layout
-  of the web's [`ImageData`](https://developer.mozilla.org/en-US/docs/Web/API/ImageData)
-- `ImageInfo`: `{ format; width; height; alpha; orientation?; metadata? }`, as the header
-  declares
-- `ImageBand`: `{ y; width; height; data }`, rows from `y` laid out like `Image.data`
-- `ImageCodec<EncodeOptions, Decoded>`: `format`, `mimeType`, `extensions`, `sniff`, `probe`,
-  `decode`, and `encode` on formats that write
-- `ImageCodec.RunOptions`: `{ signal?; budget?; maxPixels? }`
-- `AnyImageCodec`: a codec of any format, as `Images` holds it
-
-### For codec authors
+#### For codec authors
 
 A codec's `decode` and `encode` return the package's readers around the codec's own work, which
-gives every format the same replay, pause after the header, abort and error behavior:
+gives every format the same replay, pause after the header, abort and error behavior.
 
 ```typescript
-decode(input, options) {
+import type { ImageCodec } from "@sdxc/image";
+
+import { checkMaxPixels, createSlicer, DecodedImage, ImageError } from "@sdxc/image";
+import { failure, isFailure, success } from "@sdxc/result";
+
+export function decodeToy(input: DecodedImage.Input, options?: ImageCodec.RunOptions) {
 	return new DecodedImage("toy", input, options, async (job) => {
-		let slicer = createSlicer("toy", { signal: job.signal, budget: job.budget });
-		// read job.input (or await job.bytes()), then:
-		let resumed = await job.header(info, image); // pauses until a reader wants pixels
+		let bytes = await job.bytes();
+		if (isFailure(bytes)) return bytes;
+		let { width, height } = readHeader(bytes.data);
+		let fits = checkMaxPixels("toy", width, height, job.maxPixels);
+		if (isFailure(fits)) return fits;
+		let image = { width, height, data: new Uint8ClampedArray(width * height * 4) };
+		let resumed = await job.header({ format: "toy", width, height, alpha: true }, image);
 		if (isFailure(resumed)) return resumed; // aborted while paused
-		job.rows(finishedRows); // after each unit; when slicer.due(pixels), await slicer.yield()
-		return success(undefined); // or failure(new ImageError("toy", "corrupt", …))
+		let slicer = createSlicer("toy", { signal: job.signal, budget: job.budget });
+		for (let y = 0; y < height; y++) {
+			if (!decodeRow(bytes.data, image, y)) {
+				return failure(new ImageError("toy", "corrupt", `Row ${y} is invalid`));
+			}
+			job.rows(y + 1);
+			if (slicer.due(width)) {
+				let next = await slicer.yield();
+				if (isFailure(next)) return next;
+			}
+		}
+		return success(undefined);
 	});
 }
 ```
 
 - `new DecodedImage(format, input, options, decoder)`: the decoder reads `job.input` or
-  `job.bytes()`, whatever kind of input the caller passed, awaits `job.header(info, image)`,
-  publishes finished rows with `job.rows(count)` and resolves to a `Result`. `job.header`
-  resolves once a reader wants pixels, or to the failure that ended the decode, which the
-  decoder returns. `job.signal` aborts on the caller's abort. Before allocating the image, check
-  its size with `checkMaxPixels(format, width, height, job.maxPixels)` and return its failure.
-  Events, iteration and disposal come with the class.
-- `new EncodedImage({ format, mimeType }, source, options, encoder)`: the encoder reads
-  `job.info()`, `job.bands()` or `job.image()` from the source and writes the file with
-  `job.write(chunk)`. It runs only for a valid source: an `Image` is checked at once, a decode
-  once its header arrives. A bare `format` string works too, leaving `blob()` untyped. A source
-  with an `image()` method is read as a decode, so a `DecodedImage` from another installed copy
-  of this package encodes too.
-- `createSlicer(format, { signal?, budget?, pixelsPerMs? })`: after each unit of work call
-  `due(pixels)`, and when it is true `await yield()`, returning its failure. A slice ends by the
-  clock or, where the clock stands still as in workerd, by `budget * pixelsPerMs` pixels
-  (default 20 000 per ms).
+  `job.bytes()`, awaits `job.header(info, image)`, publishes rows with `job.rows(count)`, and
+  resolves to a `Result`. `job.header` resolves once a reader wants pixels.
+- `new EncodedImage(codec, source, options, encoder)`: `codec` is `{ format, mimeType }` or a
+  bare format. The encoder reads `job.info()`, `job.bands()` or `job.image()` and writes with
+  `job.write(chunk)`; it runs only for a valid source.
+- `createSlicer(format: string, options?: Slicer.Options): Slicer`: after each unit call
+  `slicer.due(pixels)`, and when it is true `await slicer.yield()`. Where the clock stands
+  still, as in workerd, a slice ends after `budget * pixelsPerMs` pixels (default 20 000/ms).
+- `checkMaxPixels(format, width, height, maxPixels?): Result<void, ImageError>`: the
+  `maxPixels` check, run before allocating. `DEFAULT_MAX_PIXELS` is `100_000_000`.
 
-## `@sdxc/image/transform`
+A source with an `image()` method is read as a decode, so a `DecodedImage` from another
+installed copy of this package encodes too.
 
-Operations that take an `Image` or a `DecodedImage` and return a `DecodedImage` at once, so they
-nest, stream where they can, take `{ signal, budget }`, and fail through the readers: an option
-out of range fails with code `"unsupported"`, a broken `Image` with `"corrupt"`, a failed source
-with its own error.
+#### Types
+
+- `Image`: `{ width; height; data: Uint8ClampedArray }`, straight RGBA, top row first: the
+  layout of the web's [`ImageData`](https://developer.mozilla.org/en-US/docs/Web/API/ImageData).
+- `ImageInfo`: `{ format; width; height; alpha; orientation?; metadata? }`, as the header
+  declares. `ImageInfo.Orientation` is `1` to `8`; `ImageInfo.Metadata` is `{ exif?; icc?; xmp? }`.
+- `ImageBand`: `{ y; width; height; data }`, rows from `y` laid out like `Image.data`.
+- `ImageCodec<EncodeOptions, Decoded>`: `format`, `mimeType`, `extensions`, `sniff`, `probe`,
+  `decode`, and `encode` on formats that write.
+- `AnyImageCodec`: a codec of any format, as `Images` holds it.
+- `DecodedImage.Input`: `Uint8Array`, `ArrayBuffer`, `Blob`, `ReadableStream<Uint8Array>` or
+  `AsyncIterable<Uint8Array>`, so a Node stream needs no adapter.
+- `DecodedImage.Job`, `DecodedImage.Decoder`, `EncodedImage.Job`, `EncodedImage.Encoder`,
+  `EncodedImage.Format`: what the constructors above take.
+- `DecodedImage.EventMap`, `EncodedImage.EventMap`: event classes by type.
+- `Slicer`, `Slicer.Options`: what `createSlicer` returns and takes.
+
+### `@sdxc/image/transform`
+
+Operations that take an `Image` or a `DecodedImage` and return a `DecodedImage` at once. Each
+takes `ImageCodec.RunOptions`, as its options object or a last argument.
+
+- An option out of range fails the readers with code `"unsupported"`.
+- A broken `Image` fails with `"corrupt"`, a failed source with its own error.
+- A streaming operation emits rows as the source's arrive. The others read the whole source
+  first, but still report their size from its header.
 
 ```typescript
-import { blur, flatten, sharpen, smartCrop, smartCropRegion } from "@sdxc/image/transform";
+import { blur, flatten, sharpen, smartCrop } from "@sdxc/image/transform";
+import { decode } from "@sdxc/jpeg/decode";
 
-let card = sharpen(smartCrop(jpeg.decode(response.body), { aspect: 1200 / 630 }));
+let card = sharpen(smartCrop(decode(upload), { aspect: 1200 / 630 }));
 let backdrop = blur(card, { sigma: 12 });
-let region = await smartCropRegion(photo, { aspect: 1 }); // Result<{ left, top, width, height }>
-return new Response(jpeg.encode(flatten(logo, "#fff")).stream());
+let opaque = flatten(logo, "#fff");
 ```
 
-| Function                                            | Does                                                                    | Streams  |
-| --------------------------------------------------- | ----------------------------------------------------------------------- | -------- |
-| `crop({ left, top, width, height })`                | cuts a rectangle, reading only the rows it covers                       | yes      |
-| `extend({ top, right, bottom, left, background })`  | pads with a color (transparent by default)                              | yes      |
-| `rotate(angle)`                                     | turns clockwise by a multiple of 90°                                    | no       |
-| `flip()` / `flop()`                                 | mirrors top to bottom / left to right                                   | no / yes |
-| `orient()`                                          | applies the Exif orientation and resets it to 1                         | no       |
-| `toSRGB({ profile? })`                              | converts through the ICC profile into sRGB                              | yes      |
-| `trim({ threshold = 10, background? })`             | crops the border matching the top-left pixel or `background`            | no       |
-| `smartCrop({ width, height } \| { aspect })`        | crops the window with the most edges, detail, saturation and skin tones | no       |
-| `blur({ sigma })`                                   | Gaussian blur in premultiplied alpha                                    | yes      |
-| `sharpen({ sigma = 1, amount = 1, threshold = 0 })` | unsharp mask, with no halo against transparency                         | yes      |
-| `grayscale()`                                       | Rec. 709 luminance, computed in linear light                            | yes      |
-| `modulate({ brightness, saturation, hue })`         | CSS's `brightness()`, `saturate()` and `hue-rotate()` in one matrix     | yes      |
-| `contrast(amount)` / `gamma(value)` / `invert()`    | contrast around mid-gray, `v ** (1 / value)`, the negative              | yes      |
-| `tint(color)` / `duotone(dark, light)`              | maps luminance onto black → color → white, or dark → light              | yes      |
-| `normalize({ lower = 1, upper = 99 })`              | stretches those luma percentiles to black and white                     | no       |
-| `flatten(background)`                               | composites onto a color, opaque when the color is                       | yes      |
+#### Geometry
 
-Colors are `{ r, g, b, a? }` from 0 to 255 or CSS hex strings. Up to a sigma of 2 `blur` samples
-the Gaussian exactly; above it three extended box filters match it within a few levels at the
-same cost for any sigma. `smartCropRegion` returns the window `smartCrop` cuts, for a caller
-that crops or resizes itself. Operations that do not stream read the whole source before their
-first row; `rotate`, `flip` and `smartCrop` still report their size from the source's header.
+- `crop(source, { left, top, width, height })`: cuts a rectangle inside the source, reading
+  only the rows it covers. Streams.
+- `extend(source, { top?, right?, bottom?, left?, background? })`: pads with a color,
+  transparent black by default. Streams.
+- `rotate(source, angle, options?)`: turns clockwise by a multiple of 90°, negative angles
+  counterclockwise. The Exif orientation is kept.
+- `flip(source, options?)` / `flop(source, options?)`: mirrors top to bottom / left to right;
+  `flop` streams.
+- `trim(source, { threshold = 10, background? })`: crops the border matching the top-left
+  pixel or `background`. An image that is all border comes back whole.
 
-## `@sdxc/image/resize`
+#### Orientation and color
 
-`resize(source, options)` scales an `Image` or a `DecodedImage` and returns a `DecodedImage` at
-once, so it nests with a decode, streams into an encoder band by band, and takes
-`{ signal, budget }`. Source rows are filtered as they arrive, holding only the few the filter
-needs.
+- `orient(source, options?)`: applies all eight Exif orientations and reports orientation 1,
+  with the Exif rewritten to match. Orientation 1 streams through.
+- `toSRGB(source, { profile? })`: converts through the ICC profile into sRGB and drops `icc`
+  from the header. Streams.
+- `ColorProfile`: a parsed ICC profile, for converting pixels yourself.
+
+`toSRGB` handles matrix and curve profiles (Display P3, Adobe RGB, ProPhoto), gray and
+lookup-table profiles. An image with no profile, or already sRGB, passes through as the same
+pixels. `profile` is the only way to convert an `Image` in memory.
+
+```typescript
+import { ColorProfile } from "@sdxc/image/transform";
+import { isSuccess } from "@sdxc/result";
+
+let profile = ColorProfile.parse(iccBytes); // Result<ColorProfile, ImageError>, format "icc"
+if (isSuccess(profile) && !profile.data.isSRGB) profile.data.convert(image.data); // in place
+```
+
+`profile.colorSpace` is `"RGB"`, `"GRAY"` or `"CMYK"`; a CMYK profile converts ink values to
+opaque RGB. `convert(pixels, start?, end?)` converts a byte range.
+
+#### Filters
+
+- `blur(source, { sigma })`: Gaussian blur in premultiplied alpha, `sigma` above 0 and up to 1000. Exact up to 2; above it three box passes match it at the same cost. Streams.
+- `sharpen(source, { sigma = 1, amount = 1, threshold = 0 })`: unsharp mask, with no halo
+  against transparency. Streams.
+- `smartCrop(source, { width, height } | { aspect })`: crops the window with the most edges,
+  detail, saturation and skin tones.
+- `smartCropRegion(source, options): Promise<Result<Region, ImageError>>`: the window
+  `smartCrop` would cut, for a caller that crops or resizes itself.
+
+#### Tone
+
+Each of these streams and keeps alpha, except `normalize`, which reads the whole source.
+
+- `grayscale(source, options?)`: Rec. 709 luminance, computed in linear light.
+- `modulate(source, { brightness = 1, saturation = 1, hue = 0 })`: CSS's `brightness()`,
+  `saturate()` and `hue-rotate()` in one matrix.
+- `contrast(source, amount, options?)`: CSS's `contrast()` around mid-gray, 0 to 100.
+- `gamma(source, value, options?)`: each channel raised to `1 / value`, from 0.01 to 100.
+- `invert(source, options?)`: the negative.
+- `tint(source, color, options?)`: luminance mapped onto black → `color` → white.
+- `duotone(source, dark, light, options?)`: luminance mapped onto `dark` → `light`.
+- `normalize(source, { lower = 1, upper = 99 })`: stretches those luma percentiles to black
+  and white, one table for every channel so hues stay.
+- `flatten(source, background, options?)`: composites onto a color, opaque when the color is.
+
+#### `quantize(source, { colors = 256, dither = true, quality = 80 }): DecodedImage`
+
+Reduces the image to at most `colors` distinct RGBA values, the same output for the same input.
+`dither` diffuses error Floyd–Steinberg; `quality` (0 to 100) sets how many k-means passes
+refine the palette. `@sdxc/png` writes the result as an indexed file.
+
+#### Types
+
+`Color` is `{ r, g, b, a? }` from 0 to 255 or a CSS hex string. `Region` is `{ left, top,
+width, height }`. The options types are `CropOptions`, `ExtendOptions`, `TrimOptions`,
+`BlurOptions`, `SharpenOptions`, `SmartCropOptions`, `ModulateOptions`, `NormalizeOptions`,
+`QuantizeOptions` and `ToSRGBOptions`.
+
+### `@sdxc/image/resize`
+
+#### `resize(source: Image | DecodedImage, options?: ResizeOptions): DecodedImage`
+
+Scales the image, filtering source rows as they arrive and holding only the few the filter
+needs. Filtering happens in premultiplied alpha, so transparent pixels lend no dark fringe.
 
 ```typescript
 import { resize } from "@sdxc/image/resize";
 
 let thumb = await resize(photo, { width: 420 }).image(); // the height keeps the aspect ratio
-let card = resize(jpeg.decode(response.body), { width: 1200, height: 630, signal }); // cover
-let bytes = await jpeg.encode(card, { quality: 86 }).bytes();
+let card = resize(decoding, { width: 1200, height: 630, signal }); // cover: fill, crop center
 ```
 
-- `width`, `height`: positive integers. One alone keeps the aspect ratio; neither keeps the size,
-  and an output the size of the source is the source unchanged.
-- `fit`, with both: `"cover"` (default) fills them and crops the center, `"contain"` fits inside
-  keeping the aspect ratio, `"fill"` stretches.
-- `filter`: `"lanczos3"` (default, sharpest), `"mitchell"` (rings less), `"box"` (the exact
-  average of the area each output pixel covers) or `"bilinear"` (softest and fastest).
+- `width`, `height`: positive integers. One alone keeps the aspect ratio; an output the size of
+  the source is the source unchanged.
+- `fit`, with both (`FitName`): `"cover"` (default) fills and crops the center, `"contain"`
+  fits inside, `"fill"` stretches.
+- `filter` (`FilterName`): `"lanczos3"` (default, sharpest), `"mitchell"` (rings less),
+  `"box"` (exact area average) or `"bilinear"` (softest and fastest).
 
-Filtering happens in premultiplied alpha, so transparent pixels lend no dark fringe to an edge,
-and taps past the image's edge repeat the edge pixel. Invalid options fail every reader with
-code `"unsupported"`, an invalid `Image` with `"corrupt"`, and a failed source decode with its
-own error; aborting the signal also aborts the decode feeding the resize. The types are
-`ResizeOptions`, `FilterName` and `FitName`.
+Aborting the signal also aborts the decode feeding the resize.
 
-## `@sdxc/image/analyze`
+### `@sdxc/image/analyze`
 
-Functions that read an `Image` or a `DecodedImage` and return data instead of pixels. Each takes
-`{ signal, budget }`, yields between slices, and resolves to a `Result<T, ImageError>`: code
-`"aborted"` when the signal aborts (cancelling the decode it reads), `"corrupt"` for an invalid
-`Image`, `"unsupported"` for an option out of range, or the decode's own error.
+Functions that read an `Image` or a `DecodedImage` and resolve to a `Result<T, ImageError>`.
+Each takes `ImageCodec.RunOptions` and yields between slices; aborting cancels the decode it
+reads.
 
 ```typescript
-import {
-	blurhash,
-	dominantColor,
-	palette,
-	perceptualHash,
-	hashDistance,
-} from "@sdxc/image/analyze";
+import { averageColor, histogram, isOpaque } from "@sdxc/image/analyze";
 
-let decoding = jpeg.decode(request.body);
-let accent = await dominantColor(decoding); // Result<{ r, g, b, share } | undefined>
-let swatches = await palette(decoding, { colors: 6 }); // largest share first
-let placeholder = await blurhash(decoding, { x: 4, y: 3 }); // Result<string>
-let duplicate = hashDistance(stored, unwrap(await perceptualHash(decoding))) <= 8;
+let average = await averageColor(decoding); // Result<{ r, g, b, a }>
+let bins = await histogram(decoding); // Result<{ red, green, blue, alpha, luma }>
+let opaque = await isOpaque(decoding); // stops at the first non-opaque pixel
 ```
 
-| Function                     | Returns                                        | Reads                                                                       |
-| ---------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
-| `averageColor`               | `{ r, g, b, a }`, color weighted by alpha      | every pixel, band by band                                                   |
-| `histogram`                  | 256 bins each of red, green, blue, alpha, luma | every pixel, band by band                                                   |
-| `isOpaque`                   | `boolean`                                      | until the first non-opaque pixel, or none when the header declares no alpha |
-| `palette({ colors = 5 })`    | `{ r, g, b, share }[]`, largest share first    | up to 65 536 pixels on an even grid                                         |
-| `dominantColor`              | the largest of a five-color palette            | as `palette`                                                                |
-| `blurhash({ x = 4, y = 3 })` | the BlurHash string                            | the whole image once decoded                                                |
-| `thumbhash`                  | the ThumbHash bytes                            | every pixel, box-averaged to fit 100 × 100                                  |
-| `perceptualHash`             | 64-bit pHash as 16 hex digits                  | every pixel, box-averaged to 32 × 32 luma                                   |
+- `averageColor(source, options?)`: `{ r, g, b, a }`, color weighted by alpha.
+- `histogram(source, options?)`: 256-bin `Uint32Array`s of red, green, blue, alpha and Rec.
+  709 luma.
+- `isOpaque(source, options?)`: `true` at once when the header declares no alpha.
+- `palette(source, { colors = 5 })`: `{ r, g, b, share }[]`, largest share first, from up to
+  65 536 pixels clustered in Oklab. Deterministic; transparent pixels are ignored.
+- `dominantColor(source, options?)`: the largest of a five-color palette, `undefined` for a
+  fully transparent image.
+- `blurhash(source, { x = 4, y = 3 })`: the BlurHash string, character for character the
+  `blurhash` package's `encode`. It reads every pixel, so resize a large photo first.
+- `thumbhash(source, options?)`: the ThumbHash bytes, byte for byte the `thumbhash` package's
+  `rgbaToThumbHash`. A larger image is box-averaged to fit 100 × 100 first.
+- `perceptualHash(source, options?)`: a 64-bit pHash as 16 hex digits.
+- `hashDistance(a: string, b: string): number`: the differing bits of two hashes. A resized or
+  recompressed copy lands within a few, a different picture around 32.
 
-- `palette` clusters in Oklab with a weighted k-means seeded deterministically, so the same image
-  always gives the same colors, and a small but distinct accent still gets its own. Transparent
-  pixels are ignored.
-- `blurhash` is character-for-character the `blurhash` package's `encode` on the same pixels, and
-  about ten times faster. The reference sums each component column by column, so it reads the
-  whole image; resize a large photo first, the hash cannot tell.
-- `thumbhash` is byte-for-byte the `thumbhash` package's `rgbaToThumbHash` on the same pixels.
-  An image larger than 100 × 100 is box-averaged to fit first, weighting color by alpha.
-- `hashDistance(a, b)` counts the differing bits of two perceptual hashes: a resized or
-  recompressed copy lands within a few, a different picture around 32. Transparent areas hash
-  as white.
+The types are `Color`, `AverageColor`, `Histogram`, `PaletteColor`, `PaletteOptions` and
+`BlurhashOptions`.
+
+## Pattern: Social Card From a Photo
+
+Fetch a photo, turn it upright in sRGB, crop to the most interesting 1200 × 630 window, and
+answer a WebP. The decode, crop, resize and encode share one pass over the pixels.
+
+```typescript
+import { dominantColor } from "@sdxc/image/analyze";
+import { resize } from "@sdxc/image/resize";
+import { orient, sharpen, smartCrop, toSRGB } from "@sdxc/image/transform";
+import { decode } from "@sdxc/jpeg/decode";
+import { isFailure } from "@sdxc/result";
+import { encode } from "@sdxc/webp/encode";
+
+export async function socialCard(photoURL: string, signal: AbortSignal): Promise<Response> {
+	let response = await fetch(photoURL, { signal });
+	if (!response.ok || !response.body) return new Response("Photo not found", { status: 404 });
+
+	let photo = toSRGB(orient(decode(response.body, { signal })));
+	let cropped = smartCrop(photo, { aspect: 1200 / 630 });
+	let card = sharpen(resize(cropped, { width: 1200, height: 630 }), { sigma: 0.8 });
+
+	let accent = await dominantColor(card, { signal });
+	if (isFailure(accent)) return new Response(accent.error.message, { status: 422 });
+	let { r, g, b } = accent.data ?? { r: 0, g: 0, b: 0 };
+
+	let file = await encode(card, { quality: 82, signal }).blob(); // typed image/webp
+	if (isFailure(file)) return new Response(file.error.message, { status: 422 });
+	return new Response(file.data, { headers: { "x-accent-color": `rgb(${r} ${g} ${b})` } });
+}
+```
+
+## Pattern: Placeholders While an Image Loads
+
+Compute a BlurHash and a ThumbHash once, when the image is stored, and render them while the
+real file loads. BlurHash reads every pixel, so it runs on a small copy.
+
+```typescript
+import { Images } from "@sdxc/image";
+import { blurhash, thumbhash } from "@sdxc/image/analyze";
+import { resize } from "@sdxc/image/resize";
+import { jpeg } from "@sdxc/jpeg";
+import { png } from "@sdxc/png";
+import { isFailure } from "@sdxc/result";
+import { webp } from "@sdxc/webp";
+
+let images = new Images([jpeg, png, webp]);
+
+export async function placeholders(file: Blob) {
+	let small = resize(images.decode(file), { width: 64 });
+	let blur = await blurhash(small, { x: 4, y: 3 });
+	if (isFailure(blur)) return blur;
+	let thumb = await thumbhash(small);
+	if (isFailure(thumb)) return thumb;
+	return { blurhash: blur.data, thumbhash: btoa(String.fromCharCode(...thumb.data)) };
+}
+```
+
+## Pattern: Shrink PNG Output With `quantize`
+
+A screenshot or diagram rarely needs more than a few hundred colors. Quantized, `@sdxc/png`
+writes it as an indexed file; keep it only when it is smaller.
+
+```typescript
+import type { Image } from "@sdxc/image";
+
+import { quantize } from "@sdxc/image/transform";
+import { encode } from "@sdxc/png/encode";
+import { isFailure } from "@sdxc/result";
+
+export async function smallestPNG(image: Image) {
+	let truecolor = await encode(image).bytes();
+	if (isFailure(truecolor)) return truecolor;
+	let indexed = await encode(quantize(image, { colors: 128 })).bytes();
+	if (isFailure(indexed)) return truecolor;
+	return indexed.data.length < truecolor.data.length ? indexed : truecolor;
+}
+```
+
+## Pattern: Convert Between Formats With `Images`
+
+Detect the input by its bytes and pick the output by MIME type, so one handler converts any
+registered format to any other.
+
+```typescript
+import { Images } from "@sdxc/image";
+import { jpeg } from "@sdxc/jpeg";
+import { png } from "@sdxc/png";
+import { isFailure } from "@sdxc/result";
+import { webp } from "@sdxc/webp";
+
+let images = new Images([jpeg, png, webp]);
+
+export async function convert(request: Request): Promise<Response> {
+	let bytes = new Uint8Array(await request.arrayBuffer());
+	let source = images.find(bytes);
+	if (!source) return new Response("Unsupported image", { status: 415 });
+
+	let wanted = new URL(request.url).searchParams.get("to") ?? source.mimeType;
+	let target = images.byMimeType(wanted);
+	if (!target?.encode) return new Response(`Cannot write ${wanted}`, { status: 406 });
+
+	let file = await target.encode(source.decode(bytes)).blob(); // typed target.mimeType
+	if (isFailure(file)) return new Response(file.error.message, { status: 422 });
+	return new Response(file.data);
+}
+```
+
+## Pattern: Refuse Huge Uploads
+
+`probe` reads the size from the header without decoding, so an oversized upload is refused
+before any work. `maxPixels` backs it up: a forged header fails before the buffer is allocated.
+
+```typescript
+import { Images } from "@sdxc/image";
+import { jpeg } from "@sdxc/jpeg";
+import { png } from "@sdxc/png";
+import { isFailure } from "@sdxc/result";
+import { webp } from "@sdxc/webp";
+
+let images = new Images([jpeg, png, webp]);
+let maxPixels = 24_000_000;
+
+export async function readUpload(file: File) {
+	let bytes = await file.bytes();
+	let info = images.probe(bytes);
+	if (isFailure(info)) return { status: 415, error: info.error.message };
+	if (info.data.width * info.data.height > maxPixels) {
+		return { status: 413, error: `${info.data.width}×${info.data.height} is too large` };
+	}
+	let image = await images.decode(bytes, { maxPixels }).image();
+	if (isFailure(image)) return { status: 422, error: image.error.message };
+	return { status: 200, image: image.data };
+}
+```
+
+## Pattern: Upright Phone Photos in sRGB
+
+Phones store pixels sideways with an Exif orientation, often in Display P3. `orient` and
+`toSRGB` fix both as the rows stream, so the result looks right in any viewer.
+
+```typescript
+import { orient, toSRGB } from "@sdxc/image/transform";
+import { decode } from "@sdxc/jpeg/decode";
+import { encode } from "@sdxc/jpeg/encode";
+
+export function normalizePhoto(body: ReadableStream<Uint8Array>): Response {
+	let photo = toSRGB(orient(decode(body)));
+	return new Response(encode(photo, { quality: 86 }).stream(), {
+		headers: { "content-type": "image/jpeg" },
+	});
+}
+```
+
+## Pattern: Strip Location but Keep the Color Profile
+
+Encoders write no metadata by default, which also drops the color profile. `metadata: "keep"`
+copies the profile and the Exif block with its GPS directory removed.
+
+```typescript
+import { decode } from "@sdxc/jpeg/decode";
+import { encode } from "@sdxc/jpeg/encode";
+
+export function withoutLocation(upload: Blob) {
+	return encode(decode(upload), { quality: 90, metadata: "keep" }).blob();
+}
+```
+
+`withoutExifGPS(exif)` from `@sdxc/image` does the same to an Exif block you store yourself.
+
+## Pattern: Square Avatars With `smartCrop`
+
+Crop to the most salient square before scaling down, so a face off-center stays in frame.
+
+```typescript
+import { resize } from "@sdxc/image/resize";
+import { orient, smartCrop } from "@sdxc/image/transform";
+import { decode } from "@sdxc/jpeg/decode";
+import { encode } from "@sdxc/webp/encode";
+
+export function avatar(upload: Blob, size = 256) {
+	let square = smartCrop(orient(decode(upload)), { aspect: 1 });
+	return encode(resize(square, { width: size, height: size }), { quality: 80 }).bytes();
+}
+```
+
+Store `smartCropRegion(photo, { aspect: 1 })` instead to crop at other sizes later.
+
+## Pattern: Stop Work When the Client Disconnects
+
+Pass the request's signal to the decode, and every operation built on it stops at its next
+slice when the client goes away. `await using` releases the decode on every early return.
+
+```typescript
+import { Images } from "@sdxc/image";
+import { resize } from "@sdxc/image/resize";
+import { jpeg } from "@sdxc/jpeg";
+import { png } from "@sdxc/png";
+import { isFailure } from "@sdxc/result";
+import { encode } from "@sdxc/webp/encode";
+
+let images = new Images([jpeg, png]);
+
+export async function thumbnail(request: Request): Promise<Response> {
+	if (!request.body) return new Response("No image", { status: 400 });
+	let signal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
+	await using decoding = images.decode(request.body, { signal });
+	let info = await decoding.info();
+	if (isFailure(info)) return new Response(info.error.message, { status: 422 });
+	if (info.data.width < 320) return new Response("Too small", { status: 422 }); // released here
+	let file = await encode(resize(decoding, { width: 320, signal }), { signal }).blob();
+	if (isFailure(file)) return new Response(file.error.message, { status: 422 });
+	return new Response(file.data);
+}
+```
+
+## Pattern: Find Near-Duplicate Images
+
+A perceptual hash survives resizing and recompression, so comparing it against stored hashes
+finds the same picture uploaded twice.
+
+```typescript
+import { hashDistance, perceptualHash } from "@sdxc/image/analyze";
+import { decode } from "@sdxc/jpeg/decode";
+import { isFailure } from "@sdxc/result";
+
+export async function findDuplicate(upload: Blob, stored: Map<string, string>) {
+	let hash = await perceptualHash(decode(upload));
+	if (isFailure(hash)) return hash;
+	for (let [id, known] of stored) if (hashDistance(hash.data, known) <= 8) return { id };
+	return { hash: hash.data };
+}
+```
 
 ## Performance
 
-The resize, analysis and transform entry points against pure-JavaScript libraries that do the
-same work (pica's JavaScript resizer, jimp, image-js, the BlurHash and ThumbHash reference
-encoders, Color Thief and node-vibrant) on generated photos and cards, with
-[sharp](https://www.npmjs.com/package/sharp) (native libvips) as a reference. image-js resizes
-without averaging, so its resize runs bicubic.
+The resize, transform and analyze entry points against pure-JavaScript libraries, on generated
+photos and cards, with [sharp](https://www.npmjs.com/package/sharp) (native libvips) as a
+reference:
+
+- Resize: pica's JavaScript resizer, jimp, and image-js, which resizes bicubic.
+- Analysis: the BlurHash and ThumbHash reference encoders, Color Thief and node-vibrant.
+- Quantize: image-q, plus sharp's libimagequant palette.
+- Transforms: jimp and image-js.
 
 <!-- bench:start -->
 
@@ -433,28 +758,6 @@ Median milliseconds per call, with the 95th percentile in parentheses; lower is 
 | quantize card RGBA 1200×630 |       21 KB |         23 KB |                                        18 KB |
 
 <!-- bench:end -->
-
-## Pattern: Accept an Upload in Any Registered Format
-
-```typescript
-import { Images, ImageError } from "@sdxc/image";
-import { png } from "@sdxc/png";
-import { failure, isFailure } from "@sdxc/result";
-
-let images = new Images([png]);
-
-export async function readUpload(file: File) {
-	let controller = new AbortController();
-	let decoding = images.decode(file.stream(), { signal: controller.signal });
-	let info = await decoding.info(); // the decode pauses here until pixels are read
-	if (isFailure(info)) return info;
-	if (info.data.width * info.data.height > 4096 * 4096) {
-		controller.abort();
-		return failure(new ImageError(info.data.format, "unsupported", "The image is too large"));
-	}
-	return await decoding.image();
-}
-```
 
 ## Versioning
 
