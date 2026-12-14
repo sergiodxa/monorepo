@@ -9,8 +9,9 @@
  */
 
 import type { Font } from "@sdxc/font";
-import type { EncodedImage, Image } from "@sdxc/image";
+import type { Image, ImageError } from "@sdxc/image";
 import type { Raster } from "@sdxc/raster";
+import type { Result } from "@sdxc/result";
 
 import { encode } from "@sdxc/png/encode";
 import {
@@ -22,6 +23,7 @@ import {
 	TRANSPARENT,
 	withAlpha,
 } from "@sdxc/raster";
+import { isFailure } from "@sdxc/result";
 
 import type { SocialCard } from "~/app/services/social-card";
 
@@ -95,21 +97,21 @@ const SHOWCASE = {
 };
 
 /**
- * Renders the card as a PNG, read with `bytes()` or `stream()`. Drawing is CPU work in the
- * tens of milliseconds, so the caller stores the bytes and serves them again on later requests.
+ * Renders the card as PNG bytes. Drawing is CPU work in the tens of milliseconds, sliced so
+ * other requests keep moving, so the caller stores the bytes and serves them again later.
  *
  * @param screenshot A showcase card's cover, decoded; without it the window shows its frame alone.
  */
-export function renderSocialCard(
+export async function renderSocialCard(
 	content: SocialCard.Content,
 	fonts: SocialCardImage.Fonts,
 	screenshot?: Image,
-): EncodedImage {
+): Promise<Result<Uint8Array, ImageError>> {
 	let { height, width } = SOCIAL_CARD_SIZE;
 	let canvas = new Canvas(width, height);
 	if (content.kind === "showcase") {
 		drawShowcase(canvas, content, fonts, screenshot ?? null);
-		return encode(canvas.toImage());
+		return await toPNG(canvas);
 	}
 	canvas.fillRect(0, 0, width, height, PALETTE.background);
 	canvas.fillRect(
@@ -130,7 +132,7 @@ export function renderSocialCard(
 		drawGrid(canvas, 0, HOME_BAND);
 		drawFrame(canvas, [HOME_BAND]);
 		drawHome(canvas, content, fonts);
-		return encode(canvas.toImage());
+		return await toPNG(canvas);
 	}
 	drawGrid(canvas, FRAME.ruleTop, FRAME.ruleBottom);
 	drawFrame(canvas, [FRAME.ruleTop, FRAME.ruleBottom]);
@@ -146,7 +148,7 @@ export function renderSocialCard(
 		maxLines: 1,
 		paint: PALETTE.quiet,
 	});
-	return encode(canvas.toImage());
+	return await toPNG(canvas);
 }
 
 /**
@@ -519,4 +521,11 @@ function roundedRectData(
 /** A circle as SVG path data. */
 function circleData(cx: number, cy: number, r: number): string {
 	return `M${cx - r} ${cy}A${r} ${r} 0 1 0 ${cx + r} ${cy}A${r} ${r} 0 1 0 ${cx - r} ${cy}Z`;
+}
+
+/** The canvas rendered and encoded as PNG bytes. */
+async function toPNG(canvas: Canvas): Promise<Result<Uint8Array, ImageError>> {
+	let image = await canvas.render();
+	if (isFailure(image)) return image;
+	return await encode(image.data).bytes();
 }

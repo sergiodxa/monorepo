@@ -4,14 +4,12 @@ import type { Font } from "@sdxc/font";
 import { png } from "@sdxc/png";
 import { Canvas, color, Path } from "@sdxc/raster";
 
-export function renderCard(title: string, font: Font): Response {
+export async function renderCard(title: string, font: Font): Promise<Response> {
 	let canvas = new Canvas(1200, 630);
-	canvas.fillRect(0, 0, 1200, 630, color("#0b0c10"));
-	canvas.fillPath(Path.roundedRect(80, 80, 1040, 470, 32), color("oklch(0.52 0.17 275)"));
+	canvas.fillPath(Path.roundedRect(0, 0, 1200, 630, 32), color("oklch(0.52 0.17 275)"));
 	canvas.text(title, {
 		font,
 		size: 76,
-		minSize: 52,
 		maxLines: 2,
 		maxWidth: 880,
 		x: 600,
@@ -19,7 +17,9 @@ export function renderCard(title: string, font: Font): Response {
 		align: "center",
 		paint: color("#f4f4f6"),
 	});
-	return new Response(png.encode(canvas.toImage()).stream(), {
+	let image = await canvas.render();
+	if (image.status === "failure") return new Response(null, { status: 500 });
+	return new Response(png.encode(image.data).stream(), {
 		headers: { "content-type": "image/png" },
 	});
 }

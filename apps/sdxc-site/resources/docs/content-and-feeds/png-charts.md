@@ -22,7 +22,7 @@ guide draws a month of response times as a PNG inside a Worker, with nothing but
 use WebAssembly, so they run in a Worker.
 
 ```bash
-npm add @sdxc/font @sdxc/http @sdxc/png @sdxc/raster @sdxc/result remix
+npm add @sdxc/font @sdxc/http @sdxc/image @sdxc/png @sdxc/raster @sdxc/result remix
 ```
 
 ## Plan the image
@@ -33,10 +33,13 @@ percentile response time and the share of checks that succeeded.
 
 ```typescript {% title="app/services/reports/latency-chart.ts" %}
 import type { Font } from "@sdxc/font";
+import type { ImageError } from "@sdxc/image";
 import type { Raster } from "@sdxc/raster";
+import type { Result } from "@sdxc/result";
 
 import { png } from "@sdxc/png";
 import { Canvas, color, linearGradient, Path, withAlpha } from "@sdxc/raster";
+import { isFailure, success } from "@sdxc/result";
 
 export interface Day {
 	p95: number;
@@ -65,7 +68,10 @@ Scale each value into the plot, draw three rules with their labels, and set a ti
 latest value above it. `text` takes the font, the size, and `x` and `y` for the baseline:
 
 ```typescript {% title="app/services/reports/latency-chart.ts" %}
-export function latencyChart(days: Day[], font: Font): ReadableStream<Uint8Array> {
+export async function latencyChart(
+	days: Day[],
+	font: Font,
+): Promise<Result<ReadableStream<Uint8Array>, ImageError>> {
 	let canvas = new Canvas(CHART_SIZE.width, CHART_SIZE.height);
 	canvas.fillRect(0, 0, CHART_SIZE.width, CHART_SIZE.height, PAPER);
 
@@ -112,9 +118,14 @@ export function latencyChart(days: Day[], font: Font): ReadableStream<Uint8Array
 	strokeLine(canvas, points, 4, ACCENT);
 	drawStrip(canvas, days);
 
-	return png.encode(canvas.toImage()).stream();
+	let image = await canvas.render();
+	if (isFailure(image)) return image;
+	return success(png.encode(image.data).stream());
 }
 ```
+
+`render()` draws everything the canvas recorded. In a Worker it runs in slices, letting other
+requests through between them; on Node and Bun a chart this size goes to a worker thread.
 
 `fillRect` covers fractional edges partially, so a rule two pixels tall at `y(value) - 1` is
 crisp, and one at a half pixel would be a soft band.
@@ -240,7 +251,13 @@ export default createAction(routes.reportChart, async (ctx) => {
 		return internalServerError("The chart font could not be read.");
 	}
 
-	return new Response(latencyChart(report.days, font.data), {
+	let chart = await latencyChart(report.days, font.data);
+	if (isFailure(chart)) {
+		ctx.log.fail(chart.error, { report: id });
+		return internalServerError("The chart could not be drawn.");
+	}
+
+	return new Response(chart.data, {
 		headers: {
 			"Content-Type": "image/png",
 			"Cache-Control": "public, max-age=31536000, immutable",
@@ -296,7 +313,8 @@ test("a day under 99% uptime is drawn red in the strip", async () => {
 		p95: 180,
 		uptime: index === 0 ? 0.9 : 1,
 	}));
-	let image = unwrap(await decode(latencyChart(days, font)).image());
+	let chart = unwrap(await latencyChart(days, font));
+	let image = unwrap(await decode(chart).image());
 
 	let offset = (340 * image.width + 150) * 4;
 	expect([...image.data.subarray(offset, offset + 3)]).toEqual([220, 38, 38]);

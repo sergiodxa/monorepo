@@ -57,7 +57,7 @@ describe("renderComponentFace", () => {
 
 		for (let entry of components) {
 			expect(hasComponentFace(entry.slug)).toBe(true);
-			let bytes = unwrap(await (await renderComponentFace(entry.slug, faceFonts)).bytes());
+			let bytes = unwrap(await renderComponentFace(entry.slug, faceFonts));
 			expect(isPng(bytes)).toBe(true);
 			expect(bytes.byteLength).toBeGreaterThan(200);
 		}
@@ -65,7 +65,7 @@ describe("renderComponentFace", () => {
 
 	test("falls back to a surface card for an unknown slug", async () => {
 		expect(hasComponentFace("not-a-component")).toBe(false);
-		let bytes = unwrap(await (await renderComponentFace("not-a-component", fonts())).bytes());
+		let bytes = unwrap(await renderComponentFace("not-a-component", fonts()));
 		expect(isPng(bytes)).toBe(true);
 	});
 
@@ -74,7 +74,7 @@ describe("renderComponentFace", () => {
 	});
 
 	test("keeps the docs-layout mark label clear of the rail", async () => {
-		let image = await decode((await renderComponentFace("docs-layout", fonts())).stream()).image();
+		let image = await decode(unwrap(await renderComponentFace("docs-layout", fonts()))).image();
 		if (image.status === "failure") throw image.error;
 		let img = image.data;
 		let lum = (x: number, y: number) => {

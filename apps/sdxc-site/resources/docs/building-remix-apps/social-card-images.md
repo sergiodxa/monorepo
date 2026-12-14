@@ -148,6 +148,7 @@ import type { Result } from "@sdxc/result";
 
 import { png } from "@sdxc/png";
 import { Canvas, color, linearGradient } from "@sdxc/raster";
+import { isFailure } from "@sdxc/result";
 
 import type { CardContent } from "~/app/services/social-cards/content";
 
@@ -216,13 +217,16 @@ export async function drawCard(
 		paint: INK,
 	});
 
-	return await png.encode(canvas.toImage()).bytes();
+	let image = await canvas.render();
+	if (isFailure(image)) return image;
+	return await png.encode(image.data).bytes();
 }
 ```
 
 `y` is the baseline of the first line, and `text` answers with the `height` it drew, which is
-where the description starts. `png.encode` returns at once: `bytes()` resolves to the finished
-file, which the route below stores, and `stream()` hands it on as it is written.
+where the description starts. The canvas records each call, and `render()` draws them all into
+pixels. `png.encode` returns at once: `bytes()` resolves to the finished file, which the route
+below stores, and `stream()` hands it on as it is written.
 
 A card built around a photo or an illustration is far smaller as a JPEG. Encode the same pixels
 with [`@sdxc/jpeg`](/pkg/jpeg), keep colored text sharp with 4:4:4 chroma, and serve it as
@@ -231,9 +235,9 @@ with [`@sdxc/jpeg`](/pkg/jpeg), keep colored text sharp with 4:4:4 chroma, and s
 ```ts
 import { jpeg } from "@sdxc/jpeg";
 
-return await jpeg
-	.encode(canvas.toImage(), { quality: 86, subsampling: "4:4:4" })
-	.bytes();
+let image = await canvas.render();
+if (isFailure(image)) return image;
+return await jpeg.encode(image.data, { quality: 86, subsampling: "4:4:4" }).bytes();
 ```
 
 To draw artwork the site already serves into the card, decode it by its content with
@@ -303,7 +307,8 @@ if (photo && isSuccess(photo)) {
 
 > [!NOTE]
 > Drawing a card takes tens of milliseconds of CPU, which counts against the Worker's CPU limit
-> on every request that draws. That is why each card is drawn once and stored.
+> on every request that draws. `render()` yields between drawing calls so other requests keep
+> moving, but the CPU time still counts. That is why each card is drawn once and stored.
 
 ## Store cards in R2
 

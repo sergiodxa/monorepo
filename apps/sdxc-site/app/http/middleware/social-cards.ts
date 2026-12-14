@@ -84,10 +84,10 @@ export default function socialCards(
 		}
 		let screenshot =
 			content.kind === "showcase" ? await readScreenshot(content.source, context.url) : null;
-		let bytes = await renderSocialCard(content, fonts.data, screenshot ?? undefined).bytes();
+		let bytes = await renderSocialCard(content, fonts.data, screenshot ?? undefined);
 		if (isFailure(bytes)) {
 			currentLog()?.fail(bytes.error, { path: pagePath });
-			return new Response("The card could not be encoded\n", { status: 500 });
+			return new Response("The card could not be rendered\n", { status: 500 });
 		}
 		let card = new File([bytes.data.slice()], `${hash}.png`, { type: "image/png" });
 		waitUntil(Promise.resolve(storage.set(key, card)));

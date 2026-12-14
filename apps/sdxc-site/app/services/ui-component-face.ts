@@ -8,8 +8,9 @@
  */
 
 import type { Font } from "@sdxc/font";
-import type { EncodedImage } from "@sdxc/image";
+import type { ImageError } from "@sdxc/image";
 import type { Raster } from "@sdxc/raster";
+import type { Result } from "@sdxc/result";
 
 import { encode } from "@sdxc/png/encode";
 import {
@@ -2732,7 +2733,7 @@ export function componentFaceHref(slug: string): string {
 }
 
 /**
- * Renders one component's explorer face as a PNG, read with `bytes()` or `stream()`.
+ * Renders one component's explorer face as PNG bytes.
  *
  * @param slug - The component's URL segment
  * @param fonts - Card faces to set labels in; the Worker loads them when omitted
@@ -2740,7 +2741,7 @@ export function componentFaceHref(slug: string): string {
 export async function renderComponentFace(
 	slug: string,
 	fonts?: SocialCardImage.Fonts,
-): Promise<EncodedImage> {
+): Promise<Result<Uint8Array, ImageError>> {
 	let { height, width } = COMPONENT_FACE_SIZE;
 	let canvas = new Canvas(width, height);
 
@@ -2777,7 +2778,9 @@ export async function renderComponentFace(
 	let shapes = FACES[slug] ?? FALLBACK;
 	for (let shape of shapes) drawShape(canvas, shape, resolved);
 
-	return encode(canvas.toImage());
+	let image = await canvas.render();
+	if (isFailure(image)) return image;
+	return await encode(image.data).bytes();
 }
 
 /**

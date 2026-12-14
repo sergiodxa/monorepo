@@ -15,17 +15,17 @@ import { readComponent } from "~/app/services/components";
 import { renderComponentFace } from "~/app/services/ui-component-face";
 import routes from "~/routes/web";
 
-/** Serves one component's explorer face as a PNG; a face that fails to encode answers 500 and is logged. */
+/** Serves one component's explorer face as a PNG; a face that fails to render or encode answers 500 and is logged. */
 export default createAction(routes.frames.face, async (ctx) => {
 	let { component } = s.parse(s.object({ component: s.string() }), ctx.params);
 	if ((await readComponent(component)) === null) {
 		return new Response(null, { status: 404 });
 	}
 
-	let bytes = await (await renderComponentFace(component)).bytes();
+	let bytes = await renderComponentFace(component);
 	if (isFailure(bytes)) {
 		ctx.log.fail(bytes.error, { component });
-		return new Response("The face could not be encoded\n", { status: 500 });
+		return new Response("The face could not be rendered\n", { status: 500 });
 	}
 	let face = new File([bytes.data.slice()], `${component}.png`, { type: "image/png" });
 	return new Response(face.stream(), {
