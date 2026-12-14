@@ -184,6 +184,25 @@ the same bytes give the same pixels on every runtime.
 4. `@sdxc/image/resize`, then raster's recorded `render()` and pdf's `maxDpi`.
 5. Native browser decoding.
 
+### Progress
+
+- [x] Release build publishes each package's `imports` map rewritten to `dist/`, and leaves
+      `*.cases.ts` and `*.probe.ts` out of it
+- [x] `test/platform-imports.test.ts` holds every `#platform/*` entry to the five conditions,
+      existing targets and `node:`-free `browser` and `default` files
+- [x] Resolution checked in TypeScript and tsgolint, the Vitest threads, workerd and browser
+      pools, Bun, `Bun.build`, esbuild with wrangler's conditions, and the blog's Vite and
+      wrangler build (`sdxc deploy --dry-run`)
+- [x] Per-variant suite (`<name>.cases.ts` on Node, a Bun probe, workerd and Chromium) and
+      [the guide](../guides/platform-variants.md)
+- [x] `@sdxc/zip`: CRC-32 through `zlib.crc32` on Node and Bun
+- [x] `@sdxc/font`: WOFF inflate and WOFF2 Brotli through `node:zlib` on Node and Bun
+- [ ] `@sdxc/png`: CRC-32, and deflate and inflate through `node:zlib` streams
+- [ ] `@sdxc/pdf`: the deflater, and coalesced writes in `inflateRows`
+- [ ] `@sdxc/crypto`: sync hashes through `node:crypto`, scrypt in browsers
+- [ ] `@sdxc/image`: the slicer's yield
+- [ ] Steps 2–5
+
 ## Alternatives Considered
 
 ### 1. Detect the runtime at call time and import its module dynamically
