@@ -262,6 +262,41 @@ if (isSuccess(artwork)) {
 }
 ```
 
+A photo downloaded for the card is usually far larger than its slot. Resize it to the slot first
+with `resize` from [`@sdxc/image/resize`](/pkg/image): Lanczos-3 keeps it sharp without
+aliasing, a `cover` fit crops it to the slot's shape, and the resize filters rows while the photo
+is still downloading:
+
+```ts
+import { Images } from "@sdxc/image";
+import { resize } from "@sdxc/image/resize";
+import { jpeg } from "@sdxc/jpeg";
+import { png } from "@sdxc/png";
+import { imagePattern } from "@sdxc/raster";
+import { isSuccess } from "@sdxc/result";
+import { webp } from "@sdxc/webp";
+
+let images = new Images([png, jpeg, webp]);
+let response = await fetch(photoURL, { signal: request.signal });
+let photo =
+	response.ok && response.body
+		? await resize(images.decode(response.body), {
+				width: 420,
+				height: 630,
+			}).image()
+		: undefined;
+
+if (photo && isSuccess(photo)) {
+	canvas.fillRect(
+		780,
+		0,
+		420,
+		630,
+		imagePattern({ image: photo.data, transform: [1, 0, 0, 1, 780, 0] }),
+	);
+}
+```
+
 > [!NOTE]
 > Drawing a card takes tens of milliseconds of CPU, which counts against the Worker's CPU limit
 > on every request that draws. That is why each card is drawn once and stored.
