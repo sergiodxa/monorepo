@@ -1,7 +1,7 @@
 /**
  * Runs the shared digest cases inside workerd through `#platform/digest`, which must resolve the
- * portable variant there, and hashes through `@sdxc/crypto/sync`, so the entry keeps loading
- * with no `node:crypto` in that runtime.
+ * native variant there under `nodejs_compat`, and hashes through `@sdxc/crypto/sync`, so a
+ * Worker keeps computing with the runtime's own `node:crypto`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,8 +16,8 @@ import { hmac, md5 } from "../sync.js";
 import { DIGEST_CASES } from "./digest.cases.js";
 
 describe("#platform/digest on workerd", () => {
-	test("resolves the web variant", () => {
-		expect(platform.variant).toBe("web");
+	test("resolves the node variant", () => {
+		expect(platform.variant).toBe("node");
 	});
 
 	test.each(DIGEST_CASES)("computes $name", ({ run }) => {

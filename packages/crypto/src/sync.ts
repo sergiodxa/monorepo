@@ -1,7 +1,7 @@
 /**
  * MD5, SHA-1 and SHA-256 and their HMACs, computed synchronously for code that cannot
  * await, such as a template filter, and for the legacy digests Web Crypto leaves out.
- * Node and Bun compute them natively; Workers and browsers in plain TypeScript.
+ * Node, Bun and Workers compute them natively; browsers in plain TypeScript.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

@@ -10,7 +10,9 @@ npm add @sdxc/crypto
 
 Operations that can fail answer a `Result` from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result), which installs with this package and supplies `unwrap`, `isSuccess` and `isFailure`.
 
-Everything runs on the [Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API) except password hashing. That uses scrypt from `node:crypto` in Node, Bun and Cloudflare Workers, and a Web Crypto implementation that derives the same hashes in a browser.
+Everything runs on the [Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API) except password hashing and the synchronous digests. Those use `node:crypto` in Node, Bun and Cloudflare Workers, and JavaScript implementations that give the same bytes in a browser.
+
+On Cloudflare Workers, turn on the `nodejs_compat` compatibility flag, which provides `node:crypto`.
 
 ## Usage
 
@@ -141,7 +143,7 @@ Recomputes the MAC and compares it in constant time. A string `signature` is rea
 
 The same digests returned as `Bytes` at once, for code that cannot await, such as a template filter, plus MD5 and SHA-1 for formats that still name them. `SyncAlgorithm` is `"md5"`, `"sha1"` or `"sha256"`.
 
-Node and Bun compute them with `node:crypto`. Workers and browsers compute them in JavaScript, so the entry needs no `nodejs_compat` flag; every runtime returns the same bytes.
+Node, Bun and Workers compute them with `node:crypto`, and browsers in JavaScript; every runtime returns the same bytes.
 
 ```typescript
 import { Hex } from "@sdxc/crypto/encoding";
@@ -473,31 +475,31 @@ Password hashing and digests against the libraries that do the same work:
 - **scrypt**: one password at this package's policy (`N = 2^15, r = 8, p = 3`, a 32-byte key), against `node:crypto`'s `scrypt`, scrypt-js and `@noble/hashes`.
 - **Digests**: SHA-256, HMAC-SHA256, SHA-1 and MD5, against `node:crypto`'s `createHash` and `createHmac` and `@noble/hashes`. Rows of small inputs time many calls, so they read above a hundredth of a millisecond.
 
-The `@sdxc/crypto in browsers` column is the Web Crypto scrypt a browser resolves; Node, Bun and Workers run the native one. The `@sdxc/crypto/sync in browsers and Workers` column is the JavaScript digest those runtimes run; Node and Bun run `node:crypto`.
+The `@sdxc/crypto in browsers` column is the Web Crypto scrypt a browser resolves; Node, Bun and Workers run the native one. The `@sdxc/crypto/sync in browsers` column is the JavaScript digest a browser resolves; Node, Bun and Workers run `node:crypto`.
 
 <!-- bench:start -->
 
 Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
 
-| Bun 1.4.5                      | @sdxc/crypto | @sdxc/crypto in browsers |  node:crypto | scrypt-js 3.0.1 | @noble/hashes 2.5.0 | @sdxc/crypto/sync | @sdxc/crypto/sync in browsers and Workers |
-| ------------------------------ | -----------: | -----------------------: | -----------: | --------------: | ------------------: | ----------------: | ----------------------------------------: |
-| hash a password (scrypt)       |  89.8 (91.9) |            207.9 (257.5) | 99.5 (124.0) |   295.7 (395.7) |       107.4 (120.3) |                   |                                           |
-| SHA-256 of 32 B, 1,000 times   |   0.68 (1.0) |                          |  0.12 (0.34) |                 |         0.16 (0.17) |       0.13 (0.34) |                                 1.4 (1.8) |
-| SHA-256 of 4 KB, 100 times     |   0.97 (1.3) |                          |  0.13 (0.14) |                 |         0.80 (0.84) |       0.13 (0.14) |                                 7.6 (7.8) |
-| SHA-256 of 1 MB                |  0.32 (0.33) |                          |  0.29 (0.31) |                 |           1.9 (1.9) |       0.29 (0.31) |                               31.4 (32.6) |
-| HMAC-SHA256 of 4 KB, 100 times |    1.0 (1.1) |                          |  0.14 (0.16) |                 |          0.89 (1.2) |       0.14 (0.15) |                                 7.9 (8.3) |
-| SHA-1 of 1 MB                  |              |                          |  0.31 (0.40) |                 |           1.2 (1.3) |       0.28 (0.31) |                               53.5 (62.5) |
-| MD5 of 1 MB                    |              |                          |    1.2 (1.3) |                 |           1.2 (1.2) |         1.1 (1.4) |                               19.9 (23.0) |
+| Bun 1.4.5                      | @sdxc/crypto | @sdxc/crypto in browsers |  node:crypto | scrypt-js 3.0.1 | @noble/hashes 2.5.0 | @sdxc/crypto/sync | @sdxc/crypto/sync in browsers |
+| ------------------------------ | -----------: | -----------------------: | -----------: | --------------: | ------------------: | ----------------: | ----------------------------: |
+| hash a password (scrypt)       |  89.8 (91.9) |            207.9 (257.5) | 99.5 (124.0) |   295.7 (395.7) |       107.4 (120.3) |                   |                               |
+| SHA-256 of 32 B, 1,000 times   |   0.68 (1.0) |                          |  0.12 (0.34) |                 |         0.16 (0.17) |       0.13 (0.34) |                     1.4 (1.8) |
+| SHA-256 of 4 KB, 100 times     |   0.97 (1.3) |                          |  0.13 (0.14) |                 |         0.80 (0.84) |       0.13 (0.14) |                     7.6 (7.8) |
+| SHA-256 of 1 MB                |  0.32 (0.33) |                          |  0.29 (0.31) |                 |           1.9 (1.9) |       0.29 (0.31) |                   31.4 (32.6) |
+| HMAC-SHA256 of 4 KB, 100 times |    1.0 (1.1) |                          |  0.14 (0.16) |                 |          0.89 (1.2) |       0.14 (0.15) |                     7.9 (8.3) |
+| SHA-1 of 1 MB                  |              |                          |  0.31 (0.40) |                 |           1.2 (1.3) |       0.28 (0.31) |                   53.5 (62.5) |
+| MD5 of 1 MB                    |              |                          |    1.2 (1.3) |                 |           1.2 (1.2) |         1.1 (1.4) |                   19.9 (23.0) |
 
-| Node 26.15.0                   |  @sdxc/crypto | @sdxc/crypto in browsers |   node:crypto | scrypt-js 3.0.1 | @noble/hashes 2.5.0 | @sdxc/crypto/sync | @sdxc/crypto/sync in browsers and Workers |
-| ------------------------------ | ------------: | -----------------------: | ------------: | --------------: | ------------------: | ----------------: | ----------------------------------------: |
-| hash a password (scrypt)       | 121.2 (123.6) |            233.9 (263.7) | 121.1 (122.3) |   425.3 (493.7) |       124.1 (125.5) |                   |                                           |
-| SHA-256 of 32 B, 1,000 times   |     6.8 (7.1) |                          |   0.31 (0.61) |                 |         0.19 (0.22) |       0.33 (0.53) |                                 1.2 (1.3) |
-| SHA-256 of 4 KB, 100 times     |    0.86 (1.0) |                          |   0.16 (0.26) |                 |          0.90 (1.2) |       0.15 (0.17) |                                 6.7 (7.2) |
-| SHA-256 of 1 MB                |   0.34 (0.45) |                          |   0.31 (0.40) |                 |           2.1 (2.2) |       0.32 (0.46) |                               22.0 (28.1) |
-| HMAC-SHA256 of 4 KB, 100 times |    0.96 (1.3) |                          |   0.19 (0.24) |                 |          0.96 (1.2) |       0.20 (0.25) |                                 7.6 (8.2) |
-| SHA-1 of 1 MB                  |               |                          |   0.31 (0.34) |                 |           1.1 (1.3) |       0.31 (0.33) |                               37.4 (38.4) |
-| MD5 of 1 MB                    |               |                          |     1.1 (1.1) |                 |           1.2 (1.3) |         1.1 (1.3) |                               19.7 (21.0) |
+| Node 26.15.0                   |  @sdxc/crypto | @sdxc/crypto in browsers |   node:crypto | scrypt-js 3.0.1 | @noble/hashes 2.5.0 | @sdxc/crypto/sync | @sdxc/crypto/sync in browsers |
+| ------------------------------ | ------------: | -----------------------: | ------------: | --------------: | ------------------: | ----------------: | ----------------------------: |
+| hash a password (scrypt)       | 121.2 (123.6) |            233.9 (263.7) | 121.1 (122.3) |   425.3 (493.7) |       124.1 (125.5) |                   |                               |
+| SHA-256 of 32 B, 1,000 times   |     6.8 (7.1) |                          |   0.31 (0.61) |                 |         0.19 (0.22) |       0.33 (0.53) |                     1.2 (1.3) |
+| SHA-256 of 4 KB, 100 times     |    0.86 (1.0) |                          |   0.16 (0.26) |                 |          0.90 (1.2) |       0.15 (0.17) |                     6.7 (7.2) |
+| SHA-256 of 1 MB                |   0.34 (0.45) |                          |   0.31 (0.40) |                 |           2.1 (2.2) |       0.32 (0.46) |                   22.0 (28.1) |
+| HMAC-SHA256 of 4 KB, 100 times |    0.96 (1.3) |                          |   0.19 (0.24) |                 |          0.96 (1.2) |       0.20 (0.25) |                     7.6 (8.2) |
+| SHA-1 of 1 MB                  |               |                          |   0.31 (0.34) |                 |           1.1 (1.3) |       0.31 (0.33) |                   37.4 (38.4) |
+| MD5 of 1 MB                    |               |                          |     1.1 (1.1) |                 |           1.2 (1.3) |         1.1 (1.3) |                   19.7 (21.0) |
 
 <!-- bench:end -->
 

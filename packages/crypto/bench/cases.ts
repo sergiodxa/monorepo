@@ -101,10 +101,10 @@ const HMAC_KEY = noise(32);
 /** The `@noble/hashes` digest each algorithm runs. */
 const NOBLE = { md5: nobleMd5, sha1: nobleSha1, sha256: nobleSha256 };
 
-/** The column of the digest the sync entry computes in browsers and Workers. */
+/** The column of the digest the sync entry computes in browsers. */
 const PORTABLE_SYNC = {
 	name: "@sdxc/crypto/sync portable",
-	title: "@sdxc/crypto/sync in browsers and Workers",
+	title: "@sdxc/crypto/sync in browsers",
 };
 
 /**

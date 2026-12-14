@@ -9,7 +9,7 @@
 	"type": "module",
 	"imports": {
 		"#platform/digest": {
-			"workerd": "./src/platform/digest.web.ts",
+			"workerd": "./src/platform/digest.node.ts",
 			"browser": "./src/platform/digest.web.ts",
 			"bun": "./src/platform/digest.node.ts",
 			"node": "./src/platform/digest.node.ts",

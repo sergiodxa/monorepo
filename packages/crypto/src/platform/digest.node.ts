@@ -1,7 +1,7 @@
 /**
- * MD5, SHA-1 and SHA-256 and their HMACs through `node:crypto`, the variant Node and Bun
- * resolve: their native, synchronous `createHash` and `createHmac` answer the same bytes as
- * the portable variant, many times faster on anything past a few hundred bytes.
+ * MD5, SHA-1 and SHA-256 and their HMACs through `node:crypto`, the variant Node, Bun and
+ * workerd (under `nodejs_compat`) resolve: their native, synchronous `createHash` and
+ * `createHmac` answer the same bytes as the portable variant, many times faster.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

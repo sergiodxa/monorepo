@@ -459,8 +459,8 @@ the same bytes give the same pixels on every runtime.
       inflates through `DecompressionStream`)
 - [x] `@sdxc/pdf`: the deflater, and coalesced writes in `inflateRows`
 - [x] `@sdxc/crypto`: scrypt in browsers
-- [x] `@sdxc/crypto`: sync hashes through `node:crypto` on Node and Bun; workerd keeps
-      JavaScript, so `@sdxc/crypto/sync` needs no `nodejs_compat`
+- [x] `@sdxc/crypto`: sync hashes through `node:crypto` on Node, Bun and workerd
+      (`nodejs_compat`); browsers keep JavaScript
 - [x] `@sdxc/image`: the slicer's yield (`scheduler.yield`, `setImmediate` on servers)
 - [x] Step 2: `@sdxc/threads`, tested on Node, Bun, Chromium and workerd
 - [x] Step 3: the shared machinery in `@sdxc/image/thread`, with `@sdxc/jpeg` decoding and

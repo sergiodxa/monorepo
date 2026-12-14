@@ -1,7 +1,7 @@
 /**
- * MD5, SHA-1 and SHA-256 and their HMACs in plain TypeScript, the variant workerd, browsers
- * and unknown runtimes resolve: it needs only standard JavaScript, so a Worker or a browser
- * bundle of `@sdxc/crypto/sync` runs it with no compatibility flag.
+ * MD5, SHA-1 and SHA-256 and their HMACs in plain TypeScript, the variant browsers and unknown
+ * runtimes resolve: it needs only standard JavaScript, so a browser bundle of
+ * `@sdxc/crypto/sync` carries no `node:crypto`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
