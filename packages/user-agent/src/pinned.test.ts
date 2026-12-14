@@ -118,7 +118,7 @@ const READINGS: string[] = [
 	"Silk 131.3.1 | Blink 537.36 | Android 11 | tablet Amazon KFTRWI | human",
 	"UC Browser 13.4.0.1306 | Blink 537.36 | Android 10 | mobile - RMX2185 | human",
 	"Edge 131.0.0.0 | Blink 537.36 | Android 14 | mobile Google Pixel 7 | human",
-	"Safari 537.36 | WebKit 537.36 | Linux - | tv - - | human",
+	"Samsung Internet - | Blink 537.36 | Linux - | tv - - | human",
 	"Safari 13.0 | WebKit 605.1.15 | - - | console Sony PlayStation 5 | human",
 	"- - | - - | - - | - - - | bot",
 	"Chrome 131.0.6778.69 | Blink 537.36 | Android 6.0.1 | mobile Google Nexus 5X | bot",

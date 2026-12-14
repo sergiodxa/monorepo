@@ -10,6 +10,13 @@
 import type { Browser, BrowserName } from "./types.js";
 
 /**
+ * The browser built into a Samsung Tizen television, which names no browser: after the platform
+ * it writes only its Chromium build and the Tizen release, as `94.0.4606.31/7.0 TV Safari/537.36`.
+ * It carries no version of its own, so it reads with a `null` version.
+ */
+export const TIZEN_TV_BROWSER = /\bTizen\b.*\b\d+(?:\.\d+){3}\/[\d.]+ TV\b/;
+
+/**
  * A browser and the token that proves it, capturing the version it carries. The pattern runs only
  * on a string containing `token`, a literal every match of it contains, so a header skips the
  * rules for browsers it never names at the cost of one substring search each.
@@ -33,6 +40,7 @@ const BRANDED_BROWSERS: BrowserRule[] = [
 	{ name: "Vivaldi", token: "Vivaldi/", pattern: /\bVivaldi\/([\d.]+)/ },
 	{ name: "Yandex Browser", token: "YaBrowser/", pattern: /\bYaBrowser\/([\d.]+)/ },
 	{ name: "Samsung Internet", token: "SamsungBrowser/", pattern: /\bSamsungBrowser\/([\d.]+)/ },
+	{ name: "Samsung Internet", token: "Tizen", pattern: TIZEN_TV_BROWSER },
 	{ name: "UC Browser", token: "UCBrowser/", pattern: /\bUCBrowser\/([\d.]+)/ },
 	{ name: "DuckDuckGo", token: "D", pattern: /\b(?:DuckDuckGo|Ddg)\/([\d.]+)/ },
 	{ name: "Silk", token: "Silk/", pattern: /\bSilk\/([\d.]+)/ },
@@ -46,7 +54,7 @@ const BRANDED_BROWSERS: BrowserRule[] = [
  * Internet Explorer headers most traffic sends skip those rules in one search.
  */
 const BRANDED_HINT =
-	/Edg|OP|Opera|Vivaldi|YaBrowser|SamsungBrowser|UCBrowser|DuckDuckGo|Ddg|Silk|Firefox|FxiOS|CriOS|Chromium/;
+	/Edg|OP|Opera|Vivaldi|YaBrowser|SamsungBrowser|Tizen|UCBrowser|DuckDuckGo|Ddg|Silk|Firefox|FxiOS|CriOS|Chromium/;
 
 /** The browsers whose tokens the branded ones inherit, read in order once those all decline. */
 const BASE_BROWSERS: BrowserRule[] = [

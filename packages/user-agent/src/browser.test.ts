@@ -120,6 +120,13 @@ describe("detectBrowser", () => {
 		expect(detectBrowser(userAgent)).toEqual({ name: "Chrome", version: "131.0.0.0" });
 	});
 
+	test("reads a Tizen television's built-in browser as Samsung Internet, without a version", () => {
+		let userAgent =
+			"Mozilla/5.0 (SMART-TV; Linux; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) 94.0.4606.31/7.0 TV Safari/537.36";
+
+		expect(detectBrowser(userAgent)).toEqual({ name: "Samsung Internet", version: null });
+	});
+
 	test.each(["", "curl/8.4.0", "Googlebot/2.1 (+http://www.google.com/bot.html)"])(
 		"answers empty for %j, which names no known browser",
 		(userAgent) => {

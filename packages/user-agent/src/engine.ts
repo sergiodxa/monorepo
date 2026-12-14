@@ -9,6 +9,8 @@
 
 import type { Engine, EngineName } from "./types.js";
 
+import { TIZEN_TV_BROWSER } from "./browser.js";
+
 /**
  * An engine, the token that proves it, and where its version is written when
  * that is somewhere other than the proving token's own capture group. The
@@ -50,6 +52,7 @@ const WEBKIT_ENGINES: EngineRule[] = [
 			/\b(?:Chrome|HeadlessChrome|Chromium|Edg|OPR|SamsungBrowser|YaBrowser|Vivaldi)\/[\d.]+/,
 		version: WEBKIT_VERSION,
 	},
+	{ name: "Blink", token: "Tizen", pattern: TIZEN_TV_BROWSER, version: WEBKIT_VERSION },
 	{ name: "WebKit", token: "AppleWebKit/", pattern: WEBKIT_VERSION },
 ];
 

@@ -29,6 +29,13 @@ describe("detectEngine", () => {
 		expect(detectEngine(samsung).name).toBe("Blink");
 	});
 
+	test("reports Blink for a Tizen television's browser, which names only its Chromium build", () => {
+		let userAgent =
+			"Mozilla/5.0 (SMART-TV; Linux; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) 94.0.4606.31/7.0 TV Safari/537.36";
+
+		expect(detectEngine(userAgent)).toEqual({ name: "Blink", version: "537.36" });
+	});
+
 	test("reports Blink for headless Chrome", () => {
 		let userAgent =
 			"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36";
