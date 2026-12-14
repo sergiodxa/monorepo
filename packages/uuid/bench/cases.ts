@@ -1,18 +1,18 @@
 /**
  * Every case the UUID benchmarks time: generating v4 and v7 values against uuid, uuidv7 and
  * `@lukeed/uuid`, and validating well-formed and malformed strings against uuid's `validate`.
- * `bun run bench:images` reads this list, so the README times exactly these calls.
+ * `bun run bench --only uuid` reads this list, so the README times exactly these calls.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { BenchCase, Suite } from "@sdxc/bench";
+
 import { v4 as lukeedV4 } from "@lukeed/uuid/secure";
+import { defineCase } from "@sdxc/bench";
 import { v4 as uuidV4, v7 as uuidV7, validate } from "uuid";
 import { uuidv4, uuidv7 } from "uuidv7";
 
-import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
-
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { isUUID } from "../src/index.js";
 import { generateUUID as generateV4 } from "../src/v4.js";
 import { generateUUID as generateV7 } from "../src/v7.js";
