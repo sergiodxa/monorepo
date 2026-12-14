@@ -140,6 +140,19 @@ describe("decode color types", () => {
 		]);
 	});
 
+	test.each([
+		["a 1-byte gray key", { colorType: 0, samples: [0, 5], transparency: [5] }],
+		["a 4-byte RGB key", { colorType: 2, samples: [0, 0, 0, 5, 5, 5], transparency: [0, 5, 0, 5] }],
+		[
+			"more alphas than PLTE entries",
+			{ colorType: 3, samples: [0, 0], palette: [9, 9, 9], transparency: [0, 0] },
+		],
+	])("ignores a tRNS holding %s, as libpng does", async (_, fixture) => {
+		let bytes = await build({ width: 2, height: 1, bitDepth: 8, ...fixture });
+		expect(unwrap(await decode(bytes).info()).alpha).toBe(false);
+		expect((await pixels(bytes)).map((pixel) => pixel[3])).toEqual([255, 255]);
+	});
+
 	test("RGB at 8 and 16 bits, with a tRNS key", async () => {
 		let eight = { width: 2, height: 1, colorType: 2, bitDepth: 8, samples: [1, 2, 3, 4, 5, 6] };
 		expect(await pixels(await build({ ...eight, transparency: [0, 4, 0, 5, 0, 6] }))).toEqual([

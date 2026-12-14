@@ -72,6 +72,21 @@ describe("probe", () => {
 		expect(unwrap(probe(await fixture("gray-16bit.png"))).alpha).toBe(false);
 	});
 
+	test("a tRNS chunk too long for the palette declares no alpha", async () => {
+		let header = new Uint8Array(13);
+		new DataView(header.buffer).setUint32(0, 1);
+		new DataView(header.buffer).setUint32(4, 1);
+		header.set([8, 3, 0, 0, 0], 8);
+		let bytes = Uint8Array.from([
+			...SIGNATURE,
+			...writeChunk("IHDR", header),
+			...writeChunk("PLTE", Uint8Array.of(1, 2, 3)),
+			...writeChunk("tRNS", Uint8Array.of(0, 0)),
+			...writeChunk("IDAT", new Uint8Array(0)),
+		]);
+		expect(unwrap(probe(bytes)).alpha).toBe(false);
+	});
+
 	test("reads only up to the first IDAT", async () => {
 		let bytes = await file(encode(filled(4, 4, [0, 0, 0, 128])));
 		let head = bytes.subarray(0, SIGNATURE.length + 25 + 8);

@@ -116,8 +116,9 @@ are read past. Takes `signal` and `budget`.
 
 ### `probe(bytes: Uint8Array): Result<ImageInfo, ImageError>`
 
-The width, height and whether the file carries alpha (an alpha color type or a `tRNS` chunk), read
-from the chunks before the first `IDAT`.
+The width, height and whether the file carries alpha (an alpha color type or a valid `tRNS`
+chunk), read from the chunks before the first `IDAT`. A `tRNS` whose length does not fit the
+color type or the palette is ignored by `probe` and `decode` alike, as libpng ignores it.
 
 ### `sniff(bytes: Uint8Array): boolean`
 

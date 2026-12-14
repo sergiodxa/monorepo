@@ -147,13 +147,21 @@ async function readUntilData(reader: ChunkReader): Promise<Result<Start, ImageEr
 			}
 			return success({ header: header.data, palette, first: next.data });
 		}
-		let known = readAncillary(next, palette);
+		let known = readAncillary(next, palette, header.data.colorType);
 		if (isFailure(known)) return known;
 	}
 }
 
-/** Takes `PLTE` and `tRNS` into `palette`; a second `IHDR` or an unknown critical chunk fails. */
-function readAncillary(chunk: Chunk, palette: Palette): Result<void, ImageError> {
+/**
+ * Takes `PLTE` and `tRNS` into `palette`; a second `IHDR` or an unknown critical chunk fails.
+ * A `tRNS` whose length does not fit `colorType`, or the palette before it, is ignored, as
+ * libpng ignores it, so the image reads as opaque.
+ */
+function readAncillary(
+	chunk: Chunk,
+	palette: Palette,
+	colorType: number,
+): Result<void, ImageError> {
 	if (chunk.type === "IHDR") {
 		return failure(new ImageError("png", "corrupt", "The file holds a second IHDR"));
 	}
@@ -163,13 +171,31 @@ function readAncillary(chunk: Chunk, palette: Palette): Result<void, ImageError>
 		}
 		palette.colors = chunk.data;
 	} else if (chunk.type === "tRNS") {
-		palette.transparency = chunk.data;
+		if (fitsTransparency(colorType, chunk.data.length, palette.colors?.length)) {
+			palette.transparency = chunk.data;
+		}
 	} else if (isCritical(chunk.type)) {
 		return failure(
 			new ImageError("png", "unsupported", `The critical chunk ${chunk.type} is unknown`),
 		);
 	}
 	return success(undefined);
+}
+
+/**
+ * Whether a `tRNS` chunk of `length` bytes is valid for `colorType`: one 16-bit gray key, one
+ * 16-bit RGB key, or one alpha byte for each of 1 up to every entry of the `PLTE` before it.
+ */
+export function fitsTransparency(
+	colorType: number,
+	length: number,
+	paletteBytes: number | undefined,
+): boolean {
+	if (colorType === 0) return length === 2;
+	if (colorType === 2) return length === 6;
+	if (colorType === 3)
+		return paletteBytes !== undefined && length > 0 && length * 3 <= paletteBytes;
+	return false;
 }
 
 /** The facts `ImageInfo` reports for a header: alpha from the color type or a `tRNS` chunk. */
@@ -207,7 +233,7 @@ async function feed(
 		let read = await reading;
 		let next = isFailure(read) ? failure(inputError(read.error, signal)) : read.data;
 		if (isSuccess(next) && next.data.kind === "chunk") {
-			let known = readAncillary(next.data, { colors: undefined, transparency: undefined });
+			let known = readAncillary(next.data, { colors: undefined, transparency: undefined }, -1);
 			if (isFailure(known)) next = known;
 		}
 		if (isFailure(next)) {

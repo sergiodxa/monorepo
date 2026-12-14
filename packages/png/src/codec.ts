@@ -17,7 +17,7 @@ import type { PNG } from "./png.js";
 
 import { SIGNATURE } from "./chunks.js";
 import { crc32 } from "./crc.js";
-import { decode, readHeader } from "./decode.js";
+import { decode, fitsTransparency, readHeader } from "./decode.js";
 import { encode, FORMAT } from "./encode.js";
 
 /**
@@ -31,10 +31,10 @@ export function sniff(bytes: Uint8Array): boolean {
 }
 
 /**
- * Reads a PNG's dimensions and whether it carries alpha from `IHDR`, and from a `tRNS` chunk
- * for the color types that store transparency there. Only the chunks before the first `IDAT`
- * are read, so the first few hundred bytes of a download are enough; `IHDR`'s CRC is checked,
- * and an image too large for `decode` still reports its size.
+ * Reads a PNG's dimensions and whether it carries alpha from `IHDR`, and from a valid
+ * `tRNS` chunk for the color types that store transparency there. Only the chunks before the
+ * first `IDAT` are read, so the first few hundred bytes of a download are enough; `IHDR`'s CRC
+ * is checked, and an image too large for `decode` still reports its size.
  *
  * @param bytes - A PNG file, or its beginning up to the first `IDAT`
  * @returns The header's facts, or why they could not be read
@@ -53,6 +53,7 @@ export function probe(bytes: Uint8Array): Result<ImageInfo, ImageError> {
 	let view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 	let offset = SIGNATURE.length;
 	let header: Header | undefined;
+	let paletteBytes: number | undefined;
 	while (offset + 8 <= bytes.length) {
 		let length = view.getUint32(offset);
 		let type = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
@@ -67,7 +68,13 @@ export function probe(bytes: Uint8Array): Result<ImageInfo, ImageError> {
 			let read = readHeader({ type, data: bytes.subarray(offset + 8, end - 4) });
 			if (isFailure(read)) return read;
 			header = read.data;
-		} else if (type === "tRNS" || type === "IDAT" || type === "IEND") {
+		} else if (type === "PLTE") {
+			paletteBytes = length;
+		} else if (
+			(type === "tRNS" && fitsTransparency(header.colorType, length, paletteBytes)) ||
+			type === "IDAT" ||
+			type === "IEND"
+		) {
 			let { width, height, colorType } = header;
 			let alpha = colorType === 4 || colorType === 6 || type === "tRNS";
 			return success({ format: "png", width, height, alpha });
