@@ -16,23 +16,17 @@ import { failure, isFailure, isSuccess, success, wrap } from "@sdxc/result";
 import platform from "#platform/zlib";
 
 import type { Chunk, Pull } from "./chunks.js";
+import type { Header } from "./header.js";
 import type { MetadataChunks } from "./metadata.js";
 import type { Palette, RowWriter, Target } from "./pixels.js";
 
+import { aborted } from "./aborted.js";
 import { ChunkReader, MAX_DATA_PIECE } from "./chunks.js";
 import { deflateEnd } from "./deflate-end.js";
 import { unfilterRow } from "./filters.js";
+import { fitsTransparency, infoOf, readHeader } from "./header.js";
 import { collectMetadata, readMetadata } from "./metadata.js";
 import { CHANNELS, rowWriter, target } from "./pixels.js";
-
-/** The bit depths each color type allows, keyed by color type. */
-const BIT_DEPTHS: Record<number, number[]> = {
-	0: [1, 2, 4, 8, 16],
-	2: [8, 16],
-	3: [1, 2, 4, 8],
-	4: [8, 16],
-	6: [8, 16],
-};
 
 /**
  * The seven Adam7 passes as `[x0, y0, dx, dy]`: pass pixels sit at `(x0 + i * dx, y0 + j * dy)`.
@@ -57,15 +51,6 @@ const MAX_PIXELS = 2 ** 28;
  * `IDAT` chunks inflates in half the time, and off the main thread, when they are joined first.
  */
 const FEED_SIZE = MAX_DATA_PIECE;
-
-/** The `IHDR` fields decoding depends on. */
-export interface Header {
-	width: number;
-	height: number;
-	bitDepth: number;
-	colorType: number;
-	interlaced: boolean;
-}
 
 /** Where a decode reports its progress: the header's facts, then each run of finished rows. */
 interface DecodeSink {
@@ -201,29 +186,6 @@ function readAncillary(
 }
 
 /**
- * Whether a `tRNS` chunk of `length` bytes is valid for `colorType`: one 16-bit gray key, one
- * 16-bit RGB key, or one alpha byte for each of 1 up to every entry of the `PLTE` before it.
- */
-export function fitsTransparency(
-	colorType: number,
-	length: number,
-	paletteBytes: number | undefined,
-): boolean {
-	if (colorType === 0) return length === 2;
-	if (colorType === 2) return length === 6;
-	if (colorType === 3)
-		return paletteBytes !== undefined && length > 0 && length * 3 <= paletteBytes;
-	return false;
-}
-
-/** The facts `ImageInfo` reports for a header: alpha from the color type or a `tRNS` chunk. */
-export function infoOf(header: Header, palette: Palette): ImageInfo {
-	let { width, height, colorType } = header;
-	let alpha = colorType === 4 || colorType === 6 || palette.transparency !== undefined;
-	return { format: "png", width, height, alpha };
-}
-
-/**
  * Writes every `IDAT` payload piece, starting with `first`, to the inflater, then closes it
  * at `IEND`. Pieces already received are gathered into writes of `FEED_SIZE` bytes, and
  * whatever is gathered is written once the next piece has to wait for input, so rows still
@@ -335,11 +297,6 @@ class Gathered {
 function inputError(cause: unknown, signal: AbortSignal | undefined): ImageError {
 	if (signal?.aborted) return aborted(signal);
 	return new ImageError("png", "truncated", "The input failed before the file ended", { cause });
-}
-
-/** The failure an aborted decode or encode ends with, carrying the signal's reason. */
-export function aborted(signal: AbortSignal): ImageError {
-	return new ImageError("png", "aborted", "The PNG work was aborted", { cause: signal.reason });
 }
 
 /** One reduced image: its size and where its pixels land in the full image. */
@@ -597,54 +554,6 @@ function inflateError(cause: unknown, signal: AbortSignal | undefined): ImageErr
 	if (signal?.aborted) return aborted(signal);
 	if (cause instanceof ImageError) return cause;
 	return new ImageError("png", "corrupt", "The IDAT data is not a valid zlib stream", { cause });
-}
-
-/**
- * Validates the `IHDR` chunk, which must come first, against the combinations PNG allows.
- * The size is left to the caller, so a probe reports dimensions `decode` refuses to allocate.
- */
-export function readHeader(chunk: Chunk | undefined): Result<Header, ImageError> {
-	if (chunk?.type !== "IHDR" || chunk.data.length !== 13) {
-		return failure(new ImageError("png", "corrupt", "The first chunk is not a 13-byte IHDR"));
-	}
-	let view = new DataView(chunk.data.buffer, chunk.data.byteOffset, 13);
-	let [bitDepth = 0, colorType = 0, compression, filter, interlace] = chunk.data.subarray(8);
-	let header: Header = {
-		width: view.getUint32(0),
-		height: view.getUint32(4),
-		bitDepth,
-		colorType,
-		interlaced: interlace === 1,
-	};
-	if (
-		header.width === 0 ||
-		header.height === 0 ||
-		header.width > 2 ** 31 - 1 ||
-		header.height > 2 ** 31 - 1
-	) {
-		return failure(
-			new ImageError("png", "corrupt", `IHDR declares a ${header.width}×${header.height} image`),
-		);
-	}
-	if (!BIT_DEPTHS[colorType]?.includes(bitDepth)) {
-		return failure(
-			new ImageError(
-				"png",
-				"corrupt",
-				`IHDR pairs color type ${colorType} with bit depth ${bitDepth}`,
-			),
-		);
-	}
-	if (compression !== 0 || filter !== 0 || (interlace !== 0 && interlace !== 1)) {
-		return failure(
-			new ImageError(
-				"png",
-				"unsupported",
-				"IHDR names an unknown compression, filter or interlace method",
-			),
-		);
-	}
-	return success(header);
 }
 
 /** Whether a decoder must understand a chunk to read the image: its first letter is uppercase. */

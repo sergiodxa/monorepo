@@ -8,7 +8,8 @@
 import type { PNG } from "./png.js";
 
 import { decode } from "./decode.js";
-import { encode, FORMAT } from "./encode.js";
+import { encode } from "./encode.js";
+import { FORMAT } from "./format.js";
 import { probe } from "./probe.js";
 import { sniff } from "./sniff.js";
 

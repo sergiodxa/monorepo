@@ -1,6 +1,6 @@
 /**
- * Bundles every entry point of `@sdxc/png` under Bun and checks each function's subpath keeps
- * only the modules that function needs: no subpath pulls in the codec object, and none carries
+ * Checks each function subpath of `@sdxc/png` exports only that function and, bundled under
+ * Bun, keeps only the modules it needs: no subpath pulls in the codec object, and none carries
  * another function's encoder or decoder.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -38,12 +38,18 @@ const EXPECTATIONS: Expectation[] = [
 	{
 		entry: "encode",
 		functions: ["encode"],
-		absent: ["src/deflate-end.ts", "src/probe.ts", "src/sniff.ts"],
+		absent: ["src/decode.ts", "src/deflate-end.ts", "src/probe.ts", "src/sniff.ts"],
 	},
 	{
 		entry: "probe",
 		functions: ["probe", "sniff"],
-		absent: ["src/encode.ts", "src/zlib.ts", "src/deflate-end.ts", "src/platform/"],
+		absent: [
+			"src/decode.ts",
+			"src/encode.ts",
+			"src/zlib.ts",
+			"src/deflate-end.ts",
+			"src/platform/",
+		],
 	},
 	{
 		entry: "sniff",
@@ -64,6 +70,11 @@ describe("@sdxc/png entry points", () => {
 	test("the root bundles the codec object and every function", () => {
 		expect(report.index?.modules).toContain("src/codec.ts");
 		expect(report.index?.functions).toEqual(["decode", "encode", "probe", "sniff"]);
+	});
+
+	test.each(EXPECTATIONS)("/$entry exports only its function", async ({ entry }) => {
+		let module: object = await import(`./${entry}.js`);
+		expect(Object.keys(module)).toEqual([entry]);
 	});
 
 	test.each(EXPECTATIONS)("/$entry keeps only what it needs", ({ entry, functions, absent }) => {

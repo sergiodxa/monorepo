@@ -17,14 +17,12 @@ import platform from "#platform/zlib";
 import type { Palette } from "./palette.js";
 import type { PNG } from "./png.js";
 
+import { aborted } from "./aborted.js";
 import { SIGNATURE, writeChunk } from "./chunks.js";
-import { aborted } from "./decode.js";
 import { chooseFilter, filterRow } from "./filters.js";
+import { FORMAT } from "./format.js";
 import { profileChunk } from "./metadata.js";
 import { countBands } from "./palette.js";
-
-/** What every encode's errors and blob report. */
-export const FORMAT: EncodedImage.Format = { format: "png", mimeType: "image/png" };
 
 /** The largest `IDAT` written; bigger compressed data spans several chunks. */
 const IDAT_SIZE = 1 << 16;

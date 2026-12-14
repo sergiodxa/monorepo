@@ -11,10 +11,10 @@ import type { Result } from "@sdxc/result";
 import { ImageError } from "@sdxc/image";
 import { failure, isFailure, success } from "@sdxc/result";
 
-import type { Header } from "./decode.js";
+import type { Header } from "./header.js";
 
 import { SIGNATURE } from "./chunks.js";
-import { fitsTransparency, readHeader } from "./decode.js";
+import { fitsTransparency, readHeader } from "./header.js";
 import { sniff } from "./sniff.js";
 
 /**
