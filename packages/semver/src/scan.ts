@@ -46,10 +46,10 @@ const EXACT_DIGITS = 15;
 const DIGIT = 1;
 
 /** The class of a letter or `-`, either of which makes an identifier textual. */
-const WORD = 2;
+export const WORD = 2;
 
 /** Each ASCII code unit's class, zero for every character outside the identifier alphabet. */
-const CLASSES = new Uint8Array(128);
+export const CLASSES = new Uint8Array(128);
 CLASSES.fill(DIGIT, 48, 58);
 CLASSES.fill(WORD, 65, 91);
 CLASSES.fill(WORD, 97, 123);

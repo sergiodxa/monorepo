@@ -74,6 +74,10 @@ git tag | sdxc pkg semver sort --reverse
 
 Reads a version into its elements, or fails with an `InvalidSemVerError`. The grammar is SemVer 2.0.0 plus an optional leading `v`; build metadata is dropped, and padded elements such as `01.2.3` are rejected.
 
+### `isSemVer(text: string): boolean`
+
+Whether `text` is a version `parse()` accepts, answered without building its elements or an error, for filtering a listing such as `tags.filter(isSemVer)`.
+
 ### `compare(a: string, b: string): number`
 
 Orders two version strings by precedence, ready for [`Array.prototype.sort`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort): negative when `a` comes first, positive when `b` does, `0` when they rank equally. Text that is not a version ranks below every version and ties with other such text, so any list sorts in one call.

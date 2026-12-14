@@ -1,7 +1,7 @@
 /**
  * Answers held from before the parse, compare and satisfies hot paths were rewritten: edge
  * inputs of the grammar, the sign of every pairwise comparison, and every relation, so a faster
- * implementation answers exactly as the original did.
+ * implementation answers exactly as the original did, and `isSemVer` exactly as `parse`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,6 +12,7 @@ import { describe, expect, test } from "vitest";
 import type { SemVer, SemVerComparison } from "./types.js";
 
 import { compare } from "./compare.js";
+import { isSemVer } from "./is-semver.js";
 import { parse } from "./parse.js";
 import { satisfies } from "./satisfies.js";
 
@@ -522,6 +523,7 @@ describe("pinned answers", () => {
 	test.each(PARSED)("parse(%j)", (text, expected) => {
 		let result = parse(text);
 		expect(result.status === "success" ? result.data : null).toEqual(expected);
+		expect(isSemVer(text)).toBe(expected !== null);
 	});
 
 	test.each(COMPARED.map((text, row) => [text, row] as const))("compare(%j, …)", (text, row) => {
