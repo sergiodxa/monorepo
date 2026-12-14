@@ -127,7 +127,7 @@ The public APIs do not change for the codecs: `decode` and `encode` still return
 Resizing ships as a subpath of `@sdxc/image` rather than its own package
 ([ADR-229](./ADR-229-image-transforms-as-image-subpaths.md)).
 
-A new package resizes an `Image` or a `DecodedImage`:
+It resizes an `Image` or a `DecodedImage`:
 
 ```ts
 import { resize } from "@sdxc/image/resize";
