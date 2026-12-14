@@ -1,5 +1,3 @@
-import { deflateSync } from "node:zlib";
-
 /**
  * The images the benchmarks run on, generated so every run and every runtime reads the same
  * bytes: a social card with and without alpha, a photo-like image, and a palette, an Adam7 and
@@ -8,17 +6,12 @@ import { deflateSync } from "node:zlib";
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import { deflateSync } from "node:zlib";
+
 import type { Image } from "@sdxc/image";
 
 import { crc32 } from "../src/crc.js";
 import { chooseFilter, filterRow } from "../src/filters.js";
-
-/** One benchmark input: the file, and the pixels it holds for the encoders. */
-export interface Fixture {
-	name: string;
-	image: Image;
-	file: Uint8Array;
-}
 
 /** The Adam7 passes as `[x0, y0, dx, dy]`. */
 const ADAM7 = [
@@ -163,8 +156,8 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
 	return bytes;
 }
 
-/** The card as an 8-bit palette image: every distinct color becomes one `PLTE` entry. */
-function paletted(image: Image): { file: Uint8Array; image: Image } {
+/** `image` as an 8-bit palette file: every distinct color becomes one `PLTE` entry. */
+export function paletted(image: Image): Uint8Array {
 	let colors = new Map<number, number>();
 	let plte: number[] = [];
 	let { width, height, data } = image;
@@ -179,7 +172,7 @@ function paletted(image: Image): { file: Uint8Array; image: Image } {
 		}
 		indices[pixel] = entry;
 	}
-	let bytes = file(
+	return file(
 		width,
 		height,
 		{ colorType: 3, bitDepth: 8, channels: 1, interlaced: false, plte: Uint8Array.from(plte) },
@@ -187,11 +180,10 @@ function paletted(image: Image): { file: Uint8Array; image: Image } {
 			row[offset] = indices[y * width + x]!;
 		},
 	);
-	return { file: bytes, image };
 }
 
 /** `image` written in `channels` 8-bit samples (3 or 4), optionally Adam7-interlaced. */
-function eightBit(image: Image, channels: number, interlaced: boolean): Uint8Array {
+export function eightBit(image: Image, channels: number, interlaced: boolean): Uint8Array {
 	let { width, height, data } = image;
 	let colorType = channels === 4 ? 6 : 2;
 	return file(
@@ -207,7 +199,7 @@ function eightBit(image: Image, channels: number, interlaced: boolean): Uint8Arr
 }
 
 /** `image` as 16-bit RGB, the low byte of each sample carrying extra noise as scanners write. */
-function sixteenBit(image: Image): Uint8Array {
+export function sixteenBit(image: Image): Uint8Array {
 	let { width, height, data } = image;
 	let next = random(3);
 	return file(
@@ -222,27 +214,4 @@ function sixteenBit(image: Image): Uint8Array {
 			}
 		},
 	);
-}
-
-/**
- * Every benchmark input. `encode` names the files the encoders write from the same pixels;
- * `decode` adds the palette, Adam7 and 16-bit layouts encoders here never produce.
- */
-export function fixtures(): { encode: Fixture[]; decode: Fixture[] } {
-	let rgba = card(true);
-	let rgb = card(false);
-	let large = photo();
-	let encode = [
-		{ name: "card 1200×630 RGBA", image: rgba, file: eightBit(rgba, 4, false) },
-		{ name: "card 1200×630 RGB", image: rgb, file: eightBit(rgb, 3, false) },
-		{ name: "photo 2400×1029 RGB", image: large, file: eightBit(large, 3, false) },
-	];
-	let palette = paletted(rgb);
-	let decode = [
-		...encode,
-		{ name: "card 1200×630 palette", image: palette.image, file: palette.file },
-		{ name: "card 1200×630 RGBA Adam7", image: rgba, file: eightBit(rgba, 4, true) },
-		{ name: "card 1200×630 RGB 16-bit", image: rgb, file: sixteenBit(rgb) },
-	];
-	return { encode, decode };
 }
