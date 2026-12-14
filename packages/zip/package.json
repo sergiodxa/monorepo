@@ -23,6 +23,7 @@
 		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {
+		"@sdxc/bench": "workspace:*",
 		"crc-32": "1.2.2",
 		"fflate": "0.8.3",
 		"jszip": "3.10.2"

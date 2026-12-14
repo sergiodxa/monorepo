@@ -1,19 +1,19 @@
 /**
  * Every case the ZIP benchmarks time, against fflate and JSZip storing the same entries
  * uncompressed, plus CRC-32 against the crc-32 package. `vp test bench` and
- * `bun run bench:images` both read this list, so the README times exactly these calls.
+ * `bun run bench --only zip` both read this list, so the README times exactly these calls.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { BenchCase, Suite } from "@sdxc/bench";
+
+import { defineCase } from "@sdxc/bench";
 import { isFailure } from "@sdxc/result";
 import CRC32 from "crc-32";
 import { zipSync } from "fflate";
 import JSZip from "jszip";
 
-import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
-
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { crc32, Zip } from "../src/index.js";
 import portable from "../src/platform/crc32.web.js";
 
