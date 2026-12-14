@@ -257,6 +257,34 @@ same cost for any sigma. `smartCropRegion` returns the window `smartCrop` cuts, 
 that crops or resizes itself. Operations that do not stream read the whole source before their
 first row; `rotate`, `flip` and `smartCrop` still report their size from the source's header.
 
+## `@sdxc/image/resize`
+
+`resize(source, options)` scales an `Image` or a `DecodedImage` and returns a `DecodedImage` at
+once, so it nests with a decode, streams into an encoder band by band, and takes
+`{ signal, budget }`. Source rows are filtered as they arrive, holding only the few the filter
+needs.
+
+```typescript
+import { resize } from "@sdxc/image/resize";
+
+let thumb = await resize(photo, { width: 420 }).image(); // the height keeps the aspect ratio
+let card = resize(jpeg.decode(response.body), { width: 1200, height: 630, signal }); // cover
+let bytes = await jpeg.encode(card, { quality: 86 }).bytes();
+```
+
+- `width`, `height`: positive integers. One alone keeps the aspect ratio; neither keeps the size,
+  and an output the size of the source is the source unchanged.
+- `fit`, with both: `"cover"` (default) fills them and crops the center, `"contain"` fits inside
+  keeping the aspect ratio, `"fill"` stretches.
+- `filter`: `"lanczos3"` (default, sharpest), `"mitchell"` (rings less), `"box"` (the exact
+  average of the area each output pixel covers) or `"bilinear"` (softest and fastest).
+
+Filtering happens in premultiplied alpha, so transparent pixels lend no dark fringe to an edge,
+and taps past the image's edge repeat the edge pixel. Invalid options fail every reader with
+code `"unsupported"`, an invalid `Image` with `"corrupt"`, and a failed source decode with its
+own error; aborting the signal also aborts the decode feeding the resize. The types are
+`ResizeOptions`, `FilterName` and `FitName`.
+
 ## `@sdxc/image/analyze`
 
 Functions that read an `Image` or a `DecodedImage` and return data instead of pixels. Each takes

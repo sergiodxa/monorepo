@@ -161,6 +161,16 @@ let image = await thumb.image(); // thumb is a DecodedImage: bands, events and s
   keeps only the window of source rows it needs, so resizing a streamed decode never holds the
   whole source.
 - It runs in slices and on the pool like a codec.
+- As built: `width` or `height` alone keeps the aspect ratio; with both, `fit` is `cover`
+  (default, cropping the center by a fractional amount), `contain` or `fill`. An output the size
+  of the source is a copy. The header's format is `"resize"`, and an abort also aborts the decode
+  feeding it. Weights are 14-bit integers rounded on their running sum, so a 3000 → 1 reduction
+  stays within one level of a float64 reference instead of drifting by eight.
+- Measured on an Apple M5, Lanczos-3 runs level with pica's JavaScript path and ahead of jimp
+  and image-js: a 1200 × 800 card photo to 420 px in 9 ms on Bun and 11 ms on Node, a
+  4000 × 3000 poster to 2756 px in 143 and 204 ms. JavaScriptCore runs the same loops about 35%
+  faster with float64 weight arrays, which slow V8 down twofold; both give identical bytes, so a
+  `bun` `#platform` variant of the weight array type is a safe later gain.
 - `@sdxc/raster` uses it for image fills drawn smaller than their source, and `@sdxc/pdf`
   offers `maxDpi` on `pdf.image()` to drop pixels the page cannot show.
 
