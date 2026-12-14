@@ -8,27 +8,29 @@
 npm add @sdxc/raster
 ```
 
-Text is set with fonts from [`@sdxc/font`](https://www.npmjs.com/package/@sdxc/font), which
-installs alongside. `toImage()` returns an [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image)
-`Image`, so the canvas encodes through whichever codec you install:
-[`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png),
-[`@sdxc/jpeg`](https://www.npmjs.com/package/@sdxc/jpeg) or
-[`@sdxc/webp`](https://www.npmjs.com/package/@sdxc/webp). The canvas is TypeScript over typed
-arrays, with no WebAssembly, so it runs in Workers, Bun, Node and the browser.
+The canvas is TypeScript over typed arrays, with no WebAssembly, so it runs in Workers, Bun, Node
+and the browser. Two companions complete it:
+
+- [`@sdxc/font`](https://www.npmjs.com/package/@sdxc/font), which installs alongside, supplies
+  the fonts text is set in.
+- `toImage()` returns an [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image) `Image`, which
+  [`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png),
+  [`@sdxc/jpeg`](https://www.npmjs.com/package/@sdxc/jpeg) or
+  [`@sdxc/webp`](https://www.npmjs.com/package/@sdxc/webp) encodes, whichever you install.
 
 ## Usage
 
 ### Draw shapes and encode them
 
 ```typescript
-import { png } from "@sdxc/png";
+import { encode } from "@sdxc/png/encode";
 import { Canvas, color, Path } from "@sdxc/raster";
 
 let canvas = new Canvas(1200, 630);
 canvas.fillRect(0, 0, 1200, 630, color("#0b0c10"));
 canvas.fillPath(Path.roundedRect(100, 100, 400, 200, 24), color("oklch(0.52 0.17 275)"));
 
-let encoded = png.encode(canvas.toImage());
+let encoded = encode(canvas.toImage());
 return new Response(encoded.stream(), { headers: { "content-type": "image/png" } });
 ```
 
@@ -216,10 +218,12 @@ elliptical, as CSS `radial-gradient(rx ry at x y)` does.
 ### `imagePattern(options: { image, transform? }): Raster.ImagePattern`
 
 A paint from an `@sdxc/image` `Image`, as any codec's `decode(bytes).image()` resolves to it,
-placed on the canvas by a `matrix(a b c d e f)` transform (default identity). An image drawn at
-its size or larger is sampled bilinearly; one drawn smaller, such as a 1200 px photo in a 420 px
-slot, averages the area each canvas pixel covers, so fine detail turns into its average tone
-instead of moiré. Edges clamp, so a slightly larger shape shows no seam.
+placed on the canvas by a `matrix(a b c d e f)` transform (default identity).
+
+- Drawn at its size or larger, the image is sampled bilinearly.
+- Drawn smaller, such as a 1200 px photo in a 420 px slot, each canvas pixel averages the area it
+  covers, so fine detail turns into its average tone instead of moiré.
+- Edges clamp, so a slightly larger shape shows no seam.
 
 The canvas reads an image's pixels once per `Image` object and reuses what it learned for later
 fills of the same object. To draw pixels you changed in place, pass a new `Image` object.
@@ -259,10 +263,9 @@ All in the `Raster` namespace:
 
 ## Pattern: A Social Card From Fetched Images
 
-A link-preview card for an article: a background photo and an avatar fetched from their URLs,
-decoded whatever their format, resized to their slots, then a title and byline set in a fetched
-font. The same canvas encodes as PNG for flat colors and text, or as JPEG or WebP when a photo
-fills it.
+A link-preview card for an article: a cover photo and an avatar fetched and decoded whatever
+their format, resized to their slots, then a title and byline in a fetched font. A photo fills
+the card, so it encodes as JPEG.
 
 ```typescript
 import type { Image } from "@sdxc/image";
@@ -271,6 +274,7 @@ import { parseFont } from "@sdxc/font";
 import { Images } from "@sdxc/image";
 import { resize } from "@sdxc/image/resize";
 import { jpeg } from "@sdxc/jpeg";
+import { encode } from "@sdxc/jpeg/encode";
 import { png } from "@sdxc/png";
 import { Canvas, color, imagePattern, linearGradient, Path, withAlpha } from "@sdxc/raster";
 import { isFailure } from "@sdxc/result";
@@ -347,8 +351,7 @@ export async function socialCard(post: {
 		paint: color("#c8c9d1"),
 	});
 
-	let card = jpeg.encode(canvas.toImage(), { quality: 86, subsampling: "4:4:4" });
-	// or png.encode(canvas.toImage()) for flat art, webp.encode(canvas.toImage(), { quality: 80 })
+	let card = encode(canvas.toImage(), { quality: 86, subsampling: "4:4:4" });
 	return new Response(card.stream(), {
 		headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" },
 	});
@@ -399,28 +402,351 @@ function drawCentered(canvas: Canvas, font: Font, title: string, subtitle: strin
 `@sdxc/font/shaping`, turn each glyph outline into a `Path` and fill the run as one shape.
 
 ```typescript
-import { parseFont } from "@sdxc/font";
-import { Canvas, color, Path } from "@sdxc/raster";
-import { unwrap } from "@sdxc/result";
+import type { Font } from "@sdxc/font";
 
-let font = unwrap(parseFont(fontBytes));
-let canvas = new Canvas(400, 120);
-let line = font.layout("Hello", 64);
-let path = new Path();
-for (let glyph of line.glyphs) Path.from(font.path(glyph.glyph, 64, 20 + glyph.x, 90), path);
-canvas.fillPath(path, color("#111"));
+import { Canvas, color, Path } from "@sdxc/raster";
+
+export function wordmark(font: Font, word: string): Canvas {
+	let canvas = new Canvas(400, 120);
+	let line = font.layout(word, 64);
+	let path = new Path();
+	for (let glyph of line.glyphs) Path.from(font.path(glyph.glyph, 64, 20 + glyph.x, 90), path);
+	canvas.fillPath(path, color("#111"));
+	return canvas;
+}
+```
+
+## Pattern: A Quote Card With Wrapped Text
+
+A square card for sharing a quote: a gradient background, a quotation mark drawn from SVG path
+data, and the quote wrapped and shrunk to fit seven lines, with the attribution below its last
+line.
+
+```typescript
+import type { Font } from "@sdxc/font";
+
+import { encode } from "@sdxc/png/encode";
+import { Canvas, color, linearGradient, Path } from "@sdxc/raster";
+
+const QUOTE_MARK =
+	"M0 64V36C0 16 10 4 30 0l4 8C22 12 17 20 17 32h15v32H0ZM40 64V36C40 16 50 4 70 0l4 8C62 12 57 20 57 32h15v32H40Z";
+
+export function quoteCard(font: Font, quote: string, author: string): Response {
+	let canvas = new Canvas(1080, 1080);
+	let background = linearGradient({
+		from: [0, 0],
+		to: [1080, 1080],
+		stops: [
+			[0, color("#1e1b4b")],
+			[1, color("#4c1d95")],
+		],
+	});
+	canvas.fillRect(0, 0, 1080, 1080, background);
+	canvas.fillPath(
+		Path.fromSVG(QUOTE_MARK, { transform: [2, 0, 0, 2, 120, 160] }),
+		color("#a78bfa"),
+	);
+
+	let body = canvas.text(quote, {
+		font,
+		size: 64,
+		minSize: 36,
+		maxLines: 7,
+		maxWidth: 840,
+		lineHeight: 1.25,
+		x: 120,
+		y: 400,
+		paint: color("#f5f3ff"),
+	});
+	canvas.text(`— ${author}`, {
+		font,
+		size: 32,
+		x: 120,
+		y: 400 + body.height + 24,
+		paint: color("#c4b5fd"),
+	});
+
+	return new Response(encode(canvas.toImage()).stream(), {
+		headers: { "content-type": "image/png" },
+	});
+}
+```
+
+## Pattern: A Sparkline From Data
+
+Values become points, the area under them fills with a gradient that fades out, and a dot marks
+the latest value. The canvas fills shapes, so the line itself is a thin band traced along the
+points and back.
+
+```typescript
+import { encode } from "@sdxc/png/encode";
+import { Canvas, color, linearGradient, Path, withAlpha } from "@sdxc/raster";
+
+export function sparkline(values: number[], width = 240, height = 64): Response {
+	let min = Math.min(...values);
+	let range = Math.max(...values) - min || 1;
+	let step = width / Math.max(values.length - 1, 1);
+	let points = values.map((value, index): [number, number] => [
+		index * step,
+		height - 4 - ((value - min) / range) * (height - 8),
+	]);
+	let line = color("#22c55e");
+	let canvas = new Canvas(width, height);
+
+	let area = new Path().moveTo(0, height);
+	for (let [x, y] of points) area.lineTo(x, y);
+	canvas.fillPath(
+		area.lineTo(width, height),
+		linearGradient({
+			from: [0, 0],
+			to: [0, height],
+			stops: [
+				[0, withAlpha(line, 0.35)],
+				[1, withAlpha(line, 0)],
+			],
+		}),
+	);
+
+	let stroke = new Path();
+	for (let [x, y] of points) stroke.lineTo(x, y - 1);
+	for (let [x, y] of points.toReversed()) stroke.lineTo(x, y + 1);
+	canvas.fillPath(stroke, line);
+
+	let [lastX, lastY] = points.at(-1) ?? [0, height];
+	canvas.fillPath(Path.roundedRect(lastX - 4, lastY - 4, 8, 8, 4), line);
+
+	return new Response(encode(canvas.toImage()).stream(), {
+		headers: { "content-type": "image/png" },
+	});
+}
+```
+
+## Pattern: A Round Avatar With A Gradient Ring
+
+Two circles filled with the `evenodd` rule leave a ring between them, and a third circle filled
+with the resized photo crops it round. Circles come from SVG arcs, which `Path.fromSVG` reads.
+
+```typescript
+import { resize } from "@sdxc/image/resize";
+import { decode } from "@sdxc/jpeg/decode";
+import { encode } from "@sdxc/png/encode";
+import { Canvas, color, imagePattern, linearGradient, Path } from "@sdxc/raster";
+import { isFailure } from "@sdxc/result";
+
+/** SVG path data for a circle, as two half-circle arcs. */
+function circle(cx: number, cy: number, r: number): string {
+	return `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+}
+
+export async function avatar(photo: ReadableStream<Uint8Array>, size = 256): Promise<Response> {
+	let ring = 8;
+	let inset = ring + 6;
+	let inner = size - 2 * inset;
+	let face = await resize(decode(photo), { width: inner, height: inner }).image();
+	if (isFailure(face)) return new Response(face.error.message, { status: 415 });
+
+	let canvas = new Canvas(size, size);
+	let center = size / 2;
+	canvas.fillPath(
+		Path.fromSVG(circle(center, center, center) + circle(center, center, center - ring)),
+		linearGradient({
+			from: [0, 0],
+			to: [size, size],
+			stops: [
+				[0, color("#f59e0b")],
+				[1, color("#db2777")],
+			],
+		}),
+		{ rule: "evenodd" },
+	);
+	canvas.fillPath(
+		Path.fromSVG(circle(center, center, inner / 2)),
+		imagePattern({ image: face.data, transform: [1, 0, 0, 1, inset, inset] }),
+	);
+
+	return new Response(encode(canvas.toImage()).stream(), {
+		headers: { "content-type": "image/png" },
+	});
+}
+```
+
+## Pattern: A Poster With A Soft Shadow
+
+Two gradients light the background. The canvas has no shadow paint, so the card's shape is
+drawn on its own canvas, blurred with `@sdxc/image/transform`, and drawn back as an image under
+the card.
+
+```typescript
+import type { Font } from "@sdxc/font";
+
+import { blur } from "@sdxc/image/transform";
+import { encode } from "@sdxc/png/encode";
+import {
+	Canvas,
+	color,
+	imagePattern,
+	linearGradient,
+	Path,
+	radialGradient,
+	TRANSPARENT,
+} from "@sdxc/raster";
+import { isFailure } from "@sdxc/result";
+
+export async function poster(font: Font, title: string): Promise<Response> {
+	let width = 1080;
+	let height = 1350;
+	let card = { x: 140, y: 420, width: 800, height: 520, radius: 40 };
+
+	let shadowCanvas = new Canvas(width, height);
+	shadowCanvas.fillPath(
+		Path.roundedRect(card.x, card.y + 32, card.width, card.height, card.radius),
+		color("#00000099"),
+	);
+	let shadow = await blur(shadowCanvas.toImage(), { sigma: 28 }).image();
+	if (isFailure(shadow)) return new Response(shadow.error.message, { status: 500 });
+
+	let canvas = new Canvas(width, height);
+	canvas.fillRect(
+		0,
+		0,
+		width,
+		height,
+		linearGradient({
+			from: [0, 0],
+			to: [0, height],
+			stops: [
+				[0, color("oklch(0.35 0.12 260)")],
+				[1, color("oklch(0.18 0.05 260)")],
+			],
+		}),
+	);
+	canvas.fillRect(
+		0,
+		0,
+		width,
+		height,
+		radialGradient({
+			center: [width * 0.8, 200],
+			radius: [700, 500],
+			stops: [
+				[0, color("#38bdf866")],
+				[1, TRANSPARENT],
+			],
+		}),
+	);
+	canvas.fillRect(0, 0, width, height, imagePattern({ image: shadow.data }));
+	canvas.fillPath(
+		Path.roundedRect(card.x, card.y, card.width, card.height, card.radius),
+		color("#f8fafc"),
+	);
+	canvas.text(title, {
+		font,
+		size: 88,
+		minSize: 56,
+		maxLines: 3,
+		maxWidth: card.width - 120,
+		x: width / 2,
+		y: card.y + 180,
+		align: "center",
+		paint: color("#0f172a"),
+	});
+
+	return new Response(encode(canvas.toImage()).stream(), {
+		headers: { "content-type": "image/png" },
+	});
+}
+```
+
+## Pattern: Watermark A Photo
+
+The photo is decoded, turned upright from its Exif orientation, and drawn as the canvas
+background. The label and its plate sit in one translucent layer, so they fade together without
+the plate showing through the text.
+
+```typescript
+import type { Font } from "@sdxc/font";
+
+import { orient } from "@sdxc/image/transform";
+import { decode } from "@sdxc/jpeg/decode";
+import { encode } from "@sdxc/jpeg/encode";
+import { Canvas, color, imagePattern, Path } from "@sdxc/raster";
+import { isFailure } from "@sdxc/result";
+
+export async function watermark(
+	photo: ReadableStream<Uint8Array>,
+	font: Font,
+	label: string,
+): Promise<Response> {
+	let image = await orient(decode(photo)).image();
+	if (isFailure(image)) return new Response(image.error.message, { status: 415 });
+
+	let { width, height } = image.data;
+	let canvas = new Canvas(width, height);
+	canvas.fillRect(0, 0, width, height, imagePattern({ image: image.data }));
+
+	let size = Math.round(width / 32);
+	let text = { font, size, x: width - size, y: height - size, align: "end" as const };
+	let box = canvas.measureText(label, text);
+	canvas.layer({ opacity: 0.7 }, () => {
+		let left = width - size - box.width - size / 2;
+		let top = height - size * 2.25;
+		canvas.fillPath(
+			Path.roundedRect(left, top, box.width + size, size * 1.75, size / 3),
+			color("#000000b0"),
+		);
+		canvas.text(label, { ...text, paint: color("#fff") });
+	});
+
+	return new Response(encode(canvas.toImage(), { quality: 88 }).stream(), {
+		headers: { "content-type": "image/jpeg" },
+	});
+}
+```
+
+## Pattern: Answer PNG, JPEG Or WebP From One Canvas
+
+`toImage()` hands every encoder the same pixels, so the format is a choice made per request:
+WebP for clients that accept it, otherwise JPEG for photographic cards and PNG for flat ones.
+
+```typescript
+import type { Image } from "@sdxc/image";
+
+import { encode as encodeJpeg } from "@sdxc/jpeg/encode";
+import { encode as encodePng } from "@sdxc/png/encode";
+import { encode as encodeWebp } from "@sdxc/webp/encode";
+
+/** Encodes a drawn canvas in the best format the client accepts: WebP, then PNG or JPEG. */
+export function imageResponse(request: Request, image: Image, photographic: boolean): Response {
+	let accept = request.headers.get("accept") ?? "";
+	let headers = { vary: "accept", "cache-control": "public, max-age=86400" };
+
+	if (accept.includes("image/webp")) {
+		let file = encodeWebp(image, photographic ? { quality: 80 } : { lossless: true });
+		return new Response(file.stream(), { headers: { ...headers, "content-type": "image/webp" } });
+	}
+	if (photographic) {
+		let file = encodeJpeg(image, { quality: 86 });
+		return new Response(file.stream(), { headers: { ...headers, "content-type": "image/jpeg" } });
+	}
+	return new Response(encodePng(image).stream(), {
+		headers: { ...headers, "content-type": "image/png" },
+	});
+}
 ```
 
 ## Performance
 
 The steps of a 1200 × 630 social card, each drawn on a new canvas and read back with
-`toImage()`, against [pureimage](https://www.npmjs.com/package/pureimage), the other canvas on npm
-written in JavaScript, and two native renderers as a reference:
-[@napi-rs/canvas](https://www.npmjs.com/package/@napi-rs/canvas) (Skia) and
-[@resvg/resvg-js](https://www.npmjs.com/package/@resvg/resvg-js), which renders SVG, so its time
-includes parsing the document, loading the font and decoding the photos embedded as PNG. The
-photos reach this package as new `Image` objects on every call, as a card built from freshly
-decoded images draws them, so nothing carries over between calls.
+`toImage()`, against:
+
+- [pureimage](https://www.npmjs.com/package/pureimage), the other canvas on npm written in
+  JavaScript
+- [@napi-rs/canvas](https://www.npmjs.com/package/@napi-rs/canvas), native Skia, as a reference
+- [@resvg/resvg-js](https://www.npmjs.com/package/@resvg/resvg-js), a native SVG renderer, whose
+  time includes parsing the document, loading the font and decoding the photos embedded as PNG
+
+The photos reach this package as new `Image` objects on every call, as freshly decoded images
+do, so nothing carries over between calls.
 
 <!-- bench:start -->
 
