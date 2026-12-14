@@ -27,6 +27,7 @@ import {
 	SPLIT_COST,
 	SUBBLOCK_MODE_COSTS,
 } from "./costs.js";
+import { predictionError } from "./prediction-error.js";
 import { quantize } from "./quant.js";
 import {
 	addInverseDct,
@@ -119,11 +120,38 @@ function copyBlock(from: Uint8ClampedArray, to: Uint8ClampedArray, at: number, s
 	}
 }
 
-/** Copies `count` values from `from[fromAt..]` to `to[toAt..]`, short enough to loop inline. */
+/**
+ * Copies `count` pixels from a plane or the saved row above into a work area. Every caller
+ * passes the same two array types, which keeps the loop monomorphic and inlined.
+ */
 function copy(
-	from: ArrayLike<number>,
+	from: Uint8Array,
 	fromAt: number,
-	to: Uint8ClampedArray | Int16Array,
+	to: Uint8ClampedArray,
+	toAt: number,
+	count: number,
+) {
+	for (let index = 0; index < count; index++) to[toAt + index] = from[fromAt + index] as number;
+}
+
+/** Moves the four pixels `width` to the right of `at` onto `at`: a block's right edge becomes its neighbour's left border. */
+function shiftLeft(work: Uint8ClampedArray, at: number, width: number) {
+	work[at] = work[at + width] as number;
+	work[at + 1] = work[at + width + 1] as number;
+	work[at + 2] = work[at + width + 2] as number;
+	work[at + 3] = work[at + width + 3] as number;
+}
+
+/** Copies `count` quantized levels from `from[at..]` to `to[at..]`. */
+function copyLevels(from: Int16Array, to: Int16Array, at: number, count: number) {
+	for (let index = at; index < at + count; index++) to[index] = from[index] as number;
+}
+
+/** Copies `count` pixels from `from[fromAt..]` into the saved row above at `toAt`. */
+function save(
+	from: Uint8ClampedArray,
+	fromAt: number,
+	to: Uint8Array,
 	toAt: number,
 	count: number,
 ) {
@@ -189,7 +217,7 @@ export class MacroblockCoder {
 	/** The source's texture energy per 4×4 luma block, measured once per macroblock. */
 	readonly #energy = new Int32Array(16);
 	/** The unfiltered bottom rows of the row above: 16 luma, 8 U and 8 V per column. */
-	readonly #top: Uint8ClampedArray;
+	readonly #top: Uint8Array;
 	/** Non-zero flags: per column 4 luma, 2 U, 2 V and Y2; the left neighbour's likewise. */
 	readonly #topNz: Uint8Array;
 	readonly #leftNz = new Uint8Array(9);
@@ -215,7 +243,7 @@ export class MacroblockCoder {
 		this.#options = options;
 		this.#costs = costs;
 		this.#probabilities = probabilities;
-		this.#top = new Uint8ClampedArray(planes.columns * 32);
+		this.#top = new Uint8Array(planes.columns * 32);
 		this.#topNz = new Uint8Array(planes.columns * 9);
 		this.#topModes = new Uint8Array(planes.columns * 4);
 	}
@@ -257,11 +285,11 @@ export class MacroblockCoder {
 		let work = this.#work;
 		if (x > 0) {
 			for (let row = Y_OFFSET - STRIDE - 4; row < Y_OFFSET + 16 * STRIDE; row += STRIDE) {
-				work.copyWithin(row, row + 16, row + 20);
+				shiftLeft(work, row, 16);
 			}
 			for (let row = U_OFFSET - STRIDE - 4; row < U_OFFSET + 8 * STRIDE; row += STRIDE) {
-				work.copyWithin(row, row + 8, row + 12);
-				work.copyWithin(row + 16, row + 24, row + 28);
+				shiftLeft(work, row, 8);
+				shiftLeft(work, row + 16, 8);
 			}
 		}
 		if (y > 0) {
@@ -310,9 +338,9 @@ export class MacroblockCoder {
 		let top = this.#top;
 		let at = x * 32;
 		let bottom = Y_OFFSET + 15 * STRIDE;
-		top.set(work.subarray(bottom, bottom + 16), at);
-		top.set(work.subarray(U_OFFSET + 7 * STRIDE, U_OFFSET + 7 * STRIDE + 8), at + 16);
-		top.set(work.subarray(V_OFFSET + 7 * STRIDE, V_OFFSET + 7 * STRIDE + 8), at + 24);
+		save(work, bottom, top, at, 16);
+		save(work, U_OFFSET + 7 * STRIDE, top, at + 16, 8);
+		save(work, V_OFFSET + 7 * STRIDE, top, at + 24, 8);
 	}
 
 	/** Chooses the modes of macroblock `(x, y)`, leaving its reconstruction in the work area. */
@@ -334,12 +362,15 @@ export class MacroblockCoder {
 
 		let levels = out.levels;
 		let base = index * MACROBLOCK_LEVELS;
-		if (split) levels.set(this.#bestLevels4.subarray(0, 256), base);
-		else {
-			levels.set(this.#bestLevels16.subarray(0, 256), base);
-			levels.set(this.#bestLevels16.subarray(Y2_LEVELS, Y2_LEVELS + 16), base + Y2_LEVELS);
+		let luma = split ? this.#bestLevels4 : this.#bestLevels16;
+		let uv = this.#bestLevelsUv;
+		for (let index = 0; index < 256; index++) levels[base + index] = luma[index] as number;
+		for (let index = 256; index < 384; index++) levels[base + index] = uv[index] as number;
+		if (!split) {
+			for (let index = Y2_LEVELS; index < Y2_LEVELS + 16; index++) {
+				levels[base + index] = luma[index] as number;
+			}
 		}
-		levels.set(this.#bestLevelsUv.subarray(256, 384), base + 256);
 		out.segment[index] = this.#segmentMap[index] as number;
 		out.split[index] = split ? 1 : 0;
 		out.luma[index] = i16.mode;
@@ -546,16 +577,15 @@ export class MacroblockCoder {
 		let bestMode = 0;
 		let bestScore = Infinity;
 		for (let mode = 0; mode < 4; mode++) {
-			predictBlock(work, Y_OFFSET, 16, mode, x, y);
+			let error = predictionError(source, work, Y_OFFSET, 16, mode, y > 0, x > 0);
 			let score =
-				DISTORTION_WEIGHT * squaredError(source, work, Y_OFFSET, STRIDE, 16, 16) +
-				(LUMA_MODE_COSTS[mode] as number) * segment.lambdaMode;
+				DISTORTION_WEIGHT * error + (LUMA_MODE_COSTS[mode] as number) * segment.lambdaMode;
 			if (score < bestScore) {
 				bestScore = score;
 				bestMode = mode;
 			}
 		}
-		if (bestMode !== 3) predictBlock(work, Y_OFFSET, 16, bestMode, x, y);
+		predictBlock(work, Y_OFFSET, 16, bestMode, x, y);
 		let trial = this.#best;
 		let levels = this.#bestLevels16;
 		copyBlock(work, trial, Y_OFFSET, 16);
@@ -589,22 +619,18 @@ export class MacroblockCoder {
 		let bestMode = 0;
 		let bestScore = Infinity;
 		for (let mode = 0; mode < 4; mode++) {
-			predictBlock(work, U_OFFSET, 8, mode, x, y);
-			predictBlock(work, V_OFFSET, 8, mode, x, y);
+			let error =
+				predictionError(source, work, U_OFFSET, 8, mode, y > 0, x > 0) +
+				predictionError(source, work, V_OFFSET, 8, mode, y > 0, x > 0);
 			let score =
-				DISTORTION_WEIGHT *
-					(squaredError(source, work, U_OFFSET, STRIDE, 8, 8) +
-						squaredError(source, work, V_OFFSET, STRIDE, 8, 8)) +
-				(CHROMA_MODE_COSTS[mode] as number) * segment.lambdaUv;
+				DISTORTION_WEIGHT * error + (CHROMA_MODE_COSTS[mode] as number) * segment.lambdaUv;
 			if (score < bestScore) {
 				bestScore = score;
 				bestMode = mode;
 			}
 		}
-		if (bestMode !== 3) {
-			predictBlock(work, U_OFFSET, 8, bestMode, x, y);
-			predictBlock(work, V_OFFSET, 8, bestMode, x, y);
-		}
+		predictBlock(work, U_OFFSET, 8, bestMode, x, y);
+		predictBlock(work, V_OFFSET, 8, bestMode, x, y);
 		let trial = this.#bestUv;
 		let levels = this.#bestLevelsUv;
 		copyBlock(work, trial, U_OFFSET, 8);
@@ -698,7 +724,7 @@ export class MacroblockCoder {
 					bestModeScore =
 						(rate + header) * segment.lambdaMode + DISTORTION_WEIGHT * (distortion + spectral);
 					copyBlock(trial, best, at, 4);
-					copy(levels, offset, bestLevels, offset, 16);
+					copyLevels(levels, bestLevels, offset, 16);
 				}
 			}
 			total += bestModeScore;
