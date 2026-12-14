@@ -1,7 +1,7 @@
 /**
- * Deflate and inflate through `node:zlib` streams, the variant Node and Bun resolve: both run
- * the work on a thread pool at any write size and honor the level, where Bun's web streams
- * inflate writes up to 128 KiB on the calling thread and no web stream takes a level.
+ * Deflate and inflate through `node:zlib` streams, the variant Node resolves and the compressor
+ * Bun's variant uses: the work runs on a thread pool at any write size and honors the level,
+ * which no web stream takes.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -18,15 +18,22 @@ type Engine =
 	| ReturnType<typeof createInflateRaw>;
 
 /**
- * The size of each output piece, and how much output the readable queues before zlib pauses.
+ * The size of each inflated piece, and how much output the readable queues before zlib pauses.
  * Pieces of 64 KiB inflate a large image 1.3–1.4 times faster than zlib's default 16 KiB, and
  * still hand a streamed decode its rows a few at a time.
  */
 const CHUNK_SIZE = 1 << 16;
 
+/**
+ * The size of each compressed piece. Every piece is a trip to the thread pool and a photo
+ * deflates to nearly its own size, so 256 KiB pieces encode one 6% faster on Bun than 64 KiB,
+ * and each stream allocates only 256 KiB, which keeps a PDF's many small streams cheap.
+ */
+const DEFLATE_CHUNK_SIZE = 1 << 18;
+
 /** A compressor at `level`. */
 function deflate(options: DeflateOptions = {}): ZlibStream {
-	let settings = { level: options.level ?? 6, chunkSize: CHUNK_SIZE };
+	let settings = { level: options.level ?? 6, chunkSize: DEFLATE_CHUNK_SIZE };
 	let engine = options.raw ? createDeflateRaw(settings) : createDeflate(settings);
 	return streams(engine, options.signal);
 }

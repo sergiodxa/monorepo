@@ -8,7 +8,7 @@
 		"#platform/zlib": {
 			"workerd": "./src/platform/zlib.web.ts",
 			"browser": "./src/platform/zlib.web.ts",
-			"bun": "./src/platform/zlib.node.ts",
+			"bun": "./src/platform/zlib.bun.ts",
 			"node": "./src/platform/zlib.node.ts",
 			"default": "./src/platform/zlib.web.ts"
 		}

@@ -285,8 +285,9 @@ function isStream(object: Value | Stream): object is Stream {
 }
 
 /**
- * Bytes joined into one write to the platform compressor or inflater. On Node and Bun each
- * write is a trip to zlib's thread pool, so joining small pieces keeps those trips few.
+ * Bytes joined into one write to the platform compressor or inflater. Each write is a trip to
+ * a thread pool, and Bun inflates a write of 128 KiB or less on the calling thread, so joining
+ * small pieces keeps the trips few and the inflating off the main thread.
  */
 export const FEED_SIZE = 1 << 18;
 
