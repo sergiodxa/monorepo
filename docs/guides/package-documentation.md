@@ -38,6 +38,10 @@ Every package README follows this structure:
   something — the raw `Intl` or WebCrypto call, the arithmetic, the try/catch.
   Where no honest one-line equivalent exists, describe the behavior instead of
   inventing one.
+- Keep every prose paragraph to about three sentences or 50 words; split a longer one into a
+  lead sentence and a bullet list of one-line bullets.
+- Give a package at least five `## Pattern: ...` sections, one per real task a consumer
+  brings to it, more for a package with several entry points.
 - Prefer a sentence over a paragraph, and a code block over a sentence. Skip
   `**Parameters:** / **Returns:** / **Example:**` scaffolding wherever a single
   sentence carries the same information; keep a parameter list only when an
