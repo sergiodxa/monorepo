@@ -166,6 +166,7 @@ export const PACKAGE_GROUPS: PackageGroupDefinition[] = [
 		title: "Operations",
 		packages: [
 			"jobs",
+			"threads",
 			"cron",
 			"backoff",
 			"logger",

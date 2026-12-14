@@ -104,6 +104,27 @@ let result = await run(new URL("./decode-job.js", import.meta.url), "decode", [b
 - On workerd, where there are no threads, `run` imports the module and calls the export on the
   current thread, so callers write one code path and slicing does the sharing.
 
+As built, the package refines this shape:
+
+- The export receives a `Job` after its arguments: `job.progress(value)` reaches the caller's
+  `Progress`, an async iterable that ends when the job settles, and `job.transfer(...buffers)`
+  moves buffers in the result back. Results are copied unless the job transfers them, because
+  a job that returns a buffer its module caches between jobs would otherwise detach it.
+- Threads hold the process open while they run a job and are unref'd while idle, so a script
+  awaiting a job gets its result and then exits.
+- A thread starts from a `data:` URL on Node and a `blob:` URL elsewhere, holding the whole job
+  loop as source text, so no worker file has to sit beside a bundle; pages need
+  `worker-src blob:` in their CSP. A Node thread retries a missing `.js` module as `.ts`, so jobs
+  run from a checkout's TypeScript sources too.
+- `#platform/worker` resolves `worker_threads` on Node, the Web Worker API on Bun and in
+  browsers (Bun's Web Worker measured a little faster than its `worker_threads`: a 1200 × 630
+  RGBA copy 1.57 against 1.79 ms, a transfer 0.11 against 0.14 ms), and an inline variant on
+  workerd.
+- Where jobs run inline, `run({ load: () => import("./job.js") })` imports the module, because a
+  Worker bundler includes only modules it can see; without `load`, `run` imports the URL.
+- `Pool` also offers `threaded`, `sharedMemory` and `close()`, and `ThreadError` carries one of
+  `aborted`, `crashed`, `failed` and `closed`.
+
 ### 3. The codecs, raster and pdf send heavy jobs to the pool on their own
 
 The public APIs do not change for the codecs: `decode` and `encode` still return a
@@ -201,7 +222,8 @@ the same bytes give the same pixels on every runtime.
 - [ ] `@sdxc/pdf`: the deflater, and coalesced writes in `inflateRows`
 - [ ] `@sdxc/crypto`: sync hashes through `node:crypto`, scrypt in browsers
 - [ ] `@sdxc/image`: the slicer's yield
-- [ ] Steps 2–5
+- [x] Step 2: `@sdxc/threads`, tested on Node, Bun, Chromium and workerd
+- [ ] Steps 3–5
 
 ## Alternatives Considered
 

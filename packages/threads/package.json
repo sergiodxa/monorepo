@@ -1,0 +1,29 @@
+{
+	"name": "@sdxc/threads",
+	"version": "0.0.1",
+	"description": "A warm worker pool that runs a module's export off the main thread on Node, Bun and browsers, and inline on Cloudflare Workers",
+	"license": "MIT",
+	"type": "module",
+	"imports": {
+		"#platform/worker": {
+			"workerd": "./src/platform/worker.inline.ts",
+			"browser": "./src/platform/worker.web.ts",
+			"bun": "./src/platform/worker.web.ts",
+			"node": "./src/platform/worker.node.ts",
+			"default": "./src/platform/worker.web.ts"
+		}
+	},
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@sdxc/result": "workspace:*"
+	},
+	"devDependencies": {
+		"piscina": "5.4.0",
+		"tinypool": "2.2.0"
+	}
+}

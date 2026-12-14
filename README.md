@@ -227,24 +227,25 @@ references live at [sdxc.dev](https://sdxc.dev).
 
 ### Jobs, Messaging and Product Infrastructure
 
-| Package                                     | Description                                                                                                   |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| [@sdxc/attribution](packages/attribution)   | Campaign parameters, click identifiers and referrers, kept as a visitor's first and last touch                |
-| [@sdxc/backoff](packages/backoff)           | Retry delay schedules with growth, a ceiling, free attempts and seedable jitter                               |
-| [@sdxc/billing](packages/billing)           | Vendor-neutral billing with pluggable providers and a webhook endpoint                                        |
-| [@sdxc/x402](packages/x402)                 | x402 seller middleware for Remix: 402 challenges, facilitator verify/settle and payment receipts              |
-| [@sdxc/cron](packages/cron)                 | Cron schedules with zone-aware occurrences and descriptors                                                    |
-| [@sdxc/expression](packages/expression)     | Boolean conditions over a context, stored as typed JSON or written as text, with operators you add            |
-| [@sdxc/flags](packages/flags)               | Feature flag evaluation implementing the OpenFeature specification                                            |
-| [@sdxc/flags-engine](packages/flags-engine) | Flag evaluation engine: typed targeting rules, percentage splits and pluggable stores                         |
-| [@sdxc/health](packages/health)             | Dependency health checks in the application/health+json format, and a reader for other services' reports      |
-| [@sdxc/jmap](packages/jmap)                 | A typed JMAP client: session, batched method calls with result references, mail and contacts, blobs and push  |
-| [@sdxc/jobs](packages/jobs)                 | Declared background jobs dispatched over a pluggable queue backend                                            |
-| [@sdxc/logger](packages/logger)             | One wide event per Worker invocation, attached at the router and the job dispatcher                           |
-| [@sdxc/mail](packages/mail)                 | Transactional email with pluggable transports                                                                 |
-| [@sdxc/messaging](packages/messaging)       | Send one portable message to Slack, Discord, Teams, Google Chat, Telegram, WhatsApp, ntfy, Pushover and more  |
-| [@sdxc/newsletter](packages/newsletter)     | Vendor-neutral newsletter subscriber lists with Buttondown and Kit providers                                  |
-| [@sdxc/web-push](packages/web-push)         | Web Push from Workers: RFC 8291 encryption, VAPID signing, subscription checks and a browser subscribe helper |
+| Package                                     | Description                                                                                                                    |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| [@sdxc/attribution](packages/attribution)   | Campaign parameters, click identifiers and referrers, kept as a visitor's first and last touch                                 |
+| [@sdxc/backoff](packages/backoff)           | Retry delay schedules with growth, a ceiling, free attempts and seedable jitter                                                |
+| [@sdxc/billing](packages/billing)           | Vendor-neutral billing with pluggable providers and a webhook endpoint                                                         |
+| [@sdxc/x402](packages/x402)                 | x402 seller middleware for Remix: 402 challenges, facilitator verify/settle and payment receipts                               |
+| [@sdxc/cron](packages/cron)                 | Cron schedules with zone-aware occurrences and descriptors                                                                     |
+| [@sdxc/expression](packages/expression)     | Boolean conditions over a context, stored as typed JSON or written as text, with operators you add                             |
+| [@sdxc/flags](packages/flags)               | Feature flag evaluation implementing the OpenFeature specification                                                             |
+| [@sdxc/flags-engine](packages/flags-engine) | Flag evaluation engine: typed targeting rules, percentage splits and pluggable stores                                          |
+| [@sdxc/health](packages/health)             | Dependency health checks in the application/health+json format, and a reader for other services' reports                       |
+| [@sdxc/jmap](packages/jmap)                 | A typed JMAP client: session, batched method calls with result references, mail and contacts, blobs and push                   |
+| [@sdxc/jobs](packages/jobs)                 | Declared background jobs dispatched over a pluggable queue backend                                                             |
+| [@sdxc/logger](packages/logger)             | One wide event per Worker invocation, attached at the router and the job dispatcher                                            |
+| [@sdxc/mail](packages/mail)                 | Transactional email with pluggable transports                                                                                  |
+| [@sdxc/messaging](packages/messaging)       | Send one portable message to Slack, Discord, Teams, Google Chat, Telegram, WhatsApp, ntfy, Pushover and more                   |
+| [@sdxc/newsletter](packages/newsletter)     | Vendor-neutral newsletter subscriber lists with Buttondown and Kit providers                                                   |
+| [@sdxc/threads](packages/threads)           | A warm worker pool that runs a module's export off the main thread on Node, Bun and browsers, and inline on Cloudflare Workers |
+| [@sdxc/web-push](packages/web-push)         | Web Push from Workers: RFC 8291 encryption, VAPID signing, subscription checks and a browser subscribe helper                  |
 
 ### Content, Feeds and the Social Web
 

@@ -153,6 +153,7 @@ export const PACKAGES_WITHOUT_COMMAND_LINES: readonly string[] = [
 	"strings",
 	"structured-fields",
 	"synth",
+	"threads",
 	"trace-context",
 	"trailing-slash-middleware",
 	"types",
