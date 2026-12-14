@@ -1,7 +1,7 @@
 /**
- * Cloudflare Workers have no threads, so this variant starts none: the pool imports the job's
- * module and calls its export on the current thread, where the job's own slicing shares the
- * thread with other requests.
+ * Cloudflare Workers have no threads, so this variant starts none: the pool calls the task's
+ * handler on the current thread, where the handler's own slicing shares the thread with other
+ * requests.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

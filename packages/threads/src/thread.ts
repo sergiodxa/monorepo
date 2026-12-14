@@ -1,7 +1,6 @@
 /**
- * What a job's export receives after its arguments: its line back to the thread that called
- * it, to report progress, hand buffers back and hear about cancellation. Job modules import
- * only this type, so they load in a worker with nothing else from the package.
+ * What a task's handler receives after its arguments: its line back to the thread that called
+ * it, to report progress, hand buffers back and hear about cancellation.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

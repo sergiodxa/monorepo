@@ -9,7 +9,7 @@
 import { observe } from "./pool.cases.js";
 import { describeThreaded } from "./threaded.cases.js";
 
-describeThreaded("Pool on Node", () => observe(new URL("./jobs.cases.ts", import.meta.url)), {
+describeThreaded("Pool on Node", observe, {
 	variant: "node",
 	sharedMemory: true,
 });

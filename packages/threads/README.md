@@ -1,6 +1,6 @@
 # @sdxc/threads
 
-A warm worker pool that runs a module's export off the main thread on Node, Bun and browsers, and inline on Cloudflare Workers.
+A warm worker pool that runs typed tasks off the main thread on Node, Bun and browsers, and inline on Cloudflare Workers.
 
 ## Installation
 
@@ -10,147 +10,221 @@ npm add @sdxc/threads
 
 ## Usage
 
-Put the work in a module of its own, then name the module and the export:
+Declare every task in one contract, write each handler in a file of its own, map the handlers on a runner, and offload a task by its declaration. Arguments, results and progress are typed from the contract.
 
 ```typescript
-// resize-job.ts
-import type { Thread } from "@sdxc/threads";
+// tasks/index.ts
+import { task, tasks } from "@sdxc/threads";
 
-export function resize(pixels: Uint8ClampedArray, width: number, thread: Thread) {
-	let output = shrink(pixels, width);
-	thread.transfer(output.buffer);
-	return output;
-}
+export default tasks({
+	images: {
+		resize: task<(pixels: Uint8ClampedArray, width: number) => Uint8ClampedArray>(),
+	},
+});
 ```
 
 ```typescript
-import { offload } from "@sdxc/threads";
+// tasks/images/resize.ts
+import { createTask } from "@sdxc/threads";
+
+import taskset from "../index.js";
+
+export default createTask(import.meta.url, taskset.images.resize, (pixels, width, thread) => {
+	let output = shrink(pixels, width);
+	thread.transfer(output.buffer);
+	return output;
+});
+```
+
+```typescript
+// initializers/threads.ts
+import { createThreads, lazy } from "@sdxc/threads";
+
+import taskset from "../tasks/index.js";
+
+export const threads = createThreads({ tasks: taskset });
+
+threads.map(
+	taskset.images.resize,
+	lazy(() => import("../tasks/images/resize.js")),
+);
+```
+
+```typescript
 import { isFailure } from "@sdxc/result";
 
-let result = await offload<Uint8ClampedArray>(
-	new URL("./resize-job.js", import.meta.url),
-	"resize",
-	[pixels, 420],
-	{ transfer: [pixels.buffer] },
-);
+let result = await threads.offload(taskset.images.resize, {
+	args: [pixels, 420],
+	transfer: [pixels.buffer],
+});
 if (isFailure(result)) console.error(result.error.code, result.error.cause);
 else draw(result.data);
 ```
 
-Cancel with a signal: a queued job is dropped, and a running one has its thread terminated and replaced.
+A handler file passes its own `import.meta.url` to `createTask`: that is the file a thread imports to run it. `lazy()` loads the file on the task's first offload, and a bundler splits each lazily imported file into a chunk of its own, so a thread loads only that handler and what it imports.
+
+Cancel with a signal: a queued task is dropped, and a running one has its thread terminated and replaced.
 
 ```typescript
-let result = await offload(url, "render", [scene], { signal: AbortSignal.timeout(2_000) });
+let result = await threads.offload(taskset.scenes.render, {
+	args: [scene],
+	signal: AbortSignal.timeout(2_000),
+});
 ```
 
-Report progress from a running job, and share memory with it:
+Report progress from a running task, and share memory with it. The progress type is the declaration's second type parameter:
 
 ```typescript
-// decode-job.ts
-export function decode(bytes: Uint8Array, rows: SharedArrayBuffer, thread: Thread<number>) {
+// tasks/index.ts
+export default tasks({
+	images: {
+		decode: task<(bytes: Uint8Array, rows: SharedArrayBuffer) => void, number>(),
+	},
+});
+```
+
+```typescript
+// tasks/images/decode.ts
+export default createTask(import.meta.url, taskset.images.decode, (bytes, rows, thread) => {
 	let view = new Uint8ClampedArray(rows);
 	for (let row = 0; row < height; row++) {
 		decodeRow(bytes, row, view);
 		thread.progress(row + 1);
 	}
-}
+});
 ```
 
 ```typescript
-import { offload, Progress } from "@sdxc/threads";
+import { Progress } from "@sdxc/threads";
 
 let progress = new Progress<number>();
 let rows = new SharedArrayBuffer(width * height * 4);
-let done = offload(url, "decode", [bytes, rows], { progress });
+let done = threads.offload(taskset.images.decode, { args: [bytes, rows], progress });
 for await (let ready of progress) paint(rows, ready);
 await done;
 ```
 
 ## API
 
-### `offload<T>(module: URL | string, name: string, args?: unknown[], options?: Pool.OffloadOptions): Promise<Result<T, ThreadError>>`
+### `tasks(definition)`
 
-Imports `module` on a thread of the shared `pool`, calls its export `name` with `args` followed by a `Thread`, and resolves to what it returns. It never rejects: every problem is a `ThreadError` in the result. Arguments and results are structured-cloned unless transferred.
+The contract: tasks from `task()`, nested in groups as deep as you like. It names each task by its dotted path (`images.resize`), which runners map and threads look handlers up by, and holds no task code, so importing it loads nothing heavy.
 
-- `options.signal`: drops the job while queued, or terminates its thread while running (the pool starts a replacement); the result is an `aborted` error with the signal's reason as `cause`.
+### `task<Signature, Progress = never>()`
+
+Declares one task by what a caller passes and gets back, such as `task<(markdown: string) => string>()`, and optionally what its handler reports through `thread.progress()`.
+
+### `createTask(url, declaration, run)`
+
+The handler for `declaration`. `url` is the file's `import.meta.url`; `run` receives the task's arguments followed by a `Thread`, and its parameters and return value are checked against the contract. Export it as the file's default. A file may also export several handlers by name, each found by its task's name.
+
+### `lazy(() => import("./handler.js"))`
+
+Defers loading a handler file until its task is first offloaded. The load happens once per runner and is shared; a load that fails is retried on the next offload.
+
+### `createThreads({ tasks, pool? })`
+
+The runner for a contract, on the shared pool unless given another.
+
+#### `threads.map(declaration, handler)`
+
+Attaches a handler, or a `lazy()` one, to a task, and returns the runner for chaining. Mapping a task again replaces its handler.
+
+#### `threads.offload(declaration, options?)`
+
+Runs the task's handler on a warm thread and resolves to its value. On Cloudflare Workers it runs on the current thread instead. It never rejects: every problem is a `ThreadError` in the result. Arguments and results are structured-cloned unless transferred. `options` may be left out only when the task takes no arguments.
+
+- `options.args`: the task's arguments, typed from its signature.
+- `options.signal`: drops the task while queued, or terminates its thread while running (the pool starts a replacement); the result is an `aborted` error with the signal's reason as `cause`.
 - `options.transfer`: buffers in `args` to move instead of copy; they detach on the caller's side.
-- `options.progress`: a `Progress` that receives every `thread.progress()` value.
-- `options.load`: imports the module where jobs run inline. On Cloudflare Workers, pass `() => import("./job.js")` so the bundler includes the module.
+- `options.progress`: a `Progress` of the task's progress type that receives every `thread.progress()` value.
+
+#### `threads.tasks`, `threads.pool`
+
+The contract the runner was created with, and the pool it runs on.
 
 ### `Pool`
 
-A set of warm threads, each running one job at a time, with a queue in front. Threads start on demand, keep a process alive only while they work, and a thread that crashes or is terminated is replaced.
+A set of warm threads that runners share, each running one task at a time, with a queue in front. Threads start on demand, keep a process alive only while they work, and a thread that crashes or is terminated is replaced.
 
 #### `new Pool(options?: Pool.Options)`
 
 - `options.size`: the most threads at once. Default `min(4, cores - 1)`, and at least `1`.
 
-#### `pool.offload<T>(module, name, args?, options?): Promise<Result<T, ThreadError>>`
-
-As `offload`, on this pool.
-
 #### `pool.close(): void`
 
-Terminates every thread; running and queued jobs resolve to a `closed` error, and a later `offload` starts threads again.
+Terminates every thread; running and queued tasks resolve to a `closed` error, and a later offload starts threads again.
 
 #### `pool.size`, `pool.threaded`, `pool.sharedMemory`
 
-The most threads at once; whether jobs run on threads, `false` on Cloudflare Workers, where they run inline on the current thread; and whether a `SharedArrayBuffer` can be created here, which in a browser holds only on cross-origin isolated pages.
-
-### `pool`
-
-The shared `Pool` that `offload` uses, one per process or page, sized by default. Its threads start on its first job.
+The most threads at once; whether tasks run on threads, `false` on Cloudflare Workers, where they run inline on the current thread; and whether a `SharedArrayBuffer` can be created here, which in a browser holds only on cross-origin isolated pages.
 
 ### `Thread<P>`
 
-The last argument of every job call: the thread the export runs for, which on Cloudflare Workers is the current one. Job modules import only this type, so they load on a thread with nothing else from the package.
+The last argument of every handler: the thread the task runs for, which on Cloudflare Workers is the current one.
 
 - `thread.progress(value: P)`: sends `value` to the caller's `Progress`; ignored when the caller passed none.
-- `thread.transfer(...buffers: Transferable[])`: moves these buffers back with the result instead of copying them. The job must not touch them afterwards.
-- `thread.signal`: aborts with the caller's reason when the job runs inline and the caller gives up; on a thread the job is terminated instead.
+- `thread.transfer(...buffers: Transferable[])`: moves these buffers back with the result instead of copying them. The handler must not touch them afterwards.
+- `thread.signal`: aborts with the caller's reason when the task runs inline and the caller gives up; on a thread the task is terminated instead.
 
 ### `Progress<T>`
 
-`new Progress<T>()` is an async iterable of one job's progress values, which ends when the job settles. Values queue until read; values reported on a thread arrive structured-cloned.
+`new Progress<T>()` is an async iterable of one task's progress values, which ends when the task settles. Values queue until read; values reported on a thread arrive structured-cloned.
 
 ### `ThreadError`
 
-The failure of every result, with a `code`, and the job's own error, the crash or the signal's reason as `cause`. `new ThreadError(code, message, options?)` builds one.
+The failure of every result, with a `code`, and the handler's own error, the crash or the signal's reason as `cause`. `new ThreadError(code, message, options?)` builds one.
 
-| Code      | When                                                                                          |
-| --------- | --------------------------------------------------------------------------------------------- |
-| `aborted` | The caller's signal fired, before or while the job ran                                        |
-| `crashed` | The thread died while running the job                                                         |
-| `failed`  | The module did not load, has no such export, the export threw, or a value could not be cloned |
-| `closed`  | The pool closed before the job finished                                                       |
+| Code      | When                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------- |
+| `aborted` | The caller's signal fired, before or while the task ran                                           |
+| `crashed` | The thread died while running the task                                                            |
+| `failed`  | The task has no handler, its file did not load, the handler threw, or a value could not be cloned |
+| `closed`  | The pool closed before the task finished                                                          |
 
 ### Types
 
-- `Pool.Options`: `{ size?: number }`.
-- `Pool.OffloadOptions`: `{ signal?, transfer?, progress?, load? }`, as `offload` lists them.
+- `TaskDeclaration<Signature, Progress>`, with `TaskDeclaration.Args<D>`, `TaskDeclaration.Value<D>` and `TaskDeclaration.ProgressOf<D>` to read a task's types.
+- `TaskHandler<D>`, `TaskFunction<D>`, `Lazy<Target>`, `TaskGroup`, `TaskSignature`.
+- `Threads.Options<T>`, `Threads.OffloadOptions<D>`, `Pool.Options`.
 - `ThreadError.Code`: `"aborted" | "crashed" | "failed" | "closed"`.
 
 ### Runtimes
 
-The package picks its implementation through `package.json` `imports` conditions: `worker_threads` on Node, the Web Worker API on Bun and in browsers, and inline calls on Cloudflare Workers, so a Worker bundle contains no `node:` import. Threads start from a `blob:` URL in browsers, which needs `worker-src blob:` in a page's Content Security Policy.
+The package picks its implementation through `package.json` `imports` conditions: `worker_threads` on Node and Bun, the Web Worker API in browsers, and inline calls on Cloudflare Workers, so a Worker bundle contains no `node:` import. Threads start from a `blob:` URL in browsers, which needs `worker-src blob:` in a page's Content Security Policy.
+
+Each handler file is also imported once on the calling thread, where the runner reads its URL, so keep heavy setup inside the handler rather than at the file's top level.
 
 ## Pattern: Render A Social Card On A Worker
 
-Drawing and encoding a 1200×630 card takes long enough to stall other requests, so the job module does both on a thread and transfers the PNG back. The font loads once per thread, when the module first imports.
+Drawing and encoding a 1200×630 card takes long enough to stall other requests, so the handler does both on a thread and transfers the PNG back. The font loads once per thread, on the handler's first run.
 
 ```typescript
-// card-job.ts
+// tasks/index.ts
+import { task, tasks } from "@sdxc/threads";
+
+export default tasks({
+	cards: { render: task<(title: string) => Uint8Array>() },
+});
+```
+
+```typescript
+// tasks/cards/render.ts
 import { readFile } from "node:fs/promises";
 
 import { parseFont } from "@sdxc/font";
+import type { Font } from "@sdxc/font";
 import { encode } from "@sdxc/png/encode";
 import { Canvas, color } from "@sdxc/raster";
 import { unwrap } from "@sdxc/result";
-import type { Thread } from "@sdxc/threads";
+import { createTask } from "@sdxc/threads";
 
-let font = unwrap(parseFont(await readFile(new URL("./Inter.ttf", import.meta.url))));
+import taskset from "../index.js";
 
-export async function renderCard(title: string, thread: Thread) {
+let font: Font | undefined;
+
+export default createTask(import.meta.url, taskset.cards.render, async (title, thread) => {
+	font ??= unwrap(parseFont(await readFile(new URL("./Inter.ttf", import.meta.url))));
 	let canvas = new Canvas(1200, 630);
 	canvas.fillRect(0, 0, 1200, 630, color("#0b0c10"));
 	canvas.text(title, {
@@ -167,18 +241,15 @@ export async function renderCard(title: string, thread: Thread) {
 	let file = unwrap(await encode(canvas.toImage()).bytes());
 	thread.transfer(file.buffer);
 	return file;
-}
+});
 ```
 
 ```typescript
 import { isFailure } from "@sdxc/result";
-import { offload } from "@sdxc/threads";
-
-let CARD_JOB = new URL("./card-job.js", import.meta.url);
 
 export async function socialCard(request: Request): Promise<Response> {
 	let title = new URL(request.url).searchParams.get("title") ?? "Untitled";
-	let card = await offload<Uint8Array>(CARD_JOB, "renderCard", [title]);
+	let card = await threads.offload(taskset.cards.render, { args: [title] });
 	if (isFailure(card)) return new Response(card.error.message, { status: 500 });
 	return new Response(card.data, { headers: { "content-type": "image/png" } });
 }
@@ -186,17 +257,14 @@ export async function socialCard(request: Request): Promise<Response> {
 
 ## Pattern: Cancel When The Client Disconnects
 
-Pass the request's signal, so a client that goes away frees the thread: a queued job never starts, and a running one has its thread terminated and replaced. Combine it with a timeout to bound the work either way.
+Pass the request's signal, so a client that goes away frees the thread: a queued task never starts, and a running one has its thread terminated and replaced. Combine it with a timeout to bound the work either way.
 
 ```typescript
 import { isFailure } from "@sdxc/result";
-import { offload } from "@sdxc/threads";
 
 export async function report(request: Request): Promise<Response> {
 	let signal = AbortSignal.any([request.signal, AbortSignal.timeout(5_000)]);
-	let result = await offload<string>(new URL("./report-job.js", import.meta.url), "build", [], {
-		signal,
-	});
+	let result = await threads.offload(taskset.reports.build, { signal });
 	if (isFailure(result)) {
 		if (result.error.code === "aborted") return new Response(null, { status: 503 });
 		return new Response(result.error.message, { status: 500 });
@@ -207,29 +275,32 @@ export async function report(request: Request): Promise<Response> {
 
 ## Pattern: Stream Progress To The Browser
 
-A job reports how far it got through `thread.progress`, and the caller turns each value into a server-sent event while the job runs. Iteration ends when the job settles.
+A handler reports how far it got through `thread.progress`, and the caller turns each value into a server-sent event while the task runs. Iteration ends when the task settles.
 
 ```typescript
-// import-job.ts
-import type { Thread } from "@sdxc/threads";
+// tasks/index.ts
+export default tasks({
+	rows: { import: task<(rows: string[][]) => number, number>() },
+});
+```
 
-export function importRows(rows: string[][], thread: Thread<number>) {
+```typescript
+// tasks/rows/import.ts
+export default createTask(import.meta.url, taskset.rows.import, (rows, thread) => {
 	for (let index = 0; index < rows.length; index++) {
 		saveRow(rows[index]);
 		if (index % 100 === 0) thread.progress(index / rows.length);
 	}
 	return rows.length;
-}
+});
 ```
 
 ```typescript
-import { offload, Progress } from "@sdxc/threads";
+import { Progress } from "@sdxc/threads";
 
 export function importWithProgress(rows: string[][]): Response {
 	let progress = new Progress<number>();
-	let done = offload<number>(new URL("./import-job.js", import.meta.url), "importRows", [rows], {
-		progress,
-	});
+	let done = threads.offload(taskset.rows.import, { args: [rows], progress });
 	let encoder = new TextEncoder();
 	let body = new ReadableStream<Uint8Array>({
 		async start(controller) {
@@ -247,27 +318,24 @@ export function importWithProgress(rows: string[][]): Response {
 
 ## Pattern: The Same Code On Cloudflare Workers
 
-Workers have no threads, so the pool runs the export inline on the current one. A bundler includes only modules it sees imported, so pass `load` with a static `import()`; the module URL still names the job for messages, and Node, Bun and browsers keep using threads.
+Workers have no threads, so the runner calls the handler on the current one. The `lazy()` imports in the initializer are what include each handler file in the Worker bundle, so the same contract, handlers and calls work unchanged on Node, Bun, browsers and Workers.
 
 ```typescript
 import { isFailure } from "@sdxc/result";
-import { offload } from "@sdxc/threads";
 
 export default {
 	async fetch(request: Request): Promise<Response> {
-		let html = await offload<string>(
-			new URL("./markdown-job.js", import.meta.url),
-			"renderMarkdown",
-			[await request.text()],
-			{ load: () => import("./markdown-job.js"), signal: request.signal },
-		);
+		let html = await threads.offload(taskset.markdown.render, {
+			args: [await request.text()],
+			signal: request.signal,
+		});
 		if (isFailure(html)) return new Response(html.error.message, { status: 500 });
 		return new Response(html.data, { headers: { "content-type": "text/html" } });
 	},
 };
 ```
 
-Inline, `thread.signal` aborts when the caller's signal does, so a long job that checks `thread.signal.aborted` between steps stops early.
+Inline, `thread.signal` aborts when the caller's signal does, so a long handler that checks `thread.signal.aborted` between steps stops early.
 
 ## Performance
 

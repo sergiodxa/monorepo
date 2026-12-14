@@ -29,8 +29,8 @@ export class ThreadError extends Error {
 export namespace ThreadError {
 	/**
 	 * `aborted` when the caller's signal fired, before or during the job; `crashed` when the
-	 * thread died while running it; `failed` when the module could not load, has no such export,
-	 * the export threw, or a value could not cross between threads; `closed` when the pool was
+	 * thread died while running it; `failed` when the task has no handler, its file could not
+	 * load, the handler threw, or a value could not cross between threads; `closed` when the pool was
 	 * closed before the job finished.
 	 */
 	export type Code = "aborted" | "crashed" | "failed" | "closed";

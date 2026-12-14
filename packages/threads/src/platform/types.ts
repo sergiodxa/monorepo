@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-/** One job handed to a thread: the module to import, the export to call and its arguments. */
+/** One job handed to a thread: the handler file to import, the task to run and its arguments. */
 export interface JobRequest {
 	id: number;
 	url: string;
@@ -61,9 +61,10 @@ export interface WorkerPlatform {
 
 /**
  * The job loop every thread runs, as source text so it starts from a `data:` or `blob:` URL:
- * no file has to sit beside the bundle, and a bundler has nothing to find. `post` is the
- * runtime's `postMessage`. A job that resolves passes its value back; one that throws, or whose
- * value cannot be cloned, sends a flattened error instead.
+ * no file has to sit beside the bundle, and a bundler has nothing to find. A job names a
+ * handler file and a task; the loop imports the file once and runs the export whose `name` is
+ * the task's. A value goes back through `post`; a throw, or a value that cannot be cloned,
+ * sends a flattened error instead.
  */
 export const JOB_LOOP = `
 let modules = new Map();
@@ -82,6 +83,10 @@ let send = (id, value, transfer, post) => {
 	}
 	settled();
 };
+let find = (module, name) => {
+	if (module.default?.name === name && typeof module.default.run === "function") return module.default;
+	return Object.values(module).find((value) => value?.name === name && typeof value.run === "function");
+};
 let call = (module, { id, url, name, args }, post) => {
 	let transfer = [];
 	let thread = {
@@ -90,10 +95,9 @@ let call = (module, { id, url, name, args }, post) => {
 		transfer: (...items) => { transfer.push(...items); },
 	};
 	try {
-		if (typeof module[name] !== "function") {
-			throw new TypeError(url + " has no exported function named " + name);
-		}
-		let value = module[name](...args, thread);
+		let handler = find(module, name);
+		if (!handler) throw new TypeError(url + " exports no handler for the task " + name);
+		let value = handler.run(...args, thread);
 		if (typeof value?.then !== "function") return send(id, value, transfer, post);
 		value.then((settled) => send(id, settled, transfer, post), (error) => fail(id, error, post));
 	} catch (error) {

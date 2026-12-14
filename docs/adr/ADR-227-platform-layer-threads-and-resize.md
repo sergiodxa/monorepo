@@ -85,9 +85,16 @@ a private specifier to one file per runtime:
 A new package owns one lazily started pool per process (or page):
 
 ```ts
-import { offload } from "@sdxc/threads";
+import { createThreads, lazy } from "@sdxc/threads";
 
-let result = await offload(new URL("./decode-job.js", import.meta.url), "decode", [bytes], {
+let threads = createThreads({ tasks: taskset });
+threads.map(
+	taskset.images.decode,
+	lazy(() => import("./tasks/images/decode.js")),
+);
+
+let result = await threads.offload(taskset.images.decode, {
+	args: [bytes],
 	signal,
 	transfer: [bytes.buffer],
 });
@@ -95,18 +102,25 @@ let result = await offload(new URL("./decode-job.js", import.meta.url), "decode"
 
 - Workers start on first use, default to `min(4, cores - 1)`, and are unref'd, so an idle pool
   never keeps a process alive.
-- A job names a module and an export, so the worker imports the same code the main thread
-  would run; `new URL(…, import.meta.url)` keeps that resolvable in Node, Bun and bundlers.
+- Tasks are declared in one contract (`tasks({ … })` of `task<Signature, Progress>()`), each
+  handler is a file of its own (`createTask(import.meta.url, declaration, run)`), and a runner
+  maps them (`createThreads({ tasks }).map(declaration, lazy(() => import(…)))`), the shape the
+  command line, MCP and email registries already use. Arguments, results and progress are typed
+  from the contract.
 - Arguments are transferred, or shared through a `SharedArrayBuffer` where the page is
   cross-origin isolated or the runtime is a server; results come back the same way.
 - `signal` cancels a queued job and terminates a running one, replacing its worker.
 - Results are `Result` values from `@sdxc/result`; a crashed worker is a failure, never a throw.
-- On workerd, where there are no threads, `offload` imports the module and calls the export on the
-  current thread, so callers write one code path and slicing does the sharing.
+- On workerd, where there are no threads, `offload` calls the handler on the current thread, so
+  callers write one code path and slicing does the sharing.
 
 As built, the package refines this shape:
 
-- The export receives a `Thread` after its arguments, its line back to the thread that called
+- A handler file passes its own `import.meta.url`, because a thread can load code only by URL and
+  only the file knows its own; under a bundler each `lazy()` import is a chunk of its own, so a
+  thread imports that handler alone. The runner imports each handler file once on the calling
+  thread to read that URL, and the same `lazy()` import is what puts the file in a Worker bundle.
+- The handler receives a `Thread` after its arguments, its line back to the thread that called
   it (the current one on workerd): `thread.progress(value)` reaches the caller's `Progress`, an
   async iterable that ends when the job settles, and `thread.transfer(...buffers)` moves buffers
   in the result back. Results are copied unless the job transfers them, because
@@ -122,9 +136,8 @@ As built, the package refines this shape:
   from a `MessageChannel`, which put Bun level with piscina and tinypool. Jobs are not
   pipelined: hiding one ~12 µs hop per job saves under 2 % of a burst, and a job sent to a busy
   thread could no longer be terminated when aborted. workerd gets an inline variant.
-- Where jobs run inline, `offload({ load: () => import("./job.js") })` imports the module, because a
-  Worker bundler includes only modules it can see; without `load`, `offload` imports the URL.
-- `Pool` also offers `threaded`, `sharedMemory` and `close()`, and `ThreadError` carries one of
+- Runners share one `Pool` unless given their own; it offers `size`, `threaded`, `sharedMemory`
+  and `close()`, and `ThreadError` carries one of
   `aborted`, `crashed`, `failed` and `closed`.
 
 ### 3. The codecs, raster and pdf send heavy jobs to the pool on their own

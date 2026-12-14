@@ -14,13 +14,14 @@ import platform from "#platform/worker";
 
 import type { JobReply, SerializedError, ThreadPort } from "./platform/types.js";
 import type { Progress } from "./progress.js";
+import type { TaskHandler } from "./task.js";
 import type { Thread } from "./thread.js";
 
 import { ThreadError } from "./error.js";
 import { END, PUSH } from "./progress.js";
 
 /** A job waiting for, or running on, a thread. */
-interface Task {
+interface Queued {
 	id: number;
 	url: string;
 	name: string;
@@ -36,8 +37,11 @@ interface Task {
 /** A started worker and the task it runs, `undefined` while idle. */
 interface Slot {
 	port: ThreadPort;
-	task: Task | undefined;
+	task: Queued | undefined;
 }
+
+/** The key `Threads` runs jobs through; it stays out of the package's public entry. */
+export const RUN = Symbol("@sdxc/threads/run");
 
 /** `min(4, cores - 1)`, and never below one, so the main thread keeps a core of its own. */
 function defaultSize(): number {
@@ -54,16 +58,16 @@ function rebuild(serialized: SerializedError): Error {
 }
 
 /** Where a job's module is, for messages. */
-function describe(task: Pick<Task, "url" | "name">): string {
+function describe(task: Pick<Queued, "url" | "name">): string {
 	return `${task.name} from ${task.url}`;
 }
 
 /**
- * A set of warm threads. `offload` sends a job to an idle thread, starting one while fewer than
- * `size` exist, and queues it otherwise. Where the runtime has no threads (Cloudflare Workers),
- * every job runs inline instead, and `threaded` is `false`.
+ * A set of warm threads that runners share. A job goes to an idle thread, starting one while
+ * fewer than `size` exist, and queues otherwise. Where the runtime has no threads (Cloudflare
+ * Workers), every job runs inline instead, and `threaded` is `false`.
  *
- * @example let pool = new Pool({ size: 2 }); let result = await pool.offload(url, "resize", [image]);
+ * @example let threads = createThreads({ tasks: taskset, pool: new Pool({ size: 2 }) });
  */
 export class Pool {
 	/** The most threads this pool runs at once. */
@@ -78,7 +82,7 @@ export class Pool {
 		typeof SharedArrayBuffer === "function" && globalThis.crossOriginIsolated !== false;
 
 	#threads = new Set<Slot>();
-	#queue: Task[] = [];
+	#queue: Queued[] = [];
 	#nextId = 1;
 
 	/**
@@ -89,24 +93,12 @@ export class Pool {
 	}
 
 	/**
-	 * Imports `module` on a thread and calls its export `name` with `args` and a {@link Thread},
-	 * resolving to what it returns. Arguments are structured-cloned, except what `transfer` lists.
-	 *
-	 * @param module - The job module's absolute URL, usually `new URL("./job.js", import.meta.url)`
-	 * @param name - The export to call; it may be async
-	 * @param args - The arguments before the `Thread`
-	 * @param options - A signal, buffers to transfer, a progress channel and an inline loader
-	 * @returns The export's value, or a `ThreadError`; this never rejects
-	 * @template T - The value the export resolves to
+	 * Runs `handler` with `request.args` on a thread, or inline where there are none. `Threads`
+	 * calls this once it has loaded the handler; it never rejects.
 	 */
-	offload<T = unknown>(
-		module: URL | string,
-		name: string,
-		args: readonly unknown[] = [],
-		options: Pool.OffloadOptions = {},
-	): Promise<Result<T, ThreadError>> {
-		let url = String(module);
-		let { signal, progress } = options;
+	[RUN](handler: TaskHandler, request: Pool.Request): Promise<Result<unknown, ThreadError>> {
+		let { url, name } = handler;
+		let { signal, progress } = request;
 		if (signal?.aborted) {
 			progress?.[END]();
 			return Promise.resolve(
@@ -117,29 +109,29 @@ export class Pool {
 				),
 			);
 		}
-		if (platform.spawn === undefined) return this.#inline<T>(url, name, args, options);
+		if (platform.spawn === undefined) return this.#inline(handler, request);
 		return new Promise((resolve) => {
-			let task: Task = {
+			let queued: Queued = {
 				id: this.#nextId++,
 				url,
 				name,
-				args,
-				transfer: options.transfer ?? [],
+				args: request.args,
+				transfer: request.transfer ?? [],
 				progress,
 				signal,
-				resolve: resolve as Task["resolve"],
+				resolve,
 				release: () => signal?.removeEventListener("abort", onAbort),
 			};
-			let onAbort = () => this.#abort(task);
+			let onAbort = () => this.#abort(queued);
 			signal?.addEventListener("abort", onAbort, { once: true });
-			this.#queue.push(task);
+			this.#queue.push(queued);
 			this.#dispatch();
 		});
 	}
 
 	/**
-	 * Terminates every thread. Running and queued jobs resolve to a `closed` error; a later
-	 * `offload` starts threads again.
+	 * Terminates every thread. Running and queued jobs resolve to a `closed` error; a later job
+	 * starts threads again.
 	 */
 	close(): void {
 		for (let thread of this.#threads) {
@@ -165,7 +157,7 @@ export class Pool {
 		while (this.#queue.length > 0) {
 			let thread = this.#idle() ?? this.#start();
 			if (!thread) return;
-			let task = this.#queue.shift() as Task;
+			let task = this.#queue.shift() as Queued;
 			thread.task = task;
 			thread.port.ref();
 			let request = { id: task.id, url: task.url, name: task.name, args: task.args };
@@ -243,7 +235,7 @@ export class Pool {
 	}
 
 	/** Drops a queued task, or terminates the thread running it and starts another. */
-	#abort(task: Task): void {
+	#abort(task: Queued): void {
 		let reason = task.signal?.reason;
 		let queued = this.#queue.indexOf(task);
 		if (queued !== -1) {
@@ -281,31 +273,30 @@ export class Pool {
 		this.#dispatch();
 	}
 
-	#settle(task: Task, result: Result<unknown, ThreadError>): void {
+	#settle(task: Queued, result: Result<unknown, ThreadError>): void {
 		task.release();
 		task.progress?.[END]();
 		task.resolve(result);
 	}
 
 	/**
-	 * Runs the job on the current thread. An abort resolves at once and aborts `thread.signal`, so
-	 * a job that checks it stops; its eventual value is discarded.
+	 * Runs the handler on the current thread. An abort resolves at once and aborts
+	 * `thread.signal`, so a handler that checks it stops; its eventual value is discarded.
 	 */
-	async #inline<T>(
-		url: string,
-		name: string,
-		args: readonly unknown[],
-		options: Pool.OffloadOptions,
-	): Promise<Result<T, ThreadError>> {
-		let { signal, progress, load } = options;
+	async #inline(
+		handler: TaskHandler,
+		request: Pool.Request,
+	): Promise<Result<unknown, ThreadError>> {
+		let { url, name } = handler;
+		let { signal, progress } = request;
 		let controller = new AbortController();
-		let thread: Thread = {
+		let thread: Thread<unknown> = {
 			signal: controller.signal,
 			progress: (value) => progress?.[PUSH](value),
 			transfer: () => undefined,
 		};
 		let onAbort = () => undefined;
-		let aborted = new Promise<Result<T, ThreadError>>((resolve) => {
+		let aborted = new Promise<Result<unknown, ThreadError>>((resolve) => {
 			onAbort = () => {
 				controller.abort(signal?.reason);
 				resolve(
@@ -318,24 +309,17 @@ export class Pool {
 			};
 			signal?.addEventListener("abort", onAbort, { once: true });
 		});
-		let work = (async (): Promise<Result<T, ThreadError>> => {
-			let called = await wrap(async () => {
-				let loaded = (await (load ? load() : import(/* @vite-ignore */ url))) as Record<
-					string,
-					unknown
-				>;
-				let exported = loaded[name];
-				if (typeof exported !== "function")
-					throw new TypeError(`${url} has no exported function named ${name}`);
-				return (await exported(...args, thread)) as T;
-			});
-			if (!isFailure(called)) return called;
-			return failure(
-				new ThreadError("failed", `${name} from ${url} failed: ${called.error.message}`, {
-					cause: called.error,
-				}),
-			);
-		})();
+		let run = handler.run as (...args: unknown[]) => unknown;
+		let work = wrap(async () => await run(...request.args, thread)).then(
+			(called): Result<unknown, ThreadError> =>
+				isFailure(called)
+					? failure(
+							new ThreadError("failed", `${name} from ${url} failed: ${called.error.message}`, {
+								cause: called.error,
+							}),
+						)
+					: called,
+		);
 		let result = await Promise.race([work, aborted]);
 		signal?.removeEventListener("abort", onAbort);
 		progress?.[END]();
@@ -355,41 +339,14 @@ export namespace Pool {
 		size?: number;
 	}
 
-	/** How one job runs. */
-	export interface OffloadOptions {
-		/**
-		 * Drops the job while it is queued and terminates its thread while it runs (the pool
-		 * starts a replacement); the result is an `aborted` error with the signal's reason.
-		 */
+	/** One job for the pool, as `Threads` hands it over. */
+	export interface Request {
+		args: readonly unknown[];
 		signal?: AbortSignal;
-		/** Buffers in `args` to move to the thread instead of copying; they detach here. */
 		transfer?: Transferable[];
-		/** Receives every value the job passes to `thread.progress()`. */
 		progress?: Progress<unknown>;
-		/**
-		 * Imports the module where jobs run inline (Cloudflare Workers). A static
-		 * `() => import("./job.js")` here is what lets a Worker bundler include the module.
-		 */
-		load?: () => Promise<object>;
 	}
 }
 
-/** The process's (or page's) pool, sized by default; its threads start on its first job. */
+/** The process's (or page's) pool, which every runner shares unless given its own. */
 export const pool = new Pool();
-
-/**
- * Runs a job on the shared {@link pool}: imports `module` on a warm thread and calls its export
- * `name` with `args` and a {@link Thread}.
- *
- * @returns The export's value, or a `ThreadError` that says why there is none
- * @template T - The value the export resolves to
- * @example let result = await offload<number>(new URL("./math.js", import.meta.url), "add", [1, 2]);
- */
-export function offload<T = unknown>(
-	module: URL | string,
-	name: string,
-	args?: readonly unknown[],
-	options?: Pool.OffloadOptions,
-): Promise<Result<T, ThreadError>> {
-	return pool.offload<T>(module, name, args, options);
-}

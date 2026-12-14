@@ -1,7 +1,7 @@
 {
 	"name": "@sdxc/threads",
 	"version": "0.0.1",
-	"description": "A warm worker pool that runs a module's export off the main thread on Node, Bun and browsers, and inline on Cloudflare Workers",
+	"description": "A warm worker pool that runs typed tasks off the main thread on Node, Bun and browsers, and inline on Cloudflare Workers",
 	"license": "MIT",
 	"type": "module",
 	"imports": {

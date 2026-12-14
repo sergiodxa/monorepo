@@ -13,7 +13,10 @@ import { Tinypool } from "tinypool";
 import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
 
 import { defineCase } from "../../../scripts/bench-images/suite.js";
-import { Pool } from "../src/index.js";
+import { createThreads, Pool } from "../src/index.js";
+
+import * as handlers from "./jobs.js";
+import taskset from "./tasks.js";
 
 /** Threads in every compared pool, so each one spreads the burst over the same cores. */
 const THREADS = 4;
@@ -32,11 +35,14 @@ interface Runner {
 /** Libraries run by name and created on first use, so a process measuring one starts one pool. */
 const RUNNERS: Record<string, () => Runner> = {
 	"@sdxc/threads": () => {
-		let pool = new Pool({ size: THREADS });
-		let url = new URL("./jobs.ts", import.meta.url);
+		let threads = createThreads({ tasks: taskset, pool: new Pool({ size: THREADS }) })
+			.map(taskset.echo, handlers.echo)
+			.map(taskset.bounce, handlers.bounce)
+			.map(taskset.spin, handlers.spin);
 		return {
 			async run(name, arg, transfer) {
-				let result = await pool.offload(url, name, [arg], { transfer });
+				let declaration = taskset[name as keyof typeof taskset] as typeof taskset.echo;
+				let result = await threads.offload(declaration, { args: [arg], transfer });
 				if (isFailure(result)) throw result.error;
 				return result.data;
 			},

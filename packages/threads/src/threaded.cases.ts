@@ -43,9 +43,13 @@ export function describeThreaded(
 			});
 		});
 
-		test("a missing export is a failed result naming it", () => {
+		test("an unmapped task is a failed result naming it", () => {
 			expect(observed.missing).toMatchObject({ code: "failed" });
-			expect(JSON.stringify(observed.missing)).toContain("nothing");
+			expect(JSON.stringify(observed.missing)).toContain("unmapped");
+		});
+
+		test("a lazily mapped task in a group loads its own file on a thread", () => {
+			expect(observed.lazy).toEqual({ value: 42 });
 		});
 
 		test("values that cannot cross between threads are failed results", () => {

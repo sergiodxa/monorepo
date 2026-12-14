@@ -1,27 +1,27 @@
 /**
- * The jobs every compared pool runs, written for this package: each takes one argument, as
- * piscina and tinypool pass a task, and `bounce` transfers its buffer back through the `Thread`.
+ * The handlers for the benchmark's contract, the same work piscina and tinypool run: `bounce`
+ * transfers its buffer back through the `Thread`, the others return their result copied.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Thread } from "../src/thread.js";
+import { createTask } from "../src/task.js";
+
+import taskset from "./tasks.js";
 
 /** Returns its input, structured-cloned both ways: the cost of the hop itself. */
-export function echo<T>(value: T): T {
-	return value;
-}
+export const echo = createTask(import.meta.url, taskset.echo, (value) => value);
 
 /** Returns the buffer it received, moved back rather than copied. */
-export function bounce(buffer: ArrayBuffer, thread: Thread): ArrayBuffer {
+export const bounce = createTask(import.meta.url, taskset.bounce, (buffer, thread) => {
 	thread.transfer(buffer);
 	return buffer;
-}
+});
 
 /** Holds the thread for `ms`, the way a short CPU-bound job does. */
-export function spin(ms: number): number {
+export const spin = createTask(import.meta.url, taskset.spin, (ms) => {
 	let end = performance.now() + ms;
 	let turns = 0;
 	while (performance.now() < end) turns += 1;
 	return turns;
-}
+});

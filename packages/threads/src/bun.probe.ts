@@ -7,6 +7,4 @@
  */
 import { observe } from "./pool.cases.js";
 
-process.stdout.write(
-	`${JSON.stringify(await observe(new URL("./jobs.cases.ts", import.meta.url)))}\n`,
-);
+process.stdout.write(`${JSON.stringify(await observe())}\n`);
