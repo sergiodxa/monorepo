@@ -25,12 +25,8 @@ import {
 	writeHeaders,
 	writeProgressiveScan,
 } from "./encoder.js";
+import { FORMAT } from "./format.js";
 import { metadataSegments } from "./metadata.js";
-
-export { scaleTable } from "./encoder.js";
-
-/** What every encode's errors and blob report. */
-export const FORMAT: EncodedImage.Format = { format: "jpeg", mimeType: "image/jpeg" };
 
 /** The largest dimension a JPEG frame header holds. */
 const MAX_DIMENSION = 65535;

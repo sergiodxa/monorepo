@@ -13,7 +13,8 @@ import { isFailure, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { decode } from "./decode.js";
-import { encode, scaleTable } from "./encode.js";
+import { encode } from "./encode.js";
+import { scaleTable } from "./encoder.js";
 import { probe } from "./probe.js";
 import { LUMINANCE_QUANTIZATION } from "./tables.js";
 
