@@ -8,7 +8,7 @@ Web Crypto primitives — encoding, hashing, HMAC, tokens, TOTP, AES-GCM — plu
 npm add @sdxc/crypto
 ```
 
-Operations that can fail answer a `Result` from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result), which installs with this package and supplies `unwrap`, `isSuccess` and `isFailure`. Everything runs on the [Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API) except password hashing, which uses scrypt from `node:crypto` (native in Node, Bun and Cloudflare Workers).
+Operations that can fail answer a `Result` from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result), which installs with this package and supplies `unwrap`, `isSuccess` and `isFailure`. Everything runs on the [Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API) except password hashing, which uses scrypt from `node:crypto` in Node, Bun and Cloudflare Workers and a Web Crypto implementation that derives the same hashes in a browser.
 
 ## Usage
 
@@ -24,7 +24,7 @@ Base64Url.encode(digest); // unpadded, URL-safe
 Hex.decode("zz"); // failure(InvalidEncodingError)
 ```
 
-Inputs accept a string (read as UTF-8), a `Uint8Array` or an `ArrayBuffer`. For browser code, the codecs alone ship as `@sdxc/crypto/encoding`, which imports only Web APIs:
+Inputs accept a string (read as UTF-8), a `Uint8Array` or an `ArrayBuffer`. For a smaller browser bundle, the codecs alone ship as `@sdxc/crypto/encoding`:
 
 ```typescript
 import { Base64Url } from "@sdxc/crypto/encoding";

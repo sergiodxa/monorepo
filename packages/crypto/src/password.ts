@@ -1,6 +1,6 @@
 /**
- * Password hashing with scrypt through `node:crypto`, the memory-hard derivation
- * every runtime this package targets implements natively.
+ * Password hashing with scrypt, the memory-hard derivation: native through `node:crypto`
+ * in Node, Bun and workerd, and over Web Crypto in a browser, deriving the same bytes.
  *
  * Hashes are stored in a self-describing string that carries its own cost
  * parameters, so those can be raised without a schema change: verification uses
@@ -11,11 +11,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { scrypt } from "node:crypto";
-
 import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
+
+import platform from "#platform/scrypt";
 
 import type { Bytes } from "./lib/bytes.js";
 
@@ -156,23 +156,13 @@ function derive(
 	cost: Cost,
 	length: number,
 ): Promise<Result<Bytes, CryptoError>> {
-	return new Promise((resolve) => {
-		let options = {
-			N: 2 ** cost.logN,
-			r: cost.blockSize,
-			p: cost.parallelism,
-			maxmem: memoryBytes(cost),
-		};
-
-		try {
-			scrypt(toBytes(secret), salt, length, options, (error, derived) => {
-				if (error) resolve(failure(new CryptoError("Password derivation failed")));
-				else resolve(success(new Uint8Array(derived)));
-			});
-		} catch {
-			resolve(failure(new CryptoError("Password derivation failed")));
-		}
-	});
+	let options = {
+		N: 2 ** cost.logN,
+		r: cost.blockSize,
+		p: cost.parallelism,
+		maxmem: memoryBytes(cost),
+	};
+	return platform.scrypt(toBytes(secret), salt, length, options);
 }
 
 /**

@@ -7,6 +7,15 @@
 		"sdxc-crypto": "./src/cli.ts"
 	},
 	"type": "module",
+	"imports": {
+		"#platform/scrypt": {
+			"workerd": "./src/platform/scrypt.node.ts",
+			"browser": "./src/platform/scrypt.web.ts",
+			"bun": "./src/platform/scrypt.node.ts",
+			"node": "./src/platform/scrypt.node.ts",
+			"default": "./src/platform/scrypt.web.ts"
+		}
+	},
 	"exports": {
 		".": "./src/index.ts",
 		"./encoding": "./src/encoding.ts",
