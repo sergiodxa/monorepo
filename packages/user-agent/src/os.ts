@@ -109,10 +109,15 @@ function readMac(userAgent: string): OperatingSystem | null {
 	return null;
 }
 
-/** Linux, the desktop platform left once every system built on it is claimed. */
+/**
+ * Linux, the desktop platform left once every system built on it is claimed.
+ * Samsung's Tizen televisions write the token in capitals, `SMART-TV; LINUX`.
+ */
 function readLinux(userAgent: string): OperatingSystem | null {
-	if (!userAgent.includes("Linux") && !userAgent.includes("X11")) return null;
-	if (/\b(?:Linux|X11)\b/.test(userAgent)) return { name: "Linux", version: null };
+	if (!userAgent.includes("Linux") && !userAgent.includes("LINUX") && !userAgent.includes("X11")) {
+		return null;
+	}
+	if (/\b(?:Linux|LINUX|X11)\b/.test(userAgent)) return { name: "Linux", version: null };
 	return null;
 }
 

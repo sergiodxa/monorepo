@@ -57,6 +57,13 @@ describe("detectOperatingSystem", () => {
 		expect(detectOperatingSystem(beforeTheSplit)).toEqual({ name: "iOS", version: "12.5.7" });
 	});
 
+	test("reads the capitalised Linux token a Tizen television writes", () => {
+		let tizen =
+			"Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36";
+
+		expect(detectOperatingSystem(tizen)).toEqual({ name: "Linux", version: null });
+	});
+
 	test("claims a Windows phone before the Android version it reports for compatibility", () => {
 		let userAgent =
 			"Mozilla/5.0 (Windows Phone 10.0; Android 6.0.1; Microsoft; Lumia 950) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/52.0.2743.116 Mobile Safari/537.36 Edge/15.15254";
