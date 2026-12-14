@@ -28,7 +28,7 @@ function undrawable(): Response {
 	});
 }
 
-/** Answers `GET /og.png` with the landing card. A face that fails to parse or a card that fails to encode answers 500 with `no-store`. */
+/** Answers `GET /og.png` with the landing card. A face that fails to parse or a card that fails to render or encode answers 500 with `no-store`. */
 export default createAction(routes.og, async (ctx) => {
 	return serveOgImage(ctx.request, async () => {
 		let fonts = ogFonts();
@@ -37,7 +37,7 @@ export default createAction(routes.og, async (ctx) => {
 			return undrawable();
 		}
 		ctx.log.note("og.draw");
-		let bytes = await renderOgImage(fonts.data).bytes();
+		let bytes = await renderOgImage(fonts.data);
 		if (isFailure(bytes)) {
 			ctx.log.fail(bytes.error);
 			return undrawable();

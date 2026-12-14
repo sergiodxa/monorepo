@@ -8,9 +8,12 @@
  */
 
 import type { Font } from "@sdxc/font";
+import type { ImageError } from "@sdxc/image";
+import type { Result } from "@sdxc/result";
 
 import { encode } from "@sdxc/png/encode";
 import { Canvas, color, Path, radialGradient, TRANSPARENT, withAlpha } from "@sdxc/raster";
+import { isFailure } from "@sdxc/result";
 
 import {
 	OG_IMAGE_HEIGHT,
@@ -55,9 +58,9 @@ const HOST = new URL(SITE_ORIGIN).host;
  * stores the result and serves that copy until the revision in the URL changes.
  *
  * @param fonts - The faces parsed for this isolate.
- * @returns The PNG, read with `bytes()` or `stream()`.
+ * @returns The PNG's bytes, or why the card could not be rendered or encoded.
  */
-export function renderOgImage(fonts: OgImage.Fonts): ReturnType<typeof encode> {
+export async function renderOgImage(fonts: OgImage.Fonts): Promise<Result<Uint8Array, ImageError>> {
 	let canvas = new Canvas(OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT);
 	canvas.fillRect(0, 0, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT, PALETTE.paper);
 	canvas.fillRect(
@@ -105,7 +108,9 @@ export function renderOgImage(fonts: OgImage.Fonts): ReturnType<typeof encode> {
 		paint: PALETTE.inkSoft,
 	});
 	drawHost(canvas, fonts.mono);
-	return encode(canvas.toImage());
+	let image = await canvas.render();
+	if (isFailure(image)) return image;
+	return await encode(image.data).bytes();
 }
 
 /** A faint grid that fades out from the middle, so the type stays the loudest thing. */
