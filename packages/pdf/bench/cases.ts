@@ -6,6 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { BenchCase, Suite } from "@sdxc/bench";
 import type { PDFFont, PDFImage, PDFPage } from "pdf-lib";
 
 import fontkit from "@pdf-lib/fontkit";
@@ -18,15 +19,13 @@ import {
 	View,
 	renderToBuffer,
 } from "@react-pdf/renderer";
+import { defineCase } from "@sdxc/bench";
 import { createSlicer } from "@sdxc/image";
 import { isFailure, unwrap } from "@sdxc/result";
 import { PDFDocument as PDFLibDocument, rgb } from "pdf-lib";
 import PDFKit from "pdfkit";
 import { createElement as h } from "react";
 
-import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
-
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { PDF } from "../src/index.js";
 
 import type { Fonts, Row } from "./fixtures.js";
@@ -621,6 +620,7 @@ async function posterImages(): Promise<PosterInput["images"]> {
 /** Invoices of 3, 10 and 30 pages, then posters of each image format and of all three. */
 export const SUITE: Suite = {
 	layout: "tables",
+	external: ["pdfkit", "pdf-lib", "@pdf-lib/fontkit", "@react-pdf/renderer", "react"],
 	blocking: true,
 	cases: [
 		invoiceCase(3),

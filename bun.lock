@@ -2638,6 +2638,7 @@
       "devDependencies": {
         "@pdf-lib/fontkit": "1.1.1",
         "@react-pdf/renderer": "4.9.2",
+        "@sdxc/bench": "workspace:*",
         "@types/pdfkit": "0.17.7",
         "@types/react": "19.3.3",
         "pdf-lib": "1.17.1",
