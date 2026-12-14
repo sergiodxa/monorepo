@@ -167,11 +167,12 @@ function sectionOf(line: string): string {
 	return line.slice(0, end).trimEnd();
 }
 
-/** Builds hunk line `i` of `side`, numbered on the sides it belongs to. */
-function lineOf(kind: Line["kind"], side: Side, i: number, old?: number, next?: number): Line {
-	let line: Line = { kind, text: lineText(side, i) };
-	if (old !== undefined) line.old = old;
-	if (next !== undefined) line.new = next;
+/**
+ * Marks hunk line `i` of `side` as the last of a side without a final newline. Each line is
+ * built as one object literal of the same shape `parseHunks` builds, so code reading lines from
+ * either function sees a few stable shapes.
+ */
+function finishLine(line: Line, side: Side, i: number): Line {
 	if (lacksNewline(side, i)) line.noNewline = true;
 	return line;
 }
@@ -190,13 +191,14 @@ function hunkLines(
 	let [i2, j2] = to;
 	while (i < i2 || j < j2) {
 		if (i < i2 && changedA[i + 1]) {
-			lines.push(lineOf("del", a, i, i + 1));
+			lines.push(finishLine({ kind: "del", text: lineText(a, i), old: i + 1 }, a, i));
 			i++;
 		} else if (j < j2 && changedB[j + 1]) {
-			lines.push(lineOf("add", b, j, undefined, j + 1));
+			lines.push(finishLine({ kind: "add", text: lineText(b, j), new: j + 1 }, b, j));
 			j++;
 		} else {
-			lines.push(lineOf("context", a, i, i + 1, j + 1));
+			let line: Line = { kind: "context", text: lineText(a, i), old: i + 1, new: j + 1 };
+			lines.push(finishLine(line, a, i));
 			i++;
 			j++;
 		}
