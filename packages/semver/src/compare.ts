@@ -7,10 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { isFailure } from "@sdxc/result";
-
-import { parse } from "./parse.js";
-import { precedence } from "./precedence.js";
+import { LEFT, RIGHT, precedence, scan } from "./scan.js";
 
 /**
  * Order two version strings by SemVer 2.0.0 precedence, ready to hand to
@@ -27,11 +24,11 @@ import { precedence } from "./precedence.js";
  * ["1.0.0", "latest"].sort(compare); // ["latest", "1.0.0"]
  */
 export function compare(a: string, b: string): number {
-	let left = parse(a);
-	let right = parse(b);
+	let left = scan(a, LEFT);
+	let right = scan(b, RIGHT);
 
-	if (isFailure(left)) return isFailure(right) ? 0 : -1;
-	if (isFailure(right)) return 1;
+	if (!left) return right ? -1 : 0;
+	if (!right) return 1;
 
-	return precedence(left.data, right.data);
+	return precedence(a, b);
 }
