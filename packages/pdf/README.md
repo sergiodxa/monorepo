@@ -130,12 +130,12 @@ at a page break.
 
 Appends a page, `options.size` overriding the document's.
 
-### `pdf.stream(): ReadableStream<Uint8Array>`
+### `pdf.stream(): ReadableStream<Uint8Array<ArrayBuffer>>`
 
 The finished document for a `Response` body, each object a chunk of its own. Writing yields to
 the event loop between pages whenever 8 ms of work have passed.
 
-### `pdf.bytes(): Promise<Uint8Array>`
+### `pdf.bytes(): Promise<Uint8Array<ArrayBuffer>>`
 
 The finished document's bytes, reflecting every page as drawn when it is called.
 

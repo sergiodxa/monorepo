@@ -144,10 +144,10 @@ export class PDF {
 	 * The finished document as a stream, for a `Response` body. Each object is a chunk of its
 	 * own, so the file is never copied into one buffer.
 	 */
-	stream(): ReadableStream<Uint8Array> {
-		let chunks: Uint8Array[] | undefined;
+	stream(): ReadableStream<Uint8Array<ArrayBuffer>> {
+		let chunks: Uint8Array<ArrayBuffer>[] | undefined;
 		let index = 0;
-		return new ReadableStream<Uint8Array>({
+		return new ReadableStream<Uint8Array<ArrayBuffer>>({
 			pull: async (controller) => {
 				chunks ??= await this.#write();
 				let chunk = chunks[index++];
@@ -158,7 +158,7 @@ export class PDF {
 	}
 
 	/** The finished document's bytes. Reflects every page as drawn when it is called. */
-	async bytes(): Promise<Uint8Array> {
+	async bytes(): Promise<Uint8Array<ArrayBuffer>> {
 		return concat(await this.#write());
 	}
 
@@ -167,7 +167,7 @@ export class PDF {
 	 * can name the embedded glyph ids; each page's content is built in turn with a yield
 	 * whenever the budget is spent, and every deflate runs alongside the rest.
 	 */
-	async #write(): Promise<Uint8Array[]> {
+	async #write(): Promise<Uint8Array<ArrayBuffer>[]> {
 		let table = new ObjectTable();
 		let catalog = table.allocate();
 		let pages = table.allocate();

@@ -210,12 +210,16 @@ export function hex(bytes: Uint8Array): string {
  * @param info - The document information dictionary, when the document has metadata.
  * @returns The file in order, as the chunks it was written in.
  */
-export function writeFile(table: ObjectTable, root: Ref, info: Ref | null): Uint8Array[] {
+export function writeFile(
+	table: ObjectTable,
+	root: Ref,
+	info: Ref | null,
+): Uint8Array<ArrayBuffer>[] {
 	let encoder = new TextEncoder();
-	let chunks: Uint8Array[] = [];
+	let chunks: Uint8Array<ArrayBuffer>[] = [];
 	let offset = 0;
 	let push = (chunk: Uint8Array) => {
-		chunks.push(chunk);
+		chunks.push(owned(chunk));
 		offset += chunk.length;
 	};
 	push(latin1(HEADER));
@@ -246,7 +250,7 @@ export function writeFile(table: ObjectTable, root: Ref, info: Ref | null): Uint
  *
  * @param value - Latin-1 text.
  */
-export function latin1(value: string): Uint8Array {
+export function latin1(value: string): Uint8Array<ArrayBuffer> {
 	let bytes = new Uint8Array(value.length);
 	for (let index = 0; index < value.length; index++) bytes[index] = value.charCodeAt(index);
 	return bytes;
@@ -257,7 +261,7 @@ export function latin1(value: string): Uint8Array {
  *
  * @param chunks - The parts.
  */
-export function concat(chunks: Uint8Array[]): Uint8Array {
+export function concat(chunks: Uint8Array[]): Uint8Array<ArrayBuffer> {
 	let length = 0;
 	for (let chunk of chunks) length += chunk.length;
 	let out = new Uint8Array(length);
@@ -267,6 +271,17 @@ export function concat(chunks: Uint8Array[]): Uint8Array {
 		offset += chunk.length;
 	}
 	return out;
+}
+
+/**
+ * The bytes on a plain `ArrayBuffer`, copying a view of a `SharedArrayBuffer`, so every chunk
+ * of the file is a body `Response`, `Blob` and `crypto.subtle` accept.
+ *
+ * @param bytes - A chunk of the file, possibly a caller's own buffer.
+ */
+function owned(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+	if (bytes.buffer instanceof ArrayBuffer) return bytes as Uint8Array<ArrayBuffer>;
+	return new Uint8Array(bytes);
 }
 
 /**

@@ -10,7 +10,7 @@ import { readFile } from "node:fs/promises";
 import { ImageError, decoded } from "@sdxc/image";
 import { encode } from "@sdxc/png/encode";
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { InspectedFile, InspectedObject } from "./inspect.js";
 
@@ -274,5 +274,25 @@ describe("drawing", () => {
 		let file = inspect(await pdf.bytes());
 		expect(images(file).map((object) => /\/Width (\d+)/.exec(object.head)?.[1])).toEqual(["7"]);
 		expect(file.text).toContain("/XObject << /Im2 ");
+	});
+});
+
+describe("output bytes", () => {
+	test("bytes() and stream() are bodies Response and Blob accept, on plain ArrayBuffers", async () => {
+		let source = jpeg();
+		let shared = new Uint8Array(new SharedArrayBuffer(source.length));
+		shared.set(source);
+		let pdf = new PDF();
+		pdf.page().image(unwrap(await pdf.image(shared)), { x: 0, y: 0, width: 100 });
+
+		let bytes = await pdf.bytes();
+		let stream = pdf.stream();
+
+		expectTypeOf(bytes).toEqualTypeOf<Uint8Array<ArrayBuffer>>();
+		expectTypeOf(stream).toEqualTypeOf<ReadableStream<Uint8Array<ArrayBuffer>>>();
+		expect(await new Response(bytes).arrayBuffer()).toHaveProperty("byteLength", bytes.length);
+		expect(new Blob([bytes]).size).toBe(bytes.length);
+		expect(bytes.buffer).toBeInstanceOf(ArrayBuffer);
+		for await (let chunk of stream) expect(chunk.buffer).toBeInstanceOf(ArrayBuffer);
 	});
 });
