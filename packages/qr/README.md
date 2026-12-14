@@ -70,27 +70,13 @@ if (isFailure(encoded)) {
 }
 ```
 
-## Command line
-
-```sh
-sdxc pkg qr encode "https://example.com" > code.svg
-```
-
-`sdxc pkg qr` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it for npx: `npx -p @sdxc/qr -p @sdxc/cli sdxc-qr --help`.
-
-`encode` writes an SVG to stdout, or to `--output`. With no text, or `-`, it reads stdin and drops one trailing newline. `--png` writes a PNG to `--output` instead. `--level`, `--min-version`, `--max-version`, `--mask`, `--no-boost-level` and `--margin` are the encoder's options, and `--scale` sets pixels per module.
-
-```sh
-sdxc pkg qr encode --level H --margin 6 --png -o label.png PKG-000123
-```
-
-It exits 0 when the image is written, 1 when the text does not fit `--max-version` or the file cannot be written, and 2 on an invalid flag. `sdxc pkg qr encode --help` lists every flag.
-
 ## API
 
 ### `QR`
 
 One encoded symbol, with `version` (1–40), `level` (the level applied, after any boost), `mask` (0–7) and `size` (`17 + 4 * version` modules a side, quiet zone excluded). `QR.encode` is the only way to get one, so every instance holds a valid symbol.
+
+The symbol's fields are read-only: `qr.version`, `qr.level`, `qr.mask` and `qr.size`.
 
 #### `QR.encode(data: string | Uint8Array, options?: QrOptions): Result<QR, QrTooLongError | QrOptionsError>`
 
@@ -127,15 +113,41 @@ An inline `<svg role="img">` with a light background and one dark path. Its colo
 
 ### `QrError`
 
-The `Error` every failure extends, with a `code`. Checking `code` narrows to the subclass.
+The `Error` every failure extends, with a `code`. Checking `code` narrows to the subclass. `new QrError(code, message)` builds one directly.
 
 ### `QrTooLongError`
 
-Code `too-long`: the data does not fit `maxVersion` at `level`. `bits` holds `{ needed, available }`.
+Code `too-long`: the data does not fit `maxVersion` at `level`. `bits` holds `{ needed, available }`. Built with `new QrTooLongError(bits, message)`.
 
 ### `QrOptionsError`
 
-Code `invalid-options`: a version outside 1–40, `minVersion` above `maxVersion`, a mask outside 0–7, or an unknown level.
+Code `invalid-options`: a version outside 1–40, `minVersion` above `maxVersion`, a mask outside 0–7, or an unknown level. Built with `new QrOptionsError(message)`.
+
+### Command line
+
+```sh
+sdxc pkg qr encode "https://example.com" > code.svg
+```
+
+`sdxc pkg qr` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one. The command line runs on `@sdxc/cli`, an optional peer a library install leaves out; without the kit, name it for npx: `npx -p @sdxc/qr -p @sdxc/cli sdxc-qr --help`.
+
+`sdxc-qr encode [text]` encodes the text, or stdin when the text is `-` or absent, dropping one trailing newline. It writes an SVG document to stdout, and a summary of the symbol to stderr when the image goes to a file.
+
+- `--output <file>`, `-o`: write the image to this file instead of stdout.
+- `--png`: write a PNG instead of an SVG; needs `--output`.
+- `--margin N`: light modules around the code. Default `4`.
+- `--scale N`: pixels a module, in the PNG and as the SVG's width and height. Default `8`.
+- `--level L|M|Q|H`: the minimum error correction level. Default `M`.
+- `--no-boost-level`: keep the level as given instead of raising it while the version has room.
+- `--min-version 1-40`, `--max-version 1-40`: the versions to try. Default `1` and `40`.
+- `--mask 0-7`: a fixed mask instead of the one with the lowest penalty.
+
+It exits 0 when the image is written, 1 when the text does not fit `--max-version` or the file cannot be written, and 2 on an invalid flag.
+
+```sh
+sdxc pkg qr encode --level H --margin 6 --png -o label.png PKG-000123
+cat otpauth.txt | sdxc pkg qr encode --max-version 10 -o enrol.svg
+```
 
 ### Types
 
@@ -147,6 +159,32 @@ Code `invalid-options`: a version outside 1–40, `minVersion` above `maxVersion
 - `QrImage`: `{ width: number; height: number; data: Uint8ClampedArray }`.
 - `QrError.Code`: `"too-long" | "invalid-options"`.
 - `QrError.Bits`: `{ needed: number; available: number }`.
+- `QrCode.Props` from `@sdxc/qr/ui`: the props of `QrCode`.
+
+## Pattern: A QR Code In A PNG Or SVG Response
+
+Encode from the query string and answer an SVG by default or a PNG on request. A failure is the caller's input, so it answers 400.
+
+```typescript
+import { encode } from "@sdxc/png";
+import { QR } from "@sdxc/qr";
+import { isFailure } from "@sdxc/result";
+
+export function qrCode(request: Request): Response {
+	let url = new URL(request.url);
+	let encoded = QR.encode(url.searchParams.get("text") ?? "", { maxVersion: 10 });
+	if (isFailure(encoded)) return new Response(encoded.error.message, { status: 400 });
+
+	if (url.searchParams.get("format") === "png") {
+		let png = encode(encoded.data.toImage({ scale: 8 }));
+		return new Response(png.stream(), { headers: { "content-type": "image/png" } });
+	}
+
+	let { d, viewBox } = encoded.data.toSVGPath();
+	let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}"/></svg>`;
+	return new Response(svg, { headers: { "content-type": "image/svg+xml" } });
+}
+```
 
 ## Pattern: An Authenticator Enrolment Page
 
@@ -241,6 +279,13 @@ if (isSuccess(encoded)) {
 	process.stdout.write(lines.join("\n") + "\n");
 }
 ```
+
+## Performance
+
+Encoding at level M against qrcode and qrcode-generator, with this package's level boost off so every library builds the same symbol size: a URL and an authenticator URI to a module matrix, a URL to an SVG document, and a URL to a PNG file at 8 pixels a module through [`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png) (qrcode-generator writes GIF only). qrcode-generator encodes text as one byte segment, while this package and qrcode split it into the segments with the fewest bits. The cases are in `bench/cases.ts`.
+
+<!-- bench:start -->
+<!-- bench:end -->
 
 ## Credits
 
