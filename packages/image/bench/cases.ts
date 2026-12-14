@@ -9,9 +9,10 @@
 import type { Suite } from "../../../scripts/bench-images/suite.js";
 
 import { ANALYZE_CASES } from "./analyze.js";
+import { QUANTIZE_CASES } from "./quantize.js";
 
 /** The cases, one table per runtime. */
 export const SUITE: Suite = {
 	layout: "tables",
-	cases: [...ANALYZE_CASES],
+	cases: [...ANALYZE_CASES, ...QUANTIZE_CASES],
 };

@@ -106,6 +106,9 @@ for await (let chunk of png.encode(image)) socket.write(chunk);
 let blob = await png.encode(image).blob(); // Result<Blob, ImageError>, typed image/png
 ```
 
+`quantize(image, { colors: 64 })` from `@sdxc/image/transform` reduces an image to a dithered
+palette, which `@sdxc/png` writes as a much smaller indexed file.
+
 Each codec types its own options, so they are checked against the format. `encode` also takes a
 `DecodedImage`, so a transcode encodes rows while the source is still decoding.
 

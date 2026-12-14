@@ -6,7 +6,8 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
-		"./analyze": "./src/analyze/index.ts"
+		"./analyze": "./src/analyze/index.ts",
+		"./transform": "./src/transform/index.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"
@@ -17,6 +18,7 @@
 	"devDependencies": {
 		"blurhash": "2.0.5",
 		"colorthief": "3.5.0",
+		"image-q": "4.0.0",
 		"jpeg-js": "0.4.4",
 		"node-vibrant": "4.0.4",
 		"sharp": "0.35.6",
