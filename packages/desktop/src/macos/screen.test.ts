@@ -7,7 +7,7 @@
  */
 
 import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
@@ -117,4 +117,11 @@ describe("screen", () => {
 
 		expect(seen).toEqual([{ displays: [BUILT_IN] }]);
 	});
+});
+
+test("capture() answers PNG bytes Response and Blob accept", () => {
+	type Png = Extract<Awaited<ReturnType<typeof screen.capture>>, { status: "success" }>["data"];
+	expectTypeOf<Png>().toEqualTypeOf<Uint8Array<ArrayBuffer>>();
+	expectTypeOf<Png>().toExtend<BodyInit>();
+	expectTypeOf<Png>().toExtend<BlobPart>();
 });

@@ -156,3 +156,9 @@ describe("vision", () => {
 		expect(isSuccess(missing) && missing.data).toBeNull();
 	});
 });
+
+test("a lifted subject's PNG is bytes Response and Blob accept", () => {
+	expectTypeOf<vision.Subject["png"]>().toEqualTypeOf<Uint8Array<ArrayBuffer>>();
+	expectTypeOf<vision.Subject["png"]>().toExtend<BodyInit>();
+	expectTypeOf<vision.Subject["png"]>().toExtend<BlobPart>();
+});

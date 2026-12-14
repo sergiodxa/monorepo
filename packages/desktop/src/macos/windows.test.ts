@@ -279,3 +279,11 @@ describe("windows", () => {
 		expect(seen).toEqual([drop]);
 	});
 });
+
+test("printToPDF() answers PDF bytes Response and Blob accept", () => {
+	type Print = Awaited<ReturnType<windows.AppWindow["printToPDF"]>>;
+	type Pdf = Extract<Print, { status: "success" }>["data"];
+	expectTypeOf<Pdf>().toEqualTypeOf<Uint8Array<ArrayBuffer>>();
+	expectTypeOf<Pdf>().toExtend<BodyInit>();
+	expectTypeOf<Pdf>().toExtend<BlobPart>();
+});

@@ -89,7 +89,7 @@ export async function displayAt(point: Point): Promise<Result<Display | null, Na
  */
 export async function capture(
 	options: CaptureOptions = {},
-): Promise<Result<Uint8Array, NativeError>> {
+): Promise<Result<Uint8Array<ArrayBuffer>, NativeError>> {
 	let { signal, ...args } = options;
 	let png = await call<string>("screen", "capture", { ...args }, { signal });
 	if (isFailure(png)) return png;

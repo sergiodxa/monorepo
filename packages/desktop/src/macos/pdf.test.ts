@@ -7,7 +7,7 @@
  */
 
 import { isFailure, isSuccess } from "@sdxc/result";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
 
 import type { NativeStub } from "../test.js";
 
@@ -182,4 +182,12 @@ describe("pdf.merge", () => {
 
 		expect(isFailure(result) && result.error.code).toBe("locked");
 	});
+});
+
+test("render() answers PNG bytes Response and Blob accept", () => {
+	type Render = Awaited<ReturnType<pdf.PDFDocument["render"]>>;
+	type Png = Extract<Render, { status: "success" }>["data"];
+	expectTypeOf<Png>().toEqualTypeOf<Uint8Array<ArrayBuffer>>();
+	expectTypeOf<Png>().toExtend<BodyInit>();
+	expectTypeOf<Png>().toExtend<BlobPart>();
 });

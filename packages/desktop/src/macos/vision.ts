@@ -195,7 +195,7 @@ export interface LiftSubjectOptions extends VisionOptions {
 
 /** The image's main subjects on a transparent background. */
 export interface Subject {
-	png: Uint8Array;
+	png: Uint8Array<ArrayBuffer>;
 	/** Where the subjects sit in the original image, to place the cropped PNG back over it. */
 	box: Box;
 }

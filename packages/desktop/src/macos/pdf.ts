@@ -187,7 +187,10 @@ export class PDFDocument implements PDFInfo {
 	 * `page` drawn on white as PNG bytes, `scale` pixels per point of `width`.
 	 * @example let thumbnail = await doc.render(1, { width: 320 });
 	 */
-	async render(page: number, options: RenderOptions = {}): Promise<Result<Uint8Array, PDFError>> {
+	async render(
+		page: number,
+		options: RenderOptions = {},
+	): Promise<Result<Uint8Array<ArrayBuffer>, PDFError>> {
 		let png = await this.#call<string>("render", { page, ...options });
 		if (isFailure(png)) return png;
 		return success(new Uint8Array(base64ToBuffer(png.data)));

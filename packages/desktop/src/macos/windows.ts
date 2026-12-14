@@ -215,7 +215,9 @@ export class AppWindow {
 	 *
 	 * @example let pdf = await win.printToPDF({ landscape: true });
 	 */
-	async printToPDF(options: PDFOptions = {}): Promise<Result<Uint8Array, NativeError>> {
+	async printToPDF(
+		options: PDFOptions = {},
+	): Promise<Result<Uint8Array<ArrayBuffer>, NativeError>> {
 		let pdf = await this.#call<string>("printToPDF", { ...options });
 		if (isFailure(pdf)) return pdf;
 		return success(new Uint8Array(base64ToBuffer(pdf.data)));
