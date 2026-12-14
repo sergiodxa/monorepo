@@ -8,8 +8,6 @@
  */
 import type { Crc32Platform } from "./types.js";
 
-import reference from "./crc32.web.js";
-
 /** A variant's answer and the value it must equal exactly. */
 export interface Crc32Outcome {
 	actual: number;
@@ -24,6 +22,18 @@ export interface Crc32Case {
 
 /** Lengths around the table and word boundaries, plus one large buffer. */
 const LENGTHS = [0, 1, 7, 8, 9, 63, 64, 65, 1000, 1 << 20];
+
+/** CRC-32 one bit at a time, straight from the polynomial: the value every variant must give. */
+const reference = {
+	crc32(bytes: Uint8Array, previous: number): number {
+		let crc = ~previous;
+		for (let byte of bytes) {
+			crc ^= byte;
+			for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
+		}
+		return ~crc >>> 0;
+	},
+};
 
 /** Deterministic pseudo-random bytes, the same on every runtime. */
 function noise(length: number, seed: number): Uint8Array {

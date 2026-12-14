@@ -1,7 +1,7 @@
 /**
  * CRC-32 as ZIP, PNG and gzip define it (IEEE 802.3, reflected polynomial `0xEDB88320`),
  * the checksum every ZIP entry records. Each runtime computes it with its fastest tool: zlib's
- * native checksum on Node and Bun, a lookup table on workerd and in browsers.
+ * native checksum on Node and Bun, slicing-by-8 tables on workerd and in browsers.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
