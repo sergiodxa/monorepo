@@ -80,6 +80,10 @@ bytes.data; // Uint8Array, ready to store or measure
 An archive being assembled. The same entries with the same timestamps always produce the same
 bytes.
 
+#### `new Zip()`
+
+An empty archive. Entries are written in the order `add` receives them.
+
 #### `zip.add(path: string, source: ZipSource, options?: ZipEntryOptions): Result<void, ZipError>`
 
 Adds an entry under a `/`-separated relative path. Fails with `invalid-entry` for an empty name,
@@ -104,12 +108,21 @@ The whole archive in one buffer, or the `ZipError` the stream failed with.
 ### `crc32(bytes: Uint8Array, previous?: number): number`
 
 The unsigned CRC-32 that ZIP, PNG and gzip use. Pass the previous value to continue across
-chunks; the result equals one call over the whole buffer.
+chunks; the result equals one call over the whole buffer. Node and Bun compute it with
+`node:zlib`'s native checksum; Workers and browsers use slicing-by-8 tables in JavaScript, and
+both answer the same number.
+
+```typescript
+let checksum = crc32(bytes);
+// same as, on Node and Bun
+let checksum = zlib.crc32(bytes);
+```
 
 ### `ZipError`
 
 An `Error` with a `code`, the `entry` name it concerns when there is one, and the source's error
-as `cause` for `source-failed`.
+as `cause` for `source-failed`. `new ZipError(code, message, entry?, options?)` builds one, for a
+caller that reports its own entry problems the same way.
 
 | Code            | When                                                                       |
 | --------------- | -------------------------------------------------------------------------- |
@@ -123,7 +136,7 @@ as `cause` for `source-failed`.
 - `ZipEntryOptions`: `{ modified?: Date; comment?: string }`
 - `ZipError.Code`: `"invalid-entry" | "too-large" | "source-failed"`
 
-## Pattern: A Download Endpoint Built From Paged Data
+## Pattern: Stream A Zip Download As A Response
 
 Each entry's stream produces its rows as the archive reaches it, and the response starts before
 the last entry is generated.
@@ -259,6 +272,16 @@ export async function checksum(stream: ReadableStream<Uint8Array>): Promise<stri
 
 crc32(new TextEncoder().encode("123456789")); // 0xcbf43926
 ```
+
+## Performance
+
+Writing stored (uncompressed) archives against fflate's `zipSync` at level 0 and JSZip's
+`generateAsync` with `STORE`, from the same entries, plus CRC-32 against the crc-32 package. The
+`@sdxc/zip on Workers and browsers` column is the JavaScript checksum those runtimes resolve.
+The cases are in `bench/cases.ts`.
+
+<!-- bench:start -->
+<!-- bench:end -->
 
 ## Versioning
 
