@@ -11,10 +11,12 @@ import type { Engine, EngineName } from "./types.js";
 
 /**
  * An engine, the token that proves it, and where its version is written when
- * that is somewhere other than the proving token's own capture group.
+ * that is somewhere other than the proving token's own capture group. The
+ * pattern runs only on a string containing `token`, a literal every match holds.
  */
 interface EngineRule {
 	name: EngineName;
+	token?: string;
 	pattern: RegExp;
 	version?: RegExp;
 }
@@ -23,21 +25,31 @@ interface EngineRule {
 const WEBKIT_VERSION = /\bAppleWebKit\/([\d.]+)/;
 
 /**
+ * The engines whose own token outranks the WebKit family's, read in order before
+ * {@link WEBKIT_ENGINES}, since a legacy Edge or Firefox header also names WebKit or Chrome.
+ */
+const LEGACY_ENGINES: EngineRule[] = [
+	{ name: "Trident", token: "Trident/", pattern: /\bTrident\/([\d.]+)/ },
+	{ name: "EdgeHTML", token: "Edge/", pattern: /\bEdge\/([\d.]+)/ },
+	{ name: "Presto", token: "Presto/", pattern: /\bPresto\/([\d.]+)/ },
+	{ name: "Gecko", token: "Gecko/", pattern: /\brv:([\d.]+).*\bGecko\// },
+];
+
+/** A literal every {@link LEGACY_ENGINES} token contains, so a Blink or WebKit header skips them in one search. */
+const LEGACY_HINT = /Trident\/|Edge\/|Presto\/|Gecko\//;
+
+/**
  * Read in order, first match winning. The Chromium tokens are tested before
  * `AppleWebKit` because a Blink user agent carries both, while the browsers
  * Apple's platform requires to use WebKit carry only the second.
  */
-const ENGINES: EngineRule[] = [
-	{ name: "Trident", pattern: /\bTrident\/([\d.]+)/ },
-	{ name: "EdgeHTML", pattern: /\bEdge\/([\d.]+)/ },
-	{ name: "Presto", pattern: /\bPresto\/([\d.]+)/ },
-	{ name: "Gecko", pattern: /\brv:([\d.]+).*\bGecko\// },
+const WEBKIT_ENGINES: EngineRule[] = [
 	{
 		name: "Blink",
 		pattern: /\b(?:Chrome|Chromium|Edg|OPR|SamsungBrowser|YaBrowser|Vivaldi)\/[\d.]+/,
 		version: WEBKIT_VERSION,
 	},
-	{ name: "WebKit", pattern: WEBKIT_VERSION },
+	{ name: "WebKit", token: "AppleWebKit/", pattern: WEBKIT_VERSION },
 ];
 
 /**
@@ -47,11 +59,23 @@ const ENGINES: EngineRule[] = [
  * @returns The engine, with `null` in both fields when no rule claims the string.
  */
 export function detectEngine(userAgent: string): Engine {
-	for (let rule of ENGINES) {
-		if (!rule.pattern.test(userAgent)) continue;
-		let match = (rule.version ?? rule.pattern).exec(userAgent);
+	if (LEGACY_HINT.test(userAgent)) {
+		let engine = firstMatch(LEGACY_ENGINES, userAgent);
+		if (engine !== null) return engine;
+	}
+
+	return firstMatch(WEBKIT_ENGINES, userAgent) ?? { name: null, version: null };
+}
+
+/** The engine of the first rule in `rules` that claims `userAgent`, `null` when none does. */
+function firstMatch(rules: EngineRule[], userAgent: string): Engine | null {
+	for (let rule of rules) {
+		if (rule.token !== undefined && !userAgent.includes(rule.token)) continue;
+		let match = rule.pattern.exec(userAgent);
+		if (match === null) continue;
+		if (rule.version !== undefined) match = rule.version.exec(userAgent);
 		return { name: rule.name, version: match?.[1] ?? null };
 	}
 
-	return { name: null, version: null };
+	return null;
 }

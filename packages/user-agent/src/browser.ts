@@ -9,36 +9,52 @@
 
 import type { Browser, BrowserName } from "./types.js";
 
-/** A browser and the token that proves it, capturing the version it carries. */
+/**
+ * A browser and the token that proves it, capturing the version it carries. The pattern runs only
+ * on a string containing `token`, a literal every match of it contains, so a header skips the
+ * rules for browsers it never names at the cost of one substring search each.
+ */
 interface BrowserRule {
 	name: BrowserName;
+	token: string;
 	pattern: RegExp;
 }
 
 /**
- * Read in order, first match winning. A browser built on Chromium keeps the
- * `Chrome` token and every WebKit-descended browser keeps `Safari`, so the
+ * Read in order, first match winning, before {@link BASE_BROWSERS}. A browser built on Chromium
+ * keeps the `Chrome` token and every WebKit-descended browser keeps `Safari`, so the
  * distinguishing token has to be tried before the inherited one.
  */
-const BROWSERS: BrowserRule[] = [
-	{ name: "Edge", pattern: /\b(?:Edge|EdgA|EdgiOS|Edg)\/([\d.]+)/ },
-	{ name: "Opera", pattern: /\b(?:OPR|OPiOS|OPT)\/([\d.]+)/ },
-	{ name: "Opera", pattern: /\bOpera\/[\d.]+.*\bVersion\/([\d.]+)/ },
-	{ name: "Opera", pattern: /\bOpera[ /]([\d.]+)/ },
-	{ name: "Vivaldi", pattern: /\bVivaldi\/([\d.]+)/ },
-	{ name: "Yandex Browser", pattern: /\bYaBrowser\/([\d.]+)/ },
-	{ name: "Samsung Internet", pattern: /\bSamsungBrowser\/([\d.]+)/ },
-	{ name: "UC Browser", pattern: /\bUCBrowser\/([\d.]+)/ },
-	{ name: "DuckDuckGo", pattern: /\b(?:DuckDuckGo|Ddg)\/([\d.]+)/ },
-	{ name: "Silk", pattern: /\bSilk\/([\d.]+)/ },
-	{ name: "Firefox", pattern: /\b(?:Firefox|FxiOS)\/([\d.]+)/ },
-	{ name: "Chrome", pattern: /\bCriOS\/([\d.]+)/ },
-	{ name: "Chromium", pattern: /\bChromium\/([\d.]+)/ },
-	{ name: "Chrome", pattern: /\bChrome\/([\d.]+)/ },
-	{ name: "Safari", pattern: /\bVersion\/([\d.]+).*\bSafari\// },
-	{ name: "Safari", pattern: /\bSafari\/([\d.]+)/ },
-	{ name: "Internet Explorer", pattern: /\bMSIE ([\d.]+)/ },
-	{ name: "Internet Explorer", pattern: /\bTrident\/[\d.]+;.*\brv:([\d.]+)/ },
+const BRANDED_BROWSERS: BrowserRule[] = [
+	{ name: "Edge", token: "Edg", pattern: /\b(?:Edge|EdgA|EdgiOS|Edg)\/([\d.]+)/ },
+	{ name: "Opera", token: "OP", pattern: /\b(?:OPR|OPiOS|OPT)\/([\d.]+)/ },
+	{ name: "Opera", token: "Opera", pattern: /\bOpera\/[\d.]+.*\bVersion\/([\d.]+)/ },
+	{ name: "Opera", token: "Opera", pattern: /\bOpera[ /]([\d.]+)/ },
+	{ name: "Vivaldi", token: "Vivaldi/", pattern: /\bVivaldi\/([\d.]+)/ },
+	{ name: "Yandex Browser", token: "YaBrowser/", pattern: /\bYaBrowser\/([\d.]+)/ },
+	{ name: "Samsung Internet", token: "SamsungBrowser/", pattern: /\bSamsungBrowser\/([\d.]+)/ },
+	{ name: "UC Browser", token: "UCBrowser/", pattern: /\bUCBrowser\/([\d.]+)/ },
+	{ name: "DuckDuckGo", token: "D", pattern: /\b(?:DuckDuckGo|Ddg)\/([\d.]+)/ },
+	{ name: "Silk", token: "Silk/", pattern: /\bSilk\/([\d.]+)/ },
+	{ name: "Firefox", token: "F", pattern: /\b(?:Firefox|FxiOS)\/([\d.]+)/ },
+	{ name: "Chrome", token: "CriOS/", pattern: /\bCriOS\/([\d.]+)/ },
+	{ name: "Chromium", token: "Chromium/", pattern: /\bChromium\/([\d.]+)/ },
+];
+
+/**
+ * A literal every {@link BRANDED_BROWSERS} token contains, so the plain Chrome, Safari and
+ * Internet Explorer headers most traffic sends skip those rules in one search.
+ */
+const BRANDED_HINT =
+	/Edg|OP|Opera|Vivaldi|YaBrowser|SamsungBrowser|UCBrowser|DuckDuckGo|Ddg|Silk|Firefox|FxiOS|CriOS|Chromium/;
+
+/** The browsers whose tokens the branded ones inherit, read in order once those all decline. */
+const BASE_BROWSERS: BrowserRule[] = [
+	{ name: "Chrome", token: "Chrome/", pattern: /\bChrome\/([\d.]+)/ },
+	{ name: "Safari", token: "Version/", pattern: /\bVersion\/([\d.]+).*\bSafari\// },
+	{ name: "Safari", token: "Safari/", pattern: /\bSafari\/([\d.]+)/ },
+	{ name: "Internet Explorer", token: "MSIE ", pattern: /\bMSIE ([\d.]+)/ },
+	{ name: "Internet Explorer", token: "rv:", pattern: /\bTrident\/[\d.]+;.*\brv:([\d.]+)/ },
 ];
 
 /**
@@ -48,11 +64,22 @@ const BROWSERS: BrowserRule[] = [
  * @returns The browser, with `null` in both fields when no rule claims the string.
  */
 export function detectBrowser(userAgent: string): Browser {
-	for (let rule of BROWSERS) {
+	if (BRANDED_HINT.test(userAgent)) {
+		let browser = firstMatch(BRANDED_BROWSERS, userAgent);
+		if (browser !== null) return browser;
+	}
+
+	return firstMatch(BASE_BROWSERS, userAgent) ?? { name: null, version: null };
+}
+
+/** The browser of the first rule in `rules` that claims `userAgent`, `null` when none does. */
+function firstMatch(rules: BrowserRule[], userAgent: string): Browser | null {
+	for (let rule of rules) {
+		if (!userAgent.includes(rule.token)) continue;
 		let match = rule.pattern.exec(userAgent);
 		if (match === null) continue;
 		return { name: rule.name, version: match[1] ?? null };
 	}
 
-	return { name: null, version: null };
+	return null;
 }
