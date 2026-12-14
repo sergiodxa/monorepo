@@ -1,6 +1,6 @@
 /**
- * The `sdxc-bench` command line as a contract: `weigh` for entry gzipped budgets
- * and `http` for latency against a running URL.
+ * The `sdxc-bench` command line as a contract: `weigh` for entry gzipped budgets,
+ * `http` for latency against a running URL, and `compare` for a package against its rivals.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,7 +14,7 @@ const JSON_OUTPUT = flag.boolean("json", { description: "Print the result as JSO
 
 /** Every command `sdxc-bench` takes. */
 export const BENCH_COMMANDS = commands({
-	description: "@sdxc/bench — bundle weight and HTTP latency budgets",
+	description: "@sdxc/bench — bundle weight, HTTP latency budgets and rival comparisons",
 	weigh: command({
 		description:
 			"Bundle an entry for the browser (minified, dependencies inlined) and check its gzipped size against a budget.",
@@ -72,6 +72,30 @@ export const BENCH_COMMANDS = commands({
 		examples: [
 			"http https://example.com/ --requests 20 --p95 200ms",
 			"http http://127.0.0.1:8787/ --concurrency 10 --timeout 2s --json",
+		],
+	}),
+	compare: command({
+		description:
+			"Time a package against its rivals on the cases in bench/cases.ts, bundled per runtime and each library in its own process, and rewrite the table between the README's bench markers. Requires Bun.",
+		arguments: {
+			directory: argument(s.string(), {
+				optional: true,
+				description: "The package directory holding bench/cases.ts (default: cwd)",
+			}),
+		},
+		flags: {
+			runtime: flag
+				.string("runtime", { description: "A runtime to time under, bun or node (default: both)" })
+				.multiple(),
+			check: flag.boolean("check", {
+				description: "Print the generated block and leave the README unchanged",
+			}),
+			json: JSON_OUTPUT,
+		},
+		examples: [
+			"compare packages/qr",
+			"compare --runtime node --check",
+			"compare packages/uuid --check --json",
 		],
 	}),
 });

@@ -840,10 +840,12 @@
       "peerDependencies": {
         "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
+        "vitest": "^4.1.11",
       },
       "optionalPeers": [
         "@remix-run/data-schema",
         "@sdxc/cli",
+        "vitest",
       ],
     },
     "packages/billing": {

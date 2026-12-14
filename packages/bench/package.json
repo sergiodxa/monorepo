@@ -1,14 +1,15 @@
 {
 	"name": "@sdxc/bench",
 	"version": "0.0.1",
-	"description": "Bundle-weight and HTTP latency budgets for packages and running apps",
+	"description": "Bundle-weight and HTTP latency budgets, and benchmarks against rival packages",
 	"license": "MIT",
 	"bin": {
 		"sdxc-bench": "./src/cli.ts"
 	},
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./vitest": "./src/vitest.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"
@@ -25,13 +26,17 @@
 	},
 	"peerDependencies": {
 		"@remix-run/data-schema": "^1.0.2",
-		"@sdxc/cli": "workspace:*"
+		"@sdxc/cli": "workspace:*",
+		"vitest": "^4.1.11"
 	},
 	"peerDependenciesMeta": {
 		"@remix-run/data-schema": {
 			"optional": true
 		},
 		"@sdxc/cli": {
+			"optional": true
+		},
+		"vitest": {
 			"optional": true
 		}
 	}
