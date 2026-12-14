@@ -9,7 +9,7 @@
 import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success, unwrap } from "@sdxc/result";
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { Image } from "./image.js";
 
@@ -341,5 +341,40 @@ describe("EncodedImage events", () => {
 		state.release();
 		expect(unwrap(await bytes)).toEqual(EXPECTED);
 		expect(heard).toBe(1);
+	});
+});
+
+describe("EncodedImage output bytes", () => {
+	/** An encode whose encoder writes `chunks` as they are. */
+	function writing(...chunks: Uint8Array[]): EncodedImage {
+		return new EncodedImage("toy", image(), {}, async (job) => {
+			for (let chunk of chunks) job.write(chunk);
+			return success(undefined);
+		});
+	}
+
+	test("bytes() is a body Response and Blob accept, copied off a SharedArrayBuffer", async () => {
+		let bytes = unwrap(await writing(new Uint8Array(new SharedArrayBuffer(4))).bytes());
+
+		expectTypeOf(bytes).toEqualTypeOf<Uint8Array<ArrayBuffer>>();
+		expect(await new Response(bytes).arrayBuffer()).toHaveProperty("byteLength", 4);
+		expect(new Blob([bytes]).size).toBe(4);
+		expect(bytes.buffer).toBeInstanceOf(ArrayBuffer);
+	});
+
+	test("bytes() of a lone chunk viewing a larger buffer owns a buffer of the file alone", async () => {
+		let pool = Uint8Array.from({ length: 64 }, (_, index) => index);
+
+		let bytes = unwrap(await writing(pool.subarray(8, 12)).bytes());
+
+		expect(bytes).toEqual(Uint8Array.of(8, 9, 10, 11));
+		expect(bytes.buffer.byteLength).toBe(4);
+	});
+
+	test("stream() yields only chunks on a plain ArrayBuffer", async () => {
+		let stream = writing(new Uint8Array(new SharedArrayBuffer(4)), Uint8Array.of(1)).stream();
+
+		expectTypeOf(stream).toEqualTypeOf<ReadableStream<Uint8Array<ArrayBuffer>>>();
+		for await (let chunk of stream) expect(chunk.buffer).toBeInstanceOf(ArrayBuffer);
 	});
 });

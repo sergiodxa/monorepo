@@ -30,10 +30,10 @@ import { ImageError } from "./image.js";
  * @example let blob = await png.encode(image).blob();
  */
 export class EncodedImage extends EventTarget {
-	#chunks: Uint8Array[] = [];
+	#chunks: Uint8Array<ArrayBuffer>[] = [];
 	#length = 0;
 	#outcome: Result<void, ImageError> | undefined;
-	#bytes: Uint8Array | undefined;
+	#bytes: Uint8Array<ArrayBuffer> | undefined;
 	#started = false;
 	#waiters: Array<() => void> = [];
 	#format: string;
@@ -162,14 +162,14 @@ export class EncodedImage extends EventTarget {
 	async blob(): Promise<Result<Blob, ImageError>> {
 		let bytes = await this.bytes();
 		if (isFailure(bytes)) return bytes;
-		return success(new Blob(this.#chunks as Uint8Array<ArrayBuffer>[], { type: this.#mimeType }));
+		return success(new Blob(this.#chunks, { type: this.#mimeType }));
 	}
 
 	/** The file's bytes as the encoder writes them; every call replays from the first byte. */
-	stream(): ReadableStream<Uint8Array> {
+	stream(): ReadableStream<Uint8Array<ArrayBuffer>> {
 		this.#start();
 		let index = 0;
-		return new ReadableStream<Uint8Array>(
+		return new ReadableStream<Uint8Array<ArrayBuffer>>(
 			{
 				pull: async (controller) => {
 					while (true) {
@@ -190,7 +190,7 @@ export class EncodedImage extends EventTarget {
 	}
 
 	/** The whole file once the encoder has finished, joined once and shared by every call. */
-	async bytes(): Promise<Result<Uint8Array, ImageError>> {
+	async bytes(): Promise<Result<Uint8Array<ArrayBuffer>, ImageError>> {
 		this.#start();
 		while (!this.#outcome) await this.#next();
 		if (isFailure(this.#outcome)) return this.#outcome;
@@ -273,10 +273,17 @@ export class EncodedImage extends EventTarget {
 		this.#progress.schedule();
 	}
 
-	/** Keeps a chunk for every reader; writes after the outcome are dropped. */
+	/**
+	 * Keeps a chunk for every reader; writes after the outcome are dropped. A chunk on a
+	 * `SharedArrayBuffer` is copied, so every reader gets bytes `Response` and `Blob` accept.
+	 */
 	#write(chunk: Uint8Array): void {
 		if (this.#outcome || chunk.length === 0) return;
-		this.#chunks.push(chunk);
+		this.#chunks.push(
+			chunk.buffer instanceof ArrayBuffer
+				? (chunk as Uint8Array<ArrayBuffer>)
+				: new Uint8Array(chunk),
+		);
 		this.#length += chunk.length;
 		this.#wake();
 		this.#progress.schedule();
@@ -390,9 +397,16 @@ function invalidSize(format: string, width: unknown, height: unknown): ImageErro
 	return undefined;
 }
 
-/** `chunks` as one buffer of `length` bytes, reusing a lone chunk. */
-function join(chunks: ReadonlyArray<Uint8Array>, length: number): Uint8Array {
-	if (chunks.length === 1 && chunks[0]) return chunks[0];
+/**
+ * `chunks` as one buffer of `length` bytes, reusing a lone chunk that spans its whole buffer,
+ * so the result's `buffer` holds the file and nothing else.
+ */
+function join(
+	chunks: ReadonlyArray<Uint8Array<ArrayBuffer>>,
+	length: number,
+): Uint8Array<ArrayBuffer> {
+	let [only] = chunks;
+	if (chunks.length === 1 && only && only.byteLength === only.buffer.byteLength) return only;
 	let bytes = new Uint8Array(length);
 	let offset = 0;
 	for (let chunk of chunks) {

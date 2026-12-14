@@ -162,9 +162,9 @@ An `Image` already in memory as a `DecodedImage`. The header reports `format` (d
 An encode, returned at once by a codec's `encode`. Like a decode it is an `EventTarget`, async
 iterable and async disposable, and its readers share one run.
 
-- `encoded.stream(): ReadableStream<Uint8Array>`: the file as the encoder writes it, replayed
-  from the first byte on every call.
-- `encoded.bytes(): Promise<Result<Uint8Array, ImageError>>`: the whole file.
+- `encoded.stream(): ReadableStream<Uint8Array<ArrayBuffer>>`: the file as the encoder writes it,
+  replayed from the first byte on every call.
+- `encoded.bytes(): Promise<Result<Uint8Array<ArrayBuffer>, ImageError>>`: the whole file.
 - `encoded.blob(): Promise<Result<Blob, ImageError>>`: the whole file as a `Blob` typed with
   the codec's MIME type.
 - `for await (let chunk of encoded)`: the chunks; `await using` aborts an unfinished encode
