@@ -10,8 +10,8 @@ import { readFile } from "node:fs/promises";
 import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { probe } from "./codec.js";
 import { decode } from "./decode.js";
+import { probe } from "./probe.js";
 
 /** One RIFF chunk with its pad byte. */
 function chunk(tag: string, data: Uint8Array): Uint8Array {

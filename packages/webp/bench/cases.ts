@@ -24,7 +24,8 @@ import sharp from "sharp";
 import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
 
 import { defineCase } from "../../../scripts/bench-images/suite.js";
-import { decode, encode } from "../src/index.js";
+import { decode } from "../src/decode.js";
+import { encode } from "../src/encode.js";
 
 import { libwebpVersion, measureLibwebp, measureLibwebpEncode } from "./libwebp.js";
 

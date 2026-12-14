@@ -11,7 +11,9 @@ import { Images } from "@sdxc/image";
 import { isFailure, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { probe, sniff, webp } from "./codec.js";
+import { webp } from "./codec.js";
+import { probe } from "./probe.js";
+import { sniff } from "./sniff.js";
 
 /** The bytes of `fixtures/<name>`. */
 async function fixture(name: string): Promise<Uint8Array> {

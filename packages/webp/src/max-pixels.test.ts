@@ -11,8 +11,8 @@ import { readFile } from "node:fs/promises";
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { probe } from "./codec.js";
 import { decode } from "./decode.js";
+import { probe } from "./probe.js";
 
 /** A lossless file whose `VP8L` header declares `width` × `height`, without image data. */
 function forged(width: number, height: number): Uint8Array {

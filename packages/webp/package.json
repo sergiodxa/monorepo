@@ -5,7 +5,11 @@
 	"license": "MIT",
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./decode": "./src/decode.ts",
+		"./encode": "./src/encode.ts",
+		"./probe": "./src/probe.ts",
+		"./sniff": "./src/sniff.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"

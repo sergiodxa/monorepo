@@ -15,8 +15,8 @@ import { ImageError } from "@sdxc/image";
 import { isFailure } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { probe } from "./codec.js";
 import { decode } from "./decode.js";
+import { probe } from "./probe.js";
 
 /** Milliseconds one case may take before it counts as a hang. */
 const CASE_LIMIT_MS = 3000;

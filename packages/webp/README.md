@@ -16,11 +16,26 @@ both install alongside. It runs in Workers, Bun, Node and the browser.
 
 ## Usage
 
+The root entry point exports the `webp` codec object; each of its functions is also its own entry
+point, which loads only the modules that function needs, so `@sdxc/webp/decode` carries neither
+encoder:
+
+| Entry point         | Exports                  |
+| ------------------- | ------------------------ |
+| `@sdxc/webp`        | `webp`, and `WebP` types |
+| `@sdxc/webp/decode` | `decode`                 |
+| `@sdxc/webp/encode` | `encode`                 |
+| `@sdxc/webp/probe`  | `probe`                  |
+| `@sdxc/webp/sniff`  | `sniff`                  |
+
+Import a subpath when the code needs one function of WebP, and `webp` when it picks a format at
+run time or registers codecs with `@sdxc/image`.
+
 ### Decode a file
 
 ```typescript
-import { decode } from "@sdxc/webp";
 import { isFailure } from "@sdxc/result";
+import { decode } from "@sdxc/webp/decode";
 
 let artwork = await decode(bytes).image();
 if (isFailure(artwork)) return new Response(artwork.error.message, { status: 422 });
@@ -31,6 +46,8 @@ artwork.data.animated; // true when this is the first frame of an animation
 ### Decode a stream, row by row
 
 ```typescript
+import { decode } from "@sdxc/webp/decode";
+
 let decoded = decode(response.body, { signal: request.signal });
 let info = await decoded.info(); // as soon as the header arrives
 for await (let band of decoded.bands()) draw(band.y, band.data); // a macroblock row at a time
@@ -46,7 +63,7 @@ next row, fails every reader with the `aborted` code and cancels the input strea
 ### Encode a file
 
 ```typescript
-import { encode } from "@sdxc/webp";
+import { encode } from "@sdxc/webp/encode";
 
 let photo = await encode(image, { quality: 80 }).bytes(); // Result<Uint8Array>
 let exact = await encode(image, { lossless: true }).bytes();
@@ -70,7 +87,7 @@ work runs in `budget`-millisecond slices like `decode`, and `signal` aborts it.
 ### Read the size without decoding
 
 ```typescript
-import { probe } from "@sdxc/webp";
+import { probe } from "@sdxc/webp/probe";
 
 let info = probe(bytes); // Result<{ format: "webp", width, height, alpha }, ImageError>
 ```
@@ -90,9 +107,10 @@ let image = await images.decode(bytes).image(); // whichever format the bytes ar
 
 ### `decode(input: Uint8Array | ReadableStream<Uint8Array>, options?): DecodedImage<WebP.Image>`
 
-`options` is `{ signal?: AbortSignal; budget?: number; maxPixels?: number }`. The readers are
-`info()`, `bands()` and `image()`; none of them rejects. A canvas or bitstream larger than
-`maxPixels` (default `100_000_000`; `Infinity` lifts it) fails before the image is allocated.
+From `@sdxc/webp/decode`. `options` is
+`{ signal?: AbortSignal; budget?: number; maxPixels?: number }`. The readers are `info()`, `bands()`
+and `image()`; none of them rejects. A canvas or bitstream larger than `maxPixels` (default
+`100_000_000`; `Infinity` lifts it) fails before the image is allocated.
 
 Reads simple and extended (`VP8X`) files: VP8L lossless with every transform, color cache and
 per-block prefix codes; VP8 lossy with segments and both loop filters; and `ALPH` alpha, raw or
@@ -106,7 +124,7 @@ for a canvas over `maxPixels` or 2²⁸ pixels.
 
 ### `encode(input: Image | DecodedImage, options?): EncodedImage`
 
-`options` is
+From `@sdxc/webp/encode`. `options` is
 `{ quality?: number; lossless?: boolean; effort?: number; alphaQuality?: number; metadata?: "strip" | "keep"; signal?: AbortSignal; budget?: number }`.
 The readers are `bytes()`, `stream()` and `blob()` (typed `image/webp`); none of them rejects. Fails
 with `"unsupported"` for an image wider or taller than 16383 pixels or an option outside its
@@ -114,17 +132,17 @@ values, and with `"corrupt"` for an `Image` whose data does not match its size.
 
 ### `probe(bytes: Uint8Array): Result<ImageInfo, ImageError>`
 
-Width, height and alpha from the first chunk alone: the `VP8X` canvas, or the `VP8 ` or `VP8L`
-header.
+From `@sdxc/webp/probe`. Width, height and alpha from the first chunk alone: the `VP8X` canvas, or
+the `VP8 ` or `VP8L` header.
 
 ### `sniff(bytes: Uint8Array): boolean`
 
-Whether the bytes start with `RIFF`, a size, and `WEBP`.
+From `@sdxc/webp/sniff`. Whether the bytes start with `RIFF`, a size, and `WEBP`.
 
 ### `webp`
 
-The `ImageCodec` for `@sdxc/image`: `format: "webp"`, `mimeType: "image/webp"`, extension `webp`,
-and the four functions above.
+From `@sdxc/webp`. The `ImageCodec` for `@sdxc/image`: `format: "webp"`, `mimeType: "image/webp"`,
+extension `webp`, and the four functions above.
 
 ### Types
 
@@ -132,13 +150,15 @@ and the four functions above.
 - `WebP.EncodeOptions`: the options `encode` takes
 - `WebP.Codec`: the type of `webp`
 
+All come from `@sdxc/webp`.
+
 ## Pattern: Draw WebP Artwork into a PNG
 
 Decode the artwork a site already serves, then hand the pixels to any encoder that takes an `Image`.
 
 ```typescript
-import { encode } from "@sdxc/png";
-import { decode } from "@sdxc/webp";
+import { encode } from "@sdxc/png/encode";
+import { decode } from "@sdxc/webp/decode";
 
 let response = await fetch("https://example.com/artwork.webp");
 let artwork = decode(response.body);
