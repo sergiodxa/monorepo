@@ -85,9 +85,9 @@ a private specifier to one file per runtime:
 A new package owns one lazily started pool per process (or page):
 
 ```ts
-import { run } from "@sdxc/threads";
+import { offload } from "@sdxc/threads";
 
-let result = await run(new URL("./decode-job.js", import.meta.url), "decode", [bytes], {
+let result = await offload(new URL("./decode-job.js", import.meta.url), "decode", [bytes], {
 	signal,
 	transfer: [bytes.buffer],
 });
@@ -101,7 +101,7 @@ let result = await run(new URL("./decode-job.js", import.meta.url), "decode", [b
   cross-origin isolated or the runtime is a server; results come back the same way.
 - `signal` cancels a queued job and terminates a running one, replacing its worker.
 - Results are `Result` values from `@sdxc/result`; a crashed worker is a failure, never a throw.
-- On workerd, where there are no threads, `run` imports the module and calls the export on the
+- On workerd, where there are no threads, `offload` imports the module and calls the export on the
   current thread, so callers write one code path and slicing does the sharing.
 
 As built, the package refines this shape:
@@ -122,8 +122,8 @@ As built, the package refines this shape:
   from a `MessageChannel`, which put Bun level with piscina and tinypool. Jobs are not
   pipelined: hiding one ~12 µs hop per job saves under 2 % of a burst, and a job sent to a busy
   thread could no longer be terminated when aborted. workerd gets an inline variant.
-- Where jobs run inline, `run({ load: () => import("./job.js") })` imports the module, because a
-  Worker bundler includes only modules it can see; without `load`, `run` imports the URL.
+- Where jobs run inline, `offload({ load: () => import("./job.js") })` imports the module, because a
+  Worker bundler includes only modules it can see; without `load`, `offload` imports the URL.
 - `Pool` also offers `threaded`, `sharedMemory` and `close()`, and `ThreadError` carries one of
   `aborted`, `crashed`, `failed` and `closed`.
 

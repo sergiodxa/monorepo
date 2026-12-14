@@ -59,11 +59,11 @@ function describe(task: Pick<Task, "url" | "name">): string {
 }
 
 /**
- * A set of warm threads. `run` sends a job to an idle thread, starting one while fewer than
+ * A set of warm threads. `offload` sends a job to an idle thread, starting one while fewer than
  * `size` exist, and queues it otherwise. Where the runtime has no threads (Cloudflare Workers),
  * every job runs inline instead, and `threaded` is `false`.
  *
- * @example let pool = new Pool({ size: 2 }); let result = await pool.run(url, "resize", [image]);
+ * @example let pool = new Pool({ size: 2 }); let result = await pool.offload(url, "resize", [image]);
  */
 export class Pool {
 	/** The most threads this pool runs at once. */
@@ -99,11 +99,11 @@ export class Pool {
 	 * @returns The export's value, or a `ThreadError`; this never rejects
 	 * @template T - The value the export resolves to
 	 */
-	run<T = unknown>(
+	offload<T = unknown>(
 		module: URL | string,
 		name: string,
 		args: readonly unknown[] = [],
-		options: Pool.RunOptions = {},
+		options: Pool.OffloadOptions = {},
 	): Promise<Result<T, ThreadError>> {
 		let url = String(module);
 		let { signal, progress } = options;
@@ -139,7 +139,7 @@ export class Pool {
 
 	/**
 	 * Terminates every thread. Running and queued jobs resolve to a `closed` error; a later
-	 * `run` starts threads again.
+	 * `offload` starts threads again.
 	 */
 	close(): void {
 		for (let thread of this.#threads) {
@@ -295,7 +295,7 @@ export class Pool {
 		url: string,
 		name: string,
 		args: readonly unknown[],
-		options: Pool.RunOptions,
+		options: Pool.OffloadOptions,
 	): Promise<Result<T, ThreadError>> {
 		let { signal, progress, load } = options;
 		let controller = new AbortController();
@@ -356,7 +356,7 @@ export namespace Pool {
 	}
 
 	/** How one job runs. */
-	export interface RunOptions {
+	export interface OffloadOptions {
 		/**
 		 * Drops the job while it is queued and terminates its thread while it runs (the pool
 		 * starts a replacement); the result is an `aborted` error with the signal's reason.
@@ -383,13 +383,13 @@ export const pool = new Pool();
  *
  * @returns The export's value, or a `ThreadError` that says why there is none
  * @template T - The value the export resolves to
- * @example let result = await run<number>(new URL("./math.js", import.meta.url), "add", [1, 2]);
+ * @example let result = await offload<number>(new URL("./math.js", import.meta.url), "add", [1, 2]);
  */
-export function run<T = unknown>(
+export function offload<T = unknown>(
 	module: URL | string,
 	name: string,
 	args?: readonly unknown[],
-	options?: Pool.RunOptions,
+	options?: Pool.OffloadOptions,
 ): Promise<Result<T, ThreadError>> {
-	return pool.run<T>(module, name, args, options);
+	return pool.offload<T>(module, name, args, options);
 }

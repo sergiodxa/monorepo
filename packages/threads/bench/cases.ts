@@ -36,7 +36,7 @@ const RUNNERS: Record<string, () => Runner> = {
 		let url = new URL("./jobs.ts", import.meta.url);
 		return {
 			async run(name, arg, transfer) {
-				let result = await pool.run(url, name, [arg], { transfer });
+				let result = await pool.offload(url, name, [arg], { transfer });
 				if (isFailure(result)) throw result.error;
 				return result.data;
 			},

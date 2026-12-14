@@ -24,10 +24,10 @@ export function resize(pixels: Uint8ClampedArray, width: number, thread: Thread)
 ```
 
 ```typescript
-import { run } from "@sdxc/threads";
+import { offload } from "@sdxc/threads";
 import { isFailure } from "@sdxc/result";
 
-let result = await run<Uint8ClampedArray>(
+let result = await offload<Uint8ClampedArray>(
 	new URL("./resize-job.js", import.meta.url),
 	"resize",
 	[pixels, 420],
@@ -40,7 +40,7 @@ else draw(result.data);
 Cancel with a signal: a queued job is dropped, and a running one has its thread terminated and replaced.
 
 ```typescript
-let result = await run(url, "render", [scene], { signal: AbortSignal.timeout(2_000) });
+let result = await offload(url, "render", [scene], { signal: AbortSignal.timeout(2_000) });
 ```
 
 Report progress from a running job, and share memory with it:
@@ -57,18 +57,18 @@ export function decode(bytes: Uint8Array, rows: SharedArrayBuffer, thread: Threa
 ```
 
 ```typescript
-import { Progress, run } from "@sdxc/threads";
+import { offload, Progress } from "@sdxc/threads";
 
 let progress = new Progress<number>();
 let rows = new SharedArrayBuffer(width * height * 4);
-let done = run(url, "decode", [bytes, rows], { progress });
+let done = offload(url, "decode", [bytes, rows], { progress });
 for await (let ready of progress) paint(rows, ready);
 await done;
 ```
 
 ## API
 
-### `run<T>(module: URL | string, name: string, args?: unknown[], options?: Pool.RunOptions): Promise<Result<T, ThreadError>>`
+### `offload<T>(module: URL | string, name: string, args?: unknown[], options?: Pool.OffloadOptions): Promise<Result<T, ThreadError>>`
 
 Imports `module` on a thread of the shared `pool`, calls its export `name` with `args` followed by a `Thread`, and resolves to what it returns. It never rejects: every problem is a `ThreadError` in the result. Arguments and results are structured-cloned unless transferred.
 
@@ -81,15 +81,15 @@ Imports `module` on a thread of the shared `pool`, calls its export `name` with 
 
 A set of warm threads, each running one job at a time, with a queue in front. Threads start on demand, keep a process alive only while they work, and a thread that crashes or is terminated is replaced. `new Pool({ size })` defaults to `min(4, cores - 1)`.
 
-- `pool.run(...)`: as `run`, on this pool.
-- `pool.close()`: terminates every thread; running and queued jobs resolve to a `closed` error, and a later `run` starts threads again.
+- `pool.offload(...)`: as `offload`, on this pool.
+- `pool.close()`: terminates every thread; running and queued jobs resolve to a `closed` error, and a later `offload` starts threads again.
 - `pool.threaded`: `false` on Cloudflare Workers, where jobs run inline on the current thread.
 - `pool.sharedMemory`: whether a `SharedArrayBuffer` can be created here; in a browser, only on cross-origin isolated pages.
 - `pool.size`: the most threads at once.
 
 ### `pool`
 
-The shared pool `run` uses, one per process or page.
+The shared pool `offload` uses, one per process or page.
 
 ### `Thread<P>`
 

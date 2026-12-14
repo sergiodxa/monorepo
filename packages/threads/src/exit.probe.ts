@@ -8,9 +8,9 @@
  */
 import { isFailure } from "@sdxc/result";
 
-import { pool, run } from "./index.js";
+import { offload, pool } from "./index.js";
 
-let result = await run<number>(new URL("./jobs.cases.ts", import.meta.url), "spin", [100]);
+let result = await offload<number>(new URL("./jobs.cases.ts", import.meta.url), "spin", [100]);
 process.stdout.write(
 	`${JSON.stringify({ threaded: pool.threaded, ok: !isFailure(result) && result.data > 0 })}\n`,
 );

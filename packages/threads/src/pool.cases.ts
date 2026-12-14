@@ -60,9 +60,14 @@ function value(outcomeOf: Outcome): unknown {
 /** A transferred buffer's bytes, the input detaching on send. */
 async function transfer(pool: Pool, jobs: URL): Promise<Observations["transfer"]> {
 	let bytes = new Uint8Array([1, 2, 3, 4]);
-	let result = await pool.run<{ length: number; doubled: Uint8Array }>(jobs, "double", [bytes], {
-		transfer: [bytes.buffer],
-	});
+	let result = await pool.offload<{ length: number; doubled: Uint8Array }>(
+		jobs,
+		"double",
+		[bytes],
+		{
+			transfer: [bytes.buffer],
+		},
+	);
 	if (isFailure(result)) return { sentLength: bytes.byteLength, outcome: outcome(result) };
 	return {
 		sentLength: bytes.byteLength,
@@ -81,7 +86,7 @@ async function shared(pool: Pool, jobs: URL): Promise<Observations["shared"]> {
 	let reading = (async () => {
 		for await (let row of progress) seen.push(row);
 	})();
-	let result = await pool.run(jobs, "rows", [memory, 4], { progress });
+	let result = await pool.offload(jobs, "rows", [memory, 4], { progress });
 	await reading;
 	return { outcome: outcome(result), written: [...new Int32Array(memory)], progress: seen };
 }
@@ -89,10 +94,10 @@ async function shared(pool: Pool, jobs: URL): Promise<Observations["shared"]> {
 /** A queued job aborted while another holds the only thread. */
 async function abortQueued(jobs: URL): Promise<Observations["abortQueued"]> {
 	let pool = new Pool({ size: 1 });
-	let blocker = pool.run(jobs, "spin", [150]);
+	let blocker = pool.offload(jobs, "spin", [150]);
 	let controller = new AbortController();
 	let start = performance.now();
-	let queued = pool.run(jobs, "add", [1, 1], { signal: controller.signal });
+	let queued = pool.offload(jobs, "add", [1, 1], { signal: controller.signal });
 	controller.abort(new Error("Not needed"));
 	let aborted = outcome(await queued);
 	let ms = performance.now() - start;
@@ -104,15 +109,15 @@ async function abortQueued(jobs: URL): Promise<Observations["abortQueued"]> {
 /** A running job aborted: it resolves at once and its thread is replaced. */
 async function abortRunning(jobs: URL): Promise<Observations["abortRunning"]> {
 	let pool = new Pool({ size: 1 });
-	let before = value(outcome(await pool.run(jobs, "identity")));
+	let before = value(outcome(await pool.offload(jobs, "identity")));
 	let controller = new AbortController();
 	let start = performance.now();
-	let running = pool.run(jobs, "hang", [10_000], { signal: controller.signal });
+	let running = pool.offload(jobs, "hang", [10_000], { signal: controller.signal });
 	setTimeout(() => controller.abort(new Error("Took too long")), 50);
 	let aborted = outcome(await running);
 	let ms = performance.now() - start;
-	let after = value(outcome(await pool.run(jobs, "identity")));
-	let nextAdd = outcome(await pool.run(jobs, "add", [2, 2]));
+	let after = value(outcome(await pool.offload(jobs, "identity")));
+	let nextAdd = outcome(await pool.offload(jobs, "add", [2, 2]));
 	pool.close();
 	return { outcome: aborted, ms, replaced: before !== after, nextAdd };
 }
@@ -120,8 +125,8 @@ async function abortRunning(jobs: URL): Promise<Observations["abortRunning"]> {
 /** A thread that dies mid-job, then the pool's next job. */
 async function crash(jobs: URL): Promise<Observations["crash"]> {
 	let pool = new Pool({ size: 1 });
-	let crashed = outcome(await pool.run(jobs, "crash"));
-	let nextAdd = outcome(await pool.run(jobs, "add", [3, 4]));
+	let crashed = outcome(await pool.offload(jobs, "crash"));
+	let nextAdd = outcome(await pool.offload(jobs, "add", [3, 4]));
 	pool.close();
 	return { outcome: crashed, nextAdd };
 }
@@ -130,7 +135,7 @@ async function crash(jobs: URL): Promise<Observations["crash"]> {
 async function size(jobs: URL): Promise<Observations["size"]> {
 	let pool = new Pool({ size: 2 });
 	let results = await Promise.all(
-		Array.from({ length: 6 }, () => pool.run(jobs, "identity", [40])),
+		Array.from({ length: 6 }, () => pool.offload(jobs, "identity", [40])),
 	);
 	let distinct = new Set(results.map((result) => value(outcome(result)))).size;
 	pool.close();
@@ -140,12 +145,12 @@ async function size(jobs: URL): Promise<Observations["size"]> {
 /** Jobs running and queued when the pool closes, then a job after it. */
 async function closed(jobs: URL): Promise<Observations["closed"]> {
 	let pool = new Pool({ size: 1 });
-	let running = pool.run(jobs, "hang", [10_000]);
-	let queued = pool.run(jobs, "add", [1, 2]);
+	let running = pool.offload(jobs, "hang", [10_000]);
+	let queued = pool.offload(jobs, "add", [1, 2]);
 	await new Promise((resolve) => setTimeout(resolve, 50));
 	pool.close();
 	let observed = { running: outcome(await running), queued: outcome(await queued) };
-	let after = outcome(await pool.run(jobs, "add", [5, 5]));
+	let after = outcome(await pool.offload(jobs, "add", [5, 5]));
 	pool.close();
 	return { ...observed, after };
 }
@@ -159,7 +164,7 @@ async function backToBack(jobs: URL): Promise<Observations["backToBack"]> {
 	let count = 5_000;
 	let succeeded = 0;
 	for (let index = 0; index < count; index++) {
-		let result = await pool.run<number>(jobs, "add", [index, 1]);
+		let result = await pool.offload<number>(jobs, "add", [index, 1]);
 		if (!isFailure(result) && result.data === index + 1) succeeded += 1;
 	}
 	pool.close();
@@ -177,14 +182,14 @@ export async function observe(jobs: URL): Promise<Observations> {
 		variant: platform.variant,
 		threaded: pool.threaded,
 		sharedMemory: pool.sharedMemory,
-		add: outcome(await pool.run(jobs, "add", [1, 2])),
-		fail: outcome(await pool.run(jobs, "fail", ["Out of range"])),
-		missing: outcome(await pool.run(jobs, "nothing")),
-		unclonableResult: outcome(await pool.run(jobs, "unclonable")),
-		unclonableArgs: outcome(await pool.run(jobs, "add", [() => 1, 2])),
+		add: outcome(await pool.offload(jobs, "add", [1, 2])),
+		fail: outcome(await pool.offload(jobs, "fail", ["Out of range"])),
+		missing: outcome(await pool.offload(jobs, "nothing")),
+		unclonableResult: outcome(await pool.offload(jobs, "unclonable")),
+		unclonableArgs: outcome(await pool.offload(jobs, "add", [() => 1, 2])),
 		transfer: await transfer(pool, jobs),
 		shared: await shared(pool, jobs),
-		preAborted: outcome(await pool.run(jobs, "add", [1, 1], { signal: preAborted })),
+		preAborted: outcome(await pool.offload(jobs, "add", [1, 1], { signal: preAborted })),
 		abortQueued: await abortQueued(jobs),
 		abortRunning: await abortRunning(jobs),
 		crash: await crash(jobs),

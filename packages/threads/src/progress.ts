@@ -1,6 +1,6 @@
 /**
  * The channel a running job reports progress through: the caller creates one, hands it to
- * `run`, and reads each value the job passes to `thread.progress()` with `for await`, which ends
+ * `offload`, and reads each value the job passes to `thread.progress()` with `for await`, which ends
  * when the job settles. Values queue until read, so a slow reader still sees every one.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -20,11 +20,11 @@ interface Waiter<T> {
 
 /**
  * The progress values of one job. Values reported on a thread arrive structured-cloned, inline
- * ones as the same object; iteration ends when the job settles, and a second `run` with the same
+ * ones as the same object; iteration ends when the job settles, and a second `offload` with the same
  * channel adds nothing after that.
  *
  * @template T - What the job reports, e.g. `{ rows: number }`
- * @example let progress = new Progress<number>(); run(url, "decode", [bytes], { progress });
+ * @example let progress = new Progress<number>(); offload(url, "decode", [bytes], { progress });
  * @example for await (let rows of progress) console.log(rows);
  */
 export class Progress<T> implements AsyncIterable<T> {

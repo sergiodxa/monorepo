@@ -19,7 +19,7 @@ function load(): Promise<object> {
 	return import("./jobs.cases.js");
 }
 
-/** The URL `run` names; inline runs import it only when no `load` is given. */
+/** The URL `offload` names; inline runs import it only when no `load` is given. */
 const JOBS = new URL("./jobs.cases.ts", import.meta.url);
 
 describe("Pool on workerd", () => {
@@ -27,16 +27,16 @@ describe("Pool on workerd", () => {
 		expect(platform.variant).toBe("inline");
 		let pool = new Pool();
 		expect(pool.threaded).toBe(false);
-		expect(outcome(await pool.run(JOBS, "add", [1, 2], { load }))).toEqual({ value: 3 });
+		expect(outcome(await pool.offload(JOBS, "add", [1, 2], { load }))).toEqual({ value: 3 });
 	});
 
 	test("a throw or a missing export is a failed result", async () => {
 		let pool = new Pool();
-		expect(outcome(await pool.run(JOBS, "fail", ["Out of range"], { load }))).toMatchObject({
+		expect(outcome(await pool.offload(JOBS, "fail", ["Out of range"], { load }))).toMatchObject({
 			code: "failed",
 			cause: { name: "RangeError", message: "Out of range" },
 		});
-		expect(outcome(await pool.run(JOBS, "nothing", [], { load }))).toMatchObject({
+		expect(outcome(await pool.offload(JOBS, "nothing", [], { load }))).toMatchObject({
 			code: "failed",
 		});
 	});
@@ -44,7 +44,7 @@ describe("Pool on workerd", () => {
 	test("progress reaches the caller and ends with the job", async () => {
 		let progress = new Progress<number>();
 		let memory = new SharedArrayBuffer(12);
-		let result = new Pool().run(JOBS, "rows", [memory, 3], { load, progress });
+		let result = new Pool().offload(JOBS, "rows", [memory, 3], { load, progress });
 		let seen: number[] = [];
 		for await (let row of progress) seen.push(row);
 		expect(outcome(await result)).toEqual({ value: 3 });
@@ -53,7 +53,7 @@ describe("Pool on workerd", () => {
 
 	test("an abort resolves at once and aborts the job's signal", async () => {
 		let controller = new AbortController();
-		let running = new Pool().run(JOBS, "hang", [10_000], { load, signal: controller.signal });
+		let running = new Pool().offload(JOBS, "hang", [10_000], { load, signal: controller.signal });
 		setTimeout(() => controller.abort(new Error("Took too long")), 10);
 		expect(outcome(await running)).toMatchObject({
 			code: "aborted",
@@ -61,7 +61,7 @@ describe("Pool on workerd", () => {
 		});
 		let preAborted = AbortSignal.abort(new Error("Already gone"));
 		expect(
-			outcome(await new Pool().run(JOBS, "add", [1, 1], { load, signal: preAborted })),
+			outcome(await new Pool().offload(JOBS, "add", [1, 1], { load, signal: preAborted })),
 		).toMatchObject({
 			code: "aborted",
 		});
