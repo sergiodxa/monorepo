@@ -22,8 +22,10 @@ import { addMetadata, EXIF_FLAG, ICC_FLAG, XMP_FLAG } from "./metadata.js";
 import { fourCC, isWebP, readCanvas, readContainer, uint32 } from "./riff.js";
 import { Source } from "./source.js";
 import { checkFrameSize, LossyDecoder } from "./vp8/decode.js";
-import { headerLength, readFrameHeader, readFrameTag } from "./vp8/header.js";
-import { argbToRgba, decodeLosslessStream, pause, readLosslessHeader } from "./vp8l/decode.js";
+import { readFrameTag } from "./vp8/frame-tag.js";
+import { headerLength, readFrameHeader } from "./vp8/header.js";
+import { argbToRgba, decodeLosslessStream, pause } from "./vp8l/decode.js";
+import { readLosslessHeader } from "./vp8l/header.js";
 
 /**
  * Pixels `decode` finishes per millisecond, measured on lossy and lossless files and rounded

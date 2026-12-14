@@ -17,12 +17,14 @@ import { MAX_PIXELS, truncated, unsupported } from "../errors.js";
 import { convertRows } from "../yuv.js";
 
 import type { FilterStrength } from "./filter.js";
-import type { FrameHeader, FrameTag } from "./header.js";
+import type { FrameTag } from "./frame-tag.js";
+import type { FrameHeader } from "./header.js";
 import type { ModeContext, RowModes } from "./modes.js";
 import type { BlockKinds, NonZeroContext } from "./residuals.js";
 
 import { normalEdge, simpleEdge } from "./filter.js";
-import { readFrameHeader, readFrameTag } from "./header.js";
+import { readFrameTag } from "./frame-tag.js";
+import { readFrameHeader } from "./header.js";
 import { createRowModes, readRowModes } from "./modes.js";
 import {
 	predictBlock,

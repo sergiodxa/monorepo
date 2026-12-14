@@ -12,8 +12,8 @@ import { failure, isFailure, success } from "@sdxc/result";
 
 import { corrupt, FORMAT, notWebP, truncated } from "./errors.js";
 import { fourCC, isWebP, readCanvas, uint32 } from "./riff.js";
-import { readFrameTag } from "./vp8/header.js";
-import { readLosslessHeader } from "./vp8l/decode.js";
+import { readFrameTag } from "./vp8/frame-tag.js";
+import { readLosslessHeader } from "./vp8l/header.js";
 
 /**
  * Reads width, height and alpha from the first chunk: the `VP8X` canvas, or the `VP8 ` or

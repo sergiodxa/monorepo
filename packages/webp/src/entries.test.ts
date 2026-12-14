@@ -59,8 +59,12 @@ const EXPECTATIONS: Expectation[] = [
 		functions: ["probe"],
 		absent: [
 			"src/decode.ts",
-			"src/vp8/decode.ts",
 			"src/encode.ts",
+			"src/vp8/header.ts",
+			"src/vp8/decode.ts",
+			"src/vp8/tables.ts",
+			"src/vp8l/decode.ts",
+			"src/vp8l/bit-reader.ts",
 			"src/vp8-enc/",
 			"src/vp8l-enc/",
 		],

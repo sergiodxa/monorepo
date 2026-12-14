@@ -13,7 +13,10 @@ import { failure, isFailure, success } from "@sdxc/result";
 
 import { corrupt, MAX_PIXELS, truncated, unsupported } from "../errors.js";
 
+import type { LosslessHeader } from "./header.js";
+
 import { BitReader } from "./bit-reader.js";
+import { readLosslessHeader } from "./header.js";
 import { readCodedImage, readPixels, startCodedImage, subsample } from "./image-data.js";
 import {
 	inverseColor,
@@ -22,22 +25,11 @@ import {
 	inverseSubtractGreen,
 } from "./transforms.js";
 
-/** The byte every VP8L stream starts with. */
-const SIGNATURE = 0x2f;
-
 /** Transform types in the order of their 2-bit codes. */
 const PREDICTOR = 0;
 const CROSS_COLOR = 1;
 const SUBTRACT_GREEN = 2;
 const COLOR_INDEXING = 3;
-
-/** What a VP8L header declares. */
-export interface LosslessHeader {
-	width: number;
-	height: number;
-	/** The encoder's hint that some pixel is not opaque. */
-	alpha: boolean;
-}
 
 /** One transform as read, with the width of the image it produces. */
 interface Transform {
@@ -46,18 +38,6 @@ interface Transform {
 	bits: number;
 	width: number;
 	data: Uint32Array;
-}
-
-/** Reads the 5-byte VP8L header: signature, 14-bit dimensions, alpha hint and version 0. */
-export function readLosslessHeader(bytes: Uint8Array): Result<LosslessHeader, ImageError> {
-	if (bytes.length < 5) return failure(truncated("VP8L header is shorter than 5 bytes"));
-	if (bytes[0] !== SIGNATURE) return failure(corrupt("VP8L stream does not start with 0x2f"));
-	let bits = new BitReader(bytes.subarray(1, 5));
-	let width = bits.read(14) + 1;
-	let height = bits.read(14) + 1;
-	let alpha = bits.read(1) === 1;
-	if (bits.read(3) !== 0) return failure(corrupt("VP8L version is not 0"));
-	return success({ width, height, alpha });
 }
 
 /** Builds the palette from its delta-coded sub-image. */
