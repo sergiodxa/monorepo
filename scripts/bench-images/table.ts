@@ -31,6 +31,8 @@ export interface Column {
 export interface Report {
 	layout: "tables" | "rows";
 	rowHeader: string;
+	/** Cells show each call's longest event-loop block in place of the 95th percentile. */
+	blocking?: boolean;
 	cases: string[];
 	columns: Column[];
 	runtimes: Runtime[];
@@ -52,11 +54,20 @@ function milliseconds(value: number): string {
 	return value < 1 ? value.toFixed(2) : value.toFixed(1);
 }
 
-/** A time cell: the median, the 95th percentile in parentheses, a dash for a disqualified library. */
-function timeCell(measurement: Measurement | undefined): string {
+/**
+ * A time cell: the median, then the 95th percentile in parentheses or, for a blocking report,
+ * the longest event-loop block after a slash when one was watched; a dash for a disqualified library.
+ */
+function timeCell(measurement: Measurement | undefined, blocking: boolean): string {
 	if (!measurement || measurement.unavailable) return "";
 	if (measurement.verdict) return "–";
 	if (!measurement.samples) return "";
+	if (blocking) {
+		let median = milliseconds(measurement.median);
+		return measurement.block === undefined
+			? median
+			: `${median} / ${milliseconds(measurement.block)}`;
+	}
 	return `${milliseconds(measurement.median)} (${milliseconds(measurement.p95)})`;
 }
 
@@ -75,7 +86,10 @@ function table(header: string[], rows: string[][], leading: number): string {
 /** The time tables in the report's layout. */
 function timeTables(report: Report): string[] {
 	let cell = (runtime: string, benchCase: string, column: Column) =>
-		timeCell(report.results.get(resultKey(runtime, benchCase, column.name)));
+		timeCell(
+			report.results.get(resultKey(runtime, benchCase, column.name)),
+			report.blocking ?? false,
+		);
 	if (report.layout === "rows") {
 		let columns = report.columns.filter((column) =>
 			report.runtimes.some((runtime) =>
@@ -136,8 +150,12 @@ function sizeTable(report: Report): string | undefined {
  */
 export function renderReport(report: Report): string {
 	let runtimes = report.runtimes.map((runtime) => runtime.label).join(" and ");
+	let measured = report.blocking
+		? "Median milliseconds per call / the longest event-loop block during it, watched by a 1 ms " +
+			"interval (median over calls); lower is better. A dash marks a library that cannot do the case. "
+		: "Median milliseconds per call, with the 95th percentile in parentheses; lower is better. ";
 	let caption =
-		`Median milliseconds per call, with the 95th percentile in parentheses; lower is better. ` +
+		measured +
 		`Measured on ${report.machine} with ${runtimes} on ${report.date}, each library ` +
 		"timed in its own process on the benchmark bundled by `bun build`, as an application ships it.";
 	let sizes = sizeTable(report);

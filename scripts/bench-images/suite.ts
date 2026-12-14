@@ -60,6 +60,11 @@ export interface Suite {
 	/** The header of the case column in the `rows` layout. */
 	rowHeader?: string;
 	cases: BenchCase[];
+	/**
+	 * Also records each call's longest event-loop block, watched by a 1 ms interval, for work a
+	 * server runs between requests, where the longest stall matters as much as the total.
+	 */
+	blocking?: boolean;
 	/** Why `output` disqualifies a library, or `undefined` when it matches the first library's. */
 	verify?: (output: unknown, reference: unknown) => string | undefined;
 }

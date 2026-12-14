@@ -14,6 +14,7 @@ import { verifyTask } from "./suite.js";
 export interface Listing {
 	layout: Suite["layout"];
 	rowHeader?: string;
+	blocking?: boolean;
 	cases: Array<{
 		name: string;
 		libraries: Array<{
@@ -31,6 +32,8 @@ export interface Measurement {
 	median: number;
 	p95: number;
 	samples: number;
+	/** The median over calls of each call's longest event-loop block, for a blocking suite. */
+	block?: number;
 	/** Bytes of the output, when the library writes a file. */
 	size?: number;
 	/** Why the library was not timed: it threw, or its output differs from the first library's. */
@@ -67,6 +70,64 @@ async function sample(run: () => unknown, options: SampleOptions): Promise<numbe
 	return samples;
 }
 
+/** Resolves after `ms` milliseconds, giving the block probe a turn. */
+function sleep(ms: number): Promise<void> {
+	return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * A 1 ms interval that remembers the widest gap between its ticks since the last `reset()`;
+ * a gap is time the event loop spent in synchronous work.
+ */
+function probe(): { reset(): void; widest(): number; stop(): void } {
+	let last = performance.now();
+	let widest = 0;
+	let timer = setInterval(() => {
+		let now = performance.now();
+		widest = Math.max(widest, now - last);
+		last = now;
+	}, 1);
+	return {
+		reset() {
+			last = performance.now();
+			widest = 0;
+		},
+		widest: () => widest,
+		stop: () => clearInterval(timer),
+	};
+}
+
+/**
+ * Times `run` as {@link sample} does and records each call's longest event-loop block, capped
+ * at the call's own duration; the loop idles 2 ms around each call so the probe sees its edges.
+ */
+async function sampleBlocking(
+	run: () => unknown,
+	options: SampleOptions,
+): Promise<{ times: number[]; blocks: number[] }> {
+	let start = performance.now();
+	for (let calls = 0; calls < 3 || performance.now() - start < options.warmupMs; calls++) {
+		await run();
+	}
+	let loop = probe();
+	let times: number[] = [];
+	let blocks: number[] = [];
+	start = performance.now();
+	while (times.length < options.minSamples || performance.now() - start < options.timeMs) {
+		await sleep(2);
+		loop.reset();
+		let before = performance.now();
+		await run();
+		let took = performance.now() - before;
+		await sleep(2);
+		times.push(took);
+		blocks.push(Math.min(loop.widest(), took));
+		if (times.length >= MAX_SAMPLES) break;
+	}
+	loop.stop();
+	return { times, blocks };
+}
+
 /** The median and 95th percentile of `samples`. */
 function summarize(samples: number[]): Pick<Measurement, "median" | "p95" | "samples"> {
 	let sorted = [...samples].sort((a, b) => a - b);
@@ -95,7 +156,9 @@ async function measure(
 		suite.cases[caseIndex]?.encodes && checked.output instanceof Uint8Array
 			? checked.output.byteLength
 			: undefined;
-	return { ...summarize(await sample(task.run, SAMPLE_OPTIONS)), size };
+	if (!suite.blocking) return { ...summarize(await sample(task.run, SAMPLE_OPTIONS)), size };
+	let { times, blocks } = await sampleBlocking(task.run, SAMPLE_OPTIONS);
+	return { ...summarize(times), block: summarize(blocks).median, size };
 }
 
 /**
@@ -111,6 +174,7 @@ export async function runChild(suite: Suite, argv: string[]): Promise<void> {
 		let listing: Listing = {
 			layout: suite.layout,
 			rowHeader: suite.rowHeader,
+			blocking: suite.blocking,
 			cases: suite.cases.map((benchCase) => ({
 				name: benchCase.name,
 				libraries: benchCase.libraries.map(({ version, ...library }) => ({

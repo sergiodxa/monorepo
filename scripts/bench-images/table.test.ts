@@ -70,6 +70,15 @@ describe("renderReport", () => {
 		expect(block).toContain("| decode | Node 26.15.0 | 3.6 (4.1) | 12.0 (13.0) |  |");
 	});
 
+	test("shows the longest event-loop block in place of the 95th percentile when blocking", () => {
+		let blocking = report("tables");
+		blocking.blocking = true;
+		blocking.results.set(resultKey("bun", "decode", "ours"), { ...timed(2.24, 2.5), block: 0.8 });
+		let block = renderReport(blocking);
+		expect(block).toContain("longest event-loop block during it");
+		expect(block).toContain("| decode | 2.2 / 0.80 | – | 0.84 |");
+	});
+
 	test("compares the bytes each encoder wrote", () => {
 		expect(renderReport(report("tables"))).toContain(
 			"| File size | @sdxc/x | other 1.0.0 |\n| --- | --: | --: |\n| encode | 15 KB | 3.26 MB |",
