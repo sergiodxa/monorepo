@@ -239,6 +239,23 @@ describe("layers", () => {
 		expect(pixel(canvas, 0, 0).slice(0, 3)).toEqual([0, 0, 255]);
 	});
 
+	test("a layer reused after another starts transparent", () => {
+		let canvas = new Canvas(4, 1);
+		canvas.layer({ opacity: 0.5 }, () => canvas.fillRect(0, 0, 2, 1, RED));
+		canvas.layer({ opacity: 0.5 }, () => canvas.fillRect(2, 0, 2, 1, BLUE));
+		expect(pixel(canvas, 0, 0)).toEqual([255, 0, 0, 128]);
+		expect(pixel(canvas, 3, 0)).toEqual([0, 0, 255, 128]);
+		canvas.layer({}, () => canvas.fillRect(0, 0, 1, 1, { ...BLUE, a: 0.5 }));
+		expect(pixel(canvas, 1, 0)).toEqual([255, 0, 0, 128]);
+	});
+
+	test("a mask over a sparse layer composites only what the layer drew", () => {
+		let canvas = new Canvas(10, 1);
+		canvas.fillRect(0, 0, 10, 1, WHITE);
+		canvas.mask(color("#0000"), () => canvas.fillRect(4, 0, 1, 1, BLACK));
+		expect(pixel(canvas, 4, 0)).toEqual([255, 255, 255, 255]);
+	});
+
 	test("a throwing draw still closes its layer", () => {
 		let canvas = new Canvas(1, 1);
 		expect(() =>
@@ -247,6 +264,23 @@ describe("layers", () => {
 			}),
 		).toThrow("boom");
 		canvas.fillRect(0, 0, 1, 1, RED);
+		expect(pixel(canvas, 0, 0)).toEqual([255, 0, 0, 255]);
+	});
+});
+
+describe("toImage", () => {
+	test("leaves what was never drawn transparent", () => {
+		let canvas = new Canvas(6, 4);
+		canvas.fillRect(2, 1, 2, 2, RED);
+		let { data } = canvas.toImage();
+		expect(data.reduce((sum, value) => sum + value, 0)).toBe(4 * (255 + 255));
+	});
+
+	test("returns a fresh buffer on every call", () => {
+		let canvas = new Canvas(2, 2);
+		canvas.fillRect(0, 0, 2, 2, RED);
+		let first = canvas.toImage();
+		first.data[0] = 0;
 		expect(pixel(canvas, 0, 0)).toEqual([255, 0, 0, 255]);
 	});
 });

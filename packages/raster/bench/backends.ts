@@ -44,55 +44,61 @@ function rasterColor([r, g, b, a]: RGBA): Raster.Color {
 	return { r: r / 255, g: g / 255, b: b / 255, a };
 }
 
-/** The scene drawn by `@sdxc/raster`, ending in the straight RGBA bytes `toImage()` returns. */
-export function prepareRaster(scene: Scene): () => Uint8ClampedArray {
-	/** A scene paint as this package's paint, placed for `box`. */
-	function paint(source: Paint, box: Box): Raster.Paint {
-		if (source.kind === "solid") return rasterColor(source.color);
-		if (source.kind === "linear") {
-			return linearGradient({
-				from: source.from,
-				to: source.to,
-				stops: source.stops.map(([offset, color]) => [offset, rasterColor(color)]),
-			});
-		}
-		if (source.kind === "radial") {
-			return radialGradient({
-				center: source.center,
-				radius: source.radius,
-				stops: source.stops.map(([offset, color]) => [offset, rasterColor(color)]),
-			});
-		}
-		let placed = cover(source.image, box);
-		return imagePattern({
-			image: source.image,
-			transform: [placed.scale, 0, 0, placed.scale, placed.x, placed.y],
+/**
+ * A scene paint as this package's paint, placed for `box`. Each image is handed over as a new
+ * `Image` object, as a card built from freshly decoded images would, so the timing includes
+ * the work the canvas caches per image instead of reusing it from the previous call.
+ */
+function rasterPaint(source: Paint, box: Box): Raster.Paint {
+	if (source.kind === "solid") return rasterColor(source.color);
+	if (source.kind === "linear") {
+		return linearGradient({
+			from: source.from,
+			to: source.to,
+			stops: source.stops.map(([offset, color]) => [offset, rasterColor(color)]),
 		});
 	}
-	/** Runs `ops` on `canvas` in order. */
-	function draw(canvas: Canvas, ops: Op[]): void {
-		for (let op of ops) {
-			if (op.kind === "fill") {
-				let { box } = op;
-				if (box.radius === 0) {
-					canvas.fillRect(box.x, box.y, box.width, box.height, paint(op.paint, box));
-				} else {
-					let path = Path.roundedRect(box.x, box.y, box.width, box.height, box.radius);
-					canvas.fillPath(path, paint(op.paint, box));
-				}
-			} else if (op.kind === "text") {
-				canvas.text(op.content, { ...op, font: scene.font, paint: rasterColor(op.color) });
-			} else if (op.kind === "layer") {
-				canvas.layer({ opacity: op.opacity }, () => draw(canvas, op.ops));
+	if (source.kind === "radial") {
+		return radialGradient({
+			center: source.center,
+			radius: source.radius,
+			stops: source.stops.map(([offset, color]) => [offset, rasterColor(color)]),
+		});
+	}
+	let placed = cover(source.image, box);
+	return imagePattern({
+		image: { ...source.image },
+		transform: [placed.scale, 0, 0, placed.scale, placed.x, placed.y],
+	});
+}
+
+/** Runs `ops` of `scene` on `canvas` in order. */
+export function drawRaster(canvas: Canvas, scene: Scene, ops: Op[]): void {
+	for (let op of ops) {
+		if (op.kind === "fill") {
+			let { box } = op;
+			if (box.radius === 0) {
+				canvas.fillRect(box.x, box.y, box.width, box.height, rasterPaint(op.paint, box));
 			} else {
-				let whole = { x: 0, y: 0, width: scene.width, height: scene.height, radius: 0 };
-				canvas.mask(paint(op.paint, whole), () => draw(canvas, op.ops));
+				let path = Path.roundedRect(box.x, box.y, box.width, box.height, box.radius);
+				canvas.fillPath(path, rasterPaint(op.paint, box));
 			}
+		} else if (op.kind === "text") {
+			canvas.text(op.content, { ...op, font: scene.font, paint: rasterColor(op.color) });
+		} else if (op.kind === "layer") {
+			canvas.layer({ opacity: op.opacity }, () => drawRaster(canvas, scene, op.ops));
+		} else {
+			let whole = { x: 0, y: 0, width: scene.width, height: scene.height, radius: 0 };
+			canvas.mask(rasterPaint(op.paint, whole), () => drawRaster(canvas, scene, op.ops));
 		}
 	}
+}
+
+/** The scene drawn by `@sdxc/raster`, ending in the straight RGBA bytes `toImage()` returns. */
+export function prepareRaster(scene: Scene): () => Uint8ClampedArray {
 	return () => {
 		let canvas = new Canvas(scene.width, scene.height);
-		draw(canvas, scene.ops);
+		drawRaster(canvas, scene, scene.ops);
 		return canvas.toImage().data;
 	};
 }

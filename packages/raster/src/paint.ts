@@ -6,13 +6,16 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-
-import { iife } from "@sdxc/iife";
-
+import type { ImageShader } from "./pattern.js";
 import type { Raster } from "./types.js";
+
+import { compileImage, shadeImage } from "./pattern.js";
 
 /** Entries in a gradient's lookup table; enough that adjacent entries differ by under one 8-bit step. */
 const LUT_SIZE = 1024;
+
+/** The last entry of a lookup table, which every offset past the gradient's end reads. */
+const LAST = LUT_SIZE - 1;
 
 /**
  * A gradient along a line, padded with its end colours beyond both ends.
@@ -46,55 +49,91 @@ export function imagePattern(options: Omit<Raster.ImagePattern, "kind">): Raster
 }
 
 /**
- * A paint ready to shade: one premultiplied colour, or a gradient's lookup table with the
- * geometry that maps a pixel to its offset along it.
+ * A paint ready to shade: one premultiplied colour, a gradient's lookup table with the geometry
+ * that maps a pixel to its offset along it, or a placed image. `opaque` promises every pixel it
+ * shades has alpha 1, which lets a fill copy it over what is beneath instead of blending.
+ * Every shader carries every field, so the span loops see one object shape whatever the paint.
  */
-export type Shader =
-	| { kind: "solid"; rgba: Float32Array }
-	| {
-			kind: "linear";
-			lut: Float32Array;
-			x0: number;
-			y0: number;
-			/** The direction scaled by its inverse squared length, so a dot product is the offset. */
-			ux: number;
-			uy: number;
-	  }
-	| { kind: "radial"; lut: Float32Array; cx: number; cy: number; invX: number; invY: number }
-	| {
-			kind: "image";
-			/** The image premultiplied, four floats per pixel. */
-			pixels: Float32Array;
-			width: number;
-			height: number;
-			/** The transform's inverse, mapping a canvas point back into the image. */
-			inverse: Raster.Matrix;
-	  };
+export interface Shader {
+	kind: "solid" | "linear" | "radial" | "image";
+	opaque: boolean;
+	/** A solid paint's premultiplied colour. */
+	rgba: Float32Array;
+	/** A gradient's premultiplied lookup table. */
+	lut: Float32Array;
+	/** A linear gradient's start, and its direction scaled by its inverse squared length. */
+	x0: number;
+	y0: number;
+	ux: number;
+	uy: number;
+	/** A radial gradient's centre and inverse radii. */
+	cx: number;
+	cy: number;
+	invX: number;
+	invY: number;
+	pattern: ImageShader | null;
+}
+
+/** The fields a shader of one kind leaves unset. */
+const EMPTY = new Float32Array(0);
+
+/** A shader of `kind` with the fields it uses set and every other one at a neutral value. */
+function shader(kind: Shader["kind"], fields: Partial<Omit<Shader, "kind">>): Shader {
+	return {
+		kind,
+		opaque: fields.opaque ?? false,
+		rgba: fields.rgba ?? EMPTY,
+		lut: fields.lut ?? EMPTY,
+		x0: fields.x0 ?? 0,
+		y0: fields.y0 ?? 0,
+		ux: fields.ux ?? 0,
+		uy: fields.uy ?? 0,
+		cx: fields.cx ?? 0,
+		cy: fields.cy ?? 0,
+		invX: fields.invX ?? 0,
+		invY: fields.invY ?? 0,
+		pattern: fields.pattern ?? null,
+	};
+}
 
 /**
  * Compiles a paint for shading at pixel centres. A gradient's stops are sorted and
  * interpolated in premultiplied sRGB, as CSS does, so a fade to transparent keeps its hue.
  */
 export function compilePaint(paint: Raster.Paint): Shader {
-	if (!("kind" in paint)) return { kind: "solid", rgba: premultiply(paint) };
-	if (paint.kind === "image") return compileImage(paint);
+	if (!("kind" in paint))
+		return shader("solid", { opaque: paint.a >= 1, rgba: premultiply(paint) });
+	if (paint.kind === "image") {
+		let pattern = compileImage(paint);
+		if (!pattern) return shader("solid", { rgba: new Float32Array(4) });
+		return shader("image", { opaque: pattern.opaque, pattern });
+	}
 	let lut = bake(paint.stops);
+	let opaque = paint.stops.length > 0 && paint.stops.every(([, stop]) => stop.a >= 1);
 	if (paint.kind === "linear") {
 		let [x0, y0] = paint.from;
 		let dx = paint.to[0] - x0;
 		let dy = paint.to[1] - y0;
 		let lengthSquared = dx * dx + dy * dy || 1;
-		return { kind: "linear", lut, x0, y0, ux: dx / lengthSquared, uy: dy / lengthSquared };
+		return shader("linear", {
+			opaque,
+			lut,
+			x0,
+			y0,
+			ux: dx / lengthSquared,
+			uy: dy / lengthSquared,
+		});
 	}
 	let [cx, cy] = paint.center;
 	let [rx, ry] = typeof paint.radius === "number" ? [paint.radius, paint.radius] : paint.radius;
-	return { kind: "radial", lut, cx, cy, invX: 1 / (rx || 1), invY: 1 / (ry || 1) };
+	return shader("radial", { opaque, lut, cx, cy, invX: 1 / (rx || 1), invY: 1 / (ry || 1) });
 }
 
 /**
  * Writes the premultiplied colour of pixels `x0` to `x1` (exclusive) on row `y` into `out`,
- * four floats each from index 0. Sampling happens at pixel centres, so a gradient is
- * symmetric across the canvas; a whole span per call keeps the per-pixel work to arithmetic.
+ * four floats each from index `at`. Sampling happens at pixel centres, so a gradient is
+ * symmetric across the canvas, and each pixel's colour depends only on its position, so any
+ * split of a row into spans shades it identically.
  */
 export function shadeSpan(
 	shader: Shader,
@@ -102,123 +141,76 @@ export function shadeSpan(
 	x0: number,
 	x1: number,
 	out: Float32Array,
+	at = 0,
 ): void {
 	let count = x1 - x0;
+	if (count <= 0) return;
 	if (shader.kind === "solid") {
-		let [r = 0, g = 0, b = 0, a = 0] = shader.rgba;
-		for (let index = 0; index < count * 4; index += 4) {
-			out[index] = r;
-			out[index + 1] = g;
-			out[index + 2] = b;
-			out[index + 3] = a;
-		}
+		repeat(shader.rgba, 0, out, at, count);
 		return;
 	}
-	if (shader.kind === "image") {
-		shadeImage(shader, y, x0, count, out);
+	if (shader.pattern) {
+		shadeImage(shader.pattern, y, x0, count, out, at);
 		return;
 	}
 	let lut = shader.lut;
-	let last = LUT_SIZE - 1;
+	let end = at + count * 4;
 	let py = y + 0.5;
 	if (shader.kind === "linear") {
-		let t = (x0 + 0.5 - shader.x0) * shader.ux + (py - shader.y0) * shader.uy;
-		for (let index = 0; index < count * 4; index += 4) {
-			let stopIndex = iife(() => {
-				if (t <= 0) return 0;
-				if (t >= 1) return last;
-				return (t * last + 0.5) | 0;
-			});
-			let entry = stopIndex * 4;
+		let row = (0.5 - shader.x0) * shader.ux + (py - shader.y0) * shader.uy;
+		if (shader.ux === 0) {
+			repeat(lut, entryAt(row), out, at, count);
+			return;
+		}
+		let base = row * LAST + 0.5;
+		let step = shader.ux * LAST;
+		for (let index = at, x = x0; index < end; index += 4, x++) {
+			let position = base + x * step;
+			let entry = position <= 0.5 ? 0 : (Math.min(position, LAST + 0.5) | 0) * 4;
 			out[index] = lut[entry] as number;
 			out[index + 1] = lut[entry + 1] as number;
 			out[index + 2] = lut[entry + 2] as number;
 			out[index + 3] = lut[entry + 3] as number;
-			t += shader.ux;
 		}
 		return;
 	}
 	let dy = (py - shader.cy) * shader.invY;
 	let dy2 = dy * dy;
-	let dx = (x0 + 0.5 - shader.cx) * shader.invX;
-	for (let index = 0; index < count * 4; index += 4) {
+	let { cx, invX } = shader;
+	for (let index = at, x = x0; index < end; index += 4, x++) {
+		let dx = (x + 0.5 - cx) * invX;
 		let t = Math.sqrt(dx * dx + dy2);
-		let entry = (t >= 1 ? last : (t * last + 0.5) | 0) * 4;
+		let entry = (t >= 1 ? LAST : (t * LAST + 0.5) | 0) * 4;
 		out[index] = lut[entry] as number;
 		out[index + 1] = lut[entry + 1] as number;
 		out[index + 2] = lut[entry + 2] as number;
 		out[index + 3] = lut[entry + 3] as number;
-		dx += shader.invX;
 	}
 }
 
-/**
- * Premultiplies an image once and inverts its placement, so shading a pixel is a bilinear read
- * at the point the inverse maps the pixel's centre to. A transform that cannot be inverted
- * collapses the image to nothing and shades transparent.
- */
-function compileImage(paint: Raster.ImagePattern): Shader {
-	let { data, height, width } = paint.image;
-	let pixels = new Float32Array(width * height * 4);
-	for (let index = 0; index < pixels.length; index += 4) {
-		let alpha = (data[index + 3] ?? 0) / 255;
-		pixels[index] = ((data[index] ?? 0) / 255) * alpha;
-		pixels[index + 1] = ((data[index + 1] ?? 0) / 255) * alpha;
-		pixels[index + 2] = ((data[index + 2] ?? 0) / 255) * alpha;
-		pixels[index + 3] = alpha;
-	}
-	let [a, b, c, d, e, f] = paint.transform ?? [1, 0, 0, 1, 0, 0];
-	let determinant = a * d - b * c;
-	if (determinant === 0) return { kind: "solid", rgba: new Float32Array(4) };
-	let inverse: Raster.Matrix = [
-		d / determinant,
-		-b / determinant,
-		-c / determinant,
-		a / determinant,
-		(c * f - d * e) / determinant,
-		(b * e - a * f) / determinant,
-	];
-	return { kind: "image", pixels, width, height, inverse };
+/** The lookup-table index, times four, of gradient offset `t`, padded past both ends. */
+function entryAt(t: number): number {
+	return ((Math.min(1, Math.max(0, t)) * LAST + 0.5) | 0) * 4;
 }
 
 /**
- * Shades a span from an image: each pixel centre maps back into the image and blends its four
- * nearest pixels, clamping at the edges so a shape that overruns the image repeats its border.
+ * Writes the colour at `source[from]` into `count` pixels of `out` from `at`, doubling the
+ * written run with `copyWithin` so a long span costs a few block copies.
  */
-function shadeImage(
-	shader: Extract<Shader, { kind: "image" }>,
-	y: number,
-	x0: number,
-	count: number,
+function repeat(
+	source: Float32Array,
+	from: number,
 	out: Float32Array,
+	at: number,
+	count: number,
 ): void {
-	let { height, inverse, pixels, width } = shader;
-	let [a, b, c, d, e, f] = inverse;
-	let py = y + 0.5;
-	let u = a * (x0 + 0.5) + c * py + e - 0.5;
-	let v = b * (x0 + 0.5) + d * py + f - 0.5;
-	for (let index = 0; index < count * 4; index += 4) {
-		let cu = Math.min(width - 1, Math.max(0, u));
-		let cv = Math.min(height - 1, Math.max(0, v));
-		let left = Math.floor(cu);
-		let top = Math.floor(cv);
-		let right = Math.min(width - 1, left + 1);
-		let bottom = Math.min(height - 1, top + 1);
-		let fx = cu - left;
-		let fy = cv - top;
-		let p00 = (top * width + left) * 4;
-		let p10 = (top * width + right) * 4;
-		let p01 = (bottom * width + left) * 4;
-		let p11 = (bottom * width + right) * 4;
-		for (let channel = 0; channel < 4; channel++) {
-			let upper =
-				(pixels[p00 + channel] as number) * (1 - fx) + (pixels[p10 + channel] as number) * fx;
-			let lower =
-				(pixels[p01 + channel] as number) * (1 - fx) + (pixels[p11 + channel] as number) * fx;
-			out[index + channel] = upper * (1 - fy) + lower * fy;
-		}
-		u += a;
-		v += b;
+	out[at] = source[from] as number;
+	out[at + 1] = source[from + 1] as number;
+	out[at + 2] = source[from + 2] as number;
+	out[at + 3] = source[from + 3] as number;
+	let end = at + count * 4;
+	for (let filled = 4; at + filled < end; filled *= 2) {
+		out.copyWithin(at + filled, at, Math.min(at + filled * 2, end) - filled);
 	}
 }
 

@@ -7,13 +7,21 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-/** Coverage of a path within its clipped bounding box, one value per pixel in `0–1`. */
+/** How close to a whole winding a running sum must be to count as it. */
+const SNAP = 1e-6;
+
+/**
+ * A path's signed area accumulated over its clipped bounding box, `stride` cells per row; a
+ * running sum along a row is the winding there, which `coverageRow` turns into coverage.
+ */
 export interface Coverage {
 	x: number;
 	y: number;
 	width: number;
 	height: number;
-	values: Float32Array;
+	stride: number;
+	accumulation: Float32Array;
+	rule: "nonzero" | "evenodd";
 }
 
 /**
@@ -65,17 +73,19 @@ export function rasterize(
 			(segments[index + 3] ?? 0) - top,
 		);
 	}
-	let values = new Float32Array(width * height);
-	for (let row = 0; row < height; row++) {
-		let sum = 0;
-		for (let column = 0; column < width; column++) {
-			sum += accumulation[row * stride + column] ?? 0;
-			let winding = Math.abs(sum);
-			values[row * width + column] =
-				rule === "nonzero" ? Math.min(1, winding) : 1 - Math.abs(1 - (winding % 2));
-		}
-	}
-	return { x: left, y: top, width, height, values };
+	return { x: left, y: top, width, height, stride, accumulation, rule };
+}
+
+/**
+ * The coverage, in `0–1`, of a pixel whose running sum of accumulated area is `sum`. A winding
+ * within a millionth of a whole number counts as that number, so the inside of a shape whose
+ * edge areas summed in single precision is fully covered rather than a hair short of it.
+ */
+export function windingCoverage(sum: number, rule: "nonzero" | "evenodd"): number {
+	let winding = Math.abs(sum);
+	let whole = Math.round(winding);
+	if (Math.abs(winding - whole) < SNAP) winding = whole;
+	return rule === "nonzero" ? Math.min(1, winding) : 1 - Math.abs(1 - (winding % 2));
 }
 
 /**
@@ -95,7 +105,10 @@ function accumulate(
 ): void {
 	if (ay === by) return;
 	let direction = ay < by ? 1 : -1;
-	let [x0, y0, x1, y1] = ay < by ? [ax, ay, bx, by] : [bx, by, ax, ay];
+	let x0 = ay < by ? ax : bx;
+	let y0 = ay < by ? ay : by;
+	let x1 = ay < by ? bx : ax;
+	let y1 = ay < by ? by : ay;
 	let slope = (x1 - x0) / (y1 - y0);
 	let x = x0;
 	let startRow = Math.max(0, Math.floor(y0));
