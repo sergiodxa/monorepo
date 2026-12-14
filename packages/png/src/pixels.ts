@@ -124,12 +124,29 @@ function indexed(table: Uint32Array): RowWriter {
 	};
 }
 
-/** Several pixels per byte, most significant bits first, looked up in `table`. */
+/**
+ * Several pixels per byte, most significant bits first, looked up in `table`; a full row
+ * reads each byte's pixels from one table of every byte value's words.
+ */
 function packed(table: Uint32Array, bitDepth: number): RowWriter {
 	let perByte = 8 / bitDepth;
 	let mask = (1 << bitDepth) - 1;
+	let bytes = byteTable(table, bitDepth);
 	return (row, target, start, count, step) => {
 		let words = target.words;
+		if (step === 1) {
+			let whole = Math.floor(count / perByte);
+			for (let index = 0, p = start; index < whole; index++) {
+				for (let at = (row[index] as number) * perByte, end = at + perByte; at < end; at++, p++) {
+					words[p] = bytes[at] as number;
+				}
+			}
+			let byte = row[whole] as number;
+			for (let i = whole * perByte, shift = 8 - bitDepth; i < count; i++, shift -= bitDepth) {
+				words[start + i] = table[(byte >> shift) & mask] as number;
+			}
+			return;
+		}
 		let i = 0;
 		let p = start;
 		for (let index = 0; i < count; index++) {
@@ -140,6 +157,19 @@ function packed(table: Uint32Array, bitDepth: number): RowWriter {
 			}
 		}
 	};
+}
+
+/** The `8 / bitDepth` words of every byte value, in order, for {@link packed}. */
+function byteTable(table: Uint32Array, bitDepth: number): Uint32Array {
+	let perByte = 8 / bitDepth;
+	let mask = (1 << bitDepth) - 1;
+	let bytes = new Uint32Array(256 * perByte);
+	for (let byte = 0; byte < 256; byte++) {
+		for (let n = 0; n < perByte; n++) {
+			bytes[byte * perByte + n] = table[(byte >> (8 - bitDepth * (n + 1))) & mask] as number;
+		}
+	}
+	return bytes;
 }
 
 /** 8-bit RGBA, already the output layout. */
