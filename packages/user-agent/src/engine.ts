@@ -46,7 +46,8 @@ const LEGACY_HINT = /Trident\/|Edge\/|Presto\/|Gecko\//;
 const WEBKIT_ENGINES: EngineRule[] = [
 	{
 		name: "Blink",
-		pattern: /\b(?:Chrome|Chromium|Edg|OPR|SamsungBrowser|YaBrowser|Vivaldi)\/[\d.]+/,
+		pattern:
+			/\b(?:Chrome|HeadlessChrome|Chromium|Edg|OPR|SamsungBrowser|YaBrowser|Vivaldi)\/[\d.]+/,
 		version: WEBKIT_VERSION,
 	},
 	{ name: "WebKit", token: "AppleWebKit/", pattern: WEBKIT_VERSION },

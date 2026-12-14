@@ -50,7 +50,7 @@ const BRANDED_HINT =
 
 /** The browsers whose tokens the branded ones inherit, read in order once those all decline. */
 const BASE_BROWSERS: BrowserRule[] = [
-	{ name: "Chrome", token: "Chrome/", pattern: /\bChrome\/([\d.]+)/ },
+	{ name: "Chrome", token: "Chrome/", pattern: /\b(?:Headless)?Chrome\/([\d.]+)/ },
 	{ name: "Safari", token: "Version/", pattern: /\bVersion\/([\d.]+).*\bSafari\// },
 	{ name: "Safari", token: "Safari/", pattern: /\bSafari\/([\d.]+)/ },
 	{ name: "Internet Explorer", token: "MSIE ", pattern: /\bMSIE ([\d.]+)/ },

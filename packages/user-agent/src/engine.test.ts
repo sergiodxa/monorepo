@@ -29,6 +29,13 @@ describe("detectEngine", () => {
 		expect(detectEngine(samsung).name).toBe("Blink");
 	});
 
+	test("reports Blink for headless Chrome", () => {
+		let userAgent =
+			"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36";
+
+		expect(detectEngine(userAgent)).toEqual({ name: "Blink", version: "537.36" });
+	});
+
 	test("reports WebKit for Safari and for every browser renamed on iOS", () => {
 		let safari =
 			"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15";

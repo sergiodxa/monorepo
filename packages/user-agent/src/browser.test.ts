@@ -113,6 +113,13 @@ describe("detectBrowser", () => {
 		expect(detectBrowser(userAgent)).toEqual({ name: "Chromium", version: "122.0.6261.94" });
 	});
 
+	test("reads headless Chrome as the Chrome it automates", () => {
+		let userAgent =
+			"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36";
+
+		expect(detectBrowser(userAgent)).toEqual({ name: "Chrome", version: "131.0.0.0" });
+	});
+
 	test.each(["", "curl/8.4.0", "Googlebot/2.1 (+http://www.google.com/bot.html)"])(
 		"answers empty for %j, which names no known browser",
 		(userAgent) => {

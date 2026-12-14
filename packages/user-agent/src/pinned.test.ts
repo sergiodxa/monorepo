@@ -131,7 +131,7 @@ const READINGS: string[] = [
 	"- - | - - | - - | - - - | bot",
 	"- - | - - | - - | - - - | bot",
 	"- - | - - | - - | - - - | bot",
-	"Safari 537.36 | WebKit 537.36 | Windows 10 | desktop - - | bot",
+	"Chrome 131.0.0.0 | Blink 537.36 | Windows 10 | desktop - - | bot",
 	"- - | - - | - - | - - - | bot",
 	"- - | - - | - - | - - - | bot",
 	"- - | - - | - - | - - - | bot",

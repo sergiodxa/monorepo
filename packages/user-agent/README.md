@@ -287,7 +287,7 @@ own names (`Mobile Safari` and `Safari`, `Windows NT 10.0` and `10`). Where they
 - detect-browser reads Vivaldi and UC Browser as Chrome.
 - ua-parser-js and bowser read Tizen as a television's system, where this package reads Linux.
 - bowser names crawlers as browsers, so Googlebot parses as `Googlebot 2.1`.
-- Only ua-parser-js names `HeadlessChrome`; this package reads it as Safari.
+- ua-parser-js names `HeadlessChrome` as Chrome Headless; this package and bowser read Chrome.
 
 Every row is timed on the same headers, whatever each library answers.
 
