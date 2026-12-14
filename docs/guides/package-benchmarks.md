@@ -37,6 +37,10 @@ Add `"@sdxc/bench": "workspace:*"` to the package's `devDependencies` and run `b
   `bun add -d --exact <rival>`. The table labels each column with the installed version. A
   rival that ships no types gets a `declare module "<rival>"` file in `bench/` covering only the
   calls the suite makes.
+- A rival whose `main` is a UMD build that `require`s its own files by relative path
+  (jsonc-parser) loads in the Bun bundle and fails in the Node one with `Cannot find module`.
+  Import its ESM build by path instead (`jsonc-parser/lib/esm/main.js`, from its `module`
+  field), which carries its own types.
 - Compare only identical work. Leave out a library that produces something different (nanoid
   generates no UUIDs), or give the suite a `verify` that disqualifies differing output.
 - Where the libraries differ in a way that matters (a validator that accepts uppercase, a
@@ -82,6 +86,9 @@ export const SUITE: Suite = { layout: "tables", cases: [PARSE_CASE] };
 - **`input`** builds the case's input only in the process that times it; return `undefined` to
   drop the row on a machine that lacks a fixture. Read fixtures with
   `new URL("./fixtures/x", import.meta.url)`: files in `bench/` keep their own URL when bundled.
+  Text fixtures in a format the formatter reads (`.json`, `.jsonc`, `.yaml`, `.md`) get an
+  entry in `fmt.ignorePatterns` in the root `vite.config.ts`, so they stay as their authors
+  wrote them.
 - **`run`** is one timed call. Return its output so the work stays observable. Wrap work that
   takes under a microsecond in a loop of a `TIMES` constant and say so in the README. Size a call
   that allocates many small strings or objects to a few milliseconds: at a fraction of one, a
