@@ -1522,6 +1522,7 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/bench": "workspace:*",
         "@sdxc/cli": "workspace:*",
         "@types/fontkit": "2.0.9",
         "@types/opentype.js": "1.3.10",

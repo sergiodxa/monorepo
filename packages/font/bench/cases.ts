@@ -6,15 +6,14 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { BenchCase, Suite } from "@sdxc/bench";
 import type { Font as FontkitFont } from "fontkit";
 
+import { defineCase } from "@sdxc/bench";
 import { unwrap } from "@sdxc/result";
 import * as fontkit from "fontkit";
 import * as opentype from "opentype.js";
 
-import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
-
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { parseFont } from "../src/index.js";
 import { shape } from "../src/shaping/index.js";
 
@@ -216,6 +215,7 @@ function verify(output: unknown, reference: unknown): string | undefined {
 /** The cases, one table per runtime. */
 export const SUITE: Suite = {
 	layout: "tables",
+	external: ["fontkit"],
 	cases: fonts().flatMap((face, index) => [
 		lookupCase(face),
 		measureCase(face),
