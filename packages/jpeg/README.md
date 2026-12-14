@@ -61,7 +61,7 @@ header and pauses the rest of the input until a reader wants pixels.
 ```typescript
 import { decode } from "@sdxc/jpeg/decode";
 
-let decoded = decode(request.body, { signal: request.signal });
+let decoded = decode(file.stream(), { signal: AbortSignal.timeout(5000) });
 let info = await decoded.info(); // Result<ImageInfo, ImageError>, from the first bytes
 for await (let band of decoded.bands()) draw(band); // rows band.y to band.y + band.height
 ```
@@ -103,12 +103,13 @@ let image = await images.decode(bytes).image(); // whichever format the bytes ar
 
 From `@sdxc/jpeg/decode`. `info()`, `bands()` and `image()` readers over one decode, from a
 `Uint8Array`, `ArrayBuffer`, `Blob`, `ReadableStream<Uint8Array>` or `AsyncIterable<Uint8Array>`.
-Reads baseline, extended and progressive Huffman-coded 8-bit JPEG: grayscale, YCbCr with any
-sampling factors, RGB, and Adobe CMYK or YCCK converted to RGB, with restart markers. Pixels match
-libjpeg's default decode. CMYK with an embedded CMYK profile converts through it to sRGB. `info()`
-reports the Exif `orientation` and the `exif`, `icc` (joined from its `APP2` pieces) and `xmp`
-metadata. A baseline file's rows reach `bands()` as their bytes arrive; a progressive file's all
-arrive at the end.
+Pixels match libjpeg's default decode.
+
+- Reads baseline, extended and progressive Huffman-coded 8-bit JPEG, with restart markers
+- Reads grayscale, YCbCr with any sampling factors, RGB, and Adobe CMYK or YCCK as RGB
+- Converts CMYK through its embedded CMYK profile to sRGB, when the file has one
+- Reports the Exif `orientation`, and `exif`, `icc` (joined from its `APP2` pieces) and `xmp`
+- Publishes a baseline file's rows as their bytes arrive, a progressive file's all at the end
 
 - `options.signal`: an `AbortSignal` that stops the decode and cancels the input
 - `options.budget`: milliseconds of work between yields, default `8`; `Infinity` runs to the end
@@ -119,10 +120,7 @@ arrive at the end.
 ### `encode(input: Image | DecodedImage, options?: JPEG.EncodeOptions & ImageCodec.RunOptions): EncodedImage`
 
 From `@sdxc/jpeg/encode`. `bytes()`, `blob()` and `stream()` readers over a JFIF file. A
-`DecodedImage` encoded with `optimize: false` is written from its rows as they decode. Nothing
-throws: an invalid image (a dimension that is not a positive integer, or `data` that is not
-`width * height * 4` bytes) fails every reader with `"corrupt"`; a dimension over 65535 or an option
-outside the values below fails them with `"unsupported"`, the message naming the field or option.
+`DecodedImage` encoded with `optimize: false` is written from its rows as they decode.
 
 - `options.quality`: 1–100 on libjpeg's scale, default `85`
 - `options.subsampling`: `"4:2:0"` (default) or `"4:4:4"`, which keeps small colored text sharp
@@ -135,6 +133,10 @@ outside the values below fails them with `"unsupported"`, the message naming the
 - `options.metadata`: `"keep"` copies an RGB ICC profile and the Exif block, without its GPS
   directory, from a `DecodedImage` source; `"strip"` (default) writes neither
 - `options.signal` and `options.budget`, as for `decode`
+
+Nothing throws. An invalid `Image` (a dimension that is not a positive integer, or `data` that is
+not `width * height * 4` bytes) fails every reader with `"corrupt"`; a dimension over 65535 or an
+invalid option fails them with `"unsupported"`, naming it.
 
 ### `probe(bytes: Uint8Array): Result<JPEG.Info, ImageError>`
 
@@ -232,10 +234,10 @@ async function handle(request: Request): Promise<Response> {
 
 ## Pattern: Keep Camera Data Without the Location
 
-Encoders strip metadata by default. `metadata: "keep"` copies the RGB color profile and the Exif
-block from the source, removing its GPS directory, so a re-encoded upload keeps its camera,
-lens and capture time but not where it was taken. `orient` turns the pixels upright and rewrites
-the Exif orientation to 1 so a viewer does not rotate them a second time.
+Encoders strip metadata by default. With `metadata: "keep"` a re-encoded upload keeps its RGB
+color profile, camera, lens and capture time, but not the GPS directory with where it was taken.
+`orient` turns the pixels upright and sets the Exif orientation to 1, so no viewer turns them
+twice.
 
 ```typescript
 import { orient } from "@sdxc/image/transform";
@@ -254,9 +256,8 @@ async function reencodeUpload(file: File) {
 ## Pattern: Preview a CMYK Print File
 
 Print files are often Adobe CMYK JPEGs with the press profile embedded. `probe` tells them apart
-without decoding, `decode` converts their ink values through the embedded profile into sRGB (or
-with the naive conversion when the file has none), and the preview is an ordinary RGB JPEG a
-browser shows with the right colors.
+without decoding, and `decode` converts their ink through that profile to sRGB, or with the naive
+conversion when there is none. The preview is an ordinary RGB JPEG.
 
 ```typescript
 import { resize } from "@sdxc/image/resize";
@@ -277,14 +278,60 @@ async function printPreview(bytes: Uint8Array) {
 }
 ```
 
+## Pattern: Progressive JPEG for Large Hero Images
+
+A progressive file paints a blurry whole image first and sharpens as it loads, which reads better
+than a top-down reveal for a full-width hero on a slow connection.
+
+```typescript
+import type { Image } from "@sdxc/image";
+
+import { encode } from "@sdxc/jpeg/encode";
+
+function hero(image: Image): Response {
+	let file = encode(image, { quality: 80, progressive: true });
+	return new Response(file.stream(), { headers: { "content-type": "image/jpeg" } });
+}
+```
+
+## Pattern: Sharp Text on a Colored Card
+
+The default 4:2:0 subsampling stores color at half resolution, which blurs small colored text
+and thin lines. `subsampling: "4:4:4"` keeps full-resolution color for a somewhat larger file.
+
+```typescript
+import type { Image } from "@sdxc/image";
+
+import { encode } from "@sdxc/jpeg/encode";
+
+async function cardJPEG(card: Image) {
+	return await encode(card, { quality: 88, subsampling: "4:4:4" }).bytes();
+}
+```
+
+## Pattern: Flatten a Transparent PNG onto a Background
+
+JPEG has no alpha channel, so `encode` composites translucent pixels onto `background`. Pick the
+color of the page the image sits on, so its soft edges blend in.
+
+```typescript
+import { encode } from "@sdxc/jpeg/encode";
+import { decode } from "@sdxc/png/decode";
+
+function flattened(logo: Blob) {
+	return encode(decode(logo), { quality: 90, background: [247, 245, 240] }); // the page's color
+}
+```
+
 ## Performance
 
 Decoding and encoding against [jpeg-js](https://www.npmjs.com/package/jpeg-js) and the
-`JpegImage` decoder of [pdf.js](https://www.npmjs.com/package/pdfjs-dist), the fastest
-maintained pure-JavaScript JPEG codecs: a 1200 × 630 social card and a 2400 × 1029 photo at
-quality 85 in 4:2:0, 4:4:4 and progressive, and `cjpeg`'s progressive and grayscale output.
-jpeg-js encodes 4:4:4 only, and pdf.js only decodes. Slicing at the default 8 ms budget costs
-under 2% on these files, 3% on the small progressive one.
+`JpegImage` decoder of [pdf.js](https://www.npmjs.com/package/pdfjs-dist), the fastest maintained
+pure-JavaScript JPEG codecs. jpeg-js encodes 4:4:4 only, and pdf.js only decodes.
+
+- Files: a 1200 × 630 social card and a 2400 × 1029 photo at quality 85, in 4:2:0, 4:4:4 and
+  progressive, plus `cjpeg`'s progressive and grayscale output
+- Slicing at the default 8 ms budget costs under 2%, and 3% on the small progressive file
 
 <!-- bench:start -->
 <!-- bench:end -->
