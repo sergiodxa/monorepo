@@ -289,6 +289,31 @@ Writing stored (uncompressed) archives against fflate's `zipSync` at level 0 and
 The cases are in `bench/cases.ts`.
 
 <!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                |   @sdxc/zip | fflate 0.8.3 | JSZip 3.10.2 | @sdxc/zip on Workers and browsers | crc-32 1.2.2 |
+| ------------------------ | ----------: | -----------: | -----------: | --------------------------------: | -----------: |
+| 100 text files of 1 KB   | 0.06 (0.29) |  0.19 (0.20) |  0.45 (0.78) |                                   |              |
+| 1,000 text files of 1 KB |  0.64 (1.4) |    1.9 (2.2) |    5.2 (5.8) |                                   |              |
+| 20 images of 250 KB      | 0.56 (0.89) |    8.7 (9.3) |    9.0 (9.6) |                                   |              |
+| CRC-32 of 1 KB           | 0.00 (0.00) |              |              |                       0.00 (0.00) |  0.00 (0.00) |
+| CRC-32 of 1 MB           | 0.09 (0.09) |              |              |                       0.44 (0.46) |  0.32 (0.34) |
+
+| Node 26.15.0             |   @sdxc/zip | fflate 0.8.3 | JSZip 3.10.2 | @sdxc/zip on Workers and browsers | crc-32 1.2.2 |
+| ------------------------ | ----------: | -----------: | -----------: | --------------------------------: | -----------: |
+| 100 text files of 1 KB   | 0.08 (0.11) |  0.20 (0.22) |    3.0 (3.3) |                                   |              |
+| 1,000 text files of 1 KB |  0.86 (1.2) |    2.1 (2.2) |  31.7 (33.3) |                                   |              |
+| 20 images of 250 KB      | 0.26 (0.73) |  15.7 (16.1) |  17.4 (18.2) |                                   |              |
+| CRC-32 of 1 KB           | 0.00 (0.00) |              |              |                       0.00 (0.00) |  0.00 (0.00) |
+| CRC-32 of 1 MB           | 0.03 (0.03) |              |              |                       0.45 (0.47) |  0.34 (0.36) |
+
+| File size                | @sdxc/zip | fflate 0.8.3 | JSZip 3.10.2 |
+| ------------------------ | --------: | -----------: | -----------: |
+| 100 text files of 1 KB   |    110 KB |       110 KB |       110 KB |
+| 1,000 text files of 1 KB |   1.11 MB |      1.11 MB |      1.11 MB |
+| 20 images of 250 KB      |   5.00 MB |      5.00 MB |      5.00 MB |
+
 <!-- bench:end -->
 
 ## Versioning
