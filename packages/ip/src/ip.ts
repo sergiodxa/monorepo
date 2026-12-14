@@ -15,12 +15,35 @@ import type { Address } from "./address.js";
 import type { IPErrorCode } from "./error.js";
 import type { Classification as IPClassification } from "./special-purpose.js";
 
-import { ADDRESS_BITS, formatAddress, maskAddress, parseAddress } from "./address.js";
+import {
+	ADDRESS_BITS,
+	formatAddress,
+	inNetwork,
+	maskAddress,
+	parseAddress,
+	sameAddress,
+	versionOf,
+} from "./address.js";
 import { classify, embeddedIPv4 } from "./classify.js";
 import { IPError } from "./error.js";
 
-/** A prefix length: `0`, or a decimal integer without a leading zero. */
-const PREFIX_LENGTH = /^(?:0|[1-9]\d{0,2})$/;
+/**
+ * Reads a prefix length between `start` and the end of `text`: `0`, or a decimal integer
+ * without a leading zero, of at most three digits.
+ *
+ * @returns The length, or `-1` for any other text.
+ */
+function readPrefix(text: string, start: number): number {
+	let digits = text.length - start;
+	if (digits < 1 || digits > 3) return -1;
+	let value = 0;
+	for (let index = start; index < text.length; index++) {
+		let code = text.charCodeAt(index);
+		if (code < 48 || code > 57 || (value === 0 && index > start)) return -1;
+		value = value * 10 + code - 48;
+	}
+	return value;
+}
 
 /**
  * Builds an `IP` from a parsed address. Assigned by the class itself, so the
@@ -57,15 +80,12 @@ class IPRange {
 	 */
 	static parse(text: string): Result<IPRange, IPError> {
 		let slash = text.lastIndexOf("/");
-		let address = slash === -1 ? null : parseAddress(text.slice(0, slash));
-		let length = text.slice(slash + 1);
-		if (address === null || !PREFIX_LENGTH.test(length)) {
+		let address = slash === -1 ? null : parseAddress(text, 0, slash);
+		let prefix = readPrefix(text, slash + 1);
+		if (address === null || prefix === -1 || prefix > address.length * 16) {
 			return failure(new IPError("invalid-range", text));
 		}
-
-		let prefix = Number(length);
-		if (prefix > ADDRESS_BITS[address.version]) return failure(new IPError("invalid-range", text));
-		if (maskAddress(address, prefix).value !== address.value) {
+		if (!sameAddress(maskAddress(address, prefix), address)) {
 			return failure(new IPError("host-bits-set", text));
 		}
 
@@ -105,9 +125,7 @@ class IPRange {
 	 * @returns `true` when the address shares the range's leading bits.
 	 */
 	contains(ip: IP): boolean {
-		let address = addressOf(ip);
-		if (address.version !== this.version) return false;
-		return maskAddress(address, this.prefix).value === addressOf(this.network).value;
+		return inNetwork(addressOf(ip), addressOf(this.network), this.prefix);
 	}
 
 	/**
@@ -192,7 +210,7 @@ export class IP {
 	 */
 	private constructor(address: Address) {
 		this.#address = address;
-		this.version = address.version;
+		this.version = versionOf(address);
 		Object.freeze(this);
 	}
 
@@ -250,8 +268,7 @@ export class IP {
 	 * @returns `true` for the same version and the same address.
 	 */
 	equals(other: IP): boolean {
-		let address = addressOf(other);
-		return this.#address.version === address.version && this.#address.value === address.value;
+		return sameAddress(this.#address, addressOf(other));
 	}
 
 	/**
