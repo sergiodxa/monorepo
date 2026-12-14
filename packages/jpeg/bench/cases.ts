@@ -8,16 +8,16 @@
  */
 import { readFileSync } from "node:fs";
 
+import type { BenchCase, Suite } from "@sdxc/bench";
 import type { Image } from "@sdxc/image";
 
+import { defineCase } from "@sdxc/bench";
 import { unwrap } from "@sdxc/result";
 import * as jpegJS from "jpeg-js";
 import { JpegImage } from "pdfjs-dist/image_decoders/pdf.image_decoders.mjs";
 
-import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
 import type { JPEG } from "../src/jpeg.js";
 
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { decode } from "../src/decode.js";
 import { encode } from "../src/encode.js";
 

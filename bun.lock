@@ -1869,6 +1869,7 @@
         "@sdxc/threads": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/bench": "workspace:*",
         "jpeg-js": "0.4.4",
         "pdfjs-dist": "6.5.438",
       },
