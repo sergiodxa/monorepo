@@ -8,7 +8,9 @@ Web Crypto primitives — encoding, hashing, HMAC, tokens, TOTP, AES-GCM — plu
 npm add @sdxc/crypto
 ```
 
-Operations that can fail answer a `Result` from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result), which installs with this package and supplies `unwrap`, `isSuccess` and `isFailure`. Everything runs on the [Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API) except password hashing, which uses scrypt from `node:crypto` in Node, Bun and Cloudflare Workers and a Web Crypto implementation that derives the same hashes in a browser.
+Operations that can fail answer a `Result` from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result), which installs with this package and supplies `unwrap`, `isSuccess` and `isFailure`.
+
+Everything runs on the [Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API) except password hashing. That uses scrypt from `node:crypto` in Node, Bun and Cloudflare Workers, and a Web Crypto implementation that derives the same hashes in a browser.
 
 ## Usage
 
@@ -162,7 +164,12 @@ A base64url token from `options.bytes` of entropy (default `32`). `options.prefi
 
 #### `randomString(options?: randomString.Options): string`
 
-A string of `options.length` characters (default `32`) drawn uniformly from `options.alphabet` (default `A-Z a-z 0-9`, no punctuation). Sampling uses rejection over `crypto.getRandomValues`, so every alphabet index is equally likely. Throws a `RangeError` when `length` is not an integer from 0 to 65536, or when `alphabet` is empty or longer than 256 characters.
+A string drawn uniformly from an alphabet: rejection sampling over `crypto.getRandomValues` makes every alphabet index equally likely.
+
+- `options.length`: characters to draw, an integer from 0 to 65536. Default `32`.
+- `options.alphabet`: the characters to draw from, 1 to 256 of them. Default `A-Z a-z 0-9`, no punctuation.
+
+Either option out of range throws a `RangeError`.
 
 ```typescript
 import { randomString } from "@sdxc/crypto";
@@ -239,7 +246,9 @@ sdxc pkg crypto --help
 
 The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/crypto -p @sdxc/cli -p @remix-run/data-schema sdxc-crypto --help`.
 
-Input is a file path, or stdin when the path is `-` or absent. Keys, TOTP secrets and passwords come from a file, stdin or a named environment variable, never the command line; a key or secret file drops one trailing newline. Every command exits 0 when it succeeds, 1 when `hmac --verify` or `scrypt verify` finds a mismatch, and 2 on bad usage or unreadable input.
+Input is a file path, or stdin when the path is `-` or absent. Keys, TOTP secrets and passwords come from a file, stdin or a named environment variable, never the command line; a key or secret file drops one trailing newline.
+
+Every command exits 0 when it succeeds, 1 when `hmac --verify` or `scrypt verify` finds a mismatch, and 2 on bad usage or unreadable input.
 
 - `token`: prints a random base64url secret. `--bytes N` of entropy (default `32`), `--prefix` joined with `_`, and `--no-newline` to print the token alone.
 - `hash [input]`: prints a digest. `--alg sha256|sha384|sha512` (default `sha256`), `--encoding hex|base64|base64url` (default `hex`), `--json`.
@@ -457,7 +466,12 @@ let publicKey = await crypto.subtle.importKey("spki", der, algorithm, false, ["v
 
 ## Performance
 
-Hashing one password at this package's scrypt policy (`N = 2^15, r = 8, p = 3`, a 32-byte key) against `node:crypto`'s `scrypt`, scrypt-js and `@noble/hashes`, and SHA-256 against `node:crypto`'s `createHash` and `@noble/hashes`. The `@sdxc/crypto in browsers` column is the Web Crypto scrypt a browser resolves; Node, Bun and Workers run the native one. The cases are in `bench/cases.ts`.
+Two operations against the libraries that do the same work:
+
+- **scrypt**: one password at this package's policy (`N = 2^15, r = 8, p = 3`, a 32-byte key), against `node:crypto`'s `scrypt`, scrypt-js and `@noble/hashes`.
+- **SHA-256**: against `node:crypto`'s `createHash` and `@noble/hashes`.
+
+The `@sdxc/crypto in browsers` column is the Web Crypto scrypt a browser resolves; Node, Bun and Workers run the native one.
 
 <!-- bench:start -->
 <!-- bench:end -->
