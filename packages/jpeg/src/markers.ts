@@ -26,11 +26,6 @@ export interface Segment {
 	end: number;
 }
 
-/** Whether `bytes` start with the SOI marker and the first byte of another. */
-export function sniff(bytes: Uint8Array): boolean {
-	return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-}
-
 /** Markers that stand alone, with no length or payload: `RSTn`, `SOI`, `EOI` and `TEM`. */
 function isStandalone(marker: number): boolean {
 	return (marker >= 0xd0 && marker <= 0xd9) || marker === 0x01;

@@ -15,7 +15,8 @@ import type { JPEG } from "./jpeg.js";
 
 import { fail } from "./error.js";
 import { isFrameMarker, parseFrameType, readFrameHeader } from "./frame.js";
-import { END_OF_IMAGE, START_OF_SCAN, readSegment, sniff } from "./markers.js";
+import { END_OF_IMAGE, START_OF_SCAN, readSegment } from "./markers.js";
+import { sniff } from "./sniff.js";
 
 /**
  * The frame header's facts; `alpha` is always false. A frame `decode` refuses (arithmetic,

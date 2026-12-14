@@ -9,8 +9,8 @@ import type { JPEG } from "./jpeg.js";
 
 import { decode } from "./decode.js";
 import { encode, FORMAT } from "./encode.js";
-import { sniff } from "./markers.js";
 import { probe } from "./probe.js";
+import { sniff } from "./sniff.js";
 
 /**
  * JPEG as an `ImageCodec`: `sniff` matches `FF D8 FF`, `probe` reads the frame header,

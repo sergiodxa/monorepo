@@ -31,10 +31,11 @@ import {
 	parseScan,
 } from "./frame.js";
 import { inverseDCT } from "./idct.js";
-import { END_OF_IMAGE, START_OF_SCAN, hex, readSegment, sniff } from "./markers.js";
+import { END_OF_IMAGE, START_OF_SCAN, hex, readSegment } from "./markers.js";
 import { createOutput, slotOffset, writeRows } from "./output.js";
 import { decodeScanRow, startScan } from "./scan.js";
 import { createSequentialScan, decodeSequentialRow, isSequentialWhole } from "./sequential.js";
+import { sniff } from "./sniff.js";
 
 /** The most scans one file may hold, bounding the work a forged progressive file causes. */
 const MAX_SCANS = 1000;

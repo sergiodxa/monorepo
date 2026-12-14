@@ -14,10 +14,24 @@ both install alongside. It runs in Workers, Bun, Node and the browser.
 
 ## Usage
 
+The root entry point exports the `jpeg` codec object; each of its functions is also its own entry
+point, which loads only the modules that function needs:
+
+| Entry point         | Exports                  |
+| ------------------- | ------------------------ |
+| `@sdxc/jpeg`        | `jpeg`, and `JPEG` types |
+| `@sdxc/jpeg/decode` | `decode`                 |
+| `@sdxc/jpeg/encode` | `encode`                 |
+| `@sdxc/jpeg/probe`  | `probe`                  |
+| `@sdxc/jpeg/sniff`  | `sniff`                  |
+
+Import a subpath when the code needs one function of JPEG, and `jpeg` when it picks a format at
+run time or registers codecs with `@sdxc/image`.
+
 ### Encode pixels
 
 ```typescript
-import { encode } from "@sdxc/jpeg";
+import { encode } from "@sdxc/jpeg/encode";
 
 let image = { width, height, data: new Uint8ClampedArray(width * height * 4) }; // straight RGBA
 let encoded = encode(image, { quality: 86 });
@@ -29,7 +43,7 @@ return new Response(encoded.stream(), { headers: { "content-type": "image/jpeg" 
 ### Decode a file
 
 ```typescript
-import { decode } from "@sdxc/jpeg";
+import { decode } from "@sdxc/jpeg/decode";
 import { isFailure } from "@sdxc/result";
 
 let photo = await decode(bytes).image();
@@ -45,7 +59,7 @@ bytes. `bands()` streams a baseline file's rows as their bytes arrive; `info()` 
 header and pauses the rest of the input until a reader wants pixels.
 
 ```typescript
-import { decode } from "@sdxc/jpeg";
+import { decode } from "@sdxc/jpeg/decode";
 
 let decoded = decode(request.body, { signal: request.signal });
 let info = await decoded.info(); // Result<ImageInfo, ImageError>, from the first bytes
@@ -59,7 +73,7 @@ every `budget` milliseconds (8 by default) so a request handler or UI thread sta
 Aborting `signal` stops the work at the next row and fails every reader with `"aborted"`.
 
 ```typescript
-import { encode } from "@sdxc/jpeg";
+import { encode } from "@sdxc/jpeg/encode";
 
 let card = encode(image, { quality: 86, signal: AbortSignal.timeout(2000) });
 ```
@@ -67,7 +81,7 @@ let card = encode(image, { quality: 86, signal: AbortSignal.timeout(2000) });
 ### Read the size without decoding
 
 ```typescript
-import { probe } from "@sdxc/jpeg";
+import { probe } from "@sdxc/jpeg/probe";
 
 let info = probe(bytes); // Result<{ format: "jpeg", width, height, alpha: false, components, … }, ImageError>
 ```
@@ -87,13 +101,14 @@ let image = await images.decode(bytes).image(); // whichever format the bytes ar
 
 ### `decode(input: DecodedImage.Input, options?: ImageCodec.RunOptions): DecodedImage<JPEG.Image>`
 
-`info()`, `bands()` and `image()` readers over one decode, from a `Uint8Array`, `ArrayBuffer`,
-`Blob`, `ReadableStream<Uint8Array>` or `AsyncIterable<Uint8Array>`. Reads baseline, extended and
-progressive Huffman-coded 8-bit JPEG: grayscale, YCbCr with any sampling factors, RGB, and Adobe
-CMYK or YCCK converted to RGB, with restart markers. Pixels match libjpeg's default decode. CMYK
-with an embedded CMYK profile converts through it to sRGB. `info()` reports the Exif
-`orientation` and the `exif`, `icc` (joined from its `APP2` pieces) and `xmp` metadata. A baseline
-file's rows reach `bands()` as their bytes arrive; a progressive file's all arrive at the end.
+From `@sdxc/jpeg/decode`. `info()`, `bands()` and `image()` readers over one decode, from a
+`Uint8Array`, `ArrayBuffer`, `Blob`, `ReadableStream<Uint8Array>` or `AsyncIterable<Uint8Array>`.
+Reads baseline, extended and progressive Huffman-coded 8-bit JPEG: grayscale, YCbCr with any
+sampling factors, RGB, and Adobe CMYK or YCCK converted to RGB, with restart markers. Pixels match
+libjpeg's default decode. CMYK with an embedded CMYK profile converts through it to sRGB. `info()`
+reports the Exif `orientation` and the `exif`, `icc` (joined from its `APP2` pieces) and `xmp`
+metadata. A baseline file's rows reach `bands()` as their bytes arrive; a progressive file's all
+arrive at the end.
 
 - `options.signal`: an `AbortSignal` that stops the decode and cancels the input
 - `options.budget`: milliseconds of work between yields, default `8`; `Infinity` runs to the end
@@ -103,11 +118,11 @@ file's rows reach `bands()` as their bytes arrive; a progressive file's all arri
 
 ### `encode(input: Image | DecodedImage, options?: JPEG.EncodeOptions & ImageCodec.RunOptions): EncodedImage`
 
-`bytes()`, `blob()` and `stream()` readers over a JFIF file. A `DecodedImage` encoded with
-`optimize: false` is written from its rows as they decode. Nothing throws: an invalid image (a
-dimension that is not a positive integer, or `data` that is not `width * height * 4` bytes)
-fails every reader with `"corrupt"`; a dimension over 65535 or an option outside the values
-below fails them with `"unsupported"`, the message naming the field or option.
+From `@sdxc/jpeg/encode`. `bytes()`, `blob()` and `stream()` readers over a JFIF file. A
+`DecodedImage` encoded with `optimize: false` is written from its rows as they decode. Nothing
+throws: an invalid image (a dimension that is not a positive integer, or `data` that is not
+`width * height * 4` bytes) fails every reader with `"corrupt"`; a dimension over 65535 or an option
+outside the values below fails them with `"unsupported"`, the message naming the field or option.
 
 - `options.quality`: 1–100 on libjpeg's scale, default `85`
 - `options.subsampling`: `"4:2:0"` (default) or `"4:4:4"`, which keeps small colored text sharp
@@ -123,19 +138,20 @@ below fails them with `"unsupported"`, the message naming the field or option.
 
 ### `probe(bytes: Uint8Array): Result<JPEG.Info, ImageError>`
 
-The frame header's facts, read without decoding: `width`, `height`, `components` (1, 3 or 4),
-`progressive`, `precision`, and `adobe` (an `APP14` segment, which marks CMYK as inverted). Frames
-`decode` refuses fail with `"unsupported"`, naming the feature.
+From `@sdxc/jpeg/probe`. The frame header's facts, read without decoding: `width`, `height`,
+`components` (1, 3 or 4), `progressive`, `precision`, and `adobe` (an `APP14` segment, which marks
+CMYK as inverted). Frames `decode` refuses fail with `"unsupported"`, naming the feature.
 
 ### `sniff(bytes: Uint8Array): boolean`
 
-Whether the bytes start with `FF D8 FF`, the check `Images` runs to pick this codec.
+From `@sdxc/jpeg/sniff`. Whether the bytes start with `FF D8 FF`, the check `Images` runs to pick
+this codec.
 
 ### `jpeg: JPEG.Codec`
 
-The `ImageCodec` for `@sdxc/image`'s `Images`: `format: "jpeg"`, `mimeType: "image/jpeg"`,
-`extensions: ["jpg", "jpeg"]`, and `sniff`, `probe`, `decode` and `encode` as above. Its `encode`
-is always present, so `jpeg.encode(image)` needs no check.
+From `@sdxc/jpeg`. The `ImageCodec` for `@sdxc/image`'s `Images`: `format: "jpeg"`,
+`mimeType: "image/jpeg"`, `extensions: ["jpg", "jpeg"]`, and `sniff`, `probe`, `decode` and `encode`
+as above. Its `encode` is always present, so `jpeg.encode(image)` needs no check.
 
 ### Errors
 
@@ -161,6 +177,8 @@ Every reader resolves to a `Result` whose failure is an `ImageError` with `forma
   caller that embeds the JPEG stream as is (a PDF's `DCTDecode`) and must name its color space
 - `JPEG.Codec`: the type of `jpeg`
 
+All come from `@sdxc/jpeg`.
+
 ## Pattern: Resize a Photo While It Downloads
 
 The decode reads the response body as it arrives, the resize filters rows as they decode, and
@@ -169,7 +187,8 @@ pipeline holds a few rows at a time and nothing waits for the full download.
 
 ```typescript
 import { resize } from "@sdxc/image/resize";
-import { decode, encode } from "@sdxc/jpeg";
+import { decode } from "@sdxc/jpeg/decode";
+import { encode } from "@sdxc/jpeg/encode";
 import { isFailure } from "@sdxc/result";
 
 async function thumbnail(url: string, signal: AbortSignal) {
@@ -192,7 +211,8 @@ unsupported is answered with a status code, and only the pixel work streams.
 
 ```typescript
 import { resize } from "@sdxc/image/resize";
-import { decode, encode } from "@sdxc/jpeg";
+import { decode } from "@sdxc/jpeg/decode";
+import { encode } from "@sdxc/jpeg/encode";
 import { isFailure } from "@sdxc/result";
 
 async function handle(request: Request): Promise<Response> {
@@ -219,7 +239,8 @@ the Exif orientation to 1 so a viewer does not rotate them a second time.
 
 ```typescript
 import { orient } from "@sdxc/image/transform";
-import { decode, encode } from "@sdxc/jpeg";
+import { decode } from "@sdxc/jpeg/decode";
+import { encode } from "@sdxc/jpeg/encode";
 import { isFailure } from "@sdxc/result";
 
 async function reencodeUpload(file: File) {
@@ -239,7 +260,9 @@ browser shows with the right colors.
 
 ```typescript
 import { resize } from "@sdxc/image/resize";
-import { decode, encode, probe } from "@sdxc/jpeg";
+import { decode } from "@sdxc/jpeg/decode";
+import { encode } from "@sdxc/jpeg/encode";
+import { probe } from "@sdxc/jpeg/probe";
 import { isFailure } from "@sdxc/result";
 
 async function printPreview(bytes: Uint8Array) {
