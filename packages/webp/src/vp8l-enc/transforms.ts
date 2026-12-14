@@ -6,7 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import { slog2 } from "./entropy.js";
+import { SLOG2_SIZE, slog2 } from "./entropy.js";
 import { subsample } from "./image.js";
 
 /** Per-channel `(a + b) >> 1` of two ARGB words. */
@@ -14,11 +14,14 @@ function average2(a: number, b: number): number {
 	return (((a ^ b) & 0xfefefefe) >>> 1) + (a & b);
 }
 
-/** Per-channel `a - b` modulo 256 of two ARGB words. */
+/**
+ * Per-channel `a - b` modulo 256 of two ARGB words, as a signed 32-bit word: each pair of
+ * channels subtracts in 16-bit lanes with a borrow guard, so every step stays a small integer.
+ */
 export function subPixels(a: number, b: number): number {
-	let alphaGreen = (0x00ff00ff + (a & 0xff00ff00) - (b & 0xff00ff00)) & 0xff00ff00;
-	let redBlue = (0xff00ff00 + (a & 0x00ff00ff) - (b & 0x00ff00ff)) & 0x00ff00ff;
-	return (alphaGreen | redBlue) >>> 0;
+	let alphaGreen = (((a >>> 8) & 0x00ff00ff) + 0x01000100 - ((b >>> 8) & 0x00ff00ff)) & 0x00ff00ff;
+	let redBlue = ((a & 0x00ff00ff) + 0x01000100 - (b & 0x00ff00ff)) & 0x00ff00ff;
+	return (alphaGreen << 8) | redBlue;
 }
 
 /** `value` clamped to a byte. */
@@ -30,10 +33,10 @@ function clamp255(value: number): number {
 /** Per channel, `a + b - c` clamped to a byte. */
 function clampAddSubtractFull(a: number, b: number, c: number): number {
 	return (
-		((clamp255((a >>> 24) + (b >>> 24) - (c >>> 24)) << 24) |
-			(clamp255(((a >>> 16) & 0xff) + ((b >>> 16) & 0xff) - ((c >>> 16) & 0xff)) << 16) |
-			(clamp255(((a >>> 8) & 0xff) + ((b >>> 8) & 0xff) - ((c >>> 8) & 0xff)) << 8) |
-			clamp255((a & 0xff) + (b & 0xff) - (c & 0xff))) >>>
+		(clamp255((a >>> 24) + (b >>> 24) - (c >>> 24)) << 24) |
+		(clamp255(((a >>> 16) & 0xff) + ((b >>> 16) & 0xff) - ((c >>> 16) & 0xff)) << 16) |
+		(clamp255(((a >>> 8) & 0xff) + ((b >>> 8) & 0xff) - ((c >>> 8) & 0xff)) << 8) |
+		clamp255((a & 0xff) + (b & 0xff) - (c & 0xff)) |
 		0
 	);
 }
@@ -46,10 +49,10 @@ function halfChannel(a: number, b: number): number {
 /** Per channel, `a + (a - b) / 2` clamped to a byte, `a` being the average of L and T. */
 function clampAddSubtractHalf(a: number, b: number): number {
 	return (
-		((halfChannel(a >>> 24, b >>> 24) << 24) |
-			(halfChannel((a >>> 16) & 0xff, (b >>> 16) & 0xff) << 16) |
-			(halfChannel((a >>> 8) & 0xff, (b >>> 8) & 0xff) << 8) |
-			halfChannel(a & 0xff, b & 0xff)) >>>
+		(halfChannel(a >>> 24, b >>> 24) << 24) |
+		(halfChannel((a >>> 16) & 0xff, (b >>> 16) & 0xff) << 16) |
+		(halfChannel((a >>> 8) & 0xff, (b >>> 8) & 0xff) << 8) |
+		halfChannel(a & 0xff, b & 0xff) |
 		0
 	);
 }
@@ -91,12 +94,142 @@ export interface PredictorOptions {
 }
 
 /**
- * Writes the residuals of `mode` for pixels `start` to `end` of one row into `out` from
- * `outAt`. The pixels are past the first row and column, so all four neighbors exist; on the
- * right column the top-right neighbor is the row's first pixel, which `at - width + 1` reads.
- * One loop per mode keeps each loop monomorphic.
+ * Writes one row's residuals for pixels `start` to `end` into `out` at `o + at`. The pixels are
+ * past the first row and column, so all four neighbors exist; on the right column the
+ * top-right neighbor is the row's first pixel, which `at - width + 1` reads.
  */
-function residualSpan(
+type ResidualSpan = (
+	pixels: Uint32Array,
+	start: number,
+	end: number,
+	width: number,
+	out: Uint32Array,
+	o: number,
+) => void;
+
+/**
+ * One small loop per predictor mode, indexed by mode, so each stays monomorphic and small
+ * enough for the engine to inline its prediction and subtraction.
+ */
+const residualSpans: ReadonlyArray<ResidualSpan> = [
+	(pixels, start, end, width, out, o) => {
+		for (let at = start; at < end; at++) {
+			out[o + at] = subPixels(pixels[at] as number, 0xff000000);
+		}
+	},
+	(pixels, start, end, width, out, o) => {
+		for (let at = start; at < end; at++) {
+			out[o + at] = subPixels(pixels[at] as number, pixels[at - 1] as number);
+		}
+	},
+	(pixels, start, end, width, out, o) => {
+		for (let at = start; at < end; at++) {
+			out[o + at] = subPixels(pixels[at] as number, pixels[at - width] as number);
+		}
+	},
+	(pixels, start, end, width, out, o) => {
+		for (let at = start; at < end; at++) {
+			out[o + at] = subPixels(pixels[at] as number, pixels[at - width + 1] as number);
+		}
+	},
+	(pixels, start, end, width, out, o) => {
+		for (let at = start; at < end; at++) {
+			out[o + at] = subPixels(pixels[at] as number, pixels[at - width - 1] as number);
+		}
+	},
+	(pixels, start, end, width, out, o) => {
+		for (let at = start; at < end; at++) {
+			out[o + at] = subPixels(
+				pixels[at] as number,
+				average2(
+					average2(pixels[at - 1] as number, pixels[at - width + 1] as number),
+					pixels[at - width] as number,
+				),
+			);
+		}
+	},
+	(pixels, start, end, width, out, o) => {
+		for (let at = start; at < end; at++) {
+			out[o + at] = subPixels(
+				pixels[at] as number,
+				average2(pixels[at - 1] as number, pixels[at - width - 1] as number),
+			);
+		}
+	},
+	(pixels, start, end, width, out, o) => {
+		for (let at = start; at < end; at++) {
+			out[o + at] = subPixels(
+				pixels[at] as number,
+				average2(pixels[at - 1] as number, pixels[at - width] as number),
+			);
+		}
+	},
+	(pixels, start, end, width, out, o) => {
+		for (let at = start; at < end; at++) {
+			out[o + at] = subPixels(
+				pixels[at] as number,
+				average2(pixels[at - width - 1] as number, pixels[at - width] as number),
+			);
+		}
+	},
+	(pixels, start, end, width, out, o) => {
+		for (let at = start; at < end; at++) {
+			out[o + at] = subPixels(
+				pixels[at] as number,
+				average2(pixels[at - width] as number, pixels[at - width + 1] as number),
+			);
+		}
+	},
+	(pixels, start, end, width, out, o) => {
+		for (let at = start; at < end; at++) {
+			out[o + at] = subPixels(
+				pixels[at] as number,
+				average2(
+					average2(pixels[at - 1] as number, pixels[at - width - 1] as number),
+					average2(pixels[at - width] as number, pixels[at - width + 1] as number),
+				),
+			);
+		}
+	},
+	(pixels, start, end, width, out, o) => {
+		for (let at = start; at < end; at++) {
+			out[o + at] = subPixels(
+				pixels[at] as number,
+				select(
+					pixels[at - 1] as number,
+					pixels[at - width] as number,
+					pixels[at - width - 1] as number,
+				),
+			);
+		}
+	},
+	(pixels, start, end, width, out, o) => {
+		for (let at = start; at < end; at++) {
+			out[o + at] = subPixels(
+				pixels[at] as number,
+				clampAddSubtractFull(
+					pixels[at - 1] as number,
+					pixels[at - width] as number,
+					pixels[at - width - 1] as number,
+				),
+			);
+		}
+	},
+	(pixels, start, end, width, out, o) => {
+		for (let at = start; at < end; at++) {
+			out[o + at] = subPixels(
+				pixels[at] as number,
+				clampAddSubtractHalf(
+					average2(pixels[at - 1] as number, pixels[at - width] as number),
+					pixels[at - width - 1] as number,
+				),
+			);
+		}
+	},
+];
+
+/** Writes the residuals of `mode` for pixels `start` to `end` of one row into `out` from `outAt`. */
+export function residualSpan(
 	mode: number,
 	pixels: Uint32Array,
 	start: number,
@@ -105,103 +238,7 @@ function residualSpan(
 	out: Uint32Array,
 	outAt: number,
 ): void {
-	let o = outAt - start;
-	switch (mode) {
-		case 0:
-			for (let at = start; at < end; at++)
-				out[o + at] = subPixels(pixels[at] as number, 0xff000000);
-			return;
-		case 1:
-			for (let at = start; at < end; at++) {
-				out[o + at] = subPixels(pixels[at] as number, pixels[at - 1] as number);
-			}
-			return;
-		case 2:
-			for (let at = start; at < end; at++) {
-				out[o + at] = subPixels(pixels[at] as number, pixels[at - width] as number);
-			}
-			return;
-		case 3:
-			for (let at = start; at < end; at++) {
-				out[o + at] = subPixels(pixels[at] as number, pixels[at - width + 1] as number);
-			}
-			return;
-		case 4:
-			for (let at = start; at < end; at++) {
-				out[o + at] = subPixels(pixels[at] as number, pixels[at - width - 1] as number);
-			}
-			return;
-		case 5:
-			for (let at = start; at < end; at++) {
-				let prediction = average2(
-					average2(pixels[at - 1] as number, pixels[at - width + 1] as number),
-					pixels[at - width] as number,
-				);
-				out[o + at] = subPixels(pixels[at] as number, prediction);
-			}
-			return;
-		case 6:
-			for (let at = start; at < end; at++) {
-				let prediction = average2(pixels[at - 1] as number, pixels[at - width - 1] as number);
-				out[o + at] = subPixels(pixels[at] as number, prediction);
-			}
-			return;
-		case 7:
-			for (let at = start; at < end; at++) {
-				let prediction = average2(pixels[at - 1] as number, pixels[at - width] as number);
-				out[o + at] = subPixels(pixels[at] as number, prediction);
-			}
-			return;
-		case 8:
-			for (let at = start; at < end; at++) {
-				let prediction = average2(pixels[at - width - 1] as number, pixels[at - width] as number);
-				out[o + at] = subPixels(pixels[at] as number, prediction);
-			}
-			return;
-		case 9:
-			for (let at = start; at < end; at++) {
-				let prediction = average2(pixels[at - width] as number, pixels[at - width + 1] as number);
-				out[o + at] = subPixels(pixels[at] as number, prediction);
-			}
-			return;
-		case 10:
-			for (let at = start; at < end; at++) {
-				let prediction = average2(
-					average2(pixels[at - 1] as number, pixels[at - width - 1] as number),
-					average2(pixels[at - width] as number, pixels[at - width + 1] as number),
-				);
-				out[o + at] = subPixels(pixels[at] as number, prediction);
-			}
-			return;
-		case 11:
-			for (let at = start; at < end; at++) {
-				let prediction = select(
-					pixels[at - 1] as number,
-					pixels[at - width] as number,
-					pixels[at - width - 1] as number,
-				);
-				out[o + at] = subPixels(pixels[at] as number, prediction);
-			}
-			return;
-		case 12:
-			for (let at = start; at < end; at++) {
-				let prediction = clampAddSubtractFull(
-					pixels[at - 1] as number,
-					pixels[at - width] as number,
-					pixels[at - width - 1] as number,
-				);
-				out[o + at] = subPixels(pixels[at] as number, prediction);
-			}
-			return;
-		default:
-			for (let at = start; at < end; at++) {
-				let prediction = clampAddSubtractHalf(
-					average2(pixels[at - 1] as number, pixels[at - width] as number),
-					pixels[at - width - 1] as number,
-				);
-				out[o + at] = subPixels(pixels[at] as number, prediction);
-			}
-	}
+	(residualSpans[mode] as ResidualSpan)(pixels, start, end, width, out, outAt - start);
 }
 
 /**
@@ -261,55 +298,53 @@ export function* predictorTransform(
 	let size = 1 << bits;
 	let modeImage = new Uint32Array(blocksWide * blocksHigh);
 	let residuals = new Uint32Array(pixels.length);
-	let accumulated = new Int32Array(4 * 256);
+	let accumulated = createAccumulated(4 * 256);
 	let tile = new Int32Array(4 * 256);
-	let scratch = new Uint32Array(size);
+	let touched = new Uint16Array(4 * 256);
+	let limit = channels * 256;
+	let band = new Uint32Array(modes.length > 1 ? modes.length * size * width : 0);
 	for (let by = 0; by < blocksHigh; by++) {
 		let y0 = by * size;
 		let y1 = Math.min(height, y0 + size);
+		if (modes.length > 1) {
+			for (let index = 0; index < modes.length; index++) {
+				for (let y = Math.max(y0, 1); y < y1; y++) {
+					let row = y * width;
+					let out = (index * size + y - y0) * width;
+					residualSpan(modes[index] as number, pixels, row + 1, row + width, width, band, out + 1);
+				}
+			}
+		}
 		for (let bx = 0; bx < blocksWide; bx++) {
 			let x0 = bx * size;
 			let x1 = Math.min(width, x0 + size);
 			let best = modes[0] as number;
 			let innerX = Math.max(x0, 1);
 			let innerY = Math.max(y0, 1);
-			if (modes.length > 1 && innerX < x1 && innerY < y1) {
+			let searched = modes.length > 1 && innerX < x1 && innerY < y1;
+			if (searched) {
 				let bestCost = Infinity;
-				let bestTile = new Int32Array(0);
-				for (let mode of modes) {
-					tile.fill(0);
+				for (let slot = 0; slot < modes.length; slot++) {
+					let mode = modes[slot] as number;
+					let count = 0;
 					for (let y = innerY; y < y1; y++) {
-						let row = y * width;
-						residualSpan(mode, pixels, row + innerX, row + x1, width, scratch, 0);
-						for (let index = 0, end = x1 - innerX; index < end; index++) {
-							let residual = scratch[index] as number;
-							let green = (residual >>> 8) & 0xff;
-							let red = 256 + ((residual >>> 16) & 0xff);
-							let blue = 512 + (residual & 0xff);
-							let alpha = 768 + (residual >>> 24);
-							tile[green] = (tile[green] as number) + 1;
-							tile[red] = (tile[red] as number) + 1;
-							tile[blue] = (tile[blue] as number) + 1;
-							tile[alpha] = (tile[alpha] as number) + 1;
-						}
+						let row = (slot * size + y - y0) * width;
+						count = countSpan(band, row + innerX, row + x1, tile, touched, count, channels);
 					}
-					let cost = 0;
+					let cost = joinedCost(tile, touched, count, accumulated, limit);
 					for (let channel = 0; channel < channels; channel++) {
-						cost += combinedCost(tile, channel * 256, accumulated, channel * 256);
 						cost += nearZeroBonus(tile, channel * 256);
 					}
+					for (let index = 0; index < count; index++) tile[touched[index] as number] = 0;
 					if (cost < bestCost) {
 						bestCost = cost;
 						best = mode;
-						bestTile = tile.slice();
 					}
-				}
-				for (let index = 0; index < 1024; index++) {
-					accumulated[index] = (accumulated[index] as number) + (bestTile[index] as number);
 				}
 			}
 			modeImage[by * blocksWide + bx] = (0xff000000 | (best << 8)) >>> 0;
 			residualBlock(best, pixels, width, x0, x1, y0, y1, residuals);
+			if (searched) accumulate(accumulated.counts, residuals, width, innerX, x1, innerY, y1);
 		}
 		yield width * (y1 - y0) * modes.length;
 	}
@@ -317,27 +352,119 @@ export function* predictorTransform(
 }
 
 /**
- * The entropy of one channel's residuals in a block plus the entropy of them joined with the
- * residuals chosen so far.
+ * Counts one more `bin` in `histogram`, noting it in `touched` the first time, and returns the
+ * new number of touched bins.
  */
-function combinedCost(tile: Int32Array, at: number, accumulated: Int32Array, base: number): number {
-	let sumX = 0;
-	let sumXY = 0;
+function countBin(histogram: Int32Array, touched: Uint16Array, count: number, bin: number): number {
+	let previous = histogram[bin] as number;
+	histogram[bin] = previous + 1;
+	if (previous !== 0) return count;
+	touched[count] = bin;
+	return count + 1;
+}
+
+/**
+ * Counts the residuals `band[start..end)` per channel into `histogram` (green, red, blue, then
+ * alpha when `channels` is 4, 256 bins each), returning the new number of touched bins.
+ */
+function countSpan(
+	band: Uint32Array,
+	start: number,
+	end: number,
+	histogram: Int32Array,
+	touched: Uint16Array,
+	count: number,
+	channels: number,
+): number {
+	let bins = count;
+	for (let index = start; index < end; index++) {
+		let residual = band[index] as number;
+		bins = countBin(histogram, touched, bins, (residual >>> 8) & 0xff);
+		bins = countBin(histogram, touched, bins, 256 + ((residual >>> 16) & 0xff));
+		bins = countBin(histogram, touched, bins, 512 + (residual & 0xff));
+		if (channels === 4) bins = countBin(histogram, touched, bins, 768 + (residual >>> 24));
+	}
+	return bins;
+}
+
+/** Counts of the residuals chosen so far, with each count's `log2` cached once it is large. */
+interface Accumulated {
+	counts: Int32Array;
+	/** `log2(counts[bin])`, valid while `logged[bin]` equals the count. */
+	logs: Float64Array;
+	logged: Int32Array;
+}
+
+/** Empty counts over `size` bins. */
+function createAccumulated(size: number): Accumulated {
+	return {
+		counts: new Int32Array(size),
+		logs: new Float64Array(size),
+		logged: new Int32Array(size).fill(-1),
+	};
+}
+
+/**
+ * A block's residual entropy plus that entropy joined with `accumulated`, over the `count`
+ * bins in `touched` below `limit`. It ranks the candidates for one block as the full sums do:
+ * the terms it leaves out depend only on the block's size and on `accumulated`.
+ */
+function joinedCost(
+	histogram: Int32Array,
+	touched: Uint16Array,
+	count: number,
+	accumulated: Accumulated,
+	limit: number,
+): number {
+	let { counts, logs, logged } = accumulated;
 	let cost = 0;
-	for (let index = 0; index < 256; index++) {
-		let x = tile[at + index] as number;
-		let y = accumulated[base + index] as number;
-		if (x !== 0) {
-			sumX += x;
-			cost -= slog2(x);
-			sumXY += x + y;
-			cost -= slog2(x + y);
-		} else if (y !== 0) {
-			sumXY += y;
-			cost -= slog2(y);
+	for (let index = 0; index < count; index++) {
+		let bin = touched[index] as number;
+		if (bin >= limit) continue;
+		let x = histogram[bin] as number;
+		let y = counts[bin] as number;
+		cost -= slog2(x);
+		if (x + y < SLOG2_SIZE) {
+			cost -= slog2(x + y) - slog2(y);
+			continue;
+		}
+		if (logged[bin] !== y) {
+			logs[bin] = Math.log2(y);
+			logged[bin] = y;
+		}
+		cost -= joinedGrowth(x, y, logs[bin] as number);
+	}
+	return cost;
+}
+
+/**
+ * `slog2(x + y) - slog2(y)` for a count `y` far larger than `x`, from `log2(y)` and the
+ * first-order term of `log2(1 + x / y)`, which is off by under a thousandth of a bit per count.
+ */
+function joinedGrowth(x: number, y: number, log: number): number {
+	return x * log + ((x + y) * x) / (y * Math.LN2);
+}
+
+/** Adds the residuals of the block `x0..x1` by `y0..y1` to the per-channel `accumulated` counts. */
+function accumulate(
+	accumulated: Int32Array,
+	residuals: Uint32Array,
+	width: number,
+	x0: number,
+	x1: number,
+	y0: number,
+	y1: number,
+) {
+	for (let y = y0; y < y1; y++) {
+		for (let at = y * width + x0, end = y * width + x1; at < end; at++) {
+			let residual = residuals[at] as number;
+			accumulated[(residual >>> 8) & 0xff] = (accumulated[(residual >>> 8) & 0xff] as number) + 1;
+			accumulated[256 + ((residual >>> 16) & 0xff)] =
+				(accumulated[256 + ((residual >>> 16) & 0xff)] as number) + 1;
+			accumulated[512 + (residual & 0xff)] = (accumulated[512 + (residual & 0xff)] as number) + 1;
+			accumulated[768 + (residual >>> 24)] = (accumulated[768 + (residual >>> 24)] as number) + 1;
 		}
 	}
-	return cost + slog2(sumX) + slog2(sumXY);
 }
 
 /** Weights of residuals 1 to 15 away from zero, decaying, in {@link nearZeroBonus}. */
@@ -372,6 +499,60 @@ function colorDelta(multiplier: number, value: number): number {
 }
 
 /**
+ * Counts `reds[i] - deltas[greens[i]]` modulo 256 for the first `count` pixels into
+ * `histogram`, noting each newly used bin in `touched`.
+ *
+ * @returns How many bins `touched` lists
+ */
+function countRed(
+	reds: Uint8Array,
+	greens: Uint8Array,
+	deltas: Int32Array,
+	count: number,
+	histogram: Int32Array,
+	touched: Uint16Array,
+): number {
+	let bins = 0;
+	for (let index = 0; index < count; index++) {
+		let red = ((reds[index] as number) - (deltas[greens[index] as number] as number)) & 0xff;
+		let seen = histogram[red] as number;
+		histogram[red] = seen + 1;
+		if (seen === 0) touched[bins++] = red;
+	}
+	return bins;
+}
+
+/**
+ * Counts `blues[i] - fromGreen[greens[i]] - fromRed[reds[i]]` modulo 256 for the first
+ * `count` pixels into `histogram`, noting each newly used bin in `touched`.
+ *
+ * @returns How many bins `touched` lists
+ */
+function countBlue(
+	blues: Uint8Array,
+	greens: Uint8Array,
+	reds: Uint8Array,
+	fromGreen: Int32Array,
+	fromRed: Int32Array,
+	count: number,
+	histogram: Int32Array,
+	touched: Uint16Array,
+): number {
+	let bins = 0;
+	for (let index = 0; index < count; index++) {
+		let blue =
+			((blues[index] as number) -
+				(fromGreen[greens[index] as number] as number) -
+				(fromRed[reds[index] as number] as number)) &
+			0xff;
+		let seen = histogram[blue] as number;
+		histogram[blue] = seen + 1;
+		if (seen === 0) touched[bins++] = blue;
+	}
+	return bins;
+}
+
+/**
  * Applies the cross-color transform in place with multipliers searched per block: green to
  * red first, then green and red to blue, each by a coarse-to-fine search over the residual
  * entropy, with a small preference for the previous block's multipliers and zero. Returns the
@@ -391,8 +572,9 @@ export function* crossColorTransform(
 	let size = 1 << bits;
 	let image = new Uint32Array(blocksWide * blocksHigh);
 	let histogram = new Int32Array(256);
-	let accumulatedRed = new Int32Array(256);
-	let accumulatedBlue = new Int32Array(256);
+	let touched = new Uint16Array(256);
+	let accumulatedRed = createAccumulated(256);
+	let accumulatedBlue = createAccumulated(256);
 	let greens = new Uint8Array(size * size);
 	let reds = new Uint8Array(size * size);
 	let blues = new Uint8Array(size * size);
@@ -419,13 +601,10 @@ export function* crossColorTransform(
 
 			/** Cost of the red residuals with `greenToRed`. */
 			let redCost = (greenToRed: number) => {
-				histogram.fill(0);
 				fillDeltas(greenToRed, deltaA);
-				for (let index = 0; index < count; index++) {
-					let red = ((reds[index] as number) - (deltaA[greens[index] as number] as number)) & 0xff;
-					histogram[red] = (histogram[red] as number) + 1;
-				}
-				let cost = combinedCost(histogram, 0, accumulatedRed, 0);
+				let bins = countRed(reds, greens, deltaA, count, histogram, touched);
+				let cost = joinedCost(histogram, touched, bins, accumulatedRed, 256);
+				for (let index = 0; index < bins; index++) histogram[touched[index] as number] = 0;
 				if (greenToRed === (previous & 0xff)) cost -= 3;
 				if (greenToRed === (above & 0xff)) cost -= 3;
 				if (greenToRed === 0) cost -= 3;
@@ -434,18 +613,11 @@ export function* crossColorTransform(
 
 			/** Cost of the blue residuals with `greenToBlue` and `redToBlue`. */
 			let blueCost = (greenToBlue: number, redToBlue: number) => {
-				histogram.fill(0);
 				fillDeltas(greenToBlue, deltaA);
 				fillDeltas(redToBlue, deltaB);
-				for (let index = 0; index < count; index++) {
-					let blue =
-						((blues[index] as number) -
-							(deltaA[greens[index] as number] as number) -
-							(deltaB[reds[index] as number] as number)) &
-						0xff;
-					histogram[blue] = (histogram[blue] as number) + 1;
-				}
-				let cost = combinedCost(histogram, 0, accumulatedBlue, 0);
+				let bins = countBlue(blues, greens, reds, deltaA, deltaB, count, histogram, touched);
+				let cost = joinedCost(histogram, touched, bins, accumulatedBlue, 256);
+				for (let index = 0; index < bins; index++) histogram[touched[index] as number] = 0;
 				if (greenToBlue === ((previous >>> 8) & 0xff)) cost -= 3;
 				if (greenToBlue === ((above >>> 8) & 0xff)) cost -= 3;
 				if (redToBlue === ((previous >>> 16) & 0xff)) cost -= 3;
@@ -503,8 +675,8 @@ export function* crossColorTransform(
 					let green = pixel >>> 8;
 					let red = ((pixel >>> 16) - colorDelta(g2r, green)) & 0xff;
 					let blue = (pixel - colorDelta(g2b, green) - colorDelta(r2b, pixel >>> 16)) & 0xff;
-					accumulatedRed[red] = (accumulatedRed[red] as number) + 1;
-					accumulatedBlue[blue] = (accumulatedBlue[blue] as number) + 1;
+					accumulatedRed.counts[red] = (accumulatedRed.counts[red] as number) + 1;
+					accumulatedBlue.counts[blue] = (accumulatedBlue.counts[blue] as number) + 1;
 					pixels[at] = ((pixel & 0xff00ff00) | (red << 16) | blue) >>> 0;
 				}
 			}

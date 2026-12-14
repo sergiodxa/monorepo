@@ -18,7 +18,7 @@ export const LENGTH_CODES = 24;
 export const DISTANCE_CODES = 40;
 
 /** `n * log2(n)` for small counts, the bulk of every entropy sum. */
-const SLOG2_SIZE = 4096;
+export const SLOG2_SIZE = 4096;
 
 /** The `n * log2(n)` table. */
 const SLOG2 = Float64Array.from({ length: SLOG2_SIZE }, (_, n) => (n > 0 ? n * Math.log2(n) : 0));

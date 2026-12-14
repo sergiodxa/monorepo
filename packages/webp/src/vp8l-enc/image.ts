@@ -11,7 +11,7 @@ import type { BitWriter } from "./bit-writer.js";
 import type { Histogram } from "./entropy.js";
 import type { PrefixCode } from "./huffman.js";
 
-import { applyCache, chooseCacheBits, findRefs } from "./backward-refs.js";
+import { applyCache, chooseCacheBits, findRefs, greedyRefs } from "./backward-refs.js";
 import {
 	addToken,
 	clusterHistograms,
@@ -36,6 +36,11 @@ export interface ImageOptions extends MatchOptions {
 	entropyBits: number;
 	/** The most prefix code groups the entropy image may select. */
 	maxGroups: number;
+	/**
+	 * Parses in one greedy pass, trying the left and upper neighbors and one hash candidate per
+	 * pixel with the first of `cacheBits`, in place of the chain search and cache choice.
+	 */
+	greedy: boolean;
 }
 
 /** The five codes of one group. */
@@ -56,6 +61,7 @@ export const SUB_IMAGE: ImageOptions = {
 	cacheBits: [0],
 	entropyBits: 0,
 	maxGroups: 1,
+	greedy: false,
 };
 
 /** Ceiling of `size / 2^bits`. */
@@ -77,9 +83,16 @@ export function* writeImage(
 	main: boolean,
 	options: ImageOptions,
 ): Generator<number, void> {
-	let refs = yield* findRefs(pixels, width, options);
-	let cacheBits = chooseCacheBits(refs, pixels, options.cacheBits);
-	applyCache(refs, pixels, cacheBits);
+	let refs: Refs;
+	let cacheBits: number;
+	if (options.greedy) {
+		cacheBits = options.cacheBits[0] as number;
+		refs = yield* greedyRefs(pixels, width, cacheBits);
+	} else {
+		refs = yield* findRefs(pixels, width, options);
+		cacheBits = chooseCacheBits(refs, pixels, options.cacheBits);
+		applyCache(refs, pixels, cacheBits);
+	}
 	yield pixels.length >> 2;
 	if (cacheBits > 0) {
 		writer.write(1, 1);

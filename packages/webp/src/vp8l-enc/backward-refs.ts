@@ -212,10 +212,107 @@ export function* findRefs(
 	return { lengths, values, count };
 }
 
+/** Bits of the single-entry hash table {@link greedyRefs} looks copies up in. */
+const GREEDY_HASH_BITS = 14;
+
+/**
+ * Parses `pixels`, `width` wide, in one greedy pass for the fastest effort: the left and upper
+ * neighbors plus one hash candidate per pixel, with literals a `cacheBits`-bit color cache
+ * holds already turned into cache hits, so the tokens are ready to count and write.
+ *
+ * @yields The pixels parsed since the last yield, about one row at a time
+ */
+export function* greedyRefs(
+	pixels: Uint32Array,
+	width: number,
+	cacheBits: number,
+): Generator<number, Refs> {
+	let size = pixels.length;
+	let lengths = new Int32Array(size);
+	let values = new Int32Array(size);
+	let count = 0;
+	let head = new Int32Array(1 << GREEDY_HASH_BITS).fill(-1);
+	let shift = 32 - GREEDY_HASH_BITS;
+	let cache = new Int32Array(1 << cacheBits);
+	let cacheShift = 32 - cacheBits;
+	let useCache = cacheBits > 0;
+	let reported = 0;
+	let at = 0;
+	while (at < size) {
+		let pixel = pixels[at] as number;
+		let limit = Math.min(MAX_COPY, size - at);
+		let best = 0;
+		let distance = 0;
+		if (at >= 1 && pixels[at - 1] === pixel) {
+			let length = matchLength(pixels, at - 1, at, limit);
+			if (length >= 3) {
+				best = length;
+				distance = 1;
+			}
+		}
+		if (at >= width && best < limit && pixels[at - width] === pixel) {
+			let length = matchLength(pixels, at - width, at, limit);
+			if (length >= 3 && length > best) {
+				best = length;
+				distance = width;
+			}
+		}
+		if (limit >= 2) {
+			let key =
+				(Math.imul(pixel, 0x1e35a7bd) + Math.imul(pixels[at + 1] as number, 0x6b43a9b5)) >>> shift;
+			let candidate = head[key] as number;
+			head[key] = at;
+			if (
+				candidate >= 0 &&
+				at - candidate <= MAX_DISTANCE &&
+				best < limit &&
+				pixels[candidate + best] === pixels[at + best]
+			) {
+				let length = matchLength(pixels, candidate, at, limit);
+				if (length > best && length >= 4) {
+					best = length;
+					distance = at - candidate;
+				}
+			}
+		}
+		if (best > 0) {
+			lengths[count] = best;
+			values[count++] = distanceCode(distance, width);
+			let end = at + best;
+			if (useCache) {
+				for (let position = at; position < end; position++) {
+					let copied = pixels[position] as number;
+					cache[Math.imul(copied, CACHE_MULTIPLIER) >>> cacheShift] = copied;
+				}
+			}
+			at = end;
+		} else {
+			if (useCache) {
+				let slot = Math.imul(pixel, CACHE_MULTIPLIER) >>> cacheShift;
+				if (cache[slot] === (pixel | 0)) {
+					lengths[count] = -1;
+					values[count++] = slot;
+					at++;
+					continue;
+				}
+				cache[slot] = pixel;
+			}
+			lengths[count] = 0;
+			values[count++] = pixel;
+			at++;
+		}
+		if (at - reported >= width) {
+			yield at - reported;
+			reported = at;
+		}
+	}
+	return { lengths, values, count };
+}
+
 /**
  * The color cache size, in bits from 0 to {@link MAX_CACHE_BITS}, that codes the literals of
- * `refs` in the fewest bits by an entropy estimate, trying each of `candidates`. Every pixel,
- * copied or literal, enters each simulated cache, as it does in the decoder's.
+ * `refs` in the fewest bits by an entropy estimate. Candidates are tried largest first, and the
+ * search stops once two in a row cost more than the best, as the cost falls toward one size.
  */
 export function chooseCacheBits(
 	refs: Refs,
@@ -224,70 +321,93 @@ export function chooseCacheBits(
 ): number {
 	if (candidates.length === 0) return 0;
 	if (candidates.length === 1) return candidates[0] as number;
-	let sizes = candidates.map((bits) => (bits > 0 ? 1 << bits : 0));
-	let caches = sizes.map((size) => new Int32Array(Math.max(1, size)));
-	let shifts = candidates.map((bits) => 32 - bits);
-	let greens = sizes.map((size) => new Uint32Array(256 + size));
-	let reds = sizes.map(() => new Uint32Array(256));
-	let blues = sizes.map(() => new Uint32Array(256));
-	let alphas = sizes.map(() => new Uint32Array(256));
-	let kinds = candidates.length;
+	let histograms = {
+		green: new Uint32Array(256 + (1 << MAX_CACHE_BITS)),
+		red: new Uint32Array(256),
+		blue: new Uint32Array(256),
+		alpha: new Uint32Array(256),
+	};
+	let cache = new Int32Array(1 << MAX_CACHE_BITS);
+	let best = 0;
+	let bestCost = Infinity;
+	let worse = 0;
+	for (let bits of [...candidates].sort((a, b) => b - a)) {
+		let cost = cacheCost(refs, pixels, bits, histograms, cache);
+		if (cost < bestCost) {
+			bestCost = cost;
+			best = bits;
+			worse = 0;
+		} else if (++worse === 2) {
+			break;
+		}
+	}
+	return best;
+}
+
+/** Scratch counts for {@link cacheCost}, reused across candidates. */
+interface CacheHistograms {
+	green: Uint32Array;
+	red: Uint32Array;
+	blue: Uint32Array;
+	alpha: Uint32Array;
+}
+
+/**
+ * The estimated bits for the literals of `refs` under a `bits`-bit color cache, plus a charge
+ * for the cache's larger green code. Every pixel, copied or literal, enters the simulated
+ * cache, as it does in the decoder's.
+ */
+function cacheCost(
+	refs: Refs,
+	pixels: Uint32Array,
+	bits: number,
+	histograms: CacheHistograms,
+	cache: Int32Array,
+): number {
+	let { green, red, blue, alpha } = histograms;
+	green.fill(0);
+	red.fill(0);
+	blue.fill(0);
+	alpha.fill(0);
+	let size = bits > 0 ? 1 << bits : 0;
+	cache.fill(0, 0, Math.max(1, size));
+	let shift = 32 - bits;
+	let lengths = refs.lengths;
 	let position = 0;
 	for (let index = 0; index < refs.count; index++) {
-		let length = refs.lengths[index] as number;
+		let length = lengths[index] as number;
 		if (length > 0) {
-			for (let end = position + length; position < end; position++) {
-				let pixel = pixels[position] as number;
-				let hash = Math.imul(pixel, CACHE_MULTIPLIER);
-				for (let kind = 0; kind < kinds; kind++) {
-					if (sizes[kind] === 0) continue;
-					(caches[kind] as Int32Array)[hash >>> (shifts[kind] as number)] = pixel;
+			if (size > 0) {
+				for (let end = position + length; position < end; position++) {
+					let pixel = pixels[position] as number;
+					cache[Math.imul(pixel, CACHE_MULTIPLIER) >>> shift] = pixel;
 				}
+			} else {
+				position += length;
 			}
 			continue;
 		}
 		let pixel = pixels[position++] as number;
-		let hash = Math.imul(pixel, CACHE_MULTIPLIER);
-		for (let kind = 0; kind < kinds; kind++) {
-			let cache = caches[kind] as Int32Array;
-			if (sizes[kind] !== 0) {
-				let key = hash >>> (shifts[kind] as number);
-				if (cache[key] === (pixel | 0)) {
-					let green = greens[kind] as Uint32Array;
-					green[256 + key] = (green[256 + key] as number) + 1;
-					continue;
-				}
-				cache[key] = pixel;
+		if (size > 0) {
+			let key = Math.imul(pixel, CACHE_MULTIPLIER) >>> shift;
+			if (cache[key] === (pixel | 0)) {
+				green[256 + key] = (green[256 + key] as number) + 1;
+				continue;
 			}
-			let green = greens[kind] as Uint32Array;
-			let red = reds[kind] as Uint32Array;
-			let blue = blues[kind] as Uint32Array;
-			let alpha = alphas[kind] as Uint32Array;
-			let g = (pixel >>> 8) & 0xff;
-			green[g] = (green[g] as number) + 1;
-			let r = (pixel >>> 16) & 0xff;
-			red[r] = (red[r] as number) + 1;
-			let b = pixel & 0xff;
-			blue[b] = (blue[b] as number) + 1;
-			let a = pixel >>> 24;
-			alpha[a] = (alpha[a] as number) + 1;
+			cache[key] = pixel;
 		}
+		let g = (pixel >>> 8) & 0xff;
+		green[g] = (green[g] as number) + 1;
+		let r = (pixel >>> 16) & 0xff;
+		red[r] = (red[r] as number) + 1;
+		let b = pixel & 0xff;
+		blue[b] = (blue[b] as number) + 1;
+		let a = pixel >>> 24;
+		alpha[a] = (alpha[a] as number) + 1;
 	}
-	let best = 0;
-	let bestCost = Infinity;
-	for (let kind = 0; kind < kinds; kind++) {
-		let cost =
-			entropyBits(greens[kind] as Uint32Array) +
-			entropyBits(reds[kind] as Uint32Array) +
-			entropyBits(blues[kind] as Uint32Array) +
-			entropyBits(alphas[kind] as Uint32Array) +
-			(sizes[kind] as number) * 0.5;
-		if (cost < bestCost) {
-			bestCost = cost;
-			best = candidates[kind] as number;
-		}
-	}
-	return best;
+	return (
+		entropyBits(green) + entropyBits(red) + entropyBits(blue) + entropyBits(alpha) + size * 0.5
+	);
 }
 
 /** Turns the literals of `refs` that a `bits`-bit color cache holds into cache hits. */

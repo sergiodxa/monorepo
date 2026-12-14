@@ -17,7 +17,7 @@ import type { Decisions } from "./macroblock.js";
 
 import { bitCost, categoryOf, POSITION_TABLES } from "./costs.js";
 import {
-	lastNonZero,
+	BLOCKS,
 	MACROBLOCK_LEVELS,
 	TYPE_CHROMA,
 	TYPE_Y2,
@@ -34,48 +34,158 @@ export interface TokenSink {
 	probabilities: Uint8Array;
 }
 
-/** Codes `bit` under token probability `index`, returning the bit. */
-function put(sink: TokenSink, bit: number, index: number): number {
-	if (sink.counts) {
-		let at = 2 * index + bit;
-		sink.counts[at] = (sink.counts[at] as number) + 1;
-	} else (sink.encoder as BoolEncoder).put(bit, sink.probabilities[index] as number);
-	return bit;
-}
-
-/** Codes `bit` at a fixed probability, which only the token partition records. */
-function putFixed(sink: TokenSink, bit: number, probability: number) {
-	if (sink.encoder) sink.encoder.put(bit, probability);
-}
-
-/** Codes the part of a level of 2 or more past the "more than one" branch at `p`. */
-function putLarge(sink: TokenSink, value: number, p: number) {
-	if (!put(sink, value > 4 ? 1 : 0, p + 3)) {
-		if (put(sink, value !== 2 ? 1 : 0, p + 4)) put(sink, value === 4 ? 1 : 0, p + 5);
+/**
+ * Writes the part of a level of 2 or more past the "more than one" branch at probability
+ * index `p`, the large categories' extra bits at their fixed probabilities.
+ */
+function writeLarge(encoder: BoolEncoder, probabilities: Uint8Array, value: number, p: number) {
+	if (value <= 4) {
+		encoder.put(0, probabilities[p + 3] as number);
+		encoder.put(value !== 2 ? 1 : 0, probabilities[p + 4] as number);
+		if (value !== 2) encoder.put(value === 4 ? 1 : 0, probabilities[p + 5] as number);
 		return;
 	}
-	if (!put(sink, value > 10 ? 1 : 0, p + 6)) {
-		if (!put(sink, value > 6 ? 1 : 0, p + 7)) putFixed(sink, value === 6 ? 1 : 0, 159);
-		else {
-			putFixed(sink, value >= 9 ? 1 : 0, 165);
-			putFixed(sink, value & 1 ? 0 : 1, 145);
+	encoder.put(1, probabilities[p + 3] as number);
+	if (value <= 10) {
+		encoder.put(0, probabilities[p + 6] as number);
+		if (value <= 6) {
+			encoder.put(0, probabilities[p + 7] as number);
+			encoder.put(value === 6 ? 1 : 0, 159);
+		} else {
+			encoder.put(1, probabilities[p + 7] as number);
+			encoder.put(value >= 9 ? 1 : 0, 165);
+			encoder.put(value & 1 ? 0 : 1, 145);
 		}
 		return;
 	}
+	encoder.put(1, probabilities[p + 6] as number);
 	let category = categoryOf(value);
-	put(sink, category >> 1, p + 8);
-	put(sink, category & 1, p + 9 + (category >> 1));
+	encoder.put(category >> 1, probabilities[p + 8] as number);
+	encoder.put(category & 1, probabilities[p + 9 + (category >> 1)] as number);
 	let extra = value - (3 + (8 << category));
-	let probabilities = CATEGORY_PROBABILITIES[category] as Uint8Array;
-	let count = probabilities.length - 1;
+	let fixed = CATEGORY_PROBABILITIES[category] as Uint8Array;
+	let count = fixed.length - 1;
 	for (let bit = 0; bit < count; bit++) {
-		putFixed(sink, (extra >> (count - 1 - bit)) & 1, probabilities[bit] as number);
+		encoder.put((extra >> (count - 1 - bit)) & 1, fixed[bit] as number);
+	}
+}
+
+/** Counts the branches {@link writeLarge} takes, the fixed-probability ones excepted. */
+function countLarge(counts: Uint32Array, value: number, p: number) {
+	if (value <= 4) {
+		counts[2 * (p + 3)] = (counts[2 * (p + 3)] as number) + 1;
+		let more = value !== 2 ? 1 : 0;
+		counts[2 * (p + 4) + more] = (counts[2 * (p + 4) + more] as number) + 1;
+		if (more)
+			counts[2 * (p + 5) + (value === 4 ? 1 : 0)] =
+				(counts[2 * (p + 5) + (value === 4 ? 1 : 0)] as number) + 1;
+		return;
+	}
+	counts[2 * (p + 3) + 1] = (counts[2 * (p + 3) + 1] as number) + 1;
+	if (value <= 10) {
+		counts[2 * (p + 6)] = (counts[2 * (p + 6)] as number) + 1;
+		counts[2 * (p + 7) + (value > 6 ? 1 : 0)] =
+			(counts[2 * (p + 7) + (value > 6 ? 1 : 0)] as number) + 1;
+		return;
+	}
+	counts[2 * (p + 6) + 1] = (counts[2 * (p + 6) + 1] as number) + 1;
+	let category = categoryOf(value);
+	counts[2 * (p + 8) + (category >> 1)] = (counts[2 * (p + 8) + (category >> 1)] as number) + 1;
+	counts[2 * (p + 9 + (category >> 1)) + (category & 1)] =
+		(counts[2 * (p + 9 + (category >> 1)) + (category & 1)] as number) + 1;
+}
+
+/**
+ * Writes one block's levels, scan order at `levels[at..]`, from `first` through `last`, in
+ * context `context`.
+ */
+function writeBlock(
+	encoder: BoolEncoder,
+	probabilities: Uint8Array,
+	levels: Int16Array,
+	at: number,
+	first: number,
+	last: number,
+	type: number,
+	context: number,
+): void {
+	let row = type * 17;
+	let p = ((POSITION_TABLES[row + first] as number) + context) * 11;
+	encoder.put(last >= 0 ? 1 : 0, probabilities[p] as number);
+	if (last < 0) return;
+	let n = first;
+	while (n < 16) {
+		let level = levels[at + n] as number;
+		n++;
+		if (level === 0) {
+			encoder.put(0, probabilities[p + 1] as number);
+			p = (POSITION_TABLES[row + n] as number) * 11;
+			continue;
+		}
+		encoder.put(1, probabilities[p + 1] as number);
+		let value = level < 0 ? -level : level;
+		if (value === 1) {
+			encoder.put(0, probabilities[p + 2] as number);
+			p = ((POSITION_TABLES[row + n] as number) + 1) * 11;
+		} else {
+			encoder.put(1, probabilities[p + 2] as number);
+			writeLarge(encoder, probabilities, value, p);
+			p = ((POSITION_TABLES[row + n] as number) + 2) * 11;
+		}
+		encoder.put(level < 0 ? 1 : 0, 128);
+		if (n === 16) return;
+		let more = n <= last ? 1 : 0;
+		encoder.put(more, probabilities[p] as number);
+		if (!more) return;
+	}
+}
+
+/** Counts the branches {@link writeBlock} takes under each token probability. */
+function countBlock(
+	counts: Uint32Array,
+	levels: Int16Array,
+	at: number,
+	first: number,
+	last: number,
+	type: number,
+	context: number,
+): void {
+	let row = type * 17;
+	let p = ((POSITION_TABLES[row + first] as number) + context) * 11;
+	if (last < 0) {
+		counts[2 * p] = (counts[2 * p] as number) + 1;
+		return;
+	}
+	counts[2 * p + 1] = (counts[2 * p + 1] as number) + 1;
+	let n = first;
+	while (n < 16) {
+		let level = levels[at + n] as number;
+		n++;
+		if (level === 0) {
+			counts[2 * (p + 1)] = (counts[2 * (p + 1)] as number) + 1;
+			p = (POSITION_TABLES[row + n] as number) * 11;
+			continue;
+		}
+		counts[2 * (p + 1) + 1] = (counts[2 * (p + 1) + 1] as number) + 1;
+		let value = level < 0 ? -level : level;
+		if (value === 1) {
+			counts[2 * (p + 2)] = (counts[2 * (p + 2)] as number) + 1;
+			p = ((POSITION_TABLES[row + n] as number) + 1) * 11;
+		} else {
+			counts[2 * (p + 2) + 1] = (counts[2 * (p + 2) + 1] as number) + 1;
+			countLarge(counts, value, p);
+			p = ((POSITION_TABLES[row + n] as number) + 2) * 11;
+		}
+		if (n === 16) return;
+		let more = n <= last ? 1 : 0;
+		counts[2 * p + more] = (counts[2 * p + more] as number) + 1;
+		if (!more) return;
 	}
 }
 
 /**
- * Codes one block's levels, scan order at `levels[at..]`, from `first` through `last`, in
- * context `context`.
+ * Codes one block into `sink`: its tokens into the encoder, or the branches they take into
+ * the counts.
  */
 export function putBlock(
 	sink: TokenSink,
@@ -86,26 +196,10 @@ export function putBlock(
 	type: number,
 	context: number,
 ): void {
-	let row = type * 17;
-	let p = ((POSITION_TABLES[row + first] as number) + context) * 11;
-	if (!put(sink, last >= 0 ? 1 : 0, p)) return;
-	let n = first;
-	while (n < 16) {
-		let level = levels[at + n] as number;
-		n++;
-		let value = level < 0 ? -level : level;
-		if (!put(sink, value !== 0 ? 1 : 0, p + 1)) {
-			p = (POSITION_TABLES[row + n] as number) * 11;
-			continue;
-		}
-		if (!put(sink, value > 1 ? 1 : 0, p + 2)) {
-			p = ((POSITION_TABLES[row + n] as number) + 1) * 11;
-		} else {
-			putLarge(sink, value, p);
-			p = ((POSITION_TABLES[row + n] as number) + 2) * 11;
-		}
-		putFixed(sink, level < 0 ? 1 : 0, 128);
-		if (n === 16 || !put(sink, n <= last ? 1 : 0, p)) return;
+	if (sink.counts) countBlock(sink.counts, levels, at, first, last, type, context);
+	else {
+		let encoder = sink.encoder as BoolEncoder;
+		writeBlock(encoder, sink.probabilities, levels, at, first, last, type, context);
 	}
 }
 
@@ -135,7 +229,8 @@ export function putTokens(sink: TokenSink, decisions: Decisions, skip: boolean):
 				}
 				continue;
 			}
-			putMacroblock(sink, levels, index * MACROBLOCK_LEVELS, split, topNz, leftNz, x);
+			let base = index * MACROBLOCK_LEVELS;
+			putMacroblock(sink, levels, base, decisions.lasts, index * BLOCKS, split, topNz, leftNz, x);
 		}
 	}
 }
@@ -145,6 +240,8 @@ function putMacroblock(
 	sink: TokenSink,
 	levels: Int16Array,
 	base: number,
+	lasts: Int8Array,
+	lastsAt: number,
 	split: boolean,
 	topNz: Uint8Array,
 	leftNz: Uint8Array,
@@ -153,7 +250,7 @@ function putMacroblock(
 	let first = 0;
 	let type = TYPE_Y_WITH_DC;
 	if (!split) {
-		let last = lastNonZero(levels, base + Y2_LEVELS, 0);
+		let last = lasts[lastsAt + 24] as number;
 		let context = (topNz[x * 9 + 8] as number) + (leftNz[8] as number);
 		putBlock(sink, levels, base + Y2_LEVELS, 0, last, TYPE_Y2, context);
 		let flag = last >= 0 ? 1 : 0;
@@ -164,7 +261,7 @@ function putMacroblock(
 	}
 	for (let block = 0; block < 16; block++) {
 		let at = base + block * 16;
-		let last = lastNonZero(levels, at, first);
+		let last = lasts[lastsAt + block] as number;
 		let above = x * 9 + (block & 3);
 		let left = block >> 2;
 		putBlock(
@@ -182,7 +279,7 @@ function putMacroblock(
 	}
 	for (let block = 0; block < 8; block++) {
 		let at = base + 256 + block * 16;
-		let last = lastNonZero(levels, at, 0);
+		let last = lasts[lastsAt + 16 + block] as number;
 		let plane = block >> 2;
 		let above = x * 9 + 4 + plane * 2 + (block & 1);
 		let left = 4 + plane * 2 + ((block >> 1) & 1);

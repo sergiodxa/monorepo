@@ -27,10 +27,19 @@ export const ENCODE_FORMAT: EncodedImage.Format = { format: "webp", mimeType: "i
 const MAX_DIMENSION = 16383;
 
 /**
- * Units of work the encoders report per millisecond, below the slowest effort measured: where
- * the clock cannot measure a slice, the slicer yields after this many units times the budget.
+ * Units of work the encoders report per millisecond once weighted by effort: where the clock
+ * cannot measure a slice, the slicer yields after this many units times the budget.
  */
 const ENCODE_UNITS_PER_MS = 20_000;
+
+/**
+ * What one reported unit of lossy work weighs at each effort, measured, so every effort runs
+ * near {@link ENCODE_UNITS_PER_MS} and a fast effort yields as seldom as a slow one.
+ */
+const LOSSY_WEIGHTS = [0.2, 0.6, 0.55, 0.7, 0.8, 1.1, 1.1];
+
+/** {@link LOSSY_WEIGHTS} for lossless work, the `ALPH` chunk's included. */
+const LOSSLESS_WEIGHTS = [0.25, 0.25, 0.25, 0.35, 0.4, 0.65, 1.05];
 
 /** Rows converted to ARGB between yields. */
 const CONVERT_ROWS = 64;
@@ -147,17 +156,39 @@ function* encodeFile(
 ): Generator<number, Uint8Array> {
 	let { width, height } = image;
 	let effort = options.effort ?? 4;
+	let lossless = LOSSLESS_WEIGHTS[effort] as number;
 	if (options.lossless) {
 		let pixels = yield* argbPixels(image);
 		let alpha = usesAlpha(pixels);
-		let stream = yield* encodeLossless(pixels, width, height, effort, true);
+		let stream = yield* weighted(encodeLossless(pixels, width, height, effort, true), lossless);
 		return container(width, height, alpha, [["VP8L", stream]], kept);
 	}
 	let alpha = hasAlpha(image);
 	let chunks: Array<readonly [string, Uint8Array]> = [];
-	if (alpha) chunks.push(["ALPH", yield* encodeAlpha(image, options.alphaQuality ?? 100, effort)]);
-	chunks.push(["VP8 ", yield* encodeLossy(image, options.quality ?? 80, effort, alpha)]);
+	if (alpha) {
+		let plane = yield* weighted(encodeAlpha(image, options.alphaQuality ?? 100, effort), lossless);
+		chunks.push(["ALPH", plane]);
+	}
+	let lossy = LOSSY_WEIGHTS[effort] as number;
+	chunks.push([
+		"VP8 ",
+		yield* weighted(encodeLossy(image, options.quality ?? 80, effort, alpha), lossy),
+	]);
 	return container(width, height, alpha, chunks, kept);
+}
+
+/**
+ * Passes `steps` through with every reported unit multiplied by `weight`.
+ *
+ * @yields The weighted units of each step
+ */
+function* weighted<T>(steps: Generator<number, T>, weight: number): Generator<number, T> {
+	let step = steps.next();
+	while (!step.done) {
+		yield step.value * weight;
+		step = steps.next();
+	}
+	return step.value;
 }
 
 /** Whether any pixel of `image` is less than opaque. */

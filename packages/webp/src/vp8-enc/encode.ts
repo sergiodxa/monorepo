@@ -41,6 +41,9 @@ const SKIP_THRESHOLD = 250;
 /** Sub-block modes fully scored per block, by effort; the rest are ranked out by a cheap guess. */
 const CANDIDATES = [0, 3, 3, 4, 4, 10, 10];
 
+/** 16×16 luma and chroma modes fully scored per macroblock, by effort, ranked likewise. */
+const WHOLE_CANDIDATES = [1, 2, 2, 3, 3, 4, 4];
+
 /** What the frame header carries besides the per-macroblock data. */
 interface FrameSetup {
 	segments: Segment[];
@@ -94,8 +97,8 @@ function* setup(planes: Planes, quality: number, effort: number): Generator<numb
 
 /**
  * Encodes `image` as a VP8 key frame, the payload of a `VP8 ` chunk, at `quality` 0–100.
- * Effort 0 tries only 16×16 luma prediction, 1 adds 4×4 sub-blocks, 2 and up add segments,
- * 4 and up weigh texture loss, and 5 and up decide modes again under the fitted probabilities.
+ * Effort 0 picks 16×16 modes by prediction error alone, 1 scores modes by rate and distortion
+ * and adds 4×4 sub-blocks, 2 adds segments, 4 weighs texture loss, 5 decides modes twice.
  *
  * @yields Units of work done, about one per pixel per decision pass
  */
@@ -116,7 +119,12 @@ export function* encodeLossy(
 			planes,
 			frame.segments,
 			frame.segmentMap,
-			{ subblocks: effort >= 1, candidates: CANDIDATES[effort] as number },
+			{
+				subblocks: effort >= 1,
+				candidates: CANDIDATES[effort] as number,
+				rateDistortion: effort >= 1,
+				wholeCandidates: WHOLE_CANDIDATES[effort] as number,
+			},
 			levelCosts(probabilities),
 			probabilities,
 		);

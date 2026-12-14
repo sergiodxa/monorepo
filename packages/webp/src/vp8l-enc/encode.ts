@@ -45,18 +45,19 @@ interface Settings {
 /** The settings for efforts 0 to 6, faster first. */
 const SETTINGS: ReadonlyArray<Settings> = [
 	{
-		predictorBits: 6,
-		modes: [1, 2, 11],
+		predictorBits: 9,
+		modes: [11],
 		crossColor: 0,
 		crossColorBits: 6,
 		image: {
-			chain: 4,
-			window: 1 << 14,
+			chain: 1,
+			window: 1 << 20,
 			nice: 32,
 			lazy: false,
-			cacheBits: [0],
+			cacheBits: [10],
 			entropyBits: 0,
 			maxGroups: 1,
+			greedy: true,
 		},
 	},
 	{
@@ -72,6 +73,7 @@ const SETTINGS: ReadonlyArray<Settings> = [
 			cacheBits: [0, 6, 10],
 			entropyBits: 0,
 			maxGroups: 1,
+			greedy: false,
 		},
 	},
 	{
@@ -87,6 +89,7 @@ const SETTINGS: ReadonlyArray<Settings> = [
 			cacheBits: [0, 4, 7, 10],
 			entropyBits: 0,
 			maxGroups: 1,
+			greedy: false,
 		},
 	},
 	{
@@ -102,21 +105,23 @@ const SETTINGS: ReadonlyArray<Settings> = [
 			cacheBits: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
 			entropyBits: 0,
 			maxGroups: 1,
+			greedy: false,
 		},
 	},
 	{
 		predictorBits: 4,
 		modes: ALL_MODES,
-		crossColor: 5,
+		crossColor: 4,
 		crossColorBits: 5,
 		image: {
-			chain: 64,
+			chain: 32,
 			window: 1 << 20,
 			nice: 256,
 			lazy: true,
 			cacheBits: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
 			entropyBits: -1,
 			maxGroups: 32,
+			greedy: false,
 		},
 	},
 	{
@@ -132,6 +137,7 @@ const SETTINGS: ReadonlyArray<Settings> = [
 			cacheBits: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
 			entropyBits: -1,
 			maxGroups: 64,
+			greedy: false,
 		},
 	},
 	{
@@ -147,6 +153,7 @@ const SETTINGS: ReadonlyArray<Settings> = [
 			cacheBits: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
 			entropyBits: -1,
 			maxGroups: 128,
+			greedy: false,
 		},
 	},
 ];

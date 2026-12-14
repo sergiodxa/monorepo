@@ -61,7 +61,12 @@ export function* toPlanes(image: Image, alpha: boolean): Generator<number, Plane
 		let top = (row & ~1) * width * 4;
 		let bottom = row * width * 4;
 		let out = (row >> 1) * chromaStride;
-		for (let cx = 0; cx < chromaWidth; cx++) {
+		let from = 0;
+		if (!alpha) {
+			opaqueChromaRow(data, top, bottom, width, u, v, out);
+			from = width >> 1;
+		}
+		for (let cx = from; cx < chromaWidth; cx++) {
 			let left = cx * 2 * 4;
 			let right = Math.min(cx * 2 + 1, width - 1) * 4;
 			let a0 = top + left;
@@ -105,6 +110,40 @@ export function* toPlanes(image: Image, alpha: boolean): Generator<number, Plane
 	let planes = { y, u, v, stride, columns, rows };
 	if (alpha) flattenTransparent(planes, image);
 	return planes;
+}
+
+/**
+ * Converts the whole 2×2 blocks of an opaque pair of rows starting at byte offsets `top` and
+ * `bottom`, every pixel weighing the same; an odd last column is left to the caller.
+ */
+function opaqueChromaRow(
+	data: Uint8ClampedArray,
+	top: number,
+	bottom: number,
+	width: number,
+	u: Uint8Array,
+	v: Uint8Array,
+	out: number,
+) {
+	let pairs = width >> 1;
+	for (let cx = 0; cx < pairs; cx++) {
+		let a = top + cx * 8;
+		let c = bottom + cx * 8;
+		let r =
+			(data[a] as number) + (data[a + 4] as number) + (data[c] as number) + (data[c + 4] as number);
+		let g =
+			(data[a + 1] as number) +
+			(data[a + 5] as number) +
+			(data[c + 1] as number) +
+			(data[c + 5] as number);
+		let b =
+			(data[a + 2] as number) +
+			(data[a + 6] as number) +
+			(data[c + 2] as number) +
+			(data[c + 6] as number);
+		u[out + cx] = chroma(-9719 * r - 19081 * g + 28800 * b);
+		v[out + cx] = chroma(28800 * r - 24116 * g - 4684 * b);
+	}
 }
 
 /** Four times the alpha-weighted mean of one channel of four pixels, so it scales like a sum. */

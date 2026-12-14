@@ -14,7 +14,7 @@ export class BitWriter {
 	length = 0;
 	/** Bits not yet stored, the oldest in the lowest position. */
 	bits = 0;
-	/** How many of `bits` hold data, always below 8 between writes. */
+	/** How many of `bits` hold data, always below 16 between writes. */
 	used = 0;
 
 	/** @param capacity - Bytes to reserve up front, a guess at the stream's size */
@@ -22,18 +22,31 @@ export class BitWriter {
 		this.bytes = new Uint8Array(Math.max(64, capacity));
 	}
 
-	/** Appends the low `count` bits of `value`; `count` is at most 24. */
+	/**
+	 * Appends the low `count` bits of `value`; `count` is at most 24. Whole 16-bit halves are
+	 * stored at once, which keeps a prefix code's write to one shift and, every other time, two
+	 * byte stores.
+	 */
 	write(value: number, count: number): void {
-		this.bits |= value << this.used;
-		this.used += count;
-		if (this.used < 8) return;
-		if (this.length + 4 > this.bytes.length) this.grow(4);
-		let bytes = this.bytes;
-		while (this.used >= 8) {
-			bytes[this.length++] = this.bits & 0xff;
-			this.bits >>>= 8;
-			this.used -= 8;
+		if (count > 16) {
+			this.write(value & 0xffff, 16);
+			this.write(value >>> 16, count - 16);
+			return;
 		}
+		let bits = this.bits | (value << this.used);
+		let used = this.used + count;
+		if (used >= 16) {
+			let length = this.length;
+			if (length + 2 > this.bytes.length) this.grow(2);
+			let bytes = this.bytes;
+			bytes[length] = bits & 0xff;
+			bytes[length + 1] = (bits >>> 8) & 0xff;
+			this.length = length + 2;
+			bits >>>= 16;
+			used -= 16;
+		}
+		this.bits = bits;
+		this.used = used;
 	}
 
 	/** Makes room for `extra` more bytes, doubling the buffer. */
@@ -52,12 +65,13 @@ export class BitWriter {
 
 	/** The stream, its last byte padded with zero bits. */
 	finish(): Uint8Array {
-		if (this.used > 0) {
-			if (this.length + 1 > this.bytes.length) this.grow(1);
+		if (this.length + 2 > this.bytes.length) this.grow(2);
+		while (this.used > 0) {
 			this.bytes[this.length++] = this.bits & 0xff;
-			this.bits = 0;
-			this.used = 0;
+			this.bits >>>= 8;
+			this.used = Math.max(0, this.used - 8);
 		}
+		this.bits = 0;
 		return this.bytes.subarray(0, this.length);
 	}
 }

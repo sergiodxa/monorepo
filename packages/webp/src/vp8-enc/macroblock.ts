@@ -69,7 +69,15 @@ export interface Decisions {
 	/** 1 when the macroblock has a non-zero level. */
 	coded: Uint8Array;
 	levels: Int16Array;
+	/**
+	 * Each block's last non-zero scan position, or -1: 16 luma, 8 chroma and the Y2 block per
+	 * macroblock, {@link BLOCKS} apart.
+	 */
+	lasts: Int8Array;
 }
+
+/** Blocks per macroblock in {@link Decisions.lasts}: 16 luma, 8 chroma, then Y2. */
+export const BLOCKS = 25;
 
 /** Storage for the choices of a `columns` by `rows` frame. */
 export function createDecisions(columns: number, rows: number): Decisions {
@@ -84,6 +92,7 @@ export function createDecisions(columns: number, rows: number): Decisions {
 		chroma: new Uint8Array(total),
 		coded: new Uint8Array(total),
 		levels: new Int16Array(total * MACROBLOCK_LEVELS),
+		lasts: new Int8Array(total * BLOCKS).fill(-1),
 	};
 }
 
@@ -130,6 +139,16 @@ export interface SearchOptions {
 	 * transformed and scored by rate and distortion; the rest are judged unlikely to win.
 	 */
 	candidates: number;
+	/**
+	 * Scores every mode by rate and distortion; otherwise modes are judged by prediction error
+	 * alone and only the winner is transformed, the fastest decision.
+	 */
+	rateDistortion: boolean;
+	/**
+	 * How many of the four 16×16 luma and four chroma modes, ranked by prediction error plus
+	 * mode cost, are scored by rate and distortion.
+	 */
+	wholeCandidates: number;
 }
 
 /** Chooses and reconstructs every macroblock of a frame, one row at a time. */
@@ -164,6 +183,9 @@ export class MacroblockCoder {
 	/** Sub-block modes in the order they are scored, best guesses first. */
 	readonly #order = new Uint8Array(10);
 	readonly #guesses = new Float64Array(10);
+	/** Whole-block modes in the order they are scored, best guesses first. */
+	readonly #wholeOrder = new Uint8Array(4);
+	readonly #wholeGuesses = new Float64Array(4);
 	/** The source's texture energy per 4×4 luma block, measured once per macroblock. */
 	readonly #energy = new Int32Array(16);
 	/** The unfiltered bottom rows of the row above: 16 luma, 8 U and 8 V per column. */
@@ -302,10 +324,11 @@ export class MacroblockCoder {
 				this.#energy[block] = textureEnergy(this.#source, lumaAt(block), STRIDE);
 			}
 		}
-		let i16 = this.#pickLuma16(x, y, segment);
+		let fast = !this.#options.rateDistortion;
+		let i16 = fast ? this.#guessLuma16(x, y, segment) : this.#pickLuma16(x, y, segment);
 		let split = this.#options.subblocks && this.#pickSubblocks(x, y, segment, i16.score);
 		if (!split) copyBlock(this.#best, this.#work, Y_OFFSET, 16);
-		let chroma = this.#pickChroma(x, y, segment);
+		let chroma = fast ? this.#guessChroma(x, y, segment) : this.#pickChroma(x, y, segment);
 		copyBlock(this.#bestUv, this.#work, U_OFFSET, 8);
 		copyBlock(this.#bestUv, this.#work, V_OFFSET, 8);
 
@@ -322,36 +345,44 @@ export class MacroblockCoder {
 		out.luma[index] = i16.mode;
 		out.chroma[index] = chroma;
 		if (split) out.subblocks.set(this.#modes4, index * 16);
-		this.#updateContexts(x, levels, base, split, split ? this.#modes4 : i16.mode);
+		let lasts = out.lasts;
+		let first = split ? 0 : 1;
 		let coded = false;
-		for (let n = 0; n < MACROBLOCK_LEVELS && !coded; n++) coded = levels[base + n] !== 0;
+		for (let block = 0; block < BLOCKS; block++) {
+			let last = -1;
+			if (block < 16) last = lastNonZero(levels, base + block * 16, first);
+			else if (block < 24) last = lastNonZero(levels, base + block * 16, 0);
+			else if (!split) last = lastNonZero(levels, base + Y2_LEVELS, 0);
+			lasts[index * BLOCKS + block] = last;
+			coded ||= last >= 0;
+		}
 		out.coded[index] = coded ? 1 : 0;
+		this.#updateContexts(x, lasts, index * BLOCKS, split, split ? this.#modes4 : i16.mode);
 	}
 
-	/** Sets the non-zero and sub-block mode contexts from the macroblock's final levels. */
+	/** Sets the non-zero and sub-block mode contexts from the macroblock's blocks' last positions. */
 	#updateContexts(
 		x: number,
-		levels: Int16Array,
-		base: number,
+		lasts: Int8Array,
+		at: number,
 		split: boolean,
 		modes: Uint8Array | number,
 	) {
 		let topNz = this.#topNz;
 		let leftNz = this.#leftNz;
-		let first = split ? 0 : 1;
 		for (let block = 0; block < 16; block++) {
-			let flag = lastNonZero(levels, base + block * 16, first) >= 0 ? 1 : 0;
+			let flag = (lasts[at + block] as number) >= 0 ? 1 : 0;
 			topNz[x * 9 + (block & 3)] = flag;
 			leftNz[block >> 2] = flag;
 		}
 		for (let block = 0; block < 8; block++) {
-			let flag = lastNonZero(levels, base + 256 + block * 16, 0) >= 0 ? 1 : 0;
+			let flag = (lasts[at + 16 + block] as number) >= 0 ? 1 : 0;
 			let plane = block >> 2;
 			topNz[x * 9 + 4 + plane * 2 + (block & 1)] = flag;
 			leftNz[4 + plane * 2 + ((block >> 1) & 1)] = flag;
 		}
 		if (!split) {
-			let flag = lastNonZero(levels, base + Y2_LEVELS, 0) >= 0 ? 1 : 0;
+			let flag = (lasts[at + 24] as number) >= 0 ? 1 : 0;
 			topNz[x * 9 + 8] = flag;
 			leftNz[8] = flag;
 		}
@@ -384,7 +415,9 @@ export class MacroblockCoder {
 		let bestMode = 0;
 		let bestScore = Infinity;
 		let bestModeScore = Infinity;
-		for (let mode = 0; mode < 4; mode++) {
+		let modes = this.#rankBlock(x, y, Y_OFFSET, 16, segment.lambdaMode, LUMA_MODE_COSTS);
+		for (let rank = 0; rank < this.#options.wholeCandidates; rank++) {
+			let mode = modes[rank] as number;
 			predictBlock(work, Y_OFFSET, 16, mode, x, y);
 			let trial = this.#trial;
 			let levels = this.#levels16;
@@ -455,6 +488,135 @@ export class MacroblockCoder {
 			}
 		}
 		return { mode: bestMode, score: bestModeScore };
+	}
+
+	/**
+	 * Orders the four whole-block modes of luma (`at` the luma offset, `size` 16) or chroma
+	 * (`size` 8, U and V together) by prediction error plus mode cost, best first, into
+	 * `#wholeOrder`. All four are returned in order when every one is scored anyway.
+	 */
+	#rankBlock(
+		x: number,
+		y: number,
+		at: number,
+		size: number,
+		lambda: number,
+		modeCosts: ArrayLike<number>,
+	): Uint8Array {
+		let order = this.#wholeOrder;
+		if (this.#options.wholeCandidates >= 4) {
+			for (let mode = 0; mode < 4; mode++) order[mode] = mode;
+			return order;
+		}
+		let work = this.#work;
+		let source = this.#source;
+		let guesses = this.#wholeGuesses;
+		for (let mode = 0; mode < 4; mode++) {
+			predictBlock(work, at, size, mode, x, y);
+			let error = squaredError(source, work, at, STRIDE, size, size);
+			if (size === 8) {
+				predictBlock(work, V_OFFSET, 8, mode, x, y);
+				error += squaredError(source, work, V_OFFSET, STRIDE, 8, 8);
+			}
+			guesses[mode] = DISTORTION_WEIGHT * error + (modeCosts[mode] as number) * lambda;
+			let slot = mode;
+			while (
+				slot > 0 &&
+				(guesses[order[slot - 1] as number] as number) > (guesses[mode] as number)
+			) {
+				order[slot] = order[slot - 1] as number;
+				slot--;
+			}
+			order[slot] = mode;
+		}
+		return order;
+	}
+
+	/**
+	 * Picks the 16×16 luma mode whose prediction is closest to the source, then transforms,
+	 * quantizes and reconstructs only that one into `#best` and `#bestLevels16`.
+	 *
+	 * @returns The mode, with an unbounded score so sub-block prediction is never preferred
+	 */
+	#guessLuma16(x: number, y: number, segment: Segment): { mode: number; score: number } {
+		let work = this.#work;
+		let source = this.#source;
+		let coefficients = this.#coefficients;
+		let dequantized = this.#dequantized;
+		let bestMode = 0;
+		let bestScore = Infinity;
+		for (let mode = 0; mode < 4; mode++) {
+			predictBlock(work, Y_OFFSET, 16, mode, x, y);
+			let score =
+				DISTORTION_WEIGHT * squaredError(source, work, Y_OFFSET, STRIDE, 16, 16) +
+				(LUMA_MODE_COSTS[mode] as number) * segment.lambdaMode;
+			if (score < bestScore) {
+				bestScore = score;
+				bestMode = mode;
+			}
+		}
+		if (bestMode !== 3) predictBlock(work, Y_OFFSET, 16, bestMode, x, y);
+		let trial = this.#best;
+		let levels = this.#bestLevels16;
+		copyBlock(work, trial, Y_OFFSET, 16);
+		for (let block = 0; block < 16; block++) {
+			forwardDct(source, trial, lumaAt(block), STRIDE, coefficients, block * 16);
+		}
+		forwardWalshHadamard(coefficients, this.#dc);
+		quantize(this.#dc, 0, 0, segment.y2, levels, Y2_LEVELS, this.#dequantizedDc);
+		for (let block = 0; block < 16; block++) {
+			let at = block * 16;
+			quantize(coefficients, at, 1, segment.y1, levels, at, dequantized);
+		}
+		inverseWalshHadamard(this.#dequantizedDc, dequantized, 0);
+		for (let block = 0; block < 16; block++) {
+			addInverseDct(dequantized, block * 16, trial, lumaAt(block), STRIDE);
+		}
+		return { mode: bestMode, score: Infinity };
+	}
+
+	/**
+	 * Picks the chroma mode whose prediction is closest to the source, then codes only that one
+	 * into `#bestUv` and `#bestLevelsUv`.
+	 *
+	 * @returns The chosen mode
+	 */
+	#guessChroma(x: number, y: number, segment: Segment): number {
+		let work = this.#work;
+		let source = this.#source;
+		let coefficients = this.#coefficients;
+		let dequantized = this.#dequantized;
+		let bestMode = 0;
+		let bestScore = Infinity;
+		for (let mode = 0; mode < 4; mode++) {
+			predictBlock(work, U_OFFSET, 8, mode, x, y);
+			predictBlock(work, V_OFFSET, 8, mode, x, y);
+			let score =
+				DISTORTION_WEIGHT *
+					(squaredError(source, work, U_OFFSET, STRIDE, 8, 8) +
+						squaredError(source, work, V_OFFSET, STRIDE, 8, 8)) +
+				(CHROMA_MODE_COSTS[mode] as number) * segment.lambdaUv;
+			if (score < bestScore) {
+				bestScore = score;
+				bestMode = mode;
+			}
+		}
+		if (bestMode !== 3) {
+			predictBlock(work, U_OFFSET, 8, bestMode, x, y);
+			predictBlock(work, V_OFFSET, 8, bestMode, x, y);
+		}
+		let trial = this.#bestUv;
+		let levels = this.#bestLevelsUv;
+		copyBlock(work, trial, U_OFFSET, 8);
+		copyBlock(work, trial, V_OFFSET, 8);
+		for (let block = 0; block < 8; block++) {
+			let at = chromaAt(block);
+			let offset = 256 + block * 16;
+			forwardDct(source, trial, at, STRIDE, coefficients, offset);
+			quantize(coefficients, offset, 0, segment.uv, levels, offset, dequantized);
+			addInverseDct(dequantized, offset, trial, at, STRIDE);
+		}
+		return bestMode;
 	}
 
 	/** Copies the column's above and the left non-zero luma flags into `#nz`: 4 above, 4 left. */
@@ -601,7 +763,9 @@ export class MacroblockCoder {
 		let nz = this.#nz;
 		let bestMode = 0;
 		let bestScore = Infinity;
-		for (let mode = 0; mode < 4; mode++) {
+		let modes = this.#rankBlock(x, y, U_OFFSET, 8, segment.lambdaUv, CHROMA_MODE_COSTS);
+		for (let rank = 0; rank < this.#options.wholeCandidates; rank++) {
+			let mode = modes[rank] as number;
 			predictBlock(work, U_OFFSET, 8, mode, x, y);
 			predictBlock(work, V_OFFSET, 8, mode, x, y);
 			let trial = this.#trialUv;
