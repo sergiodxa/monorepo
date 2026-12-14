@@ -99,18 +99,36 @@ export function matchUri(matcher: Matcher, uri: string): Record<string, MatchedV
 	let match = matcher.pattern.exec(uri);
 	if (match === null) return null;
 	let variables: Record<string, MatchedValue> = {};
-	for (let { expression, captures } of matcher.groups) {
-		let bodies = captures.flatMap((index) => (match[index] === undefined ? [] : [match[index]]));
-		if (bodies.length === 0) continue;
-		let separator = OPERATORS[expression.operator].separator;
-		let decoded = decodeExpression(
-			expression,
-			bodies.filter((body) => body !== "").join(separator),
-		);
+	let groups = matcher.groups;
+	for (let index = 0; index < groups.length; index++) {
+		let { expression, captures } = groups[index] as Group;
+		let body = joinCaptures(match, captures, OPERATORS[expression.operator].separator);
+		if (body === undefined) continue;
+		let decoded = decodeExpression(expression, body);
 		if (decoded === null) return null;
 		Object.assign(variables, decoded);
 	}
 	return variables;
+}
+
+/**
+ * The text of a group's captures joined by its separator, skipping empty ones, or
+ * `undefined` when none of its expressions took part in the match.
+ */
+function joinCaptures(
+	match: RegExpExecArray,
+	captures: number[],
+	separator: string,
+): string | undefined {
+	if (captures.length === 1) return match[captures[0] as number];
+	let body: string | undefined;
+	for (let index = 0; index < captures.length; index++) {
+		let text = match[captures[index] as number];
+		if (text === undefined) continue;
+		if (body === undefined) body = text;
+		else if (text !== "") body = body === "" ? text : body + separator + text;
+	}
+	return body;
 }
 
 /** `text` with every regular expression metacharacter escaped. */
@@ -208,9 +226,11 @@ function decodeNamed(
 	let used = new Set<number>();
 	let out: Record<string, MatchedValue> = {};
 	for (let spec of expression.variables) {
-		let indexes = items.flatMap(([key], index) =>
-			key === spec.name && !used.has(index) ? [index] : [],
-		);
+		let indexes: number[] = [];
+		for (let index = 0; index < items.length; index++) {
+			if ((items[index] as [string, string])[0] === spec.name && !used.has(index))
+				indexes.push(index);
+		}
 		if (!spec.explode) {
 			let index = indexes[0];
 			if (index === undefined) continue;
@@ -279,6 +299,7 @@ function decodeItems(items: string[], rules: OperatorRules): MatchedValue | null
  * encoded: decoding them would name a different value than the one expanded.
  */
 function decode(text: string, rules: OperatorRules): string | null {
+	if (!text.includes("%")) return text;
 	if (!rules.allowReserved) {
 		let decoded = wrap(() => decodeURIComponent(text));
 		return isFailure(decoded) ? null : decoded.data;

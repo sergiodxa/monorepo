@@ -15,20 +15,37 @@ import type { Expression, Operator, TemplatePart, VariableSpec } from "./syntax.
 import { encodeLiteral } from "./encode.js";
 import { UriTemplateError } from "./error.js";
 
-/** The operator characters section 2.2 defines. */
-const OPERATOR_CHARS = new Set(["+", "#", ".", "/", ";", "?", "&"]);
+/** For every ASCII code, whether literal text may hold it: section 2.1, plus the `'` RFC errata restore. */
+const LITERAL_ASCII = buildLiteralTable();
 
-/** Operator characters section 2.2 reserves for future extensions, which a template may not use. */
-const RESERVED_OPERATORS = new Set(["=", ",", "!", "@", "|"]);
+/** The {@link LITERAL_ASCII} table, built once. */
+function buildLiteralTable(): Uint8Array {
+	let table = new Uint8Array(128);
+	for (let char of "!#$&'()*+,-./0123456789:;=?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz~") {
+		table[char.charCodeAt(0)] = 1;
+	}
+	return table;
+}
 
-/** ASCII characters literal text may hold: section 2.1, plus the `'` sub-delimiter RFC errata restore. */
-const LITERAL_ASCII = /[!#$&'()*+,\-./0-9:;=?@A-Z[\]_a-z~]/;
+/** Whether `code` is an ASCII hex digit. */
+function isHex(code: number): boolean {
+	return (code >= 48 && code <= 57) || (code >= 65 && code <= 70) || (code >= 97 && code <= 102);
+}
 
-/** One `varchar`: a letter, digit, underscore, or percent-encoded octet. */
-const VARCHAR = /[A-Za-z0-9_]|%[0-9A-Fa-f]{2}/y;
+/** Whether `code` is a letter, digit or underscore, the single-character `varchar`s. */
+function isNameChar(code: number): boolean {
+	return (
+		(code >= 97 && code <= 122) ||
+		(code >= 65 && code <= 90) ||
+		(code >= 48 && code <= 57) ||
+		code === 95
+	);
+}
 
-/** A `max-length`: 1 to 9999 with no leading zero. */
-const MAX_LENGTH = /[1-9]\d{0,3}/y;
+/** Whether `code` is a high surrogate and `next` the low surrogate that completes it. */
+function isSurrogatePair(code: number, next: number): boolean {
+	return code >= 0xd800 && code <= 0xdbff && next >= 0xdc00 && next <= 0xdfff;
+}
 
 /**
  * Parses a template into its parts, literal text already percent-encoded for output.
@@ -38,37 +55,71 @@ const MAX_LENGTH = /[1-9]\d{0,3}/y;
  */
 export function parseTemplate(template: string): Result<TemplatePart[], UriTemplateError> {
 	let parts: TemplatePart[] = [];
-	let literal = "";
+	let literalStart = 0;
 	let pos = 0;
-	while (pos < template.length) {
-		let char = template[pos] as string;
-		if (char === "{") {
-			if (literal !== "") parts.push(encodeLiteral(literal));
-			literal = "";
+	let length = template.length;
+	while (pos < length) {
+		let code = template.charCodeAt(pos);
+		if (code === 123) {
+			if (pos > literalStart) parts.push(encodeLiteral(template.slice(literalStart, pos)));
 			let parsed = parseExpression(template, pos + 1);
 			if (isFailure(parsed)) return parsed;
 			parts.push(parsed.data.expression);
 			pos = parsed.data.end;
+			literalStart = pos;
 			continue;
 		}
-		let code = template.codePointAt(pos) as number;
-		if (char === "%") {
-			if (!/^%[0-9A-Fa-f]{2}$/.test(template.slice(pos, pos + 3))) {
+		if (code === 37) {
+			if (!isHex(template.charCodeAt(pos + 1)) || !isHex(template.charCodeAt(pos + 2))) {
 				return fail(pos, "A '%' in literal text must start a percent-encoded octet");
 			}
-			literal += template.slice(pos, pos + 3);
 			pos += 3;
 			continue;
 		}
-		if (code < 0x80 ? !LITERAL_ASCII.test(char) : code >= 0xd800 && code <= 0xdfff) {
-			return fail(pos, `${JSON.stringify(char)} cannot appear in literal text`);
+		if (code < 0x80) {
+			if (LITERAL_ASCII[code] === 0) return invalidLiteral(template, pos);
+			pos++;
+			continue;
 		}
-		let text = String.fromCodePoint(code);
-		literal += text;
-		pos += text.length;
+		if (isSurrogatePair(code, template.charCodeAt(pos + 1))) pos += 2;
+		else if (code >= 0xd800 && code <= 0xdfff) return invalidLiteral(template, pos);
+		else pos++;
 	}
-	if (literal !== "") parts.push(encodeLiteral(literal));
+	if (length > literalStart) parts.push(encodeLiteral(template.slice(literalStart)));
 	return success(parts);
+}
+
+/** The failure for a character literal text cannot hold. */
+function invalidLiteral(template: string, pos: number): Result<never, UriTemplateError> {
+	return fail(pos, `${JSON.stringify(template[pos])} cannot appear in literal text`);
+}
+
+/** The operator a character code names, `null` for none, or `undefined` for a reserved one. */
+function readOperator(code: number): Operator | null | undefined {
+	switch (code) {
+		case 43:
+			return "+";
+		case 35:
+			return "#";
+		case 46:
+			return ".";
+		case 47:
+			return "/";
+		case 59:
+			return ";";
+		case 63:
+			return "?";
+		case 38:
+			return "&";
+		case 61:
+		case 44:
+		case 33:
+		case 64:
+		case 124:
+			return undefined;
+		default:
+			return null;
+	}
 }
 
 /** The expression starting just after its `{`, and the offset just after its `}`. */
@@ -78,56 +129,72 @@ function parseExpression(
 ): Result<{ expression: Expression; end: number }, UriTemplateError> {
 	let pos = start;
 	let operator: Operator = "";
-	let first = template[pos] ?? "";
-	if (OPERATOR_CHARS.has(first)) {
-		operator = first as Operator;
+	let read = readOperator(template.charCodeAt(pos));
+	if (read === undefined) {
+		return fail(pos, `The operator ${JSON.stringify(template[pos])} is reserved`);
+	}
+	if (read !== null) {
+		operator = read;
 		pos++;
-	} else if (RESERVED_OPERATORS.has(first)) {
-		return fail(pos, `The operator ${JSON.stringify(first)} is reserved`);
 	}
 	let variables: VariableSpec[] = [];
 	for (;;) {
-		let name = readName(template, pos);
-		if (name === "") return fail(pos, "Expected a variable name");
-		pos += name.length;
+		let nameEnd = readName(template, pos);
+		if (nameEnd === pos) return fail(pos, "Expected a variable name");
+		let name = template.slice(pos, nameEnd);
+		pos = nameEnd;
 		let prefix: number | null = null;
 		let explode = false;
-		if (template[pos] === ":") {
-			MAX_LENGTH.lastIndex = pos + 1;
-			let match = MAX_LENGTH.exec(template);
-			if (match === null) return fail(pos + 1, "A prefix length is 1 to 9999");
-			prefix = Number(match[0]);
-			pos += 1 + match[0].length;
-		} else if (template[pos] === "*") {
+		let code = template.charCodeAt(pos);
+		if (code === 58) {
+			let digits = pos + 1;
+			let first = template.charCodeAt(digits);
+			if (!(first >= 49 && first <= 57)) return fail(pos + 1, "A prefix length is 1 to 9999");
+			let end = digits + 1;
+			while (end < digits + 4 && isDigit(template.charCodeAt(end))) end++;
+			prefix = Number(template.slice(digits, end));
+			pos = end;
+		} else if (code === 42) {
 			explode = true;
 			pos++;
 		}
 		variables.push({ name, prefix, explode });
-		if (template[pos] === ",") {
+		code = template.charCodeAt(pos);
+		if (code === 44) {
 			pos++;
 			continue;
 		}
-		if (template[pos] === "}")
+		if (code === 125)
 			return success({ expression: { operator, variables, offset: start - 1 }, end: pos + 1 });
 		if (pos >= template.length) return fail(start - 1, "Unclosed expression");
 		return fail(pos, "Expected ',' or '}'");
 	}
 }
 
-/** A `varname`: varchars, with single dots between them. */
-function readName(template: string, start: number): string {
+/** Whether `code` is an ASCII digit. */
+function isDigit(code: number): boolean {
+	return code >= 48 && code <= 57;
+}
+
+/** The width of the `varchar` at `pos`: 1 for a letter, digit or `_`, 3 for `%XX`, else 0. */
+function varcharWidth(template: string, pos: number): number {
+	let code = template.charCodeAt(pos);
+	if (isNameChar(code)) return 1;
+	if (code === 37 && isHex(template.charCodeAt(pos + 1)) && isHex(template.charCodeAt(pos + 2))) {
+		return 3;
+	}
+	return 0;
+}
+
+/** Where the `varname` at `start` ends: varchars, with single dots between them. */
+function readName(template: string, start: number): number {
 	let pos = start;
 	for (;;) {
-		VARCHAR.lastIndex = pos;
-		let match = VARCHAR.exec(template);
-		if (match === null) break;
-		pos += match[0].length;
-		if (template[pos] === "." && template[pos + 1] !== undefined) {
-			VARCHAR.lastIndex = pos + 1;
-			if (VARCHAR.test(template)) pos++;
-		}
+		let width = varcharWidth(template, pos);
+		if (width === 0) return pos;
+		pos += width;
+		if (template.charCodeAt(pos) === 46 && varcharWidth(template, pos + 1) !== 0) pos++;
 	}
-	return template.slice(start, pos);
 }
 
 /** The failure at `offset`. */
