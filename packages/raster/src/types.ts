@@ -57,9 +57,9 @@ export namespace Raster {
 	}
 
 	/**
-	 * An image laid on the canvas by `transform`, mapping its pixel coordinates to the canvas;
-	 * a fill shows it wherever its shape covers, so a rounded path crops it to rounded corners.
-	 * Sampling is bilinear and clamps past the edges, so a shape a little larger shows no seam.
+	 * An image laid on the canvas by `transform`; a fill shows it wherever its shape covers.
+	 * Drawn smaller it is area-averaged, otherwise bilinear; edges clamp, so a slightly larger
+	 * shape shows no seam. Its pixels are read once per `Image` object and reused by later fills.
 	 */
 	export interface ImagePattern {
 		kind: "image";

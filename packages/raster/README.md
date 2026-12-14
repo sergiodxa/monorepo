@@ -133,8 +133,13 @@ with the end colours. A `[rx, ry]` radius makes an elliptical gradient.
 ### `imagePattern({ image, transform })`
 
 A paint from an `@sdxc/image` `Image`, as any codec's `decode(bytes).image()` resolves to it, placed on the canvas
-by a `matrix(a b c d e f)` transform and sampled bilinearly; fill a `Path.roundedRect` with it to
-draw a screenshot with rounded corners.
+by a `matrix(a b c d e f)` transform; fill a `Path.roundedRect` with it to draw a screenshot with
+rounded corners. An image drawn at its size or larger is sampled bilinearly. One drawn smaller,
+such as a 1200 px photo in a 420 px slot, averages the area each canvas pixel covers, so fine
+detail turns into its average tone instead of moiré.
+
+The canvas reads an image's pixels once per `Image` object and reuses what it learned for later
+fills of the same object. To draw pixels you changed in place, pass a new `Image` object.
 
 ## Versioning
 
