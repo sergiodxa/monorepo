@@ -1,5 +1,3 @@
-import type { Sharp } from "sharp";
-
 /**
  * The `@sdxc/image/analyze` benchmark cases: BlurHash and ThumbHash against their reference
  * encoders on the same pixels, palettes against Color Thief and node-vibrant fed raw pixels
@@ -8,6 +6,10 @@ import type { Sharp } from "sharp";
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { BenchCase } from "@sdxc/bench";
+import type { Sharp } from "sharp";
+
+import { defineCase } from "@sdxc/bench";
 import { unwrap } from "@sdxc/result";
 import { encode as encodeBlurhash } from "blurhash";
 import { getPalette } from "colorthief";
@@ -15,10 +17,8 @@ import { Vibrant } from "node-vibrant/node";
 import sharp from "sharp";
 import { rgbaToThumbHash } from "thumbhash";
 
-import type { BenchCase } from "../../../scripts/bench-images/suite.js";
 import type { Image } from "../src/index.js";
 
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { scene } from "../src/analyze/images.cases.js";
 import { averageColor, blurhash, histogram, palette, thumbhash } from "../src/analyze/index.js";
 

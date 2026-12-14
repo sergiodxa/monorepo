@@ -1775,6 +1775,7 @@
         "@sdxc/threads": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/bench": "workspace:*",
         "@sdxc/jpeg": "workspace:*",
         "@sdxc/png": "workspace:*",
         "@sdxc/webp": "workspace:*",

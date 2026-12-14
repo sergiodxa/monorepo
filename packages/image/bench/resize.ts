@@ -6,16 +6,17 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { BenchCase } from "@sdxc/bench";
+
+import { defineCase } from "@sdxc/bench";
 import { isFailure } from "@sdxc/result";
 import { Image as ImageJS } from "image-js";
 import { Jimp, ResizeStrategy } from "jimp";
 import pica from "pica";
 import sharp from "sharp";
 
-import type { BenchCase } from "../../../scripts/bench-images/suite.js";
 import type { Image } from "../src/index.js";
 
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { resize } from "../src/resize/index.js";
 
 /** A deterministic pseudo-random generator returning integers below 256. */

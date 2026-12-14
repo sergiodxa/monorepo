@@ -6,16 +6,16 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { BenchCase, LibraryDefinition } from "@sdxc/bench";
 import type { Sharp } from "sharp";
 
+import { defineCase } from "@sdxc/bench";
 import { Image as IJSImage } from "image-js";
 import { Jimp } from "jimp";
 import sharp from "sharp";
 
-import type { BenchCase, LibraryDefinition } from "../../../scripts/bench-images/suite.js";
 import type { Image } from "../src/index.js";
 
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { blur, sharpen } from "../src/transform/filters.js";
 import { crop, rotate } from "../src/transform/geometry.js";
 import { smartCrop } from "../src/transform/smart-crop.js";

@@ -8,14 +8,15 @@
  */
 import { readFileSync } from "node:fs";
 
+import type { BenchCase } from "@sdxc/bench";
+
+import { defineCase } from "@sdxc/bench";
 import { unwrap } from "@sdxc/result";
 import * as imageQ from "image-q";
 import sharp from "sharp";
 
-import type { BenchCase } from "../../../scripts/bench-images/suite.js";
 import type { Image } from "../src/index.js";
 
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { card, photo } from "../../png/bench/fixtures.js";
 import { encode } from "../../png/src/encode.js";
 import { quantize } from "../src/transform/index.js";
