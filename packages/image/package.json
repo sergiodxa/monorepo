@@ -5,12 +5,21 @@
 	"license": "MIT",
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./analyze": "./src/analyze/index.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
 		"@sdxc/result": "workspace:*"
+	},
+	"devDependencies": {
+		"blurhash": "2.0.5",
+		"colorthief": "3.5.0",
+		"jpeg-js": "0.4.4",
+		"node-vibrant": "4.0.4",
+		"sharp": "0.35.6",
+		"thumbhash": "0.1.1"
 	}
 }

@@ -215,6 +215,52 @@ decode(input, options) {
   clock or, where the clock stands still as in workerd, by `budget * pixelsPerMs` pixels
   (default 20 000 per ms).
 
+## `@sdxc/image/analyze`
+
+Functions that read an `Image` or a `DecodedImage` and return data instead of pixels. Each takes
+`{ signal, budget }`, yields between slices, and resolves to a `Result<T, ImageError>`: code
+`"aborted"` when the signal aborts (cancelling the decode it reads), `"corrupt"` for an invalid
+`Image`, `"unsupported"` for an option out of range, or the decode's own error.
+
+```typescript
+import {
+	blurhash,
+	dominantColor,
+	palette,
+	perceptualHash,
+	hashDistance,
+} from "@sdxc/image/analyze";
+
+let decoding = jpeg.decode(request.body);
+let accent = await dominantColor(decoding); // Result<{ r, g, b, share } | undefined>
+let swatches = await palette(decoding, { colors: 6 }); // largest share first
+let placeholder = await blurhash(decoding, { x: 4, y: 3 }); // Result<string>
+let duplicate = hashDistance(stored, unwrap(await perceptualHash(decoding))) <= 8;
+```
+
+| Function                     | Returns                                        | Reads                                                                       |
+| ---------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
+| `averageColor`               | `{ r, g, b, a }`, color weighted by alpha      | every pixel, band by band                                                   |
+| `histogram`                  | 256 bins each of red, green, blue, alpha, luma | every pixel, band by band                                                   |
+| `isOpaque`                   | `boolean`                                      | until the first non-opaque pixel, or none when the header declares no alpha |
+| `palette({ colors = 5 })`    | `{ r, g, b, share }[]`, largest share first    | up to 65 536 pixels on an even grid                                         |
+| `dominantColor`              | the largest of a five-color palette            | as `palette`                                                                |
+| `blurhash({ x = 4, y = 3 })` | the BlurHash string                            | the whole image once decoded                                                |
+| `thumbhash`                  | the ThumbHash bytes                            | every pixel, box-averaged to fit 100 × 100                                  |
+| `perceptualHash`             | 64-bit pHash as 16 hex digits                  | every pixel, box-averaged to 32 × 32 luma                                   |
+
+- `palette` clusters in Oklab with a weighted k-means seeded deterministically, so the same image
+  always gives the same colors, and a small but distinct accent still gets its own. Transparent
+  pixels are ignored.
+- `blurhash` is character-for-character the `blurhash` package's `encode` on the same pixels, and
+  about ten times faster. The reference sums each component column by column, so it reads the
+  whole image; resize a large photo first, the hash cannot tell.
+- `thumbhash` is byte-for-byte the `thumbhash` package's `rgbaToThumbHash` on the same pixels.
+  An image larger than 100 × 100 is box-averaged to fit first, weighting color by alpha.
+- `hashDistance(a, b)` counts the differing bits of two perceptual hashes: a resized or
+  recompressed copy lands within a few, a different picture around 32. Transparent areas hash
+  as white.
+
 ## Pattern: Accept an Upload in Any Registered Format
 
 ```typescript
