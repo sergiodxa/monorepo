@@ -15,6 +15,7 @@ import type { Slicer } from "../slicer.js";
 
 import { DecodedImage } from "../decoded-image.js";
 import { ImageError } from "../image.js";
+import { checkMaxPixels } from "../max-pixels.js";
 import { createSlicer } from "../slicer.js";
 
 import type { FilterName } from "./filters.js";
@@ -62,14 +63,14 @@ export interface ResizeOptions extends ImageCodec.RunOptions {
  * @example let card = resize(jpeg.decode(response.body), { width: 1200, height: 630, signal });
  */
 export function resize(source: Image | DecodedImage, options: ResizeOptions = {}): DecodedImage {
-	let { signal, budget } = options;
+	let { signal, budget, maxPixels } = options;
 	let size: SizeOptions = {
 		width: options.width,
 		height: options.height,
 		fit: options.fit,
 		filter: options.filter,
 	};
-	return new DecodedImage(FORMAT, undefined, { signal, budget }, async (job) => {
+	return new DecodedImage(FORMAT, undefined, { signal, budget, maxPixels }, async (job) => {
 		if (isDecodedImage(source)) return await resizeDecode(source, size, job);
 		let problem = imageProblem(source);
 		if (problem) return failure(new ImageError(FORMAT, "corrupt", problem));
@@ -160,8 +161,8 @@ async function readBand(
 }
 
 /**
- * Plans the resize, reports the header, and waits until a reader wants pixels; resolves to the
- * resampler and slicer the row loop drives. The header keeps the source's alpha flag, Exif
+ * Plans the resize, checks its output against the caller's `maxPixels`, reports the header,
+ * and waits until a reader wants pixels. The header keeps the source's alpha flag, Exif
  * orientation and metadata, which describe the pixels whatever their size.
  */
 async function start(
@@ -173,6 +174,8 @@ async function start(
 	let planned = planResize(source.width, source.height, size);
 	if (isFailure(planned)) return planned;
 	let plan: Plan = planned.data;
+	let fits = checkMaxPixels(FORMAT, plan.width, plan.height, job.maxPixels);
+	if (isFailure(fits)) return fits;
 	let image: Image = {
 		width: plan.width,
 		height: plan.height,

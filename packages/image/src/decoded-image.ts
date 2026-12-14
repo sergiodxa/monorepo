@@ -23,6 +23,7 @@ import {
 	ProgressReporter,
 } from "./events.js";
 import { ImageError } from "./image.js";
+import { DEFAULT_MAX_PIXELS } from "./max-pixels.js";
 
 /** How to stop a decode from outside, for an encode whose caller aborted while reading it. */
 const CANCELLERS = new WeakMap<object, (reason: unknown) => void>();
@@ -102,6 +103,7 @@ export class DecodedImage<Decoded extends Image = Image> extends EventTarget {
 	#format: string;
 	#input: ByteSource | undefined;
 	#budget: number | undefined;
+	#maxPixels: number;
 	#decoder: DecodedImage.Decoder<Decoded>;
 
 	/**
@@ -110,7 +112,7 @@ export class DecodedImage<Decoded extends Image = Image> extends EventTarget {
 	 *
 	 * @param format - The codec's `format`, which errors report
 	 * @param input - What the decoder reads through its job
-	 * @param options - The caller's signal and budget
+	 * @param options - The caller's signal, budget and pixel limit
 	 * @param decoder - The codec's work
 	 */
 	constructor(
@@ -123,6 +125,7 @@ export class DecodedImage<Decoded extends Image = Image> extends EventTarget {
 		this.#format = format;
 		this.#input = input === undefined ? undefined : toByteSource(input);
 		this.#budget = options?.budget;
+		this.#maxPixels = options?.maxPixels ?? DEFAULT_MAX_PIXELS;
 		this.#decoder = decoder;
 		this.#signal = options?.signal
 			? AbortSignal.any([options.signal, this.#own.signal])
@@ -220,7 +223,7 @@ export class DecodedImage<Decoded extends Image = Image> extends EventTarget {
 				this.#format,
 				this.#input,
 				this.#signal,
-				this.#budget,
+				{ budget: this.#budget, maxPixels: this.#maxPixels },
 				this.#decoder,
 			);
 			this.#run = run;
@@ -278,6 +281,11 @@ export namespace DecodedImage {
 		/** The caller's `budget`, for `createSlicer`. */
 		readonly budget: number | undefined;
 		/**
+		 * The most pixels the image may hold, `100_000_000` unless the caller set it: check the
+		 * header's size with `checkMaxPixels` before allocating the image.
+		 */
+		readonly maxPixels: number;
+		/**
 		 * Reports the header and the full-size image the rows are written into; `info()` resolves
 		 * here. Await it before decoding rows: it resolves once a reader wants pixels, or to the
 		 * failure that ended the decode (`"aborted"`, a mismatched header), which the decoder returns.
@@ -296,6 +304,12 @@ export namespace DecodedImage {
 	export interface Decoder<Decoded extends Image = Image> {
 		(job: Job<Decoded>): Promise<Result<void, ImageError>>;
 	}
+}
+
+/** The caller's run options a decoder's job carries, the pixel limit resolved. */
+interface Limits {
+	budget: number | undefined;
+	maxPixels: number;
 }
 
 /**
@@ -319,7 +333,7 @@ class DecodeRun<Decoded extends Image> {
 	#format: string;
 	#source: ByteSource | undefined;
 	#signal: AbortSignal;
-	#budget: number | undefined;
+	#limits: Limits;
 	#decoder: DecodedImage.Decoder<Decoded>;
 	#onAbort = () => this.fail(abortError(this.#format, this.#signal), this.#signal.reason);
 
@@ -333,7 +347,7 @@ class DecodeRun<Decoded extends Image> {
 		format: string,
 		source: ByteSource | undefined,
 		signal: AbortSignal,
-		budget: number | undefined,
+		limits: Limits,
 		decoder: DecodedImage.Decoder<Decoded>,
 	) {
 		this.#target = target;
@@ -345,7 +359,7 @@ class DecodeRun<Decoded extends Image> {
 		this.#format = format;
 		this.#source = source;
 		this.#signal = signal;
-		this.#budget = budget;
+		this.#limits = limits;
 		this.#decoder = decoder;
 	}
 
@@ -437,7 +451,8 @@ class DecodeRun<Decoded extends Image> {
 			input: this.#stream(),
 			bytes: () => this.#bytes(),
 			signal: this.#inner.signal,
-			budget: this.#budget,
+			budget: this.#limits.budget,
+			maxPixels: this.#limits.maxPixels,
 			header: (info, image) => this.#header(info, image),
 			rows: (count) => this.#rows(count),
 		};

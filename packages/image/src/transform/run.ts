@@ -15,6 +15,7 @@ import type { Slicer } from "../slicer.js";
 
 import { DecodedImage, decodeBuffer, isDecodedImage } from "../decoded-image.js";
 import { ImageError } from "../image.js";
+import { checkMaxPixels } from "../max-pixels.js";
 import { createSlicer } from "../slicer.js";
 
 /** The format every transform reports in its header and in the errors it raises itself. */
@@ -171,7 +172,8 @@ export function carried(info: ImageInfo): Pick<ImageInfo, "orientation" | "metad
 /**
  * Hands a decode through unchanged: `info` is reported at once, then each source band as it
  * arrives, in the source's own buffer when this package created the decode and in a copy
- * otherwise, so a step with nothing to do streams like the decode beneath it.
+ * otherwise, so a step with nothing to do streams like the decode beneath it. The source's
+ * own decode admitted its size, so the copy skips the caller's `maxPixels`.
  */
 export async function forward(
 	source: DecodedImage,
@@ -179,7 +181,7 @@ export async function forward(
 	job: DecodedImage.Job,
 ): Promise<Result<void, ImageError>> {
 	let shared = decodeBuffer(source);
-	let target = shared ? success(shared) : allocate(info.width, info.height);
+	let target = shared ? success(shared) : allocate(info.width, info.height, Infinity);
 	if (isFailure(target)) return target;
 	let resumed = await job.header(info, target.data);
 	if (isFailure(resumed)) return resumed;
@@ -206,8 +208,17 @@ export async function forward(
 	}
 }
 
-/** A blank `width` × `height` image, or an `"unsupported"` failure past the size limit. */
-export function allocate(width: number, height: number): Result<Image, ImageError> {
+/**
+ * A blank `width` × `height` image, or an `"unsupported"` failure past the caller's
+ * `maxPixels` or the 2²⁸ pixels a transform ever allocates.
+ */
+export function allocate(
+	width: number,
+	height: number,
+	maxPixels: number,
+): Result<Image, ImageError> {
+	let fits = checkMaxPixels(FORMAT, width, height, maxPixels);
+	if (isFailure(fits)) return fits;
 	if (width * height > MAX_PIXELS) {
 		return failure(
 			new ImageError(
@@ -256,8 +267,8 @@ export function streamRows(
 	options: ImageCodec.RunOptions,
 	plan: (info: ImageInfo) => Result<RowPlan, ImageError>,
 ): DecodedImage {
-	let { signal, budget } = options;
-	return new DecodedImage(FORMAT, undefined, { signal, budget }, async (job) => {
+	let { signal, budget, maxPixels } = options;
+	return new DecodedImage(FORMAT, undefined, { signal, budget, maxPixels }, async (job) => {
 		let opened = await openRows(source, job.signal);
 		if (isFailure(opened)) return opened;
 		let rows = opened.data;
@@ -265,7 +276,7 @@ export function streamRows(
 			let planned = plan(rows.info);
 			if (isFailure(planned)) return planned;
 			let { width, height, alpha, pixelsPerMs } = planned.data;
-			let output = allocate(width, height);
+			let output = allocate(width, height, job.maxPixels);
 			if (isFailure(output)) return output;
 			let header = { format: FORMAT, width, height, alpha, ...carried(rows.info) };
 			let resumed = await job.header(header, output.data);
@@ -327,8 +338,8 @@ export function wholeImage(
 	options: ImageCodec.RunOptions,
 	prepare: (info: ImageInfo) => Result<WholeOperation, ImageError>,
 ): DecodedImage {
-	let { signal, budget } = options;
-	return new DecodedImage(FORMAT, undefined, { signal, budget }, async (job) => {
+	let { signal, budget, maxPixels } = options;
+	return new DecodedImage(FORMAT, undefined, { signal, budget, maxPixels }, async (job) => {
 		let opened = await openRows(source, job.signal);
 		if (isFailure(opened)) return opened;
 		let rows = opened.data;
@@ -344,7 +355,7 @@ export function wholeImage(
 			let output: Image | undefined;
 			if (operation.size) {
 				let { width, height, alpha } = operation.size;
-				let allocated = allocate(width, height);
+				let allocated = allocate(width, height, job.maxPixels);
 				if (isFailure(allocated)) return allocated;
 				output = allocated.data;
 				let header = { format: FORMAT, width, height, alpha, ...carried(rows.info) };
@@ -363,7 +374,7 @@ export function wholeImage(
 			if (isFailure(planned)) return planned;
 			let plan = planned.data;
 			if (!output) {
-				let allocated = allocate(plan.width, plan.height);
+				let allocated = allocate(plan.width, plan.height, job.maxPixels);
 				if (isFailure(allocated)) return allocated;
 				output = allocated.data;
 				let { width, height, alpha } = plan;

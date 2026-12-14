@@ -116,6 +116,14 @@ export namespace ImageCodec {
 		 * @default 8
 		 */
 		budget?: number;
+		/**
+		 * The most pixels a decode, or a transform's output, may hold. A larger header fails the
+		 * readers with code `"unsupported"` before any pixel buffer is allocated; `Infinity` lifts
+		 * the limit. `probe` and encoders ignore it.
+		 *
+		 * @default 100_000_000
+		 */
+		maxPixels?: number;
 	}
 }
 

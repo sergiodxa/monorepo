@@ -53,6 +53,12 @@ let image = await jpeg.decode(bytes, { signal }); // yields every ~8 ms of work
 
 - `decode` and `encode` take `ImageCodec.RunOptions`, `{ signal?: AbortSignal; budget?: number }`.
   `budget` is milliseconds of work between yields, default 8.
+- `RunOptions` also carries `maxPixels`, default 100 000 000. Every codec checks the header's
+  size against it before allocating the pixel buffer, and a transform or resize checks its
+  output size, failing the readers with code `"unsupported"` (`"<w>×<h> exceeds maxPixels
+<n>"`); `Infinity` lifts it. A dedicated code was weighed and declined: it would make every
+  exhaustive `switch` over `ImageError.Code` break, and each format's fixed size ceiling
+  already fails as `"unsupported"`. `probe` and encoders ignore the limit.
 - The slicer is one small object every codec shares:
 
   ```ts

@@ -147,6 +147,18 @@ run in between; browsers without `scheduler.yield()` use a `MessageChannel` mess
 `"aborted"` and the signal's reason as `cause`, and cancels the input stream, or the decode
 feeding an encode.
 
+### Limit the image size
+
+Every decode, and every transform or resize, takes `maxPixels` (default `100_000_000`, 100
+megapixels). A header, or an output size, past it fails every reader with code `"unsupported"`
+and a message like `"40000×40000 exceeds maxPixels 100000000"` before any pixel buffer is
+allocated, so a forged header cannot exhaust memory. `Infinity` lifts the limit; `probe` still
+reports the size, and encoders ignore the option.
+
+```typescript
+let photo = await images.decode(request.body, { maxPixels: 25_000_000 }).image();
+```
+
 ## API
 
 ### `Images`
@@ -157,7 +169,7 @@ The codecs an app reads, tried in the order given. Build one and share it.
 - `find(bytes)`: the codec whose `sniff` claims the bytes, or `undefined`
 - `byMimeType(type)`: the codec for a MIME type, ignoring case and parameters
 - `probe(bytes)`: `Result<ImageInfo, ImageError>` from the header alone
-- `decode(input, { signal?, budget? })`: a `DecodedImage` from a `Uint8Array`, `ArrayBuffer`,
+- `decode(input, { signal?, budget?, maxPixels? })`: a `DecodedImage` from a `Uint8Array`, `ArrayBuffer`,
   `Blob`, `ReadableStream<Uint8Array>` or `AsyncIterable<Uint8Array>`; anything but bytes in
   memory is sniffed from its first 32 bytes, which the codec then reads again
 
@@ -192,7 +204,7 @@ An `Error` with the `format` of the codec that failed and a `code`:
 | `format`      | The bytes are not this format, or no registered codec claims them |
 | `truncated`   | The file ends before the format says it should                    |
 | `corrupt`     | A checksum, header, coded stream or `Image` to encode is invalid  |
-| `unsupported` | A file or an encode option asks for what the codec cannot do      |
+| `unsupported` | A file, an option or an image past `maxPixels` the codec refuses  |
 | `aborted`     | The caller's `signal` aborted; its reason is the `cause`          |
 
 The message, and `cause` where there is one, carry the format's own detail.
@@ -206,7 +218,7 @@ The message, and `cause` where there is one, carry the format's own detail.
 - `ImageBand`: `{ y; width; height; data }`, rows from `y` laid out like `Image.data`
 - `ImageCodec<EncodeOptions, Decoded>`: `format`, `mimeType`, `extensions`, `sniff`, `probe`,
   `decode`, and `encode` on formats that write
-- `ImageCodec.RunOptions`: `{ signal?; budget? }`
+- `ImageCodec.RunOptions`: `{ signal?; budget?; maxPixels? }`
 - `AnyImageCodec`: a codec of any format, as `Images` holds it
 
 ### For codec authors
@@ -231,8 +243,9 @@ decode(input, options) {
   `job.bytes()`, whatever kind of input the caller passed, awaits `job.header(info, image)`,
   publishes finished rows with `job.rows(count)` and resolves to a `Result`. `job.header`
   resolves once a reader wants pixels, or to the failure that ended the decode, which the
-  decoder returns. `job.signal` aborts on the caller's abort. Events, iteration and disposal
-  come with the class.
+  decoder returns. `job.signal` aborts on the caller's abort. Before allocating the image, check
+  its size with `checkMaxPixels(format, width, height, job.maxPixels)` and return its failure.
+  Events, iteration and disposal come with the class.
 - `new EncodedImage({ format, mimeType }, source, options, encoder)`: the encoder reads
   `job.info()`, `job.bands()` or `job.image()` from the source and writes the file with
   `job.write(chunk)`. It runs only for a valid source: an `Image` is checked at once, a decode
