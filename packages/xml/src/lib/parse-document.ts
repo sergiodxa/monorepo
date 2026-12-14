@@ -304,11 +304,11 @@ function readOpeningTag(source: string, index: number): Result<Scan<OpeningTag>,
 		let attribute = readAttribute(source, afterWhitespace, name);
 		if (attribute.status === "failure") return attribute;
 
-		if (attribute.data.value.name in attributes) {
+		if (Object.hasOwn(attributes, attribute.data.value.name)) {
 			return failure(new Error(`Attribute ${attribute.data.value.name} redefined`));
 		}
 
-		attributes[attribute.data.value.name] = attribute.data.value.value;
+		setAttribute(attributes, attribute.data.value.name, attribute.data.value.value);
 		cursor = attribute.data.next;
 	}
 
@@ -344,6 +344,21 @@ function readAttribute(
 	if (decoded.status === "failure") return decoded;
 
 	return success({ value: { name, value: decoded.data }, next: end + 1 });
+}
+
+/**
+ * Stores one attribute as an own property. Assigning `__proto__` would replace the
+ * object's prototype and drop the attribute, so that one name is defined instead.
+ */
+function setAttribute(attributes: Record<string, string>, name: string, value: string): void {
+	if (name === "__proto__") {
+		Object.defineProperty(attributes, name, {
+			value,
+			enumerable: true,
+			writable: true,
+			configurable: true,
+		});
+	} else attributes[name] = value;
 }
 
 /**

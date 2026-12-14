@@ -69,11 +69,13 @@ export function decodeEntities(value: string): Result<string, Error> {
  * Resolves the text between `&` and `;` into the character it stands for.
  *
  * The XHTML sets are consulted after the predefines and after numeric references, so
- * a document declaring none of them still decodes the prose feeds are written in.
+ * a document declaring none of them still decodes the prose feeds are written in. Only
+ * a table's own keys count, so `&toString;` is as unknown as any other undeclared name.
  */
 function resolveReference(reference: string): Result<string, Error> {
-	let predefined = PREDEFINED_ENTITIES[reference];
-	if (predefined) return success(predefined);
+	if (Object.hasOwn(PREDEFINED_ENTITIES, reference)) {
+		return success(PREDEFINED_ENTITIES[reference] as string);
+	}
 
 	let decimal = reference.match(DECIMAL_PATTERN);
 	if (decimal?.[1]) return resolveCodePoint(reference, Number.parseInt(decimal[1], 10));
@@ -85,8 +87,7 @@ function resolveReference(reference: string): Result<string, Error> {
 		return failure(new Error(`entity not matching Reference production: &${reference};`));
 	}
 
-	let named = HTML_ENTITIES[reference];
-	if (named) return success(named);
+	if (Object.hasOwn(HTML_ENTITIES, reference)) return success(HTML_ENTITIES[reference] as string);
 
 	return failure(new Error(`entity not found:&${reference};`));
 }

@@ -87,6 +87,15 @@ describe("decodeEntities", () => {
 		if (isSuccess(result)) expect(result.data).toBe("&<>");
 	});
 
+	test("fails on a name an object inherits rather than an entity set declares", () => {
+		for (let name of ["toString", "constructor", "__proto__", "hasOwnProperty"]) {
+			let result = decodeEntities(`a &${name}; b`);
+
+			expect(isFailure(result)).toBe(true);
+			if (isFailure(result)) expect(result.error.message).toBe(`entity not found:&${name};`);
+		}
+	});
+
 	test("fails on a name no entity set declares", () => {
 		let result = decodeEntities("a &bogus; b");
 
