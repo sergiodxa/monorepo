@@ -2621,6 +2621,7 @@
         "@sdxc/jpeg": "workspace:*",
         "@sdxc/png": "workspace:*",
         "@sdxc/result": "workspace:*",
+        "@sdxc/threads": "workspace:*",
         "@sdxc/webp": "workspace:*",
       },
       "devDependencies": {
@@ -2640,6 +2641,7 @@
         "@sdxc/iife": "workspace:*",
         "@sdxc/image": "workspace:*",
         "@sdxc/result": "workspace:*",
+        "@sdxc/threads": "workspace:*",
       },
       "devDependencies": {
         "@types/pngjs": "6.0.5",
