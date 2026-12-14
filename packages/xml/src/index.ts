@@ -105,15 +105,28 @@ export namespace XML {
  * Wraps one parsed XML document and provides traversal and serialization helpers.
  */
 export class XML {
+	/**
+	 * Set while `parse` wraps the tree it just built, which nothing else holds, so
+	 * the constructor adopts it instead of copying it.
+	 */
+	static #adopting = false;
+
 	#declaration?: XML.Declaration;
 	#root: XML.Element;
 
 	/**
-	 * Stores one XML document instance around a declaration and root element.
+	 * Stores one XML document instance around a copy of a declaration and root
+	 * element, so later changes to `document` leave the instance untouched.
 	 *
 	 * @param document - The plain XML document data to wrap
 	 */
 	constructor(document: XML.Document) {
+		if (XML.#adopting) {
+			XML.#adopting = false;
+			this.#declaration = document.declaration;
+			this.#root = document.root;
+			return;
+		}
 		this.#declaration = cloneDeclaration(document.declaration);
 		this.#root = cloneElement(document.root);
 	}
@@ -128,6 +141,7 @@ export class XML {
 	static parse(source: string, options: XML.ParseOptions = {}): Result<XML, XMLParseError> {
 		let result = parseDocument(source, options.whitespace ?? "collapse");
 		if (result.status === "failure") return failure(new XMLParseError(result.error.message));
+		XML.#adopting = true;
 		return success(new XML(result.data));
 	}
 

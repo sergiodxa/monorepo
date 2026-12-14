@@ -99,6 +99,37 @@ describe("XML.parse", () => {
 });
 
 describe("XML instance", () => {
+	test("hands out copies of a parsed tree, so changing one leaves the instance untouched", () => {
+		let parsed = XML.parse(`<?xml version="1.0"?><r a="1"><t>x</t></r>`);
+		if (isFailure(parsed)) throw parsed.error;
+
+		let root = parsed.data.root;
+		root.name = "changed";
+		root.children?.push("added");
+		if (root.attributes) root.attributes.a = "2";
+		let declaration = parsed.data.declaration;
+		if (declaration) declaration.version = "9";
+		parsed.data.toJSON().root.children?.pop();
+
+		expect(parsed.data.toJSON()).toEqual({
+			declaration: { version: "1.0" },
+			root: {
+				name: "r",
+				attributes: { a: "1" },
+				children: [{ name: "t", attributes: {}, children: ["x"] }],
+			},
+		});
+	});
+
+	test("copies a document passed to the constructor after one was parsed", () => {
+		XML.parse("<r/>");
+		let document: XML.Document = { root: { name: "r", children: ["x"] } };
+		let xml = new XML(document);
+		document.root.children?.push("y");
+
+		expect(xml.root.children).toEqual(["x"]);
+	});
+
 	test("toJSON returns plain document data", () => {
 		let parsed = XML.parse(
 			`<?xml version="1.0"?><rss version="2.0"><channel><title>Feed</title></channel></rss>`,

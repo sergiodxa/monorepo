@@ -417,3 +417,45 @@ describe("parseDocument entity safety", () => {
 		expect(parseRoot(`<!DOCTYPE r [<!ENTITY lt "boom">]><r>&lt;</r>`).children).toEqual(["<"]);
 	});
 });
+
+describe("parseDocument scanning", () => {
+	test("reads any Unicode space between attributes", () => {
+		expect(parseRoot(`<r a="1"　/>`).attributes).toEqual({ a: "1" });
+	});
+
+	test("reads names past ASCII by the Name production", () => {
+		expect(parseRoot("<é><b·/></é>")).toEqual({
+			name: "é",
+			attributes: {},
+			children: [{ name: "b·", attributes: {}, children: [] }],
+		});
+	});
+
+	test("closes a tag whose name is followed by whitespace", () => {
+		expect(parseRoot("<r><a></a\n></r><!-- -->").children).toEqual([
+			{ name: "a", attributes: {}, children: [] },
+		]);
+		expect(parseRoot("<r><a></a ></r>").children).toEqual([
+			{ name: "a", attributes: {}, children: [] },
+		]);
+	});
+
+	test("names both tags when one name extends the other", () => {
+		expect(parseError("<r><a></ab></r>")).toBe(`Opening and ending tag mismatch: "a" != "ab"`);
+		expect(parseError("<r><ab></a></r>")).toBe(`Opening and ending tag mismatch: "ab" != "a"`);
+	});
+
+	test("fails on a closing tag left open", () => {
+		expect(parseError("<r><a></a/></r>")).toBe(`Unterminated closing tag "a".`);
+		expect(parseError("<r></r")).toBe(`Unterminated closing tag "r".`);
+	});
+
+	test("replaces each tab and line break in an attribute value with a space", () => {
+		expect(parseRoot(`<r a="x\ty\r\nz"/>`).attributes).toEqual({ a: "x y  z" });
+	});
+
+	test("judges whitespace once references are decoded", () => {
+		expect(parseRoot("<r> &#32; </r>").children).toEqual([]);
+		expect(parseRoot("<r> &#65; </r>").children).toEqual([" A "]);
+	});
+});

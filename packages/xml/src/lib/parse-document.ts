@@ -13,8 +13,8 @@ import { failure, success } from "@sdxc/result";
 
 import type { XML } from "../index.js";
 
-import { decodeEntities } from "./decode-entities.js";
-import { matchName } from "./xml-names.js";
+import { decodeText } from "./decode-entities.js";
+import { isNameCode, matchName } from "./xml-names.js";
 
 /**
  * One whitespace character opens the declaration's body and the rest stays in the
@@ -37,23 +37,32 @@ const ATTRIBUTE_WHITESPACE_PATTERN = /[\t\n\r]/g;
 
 const WHITESPACE_PATTERN = /\s/;
 
-/**
- * Pairs a scanned value with the offset the scan stopped at, so each reader can
- * hand the main loop both what it read and where to continue.
- */
-interface Scan<T> {
-	value: T;
-	next: number;
-}
+const NON_WHITESPACE_PATTERN = /\S/;
 
 /**
- * One start tag, before it is known whether children follow.
+ * The state one parse threads through its readers: the source, where reading
+ * continues, and the first failure, which ends the parse.
  */
-interface OpeningTag {
-	name: string;
-	attributes: Record<string, string>;
-	selfClosing: boolean;
+interface Reader {
+	source: string;
+	index: number;
+	error: Error | undefined;
 }
+
+/** Character codes the scanner dispatches on. */
+const LESS_THAN = 60;
+const GREATER_THAN = 62;
+const SLASH = 47;
+const EXCLAMATION = 33;
+const QUESTION = 63;
+const EQUALS = 61;
+const DOUBLE_QUOTE = 34;
+const SINGLE_QUOTE = 39;
+const SPACE = 32;
+const TAB = 9;
+const CARRIAGE_RETURN = 13;
+const LEFT_BRACKET = 91;
+const RIGHT_BRACKET = 93;
 
 /**
  * Parses XML into plain document data.
@@ -66,7 +75,7 @@ export function parseDocument(
 	source: string,
 	whitespace: XML.Whitespace = "collapse",
 ): Result<XML.Document, Error> {
-	let root = parseRoot(source, whitespace);
+	let root = parseRoot(source, whitespace === "preserve");
 	if (root.status === "failure") return root;
 
 	return success({ declaration: parseDeclaration(source), root: root.data });
@@ -77,89 +86,89 @@ export function parseDocument(
  * Under `collapse` the tree holds elements and meaningful text alone, which is
  * what feed traversal wants; under `preserve` it holds the source's own spacing.
  */
-function parseRoot(source: string, whitespace: XML.Whitespace): Result<XML.Element, Error> {
+function parseRoot(source: string, preserve: boolean): Result<XML.Element, Error> {
+	let reader: Reader = { source, index: 0, error: undefined };
 	let stack: XML.Element[] = [];
+	let parent: XML.Element | undefined;
 	let root: XML.Element | undefined;
-	let index = 0;
+	let length = source.length;
 
-	while (index < source.length) {
-		if (source[index] !== "<") {
-			let text = readText(source, index, whitespace);
-			if (text.status === "failure") return text;
+	while (reader.index < length) {
+		let index = reader.index;
 
-			let parent = stack.at(-1);
-			if (parent) parent.children?.push(...text.data.value);
-			else if (outsideRoot(text.data.value)) {
-				return failure(strayContent(root, text.data.value[0] ?? ""));
+		if (source.charCodeAt(index) !== LESS_THAN) {
+			let end = source.indexOf("<", index);
+			let stop = end === -1 ? length : end;
+			if (!preserve && isBlankRange(source, index, stop)) {
+				reader.index = stop;
+				continue;
 			}
 
-			index = text.data.next;
+			let text = decodeText(source.slice(index, stop));
+			if (typeof text !== "string") return failure(text);
+
+			reader.index = stop;
+			if (text.length === 0 || (!preserve && isBlank(text))) continue;
+			if (parent) parent.children?.push(text);
+			else if (!isBlank(text)) return failure(strayContent(root, text));
 			continue;
 		}
 
-		if (source.startsWith("<!--", index)) {
-			let skipped = skipUntil(source, index, "-->", "comment");
-			if (skipped.status === "failure") return skipped;
-			index = skipped.data;
+		let next = source.charCodeAt(index + 1);
+
+		if (next === EXCLAMATION) {
+			if (source.startsWith("<!--", index)) {
+				if (!skipUntil(reader, "-->", "comment")) return failure(reader.error as Error);
+			} else if (source.startsWith("<![CDATA[", index)) {
+				let start = index + "<![CDATA[".length;
+				let end = source.indexOf("]]>", start);
+				if (end === -1) return failure(new Error("Unterminated CDATA section"));
+
+				let content = source.slice(start, end);
+				let kept = content.length > 0 && (preserve || !isBlank(content));
+				if (kept) parent?.children?.push(content);
+				reader.index = end + "]]>".length;
+			} else if (!skipDoctype(reader)) return failure(reader.error as Error);
 			continue;
 		}
 
-		if (source.startsWith("<![CDATA[", index)) {
-			let section = readCDATA(source, index, whitespace);
-			if (section.status === "failure") return section;
-
-			stack.at(-1)?.children?.push(...section.data.value);
-			index = section.data.next;
+		if (next === QUESTION) {
+			if (!skipUntil(reader, "?>", "processing instruction")) {
+				return failure(reader.error as Error);
+			}
 			continue;
 		}
 
-		if (source.startsWith("<?", index)) {
-			let skipped = skipUntil(source, index, "?>", "processing instruction");
-			if (skipped.status === "failure") return skipped;
-			index = skipped.data;
-			continue;
-		}
+		if (next === SLASH) {
+			if (parent && closesByName(reader, parent.name)) {
+				stack.pop();
+				parent = stack.at(-1);
+				continue;
+			}
 
-		if (source.startsWith("<!", index)) {
-			let skipped = skipDoctype(source, index);
-			if (skipped.status === "failure") return skipped;
-			index = skipped.data;
-			continue;
-		}
-
-		if (source.startsWith("</", index)) {
-			let closing = readClosingTag(source, index);
-			if (closing.status === "failure") return closing;
-
-			let open = stack.at(-1);
-			if (!open) return failure(new Error(`Unexpected closing tag "${closing.data.value}".`));
-			if (open.name !== closing.data.value) {
-				return failure(
-					new Error(`Opening and ending tag mismatch: "${open.name}" != "${closing.data.value}"`),
-				);
+			let name = readClosingTag(reader);
+			if (name === undefined) return failure(reader.error as Error);
+			if (!parent) return failure(new Error(`Unexpected closing tag "${name}".`));
+			if (parent.name !== name) {
+				return failure(new Error(`Opening and ending tag mismatch: "${parent.name}" != "${name}"`));
 			}
 
 			stack.pop();
-			index = closing.data.next;
+			parent = stack.at(-1);
 			continue;
 		}
 
-		let opening = readOpeningTag(source, index);
-		if (opening.status === "failure") return opening;
+		let element = readOpeningTag(reader);
+		if (!element) return failure(reader.error as Error);
 
-		let element: XML.Element = {
-			name: opening.data.value.name,
-			attributes: opening.data.value.attributes,
-			children: [],
-		};
-
-		let parent = stack.at(-1);
 		if (parent) parent.children?.push(element);
 		else if (root) return failure(new Error("Extra content at the end of the document"));
 		else root = element;
 
-		if (!opening.data.value.selfClosing) stack.push(element);
-		index = opening.data.next;
+		if (source.charCodeAt(reader.index - 2) !== SLASH) {
+			stack.push(element);
+			parent = element;
+		}
 	}
 
 	if (stack.length > 0) {
@@ -171,179 +180,206 @@ function parseRoot(source: string, whitespace: XML.Whitespace): Result<XML.Eleme
 }
 
 /**
- * Reads the character data up to the next `<`, resolving references before the
- * run is weighed, so `&#32;` counts as the space it decodes to either way.
+ * Reports whether a run holds whitespace alone, the run `collapse` leaves out and
+ * the only run allowed beside the root. Printable ASCII answers at once; anything
+ * else is judged by `\s`, the same set `String.prototype.trim` removes.
  */
-function readText(
-	source: string,
-	index: number,
-	whitespace: XML.Whitespace,
-): Result<Scan<string[]>, Error> {
-	let end = source.indexOf("<", index);
-	let stop = end === -1 ? source.length : end;
-
-	let decoded = decodeEntities(source.slice(index, stop));
-	if (decoded.status === "failure") return decoded;
-
-	return success({ value: keep(decoded.data, whitespace), next: stop });
+function isBlank(text: string): boolean {
+	for (let index = 0; index < text.length; index++) {
+		let code = text.charCodeAt(index);
+		if (code === SPACE || (code >= TAB && code <= CARRIAGE_RETURN)) continue;
+		if (code < 128) return false;
+		return !NON_WHITESPACE_PATTERN.test(text.slice(index));
+	}
+	return true;
 }
 
 /**
- * Reads a CDATA section, whose content reaches the tree verbatim because CDATA
- * exists precisely to carry markup as literal text.
+ * Reports whether `source` holds whitespace alone from `start` up to `end`, so
+ * indentation `collapse` drops is never copied out. A run holding a reference is
+ * never blank here, which leaves `&#32;` to be judged once it is decoded.
  */
-function readCDATA(
-	source: string,
-	index: number,
-	whitespace: XML.Whitespace,
-): Result<Scan<string[]>, Error> {
-	let start = index + "<![CDATA[".length;
-	let end = source.indexOf("]]>", start);
-	if (end === -1) return failure(new Error("Unterminated CDATA section"));
-
-	let content = source.slice(start, end);
-
-	return success({ value: keep(content, whitespace), next: end + "]]>".length });
-}
-
-/**
- * Reports character data that sits beside the root rather than inside it. The
- * prolog and the epilog may hold whitespace, so only a run carrying something
- * else is content XML puts nowhere.
- */
-function outsideRoot(text: string[]): boolean {
-	return text.some((run) => run.trim().length > 0);
-}
-
-/**
- * Decides whether one run of character data reaches the tree. A run of nothing
- * but whitespace is indentation under `collapse` and part of what a digest
- * covers under `preserve`, so only the caller's mode can tell them apart.
- */
-function keep(text: string, whitespace: XML.Whitespace): string[] {
-	if (whitespace === "preserve") return text.length > 0 ? [text] : [];
-	return text.trim().length > 0 ? [text] : [];
+function isBlankRange(source: string, start: number, end: number): boolean {
+	for (let index = start; index < end; index++) {
+		let code = source.charCodeAt(index);
+		if (code === SPACE || (code >= TAB && code <= CARRIAGE_RETURN)) continue;
+		if (code < 128) return false;
+		return isBlank(source.slice(index, end));
+	}
+	return true;
 }
 
 /**
  * Skips past a construct the tree leaves out, such as a comment or a processing
  * instruction, and names it when the source leaves it unterminated.
  */
-function skipUntil(
-	source: string,
-	index: number,
-	terminator: string,
-	label: string,
-): Result<number, Error> {
-	let end = source.indexOf(terminator, index);
-	if (end === -1) return failure(new Error(`Unterminated ${label}`));
-	return success(end + terminator.length);
+function skipUntil(reader: Reader, terminator: string, label: string): boolean {
+	let end = reader.source.indexOf(terminator, reader.index);
+	if (end === -1) {
+		reader.error = new Error(`Unterminated ${label}`);
+		return false;
+	}
+	reader.index = end + terminator.length;
+	return true;
 }
 
 /**
  * Skips a doctype declaration, tracking the internal subset so the declaration
  * ends at the `>` that closes it.
  */
-function skipDoctype(source: string, index: number): Result<number, Error> {
+function skipDoctype(reader: Reader): boolean {
+	let { source } = reader;
 	let depth = 0;
 
-	for (let cursor = index; cursor < source.length; cursor++) {
-		let character = source[cursor];
-		if (character === "[") depth++;
-		if (character === "]") depth--;
-		if (character === ">" && depth <= 0) return success(cursor + 1);
+	for (let cursor = reader.index; cursor < source.length; cursor++) {
+		let code = source.charCodeAt(cursor);
+		if (code === LEFT_BRACKET) depth++;
+		else if (code === RIGHT_BRACKET) depth--;
+		else if (code === GREATER_THAN && depth <= 0) {
+			reader.index = cursor + 1;
+			return true;
+		}
 	}
 
-	return failure(new Error("Unterminated doctype declaration"));
+	reader.error = new Error("Unterminated doctype declaration");
+	return false;
+}
+
+/**
+ * Reads the closing tag of the open element named `name` in place, without
+ * copying its name out of the source. Anything else, a different or longer name
+ * included, answers false and is left for `readClosingTag` to read and name.
+ */
+function closesByName(reader: Reader, name: string): boolean {
+	let { source } = reader;
+	let start = reader.index + "</".length;
+	if (!source.startsWith(name, start)) return false;
+
+	let after = start + name.length;
+	let code = source.charCodeAt(after);
+	if (code >= 128 || isNameCode(code)) return false;
+
+	let cursor = skipWhitespace(source, after);
+	if (source.charCodeAt(cursor) !== GREATER_THAN) return false;
+
+	reader.index = cursor + 1;
+	return true;
 }
 
 /**
  * Reads a closing tag and reports the name it closes.
  */
-function readClosingTag(source: string, index: number): Result<Scan<string>, Error> {
-	let name = matchName(source, index + "</".length);
-	if (!name) return failure(new Error("Expected an element name after `</`."));
+function readClosingTag(reader: Reader): string | undefined {
+	let { source } = reader;
+	let start = reader.index + "</".length;
+	let name = matchName(source, start);
+	if (!name) {
+		reader.error = new Error("Expected an element name after `</`.");
+		return undefined;
+	}
 
-	let cursor = skipWhitespace(source, index + "</".length + name.length);
-	if (source[cursor] !== ">") return failure(new Error(`Unterminated closing tag "${name}".`));
+	let cursor = skipWhitespace(source, start + name.length);
+	if (source.charCodeAt(cursor) !== GREATER_THAN) {
+		reader.error = new Error(`Unterminated closing tag "${name}".`);
+		return undefined;
+	}
 
-	return success({ value: name, next: cursor + 1 });
+	reader.index = cursor + 1;
+	return name;
 }
 
 /**
- * Reads a start tag with its attributes, reporting whether it closes itself.
+ * Reads a start tag with its attributes into a new element, leaving the reader
+ * after its `>`, so a self-closing tag is the one whose `>` follows a `/`.
  */
-function readOpeningTag(source: string, index: number): Result<Scan<OpeningTag>, Error> {
-	let name = matchName(source, index + 1);
-	if (!name) return failure(new Error("Expected an element name after `<`."));
+function readOpeningTag(reader: Reader): XML.Element | undefined {
+	let { source } = reader;
+	let name = matchName(source, reader.index + 1);
+	if (!name) {
+		reader.error = new Error("Expected an element name after `<`.");
+		return undefined;
+	}
 
 	let attributes: Record<string, string> = {};
-	let cursor = index + 1 + name.length;
+	let cursor = reader.index + 1 + name.length;
 
 	while (cursor < source.length) {
 		let afterWhitespace = skipWhitespace(source, cursor);
+		let code = source.charCodeAt(afterWhitespace);
 
-		if (source.startsWith("/>", afterWhitespace)) {
-			return success({
-				value: { name, attributes, selfClosing: true },
-				next: afterWhitespace + 2,
-			});
+		if (code === SLASH && source.charCodeAt(afterWhitespace + 1) === GREATER_THAN) {
+			reader.index = afterWhitespace + 2;
+			return { name, attributes, children: [] };
 		}
 
-		if (source[afterWhitespace] === ">") {
-			return success({
-				value: { name, attributes, selfClosing: false },
-				next: afterWhitespace + 1,
-			});
+		if (code === GREATER_THAN) {
+			reader.index = afterWhitespace + 1;
+			return { name, attributes, children: [] };
 		}
 
 		if (afterWhitespace === cursor) {
-			return failure(new Error(`Expected whitespace between attributes of "${name}".`));
+			reader.error = new Error(`Expected whitespace between attributes of "${name}".`);
+			return undefined;
 		}
 
-		let attribute = readAttribute(source, afterWhitespace, name);
-		if (attribute.status === "failure") return attribute;
-
-		if (Object.hasOwn(attributes, attribute.data.value.name)) {
-			return failure(new Error(`Attribute ${attribute.data.value.name} redefined`));
-		}
-
-		setAttribute(attributes, attribute.data.value.name, attribute.data.value.value);
-		cursor = attribute.data.next;
+		cursor = readAttribute(reader, afterWhitespace, name, attributes);
+		if (cursor === -1) return undefined;
 	}
 
-	return failure(new Error(`Unterminated opening tag "${name}".`));
+	reader.error = new Error(`Unterminated opening tag "${name}".`);
+	return undefined;
 }
 
 /**
- * Reads one `name="value"` pair. The value keeps its quote style out of the tree
- * and arrives with whitespace normalized and references resolved.
+ * Reads one `name="value"` pair into `attributes`. The value keeps its quote
+ * style out of the tree and arrives with whitespace normalized and references
+ * resolved.
+ *
+ * @returns The offset after the closing quote, or -1 with the reader's error set
  */
 function readAttribute(
-	source: string,
+	reader: Reader,
 	index: number,
 	elementName: string,
-): Result<Scan<{ name: string; value: string }>, Error> {
+	attributes: Record<string, string>,
+): number {
+	let { source } = reader;
 	let name = matchName(source, index);
-	if (!name) return failure(new Error(`Expected an attribute name in "${elementName}".`));
-
-	let cursor = skipWhitespace(source, index + name.length);
-	if (source[cursor] !== "=") return failure(new Error(`attribute "${name}" missed value!`));
-
-	cursor = skipWhitespace(source, cursor + 1);
-	let quote = source[cursor];
-	if (quote !== '"' && quote !== "'") {
-		return failure(new Error(`attribute "${name}" missed quot(")!`));
+	if (!name) {
+		reader.error = new Error(`Expected an attribute name in "${elementName}".`);
+		return -1;
 	}
 
-	let end = source.indexOf(quote, cursor + 1);
-	if (end === -1) return failure(new Error(`attribute "${name}" missed quot(")!`));
+	let cursor = skipWhitespace(source, index + name.length);
+	if (source.charCodeAt(cursor) !== EQUALS) {
+		reader.error = new Error(`attribute "${name}" missed value!`);
+		return -1;
+	}
+
+	cursor = skipWhitespace(source, cursor + 1);
+	let quote = source.charCodeAt(cursor);
+	let end = -1;
+	if (quote === DOUBLE_QUOTE) end = source.indexOf('"', cursor + 1);
+	else if (quote === SINGLE_QUOTE) end = source.indexOf("'", cursor + 1);
+	if (end === -1) {
+		reader.error = new Error(`attribute "${name}" missed quot(")!`);
+		return -1;
+	}
 
 	let raw = source.slice(cursor + 1, end).replace(ATTRIBUTE_WHITESPACE_PATTERN, " ");
-	let decoded = decodeEntities(raw);
-	if (decoded.status === "failure") return decoded;
+	let decoded = decodeText(raw);
+	if (typeof decoded !== "string") {
+		reader.error = decoded;
+		return -1;
+	}
 
-	return success({ value: { name, value: decoded.data }, next: end + 1 });
+	if (Object.hasOwn(attributes, name)) {
+		reader.error = new Error(`Attribute ${name} redefined`);
+		return -1;
+	}
+
+	setAttribute(attributes, name, decoded);
+	return end + 1;
 }
 
 /**
@@ -362,11 +398,17 @@ function setAttribute(attributes: Record<string, string>, name: string, value: s
 }
 
 /**
- * Advances past any run of whitespace and reports where it ended.
+ * Advances past any run of whitespace and reports where it ended. ASCII is
+ * decided by code; anything past it by `\s`, so every Unicode space counts.
  */
 function skipWhitespace(source: string, index: number): number {
 	let cursor = index;
-	while (cursor < source.length && WHITESPACE_PATTERN.test(source[cursor] ?? "")) cursor++;
+	while (cursor < source.length) {
+		let code = source.charCodeAt(cursor);
+		if (code === SPACE || (code >= TAB && code <= CARRIAGE_RETURN)) cursor++;
+		else if (code >= 128 && WHITESPACE_PATTERN.test(source.charAt(cursor))) cursor++;
+		else break;
+	}
 	return cursor;
 }
 
