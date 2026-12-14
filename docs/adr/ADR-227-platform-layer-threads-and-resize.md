@@ -455,10 +455,12 @@ the same bytes give the same pixels on every runtime.
       [the guide](../guides/platform-variants.md)
 - [x] `@sdxc/zip`: CRC-32 through `zlib.crc32` on Node and Bun
 - [x] `@sdxc/font`: WOFF inflate and WOFF2 Brotli through `node:zlib` on Node and Bun
-- [ ] `@sdxc/png`: CRC-32, and deflate and inflate through `node:zlib` streams
-- [ ] `@sdxc/pdf`: the deflater, and coalesced writes in `inflateRows`
-- [ ] `@sdxc/crypto`: sync hashes through `node:crypto`, scrypt in browsers
-- [ ] `@sdxc/image`: the slicer's yield
+- [x] `@sdxc/png`: CRC-32, and deflate and inflate through `node:zlib` streams (a `bun` variant
+      inflates through `DecompressionStream`)
+- [x] `@sdxc/pdf`: the deflater, and coalesced writes in `inflateRows`
+- [x] `@sdxc/crypto`: scrypt in browsers
+- [ ] `@sdxc/crypto`: sync hashes through `node:crypto`
+- [x] `@sdxc/image`: the slicer's yield (`scheduler.yield`, `setImmediate` on servers)
 - [x] Step 2: `@sdxc/threads`, tested on Node, Bun, Chromium and workerd
 - [x] Step 3: the shared machinery in `@sdxc/image/thread`, with `@sdxc/jpeg` decoding and
       encoding on it, tested on Node, Bun, Chromium and workerd, and in bundles
@@ -466,9 +468,12 @@ the same bytes give the same pixels on every runtime.
       Chromium and workerd, and in bundles
 - [x] Step 3: raster's recorded `render()`, tested on Node, Bun, Chromium and workerd, and in
       bundles
-- [ ] Step 3: `@sdxc/png` and `@sdxc/webp` on the pool, and a decode piped into an encode
-      without passing through the calling thread
-- [ ] Steps 4–5
+- [x] Step 3: `@sdxc/png` and `@sdxc/webp` on the pool, with every inline WebP encode step
+      yielding within the budget
+- [x] Step 4: `@sdxc/image/resize`, and `resize`, `blur`, `sharpen` and `quantize` on the pool
+- [ ] Step 3: a decode piped into an encode without passing through the calling thread, which
+      needs a transcode call, since a `DecodedImage` can still be read after an encode starts
+- [ ] Step 5: native browser decoding
 
 ## Alternatives Considered
 
