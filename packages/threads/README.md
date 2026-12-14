@@ -690,17 +690,17 @@ Median milliseconds per call, with the 95th percentile in parentheses; lower is 
 
 | Bun 1.4.5                             | @sdxc/threads | piscina 5.4.0 | tinypool 2.2.0 |
 | ------------------------------------- | ------------: | ------------: | -------------: |
-| round trip, no data                   |   0.02 (0.03) |   0.02 (0.03) |    0.02 (0.03) |
-| round trip, 1200×630 RGBA copied      |    0.62 (1.2) |    0.61 (1.3) |     0.60 (1.2) |
-| round trip, 1200×630 RGBA transferred |   0.11 (0.56) |   0.15 (0.73) |    0.13 (0.63) |
-| 64 jobs of 0.5 ms on 4 threads        |    8.6 (10.1) |     8.5 (9.4) |     8.6 (10.0) |
+| round trip, no data                   |   0.01 (0.01) |   0.01 (0.01) |    0.01 (0.01) |
+| round trip, 1200×630 RGBA copied      |   0.47 (0.80) |   0.48 (0.88) |    0.48 (0.82) |
+| round trip, 1200×630 RGBA transferred |   0.13 (0.45) |   0.13 (0.51) |    0.13 (0.48) |
+| 64 jobs of 0.5 ms on 4 threads        |     8.3 (8.4) |     8.3 (8.4) |      8.3 (8.4) |
 
 | Node 26.15.0                          | @sdxc/threads | piscina 5.4.0 | tinypool 2.2.0 |
 | ------------------------------------- | ------------: | ------------: | -------------: |
-| round trip, no data                   |   0.01 (0.02) |   0.02 (0.03) |    0.01 (0.03) |
-| round trip, 1200×630 RGBA copied      |   0.35 (0.78) |    0.61 (1.3) |     0.58 (1.3) |
-| round trip, 1200×630 RGBA transferred |   0.01 (0.03) |   0.01 (0.03) |    0.03 (0.03) |
-| 64 jobs of 0.5 ms on 4 threads        |    8.6 (10.6) |    8.7 (10.9) |      8.5 (9.0) |
+| round trip, no data                   |   0.01 (0.01) |   0.01 (0.01) |    0.01 (0.01) |
+| round trip, 1200×630 RGBA copied      |   0.31 (0.61) |    0.56 (1.1) |     0.51 (1.1) |
+| round trip, 1200×630 RGBA transferred |   0.01 (0.01) |   0.01 (0.01) |    0.01 (0.01) |
+| 64 jobs of 0.5 ms on 4 threads        |     8.3 (8.4) |     8.4 (8.8) |      8.4 (8.5) |
 
 <!-- bench:end -->
 
