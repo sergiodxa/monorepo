@@ -12,5 +12,11 @@
 	},
 	"dependencies": {
 		"@sdxc/result": "workspace:*"
+	},
+	"devDependencies": {
+		"@sdxc/bench": "workspace:*",
+		"uri-template": "2.0.0",
+		"uri-templates": "0.2.0",
+		"url-template": "3.1.1"
 	}
 }

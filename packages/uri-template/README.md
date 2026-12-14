@@ -165,6 +165,61 @@ let url = unwrap(
 );
 ```
 
+## Performance
+
+Expanding and matching templates against the packages people install for RFC 6570: url-template's
+`parseTemplate(template).expand(values)`, uri-templates' `uriTemplates(template).fill(values)` and
+uri-template's `parse(template).expand(values)`.
+
+- **API link**: `https://api.example.com/repos/{owner}/{repo}/issues{?state,labels,sort,direction,per_page,page}`
+  parsed once and expanded with 10,000 sets of values, some undefined, a list among them.
+- **Parse and expand**: the same template parsed again for each of the 10,000 sets, as a client
+  follows a link it reads once.
+- **Every operator**: 31 templates covering all eight operators with strings, lists, associative
+  arrays, `:N` prefixes and `*` explodes, from RFC 6570's examples, expanded 1,000 times.
+- **Explode**: `/catalog{/path*}{?ids*}{&filter*}` with a 50-segment path, 100 ids and a 20-key map.
+- **Non-ASCII**: `/search{?q,lang}` with a phrase in Latin, Greek, Japanese and emoji, percent-encoded
+  as UTF-8.
+- **Match**: the API link's 10,000 URIs read back into variables, against uri-templates'
+  `fromUri(uri, { strict: true })`, the only rival that matches.
+
+Every library writes the same string on every row. They differ from the RFC elsewhere, so the
+inputs avoid those cases:
+
+- url-template encodes the `%` of a percent-encoded variable name (`{?Stra%C3%9Fe}`), writes
+  `?list=` for an empty list or object, which RFC 6570 counts as undefined, and passes the `%` of
+  `%foo` through `{+…}` unencoded, as if one hex digit started an octet.
+- uri-templates and uri-template encode the `%` of an existing octet in a `{+…}` or `{#…}` value
+  (`admin%2F` becomes `admin%252F`), and copy non-ASCII literal text without encoding it.
+- url-template and uri-templates throw on a `:N` prefix that cuts an emoji in half, and
+  uri-template writes half of it; this package counts characters, so the emoji stays whole.
+- uri-templates leaves a `{+…}` value percent-encoded when matching, where this package decodes
+  everything but the reserved characters that expansion passes through as written.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                                         | @sdxc/uri-template | url-template 3.1.1 | uri-templates 0.2.0 | uri-template 2.0.0 |
+| ------------------------------------------------- | -----------------: | -----------------: | ------------------: | -----------------: |
+| expand an API link 10,000 times                   |          3.4 (4.2) |        21.9 (23.0) |           6.2 (7.3) |          4.9 (5.4) |
+| parse and expand 10,000 links                     |          7.9 (9.0) |        22.2 (23.5) |         17.3 (18.7) |        21.2 (22.4) |
+| expand 31 templates of every operator 1,000 times |          5.3 (6.6) |        18.8 (20.1) |           8.0 (9.0) |         9.6 (10.5) |
+| explode 170 list and map items 1,000 times        |          7.0 (8.3) |        17.6 (19.4) |         18.3 (21.1) |          8.9 (9.8) |
+| percent-encode 10,000 non-ASCII queries           |          3.5 (4.2) |         9.9 (10.8) |           3.8 (4.7) |        40.8 (42.8) |
+| match 10,000 URIs                                 |        10.9 (12.3) |                    |         19.3 (21.0) |                    |
+
+| Node 26.15.0                                      | @sdxc/uri-template | url-template 3.1.1 | uri-templates 0.2.0 | uri-template 2.0.0 |
+| ------------------------------------------------- | -----------------: | -----------------: | ------------------: | -----------------: |
+| expand an API link 10,000 times                   |          3.6 (4.3) |        27.7 (28.4) |           7.0 (8.3) |          7.4 (7.8) |
+| parse and expand 10,000 links                     |          9.0 (9.7) |        27.4 (28.0) |         21.5 (25.8) |        27.2 (28.2) |
+| expand 31 templates of every operator 1,000 times |          4.5 (5.6) |        23.4 (26.0) |          9.6 (10.4) |        11.0 (12.2) |
+| explode 170 list and map items 1,000 times        |          8.4 (9.2) |        24.8 (25.7) |         20.5 (22.4) |        11.7 (12.3) |
+| percent-encode 10,000 non-ASCII queries           |          4.2 (4.8) |        11.0 (11.7) |           4.4 (5.3) |        34.3 (35.2) |
+| match 10,000 URIs                                 |        11.0 (12.3) |                    |         21.2 (23.7) |                    |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published,
