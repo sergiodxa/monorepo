@@ -19,7 +19,12 @@
 		"@remix-run/async-context-middleware": "1.0.2",
 		"@remix-run/data-schema": "1.0.2",
 		"@remix-run/fetch-router": "1.1.0",
-		"@sdxc/cli": "workspace:*"
+		"@sdxc/bench": "workspace:*",
+		"@sdxc/cli": "workspace:*",
+		"bowser": "2.15.1",
+		"detect-browser": "5.3.0",
+		"isbot": "5.2.5",
+		"ua-parser-js": "2.0.11"
 	},
 	"peerDependencies": {
 		"@remix-run/async-context-middleware": "^1.0.2",
