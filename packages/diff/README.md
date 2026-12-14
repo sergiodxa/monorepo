@@ -167,27 +167,56 @@ Large files keep their counts for the file list and load their hunks on demand.
 
 ## Performance
 
-Mean time per run against [`diff`](https://www.npmjs.com/package/diff) 9.0.0 (`structuredPatch`
-and `parsePatch`) on the same input, with word ranges off on both sides, on one development
-machine. Absolute times vary between machines; the ratio is what holds.
+Diffing, reading and writing patches against diff (jsdiff) and diff-match-patch, the diff
+packages people install:
 
-| Input                                 | `@sdxc/diff` |   `diff` | Faster by |
-| ------------------------------------- | -----------: | -------: | --------: |
-| 10,000 lines, a few edits             |      0.81 ms |  1.26 ms |      1.5× |
-| 10,000 lines, every 50th line edited  |      4.17 ms |  8.04 ms |      1.9× |
-| 10,000 lines, a 500-line block moved  |      1.32 ms |  57.0 ms |       43× |
-| 3,000 lines, full rewrite             |      0.76 ms |   550 ms |      720× |
-| 200 kB minified one-line file         |    0.0095 ms | 0.053 ms |      5.5× |
-| 1.28 MB, 150-file patch, full parse   |      2.05 ms |  2.80 ms |      1.4× |
-| 1.28 MB, 150-file patch, headers only |      0.86 ms |  2.80 ms |      3.3× |
+- **Line diffs**: two texts into hunks with three lines of context, on a 10,000-line source file
+  with a few edits, with every 50th line edited and with a 500-line block moved, on a 3,000-line
+  full rewrite, and on a 200 kB minified file that is one line. diff runs `structuredPatch`;
+  diff-match-patch runs its line mode (`diff_linesToChars_`, `diff_main`,
+  `diff_charsToLines_`), which answers the edits without hunks or context.
+- **Word ranges**: 1,000 pairs of source lines that differ in one identifier, as the paired
+  lines of a hunk do. diff runs `diffWordsWithSpace` and diff-match-patch runs `diff_main` with
+  `diff_cleanupSemantic`; each answers the same change in its own shape.
+- **Patches**: a 1.3 MB patch of 150 files, as `git show` prints it, read with every hunk line
+  numbered (`parsePatch` then `parseHunks`, against diff's `parsePatch`), and written back
+  (`stringifyPatch`, against diff's `formatPatch`).
 
-The entry weighs about 7 KB gzipped.
+Word ranges are off on the line diffs and the patch reading, since neither rival computes them.
+This package aligns lines the way `git diff --histogram` does and diff runs Myers, so on the
+moved block and the rewrite the two choose different, equally valid hunks. diff drops the
+section heading after `@@` when it reads a patch, so the write row hands both writers hunks
+without one; they then write the same lines, apart from the `index` line this package keeps.
+diff stores each parsed line with its `+`, `-` or space already in front, while this package
+keeps the marker apart as `kind` and adds it back while writing, so diff writes as fast or faster.
 
-Run the benchmarks from a checkout of the repository:
+<!-- bench:start -->
 
-```sh
-vp test bench --run --project packages packages/diff/
-```
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                            |  @sdxc/diff |    diff 9.0.0 | diff-match-patch 1.0.5 |
+| ------------------------------------ | ----------: | ------------: | ---------------------: |
+| 10,000 lines, a few edits            | 0.48 (0.70) |     1.0 (1.5) |              1.9 (2.8) |
+| 10,000 lines, every 50th line edited |   1.5 (1.8) |     7.7 (8.8) |              7.6 (8.6) |
+| 10,000 lines, a 500-line block moved | 0.46 (0.72) |   39.4 (41.9) |              1.5 (2.3) |
+| 3,000 lines, full rewrite            | 0.40 (0.72) | 638.2 (666.0) |          374.1 (398.2) |
+| 200 kB minified one-line file        | 0.01 (0.01) |   0.02 (0.02) |            0.01 (0.01) |
+| word ranges of 1,000 edited lines    | 0.41 (0.70) |    0.91 (1.4) |              2.8 (3.4) |
+| parse a 1.3 MB, 150-file patch       |   1.5 (2.4) |     2.2 (3.0) |                        |
+| write a 1.3 MB, 150-file patch       |  0.67 (1.1) |   0.52 (0.77) |                        |
+
+| Node 26.15.0                         |  @sdxc/diff |    diff 9.0.0 | diff-match-patch 1.0.5 |
+| ------------------------------------ | ----------: | ------------: | ---------------------: |
+| 10,000 lines, a few edits            | 0.64 (0.73) |     1.0 (1.3) |              1.6 (1.8) |
+| 10,000 lines, every 50th line edited |   1.8 (1.9) |     6.4 (7.1) |              2.5 (2.8) |
+| 10,000 lines, a 500-line block moved | 0.62 (0.68) |   30.4 (32.5) |              1.4 (1.7) |
+| 3,000 lines, full rewrite            | 0.43 (0.50) | 417.3 (430.3) |            62.7 (64.5) |
+| 200 kB minified one-line file        | 0.01 (0.01) |   0.04 (0.09) |            0.01 (0.01) |
+| word ranges of 1,000 edited lines    | 0.57 (0.78) |     1.7 (2.1) |              1.3 (1.6) |
+| parse a 1.3 MB, 150-file patch       |   1.4 (2.3) |     1.9 (3.8) |                        |
+| write a 1.3 MB, 150-file patch       |  0.83 (1.4) |   0.82 (0.96) |                        |
+
+<!-- bench:end -->
 
 ## Versioning
 

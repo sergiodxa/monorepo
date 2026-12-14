@@ -11,6 +11,9 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
-		"diff": "9.0.0"
+		"@sdxc/bench": "workspace:*",
+		"@types/diff-match-patch": "1.0.36",
+		"diff": "9.0.0",
+		"diff-match-patch": "1.0.5"
 	}
 }
