@@ -109,6 +109,8 @@ level setting. Nothing throws: an invalid image (a dimension that is not a posit
   writes truecolor
 - `options.text`: `tEXt` entries, such as `{ Software: "My App" }`; keywords are 1–79 Latin-1
   characters, values Latin-1 with no NUL
+- `options.metadata`: `"keep"` copies an RGB ICC profile (`iCCP`) and the Exif block (`eXIf`),
+  without its GPS directory, from a `DecodedImage` source; `"strip"` (default) writes neither
 - `options.signal`, `options.budget`: see above
 
 ### `decode(input: Uint8Array | ReadableStream<Uint8Array>, options?): DecodedImage`

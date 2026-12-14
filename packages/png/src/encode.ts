@@ -9,7 +9,7 @@
 import type { DecodedImage, Image, ImageBand, ImageCodec } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
-import { createSlicer, EncodedImage, ImageError } from "@sdxc/image";
+import { createSlicer, EncodedImage, ImageError, keptMetadata } from "@sdxc/image";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 
 import type { Palette } from "./palette.js";
@@ -17,6 +17,7 @@ import type { PNG } from "./png.js";
 
 import { SIGNATURE, writeChunk } from "./chunks.js";
 import { chooseFilter, filterRow } from "./filters.js";
+import { profileChunk } from "./metadata.js";
 import { countBands } from "./palette.js";
 
 /** What every encode's errors and blob report. */
@@ -125,9 +126,9 @@ async function sourceOf(
 }
 
 /**
- * Runs one encode for `EncodedImage`: the signature, `IHDR` and `tEXt`, then `IDAT`
- * chunks as compressed data comes out, then `IEND`. Rows are filtered on this thread while
- * the platform compresses earlier batches, with a yield whenever the budget is spent.
+ * Runs one encode for `EncodedImage`: the signature, `IHDR`, kept metadata and `tEXt`, then
+ * `IDAT` chunks as compressed data comes out, then `IEND`. Rows are filtered on this thread
+ * while the platform compresses earlier batches, with a yield whenever the budget is spent.
  */
 async function encodeJob(
 	job: EncodedImage.Job,
@@ -146,6 +147,11 @@ async function encodeJob(
 		let message = `options.palette must be a boolean, got ${String(palette)}`;
 		return failure(new ImageError("png", "unsupported", message));
 	}
+	let { metadata } = options;
+	if (metadata !== undefined && metadata !== "strip" && metadata !== "keep") {
+		let message = `options.metadata must be "strip" or "keep", got ${String(metadata)}`;
+		return failure(new ImageError("png", "unsupported", message));
+	}
 	let source = await sourceOf(job, image, alpha);
 	if (isFailure(source)) return source;
 	if (palette !== false && alpha !== "keep") source = await indexed(source.data, job);
@@ -156,11 +162,14 @@ async function encodeJob(
 		let message = `A ${width}×${height} image exceeds the ${MAX_DIMENSION} pixels IHDR records`;
 		return failure(new ImageError("png", "unsupported", message));
 	}
+	let kept = await keptFrom(job, image, metadata);
 	job.write(SIGNATURE);
 	let colors = source.data.palette;
 	job.write(writeChunk("IHDR", header(width, height, channels, colors?.depth)));
+	if (kept.icc) job.write(await profileChunk(kept.icc));
 	if (colors) job.write(writeChunk("PLTE", colors.plte));
 	if (colors?.trns) job.write(writeChunk("tRNS", colors.trns));
+	if (kept.exif) job.write(writeChunk("eXIf", kept.exif));
 	for (let chunk of text.data) job.write(chunk);
 
 	let compressor = new CompressionStream("deflate");
@@ -339,6 +348,20 @@ class DataChunks {
 		this.write(writeChunk("IDAT", this.pending.subarray(0, this.filled)));
 		this.filled = 0;
 	}
+}
+
+/**
+ * The ICC profile and Exif block `metadata: "keep"` copies from a decode's header; nothing
+ * for `"strip"` or an `Image`.
+ */
+async function keptFrom(
+	job: EncodedImage.Job,
+	image: Image | undefined,
+	metadata: PNG.EncodeOptions["metadata"],
+): Promise<{ icc?: Uint8Array; exif?: Uint8Array }> {
+	if (image || metadata !== "keep") return {};
+	let info = await job.info();
+	return isFailure(info) ? {} : keptMetadata(info.data);
 }
 
 /** Whether `value` fits an `IHDR` width or height field. */

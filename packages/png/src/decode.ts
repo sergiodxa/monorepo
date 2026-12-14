@@ -14,10 +14,12 @@ import { createSlicer, DecodedImage, ImageError } from "@sdxc/image";
 import { failure, isFailure, isSuccess, success, wrap } from "@sdxc/result";
 
 import type { Chunk, Pull } from "./chunks.js";
+import type { MetadataChunks } from "./metadata.js";
 import type { Palette, RowWriter, Target } from "./pixels.js";
 
 import { ChunkReader, MAX_DATA_PIECE } from "./chunks.js";
 import { unfilterRow } from "./filters.js";
+import { collectMetadata, readMetadata } from "./metadata.js";
 import { CHANNELS, rowWriter, target } from "./pixels.js";
 
 /** The bit depths each color type allows, keyed by color type. */
@@ -94,14 +96,15 @@ async function decodeFrom(
 	let reader = new ChunkReader(pull);
 	let start = await readUntilData(reader);
 	if (isFailure(start)) return start;
-	let { header, palette, first } = start.data;
+	let { header, palette, first, found } = start.data;
 	let { width, height } = header;
 	if (width * height > MAX_PIXELS) {
 		let message = `A ${width}×${height} image is too large to decode`;
 		return failure(new ImageError("png", "unsupported", message));
 	}
 	let data = new Uint8ClampedArray(width * height * 4);
-	let resumed = await sink?.header(infoOf(header, palette), data);
+	let info: ImageInfo = { ...infoOf(header, palette), ...(await readMetadata(found)) };
+	let resumed = await sink?.header(info, data);
 	if (resumed && isFailure(resumed)) return resumed;
 
 	let inflater = new DecompressionStream("deflate");
@@ -120,12 +123,14 @@ interface Start {
 	header: Header;
 	palette: Palette;
 	first: Uint8Array;
+	/** The `iCCP`, `eXIf` and XMP `iTXt` chunks before the image data. */
+	found: MetadataChunks;
 }
 
 /**
- * Reads `IHDR`, `PLTE` and `tRNS` up to the first piece of image data, refusing an unknown
- * critical chunk on the way. A palette image needs a `PLTE` of 1–256 entries; other color
- * types may carry one as a hint, which is ignored.
+ * Reads `IHDR`, `PLTE`, `tRNS` and the metadata chunks that precede the image data, refusing
+ * an unknown critical chunk on the way. A palette image needs a `PLTE` of 1–256 entries; other
+ * color types may carry one as a hint, which is ignored.
  */
 async function readUntilData(reader: ChunkReader): Promise<Result<Start, ImageError>> {
 	let piece = await reader.next();
@@ -134,6 +139,7 @@ async function readUntilData(reader: ChunkReader): Promise<Result<Start, ImageEr
 	let header = readHeader(chunk);
 	if (isFailure(header)) return header;
 	let palette: Palette = { colors: undefined, transparency: undefined };
+	let found: MetadataChunks = {};
 	for (;;) {
 		piece = await reader.next();
 		if (isFailure(piece)) return piece;
@@ -145,8 +151,9 @@ async function readUntilData(reader: ChunkReader): Promise<Result<Start, ImageEr
 			if (header.data.colorType === 3 && !palette.colors) {
 				return failure(new ImageError("png", "corrupt", "A palette image has no PLTE chunk"));
 			}
-			return success({ header: header.data, palette, first: next.data });
+			return success({ header: header.data, palette, first: next.data, found });
 		}
+		collectMetadata(found, next.type, next.data);
 		let known = readAncillary(next, palette, header.data.colorType);
 		if (isFailure(known)) return known;
 	}

@@ -20,6 +20,15 @@ export namespace PNG {
 		 */
 		alpha?: "auto" | "keep";
 		/**
+		 * `"keep"` copies the ICC profile, when it describes RGB, and the Exif block with its
+		 * GPS directory removed from a `DecodedImage` source's header into `iCCP` and `eXIf`;
+		 * `"strip"` writes neither, so an upload re-encoded by default loses its location and
+		 * camera data. An `Image` in memory carries no metadata to keep.
+		 *
+		 * @default "strip"
+		 */
+		metadata?: "strip" | "keep";
+		/**
 		 * Writes an image of 256 or fewer distinct RGBA values as an indexed PNG (`PLTE`, plus
 		 * `tRNS` for its translucent entries) at 1, 2, 4 or 8 bits per pixel; `false` always
 		 * writes truecolor. `alpha: "keep"` writes RGBA either way.
