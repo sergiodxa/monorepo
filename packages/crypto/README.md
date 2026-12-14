@@ -64,27 +64,6 @@ let sealed = unwrap(await seal(key, "refresh-token")); // "v1.<iv>.<ciphertext>"
 let plaintext = unwrap(await open(key, sealed));
 ```
 
-## Command line
-
-`sdxc-crypto` runs from a terminal or a script through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one:
-
-```sh
-sdxc pkg crypto --help
-```
-
-The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/crypto -p @sdxc/cli -p @remix-run/data-schema sdxc-crypto --help`.
-
-Input is a file path, or stdin when the path is `-` or absent. Keys, TOTP secrets and passwords come from a file, stdin or a named environment variable, never the command line. `--json` prints a machine-readable result; a failed `--verify` or `scrypt verify` exits 1, and bad usage or unreadable input exits 2.
-
-```sh
-sdxc pkg crypto token --no-newline | cf workers secrets update API_KEY
-sdxc pkg crypto hash release.tar.gz --alg sha512
-sdxc pkg crypto hmac body.json --key-env WEBHOOK_SECRET --verify "$SIGNATURE"
-sdxc pkg crypto totp --secret-file totp.txt
-sdxc pkg crypto scrypt hash < password.txt
-sdxc pkg crypto scrypt verify '$scrypt$ln=15,r=8,p=3$…$…' < password.txt
-```
-
 ## API
 
 ### Encoding
@@ -156,9 +135,9 @@ Answers the raw MAC bytes. `options.hash` is `"SHA-1"`, `"SHA-256"` (default), `
 
 Recomputes the MAC and compares it in constant time. A string `signature` is read as hex, and a string that is not hex answers `success(false)`, so a malformed header fails closed.
 
-#### `@sdxc/crypto/sync`: `md5`, `sha1`, `sha256`, `hmac(algorithm, key, data)`
+#### `@sdxc/crypto/sync`: `md5(data)`, `sha1(data)`, `sha256(data)`, `hmac(algorithm: SyncAlgorithm, key, data)`
 
-The same digests returned as `Bytes` at once, for code that cannot await, such as a template filter, plus MD5 and SHA-1 for formats that still name them. `algorithm` is `"md5"`, `"sha1"` or `"sha256"`.
+The same digests returned as `Bytes` at once, computed in JavaScript, for code that cannot await, such as a template filter, plus MD5 and SHA-1 for formats that still name them. `SyncAlgorithm` is `"md5"`, `"sha1"` or `"sha256"`.
 
 ```typescript
 import { Hex } from "@sdxc/crypto/encoding";
@@ -250,9 +229,37 @@ Encrypts a string into an envelope. Sealing the same value twice gives different
 
 Decrypts an envelope. Fails with `InvalidEnvelopeError` for a malformed or unknown-version envelope, and `DecryptionError` for a wrong key or tampered ciphertext alike.
 
+### Command line
+
+`sdxc-crypto` runs from a terminal or a script through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which uses the version your project installs or caches the published one:
+
+```sh
+sdxc pkg crypto --help
+```
+
+The command line runs on `@sdxc/cli` and `@remix-run/data-schema`, optional peers a library install leaves out; without the kit, name them for npx: `npx -p @sdxc/crypto -p @sdxc/cli -p @remix-run/data-schema sdxc-crypto --help`.
+
+Input is a file path, or stdin when the path is `-` or absent. Keys, TOTP secrets and passwords come from a file, stdin or a named environment variable, never the command line; a key or secret file drops one trailing newline. Every command exits 0 when it succeeds, 1 when `hmac --verify` or `scrypt verify` finds a mismatch, and 2 on bad usage or unreadable input.
+
+- `token`: prints a random base64url secret. `--bytes N` of entropy (default `32`), `--prefix` joined with `_`, and `--no-newline` to print the token alone.
+- `hash [input]`: prints a digest. `--alg sha256|sha384|sha512` (default `sha256`), `--encoding hex|base64|base64url` (default `hex`), `--json`.
+- `hmac [input]`: prints an HMAC under a key from `--key-file <path>` or `--key-env <NAME>`. `--alg SHA-1|SHA-256|SHA-384|SHA-512` (default `SHA-256`), `--verify <hex>` to check a signature instead, `--encoding`, `--json`.
+- `totp`: prints the current code for a base32 secret from `--secret-file <path>` or `--secret-env <NAME>`. `--digits N` (default `6`), `--step <seconds>` (default `30`), `--algorithm SHA-1|SHA-256|SHA-512` (default `SHA-1`), `--at <date-time>` for another moment, `--json`.
+- `scrypt hash`: hashes a password piped on stdin, or typed at a terminal, into a `$scrypt$` string.
+- `scrypt verify <stored>`: checks a password from stdin against a stored hash, quoted in single quotes; `--json`.
+
+```sh
+sdxc pkg crypto token --no-newline | cf workers secrets update API_KEY
+sdxc pkg crypto hash release.tar.gz --alg sha512
+sdxc pkg crypto hmac body.json --key-env WEBHOOK_SECRET --verify "$SIGNATURE"
+sdxc pkg crypto totp --secret-file totp.txt
+sdxc pkg crypto scrypt hash < password.txt
+sdxc pkg crypto scrypt verify '$scrypt$ln=15,r=8,p=3$…$…' < password.txt
+```
+
 ### Errors
 
-Every failure extends `CryptoError`, so one `instanceof` check covers the package.
+Every failure extends `CryptoError`, so one `instanceof` check covers the package. Messages never carry the input, key or ciphertext, so an error is safe to log. Each subclass takes the fixed description it reports: `new InvalidEncodingError(encoding)`, `new MalformedHashError(reason)`, `new UnsupportedAlgorithmError(algorithm)`, `new InvalidKeyError(reason)`, `new InvalidEnvelopeError(reason)` and `new DecryptionError()`.
 
 | Error                       | When                                                       |
 | --------------------------- | ---------------------------------------------------------- |
@@ -289,6 +296,62 @@ The `hash` option and its allowed names.
 #### `totp.SecretOptions`, `totp.CodeOptions`, `totp.VerifyOptions`, `totp.UriOptions`, `totp.Algorithm`
 
 The option objects of each `totp` function, and the allowed hash names.
+
+## Pattern: Hash And Verify A Password
+
+Hash at signup and store the string as is; at login, compare against it. A wrong password is a plain `false`, and only a stored value in another format is an error.
+
+```typescript
+import { password } from "@sdxc/crypto";
+import { isFailure } from "@sdxc/result";
+
+async function signUp(email: string, secret: string) {
+	let hashed = await password.hash(secret);
+	if (isFailure(hashed)) return new Response(null, { status: 500 });
+	await createUser({ email, passwordHash: hashed.data });
+	return new Response(null, { status: 201 });
+}
+
+async function logIn(email: string, secret: string) {
+	let user = await findUserByEmail(email);
+	if (!user) return new Response(null, { status: 401 });
+	let valid = await password.verify(user.passwordHash, secret);
+	if (isFailure(valid) || !valid.data) return new Response(null, { status: 401 });
+	return new Response(null, { status: 204 });
+}
+```
+
+## Pattern: Sign And Verify A Token
+
+An HMAC over a base64url payload makes a compact token a server can hand out and check later without storing it. `hmac.verify` compares in constant time.
+
+```typescript
+import { Base64Url, hmac } from "@sdxc/crypto";
+import { isFailure, unwrap } from "@sdxc/result";
+
+interface Claims {
+	sub: string;
+	exp: number;
+}
+
+async function signToken(secret: string, claims: Claims): Promise<string> {
+	let payload = Base64Url.encode(JSON.stringify(claims));
+	let signature = unwrap(await hmac.sign(secret, payload));
+	return `${payload}.${Base64Url.encode(signature)}`;
+}
+
+async function verifyToken(secret: string, token: string): Promise<Claims | null> {
+	let [payload = "", signature = ""] = token.split(".");
+	let mac = Base64Url.decode(signature);
+	if (isFailure(mac)) return null;
+	let valid = await hmac.verify(secret, payload, mac.data);
+	if (isFailure(valid) || !valid.data) return null;
+	let json = Base64Url.decode(payload);
+	if (isFailure(json)) return null;
+	let claims = JSON.parse(new TextDecoder().decode(json.data)) as Claims;
+	return claims.exp > Date.now() / 1000 ? claims : null;
+}
+```
 
 ## Pattern: Upgrade Password Hashes On Login
 
@@ -391,6 +454,13 @@ let publicKeyPem = unwrap(Pem.encode(spki, "PUBLIC KEY"));
 let der = unwrap(Pem.decode(publicKeyPem, "PUBLIC KEY"));
 let publicKey = await crypto.subtle.importKey("spki", der, algorithm, false, ["verify"]);
 ```
+
+## Performance
+
+Hashing one password at this package's scrypt policy (`N = 2^15, r = 8, p = 3`, a 32-byte key) against `node:crypto`'s `scrypt`, scrypt-js and `@noble/hashes`, and SHA-256 against `node:crypto`'s `createHash` and `@noble/hashes`. The `@sdxc/crypto in browsers` column is the Web Crypto scrypt a browser resolves; Node, Bun and Workers run the native one. The cases are in `bench/cases.ts`.
+
+<!-- bench:start -->
+<!-- bench:end -->
 
 ## Versioning
 
