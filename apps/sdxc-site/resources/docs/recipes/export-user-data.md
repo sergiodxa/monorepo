@@ -68,7 +68,7 @@ export default createJobHandler(jobs.exports.build, async (ctx) => {
 	if (isFailure(bytes))
 		return ctx.retry({ delay: "5 minutes", cause: bytes.error });
 
-	let file = new File([bytes.data.slice()], `${account.slug}-export.zip`, {
+	let file = new File([bytes.data], `${account.slug}-export.zip`, {
 		type: "application/zip",
 	});
 	await accountExports().set(`exports/${account.id}.zip`, file);

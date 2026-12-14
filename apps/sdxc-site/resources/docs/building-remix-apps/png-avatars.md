@@ -155,7 +155,7 @@ export default createAction(routes.account.avatar, async (ctx) => {
 		ctx.log.fail(bytes.error);
 		return internalServerError("The avatar could not be saved.");
 	}
-	let file = new File([bytes.data.slice()], `${ctx.user.id}.png`, {
+	let file = new File([bytes.data], `${ctx.user.id}.png`, {
 		type: "image/png",
 	});
 	await avatars().set(`avatars/${ctx.user.id}.png`, file);
@@ -209,7 +209,7 @@ const COLORS = [
 
 export async function identicon(
 	seed: string,
-): Promise<Result<Uint8Array, CryptoError | ImageError>> {
+): Promise<Result<Uint8Array<ArrayBuffer>, CryptoError | ImageError>> {
 	let digest = await sha256(seed);
 	if (isFailure(digest)) return digest;
 	let bits = digest.data;
@@ -273,7 +273,7 @@ export default createAction(routes.avatar, async (ctx) => {
 	let placeholder = await identicon(id);
 	if (isFailure(placeholder))
 		return internalServerError("The avatar could not be drawn.");
-	return new Response(placeholder.data.slice(), { headers: HEADERS });
+	return new Response(placeholder.data, { headers: HEADERS });
 });
 ```
 

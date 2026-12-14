@@ -80,10 +80,7 @@ export default createJobHandler(jobs.avatars.copy, async (ctx) => {
 	let bytes = await encode(cropSquare(image.data)).bytes();
 	if (isFailure(bytes)) return ctx.exit(bytes.error.code);
 	let key = `avatars/${ctx.input.userId}.png`;
-	await avatars().set(
-		key,
-		new File([bytes.data.slice()], key, { type: "image/png" }),
-	);
+	await avatars().set(key, new File([bytes.data], key, { type: "image/png" }));
 });
 ```
 

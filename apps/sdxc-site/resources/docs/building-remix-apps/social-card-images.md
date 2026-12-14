@@ -166,7 +166,7 @@ const TEXT_WIDTH = 1040;
 export async function drawCard(
 	content: CardContent,
 	fonts: CardFonts,
-): Promise<Result<Uint8Array, ImageError>> {
+): Promise<Result<Uint8Array<ArrayBuffer>, ImageError>> {
 	let { width, height } = CARD_SIZE;
 	let canvas = new Canvas(width, height);
 
@@ -415,7 +415,7 @@ export default createAction(routes.postCard, async (ctx) => {
 		ctx.log.fail(bytes.error, { slug });
 		return new Response("The card could not be encoded", { status: 500 });
 	}
-	let card = new File([bytes.data.slice()], `${hash.data}.png`, {
+	let card = new File([bytes.data], `${hash.data}.png`, {
 		type: "image/png",
 	});
 	waitUntil(storage.set(key, card));
