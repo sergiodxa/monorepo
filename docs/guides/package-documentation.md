@@ -108,7 +108,7 @@ A package whose `bench/cases.ts` exports a `SUITE` for `bun run bench:images` ca
 any setting that differs between them), then the generated table between
 `<!-- bench:start -->` and `<!-- bench:end -->` markers. The generated block opens with the
 sentence on the machine, the runtimes and the method, so never edit inside the markers; rerun
-the command instead.
+the command instead. [Package Benchmarks](./package-benchmarks.md) covers writing the suite.
 
 ### Versioning
 
