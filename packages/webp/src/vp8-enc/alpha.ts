@@ -1,6 +1,6 @@
 /**
  * The `ALPH` chunk of a lossy WebP: the alpha plane, optionally reduced to fewer levels,
- * filtered by the predictor that leaves the least entropy, and compressed as the green
+ * filtered by the predictor whose trial compression is smallest, and compressed as the green
  * channel of a header-less VP8L stream.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -49,18 +49,6 @@ function applyFilter(plane: Uint8Array, filter: number, width: number, height: n
 	return out;
 }
 
-/** The Shannon entropy of `bytes`, in bits per byte. */
-function entropy(bytes: Uint8Array): number {
-	let counts = new Uint32Array(256);
-	for (let index = 0; index < bytes.length; index++) {
-		let value = bytes[index] as number;
-		counts[value] = (counts[value] as number) + 1;
-	}
-	let bits = 0;
-	for (let count of counts) if (count > 0) bits -= count * Math.log2(count / bytes.length);
-	return bits / bytes.length;
-}
-
 /**
  * `plane` reduced to `levels` values by k-means over its histogram, the lowest and highest
  * values kept exact so fully transparent and opaque pixels stay so.
@@ -105,6 +93,30 @@ function reduceLevels(plane: Uint8Array, levels: number): Uint8Array {
 }
 
 /**
+ * The effort from which each filter is tried by compressing with it at effort 0; below it the
+ * plane goes unfiltered, which the lossless coder's own prediction usually beats filters at.
+ */
+const TRIAL_EFFORT = 2;
+
+/**
+ * `plane`, one byte per pixel, as a header-less VP8L stream with each byte in the green channel.
+ *
+ * @yields Units of work done
+ */
+function* compress(
+	plane: Uint8Array,
+	width: number,
+	height: number,
+	effort: number,
+): Generator<number, Uint8Array> {
+	let pixels = new Uint32Array(plane.length);
+	for (let index = 0; index < plane.length; index++) {
+		pixels[index] = ((plane[index] as number) << 8) | 0xff000000;
+	}
+	return yield* encodeLossless(pixels, width, height, effort, false);
+}
+
+/**
  * The `ALPH` payload for `image`'s alpha at `quality` 0–100: 100 keeps it exact, lower values
  * keep 2 to 256 levels, which compress better on soft edges.
  *
@@ -123,22 +135,17 @@ export function* encodeAlpha(
 	if (reduced) plane = reduceLevels(plane, levels);
 	yield plane.length >> 2;
 	let filter = NONE;
-	let filtered = plane;
-	let best = entropy(plane);
-	for (let candidate of [HORIZONTAL, VERTICAL, GRADIENT]) {
-		let trial = applyFilter(plane, candidate, width, height);
-		let bits = entropy(trial);
-		if (bits < best) {
-			best = bits;
-			filter = candidate;
-			filtered = trial;
+	if (effort >= TRIAL_EFFORT) {
+		let smallest = Infinity;
+		for (let candidate of [NONE, HORIZONTAL, VERTICAL, GRADIENT]) {
+			let trial = yield* compress(applyFilter(plane, candidate, width, height), width, height, 0);
+			if (trial.length < smallest) {
+				smallest = trial.length;
+				filter = candidate;
+			}
 		}
 	}
-	yield plane.length >> 1;
-	let pixels = new Uint32Array(plane.length);
-	for (let index = 0; index < plane.length; index++)
-		pixels[index] = (filtered[index] as number) << 8;
-	let stream = yield* encodeLossless(pixels, width, height, effort, false);
+	let stream = yield* compress(applyFilter(plane, filter, width, height), width, height, effort);
 	let payload = new Uint8Array(1 + stream.length);
 	payload[0] = 1 | (filter << 2) | ((reduced ? 1 : 0) << 4);
 	payload.set(stream, 1);
