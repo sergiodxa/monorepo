@@ -13,6 +13,7 @@ import { failure, success } from "@sdxc/result";
 import type { SF } from "./types.js";
 
 import { decodeBase64 } from "./base64.js";
+import { CHAR_CLASS, DIGIT, KEY_CHAR, KEY_START, TOKEN_CHAR, TOKEN_START } from "./chars.js";
 import { StructuredFieldParseError } from "./errors.js";
 import { Decimal, DisplayString, Token } from "./values.js";
 
@@ -22,29 +23,33 @@ const FAILED: unique symbol = Symbol("failed");
 /** A step's outcome. */
 type Step<T> = T | typeof FAILED;
 
-/** Characters a Token may continue with: `tchar`, `:` and `/`. */
-const TOKEN_CHAR = /^[!#$%&'*+\-.^_`|~0-9A-Za-z:/]$/;
-
-/** Characters a key may continue with. */
-const KEY_CHAR = /^[a-z0-9_\-.*]$/;
+/** Anything outside visible ASCII and space, which a field value may not carry. */
+const NON_ASCII = /[^\x20-\x7e\t]/;
 
 /** Characters a Byte Sequence's base64 content may use. */
 const BASE64_CONTENT = /^[A-Za-z0-9+/=]*$/;
 
-/** Anything outside visible ASCII and space, which a field value may not carry. */
-const NON_ASCII = /[^\x20-\x7e\t]/;
-
-/** Lowercase hex digits, the only form a Display String's percent-escapes may take. */
-const LOWER_HEX = /^[0-9a-f]{2}$/;
-
 /** Decodes a Display String's octets, refusing invalid UTF-8 and keeping a leading BOM. */
 const UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+/** Each lowercase hex digit's value, and -1 for every other ASCII character. */
+const LOWER_HEX_VALUE: Int8Array = buildHexValues();
+
+/**
+ * @returns The table behind `LOWER_HEX_VALUE`
+ */
+function buildHexValues(): Int8Array {
+	let table = new Int8Array(128).fill(-1);
+	for (let index = 0; index < 16; index++) table["0123456789abcdef".charCodeAt(index)] = index;
+	return table;
+}
 
 /**
  * The parser's position in the field value, and the first failure it met.
  */
 class Cursor {
 	readonly text: string;
+	readonly length: number;
 	position = 0;
 	error: StructuredFieldParseError | null = null;
 
@@ -53,33 +58,23 @@ class Cursor {
 	 */
 	constructor(text: string) {
 		this.text = text;
+		this.length = text.length;
 	}
 
-	/** @returns The next character without consuming it, `""` at the end */
-	peek(): string {
-		return this.text.charAt(this.position);
-	}
-
-	/** @returns The next character, consumed, `""` at the end */
-	next(): string {
-		let char = this.text.charAt(this.position);
-		this.position++;
-		return char;
-	}
-
-	/** @returns Whether every character has been consumed */
-	get done(): boolean {
-		return this.position >= this.text.length;
+	/** @returns The next character's code without consuming it, `NaN` at the end */
+	peek(): number {
+		return this.text.charCodeAt(this.position);
 	}
 
 	/** Skips spaces, the only whitespace allowed between most tokens. */
 	skipSpaces(): void {
-		while (this.peek() === " ") this.position++;
+		while (this.text.charCodeAt(this.position) === 0x20) this.position++;
 	}
 
 	/** Skips optional whitespace (spaces and tabs), allowed around List and Dictionary commas. */
 	skipOWS(): void {
-		while (this.peek() === " " || this.peek() === "\t") this.position++;
+		let code = this.text.charCodeAt(this.position);
+		while (code === 0x20 || code === 0x09) code = this.text.charCodeAt(++this.position);
 	}
 
 	/**
@@ -121,13 +116,36 @@ export function parseField<Type extends SF.FieldType>(
 
 	if (value !== FAILED) {
 		cursor.skipSpaces();
-		if (!cursor.done) value = cursor.fail("Unexpected character after the field value");
+		if (cursor.position < cursor.length) {
+			value = cursor.fail("Unexpected character after the field value");
+		}
 	}
 
 	if (value === FAILED) {
 		return failure(cursor.error ?? new StructuredFieldParseError("Invalid field", cursor.position));
 	}
 	return success(value as SF.ValueOf[Type]);
+}
+
+/**
+ * Consumes the `,` between two List or Dictionary members and the whitespace around it.
+ *
+ * @param cursor - The parser state, just past a member
+ * @param kind - `List` or `Dictionary`, for the failure message
+ * @returns Whether another member follows; `false` with the cursor at the end, or the
+ *   failure marker
+ */
+function parseSeparator(cursor: Cursor, kind: string): Step<boolean> {
+	cursor.skipOWS();
+	if (cursor.position >= cursor.length) return false;
+	if (cursor.text.charCodeAt(cursor.position++) !== 0x2c) {
+		return cursor.fail(`Expected \`,\` between ${kind} members`);
+	}
+	cursor.skipOWS();
+	if (cursor.position >= cursor.length) {
+		return cursor.fail(`Trailing \`,\` after the last ${kind} member`);
+	}
+	return true;
 }
 
 /**
@@ -138,16 +156,13 @@ export function parseField<Type extends SF.FieldType>(
  */
 function parseList(cursor: Cursor): Step<SF.List> {
 	let members: SF.List = [];
-	while (!cursor.done) {
+	while (cursor.position < cursor.length) {
 		let member = parseMember(cursor);
 		if (member === FAILED) return FAILED;
 		members.push(member);
 
-		cursor.skipOWS();
-		if (cursor.done) return members;
-		if (cursor.next() !== ",") return cursor.fail("Expected `,` between List members");
-		cursor.skipOWS();
-		if (cursor.done) return cursor.fail("Trailing `,` after the last List member");
+		let more = parseSeparator(cursor, "List");
+		if (more !== true) return more === false ? members : FAILED;
 	}
 	return members;
 }
@@ -162,13 +177,13 @@ function parseList(cursor: Cursor): Step<SF.List> {
  */
 function parseDictionary(cursor: Cursor): Step<SF.Dictionary> {
 	let dictionary: SF.Dictionary = Object.create(null);
-	while (!cursor.done) {
+	while (cursor.position < cursor.length) {
 		let key = parseKey(cursor);
 		if (key === FAILED) return FAILED;
 
 		let member: Step<SF.Member>;
-		if (cursor.peek() === "=") {
-			cursor.next();
+		if (cursor.peek() === 0x3d) {
+			cursor.position++;
 			member = parseMember(cursor);
 		} else {
 			let params = parseParameters(cursor);
@@ -177,11 +192,8 @@ function parseDictionary(cursor: Cursor): Step<SF.Dictionary> {
 		if (member === FAILED) return FAILED;
 		dictionary[key] = member;
 
-		cursor.skipOWS();
-		if (cursor.done) return dictionary;
-		if (cursor.next() !== ",") return cursor.fail("Expected `,` between Dictionary members");
-		cursor.skipOWS();
-		if (cursor.done) return cursor.fail("Trailing `,` after the last Dictionary member");
+		let more = parseSeparator(cursor, "Dictionary");
+		if (more !== true) return more === false ? dictionary : FAILED;
 	}
 	return dictionary;
 }
@@ -193,7 +205,7 @@ function parseDictionary(cursor: Cursor): Step<SF.Dictionary> {
  * @returns The member
  */
 function parseMember(cursor: Cursor): Step<SF.Member> {
-	return cursor.peek() === "(" ? parseInnerList(cursor) : parseItem(cursor);
+	return cursor.peek() === 0x28 ? parseInnerList(cursor) : parseItem(cursor);
 }
 
 /**
@@ -204,12 +216,12 @@ function parseMember(cursor: Cursor): Step<SF.Member> {
  * @returns The Inner List
  */
 function parseInnerList(cursor: Cursor): Step<SF.InnerList> {
-	cursor.next();
+	cursor.position++;
 	let items: SF.Item[] = [];
-	while (!cursor.done) {
+	while (cursor.position < cursor.length) {
 		cursor.skipSpaces();
-		if (cursor.peek() === ")") {
-			cursor.next();
+		if (cursor.peek() === 0x29) {
+			cursor.position++;
 			let params = parseParameters(cursor);
 			if (params === FAILED) return FAILED;
 			return { items, params };
@@ -220,7 +232,9 @@ function parseInnerList(cursor: Cursor): Step<SF.InnerList> {
 		items.push(item);
 
 		let after = cursor.peek();
-		if (after !== " " && after !== ")") return cursor.fail("Expected a space or `)` in Inner List");
+		if (after !== 0x20 && after !== 0x29) {
+			return cursor.fail("Expected a space or `)` in Inner List");
+		}
 	}
 	return cursor.fail("Inner List is missing its closing `)`");
 }
@@ -248,15 +262,15 @@ function parseItem(cursor: Cursor): Step<SF.Item> {
  */
 function parseParameters(cursor: Cursor): Step<SF.Parameters> {
 	let params: SF.Parameters = Object.create(null);
-	while (cursor.peek() === ";") {
-		cursor.next();
+	while (cursor.peek() === 0x3b) {
+		cursor.position++;
 		cursor.skipSpaces();
 		let key = parseKey(cursor);
 		if (key === FAILED) return FAILED;
 
 		let value: Step<SF.BareItem> = true;
-		if (cursor.peek() === "=") {
-			cursor.next();
+		if (cursor.peek() === 0x3d) {
+			cursor.position++;
 			value = parseBareItem(cursor);
 			if (value === FAILED) return FAILED;
 		}
@@ -273,11 +287,15 @@ function parseParameters(cursor: Cursor): Step<SF.Parameters> {
  * @returns The key
  */
 function parseKey(cursor: Cursor): Step<string> {
-	let first = cursor.peek();
-	if (!/^[a-z*]$/.test(first)) return cursor.fail("Key must start with a lowercase letter or `*`");
+	let text = cursor.text;
 	let start = cursor.position;
-	while (KEY_CHAR.test(cursor.peek())) cursor.position++;
-	return cursor.text.slice(start, cursor.position);
+	if (!(CHAR_CLASS[text.charCodeAt(start)]! & KEY_START)) {
+		return cursor.fail("Key must start with a lowercase letter or `*`");
+	}
+	let end = start + 1;
+	while (CHAR_CLASS[text.charCodeAt(end)]! & KEY_CHAR) end++;
+	cursor.position = end;
+	return text.slice(start, end);
 }
 
 /**
@@ -287,83 +305,109 @@ function parseKey(cursor: Cursor): Step<string> {
  * @returns The bare item
  */
 function parseBareItem(cursor: Cursor): Step<SF.BareItem> {
-	let char = cursor.peek();
-	if (char === "-" || /^[0-9]$/.test(char)) return parseNumber(cursor);
-	if (char === '"') return parseString(cursor);
-	if (char === "*" || /^[A-Za-z]$/.test(char)) return parseToken(cursor);
-	if (char === ":") return parseByteSequence(cursor);
-	if (char === "?") return parseBoolean(cursor);
-	if (char === "@") return parseDate(cursor);
-	if (char === "%") return parseDisplayString(cursor);
+	let code = cursor.peek();
+	if (code === 0x2d || CHAR_CLASS[code]! & DIGIT) return parseNumber(cursor);
+	if (code === 0x22) return parseString(cursor);
+	if (CHAR_CLASS[code]! & TOKEN_START) return parseToken(cursor);
+	if (code === 0x3a) return parseByteSequence(cursor);
+	if (code === 0x3f) return parseBoolean(cursor);
+	if (code === 0x40) return parseDate(cursor);
+	if (code === 0x25) return parseDisplayString(cursor);
 	return cursor.fail("Expected a bare item");
 }
 
 /**
  * Parses an Integer or Decimal (section 4.2.4): at most 15 digits for an Integer, at most
- * 12 integer and 3 fractional digits for a Decimal. Negative zero reads as zero.
+ * 12 integer and 3 fractional digits for a Decimal. Negative zero reads as zero. An
+ * Integer accumulates exactly, since fifteen digits stay below 2^53.
  *
  * @param cursor - The parser state
  * @returns A `number` for an Integer, a `Decimal` for a Decimal
  */
 function parseNumber(cursor: Cursor): Step<number | Decimal> {
+	let text = cursor.text;
 	let sign = 1;
-	if (cursor.peek() === "-") {
-		cursor.next();
+	if (text.charCodeAt(cursor.position) === 0x2d) {
+		cursor.position++;
 		sign = -1;
 	}
-	if (!/^[0-9]$/.test(cursor.peek())) return cursor.fail("Expected a digit");
+	let start = cursor.position;
+	if (!(CHAR_CLASS[text.charCodeAt(start)]! & DIGIT)) return cursor.fail("Expected a digit");
 
-	let digits = "";
-	let isDecimal = false;
-	while (!cursor.done) {
-		let char = cursor.peek();
-		if (/^[0-9]$/.test(char)) {
-			digits += char;
-		} else if (!isDecimal && char === ".") {
-			if (digits.length > 12) return cursor.fail("Decimal has more than 12 integer digits");
-			digits += char;
-			isDecimal = true;
-		} else {
-			break;
+	let integer = 0;
+	let position = start;
+	let code = text.charCodeAt(position);
+	while (CHAR_CLASS[code]! & DIGIT) {
+		integer = integer * 10 + (code - 0x30);
+		position++;
+		if (position - start > 15) {
+			cursor.position = position;
+			return cursor.fail("Integer has more than 15 digits");
 		}
-		cursor.next();
-		if (!isDecimal && digits.length > 15) return cursor.fail("Integer has more than 15 digits");
-		if (isDecimal && digits.length > 16) return cursor.fail("Decimal has too many digits");
+		code = text.charCodeAt(position);
+	}
+	if (code !== 0x2e) {
+		cursor.position = position;
+		return sign * integer + 0;
 	}
 
-	if (!isDecimal) return sign * Number(digits) + 0;
-	if (digits.endsWith(".")) return cursor.fail("Decimal ends with `.`");
-	if (digits.length - digits.indexOf(".") - 1 > 3) {
-		return cursor.fail("Decimal has more than 3 fractional digits");
+	if (position - start > 12) {
+		cursor.position = position;
+		return cursor.fail("Decimal has more than 12 integer digits");
 	}
-	return new Decimal(sign * Number(digits) + 0);
+	let dot = position;
+	position++;
+	while (CHAR_CLASS[text.charCodeAt(position)]! & DIGIT) {
+		position++;
+		if (position - start > 16) {
+			cursor.position = position;
+			return cursor.fail("Decimal has too many digits");
+		}
+	}
+	cursor.position = position;
+	if (position === dot + 1) return cursor.fail("Decimal ends with `.`");
+	if (position - dot - 1 > 3) return cursor.fail("Decimal has more than 3 fractional digits");
+	return new Decimal(sign * Number(text.slice(start, position)) + 0);
 }
 
 /**
  * Parses a String (section 4.2.5): visible ASCII and space between double quotes, with
- * only `"` and `\` escaped.
+ * only `"` and `\` escaped. Runs without escapes are sliced from the field whole.
  *
  * @param cursor - The parser state
  * @returns The unescaped string
  */
 function parseString(cursor: Cursor): Step<string> {
-	cursor.next();
+	let text = cursor.text;
+	let length = cursor.length;
+	let position = cursor.position + 1;
+	let runStart = position;
 	let output = "";
-	while (!cursor.done) {
-		let char = cursor.next();
-		if (char === "\\") {
-			if (cursor.done) return cursor.fail("String ends inside an escape");
-			let escaped = cursor.next();
-			if (escaped !== '"' && escaped !== "\\") return cursor.fail("Invalid escape in String");
-			output += escaped;
-		} else if (char === '"') {
-			return output;
-		} else if (char < " " || char > "~") {
+	while (position < length) {
+		let code = text.charCodeAt(position++);
+		if (code === 0x22) {
+			cursor.position = position;
+			return output + text.slice(runStart, position - 1);
+		}
+		if (code === 0x5c) {
+			output += text.slice(runStart, position - 1);
+			if (position >= length) {
+				cursor.position = position;
+				return cursor.fail("String ends inside an escape");
+			}
+			let escaped = text.charCodeAt(position++);
+			if (escaped !== 0x22 && escaped !== 0x5c) {
+				cursor.position = position;
+				return cursor.fail("Invalid escape in String");
+			}
+			output += escaped === 0x22 ? '"' : "\\";
+			runStart = position;
+		} else if (code < 0x20 || code > 0x7e) {
+			cursor.position = position;
 			return cursor.fail("String contains a character outside visible ASCII");
-		} else {
-			output += char;
 		}
 	}
+	cursor.position = position;
 	return cursor.fail('String is missing its closing `"`');
 }
 
@@ -374,10 +418,12 @@ function parseString(cursor: Cursor): Step<string> {
  * @returns The Token
  */
 function parseToken(cursor: Cursor): Step<Token> {
+	let text = cursor.text;
 	let start = cursor.position;
-	cursor.next();
-	while (TOKEN_CHAR.test(cursor.peek())) cursor.position++;
-	return new Token(cursor.text.slice(start, cursor.position));
+	let end = start + 1;
+	while (CHAR_CLASS[text.charCodeAt(end)]! & TOKEN_CHAR) end++;
+	cursor.position = end;
+	return new Token(text.slice(start, end));
 }
 
 /**
@@ -387,7 +433,7 @@ function parseToken(cursor: Cursor): Step<Token> {
  * @returns The bytes
  */
 function parseByteSequence(cursor: Cursor): Step<Uint8Array> {
-	cursor.next();
+	cursor.position++;
 	let end = cursor.text.indexOf(":", cursor.position);
 	if (end === -1) return cursor.fail("Byte Sequence is missing its closing `:`");
 	let content = cursor.text.slice(cursor.position, end);
@@ -405,11 +451,11 @@ function parseByteSequence(cursor: Cursor): Step<Uint8Array> {
  * @returns The Boolean
  */
 function parseBoolean(cursor: Cursor): Step<boolean> {
-	cursor.next();
-	let char = cursor.next();
-	if (char === "1") return true;
-	if (char === "0") return false;
-	cursor.position--;
+	let code = cursor.text.charCodeAt(++cursor.position);
+	if (code === 0x31 || code === 0x30) {
+		cursor.position++;
+		return code === 0x31;
+	}
 	return cursor.fail("Boolean must be `?1` or `?0`");
 }
 
@@ -421,7 +467,7 @@ function parseBoolean(cursor: Cursor): Step<boolean> {
  * @returns The Date
  */
 function parseDate(cursor: Cursor): Step<Date> {
-	cursor.next();
+	cursor.position++;
 	let seconds = parseNumber(cursor);
 	if (seconds === FAILED) return FAILED;
 	if (typeof seconds !== "number") return cursor.fail("Date must be an Integer");
@@ -438,27 +484,40 @@ function parseDate(cursor: Cursor): Step<Date> {
  * @returns The Display String
  */
 function parseDisplayString(cursor: Cursor): Step<DisplayString> {
-	cursor.next();
-	if (cursor.next() !== '"') return cursor.fail('Display String must start with `%"`');
-	let octets: number[] = [];
-	while (!cursor.done) {
-		let char = cursor.next();
-		if (char < " " || char > "~") {
+	let text = cursor.text;
+	let length = cursor.length;
+	let position = cursor.position + 2;
+	if (text.charCodeAt(position - 1) !== 0x22) {
+		cursor.position = position;
+		return cursor.fail('Display String must start with `%"`');
+	}
+	let octets = new Uint8Array(Math.max(length - position, 0));
+	let count = 0;
+	while (position < length) {
+		let code = text.charCodeAt(position++);
+		if (code < 0x20 || code > 0x7e) {
+			cursor.position = position;
 			return cursor.fail("Display String contains a character outside visible ASCII");
 		}
-		if (char === "%") {
-			let hex = cursor.text.slice(cursor.position, cursor.position + 2);
-			if (!LOWER_HEX.test(hex)) return cursor.fail("Display String escape must be lowercase hex");
-			octets.push(Number.parseInt(hex, 16));
-			cursor.position += 2;
-		} else if (char === '"') {
-			let text = decodeUtf8(new Uint8Array(octets));
-			if (text === null) return cursor.fail("Display String is not valid UTF-8");
-			return new DisplayString(text);
+		if (code === 0x25) {
+			let high = LOWER_HEX_VALUE[text.charCodeAt(position)]!;
+			let low = LOWER_HEX_VALUE[text.charCodeAt(position + 1)]!;
+			if (!(high >= 0 && low >= 0)) {
+				cursor.position = position;
+				return cursor.fail("Display String escape must be lowercase hex");
+			}
+			octets[count++] = (high << 4) | low;
+			position += 2;
+		} else if (code === 0x22) {
+			cursor.position = position;
+			let decoded = decodeUtf8(octets.subarray(0, count));
+			if (decoded === null) return cursor.fail("Display String is not valid UTF-8");
+			return new DisplayString(decoded);
 		} else {
-			octets.push(char.charCodeAt(0));
+			octets[count++] = code;
 		}
 	}
+	cursor.position = position;
 	return cursor.fail('Display String is missing its closing `"`');
 }
 
