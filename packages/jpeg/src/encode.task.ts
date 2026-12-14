@@ -19,3 +19,6 @@ export default createTask(import.meta.url, taskset.jpeg.encode, (port, request) 
 		encodeJPEG(job, undefined, options as JPEG.EncodeOptions),
 	),
 );
+
+/** The public `encode`, which a transcode running on this thread calls with `thread: false`. */
+export { encode } from "./encode.js";

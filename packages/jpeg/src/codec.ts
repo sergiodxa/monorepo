@@ -29,4 +29,8 @@ export const jpeg: JPEG.Codec = {
 	probe,
 	decode,
 	encode,
+	modules: {
+		decode: () => import("./decode.task.js"),
+		encode: () => import("./encode.task.js"),
+	},
 };

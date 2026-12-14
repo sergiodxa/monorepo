@@ -14,3 +14,6 @@ import taskset from "./tasks.js";
 export default createTask(import.meta.url, taskset.jpeg.decode, (port, request) =>
 	serveDecode(port, request, decodeJPEG),
 );
+
+/** The public `decode`, which a transcode running on this thread calls with `thread: false`. */
+export { decode } from "./decode.js";
