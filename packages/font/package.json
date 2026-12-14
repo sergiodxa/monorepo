@@ -7,6 +7,15 @@
 		"sdxc-font": "./src/cli.ts"
 	},
 	"type": "module",
+	"imports": {
+		"#platform/decompress": {
+			"workerd": "./src/platform/decompress.web.ts",
+			"browser": "./src/platform/decompress.web.ts",
+			"bun": "./src/platform/decompress.node.ts",
+			"node": "./src/platform/decompress.node.ts",
+			"default": "./src/platform/decompress.web.ts"
+		}
+	},
 	"exports": {
 		".": "./src/index.ts",
 		"./color": "./src/color/index.ts",

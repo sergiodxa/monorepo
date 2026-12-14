@@ -11,10 +11,11 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
+import platform from "#platform/decompress";
+
 import type { Reader } from "./reader.js";
 
 import { FontError } from "./font-error.js";
-import { inflate } from "./inflate.js";
 
 /** Size of the WOFF header. */
 const HEADER_SIZE = 44;
@@ -88,7 +89,7 @@ export function decodeWoff(reader: Reader): Result<Uint8Array, FontError> {
 	for (let [index, table] of tables.entries()) {
 		let data = reader.bytes(table.offset, table.compressedLength);
 		if (table.compressedLength < table.length) {
-			let inflated = inflate(data, table.length);
+			let inflated = platform.inflate(data, table.length);
 			if (isFailure(inflated)) {
 				return malformed(`The ${table.tag} table: ${inflated.error.message}`, table.tag);
 			}

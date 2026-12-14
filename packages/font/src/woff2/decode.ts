@@ -11,12 +11,13 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
+import platform from "#platform/decompress";
+
 import { FontError } from "../font-error.js";
 import { align4, MAX_SFNT_SIZE, writeOffsetTable } from "../woff.js";
 
 import type { GlyfTables } from "./glyf.js";
 
-import { decompressBrotli } from "./brotli.js";
 import { Cursor } from "./cursor.js";
 import { glyphXMins, reconstructGlyf, reconstructHmtx } from "./glyf.js";
 
@@ -140,7 +141,7 @@ export function decodeWoff2(bytes: Uint8Array | ArrayBuffer): Result<Uint8Array,
 
 	let total = tables.data.reduce((sum, table) => sum + table.length, 0);
 	if (total > MAX_SFNT_SIZE) return malformed("The WOFF2 tables decode to more than 1 GiB.");
-	let stream = decompressBrotli(data.subarray(start, start + compressedSize), total);
+	let stream = platform.decompressBrotli(data.subarray(start, start + compressedSize), total);
 	if (isFailure(stream)) return stream;
 	let offset = 0;
 	for (let table of tables.data) {
