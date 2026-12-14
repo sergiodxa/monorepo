@@ -69,7 +69,9 @@ export const SUITE: Suite = { layout: "tables", cases: [PARSE_CASE] };
 
 - **The first library is this package** and the reference: `verify(output, reference)` returns
   why another library's output differs from it, or `undefined`. A library that throws or
-  differs shows a verdict in place of a time.
+  differs shows a verdict in place of a time. `verify` is an option of the `Suite`, not of a
+  case, and checks every case, so in a suite whose libraries answer some cases in their own
+  shapes, it returns `undefined` for the outputs it can't compare.
 - **`input`** builds the case's input only in the process that times it; return `undefined` to
   drop the row on a machine that lacks a fixture. Read fixtures with
   `new URL("./fixtures/x", import.meta.url)`: files in `bench/` keep their own URL when bundled.
