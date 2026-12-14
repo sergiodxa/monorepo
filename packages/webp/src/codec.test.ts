@@ -59,9 +59,9 @@ describe("probe", () => {
 });
 
 describe("webp", () => {
-	test("describes WebP as a decode-only codec", () => {
+	test("describes WebP as a codec that decodes and encodes", () => {
 		expect([webp.format, webp.mimeType, webp.extensions]).toEqual(["webp", "image/webp", ["webp"]]);
-		expect("encode" in webp).toBe(false);
+		expect(typeof webp.encode).toBe("function");
 	});
 
 	test("decodes through Images by content", async () => {

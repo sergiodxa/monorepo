@@ -43,6 +43,25 @@ when its last pixel is done. The work runs in slices of `budget` milliseconds (d
 yields between them; `budget: Infinity` runs to the end. Aborting `signal` stops the work at the
 next row, fails every reader with the `aborted` code and cancels the input stream.
 
+### Encode a file
+
+```typescript
+import { encode } from "@sdxc/webp";
+
+let file = await encode(image, { lossless: true }).bytes(); // Result<Uint8Array>
+return new Response(encode(image, { lossless: true }).stream(), {
+	headers: { "Content-Type": "image/webp" },
+});
+```
+
+`encode` takes an `Image` or a `DecodedImage` and returns its readers at once: `bytes()`,
+`stream()` and `blob()`, each callable any number of times. `lossless: true` writes a VP8L file
+that decodes to exactly the pixels given, choosing its transforms per image: color indexing for
+256 colors or fewer, else subtract-green, a predictor chosen per block and cross-color, then LZ77,
+a color cache and, from `effort: 4`, prefix codes chosen per region. `effort` runs from 0 (fastest)
+to 6 (smallest), 4 by default. The work runs in `budget`-millisecond slices like `decode`, and
+`signal` aborts it.
+
 ### Read the size without decoding
 
 ```typescript
@@ -79,6 +98,13 @@ Fails with `"format"` for bytes that are not a RIFF `WEBP` file, `"truncated"` f
 bitstream cut short, `"corrupt"` for an invalid container, header or bitstream, and `"unsupported"`
 for a canvas over 2²⁸ pixels.
 
+### `encode(input: Image | DecodedImage, options?): EncodedImage`
+
+`options` is `{ lossless?: boolean; effort?: number; signal?: AbortSignal; budget?: number }`.
+The readers are `bytes()`, `stream()` and `blob()` (typed `image/webp`); none of them rejects. Fails
+with `"unsupported"` for an image wider or taller than 16383 pixels or an option outside its
+values, and with `"corrupt"` for an `Image` whose data does not match its size.
+
 ### `probe(bytes: Uint8Array): Result<ImageInfo, ImageError>`
 
 Width, height and alpha from the first chunk alone: the `VP8X` canvas, or the `VP8 ` or `VP8L`
@@ -91,11 +117,12 @@ Whether the bytes start with `RIFF`, a size, and `WEBP`.
 ### `webp`
 
 The `ImageCodec` for `@sdxc/image`: `format: "webp"`, `mimeType: "image/webp"`, extension `webp`,
-and the three functions above. It has no `encode`.
+and the four functions above.
 
 ### Types
 
 - `WebP.Image`: `Image` plus `animated: boolean`
+- `WebP.EncodeOptions`: the options `encode` takes
 - `WebP.Codec`: the type of `webp`
 
 ## Pattern: Draw WebP Artwork into a PNG

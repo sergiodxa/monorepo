@@ -1,13 +1,13 @@
 /**
  * The WebP-specific types: the `Image` `decode` returns, which adds whether the file was an
- * animation, and the `webp` codec's type, whose `decode` keeps that field.
+ * animation, the options `encode` takes, and the `webp` codec's type.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { DecodedImage, ImageCodec, Image as SharedImage } from "@sdxc/image";
+import type { DecodedImage, EncodedImage, ImageCodec, Image as SharedImage } from "@sdxc/image";
 
-/** The types `decode` returns and the `webp` codec has. */
+/** The types `decode` returns, `encode` takes and the `webp` codec has. */
 export namespace WebP {
 	/** Straight RGBA pixels, top row first, as every `@sdxc/image` codec returns them. */
 	export interface Image extends SharedImage {
@@ -18,8 +18,29 @@ export namespace WebP {
 		animated: boolean;
 	}
 
-	/** A decode-only `ImageCodec` whose `decode` reports `animated`. */
-	export interface Codec extends ImageCodec<never, Image> {
+	/** How `encode` writes an image. */
+	export interface EncodeOptions {
+		/**
+		 * Writes a lossless VP8L file whose pixels decode exactly as given, RGB under
+		 * transparent pixels included.
+		 *
+		 * @default false
+		 */
+		lossless?: boolean;
+		/**
+		 * 0 (fastest) to 6 (smallest file): how hard the encoder searches for a smaller file.
+		 *
+		 * @default 4
+		 */
+		effort?: number;
+	}
+
+	/** An `ImageCodec` whose `encode` is always present, so `webp.encode(image)` needs no check. */
+	export interface Codec extends ImageCodec<EncodeOptions, Image> {
 		decode(input: DecodedImage.Input, options?: ImageCodec.RunOptions): DecodedImage<Image>;
+		encode(
+			input: SharedImage | DecodedImage,
+			options?: EncodeOptions & ImageCodec.RunOptions,
+		): EncodedImage;
 	}
 }

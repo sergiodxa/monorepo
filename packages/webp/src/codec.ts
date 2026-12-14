@@ -1,8 +1,8 @@
 import type { ImageError, ImageInfo } from "@sdxc/image";
 /**
  * The `webp` codec object, WebP behind the `@sdxc/image` contract: `sniff` on the RIFF
- * signature, `probe` on the first image header, and `decode`. It is decode-only: `Images`
- * reads WebP through it, and encoding goes through a format that writes.
+ * signature, `probe` on the first image header, `decode`, and `encode`, so `Images` reads
+ * and writes WebP through it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,6 +14,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 import type { WebP } from "./webp.js";
 
 import { decode } from "./decode.js";
+import { encode } from "./encode.js";
 import { corrupt, FORMAT, notWebP, truncated } from "./errors.js";
 import { fourCC, isWebP, readCanvas, uint32 } from "./riff.js";
 import { readFrameTag } from "./vp8/header.js";
@@ -64,9 +65,10 @@ export function probe(bytes: Uint8Array): Result<ImageInfo, ImageError> {
 }
 
 /**
- * WebP as an `ImageCodec`, for `new Images([png, webp])`. Decode only.
+ * WebP as an `ImageCodec`, for `new Images([png, webp])`.
  *
  * @example let info = webp.probe(bytes); // { format: "webp", width, height, alpha }
+ * @example let file = await webp.encode(image, { lossless: true }).bytes();
  */
 export const webp: WebP.Codec = {
 	format: FORMAT,
@@ -75,4 +77,5 @@ export const webp: WebP.Codec = {
 	sniff,
 	probe,
 	decode,
+	encode,
 };
