@@ -227,9 +227,11 @@ The Unicode version of the script and property data the shaper uses, such as `"1
 - `namedInstances(font: Font): NamedInstance[]`: the named instances ("Bold", "Condensed Light"),
   each `{ name, postscriptName, coordinates }`
 - `instance(font: Font, settings: Record<string, number> | string): Result<Font, FontError>`: the
-  font fixed at one location, whose outlines, advances and metrics are that instance's. Axes left
-  out sit at their default and values clamp to each axis; a string picks a named instance. Fails
-  with `"unsupported"` for a font with no axes or no instance by that name.
+  font fixed at one location, whose outlines, advances and metrics are that instance's
+
+`instance` leaves axes it is not given at their default and clamps values to each axis; a string
+picks a named instance. It fails with `"unsupported"` for a font with no axes or no instance by
+that name.
 
 ### `@sdxc/font/color`
 
@@ -264,10 +266,11 @@ The Brotli decoder WOFF2 needs ships only in this entry.
 
 #### `subset(font: Font, glyphs: Iterable<number>): Result<Font.Subset, FontError>`
 
-A smaller font holding only `glyphs`, from TrueType, CFF or CFF2 outlines, or a variable font
-`instance()`, which is written with fixed outlines and advances. A TrueType source answers a
-`.ttf` and a CFF one an `.otf`; neither maps characters, so address glyphs by id. Fails with
-`"not-permitted"` when the license forbids subsetting.
+A smaller font holding only `glyphs`, which keeps no character map, so address glyphs by id.
+Fails with `"not-permitted"` when the license forbids subsetting.
+
+- A TrueType source answers a `.ttf`, and a CFF or CFF2 one an `.otf`.
+- A variable font `instance()` is written with its fixed outlines and advances.
 
 ### Types
 
@@ -413,6 +416,121 @@ function emojiSVG(font: Font, codePoint: number, size: number): string | null {
 		return `<path fill="${fill}" d="${toSVGPath(font.path(glyph, size, 0, baseline))}"/>`;
 	});
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${paths.join("")}</svg>`;
+}
+```
+
+## Pattern: Shape a Line With Ligatures and Kerning
+
+`layout` sets one glyph per character, which suits measuring. `shape` applies the font's
+ligatures, contextual forms and kerning, so a font with an `ffi` ligature draws "office" with
+it. Its advances and offsets are in font units, scaled to pixels here.
+
+```typescript
+import type { Font } from "@sdxc/font";
+
+import { toSVGPath } from "@sdxc/font";
+import { shape } from "@sdxc/font/shaping";
+
+export function shapedLineSVG(font: Font, text: string, size: number): string {
+	let run = shape(font, text, { features: { liga: true, dlig: true } });
+	let scale = size / font.unitsPerEm;
+	let baseline = font.ascender * scale;
+	let x = 0;
+	let paths: string[] = [];
+	for (let glyph of run.glyphs) {
+		let left = (x + glyph.xOffset) * scale;
+		let top = baseline - glyph.yOffset * scale;
+		paths.push(`<path d="${toSVGPath(font.path(glyph.glyph, size, left, top))}"/>`);
+		x += glyph.xAdvance;
+	}
+	let width = Math.ceil(run.advanceWidth * scale);
+	let height = Math.ceil((font.ascender - font.descender) * scale);
+	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${paths.join("")}</svg>`;
+}
+```
+
+## Pattern: Set Every Text Role From One Variable Font
+
+A variable font ships every weight in one file. Fix it once per role with `instance`, by axis
+values or by the name of one of its named instances, and keep each face for reuse.
+
+```typescript
+import type { Font } from "@sdxc/font";
+
+import { axes, instance, namedInstances } from "@sdxc/font/variations";
+import { isFailure } from "@sdxc/result";
+
+/** One face per text role, each fixed at its own weight from the same variable font. */
+export function weightedFaces(variable: Font, weights: Record<string, number>) {
+	if (!axes(variable).some((axis) => axis.tag === "wght")) return null;
+	let faces = new Map<string, Font>();
+	for (let [role, wght] of Object.entries(weights)) {
+		let face = instance(variable, { wght });
+		if (isFailure(face)) return null;
+		faces.set(role, face.data);
+	}
+	return faces;
+}
+
+export function namedFace(variable: Font, style: string): Font | null {
+	let match = namedInstances(variable).find(({ name }) => name === style);
+	if (!match) return null;
+	let face = instance(variable, match.name);
+	return isFailure(face) ? null : face.data;
+}
+```
+
+## Pattern: Fall Back Across Fonts for Missing Characters
+
+No one font covers every script. Walk the text, pick the first font that has a glyph for each
+character, and group neighbours that share a font into runs to measure and draw. A collection
+joins the chain as `parseFontCollection(bytes)`'s `fonts`.
+
+```typescript
+import type { Font } from "@sdxc/font";
+
+interface Run {
+	font: Font;
+	text: string;
+	width: number;
+}
+
+/** Splits `text` into runs, each set in the first font of `fonts` that draws its characters. */
+export function fallbackRuns(fonts: Font[], text: string, size: number): Run[] {
+	let runs: Run[] = [];
+	for (let character of text) {
+		let codePoint = character.codePointAt(0) ?? 0;
+		let font = fonts.find((candidate) => candidate.hasGlyph(codePoint)) ?? fonts[0];
+		if (!font) break;
+		let last = runs.at(-1);
+		if (last?.font === font) last.text += character;
+		else runs.push({ font, text: character, width: 0 });
+	}
+	for (let run of runs) run.width = run.font.measure(run.text, size);
+	return runs;
+}
+```
+
+## Pattern: Offer a Font's Stylistic Sets by Name
+
+Fonts name their stylistic sets ("Open digits", "Square quotes") in the `name` table. List the
+sets a font offers, read each name in the reader's language, and pass the chosen tag to `shape`
+as `features: { ss02: true }`.
+
+```typescript
+import type { Font } from "@sdxc/font";
+
+import { availableFeatures, featureParams } from "@sdxc/font/shaping";
+
+/** The font's stylistic sets with the names its designer gave them, for a settings menu. */
+export function stylisticSets(font: Font, language = "en") {
+	return availableFeatures(font, { script: "latn" })
+		.filter((tag) => /^ss\d\d$/.test(tag))
+		.map((tag) => {
+			let params = featureParams(font, tag);
+			let name = params?.kind === "stylistic-set" ? font.name(params.nameId, language) : null;
+			return { tag, name: name ?? `Set ${Number(tag.slice(2))}` };
+		});
 }
 ```
 
