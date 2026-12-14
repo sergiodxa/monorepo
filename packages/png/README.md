@@ -10,9 +10,10 @@ npm add @sdxc/png
 
 Pixels and errors are the shared types of [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image),
 and decode failures are values from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result);
-both install alongside. Compression goes through `node:zlib` streams on Node and Bun, which run it on
+both install alongside. Compression goes through `node:zlib` streams on Node, which run it on
 zlib's thread pool, and through `CompressionStream` and `DecompressionStream` in Workers and the
-browser, so it runs on all four.
+browser; Bun deflates with `node:zlib` and inflates with `DecompressionStream`, the faster of its
+two in each direction. It runs on all four.
 
 ## Usage
 
@@ -165,9 +166,9 @@ wrong or missing zlib Adler-32 and bytes after the zlib stream are ignored.
 Mean milliseconds per call on an Apple M5, from `vp test bench --run --project packages
 packages/png/bench`, against the pure-JavaScript PNG libraries on the same generated files. The
 others inflate and deflate with pako or fflate in JavaScript (pngjs uses Node's native zlib); this
-package uses the platform's `CompressionStream` and `DecompressionStream`. fast-png's decoder returns
-raw samples without expanding them to RGBA, and its encoder skips filtering at a faster zlib level,
-so its files are 2–4.5× larger.
+package deflates with `node:zlib` and inflates with `node:zlib` on Node and `DecompressionStream` on
+Bun. fast-png's decoder returns raw samples without expanding them to RGBA, and its encoder skips
+filtering at a faster zlib level, so its files are 2–4.5× larger.
 
 | Bun 1.4.2              | @sdxc/png | fast-png | UPNG.js | pngjs |
 | ---------------------- | --------: | -------: | ------: | ----: |

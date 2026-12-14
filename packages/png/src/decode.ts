@@ -52,9 +52,9 @@ const ADAM7_PASSES = [
 const MAX_PIXELS = 2 ** 28;
 
 /**
- * Compressed bytes gathered into one write to the inflater. On Node and Bun each write is a
- * trip to zlib's thread pool, so a file of 8 KiB `IDAT` chunks inflates in half the time when
- * its chunks are joined first.
+ * Compressed bytes gathered into one write to the inflater. Each write is a trip to a thread
+ * pool, and Bun inflates a write of 128 KiB or less on the calling thread, so a file of 8 KiB
+ * `IDAT` chunks inflates in half the time, and off the main thread, when they are joined first.
  */
 const FEED_SIZE = MAX_DATA_PIECE;
 

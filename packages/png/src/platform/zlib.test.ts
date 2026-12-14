@@ -1,7 +1,7 @@
 /**
- * Runs the shared zlib cases against both variants on Node, holds each variant to inflating
+ * Runs the shared zlib cases against every variant on Node, holds each backend to inflating
  * what the other wrote from the package's fixtures, checks the threads pool resolves the `node`
- * variant, and runs the cases under Bun in a child process, which must resolve the same file.
+ * variant, and runs the cases under Bun in a child process, which must resolve the `bun` one.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -21,6 +21,7 @@ import { decode } from "../decode.js";
 import type { ZlibPlatform } from "./types.js";
 import type { ZlibComparison } from "./zlib.cases.js";
 
+import bun from "./zlib.bun.js";
 import { unread, ZLIB_CASES } from "./zlib.cases.js";
 import node from "./zlib.node.js";
 import web from "./zlib.web.js";
@@ -38,7 +39,7 @@ async function run(stream: ReturnType<ZlibPlatform["inflate"]>, bytes: Uint8Arra
 	return new Uint8Array(await new Response(stream.readable).arrayBuffer());
 }
 
-describe.each([node, web])("the $variant variant", (variant) => {
+describe.each([node, web, bun])("the $variant variant", (variant) => {
 	test.each(ZLIB_CASES)("answers $name", async (check) => {
 		let { actual, expected } = await check.run(variant);
 		expect(actual).toEqual(expected);
@@ -74,7 +75,7 @@ describe("#platform/zlib", () => {
 		expect(platform.variant).toBe("node");
 	});
 
-	test("resolves the node variant under Bun, answering every case the same", async () => {
+	test("resolves the bun variant under Bun, answering every case the same", async () => {
 		let probe = fileURLToPath(new URL("./zlib.probe.ts", import.meta.url));
 		let { stdout } = await execFileAsync("bun", [probe], { maxBuffer: 1 << 24 });
 		let report = JSON.parse(stdout) as {
@@ -82,7 +83,7 @@ describe("#platform/zlib", () => {
 			outcomes: (ZlibComparison & { name: string })[];
 		};
 
-		expect(report.variant).toBe("node");
+		expect(report.variant).toBe("bun");
 		expect(report.outcomes.map((outcome) => outcome.name)).toEqual(
 			ZLIB_CASES.map((check) => check.name),
 		);

@@ -8,7 +8,7 @@
  */
 
 /** A runtime's name for the variant file it resolved, which the per-variant tests assert. */
-export type PlatformVariant = "node" | "web";
+export type PlatformVariant = "bun" | "node" | "web";
 
 /**
  * A compressor or inflater as a pair of streams: bytes written to `writable` come out of
