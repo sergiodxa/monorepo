@@ -47,6 +47,7 @@
 		"@sdxc/icons": "workspace:*",
 		"@sdxc/idempotency": "workspace:*",
 		"@sdxc/iife": "workspace:*",
+		"@sdxc/image": "workspace:*",
 		"@sdxc/jobs": "workspace:*",
 		"@sdxc/jscalendar": "workspace:*",
 		"@sdxc/json-schema": "workspace:*",

@@ -8,10 +8,13 @@
  */
 
 import type { Font } from "@sdxc/font";
+import type { ImageError } from "@sdxc/image";
 import type { Raster } from "@sdxc/raster";
+import type { Result } from "@sdxc/result";
 
 import { encode } from "@sdxc/png/encode";
 import { Canvas, color, Path, radialGradient, TRANSPARENT, withAlpha } from "@sdxc/raster";
+import { isFailure } from "@sdxc/result";
 
 import type { SocialCard } from "~/app/services/social-card";
 import type { ServiceStatus } from "~/app/services/status-page";
@@ -63,13 +66,13 @@ const STATUS_HEADLINE: Record<ServiceStatus, string> = {
 const MARGIN = 80;
 
 /**
- * Renders the card as a PNG, read with `bytes()` or `stream()`. Drawing is CPU work in the
- * tens of milliseconds, so the caller stores the bytes and serves them again on later requests.
+ * Renders the card as PNG bytes. Drawing is CPU work in the tens of milliseconds, sliced so
+ * other requests keep moving, so the caller stores the bytes and serves them again later.
  */
-export function renderSocialCard(
+export async function renderSocialCard(
 	content: SocialCard.Content,
 	fonts: SocialCardImage.Fonts,
-): ReturnType<typeof encode> {
+): Promise<Result<Uint8Array, ImageError>> {
 	let canvas = new Canvas(SOCIAL_CARD_SIZE.width, SOCIAL_CARD_SIZE.height);
 	canvas.fillRect(0, 0, canvas.width, canvas.height, PALETTE.background);
 	canvas.fillRect(
@@ -88,7 +91,9 @@ export function renderSocialCard(
 	);
 	if (content.kind === "marketing") drawMarketing(canvas, content, fonts);
 	else drawStatus(canvas, content, fonts);
-	return encode(canvas.toImage());
+	let image = await canvas.render();
+	if (isFailure(image)) return image;
+	return await encode(image.data).bytes();
 }
 
 /** The brand mark at `size` pixels with its top-left corner at `(x, y)`. */

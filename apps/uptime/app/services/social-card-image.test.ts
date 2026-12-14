@@ -34,7 +34,7 @@ function fonts() {
 
 /** Draws a card and decodes it back into pixels. */
 async function draw(content: SocialCard.Content) {
-	let bytes = await renderSocialCard(content, fonts()).bytes();
+	let bytes = await renderSocialCard(content, fonts());
 	if (bytes.status === "failure") throw bytes.error;
 	let result = await decode(bytes.data).image();
 	if (result.status === "failure") throw result.error;
