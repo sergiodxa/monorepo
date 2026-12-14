@@ -2706,6 +2706,7 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@sdxc/bench": "workspace:*",
         "@sdxc/cli": "workspace:*",
         "@sdxc/random": "workspace:*",
         "@types/qrcode": "1.5.6",

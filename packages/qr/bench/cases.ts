@@ -1,19 +1,19 @@
 /**
  * Every case the QR benchmarks time, against qrcode and qrcode-generator at the same error
  * correction level: encoding a URL and an authenticator URI to a module matrix, and a URL to an
- * SVG document and to a PNG file. `bun run bench:images` reads this list.
+ * SVG document and to a PNG file. `bun run bench --only qr` reads this list.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
+import type { BenchCase, Suite } from "@sdxc/bench";
+
+import { defineCase } from "@sdxc/bench";
 import { encode as encodePNG } from "@sdxc/png/encode";
 import { isFailure } from "@sdxc/result";
 import QRCode from "qrcode";
 import qrcodeGenerator from "qrcode-generator";
 
-import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
-
-import { defineCase } from "../../../scripts/bench-images/suite.js";
 import { QR } from "../src/index.js";
 
 /** A device-pairing URL, the short payload most codes carry. */
