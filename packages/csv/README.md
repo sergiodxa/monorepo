@@ -273,6 +273,65 @@ if (isFailure(written)) {
 }
 ```
 
+## Performance
+
+Reading and writing CSV against the packages people install for it: papaparse's `Papa.parse`
+and `Papa.unparse`, csv-parse's and csv-stringify's synchronous `parse` and `stringify`, d3-dsv's
+`csvParse`, `csvParseRows`, `csvFormat` and `csvFormatRows`, and fast-csv's `parseString` and
+`format` streams. The files are orders with an id, a name, an email, a city, a total and a note,
+CRLF records under a header.
+
+- **Parse 100 rows to objects**: a spreadsheet upload read into records keyed by the header, 100
+  times per call.
+- **Parse 50k rows to objects** and **to arrays**: a 50,000-order export read into records, and
+  into arrays of fields.
+- **Parse 50k quoted rows**: the same export with notes holding commas, doubled quotes and line
+  breaks, read into arrays of fields.
+- **Stringify 50k objects**: orders written under a header record.
+- **Stringify 50k quoted arrays**: records whose notes need quoting, written with no header.
+- **Stream 50k objects**: orders from an iterable written through a stream and read to the end,
+  against csv-stringify's and fast-csv's Node streams, the rivals that stream.
+
+Every library reads the same rows and writes the same text, up to the line break it ends records
+with. They differ from RFC 4180 elsewhere, so the inputs avoid those cases:
+
+- papaparse reads a final CRLF as one more record of one empty field unless `skipEmptyLines` is
+  set, as it is here; reports a short row in `errors` instead of failing; and reads text after a
+  closing quote into the quoted field.
+- d3-dsv and csv-parse read a blank line as a record of one empty field, where this package skips
+  it; d3-dsv also returns short rows as they are and splits text after a closing quote into a
+  field of its own.
+- csv-stringify with `record_delimiter: "windows"` leaves a field holding a bare LF unquoted, so
+  it writes LF records here; d3-dsv and fast-csv write LF records too.
+- d3-dsv, csv-stringify and fast-csv leave a field with a leading or trailing space unquoted, and
+  none of the rivals neutralizes formulas, so no cell starts with a space, `=`, `+`, `-` or `@`.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                      |   @sdxc/csv | papaparse 5.7.2 | csv-parse 7.0.3 | d3-dsv 3.0.2 | fast-csv 5.0.8 | csv-stringify 6.9.0 |
+| ------------------------------ | ----------: | --------------: | --------------: | -----------: | -------------: | ------------------: |
+| parse 100 rows to objects ×100 |  0.97 (1.2) |       3.9 (4.2) |       9.3 (9.7) |    1.0 (1.4) |    16.6 (25.4) |                     |
+| parse 50k rows to objects      |   4.0 (5.4) |     14.8 (16.7) |     46.6 (47.8) |    4.4 (5.5) |    62.6 (66.0) |                     |
+| parse 50k rows to arrays       |   3.2 (4.2) |      9.8 (11.8) |     40.9 (42.0) |    4.0 (5.1) |    60.8 (62.6) |                     |
+| parse 50k quoted rows          |   4.9 (5.9) |       7.9 (9.2) |     44.7 (46.1) |    5.8 (6.9) |    69.6 (73.4) |                     |
+| stringify 50k objects          |   7.4 (8.6) |     20.8 (30.6) |                 |  10.7 (11.5) |                |         30.5 (31.7) |
+| stringify 50k quoted arrays    |  8.8 (10.3) |     20.2 (34.7) |                 |   9.6 (10.5) |                |         32.1 (33.2) |
+| stream 50k objects             | 11.3 (12.3) |                 |                 |              |    38.3 (41.1) |         55.4 (62.5) |
+
+| Node 26.15.0                   |   @sdxc/csv | papaparse 5.7.2 | csv-parse 7.0.3 | d3-dsv 3.0.2 | fast-csv 5.0.8 | csv-stringify 6.9.0 |
+| ------------------------------ | ----------: | --------------: | --------------: | -----------: | -------------: | ------------------: |
+| parse 100 rows to objects ×100 |   1.0 (1.1) |       5.1 (6.5) |     13.7 (14.1) |    1.4 (1.4) |    20.4 (21.2) |                     |
+| parse 50k rows to objects      |  8.1 (10.2) |     25.7 (32.6) |     70.5 (74.3) |   9.0 (11.8) |   98.7 (103.1) |                     |
+| parse 50k rows to arrays       |  7.8 (11.7) |     16.0 (19.3) |     49.0 (53.4) |  10.8 (12.8) |    94.9 (98.4) |                     |
+| parse 50k quoted rows          | 10.8 (15.9) |     13.5 (19.4) |     54.1 (60.2) |  11.7 (15.8) |  108.3 (112.3) |                     |
+| stringify 50k objects          | 12.2 (15.5) |     22.4 (24.1) |                 |  13.4 (15.3) |                |         31.2 (36.6) |
+| stringify 50k quoted arrays    | 11.3 (16.4) |     21.3 (23.1) |                 |  13.8 (15.5) |                |         31.2 (38.5) |
+| stream 50k objects             | 15.3 (15.5) |                 |                 |              |    38.5 (40.6) |         47.4 (50.2) |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published,

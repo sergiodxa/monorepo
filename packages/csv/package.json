@@ -4,9 +4,6 @@
 	"description": "Read and write RFC 4180 CSV, with a streaming writer and formula neutralization",
 	"license": "MIT",
 	"type": "module",
-	"exports": {
-		".": "./src/index.ts"
-	},
 	"imports": {
 		"#platform/reader": {
 			"workerd": "./src/platform/reader.web.ts",
@@ -16,10 +13,24 @@
 			"default": "./src/platform/reader.web.ts"
 		}
 	},
+	"exports": {
+		".": "./src/index.ts"
+	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
 		"@sdxc/result": "workspace:*"
+	},
+	"devDependencies": {
+		"@fast-csv/format": "5.0.8",
+		"@fast-csv/parse": "5.0.8",
+		"@sdxc/bench": "workspace:*",
+		"@types/d3-dsv": "3.0.7",
+		"@types/papaparse": "5.5.3",
+		"csv-parse": "7.0.3",
+		"csv-stringify": "6.9.0",
+		"d3-dsv": "3.0.2",
+		"papaparse": "5.7.2"
 	}
 }
