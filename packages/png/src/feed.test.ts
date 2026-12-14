@@ -1,7 +1,7 @@
 /**
  * Tests for how `decode` feeds compressed image data to the platform inflater: received data
- * goes in writes large enough that Bun inflates them off the event loop, data still arriving
- * is written as soon as the input waits, and a large decode lets timers run while it works.
+ * goes in few large writes, data still arriving is written as soon as the input waits, and a
+ * large decode lets timers run while it works, on Node and under Bun.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,12 +13,14 @@ import type { Image } from "@sdxc/image";
 import { isSuccess, unwrap } from "@sdxc/result";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import platform from "#platform/zlib";
+
 import { SIGNATURE, writeChunk } from "./chunks.js";
 import { decode } from "./decode.js";
 import { encode } from "./encode.js";
 
-/** The largest write Bun's `DecompressionStream` inflates on the calling thread. */
-const SYNCHRONOUS_LIMIT = 1 << 17;
+/** A write no larger than this is small: each one costs the inflater a trip to its thread pool. */
+const SMALL_WRITE = 1 << 17;
 
 /** Whether a `bun` executable is on PATH, so the Bun half of the timer test can run. */
 const BUN_AVAILABLE = spawnSync("bun", ["--version"], { encoding: "utf8" }).status === 0;
@@ -66,34 +68,23 @@ async function png(image: Image, size: number): Promise<{ bytes: Uint8Array; dat
 	return { bytes, data: compressed.length };
 }
 
-/** The sizes of every write `decode` makes to a `DecompressionStream`, in order. */
+/** The sizes of every write `decode` makes to the platform inflater, in order. */
 function recordWrites(): number[] {
 	let sizes: number[] = [];
-	/** A `DecompressionStream` that notes the size of each write before passing it on. */
-	class Recording extends DecompressionStream {
-		/** The writable side handed to callers, forwarding to the real inflater. */
-		readonly #writable: WritableStream<BufferSource>;
-
-		/** Wraps the inflater's writable side for `format`. */
-		constructor(format: CompressionFormat) {
-			super(format);
-			let inner = super.writable.getWriter();
-			this.#writable = new WritableStream<BufferSource>({
-				write(chunk) {
-					sizes.push(chunk.byteLength);
-					return inner.write(chunk);
-				},
-				close: () => inner.close(),
-				abort: (reason) => inner.abort(reason),
-			});
-		}
-
-		/** The recording writable side. */
-		override get writable(): WritableStream<BufferSource> {
-			return this.#writable;
-		}
-	}
-	vi.stubGlobal("DecompressionStream", Recording);
+	let inflate = platform.inflate.bind(platform);
+	vi.spyOn(platform, "inflate").mockImplementation((options) => {
+		let stream = inflate(options);
+		let inner = stream.writable.getWriter();
+		let writable = new WritableStream<Uint8Array>({
+			write(chunk) {
+				sizes.push(chunk.byteLength);
+				return inner.write(chunk);
+			},
+			close: () => inner.close(),
+			abort: (reason) => inner.abort(reason),
+		});
+		return { readable: stream.readable, writable };
+	});
 	return sizes;
 }
 
@@ -112,15 +103,15 @@ function queued(bytes: Uint8Array, size: number): ReadableStream<Uint8Array> {
 	);
 }
 
-/** Every write but the last is over Bun's synchronous limit, and together they hold `data`. */
+/** Every write but the last is large, and together they hold `data`. */
 function expectLargeWrites(sizes: number[], data: number): void {
 	expect(sizes.reduce((total, size) => total + size, 0)).toBe(data);
 	expect(sizes.length).toBeGreaterThan(1);
-	for (let size of sizes.slice(0, -1)) expect(size).toBeGreaterThan(SYNCHRONOUS_LIMIT);
+	for (let size of sizes.slice(0, -1)) expect(size).toBeGreaterThan(SMALL_WRITE);
 }
 
 afterEach(() => {
-	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
 });
 
 describe("decode feeds the inflater", () => {
@@ -139,7 +130,7 @@ describe("decode feeds the inflater", () => {
 		let sizes = recordWrites();
 		let decoded = unwrap(await decode(bytes).image());
 		expectLargeWrites(sizes, data);
-		for (let size of sizes) expect(size).toBeLessThanOrEqual(2 * SYNCHRONOUS_LIMIT);
+		for (let size of sizes) expect(size).toBeLessThanOrEqual(2 * SMALL_WRITE);
 		expect(decoded.data).toEqual(image.data);
 	});
 
@@ -202,7 +193,7 @@ describe("a large decode shares the event loop", () => {
 		expect(fired).toBe(true);
 	});
 
-	test.skipIf(!BUN_AVAILABLE)("under Bun too, whose inflater can run on the caller", () => {
+	test.skipIf(!BUN_AVAILABLE)("under Bun too", () => {
 		let run = spawnSync("bun", ["--eval", SCENARIO], { encoding: "utf8" });
 		expect(run.stderr).toBe("");
 		expect(JSON.parse(run.stdout)).toEqual({ decoded: true, fired: true });

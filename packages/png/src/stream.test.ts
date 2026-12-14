@@ -12,10 +12,16 @@ import type { Image, ImageBand } from "@sdxc/image";
 
 import { DecodedImage, EncodedImage } from "@sdxc/image";
 import { isFailure, unwrap } from "@sdxc/result";
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+import platform from "#platform/zlib";
+
+import type { ZlibPlatform } from "./platform/types.js";
 
 import { decode } from "./decode.js";
 import { encode } from "./encode.js";
+import node from "./platform/zlib.node.js";
+import web from "./platform/zlib.web.js";
 
 /** A deterministic image with gradients, noise and partial transparency. */
 function sample(width: number, height: number, opaque = false): Image {
@@ -97,7 +103,24 @@ async function files(): Promise<Array<[string, Uint8Array]>> {
 	return list;
 }
 
-describe("decode from a stream", () => {
+/**
+ * Routes the package's zlib through `variant` for every test in the calling `describe`, so one
+ * suite covers the `node:zlib` streams and the compression streams on Node.
+ */
+function useZlib(variant: ZlibPlatform): void {
+	let { deflate, inflate } = variant;
+	beforeEach(() => {
+		vi.spyOn(platform, "deflate").mockImplementation(deflate);
+		vi.spyOn(platform, "inflate").mockImplementation(inflate);
+	});
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+}
+
+describe.each([node, web])("decode from a stream, through the $variant zlib", (variant) => {
+	useZlib(variant);
+
 	test("decode and encode return DecodedImage and EncodedImage instances", async () => {
 		let bytes = await file(encode(sample(2, 2)));
 		expect(decode(bytes)).toBeInstanceOf(DecodedImage);
@@ -115,7 +138,7 @@ describe("decode from a stream", () => {
 	});
 
 	test("bands cover every row from the top, in order, as views of the image", async () => {
-		let bytes = await file(encode(sample(64, 120)));
+		let bytes = await file(encode(sample(64, 600)));
 		let decoded = decode(pieces(bytes, 97).stream);
 		let found = await bands(decoded.bands());
 		expect(found.length).toBeGreaterThan(1);
@@ -125,7 +148,7 @@ describe("decode from a stream", () => {
 			expect(band.data.length).toBe(band.width * band.height * 4);
 			y += band.height;
 		}
-		expect(y).toBe(120);
+		expect(y).toBe(600);
 		let image = await pixels(decoded);
 		expect(found[0]?.data.buffer).toBe(image.data.buffer);
 	});
@@ -193,7 +216,9 @@ describe("decode from a stream", () => {
 	});
 });
 
-describe("encode", () => {
+describe.each([node, web])("encode, through the $variant zlib", (variant) => {
+	useZlib(variant);
+
 	test("stream() and bytes() write the same file", async () => {
 		let encoded = encode(sample(20, 20));
 		let streamed = new Uint8Array(await new Response(encoded.stream()).arrayBuffer());

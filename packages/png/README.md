@@ -10,8 +10,9 @@ npm add @sdxc/png
 
 Pixels and errors are the shared types of [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image),
 and decode failures are values from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result);
-both install alongside. Compression goes through `CompressionStream` and `DecompressionStream`, so it
-runs in Workers, Bun, Node and the browser.
+both install alongside. Compression goes through `node:zlib` streams on Node and Bun, which run it on
+zlib's thread pool, and through `CompressionStream` and `DecompressionStream` in Workers and the
+browser, so it runs on all four.
 
 ## Usage
 
@@ -96,11 +97,12 @@ let image = await images.decode(bytes).image(); // routed by the file's signatur
 
 The PNG file, read with `bytes()` (`Promise<Result<Uint8Array, ImageError>>`) or `stream()`
 (`ReadableStream<Uint8Array>`), each callable any number of times. Each scanline takes the filter
-that compresses best by libpng's heuristic, at zlib's default level, since `CompressionStream` has no
-level setting. Nothing throws: an invalid image (a dimension that is not a positive integer, or
-`data` that is not `width * height * 4` bytes) fails both readers with an `ImageError` coded
-`"corrupt"`, and an `alpha` other than `"auto"` or `"keep"` or a `text` entry that is not valid
-`tEXt` fails them with `"unsupported"`, the message naming the field or option.
+that compresses best by libpng's heuristic, at zlib level 5 on Node and Bun and at the runtime's
+default level elsewhere, since `CompressionStream` has no level setting. Nothing throws: an invalid
+image (a dimension that is not a positive integer, or `data` that is not `width * height * 4`
+bytes) fails both readers with an `ImageError` coded `"corrupt"`, and an `alpha` other than
+`"auto"` or `"keep"` or a `text` entry that is not valid `tEXt` fails them with `"unsupported"`,
+the message naming the field or option.
 
 - `options.alpha`: `"auto"` (default) drops the alpha channel when every pixel of an `Image` is
   opaque, or when a `DecodedImage`'s header declares no alpha; `"keep"` writes it anyway

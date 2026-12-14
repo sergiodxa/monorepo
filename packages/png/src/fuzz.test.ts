@@ -13,13 +13,19 @@ import type { Result } from "@sdxc/result";
 
 import { ImageError } from "@sdxc/image";
 import { isFailure, isSuccess } from "@sdxc/result";
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+import platform from "#platform/zlib";
+
+import type { ZlibPlatform } from "./platform/types.js";
 
 import { SIGNATURE, writeChunk } from "./chunks.js";
 import { probe } from "./codec.js";
 import { crc32 } from "./crc.js";
 import { decode } from "./decode.js";
 import { encode } from "./encode.js";
+import node from "./platform/zlib.node.js";
+import web from "./platform/zlib.web.js";
 import { deflate } from "./zlib.js";
 
 /** Milliseconds one reader may take before it counts as a hang. */
@@ -316,7 +322,24 @@ async function runCase(
 	return found && `await using: ${found}`;
 }
 
-describe("fuzz", () => {
+/**
+ * Routes the package's zlib through `variant` for every test in the calling `describe`, so one
+ * suite covers the `node:zlib` streams and the compression streams on Node.
+ */
+function useZlib(variant: ZlibPlatform): void {
+	let { deflate, inflate } = variant;
+	beforeEach(() => {
+		vi.spyOn(platform, "deflate").mockImplementation(deflate);
+		vi.spyOn(platform, "inflate").mockImplementation(inflate);
+	});
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+}
+
+describe.each([node, web])("fuzz, through the $variant zlib", (variant) => {
+	useZlib(variant);
+
 	test("mutants settle alike whole, streamed, banded and aborted", async () => {
 		let files = await originals();
 		let problems: string[] = [];

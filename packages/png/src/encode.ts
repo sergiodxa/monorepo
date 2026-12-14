@@ -10,12 +10,15 @@ import type { DecodedImage, Image, ImageBand, ImageCodec } from "@sdxc/image";
 import type { Result } from "@sdxc/result";
 
 import { createSlicer, EncodedImage, ImageError, keptMetadata } from "@sdxc/image";
-import { failure, isFailure, success, wrap } from "@sdxc/result";
+import { failure, isFailure, isSuccess, success, wrap } from "@sdxc/result";
+
+import platform from "#platform/zlib";
 
 import type { Palette } from "./palette.js";
 import type { PNG } from "./png.js";
 
 import { SIGNATURE, writeChunk } from "./chunks.js";
+import { aborted } from "./decode.js";
 import { chooseFilter, filterRow } from "./filters.js";
 import { profileChunk } from "./metadata.js";
 import { countBands } from "./palette.js";
@@ -31,6 +34,13 @@ const IDAT_SIZE = 1 << 16;
  * is negligible, few enough that compression starts while later rows are still filtered.
  */
 const BATCH_SIZE = 1 << 18;
+
+/**
+ * The zlib level `IDAT` data is compressed at where the runtime takes one. Over generated cards,
+ * a rendered social card, an illustration and a photo, level 5 compresses 1.4–1.5 times faster
+ * than 6 on cards and illustrations for 0.5–3.6% more bytes, and matches it on photos.
+ */
+const LEVEL = 5;
 
 /**
  * Bytes of scanline data `encode` filters per millisecond, a conservative figure: where the
@@ -172,7 +182,7 @@ async function encodeJob(
 	if (kept.exif) job.write(writeChunk("eXIf", kept.exif));
 	for (let chunk of text.data) job.write(chunk);
 
-	let compressor = new CompressionStream("deflate");
+	let compressor = platform.deflate({ level: LEVEL, signal: job.signal });
 	let writer = compressor.writable.getWriter();
 	let chunks = new DataChunks((chunk) => job.write(chunk));
 	let reading = wrap(async () => {
@@ -182,8 +192,8 @@ async function encodeJob(
 		}
 	});
 	let filtered = await filterRows(source.data, job, async (batch) => {
-		await writer.ready;
-		writer.write(batch as Uint8Array<ArrayBuffer>).catch(() => undefined);
+		let ready = await wrap(() => writer.ready);
+		if (isSuccess(ready)) writer.write(batch).catch(() => undefined);
 	});
 	if (isFailure(filtered)) {
 		writer.abort(filtered.error).catch(() => undefined);
@@ -192,6 +202,7 @@ async function encodeJob(
 	writer.close().catch(() => undefined);
 	let compressed = await reading;
 	if (isFailure(compressed)) {
+		if (job.signal.aborted) return failure(aborted(job.signal));
 		let cause = compressed.error;
 		return failure(new ImageError("png", "corrupt", "The compressor failed", { cause }));
 	}

@@ -13,6 +13,8 @@ import type { Result } from "@sdxc/result";
 import { checkMaxPixels, createSlicer, DecodedImage, ImageError } from "@sdxc/image";
 import { failure, isFailure, isSuccess, success, wrap } from "@sdxc/result";
 
+import platform from "#platform/zlib";
+
 import type { Chunk, Pull } from "./chunks.js";
 import type { MetadataChunks } from "./metadata.js";
 import type { Palette, RowWriter, Target } from "./pixels.js";
@@ -50,9 +52,9 @@ const ADAM7_PASSES = [
 const MAX_PIXELS = 2 ** 28;
 
 /**
- * Compressed bytes gathered into one write to the inflater. Bun inflates a write of up to
- * 128 KiB synchronously on the calling thread and a larger one on its thread pool, so writes
- * above that size keep inflating off the event loop there; Node inflates off it at any size.
+ * Compressed bytes gathered into one write to the inflater. On Node and Bun each write is a
+ * trip to zlib's thread pool, so a file of 8 KiB `IDAT` chunks inflates in half the time when
+ * its chunks are joined first.
  */
 const FEED_SIZE = MAX_DATA_PIECE;
 
@@ -112,12 +114,12 @@ async function decodeFrom(
 	let resumed = await sink?.header(info, data);
 	if (resumed && isFailure(resumed)) return resumed;
 
-	let inflater = new DecompressionStream("deflate");
+	let inflater = platform.inflate({ signal: options.signal });
 	let retained: Uint8Array[] = [];
 	let feeding = feed(reader, first, inflater.writable.getWriter(), options.signal, retained);
 	let inflated = new Inflated(inflater.readable.getReader(), options.signal, async () => {
 		let fed = await feeding;
-		return isFailure(fed) ? fed : success(reinflate(retained));
+		return isFailure(fed) ? fed : success(reinflate(retained, options.signal));
 	});
 	let rows = await unfilter(inflated, header, palette, target(data), options, sink);
 	if (options.signal?.aborted) return failure(aborted(options.signal));
@@ -233,7 +235,7 @@ export function infoOf(header: Header, palette: Palette): ImageInfo {
 async function feed(
 	reader: ChunkReader,
 	first: Uint8Array,
-	writer: WritableStreamDefaultWriter<BufferSource>,
+	writer: WritableStreamDefaultWriter<Uint8Array>,
 	signal: AbortSignal | undefined,
 	retained: Uint8Array[],
 ): Promise<Result<void, ImageError>> {
@@ -287,12 +289,12 @@ function waits(promise: Promise<unknown>): Promise<boolean> {
  * reason the row reader reports. The write's own rejection is observed for the same reason.
  */
 async function write(
-	writer: WritableStreamDefaultWriter<BufferSource>,
+	writer: WritableStreamDefaultWriter<Uint8Array>,
 	bytes: Uint8Array,
 ): Promise<boolean> {
 	let ready = await wrap(() => writer.ready);
 	if (isFailure(ready)) return false;
-	writer.write(bytes as Uint8Array<ArrayBuffer>).catch(() => undefined);
+	writer.write(bytes).catch(() => undefined);
 	return true;
 }
 
@@ -571,15 +573,18 @@ class Inflated {
  * a wrong Adler-32 or the bytes after the stream never reach the inflater; `undefined` when
  * the data has no valid end.
  */
-function reinflate(pieces: Uint8Array[]): ReadableStreamDefaultReader<Uint8Array> | undefined {
+function reinflate(
+	pieces: Uint8Array[],
+	signal: AbortSignal | undefined,
+): ReadableStreamDefaultReader<Uint8Array> | undefined {
 	let data = new Gathered();
 	for (let piece of pieces) data.add(piece);
 	let joined = data.take();
 	let end = deflateEnd(joined);
 	if (end === undefined) return undefined;
-	let inflater = new DecompressionStream("deflate-raw");
+	let inflater = platform.inflate({ raw: true, signal });
 	let writer = inflater.writable.getWriter();
-	writer.write(joined.subarray(2, end) as Uint8Array<ArrayBuffer>).catch(() => undefined);
+	writer.write(joined.subarray(2, end)).catch(() => undefined);
 	writer.close().catch(() => undefined);
 	return inflater.readable.getReader();
 }
