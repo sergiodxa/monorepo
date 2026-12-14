@@ -278,4 +278,19 @@ describe("stringifyPatch", () => {
 	test("writes an empty patch for no entries", () => {
 		expect(stringifyPatch([])).toBe("");
 	});
+
+	test("writes a binary entry's header alone, even when it carries hunks", () => {
+		let hunks = parseHunks(
+			fixture("git/headers.patch"),
+			parsePatch(fixture("git/headers.patch"))[0]!,
+		);
+		let patch = stringifyPatch([
+			{ oldPath: "logo.png", newPath: "logo.png", status: "modified", binary: true, hunks },
+			{ oldPath: "a.txt", newPath: "a.txt", status: "modified", binary: false, hunks: [] },
+		]);
+
+		expect(patch).toBe(
+			"diff --git a/logo.png b/logo.png\nBinary files a/logo.png and b/logo.png differ\ndiff --git a/a.txt b/a.txt\n",
+		);
+	});
 });
