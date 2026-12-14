@@ -185,7 +185,7 @@ at. PDFKit, pdf-lib and react-pdf cannot draw WebP.
 
 <!-- bench:start -->
 
-Median milliseconds per document / longest event-loop block during it, measured by a 1 ms interval, on Apple M5 (10 cores), 2026-12-14. Bold is the best in its row; "unsupported" means the library cannot draw that image. Run `bun packages/pdf/bench/run.ts` to refresh.
+Median milliseconds per document / longest event-loop block during it, measured by a 1 ms interval, on Apple M5 (10 cores), 2026-12-14. Bold is the best in its row; "unsupported" means the library cannot draw that image. Run `bun run bench:images --only pdf` to refresh.
 
 | Bun 1.4.2                        |           @sdxc/pdf | PDFKit 0.21.0 | pdf-lib 1.17.1 | react-pdf 4.9.2 |
 | -------------------------------- | ------------------: | ------------: | -------------: | --------------: |

@@ -2,7 +2,7 @@
  * Document throughput of this package against PDFKit, pdf-lib and react-pdf on the cases in
  * `cases.ts`, under Vitest while iterating. Run with
  * `vp test bench --run --project packages packages/pdf/bench`; the README's table, with each
- * library's longest event-loop block, comes from `bun packages/pdf/bench/run.ts`.
+ * library's longest event-loop block, comes from `bun run bench:images --only pdf`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

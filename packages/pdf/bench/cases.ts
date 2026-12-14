@@ -621,6 +621,7 @@ async function posterImages(): Promise<PosterInput["images"]> {
 /** Invoices of 3, 10 and 30 pages, then posters of each image format and of all three. */
 export const SUITE: Suite = {
 	layout: "tables",
+	blocking: true,
 	cases: [
 		invoiceCase(3),
 		invoiceCase(10),
