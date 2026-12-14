@@ -40,7 +40,7 @@ export function stringify(values: Iterable<unknown>): Result<string, JSONLError>
  */
 export function encode(
 	values: Iterable<unknown> | AsyncIterable<unknown>,
-): ReadableStream<Uint8Array> {
+): ReadableStream<Uint8Array<ArrayBuffer>> {
 	let number = 0;
 	return stream(values, (value) => {
 		number += 1;
@@ -57,7 +57,7 @@ export function encode(
  */
 export function encodeLines(
 	lines: Iterable<string> | AsyncIterable<string>,
-): ReadableStream<Uint8Array> {
+): ReadableStream<Uint8Array<ArrayBuffer>> {
 	let number = 0;
 	return stream(lines, (line) => {
 		number += 1;
@@ -94,11 +94,11 @@ function serialize(value: unknown, number: number): Result<string, JSONLError> {
 export function stream<T>(
 	items: Iterable<T> | AsyncIterable<T>,
 	toText: (item: T) => Result<string, Error>,
-): ReadableStream<Uint8Array> {
+): ReadableStream<Uint8Array<ArrayBuffer>> {
 	let encoder = new TextEncoder();
 	let iterator: Iterator<T> | AsyncIterator<T> =
 		Symbol.asyncIterator in items ? items[Symbol.asyncIterator]() : items[Symbol.iterator]();
-	return new ReadableStream<Uint8Array>({
+	return new ReadableStream<Uint8Array<ArrayBuffer>>({
 		async pull(controller) {
 			let next = await iterator.next();
 			if (next.done === true) {

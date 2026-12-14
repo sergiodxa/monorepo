@@ -41,7 +41,7 @@ export function stringifySequence(values: Iterable<unknown>): Result<string, JSO
  */
 export function encodeSequence(
 	values: Iterable<unknown> | AsyncIterable<unknown>,
-): ReadableStream<Uint8Array> {
+): ReadableStream<Uint8Array<ArrayBuffer>> {
 	let number = 0;
 	return stream(values, (value) => {
 		number += 1;
@@ -57,7 +57,7 @@ export function encodeSequence(
  */
 export function encodeSequenceTexts(
 	texts: Iterable<string> | AsyncIterable<string>,
-): ReadableStream<Uint8Array> {
+): ReadableStream<Uint8Array<ArrayBuffer>> {
 	let number = 0;
 	return stream(texts, (text) => {
 		number += 1;

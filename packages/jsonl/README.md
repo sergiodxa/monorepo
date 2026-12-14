@@ -49,7 +49,7 @@ A line that is not JSON yields a failure and reading continues; a line longer th
 ```typescript
 import * as JSONL from "@sdxc/jsonl";
 
-let body = JSONL.encode(rows); // ReadableStream<Uint8Array>, one value pulled per line
+let body = JSONL.encode(rows); // ReadableStream<Uint8Array<ArrayBuffer>>, one value pulled per line
 return new Response(body, { headers: { "Content-Type": "application/jsonl" } });
 ```
 
@@ -87,11 +87,11 @@ When the caller stops iterating early, a `ReadableStream` source has its lock re
 
 `lines` plus `JSON.parse` per line. `options` takes `maxLineBytes` and `skip`, plus `schema`: any [Standard Schema](https://standardschema.dev), synchronous or asynchronous, whose output types `entry.data.value`. A line that is not JSON, or that the schema rejects, yields a failure with its line number and reading continues.
 
-### `encode(values: Iterable<unknown> | AsyncIterable<unknown>): ReadableStream<Uint8Array>`
+### `encode(values: Iterable<unknown> | AsyncIterable<unknown>): ReadableStream<Uint8Array<ArrayBuffer>>`
 
 `stringify` as a byte stream, pulling one value per line. An unserializable value errors the stream with its `JSONLError`; cancelling the stream returns the iterator.
 
-### `encodeLines(lines: Iterable<string> | AsyncIterable<string>): ReadableStream<Uint8Array>`
+### `encodeLines(lines: Iterable<string> | AsyncIterable<string>): ReadableStream<Uint8Array<ArrayBuffer>>`
 
 Lines that are already JSON, written byte for byte with a `\n` after each, for copying rows from one JSON Lines file to another without re-serializing them. A line holding a `\n` or `\r` errors the stream.
 

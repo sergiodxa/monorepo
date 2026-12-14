@@ -8,9 +8,17 @@
  */
 
 import { isFailure, unwrap } from "@sdxc/result";
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 
-import { encode, encodeLines, JSONLError, parse, stringify } from "./index.js";
+import {
+	encode,
+	encodeLines,
+	encodeSequence,
+	encodeSequenceTexts,
+	JSONLError,
+	parse,
+	stringify,
+} from "./index.js";
 
 /** Everything `stream` produces as text, or the reason it errored. */
 async function drain(
@@ -116,5 +124,24 @@ describe("encodeLines", () => {
 
 		expect(text).toBe("0\n");
 		expect(error instanceof JSONLError && [error.code, error.line]).toEqual(["unserializable", 2]);
+	});
+});
+
+describe("output bytes", () => {
+	test("every encoder yields chunks on a plain ArrayBuffer, which Blob accepts", async () => {
+		let streams = [
+			encode([1, 2]),
+			encodeLines(["1", "2"]),
+			encodeSequence([1, 2]),
+			encodeSequenceTexts(["1", "2"]),
+		];
+
+		for (let stream of streams) {
+			expectTypeOf(stream).toEqualTypeOf<ReadableStream<Uint8Array<ArrayBuffer>>>();
+			let chunks: Uint8Array<ArrayBuffer>[] = [];
+			for await (let chunk of stream) chunks.push(chunk);
+			expect(chunks.every((chunk) => chunk.buffer instanceof ArrayBuffer)).toBe(true);
+			expect(new Blob(chunks).size).toBeGreaterThan(0);
+		}
 	});
 });
