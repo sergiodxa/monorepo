@@ -11,7 +11,7 @@ import { isFailure } from "@sdxc/result";
 import type { Encoding } from "./encode.js";
 import type { CellRecord, Column, StringifyOptions } from "./types.js";
 
-import { BOM, encodeRecord, resolveEncoding } from "./encode.js";
+import { BOM, encodeCells, encodeObject, resolveEncoding } from "./encode.js";
 import { headerCells } from "./stringify.js";
 
 /**
@@ -56,9 +56,9 @@ export function streamify<Row extends CellRecord<Row>>(
 
 			let head = encoding.bom ? BOM : "";
 			if (options.header ?? true) {
-				let header = encodeRecord(headerCells(options.columns), encoding, undefined, keys);
-				if (isFailure(header)) return controller.error(header.error);
-				head += header.data;
+				let header = encodeCells(headerCells(options.columns), encoding, undefined, keys);
+				if (typeof header !== "string") return controller.error(header);
+				head += header;
 			}
 			if (head !== "") controller.enqueue(encoder.encode(head));
 
@@ -84,19 +84,13 @@ export function streamify<Row extends CellRecord<Row>>(
 					return controller.close();
 				}
 
-				let row = next.value as Record<string, unknown>;
-				let record = encodeRecord(
-					keys.map((key) => row[key]),
-					encoding,
-					index,
-					keys,
-				);
+				let record = encodeObject(next.value as Record<string, unknown>, keys, encoding, index);
 				index += 1;
-				if (isFailure(record)) {
+				if (typeof record !== "string") {
 					await iterator.return?.();
-					return controller.error(record.error);
+					return controller.error(record);
 				}
-				buffer += record.data;
+				buffer += record;
 			}
 			controller.enqueue(encoder.encode(buffer));
 		},

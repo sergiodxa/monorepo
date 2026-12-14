@@ -12,7 +12,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Cell, CellRecord, Column, StringifyOptions, WriteOptions } from "./types.js";
 
-import { BOM, encodeRecord, resolveEncoding } from "./encode.js";
+import { BOM, encodeCells, encodeObject, resolveEncoding } from "./encode.js";
 import { CSVStringifyError } from "./errors.js";
 
 /**
@@ -43,46 +43,43 @@ export function stringify(
 	let encoding = resolveEncoding(options);
 	if (isFailure(encoding)) return encoding;
 
-	let output = encoding.data.bom ? BOM : "";
+	let output: string[] = encoding.data.bom ? [BOM] : [];
 	let first = rows[0];
 
 	if (Array.isArray(first)) {
-		for (let [index, row] of rows.entries()) {
+		for (let index = 0; index < rows.length; index += 1) {
+			let row = rows[index];
 			if (!Array.isArray(row)) {
 				return failure(new CSVStringifyError("Cannot mix arrays and objects", { row: index }));
 			}
-			let record = encodeRecord(row as readonly unknown[], encoding.data, index, []);
-			if (isFailure(record)) return record;
-			output += record.data;
+			let record = encodeCells(row, encoding.data, index, []);
+			if (typeof record !== "string") return failure(record);
+			output.push(record);
 		}
-		return success(output);
+		return success(output.join(""));
 	}
 
 	let columns = options.columns ?? columnsOf(first as Record<string, unknown> | undefined);
-	if (columns.length === 0) return success(output);
+	if (columns.length === 0) return success(output.join(""));
 	let keys = columns.map((column) => column.key);
 
 	if (options.header ?? true) {
-		let header = encodeRecord(headerCells(columns), encoding.data, undefined, keys);
-		if (isFailure(header)) return header;
-		output += header.data;
+		let header = encodeCells(headerCells(columns), encoding.data, undefined, keys);
+		if (typeof header !== "string") return failure(header);
+		output.push(header);
 	}
 
-	for (let [index, row] of rows.entries()) {
+	for (let index = 0; index < rows.length; index += 1) {
+		let row = rows[index];
 		if (Array.isArray(row)) {
 			return failure(new CSVStringifyError("Cannot mix arrays and objects", { row: index }));
 		}
-		let record = encodeRecord(
-			keys.map((key) => (row as Record<string, unknown>)[key]),
-			encoding.data,
-			index,
-			keys,
-		);
-		if (isFailure(record)) return record;
-		output += record.data;
+		let record = encodeObject(row as Record<string, unknown>, keys, encoding.data, index);
+		if (typeof record !== "string") return failure(record);
+		output.push(record);
 	}
 
-	return success(output);
+	return success(output.join(""));
 }
 
 /**
