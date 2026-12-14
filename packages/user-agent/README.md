@@ -266,6 +266,47 @@ let major = Number.parseInt(browser.version ?? "", 10);
 let needsPolyfill = browser.name === "Safari" && major < 16;
 ```
 
+## Performance
+
+Reading and checking headers against the packages people install for the same job, over a mix of
+50 real headers sent 100 times: desktop and mobile browsers, Facebook and Instagram in-app web
+views, a television and a console, then search and AI crawlers, link-preview fetchers, a headless
+browser and HTTP clients.
+
+- **Parsing**: `parse` against ua-parser-js's `UAParser(header).getResult()`, bowser's
+  `Bowser.parse` and detect-browser's `detect`. ua-parser-js also reads the CPU architecture, and
+  detect-browser reads only the browser and the system, with no engine or device.
+- **Bots**: `isBot` against isbot's `isbot`, counting the bots in the mix; both find the same 15.
+
+The parsers read the same browser and system from most browser headers in the mix, under their
+own names (`Mobile Safari` and `Safari`, `Windows NT 10.0` and `10`). Where they differ:
+
+- ua-parser-js and detect-browser name the Facebook and Instagram in-app browsers, where this
+  package reads the web view's Chrome on Android and no browser on iOS.
+- This package reads an iPad on 13 or later as iPadOS; the others read iOS.
+- detect-browser reads Vivaldi and UC Browser as Chrome.
+- ua-parser-js and bowser read Tizen as a television's system, where this package reads Linux.
+- bowser names crawlers as browsers, so Googlebot parses as `Googlebot 2.1`.
+- Only ua-parser-js names `HeadlessChrome`; this package reads it as Safari.
+
+Every row is timed on the same headers, whatever each library answers.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                    | @sdxc/user-agent | ua-parser-js 2.0.11 | bowser 2.15.1 | detect-browser 5.3.0 | isbot 5.2.5 |
+| ---------------------------- | ---------------: | ------------------: | ------------: | -------------------: | ----------: |
+| parse 5,000 headers          |        2.3 (3.0) |         59.5 (63.7) |   16.3 (17.6) |            3.9 (4.4) |             |
+| check 5,000 headers for bots |      0.78 (0.81) |                     |               |                      |   4.0 (4.1) |
+
+| Node 26.15.0                 | @sdxc/user-agent | ua-parser-js 2.0.11 | bowser 2.15.1 | detect-browser 5.3.0 | isbot 5.2.5 |
+| ---------------------------- | ---------------: | ------------------: | ------------: | -------------------: | ----------: |
+| parse 5,000 headers          |        2.5 (2.9) |       120.7 (130.2) |   18.9 (20.0) |            5.4 (5.8) |             |
+| check 5,000 headers for bots |        1.1 (1.1) |                     |               |                      |   5.9 (6.1) |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published,
