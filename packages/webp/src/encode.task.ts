@@ -19,3 +19,6 @@ export default createTask(import.meta.url, taskset.webp.encode, (port, request) 
 		encodeWebP(job, undefined, options as WebP.EncodeOptions),
 	),
 );
+
+/** The public `encode`, which a transcode running on this thread calls with `thread: false`. */
+export { encode } from "./encode.js";
