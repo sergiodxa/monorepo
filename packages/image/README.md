@@ -112,6 +112,31 @@ palette, which `@sdxc/png` writes as a much smaller indexed file.
 Each codec types its own options, so they are checked against the format. `encode` also takes a
 `DecodedImage`, so a transcode encodes rows while the source is still decoding.
 
+### Metadata, orientation and color
+
+A decode's `info()` reports the Exif `orientation` (absent means 1) and the raw `metadata` the
+file carries: `exif` (a TIFF block), `icc` (an ICC profile) and `xmp`. JPEG reads them from
+`APP1`, `APP2` and `APP14`, PNG from `eXIf`, `iCCP` and XMP `iTXt` before the image data, and
+WebP from `EXIF`, `ICCP` and `XMP `; a malformed block is left out and never fails the decode.
+
+```typescript
+import { orient, toSRGB } from "@sdxc/image/transform";
+
+let photo = toSRGB(orient(jpeg.decode(request.body))); // upright, in sRGB
+let bytes = await jpeg.encode(photo, { metadata: "keep" }).bytes();
+```
+
+`orient` applies all eight orientations and reports orientation 1 with its Exif rewritten to
+match. `toSRGB` converts through the profile (matrix and curve profiles such as Display P3,
+Adobe RGB and ProPhoto, gray, and lookup-table profiles) and drops `icc` from the header; an
+image with no profile, or one already in sRGB, passes through as the same pixels. A CMYK JPEG
+with an embedded CMYK profile is converted through it by the decoder itself.
+
+Encoders write no metadata unless asked: `metadata: "keep"` copies an RGB profile and the Exif
+block, with its GPS directory removed, from a `DecodedImage` source, so uploads lose their
+location by default. `keptMetadata(info)`, `readExifOrientation(exif)` and `withoutExifGPS(exif)`
+are exported for codec authors.
+
 ### Share the thread and cancel
 
 `decode` and `encode` take `{ signal, budget }`. The work yields to the event loop every `budget`
@@ -176,7 +201,8 @@ The message, and `cause` where there is one, carry the format's own detail.
 
 - `Image`: `{ width; height; data: Uint8ClampedArray }`, straight RGBA, top row first: the layout
   of the web's [`ImageData`](https://developer.mozilla.org/en-US/docs/Web/API/ImageData)
-- `ImageInfo`: `{ format; width; height; alpha }`, as the header declares
+- `ImageInfo`: `{ format; width; height; alpha; orientation?; metadata? }`, as the header
+  declares
 - `ImageBand`: `{ y; width; height; data }`, rows from `y` laid out like `Image.data`
 - `ImageCodec<EncodeOptions, Decoded>`: `format`, `mimeType`, `extensions`, `sniff`, `probe`,
   `decode`, and `encode` on formats that write

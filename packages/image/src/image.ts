@@ -29,6 +29,33 @@ export interface ImageInfo {
 	height: number;
 	/** Whether the file carries an alpha channel, as its header declares. */
 	alpha: boolean;
+	/**
+	 * The Exif orientation a viewer applies to the stored pixels; `orient` applies it.
+	 *
+	 * @default 1
+	 */
+	orientation?: ImageInfo.Orientation;
+	/** The metadata the file carries, as raw bytes, describing the pixels as they are stored. */
+	metadata?: ImageInfo.Metadata;
+}
+
+/** The types {@link ImageInfo} carries. */
+export namespace ImageInfo {
+	/**
+	 * The Exif orientation tag: 1 is upright, 3 is upside down, 6 and 8 are rotated a quarter
+	 * turn, and 2, 4, 5 and 7 are those orientations mirrored.
+	 */
+	export type Orientation = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+
+	/** Metadata blocks as their bytes, each absent when the file carries none. */
+	export interface Metadata {
+		/** A TIFF structure starting with `II` or `MM`, without JPEG's `Exif\0\0` prefix. */
+		exif?: Uint8Array;
+		/** An ICC color profile, which `toSRGB` converts through. */
+		icc?: Uint8Array;
+		/** An XMP packet, UTF-8 XML. */
+		xmp?: Uint8Array;
+	}
 }
 
 /**

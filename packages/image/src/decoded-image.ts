@@ -47,19 +47,21 @@ export function isDecodedImage(input: Image | DecodedImage): input is DecodedIma
 
 /**
  * An `Image` already in memory as a `DecodedImage`, for a codec whose rows all arrive at once
- * and for tests. The header reports `format` (default `"rgba"`) and `alpha` (default `true`).
+ * and for tests. The header reports `format` (default `"rgba"`), `alpha` (default `true`), and
+ * any `orientation` and `metadata` given.
  *
  * @template Decoded - The pixels plus any fields they carry
  * @example let source = decoded(canvas.toImage());
  */
 export function decoded<Decoded extends Image>(
 	image: Decoded,
-	info: { format?: string; alpha?: boolean } = {},
+	info: Partial<Omit<ImageInfo, "width" | "height">> = {},
 ): DecodedImage<Decoded> {
 	let format = info.format ?? "rgba";
 	let { width, height } = image;
 	return new DecodedImage<Decoded>(format, undefined, undefined, async (job) => {
-		let resumed = await job.header({ format, width, height, alpha: info.alpha ?? true }, image);
+		let header: ImageInfo = { ...info, format, width, height, alpha: info.alpha ?? true };
+		let resumed = await job.header(header, image);
 		if (isFailure(resumed)) return resumed;
 		job.rows(height);
 		return success(undefined);
