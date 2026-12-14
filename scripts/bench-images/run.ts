@@ -41,6 +41,7 @@ const PACKAGES = [
 	"zip",
 	"crypto",
 	"qr",
+	"uuid",
 ] as const;
 
 /** A package whose README carries a generated comparison. */

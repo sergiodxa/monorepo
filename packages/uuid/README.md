@@ -126,8 +126,9 @@ Returns the Unix millisecond timestamp a v7 UUID was generated at.
 
 ### `generateUUID(): UUID` from `@sdxc/uuid/v4`
 
-Returns a version 4 UUID from `crypto.randomUUID()`: 122 random bits, with no ordering and no
-creation time.
+Returns a version 4 UUID: 122 random bits, with no ordering and no creation time. Node writes it
+from a pooled Web Crypto draw, which is faster there; every other runtime calls
+`crypto.randomUUID()`.
 
 ### `InvalidUUIDTypeError`
 
@@ -239,6 +240,40 @@ let accountId = TypeID.fromUUID("account", generateUUID());
 accountId.toString();
 // "account_01h455vb4pex5vsknk084sn02q"
 ```
+
+## Performance
+
+Generating and validating against the packages people install for the same job:
+
+- **v4**: 10,000 random UUIDs against uuid, uuidv7 and `@lukeed/uuid`'s secure build.
+- **v7**: 10,000 time-ordered UUIDs against uuid and uuidv7.
+- **Validation**: `isUUID` against uuid's `validate`, over 10,000 well-formed v4 and v7 values, and over 10,000 malformed strings: a wrong length, a misplaced hyphen and a non-hex last digit.
+
+Rows time 10,000 calls, so they read in hundredths of a millisecond.
+
+On Bun, this package and uuid both call the runtime's native `crypto.randomUUID()` for v4, so that row is a tie; on Node this package writes v4 values from a pooled draw instead. uuidv7 and `@lukeed/uuid` pool their randomness the same way; uuid draws 16 fresh bytes for every v7 value.
+
+The validators accept different sets: `isUUID` takes the canonical lowercase form of any version, while uuid's `validate` also takes uppercase and refuses version digits outside 1 to 8 and variants other than RFC 9562's. Every input in the rows gets the same answer from both.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                       |  @sdxc/uuid | uuid 14.0.3 | uuidv7 1.2.1 | @lukeed/uuid 2.0.1 secure |
+| ------------------------------- | ----------: | ----------: | -----------: | ------------------------: |
+| generate 10,000 v4              | 0.21 (0.31) | 0.21 (0.23) |    2.1 (2.4) |               0.54 (0.71) |
+| generate 10,000 v7              | 0.29 (0.43) |   1.1 (1.2) |    1.2 (1.5) |                           |
+| validate 10,000 UUIDs           | 0.14 (0.17) | 0.18 (0.21) |              |                           |
+| reject 10,000 malformed strings | 0.05 (0.06) | 0.10 (0.12) |              |                           |
+
+| Node 26.15.0                    |  @sdxc/uuid | uuid 14.0.3 | uuidv7 1.2.1 | @lukeed/uuid 2.0.1 secure |
+| ------------------------------- | ----------: | ----------: | -----------: | ------------------------: |
+| generate 10,000 v4              | 0.53 (0.60) | 0.72 (0.85) |    3.9 (4.4) |               0.62 (0.73) |
+| generate 10,000 v7              | 0.42 (0.53) |   3.9 (5.0) |    1.9 (2.7) |                           |
+| validate 10,000 UUIDs           | 0.45 (0.55) | 0.75 (0.88) |              |                           |
+| reject 10,000 malformed strings | 0.18 (0.20) | 0.60 (0.64) |              |                           |
+
+<!-- bench:end -->
 
 ## Versioning
 
