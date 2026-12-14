@@ -103,7 +103,7 @@ the exports combine, which the API reference alone never conveys.
 
 ### Performance
 
-A package whose `bench/cases.ts` exports a `SUITE` for `bun run bench:images` carries a
+A package whose `bench/cases.ts` exports a `SUITE` for `bun run bench` carries a
 `## Performance` section: one paragraph naming what is compared (the libraries, the inputs and
 any setting that differs between them), then the generated table between
 `<!-- bench:start -->` and `<!-- bench:end -->` markers. The generated block opens with the

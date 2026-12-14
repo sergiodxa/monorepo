@@ -1,9 +1,9 @@
 # Package Benchmarks
 
 This document describes how a package proves it is the fastest option for its job: a list of
-cases in `bench/cases.ts`, timed against the npm packages people install for the same work,
-and a table in the README that `bun run bench:images` generates from bundled code on Bun and
-Node.
+cases in `bench/cases.ts`, timed against the npm packages people install for the same work by
+`sdxc-bench compare` from `@sdxc/bench`, and a table in the README generated from bundled code
+on Bun and Node.
 
 The goal for every compared package is to lead each row on both runtimes. When it does not,
 optimize it until it does (see [Making the package lead](#making-the-package-lead)), and
@@ -12,32 +12,31 @@ that is what wins.
 
 ## Layout
 
+Everything lives in the package; nothing central lists it.
+
 ```text
 packages/<name>/
   bench/
-    cases.ts             the suite: every case, every library, read by both runners
-    compare.bench.ts     registers the suite with `vp test bench`
+    cases.ts             exports SUITE: every case and library, read by both runners
+    compare.bench.ts     registers SUITE with `vp test bench`
     tsconfig.json        only when the package's tsconfig leaves bench/ out
+  package.json           devDependencies: @sdxc/bench and each rival, exact-pinned
   README.md              `## Performance` with the generated block
-scripts/bench-images/
-  run.ts                 `bun run bench:images`; lists the compared packages in PACKAGES
-  suite.ts               the Suite, BenchCase and defineCase types the cases use
-  child.ts               the process that times one library on one case
-  table.ts               renders the README block
-  vitest.ts              benchSuite(), the Vitest side
 ```
 
-The runner is named `bench:images` because image codecs came first; it benchmarks any package
-listed in `PACKAGES`.
+Add `"@sdxc/bench": "workspace:*"` to the package's `devDependencies` and run `bun install`. A
+`bench/tsconfig.json`, when needed, is `{ "extends": "../../../tsconfig.json", "include":
+["./**/*", "../src/**/*"] }`. The root `bun run bench` finds every workspace with a
+`bench/cases.ts`, so creating the file registers the package.
 
 ## Choosing the rivals
 
 - Compare against the packages people actually install for the same job, read from npm
   downloads, not the ones that are easy to beat. Two or three is usual.
-- Add each as an exact-pinned devDependency of the package, from its directory:
+- Add each as an exact-pinned devDependency, from the package directory:
   `bun add -d --exact <rival>`. The table labels each column with the installed version.
 - Compare only identical work. Leave out a library that produces something different (nanoid
-  generates no UUIDs), or give the case a `verify` that disqualifies differing output.
+  generates no UUIDs), or give the suite a `verify` that disqualifies differing output.
 - Where the libraries differ in a way that matters (a validator that accepts uppercase, a
   library that only writes GIF), say so in the README's prose, and pick inputs every library
   answers the same way.
@@ -48,14 +47,12 @@ The file exports `SUITE`, built from cases written with `defineCase`. Cases cove
 do with the package's API: the common call at a realistic size first, then the heavy case.
 
 ```ts
-import type { BenchCase, Suite } from "../../../scripts/bench-images/suite.js";
+import type { BenchCase, Suite } from "@sdxc/bench";
 
-import { defineCase } from "../../../scripts/bench-images/suite.js";
+import { defineCase } from "@sdxc/bench";
 import { parse as rivalParse } from "rival";
-import { parse } from "../src/index.js";
 
-/** Calls per timed sample, so sub-microsecond work reads in hundredths of a millisecond. */
-const TIMES = 1_000;
+import { parse } from "../src/index.js";
 
 /** Parsing a config-sized document with each library. */
 const PARSE_CASE: BenchCase = defineCase({
@@ -70,66 +67,82 @@ const PARSE_CASE: BenchCase = defineCase({
 export const SUITE: Suite = { layout: "tables", cases: [PARSE_CASE] };
 ```
 
-- **The first library is this package** and the reference: a suite's `verify(output, reference)`
-  compares every other library's output against it, and a library that throws or differs
-  shows a verdict in place of a time.
+- **The first library is this package** and the reference: `verify(output, reference)` returns
+  why another library's output differs from it, or `undefined`. A library that throws or
+  differs shows a verdict in place of a time.
 - **`input`** builds the case's input only in the process that times it; return `undefined` to
-  drop the row on a machine that lacks a fixture.
+  drop the row on a machine that lacks a fixture. Read fixtures with
+  `new URL("./fixtures/x", import.meta.url)`: files in `bench/` keep their own URL when bundled.
 - **`run`** is one timed call. Return its output so the work stays observable. Wrap work that
-  takes under a microsecond in a loop of `TIMES` calls and say so in the README.
+  takes under a microsecond in a loop of a `TIMES` constant and say so in the README.
 - **`package`** names the npm package whose installed version labels the column; **`title`**
   overrides the header (`"@sdxc/qr + @sdxc/png"`), with `{version}` where the version goes.
 - **`encodes: true`** adds the size of each library's output to the table, for cases that
   write a file.
-- **`native: true`** with `measure` times a library outside JavaScript (a C harness), once,
-  since its time is the same in every runtime.
+- **`native: true`** with `measure(input, options)` and `version()` times a library outside
+  JavaScript (a C harness), once, since its time is the same in every runtime.
 - **Suite options:** `layout: "tables"` prints one table per runtime, `"rows"` one table with a
   Runtime column (with `rowHeader` naming the case column); `blocking: true` also records each
-  call's longest event-loop stall, for work a server runs between requests.
+  call's longest event-loop stall, for work a server runs between requests; `external` lists
+  packages loaded from `node_modules` instead of bundled: native addons and libraries that read
+  data files beside their own code (`["sharp"]`, `["fontkit"]`), as a consumer's bundler also
+  leaves them out.
+
+The runner imports `cases.ts` once in its own process to read `external`, so keep top-level code
+to declarations and build inputs inside `input`. A large suite may split its cases across files
+in `bench/` and gather them in `cases.ts`.
 
 ## `bench/compare.bench.ts`
 
-Every package's file is the same three lines under its module header:
+Vitest collects only `*.bench.ts`, so every package keeps this file, three lines under its
+module header:
 
 ```ts
-import { benchSuite } from "../../../scripts/bench-images/vitest.js";
+import { benchSuite } from "@sdxc/bench/vitest";
 
 import { SUITE } from "./cases.js";
 
 await benchSuite(SUITE, 1_500);
 ```
 
-## Registering the package
-
-Add the directory name to `PACKAGES` in `scripts/bench-images/run.ts`. Add it to `EXTERNAL`
-only when a rival is a native addon or reads data files beside its own code, which a bundle
-cannot carry (`sharp`, `fontkit`).
-
 ## Running
+
+`sdxc-bench compare` needs Bun: it bundles the cases with `Bun.build`, and exits 2 under Node.
 
 ```bash
 vp test bench --run --project packages packages/<name>/bench   # quick, unbundled, while iterating
-bun run bench:images --only <name> --check                     # bundled, prints the block
-bun run bench:images --only <name>                             # bundled, rewrites the README
-bun run bench:images --only <name> --runtime node              # one runtime
+bun run bench --only <name> --check                            # bundled, prints the block
+bun run bench --only <name>                                    # bundled, rewrites the README
+bun run bench --only <name> --runtime node                     # one runtime
+bun run bench                                                  # every package with a suite
 ```
 
-`bench:images` bundles the cases with `bun build` for each runtime, as an application ships
-them, and times every library on every case in a fresh process: 500 ms of warmup, then at
-least 2.5 s and 10 calls. A measurement whose p95 exceeds 1.5× its median reruns up to twice,
-and any still noisy is listed at the end. Publish a table only from a run with no noisy rows,
-on an idle machine.
+`bun run bench` runs this checkout's `sdxc-bench compare <workspace>` for every workspace with a
+`bench/cases.ts`, in order; `--only` takes a directory name and repeats, `--runtime` (`bun` or
+`node`) repeats, and `--check` prints a `## packages/<name>` heading before each block. It exits
+with the worst code any run returned, and 2 on an unknown flag or name. From a package
+directory, `bunx --bun sdxc-bench compare [directory] [--runtime bun|node]… [--check] [--json]`
+does the same for one package (`--bun` matters: the bin's `node` shebang would start Node);
+`--json` prints the block, the noisy rows and every measurement.
+`compare` exits 2 outside Bun, on an unknown runtime or without `bench/cases.ts`, and 1 when the
+README has no markers or a bundle or child process fails.
+
+Each runtime gets its own bundle, as an application ships it, and every library on every case
+runs in a fresh process: 500 ms of warmup, then at least 2.5 s and 10 calls. A measurement whose
+p95 exceeds 1.5× its median reruns up to twice, and any still noisy is listed at the end.
+Publish a table only from a run with no noisy rows, on an idle machine.
 
 ## The README
 
 A `## Performance` section, as [the package documentation guide](./package-documentation.md)
-describes: a short list of what each row times against whom, any parity caveats, then the
-generated block between `<!-- bench:start -->` and `<!-- bench:end -->`. Never edit inside the
-markers; rerun the command.
+describes: a short list of what each row times against whom, any parity caveats, then an empty
+`<!-- bench:start -->` / `<!-- bench:end -->` pair that the first `bun run bench --only <name>`
+fills. The block opens with the machine, runtimes and method; never edit inside the markers,
+rerun the command.
 
 ## Making the package lead
 
-1. **Measure first** with `bench:images --only <name> --check` on both runtimes, and keep the
+1. **Measure first** with `bun run bench --only <name> --check` on both runtimes, and keep the
    numbers: every commit body quotes before and after.
 2. **Pin behavior before touching a hot path.** Add tests that hold the current output on the
    inputs the change touches (every character position of a validator, every branch of a
@@ -149,7 +162,8 @@ markers; rerun the command.
 
 One commit per kind of change, each scoped to the package with a release-note body:
 
+- `docs(<name>): …` for the suite and the README table; `bench/`, the `package.json`
+  devDependencies and their `bun.lock` hunk ride along with it.
 - `perf(<name>): …` for each optimization, with a before → after table of the rows it moved.
 - `perf(<name>): …` for a platform variant, naming the runtimes that get it and its gain.
-- `docs(<name>): …` for the suite and the README table; `scripts/bench-images/run.ts` and
-  `bun.lock` ride along with it.
+- A fix to the runner itself is a separate `fix(bench): …` commit.

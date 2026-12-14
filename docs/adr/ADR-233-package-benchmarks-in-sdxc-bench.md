@@ -138,11 +138,11 @@ lines under Bun when Bun is on `PATH`.
 
 For each package with a `bench/cases.ts`:
 
-- [ ] Import `defineCase` and the types from `@sdxc/bench` instead of
+- [x] Import `defineCase` and the types from `@sdxc/bench` instead of
       `../../../scripts/bench-images/suite.js`, and add `@sdxc/bench` as a devDependency
-- [ ] Move its `EXTERNAL` entry from `scripts/bench-images/run.ts` into `SUITE.external`
-- [ ] Import `benchSuite` in `bench/compare.bench.ts` from `@sdxc/bench/vitest`
-- [ ] Replace `bun run bench:images` in its README and module comments with `bun run bench`
+- [x] Move its `EXTERNAL` entry from `scripts/bench-images/run.ts` into `SUITE.external`
+- [x] Import `benchSuite` in `bench/compare.bench.ts` from `@sdxc/bench/vitest`
+- [x] Replace `bun run bench:images` in its README and module comments with `bun run bench`
 
 Then delete `scripts/bench-images/` and the `bench:images` script, and rewrite the package
 benchmarks guide around `sdxc-bench compare`.
