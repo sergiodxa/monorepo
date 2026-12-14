@@ -16,9 +16,21 @@ import { probe } from "./probe.js";
 /** The start of a grayscale baseline file whose `SOF0` declares `width` × `height`. */
 function forged(width: number, height: number): Uint8Array {
 	return Uint8Array.of(
-		...[0xff, 0xd8, 0xff, 0xc0, 0, 11, 8],
-		...[height >> 8, height & 0xff, width >> 8, width & 0xff],
-		...[1, 1, 0x11, 0],
+		0xff,
+		0xd8,
+		0xff,
+		0xc0,
+		0,
+		11,
+		8,
+		height >> 8,
+		height & 0xff,
+		width >> 8,
+		width & 0xff,
+		1,
+		1,
+		0x11,
+		0,
 	);
 }
 
