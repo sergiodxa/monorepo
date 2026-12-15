@@ -307,6 +307,32 @@ describe("the base64 alphabets together", () => {
 		expect(fromUnpadded.every((byte, index) => byte === bytes[index])).toBe(true);
 	});
 
+	test("refuses at every length what it refuses in a short text", () => {
+		let valid = Base64.encode(new Uint8Array(200).map((_, index) => index));
+		let tail = Base64.encode(new Uint8Array(1).fill(255));
+		let refused = [
+			`${valid.slice(0, 100)} ${valid.slice(101)}`,
+			`${valid.slice(0, 100)}\n${valid.slice(101)}`,
+			`${valid.slice(0, 100)}\t${valid.slice(101)}`,
+			`${valid.slice(0, 100)}\r\n\r\n${valid.slice(104)}`,
+			`${valid.slice(0, 64)}\n${valid.slice(64, 128)}\n${valid.slice(128, -2)}`,
+			`${valid.slice(0, -4)}AB =`,
+			`${valid.slice(0, -4)}A= =`,
+			`${valid.slice(0, -4)}-_8=`,
+			`${valid.slice(0, -4)}/w==`.replace("/w==", "/x=="),
+			`${valid.slice(0, -4)}AA==AAAA`,
+			`${valid.slice(0, -8)}AA==AAAA`,
+			`${valid.slice(0, 100)}é${valid.slice(101)}`,
+			`${valid}${tail}`.replace("==", "=A"),
+			`${"=".repeat(4)}${valid}`,
+		];
+		for (let text of refused) {
+			expect(text.length).toBeGreaterThanOrEqual(112);
+			expect(isFailure(Base64.decode(text)), text.slice(-12)).toBe(true);
+		}
+		expect(unwrap(Base64.decode(`${valid.slice(0, -4)}/w==`))[198]).toBe(255);
+	});
+
 	test("decodes and rejects a 6 MB payload without overflowing the call stack", () => {
 		let bytes = new Uint8Array(6 * 1024 * 1024 + 2);
 		for (let index = 0; index < bytes.length; index++) bytes[index] = (index * 31) % 256;

@@ -12,7 +12,7 @@
 import type { Result } from "@sdxc/result";
 
 import { iife } from "@sdxc/iife";
-import { failure, success } from "@sdxc/result";
+import { failure, isFailure, success, wrap } from "@sdxc/result";
 
 import type { BinaryLike, Bytes } from "./lib/bytes.js";
 
@@ -34,6 +34,40 @@ const BASE64URL_PATTERN = /^[A-Za-z0-9_-]*={0,2}$/;
  * of four this is a padded encoding, checked in one linear scan however long the payload.
  */
 const BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/;
+
+/** Options the TC39 `Uint8Array.prototype.toBase64` takes. */
+interface ToBase64Options {
+	alphabet?: "base64" | "base64url";
+	omitPadding?: boolean;
+}
+
+/** A `Uint8Array` with the TC39 base64 encoder, which current Node, Bun and browsers ship. */
+interface Base64Array extends Uint8Array {
+	toBase64(options?: ToBase64Options): string;
+}
+
+/** `Uint8Array` with the TC39 base64 decoder, which current Node, Bun and browsers ship. */
+interface Base64ArrayConstructor {
+	fromBase64(
+		text: string,
+		options: { alphabet: "base64"; lastChunkHandling: "strict" },
+	): Uint8Array<ArrayBuffer>;
+}
+
+/**
+ * The shortest text the native decoder takes: below it, V8's fixed cost per call exceeds what
+ * the lookup loop spends on the whole text, so a key or token decodes faster in JavaScript.
+ */
+const NATIVE_DECODE_LENGTH = 112;
+
+/** The native decoder's options for padded standard base64 with zero leftover bits. */
+const STRICT_BASE64 = { alphabet: "base64", lastChunkHandling: "strict" } as const;
+
+/**
+ * Whether the runtime encodes and decodes base64 natively. The native codec runs several
+ * times faster than the lookup loops below, which runtimes without it still use.
+ */
+const NATIVE_BASE64 = "fromBase64" in Uint8Array && "toBase64" in Uint8Array.prototype;
 
 /** Bytes a base64 group carries; a length off this multiple leaves a short final group. */
 const GROUP_BYTES = 3;
@@ -125,6 +159,28 @@ function encodeBase64(bytes: Uint8Array, alphabet: string, padded: boolean): str
  * @param encoding Encoding name the error reports.
  * @returns Decoded bytes, or `InvalidEncodingError` when the text is not the canonical encoding of any byte string.
  */
+/**
+ * Decodes padded standard base64 with the runtime's codec. The strict mode refuses a wrong
+ * alphabet, padding or leftover bits, and ASCII whitespace, which it skips, leaves the output
+ * shorter than the text's length promises, so both codecs accept exactly the same strings.
+ *
+ * @param text Text whose length is a multiple of four.
+ * @returns Decoded bytes, or `InvalidEncodingError` when the text is not canonical padded base64.
+ */
+function decodeNativeBase64(text: string): Result<Bytes, InvalidEncodingError> {
+	let decoded = wrap(() =>
+		(Uint8Array as unknown as Base64ArrayConstructor).fromBase64(text, STRICT_BASE64),
+	);
+	let padding = iife(() => {
+		if (text.charCodeAt(text.length - 2) === PADDING_CODE) return 2;
+		return text.charCodeAt(text.length - 1) === PADDING_CODE ? 1 : 0;
+	});
+	let expected = (text.length / GROUP_CHARS) * GROUP_BYTES - padding;
+	if (isFailure(decoded) || decoded.data.length !== expected)
+		return failure(new InvalidEncodingError("base64"));
+	return decoded;
+}
+
 function decodeBase64(
 	text: string,
 	values: string,
@@ -226,7 +282,10 @@ export class Base64Url {
 	 * Base64Url.encode("hi"); // "aGk"
 	 */
 	static encode(data: BinaryLike): string {
-		return encodeBase64(toBytes(data), BASE64URL_ALPHABET, false);
+		let bytes = toBytes(data);
+		if (NATIVE_BASE64)
+			return (bytes as Base64Array).toBase64({ alphabet: "base64url", omitPadding: true });
+		return encodeBase64(bytes, BASE64URL_ALPHABET, false);
 	}
 
 	/**
@@ -267,7 +326,9 @@ export class Base64 {
 	 * Base64.encode("Aladdin:open sesame"); // "QWxhZGRpbjpvcGVuIHNlc2FtZQ=="
 	 */
 	static encode(data: BinaryLike): string {
-		return encodeBase64(toBytes(data), BASE64_ALPHABET, true);
+		let bytes = toBytes(data);
+		if (NATIVE_BASE64) return (bytes as Base64Array).toBase64();
+		return encodeBase64(bytes, BASE64_ALPHABET, true);
 	}
 
 	/**
@@ -283,8 +344,9 @@ export class Base64 {
 	 * Base64.decode("aGk="); // success(bytes for "hi")
 	 */
 	static decode(text: string): Result<Bytes, InvalidEncodingError> {
-		if (text.length % GROUP_CHARS !== 0 || !BASE64_PATTERN.test(text))
-			return failure(new InvalidEncodingError("base64"));
+		if (text.length % GROUP_CHARS !== 0) return failure(new InvalidEncodingError("base64"));
+		if (NATIVE_BASE64 && text.length >= NATIVE_DECODE_LENGTH) return decodeNativeBase64(text);
+		if (!BASE64_PATTERN.test(text)) return failure(new InvalidEncodingError("base64"));
 		return decodeBase64(text, BASE64_VALUES, "base64");
 	}
 }
