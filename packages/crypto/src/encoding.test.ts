@@ -306,4 +306,17 @@ describe("the base64 alphabets together", () => {
 		expect(fromUnpadded.length).toBe(bytes.length);
 		expect(fromUnpadded.every((byte, index) => byte === bytes[index])).toBe(true);
 	});
+
+	test("decodes and rejects a 6 MB payload without overflowing the call stack", () => {
+		let bytes = new Uint8Array(6 * 1024 * 1024 + 2);
+		for (let index = 0; index < bytes.length; index++) bytes[index] = (index * 31) % 256;
+		let padded = Base64.encode(bytes);
+
+		let decoded = unwrap(Base64.decode(padded));
+		expect(decoded.length).toBe(bytes.length);
+		expect(decoded.every((byte, index) => byte === bytes[index])).toBe(true);
+
+		expect(isFailure(Base64.decode(`${padded.slice(0, -4)}$AAA`))).toBe(true);
+		expect(isFailure(Base64.decode(`${padded}AAAA`.slice(1)))).toBe(true);
+	});
 });

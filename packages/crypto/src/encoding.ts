@@ -29,8 +29,11 @@ const HEX_PATTERN = /^(?:[0-9a-fA-F]{2})*$/;
 /** Base64url payloads allow the URL-safe alphabet plus optional trailing padding. */
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]*={0,2}$/;
 
-/** Standard base64 payloads come in whole quartets, the last one padded to length. */
-const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+/**
+ * Standard base64 characters with at most two trailing `=`; with a length that is a multiple
+ * of four this is a padded encoding, checked in one linear scan however long the payload.
+ */
+const BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/;
 
 /** Bytes a base64 group carries; a length off this multiple leaves a short final group. */
 const GROUP_BYTES = 3;
@@ -280,7 +283,8 @@ export class Base64 {
 	 * Base64.decode("aGk="); // success(bytes for "hi")
 	 */
 	static decode(text: string): Result<Bytes, InvalidEncodingError> {
-		if (!BASE64_PATTERN.test(text)) return failure(new InvalidEncodingError("base64"));
+		if (text.length % GROUP_CHARS !== 0 || !BASE64_PATTERN.test(text))
+			return failure(new InvalidEncodingError("base64"));
 		return decodeBase64(text, BASE64_VALUES, "base64");
 	}
 }
