@@ -234,6 +234,56 @@ authorId.toString(); // "author_01h455vb4pex5vsknk084sn02q"
 authorId.toUUID() === userId.toUUID(); // true
 ```
 
+## Performance
+
+Each row times 10,000 calls with a `user` prefix against typeid-js and uniku, the packages
+people install for TypeIDs:
+
+- **generate**: a new UUIDv7-backed id as a string, with `TypeID.fromUUID(prefix,
+generateUUID()).toString()`, typeid-js's `typeid(prefix).toString()` and uniku's
+  `typeid(prefix)`.
+- **parse**: read a well-formed id, enforcing the prefix, with `TypeID.fromString`, typeid-js's
+  `TypeID.fromString` and uniku's `typeid.suffix`.
+- **validate** and **reject**: answer whether a string is a `user` id, over well-formed ids and
+  over malformed ones (a short suffix, a character outside the alphabet, a first character past
+  `7`, an uppercase suffix, an invalid prefix), with `TypeID.isValid`, uniku's `typeid.isValid`
+  and a `try`/`catch` around typeid-js's `TypeID.fromString`, which offers no boolean check.
+- **TypeID to UUID** and **UUID to TypeID**: convert between an id and the UUID a database
+  stores, half v7 and half v4.
+- **sort**: order parsed ids by their string form. uniku keeps ids as plain strings, so sorting
+  them times `Array.prototype.sort` alone and its column is left empty.
+
+uniku checks no expected prefix, so its rows compare the prefix with `startsWith`. A row that produces strings
+reads one character of each string a library returns, as writing it to a response or a database
+does, so a string built as a rope pays for joining its pieces inside its own row. Every input
+gets the same answer from all three libraries.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-15, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5               | @sdxc/typeid | typeid-js 1.2.0 | uniku 0.10.0 |
+| ----------------------- | -----------: | --------------: | -----------: |
+| generate 10,000         |    1.2 (1.3) |       2.3 (2.4) |    1.5 (1.7) |
+| parse 10,000            |  0.41 (0.52) |       2.1 (2.1) |  0.67 (0.80) |
+| validate 10,000         |  0.30 (0.31) |       2.1 (2.2) |  0.69 (0.81) |
+| reject 10,000 malformed |  0.14 (0.15) |       3.1 (3.2) |    4.0 (4.1) |
+| TypeID to UUID 10,000   |   0.92 (1.0) |       3.4 (3.6) |    1.6 (1.7) |
+| UUID to TypeID 10,000   |  0.65 (0.79) |       3.0 (3.1) |    2.3 (2.4) |
+| sort 10,000             |    1.8 (1.9) |       5.7 (6.0) |              |
+
+| Node 26.15.0            | @sdxc/typeid | typeid-js 1.2.0 | uniku 0.10.0 |
+| ----------------------- | -----------: | --------------: | -----------: |
+| generate 10,000         |    2.0 (2.1) |       5.1 (5.2) |    2.2 (2.3) |
+| parse 10,000            |  0.59 (0.66) |       3.3 (3.3) |    1.1 (1.2) |
+| validate 10,000         |  0.58 (0.59) |       3.3 (3.4) |    1.1 (1.1) |
+| reject 10,000 malformed |  0.28 (0.29) |     14.1 (14.2) |  15.4 (15.5) |
+| TypeID to UUID 10,000   |    1.1 (1.2) |       6.0 (6.1) |    2.0 (2.1) |
+| UUID to TypeID 10,000   |  0.85 (0.89) |       6.0 (6.1) |    2.7 (2.8) |
+| sort 10,000             |    1.9 (1.9) |       8.4 (9.5) |              |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published,
