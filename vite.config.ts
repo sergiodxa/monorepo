@@ -256,36 +256,6 @@ const READER_WORKERS_PROJECT: TestProjectInlineConfiguration = {
 };
 
 /**
- * Takes its bindings from `apps/auth-saas`'s own wrangler config. Tests over the tenant
- * object's database need `node:sqlite`, absent from workerd, so they stay on the threads
- * pool. Declared apart from `projects` for the same reason as {@link BLOG_WORKERS_PROJECT}.
- */
-const AUTH_SAAS_WORKERS_PROJECT: TestProjectInlineConfiguration = {
-	root: "apps/auth-saas",
-	plugins: [
-		cloudflareTest({
-			wrangler: { configPath: "./wrangler.jsonc" },
-			/**
-			 * Every binding stays local, so a `remote: true` binding never opens a proxy session
-			 * to the real account, which needs credentials CI does not have.
-			 */
-			remoteBindings: false,
-		}),
-	],
-	resolve: {
-		tsconfigPaths: true,
-		alias: {
-			"@pitlane/assets/manifest": `${import.meta.dirname}/apps/auth-saas/app/test/assets-manifest.ts`,
-		},
-	},
-	test: {
-		name: "auth-saas-workers",
-		include: ["**/*.workers.test.ts?(x)"],
-		testTimeout: 20_000,
-	},
-};
-
-/**
  * One per workspace holding `*.browser.test.ts(x)` files. Declared apart from `projects` for the
  * same reason as {@link BLOG_WORKERS_PROJECT}.
  */
@@ -605,34 +575,6 @@ export default defineConfig({
 					testTimeout: 60_000,
 				},
 			},
-			{
-				root: "apps/auth-saas",
-				plugins: [cloudflareWorkersStub(), clientEntryIdentity()],
-				resolve: {
-					tsconfigPaths: true,
-					alias: {
-						"@pitlane/assets/manifest": `${import.meta.dirname}/apps/auth-saas/app/test/assets-manifest.ts`,
-					},
-				},
-				test: {
-					name: "auth-saas",
-					include: ["**/*.test.ts?(x)"],
-					/**
-					 * `*.workers.test.ts` belongs to `auth-saas-workers`. Vitest's defaults are
-					 * spread back in because naming `exclude` replaces them.
-					 */
-					exclude: [...defaultExclude, "**/*.workers.test.ts?(x)", "**/*.browser.test.ts?(x)"],
-					pool: "threads",
-					/**
-					 * Not inherited from the top-level `test` block: a project ignores it, so the
-					 * 5s default applies unless set here. The password tests hash and verify with
-					 * scrypt at production cost, about 100ms each and dozens per test, which a full
-					 * run's contention stretches past 20s.
-					 */
-					testTimeout: 60_000,
-				},
-			},
-			AUTH_SAAS_WORKERS_PROJECT,
 			SDXC_SITE_BROWSER_PROJECT,
 			{
 				root: "apps/reader",

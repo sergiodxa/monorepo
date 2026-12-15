@@ -51,8 +51,6 @@ upgrade path for readers who started with an earlier edition.
 
 Projects under active development, published here as they take shape.
 
-- **[auth-saas](apps/auth-saas)**: a multi-tenant identity platform where every customer gets
-  their own isolated OpenID Connect provider on their own domain.
 - **[pkmn](apps/pkmn)**: a monster-collecting game engine that keeps content, rules and
   presentation apart, so anyone can build their own game by writing data.
 - **[demo](apps/demo)**: a job board built for a Remix v3 conference talk, runnable fully
