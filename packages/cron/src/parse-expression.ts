@@ -9,12 +9,12 @@
 
 import type { Result } from "@sdxc/result";
 
-import { failure, isFailure, success } from "@sdxc/result";
+import { failure, success } from "@sdxc/result";
 
-import type { CronFieldSet } from "./fields.js";
+import type { CronFieldSet, FieldBits } from "./fields.js";
 
 import { longestMonth } from "./calendar.js";
-import { FIELD_SPECS, isRestrictedField, parseCronField } from "./fields.js";
+import { FIELD_SPECS, isRestrictedField, scanField, valuesOf } from "./fields.js";
 import { InvalidCronExpression } from "./invalid-cron-expression.js";
 
 /**
@@ -35,10 +35,32 @@ const MACROS: Record<string, string | undefined> = {
 /** How many fields a standard expression has, seconds excluded by design. */
 const FIELD_COUNT = 5;
 
-/** A whitespace-separated field together with where it starts in the input. */
+/** A whitespace-separated field: where it starts in the input and where it ends. */
 interface FieldToken {
-	text: string;
 	offset: number;
+	end: number;
+}
+
+/**
+ * Whether a character is whitespace as a regular expression's `\s` reads it, so a field
+ * ends exactly where it always has, at a no-break or ideographic space too.
+ *
+ * @param code - A UTF-16 code unit.
+ * @returns `true` for every code unit `\s` matches.
+ */
+function isWhitespace(code: number): boolean {
+	if (code < 128) return code === 32 || (code >= 9 && code <= 13);
+	return (
+		code === 0xa0 ||
+		code === 0x1680 ||
+		(code >= 0x2000 && code <= 0x200a) ||
+		code === 0x2028 ||
+		code === 0x2029 ||
+		code === 0x202f ||
+		code === 0x205f ||
+		code === 0x3000 ||
+		code === 0xfeff
+	);
 }
 
 /**
@@ -50,8 +72,16 @@ interface FieldToken {
  */
 function tokenize(expression: string): FieldToken[] {
 	let tokens: FieldToken[] = [];
-	for (let match of expression.matchAll(/\S+/g))
-		tokens.push({ text: match[0], offset: match.index });
+	let offset = -1;
+	for (let index = 0; index < expression.length; index++) {
+		if (isWhitespace(expression.charCodeAt(index))) {
+			if (offset !== -1) tokens.push({ offset, end: index });
+			offset = -1;
+		} else if (offset === -1) {
+			offset = index;
+		}
+	}
+	if (offset !== -1) tokens.push({ offset, end: expression.length });
 	return tokens;
 }
 
@@ -80,8 +110,11 @@ export function parseExpression(expression: string): Result<CronFieldSet, Invali
 	}
 
 	let first = tokens[0];
-	if (first !== undefined && first.text.startsWith("@")) {
-		let expanded = tokens.length === 1 ? MACROS[first.text.toLowerCase()] : undefined;
+	if (first !== undefined && expression.charCodeAt(first.offset) === 64) {
+		let expanded =
+			tokens.length === 1
+				? MACROS[expression.slice(first.offset, first.end).toLowerCase()]
+				: undefined;
 		if (expanded === undefined) {
 			return failure(
 				new InvalidCronExpression({
@@ -92,7 +125,7 @@ export function parseExpression(expression: string): Result<CronFieldSet, Invali
 				}),
 			);
 		}
-		return parseFields(expression, tokenize(expanded));
+		return parseFields(expression, expanded, tokenize(expanded));
 	}
 
 	if (tokens.length === FIELD_COUNT + 1) {
@@ -109,29 +142,33 @@ export function parseExpression(expression: string): Result<CronFieldSet, Invali
 	if (tokens.length !== FIELD_COUNT) {
 		let position =
 			tokens.length < FIELD_COUNT
-				? expression.trimEnd().length
+				? (tokens[tokens.length - 1]?.end ?? 0)
 				: (tokens[FIELD_COUNT]?.offset ?? 0);
 		return failure(
 			new InvalidCronExpression({ expression, reason: "field-count", field: null, position }),
 		);
 	}
 
-	return parseFields(expression, tokens);
+	return parseFields(expression, expression, tokens);
 }
 
 /**
  * Expand five already-counted fields and check the result can occur.
  *
- * @param expression - The original expression, quoted in failures. Macro input
- * keeps its own text here, so a position still refers to what the user typed.
+ * @param expression - The original expression, quoted in failures.
+ * @param source - The text the tokens index into: the expression itself, or a macro's
+ * expansion, which never fails, so every position still refers to what the user typed.
  * @param tokens - Exactly five field tokens, in expression order.
  * @returns The field sets, or the first failure.
  */
 function parseFields(
 	expression: string,
+	source: string,
 	tokens: FieldToken[],
 ): Result<CronFieldSet, InvalidCronExpression> {
-	let sets: (readonly number[])[] = [];
+	let bits: FieldBits = { low: 0, high: 0 };
+	let masks: number[] = [];
+	let sets: number[][] = [];
 
 	for (let index = 0; index < FIELD_COUNT; index++) {
 		let spec = FIELD_SPECS[index];
@@ -147,14 +184,26 @@ function parseFields(
 			);
 		}
 
-		let parsed = parseCronField(spec, expression, token.text, token.offset);
-		if (isFailure(parsed)) return parsed;
-		sets.push(parsed.data);
+		let error = scanField(spec, expression, source, token.offset, token.end, 0, bits);
+		if (error !== null) return failure(error);
+		masks.push(bits.low, bits.high);
+		sets.push(valuesOf(bits));
 	}
 
 	let [minutes = [], hours = [], daysOfMonth = [], months = [], daysOfWeek = []] = sets;
-	let dayOfMonthRestricted = isRestrictedField(tokens[2]?.text ?? "*");
-	let dayOfWeekRestricted = isRestrictedField(tokens[4]?.text ?? "*");
+	let [
+		minuteLow = 0,
+		minuteHigh = 0,
+		hourLow = 0,
+		,
+		dayLow = 0,
+		dayHigh = 0,
+		monthLow = 0,
+		,
+		weekdayLow = 0,
+	] = masks;
+	let dayOfMonthRestricted = isRestricted(source, tokens[2]);
+	let dayOfWeekRestricted = isRestricted(source, tokens[4]);
 
 	if (dayOfMonthRestricted && !dayOfWeekRestricted && !isReachable(daysOfMonth, months)) {
 		return failure(
@@ -175,7 +224,24 @@ function parseFields(
 		daysOfWeek,
 		dayOfMonthRestricted,
 		dayOfWeekRestricted,
+		minuteMaskLow: minuteLow,
+		minuteMaskHigh: minuteHigh,
+		hourMask: hourLow,
+		dayOfMonthMask: (dayLow >>> 1) | (dayHigh << 29),
+		monthMask: monthLow >>> 1,
+		dayOfWeekMask: weekdayLow,
 	});
+}
+
+/**
+ * Whether a day field's token narrows the dates a schedule can fire on.
+ *
+ * @param source - The text the token indexes into.
+ * @param token - The field's token.
+ * @returns `true` for anything other than a bare `*`.
+ */
+function isRestricted(source: string, token: FieldToken | undefined): boolean {
+	return token !== undefined && isRestrictedField(source.slice(token.offset, token.end));
 }
 
 /**

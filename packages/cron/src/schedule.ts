@@ -63,11 +63,11 @@ export class Schedule {
 	/** The value sets each field stands for, the whole state of a schedule. */
 	private readonly fields: CronFieldSet;
 
-	/** The normalized expression, computed once because `toString` is for logs. */
-	private readonly normalized: string;
-
-	/** The descriptor, computed once and frozen, since the fields never change. */
-	private readonly descriptor: ScheduleDescriptor;
+	/**
+	 * The normalized expression and the descriptor, each computed on first request and then
+	 * kept, so parsing pays only for what a schedule's queries need.
+	 */
+	private readonly derived: Derived = { normalized: undefined, descriptor: undefined };
 
 	/**
 	 * Wraps already-parsed fields. Private so a `Schedule` can only come from
@@ -77,8 +77,6 @@ export class Schedule {
 	 */
 	private constructor(fields: CronFieldSet) {
 		this.fields = Object.freeze(fields);
-		this.normalized = normalizeExpression(fields);
-		this.descriptor = describeFields(fields);
 		Object.freeze(this);
 	}
 
@@ -166,7 +164,8 @@ export class Schedule {
 	 * schedule.describe(); // { kind: "daily", at: [{ hour: 9, minute: 0 }] }
 	 */
 	describe(): ScheduleDescriptor {
-		return this.descriptor;
+		this.derived.descriptor ??= describeFields(this.fields);
+		return this.derived.descriptor;
 	}
 
 	/**
@@ -179,7 +178,8 @@ export class Schedule {
 	 * unwrap(Schedule.parse("@weekly")).toString(); // "0 0 * * 0"
 	 */
 	toString(): string {
-		return this.normalized;
+		this.derived.normalized ??= normalizeExpression(this.fields);
+		return this.derived.normalized;
 	}
 
 	/**
@@ -217,6 +217,12 @@ export class Schedule {
 		if (Number.isNaN(deadline)) return false;
 		return options.now.getTime() >= deadline;
 	}
+}
+
+/** What a schedule derives from its fields on first request. */
+interface Derived {
+	normalized: string | undefined;
+	descriptor: ScheduleDescriptor | undefined;
 }
 
 /**
