@@ -76,6 +76,12 @@ export default {
 } satisfies Crc32Platform;
 ```
 
+Give every member of the portable file the contract's full parameter list and return type,
+even a stub that ignores them (`remember: (_key: CryptoKey, _pem: string) => undefined`): the
+caller sees that file's inferred types, so a stub with no parameters rejects the arguments
+another variant needs, and an `async` member narrows a `string | Promise<string>` result to the
+promise, leaving the synchronous branch typed `never`.
+
 `variant` names the file, so the tests can assert which one a runtime resolved. The public
 module keeps its own signature and JSDoc and calls through the object:
 

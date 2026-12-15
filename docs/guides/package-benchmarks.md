@@ -234,7 +234,19 @@ rerun the command.
    When two pure-JavaScript shapes win on different engines (a `charCodeAt` loop on
    JavaScriptCore, `indexOf` on V8), a variant may carry which one the shared code takes, so the
    hot loop stays in one function.
-5. **Record what didn't win** in the report, so the next attempt starts past it.
+   On V8, `atob` decodes a base64url segment shorter than about 128 characters faster than
+   `Uint8Array.fromBase64`, which JavaScriptCore runs faster at every length; the two accept the
+   same segments once `+` and `/` are refused. `Buffer.byteLength(text, "utf8") === text.length`
+   tells ASCII text apart faster than a regular expression or a loop on both. Node prints a
+   DEP0204 warning when `KeyObject.from` converts a non-extractable `CryptoKey`, so convert only
+   extractable keys and keep Web Crypto for the rest.
+5. **Keep the reference library behind a fast path** where the package sits on a library whose
+   answers are its contract (jose for `@sdxc/jwt`): run the common inputs on a fast path that
+   reproduces the library's checks, their order and its error classes and messages, and hand
+   every other input to the library itself. Pin today's answers first, and add a seeded differential test
+   that mutates valid inputs and compares the two, so the fast path can only accept what the
+   library accepts and fail as it fails.
+6. **Record what didn't win** in the report, so the next attempt starts past it.
 
 ## Commits
 
