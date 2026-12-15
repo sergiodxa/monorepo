@@ -141,6 +141,62 @@ sdxc-openpgp inspect public.asc                                                 
 
 Files come from a path or stdin, private keys from `--key-file` or `--key-env`, and passphrases from `--passphrase-file` or `--passphrase-env`. `verify` and `inspect` take `--json`. `verify` exits 1 on a bad, missing or unknown signature, naming the issuer's Key ID and fingerprint, and 2 when its input or key cannot be read.
 
+## Performance
+
+Each row times this package against [OpenPGP.js](https://www.npmjs.com/package/openpgp), the
+OpenPGP library most installed from npm, on keys OpenPGP.js generates in each process: version 4
+Ed25519 (with its Curve25519 encryption subkey, as GnuPG makes them), version 6 Ed25519, and
+RSA-4096. Before timing, every process checks that a signature from either library verifies
+with the other and that both sign with SHA-512. Each library reads a key once and reuses it,
+and the rows marked ×100 make 100 calls in sequence, as checking a run of signed commits does.
+
+- **read**: an armored public key, or an unprotected private key, to its fingerprint.
+- **verify**: an armored detached signature over a Git commit object, a cleartext signed
+  security.txt (RFC 9116), and a detached signature over a 4 MB download.
+- **sign**: the same commit, security.txt and download, armored.
+- **armor** and **dearmor**: a 4 MB `PGP MESSAGE` block.
+
+OpenPGP.js caches a key's self-signature checks after the first one, and so does this package;
+both check the data signature, and the signing key's expiry and revocation, on every call.
+OpenPGP.js reads the CRC24 footer without checking it, while this package checks it and
+reports the result.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-15, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                                      | @sdxc/openpgp | openpgp 6.3.3 |
+| ---------------------------------------------- | ------------: | ------------: |
+| read an Ed25519 public key ×100                |    0.75 (1.2) |     2.2 (2.5) |
+| read an RSA-4096 public key ×100               |     1.3 (1.8) |     2.6 (2.7) |
+| read an Ed25519 private key ×100               |    0.79 (1.2) |     2.3 (2.6) |
+| verify a Git commit signature (Ed25519) ×100   |     2.7 (3.4) |     5.2 (6.2) |
+| verify a signed security.txt (v6 Ed25519) ×100 |     2.9 (3.5) |     5.1 (7.6) |
+| verify a 4 MB download signature (RSA-4096)    |     4.6 (4.9) |   30.7 (33.9) |
+| verify a 4 MB download signature (Ed25519)     |     2.3 (2.3) |   28.7 (30.4) |
+| sign a Git commit (Ed25519) ×100               |     1.8 (2.7) |     4.3 (4.7) |
+| sign a security.txt (v6 Ed25519) ×100          |     1.8 (2.5) |     3.4 (3.9) |
+| sign a 4 MB download (Ed25519)                 |     2.3 (2.3) |     2.7 (3.5) |
+| armor a 4 MB message                           |    0.80 (1.5) |     2.1 (2.9) |
+| dearmor a 4 MB message                         |     1.3 (1.7) |     6.5 (7.2) |
+
+| Node 26.15.0                                   | @sdxc/openpgp | openpgp 6.3.3 |
+| ---------------------------------------------- | ------------: | ------------: |
+| read an Ed25519 public key ×100                |     1.2 (1.2) |     2.5 (2.7) |
+| read an RSA-4096 public key ×100               |     1.7 (1.9) |     3.0 (3.4) |
+| read an Ed25519 private key ×100               |     1.3 (1.4) |     2.7 (3.0) |
+| verify a Git commit signature (Ed25519) ×100   |     5.0 (5.3) |     7.9 (8.7) |
+| verify a signed security.txt (v6 Ed25519) ×100 |     5.0 (5.2) |     7.8 (8.7) |
+| verify a 4 MB download signature (RSA-4096)    |     4.6 (4.8) |   44.6 (45.4) |
+| verify a 4 MB download signature (Ed25519)     |     2.3 (2.4) |   42.9 (44.6) |
+| sign a Git commit (Ed25519) ×100               |     3.7 (3.9) |     6.9 (7.5) |
+| sign a security.txt (v6 Ed25519) ×100          |     3.6 (3.7) |     5.7 (6.3) |
+| sign a 4 MB download (Ed25519)                 |     2.3 (2.3) |     2.7 (3.2) |
+| armor a 4 MB message                           |     2.1 (2.6) |     3.6 (4.1) |
+| dearmor a 4 MB message                         |     1.4 (1.5) |     4.4 (5.7) |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published, written `YYYY.M.D`, so `2026.9.4` is the release from 4 September 2026. At most one release goes out per day.
