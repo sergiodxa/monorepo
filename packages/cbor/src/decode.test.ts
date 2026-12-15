@@ -80,6 +80,59 @@ describe("decode", () => {
 		expect(code([0x83, 0x80, 0x80, 0x80], { maxItems: 4 })).toBeUndefined();
 	});
 
+	test("holds nesting to 64 levels by default for every container, definite or indefinite", () => {
+		let arrays = (depth: number) => [...Array.from({ length: depth }, () => 0x81), 0x00];
+		let maps = (depth: number) => [
+			...Array.from({ length: depth }, () => [0xa1, 0x00]).flat(),
+			0x00,
+		];
+		let open = (depth: number) => [
+			...Array.from({ length: depth }, () => 0x9f),
+			0x00,
+			...Array.from({ length: depth }, () => 0xff),
+		];
+		let openMaps = (depth: number) => [
+			...Array.from({ length: depth }, () => [0xbf, 0x00]).flat(),
+			0x00,
+			...Array.from({ length: depth }, () => 0xff),
+		];
+		let tags = (depth: number) => [
+			...Array.from({ length: depth }, () => [0xd8, 0x40]).flat(),
+			0x40,
+		];
+		for (let nest of [arrays, maps, open, openMaps, tags]) {
+			expect([code(nest(64)), code(nest(65))]).toEqual([undefined, "limit-exceeded"]);
+		}
+	});
+
+	test("holds a document to 100,000 items by default, counting indefinite arrays' elements", () => {
+		let zeros = (count: number) => Array.from<number>({ length: count }).fill(0x00);
+		expect(code([0x9a, 0x00, 0x01, 0x86, 0x9f, ...zeros(99_999)])).toBeUndefined();
+		expect(code([0x9a, 0x00, 0x01, 0x86, 0xa0, ...zeros(100_000)])).toBe("limit-exceeded");
+		expect(code([0x9f, ...zeros(99_999), 0xff])).toBeUndefined();
+		expect(code([0x9f, ...zeros(100_000), 0xff])).toBe("limit-exceeded");
+	});
+
+	test("refuses an indefinite-length item the input never closes", () => {
+		expect(code([0x5f, 0x41, 0x00])).toBe("truncated");
+		expect(code([0x7f])).toBe("truncated");
+		expect(code([0xbf, 0x01])).toBe("truncated");
+		expect(code([0xbf, 0x01, 0x02])).toBe("truncated");
+	});
+
+	test("bounds an indefinite string by its input, at least one byte per chunk", () => {
+		let chunks = Array.from<number>({ length: 100_000 }).fill(0x40);
+		let result = decode(Uint8Array.from([0x5f, ...chunks, 0xff]));
+		expect(isFailure(result) ? result.error.code : result.data).toEqual(new Uint8Array(0));
+		expect(code([0x5f, ...chunks])).toBe("truncated");
+	});
+
+	test("refuses a map or text length the input cannot hold before reading any of it", () => {
+		expect(code([0xbb, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff])).toBe("truncated");
+		expect(code([0xba, 0xff, 0xff, 0xff, 0xff])).toBe("truncated");
+		expect(code([0x7b, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00])).toBe("truncated");
+	});
+
 	test("returns byte strings as copies, so later writes to the input do not reach them", () => {
 		let input = Uint8Array.of(0x42, 0x01, 0x02);
 		let value = unwrap(decode(input));

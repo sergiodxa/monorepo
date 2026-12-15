@@ -15,7 +15,7 @@ import type { CBORValue } from "./values.js";
 
 import { encode } from "./encode.js";
 import { CBORError } from "./errors.js";
-import { compareBytes, latin1 } from "./lib/bytes.js";
+import { compareRanges, latin1 } from "./lib/bytes.js";
 import { CANONICAL_NAN_BITS, floatWidth, readFloat16 } from "./lib/float.js";
 import { Simple, Tagged } from "./values.js";
 
@@ -28,6 +28,12 @@ const DEFAULT_MAX_ITEMS = 100_000;
 /** The "break" stop code ending an indefinite-length item. */
 const BREAK = 0xff;
 
+/** The argument a head leaves when it carries an indefinite length or a break. */
+const INDEFINITE = -1;
+
+/** The argument a head leaves when its value passes the safe integer range, held as a bigint. */
+const WIDE = -2;
+
 /** Smallest argument each of the 1, 2, 4 and 8 byte widths may carry under preferred serialization. */
 const MINIMUM_ARGUMENT = [24, 0x100, 0x10000, 0x100000000];
 
@@ -36,6 +42,18 @@ const TAG = { positiveBignum: 2, negativeBignum: 3 };
 
 /** Strict UTF-8, so a text string with invalid bytes fails instead of decoding to U+FFFD. */
 const UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+/**
+ * Longest ASCII text string read byte by byte and looked up in {@link TEXT_CACHE}, as map keys
+ * and enum values are; longer ones, and any with a non-ASCII byte, go to {@link UTF8}.
+ */
+const CACHED_TEXT = 16;
+
+/**
+ * Recently decoded short ASCII strings by a hash of their bytes. A slot is reused only when its
+ * string's code units equal the bytes being read, so a hit returns exactly the string they spell.
+ */
+const TEXT_CACHE: (string | undefined)[] = Array.from({ length: 4096 });
 
 /** Limits and strictness one decode runs under. */
 export interface DecodeOptions {
@@ -68,14 +86,6 @@ export interface DecodedPrefix {
 	length: number;
 }
 
-/** An initial byte and the argument it introduces. */
-interface Head {
-	major: number;
-	info: number;
-	/** The argument, or `undefined` for an indefinite length or a break. */
-	argument: number | bigint | undefined;
-}
-
 /**
  * Raised by the recursive reader and caught at the exported boundary, so the traversal reads as
  * plain code while callers still receive a `Result`.
@@ -87,7 +97,10 @@ class DecodeFailure extends Error {
 	}
 }
 
-/** Position-carrying reader over one input, counting items and checking every limit. */
+/**
+ * Position-carrying reader over one input, counting items and checking every limit. Reading an
+ * item allocates nothing beyond the value it returns.
+ */
 class Reader {
 	/** Offset of the next byte to read. */
 	offset = 0;
@@ -95,12 +108,18 @@ class Reader {
 	/** Data items read so far. */
 	private items = 0;
 
+	/** The argument of the last head whose argument was {@link WIDE}. */
+	private wide = 0n;
+
+	/** A view over the input for its multi-byte arguments and floats, made on first use. */
+	private view: DataView | undefined;
+
 	private maxDepth: number;
 	private maxItems: number;
 	private deterministic: boolean;
 
 	/**
-	 * @param bytes The input.
+	 * @param bytes The input, a plain `Uint8Array`.
 	 * @param options Limits and strictness.
 	 */
 	constructor(
@@ -123,19 +142,11 @@ class Reader {
 		throw new DecodeFailure(new CBORError(code, message, offset));
 	}
 
-	/**
-	 * Takes `count` bytes, advancing past them.
-	 *
-	 * @param count Bytes to take.
-	 * @param start Offset of the item they belong to, for the failure.
-	 * @returns A view over the input.
-	 */
-	take(count: number, start: number): Uint8Array {
-		let end = this.offset + count;
-		if (end > this.bytes.length) this.fail("truncated", "input ends inside an item", start);
-		let slice = this.bytes.subarray(this.offset, end);
-		this.offset = end;
-		return slice;
+	/** The view over the input, made on the first multi-byte argument or float. */
+	dataView(): DataView {
+		let bytes = this.bytes;
+		this.view ??= new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+		return this.view;
 	}
 
 	/**
@@ -153,16 +164,15 @@ class Reader {
 	}
 
 	/**
-	 * Reads an initial byte and its argument.
+	 * Reads the argument following an initial byte whose additional information is 24 or more,
+	 * advancing past it. A float's bits are left for the caller to read.
 	 *
-	 * @param start Offset of the item, for failures.
-	 * @returns The major type, the additional information and the argument.
+	 * @param major The major type.
+	 * @param info The additional information.
+	 * @param start Offset of the item, whose initial byte is already read.
+	 * @returns The argument, {@link INDEFINITE}, or {@link WIDE} with the value in `wide`.
 	 */
-	head(start: number): Head {
-		let initial = this.take(1, start)[0] as number;
-		let major = initial >> 5;
-		let info = initial & 0x1f;
-		if (info < 24) return { major, info, argument: info };
+	argument(major: number, info: number, start: number): number {
 		if (info === 31) {
 			if (major === 0 || major === 1 || major === 6) {
 				this.fail("malformed", "indefinite length on a type that has none", start);
@@ -170,25 +180,44 @@ class Reader {
 			if (this.deterministic && major !== 7) {
 				this.fail("not-deterministic", "indefinite length", start);
 			}
-			return { major, info, argument: undefined };
+			this.offset = start + 1;
+			return INDEFINITE;
 		}
 		if (info > 27) this.fail("malformed", "reserved additional information", start);
 
+		let offset = start + 1;
 		let width = 1 << (info - 24);
-		let bytes = this.take(width, start);
-		let argument: number | bigint = 0;
-		if (width < 8) {
-			for (let byte of bytes) argument = argument * 0x100 + byte;
+		if (offset + width > this.bytes.length) {
+			this.fail("truncated", "input ends inside an item", start);
+		}
+		this.offset = offset + width;
+		let argument: number;
+		if (info === 24) {
+			argument = this.bytes[offset] as number;
+		} else if (info === 25) {
+			argument = this.dataView().getUint16(offset);
+		} else if (info === 26) {
+			argument = this.dataView().getUint32(offset);
 		} else {
-			let wide = 0n;
-			for (let byte of bytes) wide = (wide << 8n) | BigInt(byte);
-			argument = wide <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(wide) : wide;
+			let high = this.dataView().getUint32(offset);
+			let low = this.dataView().getUint32(offset + 4);
+			if (high < 0x200000) {
+				argument = high * 0x100000000 + low;
+			} else {
+				this.wide = (BigInt(high) << 32n) | BigInt(low);
+				argument = WIDE;
+			}
 		}
 
-		if (this.deterministic && major !== 7 && argument < (MINIMUM_ARGUMENT[info - 24] as number)) {
+		if (
+			this.deterministic &&
+			major !== 7 &&
+			argument !== WIDE &&
+			argument < (MINIMUM_ARGUMENT[info - 24] as number)
+		) {
 			this.fail("not-deterministic", "argument longer than its value needs", start);
 		}
-		return { major, info, argument };
+		return argument;
 	}
 
 	/**
@@ -203,17 +232,58 @@ class Reader {
 		this.items += 1;
 		if (this.items > this.maxItems) this.fail("limit-exceeded", "more items than maxItems", start);
 
-		let head = this.head(start);
-		let { major, argument } = head;
+		let initial = this.bytes[start];
+		if (initial === undefined) return this.fail("truncated", "input ends inside an item", start);
+		let major = initial >> 5;
+		let info = initial & 0x1f;
+		let argument = info;
+		if (info < 24) {
+			this.offset = start + 1;
+		} else if (major === 7 && info > 24 && info < 28) {
+			return this.float(info, start);
+		} else if (major < 2 && info < 27) {
+			let bytes = this.bytes;
+			let from = start + 1;
+			let width = 1 << (info - 24);
+			if (from + width > bytes.length) this.fail("truncated", "input ends inside an item", start);
+			if (info === 24) argument = bytes[from] as number;
+			else if (info === 25) argument = ((bytes[from] as number) << 8) | (bytes[from + 1] as number);
+			else argument = uint32(bytes, from);
+			if (this.deterministic && argument < (MINIMUM_ARGUMENT[info - 24] as number)) {
+				this.fail("not-deterministic", "argument longer than its value needs", start);
+			}
+			this.offset = from + width;
+			return major === 0 ? argument : -1 - argument;
+		} else {
+			argument = this.argument(major, info, start);
+		}
 
-		if (major === 0) return argument as number | bigint;
-		if (major === 1) return negative(argument as number | bigint);
-		if (major === 2) return this.string(head, start).slice();
-		if (major === 3) return this.text(this.string(head, start), start);
+		if (major === 0) return argument === WIDE ? this.wide : argument;
+		if (major === 1) {
+			if (argument === WIDE) return -1n - this.wide;
+			return argument >= Number.MAX_SAFE_INTEGER ? -1n - BigInt(argument) : -1 - argument;
+		}
+		if (major === 2) {
+			if (argument === INDEFINITE) return this.chunks(2, start);
+			let length = this.length(argument, 1, start);
+			let from = this.offset;
+			this.offset = from + length;
+			return this.bytes.slice(from, from + length);
+		}
+		if (major === 3) {
+			if (argument === INDEFINITE) {
+				let joined = this.chunks(3, start);
+				return this.text(joined, 0, start, joined.length);
+			}
+			let length = this.length(argument, 1, start);
+			let from = this.offset;
+			this.offset = from + length;
+			return this.text(this.bytes, from, start);
+		}
 		if (major === 4) return this.array(argument, depth, start);
 		if (major === 5) return this.map(argument, depth, start);
-		if (major === 6) return this.tag(argument as number | bigint, depth, start);
-		return this.simple(head, start);
+		if (major === 6) return this.tag(argument === WIDE ? this.wide : argument, depth, start);
+		return this.simple(info, argument, start);
 	}
 
 	/**
@@ -223,35 +293,39 @@ class Reader {
 	 * @param unit Fewest bytes each counted element takes.
 	 * @param start Offset of the item, for the failure.
 	 */
-	length(argument: number | bigint, unit: number, start: number): number {
-		let remaining = this.bytes.length - this.offset;
-		if (typeof argument === "bigint" || argument * unit > remaining) {
+	length(argument: number, unit: number, start: number): number {
+		if (argument === WIDE || argument * unit > this.bytes.length - this.offset) {
 			this.fail("truncated", "length runs past the end of the input", start);
 		}
 		return argument;
 	}
 
 	/**
-	 * Reads a byte or text string's bytes, joining the chunks of an indefinite-length one.
+	 * Joins the chunks of an indefinite-length byte or text string, checking each text chunk
+	 * is valid UTF-8 on its own.
 	 *
-	 * @param head The string's head.
+	 * @param major 2 for a byte string, 3 for a text string.
 	 * @param start Offset of the item, for failures.
 	 */
-	string(head: Head, start: number): Uint8Array {
-		if (head.argument !== undefined) return this.take(this.length(head.argument, 1, start), start);
-
+	chunks(major: number, start: number): Uint8Array<ArrayBuffer> {
 		let chunks: Uint8Array[] = [];
 		let total = 0;
 		while (!this.atBreak(start)) {
 			let chunkStart = this.offset;
-			let chunk = this.head(chunkStart);
-			if (chunk.major !== head.major || chunk.argument === undefined) {
+			let initial = this.bytes[chunkStart] as number;
+			let info = initial & 0x1f;
+			let argument = info;
+			if (info < 24) this.offset = chunkStart + 1;
+			else argument = this.argument(initial >> 5, info, chunkStart);
+			if (initial >> 5 !== major || argument === INDEFINITE) {
 				this.fail("malformed", "indefinite-length string chunk of another type", chunkStart);
 			}
-			let bytes = this.take(this.length(chunk.argument, 1, chunkStart), chunkStart);
-			if (head.major === 3) this.text(bytes, chunkStart);
+			let length = this.length(argument, 1, chunkStart);
+			let bytes = this.bytes.subarray(this.offset, this.offset + length);
+			this.offset += length;
+			if (major === 3) this.text(bytes, 0, chunkStart, bytes.length);
 			chunks.push(bytes);
-			total += bytes.length;
+			total += length;
 		}
 
 		let joined = new Uint8Array(total);
@@ -264,14 +338,40 @@ class Reader {
 	}
 
 	/**
-	 * Decodes a text string's bytes as strict UTF-8.
+	 * Decodes text string bytes as strict UTF-8: short ASCII strings byte by byte, anything
+	 * else through {@link UTF8}.
 	 *
-	 * @param bytes The string's bytes.
+	 * @param bytes Bytes holding the string.
+	 * @param from Offset of its first byte.
 	 * @param start Offset of the item, for the failure.
+	 * @param end Offset just past its last byte.
 	 */
-	text(bytes: Uint8Array, start: number): string {
+	text(bytes: Uint8Array, from: number, start: number, end = this.offset): string {
+		let length = end - from;
+		if (length <= CACHED_TEXT) {
+			let hash = length;
+			let index = 0;
+			while (index < length) {
+				let byte = bytes[from + index] as number;
+				if (byte >= 0x80) break;
+				hash = (Math.imul(hash, 31) + byte) | 0;
+				index += 1;
+			}
+			if (index === length) {
+				let slot = (hash ^ (hash >>> 12)) & 0xfff;
+				let cached = TEXT_CACHE[slot];
+				if (cached !== undefined && cached.length === length) {
+					let same = 0;
+					while (same < length && cached.charCodeAt(same) === bytes[from + same]) same += 1;
+					if (same === length) return cached;
+				}
+				let text = ascii(bytes, from, length);
+				TEXT_CACHE[slot] = text;
+				return text;
+			}
+		}
 		try {
-			return UTF8.decode(bytes);
+			return UTF8.decode(bytes.subarray(from, end));
 		} catch {
 			return this.fail("malformed", "text string is not valid UTF-8", start);
 		}
@@ -280,54 +380,63 @@ class Reader {
 	/**
 	 * Reads an array's elements.
 	 *
-	 * @param argument Element count, or `undefined` for an indefinite length.
+	 * @param argument Element count, or {@link INDEFINITE}.
 	 * @param depth Depth of the array itself.
 	 * @param start Offset of the item, for failures.
 	 */
-	array(argument: number | bigint | undefined, depth: number, start: number): CBORValue[] {
+	array(argument: number, depth: number, start: number): CBORValue[] {
 		let values: CBORValue[] = [];
-		if (argument === undefined) {
+		if (argument === INDEFINITE) {
 			while (!this.atBreak(start)) values.push(this.item(depth + 1));
 			return values;
 		}
 		let count = this.length(argument, 1, start);
-		for (let index = 0; index < count; index++) values.push(this.item(depth + 1));
+		values.length = count;
+		for (let index = 0; index < count; index++) values[index] = this.item(depth + 1);
 		return values;
 	}
 
 	/**
-	 * Reads a map's entries, refusing a key equal to an earlier one and, when deterministic,
-	 * a key that does not sort after the one before it.
+	 * Reads a map's entries, refusing a key whose encoding equals an earlier one's and, when
+	 * deterministic, a key that does not sort after the one before it. While every key is a
+	 * string or a safe integer, two keys encode alike exactly when they are the same `Map` key.
 	 *
-	 * @param argument Entry count, or `undefined` for an indefinite length.
+	 * @param argument Entry count, or {@link INDEFINITE}.
 	 * @param depth Depth of the map itself.
 	 * @param start Offset of the item, for failures.
 	 */
-	map(
-		argument: number | bigint | undefined,
-		depth: number,
-		start: number,
-	): Map<CBORValue, CBORValue> {
+	map(argument: number, depth: number, start: number): Map<CBORValue, CBORValue> {
 		let entries = new Map<CBORValue, CBORValue>();
-		let seen = new Set<string>();
-		let previous: Uint8Array | undefined;
-		let count = argument === undefined ? Infinity : this.length(argument, 2, start);
+		let seen: Set<string> | undefined;
+		let previousStart = -1;
+		let previousEnd = -1;
+		let count = argument === INDEFINITE ? Infinity : this.length(argument, 2, start);
 
 		for (let index = 0; index < count; index++) {
-			if (argument === undefined && this.atBreak(start)) break;
+			if (argument === INDEFINITE && this.atBreak(start)) break;
 			let keyStart = this.offset;
 			let key = this.item(depth + 1);
-			let raw = this.bytes.subarray(keyStart, this.offset);
+			let keyEnd = this.offset;
 
-			if (this.deterministic && previous && compareBytes(previous, raw) >= 0) {
-				this.fail("not-deterministic", "map keys out of order", keyStart);
+			if (this.deterministic) {
+				if (
+					previousStart >= 0 &&
+					compareRanges(this.bytes, previousStart, previousEnd, keyStart, keyEnd) >= 0
+				) {
+					this.fail("not-deterministic", "map keys out of order", keyStart);
+				}
+				previousStart = keyStart;
+				previousEnd = keyEnd;
 			}
-			previous = raw;
 
-			let identity = encode(key);
-			let id = isFailure(identity) ? latin1(raw) : latin1(identity.data);
-			if (seen.has(id)) this.fail("duplicate-key", "map key repeats", keyStart);
-			seen.add(id);
+			if (seen === undefined && isPlainKey(key)) {
+				if (entries.has(key)) this.fail("duplicate-key", "map key repeats", keyStart);
+			} else {
+				seen ??= identities(entries);
+				let id = identity(key, this.bytes.subarray(keyStart, keyEnd));
+				if (seen.has(id)) this.fail("duplicate-key", "map key repeats", keyStart);
+				seen.add(id);
+			}
 			entries.set(key, this.item(depth + 1));
 		}
 		return entries;
@@ -346,8 +455,7 @@ class Reader {
 		if (!(value instanceof Uint8Array))
 			this.fail("malformed", "bignum is not a byte string", start);
 
-		let magnitude = 0n;
-		for (let byte of value) magnitude = (magnitude << 8n) | BigInt(byte);
+		let magnitude = unsigned(value);
 		if (this.deterministic && (value[0] === 0 || magnitude <= 0xffffffffffffffffn)) {
 			this.fail("not-deterministic", "bignum with a shorter encoding", start);
 		}
@@ -355,12 +463,13 @@ class Reader {
 	}
 
 	/**
-	 * Reads a major type 7 item: a simple value or a float.
+	 * Reads a major type 7 item other than a float: a simple value, or a misplaced break.
 	 *
-	 * @param head The item's head.
+	 * @param info The additional information, below 25 or 31.
+	 * @param argument The simple value a two-byte item carries.
 	 * @param start Offset of the item, for failures.
 	 */
-	simple({ info, argument }: Head, start: number): CBORValue {
+	simple(info: number, argument: number, start: number): CBORValue {
 		if (info === 20) return false;
 		if (info === 21) return true;
 		if (info === 22) return null;
@@ -368,19 +477,38 @@ class Reader {
 		if (info < 20) return new Simple(info);
 		if (info === 31)
 			return this.fail("malformed", "break outside an indefinite-length item", start);
-		if (info === 24) {
-			if ((argument as number) < 32) this.fail("malformed", "simple value in two bytes", start);
-			return new Simple(argument as number);
+		if (argument < 32) this.fail("malformed", "simple value in two bytes", start);
+		return new Simple(argument);
+	}
+
+	/**
+	 * Reads a half, single or double precision float, refusing a wider one than its value
+	 * needs when deterministic.
+	 *
+	 * @param info 25, 26 or 27 for half, single or double precision.
+	 * @param start Offset of the item.
+	 */
+	float(info: number, start: number): number {
+		let width = 1 << (info - 24);
+		if (start + 1 + width > this.bytes.length) {
+			this.fail("truncated", "input ends inside an item", start);
+		}
+		this.offset = start + 1 + width;
+		let bits = 0;
+		let value: number;
+		let view = this.dataView();
+		if (info === 25) {
+			bits = view.getUint16(start + 1);
+			value = readFloat16(bits);
+		} else if (info === 26) {
+			value = view.getFloat32(start + 1);
+		} else {
+			value = view.getFloat64(start + 1);
 		}
 
-		let view = new DataView(new ArrayBuffer(8));
-		view.setBigUint64(0, BigInt(argument as number | bigint));
-		let value = readFloat(view, info);
-
 		if (this.deterministic) {
-			let width = 1 << (info - 24);
 			let preferred = Number.isNaN(value)
-				? width === 2 && argument === CANONICAL_NAN_BITS
+				? width === 2 && bits === CANONICAL_NAN_BITS
 				: floatWidth(value) === width;
 			if (!preferred) this.fail("not-deterministic", "float wider than its value needs", start);
 		}
@@ -388,28 +516,251 @@ class Reader {
 	}
 }
 
+/** `String.fromCharCode` over byte reads, which a caller has bounds-checked. */
+const FROM_CHAR_CODE = String.fromCharCode as (...codes: (number | undefined)[]) => string;
+
 /**
- * Reads the float a major type 7 argument holds, right-aligned in an eight-byte view.
+ * The string `length` ASCII bytes spell, up to {@link CACHED_TEXT}, built in one call with each
+ * code unit as its own argument.
  *
- * @param view The argument's bytes.
- * @param info 25, 26 or 27 for half, single or double precision.
+ * @param bytes The input.
+ * @param from Offset of the first byte.
+ * @param length Bytes to read, which the caller has checked are ASCII.
  */
-function readFloat(view: DataView, info: number): number {
-	if (info === 25) return readFloat16(view.getUint16(6));
-	if (info === 26) return view.getFloat32(4);
-	return view.getFloat64(0);
+function ascii(bytes: Uint8Array, from: number, length: number): string {
+	let b = bytes;
+	switch (length) {
+		case 1:
+			return FROM_CHAR_CODE(b[from + 0]);
+		case 2:
+			return FROM_CHAR_CODE(b[from + 0], b[from + 1]);
+		case 3:
+			return FROM_CHAR_CODE(b[from + 0], b[from + 1], b[from + 2]);
+		case 4:
+			return FROM_CHAR_CODE(b[from + 0], b[from + 1], b[from + 2], b[from + 3]);
+		case 5:
+			return FROM_CHAR_CODE(b[from + 0], b[from + 1], b[from + 2], b[from + 3], b[from + 4]);
+		case 6:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+			);
+		case 7:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+			);
+		case 8:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+			);
+		case 9:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+			);
+		case 10:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+			);
+		case 11:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+			);
+		case 12:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+			);
+		case 13:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+			);
+		case 14:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+			);
+		case 15:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+			);
+		case 16:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+			);
+		default:
+			return "";
+	}
 }
 
 /**
- * The negative integer a major type 1 argument encodes, as a `bigint` beyond the safe range.
+ * The big-endian unsigned 32-bit integer at `offset`, which the caller has bounds-checked.
  *
- * @param argument The argument `n` of the integer `-1 - n`.
+ * @param bytes The input.
+ * @param offset Offset of its first byte.
  */
-function negative(argument: number | bigint): number | bigint {
-	if (typeof argument === "bigint" || argument >= Number.MAX_SAFE_INTEGER) {
-		return -1n - BigInt(argument);
+function uint32(bytes: Uint8Array, offset: number): number {
+	return (
+		(bytes[offset] as number) * 0x1000000 +
+		(((bytes[offset + 1] as number) << 16) |
+			((bytes[offset + 2] as number) << 8) |
+			(bytes[offset + 3] as number))
+	);
+}
+
+/**
+ * The unsigned big-endian integer `bytes` hold, read 32 bits at a time.
+ *
+ * @param bytes A bignum's magnitude.
+ */
+function unsigned(bytes: Uint8Array): bigint {
+	let lead = bytes.length % 4;
+	let word = 0;
+	for (let index = 0; index < lead; index++) word = word * 0x100 + (bytes[index] as number);
+	let magnitude = BigInt(word);
+	for (let index = lead; index < bytes.length; index += 4) {
+		magnitude = (magnitude << 32n) | BigInt(uint32(bytes, index));
 	}
-	return -1 - argument;
+	return magnitude;
+}
+
+/**
+ * Whether `key` is a string or a safe integer other than `-0`: keys that encode alike exactly
+ * when `Map` holds them as the same key, so `Map.has` finds a repeat.
+ */
+function isPlainKey(key: CBORValue): key is string | number {
+	if (typeof key === "string") return true;
+	return typeof key === "number" && Number.isSafeInteger(key) && (key !== 0 || 1 / key > 0);
+}
+
+/**
+ * The string that stands for a key's deterministic encoding, so two keys that encode alike
+ * share it; a key with no deterministic encoding stands for the bytes it was read from.
+ *
+ * @param key The decoded key.
+ * @param raw The bytes the key was read from.
+ */
+function identity(key: CBORValue, raw: Uint8Array): string {
+	let encoded = encode(key);
+	return isFailure(encoded) ? latin1(raw) : latin1(encoded.data);
+}
+
+/**
+ * The identities of the keys a map holds so far, every one of them a plain key, for the map's
+ * first key that is not one.
+ *
+ * @param entries The entries read so far.
+ */
+function identities(entries: Map<CBORValue, CBORValue>): Set<string> {
+	let seen = new Set<string>();
+	for (let key of entries.keys()) seen.add(identity(key, new Uint8Array(0)));
+	return seen;
 }
 
 /**

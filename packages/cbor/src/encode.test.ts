@@ -72,6 +72,40 @@ describe("encode", () => {
 		expect(code(new Tagged(1.5, 0))).toBe("unencodable");
 	});
 
+	test("writes text as UTF-8 under the shortest head, at every width and length boundary", () => {
+		let units = ["cbor ", "é", "日", "café 日本 🎉 ", "\uFFFD"];
+		for (let unit of units) {
+			for (let length of [1, 23, 24, 25, 64, 65, 85, 86, 255, 256, 22_000, 70_000]) {
+				let value = unit.repeat(Math.ceil(length / unit.length)).slice(0, length);
+				if (/[\uD800-\uDBFF]$/.test(value)) value = `${value.slice(0, -1)}x`;
+				let body = new TextEncoder().encode(value);
+				let bytes = unwrap(encode(value));
+				let head = bytes.length - body.length;
+				let widths = [24, 0x100, 0x10000].filter((limit) => body.length >= limit).length;
+				let shortest = [1, 2, 3, 5][widths];
+				expect([head, bytes.subarray(head)]).toEqual([shortest, body]);
+			}
+		}
+	});
+
+	test("refuses a lone surrogate in text of any length", () => {
+		for (let length of [10, 40, 100]) {
+			expect(code(`${"a".repeat(length)}\uD800`)).toBe("unencodable");
+			expect(code(`${"a".repeat(length)}\uDC00b`)).toBe("unencodable");
+		}
+	});
+
+	test("writes every byte of a value that ends where the output has to grow", () => {
+		for (let size = 8 * 1024; size <= 1024 * 1024; size *= 2) {
+			for (let gap = 0; gap <= 16; gap++) {
+				let tail = ["ab", "é", Uint8Array.of(7), 2n ** 70n, 0.1];
+				let filler = new Uint8Array(size - 6 - gap);
+				let [bytes, ...rest] = unwrap(decode(unwrap(encode([filler, ...tail])))) as CBORValue[];
+				expect([(bytes as Uint8Array).length, rest]).toEqual([filler.length, tail]);
+			}
+		}
+	});
+
 	test("writes a value shared by two places twice, since only a cycle is refused", () => {
 		let shared = [1];
 		expect(unwrap(encode([shared, shared]))).toEqual(Uint8Array.of(0x82, 0x81, 0x01, 0x81, 0x01));

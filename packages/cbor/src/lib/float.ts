@@ -49,13 +49,14 @@ export function toFloat16(value: number): number | undefined {
 }
 
 /**
- * The fewest bytes, 2, 4 or 8, a float encoding of `value` needs without changing it.
+ * The fewest bytes, 2, 4 or 8, a float encoding of `value` needs without changing it. A value
+ * single precision would round needs eight, and only those single precision holds can fit in two.
  *
  * @param value Any number.
  * @returns The width preferred serialization writes it in.
  */
 export function floatWidth(value: number): 2 | 4 | 8 {
-	if (toFloat16(value) !== undefined) return 2;
-	if (Math.fround(value) === value) return 4;
-	return 8;
+	if (Number.isNaN(value)) return 2;
+	if (Math.fround(value) !== value) return 8;
+	return toFloat16(value) === undefined ? 4 : 2;
 }

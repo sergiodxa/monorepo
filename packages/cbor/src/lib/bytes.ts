@@ -7,17 +7,26 @@
  */
 
 /**
- * Orders two byte strings bytewise, a shorter prefix first, as deterministic map keys sort.
+ * Orders two ranges of one buffer bytewise, a shorter prefix first, as deterministic map keys
+ * sort.
  *
- * @returns Negative, zero or positive as `left` sorts before, equal to or after `right`.
+ * @returns Negative, zero or positive as the left range sorts before, equal to or after the right.
  */
-export function compareBytes(left: Uint8Array, right: Uint8Array): number {
-	let shared = Math.min(left.length, right.length);
+export function compareRanges(
+	bytes: Uint8Array,
+	leftStart: number,
+	leftEnd: number,
+	rightStart: number,
+	rightEnd: number,
+): number {
+	let leftLength = leftEnd - leftStart;
+	let rightLength = rightEnd - rightStart;
+	let shared = Math.min(leftLength, rightLength);
 	for (let index = 0; index < shared; index++) {
-		let difference = (left[index] as number) - (right[index] as number);
+		let difference = (bytes[leftStart + index] as number) - (bytes[rightStart + index] as number);
 		if (difference !== 0) return difference;
 	}
-	return left.length - right.length;
+	return leftLength - rightLength;
 }
 
 /**
