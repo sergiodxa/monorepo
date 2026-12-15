@@ -97,6 +97,47 @@ GitHub, and Google later, is connected once, in the provider, and every app gets
 - The account page lists, renames and removes passkeys. Removing the last one never locks anyone
   out, since email codes always work.
 
+### Edge cases each flow must handle
+
+These come from reading auth-saas's magic-link, mail-budget and passkey modules and their tests
+before deleting them. Each one becomes a `.spec` case or a test in r3-auth.
+
+**Email codes**
+
+- **No account enumeration.** A known address, an unknown one and a rate-limited one get the same
+  confirmation screen and status. Refusals carry no reason, and every request does the same writes.
+- **An address that cannot be normalized** (lowercased, trimmed, valid) is refused before anything
+  is sent.
+- **Budgets per address:** 3 requests per 15 minutes, and at most 5 emails an hour and 15 a day.
+  There is also a per-IP budget, so one client spraying many addresses is refused too.
+- **A new request replaces the outstanding one** for that address: the old code stops working.
+- **Bound to the browser that asked.** A cookie nonce ties the code to that browser. A code entered
+  in another browser gets its own message, and does not use up the attempt.
+- **Consumed exactly once.** Two simultaneous submissions of one code produce one session. On D1
+  that means a single conditional statement that deletes the row and returns it, never a read
+  followed by a write.
+- **Wrong codes count down.** The screen shows the attempts left, and the fifth wrong code destroys
+  the attempt.
+- **Where to go after sign-in is stored with the attempt.** The pending `/authorize` request is
+  saved when the code is requested and is never taken from the form that submits the code.
+- **Expired attempts are swept by the existing daily clean-up job**, and the person can cancel an
+  attempt and start over.
+- **`Referrer-Policy: no-referrer`** on every screen of the flow.
+
+**Passkeys**
+
+- **Ceremony challenges** are single-use, expire after 5 minutes, and expired ones are swept.
+- **Registration excludes the subject's existing credentials**, so one authenticator is never
+  enrolled twice.
+- **A new passkey is labelled from the enrolling browser's User-Agent** when the person gives no
+  name.
+- **A signature-counter regression suspends the credential**, and reports it separately from a
+  tampered assertion. A suspended credential presented again is refused.
+- **Listing, renaming and removing are scoped to the signed-in subject.** A listing never includes
+  key material.
+- **Adding a passkey sends an email** to the account's address, through the same path as the
+  existing new-sign-in alert.
+
 ### One account per verified email
 
 A subject is its verified email address. Every way in ends at that subject:
@@ -125,12 +166,14 @@ dropped in a migration.
 - Blog comments ship on their own email codes (blog ADR-012), independent of this ADR.
 - Record that r3-auth is no longer frozen.
 
-### Phase 1 — remove auth-saas
+### Phase 1 — remove auth-saas (done 2026-12-15)
 
-- Before deleting it, read its magic-link and passkey modules and tests, and note the edge cases
-  for Phases 2 and 3 in this ADR. Then delete `apps/auth-saas` and its `vite.config.ts` projects.
-- Mark every ADR in `docs/adr/auth-saas/` and
-  [ADR-010](./ADR-010-auth-saas-completion-and-tenant-migration.md) Superseded by this ADR.
+- [x] Before deleting it, read its magic-link and passkey modules and tests, and note the edge
+      cases for Phases 2 and 3 in this ADR ("Edge cases each flow must handle").
+- [x] Delete `apps/auth-saas`, its `vite.config.ts` projects, its launch configuration, its
+      layout-guard entry and its README line, and drop it from the sdxc.dev showcase.
+- [x] Mark every ADR in `docs/adr/auth-saas/` (ADR-045 was already superseded) and
+      [ADR-010](./ADR-010-auth-saas-completion-and-tenant-migration.md) Superseded by this ADR.
 
 ### Phase 2 — email codes
 

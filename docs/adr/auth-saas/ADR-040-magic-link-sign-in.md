@@ -2,7 +2,7 @@
 
 ## Status
 
-**Implemented** - 2026-09-22, end to end: the token/code mechanism with its browser binding and atomic single-use consumption, the hosted request and landing screens, both mail templates, and every rate limit the ADR names. Built its own single-purpose token table rather than ADR-017's shared `email_token` table, since ADR-017 itself remains unbuilt.
+**Superseded** by [ADR-235: Grow r3-auth with Passkeys and Email Codes, and Drop auth-saas](../ADR-235-grow-r3-auth-with-passkeys-and-email-codes.md) - 2026-12-15. The app was removed without being deployed; this ADR's status before then was **Implemented** - 2026-09-22.
 
 ## Background
 

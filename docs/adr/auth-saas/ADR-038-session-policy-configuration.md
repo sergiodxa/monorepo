@@ -2,7 +2,7 @@
 
 ## Status
 
-**Implemented** - 2026-09-22, end to end: the tenant-DO mechanism (bounds-checked settings, tighten-only enforcement, the concurrent-session trim, policy-driven credential-change revocation) and the management API route pair that reads and writes it, the latter gated on the first real `requireEntitlement` check anywhere in this app.
+**Superseded** by [ADR-235: Grow r3-auth with Passkeys and Email Codes, and Drop auth-saas](../ADR-235-grow-r3-auth-with-passkeys-and-email-codes.md) - 2026-12-15. The app was removed without being deployed; this ADR's status before then was **Implemented** - 2026-09-22.
 
 ## Background
 

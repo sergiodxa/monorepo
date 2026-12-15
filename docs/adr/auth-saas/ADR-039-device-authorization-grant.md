@@ -2,7 +2,7 @@
 
 ## Status
 
-**Implemented** - 2026-09-22, end to end: the device-facing mechanism, the `/oauth/device_authorization` and `/oauth/token` HTTP surfaces, entitlement-gated discovery and client registration, the `/device` approval screen reusing the existing consent surface, and all four rate-limit budgets the ADR names.
+**Superseded** by [ADR-235: Grow r3-auth with Passkeys and Email Codes, and Drop auth-saas](../ADR-235-grow-r3-auth-with-passkeys-and-email-codes.md) - 2026-12-15. The app was removed without being deployed; this ADR's status before then was **Implemented** - 2026-09-22.
 
 ## Background
 

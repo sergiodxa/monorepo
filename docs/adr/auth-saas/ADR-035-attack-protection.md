@@ -2,7 +2,7 @@
 
 ## Status
 
-**Implemented** - 2026-09-22, with one gap left open: the dashboard's own security screen has nowhere to render yet, since no dashboard application exists in this codebase. The daily baseline-vs-alert job runs on its own, independent of that screen.
+**Superseded** by [ADR-235: Grow r3-auth with Passkeys and Email Codes, and Drop auth-saas](../ADR-235-grow-r3-auth-with-passkeys-and-email-codes.md) - 2026-12-15. The app was removed without being deployed; this ADR's status before then was **Implemented** - 2026-09-22.
 
 ## Background
 

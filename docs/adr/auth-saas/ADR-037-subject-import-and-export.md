@@ -2,7 +2,7 @@
 
 ## Status
 
-**Implemented** - 2026-09-22, end to end: every RPC method, both paced cron jobs, the R2 plumbing, the storage-ceiling and hash-recognition checks, and now the management API surface for both import (upload-and-begin, status polling, report download) and export (begin with the `export:read`/`export:credentials` scope split, status polling, output download) — all wired into the real production router, not just reachable through direct RPC calls in tests.
+**Superseded** by [ADR-235: Grow r3-auth with Passkeys and Email Codes, and Drop auth-saas](../ADR-235-grow-r3-auth-with-passkeys-and-email-codes.md) - 2026-12-15. The app was removed without being deployed; this ADR's status before then was **Implemented** - 2026-09-22.
 
 ## Background
 

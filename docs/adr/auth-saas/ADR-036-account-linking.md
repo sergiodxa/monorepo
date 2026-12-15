@@ -2,7 +2,7 @@
 
 ## Status
 
-**Implemented** - 2026-09-22: an unlink now surrenders an OIDC identity's stored refresh token at the provider's own revocation endpoint, best-effort, before the local identity is dropped — a provider that publishes no revocation endpoint, refuses the call, or cannot be reached never blocks the local unlink. One gap remains open: an administrator's unlink revokes sessions at `amr`'s current precision, which distinguishes "social" from "saml" only, not one connection from another of the same kind.
+**Superseded** by [ADR-235: Grow r3-auth with Passkeys and Email Codes, and Drop auth-saas](../ADR-235-grow-r3-auth-with-passkeys-and-email-codes.md) - 2026-12-15. The app was removed without being deployed; this ADR's status before then was **Implemented** - 2026-09-22.
 
 ## Background
 

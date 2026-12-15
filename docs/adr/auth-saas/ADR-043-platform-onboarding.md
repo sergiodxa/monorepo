@@ -2,8 +2,7 @@
 
 ## Status
 
-**Implemented** - 2026-09-26, with a follow-up: the confirmation screen's sign-in link and the
-platform tenant's own reachability are fixed by ADR-044.
+**Superseded** by [ADR-235: Grow r3-auth with Passkeys and Email Codes, and Drop auth-saas](../ADR-235-grow-r3-auth-with-passkeys-and-email-codes.md) - 2026-12-15. The app was removed without being deployed; this ADR's status before then was **Implemented** - 2026-09-26.
 
 ## Background
 
