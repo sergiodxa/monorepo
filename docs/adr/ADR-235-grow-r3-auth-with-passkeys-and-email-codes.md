@@ -1,0 +1,222 @@
+# ADR-235: Grow r3-auth with Passkeys and Email Codes, and Drop auth-saas
+
+## Status
+
+**Proposed** - 2026-12-15
+
+## Background
+
+Two identity providers live in this repository:
+
+- `apps/r3-auth` serves production as the Worker `auth` at `auth.sergiodxa.com`. The blog, reader
+  and uptime all sign in against it through `@sdxc/auth`. It was frozen on 2026-10-24, when new
+  provider work was meant to go to auth-saas.
+- `apps/auth-saas` is a multi-tenant identity platform (`docs/adr/auth-saas/`). It is about 59.5k
+  lines with ~2,000 tests, and it has never been deployed.
+
+The blog is about to publish serialized fiction with reader comments
+([blog ADR-012](./blog/ADR-012-serialized-fiction-and-comments.md)). The author will not onboard the
+public onto r3-auth as it stands, because the public can sign in to it only with GitHub. Uptime has
+the same problem with paying customers: its accounts are created from r3-auth sign-ins, so a
+customer without GitHub cannot sign up.
+
+The alternatives were weighed:
+
+- **Deploy auth-saas.** Its multi-tenant control plane, billing and quotas only pay off if tenants
+  are sold, and none will be. Running it would still mean proving multi-tenant routing nothing has
+  tested, building custom domains as issuers, and paying for a second zone or a certificate
+  add-on.
+- **Add sign-in to each app.** Every relying party would be rewritten, Uptime most of all, since
+  its user profiles live in the provider.
+
+## Context
+
+### What r3-auth has today
+
+- **Sign-in:** GitHub through `remix/auth` (`app/services/github-login.ts`), matched to a subject by
+  GitHub's `node_id` in `connections`. The address comes from `/user/emails` and is accepted only
+  when GitHub marks it verified.
+- **Passwords:** email and password, with registration behind `prompt=create`, plus forgot, reset
+  and email verification. This works, but production has no `credentials` rows.
+- **Provider:** authorization code with PKCE, refresh tokens, client credentials, introspection,
+  revocation, discovery, JWKS, userinfo, and RP-initiated, back-channel and front-channel logout.
+  ES256 keys live in R2. Clients are registered in the admin UI.
+- **Email:** Cloudflare Email Sending through `@sdxc/mail`, via a queue.
+- **Abuse controls:** five rate limiters (authorize, login, token, introspect, revoke).
+- **Size:** ~16.8k source lines, ~12.9k test lines, and 21 executable `.spec` files.
+
+### What relying parties depend on
+
+Nothing in this ADR changes the contract they rely on: the issuer (`auth.sergiodxa.com`, frozen),
+the endpoints, the scopes and the claims. One claim needs care. The blog parses
+`preferred_username` as a required string. `subjects.username` is `NOT NULL` and unique, and r3-auth
+emits it as `preferred_username`. So every new subject must get a username, whatever way it signed
+up.
+
+### What already exists to build with
+
+- `@sdxc/passkey` covers the browser ceremony (`/client`) and the verifying relying party
+  (`/server`). It runs on WebCrypto, so it works on Workers.
+- `@sdxc/crypto` provides `randomToken` and constant-time comparison.
+- `@sdxc/captcha` provides Turnstile, and `@sdxc/rate-limit` the counters.
+- `remix/auth` ships providers for Google, Microsoft and generic OIDC beside GitHub.
+- auth-saas's magic-link and passkey modules (`app/models/tenant/magic-link.ts`, `passkeys.ts`)
+  and their tests are a reference for the edge cases. The code is reread and adapted, never
+  imported, and dropped with the app.
+
+## Decision
+
+**Keep r3-auth as the single identity provider, lift its freeze, add passkeys and email one-time
+codes to it, and remove auth-saas.** Relying parties are not changed. Third-party sign-in such as
+GitHub, and Google later, is connected once, in the provider, and every app gets it.
+
+### Email one-time codes
+
+- The sign-in screen at `/authorize` asks for an email and sends a 6-digit code to it. One form
+  serves sign-in and sign-up: the server decides from the email. A code works across devices and
+  inside an app's built-in browser, where a magic link would open in the wrong browser.
+- A code is single-use and expires after 10 minutes. It is stored as a hash, bound to the browser
+  that asked for it, and burnt after 5 wrong attempts. Requesting a new code replaces the old
+  one.
+- Rate limits apply per email and per IP (IPv6 grouped by `/64`). Turnstile protects the email step.
+  Sends go through the existing mail queue.
+- The first verified code for an unknown email creates the subject with `email_verified_at` set.
+  It gets a username derived from the email's local part (made unique with a short suffix), which
+  the person can change on the profile page. Display name defaults to the username.
+
+### Passkeys
+
+- New `passkeys` table: credential id, public key, sign count, transports, subject id, a name, and
+  created and last-used times. Verification uses `@sdxc/passkey/server`.
+- **Passkeys are only ever added by a signed-in subject**, from the account page or right after a
+  sign-in. So whoever adds one has already proved the email by code or by GitHub. There is no
+  "register a passkey for this email" step, which is the shape that let auth-saas's earlier code
+  attach a passkey to someone else's account (ADR-010, defect 2).
+- `/authorize` offers passkey sign-in with discoverable credentials and the browser's autofill UI.
+  Email code stays as the fallback and the recovery path.
+- The account page lists, renames and removes passkeys. Removing the last one never locks anyone
+  out, since email codes always work.
+
+### One account per verified email
+
+A subject is its verified email address. Every way in ends at that subject:
+
+- **Email code:** proves the email directly.
+- **GitHub (and Google later):** links to an existing subject only when the provider reports that
+  email as verified. Otherwise it is refused, with a message to sign in by email code first.
+- **Passkey:** added only by a signed-in subject, as above.
+
+### Passwords are removed
+
+Production has no password credentials, so nothing is lost. Passkeys and email codes replace them,
+and the form, reset flow and policy code leave the attack surface. The `credentials` table is
+dropped in a migration.
+
+### auth-saas is removed
+
+`apps/auth-saas` and its Vitest projects in the root `vite.config.ts` are deleted. Its ADRs stay in
+`docs/adr/auth-saas/`, marked Superseded by this ADR, as the record of what was designed.
+`@sdxc/passkey` and the other packages it used stay.
+
+## Implementation Plan
+
+### Phase 0 — nothing waits
+
+- Blog comments ship on their own email codes (blog ADR-012), independent of this ADR.
+- Record that r3-auth is no longer frozen.
+
+### Phase 1 — remove auth-saas
+
+- Before deleting it, read its magic-link and passkey modules and tests, and note the edge cases
+  for Phases 2 and 3 in this ADR. Then delete `apps/auth-saas` and its `vite.config.ts` projects.
+- Mark every ADR in `docs/adr/auth-saas/` and
+  [ADR-010](./ADR-010-auth-saas-completion-and-tenant-migration.md) Superseded by this ADR.
+
+### Phase 2 — email codes
+
+- Write the `.spec` first (sign-in, sign-up, expiry, attempts, replacement, rate limits), then the
+  code table and migration, the `/authorize` email step and code step, the email template, and
+  the username derivation.
+- Exit: a new person signs up by code through the blog's sign-in, and the blog receives a valid
+  `preferred_username`.
+
+### Phase 3 — passkeys
+
+- `passkeys` table and migration, enrolment from the account page and after sign-in, and passkey
+  sign-in on `/authorize`, with a `.spec` and browser tests.
+- Exit: the author signs in to every app with a passkey, on desktop and phone.
+
+### Phase 4 — linking rules and password removal
+
+- Enforce the one-account-per-verified-email rule on the GitHub path, with regression tests for a
+  GitHub account whose email is unverified, and for one whose email belongs to another subject.
+- Remove password sign-in, registration and reset, and drop `credentials`.
+
+### Phase 5 — security review and deploy
+
+- Review the new flows end to end with the `owasp-security-check` skill. Fix each finding with a
+  regression test.
+- Deploy with `sdxc deploy` (it migrates, then deploys). Smoke-check sign-in from the blog, the
+  reader and uptime.
+
+### Later
+
+- Google through `remix/auth`, under the same linking rule.
+- Rename `apps/r3-auth` to `apps/auth`, as r3-auth ADR-001 Phase 8 planned. It is cosmetic, and it
+  touches CI, the deploy workflow and the Vitest projects.
+- Blog: a separate ADR on whether commenters can sign in through the provider instead of, or
+  beside, the blog's own codes.
+
+## Consequences
+
+### Positive
+
+- The public can sign in to the blog, reader and uptime with an email code or a passkey, and
+  Uptime customers no longer need GitHub.
+- No relying party changes: same issuer, endpoints and claims.
+- Third-party sign-in is connected once, and every app gets it.
+- One small provider to own, instead of a 60k-line platform no traffic reaches. Running cost stays
+  where it is today.
+- Removing passwords leaves no password hashes to protect.
+
+### Negative
+
+- The issuer stays scheme-less and frozen, which OpenID Connect does not allow, and `@sdxc/auth`
+  keeps its special case for it.
+- PKCE still accepts `plain`, and requests without a challenge. Making `S256` mandatory waits until
+  every relying party is confirmed to send it.
+- The work spent on auth-saas is discarded, except as a reference read before deleting it.
+- Every new way to sign in is now code in r3-auth's single production deployment, so each phase
+  ships behind its `.spec` and the review.
+
+### Neutral
+
+- The freeze recorded on 2026-10-24 is lifted. New provider work lands in r3-auth.
+- Blog comments are unaffected by every phase.
+
+## Alternatives Considered
+
+### 1. Deploy auth-saas as a single-operator provider
+
+All the flows already exist there. But it needs a multi-tenant routing test, the
+custom-domain-as-issuer change, a second zone or a certificate add-on, and 60k lines of upkeep. In
+exchange it offers a SaaS layer that will not be sold. Rejected.
+
+### 2. Sign-in inside each app
+
+The fewest moving parts once done. It needs a rewrite of every relying party: Uptime would need a
+local users table, invites and digests rebuilt without the provider, and a migration of its
+`subject_id` links. Every third-party provider would also be connected once per app. Rejected.
+
+### 3. Leave r3-auth GitHub-only
+
+No work, but readers cannot sign in and Uptime keeps losing customers without GitHub. Rejected.
+
+## References
+
+- [r3-auth ADR-001: Port auth to Remix v3](./r3-auth/ADR-001-port-auth-to-remix-v3.md)
+- [r3-auth ADR-003: Session public id](./r3-auth/ADR-003-session-public-id.md)
+- [ADR-010: Auth SaaS Completion and Tenant Migration](./ADR-010-auth-saas-completion-and-tenant-migration.md)
+- [auth-saas ADR-040: Magic Link Sign-In](./auth-saas/ADR-040-magic-link-sign-in.md), the reference for
+  the code flow's edge cases
+- [blog ADR-012: Serialized Fiction and Comments](./blog/ADR-012-serialized-fiction-and-comments.md)
