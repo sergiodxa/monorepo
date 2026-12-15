@@ -413,13 +413,19 @@ function negative(argument: number | bigint): number | bigint {
 }
 
 /**
- * Runs the reader over `bytes`, converting a raised failure into a `Result`.
+ * Runs the reader over `bytes`, converting a raised failure into a `Result`. A subclass such as
+ * Node's `Buffer` is read through a plain `Uint8Array` view, so every byte string it yields is a
+ * plain `Uint8Array` copy.
  *
  * @param bytes The input.
  * @param options Limits and strictness.
  */
 function run(bytes: Uint8Array, options: DecodeOptions): Result<DecodedPrefix, CBORError> {
-	let reader = new Reader(bytes, options);
+	let plain =
+		bytes.constructor === Uint8Array
+			? bytes
+			: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	let reader = new Reader(plain, options);
 	try {
 		let value = reader.item(0);
 		return success({ value, length: reader.offset });

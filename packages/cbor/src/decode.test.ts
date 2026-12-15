@@ -87,6 +87,14 @@ describe("decode", () => {
 		expect(value).toEqual(Uint8Array.of(1, 2));
 	});
 
+	test("copies byte strings out of a Node Buffer too, as plain Uint8Arrays", () => {
+		let input = Buffer.from([0x82, 0x42, 0x01, 0x02, 0x5f, 0x41, 0x03, 0xff]);
+		let value = unwrap(decode(input)) as Uint8Array[];
+		input.fill(0xff);
+		expect(value).toEqual([Uint8Array.of(1, 2), Uint8Array.of(3)]);
+		expect(value.map((bytes) => bytes.constructor)).toEqual([Uint8Array, Uint8Array]);
+	});
+
 	test("keeps integers within the safe range as numbers and beyond it as bigints", () => {
 		expect(unwrap(decode(Uint8Array.of(0x1b, 0, 0x1f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff)))).toBe(
 			Number.MAX_SAFE_INTEGER,
