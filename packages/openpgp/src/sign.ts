@@ -201,7 +201,7 @@ function selectSigner(key: PrivateKey): Result<Signer, OpenPgpError> {
 async function signData(
 	key: PrivateKey,
 	type: number,
-	data: Bytes,
+	data: Uint8Array,
 	options: SignOptions,
 ): Promise<Result<Bytes, OpenPgpError>> {
 	let signer = selectSigner(key);
@@ -413,7 +413,7 @@ export async function signDetached(
 	key: PrivateKey,
 	options: DetachedSignOptions = {},
 ): Promise<Result<DetachedSignature, OpenPgpError>> {
-	let bytes = typeof data === "string" ? utf8(data) : Uint8Array.from(data);
+	let bytes = typeof data === "string" ? utf8(data) : data;
 	let signed = options.text ? canonicalText(readUtf8(bytes)) : bytes;
 	let packet = await signData(
 		key,

@@ -108,7 +108,7 @@ async function digestOf(hash: HashInfo, data: readonly Uint8Array[]): Promise<By
 export async function createSignature(
 	signer: Signer,
 	type: number,
-	data: Bytes,
+	data: Uint8Array,
 	options: SignatureOptions,
 ): Promise<Result<Bytes, OpenPgpError>> {
 	let { key, secret } = signer;
