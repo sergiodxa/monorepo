@@ -1,3 +1,5 @@
+import platform from "#platform/escape";
+
 /**
  * Shopify's filters that write HTML: links, script and stylesheet tags, images,
  * `highlight`, `time_tag` and `default_pagination`. Each escapes the data it places
@@ -30,7 +32,7 @@ const UNSAFE_SCHEME = /^\s*(?:javascript|vbscript|data):/i;
 
 /** Escapes text for an HTML attribute value or text node. */
 export function escapeHTML(value: unknown): string {
-	return toText(value).replace(/[&<>"']/g, (char) => ENTITIES[char]!);
+	return platform.escapeHTML(toText(value));
 }
 
 /**

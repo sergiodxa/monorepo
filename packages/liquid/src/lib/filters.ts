@@ -1,3 +1,5 @@
+import platform from "#platform/escape";
+
 /**
  * Liquid's standard filters, plus `raw` and `json`. Filters that return HTML label it:
  * `escape` returns markup, and `newline_to_br` returns the input as values with the
@@ -112,43 +114,6 @@ function flatten(value: unknown): unknown[] {
 	return toArray(value).flat(Infinity);
 }
 
-/**
- * Replaces HTML-sensitive characters with entities. A text with none comes back as is, and
- * the scan starts at the first one a regular expression finds, which is faster than a
- * character loop over the clean prefix on both engines.
- */
-function escapeHTML(text: string): string {
-	let index = text.search(/[&<>"']/);
-	if (index === -1) return text;
-	let out = "";
-	let last = 0;
-	for (; index < text.length; index++) {
-		let entity = entityOf(text.charCodeAt(index));
-		if (entity === undefined) continue;
-		out += text.slice(last, index) + entity;
-		last = index + 1;
-	}
-	return out + text.slice(last);
-}
-
-/** The entity `escape` writes for a character code, or `undefined` for one it keeps. */
-function entityOf(code: number): string | undefined {
-	switch (code) {
-		case 34:
-			return "&quot;";
-		case 38:
-			return "&amp;";
-		case 39:
-			return "&#39;";
-		case 60:
-			return "&lt;";
-		case 62:
-			return "&gt;";
-		default:
-			return undefined;
-	}
-}
-
 /** Rounds half away from zero, as Ruby does, to `digits` places. */
 function roundHalfAway(value: number, digits: number): number {
 	let factor = 10 ** digits;
@@ -249,7 +214,9 @@ function property(item: unknown, key: unknown): unknown {
 
 /** `escape` and its alias `h`: the input as markup with HTML characters escaped, nil as is. */
 function escape(input: unknown): unknown {
-	return input === null || input === undefined ? input : new Markup(escapeHTML(toText(input)));
+	return input === null || input === undefined
+		? input
+		: new Markup(platform.escapeHTML(toText(input)));
 }
 
 /** The elements `strip_html` drops with their contents, each with the text that closes it. */

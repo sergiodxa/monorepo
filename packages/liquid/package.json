@@ -4,6 +4,15 @@
 	"description": "Liquid templates: parse to JSON, evaluate to labeled segments, render as HTML or Remix components",
 	"license": "MIT",
 	"type": "module",
+	"imports": {
+		"#platform/escape": {
+			"workerd": "./src/platform/escape.web.ts",
+			"browser": "./src/platform/escape.web.ts",
+			"bun": "./src/platform/escape.bun.ts",
+			"node": "./src/platform/escape.web.ts",
+			"default": "./src/platform/escape.web.ts"
+		}
+	},
 	"exports": {
 		".": "./src/index.ts",
 		"./html": "./src/html/index.ts",
