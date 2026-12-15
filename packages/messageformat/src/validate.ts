@@ -11,9 +11,10 @@ import type { Result } from "@sdxc/result";
 
 import { failure, success } from "@sdxc/result";
 
-import type { Declaration, Expression, MessageData, Options } from "./data-model.js";
+import type { CatchallKey, Declaration, Expression, Literal, MessageData } from "./data-model.js";
 
 import { MessageError } from "./errors.js";
+import { nfc } from "./nfc.js";
 
 /**
  * Checks declarations for duplicates (a variable used before its `.local` or `.input` counts
@@ -26,7 +27,7 @@ export function validate(message: MessageData): Result<MessageData, MessageError
 	if (message.type === "message") return success(message);
 
 	let count = message.selectors.length;
-	let seen = new Set<string>();
+	let seen = new Set<unknown>();
 	let hasFallback = false;
 	for (let variant of message.variants) {
 		if (variant.keys.length !== count) {
@@ -37,9 +38,7 @@ export function validate(message: MessageData): Result<MessageData, MessageError
 				),
 			);
 		}
-		let id = JSON.stringify(
-			variant.keys.map((key) => (key.type === "*" ? null : key.value.normalize("NFC"))),
-		);
+		let id = count === 1 ? keyId(variant.keys[0]) : variantId(variant.keys);
 		if (seen.has(id)) {
 			return failure(new MessageError("duplicate-variant", "Two variants have the same keys"));
 		}
@@ -70,14 +69,37 @@ export function validate(message: MessageData): Result<MessageData, MessageError
 function checkDeclarations(declarations: Declaration[]) {
 	let declared = new Set<string>();
 	for (let declaration of declarations) {
-		let references = new Set<string>();
-		collectReferences(declaration.value, references);
-		if (declaration.type === "input") references.delete(declaration.name);
-		else if (references.has(declaration.name)) return duplicate(declaration.name);
-		if (declared.has(declaration.name)) return duplicate(declaration.name);
-		for (let name of references) declared.add(name);
-		declared.add(declaration.name);
+		let name = declaration.name;
+		let references = collectReferences(declaration.value);
+		if (declaration.type === "local" && references.includes(name)) return duplicate(name);
+		if (declared.has(name)) return duplicate(name);
+		for (let reference of references) declared.add(reference);
+		declared.add(name);
 	}
+}
+
+/** Stands for the catch-all key of a one-selector message, which no literal key equals. */
+const CATCHALL = Symbol("catchall");
+
+/** A one-selector variant's key, compared as its NFC value. */
+function keyId(key: Literal | CatchallKey | undefined): unknown {
+	return key?.type === "*" ? CATCHALL : nfc(key?.value ?? "");
+}
+
+/**
+ * A variant's keys as one string that two key lists share only when they match the same
+ * values: `*` for a catch-all, else the NFC key's length, `:` and the key.
+ */
+function variantId(keys: Array<Literal | CatchallKey>) {
+	let id = "";
+	for (let key of keys) {
+		if (key.type === "*") id += "*";
+		else {
+			let value = nfc(key.value);
+			id += `${value.length}:${value}`;
+		}
+	}
+	return id;
 }
 
 /** Builds the error for a redeclared variable. */
@@ -87,12 +109,17 @@ function duplicate(name: string) {
 	});
 }
 
-/** Adds the names of the variables an expression's operand and options reference. */
-function collectReferences(expression: Expression, into: Set<string>) {
-	if (expression.arg?.type === "variable") into.add(expression.arg.name);
-	for (let value of Object.values(expression.function?.options ?? ({} as Options))) {
-		if (value.type === "variable") into.add(value.name);
+/** The names of the variables an expression's operand and options reference. */
+function collectReferences(expression: Expression): string[] {
+	let references: string[] = [];
+	if (expression.arg?.type === "variable") references.push(expression.arg.name);
+	let options = expression.function?.options;
+	if (options) {
+		for (let value of Object.values(options)) {
+			if (value.type === "variable") references.push(value.name);
+		}
 	}
+	return references;
 }
 
 /**

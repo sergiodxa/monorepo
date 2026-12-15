@@ -721,6 +721,8 @@ export default defineConfig({
 			"packages/jsonc/bench/fixtures/**",
 			/** Shopify's liquid-spec cases, converted once and kept as the converter wrote them. */
 			"packages/liquid/src/conformance/liquid-spec/**",
+			/** Formatter output recorded by its pin test, rewritten with `PIN_WRITE=1`. */
+			"packages/messageformat/src/pinned.expected.json",
 			"test/browser-public/**",
 			/** Generated Worker env types; `cf workers types` owns their layout. */
 			"**/.cloudflare/**",

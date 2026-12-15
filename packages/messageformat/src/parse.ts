@@ -84,10 +84,11 @@ function isNameChar(code: number) {
 	return isNameStart(code) || (code >= 0x30 && code <= 0x39) || code === 0x2d || code === 0x2e;
 }
 
-/** True for a UTF-16 surrogate, which reaches the parser only when unpaired. */
-function isSurrogate(code: number) {
-	return code >= 0xd800 && code <= 0xdfff;
-}
+/** The grammar's `name-char` by ASCII code unit, so names scan without a call per character. */
+const ASCII_NAME_CHARS = Array.from({ length: 0x80 }, (_, code) => isNameChar(code));
+
+/** The grammar's `name-start` by ASCII code unit. */
+const ASCII_NAME_START = Array.from({ length: 0x80 }, (_, code) => isNameStart(code));
 
 /**
  * Parser state over one source string. Failures are raised as {@link MessageError} and
@@ -196,8 +197,9 @@ class Parser {
 
 	/** True when the next character can start a variant key. */
 	#isKeyStart() {
-		let code = this.#peek();
-		return code === 0x2a || code === 0x7c || (code !== undefined && isNameChar(code));
+		let code = this.#code();
+		if (code < 0x80) return code === 0x2a || code === 0x7c || ASCII_NAME_CHARS[code] === true;
+		return isNameChar(this.#peek() ?? -1);
 	}
 
 	/** A literal key or the `*` catch-all. */
@@ -222,26 +224,42 @@ class Parser {
 		let pattern: Pattern = [];
 		let text = "";
 		for (;;) {
-			let code = this.#peek();
-			if (code === undefined || code === 0x7d) break;
+			text += this.#text(0x7d);
+			let code = this.#code();
 			if (code === 0x7b) {
 				if (text) pattern.push(text);
 				text = "";
 				pattern.push(this.#placeholder());
 			} else if (code === 0x5c) text += this.#escape();
-			else text += this.#textChar();
+			else break;
 		}
 		if (text) pattern.push(text);
 		return pattern;
 	}
 
-	/** One character of text or of a quoted literal, rejecting NULL and lone surrogates. */
-	#textChar() {
-		let code = this.#source.codePointAt(this.#pos) ?? 0;
-		if (code === 0 || isSurrogate(code)) this.#fail("Invalid character");
-		let char = String.fromCodePoint(code);
-		this.#pos += char.length;
-		return char;
+	/**
+	 * A run of text up to the end, `{`, a backslash or `stop`, sliced in one piece; rejects
+	 * NULL and lone surrogates where they stand.
+	 */
+	#text(stop: number) {
+		let source = this.#source;
+		let start = this.#pos;
+		let pos = start;
+		let length = source.length;
+		while (pos < length) {
+			let code = source.charCodeAt(pos);
+			if (code === stop || code === 0x7b || code === 0x5c) break;
+			if (code === 0) this.#failAt(pos, "Invalid character");
+			if (code >= 0xd800 && code <= 0xdfff) {
+				let next = source.charCodeAt(pos + 1);
+				if (code > 0xdbff || !(next >= 0xdc00 && next <= 0xdfff)) {
+					this.#failAt(pos, "Invalid character");
+				}
+				pos += 2;
+			} else pos += 1;
+		}
+		this.#pos = pos;
+		return start === pos ? "" : source.slice(start, pos);
 	}
 
 	/** `\\`, `\{`, `\|` or `\}`. */
@@ -256,31 +274,37 @@ class Parser {
 
 	/** An expression or markup in braces. */
 	#placeholder(): Expression | Markup {
-		let start = this.#pos;
 		this.#expect("{");
 		this.#skipOptional();
-		if (this.#at("#") || this.#at("/")) return this.#markup();
-		this.#pos = start;
-		return this.#expression();
+		let code = this.#code();
+		if (code === 0x23 || code === 0x2f) return this.#markup();
+		return this.#expressionBody();
 	}
 
 	/** A literal, variable or function expression in braces, with its attributes. */
 	#expression(): Expression {
 		this.#expect("{");
 		this.#skipOptional();
+		return this.#expressionBody();
+	}
+
+	/** An expression after its opening brace and whitespace, through its closing brace. */
+	#expressionBody(): Expression {
 		let arg: Literal | VariableRef | undefined;
 		let fn: FunctionRef | undefined;
-		if (this.#at("$")) arg = this.#variable();
-		else if (this.#at(":")) fn = this.#function();
-		else if (this.#at("#") || this.#at("/")) this.#fail("Markup is not allowed here");
+		let code = this.#code();
+		if (code === 0x24) arg = this.#variable();
+		else if (code === 0x3a) fn = this.#function();
+		else if (code === 0x23 || code === 0x2f) this.#fail("Markup is not allowed here");
 		else arg = this.#literal();
 		let attributes: Attributes = {};
 		let hasAttributes = false;
 		for (;;) {
 			let start = this.#pos;
 			if (!this.#trySpace()) break;
-			if (this.#at(":") && !fn && !hasAttributes) fn = this.#function();
-			else if (this.#at("@")) {
+			let next = this.#code();
+			if (next === 0x3a && !fn && !hasAttributes) fn = this.#function();
+			else if (next === 0x40) {
 				let [name, value] = this.#attribute();
 				defineEntry(attributes, name, value);
 				hasAttributes = true;
@@ -291,10 +315,9 @@ class Parser {
 		}
 		this.#skipOptional();
 		this.#expect("}");
-		let expression = { type: "expression", attributes } as Expression;
-		if (arg) expression.arg = arg as never;
-		if (fn) expression.function = fn;
-		return expression;
+		if (arg && fn) return { type: "expression", attributes, arg, function: fn } as Expression;
+		if (arg) return { type: "expression", attributes, arg } as Expression;
+		return { type: "expression", attributes, function: fn } as Expression;
 	}
 
 	/** `{#name …}`, `{#name …/}` or `{/name …}`, after the opening brace and whitespace. */
@@ -336,8 +359,7 @@ class Parser {
 		let options: Options = {};
 		for (;;) {
 			let start = this.#pos;
-			let code = this.#trySpace() ? this.#peek() : undefined;
-			if (code === undefined || !isNameStart(code)) {
+			if (!this.#trySpace() || !this.#isNameStartAt()) {
 				this.#pos = start;
 				return options;
 			}
@@ -346,7 +368,7 @@ class Parser {
 			this.#skipOptional();
 			this.#expect("=");
 			this.#skipOptional();
-			let value = this.#at("$") ? this.#variable() : this.#literal();
+			let value = this.#code() === 0x24 ? this.#variable() : this.#literal();
 			if (Object.hasOwn(options, name)) {
 				this.deferred ??= new MessageError(
 					"duplicate-option-name",
@@ -379,21 +401,29 @@ class Parser {
 		return { type: "variable", name: this.#name() };
 	}
 
+	/** `{` inside a quoted literal, where it is plain text. */
+	#brace() {
+		this.#pos += 1;
+		return "{";
+	}
+
 	/** A quoted `|…|` or unquoted literal. */
 	#literal(): Literal {
-		if (!this.#at("|")) {
+		if (this.#code() !== 0x7c) {
 			let start = this.#pos;
-			while (isNameChar(this.#peek() ?? -1)) this.#advance();
+			this.#nameChars();
 			if (start === this.#pos) this.#fail("Expected a literal");
 			return { type: "literal", value: this.#source.slice(start, this.#pos) };
 		}
 		this.#pos += 1;
 		let value = "";
 		for (;;) {
-			let code = this.#peek();
-			if (code === undefined) this.#fail("Unterminated quoted literal");
+			value += this.#text(0x7c);
+			let code = this.#code();
 			if (code === 0x7c) break;
-			value += code === 0x5c ? this.#escape() : this.#textChar();
+			if (code === 0x5c) value += this.#escape();
+			else if (code === 0x7b) value += this.#brace();
+			else this.#fail("Unterminated quoted literal");
 		}
 		this.#pos += 1;
 		return { type: "literal", value };
@@ -402,27 +432,53 @@ class Parser {
 	/** `namespace:name` or `name`. */
 	#identifier() {
 		let name = this.#name();
-		if (!this.#at(":")) return name;
+		if (this.#code() !== 0x3a) return name;
 		this.#pos += 1;
 		return `${name}:${this.#name()}`;
 	}
 
 	/** A name with its optional surrounding bidi marks dropped, normalized to NFC. */
 	#name() {
-		if (isBidi(this.#peek() ?? -1)) this.#pos += 1;
+		if (isBidi(this.#code())) this.#pos += 1;
 		let start = this.#pos;
-		if (!isNameStart(this.#peek() ?? -1)) this.#fail("Expected a name");
-		while (isNameChar(this.#peek() ?? -1)) this.#advance();
-		let name = this.#source.slice(start, this.#pos).normalize("NFC");
-		if (isBidi(this.#peek() ?? -1)) this.#pos += 1;
+		if (!this.#isNameStartAt()) this.#fail("Expected a name");
+		let ascii = this.#nameChars();
+		let name = this.#source.slice(start, this.#pos);
+		if (!ascii) name = name.normalize("NFC");
+		if (isBidi(this.#code())) this.#pos += 1;
 		return name;
+	}
+
+	/**
+	 * Moves past `name-char`s, testing ASCII by table; returns whether they were all ASCII,
+	 * which is already in NFC.
+	 */
+	#nameChars() {
+		let source = this.#source;
+		let length = source.length;
+		let pos = this.#pos;
+		let ascii = true;
+		while (pos < length) {
+			let code = source.charCodeAt(pos);
+			if (code < 0x80) {
+				if (!ASCII_NAME_CHARS[code]) break;
+				pos += 1;
+				continue;
+			}
+			let point = source.codePointAt(pos) ?? 0;
+			if (!isNameChar(point)) break;
+			ascii = false;
+			pos += point > 0xffff ? 2 : 1;
+		}
+		this.#pos = pos;
+		return ascii;
 	}
 
 	/** The grammar's `s`: bidi marks, at least one whitespace, then `o`; restores on miss. */
 	#trySpace() {
 		let start = this.#pos;
-		while (isBidi(this.#peek() ?? -1)) this.#pos += 1;
-		if (!isWhitespace(this.#peek() ?? -1)) {
+		while (isBidi(this.#code())) this.#pos += 1;
+		if (!isWhitespace(this.#code())) {
 			this.#pos = start;
 			return false;
 		}
@@ -437,11 +493,21 @@ class Parser {
 
 	/** The grammar's `o`: any whitespace and bidi marks. */
 	#skipOptional() {
+		let source = this.#source;
+		let pos = this.#pos;
 		for (;;) {
-			let code = this.#peek();
-			if (code === undefined || !(isWhitespace(code) || isBidi(code))) return;
-			this.#pos += 1;
+			let code = source.charCodeAt(pos);
+			if (!(isWhitespace(code) || isBidi(code))) break;
+			pos += 1;
 		}
+		this.#pos = pos;
+	}
+
+	/** True when a `name-start` is at the cursor, testing ASCII by table. */
+	#isNameStartAt() {
+		let code = this.#code();
+		if (code < 0x80) return ASCII_NAME_START[code] === true;
+		return isNameStart(this.#peek() ?? -1);
 	}
 
 	/** The code point at the cursor, or `undefined` at the end. */
@@ -449,14 +515,17 @@ class Parser {
 		return this.#source.codePointAt(this.#pos);
 	}
 
-	/** Moves past the code point at the cursor. */
-	#advance() {
-		this.#pos += (this.#peek() ?? 0) > 0xffff ? 2 : 1;
+	/** The UTF-16 code unit at the cursor; `NaN` at the end, which matches no test. */
+	#code() {
+		return this.#source.charCodeAt(this.#pos);
 	}
 
-	/** True when the source continues with `text` at the cursor. */
+	/** True when the source continues with `text` at the cursor; the first unit rejects most. */
 	#at(text: string) {
-		return this.#source.startsWith(text, this.#pos);
+		let source = this.#source;
+		let pos = this.#pos;
+		if (source.charCodeAt(pos) !== text.charCodeAt(0)) return false;
+		return text.length === 1 || source.startsWith(text, pos);
 	}
 
 	/** Consumes `text` or fails. */
@@ -467,9 +536,13 @@ class Parser {
 
 	/** Raises a syntax error at the cursor. */
 	#fail(message: string): never {
-		throw new MessageError("syntax-error", `${message} at offset ${this.#pos}`, {
-			start: this.#pos,
-		});
+		this.#failAt(this.#pos, message);
+	}
+
+	/** Raises a syntax error at `pos`, leaving the cursor there. */
+	#failAt(pos: number, message: string): never {
+		this.#pos = pos;
+		throw new MessageError("syntax-error", `${message} at offset ${pos}`, { start: pos });
 	}
 }
 
@@ -478,10 +551,13 @@ class Parser {
  * of the options or attributes record.
  */
 function defineEntry<T>(record: Record<string, T>, name: string, value: T) {
-	Object.defineProperty(record, name, {
-		value,
-		enumerable: true,
-		writable: true,
-		configurable: true,
-	});
+	if (name !== "__proto__") record[name] = value;
+	else {
+		Object.defineProperty(record, name, {
+			value,
+			enumerable: true,
+			writable: true,
+			configurable: true,
+		});
+	}
 }
