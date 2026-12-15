@@ -96,6 +96,9 @@ export const SUITE: Suite = { layout: "tables", cases: [PARSE_CASE] };
   takes under a microsecond in a loop of a `TIMES` constant and say so in the README. Size a call
   that allocates many small strings or objects to a few milliseconds: at a fraction of one, a
   minor collection lands inside some calls and not others, and Bun reports the row as noisy.
+  When the output is a string per input (100,000 formatted messages), grow the call by
+  repeating passes over a thousand inputs and return the last pass: retaining every string
+  left rows noisy after reruns, and one retained pass held them steady.
   `run` may return a promise, which the runner awaits, so a streaming case drains its stream
   inside the call.
 - **`package`** names the npm package whose installed version labels the column; **`title`**
