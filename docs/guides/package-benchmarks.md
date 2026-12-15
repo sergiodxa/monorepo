@@ -83,7 +83,10 @@ export const SUITE: Suite = { layout: "tables", cases: [PARSE_CASE] };
   case, and checks every case, so in a suite whose libraries answer some cases in their own
   shapes, it returns `undefined` for the outputs it can't compare. When the libraries model the
   same result differently (a `Map` against an object, a `Symbol` against a class), have `verify`
-  bring both to one neutral form and compare that. Tell their values apart with `instanceof` on
+  bring both to one neutral form and compare that. When the outputs differ on every call by
+  design (a signature carries its creation time and a random salt), check them where they meet
+  instead: in an async `input`, make one with each library, have the other accept it, and throw
+  when it does not, so every process proves the row times interoperable work before timing it. Tell their values apart with `instanceof` on
   the classes `cases.ts` imports, never `constructor.name`: the bundle renames a class whose
   name two libraries share (`DisplayString` becomes `DisplayString2`), so a name check passes
   unbundled and fails in `bun run bench`.
@@ -95,9 +98,13 @@ export const SUITE: Suite = { layout: "tables", cases: [PARSE_CASE] };
   wrote them. Strings a generator builds with `+` or template literals are ropes until first
   read, and a `charCodeAt` loop over them ran a quarter slower on V8 than over the flat strings
   `JSON.parse` or a file read hands a caller: return generated text through
-  `JSON.parse(JSON.stringify(list))`.
+  `JSON.parse(JSON.stringify(list))`. Text from a native encoder needs the same: on V8 a string
+  `Uint8Array.prototype.toBase64` returned decoded a third slower in a `charCodeAt` loop.
 - **`run`** is one timed call. Return its output so the work stays observable. Wrap work that
-  takes under a microsecond in a loop of a `TIMES` constant and say so in the README. Size a call
+  takes under a microsecond in a loop of a `TIMES` constant and say so in the README. An async
+  call of a few dozen microseconds (a signature check) prints as `0.03` against `0.05`, where the
+  table's two decimals hide the lead or show a tie: await it ×100 in sequence inside `run` and
+  name the row `×100`. Size a call
   that allocates many small strings or objects to a few milliseconds: at a fraction of one, a
   minor collection lands inside some calls and not others, and Bun reports the row as noisy.
   When the output is a string per input (100,000 formatted messages), grow the call by
@@ -231,7 +238,9 @@ rerun the command.
 
 ## Commits
 
-One commit per kind of change, each scoped to the package with a release-note body:
+One commit per kind of change, each scoped to the package with a release-note body. Commit with
+`git commit --only <paths>`, which leaves other sessions' staged work alone; it refuses a path
+git does not track yet, so mark new files with `git add -N <paths>` first.
 
 - `docs(<name>): …` for the suite and the README table; `bench/`, the `package.json`
   devDependencies and their `bun.lock` hunk ride along with it.
