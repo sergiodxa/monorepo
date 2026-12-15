@@ -21,6 +21,13 @@ const GROWTH = 8;
  */
 const MAX_SLOWDOWN = 3;
 
+/**
+ * How many more times a shape is measured after a slow reading. Other test files
+ * share the machine, so one reading can land on their work; a quadratic shape
+ * misses on every reading, by about {@link GROWTH} times the limit.
+ */
+const RETRIES = 2;
+
 /** One shape, built at any size `n`, with the size its smaller run starts from. */
 interface Shape {
 	name: string;
@@ -65,6 +72,32 @@ const SHAPES: Shape[] = [
 		build: (n) => "see www.a.com and http://a.b/c ".repeat(n),
 		n: 1_000,
 	},
+	{ name: "autolink schemes after parentheses", build: (n) => "(http://a".repeat(n), n: 2_000 },
+	{ name: "autolink schemes after asterisks", build: (n) => "*http://x".repeat(n), n: 2_000 },
+	{
+		name: "an autolink before closing parentheses",
+		build: (n) => `http://a.b${")".repeat(n)}`,
+		n: 20_000,
+	},
+	{ name: "an autolink before entities", build: (n) => `http://a.b${"&amp;".repeat(n)}`, n: 4_000 },
+	{ name: "www hosts joined by underscores", build: (n) => "_www.a_".repeat(n), n: 2_000 },
+	{ name: "www hosts with empty labels", build: (n) => "(www.a..".repeat(n), n: 2_000 },
+	{
+		name: "www hosts before closing parentheses",
+		build: (n) => `${"(www.a_".repeat(n)}${")".repeat(n * 2)}`,
+		n: 2_000,
+	},
+	{
+		name: "www hosts before a long last label",
+		build: (n) => `${"_www.a_".repeat(n)}${"b".repeat(n * 4)}.c`,
+		n: 2_000,
+	},
+	{
+		name: "www hosts before trailing punctuation",
+		build: (n) => `${"_www.a_".repeat(n)}${"!".repeat(n * 4)}`,
+		n: 2_000,
+	},
+	{ name: "email domains ending in dots", build: (n) => "a@b.".repeat(n), n: 4_000 },
 ];
 
 /**
@@ -76,7 +109,7 @@ const SHAPES: Shape[] = [
  */
 function fastestParse(source: string): number {
 	let fastest = Number.POSITIVE_INFINITY;
-	for (let attempt = 0; attempt < 3; attempt++) {
+	for (let attempt = 0; attempt < 5; attempt++) {
 		let started = performance.now();
 		let result = Markdown.parse(source);
 		let elapsed = performance.now() - started;
@@ -87,20 +120,16 @@ function fastestParse(source: string): number {
 }
 
 describe("pathological inputs scale linearly", () => {
-	test.each(SHAPES)(
-		"$name",
-		({ build, n }) => {
-			let smaller = build(n);
-			let larger = build(n * GROWTH);
-			fastestParse(smaller);
-			let small = fastestParse(smaller);
-			let large = fastestParse(larger);
-			let slowdown = large / Math.max(small, 0.05) / (larger.length / smaller.length);
+	test.each(SHAPES)("$name", { timeout: 30_000, retry: RETRIES }, ({ build, n }) => {
+		let smaller = build(n);
+		let larger = build(n * GROWTH);
+		fastestParse(smaller);
+		let small = fastestParse(smaller);
+		let large = fastestParse(larger);
+		let slowdown = large / Math.max(small, 0.05) / (larger.length / smaller.length);
 
-			expect(slowdown, `${small.toFixed(2)}ms grew to ${large.toFixed(2)}ms`).toBeLessThan(
-				MAX_SLOWDOWN,
-			);
-		},
-		30_000,
-	);
+		expect(slowdown, `${small.toFixed(2)}ms grew to ${large.toFixed(2)}ms`).toBeLessThan(
+			MAX_SLOWDOWN,
+		);
+	});
 });

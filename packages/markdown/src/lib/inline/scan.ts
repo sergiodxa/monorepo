@@ -74,10 +74,7 @@ const LINK_LABEL = /\[(?:[^\\[\]]|\\[\s\S]){0,1000}\]/y;
 /** Spaces and tabs, optionally crossing one line ending, which is what separates a destination from its title. */
 const SPACE_NEWLINE = /[ \t]*(?:\n[ \t]*)?/y;
 
-/** The characters GFM drops from the end of a literal autolink, since prose puts them there. */
-const TRAILING_PUNCTUATION = /[?!.,:*_~]$/;
-
-/** A character reference GFM drops whole when a literal autolink ends in one. */
+/** A character reference GFM drops whole when a literal autolink ends in one, read from the 34 characters it can span. */
 const TRAILING_ENTITY = /&[A-Za-z][A-Za-z0-9]{1,31};$/;
 
 /** What may precede a literal autolink: GFM allows only these beside a line start and whitespace. */
@@ -86,8 +83,14 @@ const AUTOLINK_BOUNDARY = /[*_~(]/;
 /** The three schemes GFM turns into a literal autolink, plus the bare `www.` host form. */
 const LITERAL_URL = /(?:https?:\/\/|ftp:\/\/|www\.)/iy;
 
-/** The characters a literal autolink's host and path may use before GFM trims the tail. */
-const LITERAL_URL_BODY = /[^\s<]*/y;
+/** What ends the text a literal autolink can span before GFM trims its tail. */
+const URL_RUN_END = /[\s<]/g;
+
+/** What ends a literal autolink's host. */
+const HOST_END = /[/?#]/g;
+
+/** Two dots in a row, which leave an empty label in any host spanning them. */
+const EMPTY_LABEL = /\.\./g;
 
 /** The characters GFM allows in the part of an email address before the at sign. */
 const EMAIL_LOCAL = /[A-Za-z0-9._+-]/;
@@ -405,59 +408,118 @@ function startsAtBoundary(subject: string, start: number, rangeStart: number): b
 	return WHITESPACE.test(before) || AUTOLINK_BOUNDARY.test(before);
 }
 
+/** The last forward search each pattern answered: its text, where it began, and the index it found. */
+const SEARCHES = new Map<RegExp, [string, number, number]>();
+
+/**
+ * Every literal autolink candidate in a run searches forward for the same
+ * boundary, so a search starting between an earlier one's start and its answer
+ * reuses that answer, which keeps a run of failed candidates linear.
+ *
+ * @returns The index of the pattern's next match at or after `from`, or the text's length
+ */
+function nextIndex(pattern: RegExp, subject: string, from: number): number {
+	let last = SEARCHES.get(pattern);
+	if (last?.[0] === subject && last[1] <= from && from <= last[2]) return last[2];
+
+	pattern.lastIndex = from;
+	let at = pattern.exec(subject)?.index ?? subject.length;
+	SEARCHES.set(pattern, [subject, from, at]);
+
+	return at;
+}
+
+/**
+ * The tail GFM trims off the run of `subject` that ends at `end`, shared by
+ * every candidate in the run: where trimming halts at each closing parenthesis
+ * in turn, where it halts once it strips them all, and the closing minus
+ * opening parentheses counted back from `end` to `from`.
+ */
+const TAIL = { subject: "", end: -1, stops: [0], floor: 0, from: 0, balance: 0 };
+
 /**
  * Drops the trailing characters GFM reads as prose rather than as part of a
  * link: sentence punctuation, a closing parenthesis the link never opened, and
  * a whole character reference.
  *
- * @param raw - The run of non-whitespace characters that followed the scheme
- * @returns The link text, which may be shorter than what was scanned
+ * @param subject - The leaf's text
+ * @param start - Index the link begins at
+ * @param end - Index the run of non-whitespace characters ends at
+ * @returns Index the link text ends at
  */
-function trimAutolinkTail(raw: string): string {
-	let text = raw;
-	let trimming = true;
+function trimmedEnd(subject: string, start: number, end: number): number {
+	if (TAIL.subject !== subject || TAIL.end !== end) {
+		let stops = [];
+		let cut = end;
 
-	while (trimming && text.length > 0) {
-		trimming = false;
-
-		if (TRAILING_PUNCTUATION.test(text)) {
-			text = text.slice(0, -1);
-			trimming = true;
-			continue;
+		for (;;) {
+			let char = subject.charAt(cut - 1);
+			if (char === ")") stops.push(cut);
+			let entity =
+				char === ";" && TRAILING_ENTITY.exec(subject.slice(Math.max(start, cut - 34), cut));
+			if (entity) cut -= entity[0].length;
+			else if (char && "?!.,:*_~)".includes(char)) cut -= 1;
+			else break;
 		}
 
-		if (text.endsWith(")")) {
-			let opens = text.split("(").length - 1;
-			let closes = text.split(")").length - 1;
-			if (closes > opens) {
-				text = text.slice(0, -1);
-				trimming = true;
-				continue;
-			}
-		}
-
-		if (text.endsWith(";")) {
-			let entity = TRAILING_ENTITY.exec(text);
-			if (entity) {
-				text = text.slice(0, -entity[0].length);
-				trimming = true;
-			}
-		}
+		Object.assign(TAIL, { subject, end, stops, floor: cut, from: end, balance: 0 });
 	}
 
-	return text;
+	for (; TAIL.from > start; TAIL.from -= 1) TAIL.balance += parenthesis(subject[TAIL.from - 1]);
+	for (; TAIL.from < start; TAIL.from += 1) TAIL.balance -= parenthesis(subject[TAIL.from]);
+
+	return TAIL.stops[Math.max(TAIL.balance, 0)] ?? TAIL.floor;
+}
+
+/** @returns 1 for a closing parenthesis, -1 for an opening one, 0 for any other character */
+function parenthesis(char: string | undefined): number {
+	if (char === ")") return 1;
+	return char === "(" ? -1 : 0;
+}
+
+/** The last backward search for each purpose: its text, the match, and the index up to which no later match exists. */
+const SEARCHED = new Map<string, [string, number, number]>();
+
+/**
+ * Candidates in one run ask where the last dot or underscore before their host's
+ * end sits, and those ends move a little at a time, so a search reuses the
+ * stretch an earlier one proved free of the character.
+ *
+ * @returns The index of the last `char` before `to`, or -1
+ */
+function lastBefore(purpose: string, char: string, subject: string, to: number): number {
+	let known = SEARCHED.get(purpose);
+	let reuse = known?.[0] === subject && known[1] < to;
+	if (reuse && to <= known![2]) return known![1];
+
+	let at: number;
+	if (reuse) {
+		let found = subject.slice(known![2], to).lastIndexOf(char);
+		at = found < 0 ? known![1] : known![2] + found;
+	} else {
+		at = subject.lastIndexOf(char, to - 1);
+	}
+	SEARCHED.set(purpose, [subject, at, to]);
+
+	return at;
 }
 
 /**
- * @param host - The text between the scheme and the first slash
- * @returns Whether GFM accepts it as a domain, which requires a dot and keeps underscores out of the last two labels
+ * @param subject - The leaf's text
+ * @param from - Index the host begins at
+ * @param to - Index one past the host
+ * @returns Whether GFM accepts it as a domain, which requires a dot, no empty label, and no underscore in the last two labels
  */
-function isValidHost(host: string): boolean {
-	let labels = host.split(".");
-	if (labels.length < 2) return false;
-	if (labels.some((label) => label.length === 0)) return false;
+function isValidDomain(subject: string, from: number, to: number): boolean {
+	if (from >= to || subject[from] === "." || subject[to - 1] === ".") return false;
+	if (nextIndex(EMPTY_LABEL, subject, from) < to - 1) return false;
 
-	return labels.slice(-2).every((label) => !label.includes("_"));
+	let last = lastBefore("last", ".", subject, to);
+
+	return (
+		last >= from &&
+		lastBefore("_", "_", subject, to) < Math.max(from, lastBefore("second", ".", subject, last) + 1)
+	);
 }
 
 /**
@@ -480,26 +542,22 @@ export function matchLiteralUrl(
 
 	LITERAL_URL.lastIndex = start;
 	let scheme = LITERAL_URL.exec(subject);
-	if (!scheme || LITERAL_URL.lastIndex > end) return null;
+	let host = LITERAL_URL.lastIndex;
+	if (!scheme || host > end) return null;
 
-	LITERAL_URL_BODY.lastIndex = start;
-	LITERAL_URL_BODY.exec(subject);
+	let stop = trimmedEnd(subject, start, Math.min(nextIndex(URL_RUN_END, subject, start), end));
+	if (stop <= host) return null;
 
-	let raw = subject.slice(start, Math.min(LITERAL_URL_BODY.lastIndex, end));
-	let label = trimAutolinkTail(raw);
-	if (label.length <= scheme[0].length) return null;
-
-	let rest = label.slice(scheme[0].length);
-	let host = rest.split(/[/?#]/)[0] ?? "";
-
-	if (scheme[0].toLowerCase() === "www.") {
-		if (!isValidHost(`www.${host}`)) return null;
-		return { href: `http://${label}`, label, end: start + label.length };
+	let www = scheme[0].length === 4;
+	if (
+		!isValidDomain(subject, www ? start : host, Math.min(stop, nextIndex(HOST_END, subject, host)))
+	) {
+		return null;
 	}
 
-	if (!isValidHost(host)) return null;
+	let label = subject.slice(start, stop);
 
-	return { href: label, label, end: start + label.length };
+	return { href: www ? `http://${label}` : label, label, end: stop };
 }
 
 /** A literal email autolink, whose local part sits before the position the scanner reached. */
@@ -539,7 +597,7 @@ export function matchLiteralEmail(
 	while (host.endsWith(".")) host = host.slice(0, -1);
 
 	if (host.endsWith("-") || host.endsWith("_")) return null;
-	if (!isValidHost(host)) return null;
+	if (!isValidDomain(host, 0, host.length)) return null;
 
 	let label = `${subject.slice(start, at + 1)}${host}`;
 
