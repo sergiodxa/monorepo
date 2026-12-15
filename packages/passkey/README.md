@@ -204,6 +204,14 @@ Verifies an assertion, or a `Request` carrying one, against the stored `passkey`
 
 COSE algorithm identifiers (`-7`, `-257`, `-8`) for the `algorithms` option.
 
+### `@sdxc/passkey/testing`
+
+#### `Authenticator.create(): Promise<Authenticator>`
+
+A software authenticator for tests. `register(options)` and `authenticate(options)` answer a
+relying party's options with the bytes a real passkey sends, so a server's ceremonies run end to
+end without a browser. Its `counter` is writable, to replay an older assertion.
+
 ### Errors
 
 Every failure is a `PasskeyError`, exported from both entry points; a subclass names the step that

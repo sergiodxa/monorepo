@@ -6,7 +6,8 @@
 	"type": "module",
 	"exports": {
 		"./client": "./src/client.ts",
-		"./server": "./src/server.ts"
+		"./server": "./src/server.ts",
+		"./testing": "./src/testing.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"

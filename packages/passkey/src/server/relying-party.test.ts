@@ -1,18 +1,13 @@
 /**
- * Ceremony tests driven by a software authenticator built on WebCrypto.
- *
- * The authenticator produces the exact bytes a real one does — CBOR attestation
- * objects, DER signatures, a counter that advances — so the relying party is
- * exercised against real ceremonies rather than against fixtures of itself.
+ * Ceremony tests driven by the package's software authenticator, which produces the
+ * exact bytes a real one does, so the relying party is exercised against real
+ * ceremonies rather than against fixtures of itself.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Bytes } from "@sdxc/crypto";
-
-import * as CBOR from "@sdxc/cbor";
-import { Base64Url, concatBytes, randomBytes, sha256 } from "@sdxc/crypto";
+import { Base64Url, randomBytes } from "@sdxc/crypto";
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
@@ -27,181 +22,9 @@ import {
 	SignatureError,
 	UnsupportedAlgorithmError,
 } from "../errors.js";
+import { Authenticator } from "../testing.js";
 
 import { RelyingParty } from "./relying-party.js";
-
-/** Encodes a WebAuthn structure as the CBOR an authenticator emits. */
-function cbor(value: CBOR.CBORValue): Bytes {
-	return unwrap(CBOR.encode(value));
-}
-
-/** Rewrites a raw `r || s` signature as the DER form authenticators emit. */
-function toDer(raw: Bytes): Bytes {
-	let integer = (half: Bytes) => {
-		let value = half;
-		while (value.length > 1 && value[0] === 0) value = value.subarray(1);
-		let padded = (value[0] as number) & 0x80 ? concatBytes(Uint8Array.of(0), value) : value;
-		return concatBytes(Uint8Array.of(0x02, padded.length), padded);
-	};
-	let body = concatBytes(integer(raw.subarray(0, 32)), integer(raw.subarray(32)));
-	return concatBytes(Uint8Array.of(0x30, body.length), body);
-}
-
-/** Flag bits an authenticator sets on the data it signs. */
-const FLAGS = {
-	present: 0x01,
-	verified: 0x04,
-	backupEligible: 0x08,
-	backedUp: 0x10,
-	attested: 0x40,
-};
-
-/** A software authenticator holding one credential, as a platform one would. */
-class Authenticator {
-	counter = 0;
-
-	private constructor(
-		private keys: CryptoKeyPair,
-		private cose: Bytes,
-		readonly credentialId: Bytes,
-	) {}
-
-	/** Mints a fresh P-256 credential, the shape every passkey platform uses. */
-	static async create(): Promise<Authenticator> {
-		let keys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
-			"sign",
-			"verify",
-		]);
-		let jwk = await crypto.subtle.exportKey("jwk", keys.publicKey);
-		let cose = cbor(
-			new Map<CBOR.CBORValue, CBOR.CBORValue>([
-				[1, 2],
-				[3, -7],
-				[-1, 1],
-				[-2, unwrap(Base64Url.decode(jwk.x as string))],
-				[-3, unwrap(Base64Url.decode(jwk.y as string))],
-			]),
-		);
-		return new Authenticator(keys, cose, randomBytes(16));
-	}
-
-	/** Builds the authenticator data both ceremonies sign. */
-	private async authenticatorData(rpId: string, attested: boolean): Promise<Bytes> {
-		let rpIdHash = unwrap(await sha256(rpId));
-		let flags =
-			FLAGS.present |
-			FLAGS.verified |
-			FLAGS.backupEligible |
-			FLAGS.backedUp |
-			(attested ? FLAGS.attested : 0);
-		let prefix = new Uint8Array(5);
-		prefix[0] = flags;
-		new DataView(prefix.buffer).setUint32(1, this.counter);
-		if (!attested) return concatBytes(rpIdHash, prefix);
-
-		let idLength = new Uint8Array(2);
-		new DataView(idLength.buffer).setUint16(0, this.credentialId.length);
-		return concatBytes(
-			rpIdHash,
-			prefix,
-			new Uint8Array(16),
-			idLength,
-			this.credentialId,
-			this.cose,
-		);
-	}
-
-	/** Serializes the client data the browser signs alongside the authenticator. */
-	private clientData(type: string, challenge: string, origin: string, crossOrigin = false): Bytes {
-		return new TextEncoder().encode(JSON.stringify({ type, challenge, origin, crossOrigin }));
-	}
-
-	/** Builds the attestation statement for one of the shapes under test. */
-	private async statement(
-		attestation: "none" | "packed" | "packedChain" | "noneWithStatement",
-		authData: Bytes,
-		clientDataJSON: Bytes,
-	): Promise<Map<CBOR.CBORValue, CBOR.CBORValue>> {
-		if (attestation === "none") return new Map();
-		if (attestation === "noneWithStatement")
-			return new Map<CBOR.CBORValue, CBOR.CBORValue>([["alg", -7]]);
-
-		let signed = concatBytes(authData, unwrap(await sha256(clientDataJSON)));
-		let raw = new Uint8Array(
-			await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, this.keys.privateKey, signed),
-		);
-		let entries: [string, CBOR.CBORValue][] = [
-			["alg", -7],
-			["sig", toDer(raw)],
-		];
-		if (attestation === "packedChain") entries.push(["x5c", [new Uint8Array(4)]]);
-		return new Map(entries);
-	}
-
-	/**
-	 * Runs a registration ceremony against the options a relying party issued.
-	 *
-	 * `attestation` picks which statement the authenticator wraps the credential
-	 * in, so the refusals a malformed or unverifiable one earns can be exercised.
-	 */
-	async register(
-		options: PublicKeyCredentialCreationOptionsJSON,
-		origin = `https://${options.rp.id}`,
-		attestation: "none" | "packed" | "packedChain" | "noneWithStatement" = "none",
-		crossOrigin = false,
-	): Promise<RegistrationResponseJSON> {
-		let clientDataJSON = this.clientData("webauthn.create", options.challenge, origin, crossOrigin);
-		let authData = await this.authenticatorData(options.rp.id as string, true);
-		let attestationObject = cbor(
-			new Map<CBOR.CBORValue, CBOR.CBORValue>([
-				["fmt", attestation.startsWith("packed") ? "packed" : "none"],
-				["attStmt", await this.statement(attestation, authData, clientDataJSON)],
-				["authData", authData],
-			]),
-		);
-
-		return {
-			id: Base64Url.encode(this.credentialId),
-			rawId: Base64Url.encode(this.credentialId),
-			type: "public-key",
-			clientExtensionResults: {},
-			response: {
-				clientDataJSON: Base64Url.encode(clientDataJSON),
-				attestationObject: Base64Url.encode(attestationObject),
-				authenticatorData: Base64Url.encode(authData),
-				publicKeyAlgorithm: -7,
-				transports: ["internal", "hybrid"],
-			},
-		};
-	}
-
-	/** Runs an assertion ceremony, advancing the signature counter as a key does. */
-	async authenticate(
-		options: PublicKeyCredentialRequestOptionsJSON,
-		origin = `https://${options.rpId}`,
-	): Promise<AuthenticationResponseJSON> {
-		this.counter += 1;
-		let clientDataJSON = this.clientData("webauthn.get", options.challenge, origin);
-		let authData = await this.authenticatorData(options.rpId as string, false);
-		let signed = concatBytes(authData, unwrap(await sha256(clientDataJSON)));
-		let raw = new Uint8Array(
-			await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, this.keys.privateKey, signed),
-		);
-
-		return {
-			id: Base64Url.encode(this.credentialId),
-			rawId: Base64Url.encode(this.credentialId),
-			type: "public-key",
-			clientExtensionResults: {},
-			response: {
-				clientDataJSON: Base64Url.encode(clientDataJSON),
-				authenticatorData: Base64Url.encode(authData),
-				signature: Base64Url.encode(toDer(raw)),
-				userHandle: Base64Url.encode("usr_1"),
-			},
-		};
-	}
-}
 
 /** Relying party under test, matching the authenticator's default origin. */
 function relyingParty() {
@@ -255,7 +78,7 @@ describe("RelyingParty", () => {
 		let ceremony = rp.register({ user: { id: "usr_1", name: "ana@example.com" } });
 
 		let result = await rp.verifyRegistration(
-			await authenticator.register(ceremony.options, "https://evil.example"),
+			await authenticator.register(ceremony.options, { origin: "https://evil.example" }),
 			{ challenge: ceremony.challenge },
 		);
 
@@ -268,7 +91,7 @@ describe("RelyingParty", () => {
 		let ceremony = rp.register({ user: { id: "usr_1", name: "ana@example.com" } });
 		let response = await authenticator.register(
 			{ ...ceremony.options, rp: { id: "other.example", name: "Other" } },
-			"https://example.com",
+			{ origin: "https://example.com" },
 		);
 
 		let result = await rp.verifyRegistration(response, { challenge: ceremony.challenge });
@@ -349,7 +172,7 @@ describe("RelyingParty", () => {
 		let ceremony = rp.register({ user: { id: "usr_1", name: "ana@example.com" } });
 
 		let result = await rp.verifyRegistration(
-			await authenticator.register(ceremony.options, undefined, "packed"),
+			await authenticator.register(ceremony.options, { attestation: "packed" }),
 			{ challenge: ceremony.challenge },
 		);
 
@@ -363,7 +186,7 @@ describe("RelyingParty", () => {
 		let ceremony = rp.register({ user: { id: "usr_1", name: "ana@example.com" } });
 
 		let result = await rp.verifyRegistration(
-			await authenticator.register(ceremony.options, undefined, "packedChain"),
+			await authenticator.register(ceremony.options, { attestation: "packedChain" }),
 			{ challenge: ceremony.challenge },
 		);
 
@@ -376,7 +199,7 @@ describe("RelyingParty", () => {
 		let ceremony = rp.register({ user: { id: "usr_1", name: "ana@example.com" } });
 
 		let result = await rp.verifyRegistration(
-			await authenticator.register(ceremony.options, undefined, "noneWithStatement"),
+			await authenticator.register(ceremony.options, { attestation: "noneWithStatement" }),
 			{ challenge: ceremony.challenge },
 		);
 
@@ -389,7 +212,7 @@ describe("RelyingParty", () => {
 		let ceremony = rp.register({ user: { id: "usr_1", name: "ana@example.com" } });
 
 		let result = await rp.verifyRegistration(
-			await authenticator.register(ceremony.options, undefined, "none", true),
+			await authenticator.register(ceremony.options, { crossOrigin: true }),
 			{ challenge: ceremony.challenge },
 		);
 
@@ -402,7 +225,7 @@ describe("RelyingParty", () => {
 		let ceremony = rp.register({ user: { id: "usr_1", name: "ana@example.com" } });
 
 		let result = await rp.verifyRegistration(
-			await authenticator.register(ceremony.options, undefined, "none", true),
+			await authenticator.register(ceremony.options, { crossOrigin: true }),
 			{ challenge: ceremony.challenge },
 		);
 
