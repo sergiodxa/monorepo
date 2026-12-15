@@ -16,32 +16,35 @@ import type { CronFieldName } from "./types.js";
 
 import { InvalidCronExpression } from "./invalid-cron-expression.js";
 
-/** Month abbreviations cron accepts, lowercased, mapped to month numbers. */
-const MONTH_NAMES: Record<string, number | undefined> = {
-	jan: 1,
-	feb: 2,
-	mar: 3,
-	apr: 4,
-	may: 5,
-	jun: 6,
-	jul: 7,
-	aug: 8,
-	sep: 9,
-	oct: 10,
-	nov: 11,
-	dec: 12,
-};
+/**
+ * Month abbreviations cron accepts, lowercased, mapped to month numbers. A `Map` holds only
+ * these, so a name like `constructor` finds nothing and is rejected as unknown.
+ */
+const MONTH_NAMES: ReadonlyMap<string, number> = new Map([
+	["jan", 1],
+	["feb", 2],
+	["mar", 3],
+	["apr", 4],
+	["may", 5],
+	["jun", 6],
+	["jul", 7],
+	["aug", 8],
+	["sep", 9],
+	["oct", 10],
+	["nov", 11],
+	["dec", 12],
+]);
 
 /** Weekday abbreviations cron accepts, lowercased, with Sunday at `0`. */
-const WEEKDAY_NAMES: Record<string, number | undefined> = {
-	sun: 0,
-	mon: 1,
-	tue: 2,
-	wed: 3,
-	thu: 4,
-	fri: 5,
-	sat: 6,
-};
+const WEEKDAY_NAMES: ReadonlyMap<string, number> = new Map([
+	["sun", 0],
+	["mon", 1],
+	["tue", 2],
+	["wed", 3],
+	["thu", 4],
+	["fri", 5],
+	["sat", 6],
+]);
 
 /** A single value: digits only, so `+1`, `1.5` and `0x1` never match. */
 const VALUE_PATTERN = /^\d+$/;
@@ -59,7 +62,7 @@ export interface CronFieldSpec {
 	/** Largest value the field's set can hold, after folding (day of week). */
 	limit: number;
 	/** Accepted abbreviations, or `null` for numeric-only fields. */
-	names: Record<string, number | undefined> | null;
+	names: ReadonlyMap<string, number> | null;
 }
 
 /**
@@ -230,7 +233,7 @@ function parseValue(
 	}
 
 	if (spec.names !== null && NAME_PATTERN.test(text)) {
-		let named = spec.names[text.toLowerCase()];
+		let named = spec.names.get(text.toLowerCase());
 		if (named === undefined) return failure(fail(spec, expression, "unknown-name", offset));
 		return success(named);
 	}

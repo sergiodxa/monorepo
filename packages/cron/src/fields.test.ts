@@ -156,6 +156,12 @@ describe("parseCronField", () => {
 		expect(rejection(MINUTE, "1,,2").reason).toBe("syntax");
 	});
 
+	test("rejects a name only an object's prototype holds", () => {
+		expect(rejection(MONTH, "constructor").reason).toBe("unknown-name");
+		expect(rejection(MONTH, "jan-Constructor").reason).toBe("unknown-name");
+		expect(rejection(DAY_OF_WEEK, "CONSTRUCTOR").reason).toBe("unknown-name");
+	});
+
 	test("rejects the non-standard extensions other parsers accept", () => {
 		expect(rejection(DAY_OF_MONTH, "L").reason).toBe("unknown-name");
 		expect(rejection(DAY_OF_MONTH, "1W").reason).toBe("syntax");
