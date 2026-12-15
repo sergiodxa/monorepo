@@ -43,6 +43,9 @@ Add `"@sdxc/bench": "workspace:*"` to the package's `devDependencies` and run `b
   (jsonc-parser) loads in the Bun bundle and fails in the Node one with `Cannot find module`.
   Import its ESM build by path instead (`jsonc-parser/lib/esm/main.js`, from its `module`
   field), which carries its own types.
+  A rival that loads its parts through a loader `require`ing files by computed path (Prism's
+  `prismjs/components/index.js`) leaves them out of the bundle: import each part's file after
+  the core instead (`import "prismjs/components/prism-typescript.js"`).
 - Compare only identical work. Leave out a library that produces something different (nanoid
   generates no UUIDs), or give the suite a `verify` that disqualifies differing output. Leave a
   library out of a single row, too, when its own representation would make that row time no
@@ -95,6 +98,11 @@ export const SUITE: Suite = { layout: "tables", cases: [PARSE_CASE] };
   the classes `cases.ts` imports, never `constructor.name`: the bundle renames a class whose
   name two libraries share (`DisplayString` becomes `DisplayString2`), so a name check passes
   unbundled and fails in `bun run bench`.
+  When every library writes markup of its own shape (a highlighter's spans and classes),
+  compare what a reader sees: drop tags with a pattern that skips quoted attribute values,
+  which may hold a raw `>`, decode named and numeric entities once (Shiki writes `<` as
+  `&#x3C;`), and compare that to the reference's text. Put `&`, `<` and `>` in the input, so a
+  library that skips escaping decodes to different text and fails.
 - **`input`** builds the case's input only in the process that times it; return `undefined` to
   drop the row on a machine that lacks a fixture. Read fixtures with
   `new URL("./fixtures/x", import.meta.url)`: files in `bench/` keep their own URL when bundled.
@@ -119,6 +127,9 @@ export const SUITE: Suite = { layout: "tables", cases: [PARSE_CASE] };
   inside the call. When each library times work on its own prepared form of the input (a
   compiled template, a built formatter), build it on the first call and keep it in the
   closure: the warmup pays for it, and `input` stays the one input every library shares.
+  A rival whose instance can only be built asynchronously (Shiki's highlighter) gets the same
+  treatment: keep it on a module-level object, return the build's promise from the first call
+  only, and run every later call synchronously on the built instance.
   When the calls produce strings, read one character of each (`charCodeAt`) and keep the sum
   observable on a module-level object: a library that builds its string with `+` hands back a
   rope that only the reader flattens, and unread it looks faster than one that returns a flat
@@ -231,7 +242,10 @@ rerun the command.
    `slice` past that size pays for a backing store of its own.
    Confirm a helper that wins on its own by timing the whole call too: a line splitter built
    on `indexOf` ran five times faster than a `charCodeAt` loop alone on V8 and slowed the
-   whole Markdown parse by a tenth. A character test with a `\p{…}` class under the `u` flag
+   whole Markdown parse by a tenth. Escaping many short runs of one source (tokens, text
+   nodes), find the next character to escape in the source once, with a global expression's
+   `lastIndex`, and escape only the runs that reach it: a `/[&<>]/` test on every token was a
+   twelfth of a highlight on V8. A character test with a `\p{…}` class under the `u` flag
    costs a call into the regular expression engine every time; answer ASCII from a 128-entry
    table built once from the same expression, and ask the expression only past it. A parser
    that tries a chain of rules on every line or character skips the chain when the first
@@ -260,6 +274,9 @@ rerun the command.
    tells ASCII text apart faster than a regular expression or a loop on both. Node prints a
    DEP0204 warning when `KeyObject.from` converts a non-extractable `CryptoKey`, so convert only
    extractable keys and keep Web Crypto for the rest.
+   `Bun.escapeHTML` escapes a short string about a third faster than three `replaceAll` calls,
+   and also escapes quotes, which a variant that keeps them writes back; it shows in a row only
+   when many runs hold a character to escape.
 5. **Keep the reference library behind a fast path** where the package sits on a library whose
    answers are its contract (jose for `@sdxc/jwt`): run the common inputs on a fast path that
    reproduces the library's checks, their order and its error classes and messages, and hand
