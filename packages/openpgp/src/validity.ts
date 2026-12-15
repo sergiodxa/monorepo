@@ -14,11 +14,11 @@ import { failure, isSuccess, success } from "@sdxc/result";
 
 import type { KeyPacket } from "./key-packet.js";
 import type { KeyParts } from "./keys.js";
-import type { SignaturePacket } from "./signature-packet.js";
+import type { SignaturePacket, Subpacket } from "./signature-packet.js";
 
 import { KEY_FLAG, SIGNATURE_TYPE, SUBPACKET } from "./algorithms.js";
 import { OpenPgpError } from "./errors.js";
-import { upperHex } from "./lib/bytes.js";
+import { equalBytes, upperHex } from "./lib/bytes.js";
 import { checkSignature, keyHashInput, userIdHashInput } from "./signature-engine.js";
 import {
 	createdAt,
@@ -50,6 +50,59 @@ export interface KeyStatus {
 	bound: boolean;
 }
 
+/** What a key signature verified over: copies of its signer's packet body and its data. */
+interface Verified {
+	signer: Bytes;
+	data: Bytes;
+}
+
+/**
+ * Key signatures that verified, with what they verified over. A certificate is read once and
+ * checked on every data signature it verifies, so its self-signatures verify once; a lookup
+ * matches only the same signer and data octets, and a failed check is never kept.
+ */
+const VERIFIED = new WeakMap<SignaturePacket, Verified[]>();
+
+/** Embedded signatures already read, keyed by the subpacket that carries them. */
+const EMBEDDED = new WeakMap<Subpacket, SignaturePacket | null>();
+
+/**
+ * Whether a key signature verifies over the data with the signer, answered from
+ * {@link VERIFIED} when the same signer and data verified it before.
+ *
+ * @param signature - The key signature.
+ * @param signer - The key that should have made it.
+ * @param data - The signed data.
+ */
+async function verifies(
+	signature: SignaturePacket,
+	signer: KeyPacket,
+	data: Bytes,
+): Promise<boolean> {
+	let seen = VERIFIED.get(signature) ?? [];
+	for (let entry of seen) {
+		if (equalBytes(entry.signer, signer.body) && equalBytes(entry.data, data)) return true;
+	}
+	if (!isSuccess(await checkSignature(signature, signer, data))) return false;
+	VERIFIED.set(signature, [...seen, { signer: signer.body.slice(), data: data.slice() }]);
+	return true;
+}
+
+/**
+ * The signature an Embedded Signature subpacket carries, read once per subpacket, or `null`
+ * when it is not one this package reads.
+ *
+ * @param subpacket - The Embedded Signature subpacket.
+ */
+function embedded(subpacket: Subpacket): SignaturePacket | null {
+	let cached = EMBEDDED.get(subpacket);
+	if (cached !== undefined) return cached;
+	let signature = readSignaturePacket(subpacket.body);
+	let read = signature.status === "success" ? signature.data : null;
+	EMBEDDED.set(subpacket, read);
+	return read;
+}
+
 /**
  * The newest signature of the given types that verifies over the data with the signer,
  * or `undefined` when none does.
@@ -69,7 +122,7 @@ async function newestValid(
 		.filter((signature) => types.includes(signature.type))
 		.sort((left, right) => (createdAt(right)?.getTime() ?? 0) - (createdAt(left)?.getTime() ?? 0));
 	for (let signature of candidates) {
-		if (isSuccess(await checkSignature(signature, signer, data))) return signature;
+		if (await verifies(signature, signer, data)) return signature;
 	}
 	return undefined;
 }
@@ -155,14 +208,13 @@ async function hasBackSignature(
 	subkey: KeyPacket,
 	data: Bytes,
 ): Promise<boolean> {
-	let embedded = [...binding.hashed, ...binding.unhashed].filter(
+	let subpackets = [...binding.hashed, ...binding.unhashed].filter(
 		(subpacket) => subpacket.type === SUBPACKET.embeddedSignature,
 	);
-	for (let subpacket of embedded) {
-		let signature = readSignaturePacket(subpacket.body);
-		if (signature.status !== "success" || signature.data.type !== SIGNATURE_TYPE.primaryKeyBinding)
-			continue;
-		if (isSuccess(await checkSignature(signature.data, subkey, data))) return true;
+	for (let subpacket of subpackets) {
+		let signature = embedded(subpacket);
+		if (signature === null || signature.type !== SIGNATURE_TYPE.primaryKeyBinding) continue;
+		if (await verifies(signature, subkey, data)) return true;
 	}
 	return false;
 }
