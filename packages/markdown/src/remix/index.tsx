@@ -226,7 +226,7 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
 		case "link":
 			return (
 				<a
-					href={node.href}
+					href={isSafeAttributeValue("href", node.href) ? node.href : undefined}
 					title={node.title}
 					mix={[
 						...(look(options, {
@@ -244,7 +244,7 @@ function renderNode(node: Markdown.Node, options: RemixOptions): RemixNode {
 		case "image":
 			return (
 				<img
-					src={node.src}
+					src={isSafeAttributeValue("src", node.src) ? node.src : undefined}
 					alt={plainText(node.children)}
 					title={node.title}
 					mix={[attrs(verbatimProps(node.attributes, IMAGE_FIELDS))]}

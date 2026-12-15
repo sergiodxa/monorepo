@@ -208,8 +208,10 @@ Renders any node as static HTML with no wrapper. `options.tags` maps a tag name 
 without one renders its children. `options.syntax: "xhtml"` self-closes void elements and writes
 boolean attributes as `name="name"`, for EPUB and other XML consumers.
 
-Raw HTML renders as escaped text. An annotation's `id` and `class` land on the element and other
-attributes as `data-*`. Elements are semantic, with `md-` classes where HTML has no element:
+Raw HTML renders as escaped text. A link's `href` or an image's `src` renders only when it is
+relative or uses `http`, `https`, `mailto` or `tel`; the tree keeps every URL as written, so a
+renderer of your own filters them itself. An annotation's `id` and `class` land on the element and
+other attributes as `data-*`. Elements are semantic, with `md-` classes where HTML has no element:
 
 | Class                                                                     | On                                                                |
 | ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -256,7 +258,7 @@ let document = s.parse(documentSchema, JSON.parse(String(form.get("body"))));
 Renders any node as `remix/component` output. `options.components` maps a tag name, or a node
 type such as `alert` or `code`, to a `MarkdownComponent`, which receives the node's fields and
 attributes as props plus `children`. A tag without a component renders its children; raw HTML
-renders as escaped text.
+renders as escaped text, and URLs follow the same rule as `toHTML`.
 `options.unstyled` draws every element without its built-in styles, so the wrapper sets them.
 
 #### `FrameTag`

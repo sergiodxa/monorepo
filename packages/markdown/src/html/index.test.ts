@@ -160,11 +160,47 @@ describe("toHTML", () => {
 	});
 
 	test("writes a Markdown link's destination as the source wrote it, escaped", () => {
-		let parsed = unwrap(Markdown.parse('[a](/x?a=1&b="2") [b](javascript:alert(1))')).document;
+		let parsed = unwrap(
+			Markdown.parse('[a](/x?a=1&b="2") [b](https://a.b) [c](mailto:a@b.c) [d](tel:1) [e](#f)'),
+		).document;
 
 		expect(toHTML(parsed)).toBe(
-			'<p><a href="/x?a=1&amp;b=&quot;2&quot;">a</a> <a href="javascript:alert(1)">b</a></p>',
+			'<p><a href="/x?a=1&amp;b=&quot;2&quot;">a</a> <a href="https://a.b">b</a> <a href="mailto:a@b.c">c</a> <a href="tel:1">d</a> <a href="#f">e</a></p>',
 		);
+	});
+
+	test.each([
+		["a script URL", "[x](javascript:alert(1))", "x"],
+		["a script URL in another case", "[x](JaVaScRiPt:alert(1))", "x"],
+		["a tab hidden in a character reference", "[x](java&#x09;script:alert(1))", "x"],
+		["a letter written as a character reference", "[x](&#106;avascript:alert(1))", "x"],
+		["a newline hidden in a character reference", "[x](java&#10;script:alert(1))", "x"],
+		["an angle-bracketed destination", "[x](<javascript:alert(1)>)", "x"],
+		["a VBScript URL", "[x](vbscript:msgbox(1))", "x"],
+		["a data URL", "[x](data:text/html,<script>alert(1)</script>)", "x"],
+		["a URI autolink", "<javascript:alert(1)>", "javascript:alert(1)"],
+		["a reference definition", "[x]\n\n[x]: javascript:alert(1)", "x"],
+	])("drops the href of %s", (_, source, label) => {
+		expect(toHTML(unwrap(Markdown.parse(source)).document)).toBe(`<p><a>${label}</a></p>`);
+	});
+
+	test.each([
+		["a script URL", "![x](javascript:alert(1))"],
+		["a data URL", "![x](data:image/svg+xml,<svg></svg>)"],
+		["a reference definition", "![x]\n\n[x]: vbscript:x"],
+	])("drops the src of an image with %s", (_, source) => {
+		expect(toHTML(unwrap(Markdown.parse(source)).document)).toBe('<p><img alt="x" /></p>');
+	});
+
+	test("drops a script URL a hand-built link carries", () => {
+		let link: MarkdownTypes.Link = {
+			type: "link",
+			href: " javascript:x",
+			children: [text("x")],
+			position: position(),
+		};
+
+		expect(toHTML(link)).toBe("<a>x</a>");
 	});
 
 	test("escapes the quote an attribute value would close on", () => {

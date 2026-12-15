@@ -149,6 +149,26 @@ describe("toRemix", () => {
 		expect(image).toContain('loading="lazy"');
 	});
 
+	test("drops a link's or an image's script URL, as an element's URL attributes are", async () => {
+		let link = await render({
+			type: "link",
+			href: "java\tscript:alert(1)",
+			children: [text("docs")],
+			position: position(),
+		});
+		let image = await render({
+			type: "image",
+			src: "data:image/svg+xml,<svg></svg>",
+			children: [text("Chart")],
+			position: position(),
+		});
+
+		expect(link).not.toContain("href");
+		expect(link).toContain("docs");
+		expect(image).not.toContain("src");
+		expect(image).toContain('alt="Chart"');
+	});
+
 	test("takes an image's alternative text from the inline content under it", async () => {
 		let html = await render({
 			type: "image",

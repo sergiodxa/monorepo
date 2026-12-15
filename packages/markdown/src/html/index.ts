@@ -155,7 +155,7 @@ function renderNode(node: Markdown.Node, context: Context): string {
 		case "link": {
 			let attributes = renderAttributes(
 				[
-					{ name: "href", value: node.href },
+					...urlAttribute("href", node.href),
 					...titleAttribute(node.title),
 					...verbatimAttributes(node.attributes, LINK_FIELDS),
 				],
@@ -167,7 +167,7 @@ function renderNode(node: Markdown.Node, context: Context): string {
 		case "image": {
 			let attributes = renderAttributes(
 				[
-					{ name: "src", value: node.src },
+					...urlAttribute("src", node.src),
 					{ name: "alt", value: plainText(node.children) },
 					...titleAttribute(node.title),
 					...verbatimAttributes(node.attributes, IMAGE_FIELDS),
@@ -306,6 +306,15 @@ function kebabCase(key: string): string {
 		.replaceAll(/([a-z0-9])([A-Z])/g, "$1-$2")
 		.replaceAll(/[\s_]+/g, "-")
 		.toLowerCase();
+}
+
+/**
+ * A link's or image's own URL, held to the rule an allowlisted element's URL
+ * attributes follow: written when it is relative or names a safe scheme, and
+ * left off otherwise, so `[x](javascript:…)` renders as an `<a>` with no `href`.
+ */
+function urlAttribute(name: string, url: string): HTMLAttribute[] {
+	return isSafeAttributeValue(name, url) ? [{ name, value: url }] : [];
 }
 
 /** A title is optional on both the nodes that carry one, and empty means absent. */
