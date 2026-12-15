@@ -52,6 +52,9 @@ const DEFAULT_ROW_LAYOUT: SettingsSection.RowLayout = "split";
 /** Selects a row's help line by the marker the row owns, so a caller's own `data-slot` keeps the layout. */
 const HELP = '[data-settings-section-part="help"]';
 
+/** Selects a row's leading visual. */
+const MEDIA = '[data-settings-section-part="media"]';
+
 /** Selects a row's control. */
 const CONTROL = '[data-settings-section-part="control"]';
 
@@ -139,6 +142,9 @@ export namespace SettingsSection {
 	export interface RowContext {
 		layout: RowLayout;
 	}
+
+	/** Every native `<div>` attribute; holds the icon, logo or avatar that leads the row. */
+	export interface MediaProps extends TagProps<"div"> {}
 
 	/** Every native `<label>` attribute; with `for` it is a `<label>`, else a `<div>`. */
 	export interface LabelProps extends TagProps<"label"> {}
@@ -503,6 +509,7 @@ SettingsSection.Row = function SettingsSectionRow(
  * control 0.5rem under the text; a second column, from 32rem of card width for a split or
  * action row and always for an inline switch, holds the control beside the text, spanning it.
  * A lone split label centres on its control; with help, the label keeps to the control's top.
+ * Media takes a first column of its own, and the text and a stacked control start after it.
  */
 function rowGrid(layout: SettingsSection.RowLayout) {
 	let beside = {
@@ -510,6 +517,15 @@ function rowGrid(layout: SettingsSection.RowLayout) {
 			layout === "split" ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr) auto",
 		[`& > ${CONTROL}`]: { gridColumn: "2", gridRow: "1", marginBlockStart: "0" },
 		[`&:has(> ${HELP}) > ${CONTROL}`]: { gridRow: "1 / span 2" },
+	};
+	let besideMedia = {
+		[`&:has(> ${MEDIA})`]: { gridTemplateColumns: `auto ${beside.gridTemplateColumns}` },
+		[`&:has(> ${MEDIA}) > ${CONTROL}`]: {
+			gridColumn: "3",
+			gridRow: "1 / span 2",
+			alignSelf: "center",
+			marginInlineStart: "0.75rem",
+		},
 	};
 	return [
 		raw({
@@ -524,8 +540,48 @@ function rowGrid(layout: SettingsSection.RowLayout) {
 		layout === "action" || layout === "action-below" ? raw({ justifyItems: "start" }) : [],
 		layout === "inline-switch" ? raw({ ...beside, alignItems: "center" }) : [],
 		layout === "split" || layout === "action" ? when(WIDE_CARD, raw(beside)) : [],
+		raw({
+			[`&:has(> ${MEDIA})`]: {
+				gridTemplateColumns: "auto minmax(0, 1fr)",
+				columnGap: "0.75rem",
+			},
+			[`&:has(> ${MEDIA}) > *`]: { gridColumn: "2" },
+			[`& > ${MEDIA}${MEDIA}`]: { gridColumn: "1", gridRow: "1 / span 2" },
+			[`&:has(> ${MEDIA}):not(:has(> ${HELP})) > :not(${CONTROL})`]: { alignSelf: "center" },
+		}),
+		layout === "inline-switch" ? raw(besideMedia) : [],
+		layout === "split" || layout === "action" ? when(WIDE_CARD, raw(besideMedia)) : [],
 	];
 }
+
+/**
+ * What leads a row that stands for a record, such as a device's icon, an app's logo or a
+ * person's avatar. It keeps its own size in a column before the text, and the row's control
+ * centres on the whole row beside it.
+ *
+ * @param handle Runtime handle carrying the wrapper's props.
+ * @returns The render function producing the media.
+ * @example
+ * <SettingsSection.Row layout="action">
+ * 	<SettingsSection.Media><Avatar size="md">…</Avatar></SettingsSection.Media>
+ * 	<SettingsSection.Label>Ada Lovelace</SettingsSection.Label>
+ * 	<SettingsSection.Help>ada@acme.dev</SettingsSection.Help>
+ * 	<SettingsSection.Control><Button size="sm">Remove</Button></SettingsSection.Control>
+ * </SettingsSection.Row>
+ */
+SettingsSection.Media = function SettingsSectionMedia(handle: Handle<SettingsSection.MediaProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		return (
+			<div
+				data-slot="settings-row-media"
+				{...rest}
+				data-settings-section-part="media"
+				mix={mergeMix([hstack({ align: "center" }), fg("neutral.muted")], mix)}
+			/>
+		);
+	};
+};
 
 /**
  * A row's label: a `<label>` when `for` names the control, else a `<div>` for a control named

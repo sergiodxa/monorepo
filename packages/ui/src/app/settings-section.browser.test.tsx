@@ -218,6 +218,28 @@ describe("SettingsSection", () => {
 		expect(host.querySelector("section")!.scrollWidth).toBeLessThanOrEqual(375);
 	});
 
+	test("leads a row with its media and centres the action on the row in a wide card", () => {
+		let host = mount(deviceSection(), 720);
+		let { media, label, help, control, row } = mediaParts(host);
+
+		expect(label.left - media.right).toBeCloseTo(12, 0);
+		expect(Math.abs(help.left - label.left)).toBeLessThan(1);
+		expect(control.left).toBeGreaterThanOrEqual(label.right);
+		expect(
+			Math.abs(centre(host.querySelector("button")!.getBoundingClientRect()) - centre(row)),
+		).toBeLessThan(2);
+	});
+
+	test("stacks a media row's action under its text, past the media, in a narrow card", () => {
+		let host = mount(deviceSection(), 320);
+		let { media, label, help, control } = mediaParts(host);
+
+		expect(label.left).toBeGreaterThanOrEqual(media.right);
+		expect(control.top).toBeGreaterThanOrEqual(help.bottom);
+		expect(Math.abs(control.left - label.left)).toBeLessThan(1);
+		expect(host.querySelector("section")!.scrollWidth).toBeLessThanOrEqual(320);
+	});
+
 	test("keeps an inline switch at the end of its row in a narrow card", () => {
 		let host = mount(
 			<Section title="Notifications" save="instant">
@@ -443,6 +465,40 @@ function billingSection(layout: SettingsSection.RowLayout = "action") {
 			</Row>
 		</Section>
 	);
+}
+
+/** A devices section whose one row leads with an icon-sized block and ends in an action. */
+function deviceSection() {
+	return (
+		<SettingsSection save="none">
+			<SettingsSection.Card>
+				<SettingsSection.Row layout="action">
+					<SettingsSection.Media>
+						<span style={{ display: "block", inlineSize: "40px", blockSize: "40px" }} />
+					</SettingsSection.Media>
+					<SettingsSection.Label>Safari on iOS</SettingsSection.Label>
+					<SettingsSection.Help>Last used yesterday</SettingsSection.Help>
+					<SettingsSection.Control>
+						<Button type="button" size="sm" variant="outline">
+							Revoke
+						</Button>
+					</SettingsSection.Control>
+				</SettingsSection.Row>
+			</SettingsSection.Card>
+		</SettingsSection>
+	);
+}
+
+/** The boxes of a media row's parts, and the row's own. */
+function mediaParts(host: HTMLElement) {
+	let box = (slot: string) => host.querySelector(`[data-slot="${slot}"]`)!.getBoundingClientRect();
+	return {
+		media: box("settings-row-media"),
+		label: box("settings-row-label"),
+		help: box("settings-row-help"),
+		control: box("settings-row-control"),
+		row: box("settings-row"),
+	};
 }
 
 /** The vertical centre of `box`. */
