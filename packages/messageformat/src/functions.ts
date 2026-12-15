@@ -7,10 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { iife } from "@sdxc/iife";
+
 import type { MessageFunctionContext, MessageValue } from "./values.js";
 
 import { localeDirection } from "./direction.js";
 import { MessageError } from "./errors.js";
+import { nfc } from "./nfc.js";
 import { isFallback, isMessageValue } from "./values.js";
 
 /**
@@ -121,7 +124,7 @@ function stringFunction(
 		throw new MessageError("bad-operand", "Operand is not a string", { source, cause });
 	}
 	let locale = context.locales[0] ?? "und";
-	let normalized = value.normalize("NFC");
+	let normalized = nfc(value);
 	return {
 		type: "string",
 		locale,
@@ -160,12 +163,62 @@ function numericFunction(
 ): MessageValue {
 	let source = context.source;
 	let operand = readOperand(input, source);
+	let { options, mode, formatter } = numericSetup(
+		context,
+		operand.options,
+		expressionOptions,
+		integer,
+	);
+	let value = operand.value;
+	if (integer && typeof value === "number") value = Math.trunc(value);
+	let locales = context.locales;
+	let locale = locales[0] ?? "und";
+	let dir = localeDirection(locale);
+	let result: MessageValue = {
+		type: "number",
+		locale,
+		dir,
+		source,
+		options,
+		toParts: () => [{ type: "number", source, locale, dir, parts: formatter.formatToParts(value) }],
+		toString: () => formatter.format(value),
+		valueOf: () => value,
+	};
+	if (mode !== undefined) {
+		result.selectKeys = (keys) => selectNumber(value, mode, options, locales, keys);
+	}
+	return result;
+}
+
+/** What a numeric function settles on before it reads its operand's value. */
+export interface NumericSetup {
+	/** The validated options, `select` included, which an operand passes on to its function. */
+	options: Record<string, unknown>;
+	/** `plural`, `ordinal` or `exact`; `undefined` when the value cannot select. */
+	mode: string | undefined;
+	formatter: Intl.NumberFormat;
+}
+
+/**
+ * Merges a numeric function's inherited and expression options, reporting each invalid one,
+ * and builds its formatter. Depends only on its arguments, so an expression with literal
+ * options settles the same way on every call.
+ *
+ * @throws {MessageError} `bad-option` when `Intl.NumberFormat` rejects the options.
+ */
+export function numericSetup(
+	context: FunctionContext,
+	operandOptions: Record<string, unknown>,
+	expressionOptions: Record<string, unknown>,
+	integer: boolean,
+): NumericSetup {
+	let source = context.source;
 	let options: Record<string, unknown> = {};
 	let selectable = true;
 	let badOption = (name: string) =>
 		context.onError(new MessageError("bad-option", `Invalid value for \`${name}\``, { source }));
 
-	for (let [name, value] of Object.entries(operand.options)) {
+	for (let [name, value] of Object.entries(operandOptions)) {
 		if (integer && !INTEGER_OPTIONS.has(name)) continue;
 		if (name === "select") {
 			badOption(name);
@@ -185,38 +238,23 @@ function numericFunction(
 		else if (normalized !== IGNORED) options[name] = normalized;
 	}
 
-	let value = operand.value;
 	if (integer) {
-		if (typeof value === "number") value = Math.trunc(value);
 		delete options.minimumFractionDigits;
 		options.maximumFractionDigits = 0;
 	}
 
 	let { select, ...formatOptions } = options;
-	let locales = context.locales;
 	let formatter: Intl.NumberFormat;
 	try {
-		formatter = numberFormat(locales, toIntlOptions(formatOptions));
+		formatter = numberFormat(context.locales, toIntlOptions(formatOptions));
 	} catch (cause) {
 		throw new MessageError("bad-option", "Options are out of range", { source, cause });
 	}
-	let locale = locales[0] ?? "und";
-	let dir = localeDirection(locale);
-	let result: MessageValue = {
-		type: "number",
-		locale,
-		dir,
-		source,
-		options,
-		toParts: () => [{ type: "number", source, locale, dir, parts: formatter.formatToParts(value) }],
-		toString: () => formatter.format(value),
-		valueOf: () => value,
-	};
-	if (selectable) {
-		let mode = typeof select === "string" ? select : "plural";
-		result.selectKeys = (keys) => selectNumber(value, mode, options, locales, keys);
-	}
-	return result;
+	let mode = iife(() => {
+		if (!selectable) return undefined;
+		return typeof select === "string" ? select : "plural";
+	});
+	return { options, mode, formatter };
 }
 
 /** Marks an option value that is invalid and was reported. */
@@ -263,24 +301,61 @@ function selectNumber(
 	locales: string[],
 	keys: string[],
 ) {
-	let exact =
-		Number.isInteger(Number(value)) && EXACT_AFFECTING.every((name) => options[name] === undefined)
-			? String(value)
-			: numberFormat(["en"], { ...toIntlOptions(options), useGrouping: false }).format(value);
-	let category =
-		mode === "exact"
-			? undefined
-			: pluralRules(locales, {
-					type: mode === "ordinal" ? "ordinal" : "cardinal",
-					minimumIntegerDigits: options.minimumIntegerDigits as number | undefined,
-					minimumFractionDigits: options.minimumFractionDigits as number | undefined,
-					maximumFractionDigits: options.maximumFractionDigits as number | undefined,
-					minimumSignificantDigits: options.minimumSignificantDigits as number | undefined,
-					maximumSignificantDigits: options.maximumSignificantDigits as number | undefined,
-				}).select(Number(value));
+	let selector = numberSelector(mode, options, locales);
+	let exact = exactKey(selector, value);
+	let category = selector.rules?.select(Number(value));
 	let exactMatches = keys.filter((key) => NUMBER_LITERAL.test(key) && key === exact);
 	let categoryMatches = keys.filter((key) => PLURAL_CATEGORIES.has(key) && key === category);
 	return [...exactMatches, ...categoryMatches];
+}
+
+/** What selecting on a number with given options needs, built once for those options. */
+export interface NumberSelector {
+	/** Whether an option changes the digits the exact key is compared against. */
+	affectsExact: boolean;
+	/** Writes the exact key when it is not the plain integer. */
+	exact: Intl.NumberFormat;
+	/** The plural or ordinal rules; `undefined` in `exact` mode. */
+	rules: Intl.PluralRules | undefined;
+}
+
+/** The exact serialization and plural rules for a numeric function's options. */
+export function numberSelector(
+	mode: string,
+	options: Record<string, unknown>,
+	locales: string[],
+): NumberSelector {
+	return {
+		affectsExact: EXACT_AFFECTING.some((name) => options[name] !== undefined),
+		exact: numberFormat(["en"], { ...toIntlOptions(options), useGrouping: false }),
+		rules:
+			mode === "exact"
+				? undefined
+				: pluralRules(locales, {
+						type: mode === "ordinal" ? "ordinal" : "cardinal",
+						minimumIntegerDigits: options.minimumIntegerDigits as number | undefined,
+						minimumFractionDigits: options.minimumFractionDigits as number | undefined,
+						maximumFractionDigits: options.maximumFractionDigits as number | undefined,
+						minimumSignificantDigits: options.minimumSignificantDigits as number | undefined,
+						maximumSignificantDigits: options.maximumSignificantDigits as number | undefined,
+					}),
+	};
+}
+
+/** The serialization a numeric key must equal to match `value` exactly. */
+export function exactKey(selector: NumberSelector, value: number | bigint): string {
+	if (!selector.affectsExact && Number.isInteger(Number(value))) return String(value);
+	return selector.exact.format(value);
+}
+
+/** True when a variant key can match a number exactly. */
+export function isNumberKey(key: string): boolean {
+	return NUMBER_LITERAL.test(key);
+}
+
+/** True when a variant key names a plural or ordinal category. */
+export function isCategoryKey(key: string): boolean {
+	return PLURAL_CATEGORIES.has(key);
 }
 
 /** A cached `Intl.NumberFormat`. */

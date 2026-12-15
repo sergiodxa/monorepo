@@ -24,11 +24,27 @@ const RTL_SCRIPTS = new Set([
 	"Yezi",
 ]);
 
+/** Upper bound on cached directions, reached only by callers passing many distinct tags. */
+const DIRECTION_CACHE_LIMIT = 500;
+
+/** Directions by locale tag, since maximizing a locale costs more than formatting a number. */
+const DIRECTION_CACHE = new Map<string, Direction>();
+
 /**
  * `rtl` when the locale's likely script is written right to left, `ltr` otherwise,
  * including for identifiers `Intl.Locale` rejects.
  */
 export function localeDirection(locale: string): Direction {
+	let cached = DIRECTION_CACHE.get(locale);
+	if (cached !== undefined) return cached;
+	let dir = scriptDirection(locale);
+	if (DIRECTION_CACHE.size >= DIRECTION_CACHE_LIMIT) DIRECTION_CACHE.clear();
+	DIRECTION_CACHE.set(locale, dir);
+	return dir;
+}
+
+/** Derives a locale's direction from its likely script. */
+function scriptDirection(locale: string): Direction {
 	let script: string | undefined;
 	try {
 		script = new Intl.Locale(locale).maximize().script;

@@ -12,6 +12,7 @@ import { isFailure } from "@sdxc/result";
 
 import type { Declaration, Expression, Markup, MessageData, Pattern } from "./data-model.js";
 import type { DefaultFunction, FunctionContext } from "./functions.js";
+import type { Plan } from "./plan.js";
 import type {
 	Direction,
 	MessageBidiIsolationPart,
@@ -24,7 +25,9 @@ import type {
 import { localeDirection } from "./direction.js";
 import { MessageError } from "./errors.js";
 import { DEFAULT_FUNCTIONS } from "./functions.js";
+import { nfc } from "./nfc.js";
 import { parse } from "./parse.js";
+import { compile } from "./plan.js";
 import { validate } from "./validate.js";
 import { fallbackValue, isFallback, unknownValue } from "./values.js";
 
@@ -92,6 +95,8 @@ export class MessageFormat {
 	readonly #message: MessageData;
 	readonly #declarations: Map<string, Declaration>;
 	readonly #options: ResolvedMessageFormatOptions;
+	/** The compiled plan, built on the first `format`; `false` when the message has none. */
+	#plan: Plan | false | undefined;
 
 	/**
 	 * @param locales A BCP 47 tag or a list of them; the runtime default when omitted.
@@ -127,6 +132,11 @@ export class MessageFormat {
 	 * @param onError Receives each error; without it errors are discarded and only the fallback shows.
 	 */
 	format(values?: Record<string, unknown>, onError?: MessageErrorHandler): string {
+		this.#plan ??= this.#compile();
+		if (this.#plan) {
+			let output = this.#plan.format(values ?? {});
+			if (output !== undefined) return output;
+		}
 		let output = "";
 		for (let part of this.#resolve(values, onError)) {
 			if (part.kind === "text") output += part.value;
@@ -183,6 +193,18 @@ export class MessageFormat {
 		return parts;
 	}
 
+	/** Compiles the message once, for a formatter whose options are now settled. */
+	#compile(): Plan | false {
+		let { bidiIsolation, dir, functions } = this.#options;
+		let plan = compile(this.#message, {
+			locales: this.#locales,
+			dir,
+			bidiIsolation,
+			functions: Object.keys(functions),
+		});
+		return plan ?? false;
+	}
+
 	/** The options this instance settled on. */
 	resolvedOptions(): ResolvedMessageFormatOptions {
 		return { ...this.#options };
@@ -213,7 +235,7 @@ export class MessageFormat {
 			let keys = new Set<string>();
 			for (let variant of message.variants) {
 				let key = variant.keys[index];
-				if (key && key.type !== "*") keys.add(key.value.normalize("NFC"));
+				if (key && key.type !== "*") keys.add(nfc(key.value));
 			}
 			return this.#selectKeys(selector.name, [...keys], scope);
 		});
@@ -226,7 +248,7 @@ export class MessageFormat {
 					ranks.push(Number.POSITIVE_INFINITY);
 					return true;
 				}
-				let rank = matches[index]?.indexOf(key.value.normalize("NFC")) ?? -1;
+				let rank = matches[index]?.indexOf(nfc(key.value)) ?? -1;
 				ranks.push(rank);
 				return rank >= 0;
 			});
@@ -456,7 +478,7 @@ function lookup(name: string, scope: Scope): Bound {
 	let values = scope.values;
 	if (Object.hasOwn(values, name)) return { kind: "raw", value: values[name] };
 	for (let key of Object.keys(values)) {
-		if (key.normalize("NFC") === name) return { kind: "raw", value: values[key] };
+		if (nfc(key) === name) return { kind: "raw", value: values[key] };
 	}
 	scope.onError(
 		new MessageError("unresolved-variable", `Variable \`$${name}\` has no value`, {

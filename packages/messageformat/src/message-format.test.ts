@@ -187,6 +187,21 @@ describe("MessageFormat", () => {
 		expect(message.format()).toBe("2 2");
 	});
 
+	test("formats a value whose getter formats with the same instance", () => {
+		let message = new MessageFormat(
+			"en",
+			".input {$n :number}\n.match $n\none {{{$n} item for {$who}}}\n* {{{$n} items for {$who}}}",
+			{ bidiIsolation: "none" },
+		);
+		let values = {
+			n: 1,
+			get who() {
+				return message.format({ n: 5, who: "Ada" });
+			},
+		};
+		expect(message.format(values)).toBe("1 item for 5 items for Ada");
+	});
+
 	test("resolvedOptions reports the defaults and the custom functions", () => {
 		let message = new MessageFormat("ar", "x");
 		expect(message.resolvedOptions()).toEqual({
