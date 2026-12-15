@@ -17,6 +17,24 @@ const WHITESPACE = /\s/u;
 /** CommonMark's Unicode punctuation, which since 0.31 includes the symbol categories. */
 const PUNCTUATION = /[\p{P}\p{S}]/u;
 
+/** {@link charKind} as the Unicode expressions answer it. */
+function unicodeKind(char: string): number {
+	if (WHITESPACE.test(char)) return 1;
+	return PUNCTUATION.test(char) ? 2 : 0;
+}
+
+/** {@link charKind}'s answer for every ASCII character, read by code. */
+const ASCII_KINDS = new Uint8Array(128).map((_, code) => unicodeKind(String.fromCharCode(code)));
+
+/**
+ * What flanking reads of the character beside a delimiter run: 1 for whitespace,
+ * 2 for punctuation, 0 for anything else. ASCII, nearly every case, is a table read.
+ */
+function charKind(char: string): number {
+	let code = char.charCodeAt(0);
+	return code < 128 ? (ASCII_KINDS[code] ?? 0) : unicodeKind(char);
+}
+
 /** An attribute value as raw HTML allows it: unquoted, single quoted, or double quoted. */
 const ATTRIBUTE =
 	"(?:\\s+[a-zA-Z_:][a-zA-Z0-9:._-]*(?:\\s*=\\s*(?:[^\"'=<>`\\x00-\\x20]+|'[^']*'|\"[^\"]*\"))?)";
@@ -189,28 +207,22 @@ export function scanDelimiterRun(subject: string, start: number, end: number): D
 
 	while (index < end && subject[index] === char) index += 1;
 
-	let before = start === 0 ? "\n" : (subject[start - 1] ?? "\n");
+	let before = subject[start - 1] ?? "\n";
 	let after = index >= end ? "\n" : (subject[index] ?? "\n");
 
-	let beforeIsWhitespace = WHITESPACE.test(before);
-	let beforeIsPunctuation = PUNCTUATION.test(before);
-	let afterIsWhitespace = WHITESPACE.test(after);
-	let afterIsPunctuation = PUNCTUATION.test(after);
+	let beforeKind = charKind(before);
+	let afterKind = charKind(after);
 
-	let leftFlanking =
-		!afterIsWhitespace && (!afterIsPunctuation || beforeIsWhitespace || beforeIsPunctuation);
-	let rightFlanking =
-		!beforeIsWhitespace && (!beforeIsPunctuation || afterIsWhitespace || afterIsPunctuation);
+	let leftFlanking = afterKind !== 1 && (afterKind !== 2 || beforeKind > 0);
+	let rightFlanking = beforeKind !== 1 && (beforeKind !== 2 || afterKind > 0);
 
-	if (char === "_") {
-		return {
-			length: index - start,
-			canOpen: leftFlanking && (!rightFlanking || beforeIsPunctuation),
-			canClose: rightFlanking && (!leftFlanking || afterIsPunctuation),
-		};
-	}
+	let intraword = char === "_";
 
-	return { length: index - start, canOpen: leftFlanking, canClose: rightFlanking };
+	return {
+		length: index - start,
+		canOpen: leftFlanking && (!intraword || !rightFlanking || beforeKind === 2),
+		canClose: rightFlanking && (!intraword || !leftFlanking || afterKind === 2),
+	};
 }
 
 /**

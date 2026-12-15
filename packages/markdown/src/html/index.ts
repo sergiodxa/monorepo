@@ -196,12 +196,19 @@ function renderNode(node: Markdown.Node, context: Context): string {
 
 /** Blocks read as their own lines, which is what makes a response body legible. */
 function renderBlocks(nodes: readonly Markdown.Node[], context: Context): string {
-	return joinBlocks(nodes.map((child) => renderNode(child, context)));
+	let html = "";
+	for (let child of nodes) {
+		let part = renderNode(child, context);
+		if (part.length > 0) html = html.length > 0 ? `${html}\n${part}` : part;
+	}
+	return html;
 }
 
 /** A sentence closes back up over its parts, so an inline run carries no separator. */
 function renderInline(nodes: readonly Markdown.Node[], context: Context): string {
-	return nodes.map((child) => renderNode(child, context)).join("");
+	let html = "";
+	for (let child of nodes) html += renderNode(child, context);
+	return html;
 }
 
 /** A node that renders to nothing leaves no blank line behind it. */
@@ -259,6 +266,7 @@ function elementAttributes(
 	classes: readonly string[] = [],
 	extra: readonly HTMLAttribute[] = [],
 ): string {
+	if (classes.length === 0 && extra.length === 0 && isEmpty(attributes)) return "";
 	let list: HTMLAttribute[] = [];
 	let names = [...classes];
 
@@ -284,6 +292,12 @@ function elementAttributes(
 	}
 
 	return renderAttributes(list, context);
+}
+
+/** Most elements carry no annotation, and those write no attributes at all. */
+function isEmpty(attributes: Markdown.Attributes): boolean {
+	for (let key in attributes) if (Object.hasOwn(attributes, key)) return false;
+	return true;
 }
 
 /** An annotation writes the key an author types, and a `data-` attribute spells it in dashes. */

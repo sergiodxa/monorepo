@@ -45,9 +45,15 @@ import {
 	skipSpaceAndNewline,
 } from "./inline/scan.js";
 import { tagNode, validateTagAttributes } from "./options.js";
-import { trailingBlankLength } from "./source.js";
+import { emptyPosition, trailingBlankLength } from "./source.js";
 
 export { normalizeLabel } from "./inline/scan.js";
+
+/**
+ * The position a text node holds until its run is merged, which places every text
+ * node once, from the cells it was made of, however many pieces it joined.
+ */
+const UNPLACED: Markdown.Position = emptyPosition({ line: 1, column: 1, offset: 0 });
 
 /** Nothing went wrong, which is most of what the character handlers have to say. */
 const OK = success(undefined);
@@ -56,7 +62,7 @@ const OK = success(undefined);
 const SPECIAL = specialCodes("\n\\`[]!<&*_~{@fFwWhH");
 
 /** The letters a literal autolink may begin with, being its scheme's or its bare host's first one. */
-const URL_START = /[fhw]/i;
+const URL_LETTER = specialCodes("fFwWhH");
 
 /** The name an element opens with, which decides whether a `<` is worth scanning as a tag. */
 const TAG_NAME = /[A-Za-z_][A-Za-z0-9_-]*/y;
@@ -89,6 +95,20 @@ function specialCodes(chars: string): Uint8Array {
 	for (let index = 0; index < chars.length; index++) table[chars.charCodeAt(index)] = 1;
 
 	return table;
+}
+
+/**
+ * Whether a literal autolink may begin at `index`: `http`, `ftp` and `www` each open
+ * with one of their letters and a `t` or a `w`, and none follows a letter of the range
+ * that `from` starts.
+ */
+function startsLiteralUrl(subject: string, index: number, from: number): boolean {
+	let next = subject.charCodeAt(index + 1) | 32;
+	return (
+		URL_LETTER[subject.charCodeAt(index)] === 1 &&
+		(next === 116 || next === 119) &&
+		(index <= from || ((subject.charCodeAt(index - 1) | 32) - 97) >>> 0 >= 26)
+	);
 }
 
 /**
@@ -246,28 +266,34 @@ function isVerbatimText(cell: Cell): cell is Cell & { node: Markdown.Text } {
 function mergeAdjacentText(
 	cells: readonly Cell[],
 	pieces: WeakMap<Markdown.Text, TextPiece[]> | undefined,
+	text: SourceText,
 ): Markdown.Inline[] {
 	let merged: Markdown.Inline[] = [];
 	let lead: Cell | undefined;
+	let previous: Markdown.Inline | undefined;
+	let end = 0;
 
 	for (let cell of cells) {
 		let { node } = cell;
-		let previous = merged.at(-1);
 
 		if (previous?.type === "text" && node.type === "text") {
 			if (pieces) recordPiece(pieces, previous, lead, cell, node);
 			previous.value += node.value;
-			previous.position = { start: previous.position.start, end: node.position.end };
+			end = cell.end;
 			continue;
 		}
 
+		if (previous?.type === "text" && lead) previous.position = text.position(lead.start, end);
 		lead = cell;
+		end = cell.end;
+		previous = node;
 		if (pieces && node.type === "text" && !isPlainCell(cell, node)) {
 			pieces.set(node, [textPiece(cell, node, 0)]);
 		}
 		merged.push(node);
 	}
 
+	if (previous?.type === "text" && lead) previous.position = text.position(lead.start, end);
 	return merged;
 }
 
@@ -353,48 +379,47 @@ class InlineRun {
 
 		this.#processEmphasis(null);
 
-		return success(mergeAdjacentText(this.#cells.toCells(), this.#pieces));
+		return success(mergeAdjacentText(this.#cells.toCells(), this.#pieces, this.#text));
 	}
 
 	/** @returns Nothing, or the error the character at the cursor produced */
 	#step(): Result<undefined, MarkdownParseError> {
-		let char = this.#subject[this.#pos];
-
-		switch (char) {
-			case "\n":
+		switch (this.#subject.charCodeAt(this.#pos)) {
+			case 10:
 				this.#handleNewline();
-				return OK;
-			case "\\":
+				break;
+			case 92:
 				this.#handleBackslash();
-				return OK;
-			case "`":
+				break;
+			case 96:
 				this.#handleBackticks();
-				return OK;
-			case "*":
-			case "_":
-			case "~":
-				this.#handleDelimiter(char);
-				return OK;
-			case "[":
+				break;
+			case 42:
+			case 95:
+			case 126:
+				this.#handleDelimiter(this.#subject.charAt(this.#pos));
+				break;
+			case 91:
 				this.#handleOpenBracket();
-				return OK;
-			case "!":
+				break;
+			case 33:
 				this.#handleBang();
-				return OK;
-			case "]":
+				break;
+			case 93:
 				this.#handleCloseBracket();
-				return OK;
-			case "&":
+				break;
+			case 38:
 				this.#handleEntity();
-				return OK;
-			case "{":
+				break;
+			case 123:
 				return this.#handleBrace();
-			case "<":
+			case 60:
 				return this.#handleLessThan();
 			default:
 				if (!this.#handleLiteralAutolink()) this.#handleString();
-				return OK;
 		}
+
+		return OK;
 	}
 
 	/**
@@ -416,32 +441,24 @@ class InlineRun {
 	 * @returns The cell holding it
 	 */
 	#appendText(value: string, start: number, end: number, verbatim = false): Cell {
-		return this.#append(
-			{ type: "text", value, position: this.#text.position(start, end) },
-			start,
-			end,
-			verbatim,
-		);
+		return this.#append({ type: "text", value, position: UNPLACED }, start, end, verbatim);
 	}
 
 	/** Reads the longest run of ordinary characters, which is the common case and the fast one. */
 	#handleString(): void {
+		let subject = this.#subject;
 		let start = this.#pos;
 		let index = start;
 
 		while (index < this.#end) {
-			let code = this.#subject.charCodeAt(index);
-
-			if (code < 128 && SPECIAL[code] === 1) {
-				if (!this.#continuesString(this.#subject.charAt(index), index)) break;
-			}
-
+			let code = subject.charCodeAt(index);
+			if (code < 128 && SPECIAL[code] === 1 && !this.#continuesString(code, index)) break;
 			index += 1;
 		}
 
 		if (index === start) index = start + 1;
 
-		this.#appendText(this.#subject.slice(start, index), start, index, true);
+		this.#appendText(subject.slice(start, index), start, index, true);
 		this.#pos = index;
 	}
 
@@ -449,19 +466,15 @@ class InlineRun {
 	 * Decides whether a character that ends a run really begins a node, so the
 	 * letters that open a literal autolink stay part of ordinary words.
 	 *
-	 * @param char - The character the run reached
+	 * @param code - The character code the run reached
 	 * @param index - Where it sits in the leaf's text
 	 * @returns Whether the run may swallow it and carry on
 	 */
-	#continuesString(char: string, index: number): boolean {
-		if (char === "@")
-			return matchLiteralEmail(this.#subject, index, this.#start, this.#end) === null;
-
-		if (URL_START.test(char)) {
-			return matchLiteralUrl(this.#subject, index, this.#start, this.#end) === null;
-		}
-
-		return false;
+	#continuesString(code: number, index: number): boolean {
+		let subject = this.#subject;
+		if (code === 64) return matchLiteralEmail(subject, index, this.#start, this.#end) === null;
+		if (!startsLiteralUrl(subject, index, this.#start)) return URL_LETTER[code] === 1;
+		return matchLiteralUrl(subject, index, this.#start, this.#end) === null;
 	}
 
 	/** A line ending, which is a hard break when the source left two spaces to say so. */
@@ -478,7 +491,6 @@ class InlineRun {
 				hard = trimmed >= 2;
 				last.end -= trimmed;
 				last.node.value = last.node.value.slice(0, last.node.value.length - trimmed);
-				last.node.position = this.#text.position(last.start, last.end);
 				if (last.node.value.length === 0) this.#cells.remove(last);
 			}
 		}
@@ -723,6 +735,7 @@ class InlineRun {
 		let children = mergeAdjacentText(
 			this.#cells.extractCells(opener.cell.next, null),
 			this.#pieces,
+			this.#text,
 		);
 		this.#cells.remove(opener.cell);
 
@@ -1010,7 +1023,7 @@ class InlineRun {
 		let start = this.#pos;
 		let char = this.#subject[start];
 
-		if (char !== undefined && URL_START.test(char)) {
+		if (startsLiteralUrl(this.#subject, start, this.#start)) {
 			let url = matchLiteralUrl(this.#subject, start, this.#start, this.#end);
 			if (!url) return false;
 
@@ -1083,7 +1096,6 @@ class InlineRun {
 
 		anchor.end = to;
 		anchor.node.value = this.#subject.slice(anchor.start, to);
-		anchor.node.position = this.#text.position(anchor.start, to);
 
 		return true;
 	}
@@ -1155,11 +1167,7 @@ class InlineRun {
 	 * @returns The next closer to consider
 	 */
 	#wrap(opener: Delimiter, closer: Delimiter): Delimiter | null {
-		let used = iife(() => {
-			if (opener.char === "~") return closer.length;
-			if (closer.length >= 2 && opener.length >= 2) return 2;
-			return 1;
-		});
+		let used = spent(opener, closer);
 
 		opener.length -= used;
 		closer.length -= used;
@@ -1173,15 +1181,17 @@ class InlineRun {
 		let children = mergeAdjacentText(
 			this.#cells.extractCells(openerCell.next, closerCell),
 			this.#pieces,
+			this.#text,
 		);
 		let position = this.#text.position(openerCell.end, closerCell.start);
 
-		let emphasis = iife((): Markdown.Emphasis | Markdown.Strong | Markdown.Strikethrough => {
-			if (opener.char === "~") return { type: "strikethrough", children, position };
-			if (used === 1) return { type: "emphasis", children, position };
-			return { type: "strong", children, position };
-		});
-		this.#cells.insertAfter(openerCell, emphasis, openerCell.end, closerCell.start);
+		let type = spanType(opener, used);
+		this.#cells.insertAfter(
+			openerCell,
+			{ type, children, position },
+			openerCell.end,
+			closerCell.start,
+		);
 
 		this.#trim(openerCell, opener);
 		this.#trim(closerCell, closer);
@@ -1210,10 +1220,9 @@ class InlineRun {
 	 * @param delimiter - The run, whose remaining length is what the node keeps
 	 */
 	#trim(cell: Cell, delimiter: Delimiter): void {
-		if (cell.node.type !== "text") return;
+		if (cell.node.type !== "text" || delimiter.length === 0) return;
 
 		cell.node.value = delimiter.char.repeat(delimiter.length);
-		cell.node.position = this.#text.position(cell.start, cell.end);
 	}
 }
 
@@ -1232,6 +1241,21 @@ function stripCodeSpanPadding(content: string): string {
 	}
 
 	return code;
+}
+
+/**
+ * How many delimiters a span takes from each run: a strikethrough takes the
+ * closer whole, strong emphasis two when both runs hold two, emphasis one.
+ */
+function spent(opener: Delimiter, closer: Delimiter): number {
+	if (opener.char === "~") return closer.length;
+	return closer.length >= 2 && opener.length >= 2 ? 2 : 1;
+}
+
+/** The node a span becomes: tildes strike through, one delimiter emphasizes, two make it strong. */
+function spanType(opener: Delimiter, used: number): "strikethrough" | "emphasis" | "strong" {
+	if (opener.char === "~") return "strikethrough";
+	return used === 1 ? "emphasis" : "strong";
 }
 
 /**

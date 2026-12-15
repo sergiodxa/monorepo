@@ -135,6 +135,38 @@ describe("toHTML", () => {
 		expect(toHTML(paragraph("a < b & c > d"))).toBe("<p>a &lt; b &amp; c &gt; d</p>");
 	});
 
+	test("writes an element without an annotation bare, ignoring inherited keys", () => {
+		let inherited = Object.create({ id: "proto", wide: true }) as MarkdownTypes.Attributes;
+
+		expect(toHTML(paragraph("Body."))).toBe("<p>Body.</p>");
+		expect(toHTML(paragraph("Body.", inherited))).toBe("<p>Body.</p>");
+	});
+
+	test("leaves quotes in text as written and escapes them inside attributes", () => {
+		expect(toHTML(paragraph(`It's "quoted" & <b>`))).toBe(`<p>It's "quoted" &amp; &lt;b&gt;</p>`);
+		expect(toHTML(paragraph("Body.", { note: `"<x>" & 'y'` }))).toBe(
+			`<p data-note="&quot;&lt;x&gt;&quot; &amp; 'y'">Body.</p>`,
+		);
+	});
+
+	test("escapes raw HTML, ending line included, and skips a comment", () => {
+		let parsed = unwrap(
+			Markdown.parse('<script>alert("x")</script>\n\n{/* note */}\n\nAfter <img src=x onerror=y>.'),
+		).document;
+
+		expect(toHTML(parsed)).toBe(
+			'&lt;script&gt;alert("x")&lt;/script&gt;\n\n<p>After &lt;img src=x onerror=y&gt;.</p>',
+		);
+	});
+
+	test("writes a Markdown link's destination as the source wrote it, escaped", () => {
+		let parsed = unwrap(Markdown.parse('[a](/x?a=1&b="2") [b](javascript:alert(1))')).document;
+
+		expect(toHTML(parsed)).toBe(
+			'<p><a href="/x?a=1&amp;b=&quot;2&quot;">a</a> <a href="javascript:alert(1)">b</a></p>',
+		);
+	});
+
 	test("escapes the quote an attribute value would close on", () => {
 		let link: MarkdownTypes.Link = {
 			type: "link",

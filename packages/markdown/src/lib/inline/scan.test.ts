@@ -597,3 +597,56 @@ describe("literal email autolinks", () => {
 		expect(matchLiteralEmail("a@b.com", 1, 0, 4)).toBeNull();
 	});
 });
+
+describe("flanking beside every character", () => {
+	/**
+	 * CommonMark's flanking rules as the specification words them, with its Unicode
+	 * whitespace and punctuation classes, so the scanner's answer is checked against them.
+	 */
+	function expected(char: "*" | "_", before: string, after: string) {
+		let kind = (value: string) => {
+			if (/\s/u.test(value)) return "space";
+			return /[\p{P}\p{S}]/u.test(value) ? "punctuation" : "other";
+		};
+		let [left, right] = [kind(before), kind(after)];
+		let leftFlanking = right !== "space" && (right !== "punctuation" || left !== "other");
+		let rightFlanking = left !== "space" && (left !== "punctuation" || right !== "other");
+		if (char === "*") return { length: 1, canOpen: leftFlanking, canClose: rightFlanking };
+		return {
+			length: 1,
+			canOpen: leftFlanking && (!rightFlanking || left === "punctuation"),
+			canClose: rightFlanking && (!leftFlanking || right === "punctuation"),
+		};
+	}
+
+	let characters = [
+		...Array.from({ length: 128 }, (_, code) => String.fromCharCode(code)),
+		"\u00a0",
+		"\u2000",
+		"\u3000",
+		"é",
+		"—",
+		"€",
+		"«",
+		"\ud83d",
+	].filter((char) => char !== "*" && char !== "_");
+
+	test.each(["*", "_"] as const)(
+		"a lone %s reads its neighbours as the rules classify them",
+		(run) => {
+			for (let char of characters) {
+				expect(scanDelimiterRun(`${char}${run}a`, 1, 3), JSON.stringify(char)).toEqual(
+					expected(run, char, "a"),
+				);
+				expect(scanDelimiterRun(`a${run}${char}`, 1, 3), JSON.stringify(char)).toEqual(
+					expected(run, "a", char),
+				);
+			}
+		},
+	);
+
+	test("the start and end of the range read as whitespace", () => {
+		expect(scanDelimiterRun("*a", 0, 2)).toEqual(expected("*", "\n", "a"));
+		expect(scanDelimiterRun("a*b", 1, 2)).toEqual(expected("*", "a", "\n"));
+	});
+});

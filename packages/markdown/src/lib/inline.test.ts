@@ -519,6 +519,9 @@ describe("autolinks", () => {
 
 	test("a host inside a word is prose", () => {
 		expect(shape(nodes("awww.example.com"))).toEqual([{ type: "text", value: "awww.example.com" }]);
+		expect(shape(nodes("xhttps://a.b 1www.a.b"))).toEqual([
+			{ type: "text", value: "xhttps://a.b 1www.a.b" },
+		]);
 	});
 
 	test("reads a bare ftp URL as a link", () => {
@@ -734,6 +737,39 @@ describe("inline tags", () => {
 	});
 });
 
+describe("literal autolink starts", () => {
+	test.each([
+		["HTTP://A.B", "HTTP://A.B"],
+		["Www.a.b", "http://Www.a.b"],
+		["fTp://a.b", "fTp://a.b"],
+	])("finds %s in any case", (written, href) => {
+		expect(shape(nodes(`see ${written} now`))[1]).toEqual({
+			type: "link",
+			href,
+			children: [{ type: "text", value: written }],
+		});
+	});
+
+	test.each(["*", "_", "~", "("])("finds one after %s", (boundary) => {
+		let found = nodes(`a ${boundary}www.a.b`).find((node) => node.type === "link");
+
+		expect(found).toMatchObject({ type: "link", href: "http://www.a.b" });
+	});
+
+	test("leaves a link's text unlinked, since a link never holds another", () => {
+		expect(shape(nodes("x[www.a.b](/u)"))).toEqual([
+			{ type: "text", value: "x" },
+			{ type: "link", href: "/u", children: [{ type: "text", value: "www.a.b" }] },
+		]);
+	});
+
+	test("reads words holding the letters a scheme starts with as text", () => {
+		expect(shape(nodes("the whitewash of a fthw htt ww hwww"))).toEqual([
+			{ type: "text", value: "the whitewash of a fthw htt ww hwww" },
+		]);
+	});
+});
+
 describe("positions", () => {
 	test("a text node spans what the source wrote", () => {
 		let [node] = nodes("hello");
@@ -757,6 +793,58 @@ describe("positions", () => {
 		let [, , code] = nodes("a\n`b`");
 
 		expect(code?.position.start).toEqual({ line: 2, column: 1, offset: 2 });
+	});
+
+	test("text merged from escapes, entities and spare delimiters spans every piece", () => {
+		let [first, emphasis, last] = nodes("a \\* &amp; ** b *c* d_\ne");
+
+		expect(first).toEqual({
+			type: "text",
+			value: "a * & ** b ",
+			position: {
+				start: { line: 1, column: 1, offset: 0 },
+				end: { line: 1, column: 17, offset: 16 },
+			},
+		});
+		expect(emphasis?.position).toEqual({
+			start: { line: 1, column: 17, offset: 16 },
+			end: { line: 1, column: 20, offset: 19 },
+		});
+		expect(last?.position).toEqual({
+			start: { line: 1, column: 20, offset: 19 },
+			end: { line: 1, column: 23, offset: 22 },
+		});
+	});
+
+	test("a delimiter run left partly unused spans only what it keeps", () => {
+		let [rest, strong] = nodes("***a**");
+
+		expect(rest).toEqual({
+			type: "text",
+			value: "*",
+			position: {
+				start: { line: 1, column: 1, offset: 0 },
+				end: { line: 1, column: 2, offset: 1 },
+			},
+		});
+		expect(strong?.position.start).toEqual({ line: 1, column: 2, offset: 1 });
+	});
+
+	test("text a hard break trimmed spans the text it kept", () => {
+		let [text, hardBreak] = nodes("ab  \nc");
+
+		expect(text?.position.end).toEqual({ line: 1, column: 3, offset: 2 });
+		expect(hardBreak?.position).toEqual({
+			start: { line: 1, column: 3, offset: 2 },
+			end: { line: 2, column: 1, offset: 5 },
+		});
+	});
+
+	test("text an email address took characters back from spans what it kept", () => {
+		let [text, link] = nodes("write ab@c.de");
+
+		expect(text?.position.end).toEqual({ line: 1, column: 7, offset: 6 });
+		expect(link?.position.start).toEqual({ line: 1, column: 7, offset: 6 });
 	});
 
 	test("a link spans from its bracket to its closing parenthesis", () => {

@@ -38,6 +38,14 @@ function emphasis(children: Markdown.Inline[]): Markdown.Emphasis {
 }
 
 /**
+ * @param cells - Cells a range was lifted as
+ * @returns Their nodes, in the same order
+ */
+function nodesOf(cells: Cell[]): Markdown.Inline[] {
+	return cells.map((cell) => cell.node);
+}
+
+/**
  * @param node - The node to name
  * @returns The text a node holds, with a parent written as its children in parentheses
  */
@@ -70,7 +78,7 @@ function backwards(cells: Cells): Cell[] {
 function expectList(cells: Cells, expected: string[]): void {
 	let walked = backwards(cells);
 
-	expect(cells.toArray().map(label)).toEqual(expected);
+	expect(cells.toCells().map((cell) => label(cell.node))).toEqual(expected);
 	expect(walked.map((cell) => label(cell.node))).toEqual(expected);
 
 	for (let [index, cell] of walked.entries()) {
@@ -262,7 +270,7 @@ describe("extracting a range", () => {
 		cells.append(text("c"), 2, 3);
 
 		let fourth = cells.append(text("d"), 3, 4);
-		let taken = cells.extract(second, fourth);
+		let taken = nodesOf(cells.extractCells(second, fourth));
 
 		expect(taken.map(label)).toEqual(["b", "c"]);
 		expectList(cells, ["a", "d"]);
@@ -275,7 +283,7 @@ describe("extracting a range", () => {
 
 		cells.append(text("c"), 2, 3);
 
-		let taken = cells.extract(second, null);
+		let taken = nodesOf(cells.extractCells(second, null));
 
 		expect(taken.map(label)).toEqual(["b", "c"]);
 		expectList(cells, ["a"]);
@@ -288,7 +296,7 @@ describe("extracting a range", () => {
 
 		cells.append(text("b"), 1, 2);
 
-		let taken = cells.extract(first, null);
+		let taken = nodesOf(cells.extractCells(first, null));
 
 		expect(taken.map(label)).toEqual(["a", "b"]);
 		expectList(cells, []);
@@ -300,7 +308,7 @@ describe("extracting a range", () => {
 		cells.append(text("a"), 0, 1);
 		cells.append(text("b"), 1, 2);
 
-		expect(cells.extract(null, null)).toEqual([]);
+		expect(nodesOf(cells.extractCells(null, null))).toEqual([]);
 		expectList(cells, ["a", "b"]);
 	});
 
@@ -313,7 +321,7 @@ describe("extracting a range", () => {
 
 		cells.append(text("c"), 2, 3);
 
-		expect(cells.extract(second, second)).toEqual([]);
+		expect(nodesOf(cells.extractCells(second, second))).toEqual([]);
 		expectList(cells, ["a", "b", "c"]);
 	});
 
@@ -326,7 +334,7 @@ describe("extracting a range", () => {
 		let third = cells.append(text("c"), 2, 3);
 		let fourth = cells.append(text("d"), 3, 4);
 
-		cells.extract(second, fourth);
+		nodesOf(cells.extractCells(second, fourth));
 
 		expect(second.previous).toBeNull();
 		expect(second.next).toBeNull();
@@ -350,7 +358,7 @@ describe("wrapping a run in a parent", () => {
 
 		cells.append(text("y"), 5, 6);
 
-		let children = cells.extract(opener.next, closer);
+		let children = nodesOf(cells.extractCells(opener.next, closer));
 
 		cells.insertAfter(closer, emphasis(children), opener.start, closer.end);
 		cells.remove(opener);
@@ -366,7 +374,7 @@ describe("wrapping a run in a parent", () => {
 		cells.append(text("a"), 1, 2);
 
 		let closer = cells.append(text("*"), 2, 3);
-		let children = cells.extract(opener.next, closer);
+		let children = nodesOf(cells.extractCells(opener.next, closer));
 		let wrapped = cells.insertAfter(closer, emphasis(children), opener.start, closer.end);
 
 		cells.remove(opener);
@@ -381,9 +389,9 @@ describe("wrapping a run in a parent", () => {
 		let first = cells.append(text("a"), 0, 1);
 		let second = cells.append(text("b"), 1, 2);
 		let third = cells.append(text("c"), 2, 3);
-		let inner = cells.extract(second, third);
+		let inner = nodesOf(cells.extractCells(second, third));
 		let innerCell = cells.insertAfter(first, emphasis(inner), 1, 2);
-		let outer = cells.extract(innerCell, null);
+		let outer = nodesOf(cells.extractCells(innerCell, null));
 
 		cells.append(emphasis(outer), 1, 3);
 

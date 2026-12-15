@@ -36,6 +36,12 @@ import { unescapeString } from "./inline/scan.js";
 import { tagNode, validateTagAttributes } from "./options.js";
 import { SourceText, trailingBlankLength, trimTrailingBlanks } from "./source.js";
 
+/**
+ * Every character a block other than indented code may open with, so a line of
+ * prose skips the starts that would each turn it down.
+ */
+const BLOCK_START = /[#`~*+_=<>{[|:\d-]/;
+
 /** The indentation that opens a code block, and the width a tab stop advances to. */
 const CODE_INDENT = 4;
 
@@ -242,7 +248,7 @@ class BlockParser {
 		this.#partialTab = false;
 		this.#line = line;
 
-		let lastChild = lastOf(container.children);
+		let lastChild = container.children.at(-1);
 
 		while (lastChild?.open) {
 			container = lastChild;
@@ -256,7 +262,7 @@ class BlockParser {
 				break;
 			}
 
-			lastChild = lastOf(container.children);
+			lastChild = container.children.at(-1);
 		}
 
 		this.#allClosed = container === this.#oldTip;
@@ -460,6 +466,12 @@ class BlockParser {
 	 * @returns What the line opened, if anything
 	 */
 	#tryStarts(container: OpenNode): StartOutcome {
+		if (this.#indented) {
+			let item = this.#tryListItem(container);
+			return item === "none" ? this.#tryIndentedCode() : item;
+		}
+		if (!BLOCK_START.test(this.#line.text.charAt(this.#nextNonspace))) return "none";
+
 		let outcome = this.#tryBlockquote();
 		if (outcome !== "none") return outcome;
 
@@ -496,15 +508,12 @@ class BlockParser {
 		outcome = this.#tryFootnote();
 		if (outcome !== "none") return outcome;
 
-		outcome = this.#tryListItem(container);
-		if (outcome !== "none") return outcome;
-
-		return this.#tryIndentedCode();
+		return this.#tryListItem(container);
 	}
 
 	/** `>` opens a quote, which is a container so the rest of the line keeps starting blocks. */
 	#tryBlockquote(): StartOutcome {
-		if (this.#indented || this.#line.text.charAt(this.#nextNonspace) !== ">") return "none";
+		if (this.#line.text.charAt(this.#nextNonspace) !== ">") return "none";
 
 		this.#advanceNextNonspace();
 		this.#advanceOffset(1, false);
@@ -525,7 +534,7 @@ class BlockParser {
 	 * @returns Whether the line was an annotation
 	 */
 	#tryAnnotation(container: OpenNode): StartOutcome {
-		if (this.#indented || container.type === "paragraph") return "none";
+		if (container.type === "paragraph") return "none";
 
 		if (!this.#line.text.startsWith("{%", this.#nextNonspace)) return "none";
 
@@ -561,8 +570,6 @@ class BlockParser {
 
 	/** `#` opens a heading whose whole text, and any trailing annotation, sit on this line. */
 	#tryAtxHeading(): StartOutcome {
-		if (this.#indented) return "none";
-
 		let match = ATX_HEADING.exec(this.#line.text.slice(this.#nextNonspace));
 		if (!match) return "none";
 
@@ -605,8 +612,6 @@ class BlockParser {
 
 	/** Three or more backticks or tildes open a fence whose first line is its info string. */
 	#tryCodeFence(): StartOutcome {
-		if (this.#indented) return "none";
-
 		let match = CODE_FENCE.exec(this.#line.text.slice(this.#nextNonspace));
 		if (!match) return "none";
 
@@ -632,8 +637,6 @@ class BlockParser {
 	 * @returns Whether the line closed a tag
 	 */
 	#tryTagClose(): StartOutcome {
-		if (this.#indented) return "none";
-
 		let close = scanTagClose(this.#line.text, this.#nextNonspace);
 		if (!close || !this.#restIsBlank(close.end)) return "none";
 
@@ -677,8 +680,6 @@ class BlockParser {
 	 * @returns Whether the line opened a tag
 	 */
 	#tryTagOpen(): StartOutcome {
-		if (this.#indented) return "none";
-
 		let open = scanTagOpen(this.#line.text, this.#nextNonspace);
 		if (!open) return "none";
 
@@ -782,7 +783,7 @@ class BlockParser {
 	 * @returns Whether the line opened a comment
 	 */
 	#tryComment(container: OpenNode): StartOutcome {
-		if (this.#indented || container.type === "paragraph") return "none";
+		if (container.type === "paragraph") return "none";
 
 		let text = this.#line.text.slice(this.#nextNonspace);
 		if (!text.startsWith("{/*")) return "none";
@@ -804,7 +805,7 @@ class BlockParser {
 	 * @param node - The open comment, whose last chunk is the line just added
 	 */
 	#closeComment(node: OpenNode): void {
-		let chunk = lastOf(node.chunks);
+		let chunk = node.chunks.at(-1);
 		if (!chunk) return;
 
 		let from = node.chunks.length === 1 ? 3 : 0;
@@ -840,7 +841,7 @@ class BlockParser {
 	 * so the line opens a paragraph for the inline phase to read it in.
 	 */
 	#tryHtmlBlock(container: OpenNode): StartOutcome {
-		if (this.#indented || this.#line.text.charAt(this.#nextNonspace) !== "<") return "none";
+		if (this.#line.text.charAt(this.#nextNonspace) !== "<") return "none";
 
 		let name = /^<\/?([A-Za-z][A-Za-z0-9-]*)/.exec(this.#line.text.slice(this.#nextNonspace))?.[1];
 		if (name && this.#options.tags.get(name)?.element?.level === "inline") return "none";
@@ -861,7 +862,7 @@ class BlockParser {
 
 	/** An underline turns the paragraph above it into a heading, definitions taken out first. */
 	#trySetextHeading(container: OpenNode): StartOutcome {
-		if (this.#indented || container.type !== "paragraph") return "none";
+		if (container.type !== "paragraph") return "none";
 		if (!SETEXT_UNDERLINE.test(this.#line.text.slice(this.#nextNonspace))) return "none";
 
 		this.#closeUnmatched();
@@ -881,13 +882,13 @@ class BlockParser {
 
 	/** A delimiter row under a single line of prose turns that line into a table header. */
 	#tryTable(container: OpenNode): StartOutcome {
-		if (this.#indented || container.type !== "paragraph") return "none";
+		if (container.type !== "paragraph") return "none";
 		if (container.chunks.length !== 1) return "none";
 
 		let align = readDelimiterRow(this.#line.text.slice(this.#nextNonspace));
 		if (!align) return "none";
 
-		let header = splitCells(lastOf(container.chunks)?.text ?? "");
+		let header = splitCells(container.chunks.at(-1)?.text ?? "");
 		if (header.length !== align.length) return "none";
 
 		this.#closeUnmatched();
@@ -902,7 +903,6 @@ class BlockParser {
 
 	/** Three or more of one marker with nothing else on the line. */
 	#tryThematicBreak(): StartOutcome {
-		if (this.#indented) return "none";
 		if (!THEMATIC_BREAK.test(this.#line.text.slice(this.#nextNonspace))) return "none";
 
 		this.#closeUnmatched();
@@ -914,8 +914,6 @@ class BlockParser {
 
 	/** `[^label]:` opens a container whose body is indented under it. */
 	#tryFootnote(): StartOutcome {
-		if (this.#indented) return "none";
-
 		let match = FOOTNOTE_MARKER.exec(this.#line.text.slice(this.#nextNonspace));
 		if (!match) return "none";
 
@@ -1016,7 +1014,7 @@ class BlockParser {
 
 	/** Four columns of indentation with no paragraph to continue opens literal code. */
 	#tryIndentedCode(): StartOutcome {
-		if (!this.#indented || this.#tip.type === "paragraph" || this.#blank) return "none";
+		if (this.#tip.type === "paragraph" || this.#blank) return "none";
 
 		this.#advanceOffset(CODE_INDENT, true);
 		this.#closeUnmatched();
@@ -1379,7 +1377,7 @@ class BlockParser {
 	 * @param container - The deepest block the line matched into
 	 */
 	#markBlank(container: OpenNode): void {
-		let last = lastOf(container.children);
+		let last = container.children.at(-1);
 		if (this.#blank && last) last.lastLineBlank = true;
 
 		let blank =
@@ -1915,7 +1913,7 @@ function endsWithBlankLine(node: OpenNode | undefined): boolean {
 
 		if (!current.lastLineChecked && (current.type === "list" || current.type === "listItem")) {
 			current.lastLineChecked = true;
-			current = lastOf(current.children);
+			current = current.children.at(-1);
 			continue;
 		}
 
@@ -1977,12 +1975,4 @@ function withoutClosingSequence(body: string): string {
 /** Whether a character is one of the two the block phase measures indentation with. */
 function isSpaceOrTab(char: string): boolean {
 	return char === " " || char === "\t";
-}
-
-/**
- * @param items - Any array
- * @returns Its last entry, or nothing when it is empty
- */
-function lastOf<T>(items: T[]): T | undefined {
-	return items[items.length - 1];
 }

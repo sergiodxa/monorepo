@@ -83,18 +83,8 @@ export class Cells {
 
 	/**
 	 * Lifts a half-open run of cells out of the list, which is how an emphasis
-	 * span and a link claim the nodes written between their delimiters.
-	 *
-	 * @param from - The first cell to take, or `null` to take nothing
-	 * @param to - The cell to stop before, or `null` to take the rest
-	 * @returns The nodes taken, in source order
-	 */
-	extract(from: Cell | null, to: Cell | null): Markdown.Inline[] {
-		return this.extractCells(from, to).map((cell) => cell.node);
-	}
-
-	/**
-	 * {@link Cells.extract}, keeping each node's cell, so a caller still reads its span.
+	 * span and a link claim the nodes written between their delimiters. Each
+	 * keeps its cell, so a caller still reads its span.
 	 *
 	 * @param from - The first cell to take, or `null` to take nothing
 	 * @param to - The cell to stop before, or `null` to take the rest
@@ -112,11 +102,6 @@ export class Cells {
 		}
 
 		return taken;
-	}
-
-	/** @returns Every node still in the list, in source order */
-	toArray(): Markdown.Inline[] {
-		return this.toCells().map((cell) => cell.node);
 	}
 
 	/** @returns Every cell still in the list, in source order */
