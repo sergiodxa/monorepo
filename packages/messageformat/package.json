@@ -13,5 +13,10 @@
 	"dependencies": {
 		"@sdxc/iife": "workspace:*",
 		"@sdxc/result": "workspace:*"
+	},
+	"devDependencies": {
+		"@sdxc/bench": "workspace:*",
+		"intl-messageformat": "12.2.1",
+		"messageformat": "4.1.0"
 	}
 }

@@ -326,6 +326,59 @@ toTree(message.formatToParts({ n: 3, url: "/posts" }));
 // { children: ["3", " new posts, ", { tag: "link", options: { href: "/posts" }, children: ["read them"] }] }
 ```
 
+## Performance
+
+Each row times one call against messageformat, the MessageFormat 2 reference implementation,
+on the same sources, and intl-messageformat (FormatJS) on the same messages written in ICU
+MessageFormat 1, all for `en`, on a generated catalog that mixes plain text, string
+variables, plurals, ordinals, selects, a select nested with a plural and numbers with options.
+
+- **compile**: construct a formatter for each of 5,000 messages, which parses and validates it.
+- **parse**: read 5,000 messages into the data model with `parse` and messageformat's
+  `parseMessage`; intl-messageformat reads ICU syntax, so it sits this row out.
+- **format**: format one compiled message of a kind 10,000 to 1,000,000 times, in passes over
+  1,000 value records, such as `{$count :number}` matched against `0`, `one` and `*`, or
+  `{count, plural, =0 {…} one {…} other {# …}}` in ICU syntax.
+- **compile and format once**: construct and format each of 1,000 messages a single time.
+
+Every library renders the same text for every message. Both MessageFormat 2 libraries wrap a
+string placeholder in Unicode isolate controls by default and ICU syntax has none, so outputs
+are compared with those removed. The catalog leaves out `:integer`, which truncates here and
+rounds in both other libraries, and plural offsets and dates, which this package does not
+format.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-15, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                                | @sdxc/messageformat | messageformat 4.1.0 | intl-messageformat 12.2.1 |
+| ---------------------------------------- | ------------------: | ------------------: | ------------------------: |
+| compile 5,000 messages                   |           4.2 (5.8) |         10.4 (11.9) |               11.8 (16.1) |
+| parse 5,000 messages                     |           3.2 (4.2) |           3.8 (5.1) |                           |
+| format plain text ×1,000,000             |           2.9 (3.1) |         19.2 (20.1) |                 6.0 (6.2) |
+| format two string variables ×100,000     |           3.5 (3.8) |         15.0 (15.5) |                 4.5 (4.8) |
+| format a plural ×10,000                  |           3.4 (3.8) |       158.2 (166.0) |                9.9 (10.4) |
+| format an ordinal ×10,000                |           4.5 (4.8) |       207.5 (210.7) |               10.3 (11.0) |
+| format a select ×100,000                 |           2.0 (2.1) |         22.6 (23.0) |                 3.2 (3.4) |
+| format select and plural, nested ×10,000 |           3.6 (3.7) |       154.3 (158.2) |                 8.6 (9.1) |
+| format two numbers with options ×10,000  |           3.8 (4.1) |       158.4 (162.3) |                 9.2 (9.7) |
+| compile and format 1,000 messages once   |           1.9 (2.2) |         10.4 (13.3) |               11.2 (12.9) |
+
+| Node 26.15.0                             | @sdxc/messageformat | messageformat 4.1.0 | intl-messageformat 12.2.1 |
+| ---------------------------------------- | ------------------: | ------------------: | ------------------------: |
+| compile 5,000 messages                   |           6.0 (8.7) |         13.5 (17.4) |               21.3 (29.5) |
+| parse 5,000 messages                     |           4.8 (6.6) |           7.1 (8.9) |                           |
+| format plain text ×1,000,000             |           6.2 (6.9) |         22.1 (22.6) |               15.4 (16.1) |
+| format two string variables ×100,000     |           5.1 (5.3) |         18.6 (19.3) |               11.4 (12.8) |
+| format a plural ×10,000                  |           3.6 (3.9) |       143.7 (151.6) |               11.2 (12.4) |
+| format an ordinal ×10,000                |           4.6 (4.8) |       191.7 (207.8) |               11.7 (12.2) |
+| format a select ×100,000                 |           3.0 (3.2) |         22.8 (24.9) |                 7.2 (7.6) |
+| format select and plural, nested ×10,000 |           3.6 (3.9) |       141.5 (151.5) |               10.6 (11.3) |
+| format two numbers with options ×10,000  |           4.1 (4.2) |       179.6 (192.6) |               11.6 (11.9) |
+| compile and format 1,000 messages once   |           1.7 (2.2) |         10.6 (12.0) |               10.3 (11.0) |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published,
