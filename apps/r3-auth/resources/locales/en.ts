@@ -46,6 +46,15 @@ export default {
 				"If it was not you, review your devices, sign the session out, and change your password.",
 		},
 
+		signInCode: {
+			subject: "{$code} is your Auth sign-in code",
+			preview: "Type this code in the browser where you asked for it.",
+			heading: "Your sign-in code",
+			body: "Type this code in the browser where you asked for it to sign in. It works only there.",
+			expiry: "The code works for {$minutes} minutes and can be used once.",
+			ignore: "If you did not try to sign in, you can ignore this message.",
+		},
+
 		verifyEmail: {
 			subject: "Confirm your email address",
 			preview: "Confirm your email address to finish setting up your Auth account.",
@@ -176,6 +185,8 @@ export default {
 			title: "{$client}",
 			titleShort: "Sign in",
 			description: "Sign in to continue",
+			codeTitle: "Check your email",
+			codeDescription: "If {$address} can sign in, a code is on its way. Type it below.",
 		},
 
 		/**
@@ -186,10 +197,29 @@ export default {
 			missingValidation: "Verify your email address to continue.",
 			accessDenied: "Invalid email or password.",
 			serverError: "Something went wrong. Please try again.",
+			emailInvalid: "Enter a valid email address.",
+			codeFormat: "Enter the 6-digit code from the email.",
+			codeInvalid: "That code is not right. You can try {$attempts} more times.",
+			codeExhausted: "Too many wrong codes. Ask for a new code.",
+			codeExpired: "That code has expired. Ask for a new code.",
+			codeMissing: "There is no code waiting for this browser. Ask for a new code.",
 		},
 
 		forms: {
 			separator: "or",
+
+			/**
+			 * Sign-in by email code, the first form on the page: one address field, then a
+			 * code field once a code is sent, with ways to resend or start over.
+			 */
+			emailCode: {
+				email: { label: "Email address", placeholder: "you@example.com" },
+				send: "Email me a sign-in code",
+				code: { label: "Sign-in code", placeholder: "123456" },
+				verify: "Sign in",
+				resend: "Send a new code",
+				changeEmail: "Use a different email",
+			},
 
 			credentials: {
 				cta: "Login",

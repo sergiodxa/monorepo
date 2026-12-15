@@ -167,6 +167,18 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/authorize")),
 	);
 	router.map(
+		routes.emailCode.request,
+		lazy(() => import("~/app/http/controllers/email-code/request")),
+	);
+	router.map(
+		routes.emailCode.verify,
+		lazy(() => import("~/app/http/controllers/email-code/verify")),
+	);
+	router.map(
+		routes.emailCode.cancel,
+		lazy(() => import("~/app/http/controllers/email-code/cancel")),
+	);
+	router.map(
 		routes.verifyEmail,
 		lazy(() => import("~/app/http/controllers/verify-email")),
 	);

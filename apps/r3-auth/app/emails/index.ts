@@ -30,4 +30,7 @@ export default emails({
 
 	/** The link confirming the address an account is registered under. */
 	verifyEmail: email({ props: s.object({ url: s.string(), expiresInMinutes: s.number() }) }),
+
+	/** The one-time code that signs a person in, or creates their account, valid for `minutes`. */
+	signInCode: email({ props: s.object({ code: s.string(), minutes: s.number() }) }),
 });

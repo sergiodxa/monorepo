@@ -14,6 +14,7 @@ import { createModels } from "@sdxc/data-model";
 import type { Clients } from "./clients";
 import type { Connections } from "./connections";
 import type { Credentials } from "./credentials";
+import type { EmailCodes } from "./email-codes";
 import type { Grants } from "./grants";
 import type { Sessions } from "./sessions";
 import type { Subjects } from "./subjects";
@@ -26,6 +27,7 @@ export default createModels({
 	clients: () => import("./clients"),
 	grants: () => import("./grants"),
 	sessions: () => import("./sessions"),
+	emailCodes: () => import("./email-codes"),
 });
 
 /**
@@ -40,6 +42,7 @@ export interface AuthModelEntries {
 	clients: typeof Clients;
 	grants: typeof Grants;
 	sessions: typeof Sessions;
+	emailCodes: typeof EmailCodes;
 }
 
 /** The registry bound to one request or job, for code handed `ctx.models`. */

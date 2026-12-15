@@ -32,6 +32,7 @@ enum SESSION_KEYS {
 	ACCESS_TOKEN = "accessToken",
 	REFRESH_TOKEN = "refreshToken",
 	AUTHZ = "authz",
+	EMAIL_CODE = "emailCode",
 }
 
 /** Response modes an authorization request may ask its answer to be delivered in. */
@@ -167,4 +168,39 @@ export function setAuthz(authz: AuthzState): void {
 /** Clears the parked authorization request once it has been answered. */
 export function unsetAuthz(): void {
 	readSession().unset(SESSION_KEYS.AUTHZ);
+}
+
+/**
+ * The email code this browser asked for: the lowercased address it went to and the nonce
+ * its digest was derived with. The nonce lives only in this server-side record, so a code
+ * typed into another browser, or read from a leaked database row, cannot be checked.
+ */
+export interface EmailCodeState {
+	address: string;
+	nonce: string;
+}
+
+/**
+ * The email code this browser is waiting on, or `null` when it asked for none. A record
+ * of another shape reads as none, the same as {@link getAuthz}.
+ */
+export function getEmailCode(): EmailCodeState | null {
+	let value: unknown = readSession().get(SESSION_KEYS.EMAIL_CODE);
+	if (typeof value !== "object" || value === null) return null;
+
+	let candidate = value as Partial<EmailCodeState>;
+	if (typeof candidate.address !== "string") return null;
+	if (typeof candidate.nonce !== "string") return null;
+
+	return candidate as EmailCodeState;
+}
+
+/** Records the email code this browser just asked for, replacing any earlier one. */
+export function setEmailCode(state: EmailCodeState): void {
+	readSession().set(SESSION_KEYS.EMAIL_CODE, state);
+}
+
+/** Forgets the email code this browser was waiting on, once it is spent or abandoned. */
+export function unsetEmailCode(): void {
+	readSession().unset(SESSION_KEYS.EMAIL_CODE);
 }

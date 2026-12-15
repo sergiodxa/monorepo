@@ -31,6 +31,17 @@ export default route({
 	 */
 	verifyEmail: form("/verify-email"),
 
+	/**
+	 * Sign-in by email one-time code, completing the authorization request parked by
+	 * `/authorize`: `request` mails a code, `verify` shows and checks the code form, and
+	 * `cancel` abandons the address and returns to the first step.
+	 */
+	emailCode: {
+		request: post("/authorize/email"),
+		verify: form("/authorize/code"),
+		cancel: post("/authorize/code/cancel"),
+	},
+
 	password: {
 		/** GET asks for an address; POST mails a reset link when one belongs to a subject. */
 		forgot: form("/password/forgot"),

@@ -1,0 +1,28 @@
+/**
+ * POST /authorize/code/cancel — abandons the address a code was sent to and shows the
+ * first sign-in step again, for a person who mistyped it or wants another way in. The
+ * parked authorization request stays, so they continue the same sign-in.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { badRequest } from "@sdxc/http/response/json";
+import { createAction } from "remix/router";
+
+import { unsetEmailCode } from "~/app/http/middleware/session";
+import { getParkedSignIn, signInPage } from "~/app/http/responses/sign-in-page";
+import routes from "~/routes/web";
+
+/**
+ * Forgets this browser's pending code. The code row itself stays until it expires, and
+ * without the browser's nonce nothing can check a code against it.
+ */
+export default createAction(routes.emailCode.cancel, async (ctx) => {
+	unsetEmailCode();
+
+	let parked = await getParkedSignIn(ctx);
+	if (!parked) return badRequest({ message: "Invalid request" });
+
+	return signInPage(ctx, parked.client, parked.authz);
+});

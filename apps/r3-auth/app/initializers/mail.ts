@@ -31,6 +31,10 @@ mail.map(
 	emails.verifyEmail,
 	lazy(() => import("~/app/emails/verify-email")),
 );
+mail.map(
+	emails.signInCode,
+	lazy(() => import("~/app/emails/sign-in-code")),
+);
 
 declare module "@sdxc/mail" {
 	/** Types the `t()` every template receives with the keys of the app's message bundles. */

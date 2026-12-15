@@ -1,0 +1,33 @@
+/**
+ * Schemas for sign-in by email code: the address a code is requested for, and the code
+ * typed back. Both normalize what a person or a phone's autofill tends to add, so a
+ * stray space or a lowercase-only difference never fails a real attempt.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { parseEmailAddress } from "@sdxc/email-address";
+import { isSuccess } from "@sdxc/result";
+import * as s from "remix/data-schema";
+
+import { EMAIL_CODE_LENGTH, normalizeEmailAddress } from "~/app/services/email-code-sign-in";
+
+/** A code as typed: exactly the code's digits once spaces and dashes are taken out. */
+const CODE_PATTERN = new RegExp(`^[0-9]{${EMAIL_CODE_LENGTH}}$`);
+
+/** The address a code is requested for, trimmed and lowercased as codes are keyed on it. */
+export const EmailCodeRequestSchema = s.object({
+	email: s
+		.string()
+		.refine((value) => isSuccess(parseEmailAddress(value.trim())), "Invalid email")
+		.transform(normalizeEmailAddress),
+});
+
+/** The code typed back, with the spaces and dashes a person may group its digits with removed. */
+export const EmailCodeVerifySchema = s.object({
+	code: s
+		.string()
+		.transform((value) => value.replace(/[\s-]/g, ""))
+		.refine((value) => CODE_PATTERN.test(value), "Invalid code"),
+});

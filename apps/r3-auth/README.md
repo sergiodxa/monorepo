@@ -1,8 +1,8 @@
 # r3-auth
 
 OAuth 2.0 Authorization Server and OpenID Connect Provider: it authenticates people with
-a GitHub account or an email and password, and issues the ID, access and refresh tokens
-every other app signs in with.
+a GitHub account, a one-time code mailed to their address, or an email and password, and
+issues the ID, access and refresh tokens every other app signs in with.
 
 Production URL: https://auth.sergiodxa.com (still served by the `auth` worker; this worker
 is reachable on its `workers.dev` subdomain until the custom domain moves)
@@ -189,6 +189,10 @@ discovery.
 | `/auth/:provider`          | POST    | Starts GitHub sign-in; any other provider redirects to `/authorize`     |
 | `/auth/:provider/callback` | GET     | GitHub callback: resolves or provisions the subject, then issues a code |
 | `/auth/callback`           | GET     | This server's own client callback, for signing in to the account area   |
+| `/authorize/email`         | POST    | Mails a one-time sign-in code and moves to the code step                |
+| `/authorize/code`          | GET     | The code form for the address this browser asked a code for             |
+| `/authorize/code`          | POST    | Checks the code, creating the subject on first use, then issues a code  |
+| `/authorize/code/cancel`   | POST    | Abandons the address and returns to the first sign-in step              |
 
 ### Account
 

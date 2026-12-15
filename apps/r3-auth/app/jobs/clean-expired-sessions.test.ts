@@ -12,6 +12,7 @@ import type { Database as DataTableDatabase } from "remix/data-table";
 
 import { publishModels } from "@sdxc/data-model/testing";
 import { Database } from "@sdxc/database-middleware";
+import { toMs } from "@sdxc/duration";
 import { createJobContext } from "@sdxc/jobs";
 import { Log } from "@sdxc/logger";
 import { unwrap } from "@sdxc/result";
@@ -127,5 +128,16 @@ describe("cleanExpiredSessions", () => {
 		await run();
 
 		expect(await db.count(sessions)).toBe(0);
+	});
+
+	test("deletes email codes whose send budget reset, even with no session expired", async () => {
+		await models.emailCodes.issue("old@example.com", "hash-old", Date.now() - toMs("2 days"));
+		await models.emailCodes.issue("new@example.com", "hash-new", Date.now());
+
+		let record = await run();
+
+		expect(await models.emailCodes.findByAddress("old@example.com")).toBeNull();
+		expect(await models.emailCodes.findByAddress("new@example.com")).not.toBeNull();
+		expect(record["email_codes.deleted"]).toBe(1);
 	});
 });

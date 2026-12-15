@@ -18,7 +18,6 @@ import { createController } from "remix/router";
 import type { AuthzState, ResponseMode } from "~/app/http/middleware/session";
 import type { AuthorizeQuery } from "~/app/http/validators/authorize";
 import type { AppContext } from "~/app/initializers/router";
-import type { SelectClient } from "~/database/schema";
 
 import {
 	getAccessToken,
@@ -28,6 +27,7 @@ import {
 	unsetTokens,
 } from "~/app/http/middleware/session";
 import { authorizationResponse } from "~/app/http/responses/authorization-response";
+import { signInPage } from "~/app/http/responses/sign-in-page";
 import { AuthorizeFormSchema, AuthorizeQuerySchema } from "~/app/http/validators/authorize";
 import { createOidcProvider } from "~/app/models/oidc-storage";
 import { getSubjectFromAccessToken } from "~/app/services/access-token-claims";
@@ -38,8 +38,6 @@ import { passwordRefusalMessage } from "~/app/services/password-policy";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import { notifyNewSignIn } from "~/app/services/sign-in-alert";
 import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
-import DocumentLayout from "~/resources/layouts/document";
-import AuthorizeView from "~/resources/views/authorize";
 import routes from "~/routes/web";
 
 /** PKCE challenge methods this server implements, as discovery advertises them. */
@@ -122,52 +120,6 @@ async function errorRedirect(
 		query.redirect_uri,
 		{ state: query.state, error, error_description: description },
 		query.response_mode,
-	);
-}
-
-/**
- * Renders the sign-in page for a parked authorization request.
- *
- * @param error - Why the previous attempt was refused, already translated, when this is a re-render.
- */
-function signInPage(ctx: AppContext, client: SelectClient, authz: AuthzState, error?: string) {
-	return ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title={ctx.intl.t("authorize.header.title", { client: client.name })}
-		>
-			<AuthorizeView
-				clientName={client.name}
-				clientDescription={client.description}
-				clientLogoUrl={client.logo_url}
-				title={ctx.intl.t("authorize.header.titleShort")}
-				description={ctx.intl.t("authorize.header.description")}
-				showRegistration={authz.prompt?.includes("create") ?? false}
-				error={error ?? null}
-				labels={{
-					name: {
-						label: ctx.intl.t("authorize.forms.credentials.fields.name.label"),
-						placeholder: ctx.intl.t("authorize.forms.credentials.fields.name.placeholder"),
-					},
-					username: {
-						label: ctx.intl.t("authorize.forms.credentials.fields.username.label"),
-						placeholder: ctx.intl.t("authorize.forms.credentials.fields.username.placeholder"),
-					},
-					email: {
-						label: ctx.intl.t("authorize.forms.credentials.fields.email.label"),
-						placeholder: ctx.intl.t("authorize.forms.credentials.fields.email.placeholder"),
-					},
-					password: {
-						label: ctx.intl.t("authorize.forms.credentials.fields.password.label"),
-						placeholder: ctx.intl.t("authorize.forms.credentials.fields.password.placeholder"),
-					},
-					submit: ctx.intl.t("authorize.forms.credentials.cta"),
-					github: ctx.intl.t("authorize.forms.github.cta"),
-					separator: ctx.intl.t("authorize.forms.separator"),
-					forgotPassword: ctx.intl.t("password.forgot.link"),
-				}}
-			/>
-		</DocumentLayout>,
 	);
 }
 
@@ -367,7 +319,7 @@ export default createController(routes.authorize, {
 					message = passwordRefusalMessage(ctx, login.error.issue);
 				}
 
-				return signInPage(ctx, client, authz, message);
+				return signInPage(ctx, client, authz, { error: message });
 			}
 
 			ctx.log.set({ subject: { id: login.data.subjectId } });

@@ -151,3 +151,29 @@ export const sessionClient = belongsTo(sessions, clients, { foreignKey: "client_
 
 /** The client a grant was given to, so a consent list can name and picture the app. */
 export const grantClient = belongsTo(grants, clients, { foreignKey: "client_id" });
+
+/**
+ * The email one-time code outstanding for one address, plus that address's send budget. One
+ * row per address, unique on `email_address` (stored lowercased): a new request replaces the
+ * code in place, so an older code stops working the moment a newer one is sent. `code_hash`
+ * is null once the code is spent, burnt or never issued; the budget columns outlive it.
+ */
+export const emailCodes = table({
+	name: "email_codes",
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+		email_address: c.text(),
+		code_hash: c.text().nullable(),
+		attempts: c.integer(),
+		expires_at: c.integer(),
+		burst_started_at: c.integer(),
+		burst_count: c.integer(),
+		day_started_at: c.integer(),
+		day_count: c.integer(),
+	},
+});
+
+export type SelectEmailCode = TableRow<typeof emailCodes>;

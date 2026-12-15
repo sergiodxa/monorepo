@@ -11,6 +11,7 @@ import type { ModelRow } from "@sdxc/data-model";
 
 import { createModel } from "@sdxc/data-model";
 import { generateUUID } from "@sdxc/uuid/v7";
+import { ilike } from "remix/data-table";
 
 import { subjects } from "~/database/schema";
 
@@ -28,6 +29,23 @@ export const Subjects = createModel(subjects, {
 		/** The subject registered under an address, or `null` when nobody registered it. */
 		findByEmail(emailAddress: string) {
 			return this.findBy({ email_address: emailAddress });
+		},
+
+		/**
+		 * The subject registered under an address in any letter case, or `null`. Addresses
+		 * created before sign-in by code kept the case their provider sent, so a lowercased
+		 * address still finds them. `ilike` narrows the read and an exact lowercase comparison
+		 * decides, since `_` and `%` in an address are wildcards to `ilike`.
+		 */
+		async findByEmailIgnoringCase(emailAddress: string) {
+			let wanted = emailAddress.toLowerCase();
+			let candidates = await this.query().where(ilike("email_address", wanted)).all();
+			return candidates.find((row) => row.email_address.toLowerCase() === wanted) ?? null;
+		},
+
+		/** Whether a username is already taken, compared exactly as the unique index does. */
+		async usernameTaken(username: string): Promise<boolean> {
+			return (await this.findBy({ username })) !== null;
 		},
 
 		/** One page of subjects oldest first, so a page number keeps pointing at the same people. */

@@ -12,65 +12,16 @@ import { addressKey } from "@sdxc/rate-limit";
 import { isFailure } from "@sdxc/result";
 import { createAction } from "remix/router";
 
-import type { AuthzState } from "~/app/http/middleware/session";
-import type { AppContext } from "~/app/initializers/router";
-
-import { getAuthz, unsetAuthz } from "~/app/http/middleware/session";
-import { authorizationResponse } from "~/app/http/responses/authorization-response";
-import { createOidcProvider } from "~/app/models/oidc-storage";
-import { sendVerificationEmail } from "~/app/services/email-verification";
+import { getAuthz } from "~/app/http/middleware/session";
+import { authorizationError, completeSubjectSignIn } from "~/app/http/responses/subject-sign-in";
 import { finishGitHubLogin, resolveGitHubSubject } from "~/app/services/github-login";
 import { spendRateLimit } from "~/app/services/rate-limit";
-import { notifyNewSignIn } from "~/app/services/sign-in-alert";
-import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
 import routes from "~/routes/web";
 
 /**
- * Name of the OpenID Connect Session Management browser-state cookie. Frozen: the
- * check-session iframe recomputes the `session_state` a relying party was given from
- * exactly this cookie, so renaming it breaks session monitoring for live clients.
- */
-export const OP_BROWSER_STATE_COOKIE = "op_browser_state";
-
-/** Browser-state cookie lifetime in seconds (30 days), matching the session's own. */
-const OP_BROWSER_STATE_MAX_AGE = 60 * 60 * 24 * 30;
-
-/**
- * Serializes the browser-state cookie. `SameSite=None; Secure` is required: relying
- * parties read the cookie from a cross-origin iframe, which receives it only under
- * those attributes.
- */
-function opBrowserStateCookie(value: string): string {
-	return `${OP_BROWSER_STATE_COOKIE}=${value}; Path=/; HttpOnly; SameSite=None; Secure; Max-Age=${OP_BROWSER_STATE_MAX_AGE}`;
-}
-
-/**
- * Sends a failed provider sign-in back to the relying party as an OAuth error, in the
- * response mode its authorization request asked for.
- *
- * @param error - The OAuth error code and the description shown to the person.
- */
-async function errorResponse(
-	ctx: AppContext,
-	authz: AuthzState,
-	error: { code: string; description: string },
-): Promise<Response> {
-	return await authorizationResponse(
-		ctx,
-		authz.redirectUri,
-		{
-			state: authz.state,
-			error: error.code,
-			error_description: error.description,
-		},
-		authz.responseMode,
-	);
-}
-
-/**
  * GET /auth/:provider/callback — completes an external sign-in and answers the
- * relying party. The parked authorization request is read before the exchange, and
- * cleared once answered unless this server's own client still needs it downstream.
+ * relying party. The parked authorization request is read before the exchange, so a
+ * callback with no request to answer is refused before the provider is contacted.
  */
 export default createAction(routes.auth.providerCallback, async (ctx) => {
 	ctx.log.set({ auth: { provider: ctx.params.provider } });
@@ -92,59 +43,14 @@ export default createAction(routes.auth.providerCallback, async (ctx) => {
 	let identity = await finishGitHubLogin(ctx);
 	if (isFailure(identity)) {
 		ctx.log.note("auth.provider.callback_failed", { code: identity.error.code });
-		return await errorResponse(ctx, authz, identity.error);
+		return await authorizationError(ctx, authz, identity.error);
 	}
 
 	let subject = await resolveGitHubSubject(ctx.models, ctx.billing, identity.data);
 	if (isFailure(subject)) {
 		ctx.log.note("auth.provider.subject_unresolved", { code: subject.error.code });
-		return await errorResponse(ctx, authz, subject.error);
+		return await authorizationError(ctx, authz, subject.error);
 	}
 
-	let oidc = createOidcProvider(ctx.models);
-	let opBrowserState = oidc.generateOpBrowserState();
-
-	let result = await oidc.loginWithProvider({
-		subjectId: subject.data,
-		clientId: authz.clientId,
-		ip: ctx.ip?.toString() ?? null,
-		ua: ctx.request.headers.get("user-agent"),
-		redirectUri: authz.redirectUri,
-		state: authz.state,
-		nonce: authz.nonce,
-		scope: authz.scope,
-		opBrowserState,
-		responseMode: authz.responseMode,
-		pkce: authz.codeChallenge
-			? { challenge: authz.codeChallenge, method: authz.codeChallengeMethod ?? "S256" }
-			: null,
-	});
-
-	if (isFailure(result)) {
-		ctx.log.warn("auth.provider.login_failed", { code: result.error.code });
-		return await errorResponse(ctx, authz, {
-			code: result.error.code,
-			description: result.error.description,
-		});
-	}
-
-	ctx.log.set({ subject: { id: subject.data } });
-	ctx.log.note("auth.login_completed");
-
-	await notifyNewSignIn(ctx, subject.data);
-
-	await sendVerificationEmail(ctx, subject.data);
-
-	if (authz.clientId !== AUTH_SERVER_CLIENT_ID) unsetAuthz();
-
-	let response = await authorizationResponse(
-		ctx,
-		result.data.redirectUri,
-		result.data.params,
-		result.data.responseMode,
-	);
-
-	response.headers.append("Set-Cookie", opBrowserStateCookie(opBrowserState));
-
-	return response;
+	return await completeSubjectSignIn(ctx, authz, subject.data);
 });
