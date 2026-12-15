@@ -20,6 +20,8 @@ import type { JWK } from "./jwk.js";
 
 import * as SignatureAlgorithm from "./algorithm.js";
 import { HMAC_ALGORITHMS, LEGACY_EDDSA, publicJwk } from "./jwk.js";
+import * as jws from "./lib/jws.js";
+import { createLocalKeySet, lookupOf } from "./lib/key-set.js";
 import { ObjectParser } from "./lib/parser.js";
 import { MalformedJWTError } from "./malformed-jwt-error.js";
 
@@ -55,6 +57,9 @@ const EDWARDS_ALIASES: Record<string, string | undefined> = {
 	[LEGACY_EDDSA]: SignatureAlgorithm.Ed25519,
 };
 
+/** The algorithms accepted when the caller pins none, computed once. */
+const DEFAULT_ACCEPTED: string[] = [...new Set(DEFAULT_ALGORITHMS)];
+
 /**
  * The accepted algorithms with each Ed25519 name joined by its alias, so pinning
  * `Ed25519` keeps accepting tokens signed before the rename, and with `none` dropped,
@@ -63,24 +68,33 @@ const EDWARDS_ALIASES: Record<string, string | undefined> = {
  * @param algorithms - What the caller pinned, if anything.
  */
 function acceptedAlgorithms(algorithms: string[] = DEFAULT_ALGORITHMS): string[] {
+	if (algorithms === DEFAULT_ALGORITHMS) return DEFAULT_ACCEPTED;
+	if (Array.isArray(algorithms) && algorithms.every(needsNoRewrite)) return algorithms;
 	let aliases = algorithms.flatMap((alg) => EDWARDS_ALIASES[alg] ?? []);
 	return [...new Set([...algorithms, ...aliases])].filter((alg) => alg !== UNSECURED);
 }
 
 /**
- * The options jose runs its checks with: the accepted algorithms, the class's `typ` when
- * it is explicitly typed, and none of the checks this module runs itself.
+ * Whether an algorithm the caller pinned stays as written: a name with no Ed25519 alias that
+ * is not `none`, so a list of only such names is already the accepted list.
+ *
+ * @param alg - One pinned algorithm.
+ */
+function needsNoRewrite(alg: string): boolean {
+	return alg !== UNSECURED && EDWARDS_ALIASES[alg] === undefined;
+}
+
+/** The options a caller who passed none verifies with. */
+const NO_OPTIONS: JWT.VerifyOptions = {};
+
+/**
+ * The `typ` a token must carry: the caller's, or the class's own when it is explicitly typed.
  *
  * @param type - The calling class's `typ`.
  * @param options - What the caller asked for.
  */
-function joseOptions(type: string, options: JWT.VerifyOptions = {}): jose.JWTVerifyOptions {
-	let { maxAuthAge: _maxAuthAge, ...rest } = options;
-	return {
-		...rest,
-		algorithms: acceptedAlgorithms(options.algorithms),
-		typ: options.typ ?? (type === DEFAULT_TYPE ? undefined : type),
-	};
+function expectedType(type: string, options: JWT.VerifyOptions): string | undefined {
+	return options.typ ?? (type === DEFAULT_TYPE ? undefined : type);
 }
 
 /**
@@ -135,7 +149,8 @@ function checkAuthAge(payload: jose.JWTPayload, options: JWT.VerifyOptions = {})
  * @param header - Its protected header.
  */
 function withHeader<M extends JWT>(token: M, header: JWT.Header): M {
-	return Object.assign(token, { protectedHeader: header });
+	(token as { protectedHeader: JWT.Header }).protectedHeader = header;
+	return token;
 }
 
 /**
@@ -182,6 +197,87 @@ async function signingKeyFor(
 	return { key: await jose.importJWK(key, alg), kid: key.kid };
 }
 
+/** How many distinct key lists keep their key set between calls. */
+const KEY_SET_CACHE_SIZE = 32;
+
+/**
+ * Key sets built from key lists `verify` was handed, by the lists' serialized JWKs, so a list
+ * passed on every request imports each key once while any change to a key builds a new set.
+ */
+const KEY_SETS = new Map<string, JWK.KeyResolver>();
+
+/**
+ * The local key set for keys given directly, reused while the keys serialize the same.
+ *
+ * @param keys - The keys the caller passed.
+ */
+function localKeySet(keys: JWK.VerificationKey[]): JWK.KeyResolver {
+	let jwks = { keys: keys.map((candidate) => candidate.jwk) };
+	let fingerprint: string;
+	try {
+		fingerprint = JSON.stringify(jwks);
+	} catch {
+		return createLocalKeySet(jwks);
+	}
+
+	let cached = KEY_SETS.get(fingerprint);
+	if (cached) return cached;
+
+	let created = createLocalKeySet(jwks);
+	if (KEY_SETS.size >= KEY_SET_CACHE_SIZE) KEY_SETS.delete(KEY_SETS.keys().next().value as string);
+	KEY_SETS.set(fingerprint, created);
+	return created;
+}
+
+/**
+ * Signs with a key `signWith` must first import: a PEM, a JWK or a `CryptoKey`.
+ *
+ * @param jwt - The token to sign.
+ * @param key - The private key or secret.
+ * @param options - The algorithm and any header parameters.
+ */
+async function signWithKey(
+	jwt: JWT,
+	key: JWT.SignWithKey,
+	options: JWT.SignWithOptions,
+): Promise<string> {
+	let signing = await signingKeyFor(key, options.alg);
+	let joseKey = signing.key as jose.CryptoKey;
+	let header = signHeader(jwt, options.alg, signing.kid, options.header);
+	let viaJose = () => new jose.SignJWT(jwt.payload).setProtectedHeader(header).sign(joseKey);
+	return await (jws.sign(jwt.payload, header, signing.key, viaJose) ?? viaJose());
+}
+
+/**
+ * The header `signWith` writes: the caller's parameters, then `alg`, then the class's `typ`
+ * and the key's `kid` unless the caller set either, leaving out one set to `null`.
+ *
+ * @param jwt - The token, whose class names the default `typ`.
+ * @param alg - The algorithm.
+ * @param keyId - The signing JWK's `kid`, if it had one.
+ * @param parameters - The caller's header parameters.
+ */
+function signHeader(
+	jwt: JWT,
+	alg: string,
+	keyId: string | undefined,
+	parameters: JWT.SignHeader | undefined,
+): jose.JWTHeaderParameters {
+	let type = (jwt.constructor as typeof JWT).type;
+	if (parameters === undefined) {
+		let header: jose.JWTHeaderParameters = { alg };
+		if (type !== null) header.typ = type;
+		if (keyId !== undefined && keyId !== null) header.kid = keyId;
+		return header;
+	}
+
+	let { typ = type, kid = keyId, ...rest } = parameters;
+	let header: jose.JWTHeaderParameters = { ...rest, alg };
+	if (typ !== null) header.typ = typ;
+	if (kid !== null && kid !== undefined) header.kid = kid;
+	return header;
+}
+
 /**
  * Retries a key lookup under a token's other Ed25519 name when the first finds no
  * key, since a key set matches `alg` exactly and one published before or after the
@@ -213,9 +309,15 @@ const RELATIVE_CLAIMS = ["exp", "iat", "nbf"] as const;
  * @returns The claims with every time claim as seconds since the epoch.
  */
 function resolveRelativeClaims(payload: JWT.PayloadInput): JWT.Payload {
-	let relative = RELATIVE_CLAIMS.filter((claim) => typeof payload[claim] === "string");
-	if (relative.length === 0) return payload as JWT.Payload;
+	if (
+		typeof payload.exp !== "string" &&
+		typeof payload.iat !== "string" &&
+		typeof payload.nbf !== "string"
+	) {
+		return payload as JWT.Payload;
+	}
 
+	let relative = RELATIVE_CLAIMS.filter((claim) => typeof payload[claim] === "string");
 	let resolved = { ...payload } as JWT.Payload;
 	let now = Math.floor(Date.now() / MS_PER_SECOND);
 
@@ -285,23 +387,29 @@ export class JWT implements jose.JWTPayload {
 		this.payload = resolveRelativeClaims(payload);
 		this.parser = new ObjectParser(this.payload);
 
-		return new Proxy(this, {
-			get(self, prop) {
-				if (prop in self) return Reflect.get(self, prop);
-				if (typeof prop === "string" && self.parser.has(prop)) return self.parser.get(prop);
-				return null;
-			},
-
-			set(self, prop, value) {
-				if (prop in self) return Reflect.set(self, prop, value);
-				if (typeof prop === "string") {
-					self.payload[prop] = value;
-					return true;
-				}
-				return Reflect.set(self, prop, value);
-			},
-		});
+		return new Proxy(this, JWT.#proxyHandler);
 	}
+
+	/**
+	 * The traps every instance's proxy shares: a claim with no accessor reads through to the
+	 * payload and answers `null` when absent, and assigning an unknown property writes the claim.
+	 */
+	static #proxyHandler: ProxyHandler<JWT> = {
+		get(self, prop) {
+			if (prop in self) return Reflect.get(self, prop);
+			if (typeof prop === "string" && self.parser.has(prop)) return self.parser.get(prop);
+			return null;
+		},
+
+		set(self, prop, value) {
+			if (prop in self) return Reflect.set(self, prop, value);
+			if (typeof prop === "string") {
+				self.payload[prop] = value;
+				return true;
+			}
+			return Reflect.set(self, prop, value);
+		},
+	};
 
 	/**
 	 * The `aud` claim: who the token is for.
@@ -526,13 +634,9 @@ export class JWT implements jose.JWTPayload {
 		let key = jwks.find((candidate) => candidate.alg === algorithm);
 		if (!key) throw new Error(`No key available to sign JWT with algorithm ${algorithm}`);
 
-		return new jose.SignJWT(jwt.payload)
-			.setProtectedHeader({
-				alg: algorithm,
-				typ: (jwt.constructor as typeof JWT).type,
-				kid: key.id,
-			})
-			.sign(key.private);
+		let header = { alg: algorithm, typ: (jwt.constructor as typeof JWT).type, kid: key.id };
+		let viaJose = () => new jose.SignJWT(jwt.payload).setProtectedHeader(header).sign(key.private);
+		return Promise.resolve(jws.sign(jwt.payload, header, key.private, viaJose) ?? viaJose());
 	}
 
 	/**
@@ -548,24 +652,17 @@ export class JWT implements jose.JWTPayload {
 	 * @example
 	 * await JWT.signWith(request, privateJwk, { alg: "PS256", header: { typ: "oauth-authz-req+jwt" } });
 	 */
-	static async signWith(
-		jwt: JWT,
-		key: JWT.SignWithKey,
-		options: JWT.SignWithOptions,
-	): Promise<string> {
+	static signWith(jwt: JWT, key: JWT.SignWithKey, options: JWT.SignWithOptions): Promise<string> {
 		let { alg } = options;
-		let signing = await signingKeyFor(key, alg);
-		let {
-			typ = (jwt.constructor as typeof JWT).type,
-			kid = signing.kid,
-			...parameters
-		} = options.header ?? {};
-
-		let header: jose.JWTHeaderParameters = { ...parameters, alg };
-		if (typ !== null) header.typ = typ;
-		if (kid !== null && kid !== undefined) header.kid = kid;
-
-		return await new jose.SignJWT(jwt.payload).setProtectedHeader(header).sign(signing.key);
+		if (typeof key !== "string" || !HMAC_ALGORITHMS.has(alg)) return signWithKey(jwt, key, options);
+		let header = signHeader(jwt, alg, undefined, options.header);
+		let viaJose = () =>
+			new jose.SignJWT(jwt.payload).setProtectedHeader(header).sign(ENCODER.encode(key));
+		try {
+			return Promise.resolve(jws.sign(jwt.payload, header, key, viaJose) ?? viaJose());
+		} catch (error) {
+			return Promise.reject(error);
+		}
 	}
 
 	/**
@@ -576,13 +673,14 @@ export class JWT implements jose.JWTPayload {
 	 * @returns The compact-serialized token.
 	 */
 	static signEmbedded(jwt: JWT, keyPair: JWT.EmbeddableKey): Promise<string> {
-		return new jose.SignJWT(jwt.payload)
-			.setProtectedHeader({
-				alg: keyPair.alg,
-				typ: (jwt.constructor as typeof JWT).type,
-				jwk: publicJwk(keyPair.jwk),
-			})
-			.sign(keyPair.private);
+		let header = {
+			alg: keyPair.alg,
+			typ: (jwt.constructor as typeof JWT).type,
+			jwk: publicJwk(keyPair.jwk),
+		};
+		let viaJose = () =>
+			new jose.SignJWT(jwt.payload).setProtectedHeader(header).sign(keyPair.private);
+		return Promise.resolve(jws.sign(jwt.payload, header, keyPair.private, viaJose) ?? viaJose());
 	}
 
 	/**
@@ -602,7 +700,10 @@ export class JWT implements jose.JWTPayload {
 		token: string,
 		options?: JWT.VerifyOptions,
 	): Promise<JWT.Embedded<M>> {
-		let result = await jose.jwtVerify(token, jose.EmbeddedJWK, joseOptions(this.type, options));
+		let checks = options ?? NO_OPTIONS;
+		let algorithms = acceptedAlgorithms(checks.algorithms);
+		let typ = expectedType(this.type, checks);
+		let result = await jws.verify(token, jose.EmbeddedJWK, checks, algorithms, typ);
 		checkAuthAge(result.payload, options);
 
 		let jwk = publicJwk(result.protectedHeader.jwk ?? {});
@@ -640,17 +741,17 @@ export class JWT implements jose.JWTPayload {
 			throw new Error("No key available to verify JWT");
 		}
 
-		let verifyOptions = joseOptions(this.type, options);
-		let result: jose.JWTVerifyResult;
+		let checks = options ?? NO_OPTIONS;
+		let algorithms = acceptedAlgorithms(checks.algorithms);
+		let typ = expectedType(this.type, checks);
+		let result: jws.Verified;
 
 		if (typeof jwks === "string" || jwks instanceof Uint8Array) {
-			let secret = typeof jwks === "string" ? ENCODER.encode(jwks) : jwks;
-			result = await jose.jwtVerify(token, secret, verifyOptions);
+			result = await jws.verify(token, jwks, checks, algorithms, typ);
 		} else {
-			let key = Array.isArray(jwks)
-				? jose.createLocalJWKSet({ keys: jwks.map((candidate) => candidate.jwk) })
-				: jwks;
-			result = await jose.jwtVerify(token, withEdwardsAliases(key), verifyOptions);
+			let key = Array.isArray(jwks) ? localKeySet(jwks) : jwks;
+			let resolver = withEdwardsAliases(key);
+			result = await jws.verify(token, resolver, checks, algorithms, typ, lookupOf(key));
 		}
 
 		checkAuthAge(result.payload, options);
@@ -670,6 +771,9 @@ export class JWT implements jose.JWTPayload {
 	 *   that is not base64url, or a header or claim set that is not a JSON object.
 	 */
 	static decode<M extends JWT>(this: new (payload: JWT.Payload) => M, token: string): M {
+		let decoded = jws.decodeCompact(token);
+		if (decoded) return withHeader(new this(decoded.payload), decoded.header);
+
 		let payload: jose.JWTPayload;
 		let header: JWT.Header;
 

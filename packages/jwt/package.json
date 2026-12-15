@@ -7,6 +7,15 @@
 		"sdxc-jwt": "./src/cli.ts"
 	},
 	"type": "module",
+	"imports": {
+		"#platform/signature": {
+			"workerd": "./src/platform/signature.web.ts",
+			"browser": "./src/platform/signature.web.ts",
+			"bun": "./src/platform/signature.web.ts",
+			"node": "./src/platform/signature.web.ts",
+			"default": "./src/platform/signature.web.ts"
+		}
+	},
 	"exports": {
 		".": "./src/index.ts",
 		"./algorithm": "./src/algorithm.ts",

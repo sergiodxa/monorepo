@@ -14,9 +14,12 @@ import { unwrap } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 import * as jose from "jose";
 
+import platform from "#platform/signature";
+
 import type { KeyStorage } from "./key-storage.js";
 
 import * as SignatureAlgorithm from "./algorithm.js";
+import { createLocalKeySet } from "./lib/key-set.js";
 import { thumbprint as jwkThumbprint } from "./thumbprint.js";
 
 /**
@@ -256,6 +259,7 @@ export namespace JWK {
 		let alg: Algorithm = value.alg === LEGACY_EDDSA ? Algorithm.Ed25519 : value.alg;
 		let publicKey = await jose.importSPKI(value.publicKey, alg, { extractable: true });
 		let privateKey = await jose.importPKCS8(value.privateKey, alg);
+		platform.remember(privateKey, value.privateKey);
 
 		let jwk = await jose.exportJWK(publicKey);
 		jwk.kid = value.id;
@@ -315,7 +319,7 @@ export namespace JWK {
 	 */
 	// biome-ignore lint/suspicious/useAwait: symmetry with `importRemote`, see above.
 	export async function importLocal(jwks: jose.JSONWebKeySet): Promise<KeyResolver> {
-		return jose.createLocalJWKSet(jwks);
+		return createLocalKeySet(jwks);
 	}
 
 	/**
