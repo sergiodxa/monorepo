@@ -856,11 +856,10 @@ no consumer moves until the fourth is green:
    through `toRemix` and the snapshots are diffed; a difference is either a bug or an
    intended gain, and either is written down. The same files run the idempotency property
    and the formatter fixed point.
-5. **Weight.** The built root entry has a size budget asserted in CI, measured the way the
-   numbers in the Context were. The estimate here was 45 KB, against a guess that a parser,
-   a serializer and a walker of this scope land between 30 and 60 KB. Measured, the entry
-   is **66.2 KB minified / 20.8 KB gzipped**, so the budget is set at 66 KB — a ratchet just
-   above what shipped rather than a target to grow into. Roughly two thirds of it is the
+5. **Weight.** The built root entry is measured the way the numbers in the Context were,
+   with no size budget held in CI. The estimate here was 45 KB, against a guess that a
+   parser, a serializer and a walker of this scope land between 30 and 60 KB. Measured, the
+   entry is **66.2 KB minified / 20.8 KB gzipped**. Roughly two thirds of it is the
    block and inline phases; the rest is the serializer, the walk, and the YAML reader and
    writer the class's statics keep reachable. The saving below is net of the real figure.
 
@@ -1242,7 +1241,7 @@ anyone outside the repository. The order still matters for bisecting:
 
 - The format entry weighs 66.2 KB minified / 20.8 KB gzipped where the server entry it
   replaces weighed 181.1 KB / 59.0 KB, a saving of **114.9 KB minified and 38.2 KB
-  gzipped**, asserted in CI rather than estimated. The parser came in above the 45 KB this
+  gzipped**, measured rather than estimated. The parser came in above the 45 KB this
   document guessed at, and still well under what it removed.
 - `content: unknown` becomes `document: Markdown.Document`, checked from the parse
   boundary through the payload to the view. The renderer's `$$mdtype` sniffing and
