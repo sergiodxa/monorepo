@@ -7,8 +7,7 @@
 ## Background
 
 The monorepo already invents the same two measurements in place: entry-point weight
-(`test/markdown-weight.ts` for `@sdxc/markdown`) and ad-hoc HTTP timing against a running
-app. Dozens of package tests also hand-roll `performance.now()` ceilings for pathological
+checks and ad-hoc HTTP timing against a running app. Dozens of package tests also hand-roll `performance.now()` ceilings for pathological
 inputs. Without a shared package, each new budget copies a minified browser bundle or a
 curl loop, and doctor’s `module-size` check (source lines) is easy to confuse with
 bundle bytes.
@@ -16,7 +15,7 @@ bundle bytes.
 ## Context
 
 - Bundle weight is a **package** concern (gzipped entry after a minified browser bundle),
-  not an app doctor check. ADR-058 already ratchets markdown on size in CI.
+  not an app doctor check.
 - Weighing uses **esbuild** in-process so the package stays independent of Bun’s CLI.
 - Vitest 4.1 ships suite-level `bench()` via `vp test bench`; Vitest 5 adds
   `bench.compare` and `toBeFasterThan` inside normal tests. Custom timing matchers would
@@ -34,13 +33,14 @@ bundle bytes.
 4. **Do not** ship custom Vitest timing matchers; document Vitest’s `bench` /
    `toBeFasterThan` and add suite `*.bench.ts` files for parsers opportunistically.
 5. Duration flags accept **duration strings and bare millisecond numbers**.
-6. Migrate markdown weight tests onto the package and assert **gzipped** budgets.
+6. A package that holds a size budget asserts it through `assertWeight` on the **gzipped**
+   entry. `@sdxc/markdown` holds none; ADR-058 records its measured weight.
 
 ## Consequences
 
 ### Positive
 
-- One weigh implementation; markdown and future packages share budgets.
+- One weigh implementation for every package that holds a size budget.
 - Operators get a latency CLI without inventing curl scripts.
 - Clear split: gzipped entry weight in tests, source LOC still in doctor `module-size`.
 
@@ -64,5 +64,5 @@ bundle bytes.
 
 ## References
 
-- ADR-007 (dated releases), ADR-058 (markdown size), ADR-187 (package command lines)
+- ADR-007 (dated releases), ADR-058 (markdown weight), ADR-187 (package command lines)
 - Proposal: Project store `docs/bench-package-proposal.md`
