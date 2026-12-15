@@ -25,7 +25,18 @@
 		"@sdxc/markdown": "workspace:*"
 	},
 	"devDependencies": {
+		"@sdxc/bench": "workspace:*",
+		"@sdxc/result": "workspace:*",
+		"@shikijs/rehype": "4.6.1",
 		"@types/prismjs": "1.26.6",
-		"prismjs": "1.30.0"
+		"highlight.js": "11.13.0",
+		"prismjs": "1.30.0",
+		"rehype-highlight": "7.0.2",
+		"rehype-prism-plus": "2.0.2",
+		"rehype-stringify": "10.0.1",
+		"remark-parse": "11.0.0",
+		"remark-rehype": "11.1.2",
+		"shiki": "4.6.1",
+		"unified": "11.0.5"
 	}
 }

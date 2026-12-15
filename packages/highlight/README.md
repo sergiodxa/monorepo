@@ -450,26 +450,59 @@ let tokens = scan("port = ${base + 80}\n", templated);
 
 ## Performance
 
-Mean time to tokenize each input, against [Prism](https://prismjs.com) 1.30 on the same
-input, on one development machine. Absolute times vary between machines; the ratio is what
-holds.
+Each row highlights the same source with every library and checks the result before timing it:
+the text inside the markup, with tags removed and entities decoded, must equal the source, so
+every library escaped `&`, `<` and `>` (the inputs hold all three) and dropped no text.
 
-| Input                       | `@sdxc/highlight` | Prism 1.30 | Faster by |
-| --------------------------- | ----------------: | ---------: | --------: |
-| 10,000-line TypeScript file |            9.1 ms |     278 ms |       30× |
-| 2 MB JSON document          |             40 ms |     166 ms |        4× |
-| 10,000-line Markdown file   |             11 ms |      50 ms |      4.5× |
-| 500 KB minified JS line     |           0.11 ms |     132 ms |    1,200× |
+- **Source to markup**, against [Prism](https://prismjs.com) (`Prism.highlight`),
+  [highlight.js](https://highlightjs.org) (`hljs.highlight`) and [Shiki](https://shiki.style)
+  (`codeToHtml`), each with only the grammars the rows read loaded. Shiki runs on its JavaScript
+  regex engine with the `github-light` theme, both loaded before timing; it writes a `<pre>` with
+  inline colours, the others class names. highlight.js reads the TSX row with its TypeScript
+  grammar, which has no separate TSX mode. Short inputs repeat in one call, as the row's `×N`
+  says.
+- **Source to tokens**: `tokenize` against `Prism.tokenize` and Shiki's `codeToTokensBase`.
+  highlight.js has no token API.
+- **A post's fences**: `Markdown.parse`, the `./markdown` visitor and `toHTML` from
+  `@sdxc/markdown`, against unified (`remark-parse`, `remark-rehype`, `rehype-stringify`) with
+  each library's rehype plugin painting the same fences. The row includes parsing and rendering
+  the Markdown, where `@sdxc/markdown` is itself faster than unified.
 
-The minified line is fast because highlighting stops after `maxLineLength` (2,000 characters
-by default). With `{ maxLineLength: Infinity }` the same line takes 25 ms, still 5× faster
-than Prism.
+Token boundaries differ between libraries (Prism nests tokens, Shiki splits by theme colour),
+so the rows compare the same source highlighted, not identical markup. Highlighting reads at
+most `maxLineLength` characters of a line (2,000 by default); no input here has a longer line.
 
-Run the benchmarks from a checkout of the repository:
+<!-- bench:start -->
 
-```sh
-vp test bench --run --project packages packages/highlight/
-```
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-15, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                                 | @sdxc/highlight | prismjs 1.30.0 | highlight.js 11.13.0 | shiki 4.6.1 (JS engine) | rehype-prism-plus 2.0.2 + unified | rehype-highlight 7.0.2 + unified | @shikijs/rehype 4.6.1 (JS engine) + unified |
+| ----------------------------------------- | --------------: | -------------: | -------------------: | ----------------------: | --------------------------------: | -------------------------------: | ------------------------------------------: |
+| TypeScript snippet (10 lines) ×300        |       1.3 (1.6) |      7.8 (8.4) |          10.4 (10.9) |             11.3 (11.7) |                                   |                                  |                                             |
+| TypeScript file (300 lines) ×10           |       2.0 (2.6) |    11.5 (12.3) |          18.3 (20.9) |             29.6 (31.7) |                                   |                                  |                                             |
+| TypeScript file (3,000 lines)             |       2.0 (2.8) |    12.2 (13.1) |          18.5 (21.6) |             34.7 (41.1) |                                   |                                  |                                             |
+| TSX component (30 lines) ×50              |       1.0 (1.3) |      6.2 (6.6) |            6.4 (7.5) |              9.7 (10.8) |                                   |                                  |                                             |
+| CSS stylesheet (300 lines) ×10            |      0.75 (1.1) |      3.8 (5.0) |            7.2 (7.5) |             15.1 (16.9) |                                   |                                  |                                             |
+| HTML page (25 lines) ×50                  |     0.67 (0.99) |      4.9 (5.8) |            4.6 (6.1) |             12.3 (13.4) |                                   |                                  |                                             |
+| JSON document (40 KB) ×10                 |       4.3 (4.7) |    21.2 (26.9) |          56.1 (60.8) |             35.8 (37.8) |                                   |                                  |                                             |
+| shell script (25 lines) ×200              |     0.71 (0.97) |      8.2 (9.5) |            9.4 (9.8) |             25.7 (28.3) |                                   |                                  |                                             |
+| TypeScript file (300 lines) to tokens ×10 |       1.7 (2.2) |      8.5 (9.1) |                      |             29.4 (31.8) |                                   |                                  |                                             |
+| blog post (12 fences) to HTML ×10         |       3.4 (3.9) |                |                      |                         |                       90.6 (98.4) |                      53.0 (62.3) |                                 76.2 (88.1) |
+
+| Node 26.15.0                              | @sdxc/highlight | prismjs 1.30.0 | highlight.js 11.13.0 | shiki 4.6.1 (JS engine) | rehype-prism-plus 2.0.2 + unified | rehype-highlight 7.0.2 + unified | @shikijs/rehype 4.6.1 (JS engine) + unified |
+| ----------------------------------------- | --------------: | -------------: | -------------------: | ----------------------: | --------------------------------: | -------------------------------: | ------------------------------------------: |
+| TypeScript snippet (10 lines) ×300        |       1.9 (2.4) |      7.8 (8.0) |          10.6 (11.8) |             13.1 (13.9) |                                   |                                  |                                             |
+| TypeScript file (300 lines) ×10           |       3.0 (3.4) |    10.5 (11.0) |          17.2 (19.2) |             30.2 (33.5) |                                   |                                  |                                             |
+| TypeScript file (3,000 lines)             |       3.0 (3.7) |    12.7 (13.7) |          18.1 (19.8) |             32.0 (34.1) |                                   |                                  |                                             |
+| TSX component (30 lines) ×50              |       1.5 (1.7) |      6.6 (7.6) |            6.7 (8.2) |             12.3 (17.3) |                                   |                                  |                                             |
+| CSS stylesheet (300 lines) ×10            |       1.2 (1.6) |      4.1 (4.7) |            6.4 (6.8) |             13.0 (14.2) |                                   |                                  |                                             |
+| HTML page (25 lines) ×50                  |      0.98 (1.2) |      4.2 (4.6) |            4.8 (5.3) |             12.8 (14.5) |                                   |                                  |                                             |
+| JSON document (40 KB) ×10                 |       6.3 (8.7) |    26.5 (29.6) |          58.0 (73.5) |             44.0 (47.7) |                                   |                                  |                                             |
+| shell script (25 lines) ×200              |      0.97 (1.0) |      8.3 (8.6) |           9.0 (10.3) |             31.9 (34.1) |                                   |                                  |                                             |
+| TypeScript file (300 lines) to tokens ×10 |       2.2 (2.7) |      6.5 (6.9) |                      |             30.8 (33.9) |                                   |                                  |                                             |
+| blog post (12 fences) to HTML ×10         |       4.1 (4.4) |                |                      |                         |                     111.8 (137.6) |                      64.8 (73.0) |                                 72.3 (80.9) |
+
+<!-- bench:end -->
 
 ## Versioning
 
