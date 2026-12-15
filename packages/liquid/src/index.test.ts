@@ -254,6 +254,32 @@ describe("limits", () => {
 		let result = Liquid.evaluate(parse("{% render 'loop' %}"), { partials, limits: { depth: 10 } });
 		expect(isFailure(result) && (result.error as LiquidLimitError).limit).toBe("depth");
 	});
+
+	test("applies the default limits at their exact boundaries", () => {
+		/** The limit a run with no `limits` option stopped at, or `ok`. */
+		function reached(source: string, options: Liquid.EvaluateOptions = {}): string {
+			let result = Liquid.evaluate(parse(source), options);
+			return isFailure(result) ? (result.error as LiquidLimitError).limit : "ok";
+		}
+		/** Partials that each render the next, `count` deep. */
+		function chain(count: number): Record<string, Liquid.Template> {
+			let partials: Record<string, Liquid.Template> = {};
+			for (let index = 0; index < count; index++) {
+				partials[`p${index}`] = parse(index + 1 < count ? `{% render 'p${index + 1}' %}` : "end");
+			}
+			return partials;
+		}
+		let text = (length: number) => ({ variables: { s: "x".repeat(length) } });
+
+		expect(reached("{% for i in (1..499999) %}x{% endfor %}")).toBe("ok");
+		expect(reached("{% for i in (1..500000) %}x{% endfor %}")).toBe("renderScore");
+		expect(reached("{{ s }}", text(10_000_000))).toBe("ok");
+		expect(reached("{{ s }}", text(10_000_001))).toBe("outputBytes");
+		expect(reached("{% assign a = s %}", text(1_000_000))).toBe("ok");
+		expect(reached("{% assign a = s %}", text(1_000_001))).toBe("assignScore");
+		expect(reached("{% render 'p0' %}", { partials: chain(100) })).toBe("ok");
+		expect(reached("{% render 'p0' %}", { partials: chain(101) })).toBe("depth");
+	});
 });
 
 describe("partials", () => {

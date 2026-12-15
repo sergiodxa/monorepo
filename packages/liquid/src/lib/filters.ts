@@ -54,6 +54,7 @@ function toNumber(value: unknown): number {
 
 /** Digits after the decimal point in a number's shortest form, or null in exponent form. */
 function decimals(value: number): number | null {
+	if (Number.isInteger(value) && Math.abs(value) < 1e21) return 0;
 	let text = String(value);
 	if (text.includes("e")) return null;
 	let point = text.indexOf(".");
@@ -66,6 +67,7 @@ function decimals(value: number): number | null {
  */
 function decimal(result: number, places: number | null): number {
 	if (places === null || places > 20 || !Number.isFinite(result)) return result;
+	if (Number.isInteger(result) && result !== 0 && Math.abs(result) < 1e21) return result;
 	return Number(result.toFixed(places));
 }
 
@@ -110,9 +112,41 @@ function flatten(value: unknown): unknown[] {
 	return toArray(value).flat(Infinity);
 }
 
-/** Replaces HTML-sensitive characters with entities. */
+/**
+ * Replaces HTML-sensitive characters with entities. A text with none comes back as is, and
+ * the scan starts at the first one a regular expression finds, which is faster than a
+ * character loop over the clean prefix on both engines.
+ */
 function escapeHTML(text: string): string {
-	return text.replace(/[&<>"']/g, (char) => ENTITIES[char]!);
+	let index = text.search(/[&<>"']/);
+	if (index === -1) return text;
+	let out = "";
+	let last = 0;
+	for (; index < text.length; index++) {
+		let entity = entityOf(text.charCodeAt(index));
+		if (entity === undefined) continue;
+		out += text.slice(last, index) + entity;
+		last = index + 1;
+	}
+	return out + text.slice(last);
+}
+
+/** The entity `escape` writes for a character code, or `undefined` for one it keeps. */
+function entityOf(code: number): string | undefined {
+	switch (code) {
+		case 34:
+			return "&quot;";
+		case 38:
+			return "&amp;";
+		case 39:
+			return "&#39;";
+		case 60:
+			return "&lt;";
+		case 62:
+			return "&gt;";
+		default:
+			return undefined;
+	}
 }
 
 /** Rounds half away from zero, as Ruby does, to `digits` places. */
@@ -234,18 +268,28 @@ function stripHtml(text: string): string {
 	return stripTags(stripBlocks(text));
 }
 
-/** Removes every {@link HTML_BLOCKS} element whose closer follows it; an unclosed one stays. */
+/**
+ * Removes every {@link HTML_BLOCKS} element whose closer follows it; an unclosed one stays.
+ * Only a `<` followed by `s` or `!` can open one, so text without such a tag is never
+ * lowercased.
+ */
 function stripBlocks(text: string): string {
-	let lower = text.toLowerCase();
+	let lower: string | undefined;
 	let missing = new Set<string>();
 	let out = "";
 	let at = 0;
 	let open = text.indexOf("<");
 	while (open !== -1) {
+		let next = text.charCodeAt(open + 1) | 0x20;
+		if (next !== 0x73 && next !== 0x21) {
+			open = text.indexOf("<", Math.max(at, open + 1));
+			continue;
+		}
+		let folded = (lower ??= text.toLowerCase());
 		let block = HTML_BLOCKS.find(
-			([start, close]) => lower.startsWith(start, open) && !missing.has(close),
+			([start, close]) => folded.startsWith(start, open) && !missing.has(close),
 		);
-		let end = block ? lower.indexOf(block[1], open + block[0].length) : -1;
+		let end = block ? folded.indexOf(block[1], open + block[0].length) : -1;
 		if (block && end === -1) missing.add(block[1]);
 		if (block && end !== -1) {
 			out += text.slice(at, open);
@@ -269,6 +313,37 @@ function stripTags(text: string): string {
 		open = text.indexOf("<", at);
 	}
 	return out + text.slice(at);
+}
+
+/** Whether a character code is whitespace as `truncatewords` splits on it: space, \t, \n, \v, \f or \r. */
+function isWordSpace(code: number): boolean {
+	return code === 32 || (code >= 9 && code <= 13);
+}
+
+/**
+ * The first `count` words of a text joined by single spaces, or `undefined` when the text
+ * has no more words than that and prints whole. The scan stops at the word after the last
+ * one kept, so a long text costs only what is kept.
+ */
+function firstWords(text: string, count: number): string | undefined {
+	let out = "";
+	let found = 0;
+	let index = 0;
+	while (index < text.length) {
+		while (index < text.length && isWordSpace(text.charCodeAt(index))) index++;
+		if (index === text.length) return undefined;
+		if (found === count) return out;
+		let start = index;
+		while (index < text.length && !isWordSpace(text.charCodeAt(index))) index++;
+		out = found === 0 ? text.slice(start, index) : `${out} ${text.slice(start, index)}`;
+		found++;
+	}
+	return undefined;
+}
+
+/** Adds a line of text as a value segment, printed as itself. */
+function pushValue(segments: Liquid.Segment[], line: string): void {
+	segments.push({ type: "value", text: line, value: line });
 }
 
 /** The standard filters by name; `Liquid.evaluate` puts the caller's filters on top. */
@@ -350,12 +425,18 @@ export const STANDARD_FILTERS: Record<string, Liquid.Filter> = {
 		return ((value % by) + by) % by;
 	},
 	newline_to_br: (input) => {
-		let lines = toText(input).split(/\r?\n/);
+		let text = toText(input);
 		let segments: Liquid.Segment[] = [];
-		lines.forEach((line, index) => {
-			if (index > 0) segments.push({ type: "markup", text: "<br />\n" });
-			if (line) segments.push({ type: "value", text: line, value: line });
-		});
+		let start = 0;
+		let newline = text.indexOf("\n");
+		while (newline !== -1) {
+			let end = newline > start && text.charCodeAt(newline - 1) === 13 ? newline - 1 : newline;
+			if (end > start) pushValue(segments, text.slice(start, end));
+			segments.push({ type: "markup", text: "<br />\n" });
+			start = newline + 1;
+			newline = text.indexOf("\n", start);
+		}
+		if (start < text.length) pushValue(segments, start === 0 ? text : text.slice(start));
 		return new Captured(segments);
 	},
 	plus: (input, [value]) => {
@@ -454,11 +535,10 @@ export const STANDARD_FILTERS: Record<string, Liquid.Filter> = {
 	},
 	truncatewords: (input, [count, ellipsis]) => {
 		let text = toText(input);
-		let words = text.split(/[ \t\n\r\f\v]+/).filter(Boolean);
 		let size = Math.max(1, count === undefined ? 15 : toNumber(count));
-		let tail = ellipsis === undefined ? "..." : toText(ellipsis);
-		if (words.length <= size) return text;
-		return words.slice(0, size).join(" ") + tail;
+		let words = firstWords(text, Math.floor(size));
+		if (words === undefined) return text;
+		return words + (ellipsis === undefined ? "..." : toText(ellipsis));
 	},
 	uniq: (input, [key]) => {
 		let seen: unknown[] = [];

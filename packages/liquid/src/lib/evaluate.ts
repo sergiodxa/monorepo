@@ -1145,9 +1145,8 @@ function isIterable(value: unknown): boolean {
  */
 function compileRender(node: Liquid.Render): Run {
 	let { position, name } = node;
-	let args = Object.entries(node.arguments).map(
-		([key, value]) => [key, compileExpression(value, position)] as const,
-	);
+	let keys = Object.keys(node.arguments);
+	let reads = keys.map((key) => compileExpression(node.arguments[key]!, position));
 	let binding = node.binding ? compileExpression(node.binding.value, position) : null;
 	let variableName = node.binding?.alias ?? name.split("/").at(-1)!;
 	let loops = node.binding?.kind === "for";
@@ -1160,8 +1159,8 @@ function compileRender(node: Liquid.Render): Run {
 			context.halt(new LiquidLimitError("depth", position));
 			return;
 		}
-		let resolved: Record<string, unknown> = Object.create(null);
-		for (let [key, read] of args) resolved[key] = read(context);
+		let resolved: unknown[] = [];
+		for (let index = 0; index < reads.length; index++) resolved.push(reads[index]!(context));
 		let bound = binding ? binding(context) : undefined;
 		let { scopes, counters, loop, variables, cycles, inRender } = context;
 		context.counters = null;
@@ -1171,7 +1170,8 @@ function compileRender(node: Liquid.Render): Run {
 		context.inRender = true;
 		let run = compiled(template);
 		let renderOnce = (item: unknown, forloop: ForLoop | null) => {
-			let scope: Record<string, unknown> = Object.assign(Object.create(null), resolved);
+			let scope: Record<string, unknown> = Object.create(null);
+			for (let index = 0; index < keys.length; index++) scope[keys[index]!] = resolved[index];
 			if (item !== null && item !== undefined) scope[variableName] = item;
 			if (forloop) scope.forloop = forloop;
 			context.scopes = [scope];
