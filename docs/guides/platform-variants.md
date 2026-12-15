@@ -102,7 +102,8 @@ nothing from `node:`, so every runner can load them; build inputs in code or emb
   output over the package's fixtures, and corrupt inputs to the same error code. It also
   asserts `#platform/<name>` resolved the `node` variant in the threads pool.
 - `<name>.probe.ts` imports `#platform/<name>`, runs the cases and prints the variant and the
-  outcomes as JSON; `<name>.test.ts` runs it with `bun` in a child process and asserts every
+  outcomes as JSON (a `.bun.ts` variant that calls a `Bun.*` global fails in the threads pool,
+  so the probe is the only place its cases run); `<name>.test.ts` runs it with `bun` in a child process and asserts every
   outcome, so the expectations stay in Vitest.
 - `<name>.workers.test.ts` and `<name>.browser.test.ts` import `#platform/<name>`, assert the
   `web` variant, and run every case.

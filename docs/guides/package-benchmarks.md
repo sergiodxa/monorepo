@@ -104,7 +104,9 @@ export const SUITE: Suite = { layout: "tables", cases: [PARSE_CASE] };
   repeating passes over a thousand inputs and return the last pass: retaining every string
   left rows noisy after reruns, and one retained pass held them steady.
   `run` may return a promise, which the runner awaits, so a streaming case drains its stream
-  inside the call.
+  inside the call. When each library times work on its own prepared form of the input (a
+  compiled template, a built formatter), build it on the first call and keep it in the
+  closure: the warmup pays for it, and `input` stays the one input every library shares.
   When the calls produce strings, read one character of each (`charCodeAt`) and keep the sum
   observable on a module-level object: a library that builds its string with `+` hands back a
   rope that only the reader flattens, and unread it looks faster than one that returns a flat
