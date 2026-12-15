@@ -788,17 +788,58 @@ What each library does out of the box. "Plugin" names the package that adds a fe
 | Errors                      | `Result` with a position                  | Messages on the vfile                 | Validation errors               | None                              | Throws                  |
 | Direct dependencies         | 4                                         | 13 packages, ~125 installed           | 0                               | 6                                 | 0                       |
 
-Time to render one document from source to HTML on Node 26, in milliseconds (lower is
-faster). The unified row runs the plugins in the table that match this package's features:
-GFM, frontmatter, directives, alerts, and raw HTML with sanitizing.
+## Performance
 
-| Source to HTML            | 1.5 KB post | 12 KB guide | 133 KB document | 1 MB of docs |
-| ------------------------- | ----------- | ----------- | --------------- | ------------ |
-| @sdxc/markdown            | 0.019 ms    | 0.16 ms     | 2.0 ms          | 31 ms        |
-| unified (remark + rehype) | 0.58 ms     | 4.7 ms      | 77 ms           | 769 ms       |
-| Markdoc                   | 0.039 ms    | 0.31 ms     | 5.5 ms          | 67 ms        |
-| markdown-it               | 0.024 ms    | 0.18 ms     | 3.0 ms          | 31 ms        |
-| marked                    | 0.020 ms    | 0.14 ms     | 2.9 ms          | 24 ms        |
+Rendering Markdown and reading frontmatter against marked, markdown-it, micromark with
+`micromark-extension-gfm`, unified (`remark-parse`, `remark-gfm`, `remark-rehype`,
+`rehype-stringify`), gray-matter, front-matter and MDX:
+
+- **To HTML**: a generated post, guide and reference page (1.5 KB, 12 KB and 130 KB) from source
+  to HTML: headings, paragraphs with strong, emphasis, nested emphasis, code spans, links, images
+  and strikethrough, loose and nested lists, ordered lists, a fenced code block, a GFM table, block
+  quotes and thematic breaks.
+- **To a tree**: the 12 KB guide into each library's own tree: this package's AST, marked's tokens,
+  markdown-it's token stream and remark's mdast. micromark builds no tree.
+- **Frontmatter**: a post's YAML frontmatter (strings, a nested map, a list, a boolean and a number)
+  read into an object, the body left unparsed.
+- **Components**: a post whose every section holds an inline `<badge>` and a block `<callout>`
+  wrapping Markdown, rendered to HTML: registered tags drawn by `toHTML` tag renderers here, and
+  `@mdx-js/mdx`'s `evaluate` with `remark-gfm` rendered by React's `renderToString` for MDX.
+
+Every library's HTML equals this package's on every row, checked before timing, once both are
+brought to one form: whitespace between tags, `<hr>` against `<hr />`, `&#x3C;` against `&lt;`,
+`"` against `&quot;` and `<ol start="1">` against `<ol>` mean the same document, and the `md-`
+classes this package adds for stylesheets (and the `language-` class it repeats on `<pre>`) are
+removed. The documents keep to what every library renders alike: lists are loose, since this
+package wraps every list item's text in `<p>`, and there are no footnotes, alerts or task lists,
+whose markup each library writes its own way. The trees differ in shape, so the HTML rows prove the
+parse. Every library reads the same frontmatter. Markdoc is left out, since it renders soft breaks,
+tables and its wrapper differently. Each row repeats its work as many times as its name says, so a
+call lasts a few milliseconds.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-15, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                                 | @sdxc/markdown | marked 18.4.2 | markdown-it 15.1.0 | micromark 4.0.3 + gfm | unified 11.0.5 (remark + rehype) | gray-matter 4.0.3 | front-matter 4.0.2 | @mdx-js/mdx 3.1.1 + React |
+| ----------------------------------------- | -------------: | ------------: | -----------------: | --------------------: | -------------------------------: | ----------------: | -----------------: | ------------------------: |
+| post to HTML (1.5 KB) ×100                |      3.6 (4.1) |   12.1 (12.6) |          4.6 (5.1) |          92.0 (103.9) |                    117.0 (126.0) |                   |                    |                           |
+| guide to HTML (12 KB) ×10                 |      2.7 (3.2) |     8.1 (8.8) |          3.4 (3.7) |           66.3 (75.7) |                      81.4 (91.8) |                   |                    |                           |
+| reference page to HTML (130 KB)           |      3.5 (4.9) |    9.2 (10.2) |          4.1 (5.0) |           73.2 (81.7) |                      82.2 (93.7) |                   |                    |                           |
+| guide to a tree (12 KB) ×10               |      2.4 (3.0) |     7.9 (8.4) |          2.5 (2.8) |                       |                      74.3 (87.3) |                   |                    |                           |
+| frontmatter of a post ×1,000              |      1.8 (1.9) |               |                    |                       |                                  |         3.4 (3.7) |          4.1 (4.3) |                           |
+| post with components to HTML (1.5 KB) ×50 |      2.3 (2.6) |               |                    |                       |                                  |                   |                    |               87.1 (99.0) |
+
+| Node 26.15.0                              | @sdxc/markdown | marked 18.4.2 | markdown-it 15.1.0 | micromark 4.0.3 + gfm | unified 11.0.5 (remark + rehype) | gray-matter 4.0.3 | front-matter 4.0.2 | @mdx-js/mdx 3.1.1 + React |
+| ----------------------------------------- | -------------: | ------------: | -----------------: | --------------------: | -------------------------------: | ----------------: | -----------------: | ------------------------: |
+| post to HTML (1.5 KB) ×100                |      3.8 (4.0) |     7.9 (8.0) |          4.3 (4.7) |          97.4 (108.2) |                    130.0 (132.7) |                   |                    |                           |
+| guide to HTML (12 KB) ×10                 |      2.7 (3.0) |     5.3 (5.5) |          3.2 (3.4) |           76.3 (87.9) |                    109.3 (142.6) |                   |                    |                           |
+| reference page to HTML (130 KB)           |      3.4 (3.9) |     5.7 (6.9) |          3.4 (4.2) |           77.1 (81.7) |                    107.1 (115.9) |                   |                    |                           |
+| guide to a tree (12 KB) ×10               |      2.1 (2.9) |     4.7 (5.2) |          2.4 (2.6) |                       |                      86.5 (95.4) |                   |                    |                           |
+| frontmatter of a post ×1,000              |      1.7 (1.8) |               |                    |                       |                                  |         4.4 (4.6) |          4.6 (4.7) |                           |
+| post with components to HTML (1.5 KB) ×50 |      2.3 (2.3) |               |                    |                       |                                  |                   |                    |             111.3 (123.0) |
+
+<!-- bench:end -->
 
 ## Versioning
 
