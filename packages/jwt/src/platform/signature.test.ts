@@ -1,7 +1,7 @@
 /**
- * Runs the shared signature cases against the web variant in the threads pool, holds its
- * decoder to `Uint8Array.fromBase64` over generated segments, checks the threads pool resolves
- * it, and runs the cases under Bun in a child process.
+ * Runs the shared signature cases against the Node and web variants in the threads pool, holds
+ * the decoders to `Uint8Array.fromBase64` over generated segments, checks the threads pool
+ * resolves the `node` variant, and runs the cases under Bun in a child process.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,6 +15,7 @@ import { describe, expect, test } from "vitest";
 import platform from "#platform/signature";
 
 import { SIGNATURE_CASES } from "./signature.cases.js";
+import node from "./signature.node.js";
 import web from "./signature.web.js";
 
 const execFileAsync = promisify(execFile);
@@ -53,7 +54,7 @@ function reference(segment: string): number[] | null {
 	}
 }
 
-describe.each([web])("the $variant variant", (variant) => {
+describe.each([node, web])("the $variant variant", (variant) => {
 	test.each(SIGNATURE_CASES)("$name", async ({ run }) => {
 		let { actual, expected } = await run(variant);
 		expect(actual).toEqual(expected);
@@ -74,17 +75,17 @@ describe.each([web])("the $variant variant", (variant) => {
 });
 
 describe("#platform/signature", () => {
-	test("resolves the web variant in the threads pool", () => {
-		expect(platform.variant).toBe("web");
+	test("resolves the node variant in the threads pool", () => {
+		expect(platform.variant).toBe("node");
 	});
 
 	test.skipIf(!BUN_AVAILABLE)(
-		"resolves the web variant under Bun, answering every case",
+		"resolves the bun variant under Bun, answering every case",
 		async () => {
 			let probe = fileURLToPath(new URL("./signature.probe.ts", import.meta.url));
 			let { stdout } = await execFileAsync("bun", [probe]);
 			let report = JSON.parse(stdout) as { variant: string; outcomes: unknown[] };
-			expect(report.variant).toBe("web");
+			expect(report.variant).toBe("bun");
 			let expected = await Promise.all(
 				SIGNATURE_CASES.map(async (entry) => (await entry.run(web)).expected),
 			);

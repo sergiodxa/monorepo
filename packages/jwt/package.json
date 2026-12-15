@@ -11,8 +11,8 @@
 		"#platform/signature": {
 			"workerd": "./src/platform/signature.web.ts",
 			"browser": "./src/platform/signature.web.ts",
-			"bun": "./src/platform/signature.web.ts",
-			"node": "./src/platform/signature.web.ts",
+			"bun": "./src/platform/signature.bun.ts",
+			"node": "./src/platform/signature.node.ts",
 			"default": "./src/platform/signature.web.ts"
 		}
 	},
