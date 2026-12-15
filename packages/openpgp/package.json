@@ -19,7 +19,9 @@
 	},
 	"devDependencies": {
 		"@remix-run/data-schema": "1.0.2",
-		"@sdxc/cli": "workspace:*"
+		"@sdxc/bench": "workspace:*",
+		"@sdxc/cli": "workspace:*",
+		"openpgp": "6.3.3"
 	},
 	"peerDependencies": {
 		"@remix-run/data-schema": "^1.0.2",
