@@ -1,7 +1,7 @@
 /**
  * Browser entry point. Pages are server-rendered HTML; the runtime hydrates their islands,
  * each loaded from the chunk the renderer named for its `clientEntry(import.meta.url)`
- * identity, so adding an island is only a matter of writing it.
+ * identity, or from the map below when a package names its own.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,9 +9,18 @@
 
 import { run } from "remix/component";
 
+/**
+ * Islands that ship inside a package, keyed by the specifier the server writes for them,
+ * which a browser can only resolve through the bundler.
+ */
+const PACKAGE_MODULES: Record<string, () => Promise<unknown>> = {
+	"@sdxc/ui/app/save-bar": () => import("@sdxc/ui/app/save-bar"),
+};
+
 run({
 	async loadModule(moduleUrl, exportName) {
-		let mod: unknown = await import(moduleUrl);
+		let load = PACKAGE_MODULES[moduleUrl];
+		let mod: unknown = load ? await load() : await import(moduleUrl);
 
 		if (!mod || typeof mod !== "object") {
 			throw new Error(`Invalid client entry module: ${moduleUrl}`);

@@ -12,6 +12,7 @@ import { isFailure } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
+import type { SessionRow } from "~/app/http/view-models/account-session";
 import type { AppContext } from "~/app/initializers/router";
 
 import subjectAccess from "~/app/http/middleware/access";
@@ -46,70 +47,80 @@ async function currentSessionId(ctx: AppContext): Promise<string | null> {
 	return (await ctx.models.sessions.findByRefreshToken(refreshToken))?.id ?? null;
 }
 
+/** Composes one session into the sentences its row and its confirmation show. */
+function toViewRow(ctx: AppContext, session: SessionRow) {
+	let t = ctx.intl.t;
+	let name = t("sessions.name", { browser: session.browser, os: session.os });
+
+	return {
+		id: session.id,
+		deviceType: session.deviceType,
+		name,
+		facts: [
+			session.clientName,
+			session.ip,
+			t("sessions.lastAccessed", { date: session.lastAccessed }),
+			t("sessions.expires", { date: session.expires }),
+		].filter((fact) => fact !== null),
+		isStale: session.isStale,
+		confirmation: {
+			title: t("sessions.confirm.revoke.title"),
+			description: session.isCurrent
+				? t("sessions.confirm.revoke.descriptionCurrent")
+				: t("sessions.confirm.revoke.description", { device: name }),
+			confirm: t("sessions.confirm.revoke.confirm"),
+			cancel: t("sessions.confirm.cancel"),
+		},
+	};
+}
+
 async function sessionsPage(ctx: AppContext): Promise<Response> {
 	let subject = ctx.subject;
-	let [sessions, current] = await Promise.all([
+	let t = ctx.intl.t;
+	let [sessions, currentId] = await Promise.all([
 		ctx.models.sessions.findBySubjectId(subject.id),
 		currentSessionId(ctx),
 	]);
+	let rows = sessions.map((session) => toSessionRow(session, currentId, ctx.locale));
+	let current = rows.find((row) => row.isCurrent);
 
 	return await ctx.render(
 		<AccountLayout
 			assets={ctx.assets}
 			{...accountChrome(ctx, {
 				current: "sessions",
-				heading: ctx.intl.t("sessions.title"),
-				documentTitle: ctx.intl.t("sessions.title"),
+				heading: t("sessions.title"),
+				description: t("sessions.description"),
+				documentTitle: t("sessions.title"),
 			})}
 		>
 			<SessionsView
-				title={ctx.intl.t("sessions.title")}
-				description={ctx.intl.t("sessions.description")}
-				empty={ctx.intl.t("sessions.empty")}
-				columns={{
-					device: ctx.intl.t("sessions.columns.device"),
-					ip: ctx.intl.t("sessions.columns.ip"),
-					client: ctx.intl.t("sessions.columns.client"),
-					status: ctx.intl.t("sessions.columns.status"),
-					lastAccessed: ctx.intl.t("sessions.columns.lastAccessed"),
-					expires: ctx.intl.t("sessions.columns.expires"),
-					actions: ctx.intl.t("sessions.columns.actions"),
-				}}
+				current={current ? toViewRow(ctx, current) : null}
+				others={rows.filter((row) => !row.isCurrent).map((row) => toViewRow(ctx, row))}
 				labels={{
-					current: ctx.intl.t("sessions.current"),
-					active: ctx.intl.t("sessions.status.active"),
-					stale: ctx.intl.t("sessions.status.stale"),
+					current: t("sessions.current"),
+					others: t("sessions.others.title"),
+					empty: t("sessions.empty"),
+					noOthers: {
+						title: t("sessions.others.empty.title"),
+						description: t("sessions.others.empty.description"),
+					},
+					stale: t("sessions.stale"),
 					device: {
-						desktop: ctx.intl.t("sessions.device.desktop"),
-						mobile: ctx.intl.t("sessions.device.mobile"),
-						tablet: ctx.intl.t("sessions.device.tablet"),
-						unknown: ctx.intl.t("sessions.device.unknown"),
+						desktop: t("sessions.device.desktop"),
+						mobile: t("sessions.device.mobile"),
+						tablet: t("sessions.device.tablet"),
+						unknown: t("sessions.device.unknown"),
 					},
-					revoke: ctx.intl.t("sessions.actions.revoke"),
-					revokeAll: ctx.intl.t("sessions.actions.revokeAll"),
-					tableLabel: ctx.intl.t("sessions.tableLabel"),
+					revoke: t("sessions.actions.revoke"),
+					revokeAll: t("sessions.actions.revokeAll"),
 				}}
-				confirmations={{
-					revoke: {
-						title: ctx.intl.t("sessions.confirm.revoke.title"),
-						description: ctx.intl.t("sessions.confirm.revoke.description"),
-						confirm: ctx.intl.t("sessions.confirm.revoke.confirm"),
-						cancel: ctx.intl.t("sessions.confirm.cancel"),
-					},
-					revokeCurrent: {
-						title: ctx.intl.t("sessions.confirm.revoke.title"),
-						description: ctx.intl.t("sessions.confirm.revoke.descriptionCurrent"),
-						confirm: ctx.intl.t("sessions.confirm.revoke.confirm"),
-						cancel: ctx.intl.t("sessions.confirm.cancel"),
-					},
-					revokeAll: {
-						title: ctx.intl.t("sessions.confirm.revokeAll.title"),
-						description: ctx.intl.t("sessions.confirm.revokeAll.description"),
-						confirm: ctx.intl.t("sessions.confirm.revokeAll.confirm"),
-						cancel: ctx.intl.t("sessions.confirm.cancel"),
-					},
+				revokeAll={{
+					title: t("sessions.confirm.revokeAll.title"),
+					description: t("sessions.confirm.revokeAll.description"),
+					confirm: t("sessions.confirm.revokeAll.confirm"),
+					cancel: t("sessions.confirm.cancel"),
 				}}
-				sessions={sessions.map((session) => toSessionRow(session, current, ctx.locale))}
 			/>
 		</AccountLayout>,
 		{ headers: NO_STORE },

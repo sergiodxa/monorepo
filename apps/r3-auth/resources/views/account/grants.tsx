@@ -1,6 +1,6 @@
 /**
- * The authorized-apps page: one row per standing consent, with a revoke control
- * that also signs the person out of that app.
+ * The authorized-apps page: every client the subject has consented to, with a control
+ * that withdraws the consent and ends the sessions it produced.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,18 +8,16 @@
 
 import type { Handle } from "remix/component";
 
-import { fg } from "@sdxc/u/color";
-import { flex, flexCol, gap, items, justify } from "@sdxc/u/layout";
-import { maxIs } from "@sdxc/u/size";
-import { nowrap, text, weight } from "@sdxc/u/typography";
-import { AlertDialog, Button, Card, Form, Logo, Text } from "@sdxc/ui";
-import { Empty, Table } from "@sdxc/ui/app";
+import { AppWindowIcon } from "@sdxc/icons";
+import { Badge, Button, Confirm, Logo } from "@sdxc/ui";
+import { Empty, SettingsSection } from "@sdxc/ui/app";
 
 import type { GrantRow } from "~/app/http/view-models/account-grant";
 
+import { PAGE_TITLE_ID } from "~/resources/layouts/account";
 import routes from "~/routes/web";
 
-/** Prefix for each row's confirmation dialog id, completed with the row's position. */
+/** Prefix for each app's confirmation dialog id, completed with its client id. */
 const REVOKE_DIALOG_ID_PREFIX = "revoke-grant-";
 
 namespace GrantsView {
@@ -34,150 +32,121 @@ namespace GrantsView {
 	}
 
 	export interface Props {
-		/** Card heading. */
-		title: string;
-		/** Sentence under the heading. */
-		description: string;
 		/** What the page says when no app has been authorized. */
-		empty: string;
-		/** Column headers, in the order the table renders them. */
-		columns: { app: string; authorizedOn: string; actions: string };
-		/** Row labels and the accessible name for the table. */
+		empty: { title: string; description: string };
 		labels: {
 			revoke: string;
 			/** Shown in place of the control for the auth server's own consent. */
 			cannotRevoke: string;
-			tableLabel: string;
 		};
-		/** Confirmation copy shared by every row; the sentence itself lives on the row. */
+		/** Confirmation copy shared by every app; the sentence itself lives on the row. */
 		confirm: { title: string; confirm: string; cancel: string };
-		/** The consents to list, oldest first. */
+		/** The consents to list, oldest first, each date already a sentence. */
 		grants: Row[];
 	}
 }
 
+/** One app: its logo, what it says it is, and the control that withdraws its access. */
+function GrantItem(
+	handle: Handle<{
+		grant: GrantsView.Row;
+		labels: GrantsView.Props["labels"];
+		confirm: GrantsView.Props["confirm"];
+	}>,
+) {
+	return () => {
+		let { grant, labels, confirm } = handle.props;
+		let dialogId = `${REVOKE_DIALOG_ID_PREFIX}${grant.clientId}`;
+
+		return (
+			<SettingsSection.Row layout="action" role="listitem">
+				<SettingsSection.Media>
+					<Logo>
+						{grant.clientLogoUrl ? (
+							<Logo.Image src={grant.clientLogoUrl} alt="" />
+						) : (
+							<Logo.Fallback aria-hidden="true">
+								{grant.clientName.charAt(0).toUpperCase()}
+							</Logo.Fallback>
+						)}
+					</Logo>
+				</SettingsSection.Media>
+				<SettingsSection.Label>{grant.clientName}</SettingsSection.Label>
+				<SettingsSection.Help>
+					{grant.clientDescription && (
+						<>
+							{grant.clientDescription}
+							<br />
+						</>
+					)}
+					{grant.authorizedOn}
+				</SettingsSection.Help>
+				<SettingsSection.Control>
+					{grant.isAuthServer ? (
+						<Badge color="neutral" variant="secondary">
+							{labels.cannotRevoke}
+						</Badge>
+					) : (
+						<>
+							<Button
+								commandfor={dialogId}
+								command="show-modal"
+								color="neutral"
+								variant="outline"
+								size="sm"
+							>
+								{labels.revoke}
+							</Button>
+							<Confirm id={dialogId} color="danger">
+								<Confirm.Form action={routes.account.grants.action.href()}>
+									<input type="hidden" name="intent" value="revoke" />
+									<input type="hidden" name="clientId" value={grant.clientId} />
+									<Confirm.Header>
+										<Confirm.Title>{confirm.title}</Confirm.Title>
+										<Confirm.Description>{grant.confirmDescription}</Confirm.Description>
+									</Confirm.Header>
+									<Confirm.Footer>
+										<Confirm.Cancel>{confirm.cancel}</Confirm.Cancel>
+										<Confirm.Action>{confirm.confirm}</Confirm.Action>
+									</Confirm.Footer>
+								</Confirm.Form>
+							</Confirm>
+						</>
+					)}
+				</SettingsSection.Control>
+			</SettingsSection.Row>
+		);
+	};
+}
+
 /**
- * Renders the signed-in subject's authorized apps and their revoke controls.
- *
- * Each revoke button opens a dialog whose own form performs the submission,
- * posting the revoke intent directly to the server.
+ * Renders the authorized apps. This server's own registration is listed with a "Required"
+ * badge where the control would be, since withdrawing it would end the current session.
  */
 export default function GrantsView(handle: Handle<GrantsView.Props>) {
 	return () => {
-		let { title, description, empty, columns, labels, confirm, grants } = handle.props;
+		let { empty, labels, confirm, grants } = handle.props;
+
+		if (grants.length === 0) {
+			return (
+				<Empty kind="first-run">
+					<Empty.Icon>
+						<AppWindowIcon size={20} />
+					</Empty.Icon>
+					<Empty.Title>{empty.title}</Empty.Title>
+					<Empty.Description>{empty.description}</Empty.Description>
+				</Empty>
+			);
+		}
 
 		return (
-			<Card>
-				<Card.Header>
-					<Card.Title>{title}</Card.Title>
-					<Card.Description>{description}</Card.Description>
-				</Card.Header>
-
-				<Card.Content>
-					{grants.length === 0 ? (
-						<Empty>
-							<Empty.Description>{empty}</Empty.Description>
-						</Empty>
-					) : (
-						<Table.Container>
-							<Table aria-label={labels.tableLabel}>
-								<Table.Header>
-									<Table.Row>
-										<Table.Column>{columns.app}</Table.Column>
-										<Table.Column>{columns.authorizedOn}</Table.Column>
-										<Table.Column align="end">{columns.actions}</Table.Column>
-									</Table.Row>
-								</Table.Header>
-
-								<Table.Body>
-									{grants.map((grant, index) => (
-										<Table.Row key={grant.clientId}>
-											<Table.Cell>
-												<div mix={[flex(), items("center"), gap(3)]}>
-													<Logo size="md">
-														{grant.clientLogoUrl ? (
-															<Logo.Image src={grant.clientLogoUrl} alt={grant.clientName} />
-														) : (
-															<Logo.Fallback>
-																{grant.clientName.charAt(0).toUpperCase()}
-															</Logo.Fallback>
-														)}
-													</Logo>
-
-													<div mix={[flex(), flexCol(), gap(1)]}>
-														<Text mix={[weight("medium"), fg("neutral.emphasis")]}>
-															{grant.clientName}
-														</Text>
-														{grant.clientDescription && (
-															<Text mix={[text("sm"), fg("neutral.muted"), maxIs("28rem")]}>
-																{grant.clientDescription}
-															</Text>
-														)}
-													</div>
-												</div>
-											</Table.Cell>
-
-											<Table.Cell mix={[nowrap()]}>
-												<Text mix={[text("sm"), fg("neutral.muted")]}>{grant.authorizedOn}</Text>
-											</Table.Cell>
-
-											<Table.Cell>
-												<div mix={[flex(), justify("end")]}>
-													{grant.isAuthServer ? (
-														<Text mix={[text("sm"), fg("neutral.muted")]}>
-															{labels.cannotRevoke}
-														</Text>
-													) : (
-														<Button
-															commandfor={`${REVOKE_DIALOG_ID_PREFIX}${index}`}
-															command="show-modal"
-															color="danger"
-															variant="outline"
-															size="sm"
-														>
-															{labels.revoke}
-														</Button>
-													)}
-												</div>
-
-												{!grant.isAuthServer && (
-													<AlertDialog
-														id={`${REVOKE_DIALOG_ID_PREFIX}${index}`}
-														aria-labelledby={`${REVOKE_DIALOG_ID_PREFIX}${index}-title`}
-													>
-														<AlertDialog.Header>
-															<AlertDialog.Title id={`${REVOKE_DIALOG_ID_PREFIX}${index}-title`}>
-																{confirm.title}
-															</AlertDialog.Title>
-															<AlertDialog.Description>
-																{grant.confirmDescription}
-															</AlertDialog.Description>
-														</AlertDialog.Header>
-
-														<AlertDialog.Footer>
-															<AlertDialog.Cancel commandfor={`${REVOKE_DIALOG_ID_PREFIX}${index}`}>
-																{confirm.cancel}
-															</AlertDialog.Cancel>
-
-															<Form method="post" action={routes.account.grants.action.href()}>
-																<input type="hidden" name="intent" value="revoke" />
-																<input type="hidden" name="clientId" value={grant.clientId} />
-																<Button type="submit" color="danger">
-																	{confirm.confirm}
-																</Button>
-															</Form>
-														</AlertDialog.Footer>
-													</AlertDialog>
-												)}
-											</Table.Cell>
-										</Table.Row>
-									))}
-								</Table.Body>
-							</Table>
-						</Table.Container>
-					)}
-				</Card.Content>
-			</Card>
+			<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
+				<SettingsSection.Card role="list">
+					{grants.map((grant) => (
+						<GrantItem key={grant.clientId} grant={grant} labels={labels} confirm={confirm} />
+					))}
+				</SettingsSection.Card>
+			</SettingsSection>
 		);
 	};
 }

@@ -15,6 +15,7 @@ import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
 import { ORIGIN, seed, signIn } from "~/app/test/seed";
+import en from "~/resources/locales/en";
 import routes from "~/routes/web";
 
 let app: TestApp;
@@ -68,8 +69,8 @@ describe("GET /account/sessions", () => {
 	});
 
 	/**
-	 * The layout's header carries the page title as the one `<h1>`, so the card repeating
-	 * it sits a level below and the document outline names the page once.
+	 * The page title is the one `<h1>` and each group of sessions is a section a level below
+	 * it, so the document outline names the page once.
 	 */
 	test("names the page with a single level-one heading", async () => {
 		await signIn(app, fixtures);
@@ -79,7 +80,8 @@ describe("GET /account/sessions", () => {
 		).text();
 
 		expect(html.match(/<h1\b/g)).toHaveLength(1);
-		expect(html).toMatch(/<h2\b[^>]*>\s*Sessions\s*</);
+		expect(html).toMatch(/<h2\b[^>]*>\s*Your current session\s*</);
+		expect(html).toMatch(/<h2\b[^>]*>\s*Other sessions\s*</);
 	});
 
 	test("lists each session with its parsed device, address and client", async () => {
@@ -120,6 +122,27 @@ describe("GET /account/sessions", () => {
 		).text();
 
 		expect(html.split("Your current session").length - 1).toBe(1);
+	});
+
+	test("offers to revoke the other sessions only when there are some", async () => {
+		await signIn(app, fixtures);
+		let open = async () =>
+			await (
+				await app.fetch(new Request(`${ORIGIN}${routes.account.sessions.index.href()}`))
+			).text();
+
+		let alone = await open();
+		expect(alone).toContain(en.sessions.others.empty.title);
+		expect(alone).not.toContain('value="revoke-all"');
+
+		await extraSession(
+			"Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0",
+			"198.51.100.4",
+		);
+
+		let accompanied = await open();
+		expect(accompanied).not.toContain(en.sessions.others.empty.title);
+		expect(accompanied).toContain('value="revoke-all"');
 	});
 
 	test("is never stored: the page carries one live refresh token per row", async () => {

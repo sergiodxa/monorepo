@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { LinkButton } from "@sdxc/ui";
 import { createAction } from "remix/router";
 
 import subjectAccess from "~/app/http/middleware/access";
@@ -37,31 +38,27 @@ export default createAction(routes.account.profile, {
 				{...accountChrome(ctx, {
 					current: "profile",
 					heading: ctx.intl.t("profile.title"),
+					description: ctx.intl.t("profile.description"),
 					documentTitle: ctx.intl.t("profile.title"),
 				})}
+				actions={
+					<LinkButton
+						href={routes.account.profileEdit.index.href()}
+						color="neutral"
+						variant="outline"
+						size="sm"
+					>
+						{ctx.intl.t("profile.view.actions.edit")}
+					</LinkButton>
+				}
 			>
 				<ProfileView
-					title={ctx.intl.t("profile.view.title")}
 					displayName={subject.display_name}
 					username={subject.username}
 					avatar={subject.avatar}
-					role={subject.role}
-					details={[
-						{
-							label: ctx.intl.t("profile.view.displayName"),
-							value: subject.display_name,
-						},
-						{ label: ctx.intl.t("profile.view.username"), value: `@${subject.username}` },
-						{
-							label: ctx.intl.t("profile.view.email"),
-							value: subject.email_address,
-							badge: {
-								label: emailVerification.badge,
-								verified: emailVerification.verified,
-							},
-						},
-					]}
-					editLabel={ctx.intl.t("profile.view.actions.edit")}
+					email={subject.email_address}
+					adminBadge={subject.role === "admin" ? ctx.intl.t("profile.view.admin") : null}
+					labels={{ email: ctx.intl.t("profile.view.email") }}
 					emailVerification={emailVerification}
 				/>
 			</AccountLayout>,

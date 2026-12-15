@@ -22,6 +22,7 @@ import requireSubject from "~/app/http/middleware/require-subject";
 import { PasskeysIntentSchema } from "~/app/http/validators/account";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
 import { enrolPasskey, issuePasskeyEnrolment } from "~/app/services/passkeys";
+import PasskeyEnrol from "~/resources/components/passkey-enrol";
 import AccountLayout from "~/resources/layouts/account";
 import PasskeysView from "~/resources/views/account/passkeys";
 import routes from "~/routes/web";
@@ -64,6 +65,15 @@ async function passkeysPage(ctx: AppContext, error?: string): Promise<Response> 
 	let passkeys: Passkey[] = await ctx.models.passkeys.listBySubject(subject.id);
 	let enrolOptions = issuePasskeyEnrolment(ctx, subject, passkeys);
 	let t = ctx.intl.t;
+	let enrol = (
+		<PasskeyEnrol
+			action={routes.account.passkeys.action.href()}
+			options={enrolOptions}
+			label={t("passkeys.enrol.label")}
+			unsupported={t("passkeys.enrol.unsupported")}
+			failed={t("passkeys.enrol.failed")}
+		/>
+	);
 
 	return await ctx.render(
 		<AccountLayout
@@ -71,29 +81,19 @@ async function passkeysPage(ctx: AppContext, error?: string): Promise<Response> 
 			{...accountChrome(ctx, {
 				current: "passkeys",
 				heading: t("passkeys.title"),
+				description: t("passkeys.description"),
 				documentTitle: t("passkeys.title"),
 			})}
+			actions={passkeys.length > 0 && enrol}
 		>
 			<PasskeysView
-				title={t("passkeys.title")}
-				description={t("passkeys.description")}
-				empty={t("passkeys.empty")}
+				empty={{
+					title: t("passkeys.empty.title"),
+					description: t("passkeys.empty.description"),
+				}}
 				error={error ?? null}
-				enrolOptions={enrolOptions}
 				labels={{
-					tableLabel: t("passkeys.tableLabel"),
-					columns: {
-						name: t("passkeys.columns.name"),
-						added: t("passkeys.columns.added"),
-						lastUsed: t("passkeys.columns.lastUsed"),
-						actions: t("passkeys.columns.actions"),
-					},
 					suspended: t("passkeys.suspended"),
-					enrol: {
-						label: t("passkeys.enrol.label"),
-						unsupported: t("passkeys.enrol.unsupported"),
-						failed: t("passkeys.enrol.failed"),
-					},
 					rename: {
 						action: t("passkeys.rename.action"),
 						title: t("passkeys.rename.title"),
@@ -110,15 +110,17 @@ async function passkeysPage(ctx: AppContext, error?: string): Promise<Response> 
 				passkeys={passkeys.map((passkey) => ({
 					id: passkey.id,
 					name: passkey.name,
-					addedOn: formatDate(passkey.created_at, ctx.locale),
+					addedOn: t("passkeys.addedOn", { date: formatDate(passkey.created_at, ctx.locale) }),
 					lastUsed:
 						passkey.last_used_at === null
 							? t("passkeys.neverUsed")
-							: formatDate(passkey.last_used_at, ctx.locale),
+							: t("passkeys.lastUsedOn", { date: formatDate(passkey.last_used_at, ctx.locale) }),
 					suspended: passkey.suspended_at !== null,
 					removeDescription: t("passkeys.remove.description", { name: passkey.name }),
 				}))}
-			/>
+			>
+				{enrol}
+			</PasskeysView>
 		</AccountLayout>,
 		{ status: error ? 400 : 200, headers: PRIVATE_HEADERS },
 	);

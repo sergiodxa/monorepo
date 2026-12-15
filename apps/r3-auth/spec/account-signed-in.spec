@@ -29,7 +29,7 @@ test "GET /account/profile shows the signed-in subject their own email" {
 	}
 	then {
 		eventually {
-			expect browser.heading "Your Profile"
+			expect browser.heading "Profile"
 			expect browser.text "spec-user@spec.test"
 		}
 	}
@@ -45,8 +45,8 @@ test "POST /account/profile/edit saves a changed display name and shows it" {
 	}
 	when {
 		browser.navigate "http://localhost:3002/account/profile/edit"
-		browser.fill textbox "Display Name" with "Spec Edited Name"
-		browser.click button "Save Changes"
+		browser.fill textbox "Display name" with "Spec Edited Name"
+		browser.click button "Save changes"
 	}
 	then {
 		eventually {
@@ -56,9 +56,9 @@ test "POST /account/profile/edit saves a changed display name and shows it" {
 	}
 }
 
-# GET /account/sessions — the signed-in subject's own live session is listed. The
-# layout's header titles the page at level 1, ahead of the session card that repeats
-# the title a level below, so the first heading of that name is the level-1 title.
+# GET /account/sessions — the signed-in subject's own live session is listed under its
+# own heading. A heading's name also matches the ones containing it ("Other sessions"),
+# so the first one is the level-1 page title.
 test "GET /account/sessions lists the current session" {
 	given {
 		login "spec-user@spec.test" "correct horse battery"
@@ -76,8 +76,7 @@ test "GET /account/sessions lists the current session" {
 
 # GET /account/grants — the authorized-apps list renders, and the sign-in above
 # created a grant for the auth server's own client, so it is the populated state
-# (not the "No authorized apps found." empty state). As on the sessions page, the
-# first heading of that name is the level-1 page title, ahead of the card's.
+# (not the "No authorized apps yet" empty state).
 test "GET /account/grants lists the app the sign-in authorized" {
 	given {
 		login "spec-user@spec.test" "correct horse battery"
@@ -87,7 +86,7 @@ test "GET /account/grants lists the app the sign-in authorized" {
 	}
 	then {
 		eventually {
-			expect browser.heading "Authorized Apps" first level 1
+			expect browser.heading "Authorized apps" first level 1
 			expect browser.text "Auth by Sergio Xalambrí"
 		}
 	}

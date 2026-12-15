@@ -1,25 +1,25 @@
 /**
- * The passkeys page: the enrol button, then one row per passkey with when it was added and
- * last used, and controls to rename or remove it. A passkey stopped after a cloned-key
- * signal is marked suspended, so its owner knows to remove it.
+ * The passkeys page's list: every passkey on the account with when it was added and last
+ * used, renamed in a dialog and removed behind a confirmation. With none yet, it leads with
+ * the control that adds the first one.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
+import type { Handle, RemixNode } from "remix/component";
 
-import { fg } from "@sdxc/u/color";
-import { flex, flexCol, gap, items, justify } from "@sdxc/u/layout";
-import { nowrap, text, weight } from "@sdxc/u/typography";
-import { AlertDialog, Badge, Button, Card, Dialog, Form, Text, TextField } from "@sdxc/ui";
-import { Empty, Table } from "@sdxc/ui/app";
+import { KeyRoundIcon } from "@sdxc/icons";
+import { raw } from "@sdxc/u/general";
+import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
+import { Alert, Badge, Button, Confirm, Dialog, Logo, TextField } from "@sdxc/ui";
+import { Empty, SettingsSection } from "@sdxc/ui/app";
 
-import PasskeyEnrol from "~/resources/components/passkey-enrol";
+import { PAGE_TITLE_ID } from "~/resources/layouts/account";
 import routes from "~/routes/web";
 
 namespace PasskeysView {
-	/** One passkey as the page lists it, dates already formatted for the reader. */
+	/** One passkey as the page lists it, dates already composed into sentences. */
 	export interface Row {
 		id: string;
 		name: string;
@@ -30,186 +30,174 @@ namespace PasskeysView {
 		removeDescription: string;
 	}
 
+	export interface Labels {
+		suspended: string;
+		rename: { action: string; title: string; field: string; submit: string };
+		remove: { action: string; title: string; submit: string };
+		cancel: string;
+	}
+
 	export interface Props {
-		title: string;
-		description: string;
-		empty: string;
+		empty: { title: string; description: string };
 		/** Why the last submission was refused, already translated. */
 		error: string | null;
-		/** Enrolment options the server issued, as JSON, for the enrol island. */
-		enrolOptions: string;
-		labels: {
-			tableLabel: string;
-			columns: { name: string; added: string; lastUsed: string; actions: string };
-			suspended: string;
-			enrol: { label: string; unsupported: string; failed: string };
-			rename: { action: string; title: string; field: string; submit: string };
-			remove: { action: string; title: string; submit: string };
-			cancel: string;
-		};
+		labels: Labels;
 		passkeys: Row[];
+		/** The enrol control, shown here only while there is no passkey to list. */
+		children: RemixNode;
 	}
 }
 
-/**
- * Renders the signed-in subject's passkeys. Each rename and remove control opens a native
- * dialog whose own form posts the intent, so the page works without script except for
- * enrolment, which needs the browser's passkey API.
- */
-export default function PasskeysView(handle: Handle<PasskeysView.Props>) {
+/** The dialog that renames one passkey, starting from its current name. */
+function RenameDialog(
+	handle: Handle<{ id: string; passkey: PasskeysView.Row; labels: PasskeysView.Labels }>,
+) {
 	return () => {
-		let { title, description, empty, error, enrolOptions, labels, passkeys } = handle.props;
-		let action = routes.account.passkeys.action.href();
+		let { id, passkey, labels } = handle.props;
 
 		return (
-			<Card>
-				<Card.Header>
-					<Card.Title>{title}</Card.Title>
-					<Card.Description>{description}</Card.Description>
-				</Card.Header>
+			<Dialog id={id} aria-labelledby={`${id}-title`}>
+				<form
+					method="post"
+					action={routes.account.passkeys.action.href()}
+					mix={[vstack({ gap: 5, align: "stretch" })]}
+				>
+					<input type="hidden" name="intent" value="rename" />
+					<input type="hidden" name="passkeyId" value={passkey.id} />
+					<Dialog.Header>
+						<Dialog.Title id={`${id}-title`}>{labels.rename.title}</Dialog.Title>
+					</Dialog.Header>
+					<TextField name="name" required maxLength={64} defaultValue={passkey.name}>
+						<TextField.Label>{labels.rename.field}</TextField.Label>
+					</TextField>
+					<Dialog.Footer>
+						<Button type="button" commandfor={id} command="close" color="neutral" variant="outline">
+							{labels.cancel}
+						</Button>
+						<Button type="submit" color="brand">
+							{labels.rename.submit}
+						</Button>
+					</Dialog.Footer>
+				</form>
+			</Dialog>
+		);
+	};
+}
 
-				<Card.Content mix={[flex(), flexCol(), gap(6)]}>
-					{error && (
-						<Text role="alert" mix={[text("sm"), fg("danger.emphasis")]}>
-							{error}
-						</Text>
+/** The confirmation that removes one passkey from the account. */
+function RemoveDialog(
+	handle: Handle<{ id: string; passkey: PasskeysView.Row; labels: PasskeysView.Labels }>,
+) {
+	return () => {
+		let { id, passkey, labels } = handle.props;
+
+		return (
+			<Confirm id={id} color="danger">
+				<Confirm.Form action={routes.account.passkeys.action.href()}>
+					<input type="hidden" name="intent" value="remove" />
+					<input type="hidden" name="passkeyId" value={passkey.id} />
+					<Confirm.Header>
+						<Confirm.Title>{labels.remove.title}</Confirm.Title>
+						<Confirm.Description>{passkey.removeDescription}</Confirm.Description>
+					</Confirm.Header>
+					<Confirm.Footer>
+						<Confirm.Cancel>{labels.cancel}</Confirm.Cancel>
+						<Confirm.Action>{labels.remove.submit}</Confirm.Action>
+					</Confirm.Footer>
+				</Confirm.Form>
+			</Confirm>
+		);
+	};
+}
+
+/** One passkey: its name, when it was added and used, and its two controls. */
+function PasskeyItem(handle: Handle<{ passkey: PasskeysView.Row; labels: PasskeysView.Labels }>) {
+	return () => {
+		let { passkey, labels } = handle.props;
+		let renameId = `rename-${passkey.id}`;
+		let removeId = `remove-${passkey.id}`;
+
+		return (
+			<SettingsSection.Row layout="action" role="listitem">
+				<SettingsSection.Media>
+					<Logo>
+						<Logo.Fallback>
+							<KeyRoundIcon size={18} aria-hidden="true" />
+						</Logo.Fallback>
+					</Logo>
+				</SettingsSection.Media>
+				<SettingsSection.Label mix={[raw({ overflowWrap: "anywhere" })]}>
+					{passkey.name}{" "}
+					{passkey.suspended && (
+						<Badge color="danger" variant="secondary">
+							{labels.suspended}
+						</Badge>
 					)}
+				</SettingsSection.Label>
+				<SettingsSection.Help>{`${passkey.addedOn}\u00a0· ${passkey.lastUsed}`}</SettingsSection.Help>
+				<SettingsSection.Control>
+					<div mix={[hstack({ gap: 2, align: "center" }), flexWrap("wrap")]}>
+						<Button
+							commandfor={renameId}
+							command="show-modal"
+							color="neutral"
+							variant="outline"
+							size="sm"
+						>
+							{labels.rename.action}
+						</Button>
+						<Button
+							commandfor={removeId}
+							command="show-modal"
+							color="neutral"
+							variant="outline"
+							size="sm"
+						>
+							{labels.remove.action}
+						</Button>
+					</div>
+					<RenameDialog id={renameId} passkey={passkey} labels={labels} />
+					<RemoveDialog id={removeId} passkey={passkey} labels={labels} />
+				</SettingsSection.Control>
+			</SettingsSection.Row>
+		);
+	};
+}
 
-					<PasskeyEnrol
-						action={action}
-						options={enrolOptions}
-						label={labels.enrol.label}
-						unsupported={labels.enrol.unsupported}
-						failed={labels.enrol.failed}
-					/>
+/** Renders the passkey list, or the first-run state around the enrol control it is given. */
+export default function PasskeysView(handle: Handle<PasskeysView.Props>) {
+	return () => {
+		let { empty, error, labels, passkeys, children } = handle.props;
 
-					{passkeys.length === 0 ? (
-						<Empty>
-							<Empty.Description>{empty}</Empty.Description>
-						</Empty>
-					) : (
-						<Table.Container>
-							<Table aria-label={labels.tableLabel}>
-								<Table.Header>
-									<Table.Row>
-										<Table.Column>{labels.columns.name}</Table.Column>
-										<Table.Column>{labels.columns.added}</Table.Column>
-										<Table.Column>{labels.columns.lastUsed}</Table.Column>
-										<Table.Column align="end">{labels.columns.actions}</Table.Column>
-									</Table.Row>
-								</Table.Header>
+		return (
+			<>
+				{error && (
+					<Alert color="danger" role="alert">
+						<Alert.Content>
+							<Alert.Description>{error}</Alert.Description>
+						</Alert.Content>
+					</Alert>
+				)}
 
-								<Table.Body>
-									{passkeys.map((passkey) => (
-										<Table.Row key={passkey.id}>
-											<Table.Cell>
-												<div mix={[flex(), items("center"), gap(2)]}>
-													<Text mix={[weight("medium"), fg("neutral.emphasis")]}>
-														{passkey.name}
-													</Text>
-													{passkey.suspended && <Badge color="danger">{labels.suspended}</Badge>}
-												</div>
-											</Table.Cell>
-
-											<Table.Cell mix={[nowrap()]}>
-												<Text mix={[text("sm"), fg("neutral.muted")]}>{passkey.addedOn}</Text>
-											</Table.Cell>
-
-											<Table.Cell mix={[nowrap()]}>
-												<Text mix={[text("sm"), fg("neutral.muted")]}>{passkey.lastUsed}</Text>
-											</Table.Cell>
-
-											<Table.Cell>
-												<div mix={[flex(), justify("end"), gap(2)]}>
-													<Button
-														commandfor={`rename-${passkey.id}`}
-														command="show-modal"
-														variant="outline"
-														size="sm"
-													>
-														{labels.rename.action}
-													</Button>
-													<Button
-														commandfor={`remove-${passkey.id}`}
-														command="show-modal"
-														color="danger"
-														variant="outline"
-														size="sm"
-													>
-														{labels.remove.action}
-													</Button>
-												</div>
-
-												<Dialog
-													id={`rename-${passkey.id}`}
-													aria-labelledby={`rename-${passkey.id}-title`}
-												>
-													<Form method="post" action={action} mix={[flex(), flexCol(), gap(4)]}>
-														<Dialog.Header>
-															<Dialog.Title id={`rename-${passkey.id}-title`}>
-																{labels.rename.title}
-															</Dialog.Title>
-														</Dialog.Header>
-														<input type="hidden" name="intent" value="rename" />
-														<input type="hidden" name="passkeyId" value={passkey.id} />
-														<TextField
-															name="name"
-															required
-															maxLength={64}
-															defaultValue={passkey.name}
-														>
-															<TextField.Label>{labels.rename.field}</TextField.Label>
-														</TextField>
-														<Dialog.Footer>
-															<Button
-																type="button"
-																commandfor={`rename-${passkey.id}`}
-																command="close"
-																variant="outline"
-															>
-																{labels.cancel}
-															</Button>
-															<Button type="submit" color="brand">
-																{labels.rename.submit}
-															</Button>
-														</Dialog.Footer>
-													</Form>
-												</Dialog>
-
-												<AlertDialog
-													id={`remove-${passkey.id}`}
-													aria-labelledby={`remove-${passkey.id}-title`}
-												>
-													<AlertDialog.Header>
-														<AlertDialog.Title id={`remove-${passkey.id}-title`}>
-															{labels.remove.title}
-														</AlertDialog.Title>
-														<AlertDialog.Description>
-															{passkey.removeDescription}
-														</AlertDialog.Description>
-													</AlertDialog.Header>
-													<AlertDialog.Footer>
-														<AlertDialog.Cancel commandfor={`remove-${passkey.id}`}>
-															{labels.cancel}
-														</AlertDialog.Cancel>
-														<Form method="post" action={action}>
-															<input type="hidden" name="intent" value="remove" />
-															<input type="hidden" name="passkeyId" value={passkey.id} />
-															<Button type="submit" color="danger">
-																{labels.remove.submit}
-															</Button>
-														</Form>
-													</AlertDialog.Footer>
-												</AlertDialog>
-											</Table.Cell>
-										</Table.Row>
-									))}
-								</Table.Body>
-							</Table>
-						</Table.Container>
-					)}
-				</Card.Content>
-			</Card>
+				{passkeys.length === 0 ? (
+					<Empty kind="first-run">
+						<Empty.Icon>
+							<KeyRoundIcon size={20} />
+						</Empty.Icon>
+						<Empty.Title>{empty.title}</Empty.Title>
+						<Empty.Description>{empty.description}</Empty.Description>
+						<Empty.Action>{children}</Empty.Action>
+					</Empty>
+				) : (
+					<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
+						<SettingsSection.Card role="list">
+							{passkeys.map((passkey) => (
+								<PasskeyItem key={passkey.id} passkey={passkey} labels={labels} />
+							))}
+						</SettingsSection.Card>
+					</SettingsSection>
+				)}
+			</>
 		);
 	};
 }

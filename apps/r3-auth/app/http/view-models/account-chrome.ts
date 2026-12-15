@@ -18,32 +18,36 @@ export interface AccountChromeInput {
 	current: AccountLayout.Page;
 	/** The page's own heading, and the last breadcrumb segment. */
 	heading: string;
+	/** One sentence under the heading saying what the page is for. */
+	description: string;
 	/** Text for the `<title>` element, which may name the app rather than just the page. */
 	documentTitle: string;
 	/**
-	 * Trail segments between "Account" and this page, for a page nested deeper than the
-	 * navigation goes — the profile edit form sits under the profile view.
+	 * The page this one sits under, for a page nested deeper than the navigation goes —
+	 * the profile edit form sits under the profile view.
 	 */
-	parents?: AccountLayout.Crumb[];
+	parent?: AccountLayout.Parent;
 }
 
 /** Every layout prop but `children`, ready to spread onto the layout. */
-export type AccountChrome = Omit<AccountLayout.Props, "children" | "assets">;
+export type AccountChrome = Omit<AccountLayout.Props, "children" | "assets" | "actions">;
 
 /**
  * Translates the navigation and breadcrumb copy through the request's own translator, and
- * offers the admin link exactly when `ctx.access` opens the admin area. The trail carries
- * only the page's ancestors, since the heading beneath it already names the page.
+ * offers the admin link exactly when `ctx.access` opens the admin area. Only a page with a
+ * parent has a trail, since the navigation already marks where a top-level page sits.
  */
 export function accountChrome(ctx: AppContext, input: AccountChromeInput): AccountChrome {
 	return {
 		documentTitle: input.documentTitle,
 		heading: input.heading,
+		description: input.description,
 		breadcrumbsLabel: ctx.intl.t("account.breadcrumbsLabel"),
-		breadcrumbs: [{ label: ctx.intl.t("account.title") }, ...(input.parents ?? [])],
+		parent: input.parent,
 		current: input.current,
 		isAdmin: ctx.access.can(abilities.admin.access),
 		nav: {
+			brand: ctx.intl.t("account.brand"),
 			label: ctx.intl.t("account.nav.label"),
 			profile: ctx.intl.t("account.nav.items.profile"),
 			sessions: ctx.intl.t("account.nav.items.sessions"),

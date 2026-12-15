@@ -266,50 +266,44 @@ export default {
 	sessions: {
 		title: "Sessions",
 		description:
-			"This is a list of devices that have logged into your account. Revoke any sessions you do not recognize.",
+			"The devices and browsers signed in to your account. Revoke any you do not recognize.",
 		current: "Your current session",
-		lastAccessed: "Last accessed on {$date}",
-		status: {
-			active: "active",
-			stale: "stale",
+		others: {
+			title: "Other sessions",
+			empty: {
+				title: "No other sessions",
+				description: "This is the only place you are signed in.",
+			},
 		},
+		stale: "Inactive",
+		lastAccessed: "Last accessed on {$date}",
+		expires: "Expires on {$date}",
 		actions: {
 			revoke: "Revoke",
 			revokeAll: "Revoke all other sessions",
-			logout: "Logout",
 		},
 		confirm: {
 			cancel: "Cancel",
 			revoke: {
 				title: "Revoke session?",
-				description: "This will log out the device associated with this session.",
-				descriptionCurrent:
-					"This is your current session. Revoking it will log you out immediately.",
+				description: "This signs {$device} out of your account.",
+				descriptionCurrent: "This is the session you are using now. Revoking it signs you out.",
 				confirm: "Revoke session",
 			},
 			revokeAll: {
 				title: "Revoke all other sessions?",
-				description:
-					"This will log out all other devices. Only your current session will remain active.",
+				description: "This signs every other device out. Only your current session stays.",
 				confirm: "Revoke all",
 			},
 		},
 		empty: "No active sessions found.",
+		/** `{$browser}` and `{$os}` are product names, the same in every language. */
+		name: "{$browser} on {$os}",
 		device: {
 			desktop: "Desktop",
 			mobile: "Mobile",
 			tablet: "Tablet",
 			unknown: "Unknown device",
-		},
-		tableLabel: "Active sessions",
-		columns: {
-			device: "Device",
-			ip: "IP address",
-			client: "App",
-			status: "Status",
-			lastAccessed: "Last accessed",
-			expires: "Expires",
-			actions: "Actions",
 		},
 	},
 
@@ -587,7 +581,8 @@ export default {
 	},
 
 	account: {
-		title: "Account",
+		/** The product's name in the account area's top bar. */
+		brand: "Auth by Sergio Xalambrí",
 		breadcrumbsLabel: "Breadcrumb",
 		nav: {
 			label: "Account navigation",
@@ -604,16 +599,13 @@ export default {
 
 	profile: {
 		title: "Profile",
-		description: "Manage your account information",
+		description: "How you appear to the apps you sign in to.",
 		view: {
-			title: "Your Profile",
-			displayName: "Display Name",
-			username: "Username",
 			email: "Email",
-			avatar: "Avatar",
+			/** Badge beside an admin's own name. */
+			admin: "Admin",
 			actions: {
-				edit: "Edit Profile",
-				sessions: "Manage Sessions",
+				edit: "Edit profile",
 			},
 			/**
 			 * The badge beside the address states the verification state; the
@@ -637,14 +629,17 @@ export default {
 			},
 		},
 		edit: {
-			title: "Edit Profile",
-			description: "Update your account information",
-			success: "Profile updated successfully",
+			title: "Edit profile",
+			description: "Apps you sign in to show this name, username and picture.",
 			form: {
-				displayName: { label: "Display Name", placeholder: "John Doe" },
+				displayName: { label: "Display name", placeholder: "John Doe" },
 				username: { label: "Username", placeholder: "johndoe" },
-				avatar: { label: "Avatar URL", placeholder: "https://example.com/avatar.png" },
-				submit: "Save Changes",
+				avatar: {
+					label: "Avatar URL",
+					placeholder: "https://example.com/avatar.png",
+					description: "The web address of a square image.",
+				},
+				submit: "Save changes",
 				cancel: "Cancel",
 			},
 			errors: {
@@ -655,28 +650,24 @@ export default {
 	},
 
 	grants: {
-		title: "Authorized Apps",
-		description:
-			"Apps you have authorized to access your account. You can revoke access at any time.",
-		empty: "No authorized apps found.",
-		authorizedOn: "Authorized on {$date}",
-		tableLabel: "Authorized apps",
-		columns: {
-			app: "App",
-			authorizedOn: "Authorized",
-			actions: "Actions",
+		title: "Authorized apps",
+		description: "Apps that can sign you in with this account. Revoke access at any time.",
+		empty: {
+			title: "No authorized apps yet",
+			description: "Apps you sign in to with this account are listed here.",
 		},
+		authorizedOn: "Authorized on {$date}",
 		cannotRevoke: "Required",
 		actions: {
-			revoke: "Revoke Access",
+			revoke: "Revoke access",
 		},
 		confirm: {
 			cancel: "Cancel",
 			revoke: {
 				title: "Revoke access?",
 				description:
-					"This will revoke {$client}'s access to your account and log you out of that app.",
-				confirm: "Revoke Access",
+					"{$client} loses access to your account and you are signed out of it. It asks for your permission again next time.",
+				confirm: "Revoke access",
 			},
 		},
 	},
@@ -697,15 +688,13 @@ export default {
 		title: "Passkeys",
 		description:
 			"Sign in with your fingerprint, face or device PIN instead of a code. A passkey stays on your device, or syncs through your password manager.",
-		empty: "You have no passkeys yet.",
-		tableLabel: "Passkeys",
-		columns: {
-			name: "Name",
-			added: "Added",
-			lastUsed: "Last used",
-			actions: "Actions",
+		empty: {
+			title: "You have no passkeys yet",
+			description: "Add one to sign in without waiting for a code.",
 		},
-		neverUsed: "Never",
+		addedOn: "Added on {$date}",
+		lastUsedOn: "Last used on {$date}",
+		neverUsed: "Never used",
 		suspended: "Suspended",
 		enrol: {
 			label: "Add a passkey",

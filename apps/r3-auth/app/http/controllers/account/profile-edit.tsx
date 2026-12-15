@@ -57,17 +57,16 @@ function fieldError(issues: ValidationError["issues"], field: string): string | 
 }
 
 /**
- * Renders the edit form.
+ * Renders the edit form. Any issue marks the whole form as refused, so a summary above the
+ * fields points at the ones that say why.
  *
  * @param values - What the fields start with: the stored row, or what was just submitted and refused, so a rejected save keeps the typing.
  * @param issues - Per-field validator messages, empty on a first render.
- * @param error - A failure no single field owns, such as a username already taken.
  */
 function editPage(
 	ctx: AppContext,
 	values: ProfileValues,
 	issues: ValidationError["issues"] = [],
-	error: string | null = null,
 ): Response | Promise<Response> {
 	return ctx.render(
 		<AccountLayout
@@ -76,12 +75,11 @@ function editPage(
 				current: "profile",
 				heading: ctx.intl.t("profile.edit.title"),
 				documentTitle: ctx.intl.t("profile.edit.title"),
-				parents: [{ label: ctx.intl.t("profile.title"), href: routes.account.profile.href() }],
+				description: ctx.intl.t("profile.edit.description"),
+				parent: { label: ctx.intl.t("profile.title"), href: routes.account.profile.href() },
 			})}
 		>
 			<ProfileEditView
-				title={ctx.intl.t("profile.edit.title")}
-				description={ctx.intl.t("profile.edit.description")}
 				fields={{
 					displayName: {
 						label: ctx.intl.t("profile.edit.form.displayName.label"),
@@ -98,6 +96,7 @@ function editPage(
 					avatar: {
 						label: ctx.intl.t("profile.edit.form.avatar.label"),
 						placeholder: ctx.intl.t("profile.edit.form.avatar.placeholder"),
+						description: ctx.intl.t("profile.edit.form.avatar.description"),
 						value: values.avatar,
 						error: fieldError(issues, "avatar"),
 					},
@@ -106,10 +105,10 @@ function editPage(
 					submit: ctx.intl.t("profile.edit.form.submit"),
 					cancel: ctx.intl.t("profile.edit.form.cancel"),
 				}}
-				error={error}
+				error={issues.length > 0 ? ctx.intl.t("profile.edit.errors.invalid") : null}
 			/>
 		</AccountLayout>,
-		{ status: issues.length > 0 || error ? 400 : 200 },
+		{ status: issues.length > 0 ? 400 : 200 },
 	);
 }
 
@@ -142,7 +141,6 @@ export default createController(routes.account.profileEdit, {
 						avatar: readField(ctx.formData, "avatar", subject.avatar),
 					},
 					result.error.issues,
-					ctx.intl.t("profile.edit.errors.invalid"),
 				);
 			}
 
@@ -159,7 +157,9 @@ export default createController(routes.account.profileEdit, {
 					error: error instanceof Error ? error.message : "Unknown error",
 				});
 
-				return editPage(ctx, result.data, [], ctx.intl.t("profile.edit.errors.usernameTaken"));
+				return editPage(ctx, result.data, [
+					{ message: ctx.intl.t("profile.edit.errors.usernameTaken"), path: ["username"] },
+				]);
 			}
 
 			ctx.log.note("profile.updated");

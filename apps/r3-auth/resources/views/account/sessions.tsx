@@ -1,6 +1,7 @@
 /**
- * The active-sessions page: one row per device holding a live refresh token, the
- * current session marked, with revoke controls per row and for every other session.
+ * The active-sessions page: the session this browser is signed in with in a section of its
+ * own, then every other device holding a live refresh token, with a revoke control on each
+ * and one for all the others at once.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,11 +9,9 @@
 
 import type { Handle } from "remix/component";
 
-import { fg } from "@sdxc/u/color";
-import { flex, flexCol, gap, justify } from "@sdxc/u/layout";
-import { nowrap, text } from "@sdxc/u/typography";
-import { AlertDialog, Badge, Button, Card, Form, Text } from "@sdxc/ui";
-import { Empty, Table } from "@sdxc/ui/app";
+import { CircleQuestionMarkIcon, MonitorIcon, SmartphoneIcon, TabletIcon } from "@sdxc/icons";
+import { Badge, Button, Confirm, HeadingScope, Logo } from "@sdxc/ui";
+import { Empty, SettingsSection } from "@sdxc/ui/app";
 
 import type { SessionRow } from "~/app/http/view-models/account-session";
 
@@ -21,13 +20,19 @@ import routes from "~/routes/web";
 /** `id` of the dialog confirming that every other session is revoked. */
 const REVOKE_ALL_DIALOG_ID = "revoke-all-sessions";
 
-/**
- * Prefix for each row's confirmation dialog id, completed with the row's position.
- *
- * The position keeps the refresh token out of the DOM entirely, since only the
- * hidden input inside the form ever carries it.
- */
+/** Prefix for each session's confirmation dialog id, completed with the session's public id. */
 const REVOKE_DIALOG_ID_PREFIX = "revoke-session-";
+
+/** Keeps the dot on the line it ends, so a wrapped list of facts starts each line with a fact. */
+const FACT_SEPARATOR = "\u00a0· ";
+
+/** The picture of each device class. */
+const DEVICE_ICONS = {
+	desktop: MonitorIcon,
+	mobile: SmartphoneIcon,
+	tablet: TabletIcon,
+	unknown: CircleQuestionMarkIcon,
+} satisfies Record<SessionRow["deviceType"], unknown>;
 
 namespace SessionsView {
 	/** Copy for one confirmation dialog. */
@@ -38,50 +43,48 @@ namespace SessionsView {
 		cancel: string;
 	}
 
+	/** One session with its sentences already composed for the reader. */
+	export interface Row {
+		/** The session's public id, the value the revoke form posts back. */
+		id: string;
+		deviceType: SessionRow["deviceType"];
+		/** What the device is recognized by, such as "Safari on iOS". */
+		name: string;
+		/** The app, address and dates of the session, in reading order. */
+		facts: string[];
+		isStale: boolean;
+		confirmation: Confirmation;
+	}
+
 	export interface Props {
-		/** Card heading. */
-		title: string;
-		/** Sentence under the heading. */
-		description: string;
-		/** What the page says when there is no session at all to list. */
-		empty: string;
-		/** Column headers, in the order the table renders them. */
-		columns: {
-			device: string;
-			ip: string;
-			client: string;
-			status: string;
-			lastAccessed: string;
-			expires: string;
-			actions: string;
-		};
-		/** Row labels: the badges, the device names, and the two action captions. */
+		/** The session this request arrived on, or `null` when its row is already gone. */
+		current: Row | null;
+		/** Every other live session, most recently used first. */
+		others: Row[];
 		labels: {
+			/** Heading over the current session. */
 			current: string;
-			active: string;
+			/** Heading over the other ones. */
+			others: string;
+			/** What the page says when there is no session at all to list. */
+			empty: string;
+			/** What the second section says when this is the only session. */
+			noOthers: { title: string; description: string };
+			/** Badge on a session untouched for long enough to look abandoned. */
 			stale: string;
+			/** Accessible names of the device icons. */
 			device: Record<SessionRow["deviceType"], string>;
 			revoke: string;
 			revokeAll: string;
-			/** Accessible name for the table itself. */
-			tableLabel: string;
 		};
-		/** Confirmation copy for revoking one session, one that is the current one, and all. */
-		confirmations: {
-			revoke: Confirmation;
-			revokeCurrent: Confirmation;
-			revokeAll: Confirmation;
-		};
-		/** The sessions to list, most recently used first. */
-		sessions: SessionRow[];
+		/** Confirmation copy for revoking every other session. */
+		revokeAll: Confirmation;
 	}
 }
 
 /**
- * The confirmation dialog for one destructive submission.
- *
- * The confirming control is a real submit button inside a real form, so accepting
- * the dialog posts the intent straight to the server.
+ * The confirmation dialog for one destructive submission. The confirming control submits a
+ * real form, so accepting the dialog posts the intent straight to the server.
  */
 function RevokeDialog(
 	handle: Handle<{
@@ -95,146 +98,136 @@ function RevokeDialog(
 		let { id, copy, intent, sessionId } = handle.props;
 
 		return (
-			<AlertDialog id={id} aria-labelledby={`${id}-title`}>
-				<AlertDialog.Header>
-					<AlertDialog.Title id={`${id}-title`}>{copy.title}</AlertDialog.Title>
-					<AlertDialog.Description>{copy.description}</AlertDialog.Description>
-				</AlertDialog.Header>
-
-				<AlertDialog.Footer>
-					<AlertDialog.Cancel commandfor={id}>{copy.cancel}</AlertDialog.Cancel>
-
-					<Form method="post" action={routes.account.sessions.action.href()}>
-						<input type="hidden" name="intent" value={intent} />
-						{sessionId && <input type="hidden" name="sessionId" value={sessionId} />}
-						<Button type="submit" color="danger">
-							{copy.confirm}
-						</Button>
-					</Form>
-				</AlertDialog.Footer>
-			</AlertDialog>
+			<Confirm id={id} color="danger">
+				<Confirm.Form action={routes.account.sessions.action.href()}>
+					<input type="hidden" name="intent" value={intent} />
+					{sessionId && <input type="hidden" name="sessionId" value={sessionId} />}
+					<Confirm.Header>
+						<Confirm.Title>{copy.title}</Confirm.Title>
+						<Confirm.Description>{copy.description}</Confirm.Description>
+					</Confirm.Header>
+					<Confirm.Footer>
+						<Confirm.Cancel>{copy.cancel}</Confirm.Cancel>
+						<Confirm.Action>{copy.confirm}</Confirm.Action>
+					</Confirm.Footer>
+				</Confirm.Form>
+			</Confirm>
 		);
 	};
 }
 
-/** Renders the signed-in subject's sessions with their per-row and bulk revoke controls. */
-export default function SessionsView(handle: Handle<SessionsView.Props>) {
+/** One session: its device, what is known about it, and the control that ends it. */
+function SessionItem(
+	handle: Handle<{ session: SessionsView.Row; labels: SessionsView.Props["labels"] }>,
+) {
 	return () => {
-		let { title, description, empty, columns, labels, confirmations, sessions } = handle.props;
-		let others = sessions.filter((session) => !session.isCurrent);
+		let { session, labels } = handle.props;
+		let DeviceIcon = DEVICE_ICONS[session.deviceType];
+		let dialogId = `${REVOKE_DIALOG_ID_PREFIX}${session.id}`;
 
 		return (
-			<Card>
-				<Card.Header>
-					<Card.Title>{title}</Card.Title>
-					<Card.Description>{description}</Card.Description>
-				</Card.Header>
+			<SettingsSection.Row layout="action" role="listitem">
+				<SettingsSection.Media>
+					<Logo>
+						<Logo.Fallback>
+							<DeviceIcon size={18} role="img" aria-label={labels.device[session.deviceType]} />
+						</Logo.Fallback>
+					</Logo>
+				</SettingsSection.Media>
+				<SettingsSection.Label>
+					{session.name}{" "}
+					{session.isStale && (
+						<Badge color="neutral" variant="secondary">
+							{labels.stale}
+						</Badge>
+					)}
+				</SettingsSection.Label>
+				<SettingsSection.Help>{session.facts.join(FACT_SEPARATOR)}</SettingsSection.Help>
+				<SettingsSection.Control>
+					<Button
+						commandfor={dialogId}
+						command="show-modal"
+						color="neutral"
+						variant="outline"
+						size="sm"
+					>
+						{labels.revoke}
+					</Button>
+					<RevokeDialog
+						id={dialogId}
+						copy={session.confirmation}
+						intent="revoke"
+						sessionId={session.id}
+					/>
+				</SettingsSection.Control>
+			</SettingsSection.Row>
+		);
+	};
+}
 
-				{sessions.length === 0 ? (
-					<Card.Content>
-						<Empty>
-							<Empty.Description>{empty}</Empty.Description>
-						</Empty>
-					</Card.Content>
-				) : (
-					<Card.Content>
-						<Table.Container>
-							<Table aria-label={labels.tableLabel}>
-								<Table.Header>
-									<Table.Row>
-										<Table.Column>{columns.device}</Table.Column>
-										<Table.Column>{columns.ip}</Table.Column>
-										<Table.Column>{columns.client}</Table.Column>
-										<Table.Column>{columns.status}</Table.Column>
-										<Table.Column>{columns.lastAccessed}</Table.Column>
-										<Table.Column>{columns.expires}</Table.Column>
-										<Table.Column align="end">{columns.actions}</Table.Column>
-									</Table.Row>
-								</Table.Header>
+/** Renders the signed-in subject's sessions with their per-session and bulk revoke controls. */
+export default function SessionsView(handle: Handle<SessionsView.Props>) {
+	return () => {
+		let { current, others, labels, revokeAll } = handle.props;
 
-								<Table.Body>
-									{sessions.map((session, index) => (
-										<Table.Row key={session.id}>
-											<Table.Cell>
-												<div mix={[flex(), flexCol(), gap(1)]}>
-													<Text mix={[fg("neutral.emphasis")]}>
-														{session.browser} · {session.os}
-													</Text>
-													<Text mix={[text("sm"), fg("neutral.muted")]}>
-														{labels.device[session.deviceType]}
-													</Text>
-												</div>
-											</Table.Cell>
+		if (!current && others.length === 0) {
+			return (
+				<Empty kind="first-run">
+					<Empty.Title>{labels.empty}</Empty.Title>
+				</Empty>
+			);
+		}
 
-											<Table.Cell>
-												<Text mix={[text("sm"), fg("neutral.muted")]}>{session.ip ?? "—"}</Text>
-											</Table.Cell>
-
-											<Table.Cell>
-												<Text mix={[text("sm")]}>{session.clientName ?? "—"}</Text>
-											</Table.Cell>
-
-											<Table.Cell>
-												<div mix={[flex(), gap(2)]}>
-													<Badge color={session.isStale ? "neutral" : "success"}>
-														{session.isStale ? labels.stale : labels.active}
-													</Badge>
-													{session.isCurrent && <Badge color="brand">{labels.current}</Badge>}
-												</div>
-											</Table.Cell>
-
-											<Table.Cell mix={[nowrap()]}>
-												<Text mix={[text("sm"), fg("neutral.muted")]}>{session.lastAccessed}</Text>
-											</Table.Cell>
-
-											<Table.Cell mix={[nowrap()]}>
-												<Text mix={[text("sm"), fg("neutral.muted")]}>{session.expires}</Text>
-											</Table.Cell>
-
-											<Table.Cell>
-												<div mix={[flex(), justify("end")]}>
-													<Button
-														commandfor={`${REVOKE_DIALOG_ID_PREFIX}${index}`}
-														command="show-modal"
-														color="danger"
-														variant="outline"
-														size="sm"
-													>
-														{labels.revoke}
-													</Button>
-												</div>
-
-												<RevokeDialog
-													id={`${REVOKE_DIALOG_ID_PREFIX}${index}`}
-													copy={
-														session.isCurrent ? confirmations.revokeCurrent : confirmations.revoke
-													}
-													intent="revoke"
-													sessionId={session.id}
-												/>
-											</Table.Cell>
-										</Table.Row>
-									))}
-								</Table.Body>
-							</Table>
-						</Table.Container>
-					</Card.Content>
+		return (
+			<>
+				{current && (
+					<SettingsSection save="none">
+						<SettingsSection.Header>
+							<SettingsSection.Title>{labels.current}</SettingsSection.Title>
+						</SettingsSection.Header>
+						<SettingsSection.Card role="list">
+							<SessionItem session={current} labels={labels} />
+						</SettingsSection.Card>
+					</SettingsSection>
 				)}
 
-				{others.length > 0 && (
-					<Card.Footer>
-						<Button commandfor={REVOKE_ALL_DIALOG_ID} command="show-modal" color="danger">
-							{labels.revokeAll}
-						</Button>
+				<SettingsSection save="none">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{labels.others}</SettingsSection.Title>
+						{others.length > 0 && (
+							<SettingsSection.Actions>
+								<Button
+									commandfor={REVOKE_ALL_DIALOG_ID}
+									command="show-modal"
+									color="danger"
+									variant="outline"
+									size="sm"
+								>
+									{labels.revokeAll}
+								</Button>
+								<RevokeDialog id={REVOKE_ALL_DIALOG_ID} copy={revokeAll} intent="revoke-all" />
+							</SettingsSection.Actions>
+						)}
+					</SettingsSection.Header>
 
-						<RevokeDialog
-							id={REVOKE_ALL_DIALOG_ID}
-							copy={confirmations.revokeAll}
-							intent="revoke-all"
-						/>
-					</Card.Footer>
-				)}
-			</Card>
+					{others.length === 0 ? (
+						<SettingsSection.Card>
+							<HeadingScope level={3}>
+								<Empty kind="cleared" size="compact">
+									<Empty.Title>{labels.noOthers.title}</Empty.Title>
+									<Empty.Description>{labels.noOthers.description}</Empty.Description>
+								</Empty>
+							</HeadingScope>
+						</SettingsSection.Card>
+					) : (
+						<SettingsSection.Card role="list">
+							{others.map((session) => (
+								<SessionItem key={session.id} session={session} labels={labels} />
+							))}
+						</SettingsSection.Card>
+					)}
+				</SettingsSection>
+			</>
 		);
 	};
 }

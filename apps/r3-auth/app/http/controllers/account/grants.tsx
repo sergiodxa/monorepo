@@ -35,22 +35,18 @@ async function grantsPage(ctx: AppContext): Promise<Response> {
 			{...accountChrome(ctx, {
 				current: "grants",
 				heading: ctx.intl.t("grants.title"),
+				description: ctx.intl.t("grants.description"),
 				documentTitle: ctx.intl.t("grants.title"),
 			})}
 		>
 			<GrantsView
-				title={ctx.intl.t("grants.title")}
-				description={ctx.intl.t("grants.description")}
-				empty={ctx.intl.t("grants.empty")}
-				columns={{
-					app: ctx.intl.t("grants.columns.app"),
-					authorizedOn: ctx.intl.t("grants.columns.authorizedOn"),
-					actions: ctx.intl.t("grants.columns.actions"),
+				empty={{
+					title: ctx.intl.t("grants.empty.title"),
+					description: ctx.intl.t("grants.empty.description"),
 				}}
 				labels={{
 					revoke: ctx.intl.t("grants.actions.revoke"),
 					cannotRevoke: ctx.intl.t("grants.cannotRevoke"),
-					tableLabel: ctx.intl.t("grants.tableLabel"),
 				}}
 				confirm={{
 					title: ctx.intl.t("grants.confirm.revoke.title"),
@@ -61,6 +57,7 @@ async function grantsPage(ctx: AppContext): Promise<Response> {
 					let row = toGrantRow(grant, AUTH_SERVER_CLIENT_ID, ctx.locale);
 					return {
 						...row,
+						authorizedOn: ctx.intl.t("grants.authorizedOn", { date: row.authorizedOn }),
 						confirmDescription: ctx.intl.t("grants.confirm.revoke.description", {
 							client: row.clientName,
 						}),

@@ -57,7 +57,7 @@ describe("GET /account/grants", () => {
 			await app.fetch(new Request(`${ORIGIN}${routes.account.grants.index.href()}`))
 		).text();
 
-		expect(html).toContain("No authorized apps found.");
+		expect(html).toContain("No authorized apps yet");
 	});
 
 	test("names the client, its description, and offers a revoke control", async () => {
