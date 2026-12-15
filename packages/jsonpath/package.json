@@ -18,7 +18,12 @@
 	},
 	"devDependencies": {
 		"@remix-run/data-schema": "1.0.2",
-		"@sdxc/cli": "workspace:*"
+		"@sdxc/bench": "workspace:*",
+		"@sdxc/cli": "workspace:*",
+		"json-p3": "3.1.0",
+		"jsonpath": "1.3.0",
+		"jsonpath-plus": "11.3.0",
+		"jsonpath-rfc9535": "1.3.0"
 	},
 	"peerDependencies": {
 		"@remix-run/data-schema": "^1.0.2",
