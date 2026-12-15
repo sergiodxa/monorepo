@@ -8,11 +8,9 @@
 
 import type { UUID } from "@sdxc/uuid";
 
-import { assertUUID } from "@sdxc/uuid";
-
 import type { Base32 } from "./lib/base32.js";
 
-import { decode, encode } from "./lib/base32.js";
+import { decode, decodeAt, encode, isSuffixAt } from "./lib/base32.js";
 import {
 	EmptyPrefixError,
 	InvalidPrefixError,
@@ -20,7 +18,7 @@ import {
 	MissingSeparatorError,
 	PrefixMismatchError,
 } from "./lib/errors.js";
-import { isValidPrefix } from "./lib/is-valid-prefix.js";
+import { isPrefixAt, isValidPrefix } from "./lib/is-valid-prefix.js";
 
 /** Delimiter between a TypeID prefix and suffix. */
 const SEPARATOR = "_";
@@ -40,6 +38,11 @@ const SUFFIX_LENGTH = 26;
 export class TypeID<const prefix extends string> {
 	#prefix: prefix;
 	#suffix: Base32;
+	/**
+	 * The canonical string once known, `""` until then. Only a suffix already checked is stored
+	 * beside its string, so a non-empty value also vouches for the suffix.
+	 */
+	#text: string;
 
 	/**
 	 * Creates a TypeID from a validated prefix and Base32 suffix.
@@ -56,6 +59,7 @@ export class TypeID<const prefix extends string> {
 		if (!isValidPrefix(prefix)) throw new InvalidPrefixError(prefix);
 		this.#prefix = prefix;
 		this.#suffix = suffix;
+		this.#text = "";
 	}
 
 	/**
@@ -87,18 +91,14 @@ export class TypeID<const prefix extends string> {
 	 * @returns UUID string represented by this TypeID suffix.
 	 * @throws {InvalidBase32CharacterError} If the suffix contains characters outside the TypeID Base32 alphabet.
 	 * @throws {InvalidBase32StringError} If the suffix overflows 128 bits or is not a valid TypeID Base32 value.
-	 * @throws {InvalidUUIDFormatError} If decoded content cannot be represented as a canonical UUID.
-	 * @throws {InvalidUUIDLengthError} If decoded content has an invalid UUID length.
-	 * @throws {InvalidUUIDTypeError} If decoded content is not a string UUID value.
 	 * @example
 	 * let userId = TypeID.fromString("user_01h455vb4pex5vsknk084sn02q");
 	 * userId.toUUID();
 	 * // "8e03978e-40d5-43e8-bc93-6894a57f9324"
 	 */
 	toUUID(): UUID {
-		let decoded = decode(this.suffix);
-		assertUUID(decoded);
-		return decoded;
+		if (this.#text === "") return decode(this.#suffix) as UUID;
+		return decodeAt(this.#suffix, 0) as UUID;
 	}
 
 	/**
@@ -130,9 +130,11 @@ export class TypeID<const prefix extends string> {
 	 * // "user_01h455vb4pex5vsknk084sn02q"
 	 */
 	toString() {
-		let suffix = encode(this.toUUID());
-		if (this.prefix.length === 0) return suffix;
-		return [this.prefix, suffix].join(SEPARATOR);
+		let text = this.#text;
+		if (text !== "") return text;
+		text = join(this.#prefix, encode(this.toUUID()));
+		this.#text = text;
+		return text;
 	}
 
 	/**
@@ -155,6 +157,52 @@ export class TypeID<const prefix extends string> {
 	 * // "user"
 	 */
 	static fromString<const prefix extends string>(value: string, prefix?: prefix): TypeID<prefix> {
+		let separator = value.lastIndexOf(SEPARATOR);
+		let start = separator + 1;
+
+		if (separator === -1) {
+			if (value.length === SUFFIX_LENGTH && isSuffixAt(value, 0)) {
+				return TypeID.#checked("" as prefix, value as Base32, value);
+			}
+		} else if (
+			separator > 0 &&
+			value.length - start === SUFFIX_LENGTH &&
+			isSuffixAt(value, start)
+		) {
+			if (!prefix) {
+				return TypeID.#checked(
+					value.slice(0, separator) as prefix,
+					value.slice(start) as Base32,
+					value,
+				);
+			}
+			if (separator === prefix.length && value.startsWith(prefix)) {
+				return TypeID.#checked(prefix, value.slice(start) as Base32, value);
+			}
+		}
+
+		return TypeID.#reject(value, prefix);
+	}
+
+	/**
+	 * A TypeID whose suffix is already checked and whose canonical string is `text`; the
+	 * constructor still refuses an invalid prefix.
+	 */
+	static #checked<const prefix extends string>(
+		prefix: prefix,
+		suffix: Base32,
+		text: string,
+	): TypeID<prefix> {
+		let value = new TypeID(prefix, suffix);
+		value.#text = text;
+		return value;
+	}
+
+	/**
+	 * Parses a string the fast path refused, checking its parts in their documented order so it
+	 * throws the error the first broken rule earns.
+	 */
+	static #reject<const prefix extends string>(value: string, prefix?: prefix): TypeID<prefix> {
 		let separator = value.lastIndexOf(SEPARATOR);
 
 		if (separator === -1) {
@@ -191,7 +239,7 @@ export class TypeID<const prefix extends string> {
 	 */
 	static fromUUID<const prefix extends string>(prefix: prefix, uuid: UUID) {
 		let suffix = encode(uuid);
-		return new TypeID(prefix, suffix);
+		return TypeID.#checked(prefix, suffix, join(prefix, suffix));
 	}
 
 	/**
@@ -210,6 +258,13 @@ export class TypeID<const prefix extends string> {
 	 * // false
 	 */
 	static isValid<const prefix extends string>(value: string, prefix?: prefix): boolean {
+		if (typeof value === "string" && (prefix === undefined || typeof prefix === "string")) {
+			let separator = value.lastIndexOf(SEPARATOR);
+			if (separator === -1) return value.length === SUFFIX_LENGTH && isSuffixAt(value, 0);
+			if (separator === 0 || value.length - separator - 1 !== SUFFIX_LENGTH) return false;
+			if (prefix && (separator !== prefix.length || !value.startsWith(prefix))) return false;
+			return isSuffixAt(value, separator + 1) && isPrefixAt(value, separator);
+		}
 		try {
 			TypeID.fromString(value, prefix);
 			return true;
@@ -217,6 +272,11 @@ export class TypeID<const prefix extends string> {
 			return false;
 		}
 	}
+}
+
+/** The canonical string of a prefix and a suffix: the suffix alone when the prefix is empty. */
+function join(prefix: string, suffix: string) {
+	return prefix.length === 0 ? suffix : `${prefix}${SEPARATOR}${suffix}`;
 }
 
 /**

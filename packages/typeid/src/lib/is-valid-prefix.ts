@@ -29,19 +29,25 @@ const UNDERSCORE = 95;
  * // true
  */
 export function isValidPrefix(string: string): boolean {
-	if (string.length > MAX_PREFIX_LENGTH) return false;
+	return isPrefixAt(string, string.length);
+}
 
-	let lastPosition = string.length - 1;
+/**
+ * Whether the first `end` characters of `text` are a valid TypeID prefix, so a parser checks the
+ * prefix in place without slicing it out first.
+ */
+export function isPrefixAt(text: string, end: number): boolean {
+	if (end > MAX_PREFIX_LENGTH) return false;
+	if (end === 0) return true;
 
-	for (let index = 0; index < string.length; index += 1) {
-		let code = string.charCodeAt(index);
-		let isLowerAtoZ = code >= LOWER_CASE_A && code <= LOWER_CASE_Z;
-		let isUnderscore = code === UNDERSCORE;
-		let isFirst = index === 0;
-		let isLast = index === lastPosition;
+	let code = text.charCodeAt(0);
+	if (code < LOWER_CASE_A || code > LOWER_CASE_Z) return false;
+	code = text.charCodeAt(end - 1);
+	if (code < LOWER_CASE_A || code > LOWER_CASE_Z) return false;
 
-		if ((isFirst || isLast) && !isLowerAtoZ) return false;
-		if (!(isLowerAtoZ || isUnderscore)) return false;
+	for (let index = 1; index < end - 1; index++) {
+		code = text.charCodeAt(index);
+		if ((code < LOWER_CASE_A || code > LOWER_CASE_Z) && code !== UNDERSCORE) return false;
 	}
 
 	return true;
