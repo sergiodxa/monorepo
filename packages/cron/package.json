@@ -20,9 +20,12 @@
 		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {
+		"@sdxc/bench": "workspace:*",
 		"@sdxc/cli": "workspace:*",
 		"@sdxc/random": "workspace:*",
-		"cron-parser": "^5.10.2"
+		"cron-parser": "5.10.7",
+		"cron-schedule": "8.0.1",
+		"croner": "11.1.0"
 	},
 	"peerDependencies": {
 		"@sdxc/cli": "workspace:*"

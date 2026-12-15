@@ -385,6 +385,39 @@ let runs = schedule
 runs.length; // 120
 ```
 
+## Performance
+
+Parsing, walking and matching schedules against cron-parser, croner and cron-schedule:
+
+- **Parse**: twelve expressions with steps, ranges, lists, names and macros.
+- **Next runs**: the next 20 runs of five parsed schedules (every 15 minutes, weekday mornings, a daily run at 01:30, twice a month, and the 13th or any Friday), in UTC and in New York from before each of 2026's clock changes.
+- **Match**: every minute of New York's 25-hour fall-back day against five schedules.
+- **Parse and next run**: what a scheduled handler does, parsing `*/5 * * * *` and asking for its next run.
+
+Every library answers the same runs and matches as this package on every row, checked before timing. They disagree on a daily run inside a spring-forward gap: this package and cron-parser move 02:30 to 03:30, croner and cron-schedule run at 03:00, so no timed schedule falls in a gap. cron-parser does not match the second pass of a repeated hour, so the matching row has no schedule inside New York's repeated hour. The other libraries take the zone when parsing and this package takes it per query. The occurrence and matching rows repeat ×10 and the last row ×1000. This package and cron-schedule keep the zone offsets they read, so the rows time a warm cache, as a long-running process sees it.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-15, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                                                                   |  @sdxc/cron | cron-parser 5.10.7 | croner 11.1.0 | cron-schedule 8.0.1 |
+| --------------------------------------------------------------------------- | ----------: | -----------------: | ------------: | ------------------: |
+| parse 12 expressions ×100                                                   | 0.49 (0.63) |          7.4 (7.8) |     5.3 (6.1) |           2.5 (2.9) |
+| next 20 runs of 5 schedules in UTC ×10                                      | 0.17 (0.20) |        12.7 (15.2) |    9.7 (10.2) |         0.46 (0.64) |
+| next 20 runs of 5 schedules across DST in America/New_York ×10              | 0.28 (0.30) |      118.5 (125.2) |   21.3 (22.5) |           1.1 (1.3) |
+| match every minute of a DST day against 5 schedules in America/New_York ×10 |   3.0 (3.2) |      107.6 (110.5) |   86.2 (91.8) |       102.5 (103.8) |
+| parse and next run in UTC ×1000                                             | 0.50 (0.70) |         9.5 (10.3) |   17.7 (20.2) |           7.7 (8.6) |
+
+| Node 26.15.0                                                                |  @sdxc/cron | cron-parser 5.10.7 | croner 11.1.0 | cron-schedule 8.0.1 |
+| --------------------------------------------------------------------------- | ----------: | -----------------: | ------------: | ------------------: |
+| parse 12 expressions ×100                                                   | 0.44 (0.48) |        29.0 (30.9) |     8.5 (8.9) |           2.0 (2.6) |
+| next 20 runs of 5 schedules in UTC ×10                                      | 0.15 (0.18) |        13.8 (14.6) |   15.4 (15.6) |         0.97 (1.00) |
+| next 20 runs of 5 schedules across DST in America/New_York ×10              | 0.49 (0.53) |      164.6 (171.0) |   31.0 (32.0) |           2.1 (2.1) |
+| match every minute of a DST day against 5 schedules in America/New_York ×10 |   5.4 (5.5) |      167.9 (171.4) | 133.1 (137.3) |       163.8 (166.9) |
+| parse and next run in UTC ×1000                                             | 0.63 (0.70) |        28.4 (30.8) |   25.3 (25.8) |         11.7 (12.8) |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published,

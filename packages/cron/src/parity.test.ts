@@ -233,6 +233,46 @@ describe("parity through a daylight saving transition", () => {
 			}
 		}
 	});
+
+	test("carries a midnight run out of a skipped midnight", () => {
+		/**
+		 * Cairo starts daylight saving at 00:00, so `@daily` has no wall time to
+		 * fire on 2026-04-24; both libraries carry that run to 01:00, since
+		 * cron-parser 5.10.7 stopped losing the day.
+		 */
+		let timeZone = "Africa/Cairo";
+		let from = "2026-04-22T20:00:00Z";
+		let runs = [
+			"2026-04-22T22:00:00.000Z" /** 00:00 on the 23rd */,
+			"2026-04-23T22:00:00.000Z" /** 01:00 on the 24th, carried out of the gap */,
+			"2026-04-24T21:00:00.000Z" /** 00:00 on the 25th */,
+		];
+
+		expect(ourOccurrences("@daily", timeZone, from, 3)).toEqual(runs);
+		expect(theirOccurrences("@daily", timeZone, from, 3)).toEqual(runs);
+	});
+
+	test("looks back to the same pass of a repeated hour that it looks forward to", () => {
+		/**
+		 * 01:00 happens twice in New York on 2026-11-01. An appointment is kept
+		 * once, so the first pass is the occurrence in both directions, as
+		 * cron-parser also reports it since 5.10.7.
+		 */
+		let schedule = unwrap(Schedule.parse("0 1 * * *"));
+		let timeZone = "America/New_York";
+
+		let ours = schedule.prev({ from: new Date("2026-11-01T08:00:00Z"), timeZone });
+		expect(ours.toISOString()).toBe("2026-11-01T05:00:00.000Z");
+
+		let interval = CronExpressionParser.parse("0 1 * * *", {
+			currentDate: new Date("2026-11-01T08:00:00Z"),
+			tz: timeZone,
+		});
+		expect(interval.prev().toDate().toISOString()).toBe("2026-11-01T05:00:00.000Z");
+		expect(schedule.next({ from: new Date("2026-11-01T04:00:00Z"), timeZone }).toISOString()).toBe(
+			"2026-11-01T05:00:00.000Z",
+		);
+	});
 });
 
 describe("deliberate differences from cron-parser", () => {
@@ -279,51 +319,6 @@ describe("deliberate differences from cron-parser", () => {
 			tz: timeZone,
 		});
 		expect(interval.prev().toDate().toISOString()).toBe("2026-03-01T07:00:00.000Z");
-	});
-
-	test("carries a midnight run out of a skipped midnight, where cron-parser loses a day", () => {
-		/**
-		 * Cairo starts daylight saving at 00:00, so `@daily` has no wall time to
-		 * fire on 2026-04-24 — the same midnight-transition case as above, visible
-		 * only in a zone whose transition lands exactly at midnight.
-		 */
-		let timeZone = "Africa/Cairo";
-		let from = "2026-04-22T20:00:00Z";
-
-		expect(ourOccurrences("@daily", timeZone, from, 3)).toEqual([
-			"2026-04-22T22:00:00.000Z" /** 00:00 on the 23rd */,
-			"2026-04-23T22:00:00.000Z" /** 01:00 on the 24th, carried out of the gap */,
-			"2026-04-24T21:00:00.000Z" /** 00:00 on the 25th */,
-		]);
-		expect(theirOccurrences("@daily", timeZone, from, 3)).toEqual([
-			"2026-04-22T22:00:00.000Z",
-			"2026-04-24T21:00:00.000Z" /** the 24th is missing */,
-			"2026-04-25T21:00:00.000Z",
-		]);
-	});
-
-	test("looks back to the same pass of a repeated hour that it looks forward to", () => {
-		/**
-		 * 01:00 happens twice in New York on 2026-11-01. An appointment is kept
-		 * once, so the first pass is the occurrence in both directions —
-		 * cron-parser reports the first pass forward but the second pass back.
-		 */
-		let schedule = unwrap(Schedule.parse("0 1 * * *"));
-		let timeZone = "America/New_York";
-
-		let ours = schedule.prev({ from: new Date("2026-11-01T08:00:00Z"), timeZone });
-		expect(ours.toISOString()).toBe("2026-11-01T05:00:00.000Z");
-
-		let interval = CronExpressionParser.parse("0 1 * * *", {
-			currentDate: new Date("2026-11-01T08:00:00Z"),
-			tz: timeZone,
-		});
-		expect(interval.prev().toDate().toISOString()).toBe("2026-11-01T06:00:00.000Z");
-
-		/** Ours is the instant `next` also reports, which is the property that matters. */
-		expect(schedule.next({ from: new Date("2026-11-01T04:00:00Z"), timeZone }).toISOString()).toBe(
-			"2026-11-01T05:00:00.000Z",
-		);
 	});
 
 	test("keeps advancing where cron-parser gives up", () => {
