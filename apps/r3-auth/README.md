@@ -194,6 +194,8 @@ discovery.
 | `/authorize/code`          | POST    | Checks the code, creating the subject on first use, then issues a code  |
 | `/authorize/code/cancel`   | POST    | Abandons the address and returns to the first sign-in step              |
 | `/authorize/passkey`       | POST    | Signs in with a passkey assertion, then issues a code                   |
+| `/authorize/passkey/offer` | GET     | Offers a passkey after a code or GitHub sign-in, before answering       |
+| `/authorize/passkey/offer` | POST    | `intent=enrol` or `skip` — either completes the held sign-in            |
 
 ### Account
 

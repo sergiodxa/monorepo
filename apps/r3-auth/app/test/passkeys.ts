@@ -64,3 +64,13 @@ export async function enrolThroughPage(
 		credential: JSON.stringify(credential),
 	});
 }
+
+/**
+ * Answers "Not now" when a sign-in paused on the passkey offer, so a test about the
+ * sign-in itself reads the response the relying party gets. Any other response passes
+ * through untouched.
+ */
+export async function skipPasskeyOffer(app: TestApp, response: Response): Promise<Response> {
+	if (response.headers.get("location") !== routes.passkeyOffer.index.href()) return response;
+	return await postForm(app, routes.passkeyOffer.action.href(), { intent: "skip" });
+}

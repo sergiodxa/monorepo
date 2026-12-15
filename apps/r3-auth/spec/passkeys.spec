@@ -41,6 +41,31 @@ test "POST /authorize/passkey refuses an assertion with no parked authorization 
 	}
 }
 
+# form /authorize/passkey/offer with no sign-in held: refused before anything is read.
+#
+# seeded happy path: after a sign-in by code or GitHub, GET shows the offer, and POST with
+# `intent=enrol` or `intent=skip` answers the authorization request at the client's
+# redirect URI.
+test "GET /authorize/passkey/offer refuses a browser with no sign-in held" {
+	when {
+		let result = http.get "http://localhost:3002/authorize/passkey/offer"
+	}
+	then {
+		expect result.status 400
+		expect result.json.message "Invalid request"
+	}
+}
+
+test "POST /authorize/passkey/offer refuses a browser with no sign-in held" {
+	when {
+		let result = http.post "http://localhost:3002/authorize/passkey/offer"
+	}
+	then {
+		expect result.status 400
+		expect result.json.message "Invalid request"
+	}
+}
+
 # The sign-in page offers a passkey beside the email code.
 test "the sign-in page offers passkey sign-in" {
 	given {

@@ -23,6 +23,7 @@ import type { Fixtures } from "~/app/test/seed";
 
 import emails from "~/app/emails";
 import { createTestApp } from "~/app/test/http";
+import { skipPasskeyOffer } from "~/app/test/passkeys";
 import { authorizeUrl, EMAIL, ORIGIN, PASSWORD, seed, signIn } from "~/app/test/seed";
 import { sessions, subjects } from "~/database/schema";
 import routes from "~/routes/web";
@@ -110,7 +111,10 @@ async function githubSignIn(): Promise<Response> {
 	callback.searchParams.set("code", "gh-code");
 	callback.searchParams.set("state", state);
 
-	return await app.fetch(new Request(callback, { redirect: "manual" }));
+	return await skipPasskeyOffer(
+		app,
+		await app.fetch(new Request(callback, { redirect: "manual" })),
+	);
 }
 
 /**

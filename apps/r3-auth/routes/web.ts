@@ -45,6 +45,12 @@ export default route({
 	/** Signs in with a passkey assertion, completing the request parked by `/authorize`. */
 	passkeySignIn: post("/authorize/passkey"),
 
+	/**
+	 * Offers a passkey after a sign-in by code or GitHub, before the relying party is
+	 * answered: GET shows the offer, POST enrols one or skips, then completes the sign-in.
+	 */
+	passkeyOffer: form("/authorize/passkey/offer"),
+
 	password: {
 		/** GET asks for an address; POST mails a reset link when one belongs to a subject. */
 		forgot: form("/password/forgot"),

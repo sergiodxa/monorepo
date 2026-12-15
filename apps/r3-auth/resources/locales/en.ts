@@ -685,6 +685,14 @@ export default {
 	 * The passkeys page. Removing a passkey never locks anyone out, since an emailed code
 	 * always works, so its confirmation says so instead of warning.
 	 */
+	passkeyOffer: {
+		title: "Sign in faster next time",
+		description:
+			"Add a passkey and sign in with your fingerprint, face or device PIN, with no code to wait for.",
+		enrol: "Add a passkey",
+		skip: "Not now",
+	},
+
 	passkeys: {
 		title: "Passkeys",
 		description:

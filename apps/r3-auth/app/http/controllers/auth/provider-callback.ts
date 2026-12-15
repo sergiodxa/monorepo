@@ -13,7 +13,8 @@ import { isFailure } from "@sdxc/result";
 import { createAction } from "remix/router";
 
 import { getAuthz } from "~/app/http/middleware/session";
-import { authorizationError, completeSubjectSignIn } from "~/app/http/responses/subject-sign-in";
+import { completeSignInOfferingPasskey } from "~/app/http/responses/passkey-offer";
+import { authorizationError } from "~/app/http/responses/subject-sign-in";
 import { finishGitHubLogin, resolveGitHubSubject } from "~/app/services/github-login";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import routes from "~/routes/web";
@@ -52,5 +53,5 @@ export default createAction(routes.auth.providerCallback, async (ctx) => {
 		return await authorizationError(ctx, authz, subject.error);
 	}
 
-	return await completeSubjectSignIn(ctx, authz, subject.data);
+	return await completeSignInOfferingPasskey(ctx, authz, subject.data);
 });

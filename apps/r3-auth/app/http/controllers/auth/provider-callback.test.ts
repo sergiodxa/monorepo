@@ -21,6 +21,7 @@ import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
 import { withLog } from "~/app/test/logs";
+import { skipPasskeyOffer } from "~/app/test/passkeys";
 import { authorizeUrl, ORIGIN, REDIRECT_URI, seed } from "~/app/test/seed";
 import { connections, subjects } from "~/database/schema";
 import routes from "~/routes/web";
@@ -124,7 +125,7 @@ async function finishFlow(params: Record<string, string>): Promise<Response> {
 	let url = new URL(routes.auth.providerCallback.href({ provider: "github" }), ORIGIN);
 	for (let [key, value] of Object.entries(params)) url.searchParams.set(key, value);
 
-	return await app.fetch(new Request(url, { redirect: "manual" }));
+	return await skipPasskeyOffer(app, await app.fetch(new Request(url, { redirect: "manual" })));
 }
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));

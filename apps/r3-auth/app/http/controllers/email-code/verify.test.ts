@@ -13,6 +13,7 @@ import type { TestApp } from "~/app/test/http";
 import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
+import { skipPasskeyOffer } from "~/app/test/passkeys";
 import { authorizeUrl, EMAIL, exchangeCode, ORIGIN, REDIRECT_URI, seed } from "~/app/test/seed";
 import en from "~/resources/locales/en";
 import routes from "~/routes/web";
@@ -50,9 +51,9 @@ async function requestCode(email: string): Promise<Response> {
 	return await post(routes.emailCode.request.href(), { email });
 }
 
-/** Types a code into the code step. */
+/** Types a code into the code step, passing over the passkey offer a right one leads to. */
 async function submitCode(code: string): Promise<Response> {
-	return await post(routes.emailCode.verify.action.href(), { code });
+	return await skipPasskeyOffer(app, await post(routes.emailCode.verify.action.href(), { code }));
 }
 
 /** The six-digit code in the latest message to an address, failing when none was sent. */

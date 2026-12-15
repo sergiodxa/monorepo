@@ -35,6 +35,7 @@ enum SESSION_KEYS {
 	EMAIL_CODE = "emailCode",
 	PASSKEY_REGISTRATION = "passkeyRegistration",
 	PASSKEY_AUTHENTICATION = "passkeyAuthentication",
+	PASSKEY_OFFER = "passkeyOffer",
 }
 
 /** Response modes an authorization request may ask its answer to be delivered in. */
@@ -162,9 +163,13 @@ export function getAuthz(): AuthzState | null {
 	return candidate as AuthzState;
 }
 
-/** Parks an authorization request for the login flow that is about to run. */
+/**
+ * Parks an authorization request for the login flow that is about to run. A sign-in still
+ * held for the passkey offer is dropped, so it only ever answers the request it proved.
+ */
 export function setAuthz(authz: AuthzState): void {
 	readSession().set(SESSION_KEYS.AUTHZ, authz);
+	readSession().unset(SESSION_KEYS.PASSKEY_OFFER);
 }
 
 /** Clears the parked authorization request once it has been answered. */
@@ -248,4 +253,36 @@ export function takePasskeyChallenge(ceremony: PasskeyCeremony): PasskeyChalleng
 		return null;
 	}
 	return candidate as PasskeyChallengeState;
+}
+
+/**
+ * A sign-in proved by code or GitHub and held back to offer a passkey before the relying
+ * party is answered. Only this browser's server-side session carries it, so the subject it
+ * names is one this browser just proved.
+ */
+export interface PasskeyOfferState {
+	subjectId: string;
+	issuedAt: number;
+}
+
+/** The sign-in this browser is being offered a passkey for, or `null` when there is none. */
+export function getPasskeyOffer(): PasskeyOfferState | null {
+	let value: unknown = readSession().get(SESSION_KEYS.PASSKEY_OFFER);
+	if (typeof value !== "object" || value === null) return null;
+
+	let candidate = value as Partial<PasskeyOfferState>;
+	if (typeof candidate.subjectId !== "string" || typeof candidate.issuedAt !== "number") {
+		return null;
+	}
+	return candidate as PasskeyOfferState;
+}
+
+/** Holds a proved sign-in back while this browser is offered a passkey. */
+export function setPasskeyOffer(state: PasskeyOfferState): void {
+	readSession().set(SESSION_KEYS.PASSKEY_OFFER, state);
+}
+
+/** Forgets the held sign-in, once the offer is answered either way. */
+export function unsetPasskeyOffer(): void {
+	readSession().unset(SESSION_KEYS.PASSKEY_OFFER);
 }

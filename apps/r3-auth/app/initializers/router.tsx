@@ -183,6 +183,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/passkey-sign-in")),
 	);
 	router.map(
+		routes.passkeyOffer,
+		lazy(() => import("~/app/http/controllers/passkey-offer")),
+	);
+	router.map(
 		routes.verifyEmail,
 		lazy(() => import("~/app/http/controllers/verify-email")),
 	);
