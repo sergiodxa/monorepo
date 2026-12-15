@@ -36,7 +36,9 @@ Add `"@sdxc/bench": "workspace:*"` to the package's `devDependencies` and run `b
 - Add each as an exact-pinned devDependency, from the package directory:
   `bun add -d --exact <rival>`. The table labels each column with the installed version. A
   rival that ships no types gets a `declare module "<rival>"` file in `bench/` covering only the
-  calls the suite makes.
+  calls the suite makes. A rival the package already lists (for parity tests) moves to its
+  latest version, so rerun the package's tests: assertions about the rival's old answers can
+  fail where a release fixed them.
 - A rival whose `main` is a UMD build that `require`s its own files by relative path
   (jsonc-parser) loads in the Bun bundle and fails in the Node one with `Cannot find module`.
   Import its ESM build by path instead (`jsonc-parser/lib/esm/main.js`, from its `module`
@@ -50,6 +52,9 @@ Add `"@sdxc/bench": "workspace:*"` to the package's `devDependencies` and run `b
 - Where the libraries differ in a way that matters (a validator that accepts uppercase, a
   library that only writes GIF), say so in the README's prose, and pick inputs every library
   answers the same way.
+- A library that caches what it computed for an input (cron-schedule keeps zone offsets by
+  exact instant) answers the runner's repeated calls from that cache. Say in the README that
+  the rows time a warm cache, as a long-running process sees it.
 
 ## `bench/cases.ts`
 
@@ -224,6 +229,12 @@ rerun the command.
    faster than `+` with a variable operand, and `x !== 0 || 1 / x > 0` tells `-0` apart faster
    than `Object.is`. V8 keeps a typed array of up to 64 bytes on the heap, so a
    `slice` past that size pays for a backing store of its own.
+   In date work, `Intl.DateTimeFormat#formatToParts` on every wall-clock read is usually the
+   whole cost. Read a zone's offset once per hour and keep it (no zone moves its clock twice
+   within an hour, so equal offsets at both ends hold throughout); locate a change inside an
+   hour by bisecting whole seconds; then read wall clocks with arithmetic. Check the result
+   against the `Intl` answer in every zone `Intl.supportedValuesOf("timeZone")` lists, on Node
+   and Bun.
 4. **Try a native tool** where a runtime has one for the same job (`node:zlib`, `node:crypto`,
    `crypto.randomUUID()`, a `Bun.*` API), as a `#platform/*` variant following
    [Platform Variants](./platform-variants.md). Keep it only when it measurably wins and its
