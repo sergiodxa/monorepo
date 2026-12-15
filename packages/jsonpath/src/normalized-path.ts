@@ -38,6 +38,7 @@ export function normalizedPath(location: readonly (string | number)[]): string {
 
 /** A member name with the characters a single-quoted normalized name cannot hold escaped. */
 function escapeName(name: string): string {
+	if (!needsEscape(name)) return name;
 	let out = "";
 	for (let char of name) {
 		let code = char.codePointAt(0) as number;
@@ -47,4 +48,13 @@ function escapeName(name: string): string {
 		else out += char;
 	}
 	return out;
+}
+
+/** Whether a name holds `'`, `\` or a control character, the only ones written escaped. */
+function needsEscape(name: string): boolean {
+	for (let index = 0; index < name.length; index++) {
+		let code = name.charCodeAt(index);
+		if (code < 0x20 || code === 0x27 || code === 0x5c) return true;
+	}
+	return false;
 }

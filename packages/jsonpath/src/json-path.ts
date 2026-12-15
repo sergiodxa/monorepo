@@ -9,32 +9,25 @@ import type { Result } from "@sdxc/result";
 
 import { isFailure, success } from "@sdxc/result";
 
-import type { JSONValue, Query } from "./ast.js";
+import type { JSONValue } from "./ast.js";
 import type { JsonPathSyntaxError } from "./error.js";
+import type { JsonPathNode, Plan } from "./evaluate.js";
 
-import { evaluate } from "./evaluate.js";
-import { normalizedPath } from "./normalized-path.js";
+import { plan, selectNodes, selectValues } from "./evaluate.js";
 import { parseQuery } from "./parse.js";
 
-/** One selected value and where it sits in the document. */
-export interface JsonPathNode {
-	value: JSONValue;
-	/** Member names and array indexes from the root, ready for a JSON Pointer. */
-	location: (string | number)[];
-	/** The normalized path, such as `$['store']['book'][0]`. */
-	path: string;
-}
+export type { JsonPathNode } from "./evaluate.js";
 
 /** A well-formed, well-typed query; its construction is the only place a query can fail. */
 export class JSONPath {
 	/** The query text it was parsed from. */
 	readonly source: string;
 
-	readonly #query: Query;
+	readonly #plan: Plan;
 
-	private constructor(source: string, query: Query) {
+	private constructor(source: string, planned: Plan) {
 		this.source = source;
-		this.#query = query;
+		this.#plan = planned;
 	}
 
 	/**
@@ -48,7 +41,7 @@ export class JSONPath {
 	static parse(source: string): Result<JSONPath, JsonPathSyntaxError> {
 		let query = parseQuery(source);
 		if (isFailure(query)) return query;
-		return success(new JSONPath(source, query.data));
+		return success(new JSONPath(source, plan(query.data)));
 	}
 
 	/**
@@ -58,11 +51,7 @@ export class JSONPath {
 	 * @param document - The JSON value `$` names.
 	 */
 	select(document: JSONValue): JsonPathNode[] {
-		return evaluate(this.#query, document, document).map(({ value, location }) => ({
-			value,
-			location,
-			path: normalizedPath(location),
-		}));
+		return selectNodes(this.#plan, document);
 	}
 
 	/**
@@ -71,7 +60,7 @@ export class JSONPath {
 	 * @param document - The JSON value `$` names.
 	 */
 	values(document: JSONValue): JSONValue[] {
-		return evaluate(this.#query, document, document).map((node) => node.value);
+		return selectValues(this.#plan, document);
 	}
 }
 
