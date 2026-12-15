@@ -146,7 +146,7 @@ export async function createSignature(
 export async function checkSignature(
 	signature: SignaturePacket,
 	key: KeyPacket,
-	data: Bytes,
+	data: Uint8Array,
 ): Promise<Result<true, OpenPgpError>> {
 	let invalid = (message: string) => failure(new OpenPgpError("invalid-signature", message));
 	let hash = hashById(signature.hash);

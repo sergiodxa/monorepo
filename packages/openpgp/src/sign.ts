@@ -326,7 +326,7 @@ function candidatesFor(
 async function verifyPackets(
 	signatureBytes: Bytes,
 	keys: PublicKey[],
-	dataFor: (type: number) => Bytes | undefined,
+	dataFor: (type: number) => Uint8Array | undefined,
 ): Promise<Result<VerifiedSignature, OpenPgpError>> {
 	let packets = readPackets(signatureBytes);
 	if (isFailure(packets)) return packets;
@@ -450,10 +450,12 @@ export async function verifyDetached(
 		signatureBytes = block.data.data;
 	} else signatureBytes = Uint8Array.from(signature);
 
-	let bytes = typeof data === "string" ? utf8(data) : Uint8Array.from(data);
-	let text = canonicalText(readUtf8(bytes));
+	let bytes = typeof data === "string" ? utf8(data) : data;
+	let text: Bytes | undefined;
 	return await verifyPackets(signatureBytes, [keys].flat(), (type) => {
 		if (type === SIGNATURE_TYPE.binary) return bytes;
-		return type === SIGNATURE_TYPE.text ? text : undefined;
+		if (type !== SIGNATURE_TYPE.text) return undefined;
+		text ??= canonicalText(readUtf8(bytes));
+		return text;
 	});
 }
