@@ -183,7 +183,10 @@ rerun the command.
 1. **Measure first** with `bun run bench --only <name> --check` on both runtimes, and keep the
    numbers: every commit body quotes before and after. While changing a hot path, rerun only its
    rows with `--case` and `--library` (see [Running](#running)) against the fastest rival, and
-   run the full suite again for the after numbers.
+   run the full suite again for the after numbers. When the suite changed while you iterated
+   (bigger inputs, a ×N repeat), take the before numbers again on the final suite: write the
+   original files back with `git show HEAD:<path> > <path>`, run with `--library "@sdxc/<name>"`,
+   and restore your copies, so each commit compares one suite with itself.
 2. **Pin behavior before touching a hot path.** Add tests that hold the current output on the
    inputs the change touches (every character position of a validator, every branch of a
    parser), so the fast version must answer exactly as the slow one did.
