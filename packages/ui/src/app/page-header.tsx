@@ -466,7 +466,8 @@ PageHeader.Description = function PageHeaderDescription(
 
 /**
  * The actions at the end of the title's row, wrapping and aligned to the end when they run
- * out of room, drawn in the order written.
+ * out of room, drawn in the order written. Under 25rem they follow the description, starting
+ * on the title's edge.
  *
  * @param handle Runtime handle carrying the group's props.
  * @returns The render function producing the actions.
@@ -495,7 +496,7 @@ PageHeader.Actions = function PageHeaderActions(handle: Handle<PageHeader.Action
 							marginInlineStart: "1rem",
 							maxInlineSize: "100%",
 						}),
-						when(STACKED, raw({ marginInlineStart: "0" })),
+						when(STACKED, raw({ marginInlineStart: "0", justifyContent: "flex-start" })),
 					],
 					mix,
 				)}

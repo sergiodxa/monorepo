@@ -278,6 +278,25 @@ describe("PageHeader", () => {
 		});
 	}
 
+	test("starts actions that follow the description on the title's edge", () => {
+		mountHeader("360px", {
+			title: "Articles",
+			description: "Everything published on the blog, newest first.",
+			status: undefined,
+			actions: <button type="button">New article</button>,
+			tabs: [],
+		});
+		let title = document.querySelector("h1")!.getBoundingClientRect();
+		let description = document
+			.querySelector('[data-slot="page-header-description"]')!
+			.getBoundingClientRect();
+		let action = document
+			.querySelector('[data-slot="page-header-actions"] button')!
+			.getBoundingClientRect();
+		expect(action.top).toBeGreaterThanOrEqual(description.bottom);
+		expect(Math.abs(action.left - title.left)).toBeLessThan(1);
+	});
+
 	test("shows the trail on a wide pane and the parent link only on a narrow one", () => {
 		mountHeader("60rem");
 		expect(shown('[data-slot="page-header-crumbs"]')).toBe(true);
