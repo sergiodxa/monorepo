@@ -14,6 +14,13 @@
 			"bun": "./src/platform/v4.web.ts",
 			"node": "./src/platform/v4.node.ts",
 			"default": "./src/platform/v4.web.ts"
+		},
+		"#platform/v7": {
+			"workerd": "./src/platform/v7.web.ts",
+			"browser": "./src/platform/v7.web.ts",
+			"bun": "./src/platform/v7.web.ts",
+			"node": "./src/platform/v7.node.ts",
+			"default": "./src/platform/v7.web.ts"
 		}
 	},
 	"exports": {

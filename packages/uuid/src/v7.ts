@@ -7,7 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { BYTE_HEX, ENTROPY, take } from "./lib/entropy.js";
+import platform from "#platform/v7";
+
+import { ENTROPY, take } from "./lib/entropy.js";
 
 import type { UUID } from "./index.js";
 
@@ -36,22 +38,7 @@ export function generateUUID(): UUID {
 	advance(Date.now());
 
 	let at = take(8);
-	let bytes = ENTROPY.bytes;
-	let counter = CLOCK.counter;
-
-	return (CLOCK.prefix +
-		BYTE_HEX[0x70 | (counter >> 8)]! +
-		BYTE_HEX[counter & 0xff]! +
-		"-" +
-		BYTE_HEX[0x80 | (bytes[at]! & 0x3f)]! +
-		BYTE_HEX[bytes[at + 1]!]! +
-		"-" +
-		BYTE_HEX[bytes[at + 2]!]! +
-		BYTE_HEX[bytes[at + 3]!]! +
-		BYTE_HEX[bytes[at + 4]!]! +
-		BYTE_HEX[bytes[at + 5]!]! +
-		BYTE_HEX[bytes[at + 6]!]! +
-		BYTE_HEX[bytes[at + 7]!]!) as UUID;
+	return platform.write(CLOCK.prefix, CLOCK.counter, ENTROPY.bytes, at) as UUID;
 }
 
 /**
