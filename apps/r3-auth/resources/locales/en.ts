@@ -591,7 +591,7 @@ export default {
 				sessions: "Sessions",
 				grants: "Apps",
 				passkeys: "Passkeys",
-				admin: "Admin Panel",
+				admin: "Admin",
 				logout: "Logout",
 			},
 		},
