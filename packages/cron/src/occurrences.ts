@@ -8,10 +8,10 @@
  */
 
 import type { CronFieldSet } from "./fields.js";
-import type { WallClock, ZonedParts } from "./time-zone.js";
+import type { WallClock, ZoneClock, ZonedParts } from "./time-zone.js";
 
 import { daysInMonth, weekdayOf } from "./calendar.js";
-import { instantFromWallClock, offsetAt, zonedPartsOf } from "./time-zone.js";
+import { zoneClock } from "./time-zone.js";
 
 /**
  * How far the calendar walk may reach before giving up. Eight years is the widest
@@ -29,8 +29,8 @@ const MAX_ITERATIONS = 200_000;
 /** One minute in milliseconds, the resolution every cron occurrence lands on. */
 const MINUTE_MS = 60_000;
 
-/** How many hours a day can hold, the size of an unrestricted hour field. */
-const HOURS_PER_DAY = 24;
+/** Every hour of the day as bits, the mask of an hour field that admits all 24. */
+const ALL_HOURS = 0xff_ffff;
 
 /**
  * Whether a date is one the schedule fires on, applying the rule that makes cron
@@ -45,15 +45,83 @@ const HOURS_PER_DAY = 24;
  * // "0 0 13 * 5" fires on the 13th of a month and on every Friday.
  */
 export function matchesDate(fields: CronFieldSet, wall: WallClock): boolean {
-	if (!fields.months.includes(wall.month)) return false;
+	if ((fields.monthMask & (1 << (wall.month - 1))) === 0) return false;
 
-	let dayMatches = fields.daysOfMonth.includes(wall.day);
-	let weekdayMatches = fields.daysOfWeek.includes(weekdayOf(wall.year, wall.month, wall.day));
+	let dayMatches = (fields.dayOfMonthMask & (1 << (wall.day - 1))) !== 0;
+	if (!fields.dayOfWeekRestricted) return dayMatches;
+	if (dayMatches && fields.dayOfMonthRestricted) return true;
+	if (!dayMatches && !fields.dayOfMonthRestricted) return false;
+	return (fields.dayOfWeekMask & (1 << weekdayOf(wall.year, wall.month, wall.day))) !== 0;
+}
 
-	if (fields.dayOfMonthRestricted && fields.dayOfWeekRestricted) {
-		return dayMatches || weekdayMatches;
+/**
+ * Whether the schedule names a minute of the hour.
+ *
+ * @param fields - The parsed schedule.
+ * @param minute - Minute of the hour, 0-59.
+ * @returns `true` when the minute field admits it.
+ */
+function allowsMinute(fields: CronFieldSet, minute: number): boolean {
+	if (minute < 30) return (fields.minuteMaskLow & (1 << minute)) !== 0;
+	return (fields.minuteMaskHigh & (1 << (minute - 30))) !== 0;
+}
+
+/**
+ * The lowest set bit of a mask at or above a bit.
+ *
+ * @param mask - Bits of allowed values.
+ * @param bit - Inclusive lower bound, 0-30.
+ * @returns The bit, or `-1` when none is set from there up.
+ */
+function lowestFrom(mask: number, bit: number): number {
+	let rest = mask & (-1 << bit);
+	return rest === 0 ? -1 : 31 - Math.clz32(rest & -rest);
+}
+
+/**
+ * The highest set bit of a mask at or below a bit.
+ *
+ * @param mask - Bits of allowed values.
+ * @param bit - Inclusive upper bound, 0-29.
+ * @returns The bit, or `-1` when none is set from there down.
+ */
+function highestUpTo(mask: number, bit: number): number {
+	let rest = mask & ((2 << bit) - 1);
+	return rest === 0 ? -1 : 31 - Math.clz32(rest);
+}
+
+/**
+ * Smallest minute the schedule names at or after a bound.
+ *
+ * @param fields - The parsed schedule.
+ * @param bound - Inclusive lower bound, 0-59.
+ * @returns The minute, or `-1` when the hour has none left.
+ */
+function firstMinuteFrom(fields: CronFieldSet, bound: number): number {
+	if (bound < 30) {
+		let low = lowestFrom(fields.minuteMaskLow, bound);
+		if (low !== -1) return low;
+		let high = lowestFrom(fields.minuteMaskHigh, 0);
+		return high === -1 ? -1 : high + 30;
 	}
-	return dayMatches && weekdayMatches;
+	let high = lowestFrom(fields.minuteMaskHigh, bound - 30);
+	return high === -1 ? -1 : high + 30;
+}
+
+/**
+ * Largest minute the schedule names at or before a bound.
+ *
+ * @param fields - The parsed schedule.
+ * @param bound - Inclusive upper bound, 0-59.
+ * @returns The minute, or `-1` when the hour has none before it.
+ */
+function lastMinuteUpTo(fields: CronFieldSet, bound: number): number {
+	if (bound >= 30) {
+		let high = highestUpTo(fields.minuteMaskHigh, bound - 30);
+		if (high !== -1) return high + 30;
+		return highestUpTo(fields.minuteMaskLow, 29);
+	}
+	return highestUpTo(fields.minuteMaskLow, bound);
 }
 
 /**
@@ -67,11 +135,22 @@ export function matchesDate(fields: CronFieldSet, wall: WallClock): boolean {
  * @returns `true` when every field matches, `false` for an unknown zone.
  */
 export function matchesInstant(fields: CronFieldSet, instant: number, timeZone: string): boolean {
-	let parts = zonedPartsOf(instant, timeZone);
-	if (parts === null) return false;
-	if (!fields.minutes.includes(parts.minute)) return false;
-	if (!fields.hours.includes(parts.hour)) return false;
+	let clock = zoneClock(timeZone);
+	if (clock === null || !Number.isFinite(instant)) return false;
+	let parts = emptyParts();
+	clock.read(instant, parts);
+	if (!allowsMinute(fields, parts.minute)) return false;
+	if ((fields.hourMask & (1 << parts.hour)) === 0) return false;
 	return matchesDate(fields, parts);
+}
+
+/**
+ * A wall clock to read instants into, its fields overwritten by every read.
+ *
+ * @returns Zeroed fields, every one a small integer from the start.
+ */
+function emptyParts(): ZonedParts {
+	return { year: 0, month: 0, day: 0, hour: 0, minute: 0, second: 0 };
 }
 
 /**
@@ -83,7 +162,7 @@ export function matchesInstant(fields: CronFieldSet, instant: number, timeZone: 
  * @returns `true` when the hour field admits all 24 hours.
  */
 function followsAbsoluteTime(fields: CronFieldSet): boolean {
-	return fields.hours.length === HOURS_PER_DAY;
+	return fields.hourMask === ALL_HOURS;
 }
 
 /**
@@ -103,8 +182,10 @@ export function nextOccurrence(
 	from: number,
 	timeZone: string,
 ): number | null {
-	if (followsAbsoluteTime(fields)) return nextByMinute(fields, from, timeZone);
-	return nextByWallClock(fields, from, timeZone);
+	let clock = zoneClock(timeZone);
+	if (clock === null || !Number.isFinite(from)) return null;
+	if (followsAbsoluteTime(fields)) return nextByMinute(fields, from, clock);
+	return nextByWallClock(fields, from, clock);
 }
 
 /**
@@ -122,76 +203,103 @@ export function previousOccurrence(
 	from: number,
 	timeZone: string,
 ): number | null {
-	if (followsAbsoluteTime(fields)) return previousByMinute(fields, from, timeZone);
-	return previousByWallClock(fields, from, timeZone);
+	let clock = zoneClock(timeZone);
+	if (clock === null || !Number.isFinite(from)) return null;
+	if (followsAbsoluteTime(fields)) return previousByMinute(fields, from, clock);
+	return previousByWallClock(fields, from, clock);
 }
 
 /**
  * Walk absolute time forward a minute at a time, skipping whole days the schedule
- * cannot fire on. A schedule reaching here fires at least once an hour, so a matching
- * day yields a match within an hour of stepping.
+ * cannot fire on and, while the offset holds, the minutes up to the next one it names.
+ * A schedule reaching here fires at least once an hour, so a matching day yields soon.
  *
  * @param fields - The parsed schedule.
  * @param from - Milliseconds since the epoch, exclusive.
- * @param timeZone - IANA time zone name.
+ * @param clock - The zone's clock.
  * @returns The occurrence, or `null` when nothing matches inside the horizon.
  */
-function nextByMinute(fields: CronFieldSet, from: number, timeZone: string): number | null {
-	let start = zonedPartsOf(from, timeZone);
-	if (start === null) return null;
+function nextByMinute(fields: CronFieldSet, from: number, clock: ZoneClock): number | null {
+	let parts = emptyParts();
+	clock.read(from, parts);
 
-	let horizon = start.year + MAX_SEARCH_YEARS;
+	let horizon = parts.year + MAX_SEARCH_YEARS;
 	let cursor = Math.floor(from / MINUTE_MS) * MINUTE_MS + MINUTE_MS;
 
 	for (let turn = 0; turn < MAX_ITERATIONS; turn++) {
-		let parts = zonedPartsOf(cursor, timeZone);
-		if (parts === null) return null;
+		clock.read(cursor, parts);
 		if (parts.year > horizon) return null;
 
 		if (!matchesDate(fields, parts)) {
-			let jump = startOfNextMatchingDay(fields, parts, timeZone, horizon);
+			let jump = startOfNextMatchingDay(fields, parts, clock, horizon);
 			if (jump === null) return null;
 			cursor = Math.max(jump, cursor + MINUTE_MS);
 			continue;
 		}
 
-		if (fields.minutes.includes(parts.minute)) return cursor;
-		cursor += MINUTE_MS;
+		let minute = firstMinuteFrom(fields, parts.minute);
+		if (minute === parts.minute) return cursor;
+		cursor += skippableMinutes(
+			clock,
+			cursor,
+			minute === -1 ? 60 - parts.minute : minute - parts.minute,
+		);
 	}
 
 	return null;
 }
 
 /**
+ * How many minutes a walk may move at once: all of them when the offset at both ends is
+ * the same, since no zone changes its clock twice within an hour, so every wall minute
+ * between reads one after the other; one minute when the clock moves in between.
+ *
+ * @param clock - The zone's clock.
+ * @param cursor - Where the walk stands.
+ * @param minutes - How many minutes away the next candidate is, 1-60 either way.
+ * @returns Milliseconds to move, signed like `minutes`.
+ */
+function skippableMinutes(clock: ZoneClock, cursor: number, minutes: number): number {
+	let step = minutes * MINUTE_MS;
+	if (minutes === 1 || minutes === -1) return step;
+	if (clock.offset(cursor + step) === clock.offset(cursor)) return step;
+	return minutes > 0 ? MINUTE_MS : -MINUTE_MS;
+}
+
+/**
  * Walk absolute time backward a minute at a time, skipping whole days the schedule
- * cannot fire on.
+ * cannot fire on and, while the offset holds, the minutes back to the last one it names.
  *
  * @param fields - The parsed schedule.
  * @param from - Milliseconds since the epoch, exclusive.
- * @param timeZone - IANA time zone name.
+ * @param clock - The zone's clock.
  * @returns The occurrence, or `null` when nothing matches inside the horizon.
  */
-function previousByMinute(fields: CronFieldSet, from: number, timeZone: string): number | null {
-	let start = zonedPartsOf(from, timeZone);
-	if (start === null) return null;
+function previousByMinute(fields: CronFieldSet, from: number, clock: ZoneClock): number | null {
+	let parts = emptyParts();
+	clock.read(from, parts);
 
-	let horizon = start.year - MAX_SEARCH_YEARS;
+	let horizon = parts.year - MAX_SEARCH_YEARS;
 	let cursor = Math.ceil(from / MINUTE_MS) * MINUTE_MS - MINUTE_MS;
 
 	for (let turn = 0; turn < MAX_ITERATIONS; turn++) {
-		let parts = zonedPartsOf(cursor, timeZone);
-		if (parts === null) return null;
+		clock.read(cursor, parts);
 		if (parts.year < horizon) return null;
 
 		if (!matchesDate(fields, parts)) {
-			let jump = endOfPreviousMatchingDay(fields, parts, timeZone, horizon);
+			let jump = endOfPreviousMatchingDay(fields, parts, clock, horizon);
 			if (jump === null) return null;
 			cursor = Math.min(jump, cursor - MINUTE_MS);
 			continue;
 		}
 
-		if (fields.minutes.includes(parts.minute)) return cursor;
-		cursor -= MINUTE_MS;
+		let minute = lastMinuteUpTo(fields, parts.minute);
+		if (minute === parts.minute) return cursor;
+		cursor += skippableMinutes(
+			clock,
+			cursor,
+			minute === -1 ? -1 - parts.minute : minute - parts.minute,
+		);
 	}
 
 	return null;
@@ -203,24 +311,24 @@ function previousByMinute(fields: CronFieldSet, from: number, timeZone: string):
  *
  * @param fields - The parsed schedule.
  * @param from - Wall-clock fields of where the search stands.
- * @param timeZone - IANA time zone name.
+ * @param clock - The zone's clock.
  * @param horizon - Year past which to give up.
  * @returns Midnight of that date as an instant, or `null` past the horizon.
  */
 function startOfNextMatchingDay(
 	fields: CronFieldSet,
 	from: WallClock,
-	timeZone: string,
+	clock: ZoneClock,
 	horizon: number,
 ): number | null {
-	let cursor: WallClock = { ...from, hour: 0, minute: 0 };
+	let cursor = wallClockOf(from);
 
 	for (let turn = 0; turn < MAX_ITERATIONS; turn++) {
-		if (fields.months.includes(cursor.month)) startOfNextDay(cursor);
+		if (allowsMonth(fields, cursor.month)) startOfNextDay(cursor);
 		else startOfNextMonth(cursor);
 
 		if (cursor.year > horizon) return null;
-		if (matchesDate(fields, cursor)) return instantFromWallClock(cursor, timeZone);
+		if (matchesDate(fields, cursor)) return clock.instant(cursor);
 	}
 
 	return null;
@@ -231,24 +339,24 @@ function startOfNextMatchingDay(
  *
  * @param fields - The parsed schedule.
  * @param from - Wall-clock fields of where the search stands.
- * @param timeZone - IANA time zone name.
+ * @param clock - The zone's clock.
  * @param horizon - Year before which to give up.
  * @returns That date's 23:59 as an instant, or `null` past the horizon.
  */
 function endOfPreviousMatchingDay(
 	fields: CronFieldSet,
 	from: WallClock,
-	timeZone: string,
+	clock: ZoneClock,
 	horizon: number,
 ): number | null {
-	let cursor: WallClock = { ...from, hour: 23, minute: 59 };
+	let cursor = wallClockOf(from);
 
 	for (let turn = 0; turn < MAX_ITERATIONS; turn++) {
-		if (fields.months.includes(cursor.month)) endOfPreviousDay(cursor);
+		if (allowsMonth(fields, cursor.month)) endOfPreviousDay(cursor);
 		else endOfPreviousMonth(cursor);
 
 		if (cursor.year < horizon) return null;
-		if (matchesDate(fields, cursor)) return lastInstantOfDay(cursor, timeZone);
+		if (matchesDate(fields, cursor)) return lastInstantOfDay(cursor, clock);
 	}
 
 	return null;
@@ -260,13 +368,13 @@ function endOfPreviousMatchingDay(
  * final hour, so a backward walk resumed here picks up after the second pass.
  *
  * @param day - Wall-clock fields of the date; its time of day is ignored.
- * @param timeZone - IANA time zone name.
- * @returns That date's final minute as an instant, or `null` for an unknown zone.
+ * @param clock - The zone's clock.
+ * @returns That date's final minute as an instant, or `null` for non-finite fields.
  */
-function lastInstantOfDay(day: WallClock, timeZone: string): number | null {
-	let nextDay: WallClock = { ...day };
+function lastInstantOfDay(day: WallClock, clock: ZoneClock): number | null {
+	let nextDay = wallClockOf(day);
 	startOfNextDay(nextDay);
-	let start = instantFromWallClock(nextDay, timeZone);
+	let start = clock.instant(nextDay);
 	if (start === null) return null;
 	return start - MINUTE_MS;
 }
@@ -278,15 +386,15 @@ function lastInstantOfDay(day: WallClock, timeZone: string): number | null {
  *
  * @param fields - The parsed schedule.
  * @param from - Milliseconds since the epoch, exclusive.
- * @param timeZone - IANA time zone name.
+ * @param clock - The zone's clock.
  * @returns The occurrence, or `null` when nothing matches inside the horizon.
  */
-function nextByWallClock(fields: CronFieldSet, from: number, timeZone: string): number | null {
-	let parts = zonedPartsOf(from, timeZone);
-	if (parts === null) return null;
+function nextByWallClock(fields: CronFieldSet, from: number, clock: ZoneClock): number | null {
+	let parts = emptyParts();
+	clock.read(from, parts);
 
-	let cursor = cursorFrom(parts);
-	if (offsetMovedEarlierInDay(parts, from, timeZone)) {
+	let cursor = wallClockOf(parts);
+	if (offsetMovedEarlierInDay(parts, from, clock)) {
 		cursor.hour = 0;
 		cursor.minute = 0;
 	}
@@ -295,7 +403,7 @@ function nextByWallClock(fields: CronFieldSet, from: number, timeZone: string): 
 	for (let turn = 0; turn < MAX_ITERATIONS; turn++) {
 		if (cursor.year > horizon) return null;
 
-		if (!fields.months.includes(cursor.month)) {
+		if (!allowsMonth(fields, cursor.month)) {
 			startOfNextMonth(cursor);
 			continue;
 		}
@@ -305,8 +413,8 @@ function nextByWallClock(fields: CronFieldSet, from: number, timeZone: string): 
 			continue;
 		}
 
-		let hour = firstAtLeast(fields.hours, cursor.hour);
-		if (hour === undefined) {
+		let hour = lowestFrom(fields.hourMask, cursor.hour);
+		if (hour === -1) {
 			startOfNextDay(cursor);
 			continue;
 		}
@@ -315,14 +423,14 @@ function nextByWallClock(fields: CronFieldSet, from: number, timeZone: string): 
 			cursor.minute = 0;
 		}
 
-		let minute = firstAtLeast(fields.minutes, cursor.minute);
-		if (minute === undefined) {
+		let minute = firstMinuteFrom(fields, cursor.minute);
+		if (minute === -1) {
 			startOfNextHour(cursor);
 			continue;
 		}
 		cursor.minute = minute;
 
-		let instant = instantFromWallClock(cursor, timeZone);
+		let instant = clock.instant(cursor);
 		if (instant === null) return null;
 		if (instant > from) return instant;
 
@@ -339,20 +447,20 @@ function nextByWallClock(fields: CronFieldSet, from: number, timeZone: string): 
  *
  * @param fields - The parsed schedule.
  * @param from - Milliseconds since the epoch, exclusive.
- * @param timeZone - IANA time zone name.
+ * @param clock - The zone's clock.
  * @returns The occurrence, or `null` when nothing matches inside the horizon.
  */
-function previousByWallClock(fields: CronFieldSet, from: number, timeZone: string): number | null {
-	let parts = zonedPartsOf(from, timeZone);
-	if (parts === null) return null;
+function previousByWallClock(fields: CronFieldSet, from: number, clock: ZoneClock): number | null {
+	let parts = emptyParts();
+	clock.read(from, parts);
 
-	let cursor = cursorFrom(parts);
+	let cursor = wallClockOf(parts);
 	let horizon = parts.year - MAX_SEARCH_YEARS;
 
 	for (let turn = 0; turn < MAX_ITERATIONS; turn++) {
 		if (cursor.year < horizon) return null;
 
-		if (!fields.months.includes(cursor.month)) {
+		if (!allowsMonth(fields, cursor.month)) {
 			endOfPreviousMonth(cursor);
 			continue;
 		}
@@ -362,8 +470,8 @@ function previousByWallClock(fields: CronFieldSet, from: number, timeZone: strin
 			continue;
 		}
 
-		let hour = lastAtMost(fields.hours, cursor.hour);
-		if (hour === undefined) {
+		let hour = highestUpTo(fields.hourMask, cursor.hour);
+		if (hour === -1) {
 			endOfPreviousDay(cursor);
 			continue;
 		}
@@ -372,14 +480,14 @@ function previousByWallClock(fields: CronFieldSet, from: number, timeZone: strin
 			cursor.minute = 59;
 		}
 
-		let minute = lastAtMost(fields.minutes, cursor.minute);
-		if (minute === undefined) {
+		let minute = lastMinuteUpTo(fields, cursor.minute);
+		if (minute === -1) {
 			endOfPreviousHour(cursor);
 			continue;
 		}
 		cursor.minute = minute;
 
-		let instant = instantFromWallClock(cursor, timeZone);
+		let instant = clock.instant(cursor);
 		if (instant === null) return null;
 		if (instant < from) return instant;
 
@@ -396,21 +504,21 @@ function previousByWallClock(fields: CronFieldSet, from: number, timeZone: strin
  *
  * @param parts - Zoned fields of `from`, for the minutes elapsed since midnight.
  * @param from - Milliseconds since the epoch.
- * @param timeZone - IANA time zone name.
+ * @param clock - The zone's clock.
  * @returns `true` when the day is one whose clock moved before this instant.
  */
-function offsetMovedEarlierInDay(parts: ZonedParts, from: number, timeZone: string): boolean {
+function offsetMovedEarlierInDay(parts: ZonedParts, from: number, clock: ZoneClock): boolean {
 	let elapsed = (parts.hour * 60 + parts.minute) * MINUTE_MS;
-	return offsetAt(from, timeZone) !== offsetAt(from - elapsed, timeZone);
+	return clock.offset(from) !== clock.offset(from - elapsed);
 }
 
 /**
  * A mutable wall clock to walk, seconds dropped because occurrences land on minutes.
  *
- * @param parts - Zoned fields of the instant the search starts at.
- * @returns The starting cursor.
+ * @param parts - Wall-clock fields of where the walk starts.
+ * @returns A fresh cursor the walk may overwrite.
  */
-function cursorFrom(parts: ZonedParts): WallClock {
+function wallClockOf(parts: WallClock): WallClock {
 	return {
 		year: parts.year,
 		month: parts.month,
@@ -421,30 +529,14 @@ function cursorFrom(parts: ZonedParts): WallClock {
 }
 
 /**
- * Smallest allowed value at or above a bound.
+ * Whether the schedule names a month.
  *
- * @param values - Sorted allowed values.
- * @param bound - Inclusive lower bound.
- * @returns The value, or `undefined` when the field has nothing left in this cycle.
+ * @param fields - The parsed schedule.
+ * @param month - Month number, 1-12.
+ * @returns `true` when the month field admits it.
  */
-function firstAtLeast(values: readonly number[], bound: number): number | undefined {
-	for (let value of values) if (value >= bound) return value;
-	return undefined;
-}
-
-/**
- * Largest allowed value at or below a bound.
- *
- * @param values - Sorted allowed values.
- * @param bound - Inclusive upper bound.
- * @returns The value, or `undefined` when the field has nothing left in this cycle.
- */
-function lastAtMost(values: readonly number[], bound: number): number | undefined {
-	for (let index = values.length - 1; index >= 0; index--) {
-		let value = values[index];
-		if (value !== undefined && value <= bound) return value;
-	}
-	return undefined;
+function allowsMonth(fields: CronFieldSet, month: number): boolean {
+	return (fields.monthMask & (1 << (month - 1))) !== 0;
 }
 
 /** Advance a wall clock one minute, rolling hours, days, months, and years. */
