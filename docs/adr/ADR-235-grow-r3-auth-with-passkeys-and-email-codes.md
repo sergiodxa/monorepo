@@ -131,13 +131,17 @@ before deleting them. Each one becomes a `.spec` case or a test in r3-auth.
 
 **Passkeys**
 
-- **Ceremony challenges** are single-use, expire after 5 minutes, and expired ones are swept.
+- **Ceremony challenges** are single-use and expire after 5 minutes. Each lives in the browser's
+  server-side session, one per ceremony, and reading it spends it, so nothing is left to sweep.
 - **Registration excludes the subject's existing credentials**, so one authenticator is never
   enrolled twice.
 - **A new passkey is labelled from the enrolling browser's User-Agent** when the person gives no
   name.
-- **A signature-counter regression suspends the credential**, and reports it separately from a
-  tampered assertion. A suspended credential presented again is refused.
+- **A signature-counter regression suspends the credential**, and logs it separately from a
+  tampered assertion. A suspended credential presented again is refused, and the account page
+  marks it suspended.
+- **The assertion's user handle must name the passkey's owner**, and recording its counter is a
+  conditional write, so one assertion cannot sign in twice.
 - **Listing, renaming and removing are scoped to the signed-in subject.** A listing never includes
   key material.
 - **Adding a passkey sends an email** to the account's address, through the same path as the
@@ -194,9 +198,14 @@ dropped in a migration.
 
 ### Phase 3 — passkeys
 
-- `passkeys` table and migration, enrolment from the account page and after sign-in, and passkey
-  sign-in on `/authorize`, with a `.spec` and browser tests.
-- Exit: the author signs in to every app with a passkey, on desktop and phone.
+- [x] `passkeys` table and migration, enrolment, renaming and removal on `/account/passkeys`, and
+      passkey sign-in on `/authorize` with a button and the browser's autofill menu.
+- [x] A `.spec` for the pages and guards, and router tests that drive `@sdxc/passkey/testing`'s
+      software authenticator through enrolment, sign-in, replay, a cloned key and a mismatched
+      user handle. A headless browser has no authenticator, so the ceremonies run there.
+- [ ] Offer enrolment right after a sign-in by code or GitHub, before returning to the app.
+- [ ] Exit: the author signs in to every app with a passkey, on desktop and phone. This needs the
+      deploy in Phase 5.
 
 ### Phase 4 — linking rules and password removal
 
