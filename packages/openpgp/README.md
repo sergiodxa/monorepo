@@ -8,7 +8,7 @@ OpenPGP (RFC 9580) signing and verification on Web Crypto: ASCII armor, version 
 npm add @sdxc/openpgp
 ```
 
-Every function answers a `Result` from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result); failures are an `OpenPgpError` whose `code` names the step that failed. Everything runs on [Web Crypto](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto), so it works unchanged in Workers, browsers, Node and Bun.
+Every function answers a `Result` from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result); failures are an `OpenPgpError` whose `code` names the step that failed. It runs on [Web Crypto](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto) in Workers and browsers, and on `node:crypto` in Node and Bun, whose synchronous calls sign and verify faster; the answers are the same everywhere.
 
 **Out of scope:** encryption and decryption, the web of trust (third-party certifications, trust signatures, ownertrust) and keyservers. Use GnuPG or Sequoia for those.
 

@@ -12,6 +12,8 @@ import type { Result } from "@sdxc/result";
 import { concatBytes, randomBytes } from "@sdxc/crypto";
 import { failure, success } from "@sdxc/result";
 
+import platform from "#platform/primitives";
+
 import type { HashInfo } from "./algorithms.js";
 import type { KeyPacket } from "./key-packet.js";
 import type { SignaturePacket, Subpacket } from "./signature-packet.js";
@@ -87,10 +89,10 @@ export function subpacket(type: number, body: Bytes, critical = false): Subpacke
  * The digest of the hashed data under the signature's hash.
  *
  * @param hash - The hash.
- * @param data - The octets.
+ * @param data - The octets, in parts.
  */
-async function digestOf(hash: HashInfo, data: Bytes): Promise<Bytes> {
-	return new Uint8Array(await crypto.subtle.digest(hash.name, data));
+async function digestOf(hash: HashInfo, data: readonly Uint8Array[]): Promise<Bytes> {
+	return await platform.digest(hash.name, data);
 }
 
 /**
@@ -123,7 +125,7 @@ export async function createSignature(
 
 	let salt = key.version === 6 ? randomBytes(hash.saltSize) : new Uint8Array(0);
 	let prefix = hashedPrefixOf(key.version, type, key.algorithm, hash.id, hashed);
-	let input = concatBytes(salt, data, signatureTrailer(key.version, prefix));
+	let input = [salt, data, signatureTrailer(key.version, prefix)];
 	let digest = await digestOf(hash, input);
 
 	let signature = await signValues(key.material, secret, hash, input, digest);
@@ -171,11 +173,7 @@ export async function checkSignature(
 	if (signature.algorithm === PUBLIC_KEY_ALGORITHM.ed25519 && hash.size < 32)
 		return invalid("Ed25519 needs a 256-bit hash.");
 
-	let input = concatBytes(
-		signature.salt,
-		data,
-		signatureTrailer(signature.version, signature.hashedPrefix),
-	);
+	let input = [signature.salt, data, signatureTrailer(signature.version, signature.hashedPrefix)];
 	let digest = await digestOf(hash, input);
 	if (!equalBytes(digest.slice(0, 2), signature.left16))
 		return invalid("The signed hash does not match.");

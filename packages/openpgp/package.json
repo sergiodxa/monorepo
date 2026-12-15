@@ -7,6 +7,15 @@
 		"sdxc-openpgp": "./src/cli.ts"
 	},
 	"type": "module",
+	"imports": {
+		"#platform/primitives": {
+			"workerd": "./src/platform/primitives.web.ts",
+			"browser": "./src/platform/primitives.web.ts",
+			"bun": "./src/platform/primitives.node.ts",
+			"node": "./src/platform/primitives.node.ts",
+			"default": "./src/platform/primitives.web.ts"
+		}
+	},
 	"exports": {
 		".": "./src/index.ts"
 	},

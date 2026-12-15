@@ -19,6 +19,7 @@ import type { Signer } from "./signature-engine.js";
 import type { SignaturePacket, Subpacket } from "./signature-packet.js";
 
 import { HASHES, KEY_FLAG, PACKET_TYPE, SIGNATURE_TYPE, SUBPACKET } from "./algorithms.js";
+import { webCryptoKey } from "./fixtures/keys.js";
 import { u32, utf8 } from "./lib/bytes.js";
 import { writePacket } from "./packets.js";
 import { createSignature, keyHashInput, subpacket, userIdHashInput } from "./signature-engine.js";
@@ -323,6 +324,24 @@ describe("verification outcomes", () => {
 		expect((await verifyKey(rebound)).subkeys[0]?.bound).toBe(false);
 		for (let round = 0; round < 2; round++)
 			expect(outcome(await verifyDetached(DATA, detached, certificate))).toBe("ok");
+	});
+
+	test("an ECDSA key whose point is compressed is unsupported", async () => {
+		let key = await webCryptoKey("ecdsa-p256");
+		let signed = unwrap(await signDetached(DATA, key));
+		let primary = key.publicKey.parts.primary;
+		if (primary.material.kind !== "ecdsa") throw new Error("The key is not ECDSA.");
+		expect(outcome(await verifyDetached(DATA, signed.binary, key.publicKey))).toBe("ok");
+		let { point } = primary.material;
+		let compressed = concatBytes(
+			Uint8Array.of(2 + ((point.at(-1) ?? 0) & 1)),
+			point.subarray(1, 33),
+		);
+		let material = { ...primary.material, point: compressed };
+		let certificate = new PublicKey({ ...key.publicKey.parts, primary: { ...primary, material } });
+		expect(outcome(await verifyDetached(DATA, signed.binary, certificate))).toBe(
+			"unsupported: The signing key's algorithm is not supported.",
+		);
 	});
 
 	test("a version 4 User ID certification moved to another User ID", async () => {

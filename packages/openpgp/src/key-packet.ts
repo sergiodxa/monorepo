@@ -12,6 +12,8 @@ import type { Result } from "@sdxc/result";
 import { concatBytes, Hex } from "@sdxc/crypto";
 import { failure, success } from "@sdxc/result";
 
+import platform from "#platform/primitives";
+
 import type { S2K } from "./s2k.js";
 
 import { ED25519_LEGACY_OID, NIST_CURVES, PUBLIC_KEY_ALGORITHM } from "./algorithms.js";
@@ -162,11 +164,9 @@ function readPublicMaterial(reader: Reader, algorithm: number, strict: boolean):
  * @param body - The Public Key packet body.
  */
 export async function fingerprintOf(version: 4 | 6, body: Bytes): Promise<Bytes> {
-	let input =
-		version === 6
-			? concatBytes(Uint8Array.of(0x9b), u32(body.length), body)
-			: concatBytes(Uint8Array.of(0x99), u16(body.length), body);
-	return new Uint8Array(await crypto.subtle.digest(version === 6 ? "SHA-256" : "SHA-1", input));
+	if (version === 6)
+		return await platform.digest("SHA-256", [Uint8Array.of(0x9b), u32(body.length), body]);
+	return await platform.digest("SHA-1", [Uint8Array.of(0x99), u16(body.length), body]);
 }
 
 /**
