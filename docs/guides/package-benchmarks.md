@@ -45,7 +45,8 @@ Add `"@sdxc/bench": "workspace:*"` to the package's `devDependencies` and run `b
   generates no UUIDs), or give the suite a `verify` that disqualifies differing output. Leave a
   library out of a single row, too, when its own representation would make that row time no
   code of its own (sorting a library's ids when they are plain strings times
-  `Array.prototype.sort`), and say so in the README.
+  `Array.prototype.sort`), and say so in the README. A decoder that returns byte strings as
+  views into its input, where the package copies them, does none of a byte-string row's work.
 - Where the libraries differ in a way that matters (a validator that accepts uppercase, a
   library that only writes GIF), say so in the README's prose, and pick inputs every library
   answers the same way.
@@ -211,12 +212,16 @@ rerun the command.
    Time each candidate in a process of its own, as the runner does: a harness that times several
    in one process shares a heap whose collections land on whichever runs later, and it can rank
    two shapes the other way round. On JavaScriptCore a template literal joins three strings
-   faster than `+` with a variable operand.
+   faster than `+` with a variable operand, and `x !== 0 || 1 / x > 0` tells `-0` apart faster
+   than `Object.is`. V8 keeps a typed array of up to 64 bytes on the heap, so a
+   `slice` past that size pays for a backing store of its own.
 4. **Try a native tool** where a runtime has one for the same job (`node:zlib`, `node:crypto`,
    `crypto.randomUUID()`, a `Bun.*` API), as a `#platform/*` variant following
    [Platform Variants](./platform-variants.md). Keep it only when it measurably wins and its
    output equals the portable one; workerd may use the Node file under `nodejs_compat` when its
-   cases pass there.
+   cases pass there. Find the length where a native call overtakes a JavaScript loop with the
+   content the rows hold: `Buffer#utf8Write` led every loop on ASCII text and tied
+   `TextEncoder#encodeInto` on accented text.
    When two pure-JavaScript shapes win on different engines (a `charCodeAt` loop on
    JavaScriptCore, `indexOf` on V8), a variant may carry which one the shared code takes, so the
    hot loop stays in one function.
