@@ -1,7 +1,7 @@
 /**
- * Templates and data the benchmarks render: a one-line greeting, a status page with
- * loops, conditions and filters over fifty monitors, and a product grid with partials,
- * so each library is measured on the shapes real pages take.
+ * Templates and data the benchmarks render: a one-line greeting, a status page with loops,
+ * conditions, `case` and filter chains, a product grid rendering a partial per card, and a
+ * comment thread escaping user text, so each library is measured on the shapes real pages take.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -64,6 +64,21 @@ export const PRODUCT_CARD = `<article class="card">
   {% if product.available %}<button>Add to cart</button>{% else %}<em>Sold out</em>{% endif %}
 </article>`;
 
+/** A comment thread printing user-written text, every value escaped, with whitespace control. */
+export const COMMENTS = `<ol class="comments">
+{%- for comment in comments %}
+  <li id="comment-{{ comment.id }}"{% if comment.pinned %} class="pinned"{% endif %}>
+    <a href="{{ comment.url | escape }}" title="{{ comment.author | escape }}">
+      {{- comment.author | escape -}}
+    </a>
+    <p>{{ comment.body | escape | newline_to_br }}</p>
+    {%- if comment.replies > 0 %}
+    <small>{{ comment.replies }} {% if comment.replies == 1 %}reply{% else %}replies{% endif %}</small>
+    {%- endif %}
+  </li>
+{%- endfor %}
+</ol>`;
+
 /** Every tenth monitor is down and every seventh degraded; the rest are up. */
 function statusOf(index: number): string {
 	if (index % 10 === 0) return "down";
@@ -71,29 +86,59 @@ function statusOf(index: number): string {
 	return "up";
 }
 
-/** Fifty monitors with a mix of statuses and tags. */
-const MONITORS = Array.from({ length: 50 }, (_, index) => ({
-	name: `service-${index}`,
-	status: statusOf(index),
-	uptime: 0.99 + (index % 9) / 1000,
-	latency: index % 5 === 0 ? null : 40 + index,
-	tags: index % 3 === 0 ? [] : ["api", "eu-west", `tier-${index % 4}`],
-}));
+/**
+ * Data as an app reads it from a store: plain objects whose strings are flat, the way
+ * `JSON.parse` hands them over, rather than the ropes a generator builds.
+ */
+function flat<T>(value: T): T {
+	return JSON.parse(JSON.stringify(value)) as T;
+}
 
-/** Forty products with HTML descriptions. */
-const PRODUCTS = Array.from({ length: 40 }, (_, index) => ({
-	title: `Product <${index}>`,
-	description: `<p>A <strong>fine</strong> product number ${index}, built to last and priced to move, with care.</p>`,
-	price: 1999 + index * 100,
-	available: index % 4 !== 0,
-}));
+/** Monitors with a mix of statuses, latencies and tags. */
+export function statusData(count: number): Record<string, unknown> {
+	return flat({
+		page: { title: "Acme Status", updated: "2026-12-08 10:00" },
+		monitors: Array.from({ length: count }, (_, index) => ({
+			name: `service-${index}`,
+			status: statusOf(index),
+			uptime: 0.99 + (index % 9) / 1000,
+			latency: index % 5 === 0 ? null : 40 + index,
+			tags: index % 3 === 0 ? [] : ["api", "eu-west", `tier-${index % 4}`],
+		})),
+	});
+}
 
-/** Variables for each template. */
-export const DATA = {
-	greeting: { user: { name: "ada", messages: [1, 2, 3] } },
-	status: {
-		page: { title: "Acme Status", updated: "2026-12-08T10:00:00Z" },
-		monitors: MONITORS,
-	},
-	grid: { shop: { currency: "USD" }, products: PRODUCTS },
-};
+/** Products with HTML descriptions and titles that need escaping. */
+export function gridData(count: number): Record<string, unknown> {
+	return flat({
+		shop: { currency: "USD" },
+		products: Array.from({ length: count }, (_, index) => ({
+			title: `Product <${index}> & "friends"`,
+			description: `<p>A <strong>fine</strong> product number ${index}, built to last and priced to move, with care.</p>`,
+			price: 1999 + index * 100,
+			available: index % 4 !== 0,
+		})),
+	});
+}
+
+/** Comments whose authors and bodies hold every character `escape` rewrites. */
+export function commentData(count: number): Record<string, unknown> {
+	return flat({
+		comments: Array.from({ length: count }, (_, index) => ({
+			id: index,
+			author: index % 4 === 0 ? `O'Brien & <Co> #${index}` : `reader${index}`,
+			url: `https://example.com/u/${index}?ref="thread"&page=2`,
+			body:
+				index % 3 === 0
+					? `Plain words about the post, number ${index}, nothing to rewrite here at all.`
+					: `I tried <script>alert("${index}")</script> & it's fine.\nSecond line > first line.`,
+			pinned: index % 25 === 0,
+			replies: index % 6,
+		})),
+	});
+}
+
+/** The greeting's variables. */
+export function greetingData(): Record<string, unknown> {
+	return flat({ user: { name: "ada", messages: [1, 2, 3] } });
+}

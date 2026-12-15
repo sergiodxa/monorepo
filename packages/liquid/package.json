@@ -31,6 +31,7 @@
 	"devDependencies": {
 		"@remix-run/component": "1.4.0",
 		"@remix-run/data-schema": "1.0.2",
+		"@sdxc/bench": "workspace:*",
 		"liquidjs": "10.31.0",
 		"liquidscript": "2.0.2"
 	},

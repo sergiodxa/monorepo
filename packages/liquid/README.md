@@ -360,23 +360,53 @@ Every valid Liquid 5 template parses and runs. Values follow JavaScript, so a fe
 
 The tests run the core suites of Shopify's [liquid-spec](https://github.com/Shopify/liquid-spec), from commit `84bf25e0edbca5f7e530574788b0f875ab331f50` under its MIT license.
 
-## Compared With LiquidJS and LiquidScript
+## Performance
 
-Mean milliseconds per call on an Apple M-series machine, with all three engines rendering synchronously and reading partials from memory (lower is faster):
+Each row times one call against LiquidJS, the Liquid engine most installed from npm, and
+LiquidScript, each rendering synchronously to a string, with `render` partials read from
+memory and kept parsed by all three. This package's rows parse with `Liquid.parse`, render
+with `Liquid.evaluate` and join with `toHTML`.
 
-| Template                   | Step         | @sdxc/liquid | [liquidjs](https://www.npmjs.com/package/liquidjs) | [liquidscript](https://www.npmjs.com/package/liquidscript) |
-| -------------------------- | ------------ | -----------: | -------------------------------------------------: | ---------------------------------------------------------: |
-| Greeting                   | parse        |       0.0005 |                                             0.0029 |                                                     0.0013 |
-| Greeting                   | render       |       0.0003 |                                             0.0006 |                                                     0.0005 |
-| Greeting                   | parse+render |       0.0011 |                                             0.0040 |                                                     0.0019 |
-| Status page, 50 monitors   | parse        |       0.0070 |                                             0.0308 |                                                     0.0147 |
-| Status page, 50 monitors   | render       |       0.0494 |                                             0.1868 |                                                     0.0984 |
-| Status page, 50 monitors   | parse+render |       0.0609 |                                             0.2230 |                                                     0.1167 |
-| Product grid with partials | parse        |       0.0011 |                                             0.0032 |                                                     0.0020 |
-| Product grid with partials | render       |       0.0663 |                                             0.1625 |                                                     0.1215 |
-| Product grid with partials | parse+render |       0.0644 |                                             0.1562 |                                                     0.1257 |
+- **parse**: read a set of five templates (a greeting, a status page, a product grid, its card
+  partial and a comment thread) 100 times; LiquidJS runs with its parse cache off.
+- **render**: render one parsed template 10 times: a status page looping over 300 monitors
+  with `assign`, `if`/`elsif`, `case`, `unless`, whitespace control and chains of `where`,
+  `times`, `round`, `default`, `join` and `truncate`; a product grid rendering a card partial
+  for each of 300 products through `strip_html`, `truncatewords` and `escape`; and a thread of
+  300 comments printing every user-written value through `escape` and `newline_to_br`.
+- **greeting**: render a one-line template with one filter 10,000 times.
+- **parse and render**: parse the status page and render it, 10 times, as a template rendered
+  once or never cached is.
 
-Both render to a string. `@sdxc/liquid` also labels each part of the output as markup or data, which is what lets `toRemix` keep data out of markup.
+Every library writes the same HTML for every row, compared after two differences in spelling
+only: this package escapes `"` as `&quot;`, as Ruby's Liquid does, where both other libraries
+write `&#34;`, and LiquidScript prints a whole float as `99.0` where the others print `99`.
+LiquidJS formats a date written with a `Z` in the machine's time zone, and this package in
+the zone it was written in, so the status page's date has none.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-15, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                                              | @sdxc/liquid | liquidjs 10.31.0 | liquidscript 2.0.2 |
+| ------------------------------------------------------ | -----------: | ---------------: | -----------------: |
+| parse 5 templates ×100                                 |    2.0 (2.4) |        5.1 (6.0) |          3.3 (3.8) |
+| render a status page, 300 monitors ×10                 |    1.7 (1.9) |        8.5 (9.4) |          4.6 (4.9) |
+| render a product grid, 300 cards through a partial ×10 |    2.5 (2.9) |        9.2 (9.9) |          7.0 (7.8) |
+| render 300 comments, every value escaped ×10           |    1.9 (2.2) |        8.2 (8.7) |          3.2 (3.6) |
+| render a greeting ×10,000                              |    1.6 (1.8) |        4.8 (5.1) |          5.2 (5.4) |
+| parse and render a status page, 300 monitors ×10       |    1.9 (2.2) |       8.6 (10.1) |          5.2 (5.7) |
+
+| Node 26.15.0                                           | @sdxc/liquid | liquidjs 10.31.0 | liquidscript 2.0.2 |
+| ------------------------------------------------------ | -----------: | ---------------: | -----------------: |
+| parse 5 templates ×100                                 |    1.6 (1.7) |        6.6 (6.9) |          3.5 (3.8) |
+| render a status page, 300 monitors ×10                 |    2.6 (2.8) |      12.5 (14.0) |          6.3 (6.7) |
+| render a product grid, 300 cards through a partial ×10 |    3.7 (4.2) |      13.0 (13.8) |        10.5 (11.7) |
+| render 300 comments, every value escaped ×10           |    2.9 (3.1) |      11.7 (13.0) |          4.8 (5.1) |
+| render a greeting ×10,000                              |    2.5 (2.6) |        5.7 (5.9) |          5.6 (5.7) |
+| parse and render a status page, 300 monitors ×10       |    2.8 (2.9) |      12.7 (13.0) |          6.8 (8.2) |
+
+<!-- bench:end -->
 
 ## Versioning
 
