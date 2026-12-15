@@ -78,8 +78,8 @@ GitHub, and Google later, is connected once, in the provider, and every app gets
 - A code is single-use and expires after 10 minutes. It is stored as a hash, bound to the browser
   that asked for it, and burnt after 5 wrong attempts. Requesting a new code replaces the old
   one.
-- Rate limits apply per email and per IP (IPv6 grouped by `/64`). Turnstile protects the email step.
-  Sends go through the existing mail queue.
+- Rate limits apply per email and per IP (IPv6 grouped by `/64`). Sends go through the existing
+  mail queue. Turnstile on the email step follows once its site key and secret exist in Cloudflare.
 - The first verified code for an unknown email creates the subject with `email_verified_at` set.
   It gets a username derived from the email's local part (made unique with a short suffix), which
   the person can change on the profile page. Display name defaults to the username.
@@ -105,24 +105,29 @@ before deleting them. Each one becomes a `.spec` case or a test in r3-auth.
 **Email codes**
 
 - **No account enumeration.** A known address, an unknown one and a rate-limited one get the same
-  confirmation screen and status. Refusals carry no reason, and every request does the same writes.
+  redirect to the same code screen, which says a code is on its way if the address can sign in.
 - **An address that cannot be normalized** (lowercased, trimmed, valid) is refused before anything
   is sent.
-- **Budgets per address:** 3 requests per 15 minutes, and at most 5 emails an hour and 15 a day.
-  There is also a per-IP budget, so one client spraying many addresses is refused too.
+- **Budgets per address:** 3 codes per 15 minutes and 10 a day, counted on the address's code row
+  because Cloudflare's rate-limit bindings only count over 10 or 60 seconds. The per-IP sign-in
+  budget also applies, so one client spraying many addresses is refused too.
 - **A new request replaces the outstanding one** for that address: the old code stops working.
-- **Bound to the browser that asked.** A cookie nonce ties the code to that browser. A code entered
-  in another browser gets its own message, and does not use up the attempt.
+- **Bound to the browser that asked.** The stored hash covers a nonce that only that browser's
+  server-side session holds. A code entered in another browser gets its own message, and does not
+  use up the attempt.
 - **Consumed exactly once.** Two simultaneous submissions of one code produce one session. On D1
-  that means a single conditional statement that deletes the row and returns it, never a read
-  followed by a write.
+  that means a single conditional statement that clears the code only if it is still the one read,
+  never a read followed by an unconditional write. Wrong attempts and new requests are guarded
+  the same way.
 - **Wrong codes count down.** The screen shows the attempts left, and the fifth wrong code destroys
   the attempt.
 - **Where to go after sign-in is stored with the attempt.** The pending `/authorize` request is
   saved when the code is requested and is never taken from the form that submits the code.
 - **Expired attempts are swept by the existing daily clean-up job**, and the person can cancel an
   attempt and start over.
-- **`Referrer-Policy: no-referrer`** on every screen of the flow.
+- **No secret in a URL.** The address and the code travel only in form bodies, and the code screen's
+  URL is the same for everyone, so the app-wide `strict-origin-when-cross-origin` policy leaks
+  nothing. A magic link would have needed `no-referrer`.
 
 **Passkeys**
 
@@ -177,11 +182,15 @@ dropped in a migration.
 
 ### Phase 2 — email codes
 
-- Write the `.spec` first (sign-in, sign-up, expiry, attempts, replacement, rate limits), then the
-  code table and migration, the `/authorize` email step and code step, the email template, and
-  the username derivation.
-- Exit: a new person signs up by code through the blog's sign-in, and the blog receives a valid
-  `preferred_username`.
+- [x] The `.spec` URL contract and the browser step to the code screen, plus router, service and
+      model tests for sign-in, sign-up, expiry, attempts, replacement, other-browser codes and
+      rate limits.
+- [x] The `email_codes` table and migration, the `/authorize` email step (`POST /authorize/email`)
+      and code step (`/authorize/code`, `POST /authorize/code/cancel`), the email template, the
+      username derivation, and the daily sweep of stale code rows.
+- [ ] Turnstile on the email step, once its site key and secret are created in Cloudflare.
+- [ ] Exit: a new person signs up by code through the blog's sign-in, and the blog receives a valid
+      `preferred_username`. This needs the deploy in Phase 5.
 
 ### Phase 3 — passkeys
 
