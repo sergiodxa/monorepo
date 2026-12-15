@@ -46,6 +46,17 @@ export default {
 				"If it was not you, review your devices, sign the session out, and change your password.",
 		},
 
+		passkeyAdded: {
+			subject: "A passkey was added to your account",
+			preview: "A new passkey can now sign in to your Auth account.",
+			heading: "A passkey was added to your account",
+			body: "The passkey {$name} can now sign in to your Auth account.",
+			expected: "If you added it, there is nothing to do.",
+			action: "Review your passkeys",
+			unexpected:
+				"If you did not add it, remove it from your passkeys and sign your other sessions out.",
+		},
+
 		signInCode: {
 			subject: "{$code} is your Auth sign-in code",
 			preview: "Type this code in the browser where you asked for it.",
@@ -203,6 +214,8 @@ export default {
 			codeExhausted: "Too many wrong codes. Ask for a new code.",
 			codeExpired: "That code has expired. Ask for a new code.",
 			codeMissing: "There is no code waiting for this browser. Ask for a new code.",
+			passkeyRefused:
+				"That passkey could not sign you in. Try again, or use a code sent to your email.",
 		},
 
 		forms: {
@@ -219,6 +232,11 @@ export default {
 				verify: "Sign in",
 				resend: "Send a new code",
 				changeEmail: "Use a different email",
+			},
+
+			passkey: {
+				cta: "Sign in with a passkey",
+				failed: "The passkey prompt closed without signing you in. Try again.",
 			},
 
 			credentials: {
@@ -577,6 +595,7 @@ export default {
 				profile: "Profile",
 				sessions: "Sessions",
 				grants: "Apps",
+				passkeys: "Passkeys",
 				admin: "Admin Panel",
 				logout: "Logout",
 			},
@@ -660,5 +679,50 @@ export default {
 				confirm: "Revoke Access",
 			},
 		},
+	},
+
+	/**
+	 * The passkeys page. Removing a passkey never locks anyone out, since an emailed code
+	 * always works, so its confirmation says so instead of warning.
+	 */
+	passkeys: {
+		title: "Passkeys",
+		description:
+			"Sign in with your fingerprint, face or device PIN instead of a code. A passkey stays on your device, or syncs through your password manager.",
+		empty: "You have no passkeys yet.",
+		tableLabel: "Passkeys",
+		columns: {
+			name: "Name",
+			added: "Added",
+			lastUsed: "Last used",
+			actions: "Actions",
+		},
+		neverUsed: "Never",
+		suspended: "Suspended",
+		enrol: {
+			label: "Add a passkey",
+			unsupported: "This browser cannot create passkeys.",
+			failed: "No passkey was added. Try again when you are ready.",
+		},
+		errors: {
+			challenge: "That took too long. Try adding the passkey again.",
+			rejected: "That passkey could not be added. Try again.",
+			duplicate: "That passkey is already on your account.",
+			invalid: "Enter a name of up to 64 characters.",
+		},
+		rename: {
+			action: "Rename",
+			title: "Rename passkey",
+			field: "Name",
+			submit: "Save",
+		},
+		remove: {
+			action: "Remove",
+			title: "Remove this passkey?",
+			description:
+				"{$name} will no longer sign you in. You can still sign in with a code sent to your email.",
+			submit: "Remove passkey",
+		},
+		cancel: "Cancel",
 	},
 };

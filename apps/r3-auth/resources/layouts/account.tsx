@@ -29,7 +29,7 @@ const WIDE_WIDTH = "lg";
 
 export namespace AccountLayout {
 	/** Which navigation link is the page currently being rendered. */
-	export type Page = "profile" | "sessions" | "grants";
+	export type Page = "profile" | "sessions" | "grants" | "passkeys";
 
 	/** One segment of the header's breadcrumb trail; the last one carries no link. */
 	export interface Crumb {
@@ -44,6 +44,7 @@ export namespace AccountLayout {
 		profile: string;
 		sessions: string;
 		grants: string;
+		passkeys: string;
 		/** Label of the link to the admin area, offered only to an admin. */
 		admin: string;
 		logout: string;
@@ -167,6 +168,11 @@ export default function AccountLayout(handle: Handle<AccountLayout.Props>) {
 							href={routes.account.grants.index.href()}
 							label={nav.grants}
 							isCurrent={current === "grants"}
+						/>
+						<AccountNavLink
+							href={routes.account.passkeys.index.href()}
+							label={nav.passkeys}
+							isCurrent={current === "passkeys"}
 						/>
 
 						<span aria-hidden="true" mix={[grow()]} />

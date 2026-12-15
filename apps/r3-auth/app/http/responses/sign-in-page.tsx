@@ -13,6 +13,7 @@ import type { SelectClient } from "~/database/schema";
 import type { SignInStep } from "~/resources/views/authorize";
 
 import { getAuthz } from "~/app/http/middleware/session";
+import { issuePasskeySignIn } from "~/app/services/passkeys";
 import DocumentLayout from "~/resources/layouts/document";
 import AuthorizeView from "~/resources/views/authorize";
 
@@ -61,6 +62,8 @@ export function signInPage(
 	let step: SignInStep = options.step ?? { kind: "email" };
 	let t = ctx.intl.t;
 
+	let passkeyOptions = step.kind === "email" ? issuePasskeySignIn(ctx) : null;
+
 	let description =
 		step.kind === "code"
 			? t("authorize.header.codeDescription", { address: step.address })
@@ -82,6 +85,7 @@ export function signInPage(
 				showRegistration={authz.prompt?.includes("create") ?? false}
 				error={options.error ?? null}
 				step={step}
+				passkeyOptions={passkeyOptions}
 				labels={{
 					name: {
 						label: t("authorize.forms.credentials.fields.name.label"),
@@ -116,6 +120,10 @@ export function signInPage(
 						verify: t("authorize.forms.emailCode.verify"),
 						resend: t("authorize.forms.emailCode.resend"),
 						changeEmail: t("authorize.forms.emailCode.changeEmail"),
+					},
+					passkey: {
+						cta: t("authorize.forms.passkey.cta"),
+						failed: t("authorize.forms.passkey.failed"),
 					},
 				}}
 			/>

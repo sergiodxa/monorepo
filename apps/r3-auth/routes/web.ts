@@ -42,6 +42,9 @@ export default route({
 		cancel: post("/authorize/code/cancel"),
 	},
 
+	/** Signs in with a passkey assertion, completing the request parked by `/authorize`. */
+	passkeySignIn: post("/authorize/passkey"),
+
 	password: {
 		/** GET asks for an address; POST mails a reset link when one belongs to a subject. */
 		forgot: form("/password/forgot"),
@@ -78,6 +81,11 @@ export default route({
 		profileEdit: form("/account/profile/edit"),
 		sessions: form("/account/sessions"),
 		grants: form("/account/grants"),
+		/**
+		 * The subject's passkeys: `GET` lists them and issues an enrolment challenge, and
+		 * `POST` enrols, renames or removes one, by `intent`.
+		 */
+		passkeys: form("/account/passkeys"),
 		/** Mails a fresh verification link to the signed-in subject's own address. */
 		verifyEmailResend: post("/account/verify-email/resend"),
 	},

@@ -177,3 +177,31 @@ export const emailCodes = table({
 });
 
 export type SelectEmailCode = TableRow<typeof emailCodes>;
+
+/**
+ * A passkey enrolled by a signed-in subject. `credential_id` is the base64url id assertions
+ * arrive keyed by, unique across every subject. `suspended_at` is set when an assertion's
+ * counter fails to advance, a sign the key was cloned; a suspended passkey signs nobody in.
+ */
+export const passkeys = table({
+	name: "passkeys",
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+		subject_id: c.text(),
+		credential_id: c.text(),
+		public_key: c.text(),
+		algorithm: c.integer(),
+		counter: c.integer(),
+		transports: c.text(),
+		aaguid: c.text(),
+		backed_up: c.integer(),
+		name: c.text(),
+		last_used_at: c.integer().nullable(),
+		suspended_at: c.integer().nullable(),
+	},
+});
+
+export type SelectPasskey = TableRow<typeof passkeys>;

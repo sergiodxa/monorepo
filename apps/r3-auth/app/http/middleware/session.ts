@@ -33,6 +33,8 @@ enum SESSION_KEYS {
 	REFRESH_TOKEN = "refreshToken",
 	AUTHZ = "authz",
 	EMAIL_CODE = "emailCode",
+	PASSKEY_REGISTRATION = "passkeyRegistration",
+	PASSKEY_AUTHENTICATION = "passkeyAuthentication",
 }
 
 /** Response modes an authorization request may ask its answer to be delivered in. */
@@ -203,4 +205,47 @@ export function setEmailCode(state: EmailCodeState): void {
 /** Forgets the email code this browser was waiting on, once it is spent or abandoned. */
 export function unsetEmailCode(): void {
 	readSession().unset(SESSION_KEYS.EMAIL_CODE);
+}
+
+/** Which passkey ceremony a challenge was issued for; each keeps its own, so neither clobbers the other. */
+export type PasskeyCeremony = "registration" | "authentication";
+
+/** A passkey challenge this browser was issued, and when, so a stale one can be refused. */
+export interface PasskeyChallengeState {
+	challenge: string;
+	issuedAt: number;
+}
+
+/** The session key each ceremony's challenge lives under. */
+function passkeyChallengeKey(ceremony: PasskeyCeremony): SESSION_KEYS {
+	return ceremony === "registration"
+		? SESSION_KEYS.PASSKEY_REGISTRATION
+		: SESSION_KEYS.PASSKEY_AUTHENTICATION;
+}
+
+/** Records the challenge just issued for a ceremony, replacing any earlier one. */
+export function setPasskeyChallenge(
+	ceremony: PasskeyCeremony,
+	challenge: string,
+	now: number,
+): void {
+	readSession().set(passkeyChallengeKey(ceremony), { challenge, issuedAt: now });
+}
+
+/**
+ * Takes the challenge issued for a ceremony out of the session, or `null` when none is held.
+ * Reading spends it, so one challenge verifies at most one response.
+ */
+export function takePasskeyChallenge(ceremony: PasskeyCeremony): PasskeyChallengeState | null {
+	let session = readSession();
+	let key = passkeyChallengeKey(ceremony);
+	let value: unknown = session.get(key);
+	session.unset(key);
+
+	if (typeof value !== "object" || value === null) return null;
+	let candidate = value as Partial<PasskeyChallengeState>;
+	if (typeof candidate.challenge !== "string" || typeof candidate.issuedAt !== "number") {
+		return null;
+	}
+	return candidate as PasskeyChallengeState;
 }

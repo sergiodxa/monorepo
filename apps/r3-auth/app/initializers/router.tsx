@@ -179,6 +179,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/email-code/cancel")),
 	);
 	router.map(
+		routes.passkeySignIn,
+		lazy(() => import("~/app/http/controllers/passkey-sign-in")),
+	);
+	router.map(
 		routes.verifyEmail,
 		lazy(() => import("~/app/http/controllers/verify-email")),
 	);
@@ -237,6 +241,10 @@ export function createWebRouter(options: WebRouterOptions) {
 	router.map(
 		routes.account.grants,
 		lazy(() => import("~/app/http/controllers/account/grants")),
+	);
+	router.map(
+		routes.account.passkeys,
+		lazy(() => import("~/app/http/controllers/account/passkeys")),
 	);
 	router.map(
 		routes.account.verifyEmailResend,

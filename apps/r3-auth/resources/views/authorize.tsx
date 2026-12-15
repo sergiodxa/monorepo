@@ -41,6 +41,7 @@ import {
 } from "@sdxc/ui";
 import { css } from "remix/component";
 
+import PasskeySignIn from "~/resources/components/passkey-sign-in";
 import routes from "~/routes/web";
 
 /** Container scale step at which the page splits into two columns. */
@@ -99,7 +100,13 @@ namespace AuthorizeView {
 			/** Label of the link to the password-recovery form. */
 			forgotPassword: string;
 			emailCode: EmailCodeLabels;
+			passkey: { cta: string; failed: string };
 		};
+		/**
+		 * Sign-in options for the passkey island, as JSON, issued with this render's
+		 * challenge; `null` on the code step, which offers no passkey.
+		 */
+		passkeyOptions: string | null;
 		step: SignInStep;
 		/**
 		 * Whether the credential form is offered at all, which `prompt=create` asks for.
@@ -215,6 +222,7 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 			showRegistration,
 			error,
 			step,
+			passkeyOptions,
 		} = handle.props;
 
 		return (
@@ -318,7 +326,7 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 										name="email"
 										required
 										placeholder={labels.emailCode.email.placeholder}
-										autoComplete="email"
+										autoComplete="username webauthn"
 									>
 										<TextField.Label>{labels.emailCode.email.label}</TextField.Label>
 									</TextField>
@@ -395,6 +403,15 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 									<Text mix={[p(0, 4), text("sm"), fg("neutral.muted")]}>{labels.separator}</Text>
 									<Separator mix={[css({ flex: "1 1 0%" })]} />
 								</div>
+							)}
+
+							{passkeyOptions && (
+								<PasskeySignIn
+									action={routes.passkeySignIn.href()}
+									options={passkeyOptions}
+									label={labels.passkey.cta}
+									failed={labels.passkey.failed}
+								/>
 							)}
 
 							{step.kind === "email" && (

@@ -33,4 +33,7 @@ export default emails({
 
 	/** The one-time code that signs a person in, or creates their account, valid for `minutes`. */
 	signInCode: email({ props: s.object({ code: s.string(), minutes: s.number() }) }),
+
+	/** The notice that a passkey named `name` can now sign in to the account. */
+	passkeyAdded: email({ props: s.object({ name: s.string() }) }),
 });

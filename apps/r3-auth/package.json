@@ -33,6 +33,7 @@
 		"@sdxc/logger": "workspace:*",
 		"@sdxc/mail": "workspace:*",
 		"@sdxc/messageformat": "workspace:*",
+		"@sdxc/passkey": "workspace:*",
 		"@sdxc/password-policy": "workspace:*",
 		"@sdxc/rate-limit": "workspace:*",
 		"@sdxc/result": "workspace:*",

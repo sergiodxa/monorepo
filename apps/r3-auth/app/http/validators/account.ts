@@ -9,6 +9,8 @@
 import * as s from "remix/data-schema";
 import * as checks from "remix/data-schema/checks";
 
+import { PASSKEY_NAME_MAX_LENGTH } from "~/app/services/passkeys";
+
 /**
  * `avatar` must be an absolute URL: the value renders straight into an `<img src>`,
  * where the browser resolves a relative or `javascript:` value against this origin.
@@ -49,3 +51,29 @@ export const GrantsIntentSchema = s.variant("intent", {
 
 /** A validated grants-page submission. */
 export type GrantsIntent = s.InferOutput<typeof GrantsIntentSchema>;
+
+/**
+ * What the passkeys page's single `POST` route was asked to do: enrol the credential the
+ * browser created, rename a passkey to a trimmed, bounded name, or remove one.
+ */
+export const PasskeysIntentSchema = s.variant("intent", {
+	enrol: s.object({
+		intent: s.literal<"enrol">("enrol"),
+		credential: s.string().pipe(checks.minLength(1)),
+	}),
+	rename: s.object({
+		intent: s.literal<"rename">("rename"),
+		passkeyId: s.string().pipe(checks.minLength(1)),
+		name: s
+			.string()
+			.transform((value) => value.trim())
+			.pipe(checks.minLength(1), checks.maxLength(PASSKEY_NAME_MAX_LENGTH)),
+	}),
+	remove: s.object({
+		intent: s.literal<"remove">("remove"),
+		passkeyId: s.string().pipe(checks.minLength(1)),
+	}),
+});
+
+/** A validated passkeys-page submission. */
+export type PasskeysIntent = s.InferOutput<typeof PasskeysIntentSchema>;

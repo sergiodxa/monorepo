@@ -1,8 +1,8 @@
 # r3-auth
 
 OAuth 2.0 Authorization Server and OpenID Connect Provider: it authenticates people with
-a GitHub account, a one-time code mailed to their address, or an email and password, and
-issues the ID, access and refresh tokens every other app signs in with.
+a GitHub account, a passkey, a one-time code mailed to their address, or an email and
+password, and issues the ID, access and refresh tokens every other app signs in with.
 
 Production URL: https://auth.sergiodxa.com (still served by the `auth` worker; this worker
 is reachable on its `workers.dev` subdomain until the custom domain moves)
@@ -193,6 +193,7 @@ discovery.
 | `/authorize/code`          | GET     | The code form for the address this browser asked a code for             |
 | `/authorize/code`          | POST    | Checks the code, creating the subject on first use, then issues a code  |
 | `/authorize/code/cancel`   | POST    | Abandons the address and returns to the first sign-in step              |
+| `/authorize/passkey`       | POST    | Signs in with a passkey assertion, then issues a code                   |
 
 ### Account
 
@@ -205,6 +206,8 @@ discovery.
 | `/account/sessions`     | POST    | `intent=revoke` or `intent=revoke-all`                       |
 | `/account/grants`       | GET     | Clients this subject has authorized                          |
 | `/account/grants`       | POST    | `intent=revoke` — drops the grant and that client's sessions |
+| `/account/passkeys`     | GET     | The subject's passkeys, with a fresh enrolment challenge     |
+| `/account/passkeys`     | POST    | `intent=enrol`, `rename` or `remove` — one of their passkeys |
 
 ### Admin
 

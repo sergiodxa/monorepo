@@ -16,6 +16,7 @@ import type { Connections } from "./connections";
 import type { Credentials } from "./credentials";
 import type { EmailCodes } from "./email-codes";
 import type { Grants } from "./grants";
+import type { Passkeys } from "./passkeys";
 import type { Sessions } from "./sessions";
 import type { Subjects } from "./subjects";
 
@@ -28,6 +29,7 @@ export default createModels({
 	grants: () => import("./grants"),
 	sessions: () => import("./sessions"),
 	emailCodes: () => import("./email-codes"),
+	passkeys: () => import("./passkeys"),
 });
 
 /**
@@ -43,6 +45,7 @@ export interface AuthModelEntries {
 	grants: typeof Grants;
 	sessions: typeof Sessions;
 	emailCodes: typeof EmailCodes;
+	passkeys: typeof Passkeys;
 }
 
 /** The registry bound to one request or job, for code handed `ctx.models`. */
