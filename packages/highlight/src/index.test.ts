@@ -9,6 +9,8 @@
 
 import { describe, expect, test } from "vitest";
 
+import { repositoryFiles, splices, testLiterals } from "./fixtures/corpus.js";
+
 import { highlight, languages, normalizeLanguage, tokenize } from "./index.js";
 
 const SAMPLE = 'let a = "b"; // c\n<x y="z">\n- d\n@e f(1)\n#g\n';
@@ -84,6 +86,49 @@ describe("highlight", () => {
 		expect(highlight('"<b>"', "typescript")).toBe(
 			'<span class="token string">&quot;&lt;b&gt;&quot;</span>'.replaceAll("&quot;", '"'),
 		);
+	});
+
+	/**
+	 * The markup the first release wrote, built the slow way: every token escaped with three
+	 * replacements and wrapped in a span unless it is plain.
+	 */
+	function referenceMarkup(code: string, language: string): string {
+		return tokenize(code, language)
+			.map((token) => {
+				let value = token.value
+					.replaceAll("&", "&amp;")
+					.replaceAll("<", "&lt;")
+					.replaceAll(">", "&gt;");
+				return token.type === "plain" ? value : `<span class="token ${token.type}">${value}</span>`;
+			})
+			.join("");
+	}
+
+	test("writes the reference markup for every corpus sample in every grammar", () => {
+		let literals = testLiterals();
+		let samples = [...literals, ...repositoryFiles(), ...splices(literals, 200)];
+		let names = [...Object.keys(languages), "unknown"];
+		let differing: string[] = [];
+
+		for (let sample of samples) {
+			for (let name of sample.language ? [sample.language] : names) {
+				if (highlight(sample.code, name) !== referenceMarkup(sample.code, name)) {
+					differing.push(`${sample.name} as ${name}`);
+				}
+			}
+		}
+
+		expect(differing).toEqual([]);
+	});
+
+	test("escapes every ampersand and angle bracket, however many a run holds", () => {
+		let code = "&&<<>>\"'&amp;&lt;<!---->";
+		for (let name of [...Object.keys(languages), "unknown"]) {
+			expect(highlight(code, name)).toBe(referenceMarkup(code, name));
+			expect(highlight(code, name).replaceAll(/<\/?span[^>]*>/g, "")).toBe(
+				"&amp;&amp;&lt;&lt;&gt;&gt;\"'&amp;amp;&amp;lt;&lt;!----&gt;",
+			);
+		}
 	});
 
 	test("leaves no markup a renderer could execute", () => {

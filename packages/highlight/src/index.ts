@@ -157,13 +157,37 @@ export function tokenizeLines(code: string, language: string, options?: ScanOpti
  * @returns Markup safe to place inside a `<pre><code>`
  */
 export function highlight(code: string, language: string, options?: ScanOptions): string {
-	return tokenize(code, language, options)
-		.map((token) => {
-			let value = escapeMarkup(token.value);
-			if (token.type === "plain") return value;
-			return `<span class="token ${token.type}">${value}</span>`;
-		})
-		.join("");
+	let parts: string[] = [];
+	let end = 0;
+	let special = nextSpecial(code, 0);
+
+	for (let token of tokenize(code, language, options)) {
+		let value = token.value;
+		end += value.length;
+		if (special < end) {
+			value = escapeMarkup(value);
+			special = nextSpecial(code, end);
+		}
+		parts.push(
+			token.type === "plain" ? value : `<span class="token ${token.type}">${value}</span>`,
+		);
+	}
+
+	return parts.join("");
+}
+
+/** The characters a token's text has to have escaped before it goes into markup. */
+const SPECIAL = /[&<>]/g;
+
+/**
+ * Where the next character that needs escaping sits, so `highlight` escapes only the tokens
+ * that hold one, reading the source once for all of them.
+ *
+ * @returns Its index at or after `from`, or the source's length when none follows
+ */
+function nextSpecial(code: string, from: number): number {
+	SPECIAL.lastIndex = from;
+	return SPECIAL.test(code) ? SPECIAL.lastIndex - 1 : code.length;
 }
 
 /**
