@@ -34,7 +34,6 @@ const manifests = import.meta.glob<Manifest>("../../../../packages/*/package.jso
  */
 const applicationManifests = import.meta.glob<Manifest>(
 	[
-		"../../../auth-saas/package.json",
 		"../../../blog/package.json",
 		"../../../books/package.json",
 		"../../../reader/package.json",

@@ -33,14 +33,6 @@ export const APPLICATIONS: ApplicationDefinition[] = [
 		href: "https://uptime.sergiodxa.com",
 	},
 	{
-		directory: "auth-saas",
-		title: "auth-saas",
-		summary: "A multi-tenant OpenID Connect provider, a tenant to a Durable Object.",
-		study:
-			"What the security packages look like under load: JWTs, passkeys, SAML, signed webhooks and per-tenant storage composed into one provider.",
-		href: null,
-	},
-	{
 		directory: "reader",
 		title: "reader",
 		summary: "A feed reader that subscribes, polls and pushes what it finds.",

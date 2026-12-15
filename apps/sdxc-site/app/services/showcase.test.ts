@@ -20,7 +20,7 @@ describe("listShowcase", () => {
 			listShowcase()
 				.map((entry) => entry.directory)
 				.sort(),
-		).toEqual(["auth-saas", "blog", "books", "reader", "sdxc-api", "uptime"]);
+		).toEqual(["blog", "books", "reader", "sdxc-api", "uptime"]);
 	});
 
 	test("counts each application's packages rather than quoting a written-down number", () => {
@@ -35,10 +35,12 @@ describe("listShowcase", () => {
 		expect(counts).toEqual([...counts].sort((a, b) => b - a));
 	});
 
-	test("labels an application with no deployment rather than hiding it", () => {
+	test("links each application to its deployment or to none, and always to its source", () => {
 		let entries = listShowcase();
 
-		expect(entries.some((entry) => entry.href === null)).toBe(true);
+		expect(entries.every((entry) => entry.href === null || entry.href.startsWith("https://"))).toBe(
+			true,
+		);
 		expect(entries.every((entry) => entry.sourceHref.startsWith("https://github.com/"))).toBe(true);
 	});
 });
