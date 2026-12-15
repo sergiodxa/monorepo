@@ -14,6 +14,10 @@ import { failure, isFailure, success } from "@sdxc/result";
 /** A UTF-16 surrogate without its pair; in `u` mode a valid pair reads as one code point. */
 const LONE_SURROGATE = /\p{Cs}/u;
 
+/** A character `JSON.stringify` escapes, or any surrogate, paired or not. */
+// oxlint-disable-next-line eslint/no-control-regex -- control characters are what JSON escapes
+const NEEDS_ESCAPE = /[\u0000-\u001f"\\\ud800-\udfff]/;
+
 /** A value JCS cannot serialize; `pointer` is the RFC 6901 JSON Pointer to it. */
 export class CanonicalJsonError extends Error {
 	override name = "CanonicalJsonError";
@@ -45,7 +49,202 @@ type Path = (string | number)[];
  * @example canonicalize({ b: [1.50, "€"], a: null }); // success('{"a":null,"b":[1.5,"€"]}')
  */
 export function canonicalize(value: unknown): Result<string, CanonicalJsonError> {
+	let text = serialize(value, 0, undefined);
+	if (text !== undefined) return success(text);
 	return write(value, [], new Set());
+}
+
+/**
+ * Depth from which {@link serialize} tracks the containers above it. A cycle repeats without
+ * end, so it is caught past any depth, and documents shallower than this skip the bookkeeping.
+ */
+const TRACKED_DEPTH = 1_000;
+
+/** Objects with at most this many members sort their names by insertion. */
+const INSERTION_SORT_LIMIT = 32;
+
+/**
+ * The canonical text of valid input, or `undefined` for anything JCS refuses, which
+ * {@link write} then serializes again to name the offending value. `ancestors` holds the
+ * containers above `value` from {@link TRACKED_DEPTH} down.
+ */
+function serialize(
+	value: unknown,
+	depth: number,
+	ancestors: Set<object> | undefined,
+): string | undefined {
+	switch (typeof value) {
+		case "string":
+			return quote(value);
+		case "number":
+			if (value - value !== 0) return undefined;
+			return `${value}`;
+		case "boolean":
+			return value ? "true" : "false";
+		case "object": {
+			if (value === null) return "null";
+			if (depth < TRACKED_DEPTH) {
+				return Array.isArray(value)
+					? serializeArray(value, depth, undefined)
+					: serializeObject(value, depth, undefined);
+			}
+			let tracked = ancestors ?? new Set<object>();
+			if (tracked.has(value)) return undefined;
+			tracked.add(value);
+			let text = Array.isArray(value)
+				? serializeArray(value, depth, tracked)
+				: serializeObject(value, depth, tracked);
+			tracked.delete(value);
+			return text;
+		}
+		default:
+			return undefined;
+	}
+}
+
+/** The elements in order; a hole reads as `undefined` and refuses the array. */
+function serializeArray(
+	value: unknown[],
+	depth: number,
+	ancestors: Set<object> | undefined,
+): string | undefined {
+	let length = value.length;
+	if (length === 0) return "[]";
+	if (typeof value[0] === "number" && isFiniteNumbers(value)) return JSON.stringify(value);
+	let text = serialize(value[0], depth + 1, ancestors);
+	if (text === undefined) return undefined;
+	text = `[${text}`;
+	for (let index = 1; index < length; index++) {
+		let item = serialize(value[index], depth + 1, ancestors);
+		if (item === undefined) return undefined;
+		text = `${text},${item}`;
+	}
+	return `${text}]`;
+}
+
+/**
+ * The members sorted by the UTF-16 code units of their names, which `<` compares. Objects that
+ * share their member names in the same order share one {@link Shape}, sorted and quoted once.
+ */
+function serializeObject(
+	value: object,
+	depth: number,
+	ancestors: Set<object> | undefined,
+): string | undefined {
+	let prototype: unknown = Object.getPrototypeOf(value);
+	if (prototype !== Object.prototype && prototype !== null) return undefined;
+	let record = value as Record<string, unknown>;
+	let keys = Object.keys(record);
+	let length = keys.length;
+	if (length === 0) return "{}";
+	let shape = length > SHAPE_SIZE_LIMIT ? createShape(keys) : findShape(keys);
+	if (shape === undefined) return undefined;
+	let order = shape.order;
+	let prefixes = shape.prefixes;
+	let text = "";
+	for (let index = 0; index < length; index++) {
+		let member = serialize(record[order[index]!], depth + 1, ancestors);
+		if (member === undefined) return undefined;
+		text = `${text}${prefixes[index]!}${member}`;
+	}
+	return `${text}}`;
+}
+
+/**
+ * Whether every element is a finite number, which `JSON.stringify` writes as `Number::toString`
+ * does in one native call. A hole fails the check, and so does a `toJSON` it would call.
+ */
+function isFiniteNumbers(value: unknown[]): value is number[] {
+	if ((value as { toJSON?: unknown }).toJSON !== undefined) return false;
+	for (let index = 0; index < value.length; index++) {
+		let item = value[index];
+		if (typeof item !== "number" || item - item !== 0) return false;
+	}
+	return true;
+}
+
+/** An object's member names as listed, sorted, and quoted with what precedes each value. */
+interface Shape {
+	/** The names as `Object.keys` lists them, to recognize the next object with the same ones. */
+	keys: string[];
+	/** The names sorted by UTF-16 code units. */
+	order: string[];
+	/** For each sorted name, `{` or `,`, the quoted name and `:`. */
+	prefixes: string[];
+}
+
+/** Objects with more members than this are sorted every time rather than remembered. */
+const SHAPE_SIZE_LIMIT = 64;
+
+/** Shapes remembered under the same first member name before the oldest is dropped. */
+const SHAPES_PER_NAME = 8;
+
+/** First member names remembered before the whole cache is cleared, which bounds its memory. */
+const SHAPE_NAME_LIMIT = 512;
+
+/** Recently seen shapes, by their first member name as `Object.keys` lists it. */
+const SHAPES = new Map<string, Shape[]>();
+
+/** The remembered shape of `keys`, sorted and remembered now when it is new. */
+function findShape(keys: string[]): Shape | undefined {
+	let length = keys.length;
+	let bucket = SHAPES.get(keys[0]!);
+	if (bucket !== undefined) {
+		search: for (let candidate of bucket) {
+			let known = candidate.keys;
+			if (known.length !== length) continue;
+			for (let index = 0; index < length; index++) {
+				if (known[index] !== keys[index]) continue search;
+			}
+			return candidate;
+		}
+	}
+	let shape = createShape(keys);
+	if (shape === undefined) return undefined;
+	if (bucket === undefined) {
+		if (SHAPES.size >= SHAPE_NAME_LIMIT) SHAPES.clear();
+		SHAPES.set(keys[0]!, [shape]);
+	} else {
+		if (bucket.length >= SHAPES_PER_NAME) bucket.shift();
+		bucket.push(shape);
+	}
+	return shape;
+}
+
+/** The shape of `keys`, or `undefined` when a name holds a lone surrogate. */
+function createShape(keys: string[]): Shape | undefined {
+	let order = keys.slice();
+	if (order.length > INSERTION_SORT_LIMIT) order.sort();
+	else sortNames(order);
+	let prefixes: string[] = [];
+	for (let index = 0; index < order.length; index++) {
+		let name = quote(order[index]!);
+		if (name === undefined) return undefined;
+		prefixes.push(`${index === 0 ? "{" : ","}${name}:`);
+	}
+	return { keys, order, prefixes };
+}
+
+/** Sorts a short list of distinct names in place, by UTF-16 code units. */
+function sortNames(keys: string[]): void {
+	for (let index = 1; index < keys.length; index++) {
+		let key = keys[index]!;
+		let position = index - 1;
+		while (position >= 0 && keys[position]! > key) {
+			keys[position + 1] = keys[position]!;
+			position--;
+		}
+		keys[position + 1] = key;
+	}
+}
+
+/**
+ * A string as `JSON.stringify` writes it, or `undefined` when it holds a lone surrogate. Text
+ * with nothing to escape and no surrogate at all is quoted as it is.
+ */
+function quote(value: string): string | undefined {
+	if (!NEEDS_ESCAPE.test(value)) return `"${value}"`;
+	return LONE_SURROGATE.test(value) ? undefined : JSON.stringify(value);
 }
 
 /** The canonical text of one value at `path`; `ancestors` holds the containers above it. */
