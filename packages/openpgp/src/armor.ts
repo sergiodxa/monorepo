@@ -64,6 +64,19 @@ export interface ArmorOptions {
 }
 
 /**
+ * The CRC24 of each octet value shifted into an empty register, so the checksum advances a
+ * whole octet per lookup instead of eight shifts.
+ */
+const CRC24_TABLE = Int32Array.from({ length: 256 }, (_, value) => {
+	let crc = value << 16;
+	for (let bit = 0; bit < 8; bit++) {
+		crc <<= 1;
+		if (crc & 0x1000000) crc ^= 0x864cfb;
+	}
+	return crc & 0xffffff;
+});
+
+/**
  * The CRC24 (RFC 9580 §6.1) over the octets, generator 0x864CFB, initial value 0xB704CE.
  *
  * @param data - The octets the footer covers, before base64.
@@ -72,14 +85,10 @@ export interface ArmorOptions {
  */
 export function crc24(data: Uint8Array): number {
 	let crc = 0xb704ce;
-	for (let byte of data) {
-		crc ^= byte << 16;
-		for (let bit = 0; bit < 8; bit++) {
-			crc <<= 1;
-			if (crc & 0x1000000) crc = (crc & 0xffffff) ^ 0x864cfb;
-		}
+	for (let index = 0; index < data.length; index++) {
+		crc = ((crc << 8) & 0xffffff) ^ (CRC24_TABLE[((crc >>> 16) ^ (data[index] ?? 0)) & 0xff] ?? 0);
 	}
-	return crc & 0xffffff;
+	return crc;
 }
 
 /**

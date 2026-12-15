@@ -18,7 +18,37 @@ describe("crc24", () => {
 		expect(crc24(utf8("123456789"))).toBe(0x21cf02);
 		expect(crc24(new Uint8Array(0))).toBe(0xb704ce);
 	});
+
+	test("equals the bit-at-a-time definition at every length and offset", () => {
+		let source = new Uint8Array(320).map((_, index) => (index * 151 + (index >> 3)) & 0xff);
+		for (let offset = 0; offset < 8; offset++) {
+			for (let length = 0; length <= 300; length++) {
+				let view = source.subarray(offset, offset + length);
+				expect(crc24(view)).toBe(bitwiseCrc24(view));
+			}
+		}
+		expect(crc24(new Uint8Array(1000).fill(0xff))).toBe(
+			bitwiseCrc24(new Uint8Array(1000).fill(0xff)),
+		);
+	});
 });
+
+/**
+ * CRC24 one bit at a time, as RFC 9580 §6.1 writes it, to hold the fast version to.
+ *
+ * @param data - The octets.
+ */
+function bitwiseCrc24(data: Uint8Array): number {
+	let crc = 0xb704ce;
+	for (let byte of data) {
+		crc ^= byte << 16;
+		for (let bit = 0; bit < 8; bit++) {
+			crc <<= 1;
+			if (crc & 0x1000000) crc = (crc & 0xffffff) ^ 0x864cfb;
+		}
+	}
+	return crc & 0xffffff;
+}
 
 describe("armor", () => {
 	test("round-trips data with headers, and writes the footer only on request", () => {
