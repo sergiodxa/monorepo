@@ -644,6 +644,53 @@ Tokens and claims come from an argument, a path or stdin, and keys from `--key-f
 `decode` and `verify` take `--json`. `verify` exits 1 on an invalid token and 2 when its input or
 keys cannot be read.
 
+## Performance
+
+Verifying, signing and reading tokens against jose, jsonwebtoken and fast-jwt:
+
+- **Verify**: an HS256 access token with a shared secret, as an API checks every request, and RS256, ES256 and EdDSA ID tokens against a JWKS, holding each to its issuer, audience and expiry.
+- **Sign**: an HS256 access token, an RS256 ID token and an ES256 access token.
+- **Decode**: a token's header and claims without verifying, to pick its issuer's keys.
+- **Reject**: an expired token, a token signed with another secret, and a token whose payload is not base64url.
+
+Each row repeats the call so it reads above a hundredth of a millisecond, and every library's tokens verify with jose and with this package first. Signing rows leave out `iat`, which jsonwebtoken and fast-jwt drop when told not to stamp the time. jsonwebtoken has no EdDSA column, since it does not sign or verify Ed25519.
+
+For ID tokens, this package verifies with `JWK.importLocal`'s resolver and jose with `createLocalJWKSet`, while jsonwebtoken gets the key object and fast-jwt the PEM, with its verifier built on the first call. This package answers exactly what jose answers, error for error, so a token whose payload is not base64url is checked against its signature first, as jose does; fast-jwt and jsonwebtoken refuse it before verifying. Asymmetric rows mostly time the runtime's own RSA, ECDSA and Ed25519 primitives, which every library calls.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-15, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.4.5                                        |   @sdxc/jwt | jose 6.2.13 | jsonwebtoken 9.0.3 | fast-jwt 6.3.8 |
+| ------------------------------------------------ | ----------: | ----------: | -----------------: | -------------: |
+| verify an HS256 access token ×1000               | 0.77 (1.00) |   8.5 (8.8) |          3.5 (3.9) |      1.2 (1.3) |
+| verify an RS256 ID token with a JWKS ×100        | 0.76 (0.80) |   1.6 (1.7) |         0.89 (1.2) |     0.83 (1.1) |
+| verify an ES256 ID token with a JWKS ×100        |   2.6 (2.7) |   3.8 (3.9) |          2.7 (3.1) |      2.6 (3.0) |
+| verify an EdDSA ID token with a JWKS ×100        |   2.0 (2.1) |   3.2 (3.4) |                    |      2.0 (2.1) |
+| sign an HS256 access token ×1000                 | 0.50 (0.72) |   8.7 (9.0) |          2.6 (2.8) |     0.76 (1.2) |
+| sign an RS256 ID token ×10                       |   2.9 (3.1) |   3.0 (3.1) |          2.9 (3.0) |      2.8 (2.9) |
+| sign an ES256 access token ×100                  |   1.1 (1.1) |   2.0 (2.2) |          1.2 (1.5) |      1.1 (1.1) |
+| decode a token without verifying ×10000          |   3.5 (3.6) |   3.7 (3.8) |          7.7 (8.0) |      4.7 (5.1) |
+| reject an expired HS256 token ×1000              |   1.6 (1.8) |  9.8 (10.3) |          4.6 (4.8) |      1.9 (2.2) |
+| reject an HS256 token with a bad signature ×1000 |   1.3 (1.5) |  9.5 (10.3) |          4.7 (5.3) |      1.8 (2.3) |
+| reject a malformed token ×1000                   |   1.3 (1.6) |   9.1 (9.7) |          1.1 (1.3) |    0.65 (0.82) |
+
+| Node 26.15.0                                     | @sdxc/jwt | jose 6.2.13 | jsonwebtoken 9.0.3 | fast-jwt 6.3.8 |
+| ------------------------------------------------ | --------: | ----------: | -----------------: | -------------: |
+| verify an HS256 access token ×1000               | 1.7 (1.7) | 14.3 (15.8) |        10.8 (11.0) |      2.1 (2.1) |
+| verify an RS256 ID token with a JWKS ×100        | 1.1 (1.2) |   2.6 (2.6) |          1.2 (1.3) |      1.1 (1.2) |
+| verify an ES256 ID token with a JWKS ×100        | 3.5 (3.9) |   5.1 (5.2) |          3.5 (3.7) |      3.4 (3.6) |
+| verify an EdDSA ID token with a JWKS ×100        | 3.6 (3.7) |   5.2 (5.3) |                    |      3.6 (3.8) |
+| sign an HS256 access token ×1000                 | 1.1 (1.2) | 14.6 (16.4) |          8.3 (8.6) |      1.2 (1.3) |
+| sign an RS256 ID token ×10                       | 3.1 (3.2) |   3.3 (3.4) |          3.1 (3.3) |      3.1 (3.2) |
+| sign an ES256 access token ×100                  | 1.4 (1.5) |   2.7 (2.9) |          1.5 (1.6) |      1.3 (1.4) |
+| decode a token without verifying ×10000          | 6.4 (6.6) | 10.6 (13.3) |        11.9 (12.1) |      8.3 (8.9) |
+| reject an expired HS256 token ×1000              | 7.4 (8.3) | 20.9 (22.5) |        14.8 (15.6) |      7.4 (7.7) |
+| reject an HS256 token with a bad signature ×1000 | 5.6 (6.5) | 17.5 (18.9) |        14.6 (16.1) |      6.5 (7.0) |
+| reject a malformed token ×1000                   | 6.1 (8.7) | 16.9 (19.7) |          2.5 (2.8) |      2.7 (2.9) |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published, written `YYYY.M.D`, so `2026.9.4` is the release from 4 September 2026. At most one release goes out per day.

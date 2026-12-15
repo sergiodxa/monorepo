@@ -32,7 +32,11 @@
 	},
 	"devDependencies": {
 		"@remix-run/data-schema": "1.0.2",
-		"@sdxc/cli": "workspace:*"
+		"@sdxc/bench": "workspace:*",
+		"@sdxc/cli": "workspace:*",
+		"@types/jsonwebtoken": "9.0.10",
+		"fast-jwt": "6.3.8",
+		"jsonwebtoken": "9.0.3"
 	},
 	"peerDependencies": {
 		"@remix-run/data-schema": "^1.0.2",
