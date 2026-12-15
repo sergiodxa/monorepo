@@ -42,7 +42,10 @@ Add `"@sdxc/bench": "workspace:*"` to the package's `devDependencies` and run `b
   Import its ESM build by path instead (`jsonc-parser/lib/esm/main.js`, from its `module`
   field), which carries its own types.
 - Compare only identical work. Leave out a library that produces something different (nanoid
-  generates no UUIDs), or give the suite a `verify` that disqualifies differing output.
+  generates no UUIDs), or give the suite a `verify` that disqualifies differing output. Leave a
+  library out of a single row, too, when its own representation would make that row time no
+  code of its own (sorting a library's ids when they are plain strings times
+  `Array.prototype.sort`), and say so in the README.
 - Where the libraries differ in a way that matters (a validator that accepts uppercase, a
   library that only writes GIF), say so in the README's prose, and pick inputs every library
   answers the same way.
@@ -101,6 +104,10 @@ export const SUITE: Suite = { layout: "tables", cases: [PARSE_CASE] };
   left rows noisy after reruns, and one retained pass held them steady.
   `run` may return a promise, which the runner awaits, so a streaming case drains its stream
   inside the call.
+  When the calls produce strings, read one character of each (`charCodeAt`) and keep the sum
+  observable on a module-level object: a library that builds its string with `+` hands back a
+  rope that only the reader flattens, and unread it looks faster than one that returns a flat
+  string. A generated UUID read once took four times as long on Node as unread.
 - **`package`** names the npm package whose installed version labels the column; **`title`**
   overrides the header (`"@sdxc/qr + @sdxc/png"`), with `{version}` where the version goes.
 - **`encodes: true`** adds the size of each library's output to the table, for cases that
