@@ -203,7 +203,10 @@ dropped in a migration.
 - [x] A `.spec` for the pages and guards, and router tests that drive `@sdxc/passkey/testing`'s
       software authenticator through enrolment, sign-in, replay, a cloned key and a mismatched
       user handle. A headless browser has no authenticator, so the ceremonies run there.
-- [ ] Offer enrolment right after a sign-in by code or GitHub, before returning to the app.
+- [x] Offer enrolment right after a sign-in by code or GitHub, before returning to the app. The
+      proved sign-in waits in the browser's session for up to 10 minutes; adding a passkey or
+      "Not now" completes it, and a new authorization request drops it. Only a subject with no
+      passkey is asked, and "Not now" stops that browser asking for 180 days.
 - [ ] Exit: the author signs in to every app with a passkey, on desktop and phone. This needs the
       deploy in Phase 5.
 
