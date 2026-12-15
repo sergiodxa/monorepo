@@ -10,7 +10,7 @@ import type { Bytes } from "@sdxc/crypto";
 import type { Result } from "@sdxc/result";
 
 import { Base64 } from "@sdxc/crypto";
-import { failure, isFailure, success } from "@sdxc/result";
+import { failure, isFailure, isSuccess, success, wrap } from "@sdxc/result";
 
 import { OpenPgpError } from "./errors.js";
 
@@ -33,6 +33,20 @@ const HEADER_LINE = /^([^\s:]+): (.*)$/;
 
 /** The CRC24 footer: `=` then four base64 characters. */
 const CHECKSUM_LINE = /^=([A-Za-z0-9+/]{4})$/;
+
+/** `Uint8Array` with the TC39 base64 decoder, which current Node, Bun and browsers ship. */
+interface Base64ArrayConstructor {
+	fromBase64(
+		text: string,
+		options: { alphabet: "base64"; lastChunkHandling: "strict" },
+	): Uint8Array<ArrayBuffer>;
+}
+
+/** Whether the runtime decodes base64 natively, skipping ASCII whitespace as armor allows. */
+const NATIVE_BASE64 = "fromBase64" in Uint8Array;
+
+/** The native decoder's options: padded standard base64 with zero leftover bits. */
+const STRICT_BASE64 = { alphabet: "base64", lastChunkHandling: "strict" } as const;
 
 /** The base64 line width written; §6 caps it at 76. */
 const LINE_WIDTH = 64;
@@ -137,26 +151,75 @@ function typeOf(label: string): ArmorType | undefined {
 	return (Object.keys(LABELS) as ArmorType[]).find((type) => LABELS[type] === label);
 }
 
-/** The lines of one armored block: its type, headers, base64 body lines and footer. */
-interface ArmorLines {
+/** One armored block, split: its type, headers, base64 body text and footer. */
+interface ArmorParts {
 	type: ArmorType;
 	headers: Array<[string, string]>;
-	body: string[];
+	/** The body lines as written, line breaks and any whitespace included, without the footer. */
+	body: string;
 	footer: string | null;
 }
 
 /**
- * Splits the first armored block in the text into its parts. Text before the header
- * line is skipped; a header that is not `Key: Value` ends the headers early so a block
- * missing its blank line still decodes.
+ * Where the line starting at `start` ends: the index of its LF, or the text's length.
  *
- * @param lines - The text's lines.
+ * @param text - The armored text.
+ * @param start - Where the line starts.
  */
-function splitBlock(lines: string[]): Result<ArmorLines, OpenPgpError> {
-	let start = lines.findIndex((line) => ARMOR_LINE.exec(line)?.[1] === "BEGIN");
-	let begin = ARMOR_LINE.exec(lines[start] ?? "");
-	if (start === -1 || !begin)
-		return failure(new OpenPgpError("malformed", "No armor header line."));
+function lineEnd(text: string, start: number): number {
+	let end = text.indexOf("\n", start);
+	return end === -1 ? text.length : end;
+}
+
+/**
+ * The line between `start` and `end`, without the CR of a CR LF ending.
+ *
+ * @param text - The armored text.
+ * @param start - Where the line starts.
+ * @param end - Where it ends.
+ */
+function lineAt(text: string, start: number, end: number): string {
+	let crlf = end < text.length && end > start && text.charCodeAt(end - 1) === 0x0d;
+	return text.slice(start, crlf ? end - 1 : end);
+}
+
+/**
+ * Whether a body line starting with this character code is plain base64, which can be
+ * neither a tail line (`-`), the footer (`=`) nor indented by whitespace.
+ *
+ * @param code - The line's first character code.
+ */
+function startsBase64(code: number): boolean {
+	return (
+		(code >= 0x41 && code <= 0x5a) ||
+		(code >= 0x61 && code <= 0x7a) ||
+		(code >= 0x30 && code <= 0x39) ||
+		code === 0x2b ||
+		code === 0x2f
+	);
+}
+
+/**
+ * Splits the first armored block in the text into its parts. Text before the header line is
+ * skipped; a header that is not `Key: Value` ends the headers early so a block missing its
+ * blank line still decodes. Lines end in LF or CR LF.
+ *
+ * @param text - Text holding an armored block.
+ */
+function splitBlock(text: string): Result<ArmorParts, OpenPgpError> {
+	let begin: RegExpExecArray | null = null;
+	let cursor = 0;
+	for (let at = text.indexOf("-----BEGIN "); at !== -1; at = text.indexOf("-----BEGIN ", at + 1)) {
+		if (at !== 0 && text.charCodeAt(at - 1) !== 0x0a) continue;
+		let end = lineEnd(text, at);
+		let match = ARMOR_LINE.exec(lineAt(text, at, end));
+		if (match?.[1] === "BEGIN") {
+			begin = match;
+			cursor = end + 1;
+			break;
+		}
+	}
+	if (!begin) return failure(new OpenPgpError("malformed", "No armor header line."));
 
 	let label = begin[2] ?? "";
 	let type = typeOf(label);
@@ -165,32 +228,60 @@ function splitBlock(lines: string[]): Result<ArmorLines, OpenPgpError> {
 	}
 
 	let headers: Array<[string, string]> = [];
-	let index = start + 1;
-	for (; index < lines.length; index++) {
-		let line = lines[index] ?? "";
+	while (cursor <= text.length) {
+		let end = lineEnd(text, cursor);
+		let line = lineAt(text, cursor, end);
 		if (line.trim() === "") {
-			index++;
+			cursor = end + 1;
 			break;
 		}
 		let header = HEADER_LINE.exec(line);
 		if (!header) break;
 		headers.push([header[1] ?? "", header[2] ?? ""]);
+		cursor = end + 1;
 	}
 
-	let body: string[] = [];
+	let body = "";
+	let bodyStart = cursor;
 	let footer: string | null = null;
-	for (; index < lines.length; index++) {
-		let line = (lines[index] ?? "").trim();
+	while (cursor <= text.length) {
+		let end = lineEnd(text, cursor);
+		if (startsBase64(text.charCodeAt(cursor))) {
+			cursor = end + 1;
+			continue;
+		}
+		let line = lineAt(text, cursor, end).trim();
 		let tail = ARMOR_LINE.exec(line);
 		if (tail) {
 			if (tail[1] !== "END" || tail[2] !== label) break;
-			return success({ type, headers, body, footer });
+			return success({ type, headers, body: body + text.slice(bodyStart, cursor), footer });
 		}
 		let checksum = CHECKSUM_LINE.exec(line);
-		if (checksum) footer = checksum[1] ?? null;
-		else body.push(line);
+		if (checksum) {
+			footer = checksum[1] ?? null;
+			body += text.slice(bodyStart, cursor);
+			bodyStart = end + 1;
+		}
+		cursor = end + 1;
 	}
 	return failure(new OpenPgpError("malformed", `The armor has no "-----END ${label}-----" line.`));
+}
+
+/**
+ * The octets an armor body spells. The runtime's base64 decoder skips the line breaks and
+ * spaces between the characters itself; a body it refuses, or one holding other whitespace,
+ * is read with all whitespace removed, so both paths accept exactly the same bodies.
+ *
+ * @param body - The body lines as written.
+ */
+function decodeBody(body: string): Result<Bytes, Error> {
+	if (NATIVE_BASE64) {
+		let native = wrap(() =>
+			(Uint8Array as unknown as Base64ArrayConstructor).fromBase64(body, STRICT_BASE64),
+		);
+		if (isSuccess(native)) return native;
+	}
+	return Base64.decode(body.replace(/\s+/g, ""));
 }
 
 /**
@@ -203,11 +294,11 @@ function splitBlock(lines: string[]): Result<ArmorLines, OpenPgpError> {
  * if (isSuccess(block)) block.data.type; // "public-key"
  */
 export function dearmor(text: string): Result<Armored, OpenPgpError> {
-	let block = splitBlock(text.split(/\r?\n/));
+	let block = splitBlock(text);
 	if (isFailure(block)) return block;
 
 	let { type, headers, body, footer } = block.data;
-	let data = Base64.decode(body.join("").replace(/\s+/g, ""));
+	let data = decodeBody(body);
 	if (isFailure(data)) {
 		return failure(
 			new OpenPgpError("malformed", "The armor body is not base64.", { cause: data.error }),
