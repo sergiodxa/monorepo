@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import platform from "#platform/escape";
+
 import type { Grammar, Line, ScanOptions, Token } from "./lexer.js";
 
 import { bash } from "./grammars/bash.js";
@@ -165,7 +167,7 @@ export function highlight(code: string, language: string, options?: ScanOptions)
 		let value = token.value;
 		end += value.length;
 		if (special < end) {
-			value = escapeMarkup(value);
+			value = platform.escapeMarkup(value);
 			special = nextSpecial(code, end);
 		}
 		parts.push(
@@ -188,14 +190,4 @@ const SPECIAL = /[&<>]/g;
 function nextSpecial(code: string, from: number): number {
 	SPECIAL.lastIndex = from;
 	return SPECIAL.test(code) ? SPECIAL.lastIndex - 1 : code.length;
-}
-
-/**
- * Escapes the characters that would otherwise read as markup.
- *
- * @param value - A token's text
- * @returns The text with `&`, `<` and `>` replaced by their entities
- */
-function escapeMarkup(value: string): string {
-	return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
