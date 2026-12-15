@@ -193,6 +193,35 @@ describe("POST /account/profile/edit", () => {
 		expect(subject?.display_name).toBe("Jane Doe");
 	});
 
+	test("says how to fix each refused field in the app's own words", async () => {
+		await signIn(app, fixtures);
+
+		let response = await submitEdit({ displayName: "", username: "", avatar: "not-a-url" });
+		let html = await response.text();
+
+		expect(response.status).toBe(400);
+		expect(html).toContain("Enter your display name.");
+		expect(html).toContain("Enter a username.");
+		expect(html).toContain("Enter a full web address");
+		expect(html).not.toContain("Expected");
+	});
+
+	test("says the same when a field is missing from the post, and only about that field", async () => {
+		await signIn(app, fixtures);
+
+		let response = await submitEdit({
+			username: "jane",
+			avatar: "https://example.com/jane.png",
+		});
+		let html = await response.text();
+
+		expect(response.status).toBe(400);
+		expect(html).toContain("Enter your display name.");
+		expect(html).not.toContain("Enter a username.");
+		expect(html).not.toContain("Enter a full web address");
+		expect(html).not.toContain("Expected");
+	});
+
 	test("reports a username somebody else already holds instead of failing", async () => {
 		unwrap(
 			await app.models.subjects.create({

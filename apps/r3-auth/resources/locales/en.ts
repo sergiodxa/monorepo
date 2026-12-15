@@ -644,6 +644,9 @@ export default {
 			},
 			errors: {
 				invalid: "Please check the highlighted fields and try again.",
+				displayName: "Enter your display name.",
+				username: "Enter a username.",
+				avatar: "Enter a full web address, like https://example.com/avatar.png.",
 				usernameTaken: "That username is already taken.",
 			},
 		},

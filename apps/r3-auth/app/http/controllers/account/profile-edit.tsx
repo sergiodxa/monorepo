@@ -40,33 +40,42 @@ function storedValues(subject: SelectSubject): ProfileValues {
 	};
 }
 
-/**
- * The first validator message addressed to a field, or `null` when it has none.
- *
- * Only the first: the fields carry one message each, and a field with several problems
- * is still one problem to fix from the person's point of view.
- */
-function fieldError(issues: ValidationError["issues"], field: string): string | null {
-	for (let issue of issues) {
-		let first = issue.path?.[0];
-		let name = typeof first === "object" && first !== null ? String(first.key) : String(first);
-		if (name === field) return issue.message;
-	}
+/** What to say beside each refused field; a field with nothing wrong is absent. */
+type ProfileErrors = Partial<Record<keyof ProfileValues, string>>;
 
-	return null;
+/**
+ * Says how to fix each field the validator refused, in the reader's language. One message
+ * per field covers every way it can fail: a name is only ever missing, and an empty avatar
+ * is fixed the same way as a malformed one.
+ */
+function fieldErrors(ctx: AppContext, issues: ValidationError["issues"]): ProfileErrors {
+	let refused = new Set(
+		issues.map((issue) => {
+			let first = issue.path?.[0];
+			return typeof first === "object" ? first.key : first;
+		}),
+	);
+
+	let errors: ProfileErrors = {};
+	if (refused.has("displayName")) {
+		errors.displayName = ctx.intl.t("profile.edit.errors.displayName");
+	}
+	if (refused.has("username")) errors.username = ctx.intl.t("profile.edit.errors.username");
+	if (refused.has("avatar")) errors.avatar = ctx.intl.t("profile.edit.errors.avatar");
+	return errors;
 }
 
 /**
- * Renders the edit form. Any issue marks the whole form as refused, so a summary above the
- * fields points at the ones that say why.
+ * Renders the edit form. Passing `errors` marks the whole form as refused, so a summary
+ * above the fields points at the ones that say why.
  *
  * @param values - What the fields start with: the stored row, or what was just submitted and refused, so a rejected save keeps the typing.
- * @param issues - Per-field validator messages, empty on a first render.
+ * @param errors - Why the submission was refused, or `null` on a first render.
  */
 function editPage(
 	ctx: AppContext,
 	values: ProfileValues,
-	issues: ValidationError["issues"] = [],
+	errors: ProfileErrors | null = null,
 ): Response | Promise<Response> {
 	return ctx.render(
 		<AccountLayout
@@ -85,30 +94,30 @@ function editPage(
 						label: ctx.intl.t("profile.edit.form.displayName.label"),
 						placeholder: ctx.intl.t("profile.edit.form.displayName.placeholder"),
 						value: values.displayName,
-						error: fieldError(issues, "displayName"),
+						error: errors?.displayName ?? null,
 					},
 					username: {
 						label: ctx.intl.t("profile.edit.form.username.label"),
 						placeholder: ctx.intl.t("profile.edit.form.username.placeholder"),
 						value: values.username,
-						error: fieldError(issues, "username"),
+						error: errors?.username ?? null,
 					},
 					avatar: {
 						label: ctx.intl.t("profile.edit.form.avatar.label"),
 						placeholder: ctx.intl.t("profile.edit.form.avatar.placeholder"),
 						description: ctx.intl.t("profile.edit.form.avatar.description"),
 						value: values.avatar,
-						error: fieldError(issues, "avatar"),
+						error: errors?.avatar ?? null,
 					},
 				}}
 				labels={{
 					submit: ctx.intl.t("profile.edit.form.submit"),
 					cancel: ctx.intl.t("profile.edit.form.cancel"),
 				}}
-				error={issues.length > 0 ? ctx.intl.t("profile.edit.errors.invalid") : null}
+				error={errors ? ctx.intl.t("profile.edit.errors.invalid") : null}
 			/>
 		</AccountLayout>,
-		{ status: issues.length > 0 ? 400 : 200 },
+		{ status: errors ? 400 : 200 },
 	);
 }
 
@@ -140,7 +149,7 @@ export default createController(routes.account.profileEdit, {
 						username: readField(ctx.formData, "username", subject.username),
 						avatar: readField(ctx.formData, "avatar", subject.avatar),
 					},
-					result.error.issues,
+					fieldErrors(ctx, result.error.issues),
 				);
 			}
 
@@ -157,9 +166,9 @@ export default createController(routes.account.profileEdit, {
 					error: error instanceof Error ? error.message : "Unknown error",
 				});
 
-				return editPage(ctx, result.data, [
-					{ message: ctx.intl.t("profile.edit.errors.usernameTaken"), path: ["username"] },
-				]);
+				return editPage(ctx, result.data, {
+					username: ctx.intl.t("profile.edit.errors.usernameTaken"),
+				});
 			}
 
 			ctx.log.note("profile.updated");
