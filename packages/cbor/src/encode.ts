@@ -11,6 +11,8 @@ import type { Result } from "@sdxc/result";
 
 import { failure, success } from "@sdxc/result";
 
+import TEXT from "#platform/text";
+
 import type { CBORValue } from "./values.js";
 
 import { CBORError } from "./errors.js";
@@ -21,16 +23,8 @@ import { Simple, Tagged } from "./values.js";
 /** Largest argument CBOR's eight-byte width carries; integers beyond it become bignums. */
 const MAX_ARGUMENT = 0xffffffffffffffffn;
 
-/** Encoder for long text strings, shared across calls. */
-const UTF8 = new TextEncoder();
-
-/** Longest text string written character by character; longer ones go to {@link UTF8}. */
+/** Longest text string written character by character; longer ones go to `#platform/text`. */
 const SHORT_TEXT = 64;
-
-/** A string with ES2024's `isWellFormed`, which every supported runtime ships. */
-interface WellFormedString {
-	isWellFormed(): boolean;
-}
 
 /** Bytes a writer starts with, and keeps between calls while its output stays under {@link KEPT_BYTES}. */
 const INITIAL_BYTES = 8192;
@@ -108,7 +102,16 @@ class Writer {
 	 * @param count Bytes about to be written.
 	 */
 	reserve(count: number): void {
-		if (this.position + count <= this.buffer.length) return;
+		if (this.position + count > this.buffer.length) this.grow(count);
+	}
+
+	/**
+	 * Replaces the buffer with one at least twice as large, kept apart from {@link reserve} so
+	 * the check every write makes stays small enough to inline.
+	 *
+	 * @param count Bytes about to be written.
+	 */
+	grow(count: number): void {
 		let size = this.buffer.length * 2;
 		while (size < count) size *= 2;
 		if (this.maps === 0) {
@@ -306,7 +309,7 @@ class Writer {
 	 */
 	text(value: string): void {
 		let length = value.length;
-		this.reserve(9 + length * 3);
+		this.reserve(10 + length * 3);
 		if (length < 24) {
 			let buffer = this.buffer;
 			let at = this.position + 1;
@@ -329,9 +332,8 @@ class Writer {
 		if (length <= SHORT_TEXT) {
 			written = this.utf8(value, start) - start;
 		} else {
-			if (!(value as unknown as WellFormedString).isWellFormed())
-				fail("unencodable", "string holds a lone surrogate");
-			written = UTF8.encodeInto(value, this.buffer.subarray(start)).written;
+			written = TEXT.writeUtf8(this.buffer, value, start);
+			if (written < 0) fail("unencodable", "string holds a lone surrogate");
 		}
 		let actual = headSize(written);
 		if (actual !== reserved) {
@@ -388,36 +390,56 @@ class Writer {
 	 */
 	map(map: Map<CBORValue, CBORValue>, depth: number): void {
 		this.head(5, map.size);
+		let first = this.position;
+		let previousStart = -1;
+		let previousEnd = -1;
+		let sorted = true;
+		this.maps += 1;
+		map.forEach((value, key) => {
+			if (!sorted) return;
+			let keyStart = this.position;
+			if (typeof key === "string") this.text(key);
+			else this.item(key, depth + 1);
+			let keyEnd = this.position;
+			if (
+				previousStart >= 0 &&
+				compareRanges(this.buffer, previousStart, previousEnd, keyStart, keyEnd) >= 0
+			) {
+				sorted = false;
+				return;
+			}
+			previousStart = keyStart;
+			previousEnd = keyEnd;
+			if (typeof value === "number") this.number(value);
+			else if (typeof value === "string") this.text(value);
+			else if (typeof value === "boolean") this.head(7, value ? 21 : 20);
+			else this.item(value, depth + 1);
+		});
+		if (!sorted) {
+			this.position = first;
+			this.unsorted(map, depth);
+		}
+		this.maps -= 1;
+	}
+
+	/**
+	 * Writes a map whose keys arrive out of order, or repeat, again from its first entry,
+	 * recording where each entry ends so {@link sort} can rearrange them or name the repeat.
+	 *
+	 * @param map The map.
+	 * @param depth Depth of the map itself.
+	 */
+	unsorted(map: Map<CBORValue, CBORValue>, depth: number): void {
 		let spans = this.spans;
 		let base = spans.length;
 		let first = this.position;
-		this.maps += 1;
 		map.forEach((value, key) => {
 			this.item(key, depth + 1);
 			spans.push(this.position);
 			this.item(value, depth + 1);
 			spans.push(this.position);
 		});
-		this.maps -= 1;
-
-		let sorted = true;
-		let previousStart = first;
-		for (let index = base; index + 2 < spans.length; index += 2) {
-			let keyStart = spans[index + 1] as number;
-			let order = compareRanges(
-				this.buffer,
-				previousStart,
-				spans[index] as number,
-				keyStart,
-				spans[index + 2] as number,
-			);
-			if (order >= 0) {
-				sorted = false;
-				break;
-			}
-			previousStart = keyStart;
-		}
-		if (!sorted) this.sort(first, base);
+		this.sort(first, base);
 		spans.length = base;
 	}
 
@@ -487,8 +509,14 @@ class Writer {
 		}
 
 		if (Array.isArray(value)) {
-			this.head(4, value.length);
-			for (let element of value) this.item(element, depth + 1);
+			let length = value.length;
+			this.head(4, length);
+			for (let index = 0; index < length; index++) {
+				let element = value[index];
+				if (typeof element === "number") this.number(element);
+				else if (typeof element === "string") this.text(element);
+				else this.item(element, depth + 1);
+			}
 		} else if (value instanceof Map) {
 			this.map(value, depth);
 		} else if (value instanceof Tagged) {

@@ -43,11 +43,32 @@ const TAG = { positiveBignum: 2, negativeBignum: 3 };
 /** Strict UTF-8, so a text string with invalid bytes fails instead of decoding to U+FFFD. */
 const UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
+/** Map positions whose most recent text key {@link Reader.knownKey} remembers. */
+const SHAPE_KEYS = 32;
+
+/**
+ * Longest array filled element by element; V8 allocates a longer one faster at its full
+ * length up front, which costs more than the elements themselves for a short one.
+ */
+const SMALL_ARRAY = 16;
+
 /**
  * Longest ASCII text string read byte by byte and looked up in {@link TEXT_CACHE}, as map keys
- * and enum values are; longer ones, and any with a non-ASCII byte, go to {@link UTF8}.
+ * and enum values are.
  */
 const CACHED_TEXT = 16;
+
+/** Input of a reader between calls. */
+const EMPTY_BYTES = new Uint8Array(0);
+
+/** Key ranges of a reader that has read no text map key yet; never written. */
+const EMPTY_RANGES: number[] = [];
+
+/**
+ * Longest ASCII text built by `String.fromCharCode`, which V8 runs faster than `TextDecoder`
+ * up to here; longer text, and any with a non-ASCII byte, goes to {@link UTF8}.
+ */
+const SPELLED_TEXT = 32;
 
 /**
  * Recently decoded short ASCII strings by a hash of their bytes. A slot is reused only when its
@@ -107,6 +128,12 @@ class Reader {
 
 	/** Data items read so far. */
 	private items = 0;
+	/**
+	 * The text key last read at each map position, with the input range its bytes span, so a
+	 * run of maps sharing their keys reads each key once.
+	 */
+	private shapeKeys: (string | undefined)[] | undefined;
+	private shapeRanges: number[] = EMPTY_RANGES;
 
 	/** The argument of the last head whose argument was {@link WIDE}. */
 	private wide = 0n;
@@ -114,21 +141,41 @@ class Reader {
 	/** A view over the input for its multi-byte arguments and floats, made on first use. */
 	private view: DataView | undefined;
 
-	private maxDepth: number;
-	private maxItems: number;
-	private deterministic: boolean;
+	private maxDepth = DEFAULT_MAX_DEPTH;
+	private maxItems = DEFAULT_MAX_ITEMS;
+	private deterministic = false;
 
 	/**
 	 * @param bytes The input, a plain `Uint8Array`.
 	 * @param options Limits and strictness.
 	 */
-	constructor(
-		private bytes: Uint8Array,
-		options: DecodeOptions,
-	) {
+	private bytes: Uint8Array = EMPTY_BYTES;
+
+	/**
+	 * Points the reader at a new input with fresh limits and no state from the last one, so
+	 * one reader serves every call; decoding runs to completion before the next can start.
+	 *
+	 * @param bytes The input.
+	 * @param options Limits and strictness.
+	 */
+	start(bytes: Uint8Array, options: DecodeOptions): void {
+		this.bytes = bytes;
+		this.offset = 0;
+		this.items = 0;
+		this.shapeKeys = undefined;
+		this.shapeRanges = EMPTY_RANGES;
+		this.view = undefined;
 		this.maxDepth = options.maxDepth ?? DEFAULT_MAX_DEPTH;
 		this.maxItems = options.maxItems ?? DEFAULT_MAX_ITEMS;
 		this.deterministic = options.deterministic ?? false;
+	}
+
+	/** Drops the input and what was read from it, so a finished call keeps none of it alive. */
+	finish(): void {
+		this.bytes = EMPTY_BYTES;
+		this.shapeKeys = undefined;
+		this.shapeRanges = EMPTY_RANGES;
+		this.view = undefined;
 	}
 
 	/**
@@ -369,6 +416,10 @@ class Reader {
 				TEXT_CACHE[slot] = text;
 				return text;
 			}
+		} else if (length <= SPELLED_TEXT) {
+			let index = 0;
+			while (index < length && (bytes[from + index] as number) < 0x80) index += 1;
+			if (index === length) return spelled(bytes, from, length);
 		}
 		try {
 			return UTF8.decode(bytes.subarray(from, end));
@@ -391,9 +442,69 @@ class Reader {
 			return values;
 		}
 		let count = this.length(argument, 1, start);
+		if (count <= SMALL_ARRAY) {
+			for (let index = 0; index < count; index++) values.push(this.item(depth + 1));
+			return values;
+		}
 		values.length = count;
-		for (let index = 0; index < count; index++) values[index] = this.item(depth + 1);
+		let index = 0;
+		if (!this.deterministic && depth < this.maxDepth) index = this.doubles(values, count);
+		for (; index < count; index++) values[index] = this.item(depth + 1);
 		return values;
+	}
+
+	/**
+	 * Reads the run of 64-bit floats an array starts with, as measurements and coordinates
+	 * arrive, without dispatching each one through {@link item}; the first other item, or the
+	 * item limit, hands the rest back to `item`, which reports any failure.
+	 *
+	 * @param values The array being filled.
+	 * @param count Its element count.
+	 * @returns How many elements were read.
+	 */
+	doubles(values: CBORValue[], count: number): number {
+		let bytes = this.bytes;
+		let offset = this.offset;
+		let room = Math.min(count, this.maxItems - this.items);
+		let index = 0;
+		if (bytes[offset] !== 0xfb) return 0;
+		let view = this.dataView();
+		let last = bytes.length - 9;
+		while (index < room && offset <= last && bytes[offset] === 0xfb) {
+			values[index] = view.getFloat64(offset + 1);
+			offset += 9;
+			index += 1;
+		}
+		this.items += index;
+		this.offset = offset;
+		return index;
+	}
+
+	/**
+	 * The text key the map read most recently at this position, when the input repeats its
+	 * bytes exactly; identical bytes decode to the identical string. Answers `undefined`
+	 * otherwise, and when the key would break a limit, so `item` reads it and reports that.
+	 *
+	 * @param index Position of the key in its map.
+	 * @param depth Depth of the key.
+	 */
+	knownKey(index: number, depth: number): string | undefined {
+		if (index >= SHAPE_KEYS) return undefined;
+		let key = this.shapeKeys?.[index];
+		if (key === undefined) return undefined;
+		let start = this.shapeRanges[2 * index] as number;
+		let length = (this.shapeRanges[2 * index + 1] as number) - start;
+		let bytes = this.bytes;
+		let offset = this.offset;
+		if (depth > this.maxDepth || this.items >= this.maxItems || offset + length > bytes.length) {
+			return undefined;
+		}
+		for (let at = 0; at < length; at++) {
+			if (bytes[offset + at] !== bytes[start + at]) return undefined;
+		}
+		this.items += 1;
+		this.offset = offset + length;
+		return key;
 	}
 
 	/**
@@ -412,32 +523,58 @@ class Reader {
 		let previousEnd = -1;
 		let count = argument === INDEFINITE ? Infinity : this.length(argument, 2, start);
 
-		for (let index = 0; index < count; index++) {
-			if (argument === INDEFINITE && this.atBreak(start)) break;
-			let keyStart = this.offset;
-			let key = this.item(depth + 1);
-			let keyEnd = this.offset;
-
-			if (this.deterministic) {
-				if (
-					previousStart >= 0 &&
-					compareRanges(this.bytes, previousStart, previousEnd, keyStart, keyEnd) >= 0
-				) {
-					this.fail("not-deterministic", "map keys out of order", keyStart);
+		let pending: CBORValue = undefined;
+		let pendingStart = -1;
+		try {
+			for (let index = 0; index < count; index++) {
+				if (argument === INDEFINITE && this.atBreak(start)) break;
+				let keyStart = this.offset;
+				let key: CBORValue = this.knownKey(index, depth + 1);
+				if (key === undefined) {
+					key = this.item(depth + 1);
+					if (index < SHAPE_KEYS && typeof key === "string") {
+						if (this.shapeKeys === undefined) {
+							this.shapeKeys = [];
+							this.shapeRanges = [];
+						}
+						this.shapeKeys[index] = key;
+						this.shapeRanges[2 * index] = keyStart;
+						this.shapeRanges[2 * index + 1] = this.offset;
+					}
 				}
-				previousStart = keyStart;
-				previousEnd = keyEnd;
-			}
+				let keyEnd = this.offset;
 
-			if (seen === undefined && isPlainKey(key)) {
-				if (entries.has(key)) this.fail("duplicate-key", "map key repeats", keyStart);
-			} else {
+				if (this.deterministic) {
+					if (
+						previousStart >= 0 &&
+						compareRanges(this.bytes, previousStart, previousEnd, keyStart, keyEnd) >= 0
+					) {
+						this.fail("not-deterministic", "map keys out of order", keyStart);
+					}
+					previousStart = keyStart;
+					previousEnd = keyEnd;
+				}
+
+				if (seen === undefined && isPlainKey(key)) {
+					let size = entries.size;
+					pending = key;
+					pendingStart = keyStart;
+					entries.set(key, this.item(depth + 1));
+					pendingStart = -1;
+					if (entries.size === size) this.fail("duplicate-key", "map key repeats", keyStart);
+					continue;
+				}
 				seen ??= identities(entries);
 				let id = identity(key, this.bytes.subarray(keyStart, keyEnd));
 				if (seen.has(id)) this.fail("duplicate-key", "map key repeats", keyStart);
 				seen.add(id);
+				entries.set(key, this.item(depth + 1));
 			}
-			entries.set(key, this.item(depth + 1));
+		} catch (error) {
+			if (pendingStart >= 0 && entries.has(pending)) {
+				this.fail("duplicate-key", "map key repeats", pendingStart);
+			}
+			throw error;
 		}
 		return entries;
 	}
@@ -700,6 +837,461 @@ function ascii(bytes: Uint8Array, from: number, length: number): string {
 }
 
 /**
+ * The string 17 to {@link SPELLED_TEXT} ASCII bytes spell, built like {@link ascii}.
+ *
+ * @param bytes The input.
+ * @param from Offset of the first byte.
+ * @param length Bytes to read, which the caller has checked are ASCII.
+ */
+function spelled(bytes: Uint8Array, from: number, length: number): string {
+	let b = bytes;
+	switch (length) {
+		case 17:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+			);
+		case 18:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+			);
+		case 19:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+				b[from + 18],
+			);
+		case 20:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+				b[from + 18],
+				b[from + 19],
+			);
+		case 21:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+				b[from + 18],
+				b[from + 19],
+				b[from + 20],
+			);
+		case 22:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+				b[from + 18],
+				b[from + 19],
+				b[from + 20],
+				b[from + 21],
+			);
+		case 23:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+				b[from + 18],
+				b[from + 19],
+				b[from + 20],
+				b[from + 21],
+				b[from + 22],
+			);
+		case 24:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+				b[from + 18],
+				b[from + 19],
+				b[from + 20],
+				b[from + 21],
+				b[from + 22],
+				b[from + 23],
+			);
+		case 25:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+				b[from + 18],
+				b[from + 19],
+				b[from + 20],
+				b[from + 21],
+				b[from + 22],
+				b[from + 23],
+				b[from + 24],
+			);
+		case 26:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+				b[from + 18],
+				b[from + 19],
+				b[from + 20],
+				b[from + 21],
+				b[from + 22],
+				b[from + 23],
+				b[from + 24],
+				b[from + 25],
+			);
+		case 27:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+				b[from + 18],
+				b[from + 19],
+				b[from + 20],
+				b[from + 21],
+				b[from + 22],
+				b[from + 23],
+				b[from + 24],
+				b[from + 25],
+				b[from + 26],
+			);
+		case 28:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+				b[from + 18],
+				b[from + 19],
+				b[from + 20],
+				b[from + 21],
+				b[from + 22],
+				b[from + 23],
+				b[from + 24],
+				b[from + 25],
+				b[from + 26],
+				b[from + 27],
+			);
+		case 29:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+				b[from + 18],
+				b[from + 19],
+				b[from + 20],
+				b[from + 21],
+				b[from + 22],
+				b[from + 23],
+				b[from + 24],
+				b[from + 25],
+				b[from + 26],
+				b[from + 27],
+				b[from + 28],
+			);
+		case 30:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+				b[from + 18],
+				b[from + 19],
+				b[from + 20],
+				b[from + 21],
+				b[from + 22],
+				b[from + 23],
+				b[from + 24],
+				b[from + 25],
+				b[from + 26],
+				b[from + 27],
+				b[from + 28],
+				b[from + 29],
+			);
+		case 31:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+				b[from + 18],
+				b[from + 19],
+				b[from + 20],
+				b[from + 21],
+				b[from + 22],
+				b[from + 23],
+				b[from + 24],
+				b[from + 25],
+				b[from + 26],
+				b[from + 27],
+				b[from + 28],
+				b[from + 29],
+				b[from + 30],
+			);
+		case 32:
+			return FROM_CHAR_CODE(
+				b[from + 0],
+				b[from + 1],
+				b[from + 2],
+				b[from + 3],
+				b[from + 4],
+				b[from + 5],
+				b[from + 6],
+				b[from + 7],
+				b[from + 8],
+				b[from + 9],
+				b[from + 10],
+				b[from + 11],
+				b[from + 12],
+				b[from + 13],
+				b[from + 14],
+				b[from + 15],
+				b[from + 16],
+				b[from + 17],
+				b[from + 18],
+				b[from + 19],
+				b[from + 20],
+				b[from + 21],
+				b[from + 22],
+				b[from + 23],
+				b[from + 24],
+				b[from + 25],
+				b[from + 26],
+				b[from + 27],
+				b[from + 28],
+				b[from + 29],
+				b[from + 30],
+				b[from + 31],
+			);
+		default:
+			return "";
+	}
+}
+
+/**
  * The big-endian unsigned 32-bit integer at `offset`, which the caller has bounds-checked.
  *
  * @param bytes The input.
@@ -771,20 +1363,34 @@ function identities(entries: Map<CBORValue, CBORValue>): Set<string> {
  * @param bytes The input.
  * @param options Limits and strictness.
  */
-function run(bytes: Uint8Array, options: DecodeOptions): Result<DecodedPrefix, CBORError> {
+function run(
+	bytes: Uint8Array,
+	options: DecodeOptions,
+	whole: boolean,
+): Result<DecodedPrefix, CBORError> | Result<CBORValue, CBORError> {
 	let plain =
 		bytes.constructor === Uint8Array
 			? bytes
 			: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-	let reader = new Reader(plain, options);
+	let reader = READER;
+	reader.start(plain, options);
 	try {
 		let value = reader.item(0);
-		return success({ value, length: reader.offset });
+		if (!whole) return success({ value, length: reader.offset });
+		if (reader.offset !== plain.length) {
+			return failure(new CBORError("trailing-bytes", "bytes follow the item", reader.offset));
+		}
+		return success(value);
 	} catch (error) {
 		if (error instanceof DecodeFailure) return failure(error.error);
 		throw error;
+	} finally {
+		reader.finish();
 	}
 }
+
+/** The one reader every call decodes with. */
+const READER = new Reader();
 
 /**
  * Decodes an input that holds exactly one CBOR data item.
@@ -799,12 +1405,7 @@ export function decode(
 	bytes: Uint8Array,
 	options: DecodeOptions = {},
 ): Result<CBORValue, CBORError> {
-	let result = run(bytes, options);
-	if (isFailure(result)) return result;
-	if (result.data.length !== bytes.length) {
-		return failure(new CBORError("trailing-bytes", "bytes follow the item", result.data.length));
-	}
-	return success(result.data.value);
+	return run(bytes, options, true) as Result<CBORValue, CBORError>;
 }
 
 /**
@@ -821,5 +1422,5 @@ export function decodeFirst(
 	bytes: Uint8Array,
 	options: DecodeOptions = {},
 ): Result<DecodedPrefix, CBORError> {
-	return run(bytes, options);
+	return run(bytes, options, false) as Result<DecodedPrefix, CBORError>;
 }

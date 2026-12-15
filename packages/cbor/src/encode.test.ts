@@ -95,6 +95,35 @@ describe("encode", () => {
 		}
 	});
 
+	test("sorts a map whose keys fall out of order only after the output has grown", () => {
+		let big = new Uint8Array(20_000).fill(7);
+		let late = new Map<CBORValue, CBORValue>([
+			["b", big],
+			["c", [1, "x"]],
+			[
+				"a",
+				new Map<CBORValue, CBORValue>([
+					["z", 1],
+					["y", big],
+				]),
+			],
+		]);
+		let sorted = new Map<CBORValue, CBORValue>([
+			[
+				"a",
+				new Map<CBORValue, CBORValue>([
+					["y", big],
+					["z", 1],
+				]),
+			],
+			["b", big],
+			["c", [1, "x"]],
+		]);
+		let bytes = unwrap(encode([late, late]));
+		expect(bytes).toEqual(unwrap(encode([sorted, sorted])));
+		expect(unwrap(decode(bytes, { deterministic: true }))).toEqual([sorted, sorted]);
+	});
+
 	test("writes every byte of a value that ends where the output has to grow", () => {
 		for (let size = 8 * 1024; size <= 1024 * 1024; size *= 2) {
 			for (let gap = 0; gap <= 16; gap++) {

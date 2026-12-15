@@ -4,6 +4,15 @@
 	"description": "CBOR (RFC 8949) decoding and deterministic encoding, bounded for untrusted input, with COSE keys and COSE_Sign1",
 	"license": "MIT",
 	"type": "module",
+	"imports": {
+		"#platform/text": {
+			"workerd": "./src/platform/text.web.ts",
+			"browser": "./src/platform/text.web.ts",
+			"bun": "./src/platform/text.bun.ts",
+			"node": "./src/platform/text.node.ts",
+			"default": "./src/platform/text.web.ts"
+		}
+	},
 	"exports": {
 		".": "./src/index.ts",
 		"./cose": "./src/cose.ts"

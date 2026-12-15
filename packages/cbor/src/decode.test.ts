@@ -68,6 +68,44 @@ describe("decode", () => {
 		expect(code([0xa2, 0x01, 0x00, 0xf9, 0x3c, 0x00, 0x00])).toBe("duplicate-key");
 	});
 
+	test("reports a repeated key before anything wrong with the value it maps to", () => {
+		let failure = (input: number[]) => {
+			let result = decode(Uint8Array.from(input));
+			return isFailure(result) && [result.error.code, result.error.offset];
+		};
+		expect(failure([0xa2, 0x01, 0x00, 0x01, 0xff])).toEqual(["duplicate-key", 3]);
+		expect(failure([0xa2, 0x01, 0x00, 0x01, 0xa2, 0x02, 0x00, 0x02, 0x1c])).toEqual([
+			"duplicate-key",
+			3,
+		]);
+		expect(failure([0xa2, 0x01, 0x00, 0x02, 0xa2, 0x03, 0x00, 0x03, 0x1c])).toEqual([
+			"duplicate-key",
+			7,
+		]);
+		expect(failure([0xa2, 0x01, 0x00, 0x02, 0xa1, 0x03, 0x1c])).toEqual(["malformed", 6]);
+	});
+
+	test("holds a key the previous map repeats to the same limits as any other item", () => {
+		let failure = (input: number[], options?: DecodeOptions) => {
+			let result = decode(Uint8Array.from(input), options);
+			return isFailure(result) ? [result.error.code, result.error.offset] : result.data;
+		};
+		let twice = [0x82, 0xa1, 0x61, 0x61, 0x00, 0xa1, 0x61, 0x61, 0x00];
+		expect(failure(twice, { maxItems: 7 })).toEqual([new Map([["a", 0]]), new Map([["a", 0]])]);
+		expect(failure(twice, { maxItems: 6 })).toEqual(["limit-exceeded", 8]);
+		expect(failure(twice, { maxItems: 5 })).toEqual(["limit-exceeded", 6]);
+		let deeper = [0x82, 0xa1, 0x61, 0x61, 0x00, 0x81, 0xa1, 0x61, 0x61, 0x00];
+		expect(failure(deeper, { maxDepth: 2 })).toEqual(["limit-exceeded", 7]);
+		expect(failure([0x82, 0xa1, 0x62, 0x61, 0x62, 0x00, 0xa1, 0x62, 0x61])).toEqual([
+			"truncated",
+			7,
+		]);
+		expect(failure([0x82, 0xa1, 0x62, 0x61, 0x62, 0x00, 0xa1, 0x62, 0x61, 0x63, 0x00])).toEqual([
+			new Map([["ab", 0]]),
+			new Map([["ac", 0]]),
+		]);
+	});
+
 	test("stops at maxDepth, so deep nesting cannot exhaust the stack", () => {
 		let deep = Array.from<number>({ length: 100_000 }).fill(0x81);
 		expect(code([...deep, 0x00])).toBe("limit-exceeded");
