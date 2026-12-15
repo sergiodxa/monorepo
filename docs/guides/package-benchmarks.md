@@ -229,6 +229,15 @@ rerun the command.
    faster than `+` with a variable operand, and `x !== 0 || 1 / x > 0` tells `-0` apart faster
    than `Object.is`. V8 keeps a typed array of up to 64 bytes on the heap, so a
    `slice` past that size pays for a backing store of its own.
+   Confirm a helper that wins on its own by timing the whole call too: a line splitter built
+   on `indexOf` ran five times faster than a `charCodeAt` loop alone on V8 and slowed the
+   whole Markdown parse by a tenth. A character test with a `\p{…}` class under the `u` flag
+   costs a call into the regular expression engine every time; answer ASCII from a 128-entry
+   table built once from the same expression, and ask the expression only past it. A parser
+   that tries a chain of rules on every line or character skips the chain when the first
+   character can open none of them.
+   A package with a size budget weighs it the way its test does, under Node: Bun's gzip writes
+   a few hundred bytes more for the same bundle, so a Bun script reads a passing entry as over.
    In date work, `Intl.DateTimeFormat#formatToParts` on every wall-clock read is usually the
    whole cost. Read a zone's offset once per hour and keep it (no zone moves its clock twice
    within an hour, so equal offsets at both ends hold throughout); locate a change inside an
