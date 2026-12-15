@@ -20,11 +20,23 @@ import { generateUUID as generateV7 } from "../src/v7.js";
 /** Calls per timed sample, so a row of sub-microsecond calls reads in hundredths of a millisecond. */
 const TIMES = 10_000;
 
-/** Calls `generate` {@link TIMES} times, answering the last value so the work stays observable. */
+/**
+ * The sum of the last character of every generated value, kept where the engine must compute it.
+ * A value joined with `+` is a rope until it is read, so reading each one charges its library
+ * for the flattening a caller pays when it stores or compares the value.
+ */
+const SINK = { code: 0 };
+
+/** Calls `generate` {@link TIMES} times, reading each value once and answering the last. */
 function repeat(generate: () => string) {
 	return () => {
 		let last = "";
-		for (let index = 0; index < TIMES; index++) last = generate();
+		let code = 0;
+		for (let index = 0; index < TIMES; index++) {
+			last = generate();
+			code += last.charCodeAt(35);
+		}
+		SINK.code = code;
 		return last;
 	};
 }

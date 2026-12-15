@@ -249,29 +249,29 @@ Generating and validating against the packages people install for the same job:
 - **v7**: 10,000 time-ordered UUIDs against uuid and uuidv7.
 - **Validation**: `isUUID` against uuid's `validate`, over 10,000 well-formed v4 and v7 values, and over 10,000 malformed strings: a wrong length, a misplaced hyphen and a non-hex last digit.
 
-Rows time 10,000 calls, so they read in hundredths of a millisecond.
+Rows time 10,000 calls, so they read in hundredths of a millisecond. Each generated value is read once inside the timed call, as a caller that stores or compares it does, so a string built piece by piece pays for joining its pieces.
 
-On Bun, this package and uuid both call the runtime's native `crypto.randomUUID()` for v4, so that row is a tie; on Node this package writes v4 values from a pooled draw instead. uuidv7 and `@lukeed/uuid` pool their randomness the same way; uuid draws 16 fresh bytes for every v7 value.
+On Bun, this package and uuid both call the runtime's native `crypto.randomUUID()` for v4, so that row is a tie; on Node this package writes v4 and v7 values as one flat string from a pooled draw instead. uuidv7 and `@lukeed/uuid` pool their randomness the same way; uuid draws 16 fresh bytes for every v7 value.
 
 The validators accept different sets: `isUUID` takes the canonical lowercase form of any version, while uuid's `validate` also takes uppercase and refuses version digits outside 1 to 8 and variants other than RFC 9562's. Every input in the rows gets the same answer from both.
 
 <!-- bench:start -->
 
-Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-15, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
 
 | Bun 1.4.5                       |  @sdxc/uuid | uuid 14.0.3 | uuidv7 1.2.1 | @lukeed/uuid 2.0.1 secure |
 | ------------------------------- | ----------: | ----------: | -----------: | ------------------------: |
-| generate 10,000 v4              | 0.21 (0.31) | 0.21 (0.23) |    2.1 (2.4) |               0.54 (0.71) |
-| generate 10,000 v7              | 0.29 (0.43) |   1.1 (1.2) |    1.2 (1.5) |                           |
-| validate 10,000 UUIDs           | 0.14 (0.17) | 0.18 (0.21) |              |                           |
-| reject 10,000 malformed strings | 0.05 (0.06) | 0.10 (0.12) |              |                           |
+| generate 10,000 v4              | 0.21 (0.22) | 0.21 (0.22) |    2.8 (2.9) |                0.95 (1.0) |
+| generate 10,000 v7              | 0.53 (0.67) |   1.0 (1.2) |    1.9 (2.1) |                           |
+| validate 10,000 UUIDs           | 0.14 (0.15) | 0.18 (0.19) |              |                           |
+| reject 10,000 malformed strings | 0.05 (0.06) | 0.10 (0.11) |              |                           |
 
 | Node 26.15.0                    |  @sdxc/uuid | uuid 14.0.3 | uuidv7 1.2.1 | @lukeed/uuid 2.0.1 secure |
 | ------------------------------- | ----------: | ----------: | -----------: | ------------------------: |
-| generate 10,000 v4              | 0.53 (0.60) | 0.72 (0.85) |    3.9 (4.4) |               0.62 (0.73) |
-| generate 10,000 v7              | 0.42 (0.53) |   3.9 (5.0) |    1.9 (2.7) |                           |
-| validate 10,000 UUIDs           | 0.45 (0.55) | 0.75 (0.88) |              |                           |
-| reject 10,000 malformed strings | 0.18 (0.20) | 0.60 (0.64) |              |                           |
+| generate 10,000 v4              | 0.26 (0.32) |   1.3 (1.4) |    4.9 (4.9) |                 1.1 (1.2) |
+| generate 10,000 v7              | 0.39 (0.43) |   3.8 (3.8) |    3.0 (3.0) |                           |
+| validate 10,000 UUIDs           | 0.44 (0.45) | 0.62 (0.68) |              |                           |
+| reject 10,000 malformed strings | 0.17 (0.19) | 0.63 (0.65) |              |                           |
 
 <!-- bench:end -->
 
