@@ -125,7 +125,8 @@ written inside the shared card in `app/emails/layout.tsx`.
 - **Optional steps after signing in.** Someone with no passkey is offered one, or a password
   (hashed with scrypt through `@sdxc/crypto`), and a new account is then asked for a name and
   username. GitHub supplies both, so a sign-up from there is asked only when its username is
-  already taken here. Every step can be passed over.
+  already taken here. Every step can be passed over. The password form can suggest random words,
+  generated in the browser, and after three refused passwords it offers emailed codes instead.
 - **PKCE enforced**: a `code_challenge` on the authorization request is carried through the
   login flow and its `code_verifier` is verified at the token endpoint. A code stored
   without a challenge still redeems without a verifier, so non-PKCE clients keep working.

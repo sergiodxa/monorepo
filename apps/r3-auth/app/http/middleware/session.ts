@@ -288,6 +288,8 @@ export interface HeldSignInState {
 	step: HeldSignInStep;
 	/** Whether the account still has a username this server made up, so its person is asked for one last. */
 	unnamed: boolean;
+	/** New passwords refused while this sign-in waits, absent until the first one. */
+	refusedPasswords?: number;
 }
 
 /** The sign-in this browser is holding, or `null` when there is none. */

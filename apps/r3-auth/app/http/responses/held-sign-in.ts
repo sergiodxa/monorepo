@@ -75,6 +75,18 @@ async function shouldOffer(ctx: AppContext, authz: AuthzState, subjectId: string
 }
 
 /**
+ * Records that a new password was refused while this sign-in waits. The sign-in keeps its
+ * age, so trying passwords never extends the time it has.
+ *
+ * @returns How many have been refused so far, this one included.
+ */
+export function countRefusedPassword({ parked: _parked, ...held }: HeldSignIn): number {
+	let refusedPasswords = (held.refusedPasswords ?? 0) + 1;
+	setHeldSignIn({ ...held, refusedPasswords });
+	return refusedPasswords;
+}
+
+/**
  * The answer when a step's sign-in is missing or expired: back to the start of the same
  * sign-in, so a person who waited too long can simply go again.
  */

@@ -1,6 +1,7 @@
 /**
  * Browser tests for the new-password field: the rule shows until the password is long
- * enough, the reading follows the typing, and a refusal clears once the person types again.
+ * enough, the reading follows the typing, a refusal clears once the person types again, and
+ * a suggested password is readable until the form leaves.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,7 +10,7 @@
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { NewPasswordField } from "~/resources/components/new-password-field";
@@ -19,7 +20,7 @@ let result: RenderResult | undefined;
 afterEach(() => result?.cleanup());
 
 /** Mounts the field, optionally as it renders after a refusal. */
-function mount(error: string | null = null) {
+function mount(error: string | null = null, container?: HTMLElement) {
 	result = render(
 		<NewPasswordField
 			label="New password"
@@ -28,11 +29,23 @@ function mount(error: string | null = null) {
 			strengthLabel="Password strength"
 			strengths={{ weak: "Weak.", fair: "Fair.", strong: "Strong." }}
 			identifiers={["jane.doe@example.com", "jane"]}
+			suggest={{
+				offer: "Suggest a password",
+				another: "Try another",
+				copy: "Copy",
+				copied: "Copied",
+				keep: "Keep it safe.",
+			}}
 			error={error}
 		/>,
+		{ container },
 	);
-	let container = result.container;
-	return { container, input: container.querySelector("input")! };
+	return { container: result.container, input: result.container.querySelector("input")! };
+}
+
+/** The button with this text. */
+function button(container: HTMLElement, label: string) {
+	return [...container.querySelectorAll("button")].find((it) => it.textContent?.includes(label))!;
 }
 
 /** What the line under the field says, and how full the meter is. */
@@ -77,5 +90,63 @@ describe("NewPasswordField", () => {
 		await expect.poll(() => reading(container)).toEqual(["Strong.", 3]);
 		expect(container.textContent).not.toContain("too common");
 		expect(input.getAttribute("aria-invalid")).not.toBe("true");
+	});
+
+	test("suggests a readable password, and another one when asked", async () => {
+		let { container, input } = mount("That password is too common.");
+
+		await userEvent.click(button(container, "Suggest a password"));
+
+		await expect.poll(() => reading(container)).toEqual(["Keep it safe.", 3]);
+		expect(input.type).toBe("text");
+		expect(input.value.split("-")).toHaveLength(5);
+		expect(container.querySelector("[aria-label=Copy]")?.getAttribute("commandfor")).toBe(input.id);
+
+		let first = input.value;
+		await userEvent.click(button(container, "Try another"));
+		expect(input.value).not.toBe(first);
+		expect(input.value.split("-")).toHaveLength(5);
+	});
+
+	test("copies the suggestion and says so", async () => {
+		let write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+		let { container, input } = mount();
+		await userEvent.click(button(container, "Suggest a password"));
+		await expect.poll(() => container.querySelector("[aria-label=Copy]")).not.toBeNull();
+
+		await userEvent.click(container.querySelector("[aria-label=Copy]")!);
+
+		await expect.poll(() => reading(container)).toEqual(["Copied", 3]);
+		expect(write).toHaveBeenCalledWith(input.value);
+		write.mockRestore();
+	});
+
+	test("hides the password again once the field is emptied", async () => {
+		let { container, input } = mount();
+		await userEvent.click(button(container, "Suggest a password"));
+		await expect.poll(() => input.type).toBe("text");
+
+		await userEvent.fill(input, "");
+
+		await expect.poll(() => input.type).toBe("password");
+		expect(button(container, "Suggest a password")).toBeDefined();
+	});
+
+	test("submits a suggestion from a password field, where managers look for it", async () => {
+		let form = document.createElement("form");
+		document.body.appendChild(form);
+		let submitted: FormDataEntryValue[] = [];
+		let { container, input } = mount(null, form);
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			submitted = [input.type, new FormData(form).get("password")!];
+		});
+		await userEvent.click(button(container, "Suggest a password"));
+		await expect.poll(() => input.type).toBe("text");
+
+		form.requestSubmit();
+
+		expect(submitted).toEqual(["password", input.value]);
+		form.remove();
 	});
 });

@@ -735,7 +735,18 @@ export default {
 			fair: "Fair. A few more characters would make it strong.",
 			strong: "Strong.",
 		},
+		suggest: {
+			offer: "Suggest one",
+			another: "Try another",
+			copy: "Copy",
+			copied: "Copied.",
+			keep: "Keep it somewhere safe before you continue.",
+		},
 		submit: "Save password",
+		codes: {
+			description: "You don't need a password. We can email you a code each time you sign in.",
+			submit: "Use emailed codes",
+		},
 	},
 
 	/** The last step for a new account. Both fields are optional. */

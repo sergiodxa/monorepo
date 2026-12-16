@@ -187,6 +187,22 @@ describe("creating a first password", () => {
 		expect(await app.models.credentials.findBySubjectId(subject!.id)).toBeNull();
 	});
 
+	test("points out that no password is needed after three refusals, and lets go of it", async () => {
+		await signUp();
+
+		for (let refusals of [1, 2, 3]) {
+			let refused = await postForm(app, routes.passwordOffer.action.href(), { password: "short" });
+			let offered = (await refused.text()).includes(en.passwordOffer.codes.submit);
+			expect(offered).toBe(refusals === 3);
+		}
+		expect(await (await open(routes.passwordOffer.index.href())).text()).toContain(
+			en.passwordOffer.codes.submit,
+		);
+
+		let left = await postForm(app, routes.passkeyOffer.action.href(), { intent: "skip" });
+		expect(left.headers.get("location")).toBe(routes.onboarding.index.href());
+	});
+
 	test("is closed to an account that already has a password", async () => {
 		await giveAddress(EMAIL, { method: "code" });
 		await typeCode();

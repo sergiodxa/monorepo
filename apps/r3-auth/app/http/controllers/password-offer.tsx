@@ -17,7 +17,12 @@ import type { HeldSignIn } from "~/app/http/responses/held-sign-in";
 import type { AppContext } from "~/app/initializers/router";
 import type { Subject } from "~/app/models/subjects";
 
-import { getHeldSignIn, leaveOffer, startOver } from "~/app/http/responses/held-sign-in";
+import {
+	countRefusedPassword,
+	getHeldSignIn,
+	leaveOffer,
+	startOver,
+} from "~/app/http/responses/held-sign-in";
 import { admitSignIn } from "~/app/http/responses/page-policy";
 import { PasswordOfferSchema } from "~/app/http/validators/password";
 import {
@@ -30,6 +35,9 @@ import { spendRateLimit } from "~/app/services/rate-limit";
 import DocumentLayout from "~/resources/layouts/document";
 import PasswordOfferView from "~/resources/views/password-offer";
 import routes from "~/routes/web";
+
+/** Refusals after which the page says that signing in needs no password. */
+const REFUSALS_BEFORE_CODES = 3;
 
 /** A held sign-in whose subject may create a password, with that subject's row. */
 interface Held {
@@ -46,8 +54,17 @@ async function getHeld(ctx: AppContext): Promise<Held | null> {
 	return { held, subject };
 }
 
-/** Renders the form, with why the last password was refused when there is a reason. */
-function passwordPage(ctx: AppContext, { held, subject }: Held, refusal?: string) {
+/**
+ * Renders the form, with why the last password was refused when there is a reason.
+ *
+ * @param refused - How many passwords this sign-in has had refused.
+ */
+function passwordPage(
+	ctx: AppContext,
+	{ held, subject }: Held,
+	refused = held.refusedPasswords ?? 0,
+	refusal?: string,
+) {
 	let t = ctx.intl.t;
 	let { client, authz } = held.parked;
 	admitSignIn(ctx, { logoUrl: client.logo_url, redirectUri: authz.redirectUri });
@@ -61,6 +78,7 @@ function passwordPage(ctx: AppContext, { held, subject }: Held, refusal?: string
 				minLength={PASSWORD_MIN_LENGTH}
 				identifiers={[subject.email_address, subject.username]}
 				error={refusal ?? null}
+				offerCodes={refused >= REFUSALS_BEFORE_CODES}
 				labels={{
 					password: t("passwordOffer.password"),
 					rule: t("passwordOffer.rule", { minLength: PASSWORD_MIN_LENGTH }),
@@ -70,8 +88,19 @@ function passwordPage(ctx: AppContext, { held, subject }: Held, refusal?: string
 						fair: t("passwordOffer.strength.fair"),
 						strong: t("passwordOffer.strength.strong"),
 					},
+					suggest: {
+						offer: t("passwordOffer.suggest.offer"),
+						another: t("passwordOffer.suggest.another"),
+						copy: t("passwordOffer.suggest.copy"),
+						copied: t("passwordOffer.suggest.copied"),
+						keep: t("passwordOffer.suggest.keep"),
+					},
 					submit: t("passwordOffer.submit"),
 					skip: t("passkeyOffer.skip"),
+					codes: {
+						description: t("passwordOffer.codes.description"),
+						submit: t("passwordOffer.codes.submit"),
+					},
 				}}
 			/>
 		</DocumentLayout>,
@@ -100,9 +129,11 @@ export default createController(routes.passwordOffer, {
 			let chosen = isFailure(form) ? "" : form.data.password;
 			let accepted = await checkNewPassword(chosen, [subject.email_address, subject.username]);
 			if (isFailure(accepted)) {
-				ctx.log.set({ password: { refused: accepted.error.issue.reason } });
+				let refused = countRefusedPassword(held);
+				ctx.log.set({ password: { refused: accepted.error.issue.reason, refusals: refused } });
 				ctx.log.note("password_offer.refused");
-				return passwordPage(ctx, current, passwordRefusalMessage(ctx, accepted.error.issue));
+				let refusal = passwordRefusalMessage(ctx, accepted.error.issue);
+				return passwordPage(ctx, current, refused, refusal);
 			}
 
 			let hash = unwrap(await password.hash(chosen));
