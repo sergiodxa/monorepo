@@ -631,7 +631,7 @@ export default {
 					"This signs them out everywhere and removes their account and the access they gave to apps. This cannot be undone.",
 			},
 			form: {
-				displayName: { label: "Display name" },
+				displayName: { label: "Display name", placeholder: "Ada Lovelace" },
 				username: { label: "Username", placeholder: "ada" },
 				email: {
 					label: "Email address",

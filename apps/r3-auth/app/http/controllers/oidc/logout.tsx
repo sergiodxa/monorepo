@@ -177,9 +177,9 @@ export default createController(routes.oidc.logout, {
 		},
 
 		/**
-		 * POST /oidc/logout — signs the person out of this server itself and sends them
-		 * back to the authorization endpoint, after asking when another site sent the form. Back-channel tokens reach every relying
-		 * party, sent while the session rows they are derived from still exist.
+		 * POST /oidc/logout — signs the person out of this server and returns to sign-in, asking
+		 * first when another site sent the form. Back-channel tokens reach every relying party,
+		 * sent while the session rows they are derived from still exist.
 		 */
 		action: async (ctx) => {
 			if (!isOwnForm(ctx)) {

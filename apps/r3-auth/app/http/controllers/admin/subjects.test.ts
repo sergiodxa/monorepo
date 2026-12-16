@@ -508,6 +508,14 @@ describe("/admin/subjects/:subjectId/edit", () => {
 		);
 	});
 
+	test("the edit form has real words in every field, so none shows a missing text's name", async () => {
+		let response = await get(
+			routes.admin.subjectEdit.index.href({ subjectId: fixtures.subjectId }),
+		);
+
+		expect(await response.text()).not.toContain("admin.subjects.");
+	});
+
 	test("POST reports a username somebody else already holds on its field", async () => {
 		await createOtherSubject();
 
