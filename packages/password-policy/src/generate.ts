@@ -28,7 +28,7 @@ export interface GeneratePasswordOptions {
  *
  * @throws {RangeError} When `words` is not a whole number of at least 1.
  * @example
- * generatePassword(); // "maple-rocket-velvet-otter-lantern"
+ * generatePassword(); // "maple-rocket-velvet-otter-canoe"
  */
 export function generatePassword({
 	words = DEFAULT_PASSWORD_WORDS,

@@ -134,7 +134,7 @@ Reads `weak`, `fair` or `strong` for a meter to show while someone types; it is 
 
 ### `generatePassword(options?: GeneratePasswordOptions): string`
 
-Makes a password of random words, such as `maple-rocket-velvet-otter-lantern`, for a form to suggest. It runs in the browser, and each of its `words` (5) adds 10 bits of randomness; `separator` (`"-"`) goes between them.
+Makes a password of random words, such as `maple-rocket-velvet-otter-canoe`, for a form to suggest. It runs in the browser, is at most 34 characters long by default, and each of its `words` (5) adds 10 bits of randomness; `separator` (`"-"`) goes between them.
 
 ### `PasswordPolicyError`
 

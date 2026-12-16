@@ -14,10 +14,10 @@ import { estimatePasswordStrength } from "./strength.js";
 import { WORDS } from "./words.data.js";
 
 describe("the word list", () => {
-	test("holds 1,024 different lowercase words, so a draw favors none", () => {
+	test("holds 1,024 different words, so a draw favors none, each short enough to read in a field", () => {
 		expect(new Set(WORDS).size).toBe(1024);
 		expect(WORDS).toHaveLength(1024);
-		expect(WORDS.filter((word) => !/^[a-z]{4,8}$/.test(word))).toEqual([]);
+		expect(WORDS.filter((word) => !/^[a-z]{4,6}$/.test(word))).toEqual([]);
 	});
 });
 
