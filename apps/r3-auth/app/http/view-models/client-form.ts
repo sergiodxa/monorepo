@@ -39,11 +39,17 @@ export function clientFormLabels(ctx: AppContext, revealTitle: string) {
 			},
 			redirectUri: {
 				label: t("admin.clients.form.redirectUri.label"),
+				itemLabel: t("admin.clients.form.redirectUri.item"),
+				addLabel: t("admin.clients.form.addAddress"),
+				removeLabel: t("admin.clients.form.removeAddress"),
 				placeholder: t("admin.clients.form.redirectUri.placeholder"),
 				help: t("admin.clients.form.redirectUri.help"),
 			},
 			logoutUri: {
 				label: t("admin.clients.form.logoutUri.label"),
+				itemLabel: t("admin.clients.form.logoutUri.item"),
+				addLabel: t("admin.clients.form.addAddress"),
+				removeLabel: t("admin.clients.form.removeAddress"),
 				placeholder: t("admin.clients.form.logoutUri.placeholder"),
 				help: t("admin.clients.form.logoutUri.help"),
 			},

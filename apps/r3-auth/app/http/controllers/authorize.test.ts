@@ -697,6 +697,25 @@ describe("the authorization code flow", () => {
 		expect((await exchangeCode(app, fixtures, { code })).status).toBe(400);
 	});
 
+	/** RFC 6749 §4.1.3: naming another address the same client registered is still a mismatch. */
+	test("a client signs in at any address it registered, each code bound to its own", async () => {
+		let local = "http://localhost:3000/callback";
+		unwrap(await app.models.clients.edit(fixtures.clientId, { additional_redirect_uris: [local] }));
+		await signIn(app, fixtures);
+
+		let crossed = await exchangeCode(app, fixtures, {
+			code: await codeFrom({ redirect_uri: local }),
+		});
+		expect(crossed.status).toBe(400);
+		expect(await crossed.json()).toMatchObject({ error: "invalid_grant" });
+
+		let matched = await exchangeCode(app, fixtures, {
+			code: await codeFrom({ redirect_uri: local }),
+			redirect_uri: local,
+		});
+		expect(matched.status).toBe(200);
+	});
+
 	test("a code cannot be redeemed against a different redirect_uri", async () => {
 		await signIn(app, fixtures);
 

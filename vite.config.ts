@@ -323,6 +323,20 @@ const BOOKS_BROWSER_PROJECT = browserProject("books", {
 	},
 });
 
+const R3_AUTH_BROWSER_PROJECT = browserProject("r3-auth", {
+	root: "apps/r3-auth",
+	plugins: [
+		cloudflareWorkersStub() as ReturnType<typeof cloudflareTest>,
+		clientEntryIdentity() as ReturnType<typeof cloudflareTest>,
+	],
+	resolve: {
+		tsconfigPaths: true,
+		alias: {
+			"@pitlane/assets/manifest": `${import.meta.dirname}/apps/r3-auth/app/test/assets-manifest.ts`,
+		},
+	},
+});
+
 const READER_BROWSER_PROJECT = browserProject("reader", {
 	root: "apps/reader",
 	plugins: [
@@ -463,6 +477,7 @@ export default defineConfig({
 			PACKAGES_BROWSER_PROJECT,
 			UPTIME_WORKERS_PROJECT,
 			UPTIME_BROWSER_PROJECT,
+			R3_AUTH_BROWSER_PROJECT,
 			{
 				root: "apps/r3-auth",
 				plugins: [cloudflareWorkersStub(), clientEntryIdentity()],
@@ -482,6 +497,7 @@ export default defineConfig({
 					hookTimeout: 60_000,
 					testTimeout: 60_000,
 					include: ["**/*.test.ts?(x)"],
+					exclude: [...defaultExclude, "**/*.browser.test.ts?(x)"],
 					pool: "threads",
 				},
 			},

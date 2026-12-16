@@ -485,15 +485,19 @@ export default {
 				},
 				logoUrl: { label: "Logo URL", placeholder: "https://example.com/logo.png" },
 				redirectUri: {
-					label: "Redirect URI",
+					label: "Redirect URIs",
+					item: "Redirect URI",
 					placeholder: "https://example.com/callback",
-					help: "Where people return after signing in.",
+					help: "Where people return after signing in. Add one for each place the app runs, such as localhost.",
 				},
 				logoutUri: {
-					label: "Logout URI",
+					label: "Logout URIs",
+					item: "Logout URI",
 					placeholder: "https://example.com/logout",
-					help: "Where people return after signing out.",
+					help: "Where people return after signing out. Add one for each place the app runs.",
 				},
+				addAddress: "Add another",
+				removeAddress: "Remove",
 				notifications: "How this app learns that someone signed out. Both are optional.",
 				backchannelLogoutUri: {
 					label: "Back-channel logout URI",

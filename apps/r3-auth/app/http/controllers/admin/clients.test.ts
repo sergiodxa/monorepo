@@ -15,6 +15,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import type { TestApp } from "~/app/test/http";
 import type { Fixtures } from "~/app/test/seed";
 
+import { logoutUrisOf, redirectUrisOf } from "~/app/models/clients";
 import { createTestApp } from "~/app/test/http";
 import { ORIGIN, seed, signIn } from "~/app/test/seed";
 import { AUTH_SERVER_CLIENT_ID, AUTH_SERVER_NAME } from "~/config/oidc";
@@ -35,13 +36,16 @@ async function get(path: string): Promise<Response> {
 }
 
 /** Posts a form to an admin URL, returning a redirect response as-is. */
-async function post(path: string, body: Record<string, string>): Promise<Response> {
+async function post(path: string, body: Record<string, string | string[]>): Promise<Response> {
+	let fields = Object.entries(body).flatMap(([name, value]) =>
+		[value].flat().map((entry) => [name, entry]),
+	);
 	return await app.fetch(
 		new Request(`${ORIGIN}${path}`, {
 			method: "POST",
 			headers: { "content-type": "application/x-www-form-urlencoded" },
 			redirect: "manual",
-			body: new URLSearchParams(body),
+			body: new URLSearchParams(fields),
 		}),
 	);
 }
@@ -230,9 +234,58 @@ describe("/admin/clients/new", () => {
 
 		expect(response.status).toBe(400);
 		expect(html).toContain("Another client already uses this redirect URI.");
-		expect(html).toMatch(/<input[^>]*aria-invalid="true"[^>]*name="redirectUri"/);
+		expect(html).toMatch(/<input(?=[^>]*name="redirectUri")(?=[^>]*aria-invalid="true")/);
 		expect(html).toContain(`value="${VALID_CLIENT.name}"`);
 		expect(await app.models.clients.query().count()).toBe(before);
+	});
+
+	test("POST registers every address, dropping blanks and repeats", async () => {
+		await post(routes.admin.clientNew.action.href(), {
+			...VALID_CLIENT,
+			redirectUri: [
+				VALID_CLIENT.redirectUri,
+				"",
+				"http://localhost:3000/cb",
+				"http://localhost:3000/cb",
+			],
+			logoutUri: [VALID_CLIENT.logoutUri, "http://localhost:3000/out"],
+		});
+
+		let client = (await app.models.clients.page({ limit: 1, offset: 0 }))[0]!;
+		expect(redirectUrisOf(client)).toEqual([VALID_CLIENT.redirectUri, "http://localhost:3000/cb"]);
+		expect(logoutUrisOf(client)).toEqual([VALID_CLIENT.logoutUri, "http://localhost:3000/out"]);
+
+		let detail = await (await get(routes.admin.client.index.href({ clientId: client.id }))).text();
+		expect(detail).toContain("http://localhost:3000/cb");
+		expect(detail).toContain("http://localhost:3000/out");
+	});
+
+	test("POST marks only the address that was refused", async () => {
+		let response = await post(routes.admin.clientNew.action.href(), {
+			...VALID_CLIENT,
+			redirectUri: [VALID_CLIENT.redirectUri, "localhost"],
+		});
+		let html = await response.text();
+
+		expect(response.status).toBe(400);
+		expect(html.match(/<input[^>]*aria-invalid="true"[^>]*>/g)).toHaveLength(1);
+		expect(html).toMatch(/<input(?=[^>]*value="localhost")(?=[^>]*aria-invalid="true")/);
+	});
+
+	test("POST refuses an address another client holds as an additional one", async () => {
+		unwrap(
+			await app.models.clients.edit(fixtures.clientId, {
+				additional_redirect_uris: ["http://localhost:3000/cb"],
+			}),
+		);
+
+		let response = await post(routes.admin.clientNew.action.href(), {
+			...VALID_CLIENT,
+			redirectUri: [VALID_CLIENT.redirectUri, "http://localhost:3000/cb"],
+		});
+
+		expect(response.status).toBe(400);
+		expect(await response.text()).toContain("Another client already uses this redirect URI.");
 	});
 
 	test("a failed submission keeps everything that was typed", async () => {

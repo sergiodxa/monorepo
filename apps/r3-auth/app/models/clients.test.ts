@@ -17,7 +17,9 @@ import { beforeEach, describe, expect, test } from "vitest";
 import type { AuthModels } from "~/app/models";
 import type { Clients } from "~/app/models/clients";
 
-import { createTestModels } from "~/app/test/models";
+import { logoutUrisOf, redirectUrisOf } from "~/app/models/clients";
+import { applyMigrations, createTestDatabase } from "~/app/test/db";
+import { bindModels, createTestModels } from "~/app/test/models";
 import { AUTH_SERVER_CLIENT_ID, AUTH_SERVER_NAME } from "~/config/oidc";
 import { clients } from "~/database/schema";
 
@@ -86,6 +88,55 @@ describe("clients.findByLogoutUri", () => {
 			older.id,
 		);
 		expect(await models.clients.findByLogoutUri("https://blog.example.com/logout/")).toBeNull();
+	});
+});
+
+describe("a client with several addresses", () => {
+	test("registers with only its main addresses by default", async () => {
+		let client = await createClient();
+
+		expect(redirectUrisOf(client)).toEqual(["https://blog.example.com/auth/callback"]);
+		expect(logoutUrisOf(client)).toEqual(["https://blog.example.com/logout"]);
+	});
+
+	test("reads back every address, the main one first", async () => {
+		let { id } = await createClient({
+			additional_redirect_uris: ["http://localhost:3000/auth/callback"],
+			additional_logout_uris: ["http://localhost:3000/logout"],
+		});
+		let client = await models.clients.find(id);
+
+		expect(redirectUrisOf(client!)).toEqual([
+			"https://blog.example.com/auth/callback",
+			"http://localhost:3000/auth/callback",
+		]);
+		expect((await models.clients.findByLogoutUri("http://localhost:3000/logout"))?.id).toBe(id);
+	});
+
+	test("a registration from before the lists existed keeps its main addresses", async () => {
+		let migration = "20261216120000_client_additional_uris.sql";
+		let old = createTestDatabase((file) => file < migration);
+		old.sqliteDb
+			.prepare(
+				"INSERT INTO clients (id, created_at, updated_at, name, secret, redirect_uri, logout_uri) VALUES ('old', 1, 1, 'Blog', 'secret', 'https://blog.example.com/cb', 'https://blog.example.com/out')",
+			)
+			.run();
+
+		applyMigrations(old.sqliteDb, (file) => file >= migration);
+
+		let client = await bindModels(old.db).clients.find("old");
+		expect(redirectUrisOf(client!)).toEqual(["https://blog.example.com/cb"]);
+		expect(logoutUrisOf(client!)).toEqual(["https://blog.example.com/out"]);
+	});
+
+	test("reports the redirect URIs other clients hold, main or additional", async () => {
+		let { id } = await createClient({
+			additional_redirect_uris: ["http://localhost:3000/auth/callback"],
+		});
+		let wanted = ["http://localhost:3000/auth/callback", "https://new.example.com/callback"];
+
+		expect(await models.clients.takenRedirectUris(wanted)).toEqual([wanted[0]]);
+		expect(await models.clients.takenRedirectUris(wanted, id)).toEqual([]);
 	});
 });
 

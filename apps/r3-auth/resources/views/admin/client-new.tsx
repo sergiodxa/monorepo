@@ -37,7 +37,7 @@ namespace ClientNewView {
 		/** Why the previous submission was refused. */
 		issues?: Form.Issue[];
 		/** What a refused submission typed into each field. */
-		values?: Record<keyof ClientFields.Labels["fields"], string>;
+		values?: ClientFields.Values;
 	}
 }
 

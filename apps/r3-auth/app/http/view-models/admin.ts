@@ -12,6 +12,7 @@ import { formatParts } from "@sdxc/dates";
 import type { AppContext } from "~/app/initializers/router";
 import type { SelectClient, SelectConnection, SelectSubject } from "~/database/schema";
 
+import { logoutUrisOf, redirectUrisOf } from "~/app/models/clients";
 import routes from "~/routes/web";
 
 /** How many rows each admin listing shows on a page. */
@@ -103,8 +104,9 @@ export namespace AdminView {
 		name: string;
 		description: string | null;
 		logoUrl: string | null;
-		redirectUri: string;
-		logoutUri: string;
+		/** Where sign-ins and sign-outs may return, the main address first. */
+		redirectUris: string[];
+		logoutUris: string[];
 		backchannelLogoutUri: string | null;
 		backchannelLogoutSessionRequired: boolean;
 		frontchannelLogoutUri: string | null;
@@ -326,8 +328,8 @@ export function toClientDetail(client: SelectClient, locale: string): AdminView.
 		name: client.name,
 		description: client.description,
 		logoUrl: client.logo_url,
-		redirectUri: client.redirect_uri,
-		logoutUri: client.logout_uri,
+		redirectUris: redirectUrisOf(client),
+		logoutUris: logoutUrisOf(client),
 		backchannelLogoutUri: client.backchannel_logout_uri,
 		backchannelLogoutSessionRequired: client.backchannel_logout_session_required === "true",
 		frontchannelLogoutUri: client.frontchannel_logout_uri,

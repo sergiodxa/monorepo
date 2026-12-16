@@ -205,6 +205,21 @@ describe("GET /oidc/logout", () => {
 		expect(await app.models.sessions.findByRefreshToken(tokens.refresh_token)).not.toBeNull();
 	});
 
+	test("returns to any logout URI the client registered", async () => {
+		let local = "http://localhost:3000/logged-out";
+		unwrap(await app.models.clients.edit(fixtures.clientId, { additional_logout_uris: [local] }));
+		let tokens = await signIn(app, fixtures);
+
+		let response = await app.fetch(
+			new Request(logoutUrl({ id_token_hint: tokens.id_token, post_logout_redirect_uri: local }), {
+				redirect: "manual",
+			}),
+		);
+
+		expect(response.status).toBe(303);
+		expect(response.headers.get("location")).toMatch(/^http:\/\/localhost:3000\/logged-out/);
+	});
+
 	test("refuses a malformed id_token_hint with a 400", async () => {
 		let tokens = await signIn(app, fixtures);
 

@@ -30,6 +30,7 @@ import { authorizationResponse } from "~/app/http/responses/authorization-respon
 import { brokenLinkPage } from "~/app/http/responses/broken-link-page";
 import { signInPage } from "~/app/http/responses/sign-in-page";
 import { AuthorizeFormSchema, AuthorizeQuerySchema } from "~/app/http/validators/authorize";
+import { redirectUrisOf } from "~/app/models/clients";
 import { createOidcProvider } from "~/app/models/oidc-storage";
 import { getSubjectFromAccessToken } from "~/app/services/access-token-claims";
 import { sendVerificationEmail } from "~/app/services/email-verification";
@@ -184,7 +185,7 @@ export default createController(routes.authorize, {
 				return brokenLinkPage(ctx, { reason: "client", clientId: query.client_id });
 			}
 
-			if (client.redirect_uri !== query.redirect_uri) {
+			if (!redirectUrisOf(client).includes(query.redirect_uri)) {
 				ctx.log.note("oidc.authorize.redirect_uri_mismatch");
 				return brokenLinkPage(ctx, {
 					reason: "redirect",

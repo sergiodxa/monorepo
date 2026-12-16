@@ -190,14 +190,11 @@ describe("session public id migration", () => {
 	test("deletes every session, so no pre-migration id refreshes again", async () => {
 		let { db, sqliteDb } = createTestDatabase((file) => file < MIGRATION);
 		let oldModels = bindModels(db);
-		unwrap(
-			await oldModels.clients.create({
-				id: clientId,
-				name: "Blog",
-				redirect_uri: "https://blog.example.com/auth/callback",
-				logout_uri: "https://blog.example.com/logout",
-			}),
-		);
+		sqliteDb
+			.prepare(
+				"INSERT INTO clients (id, created_at, updated_at, name, secret, redirect_uri, logout_uri) VALUES (?, 1, 1, 'Blog', 'secret', 'https://blog.example.com/auth/callback', 'https://blog.example.com/logout')",
+			)
+			.run(clientId);
 		unwrap(
 			await oldModels.subjects.create({
 				id: subjectId,

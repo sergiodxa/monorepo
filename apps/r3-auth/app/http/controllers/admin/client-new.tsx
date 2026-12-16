@@ -22,8 +22,8 @@ import requireSubject from "~/app/http/middleware/require-subject";
 import { CreateClientSchema } from "~/app/http/validators/admin";
 import { toChrome, toRevealChrome } from "~/app/http/view-models/admin";
 import { clientFormLabels } from "~/app/http/view-models/client-form";
-import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
-import { submittedText } from "~/app/http/view-models/submitted";
+import { explainIssues } from "~/app/http/view-models/form-issues";
+import { submittedList, submittedText } from "~/app/http/view-models/submitted";
 import ClientNewView from "~/resources/views/admin/client-new";
 import routes from "~/routes/web";
 
@@ -47,7 +47,7 @@ function labels(ctx: AppContext) {
 }
 
 /** Fields a refused registration gives back as typed. */
-const TEXT_FIELDS = ["name", "description", "logoUrl", "redirectUri", "logoutUri"] as const;
+const TEXT_FIELDS = ["name", "description", "logoUrl"] as const;
 
 /** Words a refused submission for the fields it names. */
 function explain(ctx: AppContext, issues: ValidationError["issues"]) {
@@ -87,6 +87,11 @@ export default createController(routes.admin.clientNew, {
 		 * nothing the administrator typed is lost.
 		 */
 		action: async (ctx) => {
+			let addresses = {
+				redirectUris: submittedList(ctx.formData, "redirectUri"),
+				logoutUris: submittedList(ctx.formData, "logoutUri"),
+			};
+
 			/** Answers with the form as it was typed and what to fix. */
 			let refuse = (issues: Form.Issue[]) =>
 				ctx.render(
@@ -96,35 +101,48 @@ export default createController(routes.admin.clientNew, {
 						labels={labels(ctx)}
 						cancelHref={LIST_HREF}
 						issues={issues}
-						values={submittedText(ctx.formData, TEXT_FIELDS)}
+						values={{ ...submittedText(ctx.formData, TEXT_FIELDS), ...addresses }}
 					/>,
 					{ status: 400 },
 				);
 
-			let result = await validate(ctx.formData, CreateClientSchema);
+			let result = await validate(
+				{
+					...Object.fromEntries(ctx.formData),
+					redirectUri: addresses.redirectUris,
+					logoutUri: addresses.logoutUris,
+				},
+				CreateClientSchema,
+			);
 			if (isFailure(result)) {
 				ctx.log.note("admin.client.create_invalid");
 				return refuse(explain(ctx, result.error.issues));
 			}
 
 			let input = result.data;
+			let taken = await ctx.models.clients.takenRedirectUris(input.redirectUri);
+			if (taken.length > 0) {
+				ctx.log.note("admin.client.redirect_uri_taken");
+				return refuse(
+					taken.map((uri) => ({
+						message: ctx.intl.t("admin.clients.form.errors.redirectUriTaken"),
+						path: ["redirectUri", input.redirectUri.indexOf(uri)],
+					})),
+				);
+			}
+
+			let [redirectUri = "", ...additionalRedirectUris] = input.redirectUri;
+			let [logoutUri = "", ...additionalLogoutUris] = input.logoutUri;
 			let created = await ctx.models.clients.create({
 				name: input.name,
 				description: input.description,
 				logo_url: input.logoUrl,
-				redirect_uri: input.redirectUri,
-				logout_uri: input.logoutUri,
+				redirect_uri: redirectUri,
+				logout_uri: logoutUri,
+				additional_redirect_uris: additionalRedirectUris,
+				additional_logout_uris: additionalLogoutUris,
 			});
 
-			if (isFailure(created) && isTaken(created.error, "redirect_uri")) {
-				ctx.log.note("admin.client.redirect_uri_taken");
-				return refuse([
-					{
-						message: ctx.intl.t("admin.clients.form.errors.redirectUriTaken"),
-						path: ["redirectUri"],
-					},
-				]);
-			}
 			let client = unwrap(created);
 
 			ctx.log.set({ client: { id: client.id } });

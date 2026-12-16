@@ -21,3 +21,16 @@ export function submittedText<Name extends string>(
 	}
 	return values;
 }
+
+/**
+ * Every value posted under a repeated name, trimmed, without blanks or repeats, so clearing
+ * an input is a way to remove its entry.
+ */
+export function submittedList(formData: FormData, name: string): string[] {
+	let values = formData
+		.getAll(name)
+		.map((value) => (typeof value === "string" ? value.trim() : ""))
+		.filter((value) => value !== "");
+
+	return [...new Set(values)];
+}

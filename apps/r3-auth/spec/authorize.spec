@@ -16,7 +16,7 @@ test "GET /authorize refuses an unregistered client with a 404" {
 	}
 	then {
 		expect result.status 404
-		expect heading result.text "This sign-in link does not work"
+		expect html.heading result.text "This sign-in link does not work"
 	}
 }
 

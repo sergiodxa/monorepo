@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AnyTable, TableRow } from "remix/data-table";
+import type { AnyTable, ColumnBuilder, TableRow } from "remix/data-table";
 
 import { belongsTo, column as c, table } from "remix/data-table";
 
@@ -100,9 +100,9 @@ export type SelectSession = TableRow<typeof sessions>;
 export type InsertSession = InsertRow<typeof sessions>;
 
 /**
- * A registered relying party. `secret` stays plaintext since the client
- * holds the only copy, and `redirect_uri` is unique, so an authorization
- * request must match it exactly.
+ * A registered relying party. `secret` stays plaintext since the client holds the only copy.
+ * `redirect_uri` and `logout_uri` are its main addresses; the `additional_*` lists hold the
+ * others the same app runs at, each matched as exactly as the main one.
  */
 export const clients = table({
 	name: "clients",
@@ -117,6 +117,8 @@ export const clients = table({
 		secret: c.text(),
 		redirect_uri: c.text(),
 		logout_uri: c.text(),
+		additional_redirect_uris: c.json() as ColumnBuilder<string[]>,
+		additional_logout_uris: c.json() as ColumnBuilder<string[]>,
 		backchannel_logout_uri: c.text().nullable(),
 		backchannel_logout_session_required: c.enum(["true", "false"]).default("false"),
 		frontchannel_logout_uri: c.text().nullable(),

@@ -91,8 +91,8 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 					</SettingsSection.Header>
 					<SettingsSection.Card>
 						<Facts>
-							<Fact label={labels.redirectUri} value={client.redirectUri} mono />
-							<Fact label={labels.logoutUri} value={client.logoutUri} mono />
+							<Fact label={labels.redirectUri} value={client.redirectUris} mono />
+							<Fact label={labels.logoutUri} value={client.logoutUris} mono />
 						</Facts>
 					</SettingsSection.Card>
 				</SettingsSection>

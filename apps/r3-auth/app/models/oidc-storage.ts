@@ -16,6 +16,7 @@ import { getContext } from "remix/middleware/async-context";
 import type { AuthModels } from "~/app/models";
 import type { SelectClient, SelectSession } from "~/database/schema";
 
+import { logoutUrisOf } from "~/app/models/clients";
 import { OIDC } from "~/app/services/oidc-provider";
 import { getSigningKey } from "~/app/services/signing-keys";
 import { AUTHZ_CODE_TTL, ISSUER } from "~/config/oidc";
@@ -35,6 +36,7 @@ const AUTHZ_CODE_SCHEMA = s.object({
 	clientId: s.string(),
 	subjectId: s.string(),
 	sessionId: s.string(),
+	redirectUri: s.string(),
 	pkce: s.nullable(
 		s.object({ challenge: s.string(), method: s.enum_(["S256", "plain"] as const) }),
 	),
@@ -45,15 +47,14 @@ const AUTHZ_CODE_SCHEMA = s.object({
 
 /**
  * Reshapes a client row into the engine's client: the columns the protocol reads to
- * authenticate it and validate a redirect.
+ * authenticate it and validate where a sign-out returns.
  */
 function toEngineClient(client: SelectClient) {
 	return {
 		id: client.id,
 		name: client.name,
 		secret: client.secret,
-		logoutUri: client.logout_uri,
-		redirectUri: client.redirect_uri,
+		logoutUris: logoutUrisOf(client),
 	};
 }
 

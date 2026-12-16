@@ -46,12 +46,17 @@ let testSubject = {
 	emailVerifiedAt: new Date(),
 };
 
+/** Where the test client signs people out to. */
+const LOGOUT_URI = "https://example.com/logout";
+
+/** Where the test client's codes are sent. */
+const REDIRECT_URI = "https://example.com/callback";
+
 let testClient = {
 	id: "client-123",
 	name: "Test Client",
 	secret: "client-secret",
-	logoutUri: "https://example.com/logout",
-	redirectUri: "https://example.com/callback",
+	logoutUris: [LOGOUT_URI],
 };
 
 let testSession = {
@@ -70,6 +75,7 @@ let testAuthzCode = {
 	clientId: "client-123",
 	subjectId: "subject-123",
 	sessionId: "session-123",
+	redirectUri: REDIRECT_URI,
 	pkce: null as { challenge: string; method: "S256" | "plain" } | null,
 	nonce: null as string | null,
 	scope: ["openid"],
@@ -87,7 +93,7 @@ function createMockRepository(): MockRepository {
 		getSigningKey: vi.fn(async () => testKeyPair),
 		findClientById: vi.fn(async (id: string) => (id === testClient.id ? testClient : null)),
 		findClientByLogoutUri: vi.fn(async (uri: string) =>
-			uri === testClient.logoutUri ? testClient : null,
+			testClient.logoutUris.includes(uri) ? testClient : null,
 		),
 		findSessionById: vi.fn(async (id: string) => (id === testSession.id ? testSession : null)),
 		findSessionByRefreshToken: vi.fn(async (token: string) =>
@@ -194,7 +200,7 @@ describe("OAuth2Provider", () => {
 			let result = (await provider.token({
 				type: "authorization_code",
 				code: "valid-code",
-				redirectUri: testClient.redirectUri,
+				redirectUri: REDIRECT_URI,
 				clientId: testClient.id,
 				clientSecret: testClient.secret,
 			})) as OIDCTokenResponse;
@@ -219,7 +225,7 @@ describe("OAuth2Provider", () => {
 				provider.token({
 					type: "authorization_code",
 					code: "valid-code",
-					redirectUri: testClient.redirectUri,
+					redirectUri: REDIRECT_URI,
 					clientId: testClient.id,
 					clientSecret: testClient.secret,
 				}),
@@ -235,7 +241,7 @@ describe("OAuth2Provider", () => {
 			let result = await provider.token({
 				type: "authorization_code",
 				code: "valid-code",
-				redirectUri: testClient.redirectUri,
+				redirectUri: REDIRECT_URI,
 				clientId: testClient.id,
 				clientSecret: testClient.secret,
 			});
@@ -251,7 +257,7 @@ describe("OAuth2Provider", () => {
 			let result = (await provider.token({
 				type: "authorization_code",
 				code: "valid-code",
-				redirectUri: testClient.redirectUri,
+				redirectUri: REDIRECT_URI,
 				clientId: testClient.id,
 				clientSecret: testClient.secret,
 			})) as OIDCTokenResponse;
@@ -277,7 +283,7 @@ describe("OAuth2Provider", () => {
 				provider.token({
 					type: "authorization_code",
 					code: "invalid-code",
-					redirectUri: testClient.redirectUri,
+					redirectUri: REDIRECT_URI,
 					clientId: testClient.id,
 					clientSecret: testClient.secret,
 				}),
@@ -317,7 +323,7 @@ describe("OAuth2Provider", () => {
 			let result = await provider.token({
 				type: "authorization_code",
 				code: "valid-code",
-				redirectUri: testClient.redirectUri,
+				redirectUri: REDIRECT_URI,
 				codeVerifier,
 				clientId: testClient.id,
 				clientSecret: testClient.secret,
@@ -336,7 +342,7 @@ describe("OAuth2Provider", () => {
 				provider.token({
 					type: "authorization_code",
 					code: "valid-code",
-					redirectUri: testClient.redirectUri,
+					redirectUri: REDIRECT_URI,
 					clientId: testClient.id,
 					clientSecret: testClient.secret,
 				}),
@@ -357,7 +363,7 @@ describe("OAuth2Provider", () => {
 				provider.token({
 					type: "authorization_code",
 					code: "valid-code",
-					redirectUri: testClient.redirectUri,
+					redirectUri: REDIRECT_URI,
 					clientId: testClient.id,
 					clientSecret: testClient.secret,
 					codeVerifier: "test-code-verifier-that-is-long-enough",
@@ -385,7 +391,7 @@ describe("OAuth2Provider", () => {
 					provider.token({
 						type: "authorization_code",
 						code: "valid-code",
-						redirectUri: testClient.redirectUri,
+						redirectUri: REDIRECT_URI,
 						clientId: testClient.id,
 						clientSecret: testClient.secret,
 						codeVerifier: "test-code-verifier-that-is-long-enough",
@@ -411,7 +417,7 @@ describe("OAuth2Provider", () => {
 				provider.token({
 					type: "authorization_code",
 					code: "valid-code",
-					redirectUri: testClient.redirectUri,
+					redirectUri: REDIRECT_URI,
 					clientId: testClient.id,
 					clientSecret: testClient.secret,
 				}),
@@ -426,7 +432,7 @@ describe("OAuth2Provider", () => {
 				provider.token({
 					type: "authorization_code",
 					code: "valid-code",
-					redirectUri: testClient.redirectUri,
+					redirectUri: REDIRECT_URI,
 				}),
 			).rejects.toThrow(OIDC.InvalidClientError);
 		});
@@ -439,7 +445,7 @@ describe("OAuth2Provider", () => {
 				provider.token({
 					type: "authorization_code",
 					code: "valid-code",
-					redirectUri: testClient.redirectUri,
+					redirectUri: REDIRECT_URI,
 					clientId: testClient.id,
 					clientSecret: "wrong-secret",
 				}),
@@ -454,7 +460,7 @@ describe("OAuth2Provider", () => {
 				provider.token({
 					type: "authorization_code",
 					code: "valid-code",
-					redirectUri: testClient.redirectUri,
+					redirectUri: REDIRECT_URI,
 					clientId: "different-client",
 					clientSecret: testClient.secret,
 				}),
@@ -725,7 +731,7 @@ describe("OAuth2Provider", () => {
 			let tokenResult = await provider.token({
 				type: "authorization_code",
 				code: "valid-code",
-				redirectUri: testClient.redirectUri,
+				redirectUri: REDIRECT_URI,
 				clientId: testClient.id,
 				clientSecret: testClient.secret,
 			});
@@ -820,7 +826,7 @@ describe("OAuth2Provider", () => {
 			let tokenResult = await provider.token({
 				type: "authorization_code",
 				code: "valid-code",
-				redirectUri: testClient.redirectUri,
+				redirectUri: REDIRECT_URI,
 				clientId: testClient.id,
 				clientSecret: testClient.secret,
 			});
@@ -923,7 +929,7 @@ describe("OIDC", () => {
 			let tokenResult = await provider.token({
 				type: "authorization_code",
 				code: "valid-code",
-				redirectUri: testClient.redirectUri,
+				redirectUri: REDIRECT_URI,
 				clientId: testClient.id,
 				clientSecret: testClient.secret,
 			});
@@ -957,12 +963,12 @@ describe("OIDC", () => {
 
 			let result = await provider.logout({
 				idTokenHint: signedIdToken,
-				postLogoutRedirectUri: testClient.logoutUri,
+				postLogoutRedirectUri: LOGOUT_URI,
 			});
 
 			expect(result.subjectId).toBe(testSubject.id);
 			expect(result.clientId).toBe(testClient.id);
-			expect(result.redirectUri).toBe(testClient.logoutUri);
+			expect(result.redirectUri).toBe(LOGOUT_URI);
 			expect(repo.deleteSessionBySubjectId).toHaveBeenCalledWith(testSubject.id);
 		});
 
@@ -987,7 +993,7 @@ describe("OIDC", () => {
 
 			let result = await provider.logout({
 				idTokenHint: signedIdToken,
-				postLogoutRedirectUri: testClient.logoutUri,
+				postLogoutRedirectUri: LOGOUT_URI,
 			});
 
 			expect(result.subjectId).toBe(testSubject.id);
@@ -1136,11 +1142,11 @@ describe("OIDC", () => {
 
 			let result = await provider.logout({
 				sessionSubject: testSubject.id,
-				postLogoutRedirectUri: testClient.logoutUri,
+				postLogoutRedirectUri: LOGOUT_URI,
 			});
 
-			expect(result.redirectUri).toBe(testClient.logoutUri);
-			expect(repo.findClientByLogoutUri).toHaveBeenCalledWith(testClient.logoutUri);
+			expect(result.redirectUri).toBe(LOGOUT_URI);
+			expect(repo.findClientByLogoutUri).toHaveBeenCalledWith(LOGOUT_URI);
 			expect(repo.deleteSessionBySubjectId).toHaveBeenCalledWith(testSubject.id);
 		});
 
@@ -1171,7 +1177,7 @@ describe("OIDC", () => {
 
 			let result = await provider.logout({
 				sessionSubject: testSubject.id,
-				postLogoutRedirectUri: testClient.logoutUri,
+				postLogoutRedirectUri: LOGOUT_URI,
 			});
 
 			expect(result.clientId).toBeUndefined();
@@ -1401,7 +1407,7 @@ describe("OIDC", () => {
 			let result = (await provider.token({
 				type: "authorization_code",
 				code: "valid-code",
-				redirectUri: testClient.redirectUri,
+				redirectUri: REDIRECT_URI,
 				clientId: testClient.id,
 				clientSecret: testClient.secret,
 			})) as OIDCTokenResponse;
@@ -1417,7 +1423,7 @@ describe("OIDC", () => {
 			let result = (await provider.token({
 				type: "authorization_code",
 				code: "valid-code",
-				redirectUri: testClient.redirectUri,
+				redirectUri: REDIRECT_URI,
 				clientId: testClient.id,
 				clientSecret: testClient.secret,
 			})) as OIDCTokenResponse;
@@ -1436,7 +1442,7 @@ describe("OIDC", () => {
 			let result = (await provider.token({
 				type: "authorization_code",
 				code: "valid-code",
-				redirectUri: testClient.redirectUri,
+				redirectUri: REDIRECT_URI,
 				clientId: testClient.id,
 				clientSecret: testClient.secret,
 			})) as OIDCTokenResponse;
@@ -1455,7 +1461,7 @@ describe("OIDC", () => {
 			let result = (await provider.token({
 				type: "authorization_code",
 				code: "valid-code",
-				redirectUri: testClient.redirectUri,
+				redirectUri: REDIRECT_URI,
 				clientId: testClient.id,
 				clientSecret: testClient.secret,
 			})) as OIDCTokenResponse;
@@ -1604,7 +1610,7 @@ function loginInput(
 		clientId: testClient.id,
 		ip: null,
 		ua: null,
-		redirectUri: testClient.redirectUri,
+		redirectUri: REDIRECT_URI,
 		state: "state-123",
 		...overrides,
 	};
@@ -1850,7 +1856,7 @@ const AUTHZ_REQUEST = {
 	clientId: testClient.id,
 	ip: null,
 	ua: null,
-	redirectUri: testClient.redirectUri,
+	redirectUri: REDIRECT_URI,
 	state: "state-123",
 };
 
@@ -1923,7 +1929,7 @@ describe("generateAuthzCode", () => {
 		let result = (await provider.token({
 			type: "authorization_code",
 			code: generateUUID(),
-			redirectUri: legacyClient.redirectUri,
+			redirectUri: REDIRECT_URI,
 			clientId: legacyClient.id,
 			clientSecret: legacyClient.secret,
 		})) as OIDCTokenResponse;

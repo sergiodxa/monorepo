@@ -24,8 +24,8 @@ import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateClientSchema } from "~/app/http/validators/admin";
 import { toChrome, toClientDetail, toRevealChrome } from "~/app/http/view-models/admin";
 import { clientFormLabels } from "~/app/http/view-models/client-form";
-import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
-import { submittedText } from "~/app/http/view-models/submitted";
+import { explainIssues } from "~/app/http/view-models/form-issues";
+import { submittedList, submittedText } from "~/app/http/view-models/submitted";
 import abilities from "~/app/policies/abilities";
 import ClientEditView from "~/resources/views/admin/client-edit";
 import routes from "~/routes/web";
@@ -78,8 +78,6 @@ const TEXT_FIELDS = [
 	"name",
 	"description",
 	"logoUrl",
-	"redirectUri",
-	"logoutUri",
 	"backchannelLogoutUri",
 	"frontchannelLogoutUri",
 ] as const;
@@ -145,6 +143,11 @@ export default createController(routes.admin.clientEdit, {
 				return defaultHandler(ctx);
 			}
 
+			let addresses = {
+				redirectUris: submittedList(ctx.formData, "redirectUri"),
+				logoutUris: submittedList(ctx.formData, "logoutUri"),
+			};
+
 			/** Answers with the form as it was typed and what to fix. */
 			let refuse = (issues: Form.Issue[]) =>
 				ctx.render(
@@ -155,6 +158,7 @@ export default createController(routes.admin.clientEdit, {
 						client={{
 							...toClientDetail(existing, ctx.locale),
 							...submittedText(ctx.formData, TEXT_FIELDS),
+							...addresses,
 							backchannelLogoutSessionRequired: ctx.formData.has(
 								"backchannelLogoutSessionRequired",
 							),
@@ -169,19 +173,41 @@ export default createController(routes.admin.clientEdit, {
 					{ status: 400 },
 				);
 
-			let result = await validate(ctx.formData, UpdateClientSchema);
+			let result = await validate(
+				{
+					...Object.fromEntries(ctx.formData),
+					redirectUri: addresses.redirectUris,
+					logoutUri: addresses.logoutUris,
+				},
+				UpdateClientSchema,
+			);
 			if (isFailure(result)) {
 				ctx.log.note("admin.client.update_invalid");
 				return refuse(explain(ctx, result.error.issues));
 			}
 
 			let input = result.data;
+			let taken = await ctx.models.clients.takenRedirectUris(input.redirectUri, clientId);
+			if (taken.length > 0) {
+				ctx.log.note("admin.client.redirect_uri_taken");
+				return refuse(
+					taken.map((uri) => ({
+						message: ctx.intl.t("admin.clients.form.errors.redirectUriTaken"),
+						path: ["redirectUri", input.redirectUri.indexOf(uri)],
+					})),
+				);
+			}
+
+			let [redirectUri = "", ...additionalRedirectUris] = input.redirectUri;
+			let [logoutUri = "", ...additionalLogoutUris] = input.logoutUri;
 			let edited = await ctx.models.clients.edit(clientId, {
 				name: input.name,
 				description: input.description,
 				logo_url: input.logoUrl,
-				redirect_uri: input.redirectUri,
-				logout_uri: input.logoutUri,
+				redirect_uri: redirectUri,
+				logout_uri: logoutUri,
+				additional_redirect_uris: additionalRedirectUris,
+				additional_logout_uris: additionalLogoutUris,
 				backchannel_logout_uri: input.backchannelLogoutUri,
 				backchannel_logout_session_required: input.backchannelLogoutSessionRequired,
 				frontchannel_logout_uri: input.frontchannelLogoutUri,
@@ -189,15 +215,6 @@ export default createController(routes.admin.clientEdit, {
 				regenerateSecret: input.regenerateSecret,
 			});
 
-			if (isFailure(edited) && isTaken(edited.error, "redirect_uri")) {
-				ctx.log.note("admin.client.redirect_uri_taken");
-				return refuse([
-					{
-						message: ctx.intl.t("admin.clients.form.errors.redirectUriTaken"),
-						path: ["redirectUri"],
-					},
-				]);
-			}
 			let updated = unwrap(edited);
 
 			ctx.log.note("admin.client.updated", { secret_rotated: input.regenerateSecret });

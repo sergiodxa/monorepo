@@ -54,8 +54,8 @@ test "POST /admin/clients/new creates a client through the form" {
 	when {
 		browser.navigate "http://localhost:3002/admin/clients/new"
 		browser.fill textbox "Name" with "Spec Created Client"
-		browser.fill textbox "Redirect URI" with "http://localhost:3002/spec-created-client"
-		browser.fill textbox "Logout URI" with "http://localhost:3002/spec-created-client"
+		browser.fill textbox "Redirect URI 1" with "http://localhost:3002/spec-created-client"
+		browser.fill textbox "Logout URI 1" with "http://localhost:3002/spec-created-client"
 		browser.click button "Save"
 	}
 	then {

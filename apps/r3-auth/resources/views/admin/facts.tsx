@@ -31,8 +31,8 @@ export default function Facts(handle: Handle<{ children: RemixNode }>) {
 namespace Fact {
 	export interface Props {
 		label: string;
-		/** The stored value, or `null` for `empty` to stand in. */
-		value: string | null;
+		/** The stored value, several of them on a line each, or `null` for `empty` to stand in. */
+		value: string | string[] | null;
 		/** Said in place of a missing value. */
 		empty?: string;
 		/** Sets an id or an address in mono. */
@@ -60,9 +60,13 @@ export function Fact(handle: Handle<Fact.Props>) {
 							<span
 								mix={[minIs(0), raw({ overflowWrap: "anywhere" }), mono ? font("mono") : undefined]}
 							>
-								{value}
+								{typeof value === "string"
+									? value
+									: value.map((line) => <div key={line}>{line}</div>)}
 							</span>
-							{copy && <CopyButton value={value} label={copy.label} copiedLabel={copy.copied} />}
+							{copy && typeof value === "string" && (
+								<CopyButton value={value} label={copy.label} copiedLabel={copy.copied} />
+							)}
 							{children}
 						</div>
 					)}

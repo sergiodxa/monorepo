@@ -45,6 +45,16 @@ function textBooleanCheckbox() {
 	return s.optional(s.string()).transform((value) => (value === "on" ? "true" : "false"));
 }
 
+/**
+ * One or more full addresses, read from inputs repeating one name. Each refusal names the
+ * position of its address, so the form can mark that input alone.
+ */
+function addressList() {
+	return s
+		.array(s.string().pipe(checks.url()))
+		.refine((addresses) => addresses.length > 0, "Expected at least one address");
+}
+
 /** Fields shared by registering a client and editing one. */
 const CLIENT_FIELDS = {
 	name: s.string().pipe(checks.minLength(1)),
@@ -57,8 +67,8 @@ const CLIENT_FIELDS = {
 			}),
 	),
 	logoUrl: optionalUrl(),
-	redirectUri: s.string().pipe(checks.url()),
-	logoutUri: s.string().pipe(checks.url()),
+	redirectUri: addressList(),
+	logoutUri: addressList(),
 };
 
 /** A new client registration, as the create form posts it. */

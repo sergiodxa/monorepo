@@ -32,6 +32,8 @@ export interface ClientEdit {
 	logo_url?: string | null;
 	redirect_uri?: string;
 	logout_uri?: string;
+	additional_redirect_uris?: string[];
+	additional_logout_uris?: string[];
 	backchannel_logout_uri?: string | null;
 	backchannel_logout_session_required?: "true" | "false";
 	frontchannel_logout_uri?: string | null;
@@ -44,10 +46,22 @@ export interface EditedClient extends SelectClient {
 	newSecret?: string;
 }
 
+/** Every address a sign-in may return to for this client, the main one first. */
+export function redirectUrisOf(client: SelectClient): string[] {
+	return [client.redirect_uri, ...client.additional_redirect_uris];
+}
+
+/** Every address a sign-out may return to for this client, the main one first. */
+export function logoutUrisOf(client: SelectClient): string[] {
+	return [client.logout_uri, ...client.additional_logout_uris];
+}
+
 export const Clients = createModel(clients, {
 	generateId: generateUUID,
 	optional: [
 		"secret",
+		"additional_redirect_uris",
+		"additional_logout_uris",
 		"backchannel_logout_session_required",
 		"frontchannel_logout_session_required",
 	],
@@ -58,8 +72,23 @@ export const Clients = createModel(clients, {
 		 * whether an address is a destination the server may send a browser to; the oldest
 		 * registration wins.
 		 */
-		findByLogoutUri(logoutUri: string) {
-			return this.query().where({ logout_uri: logoutUri }).orderBy("created_at", "asc").first();
+		async findByLogoutUri(logoutUri: string): Promise<SelectClient | null> {
+			let registered = await this.query().orderBy("created_at", "asc").all();
+			return registered.find((client) => logoutUrisOf(client).includes(logoutUri)) ?? null;
+		},
+
+		/**
+		 * Which of these redirect URIs another client already holds, so a form refuses them
+		 * before writing: an address leads to one app.
+		 *
+		 * @param exceptId - The client being edited, whose own addresses stay available to it.
+		 */
+		async takenRedirectUris(redirectUris: string[], exceptId?: string): Promise<string[]> {
+			let registered = await this.query().all();
+			let held = new Set(
+				registered.filter((client) => client.id !== exceptId).flatMap(redirectUrisOf),
+			);
+			return redirectUris.filter((uri) => held.has(uri));
 		},
 
 		/** One page of clients newest first, the order the admin list shows them in. */
@@ -115,13 +144,15 @@ export const Clients = createModel(clients, {
 
 	callbacks: {
 		/**
-		 * Gives a new client a generated secret. The created row is the one place that
+		 * Gives a new client a generated secret and, by default, only its main addresses. The created row is the one place that
 		 * secret is surfaced, so a caller shows it right away or loses it.
 		 */
 		async beforeCreate(values) {
 			return {
 				...values,
 				secret: values.secret ?? randomToken(),
+				additional_redirect_uris: values.additional_redirect_uris ?? [],
+				additional_logout_uris: values.additional_logout_uris ?? [],
 			};
 		},
 	},

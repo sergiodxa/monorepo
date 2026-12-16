@@ -10,9 +10,10 @@
 import type { Handle } from "remix/component";
 
 import { maxIs } from "@sdxc/u/size";
-import { TextField } from "@sdxc/ui";
+import { Form, TextField } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
+import AddressListField from "~/resources/components/address-list-field";
 import ClientDescriptionField from "~/resources/components/client-description-field";
 import { FIELD_MEASURE } from "~/resources/views/admin/admin-form";
 
@@ -24,6 +25,14 @@ export namespace ClientFields {
 		help?: string;
 	}
 
+	/** A field holding several addresses, with the words for each one and its controls. */
+	export interface AddressField extends Field {
+		itemLabel: string;
+		help: string;
+		addLabel: string;
+		removeLabel: string;
+	}
+
 	export interface Labels {
 		/** Headings of the two sections. */
 		sections: { app: string; addresses: string };
@@ -31,15 +40,23 @@ export namespace ClientFields {
 			name: Field;
 			description: Field;
 			logoUrl: Field;
-			redirectUri: Field;
-			logoutUri: Field;
+			redirectUri: AddressField;
+			logoutUri: AddressField;
 		};
+	}
+
+	/** What the fields start with: the stored client, or what a refused submission typed. */
+	export interface Values {
+		name: string;
+		description: string | null;
+		logoUrl: string | null;
+		redirectUris: string[];
+		logoutUris: string[];
 	}
 
 	export interface Props {
 		labels: Labels;
-		/** What each field starts with: the stored client, or what a refused submission typed. */
-		values?: Partial<Record<keyof Labels["fields"], string | null>>;
+		values?: Values;
 	}
 }
 
@@ -68,6 +85,43 @@ export function UrlRow(
 					<TextField.Label>{field.label}</TextField.Label>
 					{field.help && <TextField.Description>{field.help}</TextField.Description>}
 				</TextField>
+			</SettingsSection.Row>
+		);
+	};
+}
+
+/**
+ * The addresses of one kind on a row of their own. The enclosing form's refusals are read
+ * here, on the server, and handed to the island by position.
+ */
+function AddressesRow(
+	handle: Handle<{ name: string; field: ClientFields.AddressField; values?: string[] }>,
+) {
+	return () => {
+		let { name, field, values = [] } = handle.props;
+		let form = handle.context.get(Form);
+		let messages = [...values, ""].map(
+			(_, index) =>
+				form?.getIssues(`${name}.${index}`)[0]?.message ??
+				(index === 0 ? form?.getIssues(name)[0]?.message : undefined) ??
+				null,
+		);
+		let focusIndex = messages.findIndex(
+			(_, index) =>
+				form?.isFirstInvalid(`${name}.${index}`) || (index === 0 && form?.isFirstInvalid(name)),
+		);
+
+		return (
+			<SettingsSection.Row layout="stacked">
+				<div mix={[maxIs(FIELD_MEASURE)]}>
+					<AddressListField
+						{...field}
+						name={name}
+						values={values}
+						errors={messages}
+						focusIndex={focusIndex === -1 ? null : focusIndex}
+					/>
+				</div>
 			</SettingsSection.Row>
 		);
 	};
@@ -115,13 +169,12 @@ export function ClientFields(handle: Handle<ClientFields.Props>) {
 						<SettingsSection.Title>{sections.addresses}</SettingsSection.Title>
 					</SettingsSection.Header>
 					<SettingsSection.Card>
-						<UrlRow
+						<AddressesRow
 							name="redirectUri"
 							field={fields.redirectUri}
-							value={values?.redirectUri}
-							required
+							values={values?.redirectUris}
 						/>
-						<UrlRow name="logoutUri" field={fields.logoutUri} value={values?.logoutUri} required />
+						<AddressesRow name="logoutUri" field={fields.logoutUri} values={values?.logoutUris} />
 					</SettingsSection.Card>
 				</SettingsSection>
 			</>

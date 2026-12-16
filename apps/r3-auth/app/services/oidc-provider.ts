@@ -283,8 +283,7 @@ export namespace OIDC {
 				id: string;
 				name: string;
 				secret: string;
-				logoutUri: string;
-				redirectUri: string;
+				logoutUris: string[];
 			}>
 		>;
 
@@ -298,8 +297,7 @@ export namespace OIDC {
 				id: string;
 				name: string;
 				secret: string;
-				logoutUri: string;
-				redirectUri: string;
+				logoutUris: string[];
 			}>
 		>;
 
@@ -320,6 +318,8 @@ export namespace OIDC {
 				clientId: string;
 				subjectId: string;
 				sessionId: string;
+				/** The address the code was sent to, which redeeming it has to name again. */
+				redirectUri: string;
 				pkce: { challenge: string; method: "S256" | "plain" } | null;
 				nonce: string | null;
 				scope: string[];
@@ -375,6 +375,8 @@ export namespace OIDC {
 				clientId: string;
 				subjectId: string;
 				sessionId: string;
+				/** The address the code was sent to, which redeeming it has to name again. */
+				redirectUri: string;
 				pkce: { challenge: string; method: "S256" | "plain" } | null;
 				nonce: string | null;
 				scope: string[];
@@ -757,10 +759,9 @@ export class OIDC {
 		let redirectUri: string | undefined;
 
 		if (args.postLogoutRedirectUri) {
-			let registrant =
-				client?.logoutUri === args.postLogoutRedirectUri
-					? client
-					: await this.repository.findClientByLogoutUri(args.postLogoutRedirectUri);
+			let registrant = client?.logoutUris.includes(args.postLogoutRedirectUri)
+				? client
+				: await this.repository.findClientByLogoutUri(args.postLogoutRedirectUri);
 
 			if (registrant) redirectUri = args.postLogoutRedirectUri;
 		}
@@ -859,6 +860,7 @@ export class OIDC {
 				clientId: input.clientId,
 				subjectId: input.subjectId,
 				sessionId: session.id,
+				redirectUri: input.redirectUri,
 				pkce: input.pkce ?? null,
 				nonce: input.nonce ?? null,
 				scope: input.scope ?? ["openid"],
@@ -1211,7 +1213,7 @@ export class OIDC {
 	/**
 	 * Redeems an authorization code. A refresh token, minted here, rides along only for a request
 	 * that asked for `offline_access` (OIDC Core §11), and the response names the scope it
-	 * granted, so a client whose request was narrowed can see that (RFC 6749 §3.3).
+	 * granted (RFC 6749 §3.3). The redirect URI must repeat the authorization request's (§4.1.3).
 	 */
 	private async authorizationCodeGrant(args: {
 		code: string;
@@ -1248,7 +1250,7 @@ export class OIDC {
 			}
 		}
 
-		if (client.redirectUri !== args.redirectUri) {
+		if (authz.redirectUri !== args.redirectUri) {
 			throw new InvalidGrantError("Redirect URI mismatch");
 		}
 

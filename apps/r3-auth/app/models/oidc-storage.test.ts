@@ -47,6 +47,7 @@ function authzCodeData(overrides: Record<string, unknown> = {}) {
 		clientId,
 		subjectId,
 		sessionId: "session-1",
+		redirectUri: "https://blog.example.com/auth/callback",
 		pkce: null,
 		nonce: null,
 		scope: ["openid", "email"],
@@ -208,7 +209,7 @@ describe("clients", () => {
 		let client = await repository.findClientByLogoutUri("https://blog.example.com/logout");
 
 		expect(client?.id).toBe(clientId);
-		expect(client?.logoutUri).toBe("https://blog.example.com/logout");
+		expect(client?.logoutUris).toEqual(["https://blog.example.com/logout"]);
 	});
 
 	test("matches a logout URI exactly, never by prefix, origin or trailing slash", async () => {

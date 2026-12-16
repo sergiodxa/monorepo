@@ -23,7 +23,7 @@ export function isTaken(error: unknown, column: string): boolean {
 /**
  * Keeps one issue per refused field, in the order the validator reported them, worded by
  * `messages`. A field missing from `messages` is one the form shows no error beside, so it
- * carries `otherwise` and still marks the submission as refused.
+ * carries `otherwise`. An issue inside a list keeps its position, marking that entry alone.
  *
  * @param messages - What to say beside each field, keyed by the name it posts under.
  * @param otherwise - What to say about a refusal no visible field accounts for.
@@ -33,15 +33,17 @@ export function explainIssues(
 	messages: Readonly<Record<string, string>>,
 	otherwise: string,
 ): Form.Issue[] {
-	let fields = new Set(
-		issues.map((issue) => {
-			let first = issue.path?.[0];
-			return String(typeof first === "object" ? first.key : (first ?? ""));
-		}),
-	);
+	let explained = new Map<string, Form.Issue>();
 
-	return [...fields].map((field) => ({
-		message: messages[field] ?? otherwise,
-		path: field === "" ? undefined : [field],
-	}));
+	for (let issue of issues) {
+		let path = (issue.path ?? []).map((segment) =>
+			typeof segment === "object" ? segment.key : segment,
+		);
+		explained.set(path.join("."), {
+			message: messages[String(path[0] ?? "")] ?? otherwise,
+			path: path.length > 0 ? path : undefined,
+		});
+	}
+
+	return [...explained.values()];
 }
