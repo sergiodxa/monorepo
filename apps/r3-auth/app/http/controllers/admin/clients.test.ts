@@ -219,6 +219,22 @@ describe("/admin/clients/new", () => {
 		expect(html).not.toContain("Expected");
 	});
 
+	test("POST reports a redirect URI another client already uses on its field", async () => {
+		let before = await app.models.clients.query().count();
+
+		let response = await post(routes.admin.clientNew.action.href(), {
+			...VALID_CLIENT,
+			redirectUri: "https://client.example.com/callback",
+		});
+		let html = await response.text();
+
+		expect(response.status).toBe(400);
+		expect(html).toContain("Another client already uses this redirect URI.");
+		expect(html).toMatch(/<input[^>]*aria-invalid="true"[^>]*name="redirectUri"/);
+		expect(html).toContain(`value="${VALID_CLIENT.name}"`);
+		expect(await app.models.clients.query().count()).toBe(before);
+	});
+
 	test("a failed submission keeps everything that was typed", async () => {
 		let response = await post(routes.admin.clientNew.action.href(), {
 			name: "Typed Name",
@@ -402,6 +418,27 @@ describe("/admin/clients/:clientId/edit", () => {
 
 		expect(response.status).toBe(400);
 		expect((await app.models.clients.find(fixtures.clientId))?.name).toBe("Client App");
+	});
+
+	test("POST reports a redirect URI another client already uses, changing nothing", async () => {
+		await post(routes.admin.clientNew.action.href(), VALID_CLIENT);
+
+		let response = await post(
+			routes.admin.clientEdit.action.href({ clientId: fixtures.clientId }),
+			{
+				name: "Typed Name",
+				redirectUri: VALID_CLIENT.redirectUri,
+				logoutUri: "https://client.example.com/logout",
+				regenerateSecret: "on",
+			},
+		);
+
+		expect(response.status).toBe(400);
+		expect(await response.text()).toContain("Another client already uses this redirect URI.");
+
+		let client = await app.models.clients.find(fixtures.clientId);
+		expect(client?.name).toBe("Client App");
+		expect(client?.secret).toBe(fixtures.clientSecret);
 	});
 
 	test("POST keeps what was typed, the rotation request included, when refused", async () => {

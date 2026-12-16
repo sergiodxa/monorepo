@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Form } from "@sdxc/ui";
 import type { ValidationError } from "@sdxc/validate";
 
 import { isFailure, unwrap } from "@sdxc/result";
@@ -20,7 +21,7 @@ import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { CreateClientSchema } from "~/app/http/validators/admin";
 import { toChrome } from "~/app/http/view-models/admin";
-import { explainIssues } from "~/app/http/view-models/form-issues";
+import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
 import { submittedText } from "~/app/http/view-models/submitted";
 import ClientNewView from "~/resources/views/admin/client-new";
 import routes from "~/routes/web";
@@ -119,31 +120,44 @@ export default createController(routes.admin.clientNew, {
 		 * nothing the administrator typed is lost.
 		 */
 		action: async (ctx) => {
-			let result = await validate(ctx.formData, CreateClientSchema);
-			if (isFailure(result)) {
-				ctx.log.note("admin.client.create_invalid");
-				return ctx.render(
+			/** Answers with the form as it was typed and what to fix. */
+			let refuse = (issues: Form.Issue[]) =>
+				ctx.render(
 					<ClientNewView
 						assets={ctx.assets}
 						chrome={chrome(ctx)}
 						labels={labels(ctx)}
-						issues={explain(ctx, result.error.issues)}
+						issues={issues}
 						values={submittedText(ctx.formData, TEXT_FIELDS)}
 					/>,
 					{ status: 400 },
 				);
+
+			let result = await validate(ctx.formData, CreateClientSchema);
+			if (isFailure(result)) {
+				ctx.log.note("admin.client.create_invalid");
+				return refuse(explain(ctx, result.error.issues));
 			}
 
 			let input = result.data;
-			let client = unwrap(
-				await ctx.models.clients.create({
-					name: input.name,
-					description: input.description,
-					logo_url: input.logoUrl,
-					redirect_uri: input.redirectUri,
-					logout_uri: input.logoutUri,
-				}),
-			);
+			let created = await ctx.models.clients.create({
+				name: input.name,
+				description: input.description,
+				logo_url: input.logoUrl,
+				redirect_uri: input.redirectUri,
+				logout_uri: input.logoutUri,
+			});
+
+			if (isFailure(created) && isTaken(created.error, "redirect_uri")) {
+				ctx.log.note("admin.client.redirect_uri_taken");
+				return refuse([
+					{
+						message: ctx.intl.t("admin.clients.form.errors.redirectUriTaken"),
+						path: ["redirectUri"],
+					},
+				]);
+			}
+			let client = unwrap(created);
 
 			ctx.log.set({ client: { id: client.id } });
 			ctx.log.note("admin.client.created");

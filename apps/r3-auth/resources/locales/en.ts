@@ -485,6 +485,7 @@ export default {
 					description: "Use at most 280 characters.",
 					logoUrl: "Enter a full web address, or leave this empty.",
 					redirectUri: "Enter a full address, like https://example.com/callback.",
+					redirectUriTaken: "Another client already uses this redirect URI.",
 					logoutUri: "Enter a full address, like https://example.com/logout.",
 					backchannelLogoutUri: "Enter a full web address, or leave this empty.",
 					frontchannelLogoutUri: "Enter a full web address, or leave this empty.",

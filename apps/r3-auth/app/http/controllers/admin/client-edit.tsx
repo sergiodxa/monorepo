@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Form } from "@sdxc/ui";
 import type { ValidationError } from "@sdxc/validate";
 
 import { redirect } from "@sdxc/http/response";
@@ -22,7 +23,7 @@ import requireClientAbility from "~/app/http/middleware/require-client-ability";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateClientSchema } from "~/app/http/validators/admin";
 import { toChrome, toClientDetail } from "~/app/http/view-models/admin";
-import { explainIssues } from "~/app/http/view-models/form-issues";
+import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
 import { submittedText } from "~/app/http/view-models/submitted";
 import abilities from "~/app/policies/abilities";
 import ClientEditView from "~/resources/views/admin/client-edit";
@@ -168,10 +169,9 @@ export default createController(routes.admin.clientEdit, {
 				return defaultHandler(ctx);
 			}
 
-			let result = await validate(ctx.formData, UpdateClientSchema);
-			if (isFailure(result)) {
-				ctx.log.note("admin.client.update_invalid");
-				return ctx.render(
+			/** Answers with the form as it was typed and what to fix. */
+			let refuse = (issues: Form.Issue[]) =>
+				ctx.render(
 					<ClientEditView
 						assets={ctx.assets}
 						chrome={chrome(ctx, existing.name, clientId)}
@@ -188,27 +188,41 @@ export default createController(routes.admin.clientEdit, {
 						}}
 						regenerateSecret={ctx.formData.has("regenerateSecret")}
 						detailHref={routes.admin.client.index.href({ clientId })}
-						issues={explain(ctx, result.error.issues)}
+						issues={issues}
 					/>,
 					{ status: 400 },
 				);
+
+			let result = await validate(ctx.formData, UpdateClientSchema);
+			if (isFailure(result)) {
+				ctx.log.note("admin.client.update_invalid");
+				return refuse(explain(ctx, result.error.issues));
 			}
 
 			let input = result.data;
-			let updated = unwrap(
-				await ctx.models.clients.edit(clientId, {
-					name: input.name,
-					description: input.description,
-					logo_url: input.logoUrl,
-					redirect_uri: input.redirectUri,
-					logout_uri: input.logoutUri,
-					backchannel_logout_uri: input.backchannelLogoutUri,
-					backchannel_logout_session_required: input.backchannelLogoutSessionRequired,
-					frontchannel_logout_uri: input.frontchannelLogoutUri,
-					frontchannel_logout_session_required: input.frontchannelLogoutSessionRequired,
-					regenerateSecret: input.regenerateSecret,
-				}),
-			);
+			let edited = await ctx.models.clients.edit(clientId, {
+				name: input.name,
+				description: input.description,
+				logo_url: input.logoUrl,
+				redirect_uri: input.redirectUri,
+				logout_uri: input.logoutUri,
+				backchannel_logout_uri: input.backchannelLogoutUri,
+				backchannel_logout_session_required: input.backchannelLogoutSessionRequired,
+				frontchannel_logout_uri: input.frontchannelLogoutUri,
+				frontchannel_logout_session_required: input.frontchannelLogoutSessionRequired,
+				regenerateSecret: input.regenerateSecret,
+			});
+
+			if (isFailure(edited) && isTaken(edited.error, "redirect_uri")) {
+				ctx.log.note("admin.client.redirect_uri_taken");
+				return refuse([
+					{
+						message: ctx.intl.t("admin.clients.form.errors.redirectUriTaken"),
+						path: ["redirectUri"],
+					},
+				]);
+			}
+			let updated = unwrap(edited);
 
 			ctx.log.note("admin.client.updated", { secret_rotated: input.regenerateSecret });
 
