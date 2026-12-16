@@ -167,7 +167,10 @@ describe("entering the code", () => {
 		let response = await submitCode(wrong);
 
 		expect(response.status).toBe(400);
-		expect(await response.text()).toContain("4 more times");
+		let html = await response.text();
+		expect(html).toContain("4 more times");
+		expect(html).toMatch(/<input[^>]*name="code"[^>]*aria-invalid="true"/);
+		expect(html).toMatch(/<input[^>]*name="code"[^>]*aria-describedby="sign-in-code-error"/);
 	});
 
 	test("refuses a code once it was used", async () => {

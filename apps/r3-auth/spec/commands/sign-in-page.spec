@@ -6,6 +6,6 @@
 # are the stable markers that a redirect ended on sign-in rather than anywhere
 # else. Open the URL in the test's `when`, then call this in its `then`.
 command assert_on_sign_in_page() {
-	expect browser.button "Login with GitHub"
+	expect browser.button "Sign in with GitHub"
 	expect browser.link "Forgot your password?"
 }

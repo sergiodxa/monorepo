@@ -1,7 +1,7 @@
 /**
- * The sign-in page for an authorization request needing a person to authenticate. A
- * wide viewport splits into two columns, client identity beside the sign-in card,
- * collapsing to the card alone on a narrow one, whose heading becomes the client's
+ * The sign-in page for an authorization request needing a person to authenticate: one
+ * column naming the app they are signing in to, then the ways in, led by a code sent by
+ * email. A person who asked for a code gets the code field in the same place.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,26 +9,15 @@
 
 import type { Handle } from "remix/component";
 
-import { bg, fg } from "@sdxc/u/color";
+import { fg } from "@sdxc/u/color";
+import { flex, flexCol, flexWrap, gap, grow, items, justify } from "@sdxc/u/layout";
+import { bs, is, m, maxIs, minBs, p } from "@sdxc/u/size";
+import { balance, text, textAlign, tracking, whiteSpace } from "@sdxc/u/typography";
 import {
-	block,
-	flex,
-	flexCol,
-	gap,
-	grid,
-	gridTemplate,
-	hidden,
-	items,
-	justify,
-	relative,
-} from "@sdxc/u/layout";
-import { overflow } from "@sdxc/u/overflow";
-import { at, dark } from "@sdxc/u/responsive";
-import { is, m, maxIs, minBs, p, pbs } from "@sdxc/u/size";
-import { text, textAlign, weight } from "@sdxc/u/typography";
-import {
+	Alert,
 	Button,
 	Card,
+	FieldError,
 	Form,
 	Heading,
 	Label,
@@ -44,11 +33,8 @@ import { css } from "remix/component";
 import PasskeySignIn from "~/resources/components/passkey-sign-in";
 import routes from "~/routes/web";
 
-/** Container scale step at which the page splits into two columns. */
-const TWO_COLUMN_WIDTH = "xl";
-
-/** Radii of the decorative rings, largest first, drawn from the panel's bottom-left. */
-const RING_RADII = [560, 490, 420, 350, 280, 210, 140, 70];
+/** Width of the column, the measure the rest of the sign-in flow's cards share. */
+const COLUMN_MEASURE = "24rem";
 
 /**
  * Which step of the sign-in the card shows: the first screen, with the email-code form
@@ -78,17 +64,20 @@ namespace AuthorizeView {
 	}
 
 	export interface Setup {
-		/** Name of the client the person is signing in to, shown so they can recognize it. */
+		/** Name of the client the person is signing in to; its initial stands in for a logo. */
 		clientName: string;
-		/** The client's own description of itself, when it registered one. */
-		clientDescription: string | null;
-		/** The client's logo, shown in the identity panel; initials stand in when absent. */
+		/** The client's logo, above the heading. */
 		clientLogoUrl: string | null;
-		/** Heading above the form on a wide viewport, where the client panel carries the name. */
+		/** Page heading: which app this signs in to, or that a code was sent. */
 		title: string;
-		/** Sentence under the heading. */
-		description: string;
-		/** Copy for the credential form's fields and both submit buttons. */
+		/** Sentence under the heading: where the code went, or the client's own description. */
+		description: string | null;
+		/**
+		 * Says which site the person lands on afterwards, so a request from an unexpected one
+		 * stands out. `null` when they stay on this one.
+		 */
+		returnsTo: string | null;
+		/** Copy for every form on the page. */
 		labels: {
 			name: Field;
 			username: Field;
@@ -97,6 +86,8 @@ namespace AuthorizeView {
 			submit: string;
 			github: string;
 			separator: string;
+			/** Divider above the credential form. */
+			passwordSeparator: string;
 			/** Label of the link to the password-recovery form. */
 			forgotPassword: string;
 			emailCode: EmailCodeLabels;
@@ -119,37 +110,32 @@ namespace AuthorizeView {
 	}
 }
 
-/**
- * The concentric rings filling the identity panel's lower-left corner.
- *
- * Each ring mixes its alpha into the fill color, so every ring stays translucent
- * on its own, and the overlaps still accumulate into the figure's depth.
- */
-function ConcentricRings() {
+/** A hairline with a word in the middle, between one way in and the next. */
+function Divider(handle: Handle<{ label: string }>) {
+	return () => (
+		<div mix={[flex(), items("center"), gap(3)]}>
+			<Separator mix={[grow()]} />
+			<Text mix={[m(0), text("sm"), fg("neutral.muted"), whiteSpace("nowrap")]}>
+				{handle.props.label}
+			</Text>
+			<Separator mix={[grow()]} />
+		</div>
+	);
+}
+
+/** GitHub's mark, drawn in the button's own ink. */
+function GitHubMark() {
 	return () => (
 		<svg
-			viewBox="0 0 600 600"
+			viewBox="0 0 24 24"
 			aria-hidden="true"
-			mix={css({
-				position: "absolute",
-				insetBlockEnd: 0,
-				insetInlineStart: 0,
-				blockSize: "37.5rem",
-				inlineSize: "37.5rem",
-				fill: "color-mix(in oklab, var(--ui-color-brand-500) 5%, transparent)",
-				".dark &": {
-					fill: "color-mix(in oklab, var(--ui-color-brand-400) 5%, transparent)",
-				},
-				"@media (prefers-color-scheme: dark)": {
-					".system &": {
-						fill: "color-mix(in oklab, var(--ui-color-brand-400) 5%, transparent)",
-					},
-				},
-			})}
+			mix={[is("1rem"), bs("1rem"), css({ fill: "currentColor" })]}
 		>
-			{RING_RADII.map((radius) => (
-				<circle key={radius} cx="0" cy="600" r={radius} />
-			))}
+			<path
+				fillRule="evenodd"
+				clipRule="evenodd"
+				d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+			/>
 		</svg>
 	);
 }
@@ -159,12 +145,14 @@ function ConcentricRings() {
  * address, and a way back to the first step for a mistyped address. The field takes the
  * browser's one-time-code autofill, which offers the code straight from the message.
  */
-function CodeStep(handle: Handle<{ address: string; labels: AuthorizeView.EmailCodeLabels }>) {
+function CodeStep(
+	handle: Handle<{ address: string; labels: AuthorizeView.EmailCodeLabels; error: string | null }>,
+) {
 	return () => {
-		let { address, labels } = handle.props;
+		let { address, labels, error } = handle.props;
 
 		return (
-			<div mix={[flex(), flexCol(), gap(4)]}>
+			<>
 				<Form
 					method="post"
 					action={routes.emailCode.verify.action.href()}
@@ -177,9 +165,19 @@ function CodeStep(handle: Handle<{ address: string; labels: AuthorizeView.EmailC
 							id="sign-in-code"
 							name="code"
 							required
+							// oxlint-disable-next-line jsx-a11y/no-autofocus -- The page exists to take this one code, and the person has just been told to type it.
+							autoFocus
 							pattern="[0-9]{6}"
 							placeholder={labels.code.placeholder}
+							aria-invalid={error ? "true" : undefined}
+							aria-describedby={error ? "sign-in-code-error" : undefined}
+							mix={[bs("3.25rem"), text("2xl"), tracking("0.3em")]}
 						/>
+						{error && (
+							<FieldError id="sign-in-code-error" role="alert">
+								{error}
+							</FieldError>
+						)}
 					</div>
 
 					<Button type="submit" color="brand" mix={[is("100%")]}>
@@ -187,274 +185,222 @@ function CodeStep(handle: Handle<{ address: string; labels: AuthorizeView.EmailC
 					</Button>
 				</Form>
 
-				<Form method="post" action={routes.emailCode.request.href()} data-rmx-document="">
-					<input type="hidden" name="email" value={address} />
-					<Button type="submit" color="neutral" mix={[is("100%")]}>
-						{labels.resend}
-					</Button>
-				</Form>
+				<div mix={[flex(), flexWrap(), justify("center"), gap(1)]}>
+					<Form method="post" action={routes.emailCode.request.href()} data-rmx-document="">
+						<input type="hidden" name="email" value={address} />
+						<Button type="submit" color="neutral" variant="ghost" size="sm">
+							{labels.resend}
+						</Button>
+					</Form>
 
-				<Form method="post" action={routes.emailCode.cancel.href()} data-rmx-document="">
-					<Button type="submit" color="neutral" mix={[is("100%")]}>
-						{labels.changeEmail}
-					</Button>
-				</Form>
-			</div>
+					<Form method="post" action={routes.emailCode.cancel.href()} data-rmx-document="">
+						<Button type="submit" color="neutral" variant="ghost" size="sm">
+							{labels.changeEmail}
+						</Button>
+					</Form>
+				</div>
+			</>
 		);
 	};
 }
 
 /**
- * Renders the credential and provider sign-in page for an authorization request.
- *
- * The first step leads with the email-code form; the password-recovery link stays on it
- * whether or not the credential form shows. The code step replaces the whole card body.
+ * The first step: a code by email, then the passkey and provider buttons, then the
+ * credential form when the request asked for it. Only the email form's button is filled,
+ * so the page recommends one way in and offers the rest.
+ */
+function EmailStep(
+	handle: Handle<
+		Pick<AuthorizeView.Setup, "labels" | "passkeyOptions" | "showRegistration" | "error">
+	>,
+) {
+	return () => {
+		let { labels, passkeyOptions, showRegistration, error } = handle.props;
+
+		return (
+			<>
+				{error && (
+					<Alert color="danger" role="alert">
+						<Alert.Content>
+							<Alert.Description>{error}</Alert.Description>
+						</Alert.Content>
+					</Alert>
+				)}
+
+				<Form
+					method="post"
+					action={routes.emailCode.request.href()}
+					data-rmx-document=""
+					mix={[flex(), flexCol(), gap(4)]}
+				>
+					<TextField
+						type="email"
+						name="email"
+						required
+						placeholder={labels.emailCode.email.placeholder}
+						autoComplete="username webauthn"
+					>
+						<TextField.Label>{labels.emailCode.email.label}</TextField.Label>
+					</TextField>
+
+					<Button type="submit" color="brand" mix={[is("100%")]}>
+						{labels.emailCode.send}
+					</Button>
+				</Form>
+
+				<Divider label={labels.separator} />
+
+				<div mix={[flex(), flexCol(), gap(2)]}>
+					{passkeyOptions && (
+						<PasskeySignIn
+							action={routes.passkeySignIn.href()}
+							options={passkeyOptions}
+							label={labels.passkey.cta}
+							failed={labels.passkey.failed}
+						/>
+					)}
+
+					<Form
+						method="post"
+						action={routes.auth.provider.href({ provider: "github" })}
+						data-rmx-document=""
+					>
+						<Button type="submit" color="neutral" variant="surface" mix={[is("100%")]}>
+							<GitHubMark />
+							{labels.github}
+						</Button>
+					</Form>
+				</div>
+
+				{showRegistration && (
+					<>
+						<Divider label={labels.passwordSeparator} />
+						<CredentialForm labels={labels} />
+					</>
+				)}
+			</>
+		);
+	};
+}
+
+/** The form that registers an unknown address or signs a known one in, by password. */
+function CredentialForm(handle: Handle<Pick<AuthorizeView.Setup, "labels">>) {
+	return () => {
+		let { labels } = handle.props;
+
+		return (
+			<Form
+				method="post"
+				action={routes.authorize.action.href()}
+				data-rmx-document=""
+				mix={[flex(), flexCol(), gap(4)]}
+			>
+				<TextField name="name" required placeholder={labels.name.placeholder} autoComplete="name">
+					<TextField.Label>{labels.name.label}</TextField.Label>
+				</TextField>
+
+				<TextField
+					name="username"
+					required
+					placeholder={labels.username.placeholder}
+					autoComplete="username"
+				>
+					<TextField.Label>{labels.username.label}</TextField.Label>
+				</TextField>
+
+				<TextField
+					type="email"
+					name="email"
+					required
+					placeholder={labels.email.placeholder}
+					autoComplete="email"
+				>
+					<TextField.Label>{labels.email.label}</TextField.Label>
+				</TextField>
+
+				<TextField
+					type="password"
+					name="password"
+					required
+					placeholder={labels.password.placeholder}
+					autoComplete="current-password"
+					minLength={8}
+				>
+					<TextField.Label>{labels.password.label}</TextField.Label>
+				</TextField>
+
+				<Button type="submit" color="neutral" variant="surface" mix={[is("100%")]}>
+					{labels.submit}
+				</Button>
+			</Form>
+		);
+	};
+}
+
+/**
+ * Renders the sign-in page for an authorization request. The password-recovery link stays
+ * on the first step whether or not the credential form shows, since a person may hold a
+ * password from an earlier sign-up.
  */
 export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 	return () => {
-		let {
-			clientName,
-			clientDescription,
-			clientLogoUrl,
-			title,
-			description,
-			labels,
-			showRegistration,
-			error,
-			step,
-			passkeyOptions,
-		} = handle.props;
+		let { clientName, clientLogoUrl, title, description, returnsTo, labels, error, step } =
+			handle.props;
 
 		return (
 			<main
-				mix={[
-					grid(),
-					is("100%"),
-					minBs("100dvh"),
-					at(TWO_COLUMN_WIDTH, gridTemplate({ columns: "repeat(2, minmax(0, 1fr))" })),
-				]}
+				mix={[flex(), flexCol(), items("center"), justify("center"), minBs("100dvh"), p(10, 4)]}
 			>
-				<aside
-					mix={[
-						hidden(),
-						relative(),
-						overflow("hidden"),
-						p(12),
-						bg("color.neutral.100"),
-						fg("color.neutral.900"),
-						dark([bg("color.neutral.800"), fg("color.neutral.100")]),
-						at(TWO_COLUMN_WIDTH, [flex(), flexCol(), justify("between")]),
-					]}
-				>
-					<div mix={[flex(), flexCol(), gap(4)]}>
-						<div mix={[flex(), items("center"), gap(3)]}>
-							<Logo size="md">
-								{clientLogoUrl ? (
-									<Logo.Image src={clientLogoUrl} alt={clientName} />
-								) : (
-									<Logo.Fallback
-										mix={[
-											bg("color.neutral.200"),
-											dark(bg("color.neutral.700")),
-											text("xl"),
-											weight("semibold"),
-										]}
-									>
-										{clientName.charAt(0).toUpperCase()}
-									</Logo.Fallback>
-								)}
-							</Logo>
+				<div mix={[flex(), flexCol(), gap(6), is("100%"), maxIs(COLUMN_MEASURE)]}>
+					<header mix={[flex(), flexCol(), items("center"), gap(4), textAlign("center")]}>
+						<Logo size="lg">
+							{clientLogoUrl ? (
+								<Logo.Image src={clientLogoUrl} alt="" />
+							) : (
+								<Logo.Fallback aria-hidden="true">{clientName.charAt(0)}</Logo.Fallback>
+							)}
+						</Logo>
 
-							<Heading level={2} mix={[m(0), text("xl"), weight("semibold")]}>
-								{clientName}
+						<div mix={[flex(), flexCol(), gap(2)]}>
+							<Heading level={1} mix={[m(0), text("2xl"), balance()]}>
+								{title}
 							</Heading>
+							{description && (
+								<Text mix={[m(0), fg("neutral.muted"), css({ overflowWrap: "anywhere" })]}>
+									{description}
+								</Text>
+							)}
 						</div>
+					</header>
 
-						{clientDescription && (
-							<Text mix={[maxIs("24rem"), fg("color.neutral.600"), dark(fg("color.neutral.400"))]}>
-								{clientDescription}
-							</Text>
-						)}
-					</div>
-
-					<ConcentricRings />
-				</aside>
-
-				<section
-					mix={[
-						flex(),
-						flexCol(),
-						items("center"),
-						justify("center"),
-						p(6),
-						bg("color.neutral.50"),
-						dark(bg("color.neutral.900")),
-						pbs("15vh"),
-						at(TWO_COLUMN_WIDTH, pbs(6)),
-					]}
-				>
-					<Card mix={[is("100%"), maxIs("22.5rem")]}>
-						<Card.Header mix={[textAlign("center")]}>
-							<Card.Title mix={[at(TWO_COLUMN_WIDTH, hidden())]}>{clientName}</Card.Title>
-							<Card.Title mix={[hidden(), at(TWO_COLUMN_WIDTH, block())]}>{title}</Card.Title>
-							<Card.Description>{description}</Card.Description>
-						</Card.Header>
-
-						<Card.Content mix={[flex(), flexCol(), gap(4)]}>
-							{error && (
-								<Text
-									role="alert"
-									mix={[text("sm"), fg("danger.emphasis"), dark(fg("color.danger.300"))]}
-								>
-									{error}
-								</Text>
-							)}
-
-							{step.kind === "code" && (
-								<CodeStep address={step.address} labels={labels.emailCode} />
-							)}
-
-							{step.kind === "email" && (
-								<Form
-									method="post"
-									action={routes.emailCode.request.href()}
-									data-rmx-document=""
-									mix={[flex(), flexCol(), gap(4)]}
-								>
-									<TextField
-										type="email"
-										name="email"
-										required
-										placeholder={labels.emailCode.email.placeholder}
-										autoComplete="username webauthn"
-									>
-										<TextField.Label>{labels.emailCode.email.label}</TextField.Label>
-									</TextField>
-
-									<Button type="submit" color="brand" mix={[is("100%")]}>
-										{labels.emailCode.send}
-									</Button>
-								</Form>
-							)}
-
-							{step.kind === "email" && (
-								<div mix={[relative(), flex(), items("center")]}>
-									<Separator mix={[css({ flex: "1 1 0%" })]} />
-									<Text mix={[p(0, 4), text("sm"), fg("neutral.muted")]}>{labels.separator}</Text>
-									<Separator mix={[css({ flex: "1 1 0%" })]} />
-								</div>
-							)}
-
-							{step.kind === "email" && showRegistration && (
-								<Form
-									method="post"
-									action={routes.authorize.action.href()}
-									data-rmx-document=""
-									mix={[flex(), flexCol(), gap(6)]}
-								>
-									<TextField
-										name="name"
-										required
-										placeholder={labels.name.placeholder}
-										autoComplete="name"
-									>
-										<TextField.Label>{labels.name.label}</TextField.Label>
-									</TextField>
-
-									<TextField
-										name="username"
-										required
-										placeholder={labels.username.placeholder}
-										autoComplete="username"
-									>
-										<TextField.Label>{labels.username.label}</TextField.Label>
-									</TextField>
-
-									<TextField
-										type="email"
-										name="email"
-										required
-										placeholder={labels.email.placeholder}
-										autoComplete="email"
-									>
-										<TextField.Label>{labels.email.label}</TextField.Label>
-									</TextField>
-
-									<TextField
-										type="password"
-										name="password"
-										required
-										placeholder={labels.password.placeholder}
-										autoComplete="current-password"
-										minLength={8}
-									>
-										<TextField.Label>{labels.password.label}</TextField.Label>
-									</TextField>
-
-									<Button type="submit" color="brand" mix={[is("100%")]}>
-										{labels.submit}
-									</Button>
-								</Form>
-							)}
-
-							{step.kind === "email" && showRegistration && (
-								<div mix={[relative(), flex(), items("center")]}>
-									<Separator mix={[css({ flex: "1 1 0%" })]} />
-									<Text mix={[p(0, 4), text("sm"), fg("neutral.muted")]}>{labels.separator}</Text>
-									<Separator mix={[css({ flex: "1 1 0%" })]} />
-								</div>
-							)}
-
-							{passkeyOptions && (
-								<PasskeySignIn
-									action={routes.passkeySignIn.href()}
-									options={passkeyOptions}
-									label={labels.passkey.cta}
-									failed={labels.passkey.failed}
+					<Card>
+						<Card.Content mix={[flex(), flexCol(), gap(5)]}>
+							{step.kind === "code" ? (
+								<CodeStep address={step.address} labels={labels.emailCode} error={error} />
+							) : (
+								<EmailStep
+									labels={labels}
+									passkeyOptions={handle.props.passkeyOptions}
+									showRegistration={handle.props.showRegistration}
+									error={error}
 								/>
-							)}
-
-							{step.kind === "email" && (
-								<Form
-									method="post"
-									action={routes.auth.provider.href({ provider: "github" })}
-									data-rmx-document=""
-								>
-									<Button
-										type="submit"
-										color="neutral"
-										mix={[is("100%"), flex(), items("center"), justify("center"), gap(2)]}
-									>
-										<svg
-											viewBox="0 0 24 24"
-											aria-hidden="true"
-											mix={css({
-												inlineSize: "1.25rem",
-												blockSize: "1.25rem",
-												fill: "currentColor",
-											})}
-										>
-											<path
-												fillRule="evenodd"
-												clipRule="evenodd"
-												d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
-											/>
-										</svg>
-										<span>{labels.github}</span>
-									</Button>
-								</Form>
-							)}
-
-							{step.kind === "email" && (
-								<Text mix={[m(0), text("sm"), textAlign("center")]}>
-									<Link href={routes.password.forgot.index.href()} color="brand">
-										{labels.forgotPassword}
-									</Link>
-								</Text>
 							)}
 						</Card.Content>
 					</Card>
-				</section>
+
+					<footer
+						mix={[flex(), flexCol(), items("center"), gap(2), textAlign("center"), text("sm")]}
+					>
+						{step.kind === "email" && (
+							<Link href={routes.password.forgot.index.href()} color="neutral">
+								{labels.forgotPassword}
+							</Link>
+						)}
+						{returnsTo && (
+							<Text mix={[m(0), text("sm"), fg("neutral.muted"), balance()]}>{returnsTo}</Text>
+						)}
+					</footer>
+				</div>
 			</main>
 		);
 	};

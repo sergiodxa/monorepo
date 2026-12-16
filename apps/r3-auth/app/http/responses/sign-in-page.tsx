@@ -49,6 +49,18 @@ export async function getParkedSignIn(ctx: AppContext): Promise<ParkedSignIn | n
 }
 
 /**
+ * The host a person is sent back to once signed in, or `null` when that is this server's
+ * own account area. An address with no host, such as a native app's scheme, reads as `null`
+ * too, since there is no site to name.
+ */
+function getReturnHost(ctx: AppContext, redirectUri: string): string | null {
+	if (!URL.canParse(redirectUri)) return null;
+	let url = new URL(redirectUri);
+	if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+	return url.origin === ctx.url.origin ? null : url.host;
+}
+
+/**
  * Renders the sign-in page for a parked authorization request. The code step's heading
  * names the address the code went to, so a mistyped address is noticed before the person
  * waits for a message that is not coming.
@@ -67,21 +79,18 @@ export function signInPage(
 	let description =
 		step.kind === "code"
 			? t("authorize.header.codeDescription", { address: step.address })
-			: t("authorize.header.description");
+			: client.description;
+	let returnHost = getReturnHost(ctx, authz.redirectUri);
+	let title = t("authorize.header.title", { client: client.name });
 
 	return ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title={t("authorize.header.title", { client: client.name })}
-		>
+		<DocumentLayout assets={ctx.assets} title={title}>
 			<AuthorizeView
 				clientName={client.name}
-				clientDescription={client.description}
 				clientLogoUrl={client.logo_url}
-				title={
-					step.kind === "code" ? t("authorize.header.codeTitle") : t("authorize.header.titleShort")
-				}
+				title={step.kind === "code" ? t("authorize.header.codeTitle") : title}
 				description={description}
+				returnsTo={returnHost ? t("authorize.header.returnsTo", { host: returnHost }) : null}
 				showRegistration={authz.prompt?.includes("create") ?? false}
 				error={options.error ?? null}
 				step={step}
@@ -106,6 +115,7 @@ export function signInPage(
 					submit: t("authorize.forms.credentials.cta"),
 					github: t("authorize.forms.github.cta"),
 					separator: t("authorize.forms.separator"),
+					passwordSeparator: t("authorize.forms.passwordSeparator"),
 					forgotPassword: t("password.forgot.link"),
 					emailCode: {
 						email: {

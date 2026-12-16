@@ -10,6 +10,7 @@
 
 import type { Handle } from "remix/component";
 
+import { KeyRoundIcon } from "@sdxc/icons";
 import { CancelledError, Passkey } from "@sdxc/passkey/client";
 import { isFailure, isSuccess } from "@sdxc/result";
 import { fg } from "@sdxc/u/color";
@@ -79,7 +80,13 @@ export const PasskeySignIn = clientEntry(
 				mix={[flex(), flexCol(), gap(2)]}
 			>
 				<input type="hidden" name="assertion" value="" />
-				<Button type="button" color="neutral" mix={[is("100%"), on("click", () => void prompt())]}>
+				<Button
+					type="button"
+					color="neutral"
+					variant="surface"
+					mix={[is("100%"), on("click", () => void prompt())]}
+				>
+					<KeyRoundIcon size={16} aria-hidden="true" />
 					{handle.props.label}
 				</Button>
 				{message && (

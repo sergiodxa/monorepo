@@ -193,9 +193,8 @@ export default {
 
 	authorize: {
 		header: {
-			title: "{$client}",
-			titleShort: "Sign in",
-			description: "Sign in to continue",
+			title: "Sign in to {$client}",
+			returnsTo: "You will go back to {$host} once you are signed in.",
 			codeTitle: "Check your email",
 			codeDescription: "If {$address} can sign in, a code is on its way. Type it below.",
 		},
@@ -220,6 +219,7 @@ export default {
 
 		forms: {
 			separator: "or",
+			passwordSeparator: "or with a password",
 
 			/**
 			 * Sign-in by email code, the first form on the page: one address field, then a
@@ -240,7 +240,7 @@ export default {
 			},
 
 			credentials: {
-				cta: "Login",
+				cta: "Continue with password",
 				fields: {
 					name: { label: "Display name", placeholder: "Display name" },
 					username: { label: "Username", placeholder: "Username" },
@@ -250,7 +250,7 @@ export default {
 			},
 
 			github: {
-				cta: "Login with GitHub",
+				cta: "Sign in with GitHub",
 			},
 
 			error: "Sign in failed",

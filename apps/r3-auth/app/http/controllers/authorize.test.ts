@@ -130,6 +130,25 @@ describe("GET /authorize", () => {
 		expect(body).not.toContain('name="password"');
 	});
 
+	test("names the app and the site the person goes back to", async () => {
+		let response = await app.fetch(new Request(authorizeUrl(fixtures)));
+		let body = await response.text();
+
+		expect(body).toContain("<title>Sign in to Client App</title>");
+		expect(body).toContain("You will go back to client.example.com once you are signed in.");
+	});
+
+	test("names no other site when signing in to this server itself", async () => {
+		let redirected = await app.fetch(
+			new Request(`${ORIGIN}${routes.authorize.index.href()}`, { redirect: "manual" }),
+		);
+
+		let response = await app.fetch(new Request(redirected.headers.get("location")!));
+
+		expect(response.status).toBe(200);
+		expect(await response.text()).not.toContain("You will go back to");
+	});
+
 	/**
 	 * The bare domain redirects here, so a monitor or crawler reaches this handler with
 	 * no query and is answered with the self-redirect. Such a probe enumerates nothing,
