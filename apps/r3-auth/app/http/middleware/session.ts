@@ -37,6 +37,9 @@ enum SESSION_KEYS {
 	PASSKEY_AUTHENTICATION = "passkeyAuthentication",
 	PASSWORD_ADDRESS = "passwordAddress",
 	HELD_SIGN_IN = "heldSignIn",
+	SIGNED_IN = "signedIn",
+	TWO_STEP_SETUP = "twoStepSetup",
+	RECOVERY_CODES = "recoveryCodes",
 }
 
 /** Response modes an authorization request may ask its answer to be delivered in. */
@@ -60,6 +63,10 @@ export interface AuthzState {
 	prompt?: PromptValue[];
 	codeChallenge?: string;
 	codeChallengeMethod?: "S256" | "plain";
+	/** Authentication contexts the app asked for, of those this server can meet. */
+	acrValues?: string[];
+	/** Seconds since the person last proved who they are that the app accepts. */
+	maxAge?: number;
 }
 
 /**
@@ -188,19 +195,25 @@ export function unsetAuthz(): void {
 export interface EmailCodeState {
 	address: string;
 	nonce: string;
+	/** What the code is for, so one sent to sign in never resets anything; absent means signing in. */
+	purpose?: EmailCodePurpose;
 }
 
+/** What an emailed code proves the inbox for. */
+export type EmailCodePurpose = "sign-in" | "two-step-reset";
+
 /**
- * The email code this browser is waiting on, or `null` when it asked for none. A record
- * of another shape reads as none, the same as {@link getAuthz}.
+ * The email code this browser is waiting on for a purpose, or `null` when it asked for none.
+ * A record of another shape reads as none, the same as {@link getAuthz}.
  */
-export function getEmailCode(): EmailCodeState | null {
+export function getEmailCode(purpose: EmailCodePurpose = "sign-in"): EmailCodeState | null {
 	let value: unknown = readSession().get(SESSION_KEYS.EMAIL_CODE);
 	if (typeof value !== "object" || value === null) return null;
 
 	let candidate = value as Partial<EmailCodeState>;
 	if (typeof candidate.address !== "string") return null;
 	if (typeof candidate.nonce !== "string") return null;
+	if ((candidate.purpose ?? "sign-in") !== purpose) return null;
 
 	return candidate as EmailCodeState;
 }
@@ -274,16 +287,39 @@ export function takePasskeyChallenge(ceremony: PasskeyCeremony): PasskeyChalleng
 	return candidate as PasskeyChallengeState;
 }
 
-/** What a proved sign-in waits on: an answer to the passkey and password offer, or a new person's name. */
-export type HeldSignInStep = "offer" | "onboarding";
+/**
+ * What a proved sign-in waits on: an answer to the passkey and password offer, the second
+ * step, a person saving their recovery codes, or a new person's name.
+ */
+export type HeldSignInStep = (typeof HELD_STEPS)[number];
+
+/** Every step a stored sign-in may name; one naming anything else reads as none held. */
+const HELD_STEPS = ["offer", "two-step", "recovery-codes", "onboarding"] as const;
+
+/**
+ * How a person proved who they are, in this sign-in or in the one their browser already had.
+ * It travels with the sign-in to the session that records it and the tokens that report it.
+ */
+export interface SignInProof {
+	subjectId: string;
+	/** The `amr` values of every way the person proved who they are (RFC 8176). */
+	methods: string[];
+	/** When the first step was proved; `null` for a session opened before this was recorded. */
+	authenticatedAt: number | null;
+	/** When the second step was proved, or `null` while it was not. */
+	secondFactorAt: number | null;
+	/** When the passkey used was added, or `null` when the person came in another way. */
+	passkeySince: number | null;
+	/** Set when the browser was already signed in and only the second step was asked for. */
+	renewed?: boolean;
+}
 
 /**
  * A sign-in already proved and held back for one more step before the relying party is
  * answered. Only this browser's server-side session carries it, so the subject it names is
  * one this browser just proved.
  */
-export interface HeldSignInState {
-	subjectId: string;
+export interface HeldSignInState extends SignInProof {
 	issuedAt: number;
 	step: HeldSignInStep;
 	/** Whether the account still has a username this server made up, so its person is asked for one last. */
@@ -301,7 +337,8 @@ export function getHeldSignInState(): HeldSignInState | null {
 	if (typeof candidate.subjectId !== "string" || typeof candidate.issuedAt !== "number") {
 		return null;
 	}
-	if (candidate.step !== "onboarding" && candidate.step !== "offer") return null;
+	if (!candidate.step || !HELD_STEPS.includes(candidate.step)) return null;
+	if (!Array.isArray(candidate.methods)) return null;
 	if (typeof candidate.unnamed !== "boolean") return null;
 	return candidate as HeldSignInState;
 }
@@ -314,4 +351,73 @@ export function setHeldSignIn(state: HeldSignInState): void {
 /** Forgets the held sign-in, once its step is answered. */
 export function unsetHeldSignIn(): void {
 	readSession().unset(SESSION_KEYS.HELD_SIGN_IN);
+}
+
+/** The session row this browser's latest sign-in opened, or `null` when it has none. */
+export function getSignedInSessionId(): string | null {
+	let value = readSession().get(SESSION_KEYS.SIGNED_IN);
+	return typeof value === "string" ? value : null;
+}
+
+/** Records the session row a sign-in just opened as the one this browser is signed in by. */
+export function setSignedInSessionId(id: string): void {
+	readSession().set(SESSION_KEYS.SIGNED_IN, id);
+}
+
+/** Forgets which session this browser was signed in by. */
+export function unsetSignedInSessionId(): void {
+	readSession().unset(SESSION_KEYS.SIGNED_IN);
+}
+
+/** A value sealed for one subject and held for this browser, with when it was made. */
+export interface SealedState {
+	subjectId: string;
+	sealed: string;
+	issuedAt: number;
+}
+
+/** An authenticator being set up. */
+export interface TwoStepSetupState extends SealedState {
+	/** Set once the person proved the authenticator this one takes the place of. */
+	replaces?: boolean;
+}
+
+/** A sealed value out of the session, or `null` when there is none or it has another shape. */
+function getSealed(key: SESSION_KEYS): SealedState | null {
+	let value: unknown = readSession().get(key);
+	if (typeof value !== "object" || value === null) return null;
+	let candidate = value as Partial<SealedState>;
+	if (typeof candidate.subjectId !== "string" || typeof candidate.sealed !== "string") return null;
+	if (typeof candidate.issuedAt !== "number") return null;
+	return candidate as SealedState;
+}
+
+/** The authenticator secret this browser is setting up, or `null` when it is setting up none. */
+export function getTwoStepSetup(): TwoStepSetupState | null {
+	return getSealed(SESSION_KEYS.TWO_STEP_SETUP);
+}
+
+/** Holds the authenticator secret being set up until a code confirms it. */
+export function setTwoStepSetup(state: TwoStepSetupState): void {
+	readSession().set(SESSION_KEYS.TWO_STEP_SETUP, state);
+}
+
+/** Forgets the setup in progress, once it is confirmed. */
+export function unsetTwoStepSetup(): void {
+	readSession().unset(SESSION_KEYS.TWO_STEP_SETUP);
+}
+
+/** New recovery codes this browser has yet to show or have confirmed, or `null`. */
+export function getShownRecoveryCodes(): SealedState | null {
+	return getSealed(SESSION_KEYS.RECOVERY_CODES);
+}
+
+/** Keeps new recovery codes readable until their person says they saved them. */
+export function setShownRecoveryCodes(state: SealedState): void {
+	readSession().set(SESSION_KEYS.RECOVERY_CODES, state);
+}
+
+/** Forgets the readable recovery codes, after which only their digests exist. */
+export function unsetShownRecoveryCodes(): void {
+	readSession().unset(SESSION_KEYS.RECOVERY_CODES);
 }

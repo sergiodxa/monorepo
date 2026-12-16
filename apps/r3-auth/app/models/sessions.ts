@@ -41,7 +41,7 @@ export async function hashRefreshToken(token: string): Promise<string> {
 
 export const Sessions = createModel(sessions, {
 	generateId: generateUUID,
-	optional: ["expires_at", "scope"],
+	optional: ["expires_at", "scope", "auth_methods"],
 
 	scopes: {
 		/** Sessions whose expiry has passed, which the sweep removes. */

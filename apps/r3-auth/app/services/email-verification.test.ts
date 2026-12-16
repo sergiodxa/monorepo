@@ -78,7 +78,7 @@ function respondWithProfile(verified: boolean): void {
  *   subject in or sends a wrong password.
  */
 async function credentialSignIn(overrides: Record<string, string> = {}): Promise<Response> {
-	await app.fetch(new Request(authorizeUrl(fixtures)));
+	await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "login" })));
 
 	return await app.fetch(
 		new Request(`${ORIGIN}${routes.passwordSignIn.action.href()}`, {

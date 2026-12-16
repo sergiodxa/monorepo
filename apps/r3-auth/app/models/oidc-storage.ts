@@ -55,6 +55,7 @@ function toEngineClient(client: SelectClient) {
 		name: client.name,
 		secret: client.secret,
 		logoutUris: logoutUrisOf(client),
+		secondFactorRequired: client.second_factor_required === "true",
 	};
 }
 
@@ -70,6 +71,12 @@ function toEngineSession(session: SelectSession): OIDC.Session {
 		expiresAt: new Date(session.expires_at),
 		createdAt: new Date(session.created_at),
 		scope: session.scope.split(" "),
+		authentication: {
+			authenticatedAt:
+				session.authenticated_at === null ? null : new Date(session.authenticated_at),
+			secondFactorAt: session.second_factor_at === null ? null : new Date(session.second_factor_at),
+			methods: session.auth_methods.split(" ").filter((method) => method.length > 0),
+		},
 	};
 }
 
@@ -243,7 +250,7 @@ export function createOidcRepository(models: AuthModels): OIDC.Repository {
 		 * Opens a session under a public id; its refresh token is minted only when a code
 		 * redemption earns one.
 		 */
-		async createSession(subjectId, clientId, ip, ua, scope) {
+		async createSession(subjectId, clientId, ip, ua, scope, authentication) {
 			let session = unwrap(
 				await models.sessions.create({
 					subject_id: subjectId,
@@ -251,6 +258,9 @@ export function createOidcRepository(models: AuthModels): OIDC.Repository {
 					ip_address: ip,
 					user_agent: ua,
 					scope: scope.join(" "),
+					authenticated_at: authentication?.authenticatedAt?.getTime() ?? null,
+					second_factor_at: authentication?.secondFactorAt?.getTime() ?? null,
+					auth_methods: authentication?.methods.join(" ") ?? "",
 				}),
 			);
 			return { id: session.id };

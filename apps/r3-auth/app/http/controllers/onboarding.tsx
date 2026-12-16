@@ -120,7 +120,7 @@ export default createController(routes.onboarding, {
 			}
 
 			ctx.log.note("onboarding.completed");
-			return await releaseSignIn(ctx, held.parked.authz, subject.id);
+			return await releaseSignIn(ctx, held.parked.authz, held);
 		},
 	},
 });

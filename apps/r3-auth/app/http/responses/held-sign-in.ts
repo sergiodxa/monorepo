@@ -10,11 +10,17 @@
 import { redirect } from "@sdxc/http/response";
 import { createCookie } from "remix/cookie";
 
-import type { AuthzState, HeldSignInState, HeldSignInStep } from "~/app/http/middleware/session";
+import type {
+	AuthzState,
+	HeldSignInState,
+	HeldSignInStep,
+	SignInProof,
+} from "~/app/http/middleware/session";
 import type { ParkedSignIn } from "~/app/http/responses/sign-in-page";
 import type { AppContext } from "~/app/initializers/router";
 
 import { getHeldSignInState, setHeldSignIn, unsetHeldSignIn } from "~/app/http/middleware/session";
+import { askForSecondFactor, awaitsSecondFactor } from "~/app/http/responses/second-factor";
 import { getParkedSignIn, getSignInHref } from "~/app/http/responses/sign-in-page";
 import { completeSubjectSignIn } from "~/app/http/responses/subject-sign-in";
 import routes from "~/routes/web";
@@ -40,13 +46,37 @@ export interface HeldSignIn extends HeldSignInState {
 }
 
 /**
- * A subject a sign-in was proved for, and whether this sign-in created it with a username
- * this server made up, which its person has not chosen anywhere.
+ * A sign-in just proved, and whether it created its subject with a username this server made
+ * up, which its person has not chosen anywhere.
  */
-export interface ProvedSubject {
-	id: string;
+export interface ProvedSignIn extends SignInProof {
 	unnamed: boolean;
 }
+
+/**
+ * The proof of a first step passed right now.
+ *
+ * @param method - How it was passed, as the `amr` value the app will read.
+ */
+export function proveFirstStep(
+	subjectId: string,
+	method: SignInMethod,
+	passkeySince: number | null = null,
+): SignInProof {
+	return {
+		subjectId,
+		methods: [method],
+		authenticatedAt: Date.now(),
+		secondFactorAt: null,
+		passkeySince,
+	};
+}
+
+/**
+ * The `amr` value each way in reports: RFC 8176's `pwd` and `pop` for a password and a
+ * passkey, `fed` for another provider's sign-in, and `email` for a code sent to the inbox.
+ */
+export type SignInMethod = "pwd" | "pop" | "fed" | "email";
 
 /**
  * The sign-in this browser holds for `step`, or `null` when there is none, it waits on
@@ -99,29 +129,42 @@ export function startOver(ctx: AppContext): Response {
 export async function completeProvedSignIn(
 	ctx: AppContext,
 	authz: AuthzState,
-	subject: ProvedSubject,
+	proved: ProvedSignIn,
 ): Promise<Response> {
-	if (!(await shouldOffer(ctx, authz, subject.id))) return await leaveOffer(ctx, authz, subject);
+	if (!(await shouldOffer(ctx, authz, proved.subjectId))) {
+		return await continueSignIn(ctx, authz, proved);
+	}
 
-	setHeldSignIn({
-		subjectId: subject.id,
-		unnamed: subject.unnamed,
-		issuedAt: Date.now(),
-		step: "offer",
-	});
+	setHeldSignIn({ ...proved, issuedAt: Date.now(), step: "offer" });
 	ctx.log.note("passkey.offered");
 	return redirect(routes.passkeyOffer.index.href(), { status: redirect.Status.SeeOther });
 }
 
-/** Continues past the offer, however it was answered: an unnamed account goes to onboarding. */
-export async function leaveOffer(
+/**
+ * Continues past the step just answered: to the second step while the app waits for one, to
+ * onboarding for an account without a name of its own, and otherwise to the app.
+ */
+export async function continueSignIn(
 	ctx: AppContext,
 	authz: AuthzState,
-	subject: ProvedSubject,
+	{
+		subjectId,
+		methods,
+		authenticatedAt,
+		secondFactorAt,
+		passkeySince,
+		renewed,
+		unnamed,
+	}: ProvedSignIn,
 ): Promise<Response> {
-	if (!subject.unnamed) return await releaseSignIn(ctx, authz, subject.id);
+	let proof = { subjectId, methods, authenticatedAt, secondFactorAt, passkeySince, renewed };
 
-	setHeldSignIn({ subjectId: subject.id, unnamed: true, issuedAt: Date.now(), step: "onboarding" });
+	if (await awaitsSecondFactor(ctx, authz, proof)) {
+		return askForSecondFactor(ctx, { ...proof, unnamed });
+	}
+	if (!unnamed) return await releaseSignIn(ctx, authz, proof);
+
+	setHeldSignIn({ ...proof, unnamed, issuedAt: Date.now(), step: "onboarding" });
 	ctx.log.note("onboarding.started");
 	return redirect(routes.onboarding.index.href(), { status: redirect.Status.SeeOther });
 }
@@ -130,8 +173,8 @@ export async function leaveOffer(
 export async function releaseSignIn(
 	ctx: AppContext,
 	authz: AuthzState,
-	subjectId: string,
+	proof: SignInProof,
 ): Promise<Response> {
 	unsetHeldSignIn();
-	return await completeSubjectSignIn(ctx, authz, subjectId);
+	return await completeSubjectSignIn(ctx, authz, proof);
 }

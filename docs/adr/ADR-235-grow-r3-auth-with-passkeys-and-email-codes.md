@@ -220,6 +220,8 @@ proving their address
 
 - Review the new flows end to end with the `owasp-security-check` skill. Fix each finding with a
   regression test.
+- Set `TWO_STEP_SECRET` with `cf workers secrets update`, to the output of
+  `openssl rand -base64 32` (r3-auth ADR-007). It can never be changed afterwards.
 - Deploy with `sdxc deploy` (it migrates, then deploys). Smoke-check sign-in from the blog, the
   reader and uptime.
 

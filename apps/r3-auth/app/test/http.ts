@@ -77,6 +77,7 @@ const TEST_ENV = {
 	GITHUB_CLIENT_ID: "test-github-client-id",
 	GITHUB_CLIENT_SECRET: "test-github-client-secret",
 	POLAR_ACCESS_TOKEN_LOCAL: "test-polar-access-token",
+	TWO_STEP_SECRET: "test-two-step-secret-of-enough-length",
 	CF_VERSION_METADATA: { id: "test-version-id", tag: "", timestamp: "" },
 };
 

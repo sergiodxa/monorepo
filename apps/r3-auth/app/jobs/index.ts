@@ -26,6 +26,9 @@ export default jobs({
 		meta: { monitorId: "74f508a2-e6e9-4f01-8c25-2884330e7870" } satisfies Monitored,
 	}),
 
+	/** Reminds the owner of every waiting two-step reset, once a day beside the session sweep. */
+	remindTwoStepResets: job({ cron: "0 0 * * *" }),
+
 	/**
 	 * Delivers what `ctx.email.queue()` handed the queue, for every declared email. The
 	 * queue's retries and dead-letter queue cover it, so a provider outage delays a message

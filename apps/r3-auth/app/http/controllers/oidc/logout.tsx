@@ -18,13 +18,13 @@ import type { AppContext } from "~/app/initializers/router";
 
 import {
 	destroySession,
-	getAccessToken,
 	getRefreshToken,
+	unsetSignedInSessionId,
 	unsetTokens,
 } from "~/app/http/middleware/session";
 import { LogoutQuerySchema } from "~/app/http/validators/logout";
 import { createOidcProvider } from "~/app/models/oidc-storage";
-import { getSubjectFromAccessToken } from "~/app/services/access-token-claims";
+import { getBrowserSession } from "~/app/services/browser-session";
 import { OIDC } from "~/app/services/oidc-provider";
 import LogoutView from "~/resources/views/logout";
 import LogoutFrontchannelView from "~/resources/views/logout-frontchannel";
@@ -94,9 +94,8 @@ export default createController(routes.oidc.logout, {
 			}
 
 			let params = result.data;
-			let accessToken = getAccessToken();
 			let refreshToken = getRefreshToken();
-			let sessionSubject = accessToken ? getSubjectFromAccessToken(accessToken) : null;
+			let sessionSubject = (await getBrowserSession(ctx))?.subjectId ?? null;
 
 			if (!params.id_token_hint && !sessionSubject) {
 				ctx.log.note("oidc.logout.hint_missing");
@@ -138,6 +137,7 @@ export default createController(routes.oidc.logout, {
 			ctx.log.note("oidc.logout.completed");
 
 			unsetTokens();
+			unsetSignedInSessionId();
 
 			let redirectUri = postLogoutUrl(ctx, logout.redirectUri, params.state);
 
@@ -170,21 +170,16 @@ export default createController(routes.oidc.logout, {
 		 * party, sent while the session rows they are derived from still exist.
 		 */
 		action: async (ctx) => {
-			let accessToken = getAccessToken();
 			let refreshToken = getRefreshToken();
+			let session = await getBrowserSession(ctx);
 
-			if (accessToken && refreshToken) {
-				let subjectId = getSubjectFromAccessToken(accessToken);
-
-				if (subjectId) {
-					await createOidcProvider(ctx.models).sendBackchannelLogoutTokens(subjectId);
-				}
-
-				await ctx.models.sessions.deleteByRefreshToken(refreshToken);
-				ctx.log.set({ subject: { id: subjectId ?? undefined } });
+			if (session) {
+				await createOidcProvider(ctx.models).sendBackchannelLogoutTokens(session.subjectId);
+				ctx.log.set({ subject: { id: session.subjectId } });
 				ctx.log.note("oidc.logout.completed");
-				unsetTokens();
 			}
+
+			if (refreshToken) await ctx.models.sessions.deleteByRefreshToken(refreshToken);
 
 			destroySession();
 

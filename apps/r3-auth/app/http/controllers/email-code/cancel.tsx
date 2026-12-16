@@ -10,17 +10,22 @@
 import { badRequest } from "@sdxc/http/response/json";
 import { createAction } from "remix/router";
 
-import { unsetEmailCode, unsetPasswordAddress } from "~/app/http/middleware/session";
+import {
+	unsetEmailCode,
+	unsetHeldSignIn,
+	unsetPasswordAddress,
+} from "~/app/http/middleware/session";
 import { getParkedSignIn, signInPage } from "~/app/http/responses/sign-in-page";
 import routes from "~/routes/web";
 
 /**
- * Forgets this browser's pending code and leaves the password step. The code row stays until
+ * Forgets this browser's pending code and leaves the password step or the second step. The code row stays until
  * it expires, and without the browser's nonce nothing can check a code against it.
  */
 export default createAction(routes.emailCode.cancel, async (ctx) => {
 	unsetEmailCode();
 	unsetPasswordAddress();
+	unsetHeldSignIn();
 
 	let parked = await getParkedSignIn(ctx);
 	if (!parked) return badRequest({ message: "Invalid request" });

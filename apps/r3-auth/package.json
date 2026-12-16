@@ -36,6 +36,7 @@
 		"@sdxc/messageformat": "workspace:*",
 		"@sdxc/passkey": "workspace:*",
 		"@sdxc/password-policy": "workspace:*",
+		"@sdxc/qr": "workspace:*",
 		"@sdxc/rate-limit": "workspace:*",
 		"@sdxc/result": "workspace:*",
 		"@sdxc/security-headers": "workspace:*",

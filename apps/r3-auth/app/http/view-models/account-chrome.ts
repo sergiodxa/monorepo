@@ -56,6 +56,7 @@ export function accountChrome(ctx: AppContext, input: AccountChromeInput): Accou
 			sessions: ctx.intl.t("account.nav.items.sessions"),
 			grants: ctx.intl.t("account.nav.items.grants"),
 			passkeys: ctx.intl.t("account.nav.items.passkeys"),
+			twoStep: ctx.intl.t("account.nav.items.twoStep"),
 			admin: ctx.intl.t("account.nav.items.admin"),
 			logout: ctx.intl.t("account.nav.items.logout"),
 		},

@@ -69,6 +69,9 @@ export const dispatcher = createJobDispatcher({
  */
 dispatcher.map(jobs.cleanExpiredSessions, () => import("~/app/jobs/clean-expired-sessions"));
 
+/** Loaded only on its own daily run. */
+dispatcher.map(jobs.remindTwoStepResets, () => import("~/app/jobs/remind-two-step-resets"));
+
 /** Delivers what `ctx.email.queue()` enqueued, loaded only once a delivery arrives. */
 dispatcher.map(jobs.email, () => import("~/app/jobs/email"));
 

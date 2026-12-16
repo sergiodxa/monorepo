@@ -317,7 +317,10 @@ describe("GET /auth/:provider/callback", () => {
 		});
 
 		respondWithProfile();
-		let response = await finishFlow({ code: "gh-code-2", state: await startFlow() });
+		let response = await finishFlow({
+			code: "gh-code-2",
+			state: await startFlow({ prompt: "login" }),
+		});
 
 		expect(response.status).toBe(303);
 		expect(await app.db.count(subjects, { where: { email_address: GITHUB_PROFILE.email } })).toBe(

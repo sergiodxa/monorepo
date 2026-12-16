@@ -191,6 +191,26 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/password-offer")),
 	);
 	router.map(
+		routes.twoStep,
+		lazy(() => import("~/app/http/controllers/two-step/verify")),
+	);
+	router.map(
+		routes.twoStepSetup,
+		lazy(() => import("~/app/http/controllers/two-step/setup")),
+	);
+	router.map(
+		routes.twoStepCodes,
+		lazy(() => import("~/app/http/controllers/two-step/recovery-codes")),
+	);
+	router.map(
+		routes.twoStepReset,
+		lazy(() => import("~/app/http/controllers/two-step/reset")),
+	);
+	router.map(
+		routes.twoStepResetCancel,
+		lazy(() => import("~/app/http/controllers/two-step/cancel-reset")),
+	);
+	router.map(
 		routes.onboarding,
 		lazy(() => import("~/app/http/controllers/onboarding")),
 	);
@@ -261,6 +281,14 @@ export function createWebRouter(options: WebRouterOptions) {
 	router.map(
 		routes.account.passkeys,
 		lazy(() => import("~/app/http/controllers/account/passkeys")),
+	);
+	router.map(
+		routes.account.twoStep,
+		lazy(() => import("~/app/http/controllers/account/two-step")),
+	);
+	router.map(
+		routes.account.twoStepSetup,
+		lazy(() => import("~/app/http/controllers/account/two-step-setup")),
 	);
 	router.map(
 		routes.account.verifyEmailResend,

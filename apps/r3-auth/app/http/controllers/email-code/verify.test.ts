@@ -30,7 +30,9 @@ beforeEach(async () => {
 
 /** Opens the authorization request, which parks it in this browser's session. */
 async function park(): Promise<void> {
-	let response = await app.fetch(new Request(authorizeUrl(fixtures), { redirect: "manual" }));
+	let response = await app.fetch(
+		new Request(authorizeUrl(fixtures, { prompt: "login" }), { redirect: "manual" }),
+	);
 	expect(response.status).toBe(200);
 }
 

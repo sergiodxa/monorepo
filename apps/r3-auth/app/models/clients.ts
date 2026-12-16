@@ -38,6 +38,7 @@ export interface ClientEdit {
 	backchannel_logout_session_required?: "true" | "false";
 	frontchannel_logout_uri?: string | null;
 	frontchannel_logout_session_required?: "true" | "false";
+	second_factor_required?: "true" | "false";
 	regenerateSecret?: boolean;
 }
 
@@ -64,6 +65,7 @@ export const Clients = createModel(clients, {
 		"additional_logout_uris",
 		"backchannel_logout_session_required",
 		"frontchannel_logout_session_required",
+		"second_factor_required",
 	],
 
 	methods: {

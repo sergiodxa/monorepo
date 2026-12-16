@@ -15,7 +15,7 @@ import { SettingsSection } from "@sdxc/ui/app";
 
 import AddressListField from "~/resources/components/address-list-field";
 import ClientDescriptionField from "~/resources/components/client-description-field";
-import { FIELD_MEASURE } from "~/resources/views/admin/admin-form";
+import { CheckboxRow, FIELD_MEASURE } from "~/resources/views/admin/admin-form";
 
 export namespace ClientFields {
 	/** A field's caption, the hint shown while it is empty, and what it is for. */
@@ -35,7 +35,9 @@ export namespace ClientFields {
 
 	export interface Labels {
 		/** Headings of the two sections. */
-		sections: { app: string; addresses: string };
+		sections: { app: string; addresses: string; signIn: string };
+		/** The setting that makes every sign-in to this app take two steps. */
+		secondFactor: { label: string; description: string };
 		fields: {
 			name: Field;
 			description: Field;
@@ -52,6 +54,7 @@ export namespace ClientFields {
 		logoUrl: string | null;
 		redirectUris: string[];
 		logoutUris: string[];
+		secondFactorRequired: boolean;
 	}
 
 	export interface Props {
@@ -127,11 +130,11 @@ function AddressesRow(
 	};
 }
 
-/** Renders both sections, filled from `values`. */
+/** Renders the three sections, filled from `values`. */
 export function ClientFields(handle: Handle<ClientFields.Props>) {
 	return () => {
 		let { labels, values } = handle.props;
-		let { sections, fields } = labels;
+		let { sections, fields, secondFactor } = labels;
 
 		return (
 			<>
@@ -175,6 +178,18 @@ export function ClientFields(handle: Handle<ClientFields.Props>) {
 							values={values?.redirectUris}
 						/>
 						<AddressesRow name="logoutUri" field={fields.logoutUri} values={values?.logoutUris} />
+					</SettingsSection.Card>
+				</SettingsSection>
+
+				<SettingsSection save="none">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{sections.signIn}</SettingsSection.Title>
+						<SettingsSection.Description>{secondFactor.description}</SettingsSection.Description>
+					</SettingsSection.Header>
+					<SettingsSection.Card>
+						<CheckboxRow name="secondFactorRequired" checked={values?.secondFactorRequired}>
+							{secondFactor.label}
+						</CheckboxRow>
 					</SettingsSection.Card>
 				</SettingsSection>
 			</>

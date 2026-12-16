@@ -19,14 +19,16 @@ import type { AuthorizeQuery } from "~/app/http/validators/authorize";
 import type { AppContext } from "~/app/initializers/router";
 import type { OIDC } from "~/app/services/oidc-provider";
 
-import { getAccessToken, setAuthz, unsetTokens } from "~/app/http/middleware/session";
+import { getAccessToken, setAuthz } from "~/app/http/middleware/session";
 import { authorizationResponse } from "~/app/http/responses/authorization-response";
 import { brokenLinkPage } from "~/app/http/responses/broken-link-page";
+import { askForSecondFactor, requiresSecondFactor } from "~/app/http/responses/second-factor";
 import { signInPage } from "~/app/http/responses/sign-in-page";
+import { toAuthentication } from "~/app/http/responses/subject-sign-in";
 import { AuthorizeQuerySchema } from "~/app/http/validators/authorize";
 import { redirectUrisOf } from "~/app/models/clients";
 import { createOidcProvider } from "~/app/models/oidc-storage";
-import { getSubjectFromAccessToken } from "~/app/services/access-token-claims";
+import { getBrowserSession } from "~/app/services/browser-session";
 import { startGitHubLogin } from "~/app/services/github-login";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import routes from "~/routes/web";
@@ -41,19 +43,10 @@ const CODE_CHALLENGE_METHODS: readonly string[] = ["S256", "plain"];
  */
 const SELF_LOGIN_SCOPE = "openid offline_access";
 
-/**
- * The subject signed in to this server itself, read from the session's own access
- * token. An unreadable token clears both tokens, so a session left over from an older
- * format reads as signed out and the request carries on.
- */
-function currentSubjectId(): string | null {
-	let accessToken = getAccessToken();
-	if (!accessToken) return null;
-
-	let subjectId = getSubjectFromAccessToken(accessToken);
-	if (!subjectId) unsetTokens();
-
-	return subjectId;
+/** Whether something proved at `at` is recent enough for the `max_age` a request set. */
+function isFresh(at: number | null, maxAge: number | undefined, now: number): boolean {
+	if (maxAge === undefined) return true;
+	return at !== null && now - at <= maxAge * 1000;
 }
 
 /**
@@ -121,13 +114,14 @@ async function selfRedirect(ctx: AppContext): Promise<Response> {
  * exactly, and the IP budget is spent on the first request carrying parameters.
  */
 export default createAction(routes.authorize, async (ctx) => {
-	let subjectId = currentSubjectId();
+	let session = await getBrowserSession(ctx);
+	let subjectId = session?.subjectId ?? null;
 	if (subjectId) ctx.log.set({ subject: { id: subjectId } });
 
 	let result = await validate(ctx.url.searchParams, AuthorizeQuerySchema);
 
 	if (isFailure(result)) {
-		if (subjectId) {
+		if (subjectId && getAccessToken()) {
 			ctx.log.note("oidc.authorize.already_signed_in");
 			return redirect(routes.account.sessions.index.href(), {
 				status: redirect.Status.SeeOther,
@@ -169,16 +163,64 @@ export default createAction(routes.authorize, async (ctx) => {
 		return await errorRedirect(ctx, query, "invalid_request", "Unsupported code_challenge_method");
 	}
 
-	if (query.prompt?.includes("none") && !subjectId) {
+	let silent = query.prompt?.includes("none") ?? false;
+	if (silent && !session) {
 		ctx.log.set({ oidc: { error: "login_required" } });
 		return await errorRedirect(ctx, query, "login_required", "User is not authenticated");
 	}
 
+	let authz: AuthzState = {
+		clientId: query.client_id,
+		state: query.state,
+		redirectUri: query.redirect_uri,
+		nonce: query.nonce,
+		scope: query.scope.granted,
+		responseMode: query.response_mode,
+		prompt: query.prompt,
+		codeChallenge: pkce?.challenge,
+		codeChallengeMethod: pkce?.method,
+		acrValues: query.acr_values,
+		maxAge: query.max_age,
+	};
+
+	let now = Date.now();
+	let twoSteps = requiresSecondFactor(client, query.acr_values);
 	let forceLogin = query.prompt?.includes("login") ?? false;
 
-	if (subjectId && !forceLogin) {
+	if (session && !forceLogin && twoSteps) {
+		let { secondFactorAt } = session;
+		if (secondFactorAt === null || !isFresh(secondFactorAt, query.max_age, now)) {
+			if (silent) {
+				ctx.log.set({ oidc: { error: "interaction_required" } });
+				return await errorRedirect(
+					ctx,
+					query,
+					"interaction_required",
+					"A second authentication step is required",
+				);
+			}
+
+			setAuthz(authz);
+			return askForSecondFactor(ctx, {
+				...session,
+				passkeySince: null,
+				renewed: true,
+				unnamed: false,
+			});
+		}
+	}
+
+	let stale =
+		session !== null &&
+		!isFresh(session.secondFactorAt ?? session.authenticatedAt, query.max_age, now);
+	if (stale && silent) {
+		ctx.log.set({ oidc: { error: "login_required" } });
+		return await errorRedirect(ctx, query, "login_required", "The sign-in is too old");
+	}
+
+	if (session && !forceLogin && !stale) {
 		let code = await createOidcProvider(ctx.models).generateAuthzCode({
-			subjectId,
+			subjectId: session.subjectId,
 			clientId: client.id,
 			ip: ctx.ip?.toString() ?? null,
 			ua: ctx.request.headers.get("user-agent"),
@@ -188,6 +230,7 @@ export default createAction(routes.authorize, async (ctx) => {
 			scope: query.scope.granted,
 			responseMode: query.response_mode,
 			pkce,
+			authentication: toAuthentication(session),
 		});
 
 		if (code.status === "failure") {
@@ -205,18 +248,6 @@ export default createAction(routes.authorize, async (ctx) => {
 			code.data.responseMode,
 		);
 	}
-
-	let authz: AuthzState = {
-		clientId: query.client_id,
-		state: query.state,
-		redirectUri: query.redirect_uri,
-		nonce: query.nonce,
-		scope: query.scope.granted,
-		responseMode: query.response_mode,
-		prompt: query.prompt,
-		codeChallenge: pkce?.challenge,
-		codeChallengeMethod: pkce?.method,
-	};
 
 	ctx.log.note("oidc.authorize.session_started");
 	setAuthz(authz);

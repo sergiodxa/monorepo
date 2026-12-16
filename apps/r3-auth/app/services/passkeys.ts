@@ -166,12 +166,12 @@ export function issuePasskeySignIn(ctx: AppContext): string {
  * conditional write; a counter that went backwards suspends the passkey for good.
  *
  * @param response - The authentication response, as the JSON string the page posted.
- * @returns The subject's id.
+ * @returns The passkey's owner, and when the passkey was added.
  */
 export async function verifyPasskeySignIn(
 	ctx: AppContext,
 	response: string,
-): Promise<Result<string, PasskeyCeremonyError>> {
+): Promise<Result<{ subjectId: string; addedAt: number }, PasskeyCeremonyError>> {
 	let now = Date.now();
 	let challenge = freshChallenge("authentication", now);
 	if (!challenge) return failure(new PasskeyCeremonyError("challenge"));
@@ -211,5 +211,5 @@ export async function verifyPasskeySignIn(
 	}
 
 	ctx.log.set({ passkey: { id: passkey.id } });
-	return success(passkey.subject_id);
+	return success({ subjectId: passkey.subject_id, addedAt: passkey.created_at });
 }

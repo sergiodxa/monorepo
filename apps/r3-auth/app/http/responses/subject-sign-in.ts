@@ -9,12 +9,15 @@
 
 import { isFailure } from "@sdxc/result";
 
-import type { AuthzState } from "~/app/http/middleware/session";
+import type { AuthzState, SignInProof } from "~/app/http/middleware/session";
 import type { AppContext } from "~/app/initializers/router";
+import type { OIDC } from "~/app/services/oidc-provider";
 
 import { unsetAuthz } from "~/app/http/middleware/session";
 import { authorizationResponse } from "~/app/http/responses/authorization-response";
+import { askForSecondFactor, awaitsSecondFactor } from "~/app/http/responses/second-factor";
 import { createOidcProvider } from "~/app/models/oidc-storage";
+import { rememberBrowserSession } from "~/app/services/browser-session";
 import { sendVerificationEmail } from "~/app/services/email-verification";
 import { notifyNewSignIn } from "~/app/services/sign-in-alert";
 import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
@@ -38,16 +41,32 @@ export async function authorizationError(
 	);
 }
 
+/** A sign-in's proof as the engine records it on the session it opens. */
+export function toAuthentication(
+	proof: Pick<SignInProof, "authenticatedAt" | "secondFactorAt" | "methods">,
+): OIDC.Authentication {
+	return {
+		authenticatedAt: proof.authenticatedAt === null ? null : new Date(proof.authenticatedAt),
+		secondFactorAt: proof.secondFactorAt === null ? null : new Date(proof.secondFactorAt),
+		methods: proof.methods,
+	};
+}
+
 /**
  * Issues the authorization code for a subject already proved and answers the relying
- * party. The parked request is cleared once answered, unless this server's own client
- * still needs it downstream.
+ * party, unless it still waits for a second step. The parked request is cleared once
+ * answered, unless this server's own client still needs it downstream.
  */
 export async function completeSubjectSignIn(
 	ctx: AppContext,
 	authz: AuthzState,
-	subjectId: string,
+	proof: SignInProof,
 ): Promise<Response> {
+	if (await awaitsSecondFactor(ctx, authz, proof)) {
+		return askForSecondFactor(ctx, { ...proof, unnamed: false });
+	}
+
+	let { subjectId } = proof;
 	let oidc = createOidcProvider(ctx.models);
 
 	let result = await oidc.loginWithProvider({
@@ -63,6 +82,7 @@ export async function completeSubjectSignIn(
 		pkce: authz.codeChallenge
 			? { challenge: authz.codeChallenge, method: authz.codeChallengeMethod ?? "S256" }
 			: null,
+		authentication: toAuthentication(proof),
 	});
 
 	if (isFailure(result)) {
@@ -76,9 +96,12 @@ export async function completeSubjectSignIn(
 	ctx.log.set({ subject: { id: subjectId } });
 	ctx.log.note("auth.login_completed");
 
-	await notifyNewSignIn(ctx, subjectId);
+	rememberBrowserSession(result.data.sessionId, subjectId);
 
-	await sendVerificationEmail(ctx, subjectId);
+	if (!proof.renewed) {
+		await notifyNewSignIn(ctx, subjectId);
+		await sendVerificationEmail(ctx, subjectId);
+	}
 
 	if (authz.clientId !== AUTH_SERVER_CLIENT_ID) unsetAuthz();
 

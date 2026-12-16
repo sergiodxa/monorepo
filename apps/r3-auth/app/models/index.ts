@@ -11,14 +11,17 @@ import type { BoundModels } from "@sdxc/data-model";
 
 import { createModels } from "@sdxc/data-model";
 
+import type { Authenticators } from "./authenticators";
 import type { Clients } from "./clients";
 import type { Connections } from "./connections";
 import type { Credentials } from "./credentials";
 import type { EmailCodes } from "./email-codes";
 import type { Grants } from "./grants";
 import type { Passkeys } from "./passkeys";
+import type { RecoveryCodes } from "./recovery-codes";
 import type { Sessions } from "./sessions";
 import type { Subjects } from "./subjects";
+import type { TwoStepResets } from "./two-step-resets";
 
 /** The registry the router, the job dispatcher and the command line each bind per invocation. */
 export default createModels({
@@ -30,6 +33,9 @@ export default createModels({
 	sessions: () => import("./sessions"),
 	emailCodes: () => import("./email-codes"),
 	passkeys: () => import("./passkeys"),
+	authenticators: () => import("./authenticators"),
+	recoveryCodes: () => import("./recovery-codes"),
+	twoStepResets: () => import("./two-step-resets"),
 });
 
 /**
@@ -46,6 +52,9 @@ export interface AuthModelEntries {
 	sessions: typeof Sessions;
 	emailCodes: typeof EmailCodes;
 	passkeys: typeof Passkeys;
+	authenticators: typeof Authenticators;
+	recoveryCodes: typeof RecoveryCodes;
+	twoStepResets: typeof TwoStepResets;
 }
 
 /** The registry bound to one request or job, for code handed `ctx.models`. */

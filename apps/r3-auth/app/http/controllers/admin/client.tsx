@@ -72,6 +72,11 @@ export default createController(routes.admin.client, {
 						logoutUri: ctx.intl.t("admin.clients.form.logoutUri.label"),
 						backchannelLogoutUri: ctx.intl.t("admin.clients.form.backchannelLogoutUri.label"),
 						frontchannelLogoutUri: ctx.intl.t("admin.clients.form.frontchannelLogoutUri.label"),
+						secondFactor: {
+							label: ctx.intl.t("admin.clients.detail.secondFactor.label"),
+							required: ctx.intl.t("admin.clients.detail.secondFactor.required"),
+							optional: ctx.intl.t("admin.clients.detail.secondFactor.optional"),
+						},
 						sessionRequired: ctx.intl.t("admin.clients.detail.sessionRequired"),
 						notSet: ctx.intl.t("admin.clients.detail.notSet"),
 						authorizedUsers: ctx.intl.t("admin.clients.detail.authorizedUsers"),

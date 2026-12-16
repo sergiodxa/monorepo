@@ -67,7 +67,7 @@ Observability is enabled. `nodejs_compat` is on, because the JWT and billing dep
 reach for Node built-ins.
 
 The worker owns the `auth` queue's single consumer slot and the daily cron that feeds it:
-the cron enqueues the expired-session sweep at midnight UTC, `ctx.email.queue()` enqueues
+the cron enqueues the expired-session sweep and the two-step reset reminders at midnight UTC, `ctx.email.queue()` enqueues
 each email, `QUEUE` publishes both, and the `queue` handler in `bootstrap/worker.ts` answers
 them. A message that spends its three deliveries lands in `auth-dlq`, which this worker also consumes so the body is recorded and
 acked; `DLQ` writes an unreadable body there directly.
@@ -105,9 +105,10 @@ written inside the shared card in `app/emails/layout.tsx`.
 
 ### Cron Triggers
 
-| Schedule    | Purpose                                                                        |
-| ----------- | ------------------------------------------------------------------------------ |
-| `0 0 * * *` | Enqueues `{ type: "cleanExpiredSessions" }` — **not declared yet** (see above) |
+| Schedule    | Purpose                                                                             |
+| ----------- | ----------------------------------------------------------------------------------- |
+| `0 0 * * *` | Enqueues `remindTwoStepResets`: warns owners of waiting resets, forgets closed ones |
+| `0 0 * * *` | Enqueues `{ type: "cleanExpiredSessions" }` — **not declared yet** (see above)      |
 
 ## Features
 
@@ -127,12 +128,21 @@ written inside the shared card in `app/emails/layout.tsx`.
   username. GitHub supplies both, so a sign-up from there is asked only when its username is
   already taken here. Every step can be passed over. The password form can suggest random words,
   generated in the browser, and after three refused passwords it offers emailed codes instead.
+- **Two-step sign-in** for the apps that need it: a code from an authenticator app after any
+  first step. An admin requires it per client, an app can ask for it at any moment (see
+  [Asking for a second step](#asking-for-a-second-step)), and a person can set it up from their
+  account before either does. Anyone without an authenticator sets one up on the way in. Ten
+  recovery codes each work once; with neither, a code by email starts a reset that waits 3 days
+  while its owner is warned daily, or happens at once for someone who signed in with a passkey
+  added at least 3 days ago. Five wrong codes lock the authenticator for 15 minutes, doubling up
+  to a day.
 - **PKCE enforced**: a `code_challenge` on the authorization request is carried through the
   login flow and its `code_verifier` is verified at the token endpoint. A code stored
   without a challenge still redeems without a verifier, so non-PKCE clients keep working.
 - **ES256 JWT signing** from a key pair stored in R2 and published at
   `/.well-known/jwks.json`.
-- **Single sign-on**: each session has a public id, sent to relying
+- **Single sign-on**: signing in to one app signs the browser in to the next, for as long as
+  that session lasts. Each session has a public id, sent to relying
   parties as `sid`, and a refresh token stored only as its SHA-256 hash; the account area
   lists and revokes sessions. A refresh token redeems only for the client it was issued to,
   and only once that client authenticates.
@@ -193,24 +203,34 @@ discovery.
 
 ### Authentication
 
-| Route                      | Methods | Description                                                             |
-| -------------------------- | ------- | ----------------------------------------------------------------------- |
-| `/auth/:provider`          | POST    | Starts GitHub sign-in; any other provider redirects to `/authorize`     |
-| `/auth/:provider/callback` | GET     | GitHub callback: resolves or provisions the subject, then issues a code |
-| `/auth/callback`           | GET     | This server's own client callback, for signing in to the account area   |
-| `/authorize/email`         | POST    | Takes the address: on to its password, or mails a code                  |
-| `/authorize/code`          | GET     | The code form for the address this browser asked a code for             |
-| `/authorize/code`          | POST    | Checks the code, creating the subject on first use, then issues a code  |
-| `/authorize/code/cancel`   | POST    | Abandons the address and returns to the first sign-in step              |
-| `/authorize/passkey`       | POST    | Signs in with a passkey assertion, then issues a code                   |
-| `/authorize/password`      | GET     | The password form for the address this browser gave                     |
-| `/authorize/password`      | POST    | Checks the password, then issues a code                                 |
-| `/authorize/passkey/offer` | GET     | Offers a passkey or a password after a code or GitHub sign-in           |
-| `/authorize/passkey/offer` | POST    | `intent=enrol` or `skip` — either continues the held sign-in            |
-| `/authorize/password/new`  | GET     | The form for a first password, for the held sign-in                     |
-| `/authorize/password/new`  | POST    | Stores the password and continues the held sign-in                      |
-| `/authorize/onboarding`    | GET     | Asks an account with no chosen name for an optional one                 |
-| `/authorize/onboarding`    | POST    | Saves what was filled in, then issues a code                            |
+| Route                                | Methods | Description                                                             |
+| ------------------------------------ | ------- | ----------------------------------------------------------------------- |
+| `/auth/:provider`                    | POST    | Starts GitHub sign-in; any other provider redirects to `/authorize`     |
+| `/auth/:provider/callback`           | GET     | GitHub callback: resolves or provisions the subject, then issues a code |
+| `/auth/callback`                     | GET     | This server's own client callback, for signing in to the account area   |
+| `/authorize/email`                   | POST    | Takes the address: on to its password, or mails a code                  |
+| `/authorize/code`                    | GET     | The code form for the address this browser asked a code for             |
+| `/authorize/code`                    | POST    | Checks the code, creating the subject on first use, then issues a code  |
+| `/authorize/code/cancel`             | POST    | Abandons the address and returns to the first sign-in step              |
+| `/authorize/passkey`                 | POST    | Signs in with a passkey assertion, then issues a code                   |
+| `/authorize/password`                | GET     | The password form for the address this browser gave                     |
+| `/authorize/password`                | POST    | Checks the password, then issues a code                                 |
+| `/authorize/passkey/offer`           | GET     | Offers a passkey or a password after a code or GitHub sign-in           |
+| `/authorize/passkey/offer`           | POST    | `intent=enrol` or `skip` — either continues the held sign-in            |
+| `/authorize/password/new`            | GET     | The form for a first password, for the held sign-in                     |
+| `/authorize/password/new`            | POST    | Stores the password and continues the held sign-in                      |
+| `/authorize/two-step`                | GET     | The code form, or the recovery code form with `?method=recovery`        |
+| `/authorize/two-step`                | POST    | Checks either code and continues the held sign-in                       |
+| `/authorize/two-step/setup`          | GET     | The QR code for a held sign-in whose person has no authenticator        |
+| `/authorize/two-step/setup`          | POST    | Turns two-step sign-in on once a code matches                           |
+| `/authorize/two-step/recovery-codes` | GET     | The codes that setup issued                                             |
+| `/authorize/two-step/recovery-codes` | POST    | Forgets them and continues the held sign-in                             |
+| `/authorize/two-step/reset`          | GET     | Explains the reset, takes the emailed code, or says when it opens       |
+| `/authorize/two-step/reset`          | POST    | `intent=send` or `verify`                                               |
+| `/two-step/reset/cancel`             | GET     | The button that stops a waiting reset, from the link in its emails      |
+| `/two-step/reset/cancel`             | POST    | Stops it                                                                |
+| `/authorize/onboarding`              | GET     | Asks an account with no chosen name for an optional one                 |
+| `/authorize/onboarding`              | POST    | Saves what was filled in, then issues a code                            |
 
 ### Account
 
@@ -226,6 +246,10 @@ discovery.
 | `/account/grants`         | POST    | `intent=revoke` — drops the grant and that client's sessions                      |
 | `/account/passkeys`       | GET     | The subject's passkeys, with a fresh enrolment challenge                          |
 | `/account/passkeys`       | POST    | `intent=enrol`, `rename` or `remove` — one of their passkeys                      |
+| `/account/two-step`       | GET     | Whether two-step sign-in is on, and any waiting reset                             |
+| `/account/two-step`       | POST    | `intent=turn-off`, `replace`, `new-codes`, `codes-saved` or `cancel-reset`        |
+| `/account/two-step/setup` | GET     | The QR code for a first authenticator or a proved replacement                     |
+| `/account/two-step/setup` | POST    | Turns that authenticator on once a code matches                                   |
 
 ### Admin
 
@@ -260,19 +284,45 @@ control, and a request to edit or delete it returns to its detail page unchanged
 
 Anything unmatched renders the localized 404 page.
 
+## Asking for a Second Step
+
+An app whose client has **Require two-step sign-in** on needs no change: every answer it gets took
+two steps, and a refresh token from before it was turned on stops working.
+
+Any other app sends the person to `/authorize` with `acr_values=mfa` when it wants the second
+step, such as before deleting something. Someone already signed in is asked for the code alone.
+`max_age` is how many seconds old the last proof may be:
+
+```ts
+let url = new URL("https://auth.sergiodxa.com/authorize");
+url.searchParams.set("acr_values", "mfa");
+url.searchParams.set("max_age", "300");
+// …plus the usual client_id, redirect_uri, response_type, scope, state and nonce
+```
+
+The request is the browser's to change, so check the ID token that comes back before going on:
+
+| Claim       | Value                                                                        |
+| ----------- | ---------------------------------------------------------------------------- |
+| `acr`       | `mfa` when the sign-in took two steps; absent otherwise                      |
+| `amr`       | What was used: `pwd`, `pop` (passkey), `email`, `fed` (GitHub), `otp`, `mfa` |
+| `auth_time` | When the last step was proved, in epoch seconds                              |
+
+With `prompt=none`, a missing second step answers `interaction_required`.
+
 ## Rate Limiting
 
 Implemented with [Cloudflare rate limiting bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
 through `@sdxc/rate-limit`. Limits are per Cloudflare location (edge-local).
 
-| Endpoint                            | Limit       | Key                                         |
-| ----------------------------------- | ----------- | ------------------------------------------- |
-| `POST /oauth/token`                 | 20 req/min  | client id for `client_credentials`, else IP |
-| `POST /oauth/introspect`            | 100 req/min | client id                                   |
-| `POST /oauth/revoke`                | 50 req/min  | client id                                   |
-| `GET /authorize`                    | 30 req/min  | IP                                          |
-| `POST /authorize/*`, `POST /auth/*` | 10 req/min  | IP                                          |
-| `GET /usernames/availability`       | 60 req/min  | subject id                                  |
+| Endpoint                                                                           | Limit       | Key                                         |
+| ---------------------------------------------------------------------------------- | ----------- | ------------------------------------------- |
+| `POST /oauth/token`                                                                | 20 req/min  | client id for `client_credentials`, else IP |
+| `POST /oauth/introspect`                                                           | 100 req/min | client id                                   |
+| `POST /oauth/revoke`                                                               | 50 req/min  | client id                                   |
+| `GET /authorize`                                                                   | 30 req/min  | IP                                          |
+| `POST /authorize/*`, `POST /auth/*`, `POST /account/two-step*`, `POST /two-step/*` | 10 req/min  | IP                                          |
+| `GET /usernames/availability`                                                      | 60 req/min  | subject id                                  |
 
 An IP key is the client's IPv4 address, or the `/64` its IPv6 address belongs to, so a
 client rotating addresses inside its prefix spends one budget. Requests whose
@@ -310,10 +360,13 @@ expires. Purge the `clients:<clientId>` key when a client must lose access immed
 
 ## Database
 
-All six tables (`subjects`, `credentials`, `connections`, `sessions`, `clients`, `grants`)
-are mirrored in `database/schema.ts`, and every timestamp column is an integer holding epoch
+Every table is mirrored in `database/schema.ts`, and every timestamp column is an integer holding epoch
 milliseconds. `sessions.id` is a public UUID, the `sid` relying parties see; the refresh
 token handed to clients is stored only as `sessions.refresh_token_hash`.
+
+An authenticator's secret is stored encrypted, and recovery codes as keyed hashes, both with
+keys derived from `TWO_STEP_SECRET`. Changing that secret makes every stored authenticator and
+recovery code unusable, so it is set once and kept.
 
 Each table is read and written through an `@sdxc/data-model` model in `app/models/`, bound
 per request and per job as `ctx.models`. The models generate ids, client secrets and session
@@ -355,7 +408,7 @@ See `.env.example` for required environment variables. Mail adds none: the sende
 is a constant in `app/emails/sender.ts` and delivery is the `EMAIL` binding, so there is no
 API key, host or `From` to configure per environment.
 
-`COOKIE_SESSION_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and
+`COOKIE_SESSION_SECRET`, `TWO_STEP_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and
 `UPTIME_CRON_API_KEY` are plain worker secrets: `.dev.vars` locally,
 `cf workers secrets update` in production. Each one is declared in `cloudflare.config.ts`
 with `bindings.secret()`, which is what gives it a type on `env`; `.dev.vars` only supplies

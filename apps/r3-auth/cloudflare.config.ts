@@ -35,7 +35,7 @@ export default defineConfig(({ mode }) => ({
 		domains: ["auth.sergiodxa.com"],
 		triggers: [
 			/**
-			 * Enqueues the expired-session sweep at midnight UTC. Paired with the `auth` consumer
+			 * Enqueues the expired-session sweep and the two-step reset reminders at midnight UTC. Paired with the `auth` consumer
 			 * below, which is what reads the message this publishes.
 			 */
 			triggers.scheduled({ schedule: "0 0 * * *" }),
@@ -124,6 +124,11 @@ export default defineConfig(({ mode }) => ({
 			GITHUB_CLIENT_ID: bindings.secret(),
 			GITHUB_CLIENT_SECRET: bindings.secret(),
 			UPTIME_CRON_API_KEY: bindings.secret(),
+			/**
+			 * Encrypts authenticator secrets and keys recovery codes. Changing it makes every
+			 * stored one unreadable, so it is set once and kept.
+			 */
+			TWO_STEP_SECRET: bindings.secret(),
 			/**
 			 * Stands in for the Secrets Store binding, which has no local value. Declared outside
 			 * production builds only, so a deploy requires no worker secret of this name.

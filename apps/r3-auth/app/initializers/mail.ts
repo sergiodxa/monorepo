@@ -39,6 +39,18 @@ mail.map(
 	emails.passkeyAdded,
 	lazy(() => import("~/app/emails/passkey-added")),
 );
+mail.map(
+	emails.twoStepChanged,
+	lazy(() => import("~/app/emails/two-step-changed")),
+);
+mail.map(
+	emails.twoStepResetCode,
+	lazy(() => import("~/app/emails/two-step-reset-code")),
+);
+mail.map(
+	emails.twoStepResetRequested,
+	lazy(() => import("~/app/emails/two-step-reset-requested")),
+);
 
 declare module "@sdxc/mail" {
 	/** Types the `t()` every template receives with the keys of the app's message bundles. */

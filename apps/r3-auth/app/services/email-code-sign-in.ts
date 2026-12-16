@@ -14,7 +14,7 @@ import { Hex, randomBytes, randomToken, sha256, timingSafeEqual } from "@sdxc/cr
 import { currentLog } from "@sdxc/logger";
 import { failure, isFailure, success, unwrap } from "@sdxc/result";
 
-import type { EmailCodeState } from "~/app/http/middleware/session";
+import type { EmailCodePurpose, EmailCodeState } from "~/app/http/middleware/session";
 import type { AppContext } from "~/app/initializers/router";
 import type { AuthModels } from "~/app/models";
 
@@ -93,8 +93,13 @@ export async function hashEmailCode(nonce: string, code: string): Promise<string
  * whether an address has an account or was rate-limited.
  *
  * @param address - An address already validated and passed through {@link normalizeEmailAddress}.
+ * @param purpose - What the code will prove the inbox for, which also picks the message.
  */
-export async function requestEmailCode(ctx: AppContext, address: string): Promise<void> {
+export async function requestEmailCode(
+	ctx: AppContext,
+	address: string,
+	purpose: EmailCodePurpose = "sign-in",
+): Promise<void> {
 	let nonce = randomToken();
 	let code = generateEmailCode();
 	let outcome = await ctx.models.emailCodes.issue(
@@ -105,13 +110,14 @@ export async function requestEmailCode(ctx: AppContext, address: string): Promis
 
 	if (outcome === "limited") {
 		ctx.log.note("auth.email_code.limited");
-		if (getEmailCode()?.address !== address) setEmailCode({ address, nonce });
+		if (getEmailCode(purpose)?.address !== address) setEmailCode({ address, nonce, purpose });
 		return;
 	}
 
-	setEmailCode({ address, nonce });
+	setEmailCode({ address, nonce, purpose });
 
-	let queued = await ctx.email.queue(emails.signInCode, {
+	let message = purpose === "sign-in" ? emails.signInCode : emails.twoStepResetCode;
+	let queued = await ctx.email.queue(message, {
 		to: address,
 		props: { code, minutes: EMAIL_CODE_TTL / 60_000 },
 	});

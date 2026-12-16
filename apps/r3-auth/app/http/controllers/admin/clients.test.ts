@@ -438,6 +438,28 @@ describe("/admin/clients/:clientId/edit", () => {
 		expect(after?.frontchannel_logout_session_required).toBe("true");
 	});
 
+	test("turns the two-step requirement on and off, and shows it", async () => {
+		let registration = {
+			name: "Client App",
+			redirectUri: "https://client.example.com/callback",
+			logoutUri: "https://client.example.com/logout",
+		};
+		let edit = routes.admin.clientEdit.action.href({ clientId: fixtures.clientId });
+
+		await post(edit, { ...registration, secondFactorRequired: "on" });
+
+		let client = await app.models.clients.find(fixtures.clientId);
+		expect(client?.second_factor_required).toBe("true");
+		expect(await (await get(edit)).text()).toMatch(
+			/<input[^>]*name="secondFactorRequired"[^>]*\schecked/,
+		);
+
+		await post(edit, registration);
+
+		let after = await app.models.clients.find(fixtures.clientId);
+		expect(after?.second_factor_required).toBe("false");
+	});
+
 	test("POST with regenerateSecret rotates the secret and reveals the new one once", async () => {
 		let response = await post(
 			routes.admin.clientEdit.action.href({ clientId: fixtures.clientId }),

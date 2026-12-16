@@ -60,6 +60,11 @@ export default class IdToken extends JWT {
 		return this.parser.number("auth_time");
 	}
 
+	/** The authentication context the sign-in met, or `null` when it proved one step. */
+	get authenticationContext() {
+		return this.parser.has("acr") ? this.parser.string("acr") : null;
+	}
+
 	/**
 	 * Mints an ID token valid for {@link ID_TOKEN_TTL}, timestamped in the seconds
 	 * RFC 7519 NumericDate defines. The granted scope decides which optional claims
@@ -67,7 +72,7 @@ export default class IdToken extends JWT {
 	 *
 	 * @param subject - The person being identified.
 	 * @param client - The relying party the token is addressed to.
-	 * @param options - Nonce to echo, granted scopes, and the authentication time.
+	 * @param options - Nonce to echo, granted scopes, and when and how the person signed in.
 	 */
 	static generate(
 		subject: {
@@ -79,7 +84,13 @@ export default class IdToken extends JWT {
 			emailVerified: boolean;
 		},
 		client: { id: string },
-		options?: { nonce?: string | null; scope?: string[]; authTime?: number },
+		options?: {
+			nonce?: string | null;
+			scope?: string[];
+			authTime?: number;
+			acr?: string | null;
+			amr?: string[];
+		},
 	) {
 		let scope = options?.scope ?? ["openid"];
 		let now = toUnixSeconds(Date.now());
@@ -93,6 +104,8 @@ export default class IdToken extends JWT {
 			exp: expiresAt,
 			iat: now,
 			...(options?.authTime && { auth_time: options.authTime }),
+			...(options?.acr && { acr: options.acr }),
+			...(options?.amr && options.amr.length > 0 && { amr: options.amr }),
 			...(options?.nonce && { nonce: options.nonce }),
 			...(scope.includes("email") && {
 				email: subject.email,

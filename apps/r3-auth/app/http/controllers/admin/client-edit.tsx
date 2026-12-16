@@ -159,6 +159,7 @@ export default createController(routes.admin.clientEdit, {
 							...toClientDetail(existing, ctx.locale),
 							...submittedText(ctx.formData, TEXT_FIELDS),
 							...addresses,
+							secondFactorRequired: ctx.formData.has("secondFactorRequired"),
 							backchannelLogoutSessionRequired: ctx.formData.has(
 								"backchannelLogoutSessionRequired",
 							),
@@ -208,6 +209,7 @@ export default createController(routes.admin.clientEdit, {
 				logout_uri: logoutUri,
 				additional_redirect_uris: additionalRedirectUris,
 				additional_logout_uris: additionalLogoutUris,
+				second_factor_required: input.secondFactorRequired,
 				backchannel_logout_uri: input.backchannelLogoutUri,
 				backchannel_logout_session_required: input.backchannelLogoutSessionRequired,
 				frontchannel_logout_uri: input.frontchannelLogoutUri,

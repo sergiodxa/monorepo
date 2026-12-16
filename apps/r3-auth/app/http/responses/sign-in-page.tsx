@@ -84,6 +84,9 @@ export function getSignInHref(): string {
 	if (authz.codeChallenge) params.set("code_challenge", authz.codeChallenge);
 	if (authz.codeChallengeMethod) params.set("code_challenge_method", authz.codeChallengeMethod);
 
+	if (authz.acrValues) params.set("acr_values", authz.acrValues.join(" "));
+	if (authz.maxAge !== undefined) params.set("max_age", String(authz.maxAge));
+
 	return `${routes.authorize.href()}?${params}`;
 }
 

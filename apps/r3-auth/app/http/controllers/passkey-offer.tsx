@@ -15,8 +15,8 @@ import type { HeldSignIn } from "~/app/http/responses/held-sign-in";
 import type { AppContext } from "~/app/initializers/router";
 
 import {
+	continueSignIn,
 	getHeldSignIn,
-	leaveOffer,
 	passkeyOfferDeclined,
 	startOver,
 } from "~/app/http/responses/held-sign-in";
@@ -94,10 +94,7 @@ export default createController(routes.passkeyOffer, {
 
 			if (form.data.intent === "skip") {
 				ctx.log.note("passkey.offer_declined");
-				let response = await leaveOffer(ctx, held.parked.authz, {
-					id: held.subjectId,
-					unnamed: held.unnamed,
-				});
+				let response = await continueSignIn(ctx, held.parked.authz, held);
 				response.headers.append("Set-Cookie", await passkeyOfferDeclined.serialize("1"));
 				return response;
 			}
@@ -108,10 +105,7 @@ export default createController(routes.passkeyOffer, {
 				return await offerPage(ctx, held, ctx.intl.t(`passkeys.errors.${reason}`));
 			}
 
-			return await leaveOffer(ctx, held.parked.authz, {
-				id: held.subjectId,
-				unnamed: held.unnamed,
-			});
+			return await continueSignIn(ctx, held.parked.authz, held);
 		},
 	},
 });

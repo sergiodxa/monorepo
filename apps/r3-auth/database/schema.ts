@@ -77,7 +77,8 @@ export type InsertConnection = InsertRow<typeof connections>;
 /**
  * A subject's live session with one client. `id` is public — relying parties see it as `sid`
  * — and the refresh token is stored only as `refresh_token_hash`, null until a code
- * redemption earns one. Every insert computes `expires_at`.
+ * redemption earns one. `authenticated_at`, `second_factor_at` and `auth_methods` record how
+ * its person proved who they are; a session older than those columns reads as unproved.
  */
 export const sessions = table({
 	name: "sessions",
@@ -93,6 +94,9 @@ export const sessions = table({
 		ip_address: c.text().nullable(),
 		scope: c.text().default("openid"),
 		refresh_token_hash: c.text().nullable(),
+		authenticated_at: c.integer().nullable(),
+		second_factor_at: c.integer().nullable(),
+		auth_methods: c.text().default(""),
 	},
 });
 
@@ -123,6 +127,7 @@ export const clients = table({
 		backchannel_logout_session_required: c.enum(["true", "false"]).default("false"),
 		frontchannel_logout_uri: c.text().nullable(),
 		frontchannel_logout_session_required: c.enum(["true", "false"]).default("false"),
+		second_factor_required: c.enum(["true", "false"]).default("false"),
 	},
 });
 
@@ -207,3 +212,66 @@ export const passkeys = table({
 });
 
 export type SelectPasskey = TableRow<typeof passkeys>;
+
+/**
+ * The authenticator app a subject confirmed, at most one each. `sealed_secret` is encrypted,
+ * `last_used_step` is the newest 30-second step a code was accepted for, so each code works
+ * once, and wrong codes count up to `locked_until`, across every browser.
+ */
+export const authenticators = table({
+	name: "authenticators",
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+		subject_id: c.text(),
+		sealed_secret: c.text(),
+		last_used_step: c.integer(),
+		last_used_at: c.integer(),
+		failed_attempts: c.integer().default(0),
+		locked_until: c.integer().nullable(),
+	},
+});
+
+export type SelectAuthenticator = TableRow<typeof authenticators>;
+
+/**
+ * The recovery codes a subject has left. A row holds a keyed digest of its code, and using the
+ * code deletes the row, so the rows that exist are exactly the codes that still work.
+ */
+export const recoveryCodes = table({
+	name: "recovery_codes",
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+		subject_id: c.text(),
+		code_hash: c.text(),
+	},
+});
+
+export type SelectRecoveryCode = TableRow<typeof recoveryCodes>;
+
+/**
+ * A two-step reset a subject asked for and is waiting on, at most one each. It can be finished
+ * from `opens_at` until `closes_at`, so a forgotten request stops being a way in.
+ */
+export const twoStepResets = table({
+	name: "two_step_resets",
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+		subject_id: c.text(),
+		opens_at: c.integer(),
+		closes_at: c.integer(),
+	},
+});
+
+export type SelectTwoStepReset = TableRow<typeof twoStepResets>;
+
+/** The subject a reset belongs to, so the daily reminder knows where to write. */
+export const resetSubject = belongsTo(twoStepResets, subjects, { foreignKey: "subject_id" });

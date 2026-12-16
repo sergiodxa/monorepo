@@ -57,6 +57,50 @@ export default {
 				"If you did not add it, remove it from your passkeys and sign your other sessions out.",
 		},
 
+		twoStepChanged: {
+			on: {
+				subject: "Two-step sign-in is on",
+				body: "Apps that require two-step sign-in will now ask for a code from your authenticator app.",
+			},
+			off: {
+				subject: "Two-step sign-in was turned off",
+				body: "Your authenticator app and your recovery codes no longer work for your Auth account.",
+			},
+			reset: {
+				subject: "Two-step sign-in was reset",
+				body: "Your old authenticator app and recovery codes no longer work. The next app that requires two-step sign-in will ask you to set it up again.",
+			},
+			recoveryCodeUsed: {
+				subject: "A recovery code was used to sign in",
+				body: "Someone signed in to your Auth account with one of your recovery codes. Each code works once, so that one is gone.",
+			},
+			expected: "If you did this, there is nothing to do.",
+			action: "Review two-step sign-in",
+			unexpected:
+				"If this was not you, change your password, remove passkeys you do not recognize and sign your other sessions out.",
+		},
+
+		twoStepResetCode: {
+			subject: "{$code} is your code to reset two-step sign-in",
+			preview: "Type this code only if you lost your authenticator app.",
+			heading: "Reset two-step sign-in",
+			body: "Type this code in the browser where you asked for it. Never read it out to anyone: we will not ask you for it.",
+			expiry: "The code works for {$minutes} minutes and can be used once.",
+			ignore:
+				"If you did not ask for this, someone else may be signing in as you. Do not share the code, and change your password if you have one.",
+		},
+
+		twoStepResetRequested: {
+			subject: "Someone asked to reset your two-step sign-in",
+			reminderSubject: "Reminder: your two-step sign-in is about to be reset",
+			preview: "It can be reset from {$date} unless you stop it.",
+			heading: "Your two-step sign-in can be reset soon",
+			body: "Someone who can read your email asked to remove the authenticator app from your Auth account. They can finish from {$date}.",
+			unexpected: "If this was not you, stop it now. It takes one click and no sign-in.",
+			action: "Stop the reset",
+			expected: "If this was you, sign in again after that date and choose the same option.",
+		},
+
 		signInCode: {
 			subject: "{$code} is your Auth sign-in code",
 			preview: "Type this code in the browser where you asked for it.",
@@ -421,6 +465,7 @@ export default {
 				registration: "Registration",
 				app: "App",
 				addresses: "Addresses",
+				signIn: "Sign-in",
 				notifications: "Sign-out notifications",
 			},
 			table: {
@@ -441,6 +486,11 @@ export default {
 				id: "Client ID",
 				secret: "Client secret",
 				secretHidden: "Only shown when it is generated",
+				secondFactor: {
+					label: "Two-step sign-in",
+					required: "Required",
+					optional: "Only when the app asks for it",
+				},
 				sessionRequired: "Sends the session ID",
 				notSet: "Not set",
 				authorizedUsers: "Authorized users",
@@ -480,6 +530,10 @@ export default {
 					item: "Logout URI",
 					placeholder: "https://example.com/logout",
 					help: "Where people return after signing out. Add one for each place the app runs.",
+				},
+				secondFactorRequired: {
+					label: "Require two-step sign-in",
+					help: "Everyone who opens this app proves a code from their authenticator app, and sets one up if they have none. People already signed in are asked the next time the app renews their session.",
 				},
 				addAddress: "Add another",
 				removeAddress: "Remove",
@@ -625,6 +679,7 @@ export default {
 				sessions: "Sessions",
 				grants: "Apps",
 				passkeys: "Passkeys",
+				twoStep: "Two-step",
 				admin: "Admin",
 				logout: "Logout",
 			},
@@ -800,5 +855,127 @@ export default {
 			submit: "Remove passkey",
 		},
 		cancel: "Cancel",
+	},
+
+	/** The second step of a sign-in, its setup and its recovery. */
+	twoStep: {
+		copy: "Copy",
+		copied: "Copied",
+		otherAccount: "Use another account",
+		verify: {
+			title: "Enter your code",
+			description: "Open your authenticator app and type the code it shows for Auth.",
+			label: "6-digit code",
+			submit: "Continue",
+			useRecovery: "Use a recovery code",
+			lost: "I can't use my app or my recovery codes",
+		},
+		recovery: {
+			title: "Enter a recovery code",
+			description:
+				"Use one of the codes you saved when you set up two-step sign-in. Each one works once.",
+			label: "Recovery code",
+			useApp: "Use my authenticator app",
+		},
+		setup: {
+			title: "Set up two-step sign-in",
+			required:
+				"{$client} asks for a code from an authenticator app as well. You set it up once, for every app.",
+			description: "Use an app such as 1Password, Google Authenticator or Microsoft Authenticator.",
+			scan: "Scan this with your authenticator app.",
+			qr: "QR code that adds this account to your authenticator app",
+			manual: "On your phone, or can't scan it?",
+			key: "Type this key in your authenticator app, or open the app if it is on this device.",
+			open: "Open the app",
+			code: "Then type the 6-digit code it shows",
+			submit: "Turn on",
+		},
+		codes: {
+			title: "Save your recovery codes",
+			description:
+				"If you lose your phone, one of these gets you in. They are shown only now, so keep them in your password manager or on paper.",
+			list: "Recovery codes",
+			copy: "Copy all",
+			submit: "I saved them, continue",
+			done: "I saved them",
+		},
+		reset: {
+			title: "Reset two-step sign-in",
+			now: "We will email you a code first. Then you can set up a new authenticator app right away.",
+			later:
+				"We will email you a code first. Then there is a wait of 3 days, and we warn you by email in case it wasn't you asking.",
+			sent: "Type the 6-digit code we sent to {$address}.",
+			send: "Email me a code",
+			submit: "Continue",
+			back: "Back to the code",
+			waiting: {
+				title: "Your reset is on its way",
+				description:
+					"You can set up a new authenticator app from {$date}. Sign in again then and choose this same option.",
+			},
+		},
+		cancel: {
+			documentTitle: "Stop the reset",
+			review: "Review my account",
+			confirm: {
+				title: "Stop this reset?",
+				description: "Your two-step sign-in stays exactly as it is.",
+				submit: "Stop the reset",
+			},
+			stopped: {
+				title: "The reset was stopped",
+				description:
+					"Whoever asked for it can read your email. Change your email password, and review where you are signed in.",
+			},
+			over: {
+				title: "There is nothing to stop",
+				description: "This reset was already stopped or finished, or the link is incomplete.",
+			},
+		},
+		account: {
+			title: "Two-step sign-in",
+			description:
+				"A code from your phone, asked for by the apps that need more than one proof it's you.",
+			code: "Code from your app, or a recovery code",
+			cancel: "Cancel",
+			off: {
+				title: "Two-step sign-in is off",
+				description:
+					"Set it up before an app asks you to. Only the apps that require it will ask for a code.",
+				action: "Set it up",
+			},
+			app: { name: "Authenticator app", help: "Last used on {$date}" },
+			codes: { name: "Recovery codes", help: "Codes left: {$count}" },
+			replace: {
+				action: "Replace",
+				title: "Replace your authenticator app",
+				description: "The current one keeps working until you confirm the new one.",
+				submit: "Continue",
+			},
+			newCodes: {
+				action: "Get new codes",
+				title: "Get new recovery codes",
+				description: "Your current codes stop working.",
+				submit: "Get new codes",
+			},
+			turnOff: {
+				action: "Turn off",
+				title: "Turn off two-step sign-in?",
+				description: "An app that requires it will ask you to set it up again.",
+				submit: "Turn off",
+			},
+			reset: {
+				message:
+					"Someone asked to reset your two-step sign-in. They can finish from {$date}. If it wasn't you, stop it.",
+				cancel: "Stop the reset",
+			},
+		},
+		errors: {
+			invalid:
+				"That code is not right. Codes change every 30 seconds and work once, so try the next one.",
+			invalidRecovery: "That is not one of your unused recovery codes. Check it and try again.",
+			locked: "Too many wrong codes. Try again in {$minutes} minutes, or use a recovery code.",
+			missing: "This setup expired. Scan the new QR code and try again.",
+		},
 	},
 };

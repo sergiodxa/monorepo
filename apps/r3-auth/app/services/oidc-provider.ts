@@ -18,6 +18,7 @@ import { SESSION_TTL } from "~/app/models/sessions";
 import AccessToken from "~/app/services/tokens/access-token";
 import IdToken from "~/app/services/tokens/id-token";
 import LogoutToken from "~/app/services/tokens/logout-token";
+import { MFA_CONTEXT } from "~/config/oidc";
 
 /**
  * Clock tolerance for an `id_token_hint`. RP-Initiated Logout 1.0 treats the hint as a
@@ -238,6 +239,8 @@ export namespace OIDC {
 				name: string;
 				secret: string;
 				logoutUris: string[];
+				/** Whether this client only accepts sign-ins that proved two steps. */
+				secondFactorRequired?: boolean;
 			}>
 		>;
 
@@ -302,6 +305,7 @@ export namespace OIDC {
 			ip: string | null,
 			ua: string | null,
 			scope: string[],
+			authentication?: Authentication,
 		): Promise<{ id: string }>;
 
 		findOrCreateGrant(subjectId: string, clientId: string): Promise<Grant>;
@@ -343,6 +347,18 @@ export namespace OIDC {
 		expiresAt: Date;
 		createdAt: Date;
 		scope: string[];
+		/** How its person signed in; absent for a session that recorded nothing. */
+		authentication?: Authentication;
+	}
+
+	/** When and how a person proved who they are, which the ID tokens of the session report. */
+	export interface Authentication {
+		/** When the first step was proved. */
+		authenticatedAt: Date | null;
+		/** When the second step was proved, or `null` when only one was. */
+		secondFactorAt: Date | null;
+		/** RFC 8176 `amr` values, one per way used. */
+		methods: string[];
 	}
 
 	/** A PKCE challenge (RFC 7636), bound to a code so only its issuer can redeem it. */
@@ -368,6 +384,8 @@ export namespace OIDC {
 		 * the code redeemable on its own, for clients that skip PKCE.
 		 */
 		pkce?: Pkce | null;
+		/** How the person signed in, recorded on the session; absent means just now, by means unknown. */
+		authentication?: Authentication;
 	}
 
 	/** Where to send the browser next, and with which parameters, after issuing a code. */
@@ -376,6 +394,8 @@ export namespace OIDC {
 		params: Record<string, string>;
 		responseMode: "query" | "fragment" | "form_post";
 		subjectId: string;
+		/** The session this code was issued on. */
+		sessionId: string;
 	}
 
 	/** One relying party's front-channel logout URL, ready to be loaded in a hidden iframe. */
@@ -755,7 +775,7 @@ export class OIDC {
 	 */
 	async generateAuthzCode(input: OIDC.GenerateAuthzCodeInput) {
 		let issued = await wrap(async () => {
-			let authTime = toUnixSeconds(Date.now());
+			let authTime = latestProof(input.authentication) ?? toUnixSeconds(Date.now());
 
 			let [session, _grant] = await Promise.all([
 				this.repository.createSession(
@@ -764,6 +784,7 @@ export class OIDC {
 					input.ip,
 					input.ua,
 					input.scope ?? ["openid"],
+					input.authentication,
 				),
 				this.repository.findOrCreateGrant(input.subjectId, input.clientId),
 			]);
@@ -785,6 +806,7 @@ export class OIDC {
 				params: { code, state: input.state },
 				responseMode: input.responseMode ?? "query",
 				subjectId: input.subjectId,
+				sessionId: session.id,
 			};
 		});
 
@@ -1128,7 +1150,12 @@ export class OIDC {
 					emailVerified: subject.emailVerifiedAt !== null,
 				},
 				{ id: authz.clientId },
-				{ nonce: authz.nonce, scope: authz.scope, authTime: authz.authTime },
+				{
+					nonce: authz.nonce,
+					scope: authz.scope,
+					authTime: authz.authTime,
+					...authenticationClaims(session.authentication),
+				},
 			),
 		);
 
@@ -1187,7 +1214,7 @@ export class OIDC {
 	 * token was issued to may redeem it, and only once it authenticates (RFC 6749 §6).
 	 *
 	 * @throws {InvalidClientError} When the client credentials do not check out.
-	 * @throws {InvalidGrantError} When the token is unknown, expired, or issued to another client — another client's token answering exactly like an unknown one.
+	 * @throws {InvalidGrantError} When the token is unknown, expired, issued to another client, or from a sign-in without the second step its client requires.
 	 */
 	private async refreshTokenGrant(args: {
 		refreshToken: string;
@@ -1212,6 +1239,10 @@ export class OIDC {
 			throw new InvalidGrantError("Session has expired");
 		}
 
+		if (client.secondFactorRequired && !session.authentication?.secondFactorAt) {
+			throw new InvalidGrantError("This client requires a second authentication step");
+		}
+
 		await this.repository.touchSession(session.id);
 
 		let subject = await this.repository.findSubjectById(session.subjectId);
@@ -1226,7 +1257,7 @@ export class OIDC {
 			}),
 		);
 
-		let authTime = toUnixSeconds(session.createdAt);
+		let authTime = latestProof(session.authentication) ?? toUnixSeconds(session.createdAt);
 
 		let idToken = await this.signJWT(
 			IdToken.generate(
@@ -1239,7 +1270,7 @@ export class OIDC {
 					emailVerified: subject.emailVerifiedAt !== null,
 				},
 				{ id: session.clientId },
-				{ authTime, scope: session.scope },
+				{ authTime, scope: session.scope, ...authenticationClaims(session.authentication) },
 			),
 		);
 
@@ -1336,6 +1367,27 @@ class CodeChallenge {
 
 		return success(timingSafeEqual(generatedChallenge.data, challenge));
 	}
+}
+
+/**
+ * When a person last proved who they are, in seconds: the second step when there was one,
+ * since it is the newer of the two. Absent when the session recorded neither.
+ */
+function latestProof(authentication?: OIDC.Authentication): number | undefined {
+	let latest = authentication?.secondFactorAt ?? authentication?.authenticatedAt;
+	return latest ? toUnixSeconds(latest) : undefined;
+}
+
+/**
+ * What an ID token says about how its person signed in. `mfa` joins the methods once two steps
+ * were proved, and only then does the token claim the {@link MFA_CONTEXT} context.
+ */
+function authenticationClaims(authentication?: OIDC.Authentication) {
+	if (!authentication) return {};
+	let { methods, secondFactorAt } = authentication;
+	return secondFactorAt
+		? { acr: MFA_CONTEXT, amr: [...methods, "mfa"] }
+		: { acr: null, amr: methods };
 }
 
 /**

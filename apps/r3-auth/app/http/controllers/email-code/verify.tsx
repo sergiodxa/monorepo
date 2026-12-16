@@ -15,33 +15,16 @@ import { createController } from "remix/router";
 
 import type { ParkedSignIn } from "~/app/http/responses/sign-in-page";
 import type { AppContext } from "~/app/initializers/router";
-import type { EmailCodeError } from "~/app/services/email-code-sign-in";
 
 import { getEmailCode, unsetEmailCode } from "~/app/http/middleware/session";
-import { completeProvedSignIn } from "~/app/http/responses/held-sign-in";
+import { completeProvedSignIn, proveFirstStep } from "~/app/http/responses/held-sign-in";
 import { getParkedSignIn, signInPage } from "~/app/http/responses/sign-in-page";
 import { authorizationError } from "~/app/http/responses/subject-sign-in";
 import { EmailCodeVerifySchema } from "~/app/http/validators/email-code";
+import { emailCodeRefusal } from "~/app/http/view-models/email-code";
 import { resolveEmailSubject, verifyEmailCode } from "~/app/services/email-code-sign-in";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import routes from "~/routes/web";
-
-/**
- * The sentence the code form shows for a refused code. A wrong code says how many tries
- * are left, so a person knows when to ask for a new one before the code is gone.
- */
-function refusalMessage(ctx: AppContext, error: EmailCodeError): string {
-	switch (error.reason) {
-		case "invalid":
-			return ctx.intl.t("authorize.errors.codeInvalid", { attempts: error.attemptsLeft });
-		case "exhausted":
-			return ctx.intl.t("authorize.errors.codeExhausted");
-		case "expired":
-			return ctx.intl.t("authorize.errors.codeExpired");
-		case "missing":
-			return ctx.intl.t("authorize.errors.codeMissing");
-	}
-}
 
 /** The code form for an address, with an error above it when re-rendered after a refusal. */
 function codePage(ctx: AppContext, parked: ParkedSignIn, address: string, error?: string) {
@@ -92,7 +75,7 @@ export default createController(routes.emailCode.verify, {
 			let verified = await verifyEmailCode(ctx.models, pending, form.data.code, Date.now());
 			if (isFailure(verified)) {
 				ctx.log.note("auth.email_code.refused", { reason: verified.error.reason });
-				return codePage(ctx, parked, pending.address, refusalMessage(ctx, verified.error));
+				return codePage(ctx, parked, pending.address, emailCodeRefusal(ctx, verified.error));
 			}
 
 			unsetEmailCode();
@@ -107,7 +90,10 @@ export default createController(routes.emailCode.verify, {
 				});
 			}
 
-			return await completeProvedSignIn(ctx, parked.authz, subject.data);
+			return await completeProvedSignIn(ctx, parked.authz, {
+				...proveFirstStep(subject.data.id, "email"),
+				unnamed: subject.data.unnamed,
+			});
 		},
 	},
 });

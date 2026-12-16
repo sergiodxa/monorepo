@@ -13,7 +13,7 @@ import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
 import { getPasswordAddress } from "~/app/http/middleware/session";
-import { startOver } from "~/app/http/responses/held-sign-in";
+import { proveFirstStep, startOver } from "~/app/http/responses/held-sign-in";
 import { getParkedSignIn, signInPage } from "~/app/http/responses/sign-in-page";
 import { completeSubjectSignIn } from "~/app/http/responses/subject-sign-in";
 import { PasswordSignInSchema } from "~/app/http/validators/password";
@@ -70,7 +70,7 @@ export default createController(routes.passwordSignIn, {
 				});
 			}
 
-			return await completeSubjectSignIn(ctx, parked.authz, subject.data);
+			return await completeSubjectSignIn(ctx, parked.authz, proveFirstStep(subject.data, "pwd"));
 		},
 	},
 });

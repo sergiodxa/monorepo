@@ -101,7 +101,11 @@ export default createController(routes.admin.clientNew, {
 						labels={labels(ctx)}
 						cancelHref={LIST_HREF}
 						issues={issues}
-						values={{ ...submittedText(ctx.formData, TEXT_FIELDS), ...addresses }}
+						values={{
+							...submittedText(ctx.formData, TEXT_FIELDS),
+							...addresses,
+							secondFactorRequired: ctx.formData.has("secondFactorRequired"),
+						}}
 					/>,
 					{ status: 400 },
 				);

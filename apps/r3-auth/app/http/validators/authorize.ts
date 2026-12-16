@@ -12,7 +12,7 @@ import * as checks from "remix/data-schema/checks";
 import type { PromptValue } from "~/app/http/middleware/session";
 import type { SupportedScope } from "~/config/oidc";
 
-import { SCOPES_SUPPORTED } from "~/config/oidc";
+import { MFA_CONTEXT, SCOPES_SUPPORTED } from "~/config/oidc";
 
 /** `prompt` values this server understands; anything else in the list is ignored. */
 const PROMPT_VALUES: readonly PromptValue[] = [
@@ -57,6 +57,15 @@ export const AuthorizeQuerySchema = s.object({
 		return values.length > 0 ? values : undefined;
 	}),
 	provider: s.optional(s.string()),
+	acr_values: s.optional(s.string()).transform((value) => {
+		let values = value?.split(" ").filter((entry) => entry === MFA_CONTEXT) ?? [];
+		return values.length > 0 ? values : undefined;
+	}),
+	/** Whole seconds; anything else reads as `0`, which accepts only a sign-in made right now. */
+	max_age: s.optional(s.string()).transform((value) => {
+		if (value === undefined) return undefined;
+		return /^[0-9]{1,9}$/.test(value) ? Number(value) : 0;
+	}),
 	code_challenge: s.optional(s.string()),
 	code_challenge_method: s.optional(s.string()),
 });

@@ -62,6 +62,27 @@ export default route({
 	passwordOffer: form("/authorize/password/new"),
 
 	/**
+	 * The second step, for an app that requires it: GET asks for the code of the authenticator
+	 * app, or for a recovery code with `?method=recovery`, and POST checks it and continues.
+	 */
+	twoStep: form("/authorize/two-step"),
+
+	/** Sets an authenticator app up in the middle of a sign-in that requires one. */
+	twoStepSetup: form("/authorize/two-step/setup"),
+
+	/** Shows the recovery codes a setup issued, until the person says they saved them. */
+	twoStepCodes: form("/authorize/two-step/recovery-codes"),
+
+	/** Resets a lost authenticator app: mails a code, checks it, and resets or starts the wait. */
+	twoStepReset: form("/authorize/two-step/reset"),
+
+	/**
+	 * Stops a waiting reset, reached from the link in its emails without signing in: GET shows
+	 * the button, so a mail scanner following the link changes nothing, and POST stops it.
+	 */
+	twoStepResetCancel: form("/two-step/reset/cancel"),
+
+	/**
 	 * Asks a new person for an optional name and username, the last step before the relying
 	 * party is answered: GET shows the form, POST saves what was filled in and continues.
 	 */
@@ -110,6 +131,10 @@ export default route({
 		 * `POST` enrols, renames or removes one, by `intent`.
 		 */
 		passkeys: form("/account/passkeys"),
+		/** Two-step sign-in: GET shows its state, and POST changes it by `intent`. */
+		twoStep: form("/account/two-step"),
+		/** Sets an authenticator app up, or replaces the current one once it was proved. */
+		twoStepSetup: form("/account/two-step/setup"),
 		/** Mails a fresh verification link to the signed-in subject's own address. */
 		verifyEmailResend: post("/account/verify-email/resend"),
 	},

@@ -23,6 +23,7 @@ export function clientFormLabels(ctx: AppContext, revealTitle: string) {
 		sections: {
 			app: t("admin.clients.sections.app"),
 			addresses: t("admin.clients.sections.addresses"),
+			signIn: t("admin.clients.sections.signIn"),
 		},
 		fields: {
 			name: {
@@ -53,6 +54,10 @@ export function clientFormLabels(ctx: AppContext, revealTitle: string) {
 				placeholder: t("admin.clients.form.logoutUri.placeholder"),
 				help: t("admin.clients.form.logoutUri.help"),
 			},
+		},
+		secondFactor: {
+			description: t("admin.clients.form.secondFactorRequired.help"),
+			label: t("admin.clients.form.secondFactorRequired.label"),
 		},
 		form: {
 			submit: t("admin.clients.form.submit"),

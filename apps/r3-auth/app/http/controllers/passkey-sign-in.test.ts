@@ -34,9 +34,14 @@ beforeEach(async () => {
 	app.resetCookies();
 });
 
-/** Opens the authorization request in a fresh browser and reads the passkey options it issued. */
+/**
+ * Opens the authorization request and reads the passkey options it issued, asking for the
+ * page even when this browser is already signed in.
+ */
 async function openSignIn(): Promise<PublicKeyCredentialRequestOptionsJSON> {
-	let page = await app.fetch(new Request(authorizeUrl(fixtures), { redirect: "manual" }));
+	let page = await app.fetch(
+		new Request(authorizeUrl(fixtures, { prompt: "login" }), { redirect: "manual" }),
+	);
 	return issuedOptions<PublicKeyCredentialRequestOptionsJSON>(await page.text(), "PasskeySignIn");
 }
 

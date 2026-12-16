@@ -31,6 +31,8 @@ namespace ClientDetailView {
 		frontchannelLogoutUri: string;
 		sessionRequired: string;
 		notSet: string;
+		/** Whether a sign-in takes two steps, as a fact and its two answers. */
+		secondFactor: { label: string; required: string; optional: string };
 		authorizedUsers: string;
 		createdAt: string;
 		edit: string;
@@ -79,6 +81,14 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 						<Facts>
 							<Fact label={labels.id} value={client.id} copy={labels.copy} mono />
 							<Fact label={labels.secret} value={null} empty={labels.secretHidden} />
+							<Fact
+								label={labels.secondFactor.label}
+								value={
+									client.secondFactorRequired
+										? labels.secondFactor.required
+										: labels.secondFactor.optional
+								}
+							/>
 							<Fact label={labels.authorizedUsers} value={authorizedUsers} />
 							<Fact label={labels.createdAt} value={client.createdAt} />
 						</Facts>

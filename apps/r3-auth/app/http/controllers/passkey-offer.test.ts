@@ -43,7 +43,7 @@ afterEach(() => {
 
 /** Parks an authorization request, as the relying party's redirect does. */
 async function park(): Promise<void> {
-	await app.fetch(new Request(authorizeUrl(fixtures), { redirect: "manual" }));
+	await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "login" }), { redirect: "manual" }));
 }
 
 /** Signs the seeded subject in with an emailed code, returning the last response unfollowed. */

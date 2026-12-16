@@ -12,22 +12,11 @@ import type { Handle } from "remix/component";
 import { fg } from "@sdxc/u/color";
 import { flex, flexCol, flexWrap, gap, grow, items, justify } from "@sdxc/u/layout";
 import { bs, is, m } from "@sdxc/u/size";
-import { balance, text, tracking, whiteSpace } from "@sdxc/u/typography";
-import {
-	Alert,
-	Button,
-	Card,
-	FieldError,
-	Form,
-	Label,
-	Link,
-	OtpField,
-	Separator,
-	Text,
-	TextField,
-} from "@sdxc/ui";
+import { balance, text, whiteSpace } from "@sdxc/u/typography";
+import { Alert, Button, Card, Form, Link, Separator, Text, TextField } from "@sdxc/ui";
 import { css } from "remix/component";
 
+import CodeField from "~/resources/components/code-field";
 import PasskeySignIn from "~/resources/components/passkey-sign-in";
 import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
 import routes from "~/routes/web";
@@ -217,26 +206,13 @@ function CodeStep(
 					data-rmx-document=""
 					mix={[flex(), flexCol(), gap(4)]}
 				>
-					<div mix={[flex(), flexCol(), gap(2)]}>
-						<Label htmlFor="sign-in-code">{labels.emailCode.code.label}</Label>
-						<OtpField
-							id="sign-in-code"
-							name="code"
-							required
-							// oxlint-disable-next-line jsx-a11y/no-autofocus -- The page exists to take this one code, and the person has just been told to type it.
-							autoFocus
-							pattern="[0-9]{6}"
-							placeholder={labels.emailCode.code.placeholder}
-							aria-invalid={error ? "true" : undefined}
-							aria-describedby={error ? "sign-in-code-error" : undefined}
-							mix={[bs("3.25rem"), text("2xl"), tracking("0.3em")]}
-						/>
-						{error && (
-							<FieldError id="sign-in-code-error" role="alert">
-								{error}
-							</FieldError>
-						)}
-					</div>
+					<CodeField
+						id="sign-in-code"
+						label={labels.emailCode.code.label}
+						placeholder={labels.emailCode.code.placeholder}
+						error={error}
+						focusOnLoad
+					/>
 
 					<Button type="submit" color="brand" mix={[is("100%")]}>
 						{labels.next}

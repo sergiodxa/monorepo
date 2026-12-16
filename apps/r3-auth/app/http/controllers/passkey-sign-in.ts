@@ -13,6 +13,7 @@ import { isFailure } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { createAction } from "remix/router";
 
+import { proveFirstStep } from "~/app/http/responses/held-sign-in";
 import { getParkedSignIn, signInPage } from "~/app/http/responses/sign-in-page";
 import { completeSubjectSignIn } from "~/app/http/responses/subject-sign-in";
 import { PasskeySignInSchema } from "~/app/http/validators/passkey";
@@ -47,5 +48,6 @@ export default createAction(routes.passkeySignIn, async (ctx) => {
 		});
 	}
 
-	return await completeSubjectSignIn(ctx, parked.authz, subject.data);
+	let { subjectId, addedAt } = subject.data;
+	return await completeSubjectSignIn(ctx, parked.authz, proveFirstStep(subjectId, "pop", addedAt));
 });

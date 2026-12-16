@@ -57,6 +57,12 @@ export const SCOPES_SUPPORTED = ["openid", "email", "profile", "offline_access"]
 export type SupportedScope = (typeof SCOPES_SUPPORTED)[number];
 
 /**
+ * The authentication context (`acr`) of a sign-in that proved two steps. An app asks for it
+ * with `acr_values=mfa` and finds it in the ID token's `acr` claim.
+ */
+export const MFA_CONTEXT = "mfa";
+
+/**
  * The public description of how to connect to and use this authorization server,
  * served at both `.well-known` discovery paths. Endpoint URLs double as this
  * server's routing record, so a route move must be reflected here too.
@@ -71,6 +77,8 @@ export const WELL_KNOWN = {
 		"iss",
 		"sub",
 		"auth_time",
+		"acr",
+		"amr",
 		"nonce",
 		"email",
 		"email_verified",
@@ -78,6 +86,7 @@ export const WELL_KNOWN = {
 		"preferred_username",
 		"picture",
 	],
+	acr_values_supported: [MFA_CONTEXT],
 	code_challenge_methods_supported: ["S256", "plain"],
 	grant_types_supported: ["authorization_code", "refresh_token", "client_credentials"],
 	id_token_signing_alg_values_supported: [JWK.Algorithm.ES256],

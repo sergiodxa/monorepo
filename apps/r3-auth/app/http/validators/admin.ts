@@ -39,9 +39,9 @@ function checkbox() {
 }
 
 /**
- * The two `*_session_required` columns store `text`, so a round trip through this
- * form has to land back on the exact strings `"true"` / `"false"`, or a client's
- * back-channel logout silently stops carrying its `sid`.
+ * The `*_required` columns store `text`, so a round trip through this
+ * form has to land back on the exact strings `"true"` / `"false"`, or a
+ * requirement an administrator ticked silently stops applying.
  */
 function textBooleanCheckbox() {
 	return s.optional(s.string()).transform((value) => (value === "on" ? "true" : "false"));
@@ -71,6 +71,7 @@ const CLIENT_FIELDS = {
 	logoUrl: optionalUrl(),
 	redirectUri: addressList(),
 	logoutUri: addressList(),
+	secondFactorRequired: textBooleanCheckbox(),
 };
 
 /** A new client registration, as the create form posts it. */

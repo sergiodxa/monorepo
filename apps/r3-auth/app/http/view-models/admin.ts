@@ -108,6 +108,8 @@ export namespace AdminView {
 		/** Where sign-ins and sign-outs may return, the main address first. */
 		redirectUris: string[];
 		logoutUris: string[];
+		/** Whether signing in to this app always takes two steps. */
+		secondFactorRequired: boolean;
 		backchannelLogoutUri: string | null;
 		backchannelLogoutSessionRequired: boolean;
 		frontchannelLogoutUri: string | null;
@@ -333,6 +335,7 @@ export function toClientDetail(client: SelectClient, locale: string): AdminView.
 		logoUrl: client.logo_url,
 		redirectUris: redirectUrisOf(client),
 		logoutUris: logoutUrisOf(client),
+		secondFactorRequired: client.second_factor_required === "true",
 		backchannelLogoutUri: client.backchannel_logout_uri,
 		backchannelLogoutSessionRequired: client.backchannel_logout_session_required === "true",
 		frontchannelLogoutUri: client.frontchannel_logout_uri,

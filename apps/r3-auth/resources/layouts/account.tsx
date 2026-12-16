@@ -14,7 +14,7 @@ import routes from "~/routes/web";
 
 export namespace AccountLayout {
 	/** Which tab is the page currently being rendered. */
-	export type Page = "profile" | "sessions" | "grants" | "passkeys";
+	export type Page = "profile" | "sessions" | "grants" | "passkeys" | "twoStep";
 
 	/** The page a nested page returns to. */
 	export interface Parent {
@@ -32,6 +32,7 @@ export namespace AccountLayout {
 		sessions: string;
 		grants: string;
 		passkeys: string;
+		twoStep: string;
 		/** Label of the link to the admin area, offered only to an admin. */
 		admin: string;
 		logout: string;
@@ -93,6 +94,11 @@ export default function AccountLayout(handle: Handle<AccountLayout.Props>) {
 							label: nav.passkeys,
 							href: routes.account.passkeys.index.href(),
 							current: current === "passkeys",
+						},
+						{
+							label: nav.twoStep,
+							href: routes.account.twoStep.index.href(),
+							current: current === "twoStep",
 						},
 					],
 					link: isAdmin ? { label: nav.admin, href: routes.admin.dashboard.href() } : undefined,

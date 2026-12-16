@@ -18,9 +18,9 @@ import type { AppContext } from "~/app/initializers/router";
 import type { Subject } from "~/app/models/subjects";
 
 import {
+	continueSignIn,
 	countRefusedPassword,
 	getHeldSignIn,
-	leaveOffer,
 	startOver,
 } from "~/app/http/responses/held-sign-in";
 import { admitSignIn } from "~/app/http/responses/page-policy";
@@ -140,7 +140,7 @@ export default createController(routes.passwordOffer, {
 			unwrap(await ctx.models.credentials.setVerifiedPassword(subject.id, hash, Date.now()));
 			ctx.log.note("password_offer.created");
 
-			return await leaveOffer(ctx, held.parked.authz, { id: subject.id, unnamed: held.unnamed });
+			return await continueSignIn(ctx, held.parked.authz, held);
 		},
 	},
 });
