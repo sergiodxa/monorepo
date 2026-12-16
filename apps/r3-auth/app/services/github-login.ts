@@ -200,13 +200,13 @@ function externalIdOf(profile: GitHubProfile): string {
  * @param models - The models the subject and connection are written to.
  * @param billing - Billing platform the subject is mirrored into, best effort; a failed mirror is only recorded, since a later lookup by address recovers it.
  * @param identity - The profile GitHub authenticated and its verification verdict.
- * @returns The subject to sign in, and whether this sign-in created it.
+ * @returns The subject to sign in, and whether it was created under another username because its GitHub one was taken.
  */
 export async function resolveGitHubSubject(
 	models: AuthModels,
 	billing: Billing,
 	identity: GitHubIdentity,
-): Promise<Result<{ id: string; created: boolean }, ProviderLoginError>> {
+): Promise<Result<{ id: string; unnamed: boolean }, ProviderLoginError>> {
 	let log = currentLog();
 	let { profile, emailVerified } = identity;
 	let externalId = externalIdOf(profile);
@@ -218,7 +218,7 @@ export async function resolveGitHubSubject(
 	if (connection) {
 		log?.set({ subject: { id: connection.subject_id } });
 		log?.note("auth.provider.connection_found");
-		return success({ id: connection.subject_id, created: false });
+		return success({ id: connection.subject_id, unnamed: false });
 	}
 
 	let email = profile.email;
@@ -239,11 +239,12 @@ export async function resolveGitHubSubject(
 		);
 	}
 
+	let username = await models.subjects.freeUsername(profile.login);
 	let subject = unwrap(
 		await models.subjects.create({
 			email_address: email,
-			display_name: profile.name ?? profile.login,
-			username: profile.login,
+			display_name: profile.name || profile.login,
+			username,
 			avatar: profile.avatar_url ?? "",
 			email_verified_at: emailVerified ? Date.now() : null,
 		}),
@@ -276,5 +277,5 @@ export async function resolveGitHubSubject(
 	log?.set({ subject: { id: subject.id } });
 	log?.note("auth.provider.subject_created", { email_verified: emailVerified });
 
-	return success({ id: subject.id, created: true });
+	return success({ id: subject.id, unnamed: username !== profile.login });
 }

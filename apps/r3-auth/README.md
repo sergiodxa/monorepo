@@ -124,7 +124,8 @@ written inside the shared card in `app/emails/layout.tsx`.
   anything else back to `/authorize`.
 - **Optional steps after signing in.** Someone with no passkey is offered one, or a password
   (hashed with scrypt through `@sdxc/crypto`), and a new account is then asked for a name and
-  username. Every step can be passed over.
+  username. GitHub supplies both, so a sign-up from there is asked only when its username is
+  already taken here. Every step can be passed over.
 - **PKCE enforced**: a `code_challenge` on the authorization request is carried through the
   login flow and its `code_verifier` is verified at the token endpoint. A code stored
   without a challenge still redeems without a verifier, so non-PKCE clients keep working.
@@ -209,7 +210,7 @@ discovery.
 | `/authorize/passkey/offer` | POST    | `intent=enrol` or `skip` — either continues the held sign-in            |
 | `/authorize/password/new`  | GET     | The form for a first password, for the held sign-in                     |
 | `/authorize/password/new`  | POST    | Stores the password and continues the held sign-in                      |
-| `/authorize/onboarding`    | GET     | Asks a new account for an optional name and username                    |
+| `/authorize/onboarding`    | GET     | Asks an account with no chosen name for an optional one                 |
 | `/authorize/onboarding`    | POST    | Saves what was filled in, then issues a code                            |
 
 ### Account

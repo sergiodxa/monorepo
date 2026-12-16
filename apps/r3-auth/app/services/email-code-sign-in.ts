@@ -182,13 +182,13 @@ export function usernameFromEmail(address: string, suffix?: string): string {
  * new subject gets a unique username and a billing customer that never blocks sign-in.
  *
  * @param address - An address already passed through {@link normalizeEmailAddress}.
- * @returns The subject's id and whether it is new, or a failure when no unique username could be stored.
+ * @returns The subject's id and whether it is new, with a name taken from its address, or a failure when no unique username could be stored.
  */
 export async function resolveEmailSubject(
 	models: AuthModels,
 	billing: Billing,
 	address: string,
-): Promise<Result<{ id: string; created: boolean }, Error>> {
+): Promise<Result<{ id: string; unnamed: boolean }, Error>> {
 	let log = currentLog();
 	let existing = await models.subjects.findByEmailIgnoringCase(address);
 
@@ -197,7 +197,7 @@ export async function resolveEmailSubject(
 			unwrap(await models.subjects.update(existing.id, { email_verified_at: Date.now() }));
 			log?.note("auth.email_code.address_verified");
 		}
-		return success({ id: existing.id, created: false });
+		return success({ id: existing.id, unnamed: false });
 	}
 
 	for (let attempt = 0; attempt < USERNAME_ATTEMPTS; attempt++) {
@@ -214,7 +214,7 @@ export async function resolveEmailSubject(
 		});
 		if (isFailure(created)) {
 			let raced = await models.subjects.findByEmailIgnoringCase(address);
-			if (raced) return success({ id: raced.id, created: false });
+			if (raced) return success({ id: raced.id, unnamed: false });
 			continue;
 		}
 
@@ -229,7 +229,7 @@ export async function resolveEmailSubject(
 
 		log?.set({ subject: { id: created.data.id } });
 		log?.note("auth.email_code.subject_created");
-		return success({ id: created.data.id, created: true });
+		return success({ id: created.data.id, unnamed: true });
 	}
 
 	return failure(new Error("No unique username could be derived for the address"));

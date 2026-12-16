@@ -109,7 +109,7 @@ export default createController(routes.passwordOffer, {
 			unwrap(await ctx.models.credentials.setVerifiedPassword(subject.id, hash, Date.now()));
 			ctx.log.note("password_offer.created");
 
-			return await leaveOffer(ctx, held.parked.authz, { id: subject.id, created: held.created });
+			return await leaveOffer(ctx, held.parked.authz, { id: subject.id, unnamed: held.unnamed });
 		},
 	},
 });

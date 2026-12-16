@@ -1,6 +1,6 @@
 /**
  * The steps between proving who someone is and answering the app that asked: an offer of a
- * passkey or a password, then, for a new account, an optional name. The proved sign-in
+ * passkey or a password, then, for an account with no chosen name, a form for one. The proved sign-in
  * waits in this browser's session, and whoever needs neither step is answered at once.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -39,10 +39,13 @@ export interface HeldSignIn extends HeldSignInState {
 	parked: ParkedSignIn;
 }
 
-/** A subject a sign-in was proved for, and whether this sign-in created it. */
+/**
+ * A subject a sign-in was proved for, and whether this sign-in created it with a username
+ * this server made up, which its person has not chosen anywhere.
+ */
 export interface ProvedSubject {
 	id: string;
-	created: boolean;
+	unnamed: boolean;
 }
 
 /**
@@ -90,7 +93,7 @@ export async function completeProvedSignIn(
 
 	setHeldSignIn({
 		subjectId: subject.id,
-		created: subject.created,
+		unnamed: subject.unnamed,
 		issuedAt: Date.now(),
 		step: "offer",
 	});
@@ -98,15 +101,15 @@ export async function completeProvedSignIn(
 	return redirect(routes.passkeyOffer.index.href(), { status: redirect.Status.SeeOther });
 }
 
-/** Continues past the offer, however it was answered: a new account goes to onboarding. */
+/** Continues past the offer, however it was answered: an unnamed account goes to onboarding. */
 export async function leaveOffer(
 	ctx: AppContext,
 	authz: AuthzState,
 	subject: ProvedSubject,
 ): Promise<Response> {
-	if (!subject.created) return await releaseSignIn(ctx, authz, subject.id);
+	if (!subject.unnamed) return await releaseSignIn(ctx, authz, subject.id);
 
-	setHeldSignIn({ subjectId: subject.id, created: true, issuedAt: Date.now(), step: "onboarding" });
+	setHeldSignIn({ subjectId: subject.id, unnamed: true, issuedAt: Date.now(), step: "onboarding" });
 	ctx.log.note("onboarding.started");
 	return redirect(routes.onboarding.index.href(), { status: redirect.Status.SeeOther });
 }

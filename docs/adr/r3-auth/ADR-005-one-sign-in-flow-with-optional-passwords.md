@@ -21,7 +21,8 @@ never asked an existing account for its password.
    offers a passkey or a password. An account whose address is unproved is offered only the
    passkey, and an existing password changes only through a reset.
 4. **A new account is then asked for a name and username**, both optional. The username taken from
-   the address is the field's placeholder, and a blank field keeps it.
+   the address is the field's placeholder, and a blank field keeps it. A provider that supplies both
+   skips this step, unless its username is already taken and the account was created under another.
 5. **The relying party is answered last.** The proved sign-in waits in the browser's session for up
    to ten minutes a step, and a new authorization request drops it.
 

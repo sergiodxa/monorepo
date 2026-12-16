@@ -21,7 +21,7 @@ import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
 import { withLog } from "~/app/test/logs";
-import { skipHeldSteps } from "~/app/test/passkeys";
+import { postForm, skipHeldSteps } from "~/app/test/passkeys";
 import { authorizeUrl, ORIGIN, REDIRECT_URI, seed } from "~/app/test/seed";
 import { connections, subjects } from "~/database/schema";
 import routes from "~/routes/web";
@@ -206,6 +206,35 @@ describe("GET /auth/:provider/callback", () => {
 			where: { provider: "github", external_id: GITHUB_PROFILE.node_id },
 		});
 		expect(connection?.subject_id).toBe(subject!.id);
+	});
+
+	test("never asks for a name, since GitHub gave one", async () => {
+		respondWithProfile();
+		let callback = new URL(routes.auth.providerCallback.href({ provider: "github" }), ORIGIN);
+		callback.searchParams.set("code", "gh-code");
+		callback.searchParams.set("state", await startFlow());
+		let offered = await app.fetch(new Request(callback, { redirect: "manual" }));
+		expect(offered.headers.get("location")).toBe(routes.passkeyOffer.index.href());
+
+		let response = await postForm(app, routes.passkeyOffer.action.href(), { intent: "skip" });
+
+		expect(response.headers.get("location")).toContain(`${REDIRECT_URI}?`);
+	});
+
+	test("creates the account under a close username when GitHub's is taken, and asks", async () => {
+		await app.models.subjects.update(fixtures.subjectId, { username: GITHUB_PROFILE.login });
+		respondWithProfile({ ...GITHUB_PROFILE, name: null });
+		let callback = new URL(routes.auth.providerCallback.href({ provider: "github" }), ORIGIN);
+		callback.searchParams.set("code", "gh-code");
+		callback.searchParams.set("state", await startFlow());
+		await app.fetch(new Request(callback, { redirect: "manual" }));
+
+		let response = await postForm(app, routes.passkeyOffer.action.href(), { intent: "skip" });
+
+		expect(response.headers.get("location")).toBe(routes.onboarding.index.href());
+		let subject = await app.models.subjects.findByEmail(GITHUB_PROFILE.email);
+		expect(subject?.username).toMatch(/^octo-jane-[0-9a-f]{4}$/);
+		expect(subject?.display_name).toBe(GITHUB_PROFILE.login);
 	});
 
 	/**

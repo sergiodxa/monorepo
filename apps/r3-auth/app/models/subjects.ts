@@ -9,11 +9,15 @@
 
 import type { ModelRow } from "@sdxc/data-model";
 
+import { Hex, randomBytes } from "@sdxc/crypto";
 import { createModel } from "@sdxc/data-model";
 import { generateUUID } from "@sdxc/uuid/v7";
 import { ilike } from "remix/data-table";
 
 import { subjects } from "~/database/schema";
+
+/** Random bytes behind the ending of a username already taken, written as four hex digits. */
+const USERNAME_SUFFIX_BYTES = 2;
 
 /** One page of a listing, as the admin screens request it. */
 export interface PageWindow {
@@ -46,6 +50,18 @@ export const Subjects = createModel(subjects, {
 		/** Whether a username is already taken, compared exactly as the unique index does. */
 		async usernameTaken(username: string): Promise<boolean> {
 			return (await this.findBy({ username })) !== null;
+		},
+
+		/**
+		 * The username wanted when it is free, or the same one with a short random ending, so
+		 * a name somebody else holds never stops an account from being created.
+		 */
+		async freeUsername(wanted: string): Promise<string> {
+			let username = wanted;
+			while (await this.usernameTaken(username)) {
+				username = `${wanted}-${Hex.encode(randomBytes(USERNAME_SUFFIX_BYTES))}`;
+			}
+			return username;
 		},
 
 		/** One page of subjects oldest first, so a page number keeps pointing at the same people. */

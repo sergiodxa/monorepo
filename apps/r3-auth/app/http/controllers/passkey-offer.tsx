@@ -96,7 +96,7 @@ export default createController(routes.passkeyOffer, {
 				ctx.log.note("passkey.offer_declined");
 				let response = await leaveOffer(ctx, held.parked.authz, {
 					id: held.subjectId,
-					created: held.created,
+					unnamed: held.unnamed,
 				});
 				response.headers.append("Set-Cookie", await passkeyOfferDeclined.serialize("1"));
 				return response;
@@ -110,7 +110,7 @@ export default createController(routes.passkeyOffer, {
 
 			return await leaveOffer(ctx, held.parked.authz, {
 				id: held.subjectId,
-				created: held.created,
+				unnamed: held.unnamed,
 			});
 		},
 	},

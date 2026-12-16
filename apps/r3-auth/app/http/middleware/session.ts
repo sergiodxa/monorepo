@@ -286,8 +286,8 @@ export interface HeldSignInState {
 	subjectId: string;
 	issuedAt: number;
 	step: HeldSignInStep;
-	/** Whether this sign-in created the account, whose person is asked for a name last. */
-	created: boolean;
+	/** Whether the account still has a username this server made up, so its person is asked for one last. */
+	unnamed: boolean;
 }
 
 /** The sign-in this browser is holding, or `null` when there is none. */
@@ -300,7 +300,7 @@ export function getHeldSignInState(): HeldSignInState | null {
 		return null;
 	}
 	if (candidate.step !== "onboarding" && candidate.step !== "offer") return null;
-	if (typeof candidate.created !== "boolean") return null;
+	if (typeof candidate.unnamed !== "boolean") return null;
 	return candidate as HeldSignInState;
 }
 
