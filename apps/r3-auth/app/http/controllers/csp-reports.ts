@@ -1,6 +1,6 @@
 /**
  * `POST /reports/csp` — where browsers send Content Security Policy violation reports, in
- * either the Reporting API or the legacy format, so the Report-Only policy can be judged
+ * either the Reporting API or the legacy format, so the enforced policy can be judged
  * against real traffic before it is enforced.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)

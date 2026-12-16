@@ -272,9 +272,7 @@ describe("GET /authorize", () => {
 
 		let nonce = /<script nonce="([^"]+)">/.exec(await response.text())?.[1];
 		expect(nonce).toBeDefined();
-		expect(response.headers.get("content-security-policy-report-only")).toContain(
-			`'nonce-${nonce}'`,
-		);
+		expect(response.headers.get("content-security-policy")).toContain(`'nonce-${nonce}'`);
 	});
 
 	test("response_mode=fragment puts the parameters in the hash, not the query", async () => {

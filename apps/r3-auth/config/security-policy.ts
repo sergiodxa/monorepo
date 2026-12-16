@@ -1,7 +1,7 @@
 /**
  * The response security headers every identity-provider response is sent with. The Content
- * Security Policy runs Report-Only, reporting to `/reports/csp`, until real traffic shows it can
- * be enforced; every other header applies now.
+ * Security Policy is enforced and starts from nothing, so a page loads only what is named
+ * here or what `app/http/responses/page-policy.ts` admits for that one page.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,22 +10,25 @@
 import type { CSP, SecurityHeaders } from "@sdxc/security-headers";
 
 /**
- * The Report-Only Content-Security-Policy Remix's `csp()` sends. Styles are inline because
- * `remix/component` writes them that way; images take any HTTPS origin because a client's logo
- * and a person's avatar live wherever they were registered. `form-action` stays open: a sign-in
- * POST answers with a redirect to the relying party or the social provider, and browsers check
- * that redirect against it too.
+ * The Content-Security-Policy Remix's `csp()` sends. The renderer stamps the response's nonce
+ * on every inline script and style it writes, so markup injected into a page runs neither.
+ * Violations are blocked, and still reported to `/reports/csp`.
  */
 export const CONTENT_SECURITY_POLICY: CSP.Directives = {
-	defaultSrc: ["self"],
+	/** A fetch type nobody thought about fails closed; permitting one is a deliberate edit. */
+	defaultSrc: ["none"],
 	scriptSrc: ["self", "nonce"],
-	styleSrc: ["self", "unsafe-inline"],
-	imgSrc: ["self", "data:", "https:"],
+	styleSrc: ["self", "nonce"],
+	/** `data:` admits the inline SVG masks the interface draws with, which fetch nothing. */
+	imgSrc: ["self", "data:"],
 	fontSrc: ["self"],
 	connectSrc: ["self"],
+	/** Browsers hold every redirect a form leads to to this list, so sign-in pages add theirs. */
+	formAction: ["self"],
+	frameSrc: ["none"],
 	frameAncestors: ["none"],
 	objectSrc: ["none"],
-	baseUri: ["self"],
+	baseUri: ["none"],
 	reportTo: "csp",
 };
 

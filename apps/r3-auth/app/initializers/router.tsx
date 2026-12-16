@@ -132,11 +132,11 @@ export function createWebRouter(options: WebRouterOptions) {
 			/**
 			 * Right before the assets and the renderer: Remix owns CSP and the nonce;
 			 * this package owns HSTS, Referrer-Policy and the rest. `cspPatch` wraps both so
-			 * logout and check-session can widen the Report-Only policy after it is written.
+			 * a single page can widen the policy after it is written.
 			 */
 			cspPatch(),
 			csp({
-				reportOnlyPolicy: ({ nonce }) => remixCsp(CONTENT_SECURITY_POLICY, nonce),
+				policy: ({ nonce }) => remixCsp(CONTENT_SECURITY_POLICY, nonce),
 				reportingEndpoints: { csp: "/reports/csp" },
 			}),
 			securityHeaders(SECURITY_POLICY),

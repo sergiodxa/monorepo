@@ -7,6 +7,7 @@
  */
 
 import type { I18n } from "@sdxc/i18n";
+import type { CspPatchContext } from "@sdxc/security-headers/csp-patch";
 import type { RemixNode } from "remix/component";
 import type { Renderer } from "remix/middleware/render";
 import type { RequestContext } from "remix/router";
@@ -16,6 +17,7 @@ import { getCspNonce } from "remix/middleware/csp";
 
 import type { ResponseMode } from "~/app/http/middleware/session";
 
+import { admitFormPost } from "~/app/http/responses/page-policy";
 import { ISSUER } from "~/config/oidc";
 import FormPostView from "~/resources/views/form-post";
 
@@ -30,10 +32,11 @@ const NO_STORE_HEADERS = { "Cache-Control": "no-store", Pragma: "no-cache" };
  * `getCspNonce(ctx)` accepts the router's `RequestContextWithEntries` the same way Remix's CSP
  * helpers do.
  */
-export type AuthorizationResponseContext = RequestContext<any, any> & {
-	render: Renderer<RemixNode>;
-	intl: I18n;
-};
+export type AuthorizationResponseContext = RequestContext<any, any> &
+	CspPatchContext & {
+		render: Renderer<RemixNode>;
+		intl: I18n;
+	};
 
 /**
  * Sends the authorization response parameters back to a relying party, always with `iss`
@@ -57,6 +60,7 @@ export async function authorizationResponse(
 	let fields = { ...params, iss: ISSUER };
 
 	if (responseMode === "form_post") {
+		admitFormPost(ctx, redirectUri);
 		return await ctx.render(
 			<FormPostView
 				action={redirectUri}

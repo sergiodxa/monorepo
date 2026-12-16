@@ -39,7 +39,7 @@ const CLEAR_SITE_DATA: HeadersInit = { "Clear-Site-Data": '"*"' };
 
 /**
  * Lets this response's iframes reach each relying party's front-channel logout URI, whose
- * origins only the logout itself knows; every other response keeps `frame-src` at its default.
+ * origins only the logout itself knows; every other response frames nothing.
  */
 function admitFrontchannelFrames(ctx: AppContext, urls: OIDC.FrontchannelLogoutUrl[]): void {
 	let origins = new Set<string>();
@@ -47,7 +47,7 @@ function admitFrontchannelFrames(ctx: AppContext, urls: OIDC.FrontchannelLogoutU
 		let url = URL.parse(entry.url);
 		if (url) origins.add(url.origin);
 	}
-	patchCsp(ctx, { reportOnlyPolicy: { frameSrc: [...origins] } });
+	patchCsp(ctx, { policy: { frameSrc: [...origins] } });
 }
 
 /**

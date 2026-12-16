@@ -140,6 +140,10 @@ written inside the shared card in `app/emails/layout.tsx`.
   rendered as hidden iframes.
 - **Admin area** for clients and subjects, with a one-time reveal of a newly generated
   client secret.
+- **Content Security Policy**, enforced on every page and starting from `default-src 'none'`.
+  Inline scripts and styles need the response's nonce. A sign-in step may only submit to this
+  server, the app it returns to and GitHub, and load only that app's logo; what a page adds is in
+  `app/http/responses/page-policy.ts`. Blocked attempts are logged as `csp.violation`.
 - **Authorization** through `@sdxc/authz`: the catalog in `app/policies/abilities.ts` and the
   policy in `app/policies/policy.ts`, whose roles are the subject's `role` column (`user`,
   and `admin`, which adds the admin area). A subject revokes only their own sessions, and

@@ -12,6 +12,7 @@ import { formatParts } from "@sdxc/dates";
 import type { AppContext } from "~/app/initializers/router";
 import type { SelectClient, SelectConnection, SelectSubject } from "~/database/schema";
 
+import { admitPictures } from "~/app/http/responses/page-policy";
 import { logoutUrisOf, redirectUrisOf } from "~/app/models/clients";
 import routes from "~/routes/web";
 
@@ -226,7 +227,7 @@ export function toNav(ctx: AppContext): AdminView.Nav {
 /**
  * Assembles a page's chrome, filling in the navigation copy and the breadcrumb
  * landmark's name so a controller only has to say which section it is in and what the
- * trail reads.
+ * trail reads. The page may also show pictures, which the policy otherwise blocks.
  */
 export function toChrome(
 	ctx: AppContext,
@@ -238,6 +239,8 @@ export function toChrome(
 		parents?: AdminView.Parent[];
 	},
 ): AdminView.Chrome {
+	admitPictures(ctx);
+
 	return {
 		documentTitle: input.documentTitle,
 		heading: input.heading,

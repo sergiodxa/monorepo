@@ -10,6 +10,7 @@
 import type { AppContext } from "~/app/initializers/router";
 import type { AccountLayout } from "~/resources/layouts/account";
 
+import { admitPictures } from "~/app/http/responses/page-policy";
 import abilities from "~/app/policies/abilities";
 
 /** What a page contributes to its own chrome; everything else is derived here. */
@@ -35,9 +36,11 @@ export type AccountChrome = Omit<AccountLayout.Props, "children" | "assets" | "a
 /**
  * Translates the navigation and breadcrumb copy through the request's own translator, and
  * offers the admin link exactly when `ctx.access` opens the admin area. Only a page with a
- * parent has a trail, since the navigation already marks where a top-level page sits.
+ * parent has a trail. The page may also show pictures, which the policy otherwise blocks.
  */
 export function accountChrome(ctx: AppContext, input: AccountChromeInput): AccountChrome {
+	admitPictures(ctx);
+
 	return {
 		documentTitle: input.documentTitle,
 		heading: input.heading,

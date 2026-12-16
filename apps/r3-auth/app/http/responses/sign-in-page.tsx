@@ -13,6 +13,7 @@ import type { SelectClient } from "~/database/schema";
 import type { SignInStep } from "~/resources/views/authorize";
 
 import { getAuthz } from "~/app/http/middleware/session";
+import { admitSignIn } from "~/app/http/responses/page-policy";
 import { issuePasskeySignIn } from "~/app/services/passkeys";
 import DocumentLayout from "~/resources/layouts/document";
 import AuthorizeView from "~/resources/views/authorize";
@@ -114,6 +115,12 @@ export function signInPage(
 		};
 	}
 	let returnHost = getReturnHost(ctx, authz.redirectUri);
+
+	admitSignIn(
+		ctx,
+		{ logoUrl: client.logo_url, redirectUri: authz.redirectUri },
+		{ github: step.kind === "email" },
+	);
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={title}>

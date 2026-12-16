@@ -10,6 +10,7 @@
 import type { AppContext } from "~/app/initializers/router";
 import type { SelectClient } from "~/database/schema";
 
+import { admitLogo } from "~/app/http/responses/page-policy";
 import DocumentLayout from "~/resources/layouts/document";
 import BrokenLinkView from "~/resources/views/broken-link";
 
@@ -23,6 +24,8 @@ export function brokenLinkPage(ctx: AppContext, link: BrokenLink) {
 	let t = ctx.intl.t;
 	let known = link.reason === "redirect" ? link.client : null;
 	let title = t("authorize.brokenLink.title");
+
+	admitLogo(ctx, known?.logo_url ?? null);
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={title}>

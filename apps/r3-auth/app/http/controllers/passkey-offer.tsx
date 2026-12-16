@@ -20,6 +20,7 @@ import {
 	passkeyOfferDeclined,
 	startOver,
 } from "~/app/http/responses/held-sign-in";
+import { admitSignIn } from "~/app/http/responses/page-policy";
 import { getReturnHost } from "~/app/http/responses/sign-in-page";
 import { PasskeyOfferSchema } from "~/app/http/validators/passkey-offer";
 import { enrolPasskey, issuePasskeyEnrolment } from "~/app/services/passkeys";
@@ -42,6 +43,8 @@ async function offerPage(ctx: AppContext, held: HeldSignIn, error?: string): Pro
 		: null;
 	let { client, authz } = held.parked;
 	let returnHost = getReturnHost(ctx, authz.redirectUri);
+	admitSignIn(ctx, { logoUrl: client.logo_url, redirectUri: authz.redirectUri });
+
 	return await ctx.render(
 		<DocumentLayout assets={ctx.assets} title={t("passkeyOffer.title")}>
 			<PasskeyOfferView

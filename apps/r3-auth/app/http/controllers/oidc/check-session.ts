@@ -127,7 +127,7 @@ export default createAction(routes.oidc.checkSession, async (ctx) => {
 	);
 	if (isSuccess(digest)) scriptSrc = [...scriptSrc, `sha256-${Base64.encode(digest.data)}`];
 	patchCsp(ctx, {
-		reportOnlyPolicy: {
+		policy: {
 			frameAncestors: null,
 			scriptSrc,
 		},

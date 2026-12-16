@@ -18,6 +18,7 @@ import type { AppContext } from "~/app/initializers/router";
 import type { Subject } from "~/app/models/subjects";
 
 import { getHeldSignIn, leaveOffer, startOver } from "~/app/http/responses/held-sign-in";
+import { admitSignIn } from "~/app/http/responses/page-policy";
 import { PasswordOfferSchema } from "~/app/http/validators/password";
 import {
 	canCreatePassword,
@@ -48,7 +49,9 @@ async function getHeld(ctx: AppContext): Promise<Held | null> {
 /** Renders the form, with why the last password was refused when there is a reason. */
 function passwordPage(ctx: AppContext, { held, subject }: Held, refusal?: string) {
 	let t = ctx.intl.t;
-	let { client } = held.parked;
+	let { client, authz } = held.parked;
+	admitSignIn(ctx, { logoUrl: client.logo_url, redirectUri: authz.redirectUri });
+
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={t("passwordOffer.title")}>
 			<PasswordOfferView

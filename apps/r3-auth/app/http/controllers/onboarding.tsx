@@ -18,6 +18,7 @@ import type { AppContext } from "~/app/initializers/router";
 import type { Subject } from "~/app/models/subjects";
 
 import { getHeldSignIn, releaseSignIn, startOver } from "~/app/http/responses/held-sign-in";
+import { admitSignIn } from "~/app/http/responses/page-policy";
 import { getReturnHost } from "~/app/http/responses/sign-in-page";
 import { OnboardingSchema } from "~/app/http/validators/onboarding";
 import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
@@ -40,6 +41,8 @@ function onboardingPage(ctx: AppContext, held: HeldSignIn, subject: Subject, ref
 	let t = ctx.intl.t;
 	let { client, authz } = held.parked;
 	let returnHost = getReturnHost(ctx, authz.redirectUri);
+
+	admitSignIn(ctx, { logoUrl: client.logo_url, redirectUri: authz.redirectUri });
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={t("onboarding.title")}>

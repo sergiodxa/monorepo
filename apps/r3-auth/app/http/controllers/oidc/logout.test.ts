@@ -431,7 +431,7 @@ describe("GET /oidc/logout", () => {
 			),
 		);
 
-		expect(response.headers.get("content-security-policy-report-only")).toContain(
+		expect(response.headers.get("content-security-policy")).toContain(
 			`frame-src ${new URL(OTHER_FRONTCHANNEL).origin}`,
 		);
 	});

@@ -42,20 +42,15 @@ describe("GET /oidc/check-session", () => {
 
 		expect(response.headers.has("x-frame-options")).toBe(false);
 		expect(response.headers.get("content-security-policy") ?? "").not.toContain("frame-ancestors");
-		expect(response.headers.get("content-security-policy-report-only") ?? "").not.toContain(
-			"frame-ancestors",
-		);
 	});
 
-	test("admits its inline script under the Report-Only CSP by hash", async () => {
+	test("admits its inline script under the CSP by hash", async () => {
 		let response = await fetchCheckSession();
 		let script = /<script>([\s\S]*)<\/script>/.exec(await response.text())?.[1];
 		expect(script).toBeDefined();
 
 		let hash = Base64.encode(unwrap(await sha256(script ?? "")));
-		expect(response.headers.get("content-security-policy-report-only")).toContain(
-			`'sha256-${hash}'`,
-		);
+		expect(response.headers.get("content-security-policy")).toContain(`'sha256-${hash}'`);
 	});
 
 	test("answers the postMessage protocol from the op_browser_state cookie", async () => {

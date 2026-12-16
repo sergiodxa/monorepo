@@ -61,12 +61,12 @@ describe("GET /account/profile", () => {
 	});
 
 	/** JSON data blocks never execute, so the policy applies to every other inline script. */
-	test("admits every inline script by the nonce its Report-Only CSP names", async () => {
+	test("admits every inline script by the nonce its CSP names", async () => {
 		await signIn(app, fixtures);
 
 		let response = await app.fetch(new Request(`${ORIGIN}${routes.account.profile.href()}`));
 		let html = await response.text();
-		let policy = response.headers.get("content-security-policy-report-only") ?? "";
+		let policy = response.headers.get("content-security-policy") ?? "";
 		let nonce = /'nonce-([^']+)'/.exec(policy)?.[1];
 		let inline = [...html.matchAll(/<script(?![^>]*\ssrc=)([^>]*)>/g)]
 			.map((match) => match[1])
