@@ -192,7 +192,7 @@ describe("GET /auth/:provider/callback", () => {
 		expect(`${location.origin}${location.pathname}`).toBe(REDIRECT_URI);
 		expect(location.searchParams.get("code")).toBeTruthy();
 		expect(location.searchParams.get("state")).toBe("state-123");
-		expect(location.searchParams.get("session_state")).toBeTruthy();
+		expect(location.searchParams.has("session_state")).toBe(false);
 
 		let subject = await app.db.findOne(subjects, {
 			where: { email_address: GITHUB_PROFILE.email },
@@ -297,26 +297,15 @@ describe("GET /auth/:provider/callback", () => {
 		expect(subject?.email_verified_at).not.toBeNull();
 	});
 
-	/**
-	 * Session management reads the cookie from a cross-origin iframe, so `SameSite=None`
-	 * is what lets it travel.
-	 */
-	test("sets the browser-state cookie with the attributes session management needs", async () => {
+	test("sets only cookies no other site receives", async () => {
 		respondWithProfile();
 		let state = await startFlow();
 
 		let response = await finishFlow({ code: "gh-code", state });
+		let cookies = response.headers.getSetCookie();
 
-		let cookie = response.headers
-			.getSetCookie()
-			.find((value) => value.startsWith("op_browser_state="));
-
-		expect(cookie).toBeDefined();
-		expect(cookie).toContain("Path=/");
-		expect(cookie).toContain("HttpOnly");
-		expect(cookie).toContain("SameSite=None");
-		expect(cookie).toContain("Secure");
-		expect(cookie).toContain("Max-Age=2592000");
+		expect(cookies.some((value) => value.startsWith("op_browser_state="))).toBe(false);
+		expect(cookies.some((value) => /SameSite=None/i.test(value))).toBe(false);
 	});
 
 	test("reuses the subject on a returning sign-in instead of creating another", async () => {
@@ -503,9 +492,6 @@ describe("GET /auth/:provider/callback", () => {
 		expect(response.status).toBe(200);
 		expect(response.headers.get("cache-control")).toBe("no-store");
 		expect(response.headers.get("pragma")).toBe("no-cache");
-		expect(
-			response.headers.getSetCookie().some((value) => value.startsWith("op_browser_state=")),
-		).toBe(true);
 
 		let body = await response.text();
 		expect(body).toContain(`action="${REDIRECT_URI}"`);

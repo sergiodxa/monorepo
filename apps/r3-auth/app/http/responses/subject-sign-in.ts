@@ -1,7 +1,7 @@
 /**
  * Finishing a sign-in once a subject is known, however it was proved: issue the code for
- * the parked authorization request, alert and verify as a new sign-in does, set the
- * browser-state cookie, and answer the relying party in the mode it asked for.
+ * the parked authorization request, alert and verify as a new sign-in does, and answer the
+ * relying party in the mode it asked for.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -18,25 +18,6 @@ import { createOidcProvider } from "~/app/models/oidc-storage";
 import { sendVerificationEmail } from "~/app/services/email-verification";
 import { notifyNewSignIn } from "~/app/services/sign-in-alert";
 import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
-
-/**
- * Name of the OpenID Connect Session Management browser-state cookie. Frozen: the
- * check-session iframe recomputes the `session_state` a relying party was given from
- * exactly this cookie, so renaming it breaks session monitoring for live clients.
- */
-export const OP_BROWSER_STATE_COOKIE = "op_browser_state";
-
-/** Browser-state cookie lifetime in seconds (30 days), matching the session's own. */
-const OP_BROWSER_STATE_MAX_AGE = 60 * 60 * 24 * 30;
-
-/**
- * Serializes the browser-state cookie. `SameSite=None; Secure` is required: relying
- * parties read the cookie from a cross-origin iframe, which receives it only under
- * those attributes.
- */
-function opBrowserStateCookie(value: string): string {
-	return `${OP_BROWSER_STATE_COOKIE}=${value}; Path=/; HttpOnly; SameSite=None; Secure; Max-Age=${OP_BROWSER_STATE_MAX_AGE}`;
-}
 
 /**
  * Sends a failed sign-in back to the relying party as an OAuth error, in the response
@@ -68,7 +49,6 @@ export async function completeSubjectSignIn(
 	subjectId: string,
 ): Promise<Response> {
 	let oidc = createOidcProvider(ctx.models);
-	let opBrowserState = oidc.generateOpBrowserState();
 
 	let result = await oidc.loginWithProvider({
 		subjectId,
@@ -79,7 +59,6 @@ export async function completeSubjectSignIn(
 		state: authz.state,
 		nonce: authz.nonce,
 		scope: authz.scope,
-		opBrowserState,
 		responseMode: authz.responseMode,
 		pkce: authz.codeChallenge
 			? { challenge: authz.codeChallenge, method: authz.codeChallengeMethod ?? "S256" }
@@ -103,14 +82,10 @@ export async function completeSubjectSignIn(
 
 	if (authz.clientId !== AUTH_SERVER_CLIENT_ID) unsetAuthz();
 
-	let response = await authorizationResponse(
+	return await authorizationResponse(
 		ctx,
 		result.data.redirectUri,
 		result.data.params,
 		result.data.responseMode,
 	);
-
-	response.headers.append("Set-Cookie", opBrowserStateCookie(opBrowserState));
-
-	return response;
 }

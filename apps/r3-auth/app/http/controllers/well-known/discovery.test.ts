@@ -25,7 +25,6 @@ interface DiscoveryDocument {
 	userinfo_endpoint: string;
 	jwks_uri: string;
 	end_session_endpoint: string;
-	check_session_iframe: string;
 	token_endpoint_auth_methods_supported: string[];
 	grant_types_supported: string[];
 	response_types_supported: string[];
@@ -71,7 +70,6 @@ describe("GET /.well-known/openid-configuration", () => {
 		expect(body.userinfo_endpoint).toBe("https://auth.sergiodxa.com/userinfo");
 		expect(body.jwks_uri).toBe("https://auth.sergiodxa.com/.well-known/jwks.json");
 		expect(body.end_session_endpoint).toBe("https://auth.sergiodxa.com/oidc/logout");
-		expect(body.check_session_iframe).toBe("https://auth.sergiodxa.com/oidc/check-session");
 	});
 
 	test("advertises both client authentication methods the token endpoint accepts", async () => {
@@ -96,6 +94,14 @@ describe("GET /.well-known/openid-configuration", () => {
 		expect(body.code_challenge_methods_supported).toEqual(["S256", "plain"]);
 		expect(body.backchannel_logout_supported).toBe(true);
 		expect(body.frontchannel_logout_supported).toBe(true);
+	});
+
+	test("leaves Session Management out, so relying parties learn of a logout from its channels", async () => {
+		let { body } = await fetchJson<DiscoveryDocument>(routes.wellKnown.openidConfiguration.href());
+		let response = await app.fetch(new Request(`${ORIGIN}/oidc/check-session`));
+
+		expect(body).not.toHaveProperty("check_session_iframe");
+		expect(response.status).toBe(404);
 	});
 
 	test("advertises the iss authorization response parameter (RFC 9207)", async () => {

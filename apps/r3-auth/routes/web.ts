@@ -92,7 +92,6 @@ export default route({
 	oidc: {
 		/** GET = RP-initiated logout; POST = the interactive logout button. */
 		logout: form("/oidc/logout"),
-		checkSession: get("/oidc/check-session"),
 	},
 
 	wellKnown: {

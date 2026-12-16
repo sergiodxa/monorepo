@@ -127,7 +127,6 @@ describe("entering the code", () => {
 
 		expect(response.status).toBe(303);
 		expect(code).not.toBeNull();
-		expect(response.headers.get("set-cookie")).toContain("op_browser_state=");
 
 		let subject = await app.models.subjects.findByEmail(NEW_ADDRESS);
 		expect(subject?.username).toBe("newcomer");

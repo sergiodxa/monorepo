@@ -26,7 +26,6 @@ test "GET /.well-known/openid-configuration publishes the OIDC discovery documen
 		expect result.json.revocation_endpoint "https://auth.sergiodxa.com/oauth/revoke"
 		expect result.json.introspection_endpoint "https://auth.sergiodxa.com/oauth/introspect"
 		expect result.json.end_session_endpoint "https://auth.sergiodxa.com/oidc/logout"
-		expect result.json.check_session_iframe "https://auth.sergiodxa.com/oidc/check-session"
 		expect result.json.scopes_supported
 		expect result.json.grant_types_supported
 		expect result.json.response_types_supported
@@ -47,7 +46,6 @@ test "GET /.well-known/oauth-authorization-server serves the same metadata under
 		expect result.json.revocation_endpoint "https://auth.sergiodxa.com/oauth/revoke"
 		expect result.json.introspection_endpoint "https://auth.sergiodxa.com/oauth/introspect"
 		expect result.json.end_session_endpoint "https://auth.sergiodxa.com/oidc/logout"
-		expect result.json.check_session_iframe "https://auth.sergiodxa.com/oidc/check-session"
 		expect result.json.scopes_supported
 		expect result.json.grant_types_supported
 		expect result.json.response_types_supported

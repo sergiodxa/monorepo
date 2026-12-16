@@ -213,7 +213,7 @@ Two success paths remain out of reach, both for the same root cause:
 | `password.spec`              | `form /password/forgot` + `form /password/reset`                             |
 | `auth-providers.spec`        | `POST /auth/:provider`, both callbacks                                       |
 | `oauth.spec`                 | `POST /oauth/{token,revoke,introspect}` — credentialed success and failure   |
-| `oidc.spec`                  | `form /oidc/logout` + `GET /oidc/check-session`                              |
+| `oidc.spec`                  | `form /oidc/logout`                                                          |
 | `account.spec`               | every `/account/*` route (anonymous guard observable)                        |
 | `admin.spec`                 | every `/admin/*` route (anonymous guard observable)                          |
 | `api.spec`                   | `GET /api/subjects/:subjectId` — client-credentials bearer success, 404, 401 |

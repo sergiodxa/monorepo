@@ -9,15 +9,7 @@
 
 import type { Result } from "@sdxc/result";
 
-import {
-	Base64Url,
-	Hex,
-	password,
-	randomBytes,
-	randomToken,
-	sha256,
-	timingSafeEqual,
-} from "@sdxc/crypto";
+import { Base64Url, password, randomToken, sha256, timingSafeEqual } from "@sdxc/crypto";
 import { elapsed, subtract, toUnixSeconds } from "@sdxc/dates";
 import { JWK, JWT } from "@sdxc/jwt";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
@@ -26,19 +18,6 @@ import { SESSION_TTL } from "~/app/models/sessions";
 import AccessToken from "~/app/services/tokens/access-token";
 import IdToken from "~/app/services/tokens/id-token";
 import LogoutToken from "~/app/services/tokens/logout-token";
-
-/**
- * Bytes of entropy behind the session-state salt, matching the length this
- * server has always emitted so a `session_state` stays the same shape.
- */
-const SESSION_STATE_SALT_BYTES = 16;
-
-/**
- * Bytes of entropy behind the OP browser state. The value lives in a 30-day
- * cookie and is fed back into the session-state hash by the check-session
- * iframe, so its encoding cannot change while old cookies are still in flight.
- */
-const OP_BROWSER_STATE_BYTES = 32;
 
 /**
  * Clock tolerance for an `id_token_hint`. RP-Initiated Logout 1.0 treats the hint as a
@@ -382,7 +361,6 @@ export namespace OIDC {
 		state: string;
 		nonce?: string | null;
 		scope?: string[];
-		opBrowserState?: string;
 		responseMode?: "query" | "fragment" | "form_post";
 		/**
 		 * The challenge the client committed to on the authorization request, stored with
@@ -802,19 +780,9 @@ export class OIDC {
 				authTime,
 			});
 
-			let params: Record<string, string> = { code, state: input.state };
-
-			if (input.opBrowserState) {
-				params.session_state = await this.generateSessionState(
-					input.clientId,
-					input.redirectUri,
-					input.opBrowserState,
-				);
-			}
-
 			return {
 				redirectUri: input.redirectUri,
-				params,
+				params: { code, state: input.state },
 				responseMode: input.responseMode ?? "query",
 				subjectId: input.subjectId,
 			};
@@ -1044,40 +1012,6 @@ export class OIDC {
 		}
 
 		return urls;
-	}
-
-	/**
-	 * Builds the OIDC Session Management `session_state` value: the hex SHA-256 of
-	 * client id, RP origin, browser state and a fresh salt, joined to that salt so
-	 * the check-session iframe can recompute the same digest.
-	 *
-	 * @param clientId - The relying party the state is issued to.
-	 * @param redirectUri - Only its origin is hashed, as the specification requires.
-	 * @param opBrowserState - Opaque per-browser value read back from its cookie.
-	 * @returns `<hash>.<salt>`, both lowercase hex.
-	 */
-	async generateSessionState(
-		clientId: string,
-		redirectUri: string,
-		opBrowserState: string,
-	): Promise<string> {
-		let origin = new URL(redirectUri).origin;
-		let salt = Hex.encode(randomBytes(SESSION_STATE_SALT_BYTES));
-		let input = `${clientId} ${origin} ${opBrowserState} ${salt}`;
-		let hash = await sha256Hex(input);
-		return `${hash}.${salt}`;
-	}
-
-	/**
-	 * Mints the opaque per-browser value stored in the `op_browser_state` cookie.
-	 *
-	 * Lowercase hex, because the check-session iframe concatenates it into the
-	 * digest input verbatim and cookies already in flight carry that encoding.
-	 *
-	 * @returns 32 random bytes as hex.
-	 */
-	generateOpBrowserState(): string {
-		return Hex.encode(randomBytes(OP_BROWSER_STATE_BYTES));
 	}
 
 	/** The engine's share of the discovery document: what this instance can actually do. */
@@ -1402,21 +1336,6 @@ class CodeChallenge {
 
 		return success(timingSafeEqual(generatedChallenge.data, challenge));
 	}
-}
-
-/**
- * Lowercase hex SHA-256 of a string, the encoding both the gravatar URL and the
- * OIDC session state are already published with.
- *
- * @param message - Text to digest, read as UTF-8.
- * @returns The digest as 64 lowercase hex characters.
- * @throws {InternalServerError} If the runtime refuses the digest.
- */
-async function sha256Hex(message: string): Promise<string> {
-	let digest = await sha256(message);
-	if (isFailure(digest)) throw new InternalServerError(digest.error.message);
-
-	return Hex.encode(digest.data);
 }
 
 /**

@@ -63,7 +63,6 @@ describe("signing in with a passkey", () => {
 		let code = authorizationCode(response);
 
 		expect(code).not.toBeNull();
-		expect(response.headers.get("set-cookie")).toContain("op_browser_state=");
 		let tokens = await exchangeCode(app, fixtures, { code: code ?? "" });
 		expect(tokens.status).toBe(200);
 

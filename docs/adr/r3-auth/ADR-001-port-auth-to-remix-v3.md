@@ -506,7 +506,7 @@ The IdP's own browser session moves to `remix/middleware/session` + `@pkg/sessio
 
 **Consequence:** at cutover, everyone signed in to the IdP is signed out of the IdP once. Client app sessions are unaffected (they live in each client's own store), but a user whose client session expires next will be prompted to sign in instead of getting silent SSO. This is a one-time, user-visible event; it belongs in the cutover checklist.
 
-The `op_browser_state` cookie (OIDC Session Management) keeps its exact name, value derivation, and attributes (`Path=/; HttpOnly; SameSite=None; Secure; Max-Age=2592000`), since `/oidc/check-session` reads it from the browser.
+The `op_browser_state` cookie (OIDC Session Management) keeps its exact name, value derivation, and attributes (`Path=/; HttpOnly; SameSite=None; Secure; Max-Age=2592000`), since `/oidc/check-session` reads it from the browser. [ADR-006](./ADR-006-remove-session-management-iframe.md) later removed the cookie and the endpoint.
 
 ### 8. Rate Limiting
 

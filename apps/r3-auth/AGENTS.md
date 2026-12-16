@@ -22,7 +22,7 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   deliberately disagree.
 - MUST keep these paths exactly where they are: `/authorize`, `/oauth/token`,
   `/oauth/revoke`, `/oauth/introspect`, `/userinfo`, `/oidc/logout`,
-  `/oidc/check-session`, `/.well-known/jwks.json`,
+  `/.well-known/jwks.json`,
   `/.well-known/openid-configuration`, `/.well-known/oauth-authorization-server`,
   `/api/subjects/:subjectId`. Clients hardcode them instead of reading discovery.
 - MUST keep signing the ES256 key pair stored in R2 and publishing the matching JWKS with
@@ -55,9 +55,9 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
 - MUST keep the KV key shapes interchangeable across deployments: `authz-code:<code>`
   (10 min), `clients:<clientId>` and `clients:<clientId>:subjects:<subjectId>` (7 days).
   Own sessions live under `session:` and are this app's alone.
-- MUST keep the `op_browser_state` cookie's name, value derivation and attributes
-  (`Path=/; HttpOnly; SameSite=None; Secure; Max-Age=2592000`); `/oidc/check-session` reads
-  it in the browser.
+- MUST tell relying parties a session ended through back-channel and front-channel logout, never
+  through a Session Management iframe
+  ([ADR-006](../../docs/adr/r3-auth/ADR-006-remove-session-management-iframe.md)).
 
 ## Stack Rules
 
@@ -68,8 +68,7 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   a cold isolate imports only the controller a request reaches.
 - MUST render pages as `remix/component` JSX through `ctx.render(...)`, built from `@sdxc/ui`
   components with inline `css()` mixins from `@sdxc/u` for the gaps. No React, no Tailwind,
-  no HTML strings. The one documented exception is `/oidc/check-session`, whose body is a
-  script page defined by OIDC Session Management 1.0.
+  no HTML strings.
 - MUST use the Handle pattern for components and MUST NOT call a component as a plain
   function; MUST NOT pass `key=` to a `remix/component` or `@sdxc/ui` component.
 - MUST validate every external input with `remix/data-schema` through `@sdxc/validate`, in a

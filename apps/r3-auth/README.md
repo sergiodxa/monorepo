@@ -131,11 +131,10 @@ written inside the shared card in `app/emails/layout.tsx`.
   without a challenge still redeems without a verifier, so non-PKCE clients keep working.
 - **ES256 JWT signing** from a key pair stored in R2 and published at
   `/.well-known/jwks.json`.
-- **Single sign-on and session management**: each session has a public id, sent to relying
+- **Single sign-on**: each session has a public id, sent to relying
   parties as `sid`, and a refresh token stored only as its SHA-256 hash; the account area
-  lists and revokes sessions, and the `op_browser_state` cookie plus
-  `/oidc/check-session` implement OIDC Session Management 1.0. A refresh token redeems only
-  for the client it was issued to, and only once that client authenticates.
+  lists and revokes sessions. A refresh token redeems only for the client it was issued to,
+  and only once that client authenticates.
 - **RP-initiated, back-channel and front-channel logout** (OIDC Logout 1.0): logout tokens
   are dispatched to every other client with a back-channel URI, and front-channel URIs are
   rendered as hidden iframes.
@@ -187,7 +186,6 @@ discovery.
 | `/userinfo`                               | GET     | UserInfo claims for a bearer access token, gated by the granted scopes             |
 | `/oidc/logout`                            | GET     | RP-initiated logout with `id_token_hint` and `post_logout_redirect_uri`            |
 | `/oidc/logout`                            | POST    | The interactive sign-out button                                                    |
-| `/oidc/check-session`                     | GET     | The OIDC Session Management check-session iframe                                   |
 | `/.well-known/openid-configuration`       | GET     | OIDC discovery document                                                            |
 | `/.well-known/oauth-authorization-server` | GET     | The same document, per RFC 8414                                                    |
 | `/.well-known/jwks.json`                  | GET     | Public JSON Web Key Set                                                            |

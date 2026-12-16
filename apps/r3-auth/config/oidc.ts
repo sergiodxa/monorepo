@@ -106,5 +106,4 @@ export const WELL_KNOWN = {
 	backchannel_logout_session_supported: true,
 	frontchannel_logout_supported: true,
 	frontchannel_logout_session_supported: true,
-	check_session_iframe: new URL("/oidc/check-session", ISSUER_HOST),
 };

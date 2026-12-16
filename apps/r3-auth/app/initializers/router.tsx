@@ -243,10 +243,6 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/oidc/logout")),
 	);
 	router.map(
-		routes.oidc.checkSession,
-		lazy(() => import("~/app/http/controllers/oidc/check-session")),
-	);
-	router.map(
 		routes.account.profile,
 		lazy(() => import("~/app/http/controllers/account/profile")),
 	);
