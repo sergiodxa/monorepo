@@ -16,7 +16,8 @@ import { SettingsSection } from "@sdxc/ui/app";
 
 import type { EmailVerificationViewModel } from "~/app/http/view-models/email-verification";
 
-import { PAGE_TITLE_ID } from "~/resources/layouts/account";
+import FallbackImage from "~/resources/components/fallback-image";
+import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 
 namespace ProfileView {
 	export interface Props {
@@ -75,7 +76,7 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 						<SettingsSection.Row layout="inline-switch">
 							<SettingsSection.Media>
 								<Avatar size="lg">
-									<Avatar.Image src={avatar} alt="" />
+									<FallbackImage src={avatar} />
 									<Avatar.Fallback aria-hidden="true">
 										{displayName.slice(0, 2).toUpperCase()}
 									</Avatar.Fallback>

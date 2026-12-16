@@ -9,12 +9,12 @@
 
 import type { Handle } from "remix/component";
 
-import { CircleQuestionMarkIcon, MonitorIcon, SmartphoneIcon, TabletIcon } from "@sdxc/icons";
-import { Badge, Button, Confirm, HeadingScope, Logo } from "@sdxc/ui";
+import { Button, Confirm, HeadingScope } from "@sdxc/ui";
 import { Empty, SettingsSection } from "@sdxc/ui/app";
 
 import type { SessionRow } from "~/app/http/view-models/account-session";
 
+import { SessionItem } from "~/resources/components/session-item";
 import routes from "~/routes/web";
 
 /** `id` of the dialog confirming that every other session is revoked. */
@@ -22,17 +22,6 @@ const REVOKE_ALL_DIALOG_ID = "revoke-all-sessions";
 
 /** Prefix for each session's confirmation dialog id, completed with the session's public id. */
 const REVOKE_DIALOG_ID_PREFIX = "revoke-session-";
-
-/** Keeps the dot on the line it ends, so a wrapped list of facts starts each line with a fact. */
-const FACT_SEPARATOR = "\u00a0· ";
-
-/** The picture of each device class. */
-const DEVICE_ICONS = {
-	desktop: MonitorIcon,
-	mobile: SmartphoneIcon,
-	tablet: TabletIcon,
-	unknown: CircleQuestionMarkIcon,
-} satisfies Record<SessionRow["deviceType"], unknown>;
 
 namespace SessionsView {
 	/** Copy for one confirmation dialog. */
@@ -116,51 +105,32 @@ function RevokeDialog(
 	};
 }
 
-/** One session: its device, what is known about it, and the control that ends it. */
-function SessionItem(
+/** One session with the control that ends it. */
+function RevocableSession(
 	handle: Handle<{ session: SessionsView.Row; labels: SessionsView.Props["labels"] }>,
 ) {
 	return () => {
 		let { session, labels } = handle.props;
-		let DeviceIcon = DEVICE_ICONS[session.deviceType];
 		let dialogId = `${REVOKE_DIALOG_ID_PREFIX}${session.id}`;
 
 		return (
-			<SettingsSection.Row layout="action" role="listitem">
-				<SettingsSection.Media>
-					<Logo>
-						<Logo.Fallback>
-							<DeviceIcon size={18} role="img" aria-label={labels.device[session.deviceType]} />
-						</Logo.Fallback>
-					</Logo>
-				</SettingsSection.Media>
-				<SettingsSection.Label>
-					{session.name}{" "}
-					{session.isStale && (
-						<Badge color="neutral" variant="secondary">
-							{labels.stale}
-						</Badge>
-					)}
-				</SettingsSection.Label>
-				<SettingsSection.Help>{session.facts.join(FACT_SEPARATOR)}</SettingsSection.Help>
-				<SettingsSection.Control>
-					<Button
-						commandfor={dialogId}
-						command="show-modal"
-						color="neutral"
-						variant="outline"
-						size="sm"
-					>
-						{labels.revoke}
-					</Button>
-					<RevokeDialog
-						id={dialogId}
-						copy={session.confirmation}
-						intent="revoke"
-						sessionId={session.id}
-					/>
-				</SettingsSection.Control>
-			</SettingsSection.Row>
+			<SessionItem session={session} labels={labels}>
+				<Button
+					commandfor={dialogId}
+					command="show-modal"
+					color="neutral"
+					variant="outline"
+					size="sm"
+				>
+					{labels.revoke}
+				</Button>
+				<RevokeDialog
+					id={dialogId}
+					copy={session.confirmation}
+					intent="revoke"
+					sessionId={session.id}
+				/>
+			</SessionItem>
 		);
 	};
 }
@@ -186,7 +156,7 @@ export default function SessionsView(handle: Handle<SessionsView.Props>) {
 							<SettingsSection.Title>{labels.current}</SettingsSection.Title>
 						</SettingsSection.Header>
 						<SettingsSection.Card role="list">
-							<SessionItem session={current} labels={labels} />
+							<RevocableSession session={current} labels={labels} />
 						</SettingsSection.Card>
 					</SettingsSection>
 				)}
@@ -222,7 +192,7 @@ export default function SessionsView(handle: Handle<SessionsView.Props>) {
 					) : (
 						<SettingsSection.Card role="list">
 							{others.map((session) => (
-								<SessionItem key={session.id} session={session} labels={labels} />
+								<RevocableSession key={session.id} session={session} labels={labels} />
 							))}
 						</SettingsSection.Card>
 					)}

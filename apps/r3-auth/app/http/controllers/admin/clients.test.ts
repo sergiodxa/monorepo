@@ -115,7 +115,7 @@ describe("GET /admin/clients", () => {
 
 		let html = await (await get(routes.admin.clients.index.href())).text();
 
-		expect(html).toContain("No clients found");
+		expect(html).toContain("No clients yet");
 	});
 });
 
@@ -174,7 +174,7 @@ describe("/admin/clients/new", () => {
 		expect(client.redirect_uri).toBe(VALID_CLIENT.redirectUri);
 
 		expect(html).toContain(client.secret);
-		expect(html).toContain("Copy this secret now");
+		expect(html).toContain("Copy the secret now");
 
 		let detail = await (await get(routes.admin.client.index.href({ clientId: client.id }))).text();
 		expect(detail).not.toContain(client.secret);
@@ -275,8 +275,8 @@ describe("GET /admin/clients/:clientId", () => {
 		expect(response.status).toBe(200);
 		expect(html).toContain(fixtures.clientId);
 		expect(html).toContain("https://client.example.com/callback");
-		expect(html).toContain("Authorized Users");
-		expect(html).toContain("Hidden for security");
+		expect(html).toContain("Authorized users");
+		expect(html).toContain("Only shown when it is generated");
 		expect(html).not.toContain(fixtures.clientSecret);
 	});
 
@@ -517,6 +517,22 @@ describe("this server's own client", () => {
 			routes.admin.clientEdit.index.href({ clientId: AUTH_SERVER_CLIENT_ID }),
 		);
 		expect(html).not.toContain(`delete-client-${AUTH_SERVER_CLIENT_ID}`);
+	});
+
+	test("a deletion names the client it is about to remove", async () => {
+		let list = await (await get(routes.admin.clients.index.href())).text();
+		let detail = await (
+			await get(routes.admin.client.index.href({ clientId: fixtures.clientId }))
+		).text();
+
+		expect(list).toContain("Delete Client App?");
+		expect(detail).toContain("Delete Client App?");
+	});
+
+	test("the list marks its own row as read-only", async () => {
+		let html = await (await get(routes.admin.clients.index.href())).text();
+
+		expect(html.split("Read-only")).toHaveLength(2);
 	});
 
 	test("GET edit sends the admin back to its detail page", async () => {

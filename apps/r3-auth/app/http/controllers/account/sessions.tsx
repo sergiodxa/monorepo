@@ -20,7 +20,11 @@ import requireSubject from "~/app/http/middleware/require-subject";
 import { destroySession, getRefreshToken, unsetTokens } from "~/app/http/middleware/session";
 import { SessionsIntentSchema } from "~/app/http/validators/account";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
-import { toSessionRow } from "~/app/http/view-models/account-session";
+import {
+	describeSession,
+	sessionLabels,
+	toSessionRow,
+} from "~/app/http/view-models/account-session";
 import abilities from "~/app/policies/abilities";
 import AccountLayout from "~/resources/layouts/account";
 import SessionsView from "~/resources/views/account/sessions";
@@ -50,18 +54,13 @@ async function currentSessionId(ctx: AppContext): Promise<string | null> {
 /** Composes one session into the sentences its row and its confirmation show. */
 function toViewRow(ctx: AppContext, session: SessionRow) {
 	let t = ctx.intl.t;
-	let name = t("sessions.name", { browser: session.browser, os: session.os });
+	let { name, facts } = describeSession(ctx, session);
 
 	return {
 		id: session.id,
 		deviceType: session.deviceType,
 		name,
-		facts: [
-			session.clientName,
-			session.ip,
-			t("sessions.lastAccessed", { date: session.lastAccessed }),
-			t("sessions.expires", { date: session.expires }),
-		].filter((fact) => fact !== null),
+		facts,
 		isStale: session.isStale,
 		confirmation: {
 			title: t("sessions.confirm.revoke.title"),
@@ -105,13 +104,7 @@ async function sessionsPage(ctx: AppContext): Promise<Response> {
 						title: t("sessions.others.empty.title"),
 						description: t("sessions.others.empty.description"),
 					},
-					stale: t("sessions.stale"),
-					device: {
-						desktop: t("sessions.device.desktop"),
-						mobile: t("sessions.device.mobile"),
-						tablet: t("sessions.device.tablet"),
-						unknown: t("sessions.device.unknown"),
-					},
+					...sessionLabels(ctx),
 					revoke: t("sessions.actions.revoke"),
 					revokeAll: t("sessions.actions.revokeAll"),
 				}}

@@ -32,8 +32,7 @@ function chrome(ctx: AppContext, displayName: string, subjectId: string) {
 		documentTitle: ctx.intl.t("admin.subjects.edit.documentTitle", { name: displayName }),
 		heading: ctx.intl.t("admin.subjects.edit.title"),
 		section: "subjects",
-		breadcrumbs: [
-			{ label: ctx.intl.t("admin.nav.items.dashboard"), href: routes.admin.dashboard.href() },
+		parents: [
 			{ label: ctx.intl.t("admin.subjects.title"), href: routes.admin.subjects.href() },
 			{ label: displayName, href: routes.admin.subject.index.href({ subjectId }) },
 		],
@@ -43,8 +42,10 @@ function chrome(ctx: AppContext, displayName: string, subjectId: string) {
 /** Every string the edit page renders, resolved once per request. */
 function labels(ctx: AppContext) {
 	return {
-		title: ctx.intl.t("admin.subjects.edit.title"),
-		description: ctx.intl.t("admin.subjects.edit.description"),
+		sections: {
+			profile: ctx.intl.t("admin.subjects.sections.profile"),
+			access: ctx.intl.t("admin.subjects.sections.access"),
+		},
 		fields: {
 			displayName: {
 				label: ctx.intl.t("admin.subjects.form.displayName.label"),
@@ -58,10 +59,10 @@ function labels(ctx: AppContext) {
 				label: ctx.intl.t("admin.subjects.form.avatar.label"),
 				placeholder: ctx.intl.t("admin.subjects.form.avatar.placeholder"),
 			},
-			email: {
-				label: ctx.intl.t("admin.subjects.form.email.label"),
-				placeholder: ctx.intl.t("admin.subjects.form.email.placeholder"),
-			},
+		},
+		email: {
+			label: ctx.intl.t("admin.subjects.form.email.label"),
+			help: ctx.intl.t("admin.subjects.form.email.help"),
 		},
 		role: ctx.intl.t("admin.subjects.form.role.label"),
 		roles: {
@@ -69,9 +70,11 @@ function labels(ctx: AppContext) {
 			admin: ctx.intl.t("admin.subjects.roles.admin"),
 		},
 		emailVerified: ctx.intl.t("admin.subjects.form.emailVerified.label"),
-		submit: ctx.intl.t("admin.subjects.form.submit"),
-		cancel: ctx.intl.t("admin.subjects.form.cancel"),
-		invalid: ctx.intl.t("admin.subjects.form.invalid"),
+		form: {
+			submit: ctx.intl.t("admin.subjects.form.submit"),
+			cancel: ctx.intl.t("admin.subjects.form.cancel"),
+			invalid: ctx.intl.t("admin.subjects.form.invalid"),
+		},
 	};
 }
 

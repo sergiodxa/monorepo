@@ -35,10 +35,8 @@ export default createAction(routes.admin.subjects, {
 		let chrome = toChrome(ctx, {
 			documentTitle: ctx.intl.t("admin.subjects.documentTitle"),
 			heading: ctx.intl.t("admin.subjects.title"),
+			description: ctx.intl.t("admin.subjects.description"),
 			section: "subjects",
-			breadcrumbs: [
-				{ label: ctx.intl.t("admin.nav.items.dashboard"), href: routes.admin.dashboard.href() },
-			],
 		});
 
 		return ctx.render(
@@ -52,25 +50,21 @@ export default createAction(routes.admin.subjects, {
 					next: ctx.intl.t("admin.pagination.next"),
 				})}
 				labels={{
-					description: ctx.intl.t("admin.subjects.description"),
-					empty: ctx.intl.t("admin.subjects.empty"),
-					tableLabel: ctx.intl.t("admin.subjects.title"),
+					empty: {
+						title: ctx.intl.t("admin.subjects.empty.title"),
+						description: ctx.intl.t("admin.subjects.empty.description"),
+					},
 					columns: {
-						avatar: ctx.intl.t("admin.subjects.table.avatar"),
-						displayName: ctx.intl.t("admin.subjects.table.displayName"),
-						email: ctx.intl.t("admin.subjects.table.email"),
-						role: ctx.intl.t("admin.subjects.table.role"),
+						name: ctx.intl.t("admin.subjects.table.name"),
+						username: ctx.intl.t("admin.subjects.form.username.label"),
 						createdAt: ctx.intl.t("admin.subjects.table.createdAt"),
 						actions: ctx.intl.t("admin.subjects.table.actions"),
 					},
 					actions: {
-						view: ctx.intl.t("admin.subjects.actions.view"),
 						edit: ctx.intl.t("admin.subjects.actions.edit"),
+						more: ctx.intl.t("admin.subjects.actions.more"),
 					},
-					roles: {
-						user: ctx.intl.t("admin.subjects.roles.user"),
-						admin: ctx.intl.t("admin.subjects.roles.admin"),
-					},
+					admin: ctx.intl.t("admin.subjects.roles.admin"),
 				}}
 			/>,
 		);

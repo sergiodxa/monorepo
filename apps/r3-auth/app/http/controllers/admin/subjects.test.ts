@@ -100,7 +100,7 @@ describe("GET /admin/subjects", () => {
 	test("renders an empty state when the page holds nothing", async () => {
 		let html = await (await get(`${routes.admin.subjects.href()}?page=99`)).text();
 
-		expect(html).toContain("No users found");
+		expect(html).toContain("No users here");
 	});
 });
 
@@ -120,9 +120,9 @@ describe("GET /admin/subjects/:subjectId", () => {
 		expect(response.status).toBe(200);
 		expect(html).toContain("Jane Doe");
 		expect(html).toContain("jane@example.com");
-		expect(html).toContain("Active Sessions");
-		expect(html).toContain("Connected Accounts");
-		expect(html).toContain("github");
+		expect(html).toContain("Active sessions");
+		expect(html).toContain("Connected accounts");
+		expect(html).toContain("GitHub");
 		expect(html).toContain("MDQ6VXNlcjE=");
 	});
 

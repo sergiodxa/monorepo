@@ -18,7 +18,7 @@ test "GET /admin loads the dashboard for an admin subject" {
 	then {
 		eventually {
 			expect browser.heading "Dashboard"
-			expect browser.text "Total Users"
+			expect browser.text "People with an account"
 		}
 	}
 }
@@ -60,7 +60,7 @@ test "POST /admin/clients/new creates a client through the form" {
 	}
 	then {
 		eventually {
-			expect browser.text "Client created successfully"
+			expect browser.text "Client created"
 			expect browser.text "Spec Created Client"
 		}
 	}

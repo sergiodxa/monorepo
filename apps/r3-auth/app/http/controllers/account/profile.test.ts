@@ -60,6 +60,7 @@ describe("GET /account/profile", () => {
 		expect(html).toContain(routes.account.profileEdit.index.href());
 	});
 
+	/** JSON data blocks never execute, so the policy applies to every other inline script. */
 	test("admits every inline script by the nonce its Report-Only CSP names", async () => {
 		await signIn(app, fixtures);
 
@@ -67,7 +68,9 @@ describe("GET /account/profile", () => {
 		let html = await response.text();
 		let policy = response.headers.get("content-security-policy-report-only") ?? "";
 		let nonce = /'nonce-([^']+)'/.exec(policy)?.[1];
-		let inline = [...html.matchAll(/<script(?![^>]*\ssrc=)([^>]*)>/g)].map((match) => match[1]);
+		let inline = [...html.matchAll(/<script(?![^>]*\ssrc=)([^>]*)>/g)]
+			.map((match) => match[1])
+			.filter((attributes) => !attributes?.includes('type="application/json"'));
 
 		expect(nonce).toBeDefined();
 		expect(inline.length).toBeGreaterThan(0);

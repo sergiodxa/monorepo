@@ -1,6 +1,7 @@
 /**
- * One relying party's registration, read-only: its identity, both logout channels, how
- * many subjects have authorized it, and the two actions that change it.
+ * One relying party's registration, read-only: what an app is configured with, the addresses
+ * this server sends people to, how it hears about a sign-out, and the deletion kept apart
+ * from all of it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,24 +10,19 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle } from "remix/component";
 
-import { fg } from "@sdxc/u/color";
-import { raw } from "@sdxc/u/general";
-import { flex, flexCol, gap, grid, gridTemplate } from "@sdxc/u/layout";
-import { at } from "@sdxc/u/responsive";
-import { font, overflowWrap } from "@sdxc/u/typography";
-import { Badge, Card, Label, LinkButton, Text } from "@sdxc/ui";
+import { Badge, LinkButton } from "@sdxc/ui";
+import { DangerZone, SettingsSection } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
 
 import AdminLayout from "~/resources/layouts/admin";
-import ConfirmAction from "~/resources/views/admin/confirm-action";
+import { ConfirmDialog } from "~/resources/views/admin/confirm-dialog";
+import Facts, { Fact } from "~/resources/views/admin/facts";
 
 namespace ClientDetailView {
 	export interface Labels {
+		sections: { registration: string; addresses: string; notifications: string };
 		id: string;
-		name: string;
-		description: string;
-		noDescription: string;
 		secret: string;
 		secretHidden: string;
 		redirectUri: string;
@@ -38,8 +34,9 @@ namespace ClientDetailView {
 		authorizedUsers: string;
 		createdAt: string;
 		edit: string;
-		delete: string;
-		confirm: { title: string; description: string; confirm: string; cancel: string };
+		copy: { label: string; copied: string };
+		danger: { title: string; action: string; description: string };
+		confirm: ConfirmDialog.Copy;
 	}
 
 	export interface Props {
@@ -48,121 +45,105 @@ namespace ClientDetailView {
 		assets: DocumentAssets;
 		labels: Labels;
 		client: AdminView.ClientDetail;
-		/** How many subjects have consented to this client. */
-		authorizedUsers: number;
+		/** How many people have consented to this client, formatted for the reader. */
+		authorizedUsers: string;
 		editHref: string;
 		actions: AdminView.ClientActions;
 	}
-}
-
-/** One labelled read-only value, optionally spanning both columns of the detail grid. */
-function Field(
-	handle: Handle<{ label: string; value: string; mono?: boolean; wide?: boolean; muted?: boolean }>,
-) {
-	return () => {
-		let { label, value, mono, wide, muted } = handle.props;
-
-		return (
-			<div
-				mix={[
-					flex(),
-					flexCol(),
-					gap(1),
-					wide ? at("sm", raw({ gridColumn: "span 2" })) : undefined,
-				]}
-			>
-				<Label>{label}</Label>
-				<Text
-					mix={[
-						mono ? font("mono") : undefined,
-						muted ? fg("neutral.muted") : undefined,
-						overflowWrap("anywhere"),
-					]}
-				>
-					{value}
-				</Text>
-			</div>
-		);
-	};
 }
 
 /** Renders a client's full registration with the edit and delete actions the viewer may take. */
 export default function ClientDetailView(handle: Handle<ClientDetailView.Props>) {
 	return () => {
 		let { chrome, assets, labels, client, authorizedUsers, editHref, actions } = handle.props;
+		let { sections, danger } = labels;
+		let dialogId = `delete-client-${client.id}`;
 
 		return (
-			<AdminLayout chrome={chrome} assets={assets}>
-				<Card>
-					<Card.Header>
-						<Card.Title>{client.name}</Card.Title>
-					</Card.Header>
+			<AdminLayout
+				chrome={chrome}
+				assets={assets}
+				actions={
+					actions.update && (
+						<LinkButton href={editHref} color="neutral" variant="outline" size="sm">
+							{labels.edit}
+						</LinkButton>
+					)
+				}
+			>
+				<SettingsSection save="none">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{sections.registration}</SettingsSection.Title>
+					</SettingsSection.Header>
+					<SettingsSection.Card>
+						<Facts>
+							<Fact label={labels.id} value={client.id} copy={labels.copy} mono />
+							<Fact label={labels.secret} value={null} empty={labels.secretHidden} />
+							<Fact label={labels.authorizedUsers} value={authorizedUsers} />
+							<Fact label={labels.createdAt} value={client.createdAt} />
+						</Facts>
+					</SettingsSection.Card>
+				</SettingsSection>
 
-					<Card.Content
-						mix={[grid(), gap(4), at("sm", gridTemplate({ columns: "repeat(2, minmax(0, 1fr))" }))]}
-					>
-						<Field label={labels.id} value={client.id} mono />
-						<Field label={labels.name} value={client.name} />
+				<SettingsSection save="none">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{sections.addresses}</SettingsSection.Title>
+					</SettingsSection.Header>
+					<SettingsSection.Card>
+						<Facts>
+							<Fact label={labels.redirectUri} value={client.redirectUri} mono />
+							<Fact label={labels.logoutUri} value={client.logoutUri} mono />
+						</Facts>
+					</SettingsSection.Card>
+				</SettingsSection>
 
-						<Field
-							label={labels.description}
-							value={client.description ?? labels.noDescription}
-							muted={!client.description}
-							wide
-						/>
+				<SettingsSection save="none">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{sections.notifications}</SettingsSection.Title>
+					</SettingsSection.Header>
+					<SettingsSection.Card>
+						<Facts>
+							<Fact
+								label={labels.backchannelLogoutUri}
+								value={client.backchannelLogoutUri}
+								empty={labels.notSet}
+								mono
+							>
+								{client.backchannelLogoutSessionRequired && (
+									<Badge color="neutral" variant="secondary">
+										{labels.sessionRequired}
+									</Badge>
+								)}
+							</Fact>
+							<Fact
+								label={labels.frontchannelLogoutUri}
+								value={client.frontchannelLogoutUri}
+								empty={labels.notSet}
+								mono
+							>
+								{client.frontchannelLogoutSessionRequired && (
+									<Badge color="neutral" variant="secondary">
+										{labels.sessionRequired}
+									</Badge>
+								)}
+							</Fact>
+						</Facts>
+					</SettingsSection.Card>
+				</SettingsSection>
 
-						<Field label={labels.secret} value={labels.secretHidden} muted />
-
-						<div mix={[flex(), flexCol(), gap(1)]}>
-							<Label>{labels.authorizedUsers}</Label>
-							<Text>{String(authorizedUsers)}</Text>
-						</div>
-
-						<Field label={labels.createdAt} value={client.createdAt} />
-
-						<Field label={labels.redirectUri} value={client.redirectUri} mono wide />
-						<Field label={labels.logoutUri} value={client.logoutUri} mono wide />
-
-						<div mix={[flex(), flexCol(), gap(1)]}>
-							<Label>{labels.backchannelLogoutUri}</Label>
-							<Text mix={[overflowWrap("anywhere")]}>
-								{client.backchannelLogoutUri ?? labels.notSet}
-							</Text>
-							{client.backchannelLogoutSessionRequired && (
-								<div>
-									<Badge color="brand">{labels.sessionRequired}</Badge>
-								</div>
-							)}
-						</div>
-
-						<div mix={[flex(), flexCol(), gap(1)]}>
-							<Label>{labels.frontchannelLogoutUri}</Label>
-							<Text mix={[overflowWrap("anywhere")]}>
-								{client.frontchannelLogoutUri ?? labels.notSet}
-							</Text>
-							{client.frontchannelLogoutSessionRequired && (
-								<div>
-									<Badge color="brand">{labels.sessionRequired}</Badge>
-								</div>
-							)}
-						</div>
-					</Card.Content>
-
-					<Card.Footer mix={[flex(), gap(2)]}>
-						{actions.update && <LinkButton href={editHref}>{labels.edit}</LinkButton>}
-						{actions.delete && (
-							<ConfirmAction
-								id={`delete-client-${client.id}`}
-								trigger={labels.delete}
-								title={labels.confirm.title}
-								description={labels.confirm.description}
-								confirmLabel={labels.confirm.confirm}
-								cancelLabel={labels.confirm.cancel}
-								fields={{ intent: "delete" }}
-							/>
-						)}
-					</Card.Footer>
-				</Card>
+				{actions.delete && (
+					<DangerZone>
+						<DangerZone.Title>{danger.title}</DangerZone.Title>
+						<DangerZone.Card>
+							<DangerZone.Action actionPlacement="end">
+								<DangerZone.ActionTitle>{danger.action}</DangerZone.ActionTitle>
+								<DangerZone.ActionDescription>{danger.description}</DangerZone.ActionDescription>
+								<DangerZone.Trigger commandfor={dialogId}>{danger.action}</DangerZone.Trigger>
+								<ConfirmDialog id={dialogId} copy={labels.confirm} fields={{ intent: "delete" }} />
+							</DangerZone.Action>
+						</DangerZone.Card>
+					</DangerZone>
+				)}
 			</AdminLayout>
 		);
 	};

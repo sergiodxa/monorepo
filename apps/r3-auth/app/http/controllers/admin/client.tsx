@@ -18,7 +18,7 @@ import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
 import requireClientAbility from "~/app/http/middleware/require-client-ability";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { ClientIntentSchema } from "~/app/http/validators/admin";
-import { toChrome, toClientDetail } from "~/app/http/view-models/admin";
+import { toChrome, toClientDetail, toDeleteClientCopy } from "~/app/http/view-models/admin";
 import abilities from "~/app/policies/abilities";
 import ClientDetailView from "~/resources/views/admin/client-detail";
 import routes from "~/routes/web";
@@ -44,12 +44,9 @@ export default createController(routes.admin.client, {
 			let chrome = toChrome(ctx, {
 				documentTitle: client.name,
 				heading: client.name,
+				description: client.description ?? undefined,
 				section: "clients",
-				breadcrumbs: [
-					{
-						label: ctx.intl.t("admin.nav.items.dashboard"),
-						href: routes.admin.dashboard.href(),
-					},
+				parents: [
 					{ label: ctx.intl.t("admin.clients.title"), href: routes.admin.clients.index.href() },
 				],
 			});
@@ -59,32 +56,37 @@ export default createController(routes.admin.client, {
 					assets={ctx.assets}
 					chrome={chrome}
 					client={toClientDetail(client, ctx.locale)}
-					authorizedUsers={authorizedUsers}
+					authorizedUsers={new Intl.NumberFormat(ctx.locale).format(authorizedUsers)}
 					editHref={routes.admin.clientEdit.index.href({ clientId })}
 					actions={ctx.access.decide(abilities.admin.client, { client })}
 					labels={{
+						sections: {
+							registration: ctx.intl.t("admin.clients.sections.registration"),
+							addresses: ctx.intl.t("admin.clients.sections.addresses"),
+							notifications: ctx.intl.t("admin.clients.sections.notifications"),
+						},
 						id: ctx.intl.t("admin.clients.detail.id"),
-						name: ctx.intl.t("admin.clients.detail.name"),
-						description: ctx.intl.t("admin.clients.detail.description"),
-						noDescription: ctx.intl.t("admin.clients.detail.noDescription"),
 						secret: ctx.intl.t("admin.clients.detail.secret"),
 						secretHidden: ctx.intl.t("admin.clients.detail.secretHidden"),
-						redirectUri: ctx.intl.t("admin.clients.detail.redirectUri"),
-						logoutUri: ctx.intl.t("admin.clients.detail.logoutUri"),
-						backchannelLogoutUri: ctx.intl.t("admin.clients.detail.backchannelLogoutUri"),
-						frontchannelLogoutUri: ctx.intl.t("admin.clients.detail.frontchannelLogoutUri"),
+						redirectUri: ctx.intl.t("admin.clients.form.redirectUri.label"),
+						logoutUri: ctx.intl.t("admin.clients.form.logoutUri.label"),
+						backchannelLogoutUri: ctx.intl.t("admin.clients.form.backchannelLogoutUri.label"),
+						frontchannelLogoutUri: ctx.intl.t("admin.clients.form.frontchannelLogoutUri.label"),
 						sessionRequired: ctx.intl.t("admin.clients.detail.sessionRequired"),
 						notSet: ctx.intl.t("admin.clients.detail.notSet"),
 						authorizedUsers: ctx.intl.t("admin.clients.detail.authorizedUsers"),
-						createdAt: ctx.intl.t("admin.clients.detail.createdAt"),
+						createdAt: ctx.intl.t("admin.clients.table.createdAt"),
 						edit: ctx.intl.t("admin.clients.actions.edit"),
-						delete: ctx.intl.t("admin.clients.actions.delete"),
-						confirm: {
-							title: ctx.intl.t("admin.clients.delete.title"),
-							description: ctx.intl.t("admin.clients.delete.confirm"),
-							confirm: ctx.intl.t("admin.clients.actions.delete"),
-							cancel: ctx.intl.t("admin.clients.delete.cancel"),
+						copy: {
+							label: ctx.intl.t("admin.clients.actions.copy"),
+							copied: ctx.intl.t("admin.clients.actions.copied"),
 						},
+						danger: {
+							title: ctx.intl.t("admin.danger"),
+							action: ctx.intl.t("admin.clients.delete.action"),
+							description: ctx.intl.t("admin.clients.delete.description"),
+						},
+						confirm: toDeleteClientCopy(ctx, client.name),
 					}}
 				/>,
 			);

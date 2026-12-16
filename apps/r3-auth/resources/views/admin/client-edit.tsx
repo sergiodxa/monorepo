@@ -1,56 +1,40 @@
 /**
- * The client edit form, including both logout channels and their `session_required`
- * switches, plus the opt-in that rotates the secret.
+ * The client edit form: the registration fields, both ways the app can hear about a sign-out,
+ * and the opt-in that replaces the secret, followed by the new secret's one-time reveal.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { DocumentAssets } from "@sdxc/assets-middleware";
+import type { Form } from "@sdxc/ui";
 import type { Handle } from "remix/component";
 
-import { flex, flexCol, gap } from "@sdxc/u/layout";
-import { mbs, p } from "@sdxc/u/size";
-import { font } from "@sdxc/u/typography";
-import { Alert, Button, Card, Checkbox, Form, Label, LinkButton, Text, TextField } from "@sdxc/ui";
+import { SettingsSection } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
+import type { ClientFormLabels } from "~/app/http/view-models/client-form";
 
-import ClientDescriptionField from "~/resources/components/client-description-field";
-import CopyButton from "~/resources/components/copy-button";
 import AdminLayout from "~/resources/layouts/admin";
+import { AdminForm, CheckboxRow } from "~/resources/views/admin/admin-form";
+import { ClientFields, UrlRow } from "~/resources/views/admin/client-fields";
+import SecretReveal from "~/resources/views/admin/secret-reveal";
 
 namespace ClientEditView {
-	/** A field's caption and the hint shown while it is empty. */
-	export interface Field {
-		label: string;
-		placeholder: string;
-	}
-
-	export interface Labels {
+	/** A section's heading and the sentence under it. */
+	export interface Section {
 		title: string;
 		description: string;
-		fields: {
-			name: Field;
-			description: Field;
-			logoUrl: Field;
-			redirectUri: Field;
-			logoutUri: Field;
-			backchannelLogoutUri: Field;
-			frontchannelLogoutUri: Field;
+	}
+
+	export interface Labels extends ClientFormLabels {
+		notifications: Section & {
+			backchannelLogoutUri: ClientFields.Field;
+			backchannelSessionRequired: string;
+			frontchannelLogoutUri: ClientFields.Field;
+			frontchannelSessionRequired: string;
 		};
-		backchannelSessionRequired: string;
-		frontchannelSessionRequired: string;
-		regenerateSecret: string;
-		submit: string;
-		cancel: string;
-		invalid: string;
-		secretRegenerated: string;
-		secretWarning: string;
-		secret: string;
-		view: string;
-		copy: string;
-		copied: string;
+		secret: Section & { regenerate: string };
 	}
 
 	export interface Props {
@@ -65,159 +49,79 @@ namespace ClientEditView {
 		newSecret?: string;
 		/** Whether the rotation box starts ticked, as a refused submission left it. */
 		regenerateSecret?: boolean;
-		/**
-		 * Validation failures from the previous submission. `Form` routes each one to the
-		 * field its path names, so a field needs no message threaded to it by hand.
-		 */
+		/** Why the previous submission was refused. */
 		issues?: Form.Issue[];
 	}
 }
 
-/**
- * Renders the client edit form, or the rotated secret's one-time reveal. The
- * session-required checkboxes reflect the stored "true"/"false" string columns.
- */
+/** Renders the client edit form, or the replaced secret's one-time reveal. */
 export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 	return () => {
 		let { chrome, assets, labels, client, detailHref, newSecret, issues, regenerateSecret } =
 			handle.props;
+		let { notifications, secret } = labels;
 
 		if (newSecret) {
 			return (
 				<AdminLayout chrome={chrome} assets={assets}>
-					<Alert color="warning">
-						<Alert.Content>
-							<Alert.Title>{labels.secretRegenerated}</Alert.Title>
-							<Alert.Description>{labels.secretWarning}</Alert.Description>
-						</Alert.Content>
-					</Alert>
-
-					<Card mix={[mbs(6)]}>
-						<Card.Header>
-							<Card.Title>{client.name}</Card.Title>
-						</Card.Header>
-						<Card.Content mix={[flex(), flexCol(), gap(1)]}>
-							<Label>{labels.secret}</Label>
-							<div mix={[flex(), gap(2)]}>
-								<Text mix={[font("mono"), p(2)]}>{newSecret}</Text>
-								<CopyButton value={newSecret} label={labels.copy} copiedLabel={labels.copied} />
-							</div>
-						</Card.Content>
-						<Card.Footer>
-							<LinkButton href={detailHref}>{labels.view}</LinkButton>
-						</Card.Footer>
-					</Card>
+					<SecretReveal
+						labels={labels.reveal}
+						clientId={client.id}
+						secret={newSecret}
+						href={detailHref}
+					/>
 				</AdminLayout>
 			);
 		}
 
 		return (
 			<AdminLayout chrome={chrome} assets={assets}>
-				<Card>
-					<Card.Header>
-						<Card.Title>{labels.title}</Card.Title>
-						<Card.Description>{labels.description}</Card.Description>
-					</Card.Header>
+				<AdminForm labels={labels.form} cancelHref={detailHref} issues={issues}>
+					<ClientFields labels={labels} values={client} />
 
-					<Form method="post" issues={issues} data-rmx-document="">
-						<Card.Content mix={[flex(), flexCol(), gap(4)]}>
-							{issues && issues.length > 0 && (
-								<Alert color="danger">
-									<Alert.Content>
-										<Alert.Title>{labels.invalid}</Alert.Title>
-									</Alert.Content>
-								</Alert>
-							)}
-
-							<TextField
-								name="name"
-								required
-								defaultValue={client.name}
-								placeholder={labels.fields.name.placeholder}
-							>
-								<TextField.Label>{labels.fields.name.label}</TextField.Label>
-							</TextField>
-
-							<ClientDescriptionField
-								label={labels.fields.description.label}
-								placeholder={labels.fields.description.placeholder}
-								defaultValue={client.description ?? undefined}
-							/>
-
-							<TextField
-								type="url"
-								name="logoUrl"
-								defaultValue={client.logoUrl ?? ""}
-								placeholder={labels.fields.logoUrl.placeholder}
-							>
-								<TextField.Label>{labels.fields.logoUrl.label}</TextField.Label>
-							</TextField>
-
-							<TextField
-								type="url"
-								name="redirectUri"
-								required
-								defaultValue={client.redirectUri}
-								placeholder={labels.fields.redirectUri.placeholder}
-							>
-								<TextField.Label>{labels.fields.redirectUri.label}</TextField.Label>
-							</TextField>
-
-							<TextField
-								type="url"
-								name="logoutUri"
-								required
-								defaultValue={client.logoutUri}
-								placeholder={labels.fields.logoutUri.placeholder}
-							>
-								<TextField.Label>{labels.fields.logoutUri.label}</TextField.Label>
-							</TextField>
-
-							<TextField
-								type="url"
+					<SettingsSection save="none">
+						<SettingsSection.Header>
+							<SettingsSection.Title>{notifications.title}</SettingsSection.Title>
+							<SettingsSection.Description>{notifications.description}</SettingsSection.Description>
+						</SettingsSection.Header>
+						<SettingsSection.Card>
+							<UrlRow
 								name="backchannelLogoutUri"
-								defaultValue={client.backchannelLogoutUri ?? ""}
-								placeholder={labels.fields.backchannelLogoutUri.placeholder}
-							>
-								<TextField.Label>{labels.fields.backchannelLogoutUri.label}</TextField.Label>
-							</TextField>
-
-							<Checkbox
+								field={notifications.backchannelLogoutUri}
+								value={client.backchannelLogoutUri}
+							/>
+							<CheckboxRow
 								name="backchannelLogoutSessionRequired"
-								defaultChecked={client.backchannelLogoutSessionRequired}
+								checked={client.backchannelLogoutSessionRequired}
 							>
-								{labels.backchannelSessionRequired}
-							</Checkbox>
-
-							<TextField
-								type="url"
+								{notifications.backchannelSessionRequired}
+							</CheckboxRow>
+							<UrlRow
 								name="frontchannelLogoutUri"
-								defaultValue={client.frontchannelLogoutUri ?? ""}
-								placeholder={labels.fields.frontchannelLogoutUri.placeholder}
-							>
-								<TextField.Label>{labels.fields.frontchannelLogoutUri.label}</TextField.Label>
-							</TextField>
-
-							<Checkbox
+								field={notifications.frontchannelLogoutUri}
+								value={client.frontchannelLogoutUri}
+							/>
+							<CheckboxRow
 								name="frontchannelLogoutSessionRequired"
-								defaultChecked={client.frontchannelLogoutSessionRequired}
+								checked={client.frontchannelLogoutSessionRequired}
 							>
-								{labels.frontchannelSessionRequired}
-							</Checkbox>
+								{notifications.frontchannelSessionRequired}
+							</CheckboxRow>
+						</SettingsSection.Card>
+					</SettingsSection>
 
-							<Checkbox name="regenerateSecret" defaultChecked={regenerateSecret}>
-								{labels.regenerateSecret}
-							</Checkbox>
-						</Card.Content>
-
-						<Card.Footer mix={[flex(), gap(2)]}>
-							<Button type="submit">{labels.submit}</Button>
-							<LinkButton href={detailHref} color="neutral" variant="ghost">
-								{labels.cancel}
-							</LinkButton>
-						</Card.Footer>
-					</Form>
-				</Card>
+					<SettingsSection save="none">
+						<SettingsSection.Header>
+							<SettingsSection.Title>{secret.title}</SettingsSection.Title>
+							<SettingsSection.Description>{secret.description}</SettingsSection.Description>
+						</SettingsSection.Header>
+						<SettingsSection.Card>
+							<CheckboxRow name="regenerateSecret" checked={regenerateSecret}>
+								{secret.regenerate}
+							</CheckboxRow>
+						</SettingsSection.Card>
+					</SettingsSection>
+				</AdminForm>
 			</AdminLayout>
 		);
 	};

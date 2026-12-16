@@ -45,9 +45,9 @@ describe("GET /admin", () => {
 		let html = await response.text();
 
 		expect(response.status).toBe(200);
-		expect(html).toContain("Total Clients");
-		expect(html).toContain("Total Users");
-		expect(html).toContain("Active Sessions");
+		expect(html).toContain("Apps people can sign in to");
+		expect(html).toContain("People with an account");
+		expect(html).toContain("Active sessions");
 		expect(html).toContain(">1<");
 	});
 
@@ -76,6 +76,14 @@ describe("GET /admin", () => {
 		let html = await (await get(routes.admin.dashboard.href())).text();
 
 		expect(html).toContain(">2<");
+	});
+
+	test("leads back to the admin's own account", async () => {
+		await signInAsAdmin();
+
+		let html = await (await get(routes.admin.dashboard.href())).text();
+
+		expect(html).toContain(`href="${routes.account.profile.href()}"`);
 	});
 
 	test("carries the admin navigation and the current-section marker", async () => {

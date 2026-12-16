@@ -20,6 +20,7 @@ import {
 	readPageNumber,
 	toChrome,
 	toClientRow,
+	toDeleteClientCopy,
 	toPagination,
 } from "~/app/http/view-models/admin";
 import abilities from "~/app/policies/abilities";
@@ -41,13 +42,8 @@ export default createController(routes.admin.clients, {
 			let chrome = toChrome(ctx, {
 				documentTitle: ctx.intl.t("admin.clients.documentTitle"),
 				heading: ctx.intl.t("admin.clients.title"),
+				description: ctx.intl.t("admin.clients.description"),
 				section: "clients",
-				breadcrumbs: [
-					{
-						label: ctx.intl.t("admin.nav.items.dashboard"),
-						href: routes.admin.dashboard.href(),
-					},
-				],
 			});
 
 			return ctx.render(
@@ -55,35 +51,35 @@ export default createController(routes.admin.clients, {
 					assets={ctx.assets}
 					chrome={chrome}
 					createHref={routes.admin.clientNew.index.href()}
-					clients={clients.map((client) =>
-						toClientRow(client, ctx.locale, ctx.access.decide(abilities.admin.client, { client })),
-					)}
+					clients={clients.map((client) => ({
+						...toClientRow(
+							client,
+							ctx.locale,
+							ctx.access.decide(abilities.admin.client, { client }),
+						),
+						confirmation: toDeleteClientCopy(ctx, client.name),
+					}))}
 					pagination={toPagination(ctx.url, page, totalCount, {
 						label: ctx.intl.t("admin.pagination.label"),
 						previous: ctx.intl.t("admin.pagination.previous"),
 						next: ctx.intl.t("admin.pagination.next"),
 					})}
 					labels={{
-						description: ctx.intl.t("admin.clients.description"),
-						empty: ctx.intl.t("admin.clients.empty"),
+						empty: {
+							title: ctx.intl.t("admin.clients.empty.title"),
+							description: ctx.intl.t("admin.clients.empty.description"),
+						},
 						create: ctx.intl.t("admin.clients.actions.create"),
-						tableLabel: ctx.intl.t("admin.clients.title"),
+						readOnly: ctx.intl.t("admin.clients.readOnly"),
 						columns: {
 							name: ctx.intl.t("admin.clients.table.name"),
-							redirectUri: ctx.intl.t("admin.clients.table.redirectUri"),
 							createdAt: ctx.intl.t("admin.clients.table.createdAt"),
 							actions: ctx.intl.t("admin.clients.table.actions"),
 						},
 						actions: {
-							view: ctx.intl.t("admin.clients.actions.view"),
 							edit: ctx.intl.t("admin.clients.actions.edit"),
 							delete: ctx.intl.t("admin.clients.actions.delete"),
-						},
-						confirm: {
-							title: ctx.intl.t("admin.clients.delete.title"),
-							description: ctx.intl.t("admin.clients.delete.confirm"),
-							confirm: ctx.intl.t("admin.clients.actions.delete"),
-							cancel: ctx.intl.t("admin.clients.delete.cancel"),
+							more: ctx.intl.t("admin.clients.actions.more"),
 						},
 					}}
 				/>,

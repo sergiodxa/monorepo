@@ -31,7 +31,7 @@ export default function ClientDescriptionField(handle: Handle<ClientDescriptionF
 		let issue = handle.context.get(Form)?.getIssues("description")[0];
 
 		return (
-			<div mix={[flex(), flexCol(), gap(1)]}>
+			<div mix={[flex(), flexCol(), gap(1.5)]}>
 				<Label htmlFor="client-description">{label}</Label>
 				<TextArea
 					id="client-description"

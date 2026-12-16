@@ -18,11 +18,11 @@ import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { SubjectIntentSchema } from "~/app/http/validators/admin";
 import {
-	toChrome,
-	toConnectionRow,
+	describeSession,
+	sessionLabels,
 	toSessionRow,
-	toSubjectDetail,
-} from "~/app/http/view-models/admin";
+} from "~/app/http/view-models/account-session";
+import { toChrome, toConnectionRow, toSubjectDetail } from "~/app/http/view-models/admin";
 import SubjectDetailView from "~/resources/views/admin/subject-detail";
 import routes from "~/routes/web";
 
@@ -50,22 +50,14 @@ export default createController(routes.admin.subject, {
 				connections: { count: connections.length },
 			});
 
-			let unknown = ctx.intl.t("admin.subjects.sessions.unknownDevice");
+			let t = ctx.intl.t;
+			let cancel = t("admin.cancel");
 
 			let chrome = toChrome(ctx, {
 				documentTitle: subject.display_name,
 				heading: subject.display_name,
 				section: "subjects",
-				breadcrumbs: [
-					{
-						label: ctx.intl.t("admin.nav.items.dashboard"),
-						href: routes.admin.dashboard.href(),
-					},
-					{
-						label: ctx.intl.t("admin.subjects.title"),
-						href: routes.admin.subjects.href(),
-					},
-				],
+				parents: [{ label: t("admin.subjects.title"), href: routes.admin.subjects.href() }],
 			});
 
 			return ctx.render(
@@ -73,59 +65,83 @@ export default createController(routes.admin.subject, {
 					assets={ctx.assets}
 					chrome={chrome}
 					subject={toSubjectDetail(subject, ctx.locale)}
-					sessions={sessions.map((session) => toSessionRow(session, unknown, ctx.locale))}
-					connections={connections.map((connection) => toConnectionRow(connection, ctx.locale))}
+					sessions={sessions.map((session) => {
+						let row = toSessionRow(session, null, ctx.locale);
+						let { name, facts } = describeSession(ctx, row);
+
+						return {
+							id: row.id,
+							deviceType: row.deviceType,
+							isStale: row.isStale,
+							name,
+							facts,
+							confirmation: {
+								title: t("admin.subjects.sessions.confirm.revoke.title"),
+								description: t("admin.subjects.sessions.confirm.revoke.description", {
+									device: name,
+								}),
+								confirm: t("admin.subjects.sessions.confirm.revoke.confirm"),
+								cancel,
+							},
+						};
+					})}
+					connections={connections.map((connection) => {
+						let row = toConnectionRow(connection, ctx.locale);
+
+						return {
+							id: row.id,
+							provider: row.provider,
+							facts: [
+								t("admin.subjects.connections.externalId", { id: row.externalId }),
+								t("admin.subjects.connections.linkedAt", { date: row.createdAt }),
+							],
+						};
+					})}
 					editHref={routes.admin.subjectEdit.index.href({ subjectId })}
 					labels={{
-						detail: {
-							id: ctx.intl.t("admin.subjects.detail.id"),
-							email: ctx.intl.t("admin.subjects.detail.email"),
-							role: ctx.intl.t("admin.subjects.detail.role"),
-							emailVerifiedAt: ctx.intl.t("admin.subjects.detail.emailVerifiedAt"),
-							notVerified: ctx.intl.t("admin.subjects.detail.notVerified"),
-							createdAt: ctx.intl.t("admin.subjects.detail.createdAt"),
-						},
-						roles: {
-							user: ctx.intl.t("admin.subjects.roles.user"),
-							admin: ctx.intl.t("admin.subjects.roles.admin"),
-						},
-						edit: ctx.intl.t("admin.subjects.actions.edit"),
-						delete: ctx.intl.t("admin.subjects.actions.delete"),
-						deleteConfirm: {
-							title: ctx.intl.t("admin.subjects.delete.title"),
-							description: ctx.intl.t("admin.subjects.delete.confirm"),
-							confirm: ctx.intl.t("admin.subjects.actions.delete"),
-							cancel: ctx.intl.t("admin.subjects.sessions.confirm.cancel"),
+						id: t("admin.subjects.detail.id"),
+						emailVerifiedAt: t("admin.subjects.detail.emailVerifiedAt"),
+						notVerified: t("admin.subjects.detail.notVerified"),
+						createdAt: t("admin.subjects.table.createdAt"),
+						admin: t("admin.subjects.roles.admin"),
+						edit: t("admin.subjects.actions.edit"),
+						copy: {
+							label: t("admin.clients.actions.copy"),
+							copied: t("admin.clients.actions.copied"),
 						},
 						sessions: {
-							title: ctx.intl.t("admin.subjects.sessions.title"),
-							description: ctx.intl.t("admin.subjects.sessions.description"),
-							empty: ctx.intl.t("admin.subjects.sessions.empty"),
-							lastAccessed: ctx.intl.t("admin.subjects.sessions.lastAccessedLabel"),
-							expires: ctx.intl.t("admin.subjects.sessions.expiresLabel"),
-							active: ctx.intl.t("admin.subjects.sessions.status.active"),
-							stale: ctx.intl.t("admin.subjects.sessions.status.stale"),
-							revoke: ctx.intl.t("admin.subjects.sessions.actions.revoke"),
-							revokeAll: ctx.intl.t("admin.subjects.sessions.actions.revokeAll"),
-							revokeConfirm: {
-								title: ctx.intl.t("admin.subjects.sessions.confirm.revoke.title"),
-								description: ctx.intl.t("admin.subjects.sessions.confirm.revoke.description"),
-								confirm: ctx.intl.t("admin.subjects.sessions.confirm.revoke.confirm"),
-								cancel: ctx.intl.t("admin.subjects.sessions.confirm.cancel"),
+							...sessionLabels(ctx),
+							title: t("admin.subjects.sessions.title"),
+							empty: {
+								title: t("admin.subjects.sessions.empty.title"),
+								description: t("admin.subjects.sessions.empty.description"),
 							},
+							revoke: t("admin.subjects.sessions.actions.revoke"),
+							revokeAll: t("admin.subjects.sessions.actions.revokeAll"),
 							revokeAllConfirm: {
-								title: ctx.intl.t("admin.subjects.sessions.confirm.revokeAll.title"),
-								description: ctx.intl.t("admin.subjects.sessions.confirm.revokeAll.description"),
-								confirm: ctx.intl.t("admin.subjects.sessions.confirm.revokeAll.confirm"),
-								cancel: ctx.intl.t("admin.subjects.sessions.confirm.cancel"),
+								title: t("admin.subjects.sessions.confirm.revokeAll.title"),
+								description: t("admin.subjects.sessions.confirm.revokeAll.description"),
+								confirm: t("admin.subjects.sessions.confirm.revokeAll.confirm"),
+								cancel,
 							},
 						},
 						connections: {
-							title: ctx.intl.t("admin.subjects.connections.title"),
-							description: ctx.intl.t("admin.subjects.connections.description"),
-							empty: ctx.intl.t("admin.subjects.connections.empty"),
-							externalId: ctx.intl.t("admin.subjects.connections.externalId"),
-							linkedAt: ctx.intl.t("admin.subjects.connections.linkedAt"),
+							title: t("admin.subjects.connections.title"),
+							empty: {
+								title: t("admin.subjects.connections.empty.title"),
+								description: t("admin.subjects.connections.empty.description"),
+							},
+						},
+						danger: {
+							title: t("admin.danger"),
+							action: t("admin.subjects.delete.action"),
+							description: t("admin.subjects.delete.description"),
+						},
+						confirm: {
+							title: t("admin.subjects.delete.title", { name: subject.display_name }),
+							description: t("admin.subjects.delete.description"),
+							confirm: t("admin.subjects.delete.action"),
+							cancel,
 						},
 					}}
 				/>,

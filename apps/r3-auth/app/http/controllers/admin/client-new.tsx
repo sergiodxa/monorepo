@@ -20,68 +20,30 @@ import type { AppContext } from "~/app/initializers/router";
 import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { CreateClientSchema } from "~/app/http/validators/admin";
-import { toChrome } from "~/app/http/view-models/admin";
+import { toChrome, toRevealChrome } from "~/app/http/view-models/admin";
+import { clientFormLabels } from "~/app/http/view-models/client-form";
 import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
 import { submittedText } from "~/app/http/view-models/submitted";
 import ClientNewView from "~/resources/views/admin/client-new";
 import routes from "~/routes/web";
 
-/** The page's chrome, shared by the form, the failed submission and the reveal. */
+/** Where leaving the form goes, and what its trail links back to. */
+const LIST_HREF = routes.admin.clients.index.href();
+
+/** The page's chrome, shared by the form and the failed submission. */
 function chrome(ctx: AppContext) {
 	return toChrome(ctx, {
 		documentTitle: ctx.intl.t("admin.clients.create.documentTitle"),
 		heading: ctx.intl.t("admin.clients.create.title"),
+		description: ctx.intl.t("admin.clients.create.description"),
 		section: "clients",
-		breadcrumbs: [
-			{ label: ctx.intl.t("admin.nav.items.dashboard"), href: routes.admin.dashboard.href() },
-			{ label: ctx.intl.t("admin.clients.title"), href: routes.admin.clients.index.href() },
-		],
+		parents: [{ label: ctx.intl.t("admin.clients.title"), href: LIST_HREF }],
 	});
 }
 
 /** Every string the create page renders, resolved once per request. */
 function labels(ctx: AppContext) {
-	return {
-		title: ctx.intl.t("admin.clients.create.title"),
-		description: ctx.intl.t("admin.clients.create.description"),
-		fields: {
-			name: {
-				label: ctx.intl.t("admin.clients.form.name.label"),
-				placeholder: ctx.intl.t("admin.clients.form.name.placeholder"),
-			},
-			description: {
-				label: ctx.intl.t("admin.clients.form.description.label"),
-				placeholder: ctx.intl.t("admin.clients.form.description.placeholder"),
-			},
-			logoUrl: {
-				label: ctx.intl.t("admin.clients.form.logoUrl.label"),
-				placeholder: ctx.intl.t("admin.clients.form.logoUrl.placeholder"),
-			},
-			redirectUri: {
-				label: ctx.intl.t("admin.clients.form.redirectUri.label"),
-				placeholder: ctx.intl.t("admin.clients.form.redirectUri.placeholder"),
-			},
-			logoutUri: {
-				label: ctx.intl.t("admin.clients.form.logoutUri.label"),
-				placeholder: ctx.intl.t("admin.clients.form.logoutUri.placeholder"),
-			},
-		},
-		submit: ctx.intl.t("admin.clients.form.submit"),
-		cancel: ctx.intl.t("admin.clients.form.cancel"),
-		cancelHref: routes.admin.clients.index.href(),
-		invalid: ctx.intl.t("admin.clients.form.invalid"),
-		success: ctx.intl.t("admin.clients.create.success"),
-		secretWarning: ctx.intl.t("admin.clients.create.secretWarning"),
-		detail: {
-			id: ctx.intl.t("admin.clients.detail.id"),
-			secret: ctx.intl.t("admin.clients.detail.secret"),
-			redirectUri: ctx.intl.t("admin.clients.detail.redirectUri"),
-			logoutUri: ctx.intl.t("admin.clients.detail.logoutUri"),
-		},
-		view: ctx.intl.t("admin.clients.actions.view"),
-		copy: ctx.intl.t("admin.clients.actions.copy"),
-		copied: ctx.intl.t("admin.clients.actions.copied"),
-	};
+	return clientFormLabels(ctx, ctx.intl.t("admin.clients.create.success"));
 }
 
 /** Fields a refused registration gives back as typed. */
@@ -109,7 +71,12 @@ export default createController(routes.admin.clientNew, {
 		index() {
 			let ctx = getContext();
 			return ctx.render(
-				<ClientNewView assets={ctx.assets} chrome={chrome(ctx)} labels={labels(ctx)} />,
+				<ClientNewView
+					assets={ctx.assets}
+					chrome={chrome(ctx)}
+					labels={labels(ctx)}
+					cancelHref={LIST_HREF}
+				/>,
 			);
 		},
 
@@ -127,6 +94,7 @@ export default createController(routes.admin.clientNew, {
 						assets={ctx.assets}
 						chrome={chrome(ctx)}
 						labels={labels(ctx)}
+						cancelHref={LIST_HREF}
 						issues={issues}
 						values={submittedText(ctx.formData, TEXT_FIELDS)}
 					/>,
@@ -165,14 +133,12 @@ export default createController(routes.admin.clientNew, {
 			return ctx.render(
 				<ClientNewView
 					assets={ctx.assets}
-					chrome={chrome(ctx)}
+					chrome={toRevealChrome(ctx, client.name)}
 					labels={labels(ctx)}
+					cancelHref={LIST_HREF}
 					created={{
 						id: client.id,
-						name: client.name,
 						secret: client.secret,
-						redirectUri: client.redirect_uri,
-						logoutUri: client.logout_uri,
 						href: routes.admin.client.index.href({ clientId: client.id }),
 					}}
 				/>,

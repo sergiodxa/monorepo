@@ -22,21 +22,21 @@ import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
 import requireClientAbility from "~/app/http/middleware/require-client-ability";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateClientSchema } from "~/app/http/validators/admin";
-import { toChrome, toClientDetail } from "~/app/http/view-models/admin";
+import { toChrome, toClientDetail, toRevealChrome } from "~/app/http/view-models/admin";
+import { clientFormLabels } from "~/app/http/view-models/client-form";
 import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
 import { submittedText } from "~/app/http/view-models/submitted";
 import abilities from "~/app/policies/abilities";
 import ClientEditView from "~/resources/views/admin/client-edit";
 import routes from "~/routes/web";
 
-/** The page's chrome, shared by the form, a failed submission and the secret reveal. */
+/** The page's chrome, shared by the form and a failed submission. */
 function chrome(ctx: AppContext, clientName: string, clientId: string) {
 	return toChrome(ctx, {
 		documentTitle: ctx.intl.t("admin.clients.edit.documentTitle", { name: clientName }),
 		heading: ctx.intl.t("admin.clients.edit.title"),
 		section: "clients",
-		breadcrumbs: [
-			{ label: ctx.intl.t("admin.nav.items.dashboard"), href: routes.admin.dashboard.href() },
+		parents: [
 			{ label: ctx.intl.t("admin.clients.title"), href: routes.admin.clients.index.href() },
 			{ label: clientName, href: routes.admin.client.index.href({ clientId }) },
 		],
@@ -45,55 +45,31 @@ function chrome(ctx: AppContext, clientName: string, clientId: string) {
 
 /** Every string the edit page renders, resolved once per request. */
 function labels(ctx: AppContext) {
+	let t = ctx.intl.t;
+
 	return {
-		title: ctx.intl.t("admin.clients.edit.title"),
-		description: ctx.intl.t("admin.clients.edit.description"),
-		fields: {
-			name: {
-				label: ctx.intl.t("admin.clients.form.name.label"),
-				placeholder: ctx.intl.t("admin.clients.form.name.placeholder"),
-			},
-			description: {
-				label: ctx.intl.t("admin.clients.form.description.label"),
-				placeholder: ctx.intl.t("admin.clients.form.description.placeholder"),
-			},
-			logoUrl: {
-				label: ctx.intl.t("admin.clients.form.logoUrl.label"),
-				placeholder: ctx.intl.t("admin.clients.form.logoUrl.placeholder"),
-			},
-			redirectUri: {
-				label: ctx.intl.t("admin.clients.form.redirectUri.label"),
-				placeholder: ctx.intl.t("admin.clients.form.redirectUri.placeholder"),
-			},
-			logoutUri: {
-				label: ctx.intl.t("admin.clients.form.logoutUri.label"),
-				placeholder: ctx.intl.t("admin.clients.form.logoutUri.placeholder"),
-			},
+		...clientFormLabels(ctx, t("admin.clients.edit.secretRegenerated")),
+		notifications: {
+			title: t("admin.clients.sections.notifications"),
+			description: t("admin.clients.form.notifications"),
 			backchannelLogoutUri: {
-				label: ctx.intl.t("admin.clients.form.backchannelLogoutUri.label"),
-				placeholder: ctx.intl.t("admin.clients.form.backchannelLogoutUri.placeholder"),
+				label: t("admin.clients.form.backchannelLogoutUri.label"),
+				placeholder: t("admin.clients.form.backchannelLogoutUri.placeholder"),
+				help: t("admin.clients.form.backchannelLogoutUri.help"),
 			},
+			backchannelSessionRequired: t("admin.clients.form.backchannelLogoutSessionRequired.label"),
 			frontchannelLogoutUri: {
-				label: ctx.intl.t("admin.clients.form.frontchannelLogoutUri.label"),
-				placeholder: ctx.intl.t("admin.clients.form.frontchannelLogoutUri.placeholder"),
+				label: t("admin.clients.form.frontchannelLogoutUri.label"),
+				placeholder: t("admin.clients.form.frontchannelLogoutUri.placeholder"),
+				help: t("admin.clients.form.frontchannelLogoutUri.help"),
 			},
+			frontchannelSessionRequired: t("admin.clients.form.frontchannelLogoutSessionRequired.label"),
 		},
-		backchannelSessionRequired: ctx.intl.t(
-			"admin.clients.form.backchannelLogoutSessionRequired.label",
-		),
-		frontchannelSessionRequired: ctx.intl.t(
-			"admin.clients.form.frontchannelLogoutSessionRequired.label",
-		),
-		regenerateSecret: ctx.intl.t("admin.clients.actions.regenerateSecret"),
-		submit: ctx.intl.t("admin.clients.form.submit"),
-		cancel: ctx.intl.t("admin.clients.form.cancel"),
-		invalid: ctx.intl.t("admin.clients.form.invalid"),
-		secretRegenerated: ctx.intl.t("admin.clients.edit.secretRegenerated"),
-		secretWarning: ctx.intl.t("admin.clients.create.secretWarning"),
-		secret: ctx.intl.t("admin.clients.detail.secret"),
-		view: ctx.intl.t("admin.clients.actions.view"),
-		copy: ctx.intl.t("admin.clients.actions.copy"),
-		copied: ctx.intl.t("admin.clients.actions.copied"),
+		secret: {
+			title: t("admin.clients.detail.secret"),
+			description: t("admin.clients.form.regenerateSecret.help"),
+			regenerate: t("admin.clients.form.regenerateSecret.label"),
+		},
 	};
 }
 
@@ -230,7 +206,7 @@ export default createController(routes.admin.clientEdit, {
 				return ctx.render(
 					<ClientEditView
 						assets={ctx.assets}
-						chrome={chrome(ctx, updated.name, clientId)}
+						chrome={toRevealChrome(ctx, updated.name)}
 						labels={labels(ctx)}
 						client={toClientDetail(updated, ctx.locale)}
 						detailHref={routes.admin.client.index.href({ clientId })}

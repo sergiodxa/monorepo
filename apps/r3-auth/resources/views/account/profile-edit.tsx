@@ -13,7 +13,7 @@ import { maxIs } from "@sdxc/u/size";
 import { Alert, LinkButton, TextField } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
-import { PAGE_TITLE_ID } from "~/resources/layouts/account";
+import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
 
 /** Width of a field, long enough for a URL and short enough to read as a form. */

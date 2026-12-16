@@ -10,7 +10,6 @@
 import { formatParts } from "@sdxc/dates";
 
 import type { AppContext } from "~/app/initializers/router";
-import type { SessionWithClient } from "~/app/models/sessions";
 import type { SelectClient, SelectConnection, SelectSubject } from "~/database/schema";
 
 import routes from "~/routes/web";
@@ -18,14 +17,11 @@ import routes from "~/routes/web";
 /** How many rows each admin listing shows on a page. */
 export const PAGE_SIZE = 10;
 
-/** How long a session may sit unused before the detail page calls it stale. */
-const STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
-
 export namespace AdminView {
-	/** One breadcrumb segment. The last one has no `href`: it is the current page. */
-	export interface Crumb {
+	/** One page the rendered one sits under. */
+	export interface Parent {
 		label: string;
-		href?: string;
+		href: string;
 	}
 
 	/** Which top-level admin section is current, so its nav link carries `aria-current`. */
@@ -33,11 +29,16 @@ export namespace AdminView {
 
 	/** Copy for the admin navigation, resolved once per request. */
 	export interface Nav {
+		/** The product's name, shared with the account area's bar. */
+		brand: string;
+		/** Names the admin area beside the product. */
+		badge: string;
 		label: string;
 		dashboard: string;
 		clients: string;
 		subjects: string;
-		profile: string;
+		/** Label of the link back to the admin's own account. */
+		account: string;
 		logout: string;
 	}
 
@@ -45,10 +46,12 @@ export namespace AdminView {
 	export interface Chrome {
 		/** `<title>` for the document. */
 		documentTitle: string;
-		/** Visible page heading in the sticky header. */
+		/** The page's one `<h1>`. */
 		heading: string;
-		/** Trail above the heading, outermost first. */
-		breadcrumbs: Crumb[];
+		/** One sentence under the heading. */
+		description?: string;
+		/** The pages above this one, outermost first; a section's own page has none. */
+		parents: Parent[];
 		/** Accessible name for the breadcrumb landmark. */
 		breadcrumbsLabel: string;
 		/** Navigation copy and which section is current. */
@@ -78,6 +81,7 @@ export namespace AdminView {
 		id: string;
 		name: string;
 		redirectUri: string;
+		logoUrl: string | null;
 		createdAt: string;
 		href: string;
 		editHref: string;
@@ -136,17 +140,6 @@ export namespace AdminView {
 		emailVerified: boolean;
 		emailVerifiedAt: string | null;
 		createdAt: string;
-	}
-
-	/** A session as the subject detail page shows it; `id` is what the revoke form posts. */
-	export interface SessionRow {
-		id: string;
-		device: string;
-		ip: string | null;
-		clientName: string | null;
-		lastUsedAt: string;
-		expiresAt: string;
-		stale: boolean;
 	}
 
 	/** A linked provider identity as the subject detail page shows it. */
@@ -217,11 +210,13 @@ export function toPagination(
  */
 export function toNav(ctx: AppContext): AdminView.Nav {
 	return {
+		brand: ctx.intl.t("account.brand"),
+		badge: ctx.intl.t("admin.nav.badge"),
 		label: ctx.intl.t("admin.nav.label"),
 		dashboard: ctx.intl.t("admin.nav.items.dashboard"),
 		clients: ctx.intl.t("admin.nav.items.clients"),
 		subjects: ctx.intl.t("admin.nav.items.subjects"),
-		profile: ctx.intl.t("admin.nav.items.profile"),
+		account: ctx.intl.t("admin.nav.items.account"),
 		logout: ctx.intl.t("admin.nav.items.logout"),
 	};
 }
@@ -237,39 +232,60 @@ export function toChrome(
 		documentTitle: string;
 		heading: string;
 		section: AdminView.Section;
-		breadcrumbs: AdminView.Crumb[];
+		description?: string;
+		parents?: AdminView.Parent[];
 	},
 ): AdminView.Chrome {
 	return {
 		documentTitle: input.documentTitle,
 		heading: input.heading,
+		description: input.description,
 		section: input.section,
-		breadcrumbs: input.breadcrumbs,
+		parents: input.parents ?? [],
 		breadcrumbsLabel: ctx.intl.t("admin.breadcrumbs.label"),
 		nav: toNav(ctx),
 	};
 }
 
 /**
- * Formats an epoch-ms column as a readable UTC date and time in the request's language.
- *
- * The views render this string verbatim, so the formatting has to happen here: an ISO
- * timestamp in a table cell is both unreadable and wide enough to wrap the column.
+ * Formats an epoch-ms column as a UTC calendar date in the request's language, which is as
+ * precise as "registered when" and "joined when" need.
  */
-function toDateTime(value: number | null, locale: string): string | null {
-	if (value === null) return null;
-
+function toDate(value: number, locale: string): string {
 	return formatParts(new Date(value), {
 		locale,
 		timeZone: "UTC",
 		year: "numeric",
 		month: "short",
 		day: "numeric",
-		hour: "2-digit",
-		minute: "2-digit",
 	})
 		.map((part) => part.value)
 		.join("");
+}
+
+/** The chrome of the page showing a client's new secret once, titled with the client itself. */
+export function toRevealChrome(ctx: AppContext, name: string): AdminView.Chrome {
+	return toChrome(ctx, {
+		documentTitle: name,
+		heading: name,
+		section: "clients",
+		parents: [
+			{ label: ctx.intl.t("admin.clients.title"), href: routes.admin.clients.index.href() },
+		],
+	});
+}
+
+/**
+ * The confirmation in front of deleting a client, naming it, so a person picking from a
+ * list confirms against the app they meant.
+ */
+export function toDeleteClientCopy(ctx: AppContext, name: string) {
+	return {
+		title: ctx.intl.t("admin.clients.delete.title", { name }),
+		description: ctx.intl.t("admin.clients.delete.description"),
+		confirm: ctx.intl.t("admin.clients.delete.action"),
+		cancel: ctx.intl.t("admin.cancel"),
+	};
 }
 
 /** First two characters of a name, for the avatar fallback when no image loads. */
@@ -290,7 +306,8 @@ export function toClientRow(
 		id: client.id,
 		name: client.name,
 		redirectUri: client.redirect_uri,
-		createdAt: toDateTime(client.created_at, locale) ?? "",
+		logoUrl: client.logo_url,
+		createdAt: toDate(client.created_at, locale),
 		href: routes.admin.client.index.href({ clientId: client.id }),
 		editHref: routes.admin.clientEdit.index.href({ clientId: client.id }),
 		actions,
@@ -315,7 +332,7 @@ export function toClientDetail(client: SelectClient, locale: string): AdminView.
 		backchannelLogoutSessionRequired: client.backchannel_logout_session_required === "true",
 		frontchannelLogoutUri: client.frontchannel_logout_uri,
 		frontchannelLogoutSessionRequired: client.frontchannel_logout_session_required === "true",
-		createdAt: toDateTime(client.created_at, locale) ?? "",
+		createdAt: toDate(client.created_at, locale),
 	};
 }
 
@@ -329,7 +346,7 @@ export function toSubjectRow(subject: SelectSubject, locale: string): AdminView.
 		avatar: subject.avatar,
 		role: subject.role,
 		initials: toInitials(subject.display_name),
-		createdAt: toDateTime(subject.created_at, locale) ?? "",
+		createdAt: toDate(subject.created_at, locale),
 		href: routes.admin.subject.index.href({ subjectId: subject.id }),
 		editHref: routes.admin.subjectEdit.index.href({ subjectId: subject.id }),
 	};
@@ -346,60 +363,14 @@ export function toSubjectDetail(subject: SelectSubject, locale: string): AdminVi
 		role: subject.role,
 		initials: toInitials(subject.display_name),
 		emailVerified: subject.email_verified_at !== null,
-		emailVerifiedAt: toDateTime(subject.email_verified_at, locale),
-		createdAt: toDateTime(subject.created_at, locale) ?? "",
+		emailVerifiedAt:
+			subject.email_verified_at === null ? null : toDate(subject.email_verified_at, locale),
+		createdAt: toDate(subject.created_at, locale),
 	};
 }
 
-/**
- * Turns a raw user-agent header into a short device label.
- *
- * The label is a recognition aid for whoever reads the list, so crude string matching
- * is enough, and an unrecognized agent simply reads "Unknown".
- */
-export function toDeviceLabel(userAgent: string | null, unknownLabel: string): string {
-	if (!userAgent) return unknownLabel;
-
-	let browser = unknownLabel;
-	if (userAgent.includes("Firefox/")) browser = "Firefox";
-	else if (userAgent.includes("Edg/")) browser = "Edge";
-	else if (userAgent.includes("OPR/") || userAgent.includes("Opera/")) browser = "Opera";
-	else if (userAgent.includes("Chrome/")) browser = "Chrome";
-	else if (userAgent.includes("Safari/")) browser = "Safari";
-
-	let os = unknownLabel;
-	if (userAgent.includes("Windows")) os = "Windows";
-	else if (userAgent.includes("Android")) os = "Android";
-	else if (userAgent.includes("iPhone") || userAgent.includes("iPad")) os = "iOS";
-	else if (userAgent.includes("Mac OS X") || userAgent.includes("Macintosh")) os = "macOS";
-	else if (userAgent.includes("Linux")) os = "Linux";
-
-	return `${browser} — ${os}`;
-}
-
-/**
- * Shapes a session for the subject detail page's device list.
- *
- * `updated_at` drives the staleness badge because it is touched on every refresh,
- * reflecting how recently the session was actually used.
- */
-export function toSessionRow(
-	session: SessionWithClient,
-	unknownLabel: string,
-	locale: string,
-): AdminView.SessionRow {
-	let lastUsed = session.updated_at ?? session.created_at ?? 0;
-
-	return {
-		id: session.id,
-		device: toDeviceLabel(session.user_agent, unknownLabel),
-		ip: session.ip_address,
-		clientName: session.client?.name ?? null,
-		lastUsedAt: toDateTime(lastUsed, locale) ?? "",
-		expiresAt: toDateTime(session.expires_at, locale) ?? "",
-		stale: Date.now() - lastUsed > STALE_AFTER_MS,
-	};
-}
+/** Each sign-in provider's own spelling of its name, keyed by how connections store it. */
+const PROVIDER_NAMES: Record<string, string> = { github: "GitHub" };
 
 /** Shapes a provider connection for the subject detail page. */
 export function toConnectionRow(
@@ -408,8 +379,8 @@ export function toConnectionRow(
 ): AdminView.ConnectionRow {
 	return {
 		id: connection.id,
-		provider: connection.provider,
+		provider: PROVIDER_NAMES[connection.provider] ?? connection.provider,
 		externalId: connection.external_id,
-		createdAt: toDateTime(connection.created_at, locale) ?? "",
+		createdAt: toDate(connection.created_at, locale),
 	};
 }

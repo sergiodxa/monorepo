@@ -15,7 +15,7 @@ import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { Alert, Badge, Button, Confirm, Dialog, Logo, TextField } from "@sdxc/ui";
 import { Empty, SettingsSection } from "@sdxc/ui/app";
 
-import { PAGE_TITLE_ID } from "~/resources/layouts/account";
+import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
 
 namespace PasskeysView {

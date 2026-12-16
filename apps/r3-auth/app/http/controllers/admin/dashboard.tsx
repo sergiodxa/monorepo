@@ -19,8 +19,6 @@ export default createAction(routes.admin.dashboard, {
 	middleware: [requireSubject, subjectAccess, requireAdminArea],
 	/**
 	 * Renders the three aggregate counts that describe the server's size and liveness.
-	 * The dashboard is the root of the admin area, so its breadcrumb trail is empty and
-	 * the heading stands alone.
 	 */
 	handler: async (ctx) => {
 		let [clients, subjects, activeSessions] = await Promise.all([
@@ -29,34 +27,40 @@ export default createAction(routes.admin.dashboard, {
 			ctx.models.sessions.active().count(),
 		]);
 
+		let t = ctx.intl.t;
+		/** Groups a large count the way the reader's language writes it. */
+		let format = (count: number) => new Intl.NumberFormat(ctx.locale).format(count);
+
 		let chrome = toChrome(ctx, {
-			documentTitle: ctx.intl.t("admin.dashboard.documentTitle"),
-			heading: ctx.intl.t("admin.dashboard.title"),
+			documentTitle: t("admin.dashboard.documentTitle"),
+			heading: t("admin.dashboard.title"),
+			description: t("admin.dashboard.description"),
 			section: "dashboard",
-			breadcrumbs: [],
 		});
 
 		return ctx.render(
 			<DashboardView
 				assets={ctx.assets}
 				chrome={chrome}
-				stats={{
-					clients: {
-						label: ctx.intl.t("admin.dashboard.stats.clients.label"),
-						value: clients,
-						description: ctx.intl.t("admin.dashboard.stats.clients.description"),
+				stats={[
+					{
+						label: t("admin.dashboard.stats.clients.label"),
+						value: format(clients),
+						description: t("admin.dashboard.stats.clients.description"),
+						href: routes.admin.clients.index.href(),
 					},
-					subjects: {
-						label: ctx.intl.t("admin.dashboard.stats.subjects.label"),
-						value: subjects,
-						description: ctx.intl.t("admin.dashboard.stats.subjects.description"),
+					{
+						label: t("admin.dashboard.stats.subjects.label"),
+						value: format(subjects),
+						description: t("admin.dashboard.stats.subjects.description"),
+						href: routes.admin.subjects.href(),
 					},
-					sessions: {
-						label: ctx.intl.t("admin.dashboard.stats.sessions.label"),
-						value: activeSessions,
-						description: ctx.intl.t("admin.dashboard.stats.sessions.description"),
+					{
+						label: t("admin.dashboard.stats.sessions.label"),
+						value: format(activeSessions),
+						description: t("admin.dashboard.stats.sessions.description"),
 					},
-				}}
+				]}
 			/>,
 		);
 	},

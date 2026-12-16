@@ -12,6 +12,7 @@ import type { DeviceType as ParsedDeviceType } from "@sdxc/user-agent";
 import { formatParts } from "@sdxc/dates";
 import { parse } from "@sdxc/user-agent";
 
+import type { AppContext } from "~/app/initializers/router";
 import type { SessionWithClient } from "~/app/models/sessions";
 
 /** How long a session may go untouched before the list marks it stale. */
@@ -118,5 +119,44 @@ export function toSessionRow(
 		expires: formatDate(session.expires_at, locale),
 		isCurrent,
 		isStale: !isCurrent && Date.now() - session.updated_at > STALE_AFTER_MS,
+	};
+}
+
+/**
+ * Composes a row into the sentences a device list shows: what the device is recognized by,
+ * then its app, address and dates in reading order, leaving out whatever was never recorded.
+ */
+export function describeSession(
+	ctx: AppContext,
+	session: SessionRow,
+): { name: string; facts: string[] } {
+	let t = ctx.intl.t;
+
+	return {
+		name: t("sessions.name", { browser: session.browser, os: session.os }),
+		facts: [
+			session.clientName,
+			session.ip,
+			t("sessions.lastAccessed", { date: session.lastAccessed }),
+			t("sessions.expires", { date: session.expires }),
+		].filter((fact) => fact !== null),
+	};
+}
+
+/** The copy every device list shares: the stale badge and the device icons' names. */
+export function sessionLabels(ctx: AppContext): {
+	stale: string;
+	device: Record<DeviceType, string>;
+} {
+	let t = ctx.intl.t;
+
+	return {
+		stale: t("sessions.stale"),
+		device: {
+			desktop: t("sessions.device.desktop"),
+			mobile: t("sessions.device.mobile"),
+			tablet: t("sessions.device.tablet"),
+			unknown: t("sessions.device.unknown"),
+		},
 	};
 }

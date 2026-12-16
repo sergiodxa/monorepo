@@ -17,6 +17,7 @@ import { Heading, Logo, Text } from "@sdxc/ui";
 import { css } from "remix/component";
 
 import { AUTH_SERVER_NAME } from "~/config/oidc";
+import FallbackImage from "~/resources/components/fallback-image";
 
 /** Width of the column, so a step never changes size under the person walking the flow. */
 const COLUMN_MEASURE = "24rem";
@@ -50,11 +51,8 @@ export default function FlowLayout(handle: Handle<FlowLayout.Props>) {
 				<div mix={[flex(), flexCol(), gap(6), is("100%"), maxIs(COLUMN_MEASURE)]}>
 					<header mix={[flex(), flexCol(), items("center"), gap(4), textAlign("center")]}>
 						<Logo size="lg">
-							{app?.logoUrl ? (
-								<Logo.Image src={app.logoUrl} alt="" />
-							) : (
-								<Logo.Fallback aria-hidden="true">{name.charAt(0)}</Logo.Fallback>
-							)}
+							{app?.logoUrl && <FallbackImage src={app.logoUrl} />}
+							<Logo.Fallback aria-hidden="true">{name.charAt(0)}</Logo.Fallback>
 						</Logo>
 
 						<div mix={[flex(), flexCol(), gap(2)]}>

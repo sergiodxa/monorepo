@@ -1,31 +1,26 @@
 /**
- * The subject edit form: display name, username, avatar, role, and whether the address
- * counts as verified. The email address itself is shown read-only — it is what a social
- * identity is matched against, so an admin screen must not be able to re-point it.
+ * The user edit form: how the account appears, and what it may do. The email address is shown
+ * read-only, because it is what a social identity is matched against, so the admin area
+ * keeps it as the person registered it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { DocumentAssets } from "@sdxc/assets-middleware";
+import type { Form } from "@sdxc/ui";
 import type { Handle } from "remix/component";
 
-import { flex, flexCol, gap } from "@sdxc/u/layout";
-import {
-	Alert,
-	Button,
-	Card,
-	Checkbox,
-	Form,
-	Label,
-	LinkButton,
-	Select,
-	TextField,
-} from "@sdxc/ui";
+import { gap, vstack } from "@sdxc/u/layout";
+import { maxIs } from "@sdxc/u/size";
+import { Label, Select, TextField } from "@sdxc/ui";
+import { SettingsSection } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
 
 import AdminLayout from "~/resources/layouts/admin";
+import { AdminForm, CheckboxRow, FIELD_MEASURE } from "~/resources/views/admin/admin-form";
+import { UrlRow } from "~/resources/views/admin/client-fields";
 
 namespace SubjectEditView {
 	/** A field's caption and the hint shown while it is empty. */
@@ -35,15 +30,13 @@ namespace SubjectEditView {
 	}
 
 	export interface Labels {
-		title: string;
-		description: string;
-		fields: { displayName: Field; username: Field; avatar: Field; email: Field };
+		sections: { profile: string; access: string };
+		fields: { displayName: Field; username: Field; avatar: Field };
+		email: { label: string; help: string };
 		role: string;
 		roles: { user: string; admin: string };
 		emailVerified: string;
-		submit: string;
-		cancel: string;
-		invalid: string;
+		form: AdminForm.Labels;
 	}
 
 	export interface Props {
@@ -54,98 +47,89 @@ namespace SubjectEditView {
 		subject: AdminView.SubjectDetail;
 		/** Where cancel returns to. */
 		detailHref: string;
-		/**
-		 * Validation failures from the previous submission. `Form` routes each one to the
-		 * field its path names, so a field needs no message threaded to it by hand.
-		 */
+		/** Why the previous submission was refused. */
 		issues?: Form.Issue[];
 	}
 }
 
 /**
- * Renders the subject edit form. The role select marks the current value with
- * `selected` on the option, since the browser resolves the initial control state
- * from server-rendered HTML.
+ * Renders the user edit form. The role select marks the current value with `selected` on
+ * the option, since the browser resolves the initial control state from server-rendered
+ * HTML.
  */
 export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 	return () => {
 		let { chrome, assets, labels, subject, detailHref, issues } = handle.props;
+		let { sections, fields } = labels;
 
 		return (
 			<AdminLayout chrome={chrome} assets={assets}>
-				<Card>
-					<Card.Header>
-						<Card.Title>{labels.title}</Card.Title>
-						<Card.Description>{labels.description}</Card.Description>
-					</Card.Header>
+				<AdminForm labels={labels.form} cancelHref={detailHref} issues={issues}>
+					<SettingsSection save="none">
+						<SettingsSection.Header>
+							<SettingsSection.Title>{sections.profile}</SettingsSection.Title>
+						</SettingsSection.Header>
+						<SettingsSection.Card>
+							<SettingsSection.Row layout="stacked">
+								<TextField
+									name="displayName"
+									required
+									defaultValue={subject.displayName}
+									placeholder={fields.displayName.placeholder}
+									mix={[maxIs(FIELD_MEASURE)]}
+								>
+									<TextField.Label>{fields.displayName.label}</TextField.Label>
+								</TextField>
+							</SettingsSection.Row>
+							<SettingsSection.Row layout="stacked">
+								<TextField
+									name="username"
+									required
+									defaultValue={subject.username}
+									placeholder={fields.username.placeholder}
+									mix={[maxIs(FIELD_MEASURE)]}
+								>
+									<TextField.Label>{fields.username.label}</TextField.Label>
+								</TextField>
+							</SettingsSection.Row>
+							<UrlRow name="avatar" field={fields.avatar} value={subject.avatar} required />
+						</SettingsSection.Card>
+					</SettingsSection>
 
-					<Form method="post" issues={issues} data-rmx-document="">
-						<Card.Content mix={[flex(), flexCol(), gap(4)]}>
-							{issues && issues.length > 0 && (
-								<Alert color="danger">
-									<Alert.Content>
-										<Alert.Title>{labels.invalid}</Alert.Title>
-									</Alert.Content>
-								</Alert>
-							)}
-
-							<TextField
-								name="displayName"
-								required
-								defaultValue={subject.displayName}
-								placeholder={labels.fields.displayName.placeholder}
-							>
-								<TextField.Label>{labels.fields.displayName.label}</TextField.Label>
-							</TextField>
-
-							<TextField
-								name="username"
-								required
-								defaultValue={subject.username}
-								placeholder={labels.fields.username.placeholder}
-							>
-								<TextField.Label>{labels.fields.username.label}</TextField.Label>
-							</TextField>
-
-							<TextField
-								type="url"
-								name="avatar"
-								required
-								defaultValue={subject.avatar}
-								placeholder={labels.fields.avatar.placeholder}
-							>
-								<TextField.Label>{labels.fields.avatar.label}</TextField.Label>
-							</TextField>
-
-							<div mix={[flex(), flexCol(), gap(1)]}>
-								<Label htmlFor="subject-role">{labels.role}</Label>
-								<Select id="subject-role" name="role">
-									<Select.Option value="user" selected={subject.role === "user"}>
-										{labels.roles.user}
-									</Select.Option>
-									<Select.Option value="admin" selected={subject.role === "admin"}>
-										{labels.roles.admin}
-									</Select.Option>
-								</Select>
-							</div>
-
-							<TextField readOnly defaultValue={subject.emailAddress}>
-								<TextField.Label>{labels.fields.email.label}</TextField.Label>
-							</TextField>
-
-							<Checkbox name="emailVerified" defaultChecked={subject.emailVerified}>
+					<SettingsSection save="none">
+						<SettingsSection.Header>
+							<SettingsSection.Title>{sections.access}</SettingsSection.Title>
+						</SettingsSection.Header>
+						<SettingsSection.Card>
+							<SettingsSection.Row layout="stacked">
+								<div mix={[vstack({ align: "stretch" }), gap(1.5), maxIs(FIELD_MEASURE)]}>
+									<Label htmlFor="subject-role">{labels.role}</Label>
+									<Select id="subject-role" name="role">
+										<Select.Option value="user" selected={subject.role === "user"}>
+											{labels.roles.user}
+										</Select.Option>
+										<Select.Option value="admin" selected={subject.role === "admin"}>
+											{labels.roles.admin}
+										</Select.Option>
+									</Select>
+								</div>
+							</SettingsSection.Row>
+							<SettingsSection.Row layout="stacked">
+								<TextField
+									readOnly
+									defaultValue={subject.emailAddress}
+									mix={[maxIs(FIELD_MEASURE)]}
+								>
+									<TextField.Label>{labels.email.label}</TextField.Label>
+									<TextField.Description>{labels.email.help}</TextField.Description>
+								</TextField>
+							</SettingsSection.Row>
+							<CheckboxRow name="emailVerified" checked={subject.emailVerified}>
 								{labels.emailVerified}
-							</Checkbox>
-						</Card.Content>
-
-						<Card.Footer mix={[flex(), gap(2)]}>
-							<Button type="submit">{labels.submit}</Button>
-							<LinkButton href={detailHref} color="neutral" variant="ghost">
-								{labels.cancel}
-							</LinkButton>
-						</Card.Footer>
-					</Form>
-				</Card>
+							</CheckboxRow>
+						</SettingsSection.Card>
+					</SettingsSection>
+				</AdminForm>
 			</AdminLayout>
 		);
 	};

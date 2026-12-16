@@ -14,7 +14,8 @@ import { Empty, SettingsSection } from "@sdxc/ui/app";
 
 import type { GrantRow } from "~/app/http/view-models/account-grant";
 
-import { PAGE_TITLE_ID } from "~/resources/layouts/account";
+import FallbackImage from "~/resources/components/fallback-image";
+import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
 
 /** Prefix for each app's confirmation dialog id, completed with its client id. */
@@ -62,13 +63,10 @@ function GrantItem(
 			<SettingsSection.Row layout="action" role="listitem">
 				<SettingsSection.Media>
 					<Logo>
-						{grant.clientLogoUrl ? (
-							<Logo.Image src={grant.clientLogoUrl} alt="" />
-						) : (
-							<Logo.Fallback aria-hidden="true">
-								{grant.clientName.charAt(0).toUpperCase()}
-							</Logo.Fallback>
-						)}
+						{grant.clientLogoUrl && <FallbackImage src={grant.clientLogoUrl} />}
+						<Logo.Fallback aria-hidden="true">
+							{grant.clientName.charAt(0).toUpperCase()}
+						</Logo.Fallback>
 					</Logo>
 				</SettingsSection.Media>
 				<SettingsSection.Label>{grant.clientName}</SettingsSection.Label>
