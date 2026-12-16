@@ -201,6 +201,16 @@ export default {
 			codeDescription: "If {$address} can sign in, a code is on its way. Type it below.",
 		},
 
+		/** A link that cannot start a sign-in, read by whoever followed it and by the app's developer. */
+		brokenLink: {
+			title: "This sign-in link does not work",
+			client: "It is for an app that is not registered here.",
+			redirect: "{$client} asked to send you back to an address it has not registered.",
+			help: "Go back to the app and try again. If it keeps happening, tell the people who run it.",
+			clientId: "Client ID in the link",
+			redirectUri: "Return address in the link",
+		},
+
 		/**
 		 * One line per OAuth error code a refused sign-in can carry, since the
 		 * sign-in page shows the reason as a single sentence above the form.

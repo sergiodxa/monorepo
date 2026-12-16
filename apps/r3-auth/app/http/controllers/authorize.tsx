@@ -9,7 +9,7 @@
 
 import { randomToken } from "@sdxc/crypto";
 import { redirect } from "@sdxc/http/response";
-import { badRequest, notFound } from "@sdxc/http/response/json";
+import { badRequest } from "@sdxc/http/response/json";
 import { addressKey } from "@sdxc/rate-limit";
 import { isFailure, unwrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
@@ -27,6 +27,7 @@ import {
 	unsetTokens,
 } from "~/app/http/middleware/session";
 import { authorizationResponse } from "~/app/http/responses/authorization-response";
+import { brokenLinkPage } from "~/app/http/responses/broken-link-page";
 import { signInPage } from "~/app/http/responses/sign-in-page";
 import { AuthorizeFormSchema, AuthorizeQuerySchema } from "~/app/http/validators/authorize";
 import { createOidcProvider } from "~/app/models/oidc-storage";
@@ -180,12 +181,16 @@ export default createController(routes.authorize, {
 			let client = await ctx.models.clients.find(query.client_id);
 			if (!client) {
 				ctx.log.note("oidc.authorize.client_unknown");
-				return notFound({ message: "Client not found" });
+				return brokenLinkPage(ctx, { reason: "client", clientId: query.client_id });
 			}
 
 			if (client.redirect_uri !== query.redirect_uri) {
 				ctx.log.note("oidc.authorize.redirect_uri_mismatch");
-				return notFound({ message: "Invalid redirect URI" });
+				return brokenLinkPage(ctx, {
+					reason: "redirect",
+					client,
+					redirectUri: query.redirect_uri,
+				});
 			}
 
 			if (query.scope.ignored.length > 0) {

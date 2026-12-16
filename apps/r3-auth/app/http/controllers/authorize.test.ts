@@ -197,7 +197,11 @@ describe("GET /authorize", () => {
 		);
 
 		expect(response.status).toBe(404);
-		expect(await response.json()).toEqual({ message: "Invalid redirect URI" });
+
+		let html = await response.text();
+		expect(html).toContain("Client App");
+		expect(html).toContain(`${REDIRECT_URI}?x=1`);
+		expect(html).not.toContain(`href="${REDIRECT_URI}`);
 	});
 
 	test("refuses an unregistered client", async () => {
@@ -206,7 +210,10 @@ describe("GET /authorize", () => {
 		);
 
 		expect(response.status).toBe(404);
-		expect(await response.json()).toEqual({ message: "Client not found" });
+
+		let html = await response.text();
+		expect(html).toContain("This sign-in link does not work");
+		expect(html).toContain("11111111-1111-4111-8111-111111111111");
 	});
 
 	test("prompt=none without a session redirects with login_required and no code", async () => {
