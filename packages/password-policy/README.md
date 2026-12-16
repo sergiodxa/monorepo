@@ -82,6 +82,7 @@ Only `.` and `./common` bundle the common-password list (about 220 KB gzipped); 
 | `@sdxc/password-policy/breached` | `checkBreachedPassword`, `PWNED_PASSWORDS_RANGE_URL`, `DEFAULT_BREACH_CHECK_TIMEOUT`, `BreachedPasswordOptions` |
 | `@sdxc/password-policy/history`  | `checkPasswordHistory`, `DEFAULT_MAX_HISTORY`, `PasswordHistoryOptions`                                         |
 | `@sdxc/password-policy/strength` | `estimatePasswordStrength`, `PasswordStrength`, `PasswordStrengthOptions`                                       |
+| `@sdxc/password-policy/generate` | `generatePassword`, `DEFAULT_PASSWORD_WORDS`, `GeneratePasswordOptions`                                         |
 | `@sdxc/password-policy/error`    | `PasswordPolicyError`                                                                                           |
 
 Every entry point runs on Web Crypto and `fetch` alone except `./history`, which verifies scrypt hashes through `node:crypto` (Node, Bun, Deno, and Cloudflare Workers with `nodejs_compat`).
@@ -131,6 +132,10 @@ Refuses a candidate that verifies against one of the account's previous `@sdxc/c
 
 Reads `weak`, `fair` or `strong` for a meter to show while someone types; it is small enough for the browser. Pass `identifiers` so a password built from the account reads as `weak`, and keep `checkPassword` as the rule on the server.
 
+### `generatePassword(options?: GeneratePasswordOptions): string`
+
+Makes a password of random words, such as `maple-rocket-velvet-otter-lantern`, for a form to suggest. It runs in the browser, and each of its `words` (5) adds 10 bits of randomness; `separator` (`"-"`) goes between them.
+
 ### `PasswordPolicyError`
 
 An `Error` whose `issue` is a discriminated union over `reason`; `message` is English for logs, so build user-facing copy from `issue`.
@@ -156,6 +161,7 @@ type Issue =
 
 - `DEFAULT_MIN_LENGTH`: `15`, NIST's minimum for a password that is the only authenticator.
 - `DEFAULT_MAX_LENGTH`: `256`, room for any passphrase while bounding the hash work one submission causes.
+- `DEFAULT_PASSWORD_WORDS`: `5`, the words in a generated password.
 - `DEFAULT_BREACH_CHECK_TIMEOUT`: `3000` ms.
 - `DEFAULT_MAX_HISTORY`: `5`.
 - `PWNED_PASSWORDS_RANGE_URL`: `https://api.pwnedpasswords.com/range/`.
@@ -167,6 +173,7 @@ type Issue =
 - `CheckPasswordOptions`: the options of `checkPassword`, extending `LengthOptions`.
 - `LengthOptions`: `{ minLength?, maxLength? }`.
 - `BreachedPasswordOptions`: `{ userAgent?, timeout? }`.
+- `GeneratePasswordOptions`: `{ words?, separator? }`.
 - `PasswordHistoryOptions`: `{ maxHistory? }`.
 - `PasswordPolicyError.Issue`, the union above; `PasswordPolicyError.Reason`, its `reason` values; and one name per member: `TooShort`, `TooLong`, `Common`, `SimilarToIdentifier`, `DeniedTerm`, `Breached`, `BreachCheckUnavailable`, `Reused`, `HistoryCheckUnavailable`.
 

@@ -10,6 +10,7 @@
 
 export type { BreachedPasswordOptions } from "./breached.js";
 export type { CheckPasswordOptions } from "./check-password.js";
+export type { GeneratePasswordOptions } from "./generate.js";
 export type { LengthOptions } from "./length.js";
 export type { PasswordStrength, PasswordStrengthOptions } from "./strength.js";
 
@@ -26,6 +27,7 @@ export {
 	isCommonPassword,
 } from "./common.js";
 export { checkDeniedTerms, checkIdentifiers } from "./context.js";
+export { DEFAULT_PASSWORD_WORDS, generatePassword } from "./generate.js";
 export { checkLength, DEFAULT_MAX_LENGTH, DEFAULT_MIN_LENGTH } from "./length.js";
 export { PasswordPolicyError } from "./password-policy-error.js";
 export { estimatePasswordStrength } from "./strength.js";

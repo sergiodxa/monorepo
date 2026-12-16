@@ -11,6 +11,7 @@
 		"./common": "./src/common.ts",
 		"./context": "./src/context.ts",
 		"./error": "./src/password-policy-error.ts",
+		"./generate": "./src/generate.ts",
 		"./history": "./src/history.ts",
 		"./length": "./src/length.ts",
 		"./strength": "./src/strength.ts"
