@@ -65,10 +65,10 @@ export default defineConfig(({ mode }) => ({
 			DLQ: bindings.queue({ name: "auth-dlq" }),
 			/**
 			 * Every message goes to a subject's own address, so it accepts any verified sender
-			 * and destination. Local dev sends remotely, which bills and delivers like
-			 * production, because only a real send exercises sender verification and limits.
+			 * and destination. `bun dev` prints its mail and leaves this unused, so nothing sent
+			 * locally reaches an inbox; sender verification and limits are exercised once deployed.
 			 */
-			EMAIL: bindings.sendEmail({ dev: { remote: true } }),
+			EMAIL: bindings.sendEmail(),
 			/**
 			 * Read only while provisioning a brand-new subject, from the account's store. A first
 			 * sign-in completes when the read fails, since the billing mirror is best effort.

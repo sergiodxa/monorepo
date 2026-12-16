@@ -73,17 +73,19 @@ acked; `DLQ` writes an unreadable body there directly.
 
 ### Email
 
-`send_email` is declared in the bare `name` form — `[{ "name": "EMAIL", "remote": true }]` —
-because every message goes to a subject's own address, so the recipient set is the
-`subjects` table and cannot be enumerated in configuration. The narrower forms
-(`destination_address`, `allowed_destination_addresses`, `allowed_sender_addresses`) would
-each turn an ordinary send into a refusal at send time. `dev: { remote: true }` means a `bun dev`
-send is a **real** send, which bills and delivers like production.
+`EMAIL` is declared as a bare `bindings.sendEmail()`, because every message goes to a subject's
+own address, so the recipient set is the `subjects` table and cannot be enumerated in
+configuration. The narrower forms (`destination_address`, `allowed_destination_addresses`,
+`allowed_sender_addresses`) would each turn an ordinary send into a refusal at send time.
+
+`bun dev` prints each message in its own output and delivers nothing, so that is where a local
+sign-in code, reset link or verification link is read. The links name the production host; open
+them on `http://localhost:3002` instead.
 
 Every email is declared in `app/emails/index.ts` with the schema of its props, rendered by one
 template per file beside it, and mapped onto the registry in `app/initializers/mail.ts`. A
 request sends through `ctx.email`, published by `@sdxc/mail`'s middleware in
-`app/initializers/router.tsx` over the `EMAIL` transport in `app/initializers/mail-transport.ts`:
+`app/initializers/router.tsx` over the transport in `app/initializers/mail-transport.ts`:
 `await ctx.email.queue(emails.verifyEmail, { to, props })`. That hands the delivery to the
 `email` job in `app/jobs/email.ts`, which sends it through the same registry and sender with
 the queue's three deliveries, so a provider outage delays a message instead of losing it and
