@@ -9,8 +9,7 @@
 import * as s from "remix/data-schema";
 import * as checks from "remix/data-schema/checks";
 
-/** Most characters a name or username may have, so neither breaks the pages that show it. */
-const NAME_MAX_LENGTH = 80;
+import { NAME_MAX_LENGTH } from "~/app/http/validators/username";
 
 /** An optional line of text, trimmed, with a missing field read as blank. */
 function optionalText() {

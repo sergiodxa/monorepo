@@ -45,8 +45,8 @@ type ProfileErrors = Partial<Record<keyof ProfileValues, string>>;
 
 /**
  * Says how to fix each field the validator refused, in the reader's language. One message
- * per field covers every way it can fail: a name is only ever missing, and an empty avatar
- * is fixed the same way as a malformed one.
+ * per field covers every way it can fail: a name is only ever missing, and an avatar
+ * is only ever malformed.
  */
 function fieldErrors(ctx: AppContext, issues: ValidationError["issues"]): ProfileErrors {
 	let refused = new Set(
@@ -109,6 +109,12 @@ function editPage(
 						value: values.avatar,
 						error: errors?.avatar ?? null,
 					},
+				}}
+				usernameCheck={{
+					current: ctx.subject.username,
+					href: routes.usernameAvailability.href(),
+					available: ctx.intl.t("profile.usernameCheck.available"),
+					taken: ctx.intl.t("profile.edit.errors.usernameTaken"),
 				}}
 				labels={{
 					submit: ctx.intl.t("profile.edit.form.submit"),

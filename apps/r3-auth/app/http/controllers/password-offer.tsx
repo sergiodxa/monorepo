@@ -56,10 +56,17 @@ function passwordPage(ctx: AppContext, { held, subject }: Held, refusal?: string
 				email={subject.email_address}
 				title={t("passwordOffer.title")}
 				minLength={PASSWORD_MIN_LENGTH}
-				issues={refusal ? [{ message: refusal, path: ["password"] }] : []}
+				identifiers={[subject.email_address, subject.username]}
+				error={refusal ?? null}
 				labels={{
 					password: t("passwordOffer.password"),
 					rule: t("passwordOffer.rule", { minLength: PASSWORD_MIN_LENGTH }),
+					strength: t("passwordOffer.strength.label"),
+					strengths: {
+						weak: t("passwordOffer.strength.weak"),
+						fair: t("passwordOffer.strength.fair"),
+						strong: t("passwordOffer.strength.strong"),
+					},
 					submit: t("passwordOffer.submit"),
 					skip: t("passkeyOffer.skip"),
 				}}

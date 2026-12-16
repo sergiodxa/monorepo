@@ -15,6 +15,7 @@ import { is, m } from "@sdxc/u/size";
 import { balance, text } from "@sdxc/u/typography";
 import { Button, Card, Form, Text, TextField } from "@sdxc/ui";
 
+import { UsernameField } from "~/resources/components/username-field";
 import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
 import routes from "~/routes/web";
 
@@ -37,6 +38,8 @@ namespace OnboardingView {
 		/** Why the previous submission was refused, beside the field to fix. */
 		issues: FormTypes.Issue[];
 		fields: { displayName: Field; username: Field };
+		/** Where a username is checked while typed, and what each answer says. */
+		usernameCheck: { href: string; available: string; taken: string };
 		submit: string;
 	}
 }
@@ -45,6 +48,8 @@ namespace OnboardingView {
 export default function OnboardingView(handle: Handle<OnboardingView.Props>) {
 	return () => {
 		let { app, title, description, returnsTo, values, issues, fields, submit } = handle.props;
+		let { usernameCheck } = handle.props;
+		let usernameIssue = issues.find((issue) => issue.path?.[0] === "username");
 
 		return (
 			<FlowLayout app={app} title={title} description={description}>
@@ -53,7 +58,7 @@ export default function OnboardingView(handle: Handle<OnboardingView.Props>) {
 						<Form
 							method="post"
 							action={routes.onboarding.action.href()}
-							issues={issues}
+							issues={issues.filter((issue) => issue !== usernameIssue)}
 							data-rmx-document=""
 						>
 							<TextField
@@ -64,16 +69,18 @@ export default function OnboardingView(handle: Handle<OnboardingView.Props>) {
 							>
 								<TextField.Label>{fields.displayName.label}</TextField.Label>
 							</TextField>
-							<TextField
-								name="username"
-								defaultValue={values.username}
+							<UsernameField
+								label={fields.username.label}
 								placeholder={fields.username.placeholder}
+								value={values.username}
+								current={fields.username.placeholder}
+								checkHref={usernameCheck.href}
+								required={false}
 								autoComplete="off"
-								autoCapitalize="none"
-								spellcheck={false}
-							>
-								<TextField.Label>{fields.username.label}</TextField.Label>
-							</TextField>
+								labels={usernameCheck}
+								error={usernameIssue?.message ?? null}
+								focusOnLoad={usernameIssue !== undefined && usernameIssue === issues[0]}
+							/>
 							<Button type="submit" color="brand" mix={[is("100%")]}>
 								{submit}
 							</Button>

@@ -662,6 +662,8 @@ export default {
 				failed: "The verification email could not be sent. Please try again in a moment.",
 			},
 		},
+		/** Shown under the username while it is typed, here and at onboarding. */
+		usernameCheck: { available: "That username is available." },
 		edit: {
 			title: "Edit profile",
 			description: "Apps you sign in to show this name, username and picture.",
@@ -671,7 +673,7 @@ export default {
 				avatar: {
 					label: "Avatar URL",
 					placeholder: "https://example.com/avatar.png",
-					description: "The web address of a square image.",
+					description: "The web address of a square image. Leave it blank to have no picture.",
 				},
 				submit: "Save changes",
 				cancel: "Cancel",
@@ -727,6 +729,12 @@ export default {
 		title: "Create a password",
 		password: "New password",
 		rule: "Use at least {$minLength} characters.",
+		strength: {
+			label: "Password strength",
+			weak: "Weak. Make it longer, or use a few unrelated words.",
+			fair: "Fair. A few more characters would make it strong.",
+			strong: "Strong.",
+		},
 		submit: "Save password",
 	},
 

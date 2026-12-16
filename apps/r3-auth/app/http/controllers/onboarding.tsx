@@ -57,6 +57,11 @@ function onboardingPage(ctx: AppContext, held: HeldSignIn, subject: Subject, ref
 					},
 					username: { label: t("onboarding.username.label"), placeholder: subject.username },
 				}}
+				usernameCheck={{
+					href: routes.usernameAvailability.href(),
+					available: t("profile.usernameCheck.available"),
+					taken: t("onboarding.errors.usernameTaken"),
+				}}
 				submit={t("onboarding.submit")}
 			/>
 		</DocumentLayout>,

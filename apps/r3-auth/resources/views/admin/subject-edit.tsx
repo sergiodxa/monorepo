@@ -92,7 +92,7 @@ export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 									<TextField.Label>{fields.username.label}</TextField.Label>
 								</TextField>
 							</SettingsSection.Row>
-							<UrlRow name="avatar" field={fields.avatar} value={subject.avatar} required />
+							<UrlRow name="avatar" field={fields.avatar} value={subject.avatar} />
 						</SettingsSection.Card>
 					</SettingsSection>
 

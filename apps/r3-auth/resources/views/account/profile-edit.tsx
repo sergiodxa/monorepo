@@ -13,6 +13,7 @@ import { maxIs } from "@sdxc/u/size";
 import { Alert, LinkButton, TextField } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
+import { UsernameField } from "~/resources/components/username-field";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
 
@@ -38,6 +39,8 @@ namespace ProfileEditView {
 			username: Field;
 			avatar: Field;
 		};
+		/** The stored username, where another is checked while typed, and what each answer says. */
+		usernameCheck: { current: string; href: string; available: string; taken: string };
 		/** Submit and cancel labels. */
 		labels: { submit: string; cancel: string };
 		/** Says that the submission was refused, above the fields that say why. */
@@ -48,21 +51,22 @@ namespace ProfileEditView {
 /** One field on a row of its own, with the message that refused it when there is one. */
 function FieldRow(
 	handle: Handle<{
-		name: keyof ProfileEditView.Props["fields"];
+		name: Exclude<keyof ProfileEditView.Props["fields"], "username">;
 		field: ProfileEditView.Field;
 		type?: "text" | "url";
+		required?: boolean;
 		autoComplete?: string;
 	}>,
 ) {
 	return () => {
-		let { name, field, type = "text", autoComplete } = handle.props;
+		let { name, field, type = "text", required, autoComplete } = handle.props;
 
 		return (
 			<SettingsSection.Row layout="stacked">
 				<TextField
 					type={type}
 					name={name}
-					required
+					required={required}
 					placeholder={field.placeholder}
 					defaultValue={field.value}
 					autoComplete={autoComplete}
@@ -80,7 +84,7 @@ function FieldRow(
 /** Renders the profile edit form, pre-filled and with any validation feedback. */
 export default function ProfileEditView(handle: Handle<ProfileEditView.Props>) {
 	return () => {
-		let { fields, labels, error } = handle.props;
+		let { fields, usernameCheck, labels, error } = handle.props;
 
 		return (
 			<>
@@ -94,8 +98,23 @@ export default function ProfileEditView(handle: Handle<ProfileEditView.Props>) {
 
 				<SettingsSection save="explicit" aria-labelledby={PAGE_TITLE_ID}>
 					<SettingsSection.Form action={routes.account.profileEdit.action.href()}>
-						<FieldRow name="displayName" field={fields.displayName} autoComplete="name" />
-						<FieldRow name="username" field={fields.username} autoComplete="username" />
+						<FieldRow name="displayName" field={fields.displayName} required autoComplete="name" />
+						<SettingsSection.Row layout="stacked">
+							<div mix={[maxIs(FIELD_MEASURE)]}>
+								<UsernameField
+									label={fields.username.label}
+									placeholder={fields.username.placeholder}
+									value={fields.username.value}
+									current={usernameCheck.current}
+									checkHref={usernameCheck.href}
+									required
+									autoComplete="username"
+									labels={usernameCheck}
+									error={fields.username.error}
+									focusOnLoad={false}
+								/>
+							</div>
+						</SettingsSection.Row>
 						<FieldRow name="avatar" field={fields.avatar} type="url" />
 						<SettingsSection.Footer>
 							<SettingsSection.Save>{labels.submit}</SettingsSection.Save>

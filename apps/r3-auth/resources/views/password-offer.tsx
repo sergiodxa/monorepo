@@ -7,13 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Form as FormTypes } from "@sdxc/ui";
+import type { PasswordStrength } from "@sdxc/password-policy/strength";
 import type { Handle } from "remix/component";
 
 import { flex, flexCol, gap } from "@sdxc/u/layout";
 import { is } from "@sdxc/u/size";
-import { Button, Card, Form, TextField } from "@sdxc/ui";
+import { Button, Card, Form } from "@sdxc/ui";
 
+import { NewPasswordField } from "~/resources/components/new-password-field";
 import FlowLayout from "~/resources/layouts/flow";
 import routes from "~/routes/web";
 
@@ -26,27 +27,32 @@ namespace PasswordOfferView {
 		title: string;
 		/** Shortest password the browser lets through, the same floor the server holds. */
 		minLength: number;
+		/** The account's address and username, which a password may not contain. */
+		identifiers: string[];
 		/** Why the previous password was refused, beside the field. */
-		issues: FormTypes.Issue[];
-		labels: { password: string; rule: string; submit: string; skip: string };
+		error: string | null;
+		labels: {
+			password: string;
+			rule: string;
+			/** Accessible name of the strength meter, then what each reading says. */
+			strength: string;
+			strengths: Record<PasswordStrength, string>;
+			submit: string;
+			skip: string;
+		};
 	}
 }
 
 /** Renders the new-password form and the way past it. */
 export default function PasswordOfferView(handle: Handle<PasswordOfferView.Props>) {
 	return () => {
-		let { app, email, title, minLength, issues, labels } = handle.props;
+		let { app, email, title, identifiers, minLength, error, labels } = handle.props;
 
 		return (
 			<FlowLayout app={app} title={title} description={email}>
 				<Card>
 					<Card.Content mix={[flex(), flexCol(), gap(2)]}>
-						<Form
-							method="post"
-							action={routes.passwordOffer.action.href()}
-							issues={issues}
-							data-rmx-document=""
-						>
+						<Form method="post" action={routes.passwordOffer.action.href()} data-rmx-document="">
 							<input
 								type="email"
 								name="email"
@@ -55,18 +61,15 @@ export default function PasswordOfferView(handle: Handle<PasswordOfferView.Props
 								hidden
 								readOnly
 							/>
-							<TextField
-								type="password"
-								name="password"
-								required
-								autoComplete="new-password"
+							<NewPasswordField
+								label={labels.password}
 								minLength={minLength}
-							>
-								<TextField.Label>{labels.password}</TextField.Label>
-								{issues.length === 0 && (
-									<TextField.Description>{labels.rule}</TextField.Description>
-								)}
-							</TextField>
+								rule={labels.rule}
+								strengthLabel={labels.strength}
+								strengths={labels.strengths}
+								identifiers={identifiers}
+								error={error}
+							/>
 							<Button type="submit" color="brand" mix={[is("100%")]}>
 								{labels.submit}
 							</Button>

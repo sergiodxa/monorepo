@@ -67,6 +67,9 @@ export default route({
 	 */
 	onboarding: form("/authorize/onboarding"),
 
+	/** Whether `?username=` is free, for the person typing it on onboarding or their profile. */
+	usernameAvailability: get("/usernames/availability"),
+
 	password: {
 		/** GET asks for an address; POST mails a reset link when one belongs to a subject. */
 		forgot: form("/password/forgot"),

@@ -12,13 +12,19 @@ import * as checks from "remix/data-schema/checks";
 import { PASSKEY_NAME_MAX_LENGTH } from "~/app/services/passkeys";
 
 /**
- * `avatar` must be an absolute URL: the value renders straight into an `<img src>`,
- * where the browser resolves a relative or `javascript:` value against this origin.
+ * An avatar's address, blank for an account with no picture. Anything else must be an
+ * absolute URL: the value renders straight into an `<img src>`, where the browser resolves
+ * a relative or `javascript:` value against this origin.
  */
+export function avatarUrl() {
+	return s.union([s.literal<"">(""), s.string().pipe(checks.url())]);
+}
+
+/** The profile form: the two names are required, and the picture is optional. */
 export const UpdateProfileSchema = s.object({
 	displayName: s.string().pipe(checks.minLength(1)),
 	username: s.string().pipe(checks.minLength(1)),
-	avatar: s.string().pipe(checks.url()),
+	avatar: avatarUrl(),
 });
 
 /** A validated profile update. */

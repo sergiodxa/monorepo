@@ -1,5 +1,5 @@
 /**
- * The five rate limiters protecting the OAuth, authorization and login surfaces, each
+ * The six rate limiters protecting the OAuth, authorization and login surfaces, each
  * wrapping the Cloudflare binding declared for it together with that binding's limit
  * and window.
  *
@@ -22,6 +22,7 @@ const POLICIES = {
 	revoke: { limit: 50, window: "1 minute" },
 	authorize: { limit: import.meta.env.PROD ? 30 : 300, window: "1 minute" },
 	login: { limit: import.meta.env.PROD ? 10 : 100, window: "1 minute" },
+	username: { limit: 60, window: "1 minute" },
 } as const satisfies Record<string, CloudflareAdapterOptions>;
 
 /** The bindings each limiter counts against, one per protected surface. */
@@ -31,12 +32,13 @@ export interface RateLimiterBindings {
 	revoke: RateLimit;
 	authorize: RateLimit;
 	login: RateLimit;
+	username: RateLimit;
 }
 
 export default class RateLimiters {
 	/** Token endpoint: keyed on the client id for client credentials, on the IP otherwise. */
 	readonly token: CloudflareAdapter;
-	/** Introspection endpoint, the highest budget of the five because clients poll it. */
+	/** Introspection endpoint, the highest budget because clients poll it. */
 	readonly introspect: CloudflareAdapter;
 	/** Revocation endpoint. */
 	readonly revoke: CloudflareAdapter;
@@ -44,10 +46,12 @@ export default class RateLimiters {
 	readonly authorize: CloudflareAdapter;
 	/** Interactive and provider login, the strictest budget: it guards password attempts. */
 	readonly login: CloudflareAdapter;
+	/** Username checks while typing, keyed on the subject asking. */
+	readonly username: CloudflareAdapter;
 
 	/**
 	 * Wraps each binding in an adapter carrying its declared policy.
-	 * @param bindings - The worker's five rate limiter bindings.
+	 * @param bindings - The worker's six rate limiter bindings.
 	 */
 	constructor(bindings: RateLimiterBindings) {
 		this.token = new CloudflareAdapter(bindings.token, POLICIES.token);
@@ -55,5 +59,6 @@ export default class RateLimiters {
 		this.revoke = new CloudflareAdapter(bindings.revoke, POLICIES.revoke);
 		this.authorize = new CloudflareAdapter(bindings.authorize, POLICIES.authorize);
 		this.login = new CloudflareAdapter(bindings.login, POLICIES.login);
+		this.username = new CloudflareAdapter(bindings.username, POLICIES.username);
 	}
 }

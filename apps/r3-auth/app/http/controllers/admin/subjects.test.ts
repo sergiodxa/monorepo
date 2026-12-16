@@ -479,6 +479,16 @@ describe("/admin/subjects/:subjectId/edit", () => {
 		expect((await app.models.subjects.find(fixtures.subjectId))?.role).toBe("admin");
 	});
 
+	test("POST saves a person who has no avatar", async () => {
+		let response = await post(
+			routes.admin.subjectEdit.action.href({ subjectId: fixtures.subjectId }),
+			{ displayName: "Jane Doe", username: "janeq", avatar: "", role: "user" },
+		);
+
+		expect(response.status).toBe(303);
+		expect((await app.models.subjects.find(fixtures.subjectId))?.username).toBe("janeq");
+	});
+
 	test("POST re-renders with a 400 when the avatar is not a URL", async () => {
 		let response = await post(
 			routes.admin.subjectEdit.action.href({ subjectId: fixtures.subjectId }),

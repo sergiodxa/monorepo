@@ -195,6 +195,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/onboarding")),
 	);
 	router.map(
+		routes.usernameAvailability,
+		lazy(() => import("~/app/http/controllers/username-availability")),
+	);
+	router.map(
 		routes.passkeyOffer,
 		lazy(() => import("~/app/http/controllers/passkey-offer")),
 	);

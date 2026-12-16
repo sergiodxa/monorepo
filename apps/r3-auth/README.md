@@ -60,7 +60,8 @@ this app only.
 | Rate limiter | `INTROSPECT_RATE_LIMITER` | `/oauth/introspect`, 100 requests / 60s                                    |
 | Rate limiter | `REVOKE_RATE_LIMITER`     | `/oauth/revoke`, 50 requests / 60s                                         |
 | Rate limiter | `AUTHORIZE_RATE_LIMITER`  | `GET /authorize`, 30 requests / 60s                                        |
-| Rate limiter | `LOGIN_RATE_LIMITER`      | `POST /authorize` and `/auth/*`, 10 requests / 60s                         |
+| Rate limiter | `USERNAME_RATE_LIMITER`   | `/usernames/availability`, 60 requests / 60s                               |
+| Rate limiter | `LOGIN_RATE_LIMITER`      | `POST /authorize/*` and `/auth/*`, 10 requests / 60s                       |
 
 Observability is enabled. `nodejs_compat` is on, because the JWT and billing dependencies
 reach for Node built-ins.
@@ -151,9 +152,9 @@ written inside the shared card in `app/emails/layout.tsx`.
   no token of any kind. Authorizing another client from a browser that is already signed in
   sends nothing: nobody authenticated on that path.
 - **Rate limiting** on every token, authorization and login endpoint (see below).
-- **Server-rendered HTML.** The only first-party JavaScript is the copy-to-clipboard button
-  on the client-create page; dialogs are native `<dialog>` elements driven by command
-  invokers.
+- **Server-rendered HTML.** First-party JavaScript is a few islands: passkeys, copy buttons, the
+  address lists of a client, the strength of a new password, and whether a username is free.
+  Dialogs are native `<dialog>` elements driven by command invokers.
 - **Localized copy** through `@sdxc/i18n`; English is the only catalog today
   (`resources/locales/en.ts`), written as MessageFormat 2 messages.
 
@@ -209,17 +210,18 @@ discovery.
 
 ### Account
 
-| Route                   | Methods | Description                                                  |
-| ----------------------- | ------- | ------------------------------------------------------------ |
-| `/account/profile`      | GET     | Profile overview                                             |
-| `/account/profile/edit` | GET     | Edit form                                                    |
-| `/account/profile/edit` | POST    | Updates display name, username and avatar                    |
-| `/account/sessions`     | GET     | Active sessions with device, IP and expiry                   |
-| `/account/sessions`     | POST    | `intent=revoke` or `intent=revoke-all`                       |
-| `/account/grants`       | GET     | Clients this subject has authorized                          |
-| `/account/grants`       | POST    | `intent=revoke` — drops the grant and that client's sessions |
-| `/account/passkeys`     | GET     | The subject's passkeys, with a fresh enrolment challenge     |
-| `/account/passkeys`     | POST    | `intent=enrol`, `rename` or `remove` — one of their passkeys |
+| Route                     | Methods | Description                                                                       |
+| ------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `/usernames/availability` | GET     | `{ "available": boolean }` for `?username=`, for a signed-in or onboarding person |
+| `/account/profile`        | GET     | Profile overview                                                                  |
+| `/account/profile/edit`   | GET     | Edit form                                                                         |
+| `/account/profile/edit`   | POST    | Updates display name, username and avatar                                         |
+| `/account/sessions`       | GET     | Active sessions with device, IP and expiry                                        |
+| `/account/sessions`       | POST    | `intent=revoke` or `intent=revoke-all`                                            |
+| `/account/grants`         | GET     | Clients this subject has authorized                                               |
+| `/account/grants`         | POST    | `intent=revoke` — drops the grant and that client's sessions                      |
+| `/account/passkeys`       | GET     | The subject's passkeys, with a fresh enrolment challenge                          |
+| `/account/passkeys`       | POST    | `intent=enrol`, `rename` or `remove` — one of their passkeys                      |
 
 ### Admin
 
@@ -259,13 +261,14 @@ Anything unmatched renders the localized 404 page.
 Implemented with [Cloudflare rate limiting bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
 through `@sdxc/rate-limit`. Limits are per Cloudflare location (edge-local).
 
-| Endpoint                          | Limit       | Key                                         |
-| --------------------------------- | ----------- | ------------------------------------------- |
-| `POST /oauth/token`               | 20 req/min  | client id for `client_credentials`, else IP |
-| `POST /oauth/introspect`          | 100 req/min | client id                                   |
-| `POST /oauth/revoke`              | 50 req/min  | client id                                   |
-| `GET /authorize`                  | 30 req/min  | IP                                          |
-| `POST /authorize`, `POST /auth/*` | 10 req/min  | IP                                          |
+| Endpoint                            | Limit       | Key                                         |
+| ----------------------------------- | ----------- | ------------------------------------------- |
+| `POST /oauth/token`                 | 20 req/min  | client id for `client_credentials`, else IP |
+| `POST /oauth/introspect`            | 100 req/min | client id                                   |
+| `POST /oauth/revoke`                | 50 req/min  | client id                                   |
+| `GET /authorize`                    | 30 req/min  | IP                                          |
+| `POST /authorize/*`, `POST /auth/*` | 10 req/min  | IP                                          |
+| `GET /usernames/availability`       | 60 req/min  | subject id                                  |
 
 An IP key is the client's IPv4 address, or the `/64` its IPv6 address belongs to, so a
 client rotating addresses inside its prefix spends one budget. Requests whose

@@ -42,6 +42,7 @@ export interface RateLimitBudgets {
 	revoke?: number;
 	authorize?: number;
 	login?: number;
+	username?: number;
 }
 
 /** How a test wants its app instance configured. */
@@ -267,6 +268,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
 		revoke: createRateLimit({ limit: options.limits?.revoke ?? DEFAULT_RATE_LIMIT }),
 		authorize: createRateLimit({ limit: options.limits?.authorize ?? DEFAULT_RATE_LIMIT }),
 		login: createRateLimit({ limit: options.limits?.login ?? DEFAULT_RATE_LIMIT }),
+		username: createRateLimit({ limit: options.limits?.username ?? DEFAULT_RATE_LIMIT }),
 	});
 
 	let billing = options.billing ?? new MemoryBilling();

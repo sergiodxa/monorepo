@@ -109,6 +109,11 @@ export default defineConfig(({ mode }) => ({
 				namespace: "1005",
 				simple: { limit: mode === "production" ? 10 : 100, period: 60 },
 			}),
+			/** Username checks while typing: 60 requests per minute per person. */
+			USERNAME_RATE_LIMITER: bindings.rateLimit({
+				namespace: "1006",
+				simple: { limit: 60, period: 60 },
+			}),
 			/** The deployed version's id, sent as the health report's `releaseId`. */
 			CF_VERSION_METADATA: bindings.versionMetadata(),
 			/**

@@ -78,3 +78,12 @@ test "the sign-in page asks for the password of an account that has one" {
 		expect browser.link "Forgot your password?"
 	}
 }
+
+test "GET /usernames/availability tells a signed-out visitor nothing" {
+	when {
+		let result = http.get "http://localhost:3002/usernames/availability?username=spec-refresh"
+	}
+	then {
+		expect result.status 401
+	}
+}

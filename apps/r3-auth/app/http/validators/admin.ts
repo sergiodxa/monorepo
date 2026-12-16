@@ -10,6 +10,8 @@
 import * as s from "remix/data-schema";
 import * as checks from "remix/data-schema/checks";
 
+import { avatarUrl } from "~/app/http/validators/account";
+
 /** Longest description a client may carry, matching what the detail page can show. */
 const DESCRIPTION_MAX_LENGTH = 280;
 
@@ -103,7 +105,7 @@ export type UpdateClientForm = s.InferOutput<typeof UpdateClientSchema>;
 export const UpdateSubjectSchema = s.object({
 	displayName: s.string().pipe(checks.minLength(1)),
 	username: s.string().pipe(checks.minLength(1)),
-	avatar: s.string().pipe(checks.url()),
+	avatar: avatarUrl(),
 	role: s.enum_(["user", "admin"] as const),
 	emailVerified: checkbox(),
 });

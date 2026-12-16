@@ -14,7 +14,7 @@ import RateLimiters from "~/app/services/rate-limiters";
 let limiters: RateLimiters | undefined;
 
 /**
- * Wraps this deployment's five limiter bindings in the policies declared for them.
+ * Wraps this deployment's six limiter bindings in the policies declared for them.
  *
  * @returns The limiters, shared by every request this isolate serves.
  * @example
@@ -27,5 +27,6 @@ export function createRateLimiters(): RateLimiters {
 		revoke: env.REVOKE_RATE_LIMITER,
 		authorize: env.AUTHORIZE_RATE_LIMITER,
 		login: env.LOGIN_RATE_LIMITER,
+		username: env.USERNAME_RATE_LIMITER,
 	}));
 }

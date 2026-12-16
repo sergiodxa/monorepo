@@ -147,6 +147,17 @@ describe("POST /account/profile/edit", () => {
 		expect(subject?.avatar).toBe("https://example.com/new.png");
 	});
 
+	test("saves without an avatar, which an account made by email starts without", async () => {
+		await signIn(app, fixtures);
+
+		let response = await submitEdit({ displayName: "Jane Doe", username: "janedoe", avatar: "" });
+
+		expect(response.status).toBe(303);
+		let subject = await app.models.subjects.find(fixtures.subjectId);
+		expect(subject?.username).toBe("janedoe");
+		expect(subject?.avatar).toBe("");
+	});
+
 	test("never changes the email address, even when the form carries one", async () => {
 		await signIn(app, fixtures);
 
