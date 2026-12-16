@@ -480,6 +480,15 @@ export default {
 				submit: "Save",
 				cancel: "Cancel",
 				invalid: "Some fields need attention. Check the highlighted ones and try again.",
+				errors: {
+					name: "Enter a name.",
+					description: "Use at most 280 characters.",
+					logoUrl: "Enter a full web address, or leave this empty.",
+					redirectUri: "Enter a full address, like https://example.com/callback.",
+					logoutUri: "Enter a full address, like https://example.com/logout.",
+					backchannelLogoutUri: "Enter a full web address, or leave this empty.",
+					frontchannelLogoutUri: "Enter a full web address, or leave this empty.",
+				},
 			},
 		},
 		subjects: {
@@ -534,6 +543,11 @@ export default {
 				submit: "Save",
 				cancel: "Cancel",
 				invalid: "Some fields need attention. Check the highlighted ones and try again.",
+				errors: {
+					displayName: "Enter a display name.",
+					username: "Enter a username.",
+					avatar: "Enter a full web address, like https://example.com/avatar.png.",
+				},
 			},
 			roles: {
 				user: "User",

@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ValidationError } from "@sdxc/validate";
+
 import { redirect } from "@sdxc/http/response";
 import { isFailure, unwrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
@@ -18,6 +20,7 @@ import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateSubjectSchema } from "~/app/http/validators/admin";
 import { toChrome, toSubjectDetail } from "~/app/http/view-models/admin";
+import { explainIssues } from "~/app/http/view-models/form-issues";
 import SubjectEditView from "~/resources/views/admin/subject-edit";
 import routes from "~/routes/web";
 
@@ -70,6 +73,19 @@ function labels(ctx: AppContext) {
 	};
 }
 
+/** Words a refused submission for the fields it names. */
+function explain(ctx: AppContext, issues: ValidationError["issues"]) {
+	return explainIssues(
+		issues,
+		{
+			displayName: ctx.intl.t("admin.subjects.form.errors.displayName"),
+			username: ctx.intl.t("admin.subjects.form.errors.username"),
+			avatar: ctx.intl.t("admin.subjects.form.errors.avatar"),
+		},
+		ctx.intl.t("admin.subjects.form.invalid"),
+	);
+}
+
 export default createController(routes.admin.subjectEdit, {
 	middleware: [requireSubject, subjectAccess, requireAdminArea],
 	actions: {
@@ -120,7 +136,7 @@ export default createController(routes.admin.subjectEdit, {
 						labels={labels(ctx)}
 						subject={toSubjectDetail(subject, ctx.locale)}
 						detailHref={routes.admin.subject.index.href({ subjectId })}
-						issues={result.error.issues}
+						issues={explain(ctx, result.error.issues)}
 					/>,
 					{ status: 400 },
 				);

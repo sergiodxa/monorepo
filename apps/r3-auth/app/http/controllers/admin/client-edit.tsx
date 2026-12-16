@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ValidationError } from "@sdxc/validate";
+
 import { redirect } from "@sdxc/http/response";
 import { isFailure, unwrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
@@ -20,6 +22,7 @@ import requireClientAbility from "~/app/http/middleware/require-client-ability";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateClientSchema } from "~/app/http/validators/admin";
 import { toChrome, toClientDetail } from "~/app/http/view-models/admin";
+import { explainIssues } from "~/app/http/view-models/form-issues";
 import abilities from "~/app/policies/abilities";
 import ClientEditView from "~/resources/views/admin/client-edit";
 import routes from "~/routes/web";
@@ -92,6 +95,23 @@ function labels(ctx: AppContext) {
 	};
 }
 
+/** Words a refused submission for the fields it names. */
+function explain(ctx: AppContext, issues: ValidationError["issues"]) {
+	return explainIssues(
+		issues,
+		{
+			name: ctx.intl.t("admin.clients.form.errors.name"),
+			description: ctx.intl.t("admin.clients.form.errors.description"),
+			logoUrl: ctx.intl.t("admin.clients.form.errors.logoUrl"),
+			redirectUri: ctx.intl.t("admin.clients.form.errors.redirectUri"),
+			logoutUri: ctx.intl.t("admin.clients.form.errors.logoutUri"),
+			backchannelLogoutUri: ctx.intl.t("admin.clients.form.errors.backchannelLogoutUri"),
+			frontchannelLogoutUri: ctx.intl.t("admin.clients.form.errors.frontchannelLogoutUri"),
+		},
+		ctx.intl.t("admin.clients.form.invalid"),
+	);
+}
+
 export default createController(routes.admin.clientEdit, {
 	middleware: [
 		requireSubject,
@@ -146,7 +166,7 @@ export default createController(routes.admin.clientEdit, {
 						labels={labels(ctx)}
 						client={toClientDetail(existing, ctx.locale)}
 						detailHref={routes.admin.client.index.href({ clientId })}
-						issues={result.error.issues}
+						issues={explain(ctx, result.error.issues)}
 					/>,
 					{ status: 400 },
 				);

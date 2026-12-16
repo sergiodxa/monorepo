@@ -12,26 +12,13 @@ import type { Handle } from "remix/component";
 import { flex, flexCol, gap } from "@sdxc/u/layout";
 import { mbs, p } from "@sdxc/u/size";
 import { font } from "@sdxc/u/typography";
-import {
-	Alert,
-	Button,
-	Card,
-	Checkbox,
-	Form,
-	Label,
-	LinkButton,
-	Text,
-	TextArea,
-	TextField,
-} from "@sdxc/ui";
+import { Alert, Button, Card, Checkbox, Form, Label, LinkButton, Text, TextField } from "@sdxc/ui";
 
 import type { AdminView } from "~/app/http/view-models/admin";
 
+import ClientDescriptionField from "~/resources/components/client-description-field";
 import CopyButton from "~/resources/components/copy-button";
 import AdminLayout from "~/resources/layouts/admin";
-
-/** Longest description the field accepts, matching the validator. */
-const DESCRIPTION_MAX_LENGTH = 280;
 
 namespace ClientEditView {
 	/** A field's caption and the hint shown while it is empty. */
@@ -148,17 +135,11 @@ export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 								<TextField.Label>{labels.fields.name.label}</TextField.Label>
 							</TextField>
 
-							<div mix={[flex(), flexCol(), gap(1)]}>
-								<Label htmlFor="client-description">{labels.fields.description.label}</Label>
-								<TextArea
-									id="client-description"
-									name="description"
-									rows={3}
-									maxLength={DESCRIPTION_MAX_LENGTH}
-									defaultValue={client.description ?? ""}
-									placeholder={labels.fields.description.placeholder}
-								/>
-							</div>
+							<ClientDescriptionField
+								label={labels.fields.description.label}
+								placeholder={labels.fields.description.placeholder}
+								defaultValue={client.description ?? undefined}
+							/>
 
 							<TextField
 								type="url"

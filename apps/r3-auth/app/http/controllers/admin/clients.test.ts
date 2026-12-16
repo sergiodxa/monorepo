@@ -200,15 +200,23 @@ describe("/admin/clients/new", () => {
 		expect(await app.models.clients.query().count()).toBe(before);
 	});
 
-	test("a failed submission shows the offending field its own message", async () => {
+	test("a failed submission says how to fix each offending field", async () => {
 		let response = await post(routes.admin.clientNew.action.href(), {
-			...VALID_CLIENT,
+			name: "",
+			description: "x".repeat(281),
+			logoUrl: "not-a-url",
 			redirectUri: "not-a-url",
+			logoutUri: "",
 		});
 		let html = await response.text();
 
 		expect(html).toContain('aria-invalid="true"');
-		expect(html).toMatch(/Invalid URL|url/i);
+		expect(html).toContain("Enter a name.");
+		expect(html).toContain("Use at most 280 characters.");
+		expect(html).toContain("Enter a full web address, or leave this empty.");
+		expect(html).toContain("Enter a full address, like https://example.com/callback.");
+		expect(html).toContain("Enter a full address, like https://example.com/logout.");
+		expect(html).not.toContain("Expected");
 	});
 
 	test("POST refuses a description longer than 280 characters", async () => {
@@ -377,6 +385,25 @@ describe("/admin/clients/:clientId/edit", () => {
 
 		expect(response.status).toBe(400);
 		expect((await app.models.clients.find(fixtures.clientId))?.name).toBe("Client App");
+	});
+
+	test("POST says how to fix each refused logout channel", async () => {
+		let response = await post(
+			routes.admin.clientEdit.action.href({ clientId: fixtures.clientId }),
+			{
+				name: "Client App",
+				redirectUri: "https://client.example.com/callback",
+				logoutUri: "https://client.example.com/logout",
+				backchannelLogoutUri: "nope",
+				frontchannelLogoutUri: "nope",
+			},
+		);
+		let html = await response.text();
+
+		expect(response.status).toBe(400);
+		expect(html.split("Enter a full web address, or leave this empty.")).toHaveLength(3);
+		expect(html).not.toContain("Enter a name.");
+		expect(html).not.toContain("Expected");
 	});
 
 	test("GET answers 404 for a client that does not exist", async () => {

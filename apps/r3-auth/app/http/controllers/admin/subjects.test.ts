@@ -496,6 +496,20 @@ describe("/admin/subjects/:subjectId/edit", () => {
 		);
 	});
 
+	test("POST says how to fix each refused field", async () => {
+		let response = await post(
+			routes.admin.subjectEdit.action.href({ subjectId: fixtures.subjectId }),
+			{ displayName: "", username: "", avatar: "nope", role: "admin" },
+		);
+		let html = await response.text();
+
+		expect(response.status).toBe(400);
+		expect(html).toContain("Enter a display name.");
+		expect(html).toContain("Enter a username.");
+		expect(html).toContain("Enter a full web address, like https://example.com/avatar.png.");
+		expect(html).not.toContain("Expected");
+	});
+
 	test("GET answers 404 for a subject that does not exist", async () => {
 		let response = await get(
 			routes.admin.subjectEdit.index.href({ subjectId: "00000000-0000-0000-0000-000000000000" }),
