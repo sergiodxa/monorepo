@@ -496,6 +496,19 @@ describe("/admin/subjects/:subjectId/edit", () => {
 		);
 	});
 
+	test("POST keeps what was typed when refused", async () => {
+		let response = await post(
+			routes.admin.subjectEdit.action.href({ subjectId: fixtures.subjectId }),
+			{ displayName: "Typed Name", username: "typed", avatar: "nope", role: "user" },
+		);
+		let html = await response.text();
+
+		expect(html).toContain('value="Typed Name"');
+		expect(html).toContain('value="typed"');
+		expect(html).toContain('value="nope"');
+		expect(html).toMatch(/<option[^>]*value="user"[^>]*\sselected/);
+	});
+
 	test("POST says how to fix each refused field", async () => {
 		let response = await post(
 			routes.admin.subjectEdit.action.href({ subjectId: fixtures.subjectId }),

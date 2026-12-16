@@ -72,6 +72,8 @@ namespace ClientNewView {
 		 * field its path names, so a field needs no message threaded to it by hand.
 		 */
 		issues?: Form.Issue[];
+		/** What a refused submission typed into each field. */
+		values?: Record<keyof Labels["fields"], string>;
 	}
 }
 
@@ -88,7 +90,7 @@ function CodeValue(handle: Handle<{ label: string; value: string }>) {
 /** Renders the registration form, or the created client's one-time secret reveal. */
 export default function ClientNewView(handle: Handle<ClientNewView.Props>) {
 	return () => {
-		let { chrome, assets, labels, created, issues } = handle.props;
+		let { chrome, assets, labels, created, issues, values } = handle.props;
 
 		if (created) {
 			return (
@@ -138,7 +140,7 @@ export default function ClientNewView(handle: Handle<ClientNewView.Props>) {
 						<Card.Description>{labels.description}</Card.Description>
 					</Card.Header>
 
-					<Form method="post" issues={issues}>
+					<Form method="post" issues={issues} data-rmx-document="">
 						<Card.Content mix={[flex(), flexCol(), gap(4)]}>
 							{issues && issues.length > 0 && (
 								<Alert color="danger">
@@ -148,16 +150,27 @@ export default function ClientNewView(handle: Handle<ClientNewView.Props>) {
 								</Alert>
 							)}
 
-							<TextField name="name" required placeholder={labels.fields.name.placeholder}>
+							<TextField
+								name="name"
+								required
+								defaultValue={values?.name}
+								placeholder={labels.fields.name.placeholder}
+							>
 								<TextField.Label>{labels.fields.name.label}</TextField.Label>
 							</TextField>
 
 							<ClientDescriptionField
 								label={labels.fields.description.label}
 								placeholder={labels.fields.description.placeholder}
+								defaultValue={values?.description}
 							/>
 
-							<TextField type="url" name="logoUrl" placeholder={labels.fields.logoUrl.placeholder}>
+							<TextField
+								type="url"
+								name="logoUrl"
+								defaultValue={values?.logoUrl}
+								placeholder={labels.fields.logoUrl.placeholder}
+							>
 								<TextField.Label>{labels.fields.logoUrl.label}</TextField.Label>
 							</TextField>
 
@@ -165,6 +178,7 @@ export default function ClientNewView(handle: Handle<ClientNewView.Props>) {
 								type="url"
 								name="redirectUri"
 								required
+								defaultValue={values?.redirectUri}
 								placeholder={labels.fields.redirectUri.placeholder}
 							>
 								<TextField.Label>{labels.fields.redirectUri.label}</TextField.Label>
@@ -174,6 +188,7 @@ export default function ClientNewView(handle: Handle<ClientNewView.Props>) {
 								type="url"
 								name="logoutUri"
 								required
+								defaultValue={values?.logoutUri}
 								placeholder={labels.fields.logoutUri.placeholder}
 							>
 								<TextField.Label>{labels.fields.logoutUri.label}</TextField.Label>

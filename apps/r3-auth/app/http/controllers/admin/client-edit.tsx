@@ -23,6 +23,7 @@ import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateClientSchema } from "~/app/http/validators/admin";
 import { toChrome, toClientDetail } from "~/app/http/view-models/admin";
 import { explainIssues } from "~/app/http/view-models/form-issues";
+import { submittedText } from "~/app/http/view-models/submitted";
 import abilities from "~/app/policies/abilities";
 import ClientEditView from "~/resources/views/admin/client-edit";
 import routes from "~/routes/web";
@@ -95,6 +96,17 @@ function labels(ctx: AppContext) {
 	};
 }
 
+/** Fields a refused edit gives back as typed. */
+const TEXT_FIELDS = [
+	"name",
+	"description",
+	"logoUrl",
+	"redirectUri",
+	"logoutUri",
+	"backchannelLogoutUri",
+	"frontchannelLogoutUri",
+] as const;
+
 /** Words a refused submission for the fields it names. */
 function explain(ctx: AppContext, issues: ValidationError["issues"]) {
 	return explainIssues(
@@ -164,7 +176,17 @@ export default createController(routes.admin.clientEdit, {
 						assets={ctx.assets}
 						chrome={chrome(ctx, existing.name, clientId)}
 						labels={labels(ctx)}
-						client={toClientDetail(existing, ctx.locale)}
+						client={{
+							...toClientDetail(existing, ctx.locale),
+							...submittedText(ctx.formData, TEXT_FIELDS),
+							backchannelLogoutSessionRequired: ctx.formData.has(
+								"backchannelLogoutSessionRequired",
+							),
+							frontchannelLogoutSessionRequired: ctx.formData.has(
+								"frontchannelLogoutSessionRequired",
+							),
+						}}
+						regenerateSecret={ctx.formData.has("regenerateSecret")}
 						detailHref={routes.admin.client.index.href({ clientId })}
 						issues={explain(ctx, result.error.issues)}
 					/>,

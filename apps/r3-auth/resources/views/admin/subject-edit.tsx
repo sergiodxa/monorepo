@@ -79,7 +79,7 @@ export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 						<Card.Description>{labels.description}</Card.Description>
 					</Card.Header>
 
-					<Form method="post" issues={issues}>
+					<Form method="post" issues={issues} data-rmx-document="">
 						<Card.Content mix={[flex(), flexCol(), gap(4)]}>
 							{issues && issues.length > 0 && (
 								<Alert color="danger">

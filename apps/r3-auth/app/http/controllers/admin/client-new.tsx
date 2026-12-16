@@ -21,6 +21,7 @@ import requireSubject from "~/app/http/middleware/require-subject";
 import { CreateClientSchema } from "~/app/http/validators/admin";
 import { toChrome } from "~/app/http/view-models/admin";
 import { explainIssues } from "~/app/http/view-models/form-issues";
+import { submittedText } from "~/app/http/view-models/submitted";
 import ClientNewView from "~/resources/views/admin/client-new";
 import routes from "~/routes/web";
 
@@ -82,6 +83,9 @@ function labels(ctx: AppContext) {
 	};
 }
 
+/** Fields a refused registration gives back as typed. */
+const TEXT_FIELDS = ["name", "description", "logoUrl", "redirectUri", "logoutUri"] as const;
+
 /** Words a refused submission for the fields it names. */
 function explain(ctx: AppContext, issues: ValidationError["issues"]) {
 	return explainIssues(
@@ -124,6 +128,7 @@ export default createController(routes.admin.clientNew, {
 						chrome={chrome(ctx)}
 						labels={labels(ctx)}
 						issues={explain(ctx, result.error.issues)}
+						values={submittedText(ctx.formData, TEXT_FIELDS)}
 					/>,
 					{ status: 400 },
 				);

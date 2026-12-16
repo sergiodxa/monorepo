@@ -63,6 +63,8 @@ namespace ClientEditView {
 		detailHref: string;
 		/** Set only on the render that follows a secret rotation. */
 		newSecret?: string;
+		/** Whether the rotation box starts ticked, as a refused submission left it. */
+		regenerateSecret?: boolean;
 		/**
 		 * Validation failures from the previous submission. `Form` routes each one to the
 		 * field its path names, so a field needs no message threaded to it by hand.
@@ -77,7 +79,8 @@ namespace ClientEditView {
  */
 export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 	return () => {
-		let { chrome, assets, labels, client, detailHref, newSecret, issues } = handle.props;
+		let { chrome, assets, labels, client, detailHref, newSecret, issues, regenerateSecret } =
+			handle.props;
 
 		if (newSecret) {
 			return (
@@ -116,7 +119,7 @@ export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 						<Card.Description>{labels.description}</Card.Description>
 					</Card.Header>
 
-					<Form method="post" issues={issues}>
+					<Form method="post" issues={issues} data-rmx-document="">
 						<Card.Content mix={[flex(), flexCol(), gap(4)]}>
 							{issues && issues.length > 0 && (
 								<Alert color="danger">
@@ -202,7 +205,9 @@ export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 								{labels.frontchannelSessionRequired}
 							</Checkbox>
 
-							<Checkbox name="regenerateSecret">{labels.regenerateSecret}</Checkbox>
+							<Checkbox name="regenerateSecret" defaultChecked={regenerateSecret}>
+								{labels.regenerateSecret}
+							</Checkbox>
 						</Card.Content>
 
 						<Card.Footer mix={[flex(), gap(2)]}>

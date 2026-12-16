@@ -21,6 +21,7 @@ import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateSubjectSchema } from "~/app/http/validators/admin";
 import { toChrome, toSubjectDetail } from "~/app/http/view-models/admin";
 import { explainIssues } from "~/app/http/view-models/form-issues";
+import { submittedText } from "~/app/http/view-models/submitted";
 import SubjectEditView from "~/resources/views/admin/subject-edit";
 import routes from "~/routes/web";
 
@@ -72,6 +73,9 @@ function labels(ctx: AppContext) {
 		invalid: ctx.intl.t("admin.subjects.form.invalid"),
 	};
 }
+
+/** Fields a refused edit gives back as typed. */
+const TEXT_FIELDS = ["displayName", "username", "avatar", "role"] as const;
 
 /** Words a refused submission for the fields it names. */
 function explain(ctx: AppContext, issues: ValidationError["issues"]) {
@@ -134,7 +138,11 @@ export default createController(routes.admin.subjectEdit, {
 						assets={ctx.assets}
 						chrome={chrome(ctx, subject.display_name, subjectId)}
 						labels={labels(ctx)}
-						subject={toSubjectDetail(subject, ctx.locale)}
+						subject={{
+							...toSubjectDetail(subject, ctx.locale),
+							...submittedText(ctx.formData, TEXT_FIELDS),
+							emailVerified: ctx.formData.has("emailVerified"),
+						}}
 						detailHref={routes.admin.subject.index.href({ subjectId })}
 						issues={explain(ctx, result.error.issues)}
 					/>,

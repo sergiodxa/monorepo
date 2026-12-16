@@ -219,6 +219,23 @@ describe("/admin/clients/new", () => {
 		expect(html).not.toContain("Expected");
 	});
 
+	test("a failed submission keeps everything that was typed", async () => {
+		let response = await post(routes.admin.clientNew.action.href(), {
+			name: "Typed Name",
+			description: "Typed description",
+			logoUrl: "https://typed.example.com/logo.png",
+			redirectUri: "not-a-url",
+			logoutUri: "https://typed.example.com/logout",
+		});
+		let html = await response.text();
+
+		expect(html).toContain('value="Typed Name"');
+		expect(html).toContain("Typed description");
+		expect(html).toContain('value="https://typed.example.com/logo.png"');
+		expect(html).toContain('value="not-a-url"');
+		expect(html).toContain('value="https://typed.example.com/logout"');
+	});
+
 	test("POST refuses a description longer than 280 characters", async () => {
 		let before = await app.models.clients.query().count();
 
@@ -385,6 +402,24 @@ describe("/admin/clients/:clientId/edit", () => {
 
 		expect(response.status).toBe(400);
 		expect((await app.models.clients.find(fixtures.clientId))?.name).toBe("Client App");
+	});
+
+	test("POST keeps what was typed, the rotation request included, when refused", async () => {
+		let response = await post(
+			routes.admin.clientEdit.action.href({ clientId: fixtures.clientId }),
+			{
+				name: "",
+				redirectUri: "https://typed.example.com/callback",
+				logoutUri: "https://client.example.com/logout",
+				regenerateSecret: "on",
+			},
+		);
+		let html = await response.text();
+
+		expect(html).toContain('value="https://typed.example.com/callback"');
+		expect(html).not.toContain('value="Client App"');
+		expect(html).toMatch(/<input[^>]*name="regenerateSecret"[^>]*\schecked/);
+		expect(html).not.toMatch(/<input[^>]*name="frontchannelLogoutSessionRequired"[^>]*\schecked/);
 	});
 
 	test("POST says how to fix each refused logout channel", async () => {
