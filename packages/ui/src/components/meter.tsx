@@ -32,11 +32,9 @@ const DEFAULT_COLOR: Meter.Color = "neutral";
  */
 const DEFAULT_MAX = 100;
 
-/**
- * Selector list matching every engine's pseudo-element for a meter's fill:
- * WebKit/Blink split it in three depending on `value` vs. `low`/`high`/
- * `optimum`; Gecko exposes one. All four resolve their color from `data-color`.
- */
+/** Clears the gradient Chrome and Safari paint on a meter's parts, which would hide the color. */
+const NO_IMAGE = "none";
+
 /**
  * Chrome and Safari name the fill by how the value scores against the optimum range, and
  * Firefox names it once. Each engine gets a rule of its own, because a vendor
@@ -152,32 +150,45 @@ Meter.Indicator = function MeterIndicator(handle: Handle<Meter.IndicatorProps>) 
 						bg("neutral.border"),
 						block(),
 						border("none"),
-						when("&::-webkit-meter-bar", [bg("neutral.border"), rounded("full")]),
+						when("&::-webkit-meter-bar", [
+							bg({ color: "neutral.border", image: NO_IMAGE }),
+							rounded("full"),
+						]),
 						FILL_SELECTORS.map((selector) => when(selector, [rounded("full"), transition("all")])),
 						data(
 							"color",
 							"brand",
-							FILL_SELECTORS.map((selector) => when(selector, bg("brand.solid"))),
+							FILL_SELECTORS.map((selector) =>
+								when(selector, bg({ color: "brand.solid", image: NO_IMAGE })),
+							),
 						),
 						data(
 							"color",
 							"neutral",
-							FILL_SELECTORS.map((selector) => when(selector, bg("neutral.solid"))),
+							FILL_SELECTORS.map((selector) =>
+								when(selector, bg({ color: "neutral.solid", image: NO_IMAGE })),
+							),
 						),
 						data(
 							"color",
 							"success",
-							FILL_SELECTORS.map((selector) => when(selector, bg("success.solid"))),
+							FILL_SELECTORS.map((selector) =>
+								when(selector, bg({ color: "success.solid", image: NO_IMAGE })),
+							),
 						),
 						data(
 							"color",
 							"warning",
-							FILL_SELECTORS.map((selector) => when(selector, bg("warning.solid"))),
+							FILL_SELECTORS.map((selector) =>
+								when(selector, bg({ color: "warning.solid", image: NO_IMAGE })),
+							),
 						),
 						data(
 							"color",
 							"danger",
-							FILL_SELECTORS.map((selector) => when(selector, bg("danger.solid"))),
+							FILL_SELECTORS.map((selector) =>
+								when(selector, bg({ color: "danger.solid", image: NO_IMAGE })),
+							),
 						),
 						media(
 							"(prefers-reduced-motion: reduce)",
