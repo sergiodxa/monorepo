@@ -23,6 +23,7 @@ import { createTestApp } from "~/app/test/http";
 import { withLog } from "~/app/test/logs";
 import { postForm, skipHeldSteps } from "~/app/test/passkeys";
 import { authorizeUrl, ORIGIN, REDIRECT_URI, seed } from "~/app/test/seed";
+import { requireTwoStep } from "~/app/test/two-step";
 import { connections, subjects } from "~/database/schema";
 import routes from "~/routes/web";
 
@@ -306,6 +307,16 @@ describe("GET /auth/:provider/callback", () => {
 
 		expect(cookies.some((value) => value.startsWith("op_browser_state="))).toBe(false);
 		expect(cookies.some((value) => /SameSite=None/i.test(value))).toBe(false);
+	});
+
+	test("stops at the second step for an app that requires one", async () => {
+		await requireTwoStep(app, fixtures);
+		respondWithProfile();
+
+		let response = await finishFlow({ code: "gh-code", state: await startFlow() });
+
+		expect(response.headers.get("location")).toBe(routes.twoStep.index.href());
+		expect(await app.models.sessions.query().count()).toBe(0);
 	});
 
 	test("reuses the subject on a returning sign-in instead of creating another", async () => {
