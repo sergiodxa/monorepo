@@ -138,7 +138,7 @@ describe("GET /oidc/logout", () => {
 
 		expect(response.status).toBe(200);
 		expect(response.headers.get("content-type")).toContain("text/html");
-		expect(await response.text()).toContain("Are you sure you want to logout?");
+		expect(await response.text()).toContain("Log out of your account?");
 	});
 
 	test("logs out from the session alone, with no id_token_hint", async () => {
@@ -399,6 +399,7 @@ describe("GET /oidc/logout", () => {
 
 		expect(html).toContain("<noscript>");
 		expect(html).toContain("Click here to continue");
+		expect(html).toContain("Logging you out");
 	});
 
 	test("the front-channel page lets its iframes reach each relying party's origin", async () => {

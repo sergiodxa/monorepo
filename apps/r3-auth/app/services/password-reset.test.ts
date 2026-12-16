@@ -209,6 +209,19 @@ describe("requesting a password reset", () => {
 		expect(await keysUnder("password-reset-cooldown:")).toHaveLength(0);
 	});
 
+	test("leads back to the sign-in it interrupted, so the person still reaches their app", async () => {
+		let parked = new URL(authorizeUrl(fixtures, { scope: "openid email", nonce: "nonce-1" }));
+		await app.fetch(new Request(parked, { redirect: "manual" }));
+
+		let html = await (await requestReset(EMAIL)).text();
+		let back = /href="(\/authorize\?[^"]+)"/.exec(html)?.[1]?.replaceAll("&amp;", "&");
+
+		let params = new URL(back ?? "", ORIGIN).searchParams;
+		for (let name of ["client_id", "redirect_uri", "state", "scope", "nonce"]) {
+			expect(params.get(name)).toBe(parked.searchParams.get(name));
+		}
+	});
+
 	test("answers an unknown address with the identical page and sends nothing", async () => {
 		let known = await requestReset(EMAIL);
 		let knownBody = await known.text();
@@ -573,7 +586,10 @@ describe("completing a reset", () => {
 		let response = await submitReset(token, NEW_PASSWORD, "something-else");
 
 		expect(response.status).toBe(400);
-		expect(await response.text()).toContain("The two passwords do not match.");
+		let html = await response.text();
+		expect(html).toContain("The two passwords do not match.");
+		expect(html).toMatch(/<input[^>]*aria-invalid="true"[^>]*name="passwordConfirmation"/);
+		expect(html).not.toMatch(/<input[^>]*aria-invalid="true"[^>]*name="password"/);
 
 		let retry = await submitReset(token, NEW_PASSWORD);
 		expect(retry.status).toBe(200);
@@ -586,7 +602,7 @@ describe("completing a reset", () => {
 		let response = await submitReset(token, "short");
 
 		expect(response.status).toBe(400);
-		expect(await response.text()).toContain("Use at least 8 characters.");
+		expect((await response.text()).split("Use at least 8 characters.")).toHaveLength(2);
 	});
 
 	test("refuses a breached password, saying why", async () => {

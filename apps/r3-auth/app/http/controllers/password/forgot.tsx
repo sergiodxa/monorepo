@@ -15,12 +15,13 @@ import { createController } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
 
+import { getSignInHref } from "~/app/http/responses/sign-in-page";
 import { ForgotPasswordSchema } from "~/app/http/validators/password";
 import { requestPasswordReset } from "~/app/services/password-reset";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import DocumentLayout from "~/resources/layouts/document";
+import NoticeView from "~/resources/views/notice";
 import ForgotPasswordView from "~/resources/views/password/forgot";
-import PasswordNoticeView from "~/resources/views/password/notice";
 import routes from "~/routes/web";
 
 /**
@@ -49,7 +50,8 @@ function requestPage(
 				}}
 				value={value}
 				submit={ctx.intl.t("password.forgot.submit")}
-				error={error}
+				back={{ label: ctx.intl.t("password.forgot.back"), href: getSignInHref() }}
+				issues={error ? [{ message: error, path: ["email"] }] : []}
 			/>
 		</DocumentLayout>,
 		{ status: error ? 400 : 200 },
@@ -59,7 +61,7 @@ function requestPage(
 /**
  * Renders the one page a well-formed submission ever produces: same view, same `200`, same
  * headers for a registered address, an unregistered one, and an address inside its cooldown.
- * It ends the flow, since the only step left is a retry the cooldown refuses.
+ * Its links help a person who mistyped the address or remembers another way in.
  */
 function sentPage(ctx: AppContext): Response | Promise<Response> {
 	return ctx.render(
@@ -68,10 +70,17 @@ function sentPage(ctx: AppContext): Response | Promise<Response> {
 			title={ctx.intl.t("password.sent.documentTitle")}
 			clientRuntime={false}
 		>
-			<PasswordNoticeView
+			<NoticeView
 				title={ctx.intl.t("password.sent.title")}
 				description={ctx.intl.t("password.sent.description")}
 				action={null}
+				links={[
+					{
+						label: ctx.intl.t("password.sent.otherAddress"),
+						href: routes.password.forgot.index.href(),
+					},
+					{ label: ctx.intl.t("password.forgot.back"), href: getSignInHref() },
+				]}
 			/>
 		</DocumentLayout>,
 	);

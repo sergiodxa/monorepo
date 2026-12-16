@@ -61,7 +61,9 @@ function confirmationPage(ctx: AppContext): Response | Promise<Response> {
 			assets={ctx.assets}
 			documentTitle={ctx.intl.t("logout.documentTitle")}
 			title={ctx.intl.t("logout.title")}
+			description={ctx.intl.t("logout.description")}
 			cta={ctx.intl.t("logout.cta")}
+			cancel={ctx.intl.t("logout.cancel")}
 		/>,
 	);
 }
@@ -145,9 +147,8 @@ export default createController(routes.oidc.logout, {
 					<LogoutFrontchannelView
 						assets={ctx.assets}
 						documentTitle={ctx.intl.t("logout.documentTitle")}
-						title={ctx.intl.t("logout.title")}
-						signingOut={ctx.intl.t("logout.signing_out")}
-						redirecting={ctx.intl.t("logout.redirecting")}
+						title={ctx.intl.t("logout.progress.title")}
+						signingOut={ctx.intl.t("logout.progress.description")}
 						continueLabel={ctx.intl.t("logout.continue")}
 						urls={logout.frontchannelUrls}
 						redirectUri={redirectUri}

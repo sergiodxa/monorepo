@@ -8,11 +8,10 @@
 
 import type { Handle } from "remix/component";
 
-import { flex, flexCol, items, justify } from "@sdxc/u/layout";
-import { is, maxIs, minBs, p } from "@sdxc/u/size";
-import { textAlign } from "@sdxc/u/typography";
-import { Button, Card, Form } from "@sdxc/ui";
+import { is } from "@sdxc/u/size";
+import { Button, Form } from "@sdxc/ui";
 
+import FlowLayout from "~/resources/layouts/flow";
 import routes from "~/routes/web";
 
 namespace VerifyEmailConfirmView {
@@ -34,24 +33,15 @@ export default function VerifyEmailConfirmView(handle: Handle<VerifyEmailConfirm
 		let { title, description, token, submit } = handle.props;
 
 		return (
-			<main mix={[flex(), flexCol(), items("center"), justify("center"), minBs("100dvh"), p(6)]}>
-				<Card mix={[is("100%"), maxIs("26rem")]}>
-					<Card.Header mix={[textAlign("center")]}>
-						<Card.Title>{title}</Card.Title>
-						<Card.Description>{description}</Card.Description>
-					</Card.Header>
+			<FlowLayout title={title} description={description}>
+				<Form method="post" action={routes.verifyEmail.action.href()}>
+					<input type="hidden" name="token" value={token} />
 
-					<Form method="post" action={routes.verifyEmail.action.href()}>
-						<Card.Footer>
-							<input type="hidden" name="token" value={token} />
-
-							<Button type="submit" color="brand" mix={[is("100%")]}>
-								{submit}
-							</Button>
-						</Card.Footer>
-					</Form>
-				</Card>
-			</main>
+					<Button type="submit" color="brand" mix={[is("100%")]}>
+						{submit}
+					</Button>
+				</Form>
+			</FlowLayout>
 		);
 	};
 }

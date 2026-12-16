@@ -11,18 +11,16 @@ import type { Handle } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
 import { flex, flexCol, flexWrap, gap, grow, items, justify } from "@sdxc/u/layout";
-import { bs, is, m, maxIs, minBs, p } from "@sdxc/u/size";
-import { balance, text, textAlign, tracking, whiteSpace } from "@sdxc/u/typography";
+import { bs, is, m } from "@sdxc/u/size";
+import { balance, text, tracking, whiteSpace } from "@sdxc/u/typography";
 import {
 	Alert,
 	Button,
 	Card,
 	FieldError,
 	Form,
-	Heading,
 	Label,
 	Link,
-	Logo,
 	OtpField,
 	Separator,
 	Text,
@@ -31,10 +29,8 @@ import {
 import { css } from "remix/component";
 
 import PasskeySignIn from "~/resources/components/passkey-sign-in";
+import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
 import routes from "~/routes/web";
-
-/** Width of the column, the measure the rest of the sign-in flow's cards share. */
-const COLUMN_MEASURE = "24rem";
 
 /**
  * Which step of the sign-in the card shows: the first screen, with the email-code form
@@ -348,60 +344,37 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 			handle.props;
 
 		return (
-			<main
-				mix={[flex(), flexCol(), items("center"), justify("center"), minBs("100dvh"), p(10, 4)]}
+			<FlowLayout
+				app={{ name: clientName, logoUrl: clientLogoUrl }}
+				title={title}
+				description={description}
 			>
-				<div mix={[flex(), flexCol(), gap(6), is("100%"), maxIs(COLUMN_MEASURE)]}>
-					<header mix={[flex(), flexCol(), items("center"), gap(4), textAlign("center")]}>
-						<Logo size="lg">
-							{clientLogoUrl ? (
-								<Logo.Image src={clientLogoUrl} alt="" />
-							) : (
-								<Logo.Fallback aria-hidden="true">{clientName.charAt(0)}</Logo.Fallback>
-							)}
-						</Logo>
-
-						<div mix={[flex(), flexCol(), gap(2)]}>
-							<Heading level={1} mix={[m(0), text("2xl"), balance()]}>
-								{title}
-							</Heading>
-							{description && (
-								<Text mix={[m(0), fg("neutral.muted"), css({ overflowWrap: "anywhere" })]}>
-									{description}
-								</Text>
-							)}
-						</div>
-					</header>
-
-					<Card>
-						<Card.Content mix={[flex(), flexCol(), gap(5)]}>
-							{step.kind === "code" ? (
-								<CodeStep address={step.address} labels={labels.emailCode} error={error} />
-							) : (
-								<EmailStep
-									labels={labels}
-									passkeyOptions={handle.props.passkeyOptions}
-									showRegistration={handle.props.showRegistration}
-									error={error}
-								/>
-							)}
-						</Card.Content>
-					</Card>
-
-					<footer
-						mix={[flex(), flexCol(), items("center"), gap(2), textAlign("center"), text("sm")]}
-					>
-						{step.kind === "email" && (
-							<Link href={routes.password.forgot.index.href()} color="neutral">
-								{labels.forgotPassword}
-							</Link>
+				<Card>
+					<Card.Content mix={[flex(), flexCol(), gap(5)]}>
+						{step.kind === "code" ? (
+							<CodeStep address={step.address} labels={labels.emailCode} error={error} />
+						) : (
+							<EmailStep
+								labels={labels}
+								passkeyOptions={handle.props.passkeyOptions}
+								showRegistration={handle.props.showRegistration}
+								error={error}
+							/>
 						)}
-						{returnsTo && (
-							<Text mix={[m(0), text("sm"), fg("neutral.muted"), balance()]}>{returnsTo}</Text>
-						)}
-					</footer>
-				</div>
-			</main>
+					</Card.Content>
+				</Card>
+
+				<FlowFooter>
+					{step.kind === "email" && (
+						<Link href={routes.password.forgot.index.href()} color="neutral">
+							{labels.forgotPassword}
+						</Link>
+					)}
+					{returnsTo && (
+						<Text mix={[m(0), text("sm"), fg("neutral.muted"), balance()]}>{returnsTo}</Text>
+					)}
+				</FlowFooter>
+			</FlowLayout>
 		);
 	};
 }

@@ -13,7 +13,7 @@ import { Passkey } from "@sdxc/passkey/client";
 import { isFailure } from "@sdxc/result";
 import { fg } from "@sdxc/u/color";
 import { flex, flexCol, gap, items } from "@sdxc/u/layout";
-import { text } from "@sdxc/u/typography";
+import { text, textAlign } from "@sdxc/u/typography";
 import { Button, Text } from "@sdxc/ui";
 import { clientEntry, on } from "remix/component";
 
@@ -32,6 +32,8 @@ type PasskeyEnrolProps = {
 	unsupported: string;
 	/** Shown when the ceremony ends without a passkey, such as the person dismissing it. */
 	failed: string;
+	/** Stretches the button across its column, for a page whose one task is this. */
+	fill?: boolean;
 };
 
 /**
@@ -77,7 +79,7 @@ export const PasskeyEnrol = clientEntry(
 			<form
 				method="post"
 				action={handle.props.action}
-				mix={[flex(), flexCol(), gap(2), items("start")]}
+				mix={[flex(), flexCol(), gap(2), items(handle.props.fill ? "stretch" : "start")]}
 			>
 				<input type="hidden" name="intent" value="enrol" />
 				<input type="hidden" name="credential" value="" />
@@ -90,7 +92,14 @@ export const PasskeyEnrol = clientEntry(
 					{handle.props.label}
 				</Button>
 				{message && (
-					<Text role="alert" mix={[text("sm"), fg("danger.emphasis")]}>
+					<Text
+						role="alert"
+						mix={[
+							text("sm"),
+							fg("danger.emphasis"),
+							textAlign(handle.props.fill ? "center" : "start"),
+						]}
+					>
 						{message}
 					</Text>
 				)}

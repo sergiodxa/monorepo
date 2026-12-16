@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Form } from "@sdxc/ui";
+
 import { password } from "@sdxc/crypto";
 import { addressKey } from "@sdxc/rate-limit";
 import { isFailure, unwrap } from "@sdxc/result";
@@ -19,11 +21,15 @@ import emails from "~/app/emails";
 import { unsetTokens } from "~/app/http/middleware/session";
 import { ResetPasswordSchema, ResetTokenQuerySchema } from "~/app/http/validators/password";
 import { createOidcProvider } from "~/app/models/oidc-storage";
-import { checkNewPassword, passwordRefusalMessage } from "~/app/services/password-policy";
+import {
+	checkNewPassword,
+	PASSWORD_MIN_LENGTH,
+	passwordRefusalMessage,
+} from "~/app/services/password-policy";
 import { consumePasswordResetToken, peekPasswordResetToken } from "~/app/services/password-reset";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import DocumentLayout from "~/resources/layouts/document";
-import PasswordNoticeView from "~/resources/views/password/notice";
+import NoticeView from "~/resources/views/notice";
 import ResetPasswordView from "~/resources/views/password/reset";
 import routes from "~/routes/web";
 
@@ -42,12 +48,12 @@ const TOKEN_PAGE_HEADERS: HeadersInit = {
  * Renders the new-password form for a token that was live a moment ago.
  *
  * @param token - The token the form will spend, carried as a hidden field.
- * @param error - Why the previous submission was refused, already translated.
+ * @param issues - Why the previous submission was refused, each on the field to fix.
  */
 function resetPage(
 	ctx: AppContext,
 	token: string,
-	error: string | null,
+	issues: Form.Issue[] = [],
 ): Response | Promise<Response> {
 	return ctx.render(
 		<DocumentLayout
@@ -61,17 +67,15 @@ function resetPage(
 				token={token}
 				password={{
 					label: ctx.intl.t("password.reset.password.label"),
-					placeholder: ctx.intl.t("password.reset.password.placeholder"),
+					description: ctx.intl.t("password.policy.tooShort", { minLength: PASSWORD_MIN_LENGTH }),
 				}}
-				confirmation={{
-					label: ctx.intl.t("password.reset.confirmation.label"),
-					placeholder: ctx.intl.t("password.reset.confirmation.placeholder"),
-				}}
+				confirmation={{ label: ctx.intl.t("password.reset.confirmation.label") }}
+				minLength={PASSWORD_MIN_LENGTH}
 				submit={ctx.intl.t("password.reset.submit")}
-				error={error}
+				issues={issues}
 			/>
 		</DocumentLayout>,
-		{ status: error ? 400 : 200, headers: TOKEN_PAGE_HEADERS },
+		{ status: issues.length > 0 ? 400 : 200, headers: TOKEN_PAGE_HEADERS },
 	);
 }
 
@@ -87,7 +91,7 @@ function invalidPage(ctx: AppContext): Response | Promise<Response> {
 			title={ctx.intl.t("password.invalid.documentTitle")}
 			clientRuntime={false}
 		>
-			<PasswordNoticeView
+			<NoticeView
 				title={ctx.intl.t("password.invalid.title")}
 				description={ctx.intl.t("password.invalid.description")}
 				action={{
@@ -108,7 +112,7 @@ function donePage(ctx: AppContext): Response | Promise<Response> {
 			title={ctx.intl.t("password.done.documentTitle")}
 			clientRuntime={false}
 		>
-			<PasswordNoticeView
+			<NoticeView
 				title={ctx.intl.t("password.done.title")}
 				description={ctx.intl.t("password.done.description")}
 				action={{
@@ -170,7 +174,7 @@ export default createController(routes.password.reset, {
 				return invalidPage(ctx);
 			}
 
-			return resetPage(ctx, query.data.token, null);
+			return resetPage(ctx, query.data.token);
 		},
 
 		/**
@@ -191,12 +195,19 @@ export default createController(routes.password.reset, {
 				}
 
 				ctx.log.note("password_reset.submission_invalid");
-				return resetPage(ctx, token, ctx.intl.t("password.reset.errors.invalid"));
+				return resetPage(ctx, token, [
+					{ message: ctx.intl.t("password.reset.errors.invalid"), path: ["password"] },
+				]);
 			}
 
 			if (result.data.password !== result.data.passwordConfirmation) {
 				ctx.log.note("password_reset.confirmation_mismatch");
-				return resetPage(ctx, result.data.token, ctx.intl.t("password.reset.errors.mismatch"));
+				return resetPage(ctx, result.data.token, [
+					{
+						message: ctx.intl.t("password.reset.errors.mismatch"),
+						path: ["passwordConfirmation"],
+					},
+				]);
 			}
 
 			let pendingSubjectId = await peekPasswordResetToken(result.data.token);
@@ -220,7 +231,9 @@ export default createController(routes.password.reset, {
 			if (isFailure(accepted)) {
 				ctx.log.set({ password: { refused: accepted.error.issue.reason } });
 				ctx.log.note("password_reset.password_refused");
-				return resetPage(ctx, result.data.token, passwordRefusalMessage(ctx, accepted.error.issue));
+				return resetPage(ctx, result.data.token, [
+					{ message: passwordRefusalMessage(ctx, accepted.error.issue), path: ["password"] },
+				]);
 			}
 
 			let subjectId = await consumePasswordResetToken(result.data.token);
@@ -238,7 +251,7 @@ export default createController(routes.password.reset, {
 						title={ctx.intl.t("password.invalid.documentTitle")}
 						clientRuntime={false}
 					>
-						<PasswordNoticeView
+						<NoticeView
 							title={ctx.intl.t("password.reset.errors.failedTitle")}
 							description={ctx.intl.t("password.reset.errors.failed")}
 							action={{

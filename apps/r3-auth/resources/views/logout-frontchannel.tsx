@@ -10,13 +10,11 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle } from "remix/component";
 
-import { fg } from "@sdxc/u/color";
-import { flex, flexCol, gap, hidden, items, justify } from "@sdxc/u/layout";
-import { is, maxIs, minBs, p } from "@sdxc/u/size";
-import { textAlign } from "@sdxc/u/typography";
-import { Card, Link, Text } from "@sdxc/ui";
+import { hidden } from "@sdxc/u/layout";
+import { Link } from "@sdxc/ui";
 
 import DocumentLayout from "~/resources/layouts/document";
+import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
 
 /**
  * Seconds the iframes are given to reach their relying parties before the browser
@@ -31,12 +29,10 @@ namespace LogoutFrontchannelView {
 		assets: DocumentAssets;
 		/** Document title, translated by the caller. */
 		documentTitle: string;
-		/** Heading above the progress copy. */
+		/** Heading saying the sign-out is under way. */
 		title: string;
 		/** Sentence explaining that other applications are being signed out of. */
 		signingOut: string;
-		/** Short status line shown while the redirect is pending. */
-		redirecting: string;
 		/** Label of the manual link shown as the no-refresh fallback. */
 		continueLabel: string;
 		/** One entry per relying party to notify, already built by the caller. */
@@ -53,16 +49,8 @@ namespace LogoutFrontchannelView {
  */
 export default function LogoutFrontchannelView(handle: Handle<LogoutFrontchannelView.Setup>) {
 	return () => {
-		let {
-			assets,
-			documentTitle,
-			title,
-			signingOut,
-			redirecting,
-			continueLabel,
-			urls,
-			redirectUri,
-		} = handle.props;
+		let { assets, documentTitle, title, signingOut, continueLabel, urls, redirectUri } =
+			handle.props;
 
 		return (
 			<DocumentLayout
@@ -71,22 +59,13 @@ export default function LogoutFrontchannelView(handle: Handle<LogoutFrontchannel
 				clientRuntime={false}
 				head={<meta httpEquiv="refresh" content={`${REDIRECT_DELAY_SECONDS};url=${redirectUri}`} />}
 			>
-				<main mix={[flex(), flexCol(), items("center"), justify("center"), minBs("100dvh"), p(6)]}>
-					<Card mix={[is("100%"), maxIs("22.5rem")]}>
-						<Card.Header mix={[textAlign("center")]}>
-							<Card.Title>{title}</Card.Title>
-							<Card.Description>{signingOut}</Card.Description>
-						</Card.Header>
-
-						<Card.Content mix={[flex(), flexCol(), gap(2), textAlign("center")]}>
-							<Text mix={[fg("neutral.muted")]}>{redirecting}</Text>
-
-							<noscript>
-								<Link href={redirectUri}>{continueLabel}</Link>
-							</noscript>
-						</Card.Content>
-					</Card>
-				</main>
+				<FlowLayout title={title} description={signingOut}>
+					<noscript>
+						<FlowFooter>
+							<Link href={redirectUri}>{continueLabel}</Link>
+						</FlowFooter>
+					</noscript>
+				</FlowLayout>
 
 				<div mix={[hidden()]}>
 					{urls.map((entry) => (

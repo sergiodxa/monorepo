@@ -16,6 +16,7 @@ import { getAuthz } from "~/app/http/middleware/session";
 import { issuePasskeySignIn } from "~/app/services/passkeys";
 import DocumentLayout from "~/resources/layouts/document";
 import AuthorizeView from "~/resources/views/authorize";
+import routes from "~/routes/web";
 
 /** What a sign-in page render varies by beyond the client and the parked request. */
 export interface SignInPageOptions {
@@ -53,11 +54,36 @@ export async function getParkedSignIn(ctx: AppContext): Promise<ParkedSignIn | n
  * own account area. An address with no host, such as a native app's scheme, reads as `null`
  * too, since there is no site to name.
  */
-function getReturnHost(ctx: AppContext, redirectUri: string): string | null {
+export function getReturnHost(ctx: AppContext, redirectUri: string): string | null {
 	if (!URL.canParse(redirectUri)) return null;
 	let url = new URL(redirectUri);
 	if (url.protocol !== "https:" && url.protocol !== "http:") return null;
 	return url.origin === ctx.url.origin ? null : url.host;
+}
+
+/**
+ * The address that returns a person to the sign-in they left, from a page beside the flow.
+ * It restates the parked request, so they still end at the app that sent them; with nothing
+ * parked it starts this server's own sign-in.
+ */
+export function getSignInHref(): string {
+	let authz = getAuthz();
+	if (!authz) return routes.authorize.index.href();
+
+	let params = new URLSearchParams({
+		response_type: "code",
+		client_id: authz.clientId,
+		redirect_uri: authz.redirectUri,
+		state: authz.state,
+	});
+	if (authz.scope) params.set("scope", authz.scope.join(" "));
+	if (authz.nonce) params.set("nonce", authz.nonce);
+	if (authz.responseMode) params.set("response_mode", authz.responseMode);
+	if (authz.prompt) params.set("prompt", authz.prompt.join(" "));
+	if (authz.codeChallenge) params.set("code_challenge", authz.codeChallenge);
+	if (authz.codeChallengeMethod) params.set("code_challenge_method", authz.codeChallengeMethod);
+
+	return `${routes.authorize.index.href()}?${params}`;
 }
 
 /**

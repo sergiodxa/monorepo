@@ -13,7 +13,8 @@ import type { Renderer } from "remix/middleware/render";
 
 import NotFoundViewModel from "~/app/http/view-models/not-found";
 import DocumentLayout from "~/resources/layouts/document";
-import NotFoundView from "~/resources/views/not-found";
+import NoticeView from "~/resources/views/notice";
+import routes from "~/routes/web";
 
 /** The slice of request context this handler reads. */
 interface NotFoundContext {
@@ -30,7 +31,13 @@ export default function defaultHandler(ctx: NotFoundContext) {
 	});
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={props.title}>
-			<NotFoundView {...props} />
+			<NoticeView
+				{...props}
+				action={{
+					label: ctx.intl.t("splat.notFound.action"),
+					href: routes.account.profile.href(),
+				}}
+			/>
 		</DocumentLayout>,
 		{ status: 404 },
 	);

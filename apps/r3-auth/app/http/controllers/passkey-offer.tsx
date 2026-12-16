@@ -18,7 +18,7 @@ import type { AppContext } from "~/app/initializers/router";
 
 import { getPasskeyOffer, unsetPasskeyOffer } from "~/app/http/middleware/session";
 import { PASSKEY_OFFER_TTL, passkeyOfferDeclined } from "~/app/http/responses/passkey-offer";
-import { getParkedSignIn } from "~/app/http/responses/sign-in-page";
+import { getParkedSignIn, getReturnHost } from "~/app/http/responses/sign-in-page";
 import { completeSubjectSignIn } from "~/app/http/responses/subject-sign-in";
 import { PasskeyOfferSchema } from "~/app/http/validators/passkey-offer";
 import { enrolPasskey, issuePasskeyEnrolment } from "~/app/services/passkeys";
@@ -61,13 +61,17 @@ async function offerPage(ctx: AppContext, held: HeldSignIn, error?: string): Pro
 	if (!subject) return nothingHeld(ctx);
 
 	let t = ctx.intl.t;
+	let { client, authz } = held.parked;
+	let returnHost = getReturnHost(ctx, authz.redirectUri);
 	return await ctx.render(
 		<DocumentLayout assets={ctx.assets} title={t("passkeyOffer.title")}>
 			<PasskeyOfferView
+				app={{ name: client.name, logoUrl: client.logo_url }}
 				action={routes.passkeyOffer.action.href()}
 				title={t("passkeyOffer.title")}
 				description={t("passkeyOffer.description")}
 				error={error ?? null}
+				returnsTo={returnHost ? t("passkeyOffer.returnsTo", { host: returnHost }) : null}
 				enrolOptions={issuePasskeyEnrolment(ctx, subject, [])}
 				labels={{
 					enrol: t("passkeyOffer.enrol"),

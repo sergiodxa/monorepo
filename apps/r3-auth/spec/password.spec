@@ -22,7 +22,7 @@ test "GET /password/forgot renders the request form" {
 test "POST /password/forgot confirms without revealing whether the address is registered" {
 	when {
 		browser.open "http://localhost:3002/password/forgot"
-		browser.fill textbox "Email" with "spec-unknown@example.com"
+		browser.fill textbox "Email address" with "spec-unknown@example.com"
 		browser.click button "Send reset link"
 	}
 	then {

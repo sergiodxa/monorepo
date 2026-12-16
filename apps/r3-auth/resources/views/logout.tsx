@@ -10,12 +10,12 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle } from "remix/component";
 
-import { flex, flexCol, items, justify } from "@sdxc/u/layout";
-import { is, maxIs, minBs, p } from "@sdxc/u/size";
-import { textAlign } from "@sdxc/u/typography";
-import { Button, Card, Form } from "@sdxc/ui";
+import { flex, flexCol, gap } from "@sdxc/u/layout";
+import { is } from "@sdxc/u/size";
+import { Button, Form, LinkButton } from "@sdxc/ui";
 
 import DocumentLayout from "~/resources/layouts/document";
+import FlowLayout from "~/resources/layouts/flow";
 import routes from "~/routes/web";
 
 namespace LogoutView {
@@ -24,10 +24,14 @@ namespace LogoutView {
 		assets: DocumentAssets;
 		/** Document title, translated by the caller. */
 		documentTitle: string;
-		/** The question above the button. */
+		/** The question the page asks. */
 		title: string;
+		/** What signing out ends. */
+		description: string;
 		/** Label of the button that performs the sign-out. */
 		cta: string;
+		/** Label of the way out that keeps the person signed in. */
+		cancel: string;
 	}
 }
 
@@ -39,25 +43,27 @@ namespace LogoutView {
  */
 export default function LogoutView(handle: Handle<LogoutView.Setup>) {
 	return () => {
-		let { assets, documentTitle, title, cta } = handle.props;
+		let { assets, documentTitle, title, description, cta, cancel } = handle.props;
 
 		return (
 			<DocumentLayout assets={assets} title={documentTitle} clientRuntime={false}>
-				<main mix={[flex(), flexCol(), items("center"), justify("center"), minBs("100dvh"), p(6)]}>
-					<Card mix={[is("100%"), maxIs("22.5rem")]}>
-						<Card.Header mix={[textAlign("center")]}>
-							<Card.Title>{title}</Card.Title>
-						</Card.Header>
-
-						<Card.Content>
-							<Form method="post" action={routes.oidc.logout.action.href()}>
-								<Button type="submit" color="danger" mix={[is("100%")]}>
-									{cta}
-								</Button>
-							</Form>
-						</Card.Content>
-					</Card>
-				</main>
+				<FlowLayout title={title} description={description}>
+					<div mix={[flex(), flexCol(), gap(2)]}>
+						<Form method="post" action={routes.oidc.logout.action.href()}>
+							<Button type="submit" color="danger" mix={[is("100%")]}>
+								{cta}
+							</Button>
+						</Form>
+						<LinkButton
+							href={routes.account.profile.href()}
+							color="neutral"
+							variant="ghost"
+							mix={[is("100%")]}
+						>
+							{cancel}
+						</LinkButton>
+					</div>
+				</FlowLayout>
 			</DocumentLayout>
 		);
 	};

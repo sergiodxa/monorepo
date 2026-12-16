@@ -124,8 +124,9 @@ export default {
 			 * sign-in card for.
 			 */
 			link: "Forgot your password?",
-			email: { label: "Email", placeholder: "Email" },
+			email: { label: "Email address", placeholder: "you@example.com" },
 			submit: "Send reset link",
+			back: "Back to sign in",
 			errors: {
 				invalid: "Enter a valid email address.",
 			},
@@ -136,14 +137,15 @@ export default {
 			title: "Check your inbox",
 			description:
 				"If that address belongs to an account, a link to choose a new password is on its way. It works for 30 minutes.",
+			otherAddress: "Use a different email",
 		},
 
 		reset: {
 			documentTitle: "Choose a new password",
 			title: "Choose a new password",
 			description: "Enter the password you want to use from now on.",
-			password: { label: "New password", placeholder: "New password" },
-			confirmation: { label: "Repeat new password", placeholder: "Repeat new password" },
+			password: { label: "New password" },
+			confirmation: { label: "Repeat new password" },
 			submit: "Change password",
 			errors: {
 				invalid: "Enter a new password and repeat it.",
@@ -309,10 +311,15 @@ export default {
 
 	logout: {
 		documentTitle: "Logout",
-		title: "Are you sure you want to logout?",
+		title: "Log out of your account?",
+		description: "This ends your session in this browser and tells the apps you signed in to.",
 		cta: "Logout",
-		signing_out: "Signing you out from all applications...",
-		redirecting: "Redirecting...",
+		cancel: "Cancel",
+		/** Shown while the apps are being told, just before the browser moves on. */
+		progress: {
+			title: "Logging you out",
+			description: "The apps you signed in to are being told. You will move on in a moment.",
+		},
 		continue: "Click here to continue",
 	},
 
@@ -357,6 +364,7 @@ export default {
 		notFound: {
 			title: "Not Found",
 			description: "The page you are looking for does not exist.",
+			action: "Go to your account",
 		},
 	},
 
@@ -701,6 +709,7 @@ export default {
 			"Add a passkey and sign in with your fingerprint, face or device PIN, with no code to wait for.",
 		enrol: "Add a passkey",
 		skip: "Not now",
+		returnsTo: "Either way, you will go back to {$host}.",
 	},
 
 	passkeys: {

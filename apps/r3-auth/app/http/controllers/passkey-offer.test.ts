@@ -83,7 +83,9 @@ describe("the passkey offer", () => {
 		let page = await app.fetch(new Request(`${ORIGIN}${OFFER}`));
 		expect(page.status).toBe(200);
 		expect(page.headers.get("cache-control")).toContain("no-store");
-		expect(await page.text()).toContain(en.passkeyOffer.skip);
+		let html = await page.text();
+		expect(html).toContain(en.passkeyOffer.skip);
+		expect(html).toContain(`you will go back to ${new URL(REDIRECT_URI).host}`);
 	});
 
 	test("is passed over for a subject who already has a passkey", async () => {

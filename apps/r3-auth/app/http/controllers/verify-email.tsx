@@ -20,7 +20,7 @@ import {
 } from "~/app/http/validators/email-verification";
 import { consumeVerificationToken, peekVerificationToken } from "~/app/services/email-verification";
 import DocumentLayout from "~/resources/layouts/document";
-import VerifyEmailView from "~/resources/views/verify-email";
+import NoticeView from "~/resources/views/notice";
 import VerifyEmailConfirmView from "~/resources/views/verify-email-confirm";
 import routes from "~/routes/web";
 
@@ -66,7 +66,7 @@ function outcomePage(
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={ctx.intl.t("verifyEmail.documentTitle")}>
-			<VerifyEmailView
+			<NoticeView
 				title={ctx.intl.t(`verifyEmail.${outcome}.title`)}
 				description={ctx.intl.t(`verifyEmail.${outcome}.description`)}
 				action={action}

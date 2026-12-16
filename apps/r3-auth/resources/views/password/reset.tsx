@@ -7,92 +7,78 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Form as FormTypes } from "@sdxc/ui";
 import type { Handle } from "remix/component";
 
-import { fg } from "@sdxc/u/color";
-import { flex, flexCol, gap, items, justify } from "@sdxc/u/layout";
-import { is, maxIs, minBs, p } from "@sdxc/u/size";
-import { text, textAlign } from "@sdxc/u/typography";
-import { Button, Card, Form, Text, TextField } from "@sdxc/ui";
+import { is } from "@sdxc/u/size";
+import { Button, Card, Form, TextField } from "@sdxc/ui";
 
+import FlowLayout from "~/resources/layouts/flow";
 import routes from "~/routes/web";
-
-/** Shortest password the form will submit, matching what the validator enforces. */
-const MINIMUM_PASSWORD_LENGTH = 8;
 
 namespace ResetPasswordView {
 	export interface Props {
-		/** Card heading. */
+		/** Page heading. */
 		title: string;
 		/** Sentence under the heading. */
 		description: string;
 		/** The single-use token this form spends, carried hidden. */
 		token: string;
-		/** The new-password field's caption and hint. */
-		password: { label: string; placeholder: string };
-		/** The confirmation field's caption and hint. */
-		confirmation: { label: string; placeholder: string };
+		/** The new-password field's caption and the rule it has to meet, which a refusal replaces. */
+		password: { label: string; description: string };
+		/** Caption of the field that repeats it. */
+		confirmation: { label: string };
+		/** Shortest password the browser lets through, the same floor the server holds. */
+		minLength: number;
 		/** Submit label. */
 		submit: string;
-		/** Why the previous submission was refused — too short, or the two did not match. */
-		error: string | null;
+		/** Why the previous submission was refused, beside the field to fix. */
+		issues: FormTypes.Issue[];
 	}
 }
 
 /** Renders the new-password form for a validated recovery link. */
 export default function ResetPasswordView(handle: Handle<ResetPasswordView.Props>) {
 	return () => {
-		let { title, description, token, password, confirmation, submit, error } = handle.props;
+		let { title, description, token, password, confirmation, minLength, submit, issues } =
+			handle.props;
+		let refused = issues.some((issue) => issue.path?.[0] === "password");
 
 		return (
-			<main mix={[flex(), flexCol(), items("center"), justify("center"), minBs("100dvh"), p(6)]}>
-				<Card mix={[is("100%"), maxIs("22.5rem")]}>
-					<Card.Header mix={[textAlign("center")]}>
-						<Card.Title>{title}</Card.Title>
-						<Card.Description>{description}</Card.Description>
-					</Card.Header>
-
-					<Form method="post" action={routes.password.reset.action.href()}>
-						<Card.Content mix={[flex(), flexCol(), gap(6)]}>
-							{error && (
-								<Text role="alert" mix={[text("sm"), fg("danger.emphasis")]}>
-									{error}
-								</Text>
-							)}
-
+			<FlowLayout title={title} description={description}>
+				<Card>
+					<Card.Content>
+						<Form method="post" action={routes.password.reset.action.href()} issues={issues}>
 							<input type="hidden" name="token" value={token} />
 
 							<TextField
 								type="password"
 								name="password"
 								required
-								placeholder={password.placeholder}
 								autoComplete="new-password"
-								minLength={MINIMUM_PASSWORD_LENGTH}
+								minLength={minLength}
 							>
 								<TextField.Label>{password.label}</TextField.Label>
+								{!refused && <TextField.Description>{password.description}</TextField.Description>}
 							</TextField>
 
 							<TextField
 								type="password"
 								name="passwordConfirmation"
 								required
-								placeholder={confirmation.placeholder}
 								autoComplete="new-password"
-								minLength={MINIMUM_PASSWORD_LENGTH}
+								minLength={minLength}
 							>
 								<TextField.Label>{confirmation.label}</TextField.Label>
 							</TextField>
-						</Card.Content>
 
-						<Card.Footer>
 							<Button type="submit" color="brand" mix={[is("100%")]}>
 								{submit}
 							</Button>
-						</Card.Footer>
-					</Form>
+						</Form>
+					</Card.Content>
 				</Card>
-			</main>
+			</FlowLayout>
 		);
 	};
 }

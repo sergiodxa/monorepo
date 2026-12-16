@@ -11,7 +11,7 @@ test "GET /oidc/logout shows the confirmation page for an anonymous visitor" {
 		browser.open "http://localhost:3002/oidc/logout"
 	}
 	then {
-		expect browser.heading "Are you sure you want to logout?"
+		expect browser.heading "Log out of your account?"
 		expect browser.button "Logout"
 	}
 }
