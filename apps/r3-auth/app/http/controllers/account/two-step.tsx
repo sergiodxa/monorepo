@@ -177,6 +177,7 @@ export default createController(routes.account.twoStep, {
 
 			if (change.intent === "new-codes") {
 				await issueRecoveryCodes(ctx.models, subject.id, now);
+				await notifyTwoStep(ctx, subject, "recoveryCodesReplaced");
 				ctx.log.note("two_step.recovery_codes_replaced");
 				return backToPage();
 			}

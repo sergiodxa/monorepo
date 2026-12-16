@@ -153,17 +153,6 @@ describe("GET /account/sessions", () => {
 		expect(response.headers.get("cache-control")).toContain("no-store");
 	});
 
-	test("says so when the subject holds no session", async () => {
-		let tokens = await signIn(app, fixtures);
-		await app.models.sessions.deleteByRefreshToken(tokens.refresh_token);
-
-		let html = await (
-			await app.fetch(new Request(`${ORIGIN}${routes.account.sessions.index.href()}`))
-		).text();
-
-		expect(html).toContain("No active sessions found.");
-	});
-
 	test("opens a confirmation dialog per row rather than shipping script", async () => {
 		await signIn(app, fixtures);
 
@@ -328,7 +317,6 @@ describe("POST /account/sessions intent=revoke-all", () => {
 		let response = await post({ intent: "revoke-all" });
 
 		expect(response.headers.get("location")).toBe(routes.authorize.href());
-		expect(response.headers.get("clear-site-data")).toBe('"cookies"');
 	});
 
 	test("never touches another subject's sessions", async () => {

@@ -359,6 +359,8 @@ export namespace OIDC {
 		secondFactorAt: Date | null;
 		/** RFC 8176 `amr` values, one per way used. */
 		methods: string[];
+		/** When the sign-in it was carried over from ends, which the new session does not outlive. */
+		expiresAt?: Date | null;
 	}
 
 	/** A PKCE challenge (RFC 7636), bound to a code so only its issuer can redeem it. */
@@ -651,8 +653,8 @@ export class OIDC {
 	}
 
 	/**
-	 * Ends every session the subject holds, so sign-out is global across relying parties. Only an
-	 * exact match with a registered logout URI becomes the redirect, and the parties to notify are
+	 * Ends every session of the subject this browser is signed in as, so sign-out is global across
+	 * relying parties; a hint from a signed-out browser only earns the redirect. Only an exact match with a registered logout URI becomes the redirect, and the parties to notify are
 	 * read while their rows still exist.
 	 *
 	 * @returns The subject logged out, the initiating client, the verified redirect to honor if any, and whom to notify.
@@ -701,6 +703,16 @@ export class OIDC {
 
 		if (args.sessionSubject && args.sessionSubject !== subject.id) {
 			throw new InvalidRequestError("Invalid session subject");
+		}
+
+		if (!args.sessionSubject) {
+			return {
+				subjectId: subject.id,
+				clientId,
+				redirectUri,
+				backchannelSessions: [],
+				frontchannelUrls: [],
+			};
 		}
 
 		let [backchannelSessions, frontchannelSessions] = await Promise.all([

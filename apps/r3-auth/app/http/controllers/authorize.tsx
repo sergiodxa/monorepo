@@ -31,6 +31,7 @@ import { createOidcProvider } from "~/app/models/oidc-storage";
 import { getBrowserSession } from "~/app/services/browser-session";
 import { startGitHubLogin } from "~/app/services/github-login";
 import { spendRateLimit } from "~/app/services/rate-limit";
+import { MFA_CONTEXT } from "~/config/oidc";
 import routes from "~/routes/web";
 
 /** PKCE challenge methods this server implements, as discovery advertises them. */
@@ -88,8 +89,10 @@ async function errorRedirect(
  * Starts this server's own sign-in: ensures its client registration exists, parks an
  * authorization request for it, and redirects to itself carrying that request, so a
  * bare `/authorize` reaches the account area through the same flow relying parties use.
+ *
+ * @param secondStep - Whether this sign-in must pass the second step.
  */
-async function selfRedirect(ctx: AppContext): Promise<Response> {
+async function selfRedirect(ctx: AppContext, secondStep: boolean): Promise<Response> {
 	let client = unwrap(await ctx.models.clients.ensureAuthServerClient(ctx.url));
 	let state = randomToken();
 
@@ -101,6 +104,7 @@ async function selfRedirect(ctx: AppContext): Promise<Response> {
 	url.searchParams.set("redirect_uri", client.redirect_uri);
 	url.searchParams.set("state", state);
 	url.searchParams.set("scope", SELF_LOGIN_SCOPE);
+	if (secondStep) url.searchParams.set("acr_values", MFA_CONTEXT);
 
 	ctx.log.set({ client: { id: client.id } });
 	ctx.log.note("oidc.authorize.self_redirect");
@@ -121,14 +125,15 @@ export default createAction(routes.authorize, async (ctx) => {
 	let result = await validate(ctx.url.searchParams, AuthorizeQuerySchema);
 
 	if (isFailure(result)) {
-		if (subjectId && getAccessToken()) {
+		let secondStep = ctx.url.searchParams.get("acr_values") === MFA_CONTEXT;
+		if (subjectId && getAccessToken() && !secondStep) {
 			ctx.log.note("oidc.authorize.already_signed_in");
 			return redirect(routes.account.sessions.index.href(), {
 				status: redirect.Status.SeeOther,
 			});
 		}
 
-		return await selfRedirect(ctx);
+		return await selfRedirect(ctx, secondStep);
 	}
 
 	let query = result.data;

@@ -18,6 +18,7 @@ import { createController } from "remix/router";
 import type { AppContext } from "~/app/initializers/router";
 
 import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
+import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { CreateClientSchema } from "~/app/http/validators/admin";
 import { toChrome, toRevealChrome } from "~/app/http/view-models/admin";
@@ -65,7 +66,7 @@ function explain(ctx: AppContext, issues: ValidationError["issues"]) {
 }
 
 export default createController(routes.admin.clientNew, {
-	middleware: [requireSubject, subjectAccess, requireAdminArea],
+	middleware: [requireSubject, subjectAccess, requireAdminArea, requireSecondStep],
 	actions: {
 		/** GET /admin/clients/new — renders the empty registration form. */
 		index() {
@@ -145,6 +146,7 @@ export default createController(routes.admin.clientNew, {
 				logout_uri: logoutUri,
 				additional_redirect_uris: additionalRedirectUris,
 				additional_logout_uris: additionalLogoutUris,
+				second_factor_required: input.secondFactorRequired ? "true" : "false",
 			});
 
 			let client = unwrap(created);

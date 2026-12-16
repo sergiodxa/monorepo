@@ -16,6 +16,7 @@ import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
 import { ORIGIN, seed, signIn } from "~/app/test/seed";
+import { passSecondStep } from "~/app/test/two-step";
 import routes from "~/routes/web";
 
 let app: TestApp;
@@ -25,6 +26,7 @@ let fixtures: Fixtures;
 async function signInAsAdmin(): Promise<void> {
 	unwrap(await app.models.subjects.update(fixtures.subjectId, { role: "admin" }));
 	await signIn(app, fixtures);
+	await passSecondStep(app, fixtures.subjectId);
 }
 
 /** Fetches an admin URL, returning a guard's redirect as the response. */
@@ -101,6 +103,7 @@ describe("GET /admin", () => {
 describe("the admin area's authorization", () => {
 	test("redirects a signed-in non-admin subject to /account/sessions", async () => {
 		await signIn(app, fixtures);
+		await passSecondStep(app, fixtures.subjectId);
 
 		let response = await get(routes.admin.dashboard.href());
 
@@ -110,6 +113,7 @@ describe("the admin area's authorization", () => {
 
 	test("refuses a non-admin on every admin URL, not only the dashboard", async () => {
 		await signIn(app, fixtures);
+		await passSecondStep(app, fixtures.subjectId);
 
 		for (let path of [
 			routes.admin.clients.index.href(),

@@ -28,7 +28,7 @@ import {
 	signIn,
 	submitSignIn,
 } from "~/app/test/seed";
-import { codeFor, enrolAuthenticator, requireTwoStep } from "~/app/test/two-step";
+import { codeFor, enrolAuthenticator, requireTwoStep, passSecondStep } from "~/app/test/two-step";
 import en from "~/resources/locales/en";
 import routes from "~/routes/web";
 
@@ -160,6 +160,7 @@ describe("with a passkey", () => {
 	async function reachWithPasskey(days: number): Promise<void> {
 		let authenticator = await Authenticator.create();
 		await signIn(app, fixtures);
+		await passSecondStep(app, fixtures.subjectId);
 		await enrolThroughPage(app, authenticator);
 		waitDays(days);
 		app.resetCookies();

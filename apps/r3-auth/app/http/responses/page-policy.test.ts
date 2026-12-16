@@ -18,6 +18,7 @@ import type { Fixtures } from "~/app/test/seed";
 import { createTestApp } from "~/app/test/http";
 import { postForm } from "~/app/test/passkeys";
 import { authorizeUrl, ORIGIN, seed, signIn } from "~/app/test/seed";
+import { passSecondStep } from "~/app/test/two-step";
 import routes from "~/routes/web";
 
 const CLIENT_ORIGIN = "https://client.example.com";
@@ -72,6 +73,7 @@ describe("every page", () => {
 
 	test("carries the nonce on every inline style and script, and no style attribute", async () => {
 		await signIn(app, fixtures);
+		await passSecondStep(app, fixtures.subjectId);
 		await app.models.subjects.update(fixtures.subjectId, { role: "admin" });
 		let { profile, profileEdit, sessions, grants, passkeys } = routes.account;
 		let pages = [
@@ -147,6 +149,7 @@ describe("a sign-in step", () => {
 
 test("a self-submitting response posts to its app and nowhere else", async () => {
 	await signIn(app, fixtures);
+	await passSecondStep(app, fixtures.subjectId);
 
 	let policy = policyOf(await open(authorizeUrl(fixtures, { response_mode: "form_post" })));
 
@@ -155,6 +158,7 @@ test("a self-submitting response posts to its app and nowhere else", async () =>
 
 test("the signed-in areas show pictures from any secure host", async () => {
 	await signIn(app, fixtures);
+	await passSecondStep(app, fixtures.subjectId);
 
 	let policy = policyOf(await open(routes.account.profile.href()));
 

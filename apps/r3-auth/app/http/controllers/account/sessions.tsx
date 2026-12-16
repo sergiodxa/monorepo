@@ -17,7 +17,7 @@ import type { AppContext } from "~/app/initializers/router";
 
 import subjectAccess from "~/app/http/middleware/access";
 import requireSubject from "~/app/http/middleware/require-subject";
-import { destroySession, getRefreshToken, unsetTokens } from "~/app/http/middleware/session";
+import { destroySession, unsetTokens } from "~/app/http/middleware/session";
 import { SessionsIntentSchema } from "~/app/http/validators/account";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
 import {
@@ -40,16 +40,6 @@ const CLEAR_COOKIES: HeadersInit = { "Clear-Site-Data": '"cookies"' };
 
 /** The page lists one person's devices and addresses, so it stays private to their browser. */
 const NO_STORE: HeadersInit = { "Cache-Control": "no-store, private" };
-
-/**
- * Resolves the public id of the session this browser is signed in with, from the refresh
- * token its cookie session holds, or `null` when it holds none that is still live.
- */
-async function currentSessionId(ctx: AppContext): Promise<string | null> {
-	let refreshToken = getRefreshToken();
-	if (!refreshToken) return null;
-	return (await ctx.models.sessions.findByRefreshToken(refreshToken))?.id ?? null;
-}
 
 /** Composes one session into the sentences its row and its confirmation show. */
 function toViewRow(ctx: AppContext, session: SessionRow) {
@@ -76,11 +66,8 @@ function toViewRow(ctx: AppContext, session: SessionRow) {
 async function sessionsPage(ctx: AppContext): Promise<Response> {
 	let subject = ctx.subject;
 	let t = ctx.intl.t;
-	let [sessions, currentId] = await Promise.all([
-		ctx.models.sessions.findBySubjectId(subject.id),
-		currentSessionId(ctx),
-	]);
-	let rows = sessions.map((session) => toSessionRow(session, currentId, ctx.locale));
+	let sessions = await ctx.models.sessions.findBySubjectId(subject.id);
+	let rows = sessions.map((session) => toSessionRow(session, ctx.accountSession.id, ctx.locale));
 	let current = rows.find((row) => row.isCurrent);
 
 	return await ctx.render(
@@ -151,11 +138,12 @@ export default createController(routes.account.sessions, {
 		/**
 		 * POST /account/sessions — revokes one session, or every session but this one. Both
 		 * touch only the subject's own rows: the policy refuses another's session as not
-		 * found, answered as a stale id is. The browser signs out once no row can refresh.
+		 * found, answered as a stale id is. Revoking
+		 * the session the browser is using signs it out.
 		 */
 		action: async (ctx) => {
 			let subject = ctx.subject;
-			let current = await currentSessionId(ctx);
+			let current = ctx.accountSession.id;
 
 			let result = await validate(ctx.formData, SessionsIntentSchema);
 
@@ -169,12 +157,11 @@ export default createController(routes.account.sessions, {
 			if (submitted.intent === "revoke-all") {
 				let owned = await ctx.models.sessions.findBySubjectId(subject.id);
 				let others = owned.filter((session) => session.id !== current);
+				await ctx.models.subjects.endHeldSignIns(subject.id, Date.now());
 				for (let session of others) await ctx.models.sessions.delete(session.id);
 
 				ctx.log.set({ sessions: { revoked: others.length } });
 				ctx.log.note("session.revoked_all");
-
-				if (others.length === owned.length) return signOut();
 
 				return backToList();
 			}
@@ -189,14 +176,12 @@ export default createController(routes.account.sessions, {
 				return backToList();
 			}
 
+			await ctx.models.subjects.endHeldSignIns(subject.id, Date.now());
 			await ctx.models.sessions.delete(target.id);
 			ctx.log.set({ sessions: { revoked: 1 } });
 			ctx.log.note("session.revoked");
 
 			if (target.id === current) return signOut();
-
-			let remaining = await ctx.models.sessions.findBySubjectId(subject.id);
-			if (remaining.length === 0) return signOut();
 
 			return backToList();
 		},

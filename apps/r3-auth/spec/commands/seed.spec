@@ -13,9 +13,11 @@ command seed_accounts() {
 # SQL flip. `requireSubject` re-reads the subject row on every request, so a browser
 # already signed in as this account becomes an admin on its next navigation — call
 # this in `given` after `login "spec-admin@spec.test" …`. The email is the literal
-# the admin tests sign in as; v1 SQL has no interpolation, so it is written inline.
+# the admin tests sign in as. The admin area also needs the second step, which no spec can
+# pass without an authenticator app, so its sessions are marked as having passed it; v1 SQL has no interpolation, so it is written inline.
 command seed_admin() {
 	db.query "UPDATE subjects SET role = 'admin' WHERE email_address = 'spec-admin@spec.test'"
+	db.query "UPDATE sessions SET second_factor_at = created_at WHERE subject_id IN (SELECT id FROM subjects WHERE email_address = 'spec-admin@spec.test')"
 }
 
 # Register a relying party with a fixed client id and a redirect URI on this same

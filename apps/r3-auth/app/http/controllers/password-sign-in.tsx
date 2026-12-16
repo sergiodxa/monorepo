@@ -55,6 +55,12 @@ export default createController(routes.passwordSignIn, {
 				});
 			}
 
+			let guessed = await spendRateLimit(
+				ctx.limiters.login,
+				`password:${form.data.email.trim().toLowerCase()}`,
+			);
+			if (guessed) return guessed;
+
 			let subject = await createOidcProvider(ctx.models).verifyCredential(
 				form.data.email,
 				form.data.password,

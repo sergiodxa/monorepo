@@ -260,6 +260,7 @@ export function createOidcRepository(models: AuthModels): OIDC.Repository {
 					scope: scope.join(" "),
 					authenticated_at: authentication?.authenticatedAt?.getTime() ?? null,
 					second_factor_at: authentication?.secondFactorAt?.getTime() ?? null,
+					expires_at: authentication?.expiresAt?.getTime(),
 					auth_methods: authentication?.methods.join(" ") ?? "",
 				}),
 			);

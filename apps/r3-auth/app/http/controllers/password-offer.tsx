@@ -17,6 +17,7 @@ import type { HeldSignIn } from "~/app/http/responses/held-sign-in";
 import type { AppContext } from "~/app/initializers/router";
 import type { Subject } from "~/app/models/subjects";
 
+import emails from "~/app/emails";
 import {
 	continueSignIn,
 	countRefusedPassword,
@@ -138,6 +139,13 @@ export default createController(routes.passwordOffer, {
 
 			let hash = unwrap(await password.hash(chosen));
 			unwrap(await ctx.models.credentials.setVerifiedPassword(subject.id, hash, Date.now()));
+			let queued = await ctx.email.queue(emails.passwordAdded, {
+				to: subject.email_address,
+				props: {},
+			});
+			if (isFailure(queued)) {
+				ctx.log.warn("password_offer.notice_not_queued", { error: queued.error.message });
+			}
 			ctx.log.note("password_offer.created");
 
 			return await continueSignIn(ctx, held.parked.authz, held);

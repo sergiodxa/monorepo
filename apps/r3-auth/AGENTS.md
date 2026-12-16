@@ -221,8 +221,8 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
 - The API caches a resolved client in KV for 7 days, so a deleted client or a rotated secret
   keeps authenticating against `/api/*` until the `clients:<clientId>` key expires. A deleted
   client's grants cascade away with it, so it reads no subject in that window.
-- The session cookie is `auth:session` — deliberately not the name the previous server used,
-  so a rollback finds its own untouched cookie instead of one it cannot parse.
+- The session cookie is `__Host-auth:session` over HTTPS and `auth:session` on localhost. The
+  prefix keeps it on this host alone, so it MUST NOT be given a `Domain`.
 - MUST NOT reach into another app's source. Copy and adapt instead.
 - After a `cloudflare.config.ts` change: `sdxc run typegen`, then `bun run build`, then
   `sdxc run deploy --dry-run`.

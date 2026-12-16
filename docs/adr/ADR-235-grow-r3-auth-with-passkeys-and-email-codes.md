@@ -218,8 +218,8 @@ proving their address
 
 ### Phase 5 — security review and deploy
 
-- Review the new flows end to end with the `owasp-security-check` skill. Fix each finding with a
-  regression test.
+- [x] Review the new flows end to end with the `owasp-security-check` skill. Fix each finding with a
+      regression test (r3-auth ADR-008 records what changed).
 - Set `TWO_STEP_SECRET` with `cf workers secrets update`, to the output of
   `openssl rand -base64 32` (r3-auth ADR-007). It can never be changed afterwards.
 - Deploy with `sdxc deploy` (it migrates, then deploys). Smoke-check sign-in from the blog, the

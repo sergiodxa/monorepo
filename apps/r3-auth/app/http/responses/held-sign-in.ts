@@ -80,7 +80,8 @@ export type SignInMethod = "pwd" | "pop" | "fed" | "email";
 
 /**
  * The sign-in this browser holds for `step`, or `null` when there is none, it waits on
- * another step, it is older than {@link HELD_SIGN_IN_TTL}, or its request is gone.
+ * another step, it is older than {@link HELD_SIGN_IN_TTL}, its person revoked sessions since,
+ * or its request is gone.
  */
 export async function getHeldSignIn(
 	ctx: AppContext,
@@ -90,17 +91,22 @@ export async function getHeldSignIn(
 	if (!held || held.step !== step) return null;
 	if (Date.now() - held.issuedAt > HELD_SIGN_IN_TTL) return null;
 
+	let subject = await ctx.models.subjects.find(held.subjectId);
+	if (!subject || (subject.sign_ins_ended_at ?? 0) >= held.issuedAt) return null;
+
 	let parked = await getParkedSignIn(ctx);
 	return parked ? { ...held, parked } : null;
 }
 
 /**
  * Whether this sign-in should pause on the offer: never for `prompt=none`, never in a
- * browser that declined, and only while the subject has no passkey.
+ * browser that declined, and only while the subject has neither a passkey nor an authenticator,
+ * since a sign-in that has yet to pass the second step may not add a way in.
  */
 async function shouldOffer(ctx: AppContext, authz: AuthzState, subjectId: string) {
 	if (authz.prompt?.includes("none")) return false;
 	if ((await passkeyOfferDeclined.parse(ctx.request.headers.get("Cookie"))) === "1") return false;
+	if (await ctx.models.authenticators.findBySubject(subjectId)) return false;
 	return (await ctx.models.passkeys.listBySubject(subjectId)).length === 0;
 }
 
@@ -153,11 +159,20 @@ export async function continueSignIn(
 		authenticatedAt,
 		secondFactorAt,
 		passkeySince,
+		expiresAt,
 		renewed,
 		unnamed,
 	}: ProvedSignIn,
 ): Promise<Response> {
-	let proof = { subjectId, methods, authenticatedAt, secondFactorAt, passkeySince, renewed };
+	let proof = {
+		subjectId,
+		methods,
+		authenticatedAt,
+		secondFactorAt,
+		passkeySince,
+		expiresAt,
+		renewed,
+	};
 
 	if (await awaitsSecondFactor(ctx, authz, proof)) {
 		return askForSecondFactor(ctx, { ...proof, unnamed });

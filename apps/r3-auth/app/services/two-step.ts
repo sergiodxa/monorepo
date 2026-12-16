@@ -296,7 +296,7 @@ export async function removeTwoStep(models: AuthModels, subjectId: string): Prom
 }
 
 /** What can happen to two-step sign-in that its owner should hear about. */
-export type TwoStepChange = "on" | "off" | "reset" | "recoveryCodeUsed";
+export type TwoStepChange = "on" | "off" | "reset" | "recoveryCodeUsed" | "recoveryCodesReplaced";
 
 /** Mails a subject that two-step sign-in changed, so a change they did not make is noticed. */
 export async function notifyTwoStep(

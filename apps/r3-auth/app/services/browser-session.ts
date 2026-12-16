@@ -24,9 +24,11 @@ import { getSubjectFromAccessToken } from "~/app/services/access-token-claims";
 export interface BrowserSession {
 	subjectId: string;
 	methods: string[];
-	/** Epoch milliseconds, or `null` for a session opened before this was recorded. */
-	authenticatedAt: number | null;
+	/** Epoch milliseconds; when the session opened, for one from before this was recorded. */
+	authenticatedAt: number;
 	secondFactorAt: number | null;
+	/** Epoch milliseconds no session opened from this one outlives. */
+	expiresAt: number;
 }
 
 /** The row when it is still inside its expiry, or `null`. */
@@ -54,8 +56,9 @@ export async function getBrowserSession(ctx: AppContext): Promise<BrowserSession
 	return {
 		subjectId: row.subject_id,
 		methods: row.auth_methods.split(" ").filter((method) => method.length > 0),
-		authenticatedAt: row.authenticated_at,
+		authenticatedAt: row.authenticated_at ?? row.created_at,
 		secondFactorAt: row.second_factor_at,
+		expiresAt: row.expires_at,
 	};
 }
 

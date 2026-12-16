@@ -11,7 +11,7 @@ import type { Middleware } from "remix/router";
 
 import { redirect } from "@sdxc/http/response";
 
-import type { SelectSubject } from "~/database/schema";
+import type { SelectSession, SelectSubject } from "~/database/schema";
 
 import {
 	getAccessToken,
@@ -31,13 +31,14 @@ declare module "@remix-run/fetch-router" {
 	interface RequestContext {
 		/** The signed-in subject, published by `requireSubject`. */
 		subject: SelectSubject;
+		/** The session this browser is signed in to the account area by, published by `requireSubject`. */
+		accountSession: SelectSession;
 	}
 }
 
 /**
- * Requires a signed-in subject, refreshing the access token as this server's own client,
- * the one its sign-in issued the session to. Both tokens are written back together, so the
- * cookie session always holds the pair the token endpoint last answered with.
+ * Requires a signed-in subject whose session still exists, so a revoked one stops at its next
+ * request. Refreshes the access token as this server's own client, writing both tokens back together.
  */
 export const requireSubject: Middleware = async (ctx, next) => {
 	let accessToken = getAccessToken();
@@ -45,6 +46,17 @@ export const requireSubject: Middleware = async (ctx, next) => {
 
 	if (!accessToken || !refreshToken) {
 		ctx.log.note("session.tokens_missing");
+		return redirect(routes.authorize.href(), { status: redirect.Status.SeeOther });
+	}
+
+	let session = await ctx.models.sessions.findByRefreshToken(refreshToken);
+	if (
+		!session ||
+		session.expires_at <= Date.now() ||
+		session.subject_id !== getSubjectFromAccessToken(accessToken)
+	) {
+		ctx.log.note("session.revoked_or_expired");
+		unsetTokens();
 		return redirect(routes.authorize.href(), { status: redirect.Status.SeeOther });
 	}
 
@@ -90,6 +102,7 @@ export const requireSubject: Middleware = async (ctx, next) => {
 	}
 
 	ctx.subject = subject;
+	ctx.accountSession = session;
 	ctx.log.set({ subject: { id: subject.id, role: subject.role } });
 
 	return next();

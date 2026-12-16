@@ -100,7 +100,7 @@ export async function requestPasswordReset(ctx: AppContext, email: string): Prom
 			expirationTtl: toSeconds(PASSWORD_RESET_COOLDOWN),
 		});
 
-		let subject = await ctx.models.subjects.findByEmail(email);
+		let subject = await ctx.models.subjects.findByEmailIgnoringCase(email);
 		if (!subject) {
 			ctx.log.note("password_reset.address_unknown");
 			return;

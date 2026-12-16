@@ -47,6 +47,14 @@ export const Subjects = createModel(subjects, {
 			return candidates.find((row) => row.email_address.toLowerCase() === wanted) ?? null;
 		},
 
+		/**
+		 * Ends every sign-in this subject has proved and not finished, in any browser. Called with
+		 * each revocation of sessions, so one waiting on a step cannot open a session afterwards.
+		 */
+		async endHeldSignIns(id: string, now: number): Promise<void> {
+			await this.query().where({ id }).update({ sign_ins_ended_at: now });
+		},
+
 		/** Whether a username is already taken, compared exactly as the unique index does. */
 		async usernameTaken(username: string): Promise<boolean> {
 			return (await this.findBy({ username })) !== null;

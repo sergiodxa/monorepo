@@ -16,6 +16,7 @@ import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
 import { ORIGIN, seed, signIn } from "~/app/test/seed";
+import { passSecondStep } from "~/app/test/two-step";
 import routes from "~/routes/web";
 
 /** A Chrome-on-macOS agent, so the device label has something recognizable to derive. */
@@ -29,6 +30,7 @@ let fixtures: Fixtures;
 async function signInAsAdmin(): Promise<void> {
 	unwrap(await app.models.subjects.update(fixtures.subjectId, { role: "admin" }));
 	await signIn(app, fixtures);
+	await passSecondStep(app, fixtures.subjectId);
 }
 
 /** Fetches an admin URL without following redirects. */

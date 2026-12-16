@@ -142,6 +142,7 @@ async function revokeSessions(ctx: AppContext, subjectId: string) {
 		});
 	}
 
+	await ctx.models.subjects.endHeldSignIns(subjectId, Date.now());
 	return await ctx.models.sessions.deleteBySubjectId(subjectId);
 }
 

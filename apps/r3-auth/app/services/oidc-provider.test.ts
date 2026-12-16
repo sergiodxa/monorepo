@@ -963,6 +963,7 @@ describe("OIDC", () => {
 
 			let result = await provider.logout({
 				idTokenHint: signedIdToken,
+				sessionSubject: testSubject.id,
 				postLogoutRedirectUri: LOGOUT_URI,
 			});
 
@@ -993,6 +994,7 @@ describe("OIDC", () => {
 
 			let result = await provider.logout({
 				idTokenHint: signedIdToken,
+				sessionSubject: testSubject.id,
 				postLogoutRedirectUri: LOGOUT_URI,
 			});
 
@@ -1058,6 +1060,25 @@ describe("OIDC", () => {
 			expect(repo.deleteSessionBySubjectId).not.toHaveBeenCalled();
 		});
 
+		/** An ID token is in many hands and outlives its sign-in, so alone it ends nothing. */
+		test("ends no session for a hint from a browser that is signed out", async () => {
+			let repo = createMockRepository();
+			let provider = new OIDC(ISSUER, repo, createMockLog());
+			let { id, emailAddress: email, avatar, username, displayName } = testSubject;
+			let hint = IdToken.generate(
+				{ id, email, avatar, username, displayName, emailVerified: true },
+				{ id: testClient.id },
+			);
+
+			let result = await provider.logout({
+				idTokenHint: await hint.sign(JWK.Algorithm.ES256, testKeyPair),
+				postLogoutRedirectUri: LOGOUT_URI,
+			});
+
+			expect(result.redirectUri).toBe(LOGOUT_URI);
+			expect(repo.deleteSessionBySubjectId).not.toHaveBeenCalled();
+		});
+
 		test("logs out user with session subject (no id_token_hint)", async () => {
 			let repo = createMockRepository();
 			let provider = new OIDC(ISSUER, repo, createMockLog());
@@ -1118,6 +1139,7 @@ describe("OIDC", () => {
 
 			let result = await provider.logout({
 				idTokenHint: signedIdToken,
+				sessionSubject: testSubject.id,
 				postLogoutRedirectUri: "https://malicious.com/logout",
 			});
 

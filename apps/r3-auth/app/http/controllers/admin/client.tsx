@@ -16,6 +16,7 @@ import { createController } from "remix/router";
 import defaultHandler from "~/app/http/controllers/default-handler";
 import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
 import requireClientAbility from "~/app/http/middleware/require-client-ability";
+import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { ClientIntentSchema } from "~/app/http/validators/admin";
 import { toChrome, toClientDetail, toDeleteClientCopy } from "~/app/http/view-models/admin";
@@ -24,7 +25,7 @@ import ClientDetailView from "~/resources/views/admin/client-detail";
 import routes from "~/routes/web";
 
 export default createController(routes.admin.client, {
-	middleware: [requireSubject, subjectAccess, requireAdminArea],
+	middleware: [requireSubject, subjectAccess, requireAdminArea, requireSecondStep],
 	actions: {
 		/** GET /admin/clients/:clientId — renders the registration and its consent count. */
 		index: async (ctx) => {

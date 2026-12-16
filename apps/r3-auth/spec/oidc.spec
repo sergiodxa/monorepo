@@ -4,7 +4,7 @@
 # to log out and no RP-initiated request to honor, so the endpoint asks the person
 # to confirm instead — the interactive sign-out page.
 #
-# seeded happy path: with an `id_token_hint` or a live session, GET performs the
+# seeded happy path: with an `id_token_hint` naming the signed-in person, GET performs the
 # logout (back-channel notifications, session deletion) and redirects onward.
 test "GET /oidc/logout shows the confirmation page for an anonymous visitor" {
 	when {

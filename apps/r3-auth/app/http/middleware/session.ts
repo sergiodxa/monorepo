@@ -21,6 +21,12 @@ import { Session } from "remix/session";
  */
 const SESSION_COOKIE_NAME = "auth:session";
 
+/**
+ * The cookie's name over HTTPS. Browsers accept a `__Host-` cookie only from this exact host,
+ * so a site on a sibling subdomain can neither receive it nor plant one of its own.
+ */
+const SECURE_SESSION_COOKIE_NAME = `__Host-${SESSION_COOKIE_NAME}`;
+
 /** Session lifetime in seconds (30 days), matching the KV entry TTL and the cookie's `maxAge`. */
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 
@@ -40,6 +46,7 @@ enum SESSION_KEYS {
 	SIGNED_IN = "signedIn",
 	TWO_STEP_SETUP = "twoStepSetup",
 	RECOVERY_CODES = "recoveryCodes",
+	RETURN_TO = "returnTo",
 }
 
 /** Response modes an authorization request may ask its answer to be delivered in. */
@@ -76,21 +83,14 @@ export interface AuthzState {
  * @param kv - KV namespace backing session storage.
  * @param cookieSecret - Secret the session cookie is signed with.
  * @param secure - Whether the cookie should be marked `Secure`.
- * @param domain - Cookie domain, so one session covers every subdomain in production.
  */
-export function createSessionMiddleware(
-	kv: KVNamespace,
-	cookieSecret: string,
-	secure: boolean,
-	domain?: string,
-) {
-	let cookie = createCookie(SESSION_COOKIE_NAME, {
+export function createSessionMiddleware(kv: KVNamespace, cookieSecret: string, secure: boolean) {
+	let cookie = createCookie(secure ? SECURE_SESSION_COOKIE_NAME : SESSION_COOKIE_NAME, {
 		path: "/",
 		maxAge: SESSION_TTL_SECONDS,
 		httpOnly: true,
 		sameSite: "Lax",
 		secure,
-		domain,
 		secrets: [cookieSecret],
 	});
 
@@ -136,6 +136,26 @@ export function setTokens(accessToken: string, refreshToken: string): void {
 	let value = readSession();
 	value.set(SESSION_KEYS.ACCESS_TOKEN, accessToken);
 	value.set(SESSION_KEYS.REFRESH_TOKEN, refreshToken);
+}
+
+/**
+ * Gives this browser's session a new id and deletes the record under the old one. Called at
+ * every proof of who someone is, so an id known before it never names a signed-in session.
+ */
+export function rotateSession(): void {
+	readSession().regenerateId(true);
+}
+
+/** Remembers the page a person was sent away from to prove their second step. */
+export function setReturnTo(path: string): void {
+	readSession().set(SESSION_KEYS.RETURN_TO, path);
+}
+
+/** Takes the page to go back to out of the session, or `null` when there is none. */
+export function takeReturnTo(): string | null {
+	let value = readSession().get(SESSION_KEYS.RETURN_TO);
+	readSession().unset(SESSION_KEYS.RETURN_TO);
+	return typeof value === "string" ? value : null;
 }
 
 /** Drops both tokens, which signs the person out of the identity provider itself. */
@@ -310,6 +330,8 @@ export interface SignInProof {
 	secondFactorAt: number | null;
 	/** When the passkey used was added, or `null` when the person came in another way. */
 	passkeySince: number | null;
+	/** When the session it was already signed in by ends, which the one it opens does not outlive. */
+	expiresAt?: number;
 	/** Set when the browser was already signed in and only the second step was asked for. */
 	renewed?: boolean;
 }
@@ -345,6 +367,7 @@ export function getHeldSignInState(): HeldSignInState | null {
 
 /** Holds a proved sign-in back for a step, replacing the step it was held for before. */
 export function setHeldSignIn(state: HeldSignInState): void {
+	rotateSession();
 	readSession().set(SESSION_KEYS.HELD_SIGN_IN, state);
 }
 
@@ -361,6 +384,7 @@ export function getSignedInSessionId(): string | null {
 
 /** Records the session row a sign-in just opened as the one this browser is signed in by. */
 export function setSignedInSessionId(id: string): void {
+	rotateSession();
 	readSession().set(SESSION_KEYS.SIGNED_IN, id);
 }
 

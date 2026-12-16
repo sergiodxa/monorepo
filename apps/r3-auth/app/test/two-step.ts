@@ -44,6 +44,14 @@ export async function enrolAuthenticator(app: TestApp, subjectId: string): Promi
 	return secret;
 }
 
+/** Records the second step as passed on every session a subject has, as their sign-in would. */
+export async function passSecondStep(app: TestApp, subjectId: string): Promise<void> {
+	await app.models.sessions
+		.query()
+		.where({ subject_id: subjectId })
+		.update({ second_factor_at: Date.now() });
+}
+
 /** Makes the seeded client require two-step sign-in. */
 export async function requireTwoStep(app: TestApp, fixtures: Fixtures): Promise<void> {
 	unwrap(await app.models.clients.update(fixtures.clientId, { second_factor_required: "true" }));

@@ -43,12 +43,13 @@ export async function authorizationError(
 
 /** A sign-in's proof as the engine records it on the session it opens. */
 export function toAuthentication(
-	proof: Pick<SignInProof, "authenticatedAt" | "secondFactorAt" | "methods">,
+	proof: Pick<SignInProof, "authenticatedAt" | "secondFactorAt" | "methods" | "expiresAt">,
 ): OIDC.Authentication {
 	return {
 		authenticatedAt: proof.authenticatedAt === null ? null : new Date(proof.authenticatedAt),
 		secondFactorAt: proof.secondFactorAt === null ? null : new Date(proof.secondFactorAt),
 		methods: proof.methods,
+		expiresAt: proof.expiresAt === undefined ? null : new Date(proof.expiresAt),
 	};
 }
 

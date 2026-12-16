@@ -13,6 +13,7 @@ import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
 import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
+import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { ClientsIntentSchema } from "~/app/http/validators/admin";
 import {
@@ -28,7 +29,7 @@ import ClientsView from "~/resources/views/admin/clients";
 import routes from "~/routes/web";
 
 export default createController(routes.admin.clients, {
-	middleware: [requireSubject, subjectAccess, requireAdminArea],
+	middleware: [requireSubject, subjectAccess, requireAdminArea, requireSecondStep],
 	actions: {
 		/** GET /admin/clients — renders one page of clients with their row actions. */
 		index: async (ctx) => {

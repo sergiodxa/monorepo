@@ -37,9 +37,17 @@ export default emails({
 	/** The notice that a passkey named `name` can now sign in to the account. */
 	passkeyAdded: email({ props: s.object({ name: s.string() }) }),
 
-	/** The notice that two-step sign-in was turned on or off, reset, or passed with a recovery code. */
+	/** The notice that the passkey named `name` no longer signs in to the account. */
+	passkeyRemoved: email({ props: s.object({ name: s.string() }) }),
+
+	/** The notice that the account now has a password. */
+	passwordAdded: email({ props: s.object({}) }),
+
+	/** The notice that two-step sign-in was turned on or off, reset, passed with a recovery code, or given new ones. */
 	twoStepChanged: email({
-		props: s.object({ change: s.enum_(["on", "off", "reset", "recoveryCodeUsed"]) }),
+		props: s.object({
+			change: s.enum_(["on", "off", "reset", "recoveryCodeUsed", "recoveryCodesReplaced"]),
+		}),
 	}),
 
 	/** The one-time code asked for before resetting a lost authenticator app, valid for `minutes`. */

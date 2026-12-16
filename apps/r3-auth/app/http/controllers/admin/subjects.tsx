@@ -10,6 +10,7 @@
 import { createAction } from "remix/router";
 
 import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
+import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import {
 	PAGE_SIZE,
@@ -22,7 +23,7 @@ import SubjectsView from "~/resources/views/admin/subjects";
 import routes from "~/routes/web";
 
 export default createAction(routes.admin.subjects, {
-	middleware: [requireSubject, subjectAccess, requireAdminArea],
+	middleware: [requireSubject, subjectAccess, requireAdminArea, requireSecondStep],
 	/** Renders one page of subjects with links to each account's detail and edit pages. */
 	handler: async (ctx) => {
 		let page = readPageNumber(ctx.url);

@@ -15,7 +15,7 @@ import type { AuthModels } from "~/app/models";
 import { EMAIL_CODE_ATTEMPTS, EMAIL_CODE_TTL } from "~/app/models/email-codes";
 import {
 	generateEmailCode,
-	hashEmailCode,
+	digestEmailCode,
 	normalizeEmailAddress,
 	resolveEmailSubject,
 	usernameFromEmail,
@@ -36,7 +36,7 @@ beforeEach(() => {
 
 /** Issues {@link CODE} for {@link ADDRESS}, bound to {@link NONCE}. */
 async function issue(): Promise<void> {
-	await models.emailCodes.issue(ADDRESS, await hashEmailCode(NONCE, CODE), NOW);
+	await models.emailCodes.issue(ADDRESS, await digestEmailCode(NONCE, CODE), NOW);
 }
 
 describe("generateEmailCode", () => {
@@ -68,7 +68,30 @@ describe("verifyEmailCode", () => {
 		await issue();
 
 		let result = await verifyEmailCode(models, { address: ADDRESS, nonce: "other" }, CODE, NOW);
-		expect(isFailure(result) && result.error.reason).toBe("invalid");
+		expect(isFailure(result) && result.error.reason).toBe("missing");
+		expect((await models.emailCodes.findByAddress(ADDRESS))?.attempts).toBe(0);
+	});
+
+	test("checks one guess out of a burst, and answers the right one like the others", async () => {
+		await issue();
+		let row = await models.emailCodes.findByAddress(ADDRESS);
+		/** Every guess of a burst reads the row before any of them writes it. */
+		let burst = {
+			...models,
+			emailCodes: new Proxy(models.emailCodes, {
+				get: (target, key) =>
+					key === "findByAddress" ? async () => row : (Reflect.get(target, key) as unknown),
+			}),
+		};
+		let state = { address: ADDRESS, nonce: NONCE };
+
+		await verifyEmailCode(burst, state, "000000", NOW);
+		let late = await Promise.all(
+			["111111", CODE].map((code) => verifyEmailCode(burst, state, code, NOW)),
+		);
+
+		expect(late[1]).toEqual(late[0]);
+		expect(isFailure(late[1]!)).toBe(true);
 	});
 
 	test("counts wrong codes down, then burns the code", async () => {
@@ -104,7 +127,7 @@ describe("verifyEmailCode", () => {
 
 	test("refuses the older code once a newer one was sent", async () => {
 		await issue();
-		await models.emailCodes.issue(ADDRESS, await hashEmailCode(NONCE, "999999"), NOW + 1);
+		await models.emailCodes.issue(ADDRESS, await digestEmailCode(NONCE, "999999"), NOW + 1);
 
 		let result = await verifyEmailCode(models, { address: ADDRESS, nonce: NONCE }, CODE, NOW + 2);
 		expect(isFailure(result) && result.error.reason).toBe("invalid");

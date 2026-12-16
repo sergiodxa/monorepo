@@ -11,7 +11,15 @@ import { redirect } from "@sdxc/http/response";
 import { badRequest } from "@sdxc/http/response/json";
 import { createAction } from "remix/router";
 
-import { getAuthz, setTokens, unsetAuthz } from "~/app/http/middleware/session";
+import {
+	getAuthz,
+	getRefreshToken,
+	getSignedInSessionId,
+	rotateSession,
+	setTokens,
+	takeReturnTo,
+	unsetAuthz,
+} from "~/app/http/middleware/session";
 import { createOidcProvider } from "~/app/models/oidc-storage";
 import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
 import routes from "~/routes/web";
@@ -66,12 +74,20 @@ export default createAction(routes.auth.callback, async (ctx) => {
 			return badRequest({ message: "Failed to exchange authorization code" });
 		}
 
+		/** The session this one takes over from is closed, unless it is also the browser's own. */
+		let replaced = getRefreshToken();
+		let earlier = replaced ? await ctx.models.sessions.findByRefreshToken(replaced) : null;
+		if (earlier && earlier.id !== getSignedInSessionId()) {
+			await ctx.models.sessions.delete(earlier.id);
+		}
+
 		unsetAuthz();
+		rotateSession();
 		setTokens(tokens.access_token, tokens.refresh_token);
 
 		ctx.log.note("auth.callback.completed");
 
-		return redirect(routes.account.sessions.index.href(), {
+		return redirect(takeReturnTo() ?? routes.account.sessions.index.href(), {
 			status: redirect.Status.SeeOther,
 		});
 	} catch (error) {

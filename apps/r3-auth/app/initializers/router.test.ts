@@ -112,11 +112,11 @@ describe("cross-origin protection", () => {
 		expect(response.status).toBe(405);
 	});
 
-	/** The end-session endpoint's redirect response shows cross-origin protection let the request through. */
+	/** The question it answers with shows cross-origin protection let the request through. */
 	test("lets a cross-origin POST through to /oidc/logout", async () => {
 		let response = await app.fetch(crossOriginPost(routes.oidc.logout.action.href()));
 
-		expect(response.status).toBe(303);
+		expect(response.status).toBe(200);
 	});
 
 	test("does not bypass a path that merely starts like a bypassed one", async () => {

@@ -28,6 +28,8 @@ export const subjects = table({
 		role: c.enum(["user", "admin"]).default("user"),
 		username: c.text(),
 		email_address: c.text(),
+		/** When sessions were last revoked: a sign-in left unfinished since before then is over. */
+		sign_ins_ended_at: c.integer().nullable(),
 	},
 });
 
@@ -174,6 +176,8 @@ export const emailCodes = table({
 		updated_at: c.integer(),
 		email_address: c.text(),
 		code_hash: c.text().nullable(),
+		/** Digest of the nonce of the one browser the code can be typed in. */
+		nonce_hash: c.text(),
 		attempts: c.integer(),
 		expires_at: c.integer(),
 		burst_started_at: c.integer(),

@@ -15,6 +15,7 @@ import { createController } from "remix/router";
 
 import defaultHandler from "~/app/http/controllers/default-handler";
 import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
+import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { SubjectIntentSchema } from "~/app/http/validators/admin";
 import {
@@ -27,7 +28,7 @@ import SubjectDetailView from "~/resources/views/admin/subject-detail";
 import routes from "~/routes/web";
 
 export default createController(routes.admin.subject, {
-	middleware: [requireSubject, subjectAccess, requireAdminArea],
+	middleware: [requireSubject, subjectAccess, requireAdminArea, requireSecondStep],
 	actions: {
 		/** GET /admin/subjects/:subjectId — renders the profile, sessions and links. */
 		index: async (ctx) => {
@@ -167,6 +168,7 @@ export default createController(routes.admin.subject, {
 			let here = routes.admin.subject.index.href({ subjectId });
 
 			if (intent.intent === "revoke-session") {
+				await ctx.models.subjects.endHeldSignIns(subjectId, Date.now());
 				let revoked = await ctx.models.sessions.deleteBySubjectAndId(subjectId, intent.sessionId);
 				ctx.log.set({ sessions: { revoked } });
 				ctx.log.note(revoked ? "admin.subject.session_revoked" : "admin.subject.session_not_found");
@@ -174,6 +176,7 @@ export default createController(routes.admin.subject, {
 			}
 
 			if (intent.intent === "revoke-all-sessions") {
+				await ctx.models.subjects.endHeldSignIns(subjectId, Date.now());
 				let revoked = await ctx.models.sessions.deleteBySubjectId(subjectId);
 				ctx.log.set({ sessions: { revoked } });
 				ctx.log.note("admin.subject.sessions_revoked");

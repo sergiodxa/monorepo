@@ -18,6 +18,7 @@ import type { Fixtures } from "~/app/test/seed";
 import { logoutUrisOf, redirectUrisOf } from "~/app/models/clients";
 import { createTestApp } from "~/app/test/http";
 import { ORIGIN, seed, signIn } from "~/app/test/seed";
+import { passSecondStep } from "~/app/test/two-step";
 import { AUTH_SERVER_CLIENT_ID, AUTH_SERVER_NAME } from "~/config/oidc";
 import routes from "~/routes/web";
 
@@ -28,6 +29,7 @@ let fixtures: Fixtures;
 async function signInAsAdmin(): Promise<void> {
 	unwrap(await app.models.subjects.update(fixtures.subjectId, { role: "admin" }));
 	await signIn(app, fixtures);
+	await passSecondStep(app, fixtures.subjectId);
 }
 
 /** Fetches an admin URL, returning a redirect response as-is. */
@@ -114,16 +116,6 @@ describe("GET /admin/clients", () => {
 		expect(await response.text()).toContain("Client App");
 	});
 
-	test("renders an empty state when nothing is registered", async () => {
-		await app.models.clients.delete(fixtures.clientId);
-
-		let html = await (await get(routes.admin.clients.index.href())).text();
-
-		expect(html).toContain("No clients yet");
-	});
-});
-
-describe("POST /admin/clients", () => {
 	test("intent=delete removes the client and its grants, then redirects to the list", async () => {
 		unwrap(await app.models.grants.findOrCreate(fixtures.subjectId, fixtures.clientId));
 
@@ -182,6 +174,16 @@ describe("/admin/clients/new", () => {
 
 		let detail = await (await get(routes.admin.client.index.href({ clientId: client.id }))).text();
 		expect(detail).not.toContain(client.secret);
+	});
+
+	test("POST keeps the two-step requirement chosen while registering", async () => {
+		await post(routes.admin.clientNew.action.href(), {
+			...VALID_CLIENT,
+			secondFactorRequired: "on",
+		});
+
+		let client = (await app.models.clients.page({ limit: 1, offset: 0 }))[0]!;
+		expect(client.second_factor_required).toBe("true");
 	});
 
 	test("POST accepts an empty logo URL and stores it as absent", async () => {

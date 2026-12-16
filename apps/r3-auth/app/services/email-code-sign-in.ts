@@ -20,7 +20,7 @@ import type { AuthModels } from "~/app/models";
 
 import emails from "~/app/emails";
 import { getEmailCode, setEmailCode } from "~/app/http/middleware/session";
-import { EMAIL_CODE_TTL } from "~/app/models/email-codes";
+import { EMAIL_CODE_ATTEMPTS, EMAIL_CODE_TTL } from "~/app/models/email-codes";
 import Customer from "~/app/services/customer";
 
 /** Digits in a code: short enough to type from a phone, with the attempt cap doing the rest. */
@@ -87,6 +87,16 @@ export async function hashEmailCode(nonce: string, code: string): Promise<string
 	return Hex.encode(unwrap(await sha256(`${nonce}:${code}`)));
 }
 
+/** The stored form of a browser's nonce, which says whose code a row holds. */
+async function hashNonce(nonce: string): Promise<string> {
+	return Hex.encode(unwrap(await sha256(nonce)));
+}
+
+/** Both digests a code is stored under, for {@link EmailCodes} `issue`. */
+export async function digestEmailCode(nonce: string, code: string) {
+	return { codeHash: await hashEmailCode(nonce, code), nonceHash: await hashNonce(nonce) };
+}
+
 /**
  * Mails a fresh code to an address and binds it to this browser. A request the address's
  * budget refuses sends nothing and looks the same to the caller, so the page never says
@@ -104,7 +114,7 @@ export async function requestEmailCode(
 	let code = generateEmailCode();
 	let outcome = await ctx.models.emailCodes.issue(
 		address,
-		await hashEmailCode(nonce, code),
+		await digestEmailCode(nonce, code),
 		Date.now(),
 	);
 
@@ -132,7 +142,8 @@ export async function requestEmailCode(
 
 /**
  * Checks a typed code against the one this browser is waiting on, and spends it when it
- * matches. A wrong code counts against the code's attempts whatever the caller does next.
+ * matches. Each guess is counted before it is compared, and only the browser that asked for
+ * the code can guess at it, so nobody else uses its attempts up.
  *
  * @param state - What this browser's session recorded when it asked for the code.
  * @param now - Epoch milliseconds the expiry is checked against.
@@ -144,18 +155,22 @@ export async function verifyEmailCode(
 	now: number,
 ): Promise<Result<void, EmailCodeError>> {
 	let row = await models.emailCodes.findByAddress(state.address);
-	if (!row?.code_hash) return failure(new EmailCodeError("missing"));
+	if (!row?.code_hash || !timingSafeEqual(await hashNonce(state.nonce), row.nonce_hash)) {
+		return failure(new EmailCodeError("missing"));
+	}
 	if (row.expires_at <= now) return failure(new EmailCodeError("expired"));
 
-	let presented = await hashEmailCode(state.nonce, code);
-	if (!timingSafeEqual(presented, row.code_hash)) {
-		let left = await models.emailCodes.recordWrongAttempt(row);
-		return failure(
-			left === 0 ? new EmailCodeError("exhausted") : new EmailCodeError("invalid", left),
-		);
+	let left = Math.max(0, EMAIL_CODE_ATTEMPTS - row.attempts - 1);
+	let wrong = () =>
+		failure(left === 0 ? new EmailCodeError("exhausted") : new EmailCodeError("invalid", left));
+	if (!(await models.emailCodes.reserveAttempt(row))) return wrong();
+
+	if (!timingSafeEqual(await hashEmailCode(state.nonce, code), row.code_hash)) {
+		if (left === 0) await models.emailCodes.spend(row);
+		return wrong();
 	}
 
-	if (!(await models.emailCodes.consume(row))) return failure(new EmailCodeError("missing"));
+	if (!(await models.emailCodes.spend(row))) return failure(new EmailCodeError("missing"));
 
 	return success(undefined);
 }

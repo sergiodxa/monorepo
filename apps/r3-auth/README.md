@@ -195,7 +195,7 @@ discovery.
 | `/oauth/revoke`                           | POST    | Token revocation                                                                   |
 | `/oauth/introspect`                       | POST    | Token introspection                                                                |
 | `/userinfo`                               | GET     | UserInfo claims for a bearer access token, gated by the granted scopes             |
-| `/oidc/logout`                            | GET     | RP-initiated logout with `id_token_hint` and `post_logout_redirect_uri`            |
+| `/oidc/logout`                            | GET     | RP-initiated logout; needs `id_token_hint`, and asks the person first without one  |
 | `/oidc/logout`                            | POST    | The interactive sign-out button                                                    |
 | `/.well-known/openid-configuration`       | GET     | OIDC discovery document                                                            |
 | `/.well-known/oauth-authorization-server` | GET     | The same document, per RFC 8414                                                    |
@@ -254,7 +254,8 @@ discovery.
 ### Admin
 
 Every route requires the `admin.access` ability, which only the `admin` role holds; anyone
-else is redirected to `/account/sessions`. This server's own client offers no edit or delete
+else is redirected to `/account/sessions`. It also requires the second step: an admin signed in
+with one is asked for a code, or to set an authenticator up, and returns to the page they opened. This server's own client offers no edit or delete
 control, and a request to edit or delete it returns to its detail page unchanged.
 
 | Route                             | Methods | Description                                                |

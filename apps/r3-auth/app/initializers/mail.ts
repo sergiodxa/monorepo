@@ -40,6 +40,14 @@ mail.map(
 	lazy(() => import("~/app/emails/passkey-added")),
 );
 mail.map(
+	emails.passkeyRemoved,
+	lazy(() => import("~/app/emails/passkey-removed")),
+);
+mail.map(
+	emails.passwordAdded,
+	lazy(() => import("~/app/emails/password-added")),
+);
+mail.map(
 	emails.twoStepChanged,
 	lazy(() => import("~/app/emails/two-step-changed")),
 );

@@ -14,15 +14,8 @@ import { dispatcher } from "~/app/initializers/dispatcher";
 import { createWebRouter } from "~/app/initializers/router";
 
 /**
- * Domain the session cookie is scoped to in production, so one sign-in at this server
- * is visible to every app under it. A `Domain` naming a different host makes the cookie
- * be dropped silently, so it stays unset outside production.
- */
-const PRODUCTION_COOKIE_DOMAIN = ".sergiodxa.com";
-
-/**
  * Whether the request arrived on the production host, the only place the
- * session cookie may carry `Secure` and a domain. Decided per request since
+ * session cookie may carry `Secure`. Decided per request since
  * the same build also serves `localhost` and a `workers.dev` verification host.
  */
 function isProductionHost(request: Request): boolean {
@@ -47,13 +40,10 @@ export default {
 	 * @returns The router's response.
 	 */
 	async fetch(request: Request) {
-		let production = isProductionHost(request);
-
 		let app = createWebRouter({
 			kv: env.KV,
 			cookieSecret: env.COOKIE_SESSION_SECRET,
-			secure: production,
-			cookieDomain: production ? PRODUCTION_COOKIE_DOMAIN : undefined,
+			secure: isProductionHost(request),
 		});
 
 		return await app.fetch(request);

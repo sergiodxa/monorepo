@@ -17,7 +17,9 @@ import type { AppContext } from "~/app/initializers/router";
 import type { Passkey } from "~/app/models/passkeys";
 import type { PasskeyRefusal } from "~/app/services/passkeys";
 
+import emails from "~/app/emails";
 import subjectAccess from "~/app/http/middleware/access";
+import { requireSecondStepWhenOn } from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { PasskeysIntentSchema } from "~/app/http/validators/account";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
@@ -132,7 +134,7 @@ function backToList(): Response {
 }
 
 export default createController(routes.account.passkeys, {
-	middleware: [requireSubject, subjectAccess],
+	middleware: [requireSubject, subjectAccess, requireSecondStepWhenOn],
 	actions: {
 		/** GET /account/passkeys — lists the subject's passkeys and offers to add one. */
 		index: async (ctx) => {
@@ -169,7 +171,18 @@ export default createController(routes.account.passkeys, {
 				return backToList();
 			}
 
+			let owned = await ctx.models.passkeys.listBySubject(subject.id);
+			let target = owned.find((passkey) => passkey.id === intent.passkeyId);
 			let removed = await ctx.models.passkeys.remove(subject.id, intent.passkeyId);
+			if (removed && target) {
+				let queued = await ctx.email.queue(emails.passkeyRemoved, {
+					to: subject.email_address,
+					props: { name: target.name },
+				});
+				if (isFailure(queued)) {
+					ctx.log.warn("passkey.notice_not_queued", { error: queued.error.message });
+				}
+			}
 			ctx.log.note(removed ? "passkey.removed" : "passkey.not_found");
 			return backToList();
 		},

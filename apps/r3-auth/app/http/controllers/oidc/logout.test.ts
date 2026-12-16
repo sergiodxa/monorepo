@@ -19,7 +19,7 @@ import type { TestApp } from "~/app/test/http";
 import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
-import { authorizeUrl, ORIGIN, seed, signIn } from "~/app/test/seed";
+import { authorizeUrl, ORIGIN, seed, signIn, submitSignIn } from "~/app/test/seed";
 import routes from "~/routes/web";
 
 const OTHER_BACKCHANNEL = "https://other.example.com/backchannel-logout";
@@ -141,16 +141,15 @@ describe("GET /oidc/logout", () => {
 		expect(await response.text()).toContain("Log out of your account?");
 	});
 
-	test("logs out from the session alone, with no id_token_hint", async () => {
+	test("asks first when no app vouches for the request, since any link can lead here", async () => {
 		let tokens = await signIn(app, fixtures);
 		expect(tokens.refresh_token).toBeDefined();
 
 		let response = await app.fetch(new Request(logoutUrl(), { redirect: "manual" }));
 
-		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(`${ORIGIN}${routes.authorize.href()}`);
-		expect(response.headers.get("clear-site-data")).toBe('"*"');
-		expect(await app.models.sessions.findByRefreshToken(tokens.refresh_token)).toBeNull();
+		expect(response.status).toBe(200);
+		expect(await response.text()).toContain("Log out of your account?");
+		expect(await app.models.sessions.findByRefreshToken(tokens.refresh_token)).not.toBeNull();
 	});
 
 	test("logs out with an id_token_hint and returns to the registered logout URI", async () => {
@@ -230,44 +229,6 @@ describe("GET /oidc/logout", () => {
 		expect(response.status).toBe(400);
 		expect(await response.json()).toMatchObject({ error: "invalid_request" });
 		expect(await app.models.sessions.findByRefreshToken(tokens.refresh_token)).not.toBeNull();
-	});
-
-	test("honors a registered post_logout_redirect_uri with no hint and no client_id", async () => {
-		let tokens = await signIn(app, fixtures);
-
-		let response = await app.fetch(
-			new Request(
-				logoutUrl({
-					post_logout_redirect_uri: "https://client.example.com/logout",
-					state: "correlation-3",
-				}),
-				{ redirect: "manual" },
-			),
-		);
-
-		expect(response.status).toBe(303);
-
-		let location = new URL(response.headers.get("location") ?? "");
-		expect(location.origin + location.pathname).toBe("https://client.example.com/logout");
-		expect(location.searchParams.get("state")).toBe("correlation-3");
-		expect(response.headers.get("clear-site-data")).toBe('"*"');
-		expect(await app.models.sessions.findByRefreshToken(tokens.refresh_token)).toBeNull();
-	});
-
-	test("signs out and stays on this server when the post_logout_redirect_uri is unregistered", async () => {
-		let tokens = await signIn(app, fixtures);
-
-		let response = await app.fetch(
-			new Request(logoutUrl({ post_logout_redirect_uri: "https://malicious.example.com/steal" }), {
-				redirect: "manual",
-			}),
-		);
-
-		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(`${ORIGIN}${routes.authorize.href()}`);
-		expect(response.headers.get("location")).not.toContain("malicious.example.com");
-		expect(response.headers.get("clear-site-data")).toBe('"*"');
-		expect(await app.models.sessions.findByRefreshToken(tokens.refresh_token)).toBeNull();
 	});
 
 	test("ignores an unregistered post_logout_redirect_uri sent alongside a hint", async () => {
@@ -493,6 +454,34 @@ describe("GET /oidc/logout", () => {
 });
 
 describe("POST /oidc/logout", () => {
+	test("ends the sign-in another app opened in this browser as well", async () => {
+		await signIn(app, fixtures);
+		await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "login" })));
+		await submitSignIn(app);
+
+		await app.fetch(
+			new Request(logoutUrl(), {
+				method: "POST",
+				headers: { origin: ORIGIN },
+				redirect: "manual",
+			}),
+		);
+
+		expect(await app.models.sessions.findBySubjectId(fixtures.subjectId)).toHaveLength(0);
+	});
+
+	test("asks first when another site sent the form", async () => {
+		await signIn(app, fixtures);
+
+		let response = await app.fetch(
+			new Request(logoutUrl(), { method: "POST", headers: { "sec-fetch-site": "cross-site" } }),
+		);
+
+		expect(await response.text()).toContain("Log out of your account?");
+		expect(response.headers.get("clear-site-data")).toBeNull();
+		expect(await app.models.sessions.findBySubjectId(fixtures.subjectId)).not.toHaveLength(0);
+	});
+
 	test("signs the person out and returns them to the authorization endpoint", async () => {
 		let tokens = await signIn(app, fixtures);
 		await registerOtherClient({ frontchannel: false });

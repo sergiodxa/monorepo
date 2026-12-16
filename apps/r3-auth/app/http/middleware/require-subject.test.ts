@@ -16,6 +16,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import type { TestApp } from "~/app/test/http";
 import type { Fixtures } from "~/app/test/seed";
 
+import { isAccessTokenExpiringSoon } from "~/app/services/access-token-claims";
 import { createTestApp } from "~/app/test/http";
 import { openSelfSession, ORIGIN, seed, signIn } from "~/app/test/seed";
 import routes from "~/routes/web";
@@ -132,23 +133,27 @@ describe("requireSubject", () => {
 		expect(await response.json()).toEqual({ id: fixtures.subjectId, role: "user" });
 	});
 
-	test("the refresh writes a usable access token back, so the next request needs none", async () => {
+	test("the refresh writes a usable access token back, so the next request needs no other", async () => {
 		let refreshToken = await openSelfSession(app, fixtures);
 		await app.signIn(expiredAccessToken(fixtures.subjectId), refreshToken);
 
-		/**
-		 * The refreshed token must persist to the session: the row is revoked between
-		 * requests here, so only a previously stored, still-valid token can carry the
-		 * second request through.
-		 */
 		expect((await app.fetch(new Request(`${ORIGIN}${guarded.subject.href()}`))).status).toBe(200);
-		await app.models.sessions.deleteByRefreshToken(refreshToken);
 
-		let second = await app.fetch(
+		let { keys } = await app.kv.list({ prefix: "session:" });
+		let stored = (await app.kv.get(keys[0]!.name)) ?? "";
+		let token = /"accessToken",?:?"([^"]+)"/.exec(stored)?.[1] ?? "";
+		expect(isAccessTokenExpiringSoon(token)).toBe(false);
+	});
+
+	test("refuses a session revoked since, however fresh its access token is", async () => {
+		let tokens = await signIn(app, fixtures);
+		await app.models.sessions.deleteByRefreshToken(tokens.refresh_token);
+
+		let response = await app.fetch(
 			new Request(`${ORIGIN}${guarded.subject.href()}`, { redirect: "manual" }),
 		);
 
-		expect(second.status).toBe(200);
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 	});
 
 	test("the refresh keeps the same refresh token and session row", async () => {

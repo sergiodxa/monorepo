@@ -57,6 +57,23 @@ export default {
 				"If you did not add it, remove it from your passkeys and sign your other sessions out.",
 		},
 
+		passkeyRemoved: {
+			subject: "A passkey was removed from your account",
+			body: "The passkey {$name} no longer signs in to your Auth account.",
+			expected: "If you removed it, there is nothing to do.",
+			action: "Review your passkeys",
+			unexpected: "If this was not you, change your password and sign your other sessions out.",
+		},
+
+		passwordAdded: {
+			subject: "A password was added to your account",
+			body: "Your Auth account can now be signed in to with a password.",
+			expected: "If you added it, there is nothing to do.",
+			action: "Choose another password",
+			unexpected:
+				"If this was not you, choose another password now. That also signs out everything that is signed in to your account.",
+		},
+
 		twoStepChanged: {
 			on: {
 				subject: "Two-step sign-in is on",
@@ -73,6 +90,10 @@ export default {
 			recoveryCodeUsed: {
 				subject: "A recovery code was used to sign in",
 				body: "Someone signed in to your Auth account with one of your recovery codes. Each code works once, so that one is gone.",
+			},
+			recoveryCodesReplaced: {
+				subject: "Your recovery codes were replaced",
+				body: "New recovery codes were made for your Auth account, and the earlier ones no longer work.",
 			},
 			expected: "If you did this, there is nothing to do.",
 			action: "Review two-step sign-in",

@@ -18,6 +18,7 @@ import type { AppContext } from "~/app/initializers/router";
 
 import defaultHandler from "~/app/http/controllers/default-handler";
 import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
+import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateSubjectSchema } from "~/app/http/validators/admin";
 import { toChrome, toSubjectDetail } from "~/app/http/view-models/admin";
@@ -95,7 +96,7 @@ function explain(ctx: AppContext, issues: ValidationError["issues"]) {
 }
 
 export default createController(routes.admin.subjectEdit, {
-	middleware: [requireSubject, subjectAccess, requireAdminArea],
+	middleware: [requireSubject, subjectAccess, requireAdminArea, requireSecondStep],
 	actions: {
 		/** GET /admin/subjects/:subjectId/edit — renders the form filled from the stored row. */
 		index: async (ctx) => {

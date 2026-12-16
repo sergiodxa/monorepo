@@ -229,7 +229,7 @@ export async function resolveGitHubSubject(
 		);
 	}
 
-	if (await models.subjects.findByEmail(email)) {
+	if (await models.subjects.findByEmailIgnoringCase(email)) {
 		log?.note("auth.provider.email_registered");
 		return failure(
 			new ProviderLoginError(

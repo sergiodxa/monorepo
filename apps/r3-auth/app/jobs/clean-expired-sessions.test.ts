@@ -131,8 +131,16 @@ describe("cleanExpiredSessions", () => {
 	});
 
 	test("deletes email codes whose send budget reset, even with no session expired", async () => {
-		await models.emailCodes.issue("old@example.com", "hash-old", Date.now() - toMs("2 days"));
-		await models.emailCodes.issue("new@example.com", "hash-new", Date.now());
+		await models.emailCodes.issue(
+			"old@example.com",
+			{ codeHash: "hash-old", nonceHash: "nonce" },
+			Date.now() - toMs("2 days"),
+		);
+		await models.emailCodes.issue(
+			"new@example.com",
+			{ codeHash: "hash-new", nonceHash: "nonce" },
+			Date.now(),
+		);
 
 		let record = await run();
 

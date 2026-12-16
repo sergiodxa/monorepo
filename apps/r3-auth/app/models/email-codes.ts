@@ -50,16 +50,21 @@ export const EmailCodes = createModel(emailCodes, {
 		 * budget has room. The budget is checked against the row as read and written only if
 		 * the row is still that row, so a concurrent request loses as `limited`.
 		 *
-		 * @param codeHash - The digest the caller derived; the code itself never reaches the database.
+		 * @param digests - Digests of the code and of its browser's nonce; neither reaches the database readable.
 		 * @param now - Epoch milliseconds the windows and the expiry are measured from.
 		 */
-		async issue(emailAddress: string, codeHash: string, now: number): Promise<IssueOutcome> {
+		async issue(
+			emailAddress: string,
+			{ codeHash, nonceHash }: { codeHash: string; nonceHash: string },
+			now: number,
+		): Promise<IssueOutcome> {
 			let row = await this.findBy({ email_address: emailAddress });
 
 			if (!row) {
 				let created = await this.create({
 					email_address: emailAddress,
 					code_hash: codeHash,
+					nonce_hash: nonceHash,
 					attempts: 0,
 					expires_at: now + EMAIL_CODE_TTL,
 					burst_started_at: now,
@@ -87,6 +92,7 @@ export const EmailCodes = createModel(emailCodes, {
 				})
 				.update({
 					code_hash: codeHash,
+					nonce_hash: nonceHash,
 					attempts: 0,
 					expires_at: now + EMAIL_CODE_TTL,
 					burst_started_at: burstFresh ? now : row.burst_started_at,
@@ -99,32 +105,28 @@ export const EmailCodes = createModel(emailCodes, {
 		},
 
 		/**
-		 * Counts one wrong code against the row as read, burning the code on the last allowed
-		 * attempt. A row another request changed first counts as no attempts left, so a burst
-		 * of parallel guesses can never get more than the allowance.
+		 * Counts a guess before its code is checked, so a burst of parallel guesses is never
+		 * larger than the allowance.
 		 *
-		 * @returns How many attempts remain; `0` means the code is gone.
+		 * @returns Whether the guess may be checked; `false` means another one was first, or none are left.
 		 */
-		async recordWrongAttempt(row: SelectEmailCode): Promise<number> {
-			let attempts = row.attempts + 1;
-			let remaining = Math.max(0, EMAIL_CODE_ATTEMPTS - attempts);
-
+		async reserveAttempt(row: SelectEmailCode): Promise<boolean> {
+			if (row.attempts >= EMAIL_CODE_ATTEMPTS) return false;
 			let result = await this.query()
 				.where({ id: row.id, code_hash: row.code_hash, attempts: row.attempts })
-				.update({ attempts, code_hash: remaining === 0 ? null : row.code_hash });
-
-			return result.affectedRows === 1 ? remaining : 0;
+				.update({ attempts: row.attempts + 1 });
+			return result.affectedRows === 1;
 		},
 
 		/**
-		 * Spends the code on the row as read. Exactly one of any number of simultaneous
-		 * submissions of the same code wins; every other one sees the code already gone.
+		 * Takes the code off the row, because it was typed or its last attempt was wrong. Exactly
+		 * one of any number of simultaneous calls for the same code wins.
 		 *
-		 * @returns Whether this call spent the code.
+		 * @returns Whether this call took it.
 		 */
-		async consume(row: SelectEmailCode): Promise<boolean> {
+		async spend(row: SelectEmailCode): Promise<boolean> {
 			let result = await this.query()
-				.where({ id: row.id, code_hash: row.code_hash, attempts: row.attempts })
+				.where({ id: row.id, code_hash: row.code_hash })
 				.update({ code_hash: null });
 
 			return result.affectedRows === 1;

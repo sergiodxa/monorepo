@@ -32,6 +32,7 @@ import {
 	setupSecret,
 	shownRecoveryCodes,
 	wrongCodeFor,
+	passSecondStep,
 } from "~/app/test/two-step";
 import en from "~/resources/locales/en";
 import routes from "~/routes/web";
@@ -135,6 +136,7 @@ describe("an app that requires it", () => {
 		let authenticator = await Authenticator.create();
 		await app.models.clients.update(fixtures.clientId, { second_factor_required: "false" });
 		await signIn(app, fixtures);
+		await passSecondStep(app, fixtures.subjectId);
 		await enrolThroughPage(app, authenticator);
 		app.resetCookies();
 		await requireTwoStep(app, fixtures);
@@ -365,5 +367,52 @@ describe("an app asking for it later", () => {
 		expect(answer(await authorize({ acr_values: "mfa", prompt: "none" }), "error")).toBe(
 			"interaction_required",
 		);
+	});
+});
+
+describe("a sign-in someone else could share", () => {
+	test("leaves a session id known beforehand signed out", async () => {
+		let planted = (await authorize()).headers.getSetCookie()[0]!.split(";")[0]!;
+		expect(answer(await submitSignIn(app), "code")).not.toBeNull();
+
+		let request = new Request(authorizeUrl(fixtures, { prompt: "none" }), {
+			headers: { cookie: planted },
+			redirect: "manual",
+		});
+		expect(answer(await app.fetch(request), "error")).toBe("login_required");
+	});
+
+	test("ends with the sessions revoked while it waits for its code", async () => {
+		await requireTwoStep(app, fixtures);
+		let secret = await enrolAuthenticator(app, fixtures.subjectId);
+		await signInWithPassword();
+
+		await app.models.subjects.endHeldSignIns(fixtures.subjectId, Date.now());
+
+		let refused = await postForm(app, STEP, { code: await codeFor(secret) });
+		expect(answer(refused, "code")).toBeNull();
+		expect(await app.models.sessions.query().count()).toBe(0);
+	});
+
+	test("is offered no passkey before the second step the account has", async () => {
+		await enrolAuthenticator(app, fixtures.subjectId);
+		await authorize();
+		await postForm(app, routes.emailCode.request.href(), { email: EMAIL, method: "code" });
+		let code = app.mail.messages.at(-1)?.subject.match(/[0-9]{6}/)?.[0] ?? "";
+
+		let done = await postForm(app, routes.emailCode.verify.action.href(), { code });
+
+		expect(answer(done, "code")).not.toBeNull();
+	});
+
+	test("opens no session that outlives the one it came from", async () => {
+		await signInWithPassword();
+		let first = (await app.models.sessions.findBySubjectId(fixtures.subjectId))[0]!;
+		wait(24 * 60 * MINUTE);
+
+		expect(answer(await authorize(), "code")).not.toBeNull();
+
+		let all = await app.models.sessions.findBySubjectId(fixtures.subjectId);
+		expect(all.map((row) => row.expires_at)).toEqual([first.expires_at, first.expires_at]);
 	});
 });

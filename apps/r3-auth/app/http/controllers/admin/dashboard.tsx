@@ -10,13 +10,14 @@
 import { createAction } from "remix/router";
 
 import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
+import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { toChrome } from "~/app/http/view-models/admin";
 import DashboardView from "~/resources/views/admin/dashboard";
 import routes from "~/routes/web";
 
 export default createAction(routes.admin.dashboard, {
-	middleware: [requireSubject, subjectAccess, requireAdminArea],
+	middleware: [requireSubject, subjectAccess, requireAdminArea, requireSecondStep],
 	/**
 	 * Renders the three aggregate counts that describe the server's size and liveness.
 	 */

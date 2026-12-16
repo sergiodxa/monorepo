@@ -78,37 +78,24 @@ test "the authorization_code flow issues tokens whose access token returns full 
 	}
 }
 
-# RP-initiated logout (OpenID Connect RP-Initiated Logout 1.0), proven live. A signed-in
-# browser asking GET /oidc/logout with a `post_logout_redirect_uri` ends the session and
-# is sent onward to that address with `state` echoed back — but only because the address
-# exactly equals a registered client's stored logout URI. seed_code_client registers
-# the discovery document as both the redirect and the logout URI, so the address resolves to that
-# client and the redirect is honored; an unregistered address would be dropped and the
-# browser kept on this server. Landing on the discovery document (a plain 200) on the
-# `/.well-known/openid-configuration` path carrying the echoed `state` is the proof the post-logout redirect
-# fired rather than the sign-out confirmation page rendering.
-test "RP-initiated logout redirects to the client's registered post-logout URI" {
+# GET /oidc/logout from a signed-in browser without an `id_token_hint`. Any site can link
+# here, so nothing but the person's own answer signs them out: the page asks, and the
+# account area still opens afterwards. A logout carrying a hint needs an ID token, which this
+# suite cannot put in a browser, so the router tests cover its redirect.
+test "a logout link without a hint asks before signing anyone out" {
 	given {
 		seed_code_client
 		login "spec-user@spec.test" "correct horse battery"
 	}
 	when {
 		browser.navigate "http://localhost:3002/oidc/logout?post_logout_redirect_uri=http://localhost:3002/.well-known/openid-configuration&state=spec-logout"
-		# The logout answers with a 303 to the post-logout URI; a first read lets that
-		# redirect land before the URL is captured, mirroring login.spec's settle reads.
-		browser.url
-		let afterLogout = browser.url
-		let at = { url: afterLogout }
-		let landedOn = url.path at.url
-		let returnedState = url.query at.url "state"
+		let question = browser.heading "Log out of your account?"
+		browser.navigate "http://localhost:3002/account/sessions"
 	}
 	then {
-		# The path proves the browser left /oidc/logout for the client's address, and the
-		# echoed state proves it was this logout's redirect that put it there.
-		expect landedOn "/.well-known/openid-configuration"
-		expect returnedState "spec-logout"
+		expect question
 		eventually {
-			expect browser.text "authorization_endpoint"
+			expect browser.heading "Sessions"
 		}
 	}
 }

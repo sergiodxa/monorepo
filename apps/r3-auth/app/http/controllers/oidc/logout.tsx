@@ -19,6 +19,7 @@ import type { AppContext } from "~/app/initializers/router";
 import {
 	destroySession,
 	getRefreshToken,
+	getSignedInSessionId,
 	unsetSignedInSessionId,
 	unsetTokens,
 } from "~/app/http/middleware/session";
@@ -79,12 +80,23 @@ function postLogoutUrl(ctx: AppContext, target: string | undefined, state?: stri
 	return url.toString();
 }
 
+/**
+ * Whether a page of this server sent the request. Browsers state where a form came from in
+ * `Sec-Fetch-Site`, and the ones too old for it name the sender in `Origin`.
+ */
+function isOwnForm(ctx: AppContext): boolean {
+	let site = ctx.request.headers.get("sec-fetch-site");
+	if (site) return site === "same-origin";
+	let origin = ctx.request.headers.get("origin");
+	return origin === null || origin === ctx.url.origin;
+}
+
 export default createController(routes.oidc.logout, {
 	actions: {
 		/**
-		 * GET /oidc/logout — an RP-initiated logout, or the confirmation page when the
-		 * request leaves the subject undetermined. Back-channel delivery uses recipient
-		 * lists captured before the sessions were deleted; a refused request answers 400.
+		 * GET /oidc/logout — an RP-initiated logout, or the confirmation page when no app's hint
+		 * says the person asked for it, since any link can lead here. Back-channel delivery uses
+		 * recipient lists captured before the sessions were deleted; a refused request answers 400.
 		 */
 		index: async (ctx) => {
 			let result = await validate(ctx.url.searchParams, LogoutQuerySchema);
@@ -97,7 +109,7 @@ export default createController(routes.oidc.logout, {
 			let refreshToken = getRefreshToken();
 			let sessionSubject = (await getBrowserSession(ctx))?.subjectId ?? null;
 
-			if (!params.id_token_hint && !sessionSubject) {
+			if (!params.id_token_hint) {
 				ctx.log.note("oidc.logout.hint_missing");
 				return confirmationPage(ctx);
 			}
@@ -166,10 +178,15 @@ export default createController(routes.oidc.logout, {
 
 		/**
 		 * POST /oidc/logout — signs the person out of this server itself and sends them
-		 * back to the authorization endpoint. Back-channel tokens reach every relying
+		 * back to the authorization endpoint, after asking when another site sent the form. Back-channel tokens reach every relying
 		 * party, sent while the session rows they are derived from still exist.
 		 */
 		action: async (ctx) => {
+			if (!isOwnForm(ctx)) {
+				ctx.log.note("oidc.logout.confirmation_asked");
+				return confirmationPage(ctx);
+			}
+
 			let refreshToken = getRefreshToken();
 			let session = await getBrowserSession(ctx);
 
@@ -180,6 +197,8 @@ export default createController(routes.oidc.logout, {
 			}
 
 			if (refreshToken) await ctx.models.sessions.deleteByRefreshToken(refreshToken);
+			let signedIn = getSignedInSessionId();
+			if (signedIn) await ctx.models.sessions.delete(signedIn);
 
 			destroySession();
 

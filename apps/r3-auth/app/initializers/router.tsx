@@ -77,8 +77,6 @@ export interface WebRouterOptions {
 	cookieSecret: string;
 	/** Whether the session cookie should be marked `Secure`. */
 	secure: boolean;
-	/** Cookie domain, so one sign-in covers every subdomain in production. */
-	cookieDomain?: string;
 	/** Billing platform published on every request; defaults to the configured Polar organization. */
 	billing?: Billing;
 	/** Database published on every request; defaults to this worker's own D1 connection. */
@@ -108,12 +106,7 @@ export function createWebRouter(options: WebRouterOptions) {
 			getClientIP(),
 			formData(),
 			methodOverride(),
-			createSessionMiddleware(
-				options.kv,
-				options.cookieSecret,
-				options.secure,
-				options.cookieDomain,
-			),
+			createSessionMiddleware(options.kv, options.cookieSecret, options.secure),
 			i18n,
 			billing({ provider: options.billing ?? polar }),
 			previews(mail, {
