@@ -81,6 +81,7 @@ Only `.` and `./common` bundle the common-password list (about 220 KB gzipped); 
 | `@sdxc/password-policy/context`  | `checkIdentifiers`, `checkDeniedTerms`                                                                          |
 | `@sdxc/password-policy/breached` | `checkBreachedPassword`, `PWNED_PASSWORDS_RANGE_URL`, `DEFAULT_BREACH_CHECK_TIMEOUT`, `BreachedPasswordOptions` |
 | `@sdxc/password-policy/history`  | `checkPasswordHistory`, `DEFAULT_MAX_HISTORY`, `PasswordHistoryOptions`                                         |
+| `@sdxc/password-policy/strength` | `estimatePasswordStrength`, `PasswordStrength`, `PasswordStrengthOptions`                                       |
 | `@sdxc/password-policy/error`    | `PasswordPolicyError`                                                                                           |
 
 Every entry point runs on Web Crypto and `fetch` alone except `./history`, which verifies scrypt hashes through `node:crypto` (Node, Bun, Deno, and Cloudflare Workers with `nodejs_compat`).
@@ -125,6 +126,10 @@ Looks the password up in the [Pwned Passwords range API](https://haveibeenpwned.
 ### `checkPasswordHistory(candidate: string, previousHashes: string[], options?: PasswordHistoryOptions): Promise<Result<void, PasswordPolicyError>>`
 
 Refuses a candidate that verifies against one of the account's previous `@sdxc/crypto` hashes, passed newest first, with `reused` and its `index` (`0` is the newest). Pass the candidate exactly as submitted. `maxHistory` (`DEFAULT_MAX_HISTORY`, 5) caps how many hashes are verified, at about 100 ms of CPU each. A hash that fails to verify, with no match elsewhere, answers `history-check-unavailable` with its `index` and the verifier's failure as `cause`.
+
+### `estimatePasswordStrength(candidate: string, options?: PasswordStrengthOptions): PasswordStrength`
+
+Reads `weak`, `fair` or `strong` for a meter to show while someone types; it is small enough for the browser. Pass `identifiers` so a password built from the account reads as `weak`, and keep `checkPassword` as the rule on the server.
 
 ### `PasswordPolicyError`
 

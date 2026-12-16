@@ -11,6 +11,7 @@
 export type { BreachedPasswordOptions } from "./breached.js";
 export type { CheckPasswordOptions } from "./check-password.js";
 export type { LengthOptions } from "./length.js";
+export type { PasswordStrength, PasswordStrengthOptions } from "./strength.js";
 
 export {
 	checkBreachedPassword,
@@ -27,3 +28,4 @@ export {
 export { checkDeniedTerms, checkIdentifiers } from "./context.js";
 export { checkLength, DEFAULT_MAX_LENGTH, DEFAULT_MIN_LENGTH } from "./length.js";
 export { PasswordPolicyError } from "./password-policy-error.js";
+export { estimatePasswordStrength } from "./strength.js";
