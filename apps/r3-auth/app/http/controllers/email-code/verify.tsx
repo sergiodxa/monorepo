@@ -18,7 +18,7 @@ import type { AppContext } from "~/app/initializers/router";
 import type { EmailCodeError } from "~/app/services/email-code-sign-in";
 
 import { getEmailCode, unsetEmailCode } from "~/app/http/middleware/session";
-import { completeSignInOfferingPasskey } from "~/app/http/responses/passkey-offer";
+import { completeProvedSignIn } from "~/app/http/responses/held-sign-in";
 import { getParkedSignIn, signInPage } from "~/app/http/responses/sign-in-page";
 import { authorizationError } from "~/app/http/responses/subject-sign-in";
 import { EmailCodeVerifySchema } from "~/app/http/validators/email-code";
@@ -107,7 +107,7 @@ export default createController(routes.emailCode.verify, {
 				});
 			}
 
-			return await completeSignInOfferingPasskey(ctx, parked.authz, subject.data);
+			return await completeProvedSignIn(ctx, parked.authz, subject.data);
 		},
 	},
 });

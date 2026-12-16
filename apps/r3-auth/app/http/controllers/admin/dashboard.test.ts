@@ -130,7 +130,7 @@ describe("the admin area's authorization", () => {
 		let response = await get(routes.admin.dashboard.href());
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 	});
 
 	test("a subject demoted after signing in loses access on the next request", async () => {

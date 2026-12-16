@@ -7,9 +7,8 @@
 #
 # seeded happy path (every route here): a signed-in session renders the profile,
 # the edit form and its save, the sessions and grants lists and their POST
-# actions, and the resend endpoint. A session is reachable in-app by registering
-# through `/authorize` with `prompt=create` (no manual DB seed), but the run needs
-# a live app; see the README's "tests that need seeded state".
+# actions, and the resend endpoint. `login` signs in with an account it
+# seeds, and the run needs a live app; see the README's "tests that need seeded state".
 
 # GET /account/profile
 test "GET /account/profile redirects an anonymous visitor to sign-in" {

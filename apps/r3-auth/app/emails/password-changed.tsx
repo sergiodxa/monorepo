@@ -19,7 +19,7 @@ import routes from "~/routes/web";
  * Following it only offers the ways in this server already offers.
  */
 function signInUrl(): string {
-	return new URL(routes.authorize.index.href(), ISSUER_HOST).toString();
+	return new URL(routes.authorize.href(), ISSUER_HOST).toString();
 }
 
 /**

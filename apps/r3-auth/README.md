@@ -116,11 +116,14 @@ written inside the shared card in `app/emails/layout.tsx`.
   inactive.
 - **OpenID Connect Provider** (Core 1.0): ID tokens, UserInfo, discovery, and the
   `query`, `fragment` and `form_post` response modes.
-- **Two authentication methods, and only two:** a GitHub account (`remix/auth`'s GitHub
-  provider) and email/password credentials hashed with scrypt through
-  `@sdxc/crypto`. There is no Google provider, no passkey, no magic link, and no other
-  social provider — `/auth/:provider` accepts `github` and redirects anything else back to
-  `/authorize`.
+- **One sign-in page for everyone.** A person gives an email address, uses a passkey, or
+  continues with GitHub (`remix/auth`). An address whose account has a password is asked for it,
+  with a code by email one click away; any other address gets a 6-digit code, and the first code an
+  unknown address enters creates its account. `/auth/:provider` accepts `github` and redirects
+  anything else back to `/authorize`.
+- **Optional steps after signing in.** Someone with no passkey is offered one, or a password
+  (hashed with scrypt through `@sdxc/crypto`), and a new account is then asked for a name and
+  username. Every step can be passed over.
 - **PKCE enforced**: a `code_challenge` on the authorization request is carried through the
   login flow and its `code_verifier` is verified at the token endpoint. A code stored
   without a challenge still redeems without a verifier, so non-PKCE clients keep working.
@@ -172,7 +175,6 @@ discovery.
 | Route                                     | Methods | Description                                                                        |
 | ----------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
 | `/authorize`                              | GET     | Authorization endpoint: SSO, `prompt` handling, or the sign-in page                |
-| `/authorize`                              | POST    | Email/password sign-in and registration                                            |
 | `/oauth/token`                            | POST    | Token endpoint; client credentials in an HTTP Basic header **or** in the form body |
 | `/oauth/revoke`                           | POST    | Token revocation                                                                   |
 | `/oauth/introspect`                       | POST    | Token introspection                                                                |
@@ -191,13 +193,19 @@ discovery.
 | `/auth/:provider`          | POST    | Starts GitHub sign-in; any other provider redirects to `/authorize`     |
 | `/auth/:provider/callback` | GET     | GitHub callback: resolves or provisions the subject, then issues a code |
 | `/auth/callback`           | GET     | This server's own client callback, for signing in to the account area   |
-| `/authorize/email`         | POST    | Mails a one-time sign-in code and moves to the code step                |
+| `/authorize/email`         | POST    | Takes the address: on to its password, or mails a code                  |
 | `/authorize/code`          | GET     | The code form for the address this browser asked a code for             |
 | `/authorize/code`          | POST    | Checks the code, creating the subject on first use, then issues a code  |
 | `/authorize/code/cancel`   | POST    | Abandons the address and returns to the first sign-in step              |
 | `/authorize/passkey`       | POST    | Signs in with a passkey assertion, then issues a code                   |
-| `/authorize/passkey/offer` | GET     | Offers a passkey after a code or GitHub sign-in, before answering       |
-| `/authorize/passkey/offer` | POST    | `intent=enrol` or `skip` — either completes the held sign-in            |
+| `/authorize/password`      | GET     | The password form for the address this browser gave                     |
+| `/authorize/password`      | POST    | Checks the password, then issues a code                                 |
+| `/authorize/passkey/offer` | GET     | Offers a passkey or a password after a code or GitHub sign-in           |
+| `/authorize/passkey/offer` | POST    | `intent=enrol` or `skip` — either continues the held sign-in            |
+| `/authorize/password/new`  | GET     | The form for a first password, for the held sign-in                     |
+| `/authorize/password/new`  | POST    | Stores the password and continues the held sign-in                      |
+| `/authorize/onboarding`    | GET     | Asks a new account for an optional name and username                    |
+| `/authorize/onboarding`    | POST    | Saves what was filled in, then issues a code                            |
 
 ### Account
 

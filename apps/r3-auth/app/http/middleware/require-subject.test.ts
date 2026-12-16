@@ -64,7 +64,7 @@ describe("requireSubject", () => {
 		);
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 	});
 
 	test("lets a signed-in subject through and publishes them on the context", async () => {
@@ -85,7 +85,7 @@ describe("requireSubject", () => {
 		);
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 	});
 
 	test("signs the session out when the refresh token no longer resolves", async () => {
@@ -103,7 +103,7 @@ describe("requireSubject", () => {
 		);
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 	});
 
 	/**
@@ -119,7 +119,7 @@ describe("requireSubject", () => {
 		);
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 	});
 
 	test("refreshes an expiring access token and carries on", async () => {
@@ -177,7 +177,7 @@ describe("requireAdminArea", () => {
 		);
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 	});
 
 	test("redirects a signed-in non-admin to their own account", async () => {

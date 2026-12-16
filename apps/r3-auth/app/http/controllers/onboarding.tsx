@@ -1,0 +1,118 @@
+/**
+ * `/authorize/onboarding` — the last step for a new account: an optional name and username.
+ * A field left blank keeps what the account was created with, so submitting an empty form
+ * is how a person moves on without choosing either.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Form } from "@sdxc/ui";
+
+import { isFailure, unwrap } from "@sdxc/result";
+import { validate } from "@sdxc/validate";
+import { createController } from "remix/router";
+
+import type { HeldSignIn } from "~/app/http/responses/held-sign-in";
+import type { AppContext } from "~/app/initializers/router";
+import type { Subject } from "~/app/models/subjects";
+
+import { getHeldSignIn, releaseSignIn, startOver } from "~/app/http/responses/held-sign-in";
+import { getReturnHost } from "~/app/http/responses/sign-in-page";
+import { OnboardingSchema } from "~/app/http/validators/onboarding";
+import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
+import { submittedText } from "~/app/http/view-models/submitted";
+import DocumentLayout from "~/resources/layouts/document";
+import OnboardingView from "~/resources/views/onboarding";
+import routes from "~/routes/web";
+
+/** What a refused form shows again: what was typed, and why it was refused. */
+interface Refusal {
+	values: { displayName: string; username: string };
+	issues: Form.Issue[];
+}
+
+/**
+ * Renders the form. Each placeholder is the account's current value, showing what a blank
+ * field keeps: the username from the address, or the name GitHub gave.
+ */
+function onboardingPage(ctx: AppContext, held: HeldSignIn, subject: Subject, refusal?: Refusal) {
+	let t = ctx.intl.t;
+	let { client, authz } = held.parked;
+	let returnHost = getReturnHost(ctx, authz.redirectUri);
+
+	return ctx.render(
+		<DocumentLayout assets={ctx.assets} title={t("onboarding.title")}>
+			<OnboardingView
+				app={{ name: client.name, logoUrl: client.logo_url }}
+				title={t("onboarding.title")}
+				description={t("onboarding.description")}
+				returnsTo={returnHost ? t("onboarding.returnsTo", { host: returnHost }) : null}
+				values={refusal?.values ?? { displayName: "", username: "" }}
+				issues={refusal?.issues ?? []}
+				fields={{
+					displayName: {
+						label: t("onboarding.displayName.label"),
+						placeholder: subject.display_name,
+					},
+					username: { label: t("onboarding.username.label"), placeholder: subject.username },
+				}}
+				submit={t("onboarding.submit")}
+			/>
+		</DocumentLayout>,
+		{ status: refusal ? 400 : 200, headers: { "Cache-Control": "private, no-store" } },
+	);
+}
+
+export default createController(routes.onboarding, {
+	actions: {
+		/** Shows the form for the account this sign-in created. */
+		index: async (ctx) => {
+			let held = await getHeldSignIn(ctx, "onboarding");
+			let subject = held && (await ctx.models.subjects.find(held.subjectId));
+			if (!held || !subject) return startOver(ctx);
+			return onboardingPage(ctx, held, subject);
+		},
+
+		/** Saves the fields that were filled in, then answers the relying party. */
+		action: async (ctx) => {
+			let held = await getHeldSignIn(ctx, "onboarding");
+			let subject = held && (await ctx.models.subjects.find(held.subjectId));
+			if (!held || !subject) return startOver(ctx);
+
+			let t = ctx.intl.t;
+			let values = submittedText(ctx.formData, ["displayName", "username"]);
+
+			let form = await validate(ctx.formData, OnboardingSchema);
+			if (isFailure(form)) {
+				ctx.log.note("onboarding.form_invalid");
+				let tooLong = t("onboarding.errors.tooLong");
+				let issues = explainIssues(
+					form.error.issues,
+					{ displayName: tooLong, username: tooLong },
+					tooLong,
+				);
+				return onboardingPage(ctx, held, subject, { values, issues });
+			}
+
+			let username = form.data.username || subject.username;
+			let unnamed = subject.display_name === subject.username;
+			let changes = {
+				username,
+				display_name: form.data.displayName || (unnamed ? username : subject.display_name),
+			};
+
+			try {
+				unwrap(await ctx.models.subjects.update(subject.id, changes));
+			} catch (error) {
+				if (!isTaken(error, "username")) throw error;
+				ctx.log.note("onboarding.username_taken");
+				let issues = [{ message: t("onboarding.errors.usernameTaken"), path: ["username"] }];
+				return onboardingPage(ctx, held, subject, { values, issues });
+			}
+
+			ctx.log.note("onboarding.completed");
+			return await releaseSignIn(ctx, held.parked.authz, subject.id);
+		},
+	},
+});

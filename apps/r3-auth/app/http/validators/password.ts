@@ -10,9 +10,11 @@
 import type { Schema } from "remix/data-schema";
 
 import { parseEmailAddress } from "@sdxc/email-address";
-import { isFailure } from "@sdxc/result";
+import { isFailure, isSuccess } from "@sdxc/result";
 import * as s from "remix/data-schema";
 import * as checks from "remix/data-schema/checks";
+
+import { normalizeEmailAddress } from "~/app/services/email-code-sign-in";
 
 /**
  * Longest token accepted before anything hashes it. The tokens this server issues are a
@@ -49,6 +51,18 @@ export const ForgotPasswordSchema = s.object({
 
 /** A validated reset request. */
 export type ForgotPassword = s.InferOutput<typeof ForgotPasswordSchema>;
+
+/** The password step: the address is the one carried from the first step, matched lowercased. */
+export const PasswordSignInSchema = s.object({
+	email: s
+		.string()
+		.refine((value) => isSuccess(parseEmailAddress(value.trim())), "Invalid email")
+		.transform(normalizeEmailAddress),
+	password: s.string().pipe(checks.minLength(1)),
+});
+
+/** A password chosen on the offer after a sign-in; the policy decides whether it is accepted. */
+export const PasswordOfferSchema = s.object({ password: s.string().pipe(checks.minLength(1)) });
 
 /** The `token` a reset link carries on the query string. */
 export const ResetTokenQuerySchema = s.object({

@@ -1,7 +1,7 @@
 /**
- * The sign-in page for a parked authorization request, in either step: the first screen
- * with the email-code form and the providers, or the code form for the address a code was
- * just sent to. Every controller in the sign-in flow renders through it, so both agree.
+ * The sign-in page for a parked authorization request, at whichever step the person is: the
+ * address, its password, or the code mailed to it. Every controller in the sign-in flow
+ * renders through it, so the steps agree.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -20,7 +20,7 @@ import routes from "~/routes/web";
 
 /** What a sign-in page render varies by beyond the client and the parked request. */
 export interface SignInPageOptions {
-	/** Which step to show; the first one unless a code was just sent. */
+	/** Which step to show; the first one unless an address was given. */
 	step?: SignInStep;
 	/** Why the previous attempt was refused, already translated, when this is a re-render. */
 	error?: string;
@@ -68,7 +68,7 @@ export function getReturnHost(ctx: AppContext, redirectUri: string): string | nu
  */
 export function getSignInHref(): string {
 	let authz = getAuthz();
-	if (!authz) return routes.authorize.index.href();
+	if (!authz) return routes.authorize.href();
 
 	let params = new URLSearchParams({
 		response_type: "code",
@@ -83,13 +83,13 @@ export function getSignInHref(): string {
 	if (authz.codeChallenge) params.set("code_challenge", authz.codeChallenge);
 	if (authz.codeChallengeMethod) params.set("code_challenge_method", authz.codeChallengeMethod);
 
-	return `${routes.authorize.index.href()}?${params}`;
+	return `${routes.authorize.href()}?${params}`;
 }
 
 /**
- * Renders the sign-in page for a parked authorization request. The code step's heading
- * names the address the code went to, so a mistyped address is noticed before the person
- * waits for a message that is not coming.
+ * Renders the sign-in page for a parked authorization request. Past the first step the
+ * heading names the address given, so a mistyped one is noticed before the person waits for
+ * a message that is not coming.
  */
 export function signInPage(
 	ctx: AppContext,
@@ -102,60 +102,50 @@ export function signInPage(
 
 	let passkeyOptions = step.kind === "email" ? issuePasskeySignIn(ctx) : null;
 
-	let description =
-		step.kind === "code"
-			? t("authorize.header.codeDescription", { address: step.address })
-			: client.description;
-	let returnHost = getReturnHost(ctx, authz.redirectUri);
 	let title = t("authorize.header.title", { client: client.name });
+	let heading = { title, description: client.description };
+	if (step.kind === "password") {
+		heading = { title: t("authorize.header.passwordTitle"), description: step.address };
+	}
+	if (step.kind === "code") {
+		heading = {
+			title: t("authorize.header.codeTitle"),
+			description: t("authorize.header.codeDescription", { address: step.address }),
+		};
+	}
+	let returnHost = getReturnHost(ctx, authz.redirectUri);
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={title}>
 			<AuthorizeView
 				clientName={client.name}
 				clientLogoUrl={client.logo_url}
-				title={step.kind === "code" ? t("authorize.header.codeTitle") : title}
-				description={description}
+				title={heading.title}
+				description={heading.description}
 				returnsTo={returnHost ? t("authorize.header.returnsTo", { host: returnHost }) : null}
-				showRegistration={authz.prompt?.includes("create") ?? false}
 				error={options.error ?? null}
 				step={step}
 				passkeyOptions={passkeyOptions}
 				labels={{
-					name: {
-						label: t("authorize.forms.credentials.fields.name.label"),
-						placeholder: t("authorize.forms.credentials.fields.name.placeholder"),
-					},
-					username: {
-						label: t("authorize.forms.credentials.fields.username.label"),
-						placeholder: t("authorize.forms.credentials.fields.username.placeholder"),
-					},
-					email: {
-						label: t("authorize.forms.credentials.fields.email.label"),
-						placeholder: t("authorize.forms.credentials.fields.email.placeholder"),
-					},
-					password: {
-						label: t("authorize.forms.credentials.fields.password.label"),
-						placeholder: t("authorize.forms.credentials.fields.password.placeholder"),
-					},
-					submit: t("authorize.forms.credentials.cta"),
 					github: t("authorize.forms.github.cta"),
 					separator: t("authorize.forms.separator"),
-					passwordSeparator: t("authorize.forms.passwordSeparator"),
-					forgotPassword: t("password.forgot.link"),
+					next: t("authorize.forms.next"),
+					changeEmail: t("authorize.forms.changeEmail"),
+					password: {
+						label: t("authorize.forms.password.label"),
+						emailCode: t("authorize.forms.password.emailCode"),
+						forgot: t("password.forgot.link"),
+					},
 					emailCode: {
 						email: {
 							label: t("authorize.forms.emailCode.email.label"),
 							placeholder: t("authorize.forms.emailCode.email.placeholder"),
 						},
-						send: t("authorize.forms.emailCode.send"),
 						code: {
 							label: t("authorize.forms.emailCode.code.label"),
 							placeholder: t("authorize.forms.emailCode.code.placeholder"),
 						},
-						verify: t("authorize.forms.emailCode.verify"),
 						resend: t("authorize.forms.emailCode.resend"),
-						changeEmail: t("authorize.forms.emailCode.changeEmail"),
 					},
 					passkey: {
 						cta: t("authorize.forms.passkey.cta"),

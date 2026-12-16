@@ -44,7 +44,7 @@ describe("GET /account/passkeys", () => {
 		let response = await openPage();
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 	});
 
 	test("offers to add a passkey, excluding the ones already enrolled", async () => {

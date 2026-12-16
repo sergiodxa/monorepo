@@ -1,13 +1,11 @@
 /**
- * Schemas for the authorization endpoint: the query string of an authorization
- * request, and the credential sign-in form posted back to the same URL.
+ * Schema for the authorization endpoint: the query string of an authorization request, with
+ * the scopes and prompts this server understands narrowed out of it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { parseEmailAddress } from "@sdxc/email-address";
-import { isSuccess } from "@sdxc/result";
 import * as s from "remix/data-schema";
 import * as checks from "remix/data-schema/checks";
 
@@ -65,20 +63,3 @@ export const AuthorizeQuerySchema = s.object({
 
 /** A validated authorization request. */
 export type AuthorizeQuery = s.InferOutput<typeof AuthorizeQuerySchema>;
-
-/**
- * The credential sign-in form. Registration and sign-in post the same fields: the
- * engine decides which one is happening from whether the address is already known.
- */
-export const AuthorizeFormSchema = s.object({
-	email: s
-		.string()
-		.refine((value) => isSuccess(parseEmailAddress(value)), "Invalid email")
-		.transform((value) => value.trim()),
-	password: s.string().pipe(checks.minLength(1)),
-	name: s.string().pipe(checks.minLength(1)),
-	username: s.string().pipe(checks.minLength(1)),
-});
-
-/** A validated credential sign-in submission. */
-export type AuthorizeForm = s.InferOutput<typeof AuthorizeFormSchema>;

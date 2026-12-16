@@ -129,7 +129,7 @@ describe("resolveEmailSubject", () => {
 	test("creates a verified subject with a derived username and a billing customer", async () => {
 		let billing = new MemoryBilling();
 
-		let id = unwrap(await resolveEmailSubject(models, billing, ADDRESS));
+		let { id } = unwrap(await resolveEmailSubject(models, billing, ADDRESS));
 		let subject = await models.subjects.find(id);
 
 		expect(subject?.email_address).toBe(ADDRESS);
@@ -150,7 +150,7 @@ describe("resolveEmailSubject", () => {
 			}),
 		);
 
-		let id = unwrap(await resolveEmailSubject(models, new MemoryBilling(), ADDRESS));
+		let { id } = unwrap(await resolveEmailSubject(models, new MemoryBilling(), ADDRESS));
 
 		expect(id).toBe(existing.id);
 		expect((await models.subjects.find(id))?.email_verified_at).not.toBeNull();
@@ -167,7 +167,9 @@ describe("resolveEmailSubject", () => {
 			}),
 		);
 
-		let id = unwrap(await resolveEmailSubject(models, new MemoryBilling(), "jane_doe@example.com"));
+		let { id } = unwrap(
+			await resolveEmailSubject(models, new MemoryBilling(), "jane_doe@example.com"),
+		);
 
 		expect((await models.subjects.find(id))?.email_address).toBe("jane_doe@example.com");
 	});
@@ -183,7 +185,7 @@ describe("resolveEmailSubject", () => {
 			}),
 		);
 
-		let id = unwrap(await resolveEmailSubject(models, new MemoryBilling(), ADDRESS));
+		let { id } = unwrap(await resolveEmailSubject(models, new MemoryBilling(), ADDRESS));
 
 		expect((await models.subjects.find(id))?.username).toMatch(/^jane-[0-9a-f]{4}$/);
 	});

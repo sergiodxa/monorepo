@@ -23,6 +23,7 @@ import { createTestApp } from "~/app/test/http";
 import { pwnedPasswords, pwnedPasswordsUnavailable } from "~/app/test/pwned-passwords";
 import { authorizeUrl, EMAIL, ORIGIN, PASSWORD, seed } from "~/app/test/seed";
 import { sessions } from "~/database/schema";
+import en from "~/resources/locales/en";
 import routes from "~/routes/web";
 
 /** The password a reset in these tests changes the account to. */
@@ -157,11 +158,11 @@ async function signInWith(email: string, secret: string): Promise<Response> {
 	await app.fetch(new Request(authorizeUrl(fixtures)));
 
 	return await app.fetch(
-		new Request(`${ORIGIN}${routes.authorize.action.href()}`, {
+		new Request(`${ORIGIN}${routes.passwordSignIn.action.href()}`, {
 			method: "POST",
 			redirect: "manual",
 			headers: { "content-type": "application/x-www-form-urlencoded" },
-			body: new URLSearchParams({ email, password: secret, name: "Jane Doe", username: "jane" }),
+			body: new URLSearchParams({ email, password: secret }),
 		}),
 	);
 }
@@ -472,7 +473,7 @@ describe("completing a reset", () => {
 		let refused = await signInWith(EMAIL, PASSWORD);
 
 		expect(refused.headers.get("location")).toBeNull();
-		expect(await refused.text()).toContain("Invalid email or password.");
+		expect(await refused.text()).toContain(en.authorize.errors.accessDenied);
 	});
 
 	test("marks the credential usable, so the reset is not a dead end", async () => {

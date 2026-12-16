@@ -1,7 +1,7 @@
 /**
- * The page shown after a sign-in by code or GitHub to a person with no passkey:
- * an offer to add one on this device, with "Not now" under it. Either answer continues
- * to the app that asked for the sign-in.
+ * The page shown after a sign-in by code or GitHub to a person with no passkey: an offer to
+ * add one on this device or create a password, with "Not now" under them. Every answer
+ * continues the sign-in.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,7 +13,7 @@ import { fg } from "@sdxc/u/color";
 import { flex, flexCol, gap } from "@sdxc/u/layout";
 import { is, m } from "@sdxc/u/size";
 import { balance, text } from "@sdxc/u/typography";
-import { Alert, Button, Form, Text } from "@sdxc/ui";
+import { Alert, Button, Form, LinkButton, Text } from "@sdxc/ui";
 
 import PasskeyEnrol from "~/resources/components/passkey-enrol";
 import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
@@ -30,10 +30,13 @@ namespace PasskeyOfferView {
 		error: string | null;
 		/** Says which site comes next, or `null` when it is this one. */
 		returnsTo: string | null;
+		/** Where a person creates a password instead, or `null` when they cannot. */
+		passwordHref: string | null;
 		/** Enrolment options issued with this render's challenge, as JSON. */
 		enrolOptions: string;
 		labels: {
 			enrol: string;
+			password: string;
 			unsupported: string;
 			failed: string;
 			skip: string;
@@ -45,6 +48,7 @@ namespace PasskeyOfferView {
 export default function PasskeyOfferView(handle: Handle<PasskeyOfferView.Props>) {
 	return () => {
 		let { app, action, title, description, error, returnsTo, enrolOptions, labels } = handle.props;
+		let { passwordHref } = handle.props;
 
 		return (
 			<FlowLayout app={app} title={title} description={description}>
@@ -65,6 +69,11 @@ export default function PasskeyOfferView(handle: Handle<PasskeyOfferView.Props>)
 						failed={labels.failed}
 						fill
 					/>
+					{passwordHref && (
+						<LinkButton href={passwordHref} color="neutral" variant="surface" mix={[is("100%")]}>
+							{labels.password}
+						</LinkButton>
+					)}
 					<Form method="post" action={action} data-rmx-document="">
 						<input type="hidden" name="intent" value="skip" />
 						<Button type="submit" color="neutral" variant="ghost" mix={[is("100%")]}>

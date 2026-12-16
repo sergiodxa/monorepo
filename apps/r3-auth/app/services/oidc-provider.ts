@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { PasswordPolicyError } from "@sdxc/password-policy";
 import type { Result } from "@sdxc/result";
 
 import {
@@ -24,7 +23,6 @@ import { JWK, JWT } from "@sdxc/jwt";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 
 import { SESSION_TTL } from "~/app/models/sessions";
-import { checkNewPassword } from "~/app/services/password-policy";
 import AccessToken from "~/app/services/tokens/access-token";
 import IdToken from "~/app/services/tokens/id-token";
 import LogoutToken from "~/app/services/tokens/logout-token";
@@ -147,29 +145,6 @@ class InternalServerError extends OAuth2Error {
 
 	constructor(override readonly description: string = "Internal server error") {
 		super("internal_server_error", description);
-	}
-}
-
-/** Sign-in is refused until the person verifies their email address. */
-class MissingValidationError extends OAuth2Error {
-	override readonly name = "MissingValidationError";
-
-	constructor(override readonly description: string = "Verification required") {
-		super("missing_validation", description);
-	}
-}
-
-/**
- * A password someone tried to set broke one of the rules new passwords must pass. `issue`
- * names the rule and carries what a message about it needs, so the form can say what to
- * change; the description stays a fixed sentence for logs.
- */
-class PasswordRefusedError extends OAuth2Error {
-	override readonly name = "PasswordRefusedError";
-
-	/** @param issue - The rule the password broke, as the policy reported it. */
-	constructor(readonly issue: PasswordPolicyError.Issue) {
-		super("invalid_request", "Password refused by policy");
 	}
 }
 
@@ -334,24 +309,7 @@ export namespace OIDC {
 		findSubjectById(subjectId: string): Promise<Nullable<Subject>>;
 
 		findSubjectByEmail(email: string): Promise<Nullable<Subject>>;
-		createSubject(data: {
-			emailAddress: string;
-			displayName: string;
-			username: string;
-			avatar: string;
-		}): Promise<Subject>;
-
 		findCredential(subjectId: string): Promise<Nullable<Credential>>;
-		/**
-		 * Stores a password credential for a subject.
-		 *
-		 * @param verifiedAt - When the credential became usable, or `null` to store it refused: a `null` here is what {@link MissingValidationError} reports at the next sign-in, so it must only be passed for a credential whose owner has not been established.
-		 */
-		createCredential(
-			subjectId: string,
-			passwordHash: string,
-			verifiedAt: Nullable<Date>,
-		): Promise<void>;
 		/**
 		 * Replaces the stored hash for a subject that already has a credential. Called
 		 * after a password verified, to retire a hash written under an older scheme; it
@@ -434,25 +392,6 @@ export namespace OIDC {
 		pkce?: Pkce | null;
 	}
 
-	/** A password sign-in attempt, plus the authorization request it resumes on success. */
-	export interface LoginWithCredentialInput {
-		email: string;
-		password: string;
-		name: string;
-		username: string;
-		clientId: string;
-		ip: string | null;
-		ua: string | null;
-		redirectUri: string;
-		state: string;
-		nonce?: string;
-		scope?: string[];
-		opBrowserState?: string;
-		responseMode?: "query" | "fragment" | "form_post";
-		/** The PKCE challenge to bind to the code this sign-in issues, when the client sent one. */
-		pkce?: Pkce | null;
-	}
-
 	/** Where to send the browser next, and with which parameters, after issuing a code. */
 	export interface AuthzCodeResult {
 		redirectUri: string;
@@ -496,12 +435,8 @@ export class OIDC {
 	static AccessDeniedError = AccessDeniedError;
 	/** The engine itself failed while handling a well-formed request. */
 	static InternalServerError = InternalServerError;
-	/** Sign-in blocked pending email verification. */
-	static MissingValidationError = MissingValidationError;
 	/** A bearer token that is unusable at a protected endpoint, e.g. missing a required scope. */
 	static InvalidTokenError = InvalidTokenError;
-	/** A password refused by the rules new passwords must pass, carrying which rule it broke. */
-	static PasswordRefusedError = PasswordRefusedError;
 
 	/** The access-token value object, exposed so callers verify tokens with the same class the engine mints. */
 	static AccessToken = AccessToken;
@@ -899,75 +834,28 @@ export class OIDC {
 	}
 
 	/**
-	 * Signs a subject in with an email and password, issuing an authorization code. An
-	 * unknown address registers with a verified credential, so signing up ends signed in; a
-	 * known address without one stores an unverified hash, so a stranger cannot claim it.
+	 * Checks an email address and password against the stored credential. Every refusal is the
+	 * same answer after the same amount of hashing, so neither the reply nor its timing says
+	 * whether the address has an account or a password.
 	 *
-	 * @param input - Credentials plus the authorization request to resume.
-	 * @returns The authorization code result, or why the sign-in was refused.
+	 * @returns The subject's id, or why the sign-in was refused.
 	 */
-	async loginWithCredential(input: OIDC.LoginWithCredentialInput) {
-		let subject = await this.repository.findSubjectByEmail(input.email);
+	async verifyCredential(email: string, secret: string) {
+		let subject = await this.repository.findSubjectByEmail(email);
+		let credential = subject ? await this.repository.findCredential(subject.id) : null;
 
-		if (subject) {
-			let credential = await this.repository.findCredential(subject.id);
-
-			if (!credential) {
-				let accepted = await checkNewPassword(input.password, [
-					subject.emailAddress,
-					subject.username,
-				]);
-				if (isFailure(accepted)) return failure(new PasswordRefusedError(accepted.error.issue));
-
-				let passwordHash = await password.hash(input.password);
-				if (isFailure(passwordHash)) return failure(new InternalServerError());
-
-				await this.repository.createCredential(subject.id, passwordHash.data, null);
-				return failure(new MissingValidationError("Verify your email address."));
-			}
-
-			if (credential.verifiedAt === null) {
-				return failure(new MissingValidationError("Verify your email address."));
-			}
-
-			let passwordValid = await password.verify(credential.passwordHash, input.password);
-			if (isFailure(passwordValid) || !passwordValid.data) {
-				return failure(new AccessDeniedError("Invalid email or password."));
-			}
-
-			await this.upgradePasswordHash(subject.id, credential.passwordHash, input.password);
-		} else {
-			let accepted = await checkNewPassword(input.password, [input.email, input.username]);
-			if (isFailure(accepted)) return failure(new PasswordRefusedError(accepted.error.issue));
-
-			let emailHash = await sha256Hex(input.email);
-
-			subject = await this.repository.createSubject({
-				emailAddress: input.email,
-				displayName: input.name,
-				avatar: `https://gravatar.com/avatar/${emailHash}`,
-				username: input.username,
-			});
-
-			let passwordHash = await password.hash(input.password);
-			if (isFailure(passwordHash)) return failure(new InternalServerError());
-
-			await this.repository.createCredential(subject.id, passwordHash.data, new Date());
+		if (!subject || !credential || credential.verifiedAt === null) {
+			await password.hash(secret);
+			return failure(new AccessDeniedError("Invalid email or password."));
 		}
 
-		return await this.generateAuthzCode({
-			subjectId: subject.id,
-			clientId: input.clientId,
-			ip: input.ip,
-			ua: input.ua,
-			redirectUri: input.redirectUri,
-			state: input.state,
-			nonce: input.nonce,
-			scope: input.scope,
-			opBrowserState: input.opBrowserState,
-			responseMode: input.responseMode,
-			pkce: input.pkce,
-		});
+		let passwordValid = await password.verify(credential.passwordHash, secret);
+		if (isFailure(passwordValid) || !passwordValid.data) {
+			return failure(new AccessDeniedError("Invalid email or password."));
+		}
+
+		await this.upgradePasswordHash(subject.id, credential.passwordHash, secret);
+		return success(subject.id);
 	}
 
 	/**

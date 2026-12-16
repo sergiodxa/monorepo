@@ -117,7 +117,7 @@ function donePage(ctx: AppContext): Response | Promise<Response> {
 				description={ctx.intl.t("password.done.description")}
 				action={{
 					label: ctx.intl.t("password.done.action"),
-					href: routes.authorize.index.href(),
+					href: routes.authorize.href(),
 				}}
 			/>
 		</DocumentLayout>,

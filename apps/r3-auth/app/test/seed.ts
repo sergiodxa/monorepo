@@ -94,7 +94,7 @@ export async function seed(app: TestApp, options: SeedOptions = {}): Promise<Fix
  * @param extra - Parameters to add or override, such as `prompt` or `code_challenge`.
  */
 export function authorizeUrl(fixtures: Fixtures, extra: Record<string, string> = {}): string {
-	let url = new URL(routes.authorize.index.href(), ORIGIN);
+	let url = new URL(routes.authorize.href(), ORIGIN);
 	url.searchParams.set("response_type", "code");
 	url.searchParams.set("client_id", fixtures.clientId);
 	url.searchParams.set("redirect_uri", REDIRECT_URI);
@@ -104,20 +104,18 @@ export function authorizeUrl(fixtures: Fixtures, extra: Record<string, string> =
 }
 
 /**
- * Posts the credential sign-in form for whichever authorization request is parked in
+ * Posts the password step for whichever authorization request is parked in
  * the session.
  */
 export async function submitSignIn(app: TestApp): Promise<Response> {
 	return await app.fetch(
-		new Request(`${ORIGIN}${routes.authorize.action.href()}`, {
+		new Request(`${ORIGIN}${routes.passwordSignIn.action.href()}`, {
 			method: "POST",
 			headers: { "content-type": "application/x-www-form-urlencoded" },
 			redirect: "manual",
 			body: new URLSearchParams({
 				email: EMAIL,
 				password: PASSWORD,
-				name: "Jane Doe",
-				username: "jane",
 			}),
 		}),
 	);

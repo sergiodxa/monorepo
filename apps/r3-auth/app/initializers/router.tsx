@@ -183,6 +183,18 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/passkey-sign-in")),
 	);
 	router.map(
+		routes.passwordSignIn,
+		lazy(() => import("~/app/http/controllers/password-sign-in")),
+	);
+	router.map(
+		routes.passwordOffer,
+		lazy(() => import("~/app/http/controllers/password-offer")),
+	);
+	router.map(
+		routes.onboarding,
+		lazy(() => import("~/app/http/controllers/onboarding")),
+	);
+	router.map(
 		routes.passkeyOffer,
 		lazy(() => import("~/app/http/controllers/passkey-offer")),
 	);

@@ -15,6 +15,7 @@ import { checkPassword } from "@sdxc/password-policy";
 import { isSuccess, success } from "@sdxc/result";
 
 import type { AppContext } from "~/app/initializers/router";
+import type { Subject } from "~/app/models/subjects";
 
 /**
  * Fewest characters a new password may have. Eight is NIST's floor for a password that
@@ -69,6 +70,17 @@ export async function checkNewPassword(
 	});
 
 	return success(undefined);
+}
+
+/**
+ * Whether a subject may set a first password from a sign-in step: only once its address is
+ * proved, so nobody can leave a password on an account opened under someone else's address.
+ * An existing password changes through a reset, which signs out every session.
+ */
+export async function canCreatePassword(ctx: AppContext, subject: Subject): Promise<boolean> {
+	if (subject.email_verified_at === null) return false;
+	let credential = await ctx.models.credentials.findBySubjectId(subject.id);
+	return credential === null || credential.verified_at === null;
 }
 
 /**

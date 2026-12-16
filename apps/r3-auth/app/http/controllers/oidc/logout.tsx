@@ -74,7 +74,7 @@ function confirmationPage(ctx: AppContext): Response | Promise<Response> {
  * authorization endpoint, since `target` holds only addresses a client registered.
  */
 function postLogoutUrl(ctx: AppContext, target: string | undefined, state?: string): string {
-	let url = new URL(target ?? new URL(routes.authorize.index.href(), ctx.url.origin).toString());
+	let url = new URL(target ?? new URL(routes.authorize.href(), ctx.url.origin).toString());
 	if (state) url.searchParams.set("state", state);
 	return url.toString();
 }
@@ -188,7 +188,7 @@ export default createController(routes.oidc.logout, {
 
 			destroySession();
 
-			return redirect(routes.authorize.index.href(), {
+			return redirect(routes.authorize.href(), {
 				status: redirect.Status.SeeOther,
 				headers: CLEAR_SITE_DATA,
 			});

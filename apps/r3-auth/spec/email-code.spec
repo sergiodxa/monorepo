@@ -56,9 +56,8 @@ test "POST /authorize/code/cancel refuses a browser with no parked authorization
 }
 
 # The first step through a real browser: the sign-in page leads with the email form,
-# and submitting an address lands on the code step, which names the address and
-# offers the code field. The page reads the same whether or not the address has an
-# account, so an unregistered address exercises exactly what a registered one would.
+# and submitting an address with no password lands on the code step, which names the
+# address and offers the code field.
 test "the sign-in page mails a code and moves to the code step" {
 	given {
 		seed_code_client
@@ -66,12 +65,12 @@ test "the sign-in page mails a code and moves to the code step" {
 	when {
 		browser.navigate "http://localhost:3002/authorize?response_type=code&client_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&redirect_uri=http://localhost:3002/.well-known/openid-configuration&state=spec-email-code&scope=openid+email"
 		browser.fill textbox "Email address" with "spec-email-code@spec.test"
-		browser.click button "Email me a sign-in code"
+		browser.click button "Continue"
 	}
 	then {
 		expect browser.heading "Check your email"
 		expect browser.element textbox "Sign-in code"
-		expect browser.button "Sign in"
+		expect browser.button "Continue"
 		expect browser.button "Use a different email"
 	}
 }

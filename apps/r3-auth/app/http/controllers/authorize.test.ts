@@ -9,7 +9,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { Base64Url, password, sha256 } from "@sdxc/crypto";
+import { Base64Url, sha256 } from "@sdxc/crypto";
 import { isFailure, unwrap } from "@sdxc/result";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -19,19 +19,17 @@ import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
 import { notesOf, withLog } from "~/app/test/logs";
-import { pwnedPasswords, pwnedPasswordsUnavailable } from "~/app/test/pwned-passwords";
+import { pwnedPasswords } from "~/app/test/pwned-passwords";
 import {
 	authorizeUrl,
 	exchangeCode,
 	ORIGIN,
-	PASSWORD,
 	REDIRECT_URI,
 	seed,
 	signIn,
 	submitSignIn,
 } from "~/app/test/seed";
 import { AUTH_SERVER_CLIENT_ID, WELL_KNOWN } from "~/config/oidc";
-import en from "~/resources/locales/en";
 import routes from "~/routes/web";
 
 /** The verifier a PKCE flow commits to, long enough to satisfy RFC 7636 §4.1. */
@@ -45,30 +43,6 @@ async function challengeFor(verifier: string): Promise<string> {
 	let digest = await sha256(verifier);
 	if (isFailure(digest)) throw new Error("Could not derive the challenge");
 	return Base64Url.encode(digest.data);
-}
-
-/** The address the registration tests sign up with, which no fixture holds. */
-const NEW_EMAIL = "newcomer@example.com";
-
-/** The password those tests register and then sign in with. */
-const NEW_PASSWORD = "a-brand-new-password";
-
-/** Posts the registration form for whichever authorization request is parked. */
-async function register(fields: Record<string, string> = {}): Promise<Response> {
-	return await app.fetch(
-		new Request(`${ORIGIN}${routes.authorize.action.href()}`, {
-			method: "POST",
-			headers: { "content-type": "application/x-www-form-urlencoded" },
-			redirect: "manual",
-			body: new URLSearchParams({
-				email: NEW_EMAIL,
-				password: NEW_PASSWORD,
-				name: "New Comer",
-				username: "newcomer",
-				...fields,
-			}),
-		}),
-	);
 }
 
 /** Runs an authorization request and returns the `code` it redirected back with. */
@@ -134,13 +108,13 @@ describe("GET /authorize", () => {
 		let response = await app.fetch(new Request(authorizeUrl(fixtures)));
 		let body = await response.text();
 
-		expect(body).toContain("<title>Sign in to Client App</title>");
+		expect(body).toContain("<title>Continue to Client App</title>");
 		expect(body).toContain("You will go back to client.example.com once you are signed in.");
 	});
 
 	test("names no other site when signing in to this server itself", async () => {
 		let redirected = await app.fetch(
-			new Request(`${ORIGIN}${routes.authorize.index.href()}`, { redirect: "manual" }),
+			new Request(`${ORIGIN}${routes.authorize.href()}`, { redirect: "manual" }),
 		);
 
 		let response = await app.fetch(new Request(redirected.headers.get("location")!));
@@ -158,7 +132,7 @@ describe("GET /authorize", () => {
 		app = await createTestApp({ limits: { authorize: 1 } });
 		fixtures = await seed(app);
 
-		let bare = `${ORIGIN}${routes.authorize.index.href()}`;
+		let bare = `${ORIGIN}${routes.authorize.href()}`;
 
 		expect((await app.fetch(new Request(bare, { redirect: "manual" }))).status).toBe(303);
 		expect((await app.fetch(new Request(bare, { redirect: "manual" }))).status).toBe(303);
@@ -251,17 +225,7 @@ describe("GET /authorize", () => {
 		let response = await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "login create" })));
 
 		expect(response.status).toBe(200);
-		expect(await response.text()).toContain('name="password"');
-	});
-
-	test("prompt=create renders the registration fields", async () => {
-		let response = await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "create" })));
-
-		let body = await response.text();
-		expect(body).toContain('name="name"');
-		expect(body).toContain('name="username"');
-		expect(body).toContain('name="email"');
-		expect(body).toContain('name="password"');
+		expect(await response.text()).toContain('name="email"');
 	});
 
 	test("marks the provider sign-in form as a document submission", async () => {
@@ -271,14 +235,6 @@ describe("GET /authorize", () => {
 		let form = body.match(
 			new RegExp(`<form[^>]*action="${routes.auth.provider.href({ provider: "github" })}"[^>]*>`),
 		);
-		expect(form?.[0]).toContain("data-rmx-document");
-	});
-
-	test("marks the credential sign-in form as a document submission", async () => {
-		let response = await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "create" })));
-		let body = await response.text();
-
-		let form = body.match(new RegExp(`<form[^>]*action="${routes.authorize.action.href()}"[^>]*>`));
 		expect(form?.[0]).toContain("data-rmx-document");
 	});
 
@@ -351,13 +307,13 @@ describe("GET /authorize", () => {
 
 	test("a request with no OAuth parameters self-redirects with the server's own client", async () => {
 		let response = await app.fetch(
-			new Request(`${ORIGIN}${routes.authorize.index.href()}`, { redirect: "manual" }),
+			new Request(`${ORIGIN}${routes.authorize.href()}`, { redirect: "manual" }),
 		);
 
 		expect(response.status).toBe(303);
 
 		let location = new URL(response.headers.get("location")!);
-		expect(location.pathname).toBe(routes.authorize.index.href());
+		expect(location.pathname).toBe(routes.authorize.href());
 		expect(location.searchParams.get("response_type")).toBe("code");
 		expect(location.searchParams.get("client_id")).toBe(AUTH_SERVER_CLIENT_ID);
 		expect(location.searchParams.get("redirect_uri")).toBe(`${ORIGIN}/auth/callback`);
@@ -368,211 +324,11 @@ describe("GET /authorize", () => {
 		await signIn(app, fixtures);
 
 		let response = await app.fetch(
-			new Request(`${ORIGIN}${routes.authorize.index.href()}`, { redirect: "manual" }),
+			new Request(`${ORIGIN}${routes.authorize.href()}`, { redirect: "manual" }),
 		);
 
 		expect(response.status).toBe(303);
 		expect(response.headers.get("location")).toBe(routes.account.sessions.index.href());
-	});
-});
-
-describe("POST /authorize", () => {
-	test("refuses a submission with no authorization request parked in the session", async () => {
-		let response = await submitSignIn(app);
-
-		expect(response.status).toBe(400);
-		expect(await response.json()).toEqual({ message: "Invalid request" });
-	});
-
-	test("re-renders the page with the reason when the password is wrong", async () => {
-		await app.fetch(new Request(authorizeUrl(fixtures)));
-
-		let response = await app.fetch(
-			new Request(`${ORIGIN}${routes.authorize.action.href()}`, {
-				method: "POST",
-				headers: { "content-type": "application/x-www-form-urlencoded" },
-				body: new URLSearchParams({
-					email: "jane@example.com",
-					password: "not-the-password",
-					name: "Jane Doe",
-					username: "jane",
-				}),
-			}),
-		);
-
-		expect(response.status).toBe(200);
-		expect(await response.text()).toContain(en.authorize.errors.accessDenied);
-	});
-
-	test("an existing subject signs in and is answered with a code", async () => {
-		await app.fetch(new Request(authorizeUrl(fixtures)));
-
-		let response = await submitSignIn(app);
-		let location = new URL(response.headers.get("location")!);
-
-		expect(response.status).toBe(303);
-		expect(`${location.origin}${location.pathname}`).toBe(REDIRECT_URI);
-		expect(location.searchParams.get("code")).toBeTruthy();
-	});
-
-	test("an unknown email registers the subject and is answered with a code", async () => {
-		await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "create" })));
-
-		let response = await register();
-
-		expect(response.status).toBe(303);
-		expect(await app.models.subjects.findByEmail(NEW_EMAIL)).not.toBeNull();
-
-		let location = new URL(response.headers.get("location")!);
-		expect(`${location.origin}${location.pathname}`).toBe(REDIRECT_URI);
-		expect(location.searchParams.get("code")).toBeTruthy();
-	});
-
-	/**
-	 * Regression: the sign-in path admits only verified credentials, so registration
-	 * stamps `verified_at` on the credential it writes and the account it just created
-	 * can authenticate straight away.
-	 */
-	test("a freshly registered account signs in again with the same password", async () => {
-		await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "create" })));
-		await register();
-
-		await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "login" })));
-		let response = await register();
-
-		expect(response.status).toBe(303);
-
-		let location = new URL(response.headers.get("location")!);
-		expect(location.searchParams.get("code")).toBeTruthy();
-	});
-
-	/**
-	 * The page shows the locale copy, while the engine's own `missing_validation`
-	 * description stays an internal diagnostic.
-	 */
-	test("signs a registered subject in from an address padded with spaces", async () => {
-		await app.fetch(new Request(authorizeUrl(fixtures)));
-
-		let response = await app.fetch(
-			new Request(`${ORIGIN}${routes.authorize.action.href()}`, {
-				method: "POST",
-				headers: { "content-type": "application/x-www-form-urlencoded" },
-				redirect: "manual",
-				body: new URLSearchParams({
-					email: "  jane@example.com ",
-					password: PASSWORD,
-					name: "Jane Doe",
-					username: "jane",
-				}),
-			}),
-		);
-
-		expect(response.status).toBe(303);
-		expect(new URL(response.headers.get("location")!).searchParams.get("code")).toBeTruthy();
-	});
-
-	/**
-	 * Subjects are matched on the stored address exactly, so a registration keeps the
-	 * address as typed: an account registered as `Jane.Doe@…` is still found by it.
-	 */
-	test("registers the address as typed, so the same keystrokes find it again", async () => {
-		await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "create" })));
-
-		let response = await register({ email: " Newcomer@Example.com " });
-
-		expect(response.status).toBe(303);
-		expect(await app.models.subjects.findByEmail("Newcomer@Example.com")).not.toBeNull();
-	});
-
-	test("refuses to register an address with a trailing-dot domain", async () => {
-		await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "create" })));
-
-		let response = await register({ email: `${NEW_EMAIL}.` });
-
-		expect(response.status).toBe(400);
-		expect(await app.models.subjects.findByEmail(`${NEW_EMAIL}.`)).toBeNull();
-	});
-
-	test("refuses to register a password shorter than eight characters, saying so", async () => {
-		await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "create" })));
-
-		let response = await register({ password: "short" });
-
-		expect(response.status).toBe(200);
-		expect(await response.text()).toContain("Use at least 8 characters.");
-		expect(await app.models.subjects.findByEmail(NEW_EMAIL)).toBeNull();
-	});
-
-	test("refuses to register a breached password, saying why", async () => {
-		await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "create" })));
-
-		let response = await register({ password: BREACHED_PASSWORD });
-
-		expect(response.status).toBe(200);
-		expect(await response.text()).toContain(en.password.policy.breached);
-		expect(await app.models.subjects.findByEmail(NEW_EMAIL)).toBeNull();
-	});
-
-	test("refuses to register a password containing the username", async () => {
-		await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "create" })));
-
-		let response = await register({ password: "newcomer-forever" });
-
-		expect(response.status).toBe(200);
-		expect(await response.text()).toContain("contain your email address or username");
-		expect(await app.models.subjects.findByEmail(NEW_EMAIL)).toBeNull();
-	});
-
-	test("registers when the breach lookup is down, since every local rule passed", async () => {
-		server.use(pwnedPasswordsUnavailable());
-		await app.fetch(new Request(authorizeUrl(fixtures, { prompt: "create" })));
-
-		let response = await register();
-
-		expect(response.status).toBe(303);
-		expect(await app.models.subjects.findByEmail(NEW_EMAIL)).not.toBeNull();
-	});
-
-	test("refuses a registered subject whose credential was never verified", async () => {
-		let subject = unwrap(
-			await app.models.subjects.create({
-				email_address: "github@example.com",
-				display_name: "Git Hub",
-				username: "githubber",
-				avatar: "https://example.com/gh.png",
-			}),
-		);
-
-		let hash = await password.hash("a-password-somebody-else-chose");
-		if (isFailure(hash)) throw new Error("Could not hash the password");
-		unwrap(
-			await app.models.credentials.create({
-				subject_id: subject.id,
-				password_hash: hash.data,
-				verified_at: null,
-			}),
-		);
-
-		await app.fetch(new Request(authorizeUrl(fixtures)));
-
-		let response = await app.fetch(
-			new Request(`${ORIGIN}${routes.authorize.action.href()}`, {
-				method: "POST",
-				headers: { "content-type": "application/x-www-form-urlencoded" },
-				body: new URLSearchParams({
-					email: "github@example.com",
-					password: "a-password-somebody-else-chose",
-					name: "Git Hub",
-					username: "githubber",
-				}),
-			}),
-		);
-
-		expect(response.status).toBe(200);
-
-		let body = await response.text();
-		expect(body).toContain(en.authorize.errors.missingValidation);
-		expect(body).not.toContain("Verify your email address.");
 	});
 });
 

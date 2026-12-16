@@ -11,7 +11,7 @@
 
 import { scryptSync } from "node:crypto";
 
-import { Base64Url, Hex, password, randomBytes, sha256 } from "@sdxc/crypto";
+import { Base64Url, password, randomBytes } from "@sdxc/crypto";
 import { JWK } from "@sdxc/jwt";
 import { unwrap } from "@sdxc/result";
 import { isUUID } from "@sdxc/uuid";
@@ -1521,17 +1521,11 @@ interface LoginRepositoryState {
 	storedHash: string | null;
 	/** Verification timestamp on the stored credential; `null` blocks sign-in. */
 	verifiedAt: Date | null;
-	/** Hashes handed to `createCredential`, in call order. */
-	created: string[];
-	/** Verification instants handed to `createCredential`, in call order. */
-	createdVerifiedAt: (Date | null)[];
 	/** Hashes handed to `updateCredentialPasswordHash`, in call order. */
 	upgraded: string[];
-	/** Avatar URLs handed to `createSubject`, in call order. */
-	avatars: string[];
 	/** When set, `updateCredentialPasswordHash` rejects with it. */
 	upgradeError: Error | null;
-	/** When true, the email looks unregistered and the sign-up branch runs. */
+	/** When true, the email looks unregistered. */
 	subjectMissing: boolean;
 }
 
@@ -1540,10 +1534,7 @@ function loginState(overrides: Partial<LoginRepositoryState> = {}): LoginReposit
 	return {
 		storedHash: null,
 		verifiedAt: new Date(),
-		created: [],
-		createdVerifiedAt: [],
 		upgraded: [],
-		avatars: [],
 		upgradeError: null,
 		subjectMissing: false,
 		...overrides,
@@ -1560,11 +1551,6 @@ function createLoginRepository(state: LoginRepositoryState): OIDC.Repository {
 
 		findSubjectByEmail: vi.fn(async () => (state.subjectMissing ? null : testSubject)),
 
-		createSubject: vi.fn(async (data: { avatar: string }) => {
-			state.avatars.push(data.avatar);
-			return testSubject;
-		}),
-
 		findCredential: vi.fn(async () => {
 			if (state.storedHash === null) return null;
 			return {
@@ -1573,13 +1559,6 @@ function createLoginRepository(state: LoginRepositoryState): OIDC.Repository {
 				verifiedAt: state.verifiedAt,
 			};
 		}),
-
-		createCredential: vi.fn(
-			async (_subjectId: string, passwordHash: string, verifiedAt: Date | null) => {
-				state.created.push(passwordHash);
-				state.createdVerifiedAt.push(verifiedAt);
-			},
-		),
 
 		updateCredentialPasswordHash: vi.fn(async (_subjectId: string, passwordHash: string) => {
 			if (state.upgradeError) throw state.upgradeError;
@@ -1598,30 +1577,12 @@ function createLoginRepository(state: LoginRepositoryState): OIDC.Repository {
 	} as unknown as OIDC.Repository;
 }
 
-/** Builds a credential login input, with the authorization request the flow resumes. */
-function loginInput(
-	overrides: Partial<OIDC.LoginWithCredentialInput> = {},
-): OIDC.LoginWithCredentialInput {
-	return {
-		email: testSubject.emailAddress,
-		password: LOGIN_PASSWORD,
-		name: testSubject.displayName,
-		username: testSubject.username,
-		clientId: testClient.id,
-		ip: null,
-		ua: null,
-		redirectUri: REDIRECT_URI,
-		state: "state-123",
-		...overrides,
-	};
-}
-
-describe("loginWithCredential()", () => {
+describe("verifyCredential()", () => {
 	test("authenticates a subject whose stored hash is behind the current cost policy", async () => {
 		let state = loginState({ storedHash: outdatedHash(LOGIN_PASSWORD) });
 		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
 
-		let result = await provider.loginWithCredential(loginInput());
+		let result = await provider.verifyCredential(testSubject.emailAddress, LOGIN_PASSWORD);
 
 		expect(result.status).toBe("success");
 	});
@@ -1630,7 +1591,7 @@ describe("loginWithCredential()", () => {
 		let state = loginState({ storedHash: outdatedHash(LOGIN_PASSWORD) });
 		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
 
-		await provider.loginWithCredential(loginInput());
+		await provider.verifyCredential(testSubject.emailAddress, LOGIN_PASSWORD);
 
 		expect(state.upgraded).toHaveLength(1);
 
@@ -1644,11 +1605,11 @@ describe("loginWithCredential()", () => {
 		let state = loginState({ storedHash: outdatedHash(LOGIN_PASSWORD) });
 		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
 
-		await provider.loginWithCredential(loginInput());
+		await provider.verifyCredential(testSubject.emailAddress, LOGIN_PASSWORD);
 		state.storedHash = state.upgraded[0] ?? null;
 		state.upgraded = [];
 
-		let result = await provider.loginWithCredential(loginInput());
+		let result = await provider.verifyCredential(testSubject.emailAddress, LOGIN_PASSWORD);
 
 		expect(result.status).toBe("success");
 		expect(state.upgraded).toHaveLength(0);
@@ -1658,7 +1619,7 @@ describe("loginWithCredential()", () => {
 		let state = loginState({ storedHash: outdatedHash(LOGIN_PASSWORD) });
 		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
 
-		let result = await provider.loginWithCredential(loginInput({ password: "wrong password" }));
+		let result = await provider.verifyCredential(testSubject.emailAddress, "wrong password");
 
 		expect(result.status).toBe("failure");
 		if (result.status === "failure") expect(result.error).toBeInstanceOf(OIDC.AccessDeniedError);
@@ -1669,7 +1630,7 @@ describe("loginWithCredential()", () => {
 		let state = loginState({ storedHash: unwrap(await password.hash(LOGIN_PASSWORD)) });
 		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
 
-		let result = await provider.loginWithCredential(loginInput({ password: "wrong password" }));
+		let result = await provider.verifyCredential(testSubject.emailAddress, "wrong password");
 
 		expect(result.status).toBe("failure");
 		if (result.status === "failure") expect(result.error).toBeInstanceOf(OIDC.AccessDeniedError);
@@ -1679,7 +1640,7 @@ describe("loginWithCredential()", () => {
 		let state = loginState({ storedHash: "not-a-hash-at-all" });
 		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
 
-		let result = await provider.loginWithCredential(loginInput());
+		let result = await provider.verifyCredential(testSubject.emailAddress, LOGIN_PASSWORD);
 
 		expect(result.status).toBe("failure");
 		if (result.status === "failure") expect(result.error).toBeInstanceOf(OIDC.AccessDeniedError);
@@ -1692,7 +1653,7 @@ describe("loginWithCredential()", () => {
 		});
 		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
 
-		let result = await provider.loginWithCredential(loginInput());
+		let result = await provider.verifyCredential(testSubject.emailAddress, LOGIN_PASSWORD);
 
 		expect(result.status).toBe("success");
 		expect(state.upgraded).toHaveLength(0);
@@ -1706,7 +1667,7 @@ describe("loginWithCredential()", () => {
 		let log = createMockLog();
 		let provider = new OIDC(ISSUER, createLoginRepository(state), log);
 
-		let result = await provider.loginWithCredential(loginInput());
+		let result = await provider.verifyCredential(testSubject.emailAddress, LOGIN_PASSWORD);
 
 		expect(result.status).toBe("success");
 		expect(state.upgraded).toHaveLength(0);
@@ -1716,127 +1677,29 @@ describe("loginWithCredential()", () => {
 		});
 	});
 
-	test("refuses an unverified credential without checking the password", async () => {
+	test("refuses an unverified credential, even with its own password", async () => {
 		let state = loginState({
-			storedHash: outdatedHash(LOGIN_PASSWORD),
+			storedHash: unwrap(await password.hash(LOGIN_PASSWORD)),
 			verifiedAt: null,
 		});
 		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
 
-		let result = await provider.loginWithCredential(loginInput());
+		let result = await provider.verifyCredential(testSubject.emailAddress, LOGIN_PASSWORD);
 
 		expect(result.status).toBe("failure");
-		if (result.status === "failure")
-			expect(result.error).toBeInstanceOf(OIDC.MissingValidationError);
-		expect(state.upgraded).toHaveLength(0);
 	});
 
-	test("writes a hash when the subject has no credential yet, and refuses the sign-in", async () => {
-		let state = loginState();
-		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
-
-		let result = await provider.loginWithCredential(loginInput());
-
-		expect(result.status).toBe("failure");
-		if (result.status === "failure")
-			expect(result.error).toBeInstanceOf(OIDC.MissingValidationError);
-		expect(state.created).toHaveLength(1);
-		expect((state.created[0] ?? "").startsWith(SCRYPT_PREFIX)).toBe(true);
-	});
-
-	test("stores that hash unverified, so a stranger cannot password-protect somebody else's account", async () => {
-		let state = loginState();
-		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
-
-		await provider.loginWithCredential(loginInput());
-
-		expect(state.createdVerifiedAt).toEqual([null]);
-	});
-
-	test("gives a brand-new subject a hex-digest gravatar and a password credential", async () => {
-		let state = loginState({ subjectMissing: true });
-		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
-
-		await provider.loginWithCredential(loginInput());
-
-		let expectedDigest = Hex.encode(unwrap(await sha256(testSubject.emailAddress)));
-		expect(state.avatars).toEqual([`https://gravatar.com/avatar/${expectedDigest}`]);
-		expect((state.created[0] ?? "").startsWith(SCRYPT_PREFIX)).toBe(true);
-	});
-
-	test("registers an unknown email and answers with a code instead of refusing it", async () => {
-		let state = loginState({ subjectMissing: true });
-		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
-
-		let result = await provider.loginWithCredential(loginInput());
-
-		expect(result.status).toBe("success");
-		if (result.status === "success") expect(result.data.params.code).toBeTruthy();
-	});
-
-	/**
-	 * The verified stamp is what lets the account sign in again with the same password
-	 * right after registration.
-	 */
-	test("registers the credential verified, so the account it just created can sign in", async () => {
-		let state = loginState({ subjectMissing: true });
-		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
-
-		await provider.loginWithCredential(loginInput());
-
-		expect(state.createdVerifiedAt).toHaveLength(1);
-		expect(state.createdVerifiedAt[0]).toBeInstanceOf(Date);
-
-		state.storedHash = state.created[0] ?? null;
-		state.verifiedAt = state.createdVerifiedAt[0] ?? null;
-		state.subjectMissing = false;
-
-		let signIn = await provider.loginWithCredential(loginInput());
-
-		expect(signIn.status).toBe("success");
-	});
-});
-
-describe("loginWithCredential() password policy", () => {
-	test("refuses to register a breached password and creates nothing", async () => {
-		let state = loginState({ subjectMissing: true });
-		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
-
-		let result = await provider.loginWithCredential(loginInput({ password: BREACHED_PASSWORD }));
-
-		expect(result.status).toBe("failure");
-		if (result.status === "failure") {
-			expect(result.error).toBeInstanceOf(OIDC.PasswordRefusedError);
-			if (result.error instanceof OIDC.PasswordRefusedError) {
-				expect(result.error.issue.reason).toBe("breached");
-			}
-		}
-		expect(state.avatars).toHaveLength(0);
-		expect(state.created).toHaveLength(0);
-	});
-
-	test("refuses to register a password containing the username", async () => {
-		let state = loginState({ subjectMissing: true });
-		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
-
-		let result = await provider.loginWithCredential(
-			loginInput({ password: `${testSubject.username}-forever` }),
+	test("answers an unknown address and an account with no password exactly alike", async () => {
+		let answers = await Promise.all(
+			[loginState({ subjectMissing: true }), loginState()].map(async (state) => {
+				let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
+				let result = await provider.verifyCredential(testSubject.emailAddress, LOGIN_PASSWORD);
+				return result.status === "failure" ? result.error : null;
+			}),
 		);
 
-		expect(result.status).toBe("failure");
-		if (result.status === "failure") expect(result.error).toBeInstanceOf(OIDC.PasswordRefusedError);
-		expect(state.created).toHaveLength(0);
-	});
-
-	test("refuses to store a weak password for a subject that has no credential yet", async () => {
-		let state = loginState();
-		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
-
-		let result = await provider.loginWithCredential(loginInput({ password: "password123" }));
-
-		expect(result.status).toBe("failure");
-		if (result.status === "failure") expect(result.error).toBeInstanceOf(OIDC.PasswordRefusedError);
-		expect(state.created).toHaveLength(0);
+		expect(answers[0]).toBeInstanceOf(OIDC.AccessDeniedError);
+		expect(answers[1]).toEqual(answers[0]);
 	});
 
 	/** Existing passwords were set under older rules, and signing in keeps accepting them. */
@@ -1844,7 +1707,7 @@ describe("loginWithCredential() password policy", () => {
 		let state = loginState({ storedHash: unwrap(await password.hash("password123")) });
 		let provider = new OIDC(ISSUER, createLoginRepository(state), createMockLog());
 
-		let result = await provider.loginWithCredential(loginInput({ password: "password123" }));
+		let result = await provider.verifyCredential(testSubject.emailAddress, "password123");
 
 		expect(result.status).toBe("success");
 	});

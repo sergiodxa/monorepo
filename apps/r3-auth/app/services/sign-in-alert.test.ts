@@ -26,7 +26,7 @@ import type { Fixtures } from "~/app/test/seed";
 
 import emails from "~/app/emails";
 import { createTestApp } from "~/app/test/http";
-import { skipPasskeyOffer } from "~/app/test/passkeys";
+import { skipHeldSteps } from "~/app/test/passkeys";
 import { authorizeUrl, EMAIL, ORIGIN, seed, signIn, submitSignIn } from "~/app/test/seed";
 import { sessions } from "~/database/schema";
 import routes from "~/routes/web";
@@ -103,15 +103,13 @@ async function credentialSignIn(): Promise<Response> {
 	await app.fetch(new Request(authorizeUrl(fixtures), { headers: browserHeaders() }));
 
 	return await app.fetch(
-		new Request(`${ORIGIN}${routes.authorize.action.href()}`, {
+		new Request(`${ORIGIN}${routes.passwordSignIn.action.href()}`, {
 			method: "POST",
 			redirect: "manual",
 			headers: browserHeaders({ "content-type": "application/x-www-form-urlencoded" }),
 			body: new URLSearchParams({
 				email: EMAIL,
 				password: "a-good-password",
-				name: "Jane Doe",
-				username: "jane",
 			}),
 		}),
 	);
@@ -172,7 +170,7 @@ describe("the new-sign-in notice", () => {
 		callback.searchParams.set("code", "gh-code");
 		callback.searchParams.set("state", state);
 
-		let response = await skipPasskeyOffer(
+		let response = await skipHeldSteps(
 			app,
 			await app.fetch(new Request(callback, { redirect: "manual", headers: browserHeaders() })),
 		);
@@ -190,7 +188,7 @@ describe("the new-sign-in notice", () => {
 	 */
 	test("mails the subject when they sign in to this server itself", async () => {
 		let start = await app.fetch(
-			new Request(`${ORIGIN}${routes.authorize.index.href()}`, {
+			new Request(`${ORIGIN}${routes.authorize.href()}`, {
 				redirect: "manual",
 				headers: browserHeaders(),
 			}),
@@ -259,7 +257,7 @@ describe("the new-sign-in notice", () => {
 		await app.fetch(new Request(authorizeUrl(fixtures), { headers: browserHeaders() }));
 
 		await app.fetch(
-			new Request(`${ORIGIN}${routes.authorize.action.href()}`, {
+			new Request(`${ORIGIN}${routes.passwordSignIn.action.href()}`, {
 				method: "POST",
 				redirect: "manual",
 				headers: browserHeaders({ "content-type": "application/x-www-form-urlencoded" }),

@@ -16,12 +16,16 @@ import { EMAIL_CODE_LENGTH, normalizeEmailAddress } from "~/app/services/email-c
 /** A code as typed: exactly the code's digits once spaces and dashes are taken out. */
 const CODE_PATTERN = new RegExp(`^[0-9]{${EMAIL_CODE_LENGTH}}$`);
 
-/** The address a code is requested for, trimmed and lowercased as codes are keyed on it. */
+/**
+ * The address someone signs in with, trimmed and lowercased as accounts and codes are
+ * matched on it. `method=code` skips the password step for an account that has one.
+ */
 export const EmailCodeRequestSchema = s.object({
 	email: s
 		.string()
 		.refine((value) => isSuccess(parseEmailAddress(value.trim())), "Invalid email")
 		.transform(normalizeEmailAddress),
+	method: s.optional(s.string()),
 });
 
 /** The code typed back, with the spaces and dashes a person may group its digits with removed. */

@@ -195,10 +195,11 @@ export default {
 
 	authorize: {
 		header: {
-			title: "Sign in to {$client}",
+			title: "Continue to {$client}",
 			returnsTo: "You will go back to {$host} once you are signed in.",
 			codeTitle: "Check your email",
-			codeDescription: "If {$address} can sign in, a code is on its way. Type it below.",
+			codeDescription: "Type the 6-digit code we sent to {$address}.",
+			passwordTitle: "Enter your password",
 		},
 
 		/** A link that cannot start a sign-in, read by whoever followed it and by the app's developer. */
@@ -216,8 +217,7 @@ export default {
 		 * sign-in page shows the reason as a single sentence above the form.
 		 */
 		errors: {
-			missingValidation: "Verify your email address to continue.",
-			accessDenied: "Invalid email or password.",
+			accessDenied: "That password is not right. Try again, or get a code by email.",
 			serverError: "Something went wrong. Please try again.",
 			emailInvalid: "Enter a valid email address.",
 			codeFormat: "Enter the 6-digit code from the email.",
@@ -231,41 +231,26 @@ export default {
 
 		forms: {
 			separator: "or",
-			passwordSeparator: "or with a password",
+			next: "Continue",
+			changeEmail: "Use a different email",
 
-			/**
-			 * Sign-in by email code, the first form on the page: one address field, then a
-			 * code field once a code is sent, with ways to resend or start over.
-			 */
+			/** The address everyone starts with, and the code mailed to one with no password. */
 			emailCode: {
 				email: { label: "Email address", placeholder: "you@example.com" },
-				send: "Email me a sign-in code",
 				code: { label: "Sign-in code", placeholder: "123456" },
-				verify: "Sign in",
 				resend: "Send a new code",
-				changeEmail: "Use a different email",
 			},
 
+			password: { label: "Password", emailCode: "Email me a code instead" },
+
 			passkey: {
-				cta: "Sign in with a passkey",
+				cta: "Use a passkey",
 				failed: "The passkey prompt closed without signing you in. Try again.",
 			},
 
-			credentials: {
-				cta: "Continue with password",
-				fields: {
-					name: { label: "Display name", placeholder: "Display name" },
-					username: { label: "Username", placeholder: "Username" },
-					email: { label: "Email", placeholder: "Email" },
-					password: { label: "Password", placeholder: "Password" },
-				},
-			},
-
 			github: {
-				cta: "Sign in with GitHub",
+				cta: "Continue with GitHub",
 			},
-
-			error: "Sign in failed",
 		},
 
 		formPost: {
@@ -571,7 +556,7 @@ export default {
 					"This signs them out everywhere and removes their account and the access they gave to apps. This cannot be undone.",
 			},
 			form: {
-				displayName: { label: "Display name", placeholder: "Ada Lovelace" },
+				displayName: { label: "Display name" },
 				username: { label: "Username", placeholder: "ada" },
 				email: {
 					label: "Email address",
@@ -733,8 +718,30 @@ export default {
 		description:
 			"Add a passkey and sign in with your fingerprint, face or device PIN, with no code to wait for.",
 		enrol: "Add a passkey",
+		password: "Create a password",
 		skip: "Not now",
 		returnsTo: "Either way, you will go back to {$host}.",
+	},
+
+	passwordOffer: {
+		title: "Create a password",
+		password: "New password",
+		rule: "Use at least {$minLength} characters.",
+		submit: "Save password",
+	},
+
+	/** The last step for a new account. Both fields are optional. */
+	onboarding: {
+		title: "What should we call you?",
+		description: "Both are optional, and you can change them later.",
+		displayName: { label: "Display name" },
+		username: { label: "Username" },
+		submit: "Continue",
+		returnsTo: "Next, you will go back to {$host}.",
+		errors: {
+			tooLong: "Use 80 characters or fewer.",
+			usernameTaken: "That username is already taken. Try another.",
+		},
 	},
 
 	passkeys: {

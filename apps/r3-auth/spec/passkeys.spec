@@ -41,28 +41,28 @@ test "POST /authorize/passkey refuses an assertion with no parked authorization 
 	}
 }
 
-# form /authorize/passkey/offer with no sign-in held: refused before anything is read.
+# form /authorize/passkey/offer with no sign-in held: back to the sign-in page.
 #
 # seeded happy path: after a sign-in by code or GitHub, GET shows the offer, and POST with
 # `intent=enrol` or `intent=skip` answers the authorization request at the client's
 # redirect URI.
-test "GET /authorize/passkey/offer refuses a browser with no sign-in held" {
+test "GET /authorize/passkey/offer starts over with no sign-in held" {
 	when {
 		let result = http.get "http://localhost:3002/authorize/passkey/offer"
 	}
 	then {
-		expect result.status 400
-		expect result.json.message "Invalid request"
+		expect result.status 200
+		expect html.button result.text "Continue with GitHub"
 	}
 }
 
-test "POST /authorize/passkey/offer refuses a browser with no sign-in held" {
+test "POST /authorize/passkey/offer starts over with no sign-in held" {
 	when {
 		let result = http.post "http://localhost:3002/authorize/passkey/offer"
 	}
 	then {
-		expect result.status 400
-		expect result.json.message "Invalid request"
+		expect result.status 200
+		expect html.button result.text "Continue with GitHub"
 	}
 }
 
@@ -75,7 +75,7 @@ test "the sign-in page offers passkey sign-in" {
 		browser.navigate "http://localhost:3002/authorize?response_type=code&client_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&redirect_uri=http://localhost:3002/.well-known/openid-configuration&state=spec-passkey&scope=openid+email"
 	}
 	then {
-		expect browser.button "Sign in with a passkey"
+		expect browser.button "Use a passkey"
 	}
 }
 

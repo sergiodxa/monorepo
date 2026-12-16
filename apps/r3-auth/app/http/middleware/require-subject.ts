@@ -45,7 +45,7 @@ export const requireSubject: Middleware = async (ctx, next) => {
 
 	if (!accessToken || !refreshToken) {
 		ctx.log.note("session.tokens_missing");
-		return redirect(routes.authorize.index.href(), { status: redirect.Status.SeeOther });
+		return redirect(routes.authorize.href(), { status: redirect.Status.SeeOther });
 	}
 
 	if (isAccessTokenExpiringSoon(accessToken)) {
@@ -76,7 +76,7 @@ export const requireSubject: Middleware = async (ctx, next) => {
 				error: error instanceof Error ? error.message : "Unknown error",
 			});
 			unsetTokens();
-			return redirect(routes.authorize.index.href(), { status: redirect.Status.SeeOther });
+			return redirect(routes.authorize.href(), { status: redirect.Status.SeeOther });
 		}
 	}
 
@@ -86,7 +86,7 @@ export const requireSubject: Middleware = async (ctx, next) => {
 	if (!subject) {
 		ctx.log.note("session.subject_not_found");
 		unsetTokens();
-		return redirect(routes.authorize.index.href(), { status: redirect.Status.SeeOther });
+		return redirect(routes.authorize.href(), { status: redirect.Status.SeeOther });
 	}
 
 	ctx.subject = subject;

@@ -22,8 +22,8 @@ export default route({
 	/** The dependency health report uptime monitors poll, in `application/health+json`. */
 	health: get("/health"),
 	userinfo: get("/userinfo"),
-	/** GET renders the sign-in UI (or performs SSO); POST logs in with credentials. */
-	authorize: form("/authorize"),
+	/** Renders the sign-in UI, or answers straight away for someone already signed in (SSO). */
+	authorize: get("/authorize"),
 	/**
 	 * GET renders the confirmation for a still-live token; POST spends it, split so a
 	 * mail scanner following the `GET` link cannot burn the token before the person
@@ -33,7 +33,8 @@ export default route({
 
 	/**
 	 * Sign-in by email one-time code, completing the authorization request parked by
-	 * `/authorize`: `request` mails a code, `verify` shows and checks the code form, and
+	 * `/authorize`: `request` takes the address and asks for its password or
+	 * mails a code, `verify` shows and checks the code form, and
 	 * `cancel` abandons the address and returns to the first step.
 	 */
 	emailCode: {
@@ -46,10 +47,25 @@ export default route({
 	passkeySignIn: post("/authorize/passkey"),
 
 	/**
-	 * Offers a passkey after a sign-in by code or GitHub, before the relying party is
-	 * answered: GET shows the offer, POST enrols one or skips, then completes the sign-in.
+	 * The password step for an address whose account has one: GET asks for it, and POST signs
+	 * in and answers the parked request.
+	 */
+	passwordSignIn: form("/authorize/password"),
+
+	/**
+	 * Offers a passkey or a password after a sign-in by code or GitHub, before the relying
+	 * party is answered: GET shows the offer, POST enrols a passkey or skips.
 	 */
 	passkeyOffer: form("/authorize/passkey/offer"),
+
+	/** The offer's other answer: GET asks for a new password, POST stores it and continues. */
+	passwordOffer: form("/authorize/password/new"),
+
+	/**
+	 * Asks a new person for an optional name and username, the last step before the relying
+	 * party is answered: GET shows the form, POST saves what was filled in and continues.
+	 */
+	onboarding: form("/authorize/onboarding"),
 
 	password: {
 		/** GET asks for an address; POST mails a reset link when one belongs to a subject. */

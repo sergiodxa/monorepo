@@ -65,7 +65,7 @@ describe("GET /account/sessions", () => {
 		);
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 	});
 
 	/**
@@ -204,7 +204,7 @@ describe("POST /account/sessions intent=revoke", () => {
 		});
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 		expect(response.headers.get("clear-site-data")).toBe('"cookies"');
 		expect(await app.models.sessions.findByRefreshToken(tokens.refresh_token)).toBeNull();
 
@@ -212,7 +212,7 @@ describe("POST /account/sessions intent=revoke", () => {
 			new Request(`${ORIGIN}${routes.account.sessions.index.href()}`, { redirect: "manual" }),
 		);
 		expect(after.status).toBe(303);
-		expect(after.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(after.headers.get("location")).toBe(routes.authorize.href());
 	});
 
 	test("revoking the last remaining session signs the browser out", async () => {
@@ -327,7 +327,7 @@ describe("POST /account/sessions intent=revoke-all", () => {
 
 		let response = await post({ intent: "revoke-all" });
 
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 		expect(response.headers.get("clear-site-data")).toBe('"cookies"');
 	});
 

@@ -49,7 +49,7 @@ async function park(): Promise<void> {
 /** Signs the seeded subject in with an emailed code, returning the last response unfollowed. */
 async function signInWithCode(): Promise<Response> {
 	await park();
-	await postForm(app, routes.emailCode.request.href(), { email: EMAIL });
+	await postForm(app, routes.emailCode.request.href(), { email: EMAIL, method: "code" });
 	let code = [...app.mail.messages]
 		.reverse()
 		.map((message) => message.subject.match(/[0-9]{6}/)?.[0])
@@ -131,12 +131,18 @@ describe("the passkey offer", () => {
 	});
 });
 
+/** Asserts a step with nothing held sends the person back to the start, with no code issued. */
+function expectStartOver(response: Response): void {
+	expect(response.status).toBe(303);
+	expect(response.headers.get("location")).toMatch(/^\/authorize(\?|$)/);
+}
+
 describe("a held sign-in", () => {
 	test("is answered once", async () => {
 		await signInWithCode();
 		await postForm(app, OFFER, { intent: "skip" });
 
-		expect((await postForm(app, OFFER, { intent: "skip" })).status).toBe(400);
+		expectStartOver(await postForm(app, OFFER, { intent: "skip" }));
 	});
 
 	test("expires after ten minutes", async () => {
@@ -144,7 +150,7 @@ describe("a held sign-in", () => {
 
 		vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 10 * 60 * 1000 + 1 });
 
-		expect((await postForm(app, OFFER, { intent: "skip" })).status).toBe(400);
+		expectStartOver(await postForm(app, OFFER, { intent: "skip" }));
 	});
 
 	test("is dropped when another authorization request starts", async () => {
@@ -153,8 +159,7 @@ describe("a held sign-in", () => {
 
 		let response = await postForm(app, OFFER, { intent: "skip" });
 
-		expect(response.status).toBe(400);
-		expect(authorizationCode(response)).toBeNull();
+		expectStartOver(response);
 	});
 
 	test("is refused to a browser that proved nothing", async () => {
@@ -162,7 +167,7 @@ describe("a held sign-in", () => {
 		app.resetCookies();
 		await park();
 
-		expect((await app.fetch(new Request(`${ORIGIN}${OFFER}`))).status).toBe(400);
-		expect((await postForm(app, OFFER, { intent: "skip" })).status).toBe(400);
+		expectStartOver(await app.fetch(new Request(`${ORIGIN}${OFFER}`, { redirect: "manual" })));
+		expectStartOver(await postForm(app, OFFER, { intent: "skip" }));
 	});
 });

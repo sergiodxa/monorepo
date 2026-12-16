@@ -29,7 +29,7 @@ async function visit(url: string): Promise<Response> {
  * redirected to, which carries the code and the state to check.
  */
 async function signInAsSelf(): Promise<string> {
-	let selfRedirect = await visit(`${ORIGIN}${routes.authorize.index.href()}`);
+	let selfRedirect = await visit(`${ORIGIN}${routes.authorize.href()}`);
 	await visit(selfRedirect.headers.get("location")!);
 
 	let login = await submitSignIn(app);
@@ -59,7 +59,7 @@ describe("GET /auth/callback", () => {
 		expect(response.status).toBe(303);
 		expect(response.headers.get("location")).toBe(routes.account.sessions.index.href());
 
-		let afterwards = await visit(`${ORIGIN}${routes.authorize.index.href()}`);
+		let afterwards = await visit(`${ORIGIN}${routes.authorize.href()}`);
 		expect(afterwards.headers.get("location")).toBe(routes.account.sessions.index.href());
 	});
 

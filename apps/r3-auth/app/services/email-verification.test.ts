@@ -13,7 +13,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { password } from "@sdxc/crypto";
 import { isComposedEmail } from "@sdxc/mail";
+import { unwrap } from "@sdxc/result";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -23,12 +25,13 @@ import type { Fixtures } from "~/app/test/seed";
 
 import emails from "~/app/emails";
 import { createTestApp } from "~/app/test/http";
-import { skipPasskeyOffer } from "~/app/test/passkeys";
+import { skipHeldSteps } from "~/app/test/passkeys";
 import { authorizeUrl, EMAIL, ORIGIN, PASSWORD, seed, signIn } from "~/app/test/seed";
 import { sessions, subjects } from "~/database/schema";
+import en from "~/resources/locales/en";
 import routes from "~/routes/web";
 
-/** A brand-new address, so a sign-in with it is a registration. */
+/** A second subject's address, for telling one person's token from another's. */
 const NEW_EMAIL = "newcomer@example.com";
 
 /** GitHub's endpoints, intercepted for the provider tests in this file. */
@@ -71,26 +74,38 @@ function respondWithProfile(verified: boolean): void {
 /**
  * Parks an authorization request and posts the credential form.
  *
- * @param overrides - Fields replacing the seeded subject's, so the same helper registers a
- *   new address as well as signing the existing one in.
+ * @param overrides - Fields replacing the seeded subject's, so the same helper signs a second
+ *   subject in or sends a wrong password.
  */
 async function credentialSignIn(overrides: Record<string, string> = {}): Promise<Response> {
 	await app.fetch(new Request(authorizeUrl(fixtures)));
 
 	return await app.fetch(
-		new Request(`${ORIGIN}${routes.authorize.action.href()}`, {
+		new Request(`${ORIGIN}${routes.passwordSignIn.action.href()}`, {
 			method: "POST",
 			redirect: "manual",
 			headers: { "content-type": "application/x-www-form-urlencoded" },
 			body: new URLSearchParams({
 				email: EMAIL,
 				password: PASSWORD,
-				name: "Jane Doe",
-				username: "jane",
 				...overrides,
 			}),
 		}),
 	);
+}
+
+/** Adds a second subject with the same password and an address nothing has proved yet. */
+async function seedNewcomer(): Promise<void> {
+	let subject = unwrap(
+		await app.models.subjects.create({
+			email_address: NEW_EMAIL,
+			display_name: "New Comer",
+			username: "newcomer",
+			avatar: "",
+		}),
+	);
+	let hash = unwrap(await password.hash(PASSWORD));
+	unwrap(await app.models.credentials.setVerifiedPassword(subject.id, hash, Date.now()));
 }
 
 /** Completes a whole GitHub sign-in for {@link GITHUB_PROFILE}. */
@@ -111,10 +126,7 @@ async function githubSignIn(): Promise<Response> {
 	callback.searchParams.set("code", "gh-code");
 	callback.searchParams.set("state", state);
 
-	return await skipPasskeyOffer(
-		app,
-		await app.fetch(new Request(callback, { redirect: "manual" })),
-	);
+	return await skipHeldSteps(app, await app.fetch(new Request(callback, { redirect: "manual" })));
 }
 
 /**
@@ -224,15 +236,6 @@ describe("sending the verification email", () => {
 		expect(lastVerification()).toBeUndefined();
 	});
 
-	test("mails a registration, whose address nothing has proven yet", async () => {
-		await credentialSignIn({ email: NEW_EMAIL, username: "newcomer", name: "New Comer" });
-
-		expect(lastVerification()?.to).toEqual([{ email: NEW_EMAIL }]);
-
-		let registered = await app.db.findOne(subjects, { where: { email_address: NEW_EMAIL } });
-		expect(registered?.email_verified_at).toBeNull();
-	});
-
 	test("mails a GitHub sign-in whose address GitHub did not report verified", async () => {
 		respondWithProfile(false);
 
@@ -256,8 +259,8 @@ describe("sending the verification email", () => {
 	test("mails nothing when the sign-in is refused", async () => {
 		let response = await credentialSignIn({ password: "not-the-password" });
 
-		expect(response.status).toBe(200);
-		expect(await response.text()).toContain("Invalid email or password.");
+		expect(response.status).toBe(400);
+		expect(await response.text()).toContain(en.authorize.errors.accessDenied);
 		expect(lastVerification()).toBeUndefined();
 		expect(app.mail.messages).toHaveLength(0);
 	});
@@ -385,7 +388,7 @@ describe("the resend endpoint", () => {
 		let response = await resend();
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 		expect(app.mail.messages).toHaveLength(0);
 	});
 });
@@ -515,7 +518,8 @@ describe("following a verification link", () => {
 
 		app.resetCookies();
 		app.mail.clear();
-		await credentialSignIn({ email: NEW_EMAIL, username: "newcomer", name: "New Comer" });
+		await seedNewcomer();
+		await credentialSignIn({ email: NEW_EMAIL });
 		let newcomerToken = lastToken();
 
 		expect(newcomerToken).not.toBe(janeToken);

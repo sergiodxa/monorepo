@@ -1,7 +1,7 @@
 /**
  * The sign-in page for an authorization request needing a person to authenticate: one
- * column naming the app they are signing in to, then the ways in, led by a code sent by
- * email. A person who asked for a code gets the code field in the same place.
+ * column naming the app they are on their way to, then the step they are at. Everyone
+ * starts by giving an address, and the next step takes its place in the same card.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -33,13 +33,16 @@ import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
 import routes from "~/routes/web";
 
 /**
- * Which step of the sign-in the card shows: the first screen, with the email-code form
- * and the providers, or the code form for the address a code was just sent to.
+ * Which step the card shows: the address with the providers under it, the password for an
+ * address whose account has one, or the code mailed to any other.
  */
-export type SignInStep = { kind: "email" } | { kind: "code"; address: string };
+export type SignInStep =
+	| { kind: "email" }
+	| { kind: "password"; address: string }
+	| { kind: "code"; address: string };
 
 namespace AuthorizeView {
-	/** A credential field's visible caption and the hint shown while it is empty. */
+	/** A field's visible caption and the hint shown while it is empty. */
 	export interface Field {
 		label: string;
 		placeholder: string;
@@ -48,15 +51,9 @@ namespace AuthorizeView {
 	/** Copy for both steps of sign-in by email code. */
 	export interface EmailCodeLabels {
 		email: Field;
-		/** Submit label of the form that mails a code. */
-		send: string;
 		code: Field;
-		/** Submit label of the form that checks a code. */
-		verify: string;
 		/** Asks for a fresh code to the same address. */
 		resend: string;
-		/** Abandons this address and returns to the first step. */
-		changeEmail: string;
 	}
 
 	export interface Setup {
@@ -75,32 +72,22 @@ namespace AuthorizeView {
 		returnsTo: string | null;
 		/** Copy for every form on the page. */
 		labels: {
-			name: Field;
-			username: Field;
-			email: Field;
-			password: Field;
-			submit: string;
 			github: string;
 			separator: string;
-			/** Divider above the credential form. */
-			passwordSeparator: string;
-			/** Label of the link to the password-recovery form. */
-			forgotPassword: string;
+			/** Submit label every step shares. */
+			next: string;
+			/** Abandons this address and returns to the first step. */
+			changeEmail: string;
+			password: { label: string; emailCode: string; forgot: string };
 			emailCode: EmailCodeLabels;
 			passkey: { cta: string; failed: string };
 		};
 		/**
 		 * Sign-in options for the passkey island, as JSON, issued with this render's
-		 * challenge; `null` on the code step, which offers no passkey.
+		 * challenge; `null` past the first step, which is the one offering a passkey.
 		 */
 		passkeyOptions: string | null;
 		step: SignInStep;
-		/**
-		 * Whether the credential form is offered at all, which `prompt=create` asks for.
-		 * The same form registers and signs in — the server decides from the email — and
-		 * every field is required either way, so it is shown whole or not shown.
-		 */
-		showRegistration: boolean;
 		/** Why the previous attempt was refused, when there was one. */
 		error: string | null;
 	}
@@ -136,13 +123,88 @@ function GitHubMark() {
 	);
 }
 
+/** The quiet button back to the first step, for a mistyped address or another way in. */
+function ChangeEmail(handle: Handle<{ children: string }>) {
+	return () => (
+		<Form method="post" action={routes.emailCode.cancel.href()} data-rmx-document="">
+			<Button type="submit" color="neutral" variant="ghost" size="sm">
+				{handle.props.children}
+			</Button>
+		</Form>
+	);
+}
+
+/** The quiet button that mails a code to an address already given, password or not. */
+function SendCode(handle: Handle<{ address: string; children: string }>) {
+	return () => (
+		<Form method="post" action={routes.emailCode.request.href()} data-rmx-document="">
+			<input type="hidden" name="email" value={handle.props.address} />
+			<input type="hidden" name="method" value="code" />
+			<Button type="submit" color="neutral" variant="ghost" size="sm">
+				{handle.props.children}
+			</Button>
+		</Form>
+	);
+}
+
 /**
- * The second step of sign-in by email code: the code field, a fresh code to the same
- * address, and a way back to the first step for a mistyped address. The field takes the
- * browser's one-time-code autofill, which offers the code straight from the message.
+ * The password step. The address rides along as the hidden username a password manager
+ * fills the pair by, and a code by email is one click away for a forgotten password.
+ */
+function PasswordStep(
+	handle: Handle<{ address: string; labels: AuthorizeView.Setup["labels"]; error: string | null }>,
+) {
+	return () => {
+		let { address, labels, error } = handle.props;
+
+		return (
+			<>
+				<Form
+					method="post"
+					action={routes.passwordSignIn.action.href()}
+					issues={error ? [{ message: error, path: ["password"] }] : []}
+					data-rmx-document=""
+					mix={[flex(), flexCol(), gap(4)]}
+				>
+					<input
+						type="email"
+						name="email"
+						value={address}
+						autoComplete="username"
+						hidden
+						readOnly
+					/>
+					<TextField
+						type="password"
+						name="password"
+						required
+						// oxlint-disable-next-line jsx-a11y/no-autofocus -- The page exists to take this one password, right after the person gave their address.
+						autoFocus
+						autoComplete="current-password"
+					>
+						<TextField.Label>{labels.password.label}</TextField.Label>
+					</TextField>
+					<Button type="submit" color="brand" mix={[is("100%")]}>
+						{labels.next}
+					</Button>
+				</Form>
+
+				<div mix={[flex(), flexWrap(), justify("center"), gap(1)]}>
+					<SendCode address={address}>{labels.password.emailCode}</SendCode>
+					<ChangeEmail>{labels.changeEmail}</ChangeEmail>
+				</div>
+			</>
+		);
+	};
+}
+
+/**
+ * The code step: the code field, a fresh code to the same address, and a way back to the
+ * first step for a mistyped one. The field takes the browser's one-time-code autofill,
+ * which offers the code straight from the message.
  */
 function CodeStep(
-	handle: Handle<{ address: string; labels: AuthorizeView.EmailCodeLabels; error: string | null }>,
+	handle: Handle<{ address: string; labels: AuthorizeView.Setup["labels"]; error: string | null }>,
 ) {
 	return () => {
 		let { address, labels, error } = handle.props;
@@ -156,7 +218,7 @@ function CodeStep(
 					mix={[flex(), flexCol(), gap(4)]}
 				>
 					<div mix={[flex(), flexCol(), gap(2)]}>
-						<Label htmlFor="sign-in-code">{labels.code.label}</Label>
+						<Label htmlFor="sign-in-code">{labels.emailCode.code.label}</Label>
 						<OtpField
 							id="sign-in-code"
 							name="code"
@@ -164,7 +226,7 @@ function CodeStep(
 							// oxlint-disable-next-line jsx-a11y/no-autofocus -- The page exists to take this one code, and the person has just been told to type it.
 							autoFocus
 							pattern="[0-9]{6}"
-							placeholder={labels.code.placeholder}
+							placeholder={labels.emailCode.code.placeholder}
 							aria-invalid={error ? "true" : undefined}
 							aria-describedby={error ? "sign-in-code-error" : undefined}
 							mix={[bs("3.25rem"), text("2xl"), tracking("0.3em")]}
@@ -177,23 +239,13 @@ function CodeStep(
 					</div>
 
 					<Button type="submit" color="brand" mix={[is("100%")]}>
-						{labels.verify}
+						{labels.next}
 					</Button>
 				</Form>
 
 				<div mix={[flex(), flexWrap(), justify("center"), gap(1)]}>
-					<Form method="post" action={routes.emailCode.request.href()} data-rmx-document="">
-						<input type="hidden" name="email" value={address} />
-						<Button type="submit" color="neutral" variant="ghost" size="sm">
-							{labels.resend}
-						</Button>
-					</Form>
-
-					<Form method="post" action={routes.emailCode.cancel.href()} data-rmx-document="">
-						<Button type="submit" color="neutral" variant="ghost" size="sm">
-							{labels.changeEmail}
-						</Button>
-					</Form>
+					<SendCode address={address}>{labels.emailCode.resend}</SendCode>
+					<ChangeEmail>{labels.changeEmail}</ChangeEmail>
 				</div>
 			</>
 		);
@@ -201,17 +253,14 @@ function CodeStep(
 }
 
 /**
- * The first step: a code by email, then the passkey and provider buttons, then the
- * credential form when the request asked for it. Only the email form's button is filled,
- * so the page recommends one way in and offers the rest.
+ * The first step: an address, or a passkey or provider under it. It serves new people and
+ * returning ones alike, since the server knows from the address what to ask for next.
  */
 function EmailStep(
-	handle: Handle<
-		Pick<AuthorizeView.Setup, "labels" | "passkeyOptions" | "showRegistration" | "error">
-	>,
+	handle: Handle<Pick<AuthorizeView.Setup, "labels" | "passkeyOptions" | "error">>,
 ) {
 	return () => {
-		let { labels, passkeyOptions, showRegistration, error } = handle.props;
+		let { labels, passkeyOptions, error } = handle.props;
 
 		return (
 			<>
@@ -240,7 +289,7 @@ function EmailStep(
 					</TextField>
 
 					<Button type="submit" color="brand" mix={[is("100%")]}>
-						{labels.emailCode.send}
+						{labels.next}
 					</Button>
 				</Form>
 
@@ -267,77 +316,12 @@ function EmailStep(
 						</Button>
 					</Form>
 				</div>
-
-				{showRegistration && (
-					<>
-						<Divider label={labels.passwordSeparator} />
-						<CredentialForm labels={labels} />
-					</>
-				)}
 			</>
 		);
 	};
 }
 
-/** The form that registers an unknown address or signs a known one in, by password. */
-function CredentialForm(handle: Handle<Pick<AuthorizeView.Setup, "labels">>) {
-	return () => {
-		let { labels } = handle.props;
-
-		return (
-			<Form
-				method="post"
-				action={routes.authorize.action.href()}
-				data-rmx-document=""
-				mix={[flex(), flexCol(), gap(4)]}
-			>
-				<TextField name="name" required placeholder={labels.name.placeholder} autoComplete="name">
-					<TextField.Label>{labels.name.label}</TextField.Label>
-				</TextField>
-
-				<TextField
-					name="username"
-					required
-					placeholder={labels.username.placeholder}
-					autoComplete="username"
-				>
-					<TextField.Label>{labels.username.label}</TextField.Label>
-				</TextField>
-
-				<TextField
-					type="email"
-					name="email"
-					required
-					placeholder={labels.email.placeholder}
-					autoComplete="email"
-				>
-					<TextField.Label>{labels.email.label}</TextField.Label>
-				</TextField>
-
-				<TextField
-					type="password"
-					name="password"
-					required
-					placeholder={labels.password.placeholder}
-					autoComplete="current-password"
-					minLength={8}
-				>
-					<TextField.Label>{labels.password.label}</TextField.Label>
-				</TextField>
-
-				<Button type="submit" color="neutral" variant="surface" mix={[is("100%")]}>
-					{labels.submit}
-				</Button>
-			</Form>
-		);
-	};
-}
-
-/**
- * Renders the sign-in page for an authorization request. The password-recovery link stays
- * on the first step whether or not the credential form shows, since a person may hold a
- * password from an earlier sign-up.
- */
+/** Renders the step of the sign-in a parked authorization request is at. */
 export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 	return () => {
 		let { clientName, clientLogoUrl, title, description, returnsTo, labels, error, step } =
@@ -351,23 +335,26 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 			>
 				<Card>
 					<Card.Content mix={[flex(), flexCol(), gap(5)]}>
-						{step.kind === "code" ? (
-							<CodeStep address={step.address} labels={labels.emailCode} error={error} />
-						) : (
+						{step.kind === "email" && (
 							<EmailStep
 								labels={labels}
 								passkeyOptions={handle.props.passkeyOptions}
-								showRegistration={handle.props.showRegistration}
 								error={error}
 							/>
+						)}
+						{step.kind === "password" && (
+							<PasswordStep address={step.address} labels={labels} error={error} />
+						)}
+						{step.kind === "code" && (
+							<CodeStep address={step.address} labels={labels} error={error} />
 						)}
 					</Card.Content>
 				</Card>
 
 				<FlowFooter>
-					{step.kind === "email" && (
+					{step.kind === "password" && (
 						<Link href={routes.password.forgot.index.href()} color="neutral">
-							{labels.forgotPassword}
+							{labels.password.forgot}
 						</Link>
 					)}
 					{returnsTo && (

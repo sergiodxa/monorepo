@@ -78,24 +78,17 @@ Exit code 1 (a clean permission denial) confirms structural validity; exit code
 
 ## Signing in, and what gets seeded
 
-The authenticated specs establish their session in `given` through the server's
-own surface — there is no back door and no password is written by hand:
+The authenticated specs sign in through the server's own pages. What those pages cannot
+create is seeded with SQL through the `db` capability (`commands/seed.spec`), all of it
+idempotent:
 
-- **`login(email, password)`** (`commands/login.spec`) drives the real credential
-  form. It opens a `prompt=create` authorization request naming the auth server's
-  own client (the only request that renders the credential fields), fills display
-  name, username, email and password, and submits. The server treats an unknown
-  email as a **registration** — it stores the password as a _verified_ credential
-  and issues a code in the same POST — and a known email as a normal sign-in, so
-  the same call lands authenticated whether or not the account exists yet. That is
-  what makes the fixed accounts (`spec-user@spec.test`, `spec-admin@spec.test`)
-  idempotent: the first run registers them, every run after signs them in.
-
-Two things the app's surface cannot grant a fresh account are seeded with SQL
-through the `db` capability (`commands/seed.spec`), both idempotent:
-
-- **`seed_admin()`** flips `spec-admin@spec.test` to the `admin` role. In-app
-  registration only ever grants `user`, and `requireSubject` re-reads the row on
+- **`login(email, password)`** (`commands/login.spec`) gives the address on the first
+  step and the password on the second, for one of two fixed accounts
+  (`spec-user@spec.test`, `spec-admin@spec.test`).
+- **`seed_accounts()`** writes those two accounts with a password, because creating one
+  through the pages needs a code from an inbox. `login` calls it.
+- **`seed_admin()`** flips `spec-admin@spec.test` to the `admin` role. A new
+  account is always a `user`, and `requireSubject` re-reads the row on
   every request, so an already-signed-in browser becomes an admin on its next
   navigation.
 - **`seed_code_client()`** registers a relying party with a fixed client id whose

@@ -104,8 +104,9 @@ before deleting them. Each one becomes a `.spec` case or a test in r3-auth.
 
 **Email codes**
 
-- **No account enumeration.** A known address, an unknown one and a rate-limited one get the same
-  redirect to the same code screen, which says a code is on its way if the address can sign in.
+- **No account enumeration among code sign-ins.** A known address, an unknown one and a
+  rate-limited one get the same code screen. An address with a password is asked for it instead
+  (r3-auth ADR-005).
 - **An address that cannot be normalized** (lowercased, trimmed, valid) is refused before anything
   is sent.
 - **Budgets per address:** 3 codes per 15 minutes and 10 a day, counted on the address's code row
@@ -156,11 +157,11 @@ A subject is its verified email address. Every way in ends at that subject:
   email as verified. Otherwise it is refused, with a message to sign in by email code first.
 - **Passkey:** added only by a signed-in subject, as above.
 
-### Passwords are removed
+### Passwords stay optional
 
-Production has no password credentials, so nothing is lost. Passkeys and email codes replace them,
-and the form, reset flow and policy code leave the attack surface. The `credentials` table is
-dropped in a migration.
+Superseded on 2026-12-16: passwords stay, as an optional way in that a person creates after
+proving their address
+([r3-auth ADR-005](./r3-auth/ADR-005-one-sign-in-flow-with-optional-passwords.md)).
 
 ### auth-saas is removed
 
@@ -210,11 +211,10 @@ dropped in a migration.
 - [ ] Exit: the author signs in to every app with a passkey, on desktop and phone. This needs the
       deploy in Phase 5.
 
-### Phase 4 — linking rules and password removal
+### Phase 4 — linking rules
 
 - Enforce the one-account-per-verified-email rule on the GitHub path, with regression tests for a
   GitHub account whose email is unverified, and for one whose email belongs to another subject.
-- Remove password sign-in, registration and reset, and drop `credentials`.
 
 ### Phase 5 — security review and deploy
 
@@ -241,7 +241,6 @@ dropped in a migration.
 - Third-party sign-in is connected once, and every app gets it.
 - One small provider to own, instead of a 60k-line platform no traffic reaches. Running cost stays
   where it is today.
-- Removing passwords leaves no password hashes to protect.
 
 ### Negative
 

@@ -44,7 +44,7 @@ describe("GET /account/profile", () => {
 		);
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 	});
 
 	test("shows the signed-in subject's name, username and email", async () => {
@@ -259,7 +259,7 @@ describe("POST /account/profile/edit", () => {
 		});
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 
 		let subject = await app.models.subjects.find(fixtures.subjectId);
 		expect(subject?.display_name).toBe("Jane Doe");

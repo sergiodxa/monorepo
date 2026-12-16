@@ -32,7 +32,7 @@ import routes from "~/routes/web";
  */
 const METADATA: Issuer.Metadata = {
 	issuer: ISSUER,
-	authorization_endpoint: new URL(routes.authorize.index.href(), ORIGIN).href,
+	authorization_endpoint: new URL(routes.authorize.href(), ORIGIN).href,
 	token_endpoint: new URL(routes.oauth.token.href(), ORIGIN).href,
 	jwks_uri: new URL(routes.wellKnown.jwks.href(), ORIGIN).href,
 };

@@ -35,7 +35,8 @@ enum SESSION_KEYS {
 	EMAIL_CODE = "emailCode",
 	PASSKEY_REGISTRATION = "passkeyRegistration",
 	PASSKEY_AUTHENTICATION = "passkeyAuthentication",
-	PASSKEY_OFFER = "passkeyOffer",
+	PASSWORD_ADDRESS = "passwordAddress",
+	HELD_SIGN_IN = "heldSignIn",
 }
 
 /** Response modes an authorization request may ask its answer to be delivered in. */
@@ -165,11 +166,13 @@ export function getAuthz(): AuthzState | null {
 
 /**
  * Parks an authorization request for the login flow that is about to run. A sign-in still
- * held for the passkey offer is dropped, so it only ever answers the request it proved.
+ * held and an address at the password step are dropped, so each only ever belongs to the
+ * request, and the person, that started it.
  */
 export function setAuthz(authz: AuthzState): void {
 	readSession().set(SESSION_KEYS.AUTHZ, authz);
-	readSession().unset(SESSION_KEYS.PASSKEY_OFFER);
+	readSession().unset(SESSION_KEYS.HELD_SIGN_IN);
+	readSession().unset(SESSION_KEYS.PASSWORD_ADDRESS);
 }
 
 /** Clears the parked authorization request once it has been answered. */
@@ -210,6 +213,22 @@ export function setEmailCode(state: EmailCodeState): void {
 /** Forgets the email code this browser was waiting on, once it is spent or abandoned. */
 export function unsetEmailCode(): void {
 	readSession().unset(SESSION_KEYS.EMAIL_CODE);
+}
+
+/** The address this browser is giving a password for, or `null` when it is at another step. */
+export function getPasswordAddress(): string | null {
+	let value = readSession().get(SESSION_KEYS.PASSWORD_ADDRESS);
+	return typeof value === "string" ? value : null;
+}
+
+/** Moves this browser to the password step for an address. */
+export function setPasswordAddress(address: string): void {
+	readSession().set(SESSION_KEYS.PASSWORD_ADDRESS, address);
+}
+
+/** Leaves the password step, once the person starts over with another address. */
+export function unsetPasswordAddress(): void {
+	readSession().unset(SESSION_KEYS.PASSWORD_ADDRESS);
 }
 
 /** Which passkey ceremony a challenge was issued for; each keeps its own, so neither clobbers the other. */
@@ -255,34 +274,42 @@ export function takePasskeyChallenge(ceremony: PasskeyCeremony): PasskeyChalleng
 	return candidate as PasskeyChallengeState;
 }
 
+/** What a proved sign-in waits on: an answer to the passkey and password offer, or a new person's name. */
+export type HeldSignInStep = "offer" | "onboarding";
+
 /**
- * A sign-in proved by code or GitHub and held back to offer a passkey before the relying
- * party is answered. Only this browser's server-side session carries it, so the subject it
- * names is one this browser just proved.
+ * A sign-in already proved and held back for one more step before the relying party is
+ * answered. Only this browser's server-side session carries it, so the subject it names is
+ * one this browser just proved.
  */
-export interface PasskeyOfferState {
+export interface HeldSignInState {
 	subjectId: string;
 	issuedAt: number;
+	step: HeldSignInStep;
+	/** Whether this sign-in created the account, whose person is asked for a name last. */
+	created: boolean;
 }
 
-/** The sign-in this browser is being offered a passkey for, or `null` when there is none. */
-export function getPasskeyOffer(): PasskeyOfferState | null {
-	let value: unknown = readSession().get(SESSION_KEYS.PASSKEY_OFFER);
+/** The sign-in this browser is holding, or `null` when there is none. */
+export function getHeldSignInState(): HeldSignInState | null {
+	let value: unknown = readSession().get(SESSION_KEYS.HELD_SIGN_IN);
 	if (typeof value !== "object" || value === null) return null;
 
-	let candidate = value as Partial<PasskeyOfferState>;
+	let candidate = value as Partial<HeldSignInState>;
 	if (typeof candidate.subjectId !== "string" || typeof candidate.issuedAt !== "number") {
 		return null;
 	}
-	return candidate as PasskeyOfferState;
+	if (candidate.step !== "onboarding" && candidate.step !== "offer") return null;
+	if (typeof candidate.created !== "boolean") return null;
+	return candidate as HeldSignInState;
 }
 
-/** Holds a proved sign-in back while this browser is offered a passkey. */
-export function setPasskeyOffer(state: PasskeyOfferState): void {
-	readSession().set(SESSION_KEYS.PASSKEY_OFFER, state);
+/** Holds a proved sign-in back for a step, replacing the step it was held for before. */
+export function setHeldSignIn(state: HeldSignInState): void {
+	readSession().set(SESSION_KEYS.HELD_SIGN_IN, state);
 }
 
-/** Forgets the held sign-in, once the offer is answered either way. */
-export function unsetPasskeyOffer(): void {
-	readSession().unset(SESSION_KEYS.PASSKEY_OFFER);
+/** Forgets the held sign-in, once its step is answered. */
+export function unsetHeldSignIn(): void {
+	readSession().unset(SESSION_KEYS.HELD_SIGN_IN);
 }

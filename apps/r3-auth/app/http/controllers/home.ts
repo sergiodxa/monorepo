@@ -14,5 +14,5 @@ import routes from "~/routes/web";
 
 /** GET / — redirects to the authorization endpoint. */
 export default createAction(routes.home, () => {
-	return redirect(routes.authorize.index.href(), { status: redirect.Status.SeeOther });
+	return redirect(routes.authorize.href(), { status: redirect.Status.SeeOther });
 });

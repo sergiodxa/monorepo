@@ -53,7 +53,7 @@ beforeEach(async () => {
 
 describe("cross-origin protection", () => {
 	test("blocks a cross-origin POST to a browser form", async () => {
-		let response = await app.fetch(crossOriginPost(routes.authorize.action.href()));
+		let response = await app.fetch(crossOriginPost(routes.passwordSignIn.action.href()));
 
 		expect(response.status).toBe(403);
 	});
@@ -145,18 +145,18 @@ describe("rate limiting", () => {
 		fixtures = await seed(app);
 
 		await app.fetch(
-			new Request(`${ORIGIN}${routes.authorize.action.href()}`, {
+			new Request(`${ORIGIN}${routes.passwordSignIn.action.href()}`, {
 				method: "POST",
 				headers: { "content-type": "application/x-www-form-urlencoded" },
-				body: new URLSearchParams({ email: "a@b.co", password: "x", name: "a", username: "a" }),
+				body: new URLSearchParams({ email: "a@b.co", password: "x" }),
 			}),
 		);
 
 		let response = await app.fetch(
-			new Request(`${ORIGIN}${routes.authorize.action.href()}`, {
+			new Request(`${ORIGIN}${routes.passwordSignIn.action.href()}`, {
 				method: "POST",
 				headers: { "content-type": "application/x-www-form-urlencoded" },
-				body: new URLSearchParams({ email: "a@b.co", password: "x", name: "a", username: "a" }),
+				body: new URLSearchParams({ email: "a@b.co", password: "x" }),
 			}),
 		);
 
@@ -230,7 +230,7 @@ describe("the remaining routes", () => {
 		let response = await app.fetch(new Request(`${ORIGIN}/`, { redirect: "manual" }));
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 	});
 
 	test("an unknown path renders the localized 404 document", async () => {
@@ -257,7 +257,7 @@ describe("the remaining routes", () => {
 		await signIn(app, fixtures);
 
 		let response = await app.fetch(
-			new Request(`${ORIGIN}${routes.authorize.index.href()}`, { redirect: "manual" }),
+			new Request(`${ORIGIN}${routes.authorize.href()}`, { redirect: "manual" }),
 		);
 
 		expect(response.headers.get("location")).toBe(routes.account.sessions.index.href());

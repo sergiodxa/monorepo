@@ -66,11 +66,17 @@ export async function enrolThroughPage(
 }
 
 /**
- * Answers "Not now" when a sign-in paused on the passkey offer, so a test about the
- * sign-in itself reads the response the relying party gets. Any other response passes
- * through untouched.
+ * Passes the optional steps a proved sign-in can pause on, so a test about the sign-in
+ * itself reads the response the relying party gets: "Not now" to the offer, and a blank
+ * onboarding form for a new account. Any other response passes through untouched.
  */
-export async function skipPasskeyOffer(app: TestApp, response: Response): Promise<Response> {
-	if (response.headers.get("location") !== routes.passkeyOffer.index.href()) return response;
-	return await postForm(app, routes.passkeyOffer.action.href(), { intent: "skip" });
+export async function skipHeldSteps(app: TestApp, response: Response): Promise<Response> {
+	let next = response;
+	if (next.headers.get("location") === routes.passkeyOffer.index.href()) {
+		next = await postForm(app, routes.passkeyOffer.action.href(), { intent: "skip" });
+	}
+	if (next.headers.get("location") === routes.onboarding.index.href()) {
+		next = await postForm(app, routes.onboarding.action.href(), {});
+	}
+	return next;
 }

@@ -26,7 +26,7 @@ export default createAction(routes.auth.provider, async (ctx) => {
 
 	if (ctx.params.provider !== "github") {
 		ctx.log.note("auth.provider.unknown", { provider: ctx.params.provider });
-		return redirect(routes.authorize.index.href(), { status: redirect.Status.SeeOther });
+		return redirect(routes.authorize.href(), { status: redirect.Status.SeeOther });
 	}
 
 	ctx.log.set({ auth: { provider: "github" } });

@@ -134,7 +134,7 @@ function signOut(): Response {
 	unsetTokens();
 	destroySession();
 
-	return redirect(routes.authorize.index.href(), {
+	return redirect(routes.authorize.href(), {
 		status: redirect.Status.SeeOther,
 		headers: CLEAR_COOKIES,
 	});

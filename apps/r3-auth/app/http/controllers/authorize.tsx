@@ -1,7 +1,7 @@
 /**
  * The authorization endpoint. `GET` validates a request, enforces `prompt`, issues a
  * code straight away for somebody already signed in (SSO), and otherwise parks the
- * request in the session and renders the sign-in page. `POST` completes a sign-in.
+ * request in the session and renders the first step of the sign-in page.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,55 +9,30 @@
 
 import { randomToken } from "@sdxc/crypto";
 import { redirect } from "@sdxc/http/response";
-import { badRequest } from "@sdxc/http/response/json";
 import { addressKey } from "@sdxc/rate-limit";
 import { isFailure, unwrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
-import { createController } from "remix/router";
+import { createAction } from "remix/router";
 
 import type { AuthzState, ResponseMode } from "~/app/http/middleware/session";
 import type { AuthorizeQuery } from "~/app/http/validators/authorize";
 import type { AppContext } from "~/app/initializers/router";
+import type { OIDC } from "~/app/services/oidc-provider";
 
-import {
-	getAccessToken,
-	getAuthz,
-	setAuthz,
-	unsetAuthz,
-	unsetTokens,
-} from "~/app/http/middleware/session";
+import { getAccessToken, setAuthz, unsetTokens } from "~/app/http/middleware/session";
 import { authorizationResponse } from "~/app/http/responses/authorization-response";
 import { brokenLinkPage } from "~/app/http/responses/broken-link-page";
 import { signInPage } from "~/app/http/responses/sign-in-page";
-import { AuthorizeFormSchema, AuthorizeQuerySchema } from "~/app/http/validators/authorize";
+import { AuthorizeQuerySchema } from "~/app/http/validators/authorize";
 import { redirectUrisOf } from "~/app/models/clients";
 import { createOidcProvider } from "~/app/models/oidc-storage";
 import { getSubjectFromAccessToken } from "~/app/services/access-token-claims";
-import { sendVerificationEmail } from "~/app/services/email-verification";
 import { startGitHubLogin } from "~/app/services/github-login";
-import { OIDC } from "~/app/services/oidc-provider";
-import { passwordRefusalMessage } from "~/app/services/password-policy";
 import { spendRateLimit } from "~/app/services/rate-limit";
-import { notifyNewSignIn } from "~/app/services/sign-in-alert";
-import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
 import routes from "~/routes/web";
 
 /** PKCE challenge methods this server implements, as discovery advertises them. */
 const CODE_CHALLENGE_METHODS: readonly string[] = ["S256", "plain"];
-
-/**
- * Locale key per RFC 6749 error code a refused credential sign-in can carry. The
- * engine's own descriptions stay internal diagnostics and the stable `code` is what
- * crosses into the UI; any code beyond these three falls back to a generic message.
- */
-const SIGN_IN_ERROR_KEYS: Readonly<Record<string, string>> = {
-	missing_validation: "authorize.errors.missingValidation",
-	access_denied: "authorize.errors.accessDenied",
-	internal_server_error: "authorize.errors.serverError",
-};
-
-/** The message shown for any error code beyond the mapped ones. */
-const SIGN_IN_ERROR_FALLBACK_KEY = "authorize.forms.error";
 
 /**
  * The scope this server's own sign-in asks for. `offline_access` earns the refresh
@@ -65,15 +40,6 @@ const SIGN_IN_ERROR_FALLBACK_KEY = "authorize.forms.error";
  * first access token lasts.
  */
 const SELF_LOGIN_SCOPE = "openid offline_access";
-
-/**
- * Translates a refused sign-in into the sentence shown above the form.
- *
- * @param code - The `error` value the engine reported.
- */
-function signInErrorMessage(ctx: AppContext, code: string): string {
-	return ctx.intl.t(SIGN_IN_ERROR_KEYS[code] ?? SIGN_IN_ERROR_FALLBACK_KEY);
-}
 
 /**
  * The subject signed in to this server itself, read from the session's own access
@@ -136,7 +102,7 @@ async function selfRedirect(ctx: AppContext): Promise<Response> {
 
 	setAuthz({ clientId: client.id, state, redirectUri: client.redirect_uri });
 
-	let url = new URL(routes.authorize.index.href(), ctx.url.origin);
+	let url = new URL(routes.authorize.href(), ctx.url.origin);
 	url.searchParams.set("response_type", "code");
 	url.searchParams.set("client_id", client.id);
 	url.searchParams.set("redirect_uri", client.redirect_uri);
@@ -149,200 +115,117 @@ async function selfRedirect(ctx: AppContext): Promise<Response> {
 	return redirect(url.toString(), { status: redirect.Status.SeeOther });
 }
 
-export default createController(routes.authorize, {
-	actions: {
-		/**
-		 * GET /authorize — validates an authorization request and either answers it with
-		 * a code (SSO) or renders the sign-in page. Redirect URIs match the registration
-		 * exactly, and the IP budget is spent on the first request carrying parameters.
-		 */
-		index: async (ctx) => {
-			let subjectId = currentSubjectId();
-			if (subjectId) ctx.log.set({ subject: { id: subjectId } });
+/**
+ * GET /authorize — validates an authorization request and either answers it with
+ * a code (SSO) or renders the sign-in page. Redirect URIs match the registration
+ * exactly, and the IP budget is spent on the first request carrying parameters.
+ */
+export default createAction(routes.authorize, async (ctx) => {
+	let subjectId = currentSubjectId();
+	if (subjectId) ctx.log.set({ subject: { id: subjectId } });
 
-			let result = await validate(ctx.url.searchParams, AuthorizeQuerySchema);
+	let result = await validate(ctx.url.searchParams, AuthorizeQuerySchema);
 
-			if (isFailure(result)) {
-				if (subjectId) {
-					ctx.log.note("oidc.authorize.already_signed_in");
-					return redirect(routes.account.sessions.index.href(), {
-						status: redirect.Status.SeeOther,
-					});
-				}
-
-				return await selfRedirect(ctx);
-			}
-
-			let query = result.data;
-			ctx.log.set({ client: { id: query.client_id } });
-
-			let limited = await spendRateLimit(ctx.limiters.authorize, addressKey(ctx.ip));
-			if (limited) return limited;
-
-			let client = await ctx.models.clients.find(query.client_id);
-			if (!client) {
-				ctx.log.note("oidc.authorize.client_unknown");
-				return brokenLinkPage(ctx, { reason: "client", clientId: query.client_id });
-			}
-
-			if (!redirectUrisOf(client).includes(query.redirect_uri)) {
-				ctx.log.note("oidc.authorize.redirect_uri_mismatch");
-				return brokenLinkPage(ctx, {
-					reason: "redirect",
-					client,
-					redirectUri: query.redirect_uri,
-				});
-			}
-
-			if (query.scope.ignored.length > 0) {
-				ctx.log.note("oidc.authorize.scope_ignored", { ignored: query.scope.ignored.join(" ") });
-			}
-
-			let pkce = readPkce(query);
-			if (pkce === null) {
-				ctx.log.set({ oidc: { error: "invalid_request" } });
-				ctx.log.note("oidc.authorize.code_challenge_method_unsupported");
-				return await errorRedirect(
-					ctx,
-					query,
-					"invalid_request",
-					"Unsupported code_challenge_method",
-				);
-			}
-
-			if (query.prompt?.includes("none") && !subjectId) {
-				ctx.log.set({ oidc: { error: "login_required" } });
-				return await errorRedirect(ctx, query, "login_required", "User is not authenticated");
-			}
-
-			let forceLogin = query.prompt?.includes("login") ?? false;
-
-			if (subjectId && !forceLogin) {
-				let code = await createOidcProvider(ctx.models).generateAuthzCode({
-					subjectId,
-					clientId: client.id,
-					ip: ctx.ip?.toString() ?? null,
-					ua: ctx.request.headers.get("user-agent"),
-					redirectUri: query.redirect_uri,
-					state: query.state,
-					nonce: query.nonce,
-					scope: query.scope.granted,
-					responseMode: query.response_mode,
-					pkce,
-				});
-
-				if (code.status === "failure") {
-					ctx.log.set({ oidc: { error: code.error.code } });
-					ctx.log.warn("oidc.authorize.sso_code_failed");
-					return await errorRedirect(ctx, query, code.error.code, code.error.description);
-				}
-
-				ctx.log.note("oidc.authorize.sso_code_issued");
-
-				return await authorizationResponse(
-					ctx,
-					code.data.redirectUri,
-					code.data.params,
-					code.data.responseMode,
-				);
-			}
-
-			let authz: AuthzState = {
-				clientId: query.client_id,
-				state: query.state,
-				redirectUri: query.redirect_uri,
-				nonce: query.nonce,
-				scope: query.scope.granted,
-				responseMode: query.response_mode,
-				prompt: query.prompt,
-				codeChallenge: pkce?.challenge,
-				codeChallengeMethod: pkce?.method,
-			};
-
-			ctx.log.note("oidc.authorize.session_started");
-			setAuthz(authz);
-
-			if (query.provider === "github") {
-				ctx.log.set({ auth: { provider: "github" } });
-				ctx.log.note("auth.login_started");
-				return await startGitHubLogin(ctx);
-			}
-
-			return signInPage(ctx, client, authz);
-		},
-
-		/**
-		 * POST /authorize — signs a person in with email and password, then answers the
-		 * authorization request parked in their session. A refusal logs the error code
-		 * alone. This server's own client keeps its parked request for its callback.
-		 */
-		action: async (ctx) => {
-			let limited = await spendRateLimit(ctx.limiters.login, addressKey(ctx.ip));
-			if (limited) return limited;
-
-			let authz = getAuthz();
-			if (!authz) {
-				ctx.log.note("oidc.authorize.authz_missing");
-				return badRequest({ message: "Invalid request" });
-			}
-
-			ctx.log.set({ client: { id: authz.clientId } });
-
-			let result = await validate(ctx.formData, AuthorizeFormSchema);
-			if (isFailure(result)) {
-				ctx.log.note("oidc.authorize.form_invalid");
-				return badRequest({ message: "Invalid request" });
-			}
-
-			let login = await createOidcProvider(ctx.models).loginWithCredential({
-				email: result.data.email,
-				password: result.data.password,
-				name: result.data.name,
-				username: result.data.username,
-				clientId: authz.clientId,
-				ip: ctx.ip?.toString() ?? null,
-				ua: ctx.request.headers.get("user-agent"),
-				redirectUri: authz.redirectUri,
-				state: authz.state,
-				nonce: authz.nonce,
-				scope: authz.scope,
-				responseMode: authz.responseMode,
-				pkce: authz.codeChallenge
-					? { challenge: authz.codeChallenge, method: authz.codeChallengeMethod ?? "S256" }
-					: null,
+	if (isFailure(result)) {
+		if (subjectId) {
+			ctx.log.note("oidc.authorize.already_signed_in");
+			return redirect(routes.account.sessions.index.href(), {
+				status: redirect.Status.SeeOther,
 			});
+		}
 
-			if (login.status === "failure") {
-				ctx.log.set({ oidc: { error: login.error.code } });
-				ctx.log.note("auth.login_refused");
+		return await selfRedirect(ctx);
+	}
 
-				let client = await ctx.models.clients.find(authz.clientId);
-				if (!client) return badRequest({ message: "Invalid request" });
+	let query = result.data;
+	ctx.log.set({ client: { id: query.client_id } });
 
-				let message = signInErrorMessage(ctx, login.error.code);
-				if (login.error instanceof OIDC.PasswordRefusedError) {
-					ctx.log.set({ password: { refused: login.error.issue.reason } });
-					message = passwordRefusalMessage(ctx, login.error.issue);
-				}
+	let limited = await spendRateLimit(ctx.limiters.authorize, addressKey(ctx.ip));
+	if (limited) return limited;
 
-				return signInPage(ctx, client, authz, { error: message });
-			}
+	let client = await ctx.models.clients.find(query.client_id);
+	if (!client) {
+		ctx.log.note("oidc.authorize.client_unknown");
+		return brokenLinkPage(ctx, { reason: "client", clientId: query.client_id });
+	}
 
-			ctx.log.set({ subject: { id: login.data.subjectId } });
-			ctx.log.note("auth.login_completed");
+	if (!redirectUrisOf(client).includes(query.redirect_uri)) {
+		ctx.log.note("oidc.authorize.redirect_uri_mismatch");
+		return brokenLinkPage(ctx, {
+			reason: "redirect",
+			client,
+			redirectUri: query.redirect_uri,
+		});
+	}
 
-			await notifyNewSignIn(ctx, login.data.subjectId);
+	if (query.scope.ignored.length > 0) {
+		ctx.log.note("oidc.authorize.scope_ignored", { ignored: query.scope.ignored.join(" ") });
+	}
 
-			await sendVerificationEmail(ctx, login.data.subjectId);
+	let pkce = readPkce(query);
+	if (pkce === null) {
+		ctx.log.set({ oidc: { error: "invalid_request" } });
+		ctx.log.note("oidc.authorize.code_challenge_method_unsupported");
+		return await errorRedirect(ctx, query, "invalid_request", "Unsupported code_challenge_method");
+	}
 
-			if (authz.clientId !== AUTH_SERVER_CLIENT_ID) unsetAuthz();
+	if (query.prompt?.includes("none") && !subjectId) {
+		ctx.log.set({ oidc: { error: "login_required" } });
+		return await errorRedirect(ctx, query, "login_required", "User is not authenticated");
+	}
 
-			return await authorizationResponse(
-				ctx,
-				login.data.redirectUri,
-				login.data.params,
-				login.data.responseMode,
-			);
-		},
-	},
+	let forceLogin = query.prompt?.includes("login") ?? false;
+
+	if (subjectId && !forceLogin) {
+		let code = await createOidcProvider(ctx.models).generateAuthzCode({
+			subjectId,
+			clientId: client.id,
+			ip: ctx.ip?.toString() ?? null,
+			ua: ctx.request.headers.get("user-agent"),
+			redirectUri: query.redirect_uri,
+			state: query.state,
+			nonce: query.nonce,
+			scope: query.scope.granted,
+			responseMode: query.response_mode,
+			pkce,
+		});
+
+		if (code.status === "failure") {
+			ctx.log.set({ oidc: { error: code.error.code } });
+			ctx.log.warn("oidc.authorize.sso_code_failed");
+			return await errorRedirect(ctx, query, code.error.code, code.error.description);
+		}
+
+		ctx.log.note("oidc.authorize.sso_code_issued");
+
+		return await authorizationResponse(
+			ctx,
+			code.data.redirectUri,
+			code.data.params,
+			code.data.responseMode,
+		);
+	}
+
+	let authz: AuthzState = {
+		clientId: query.client_id,
+		state: query.state,
+		redirectUri: query.redirect_uri,
+		nonce: query.nonce,
+		scope: query.scope.granted,
+		responseMode: query.response_mode,
+		prompt: query.prompt,
+		codeChallenge: pkce?.challenge,
+		codeChallengeMethod: pkce?.method,
+	};
+
+	ctx.log.note("oidc.authorize.session_started");
+	setAuthz(authz);
+
+	if (query.provider === "github") {
+		ctx.log.set({ auth: { provider: "github" } });
+		ctx.log.note("auth.login_started");
+		return await startGitHubLogin(ctx);
+	}
+
+	return signInPage(ctx, client, authz);
 });

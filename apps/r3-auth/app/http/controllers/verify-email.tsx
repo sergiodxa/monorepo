@@ -60,7 +60,7 @@ function outcomePage(
 	if (outcome === "invalid") {
 		action = {
 			label: ctx.intl.t("verifyEmail.invalid.action"),
-			href: routes.authorize.index.href(),
+			href: routes.authorize.href(),
 		};
 	}
 

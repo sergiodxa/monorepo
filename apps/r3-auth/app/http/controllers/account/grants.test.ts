@@ -46,7 +46,7 @@ describe("GET /account/grants", () => {
 		);
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 	});
 
 	test("says so when nothing has been authorized", async () => {
@@ -159,6 +159,6 @@ describe("POST /account/grants intent=revoke", () => {
 		let response = await post({ intent: "revoke", clientId: fixtures.clientId });
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 	});
 });

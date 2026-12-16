@@ -148,7 +148,7 @@ describe("GET /oidc/logout", () => {
 		let response = await app.fetch(new Request(logoutUrl(), { redirect: "manual" }));
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(`${ORIGIN}${routes.authorize.index.href()}`);
+		expect(response.headers.get("location")).toBe(`${ORIGIN}${routes.authorize.href()}`);
 		expect(response.headers.get("clear-site-data")).toBe('"*"');
 		expect(await app.models.sessions.findByRefreshToken(tokens.refresh_token)).toBeNull();
 	});
@@ -264,7 +264,7 @@ describe("GET /oidc/logout", () => {
 		);
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(`${ORIGIN}${routes.authorize.index.href()}`);
+		expect(response.headers.get("location")).toBe(`${ORIGIN}${routes.authorize.href()}`);
 		expect(response.headers.get("location")).not.toContain("malicious.example.com");
 		expect(response.headers.get("clear-site-data")).toBe('"*"');
 		expect(await app.models.sessions.findByRefreshToken(tokens.refresh_token)).toBeNull();
@@ -284,7 +284,7 @@ describe("GET /oidc/logout", () => {
 		);
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(`${ORIGIN}${routes.authorize.index.href()}`);
+		expect(response.headers.get("location")).toBe(`${ORIGIN}${routes.authorize.href()}`);
 		expect(response.headers.get("location")).not.toContain("malicious.example.com");
 		expect(await app.models.sessions.findByRefreshToken(tokens.refresh_token)).toBeNull();
 	});
@@ -505,7 +505,7 @@ describe("POST /oidc/logout", () => {
 		);
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.authorize.index.href());
+		expect(response.headers.get("location")).toBe(routes.authorize.href());
 		expect(response.headers.get("clear-site-data")).toBe('"*"');
 		expect(await app.models.sessions.findByRefreshToken(tokens.refresh_token)).toBeNull();
 

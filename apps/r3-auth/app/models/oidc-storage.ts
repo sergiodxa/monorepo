@@ -216,24 +216,10 @@ export function createOidcRepository(models: AuthModels): OIDC.Repository {
 			unwrap(await models.sessions.touch(sessionId));
 		},
 
-		/** Resolves an email address to a subject, or `null` when nobody registered it. */
+		/** Resolves an email address, in any letter case, to a subject, or `null` when nobody has it. */
 		async findSubjectByEmail(email) {
-			let subject = await models.subjects.findByEmail(email);
+			let subject = await models.subjects.findByEmailIgnoringCase(email);
 			return subject ? toEngineSubject(subject) : null;
-		},
-
-		/** Registers a subject. The address is unverified until something proves it. */
-		async createSubject(data) {
-			let subject = unwrap(
-				await models.subjects.create({
-					email_address: data.emailAddress,
-					display_name: data.displayName,
-					username: data.username,
-					avatar: data.avatar,
-				}),
-			);
-
-			return toEngineSubject(subject);
 		},
 
 		/** Reads a subject's password credential, or `null` when they sign in another way. */
@@ -246,20 +232,6 @@ export function createOidcRepository(models: AuthModels): OIDC.Repository {
 				passwordHash: credential.password_hash,
 				verifiedAt: credential.verified_at === null ? null : new Date(credential.verified_at),
 			};
-		},
-
-		/**
-		 * Stores a password credential. The hash arrives already computed, and the
-		 * verification instant the engine decided on is written as epoch milliseconds.
-		 */
-		async createCredential(subjectId, passwordHash, verifiedAt) {
-			unwrap(
-				await models.credentials.create({
-					subject_id: subjectId,
-					password_hash: passwordHash,
-					verified_at: verifiedAt?.getTime() ?? null,
-				}),
-			);
 		},
 
 		/** Rewrites the password hash of a credential that already exists. */

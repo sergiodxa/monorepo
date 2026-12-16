@@ -1,9 +1,15 @@
-# The two pieces of state this suite cannot create through the app's own surface,
-# seeded with the `db` capability against the local Miniflare D1 file (DATABASE_URL).
-# Both are idempotent so the suite can run repeatedly against the same database.
+# The state this suite cannot create through the app's own surface, seeded with the `db` capability against the local Miniflare D1 file (DATABASE_URL).
+# Every one is idempotent so the suite can run repeatedly against the same database.
 
-# Promote the fixed admin account to the `admin` role. In-app registration only ever
-# grants `user`, and nothing in any flow sets `admin`, so the admin area needs one
+# The two accounts `login` signs in as, with a proved address and the password
+# "correct horse battery". An account already there keeps its row and its password.
+command seed_accounts() {
+	db.query "INSERT OR IGNORE INTO subjects (id, created_at, updated_at, email_verified_at, display_name, avatar, role, username, email_address) VALUES ('11111111-1111-4111-8111-111111111111', 1786300000000, 1786300000000, 1786300000000, 'Spec User', 'https://example.test/avatar.png', 'user', 'spec-user@spec.test', 'spec-user@spec.test'), ('22222222-2222-4222-8222-222222222222', 1786300000000, 1786300000000, 1786300000000, 'Spec Admin', 'https://example.test/avatar.png', 'user', 'spec-admin@spec.test', 'spec-admin@spec.test')"
+	db.query "INSERT OR IGNORE INTO credentials (id, created_at, updated_at, verified_at, subject_id, password_hash) SELECT id, created_at, updated_at, created_at, id, '$scrypt$ln=15,r=8,p=3$W1Ri5ihWVqnVDCrK3aRMYw$fS2fYpgxlKP4eolvJVB5tvbKl9wBIYqKiFxeaFadp8w' FROM subjects WHERE email_address IN ('spec-user@spec.test', 'spec-admin@spec.test')"
+}
+
+# Promote the fixed admin account to the `admin` role. A new account is always a
+# `user`, and nothing in any flow sets `admin`, so the admin area needs one
 # SQL flip. `requireSubject` re-reads the subject row on every request, so a browser
 # already signed in as this account becomes an admin on its next navigation — call
 # this in `given` after `login "spec-admin@spec.test" …`. The email is the literal
