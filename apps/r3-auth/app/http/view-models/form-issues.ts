@@ -10,6 +10,16 @@
 import type { Form } from "@sdxc/ui";
 import type { ValidationError } from "@sdxc/validate";
 
+import { ConstraintViolation } from "@sdxc/data-model";
+
+/**
+ * Whether a write was refused because another row already holds this value in `column`,
+ * which a form answers on the field; every other failure is a fault to report.
+ */
+export function isTaken(error: unknown, column: string): boolean {
+	return error instanceof ConstraintViolation && error.kind === "unique" && error.column === column;
+}
+
 /**
  * Keeps one issue per refused field, in the order the validator reported them, worded by
  * `messages`. A field missing from `messages` is one the form shows no error beside, so it

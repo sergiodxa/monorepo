@@ -496,6 +496,31 @@ describe("/admin/subjects/:subjectId/edit", () => {
 		);
 	});
 
+	test("POST reports a username somebody else already holds on its field", async () => {
+		await createOtherSubject();
+
+		let response = await post(
+			routes.admin.subjectEdit.action.href({ subjectId: fixtures.subjectId }),
+			{
+				displayName: "Typed Name",
+				username: "other1",
+				avatar: "https://example.com/jane.png",
+				role: "admin",
+			},
+		);
+		let html = await response.text();
+
+		expect(response.status).toBe(400);
+		expect(html).toContain("That username is already taken.");
+		expect(html).toMatch(/<input[^>]*aria-invalid="true"[^>]*name="username"/);
+		expect(html).toContain('value="Typed Name"');
+		expect(html).toContain('value="other1"');
+
+		let subject = await app.models.subjects.find(fixtures.subjectId);
+		expect(subject?.username).toBe("jane");
+		expect(subject?.display_name).toBe("Jane Doe");
+	});
+
 	test("POST keeps what was typed when refused", async () => {
 		let response = await post(
 			routes.admin.subjectEdit.action.href({ subjectId: fixtures.subjectId }),

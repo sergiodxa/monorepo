@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Form } from "@sdxc/ui";
 import type { ValidationError } from "@sdxc/validate";
 
 import { redirect } from "@sdxc/http/response";
@@ -20,7 +21,7 @@ import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateSubjectSchema } from "~/app/http/validators/admin";
 import { toChrome, toSubjectDetail } from "~/app/http/view-models/admin";
-import { explainIssues } from "~/app/http/view-models/form-issues";
+import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
 import { submittedText } from "~/app/http/view-models/submitted";
 import SubjectEditView from "~/resources/views/admin/subject-edit";
 import routes from "~/routes/web";
@@ -130,10 +131,9 @@ export default createController(routes.admin.subjectEdit, {
 				return defaultHandler(ctx);
 			}
 
-			let result = await validate(ctx.formData, UpdateSubjectSchema);
-			if (isFailure(result)) {
-				ctx.log.note("admin.subject.update_invalid");
-				return ctx.render(
+			/** Answers with the form as it was typed and what to fix. */
+			let refuse = (issues: Form.Issue[]) =>
+				ctx.render(
 					<SubjectEditView
 						assets={ctx.assets}
 						chrome={chrome(ctx, subject.display_name, subjectId)}
@@ -144,23 +144,34 @@ export default createController(routes.admin.subjectEdit, {
 							emailVerified: ctx.formData.has("emailVerified"),
 						}}
 						detailHref={routes.admin.subject.index.href({ subjectId })}
-						issues={explain(ctx, result.error.issues)}
+						issues={issues}
 					/>,
 					{ status: 400 },
 				);
+
+			let result = await validate(ctx.formData, UpdateSubjectSchema);
+			if (isFailure(result)) {
+				ctx.log.note("admin.subject.update_invalid");
+				return refuse(explain(ctx, result.error.issues));
 			}
 
 			let input = result.data;
 
-			unwrap(
-				await ctx.models.subjects.update(subjectId, {
-					display_name: input.displayName,
-					username: input.username,
-					avatar: input.avatar,
-					role: input.role,
-					email_verified_at: input.emailVerified ? (subject.email_verified_at ?? Date.now()) : null,
-				}),
-			);
+			let updated = await ctx.models.subjects.update(subjectId, {
+				display_name: input.displayName,
+				username: input.username,
+				avatar: input.avatar,
+				role: input.role,
+				email_verified_at: input.emailVerified ? (subject.email_verified_at ?? Date.now()) : null,
+			});
+
+			if (isFailure(updated) && isTaken(updated.error, "username")) {
+				ctx.log.note("admin.subject.username_taken");
+				return refuse([
+					{ message: ctx.intl.t("admin.subjects.form.errors.usernameTaken"), path: ["username"] },
+				]);
+			}
+			unwrap(updated);
 
 			ctx.log.note("admin.subject.updated", { role: input.role });
 

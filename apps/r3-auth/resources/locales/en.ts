@@ -546,6 +546,7 @@ export default {
 				errors: {
 					displayName: "Enter a display name.",
 					username: "Enter a username.",
+					usernameTaken: "That username is already taken.",
 					avatar: "Enter a full web address, like https://example.com/avatar.png.",
 				},
 			},
