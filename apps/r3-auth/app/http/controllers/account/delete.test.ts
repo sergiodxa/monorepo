@@ -179,7 +179,8 @@ describe("/account/delete", () => {
 			});
 
 			let after = await (await open(PAGE)).text();
-			expect(after).toContain("Canceled, ends on");
+			expect(after).toContain("Ends on ");
+			expect(after).toContain(en.deleteAccount.plans.ended);
 			expect(after).not.toContain(en.deleteAccount.plan.title);
 			expect(after).toContain(en.deleteAccount.submit);
 			expect((await subject())?.deletes_at).toBeNull();

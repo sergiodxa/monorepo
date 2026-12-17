@@ -1688,7 +1688,8 @@ export default {
 				year: "{$price} a year",
 			},
 			renews: "Renews on {$date}",
-			ends: "Canceled, ends on {$date}",
+			ends: "Ends on {$date}",
+			ended: "Canceled",
 			action: "Cancel plan",
 			failed: {
 				title: "We could not cancel your plan",

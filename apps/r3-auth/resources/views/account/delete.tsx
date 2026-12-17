@@ -11,7 +11,7 @@ import type { Handle } from "remix/component";
 import { CircleAlertIcon } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
 import { flexWrap, hstack } from "@sdxc/u/layout";
-import { Alert, Button, Confirm, Form, LinkButton, Logo } from "@sdxc/ui";
+import { Alert, Badge, Button, Confirm, Form, LinkButton, Logo } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
 import type { PlanRow } from "~/app/http/view-models/account-plan";
@@ -43,6 +43,8 @@ export namespace DeleteAccountView {
 		title: string;
 		items: PlanRow[];
 		cancel: string;
+		/** Marks a plan that no longer renews. */
+		ended: string;
 		confirm: { confirm: string; cancel: string };
 	}
 
@@ -60,7 +62,7 @@ export namespace DeleteAccountView {
 /** What the person pays for, each with the button that stops it from renewing. */
 function PaidPlans(handle: Handle<{ plans: DeleteAccountView.Plans }>) {
 	return () => {
-		let { title, items, cancel, confirm } = handle.props.plans;
+		let { title, items, cancel, ended, confirm } = handle.props.plans;
 
 		return (
 			<SettingsSection save="none">
@@ -76,7 +78,7 @@ function PaidPlans(handle: Handle<{ plans: DeleteAccountView.Plans }>) {
 									{plan.name}
 								</SettingsSection.Label>
 								<SettingsSection.Help>{plan.detail}</SettingsSection.Help>
-								{plan.renews && (
+								{plan.renews ? (
 									<SettingsSection.Control>
 										<Button
 											type="button"
@@ -103,6 +105,12 @@ function PaidPlans(handle: Handle<{ plans: DeleteAccountView.Plans }>) {
 												</Confirm.Footer>
 											</Confirm.Form>
 										</Confirm>
+									</SettingsSection.Control>
+								) : (
+									<SettingsSection.Control>
+										<Badge color="neutral" variant="secondary">
+											{ended}
+										</Badge>
 									</SettingsSection.Control>
 								)}
 							</SettingsSection.Row>

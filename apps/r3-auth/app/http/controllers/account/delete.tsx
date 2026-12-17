@@ -126,6 +126,7 @@ async function deletePage(
 					title: t("deleteAccount.plans.title"),
 					items: plans,
 					cancel: t("deleteAccount.plans.action"),
+					ended: t("deleteAccount.plans.ended"),
 					confirm: {
 						confirm: t("deleteAccount.plans.confirm.confirm"),
 						cancel: t("deleteAccount.plans.confirm.cancel"),
