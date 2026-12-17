@@ -2,7 +2,8 @@
 
 ## Status
 
-**Accepted** - 2026-12-17. The check is off in production until its Turnstile keys exist.
+**Accepted** - 2026-12-17. The site key is set; the check starts with the next deploy, which needs the
+secret.
 
 ## Background
 
@@ -29,6 +30,10 @@ whether the address has an account.
 `/health` warns, and the rate limits still apply. A token too long to be real is refused here, so nobody
 can cause an outage for themselves.
 
+**The widget is shared with Uptime, so a check counts only on the host it was passed on.** Cloudflare
+names that host in its answer, and any other host, or none, is refused. Cloudflare's test keys always
+name `example.com`, so they skip this.
+
 **Without keys there is no check, and production deploys without them.** The site key is a constant in
 `cloudflare.config.ts`; filling it in also declares the secret.
 
@@ -41,6 +46,7 @@ can cause an outage for themselves.
 - A Turnstile outage leaves these forms as protected as they were before it.
 - Someone who blocks Turnstile cannot get a code, and signs in with a passkey or GitHub.
 - People's browsers talk to Turnstile on these pages, which the privacy policy says while the check is on.
+- Changing the widget's secret means setting it on both workers.
 
 ## Alternatives Considered
 

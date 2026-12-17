@@ -21,11 +21,13 @@ import { postForm } from "~/app/test/passkeys";
 import { authorizeUrl, EMAIL, ORIGIN, PASSWORD, seed, signIn } from "~/app/test/seed";
 import {
 	GOOD_TOKEN,
+	OTHER_SITE_TOKEN,
 	SPENT_TOKEN,
 	TOKEN_FIELD,
 	turnstile,
 	turnstileRefusesSecret,
 	turnstileUnavailable,
+	UNPLACED_TOKEN,
 } from "~/app/test/turnstile";
 import en from "~/resources/locales/en";
 import routes from "~/routes/web";
@@ -135,6 +137,8 @@ describe.each(FORMS)("the $name form", ({ page, action, fields, passes }) => {
 		["no token", undefined, en.botCheck.errors.missing],
 		["a spent token", SPENT_TOKEN, en.botCheck.errors.refused],
 		["a made-up token", "made-up", en.botCheck.errors.refused],
+		["a token earned on another site", OTHER_SITE_TOKEN, en.botCheck.errors.refused],
+		["a token from no site in particular", UNPLACED_TOKEN, en.botCheck.errors.refused],
 		["a token longer than any real one", "x".repeat(2049), en.botCheck.errors.refused],
 	])("comes back with the address after %s, and mails nothing", async (_, token, message) => {
 		await open(page());
@@ -283,6 +287,16 @@ test("somebody signed in gets the link for their own address without a check", a
 
 	let other = await postForm(app, routes.password.forgot.action.href(), { email: NEW_ADDRESS });
 	expect(other.status).toBe(400);
+});
+
+test("Cloudflare's test keys work on any host", async () => {
+	app = await createTestApp({ botCheck: "1x0000000000000000000000000000000AA" });
+	fixtures = await seed(app);
+
+	let response = await giveAddress(NEW_ADDRESS, OTHER_SITE_TOKEN);
+
+	expect(response.status).toBe(303);
+	expect(app.mail.messages).toHaveLength(1);
 });
 
 test("without keys the forms have no widget and no check", async () => {

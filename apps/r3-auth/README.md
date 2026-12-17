@@ -698,28 +698,30 @@ Asking for another code needs no second check, since it goes to the address this
 passed one for and counts against that address's own limit. Passkey and GitHub sign-in have no check,
 and neither do the forms that write to an address the account already has.
 
-| When                                         | What happens                                                              |
-| -------------------------------------------- | ------------------------------------------------------------------------- |
-| The check is refused, expired or missing     | The form comes back with the address and a message, the same for everyone |
-| Turnstile does not answer, or a key is wrong | The form goes on and the log gets `bot_check.unavailable`                 |
-| Either key is unset                          | No widget and no check                                                    |
-| The browser runs no JavaScript               | The form cannot be sent; sign-in points to GitHub instead                 |
+| When                                                        | What happens                                                              |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------- |
+| The check is refused, expired, missing or from another site | The form comes back with the address and a message, the same for everyone |
+| Turnstile does not answer, or a key is wrong                | The form goes on and the log gets `bot_check.unavailable`                 |
+| Either key is unset                                         | No widget and no check                                                    |
+| The browser runs no JavaScript                              | The form cannot be sent; sign-in points to GitHub instead                 |
 
 The rate limits apply in every case. `/health` has a `turnstile` probe while the check is on, which
 warns when Turnstile does not answer or refuses the secret.
 
-Production has the check off, so its secret is not needed to deploy. To turn it on:
+The widget serves several sites, so a check counts only when Cloudflare says it was passed on the host
+the form was sent to. Cloudflare's test keys name no real host and skip that.
 
-1. In the Cloudflare dashboard, open **Turnstile** and choose **Add widget**. Use the **Managed** mode,
-   leave pre-clearance off, and allow the hostname `auth.sergiodxa.com` only.
+Production has the check on, and a deploy requires its secret. To set it up, or move to another widget:
+
+1. In the Cloudflare dashboard, open **Turnstile** and the widget. It uses the **Managed** mode with
+   pre-clearance off, and its hostnames include `auth.sergiodxa.com`.
 2. Set the secret key, typing it when the command asks:
 
    ```bash
    cf workers secrets update TURNSTILE_SECRET_KEY --worker auth --type secret_text
    ```
 
-3. Put the site key, which is public, in `TURNSTILE_SITE_KEY` at the top of `cloudflare.config.ts`. From
-   then on a deploy requires the secret.
+3. Put the site key, which is public, in `TURNSTILE_SITE_KEY` at the top of `cloudflare.config.ts`.
 4. Deploy, and check that `/health` shows `turnstile` passing. The privacy policy adds the paragraph in
    `resources/content/legal/bot-check.md` on its own.
 
@@ -762,8 +764,8 @@ is a constant in `app/emails/sender.ts` and delivery is the `EMAIL` binding, so 
 API key, host or `From` to configure per environment.
 
 `COOKIE_SESSION_SECRET`, `TWO_STEP_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and
-`UPTIME_CRON_API_KEY` are plain worker secrets, and so is `TURNSTILE_SECRET_KEY` once the
-[bot check](#bot-check) is on: `.dev.vars` locally,
+`UPTIME_CRON_API_KEY` are plain worker secrets, and so is `TURNSTILE_SECRET_KEY` for the
+[bot check](#bot-check): `.dev.vars` locally,
 `cf workers secrets update` in production. Each one is declared in `cloudflare.config.ts`
 with `bindings.secret()`, which is what gives it a type on `env`; `.dev.vars` only supplies
 values, and a key it holds that the config does not declare never reaches the worker.

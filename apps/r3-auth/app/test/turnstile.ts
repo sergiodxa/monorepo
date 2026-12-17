@@ -20,7 +20,13 @@ export const GOOD_TOKEN = "good-token";
 /** A token {@link turnstile} answers for as one used before. */
 export const SPENT_TOKEN = "spent-token";
 
-/** Answers as Cloudflare does: yes to {@link GOOD_TOKEN}, and why not to any other. */
+/** A token {@link turnstile} answers for as one earned on another site the widget serves. */
+export const OTHER_SITE_TOKEN = "other-site-token";
+
+/** A token {@link turnstile} answers for without saying where it was earned. */
+export const UNPLACED_TOKEN = "unplaced-token";
+
+/** Answers as Cloudflare does: yes to {@link GOOD_TOKEN} and the two tokens above, no to the rest. */
 export function turnstile(onVerify?: (form: FormData) => void) {
 	return http.post(SITEVERIFY_URL, async ({ request }) => {
 		let form = await request.formData();
@@ -29,6 +35,10 @@ export function turnstile(onVerify?: (form: FormData) => void) {
 		if (token === GOOD_TOKEN) {
 			return HttpResponse.json({ success: true, "error-codes": [], hostname: "auth.example.com" });
 		}
+		if (token === OTHER_SITE_TOKEN) {
+			return HttpResponse.json({ success: true, "error-codes": [], hostname: "app.example.com" });
+		}
+		if (token === UNPLACED_TOKEN) return HttpResponse.json({ success: true, "error-codes": [] });
 		let code = token === SPENT_TOKEN ? "timeout-or-duplicate" : "invalid-input-response";
 		return HttpResponse.json({ success: false, "error-codes": [code] });
 	});

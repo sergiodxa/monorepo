@@ -62,8 +62,9 @@ export interface TestAppOptions {
 	/**
 	 * Whether the Turnstile keys are set, which turns the bot check on. It is off by default, as
 	 * it is without keys; a test that turns it on answers for Cloudflare with `app/test/turnstile`.
+	 * A string turns it on with that secret key.
 	 */
-	botCheck?: boolean;
+	botCheck?: boolean | string;
 	/**
 	 * Transport every mailer in this instance delivers through. Defaults to a recording
 	 * one, so a test reads what the app actually sent; pass a transport that fails to
@@ -259,6 +260,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
 	for (let [name, value] of Object.entries(TURNSTILE_ENV)) {
 		bindings[name] = options.botCheck ? value : "";
 	}
+	if (typeof options.botCheck === "string") bindings.TURNSTILE_SECRET_KEY = options.botCheck;
 
 	let { db, models } = createTestModels();
 

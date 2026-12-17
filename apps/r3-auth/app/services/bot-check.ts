@@ -24,7 +24,8 @@ export type BotCheckRefusal = "missing" | "refused";
 
 /**
  * Checks the submitted form, spending its token. Call it once, after the address is known to be
- * valid and before anything looks the address up, so a refusal says nothing about it.
+ * valid and before anything looks the address up, so a refusal says nothing about it. The widget
+ * serves other sites too, so a check passed on one of them is refused here.
  *
  * @returns Why the form is refused, or `null` when it may go on.
  */
@@ -35,7 +36,7 @@ export async function checkForBot(ctx: AppContext): Promise<BotCheckRefusal | nu
 		return null;
 	}
 
-	let { service } = turnstile;
+	let { service, namesHost } = turnstile;
 	let token = ctx.formData.get(service.field);
 	if (typeof token !== "string" || token === "") {
 		ctx.log.note("bot_check.refused", { reason: "missing-token" });
@@ -47,7 +48,12 @@ export async function checkForBot(ctx: AppContext): Promise<BotCheckRefusal | nu
 	}
 
 	let verified = await service.verify(token, { remoteIp: ctx.ip?.toString() });
-	if (!isFailure(verified)) return null;
+	if (!isFailure(verified)) {
+		let { hostname } = verified.data;
+		if (!namesHost || hostname === ctx.url.hostname) return null;
+		ctx.log.note("bot_check.refused", { reason: "other-site", hostname });
+		return "refused";
+	}
 
 	let { code, providerCodes } = verified.error;
 	if (code === "unavailable") {
