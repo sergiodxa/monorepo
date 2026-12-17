@@ -11,10 +11,10 @@ import { bindings, defineConfig, triggers } from "cf/config";
 
 /**
  * The production site key of the Turnstile widget on the forms that mail a typed address. It is
- * public, and the widget serves several sites. While it is filled in, a deploy requires
- * `TURNSTILE_SECRET_KEY`; blank turns the check off and drops the secret.
+ * public. While it is filled in, a deploy requires the same widget's `TURNSTILE_SECRET_KEY`;
+ * blank turns the check off and drops the secret.
  */
-const TURNSTILE_SITE_KEY: string = "0x4AAAAAAEEjr9wWsaEftPqu";
+const TURNSTILE_SITE_KEY: string = "0x4AAAAAAG03c1y4P4qPyAiN";
 
 export default defineConfig(({ mode }) => ({
 	worker: {

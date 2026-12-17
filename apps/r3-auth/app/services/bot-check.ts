@@ -24,8 +24,8 @@ export type BotCheckRefusal = "missing" | "refused";
 
 /**
  * Checks the submitted form, spending its token. Call it once, after the address is known to be
- * valid and before anything looks the address up, so a refusal says nothing about it. The widget
- * serves other sites too, so a check passed on one of them is refused here.
+ * valid and before anything looks the address up, so a refusal says nothing about it. A widget
+ * can serve several sites, so a check passed on another one is refused here.
  *
  * @returns Why the form is refused, or `null` when it may go on.
  */

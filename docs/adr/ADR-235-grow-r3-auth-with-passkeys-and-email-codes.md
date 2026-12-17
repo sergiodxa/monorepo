@@ -197,7 +197,7 @@ proving their address
       neutral username, and the daily sweep of stale code rows.
 - [x] Turnstile on the email step, `/recover` and `/password/forgot`, off while its keys are unset
       (r3-auth ADR-027).
-- [ ] Add `auth.sergiodxa.com` to the Turnstile widget shared with Uptime, set its secret, and deploy,
+- [ ] Allow `auth.sergiodxa.com` on the Turnstile widget, set its secret, and deploy,
       as the app's README lays out under "Bot check". Blog comments open after this.
 - [ ] Exit: a new person signs up by code through the blog's sign-in, and the blog receives a valid
       `preferred_username`. This needs the deploy in Phase 5.

@@ -708,7 +708,7 @@ and neither do the forms that write to an address the account already has.
 The rate limits apply in every case. `/health` has a `turnstile` probe while the check is on, which
 warns when Turnstile does not answer or refuses the secret.
 
-The widget serves several sites, so a check counts only when Cloudflare says it was passed on the host
+A widget can serve several sites, so a check counts only when Cloudflare says it was passed on the host
 the form was sent to. Cloudflare's test keys name no real host and skip that.
 
 Production has the check on, and a deploy requires its secret. To set it up, or move to another widget:
