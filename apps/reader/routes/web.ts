@@ -229,6 +229,12 @@ export default route({
 	mcp: form("/mcp"),
 
 	/**
+	 * Where an AI tool holding only the address above learns which server signs a person in
+	 * for it and which permissions it may ask them for, at the path RFC 9728 derives from it.
+	 */
+	mcpMetadata: get("/.well-known/oauth-protected-resource/mcp"),
+
+	/**
 	 * The tokens a reader mints for an agent. They sit under the settings page that draws
 	 * them, and each acts on one row so a form submits one answer rather than the surface.
 	 */

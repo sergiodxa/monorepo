@@ -389,6 +389,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		routes.mcp.index,
 		lazy(() => import("~/app/http/controllers/mcp")),
 	);
+	router.map(
+		routes.mcpMetadata,
+		lazy(() => import("~/app/http/controllers/mcp-metadata")),
+	);
 	router.map(routes.mcp.action, {
 		middleware: [requireAgent, agentAccess, agentRateLimit(env)],
 		/**

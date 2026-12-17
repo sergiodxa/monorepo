@@ -33,6 +33,7 @@ import type { UserStore } from "~/app/models/user-store";
 import { FLAG_SET, flags } from "~/app/initializers/flags";
 import { UserDO } from "~/app/models/user-store";
 import { limitsOf } from "~/app/services/entitlement";
+import { openReaderStorage } from "~/app/test/reader-storage";
 import { PIN_LIMIT, TAG_LIMIT, TAGS_PER_ITEM } from "~/database/schema";
 
 /**
@@ -126,6 +127,7 @@ async function createReader(
 	subject = `sub-${generateUUID()}`,
 ): Promise<{ state: DurableObjectStateMock; user: UserDO }> {
 	let state = createDurableObjectState({ name: subject });
+	await openReaderStorage(state);
 	let user = new UserDO(state, env);
 	await state.blockConcurrencyWhile(async () => undefined);
 

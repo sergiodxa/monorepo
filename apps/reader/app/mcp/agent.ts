@@ -1,7 +1,7 @@
 /**
- * The credential every agent request is answered under: it reads the presented token, asks
- * the reader's own object what that token may do right now, and publishes the answer for
- * the tools and resources below it.
+ * The credential every agent request is answered under, which is a token the reader minted in
+ * their settings or an access token the identity provider issued a tool they connected. The
+ * reader's own object says what either may do right now, and the answer is published from here.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,27 +10,32 @@
 import type { AnyRequestContext } from "@sdxc/mcp/server";
 import type { Middleware, RequestContext } from "remix/router";
 
+import { AuthError, AuthErrorCode } from "@sdxc/auth/auth-error";
 import { guard, requireToolAbility } from "@sdxc/authz/mcp";
 import { access } from "@sdxc/authz/middleware/router";
+import { isFailure, wrap } from "@sdxc/result";
 import { getContext } from "remix/middleware/async-context";
 import { createContextKey } from "remix/router";
 
 import type { UserStore } from "~/app/models/user-store";
 import type { Tier } from "~/app/services/entitlement";
-import type { AgentScope } from "~/database/schema";
 
-import { readAgentToken } from "~/app/mcp/token";
+import { readAgentToken, TOKEN_PREFIX } from "~/app/mcp/token";
 import { userStore } from "~/app/models/user-store";
 import abilities from "~/app/policies/abilities";
+import { permissionCeiling, permissionsIn } from "~/app/policies/permissions";
 import policy, { agentRole } from "~/app/policies/policy";
+import { agentResource } from "~/app/services/agent-resource";
 import routes from "~/routes/web";
 
 /** Who the request is for, what it may do, and what the account is entitled to. */
 export interface AgentIdentity {
 	/** The reader's OIDC subject, which named the object this request was answered from. */
 	subject: string;
-	tokenId: string;
-	scope: AgentScope;
+	/** What the burst budget counts against: one minted token, or one tool one reader connected. */
+	credential: string;
+	/** The ceiling roles the credential amounts to; none of them refuses everything. */
+	within: string[];
 	/** The tier the reader's row leases right now, as their object read it for this call. */
 	tier: Tier;
 }
@@ -44,8 +49,17 @@ export const Agent = createContextKey<AgentIdentity>();
 /** One ability over the reader's library, which is all an agent's tools and resources exercise. */
 type LibraryAbility = (typeof abilities.library)[keyof typeof abilities.library];
 
-/** The scheme a refusal names, so a client that tried OAuth gets something it can report. */
+/** Why the reader's own object refused a credential, whichever of the two kinds it was. */
+type Refused = Extract<
+	UserStore.AgentAuthorization | UserStore.ToolAuthorization,
+	{ ok: false }
+>["reason"];
+
+/** The scheme a refused minted token names, whose holder mints another rather than signing in. */
 const CHALLENGE = "Bearer";
+
+/** Seconds a tool waits before retrying a token nothing could be checked against. */
+const KEYS_RETRY_AFTER = "30";
 
 /** How a bearer credential arrives, with the scheme matched however it was capitalized. */
 const BEARER = /^Bearer\s+(.+)$/i;
@@ -69,12 +83,12 @@ export function agentOf(ctx: AnyRequestContext | RequestContext): AgentIdentity 
 
 /**
  * Binds the reader's policy for the verified agent: the tier their object leased as the
- * role and the token's scope as the ceiling, so a token never acts past its scope nor past
- * its holder. The library claims load before any tool runs, which is what `available` reads.
+ * role and what the credential carries as the ceiling, so a token never acts past what it
+ * was given nor past its holder. The library claims load before any tool runs, which is what `available` reads.
  */
 export const agentAccess: Middleware = access(policy, {
 	roles: (ctx) => [agentOf(ctx).tier],
-	within: (ctx) => [agentRole(agentOf(ctx).scope)],
+	within: (ctx) => agentOf(ctx).within,
 	load: [abilities.library],
 });
 
@@ -145,10 +159,7 @@ function presented(ctx: RequestContext): string | null {
  * @param ctx - The request being refused, read for its dictionary.
  * @param reason - What the object said.
  */
-function refusal(
-	ctx: RequestContext,
-	reason: Extract<UserStore.AgentAuthorization, { ok: false }>["reason"],
-): Response {
+function refusal(ctx: RequestContext, reason: Refused): Response {
 	if (reason === "tier") {
 		return refuse(
 			403,
@@ -161,26 +172,30 @@ function refusal(
 		return refuse(429, "quota_exhausted", ctx.intl.t("agent.refused.budget"));
 	}
 
+	if (reason === "unknown-reader") {
+		return refuse(
+			403,
+			"no_account",
+			ctx.intl.t("agent.refused.unknown-reader", {
+				url: new URL(routes.home.href(), ctx.url).href,
+			}),
+		);
+	}
+
 	return refuse(401, "invalid_token", ctx.intl.t(`agent.refused.${reason}`), {
 		"WWW-Authenticate": CHALLENGE,
 	});
 }
 
 /**
- * Authenticates one agent request and publishes what it may do. The token names itself,
- * so the subject comes out of a signature verify rather than out of a table: a value this
- * deployment did not sign is refused before any object is woken.
+ * Who a token the reader minted acts as. The token names itself, so the subject comes out of a
+ * signature verify: a value this deployment did not sign is refused before any object is woken.
+ *
+ * @param ctx - The request, read for its dictionary and its log.
+ * @param raw - The token as it was presented.
+ * @returns The agent, or the response refusing it.
  */
-export let requireAgent: Middleware = async (ctx, next) => {
-	let raw = presented(ctx);
-
-	if (raw === null) {
-		ctx.log.warn("mcp.refused", { reason: "no-token" });
-		return refuse(401, "invalid_request", ctx.intl.t("agent.refused.missing"), {
-			"WWW-Authenticate": CHALLENGE,
-		});
-	}
-
+async function mintedAgent(ctx: RequestContext, raw: string): Promise<AgentIdentity | Response> {
 	let credential = await readAgentToken(raw);
 
 	if (credential === null) {
@@ -190,27 +205,93 @@ export let requireAgent: Middleware = async (ctx, next) => {
 		});
 	}
 
-	let allowed: UserStore.AgentAuthorization = await userStore(credential.subject).authorizeAgent(
-		credential.tokenId,
-	);
+	let { subject, tokenId } = credential;
+	let allowed: UserStore.AgentAuthorization = await userStore(subject).authorizeAgent(tokenId);
 
 	if (!allowed.ok) {
 		ctx.log.warn("mcp.refused", { reason: allowed.reason });
 		return refusal(ctx, allowed.reason);
 	}
 
-	ctx.set(Agent, {
-		subject: credential.subject,
-		tokenId: credential.tokenId,
-		scope: allowed.scope,
-		tier: allowed.tier,
+	let { scope, tier } = allowed;
+	ctx.log.note("mcp.authorized", { tokenId, scope, tier });
+
+	return { subject, credential: tokenId, within: [agentRole(scope)], tier };
+}
+
+/**
+ * Who a tool signed in through the identity provider acts as: the person who connected it,
+ * capped by the permissions they agreed to. Their object answers last, so a token nobody here
+ * signed, or one for another app, reaches no reader's data.
+ *
+ * @param ctx - The request, read for its origin, its dictionary and its log.
+ * @param raw - The access token as it was presented.
+ * @returns The agent, or the response refusing it.
+ */
+async function connectedAgent(ctx: RequestContext, raw: string): Promise<AgentIdentity | Response> {
+	let server = agentResource(ctx.url.origin);
+	let verified = await wrap(() => server.verifyAccessToken(raw));
+
+	/** Keys nobody could read leave the token undecided, so the tool retries with the same one. */
+	if (isFailure(verified) && !AuthError.is(verified.error, AuthErrorCode.InvalidToken)) {
+		ctx.log.warn("mcp.refused", { reason: "keys-unavailable" });
+		return refuse(503, "temporarily_unavailable", ctx.intl.t("agent.refused.unavailable"), {
+			"Retry-After": KEYS_RETRY_AFTER,
+		});
+	}
+
+	let token = isFailure(verified) ? null : verified.data;
+
+	if (!token?.subject || !token.clientId) {
+		ctx.log.warn("mcp.refused", { reason: "bad-access-token" });
+		return refuse(401, "invalid_token", ctx.intl.t("agent.refused.access"), {
+			"WWW-Authenticate": server.challenge({ error: "invalid_token" }),
+		});
+	}
+
+	let { clientId, scopes, subject } = token;
+	let allowed: UserStore.ToolAuthorization = await userStore(subject).authorizeTool(clientId);
+
+	if (!allowed.ok) {
+		ctx.log.warn("mcp.refused", { reason: allowed.reason, client: clientId });
+		return refusal(ctx, allowed.reason);
+	}
+
+	let { tier } = allowed;
+	ctx.log.note("mcp.authorized", {
+		client: clientId,
+		permissions: permissionsIn(scopes).join(" "),
+		tier,
 	});
 
-	ctx.log.note("mcp.authorized", {
-		tokenId: credential.tokenId,
-		scope: allowed.scope,
-		tier: allowed.tier,
-	});
+	return {
+		subject,
+		credential: `${subject}:${clientId}`,
+		within: permissionCeiling(scopes),
+		tier,
+	};
+}
+
+/**
+ * Authenticates one agent request and publishes what it may do. A request presenting nothing
+ * is answered with the challenge an AI tool follows to find where a person signs in.
+ */
+export let requireAgent: Middleware = async (ctx, next) => {
+	let raw = presented(ctx);
+
+	if (raw === null) {
+		ctx.log.warn("mcp.refused", { reason: "no-token" });
+		return refuse(401, "invalid_request", ctx.intl.t("agent.refused.missing"), {
+			"WWW-Authenticate": agentResource(ctx.url.origin).challenge(),
+		});
+	}
+
+	let agent = raw.startsWith(TOKEN_PREFIX)
+		? await mintedAgent(ctx, raw)
+		: await connectedAgent(ctx, raw);
+	if (agent instanceof Response) return agent;
+
+	ctx.set(Agent, agent);
 
 	return await next();
 };

@@ -35,6 +35,7 @@ import type { Tier } from "~/app/services/entitlement";
 import { FLAG_SET, flags } from "~/app/initializers/flags";
 import { UserDO } from "~/app/models/user-store";
 import { limitsOf } from "~/app/services/entitlement";
+import { openReaderStorage } from "~/app/test/reader-storage";
 import { SAVED_SEARCH_LIMIT } from "~/database/schema";
 
 /** The bindings the modules under test read off `cloudflare:workers`. */
@@ -118,6 +119,7 @@ async function createReader(
 	tier: Tier = "paid",
 ): Promise<{ state: DurableObjectStateMock; user: UserDO }> {
 	let state = createDurableObjectState({ name: `sub-${generateUUID()}` });
+	await openReaderStorage(state);
 	let user = new UserDO(state, env);
 	await state.blockConcurrencyWhile(async () => undefined);
 

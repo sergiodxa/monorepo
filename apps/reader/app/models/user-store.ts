@@ -96,7 +96,7 @@ import {
 	SWEEP_INTERVAL_MS,
 } from "~/app/services/schedule";
 import { foldTagName } from "~/app/services/tag-name";
-import { runMigrations } from "~/database/migrations";
+import { READER_JOURNAL, runMigrations } from "~/database/migrations";
 import {
 	AGENT_DAILY_CALLS,
 	AGENT_SCOPES,
@@ -325,9 +325,10 @@ export namespace UserStore {
 				/**
 				 * `stale` for a snapshot read before the stored one, so the later read wins
 				 * whichever write arrives second; `granted` for a tier a person put there,
-				 * which the platform is not allowed to lower.
+				 * which the platform is not allowed to lower; `unknown-reader` for somebody who
+				 * never signed in, for whom nothing is stored.
 				 */
-				reason: "stale" | "granted";
+				reason: "stale" | "granted" | "unknown-reader";
 				tier: Tier;
 				graceUntil: number | null;
 		  };
@@ -1089,6 +1090,18 @@ export namespace UserStore {
 				 */
 				reason: "unknown-token" | "revoked" | "expired" | "tier" | "budget";
 		  };
+
+	/** What a tool connected through the identity provider may do right now, or why it may not. */
+	export type ToolAuthorization =
+		| { ok: true; tier: Tier }
+		| {
+				ok: false;
+				/**
+				 * `unknown-reader` for a person who never signed in here, for whom nothing is stored;
+				 * `tier` and `budget` as a token is refused for them.
+				 */
+				reason: "unknown-reader" | "tier" | "budget";
+		  };
 }
 
 /**
@@ -1100,6 +1113,9 @@ export class UserDO extends DurableObject<Cloudflare.Env> {
 	/** The reader's own SQLite, built once because the storage handle outlives every call. */
 	#db: Database;
 
+	/** What the schema is built through, kept for the sign-in that opens an empty object. */
+	#adapter: ReturnType<typeof createSQLStorageDatabaseAdapter>;
+
 	/**
 	 * The models over that database, bound once for the same reason. Unbatched writes rely
 	 * on the object coalescing every write of one turn into one commit, so a step that must
@@ -1108,7 +1124,9 @@ export class UserDO extends DurableObject<Cloudflare.Env> {
 	#models: UserModels;
 
 	/**
-	 * Opens the reader's database and applies whatever schema has not run yet.
+	 * Opens the reader's database and applies whatever schema has not run yet. An object no
+	 * sign-in has opened stays empty, so asking about somebody who is no reader, or who deleted
+	 * their account, stores nothing: {@link ensureUser} is what makes the tables.
 	 *
 	 * @param ctx - The object's storage, alarms and concurrency gate.
 	 * @param env - The Worker's bindings.
@@ -1117,6 +1135,7 @@ export class UserDO extends DurableObject<Cloudflare.Env> {
 		super(ctx, env);
 
 		let adapter = createSQLStorageDatabaseAdapter(ctx.storage.sql);
+		this.#adapter = adapter;
 
 		/**
 		 * Auto-managed timestamps read this clock, which answers epoch milliseconds so a
@@ -1130,15 +1149,40 @@ export class UserDO extends DurableObject<Cloudflare.Env> {
 		 * A constructor cannot await, and the runtime holds every request behind this, so
 		 * each method below reads a schema that already exists.
 		 */
-		void ctx.blockConcurrencyWhile(() => runMigrations(adapter));
+		if (this.#opened()) void ctx.blockConcurrencyWhile(() => runMigrations(adapter));
 	}
 
 	/**
-	 * Answers once the object is constructed and its SQLite answers a query, so a health
+	 * Answers once the object's schema is built and its SQLite answers a query, so a health
 	 * probe proves the class, its migrations and its storage without touching a reader's rows.
 	 */
-	ping(): void {
+	async ping(): Promise<void> {
+		await this.#open();
 		this.ctx.storage.sql.exec("SELECT 1");
+	}
+
+	/**
+	 * Whether this is somebody who has signed in to the reader, read without storing anything.
+	 * A caller holding only a subject from somewhere else asks this before acting on it.
+	 */
+	async hasReader(): Promise<boolean> {
+		return (await this.getSettings()) !== null;
+	}
+
+	/** Whether the schema is here, which a sign-in builds and an erasure takes away. */
+	#opened(): boolean {
+		let found = this.ctx.storage.sql.exec(
+			"SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+			READER_JOURNAL,
+		);
+
+		return found.toArray().length > 0;
+	}
+
+	/** Builds the schema where there is none, holding every other request until it exists. */
+	async #open(): Promise<void> {
+		if (this.#opened()) return;
+		await this.ctx.blockConcurrencyWhile(() => runMigrations(this.#adapter));
 	}
 
 	/**
@@ -1147,6 +1191,8 @@ export class UserDO extends DurableObject<Cloudflare.Env> {
 	 * there is no user table and no sign-up step, so a first login is what creates a
 	 */
 	async ensureUser(subject: string, email?: string | null): Promise<UserStore.Settings> {
+		await this.#open();
+
 		let row = await this.#settingsRow(subject);
 
 		/**
@@ -1169,6 +1215,8 @@ export class UserDO extends DurableObject<Cloudflare.Env> {
 
 	/** The reader's preferences, or `null` for an object no sign-in has reached yet. */
 	async getSettings(): Promise<UserStore.Settings | null> {
+		if (!this.#opened()) return null;
+
 		let row = await this.#models.settings.current();
 		return row === null ? null : toSettings(row);
 	}
@@ -1200,6 +1248,10 @@ export class UserDO extends DurableObject<Cloudflare.Env> {
 	 * @example let applied = await userStore(subject).setTier({ entitled, cancelled, readAt, source });
 	 */
 	async setTier(snapshot: UserStore.TierSnapshot): Promise<UserStore.TierResult> {
+		if (!this.#opened()) {
+			return { ok: false, reason: "unknown-reader", tier: DEFAULT_TIER, graceUntil: null };
+		}
+
 		let row = await this.#settingsRow();
 		let current = storedTier(row);
 		let source = storedTierSource(row);
@@ -2812,6 +2864,7 @@ export class UserDO extends DurableObject<Cloudflare.Env> {
 	 * Idempotent, so a mailbox provider repeating its one-click request changes nothing more.
 	 */
 	async stopEmail(): Promise<void> {
+		if (!this.#opened()) return;
 		await this.#models.settings.write({ notify_email: false });
 	}
 
@@ -3098,6 +3151,8 @@ export class UserDO extends DurableObject<Cloudflare.Env> {
 	 * @example let allowed = await userStore(subject).authorizeAgent(tokenId);
 	 */
 	async authorizeAgent(tokenId: string): Promise<UserStore.AgentAuthorization> {
+		if (!this.#opened()) return { ok: false, reason: "unknown-token" };
+
 		let row = await this.#models.agentTokens.find(tokenId);
 		if (row === null) return { ok: false, reason: "unknown-token" };
 		if (row.revoked_at !== null) return { ok: false, reason: "revoked" };
@@ -3120,20 +3175,43 @@ export class UserDO extends DurableObject<Cloudflare.Env> {
 	}
 
 	/**
-	 * Whether one token still has calls left today, spending one of them.
+	 * What an AI tool the reader connected through the identity provider may do right now. The
+	 * token it presented says which permissions the person agreed to; this says whether they are
+	 * a reader at all, what their plan answers, and whether the tool has calls left today.
+	 *
+	 * @param clientId - The tool, as its access token names it, which the day's calls count against.
+	 * @example let allowed = await userStore(token.subject).authorizeTool(token.clientId);
+	 */
+	async authorizeTool(clientId: string): Promise<UserStore.ToolAuthorization> {
+		let row = this.#opened() ? await this.#models.settings.current() : null;
+		if (row === null) return { ok: false, reason: "unknown-reader" };
+
+		let tier = leasedTier(row, Date.now());
+		let agent = await agentClaimsFor({ tier, subject: this.#subject() });
+		if (!agent.connect) return { ok: false, reason: "tier" };
+
+		if (!(await this.#withinDailyBudget(`client:${clientId}`))) {
+			return { ok: false, reason: "budget" };
+		}
+
+		return { ok: true, tier };
+	}
+
+	/**
+	 * Whether one credential still has calls left today, spending one of them.
 	 *
 	 * A limiter that cannot answer lets the request through: a counter being down should
 	 * not sign every agent out.
 	 *
-	 * @param tokenId - The token whose budget is being spent.
+	 * @param credential - The token or the connected tool whose budget is being spent.
 	 */
-	async #withinDailyBudget(tokenId: string): Promise<boolean> {
+	async #withinDailyBudget(credential: string): Promise<boolean> {
 		let limiter = new DataTableAdapter(this.#db, {
 			limit: AGENT_DAILY_CALLS,
 			window: AGENT_BUDGET_WINDOW,
 		});
 
-		let decision = await limiter.consume(`agent:${tokenId}`);
+		let decision = await limiter.consume(`agent:${credential}`);
 		if (isFailure(decision)) return true;
 
 		return decision.data.allowed;
@@ -3145,6 +3223,8 @@ export class UserDO extends DurableObject<Cloudflare.Env> {
 	 * so leftovers, a scheduled check and the retention sweep each have one due time wit
 	 */
 	override async alarm(): Promise<void> {
+		if (!this.#opened()) return;
+
 		let now = Date.now();
 		let row = await this.#settingsRow();
 

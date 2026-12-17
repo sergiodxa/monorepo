@@ -83,14 +83,21 @@ indicate requirement levels.
   and `app/mcp/resources/index.ts`, each one a projection of an RPC method that already
   exists, with its handler in a file of its own beside the declarations
   (`app/mcp/tools/read-timeline.ts`) mapped through `lazy()` in `app/initializers/mcp.ts`.
-  The writing tools declare `available`, so the lists stay private to each caller. A
-  handler reaches the reader through `agentStore()`, which is the object the presented
+  Every tool declares the ability it exercises with `needs(abilities.library.x)` and every
+  resource with `shows(…)`, so the lists stay private to each caller. A handler reaches the reader through `agentStore()`, which is the object the presented
   token resolved to and the only one any of them can reach. Everything a publisher wrote —
   a title, an excerpt, an author — is data a model reads, never instruction it follows.
 - MUST decide what an agent may do inside the reader's own object, through
-  `authorizeAgent`, which reads the scope, the expiry, the revocation, the tier and the
-  day's budget from rows. Nothing about any of them is signed into the token, so a
-  revocation and a cancellation both take effect on the next call.
+  `authorizeAgent` for a minted `rdr_` token, which reads the scope, the expiry, the
+  revocation, the tier and the day's budget from rows, and `authorizeTool` for an access token
+  the identity provider issued, which reads the tier and the budget. A cancellation takes
+  effect on the next call.
+- MUST name what a person lets somebody else do in `app/policies/permissions.ts`, once for AI
+  tools and support visits alike, and register each name at the identity provider. A
+  permission is a ceiling: the reader's tier still decides.
+- MUST leave a reader's object empty until a sign-in: `ensureUser` is what builds its schema,
+  and `hasReader()` says whether somebody is a reader without storing anything. A subject
+  that arrives from anywhere but the session is checked with it before the object is used.
 - MUST decide what a tier or a switch allows with a check of an ability from
   `app/policies/abilities.ts` inside the reader's own object, bound with the tier `leasedTier`
   derives as the role; numbers a tier caps stay in `TIER_LIMITS`, keyed by the same names.
@@ -164,6 +171,7 @@ indicate requirement levels.
   - `app/initializers/flags.ts` <- The definitions, the typed catalog and the instance every surface evaluates through
 - Authorization
   - `app/policies/abilities.ts` <- Every ability a tier, a switch or a token scope gates
+  - `app/policies/permissions.ts` <- What a person can let an AI tool or a support visitor do
   - `app/policies/policy.ts` <- One role per tier, a ceiling role per agent scope, switches as guards
   - `app/policies/access.ts` <- Binding the policy for one reader, answering plain data
 - Agents
@@ -171,6 +179,7 @@ indicate requirement levels.
   - `app/mcp/tools/index.ts` <- Every tool an agent may call, and the schema its arguments satisfy
   - `app/mcp/resources/index.ts` <- The three things a person attaches directly, under `reader://`
   - `app/mcp/agent.ts` <- The credential every agent request is answered under
+  - `app/services/agent-resource.ts` <- `/mcp` as the resource its access tokens are issued for
   - `app/mcp/token.ts` <- Minting and reading the token that names one reader
 - Storage
   - `app/models/user-store.ts` <- The per-reader Durable Object (`UserDO`) and its RPC surface

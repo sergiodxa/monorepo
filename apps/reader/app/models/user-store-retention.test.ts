@@ -36,6 +36,7 @@ import { logger } from "~/app/initializers/logger";
 import { FeedDO } from "~/app/models/feed-store";
 import { UserDO } from "~/app/models/user-store";
 import { TIERS } from "~/app/services/entitlement";
+import { openReaderStorage } from "~/app/test/reader-storage";
 import catalogSql from "~/database/catalog-migrations/0001-feeds.sql?raw";
 import { TIER_BUDGETS, TIER_SAVED_LIMITS } from "~/database/schema";
 
@@ -227,6 +228,7 @@ async function createReader(
 	subject = SUBJECT,
 ): Promise<{ state: DurableObjectStateMock; user: UserDO }> {
 	let state = createDurableObjectState({ name: subject });
+	await openReaderStorage(state);
 	let user = new UserDO(state, env);
 	await state.blockConcurrencyWhile(async () => undefined);
 	await user.ensureUser(subject);

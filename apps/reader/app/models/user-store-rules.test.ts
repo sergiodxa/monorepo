@@ -37,6 +37,7 @@ import { FeedDO } from "~/app/models/feed-store";
 import { UserDO } from "~/app/models/user-store";
 import { limitsOf } from "~/app/services/entitlement";
 import { MAX_SUMMARY_LENGTH } from "~/app/services/refresh";
+import { openReaderStorage } from "~/app/test/reader-storage";
 import catalogSql from "~/database/catalog-migrations/0001-feeds.sql?raw";
 
 /** The bindings the modules under test read off `cloudflare:workers`. */
@@ -216,6 +217,7 @@ async function createReader(
 	 * The migrations and the tier snapshot run through the same storage, so recording starts
 	 * only once the object is up and refusing starts only once a test arms it.
 	 */
+	await openReaderStorage(state);
 	let user = new UserDO(state, env);
 	await state.blockConcurrencyWhile(async () => undefined);
 
@@ -695,6 +697,7 @@ describe("what a tier allows", () => {
 		});
 
 		let free = createDurableObjectState({ name: `sub-${generateUUID()}` });
+		await openReaderStorage(free);
 		let reader = new UserDO(free, env);
 		await free.blockConcurrencyWhile(async () => undefined);
 

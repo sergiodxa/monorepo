@@ -130,6 +130,14 @@ async function storedPosts(
 	});
 }
 
+/** A reader's object after their first sign-in, which is what gives it a schema to answer from. */
+async function signedIn(name = subject()) {
+	let stub = env.USER.getByName(name);
+	await stub.ensureUser(name);
+
+	return stub;
+}
+
 describe("the USER binding", () => {
 	test("creates a reader on a first sign-in, with no refresh to report yet", async () => {
 		let name = subject();
@@ -150,30 +158,48 @@ describe("the USER binding", () => {
 		});
 	});
 
-	test("answers every request that raced the boot, because the constructor gates them", async () => {
-		let stub = env.USER.getByName(subject());
+	test("answers every request that raced a first sign-in, because opening the storage gates them", async () => {
+		let name = subject();
+		let stub = env.USER.getByName(name);
 
-		// All five reach a cold object at once, while the migration is still creating the
-		// tables they query; `blockConcurrencyWhile` is what holds them until it has.
-		let [stored, feeds, queue, timeline, opened] = await Promise.all([
-			stub.getSettings(),
+		// All of them reach a cold object at once, while the first is still creating the tables
+		// the rest query; `blockConcurrencyWhile` is what holds them until it has.
+		let [first, second, feeds, queue, opened] = await Promise.all([
+			stub.ensureUser(name),
+			stub.ensureUser(name),
 			stub.listFeeds(),
 			stub.readingQueue(),
-			stub.feedTimeline("feed_00000000000000000000000000"),
 			stub.openReader(),
 		]);
 
-		expect(stored).toBeNull();
+		expect(second).toEqual(first);
 		expect(feeds).toEqual([]);
-		expect(queue).toEqual({
-			ok: true,
-			items: [],
-			feeds: [],
-			cursors: { next: null, prev: null },
-			search: null,
-		});
-		expect(timeline.ok).toBe(true);
+		expect(queue).toMatchObject({ ok: true, items: [] });
 		expect(opened.freshness).toEqual({ stale: [], count: 0 });
+	});
+
+	/** A subject can come from a token this app never issued, so asking about one stores nothing. */
+	test("stores nothing for somebody who never signed in, whatever is asked about them", async () => {
+		let stub = env.USER.getByName(subject());
+
+		expect(await stub.hasReader()).toBe(false);
+		expect(await stub.getSettings()).toBeNull();
+		expect(await stub.authorizeAgent("tok_1")).toEqual({ ok: false, reason: "unknown-token" });
+		expect(await stub.authorizeTool("https://tool.example/client.json")).toEqual({
+			ok: false,
+			reason: "unknown-reader",
+		});
+		await stub.stopEmail();
+		expect(
+			await stub.setTier({ entitled: "paid", cancelled: false, readAt: 1, source: "billing" }),
+		).toMatchObject({ ok: false, reason: "unknown-reader" });
+
+		let held = await runInDurableObject(stub, async (_instance, state) => ({
+			tables: state.storage.sql.exec("SELECT name FROM sqlite_master").toArray(),
+			alarm: await state.storage.getAlarm(),
+		}));
+
+		expect(held).toEqual({ tables: [], alarm: null });
 	});
 
 	test("keeps one reader's storage out of another's", async () => {
@@ -187,9 +213,9 @@ describe("the USER binding", () => {
 		let followed = await env.USER.getByName(mine).followFeed(url);
 		expect(followed.ok).toBe(true);
 
-		// A name nobody has signed in under reads as an empty object rather than as the
-		// reader next to it, which is what the whole per-reader design rests on.
-		expect(await env.USER.getByName(yours).getSettings()).toBeNull();
+		// Another name reads as an empty object rather than as the reader next to it, which is
+		// what the whole per-reader design rests on.
+		await env.USER.getByName(yours).ensureUser(yours);
 		expect(await env.USER.getByName(yours).listFeeds()).toEqual([]);
 		expect(await env.USER.getByName(yours).countFeeds()).toBe(0);
 
@@ -288,21 +314,21 @@ describe("the USER binding", () => {
  */
 describe("a reader who follows nothing yet", () => {
 	test("counts no subscriptions and exports none", async () => {
-		let stub = env.USER.getByName(subject());
+		let stub = await signedIn();
 
 		expect(await stub.countFeeds()).toBe(0);
 		expect(await stub.exportFeeds()).toEqual([]);
 	});
 
 	test("clears an empty queue and reports the nothing it cleared", async () => {
-		let stub = env.USER.getByName(subject());
+		let stub = await signedIn();
 
 		expect(await stub.markAllRead()).toBe(0);
 		expect(await stub.markFeedRead("feed_00000000000000000000000000")).toBe(0);
 	});
 
 	test("keeps an empty shelf, which is a page like any other", async () => {
-		let stub = env.USER.getByName(subject());
+		let stub = await signedIn();
 
 		expect(await stub.savedQueue()).toEqual({
 			ok: true,
@@ -316,7 +342,7 @@ describe("a reader who follows nothing yet", () => {
 	});
 
 	test("searches an object whose table the drop migration has already run against", async () => {
-		let stub = env.USER.getByName(subject());
+		let stub = await signedIn();
 
 		// The column the body was stored in is gone here, so a search that reads `summary`
 		// is what says the migration ran and left the table the statement expects.
@@ -370,7 +396,7 @@ describe("a reader who follows nothing yet", () => {
 	});
 
 	test("carries a bad cursor back as a refusal rather than an error", async () => {
-		let stub = env.USER.getByName(subject());
+		let stub = await signedIn();
 
 		expect(await stub.readingQueue({ cursor: "not-a-cursor" })).toEqual({
 			ok: false,
@@ -384,7 +410,7 @@ describe("a reader who follows nothing yet", () => {
 
 	test("sweeps nothing and still records that the reader is up to date", async () => {
 		let name = subject();
-		let stub = env.USER.getByName(name);
+		let stub = await signedIn(name);
 
 		expect(await stub.checkAllFeedsNow()).toEqual({
 			checked: 0,
@@ -414,7 +440,7 @@ describe("what a sweep of posts reports back", () => {
 	 */
 	test("counts the posts it marked rather than the rows storage wrote", async () => {
 		let name = subject();
-		let stub = env.USER.getByName(name);
+		let stub = await signedIn(name);
 		let url = feedUrl();
 
 		publish(url, ["One", "Two", "Three"]);
@@ -430,7 +456,7 @@ describe("what a sweep of posts reports back", () => {
 
 	test("counts the posts one sweep of every feed marked", async () => {
 		let name = subject();
-		let stub = env.USER.getByName(name);
+		let stub = await signedIn(name);
 		let url = feedUrl();
 
 		publish(url, ["One", "Two"]);
@@ -444,7 +470,7 @@ describe("what a sweep of posts reports back", () => {
 
 describe("the freshness index", () => {
 	test("reads a cursor below the published head as stale, and one level with it as current", async () => {
-		let stub = env.USER.getByName(subject());
+		let stub = await signedIn();
 
 		await seedFeeds(stub, [
 			{ id: "feed_behind", feedId: `feed_${generateUUID()}`, cursor: 7 },
@@ -463,7 +489,7 @@ describe("the freshness index", () => {
 	});
 
 	test("leaves a reader current when no head has been published for a feed", async () => {
-		let stub = env.USER.getByName(subject());
+		let stub = await signedIn();
 
 		await seedFeeds(stub, [
 			{ id: "feed_quiet", feedId: `feed_${generateUUID()}`, cursor: 0 },
@@ -480,7 +506,7 @@ describe("the freshness index", () => {
 
 	test("answers a page and the staleness beside it without materializing anything", async () => {
 		let name = subject();
-		let stub = env.USER.getByName(name);
+		let stub = await signedIn(name);
 		let url = feedUrl();
 
 		publish(url, ["First", "Second"]);
@@ -502,7 +528,7 @@ describe("the freshness index", () => {
 	});
 
 	test("answers a reader following two hundred and fifty feeds, which no one bulk read carries", async () => {
-		let stub = env.USER.getByName(subject());
+		let stub = await signedIn();
 
 		let seeds = Array.from({ length: 250 }, (_, index) => ({
 			id: `feed_bulk_${index}`,
@@ -528,7 +554,7 @@ describe("the freshness index", () => {
 describe("the catch-up alarm", () => {
 	test("carries the feeds past one request's budget into an alarm the platform delivers", async () => {
 		let name = subject();
-		let stub = env.USER.getByName(name);
+		let stub = await signedIn(name);
 
 		let followed: UserStore.FeedSummary[] = [];
 

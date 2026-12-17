@@ -38,6 +38,7 @@ import { FLAG_SET, flags } from "~/app/initializers/flags";
 import { headKey } from "~/app/models/feed-head";
 import { FeedDO } from "~/app/models/feed-store";
 import { UserDO } from "~/app/models/user-store";
+import { openReaderStorage } from "~/app/test/reader-storage";
 import catalogSql from "~/database/catalog-migrations/0001-feeds.sql?raw";
 import { TIER_BUDGETS, TIER_SAVED_LIMITS } from "~/database/schema";
 
@@ -298,6 +299,7 @@ async function createReader(
 	// Named the way `getByName` names a real object, because the object provisions its own
 	// settings row from the name it was addressed by rather than from a passed argument.
 	let state = createDurableObjectState({ name: subject });
+	await openReaderStorage(state);
 	let user = new UserDO(state, env);
 	await state.blockConcurrencyWhile(async () => undefined);
 

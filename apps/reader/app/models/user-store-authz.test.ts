@@ -23,6 +23,7 @@ import type { Tier } from "~/app/services/entitlement";
 
 import { UserDO } from "~/app/models/user-store";
 import { restoreFlags, serveFlags } from "~/app/test/flags";
+import { openReaderStorage } from "~/app/test/reader-storage";
 
 /**
  * The bindings the modules under test read off `cloudflare:workers`. Nothing here follows a
@@ -76,6 +77,7 @@ afterEach(async () => {
  */
 async function createReader(tier: Tier): Promise<{ state: DurableObjectStateMock; user: UserDO }> {
 	let state = createDurableObjectState({ name: `sub-${generateUUID()}` });
+	await openReaderStorage(state);
 	let user = new UserDO(state, env);
 	await state.blockConcurrencyWhile(async () => undefined);
 

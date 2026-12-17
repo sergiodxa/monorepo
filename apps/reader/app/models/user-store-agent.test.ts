@@ -19,6 +19,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { UserDO } from "~/app/models/user-store";
+import { openReaderStorage } from "~/app/test/reader-storage";
 import catalogSql from "~/database/catalog-migrations/0001-feeds.sql?raw";
 import { AGENT_DAILY_CALLS, TOKEN_LIFETIME_MS, TOKEN_LIMIT } from "~/database/schema";
 
@@ -67,6 +68,7 @@ afterEach(() => vi.useRealTimers());
 async function createReader(
 	state = createDurableObjectState({ name: SUBJECT }),
 ): Promise<{ state: DurableObjectStateMock; user: UserDO }> {
+	await openReaderStorage(state);
 	let user = new UserDO(state, env);
 	await state.blockConcurrencyWhile(async () => undefined);
 

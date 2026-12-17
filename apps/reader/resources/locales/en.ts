@@ -1019,30 +1019,34 @@ export default {
 			title: "Agents",
 			heading: "Agents",
 			description:
-				"This address answers the Model Context Protocol. An assistant pointed at it can read your feeds, search them, and act on them within whatever a token allows.",
+				"This address answers the Model Context Protocol. An assistant pointed at it can read your feeds, search them, and act on them within whatever you allow.",
 
 			steps: {
-				mint: "Mint a token in Settings, and choose whether it may write.",
-				configure: "Give your client this address and the token, as a bearer credential.",
+				add: "Add this address to your assistant as a connector or an MCP server.",
+				allow: "Sign in when it asks, and choose what it may do with your feeds.",
 				ask: "Ask your assistant what is new, and it will read your queue rather than a browser.",
 			},
 
 			clients: {
 				legend: "Which clients work",
 				description:
-					"Any client that lets you set a bearer token in its configuration. A client that can only sign in through an authorization flow has nothing to sign in against here.",
+					"Any client that speaks the Model Context Protocol over HTTP. One that cannot sign you in takes a token instead: mint it in Settings and give it to the client as a bearer token.",
 				tokens: "Mint a token",
 			},
 		},
 
 		refused: {
-			missing: "This endpoint needs a bearer token. Mint one in the reader's settings.",
+			missing:
+				"Sign in to connect this tool to Reader, or give it a token minted in the reader's settings.",
 			signature: "That token was not issued by this reader.",
+			access: "That sign-in is not valid here. Connect the tool to Reader again.",
+			unavailable: "The sign-in cannot be checked right now. Try again in a moment.",
+			"unknown-reader": "This person has not used Reader yet. Signing in once at {$url} is enough.",
 			"unknown-token": "That token is not one this reader holds.",
 			revoked: "That token was revoked.",
 			expired: "That token has expired. Mint another in the reader's settings.",
 			tier: "Agents come with the Paid plan. Upgrade at {$url}.",
-			budget: "This token has spent its calls for today. Try again tomorrow.",
+			budget: "This tool has spent its calls for today. Try again tomorrow.",
 		},
 	},
 
@@ -1141,7 +1145,7 @@ export default {
 			agents: {
 				title: "Connect an AI assistant",
 				description:
-					"Mint a token and let an assistant read, search and act on your queue over MCP.",
+					"Sign in from an assistant, choose what it may do, and let it read, search and act on your queue.",
 			},
 			plans: {
 				title: "Plans and limits",

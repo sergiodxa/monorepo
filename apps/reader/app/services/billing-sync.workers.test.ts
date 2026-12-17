@@ -118,6 +118,8 @@ function subject(): string {
  * @param product - The tier's product slug.
  */
 async function subscribe(externalSubject: string, product: string): Promise<string> {
+	await userStore(externalSubject).ensureUser(externalSubject);
+
 	let customer = await billing.customers.create({
 		email: `${externalSubject}@example.test`,
 		externalId: externalSubject,

@@ -74,7 +74,9 @@ describe("the window a tier grants", () => {
 	 * where a search stops with the one write that moves everything else.
 	 */
 	test("moves with the tier, in the write that moves the tier", async () => {
-		let stub = env.USER.getByName(subject());
+		let name = subject();
+		let stub = env.USER.getByName(name);
+		await stub.ensureUser(name);
 
 		let free = await stub.entitlement();
 		expect(free.limits.searchWindowDays).toBe(limitsOf("free").searchWindowDays);
@@ -92,7 +94,9 @@ describe("the window a tier grants", () => {
 
 	/** A search over an object holding nothing reports the archive rather than a step. */
 	test("reports the end of an empty archive rather than a span nobody has posts in", async () => {
-		let stub: DurableObjectStub<UserDO> = env.USER.getByName(subject());
+		let name = subject();
+		let stub: DurableObjectStub<UserDO> = env.USER.getByName(name);
+		await stub.ensureUser(name);
 
 		let page = await stub.readingQueue({ readState: "all", query: "beacon" });
 

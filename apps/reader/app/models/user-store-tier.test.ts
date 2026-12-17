@@ -25,6 +25,7 @@ import type { FeedStore } from "~/app/models/feed-store";
 import { FeedDO } from "~/app/models/feed-store";
 import { UserDO } from "~/app/models/user-store";
 import { TIER_LIMITS } from "~/app/services/entitlement";
+import { openReaderStorage } from "~/app/test/reader-storage";
 import catalogSql from "~/database/catalog-migrations/0001-feeds.sql?raw";
 
 /**
@@ -158,6 +159,7 @@ async function createReader(
 	subject = SUBJECT,
 ): Promise<{ state: DurableObjectStateMock; user: UserDO }> {
 	let state = createDurableObjectState({ name: subject });
+	await openReaderStorage(state);
 	let user = new UserDO(state, env);
 	await state.blockConcurrencyWhile(async () => undefined);
 

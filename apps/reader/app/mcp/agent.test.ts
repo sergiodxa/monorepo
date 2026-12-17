@@ -17,11 +17,12 @@ import { ForbiddenError } from "@sdxc/mcp/server";
 import { RequestContext } from "remix/router";
 import { describe, expect, test, vi } from "vitest";
 
-import type { AgentIdentity } from "~/app/mcp/agent";
 import type { Tier } from "~/app/services/entitlement";
+import type { AgentScope } from "~/database/schema";
 
 import { Agent, agentAccess, agentOf, needs, shows } from "~/app/mcp/agent";
 import abilities from "~/app/policies/abilities";
+import { agentRole } from "~/app/policies/policy";
 
 /** What a tool that marks posts declares about itself. */
 const WRITES = needs(abilities.library.changePosts);
@@ -37,12 +38,9 @@ const TOOL = {
  * A tool call carrying one verified agent, with the access the route binds for it, which
  * is what every tool below the credential middleware runs under.
  */
-async function contextFor(
-	scope: AgentIdentity["scope"],
-	tier: Tier = "paid",
-): Promise<ToolContext> {
+async function contextFor(scope: AgentScope, tier: Tier = "paid"): Promise<ToolContext> {
 	let ctx = new RequestContext(new Request("https://reader.sergiodxa.com/mcp", { method: "POST" }));
-	ctx.set(Agent, { subject: "sub-agent", tokenId: "tok_1", scope, tier });
+	ctx.set(Agent, { subject: "sub-agent", credential: "tok_1", within: [agentRole(scope)], tier });
 
 	await agentAccess(ctx, async () => new Response(null));
 

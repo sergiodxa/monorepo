@@ -258,7 +258,8 @@ describe("the shared article cache", () => {
 
 		await readArticle({ url: `${at}/post`, summary: SUMMARY });
 
-		let store = env.USER.get(env.USER.idFromName("01J0READER0000000000000000"));
+		let store = env.USER.getByName("01J0READER0000000000000000");
+		await store.ensureUser("01J0READER0000000000000000");
 		let entitlement = await store.entitlement();
 
 		expect(entitlement.posts).toBe(0);

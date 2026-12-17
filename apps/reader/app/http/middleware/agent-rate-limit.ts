@@ -1,6 +1,6 @@
 /**
- * The burst catch in front of the agent endpoint. Keyed on the token that arrived rather
- * than on the address it came from: an agent's egress is a datacenter shared with
+ * The burst catch in front of the agent endpoint. Keyed on the credential that arrived
+ * rather than on the address it came from: an agent's egress is a datacenter shared with
  * everybody else's, so an address bounds nobody's bill in particular.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -15,7 +15,7 @@ import { rateLimit } from "@sdxc/rate-limit/middleware";
 import { agentOf } from "~/app/mcp/agent";
 
 /**
- * Requests one token may spend per {@link WINDOW}.
+ * Requests one credential may spend per {@link WINDOW}.
  *
  * Kept equal by hand to the `MCP_RATE_LIMITER` binding's `simple.limit` in `wrangler.jsonc`,
  * the sole place that value is set; drift leaves the limiting correct and the headers wrong.
@@ -29,8 +29,8 @@ const WINDOW = "1 minute";
 const PREFIX = "mcp";
 
 /**
- * Creates middleware spending one token's burst budget before the protocol handler runs.
- * It stays after the credential middleware, since the token id it keys on is what that
+ * Creates middleware spending one credential's burst budget before the protocol handler runs.
+ * It stays after the credential middleware, since the credential it keys on is what that
  * middleware publishes — an identity the caller cannot mint a fresh bucket by varying.
  *
  * @param env - The Worker's bindings, read for the rate limiter.
@@ -43,6 +43,6 @@ export default function agentRateLimit(env: Cloudflare.Env): Middleware {
 	return rateLimit({
 		adapter: new CloudflareAdapter(binding, { limit: AGENT_RATE_LIMIT, window: WINDOW }),
 		prefix: PREFIX,
-		key: (ctx) => agentOf(ctx).tokenId,
+		key: (ctx) => agentOf(ctx).credential,
 	});
 }

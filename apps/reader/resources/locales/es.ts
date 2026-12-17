@@ -1025,30 +1025,36 @@ export default {
 			title: "Agentes",
 			heading: "Agentes",
 			description:
-				"Esta dirección responde al Model Context Protocol. Un asistente apuntado a ella puede leer tus fuentes, buscarlas y actuar sobre ellas dentro de lo que permita un token.",
+				"Esta dirección responde al Model Context Protocol. Un asistente apuntado a ella puede leer tus fuentes, buscarlas y actuar sobre ellas dentro de lo que le permitas.",
 
 			steps: {
-				mint: "Emite un token en Ajustes y elige si puede escribir.",
-				configure: "Dale a tu cliente esta dirección y el token, como credencial de portador.",
+				add: "Añade esta dirección a tu asistente como conector o servidor MCP.",
+				allow: "Inicia sesión cuando te lo pida y elige qué puede hacer con tus fuentes.",
 				ask: "Pregúntale a tu asistente qué hay nuevo y leerá tu cola en lugar de un navegador.",
 			},
 
 			clients: {
 				legend: "Qué clientes funcionan",
 				description:
-					"Cualquiera que te deje poner un token de portador en su configuración. Un cliente que solo sabe iniciar sesión con un flujo de autorización no tiene aquí contra qué iniciarla.",
+					"Cualquier cliente que hable el Model Context Protocol sobre HTTP. Uno que no pueda iniciar tu sesión usa un token: emítelo en Ajustes y dáselo al cliente como token de portador.",
 				tokens: "Emitir un token",
 			},
 		},
 
 		refused: {
-			missing: "Esta dirección necesita un token de portador. Emite uno en los ajustes del lector.",
+			missing:
+				"Inicia sesión para conectar esta herramienta a Reader, o dale un token emitido en los ajustes del lector.",
 			signature: "Ese token no lo emitió este lector.",
+			access: "Ese inicio de sesión no es válido aquí. Vuelve a conectar la herramienta a Reader.",
+			unavailable:
+				"Ahora mismo no se puede comprobar el inicio de sesión. Inténtalo en un momento.",
+			"unknown-reader":
+				"Esta persona todavía no ha usado Reader. Basta con iniciar sesión una vez en {$url}.",
 			"unknown-token": "Ese token no es uno de los que tiene este lector.",
 			revoked: "Ese token fue revocado.",
 			expired: "Ese token caducó. Emite otro en los ajustes del lector.",
 			tier: "Los agentes vienen con el plan De pago. Mejóralo en {$url}.",
-			budget: "Este token ha gastado sus llamadas de hoy. Inténtalo mañana.",
+			budget: "Esta herramienta ha gastado sus llamadas de hoy. Inténtalo mañana.",
 		},
 	},
 
@@ -1149,7 +1155,7 @@ export default {
 			agents: {
 				title: "Conectar un asistente de IA",
 				description:
-					"Crea un token y deja que un asistente lea, busque y actúe sobre tu cola mediante MCP.",
+					"Inicia sesión desde un asistente, elige qué puede hacer y deja que lea, busque y actúe sobre tu cola.",
 			},
 			plans: {
 				title: "Planes y límites",

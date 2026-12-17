@@ -30,6 +30,7 @@ import { headKey } from "~/app/models/feed-head";
 import { FeedDO } from "~/app/models/feed-store";
 import { UserDO } from "~/app/models/user-store";
 import { PUSH_GAP_MS } from "~/app/services/notify";
+import { openReaderStorage } from "~/app/test/reader-storage";
 import catalogSql from "~/database/catalog-migrations/0001-feeds.sql?raw";
 
 /** Every wide event the object wrote, in the order it wrote them. */
@@ -216,6 +217,7 @@ async function createReader(
 	subject = SUBJECT,
 ): Promise<{ state: DurableObjectStateMock; user: UserDO }> {
 	let state = createDurableObjectState({ name: subject });
+	await openReaderStorage(state);
 	let user = new UserDO(state, env);
 
 	await state.blockConcurrencyWhile(async () => undefined);

@@ -32,6 +32,7 @@ import { FeedDO } from "~/app/models/feed-store";
 import { UserDO } from "~/app/models/user-store";
 import { limitsOf } from "~/app/services/entitlement";
 import { nextCheckAt, phaseOffset, SWEEP_INTERVAL_MS } from "~/app/services/schedule";
+import { openReaderStorage } from "~/app/test/reader-storage";
 import catalogSql from "~/database/catalog-migrations/0001-feeds.sql?raw";
 
 /** Every wide event the object wrote, in the order it wrote them. */
@@ -219,6 +220,7 @@ async function createReader(
 	subject = SUBJECT,
 ): Promise<{ state: DurableObjectStateMock; user: UserDO }> {
 	let state = createDurableObjectState({ name: subject });
+	await openReaderStorage(state);
 	let user = new UserDO(state, env);
 	await state.blockConcurrencyWhile(async () => undefined);
 	await user.ensureUser(subject);
@@ -370,6 +372,7 @@ describe("what a tier arms", () => {
 
 	test("a settings row written before this migration reads as free rather than as null", async () => {
 		let state = createDurableObjectState({ name: SUBJECT });
+		await openReaderStorage(state);
 		let user = new UserDO(state, env);
 		await state.blockConcurrencyWhile(async () => undefined);
 

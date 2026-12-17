@@ -58,6 +58,7 @@ function app() {
 async function tokenFor(name: string): Promise<string> {
 	let store = userStore(name);
 
+	await store.ensureUser(name);
 	await store.setTier({
 		entitled: "paid",
 		cancelled: false,

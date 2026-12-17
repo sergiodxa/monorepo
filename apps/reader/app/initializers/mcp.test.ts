@@ -13,6 +13,7 @@
 
 import type { DurableObjectStateMock } from "@sdxc/cloudflare-mocks";
 
+import { parse as parseChallenge } from "@sdxc/auth/bearer-challenge";
 import {
 	createD1Database,
 	createDurableObjectNamespace,
@@ -20,12 +21,19 @@ import {
 	createKVNamespace,
 } from "@sdxc/cloudflare-mocks";
 import { LATEST_PROTOCOL_VERSION, MetaKey } from "@sdxc/mcp/server";
+import { unwrap } from "@sdxc/result";
+import { parse as parseMetadata } from "@sdxc/well-known/oauth-protected-resource";
 import { env } from "cloudflare:workers";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { UserDO } from "~/app/models/user-store";
+import { createTestProvider, epoch, PROVIDER_ISSUER, PROVIDER_ORIGIN } from "~/app/test/provider";
+import { openReaderStorage } from "~/app/test/reader-storage";
 import catalogSql from "~/database/catalog-migrations/0001-feeds.sql?raw";
-import { TOKEN_LIFETIME_MS } from "~/database/schema";
+import { AGENT_DAILY_CALLS, TOKEN_LIFETIME_MS } from "~/database/schema";
+import routes from "~/routes/web";
 
 /** The bindings every module reads off `cloudflare:workers`, swapped per test. */
 let bindings = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
@@ -57,6 +65,14 @@ const ENDPOINT = "https://reader.sergiodxa.com/mcp";
 
 /** The five tools a read-scoped credential must never learn about. */
 const WRITING_TOOLS = ["mark_read", "mark_feed_read", "save_post", "follow_feed", "unfollow_feed"];
+
+/** The identity provider, whose keys every access token below is signed under. */
+let provider = await createTestProvider();
+let network = setupServer(...provider.handlers);
+
+beforeAll(() => network.listen({ onUnhandledRequest: "error" }));
+afterEach(() => network.resetHandlers());
+afterAll(() => network.close());
 
 /** Every reader's object this run has built, so one name is one object. */
 let readers = new Map<string, { state: DurableObjectStateMock; user: UserDO }>();
@@ -124,6 +140,7 @@ function countingHeads(kv: KVNamespace): KVNamespace {
  */
 const USER_METHODS = [
 	"authorizeAgent",
+	"authorizeTool",
 	"listAgentTokens",
 	"createAgentToken",
 	"revokeAgentToken",
@@ -154,9 +171,10 @@ function reader(name: string): { state: DurableObjectStateMock; user: UserDO } {
 	return built;
 }
 
-/** The reader's object, with the boot the platform runs before a first call awaited. */
+/** The object of somebody who has signed in, with its storage open and its boot awaited. */
 async function booted(name: string): Promise<{ state: DurableObjectStateMock; user: UserDO }> {
 	let built = reader(name);
+	await openReaderStorage(built.state);
 	await built.state.blockConcurrencyWhile(async () => undefined);
 
 	return built;
@@ -168,7 +186,8 @@ function readerStub(name: string): Record<string, unknown> {
 		USER_METHODS.map((method) => [
 			method,
 			async (...args: unknown[]) => {
-				let { user } = await booted(name);
+				let { state, user } = reader(name);
+				await state.blockConcurrencyWhile(async () => undefined);
 				let called = user[method] as (...rest: unknown[]) => unknown;
 
 				return await called.call(user, ...args);
@@ -333,7 +352,7 @@ describe("the credential", () => {
 		let { status, headers } = await send("tools/list");
 
 		expect(status).toBe(401);
-		expect(headers.get("WWW-Authenticate")).toBe("Bearer");
+		expect(headers.get("WWW-Authenticate")).toMatch(/^Bearer /);
 	});
 
 	/** A forged value is answered by a signature verify, so no reader's object is opened. */
@@ -370,6 +389,200 @@ describe("the credential", () => {
 		let { body } = await send("tools/list", {}, token);
 
 		expect(body.result?.tools?.length).toBeGreaterThan(0);
+	});
+});
+
+/** Puts a reader on a plan, the way a first sign-in and a purchase leave their row. */
+async function onPlan(name: string, tier: string): Promise<void> {
+	await tokenFor(name, { tier });
+}
+
+/** The names of the tools a credential may list. */
+async function toolNames(token: string): Promise<string[]> {
+	let { body } = await send("tools/list", {}, token);
+	return (body.result?.tools ?? []).map((tool) => tool.name).sort();
+}
+
+describe("a tool connected through the identity provider", () => {
+	/** Runs first, while no test has loaded the provider's keys into the isolate yet. */
+	test("is asked to retry while the provider's keys cannot be read", async () => {
+		network.use(
+			http.get(`${PROVIDER_ORIGIN}/.well-known/oauth-authorization-server`, () =>
+				HttpResponse.error(),
+			),
+		);
+		await onPlan(READER, "paid");
+
+		let { headers, status } = await send(
+			"tools/list",
+			{},
+			await provider.toolToken({ sub: READER, scope: "posts:read" }),
+		);
+
+		expect(status).toBe(503);
+		expect(headers.get("Retry-After")).not.toBeNull();
+		expect(headers.get("WWW-Authenticate")).toBeNull();
+	});
+
+	test("is pointed at the metadata, which names the provider exactly", async () => {
+		let { headers, status } = await send("tools/list");
+
+		expect(status).toBe(401);
+		let [challenge] = unwrap(parseChallenge(headers.get("WWW-Authenticate") ?? ""));
+		expect(challenge?.error).toBeNull();
+		expect(challenge?.resourceMetadata?.href).toBe(
+			new URL(routes.mcpMetadata.href(), ENDPOINT).href,
+		);
+
+		let document = await (
+			await app()
+		).fetch(new Request(new URL(routes.mcpMetadata.href(), ENDPOINT)));
+		let metadata = unwrap(parseMetadata(await document.text(), { resource: ENDPOINT }));
+
+		expect(metadata.authorizationServers).toEqual([PROVIDER_ORIGIN]);
+		expect(metadata.scopesSupported).toEqual([
+			"posts:read",
+			"posts:write",
+			"feeds:read",
+			"feeds:write",
+			"feeds:delete",
+		]);
+	});
+
+	test.each([
+		["for another app", { aud: "https://uptime.example.com/mcp" }],
+		["for this app's own client", { aud: "client-1" }],
+		["that expired", { exp: epoch(-600) }],
+		["from a sign-in to the app itself", { iss: PROVIDER_ISSUER }],
+		["for nobody", { sub: "" }],
+		["for no tool", { client_id: undefined }],
+	])("is refused with a token %s, waking no object", async (_, claims) => {
+		await onPlan(READER, "paid");
+		readers.clear();
+
+		let token = await provider.toolToken({ sub: READER, scope: "posts:read", ...claims });
+		let { headers, status } = await send("tools/list", {}, token);
+
+		expect(status).toBe(401);
+		let [challenge] = unwrap(parseChallenge(headers.get("WWW-Authenticate") ?? ""));
+		expect(challenge?.error).toBe("invalid_token");
+		expect(readers.size).toBe(0);
+	});
+
+	test("is refused with a token somebody else signed, or one changed after signing", async () => {
+		await onPlan(READER, "paid");
+		let impostor = await createTestProvider();
+		let forged = await impostor.toolToken({ sub: READER, scope: "posts:read" });
+
+		let [header, , signature] = (
+			await provider.toolToken({ sub: OTHER, scope: "posts:read" })
+		).split(".");
+		let [, payload] = (await provider.toolToken({ sub: READER, scope: "posts:write" })).split(".");
+
+		expect((await send("tools/list", {}, forged)).status).toBe(401);
+		expect((await send("tools/list", {}, `${header}.${payload}.${signature}`)).status).toBe(401);
+	});
+
+	test.each([
+		["posts:read", ["read_feed", "read_saved", "read_timeline", "search_timeline"]],
+		[
+			"posts:write",
+			[
+				"mark_feed_read",
+				"mark_read",
+				"read_feed",
+				"read_saved",
+				"read_timeline",
+				"save_post",
+				"search_timeline",
+			],
+		],
+		["feeds:read", ["get_feed", "list_feeds"]],
+		["feeds:write", ["follow_feed", "get_feed", "list_feeds"]],
+		["feeds:delete", ["get_feed", "list_feeds", "unfollow_feed"]],
+		["filters:write openid unknown:thing", []],
+	])("allowed %s lists only what that opens", async (scope, expected) => {
+		await onPlan(READER, "paid");
+
+		expect(await toolNames(await provider.toolToken({ sub: READER, scope }))).toEqual(expected);
+	});
+
+	test("is refused a tool it was not allowed, from a list it kept", async () => {
+		await onPlan(READER, "paid");
+		await seedFeed(READER, "weekly");
+		let [item] = await seedItems(READER, "weekly", 1);
+		let token = await provider.toolToken({ sub: READER, scope: "posts:read feeds:read" });
+
+		let { body } = await call("mark_read", { itemId: item }, token);
+		expect(body.error?.code).toBe(-32602);
+
+		let { answer } = await call("read_timeline", {}, token);
+		expect(answer.posts).toHaveLength(1);
+	});
+
+	test("is shown a resource only with everything the resource holds", async () => {
+		await onPlan(READER, "paid");
+		await seedFeed(READER, "weekly");
+		let feeds = await provider.toolToken({ sub: READER, scope: "feeds:read" });
+		let both = await provider.toolToken({ sub: READER, scope: "feeds:read posts:read" });
+
+		expect((await send("resources/list", {}, feeds)).body.result?.resources).toEqual([]);
+		expect(
+			(await send("resources/read", { uri: "reader://saved" }, feeds)).body.error,
+		).toBeDefined();
+		expect(
+			(await send("resources/list", {}, both)).body.result?.resources?.map(({ uri }) => uri),
+		).toContain("reader://feeds/weekly");
+	});
+
+	test("reads the person who connected it and nobody else", async () => {
+		await onPlan(READER, "paid");
+		await onPlan(OTHER, "paid");
+		await seedFeed(OTHER, "private");
+		await seedItems(OTHER, "private", 2);
+		let token = await provider.toolToken({ sub: READER, scope: "posts:read feeds:read" });
+
+		expect((await call("list_feeds", {}, token)).answer.feeds).toEqual([]);
+		expect((await call("read_timeline", {}, token)).answer.posts).toEqual([]);
+	});
+
+	test("is refused where the person's plan answers no agent", async () => {
+		await onPlan(READER, "free");
+		let token = await provider.toolToken({ sub: READER, scope: "posts:read" });
+
+		expect((await send("tools/list", {}, token)).status).toBe(403);
+	});
+
+	/** The provider signs people in for other apps too, so a valid token may name a stranger here. */
+	test("is refused for somebody who never used the reader, storing nothing about them", async () => {
+		let token = await provider.toolToken({ sub: "sub-stranger", scope: "posts:read" });
+
+		let { body, status } = await send("tools/list", {}, token);
+
+		expect(status).toBe(403);
+		expect(body).toMatchObject({ error: "no_account" });
+		expect(
+			reader("sub-stranger").state.storage.sql.exec("SELECT name FROM sqlite_master").toArray(),
+		).toEqual([]);
+	});
+
+	test("spends a day's calls of its own, apart from another tool's and a minted token's", async () => {
+		let minted = await tokenFor(READER, { tier: "paid" });
+		let one = await provider.toolToken({ sub: READER, scope: "posts:read" });
+		let two = await provider.toolToken({
+			sub: READER,
+			scope: "posts:read",
+			client_id: "https://other.example/client.json",
+		});
+
+		let { user } = await booted(READER);
+		for (let spent = 0; spent < AGENT_DAILY_CALLS; spent++) {
+			await user.authorizeTool("https://tool.example/client.json");
+		}
+
+		expect((await send("tools/list", {}, one)).status).toBe(429);
+		expect((await send("tools/list", {}, two)).status).toBe(200);
+		expect((await send("tools/list", {}, minted)).status).toBe(200);
 	});
 });
 

@@ -76,7 +76,8 @@ delivery, and re-reads what the customer holds rather than trusting what arrived
 trigger re-reads every reader who has ever bought something, so a lost delivery is repaired
 within a day. The tier each reader is on lives on their own object, which is where every
 limit is compared against the count it caps, and where `@sdxc/authz` decides what the tier,
-the operational switches and an agent token's scope allow (`app/policies/`).
+the operational switches and an agent's credential allow (`app/policies/`). What a person can let
+somebody else do is one list, `app/policies/permissions.ts`.
 
 Observability is enabled. The KV namespace and D1 database ids in `wrangler.jsonc` are
 placeholders; [First deploy](./docs/first-deploy.md) lists them with everything else that has
@@ -119,8 +120,9 @@ to exist before the first deploy.
 - A podcast or video attachment played in the post's own page, by the browser's own player
 - A swipe across a row on a phone marks the post read, which the mark at its head also does
 - An agent surface at `POST /mcp` speaking the Model Context Protocol: read the queue,
-  search it, list and read feeds, and — with a token scoped to write — mark, keep, follow
-  and unfollow. Authenticated by a token you mint in Settings, on the paid plan
+  search it, list and read feeds, and — when you allow it — mark, keep, follow and unfollow.
+  You sign in from the assistant and choose what it may do, or give it a token you mint in
+  Settings; on the paid plan
 - Interface in English and Spanish, resolved per request
 - Public pages publish a canonical URL, Open Graph and Twitter cards (site and creator
   `@sergiodxa`), schema.org JSON-LD and microformats naming the publisher and each help
@@ -128,25 +130,28 @@ to exist before the first deploy.
 
 ## Integrations
 
-- **auth.sergiodxa.com** - OpenID Connect provider for sign-in and sign-out
+- **auth.sergiodxa.com** - OpenID Connect provider for sign-in and sign-out, and the OAuth server
+  AI tools sign a person in with. Its access tokens are accepted at `/mcp`, whose address and
+  permissions are registered there
 - **Polar** - the payment platform the plans are sold and billed through
 
 ## Routes
 
 ### Public
 
-| Route             | Description                                                |
-| ----------------- | ---------------------------------------------------------- |
-| `/`               | Landing page; a signed-in visitor is sent to `/reading`    |
-| `/features/:slug` | One feature's page, for each slug in `config/marketing.ts` |
-| `/for/:slug`      | One way of reading: news, developers, research, podcasts   |
-| `/vs/:slug`       | Comparison with Feedly, Inoreader, Feedbin or NewsBlur     |
-| `/docs`           | Help hub: where to start, topics and every section         |
-| `/docs/:slug`     | One help page, from `resources/docs/registry.ts`           |
-| `/docs/feedback`  | `POST` records a page's "Was this helpful?" vote           |
-| `/support`        | The support form, mailed to the support inbox              |
-| `/auth`           | `GET` completes the OIDC callback, `POST` starts the flow  |
-| `/logout`         | `GET` confirms, `POST` ends the session                    |
+| Route                                       | Description                                                |
+| ------------------------------------------- | ---------------------------------------------------------- |
+| `/`                                         | Landing page; a signed-in visitor is sent to `/reading`    |
+| `/features/:slug`                           | One feature's page, for each slug in `config/marketing.ts` |
+| `/for/:slug`                                | One way of reading: news, developers, research, podcasts   |
+| `/vs/:slug`                                 | Comparison with Feedly, Inoreader, Feedbin or NewsBlur     |
+| `/docs`                                     | Help hub: where to start, topics and every section         |
+| `/docs/:slug`                               | One help page, from `resources/docs/registry.ts`           |
+| `/docs/feedback`                            | `POST` records a page's "Was this helpful?" vote           |
+| `/support`                                  | The support form, mailed to the support inbox              |
+| `/auth`                                     | `GET` completes the OIDC callback, `POST` starts the flow  |
+| `/logout`                                   | `GET` confirms, `POST` ends the session                    |
+| `/.well-known/oauth-protected-resource/mcp` | Where an AI tool learns how a person signs in to `/mcp`    |
 
 ### Signed in
 

@@ -1,6 +1,6 @@
 /**
  * The page at `GET /mcp`, explaining what answers a `POST` to the same address: what the
- * server offers, what a token is, and what a client has to be able to do to connect.
+ * server offers, how a person allows an assistant, and what a client needs to connect.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -30,7 +30,7 @@ import AppLayout from "~/resources/layouts/app";
 import routes from "~/routes/web";
 
 /** The three things the page says about connecting, each one sentence in the dictionary. */
-const STEPS = ["mint", "configure", "ask"] as const;
+const STEPS = ["add", "allow", "ask"] as const;
 
 /** GET /mcp — what answers an agent at this address, and how to point one at it. */
 export default createAction(routes.mcp.index, {
@@ -80,8 +80,8 @@ export default createAction(routes.mcp.index, {
 						</section>
 
 						{/**
-						 * The limit stated where somebody meets it, rather than discovered as a hang: a
-						 * client that can only start an OAuth flow finds nothing here to start one with.
+						 * The way in for a client that cannot open a sign-in, stated where somebody meets
+						 * it: the same address takes a token they mint in their settings.
 						 */}
 						<section
 							mix={[
