@@ -1,6 +1,6 @@
 /**
- * The client edit form: the registration fields, and both ways the app can hear about a
- * sign-out.
+ * The client edit form: the registration fields, both ways the app can hear about a
+ * sign-out, and where an administrator's visit to it starts.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -34,6 +34,7 @@ namespace ClientEditView {
 			frontchannelLogoutUri: ClientFields.Field;
 			frontchannelSessionRequired: string;
 		};
+		support: Section & { supportUri: ClientFields.Field };
 	}
 
 	export interface Props {
@@ -55,7 +56,7 @@ namespace ClientEditView {
 export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 	return () => {
 		let { chrome, assets, labels, client, logo, detailHref, issues } = handle.props;
-		let { notifications } = labels;
+		let { notifications, support } = labels;
 
 		return (
 			<AdminLayout chrome={chrome} assets={assets}>
@@ -95,6 +96,16 @@ export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 							>
 								{notifications.frontchannelSessionRequired}
 							</CheckboxRow>
+						</SettingsSection.Card>
+					</SettingsSection>
+
+					<SettingsSection save="none">
+						<SettingsSection.Header>
+							<SettingsSection.Title>{support.title}</SettingsSection.Title>
+							<SettingsSection.Description>{support.description}</SettingsSection.Description>
+						</SettingsSection.Header>
+						<SettingsSection.Card>
+							<UrlRow name="supportUri" field={support.supportUri} value={client.supportUri} />
 						</SettingsSection.Card>
 					</SettingsSection>
 				</AdminForm>

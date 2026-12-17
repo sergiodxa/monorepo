@@ -313,6 +313,8 @@ discovery.
 | `/account/grants`              | POST    | `intent=revoke` — drops the grant and that client's sessions                      |
 | `/account/connections`         | GET     | Accounts at other services that sign the subject in                               |
 | `/account/connections`         | POST    | `intent=connect` goes to the provider, `disconnect` removes one                   |
+| `/account/support`             | GET     | Administrators' requests to open an app as the subject                            |
+| `/account/support`             | POST    | `intent=allow`, `decline` or `end`                                                |
 | `/account/connections/finish`  | GET     | Where the provider's answer about connecting lands, through its callback          |
 | `/account/billing`             | GET     | Opens the Polar page with the subject's cards, invoices and plans                 |
 | `/account/password`            | GET     | The form that changes the password, or a button that mails the link to create one |
@@ -331,22 +333,25 @@ else is redirected to `/account/sessions`. It also requires the second step: an 
 with one is asked for a code, or to set an authenticator up, and returns to the page they opened. This server's own client offers no edit, secret or delete
 control, and a request to change it returns to its detail page unchanged.
 
-| Route                             | Methods | Description                                                              |
-| --------------------------------- | ------- | ------------------------------------------------------------------------ |
-| `/admin`                          | GET     | What needs attention, counts, sign-ins by day and method, apps and users |
-| `/admin/clients`                  | GET     | Paginated client list                                                    |
-| `/admin/clients`                  | POST    | `intent=delete`                                                          |
-| `/admin/clients/new`              | GET     | Create form                                                              |
-| `/admin/clients/new`              | POST    | Creates a client and reveals its generated secret once                   |
-| `/admin/clients/:clientId`        | GET     | Client detail with its secrets                                           |
-| `/admin/clients/:clientId`        | POST    | `intent=delete`, `create-secret` or `revoke-secret`                      |
-| `/admin/clients/:clientId/edit`   | GET     | Edit form, including the logout URIs                                     |
-| `/admin/clients/:clientId/edit`   | POST    | Updates the client and its logo                                          |
-| `/admin/subjects`                 | GET     | Paginated subject list; `?q=` searches name, username, email and id      |
-| `/admin/subjects/:subjectId`      | GET     | Subject detail with sessions and connections                             |
-| `/admin/subjects/:subjectId`      | POST    | `intent=delete`, `revoke-session`, `revoke-all-sessions` or `disconnect` |
-| `/admin/subjects/:subjectId/edit` | GET     | Edit form                                                                |
-| `/admin/subjects/:subjectId/edit` | POST    | Updates the subject, and removes their picture when asked                |
+| Route                                | Methods | Description                                                              |
+| ------------------------------------ | ------- | ------------------------------------------------------------------------ |
+| `/admin`                             | GET     | What needs attention, counts, sign-ins by day and method, apps and users |
+| `/admin/clients`                     | GET     | Paginated client list                                                    |
+| `/admin/clients`                     | POST    | `intent=delete`                                                          |
+| `/admin/clients/new`                 | GET     | Create form                                                              |
+| `/admin/clients/new`                 | POST    | Creates a client and reveals its generated secret once                   |
+| `/admin/clients/:clientId`           | GET     | Client detail with its secrets                                           |
+| `/admin/clients/:clientId`           | POST    | `intent=delete`, `create-secret` or `revoke-secret`                      |
+| `/admin/clients/:clientId/edit`      | GET     | Edit form, including the logout URIs                                     |
+| `/admin/clients/:clientId/edit`      | POST    | Updates the client and its logo                                          |
+| `/admin/subjects`                    | GET     | Paginated subject list; `?q=` searches name, username, email and id      |
+| `/admin/subjects/:subjectId`         | GET     | Subject detail with sessions and connections                             |
+| `/admin/subjects/:subjectId`         | POST    | `intent=delete`, `revoke-session`, `revoke-all-sessions` or `disconnect` |
+| `/admin/subjects/:subjectId/edit`    | GET     | Edit form                                                                |
+| `/admin/subjects/:subjectId/edit`    | POST    | Updates the subject, and removes their picture when asked                |
+| `/admin/subjects/:subjectId/support` | GET     | Asks to open one of their apps as them, and lists the requests           |
+| `/admin/subjects/:subjectId/support` | POST    | Sends a request, or ends one with `intent=end`                           |
+| `/admin/support/:requestId`          | GET     | Asks for a recent two-step code, then starts the visit at the app        |
 
 ### API and utility
 
@@ -394,6 +399,46 @@ none. It is checked when the app is opened and when it renews its tokens, so the
 change. A refused renewal answers `invalid_grant`, and the app sends the person to `/authorize`.
 
 The app can ask for a fresher sign-in with `max_age`. The shorter of the two decides.
+
+## Opening an App as Someone Else
+
+An administrator can open one app as a person who allowed it, to see a problem the way they see it.
+Admin → Users → the person → **Support access** sends the request, and the person answers it at
+`/account/support`.
+
+| Step                      | Lasts  |
+| ------------------------- | ------ |
+| A request waiting         | 3 days |
+| An allowed request        | 1 day  |
+| One visit, openable again | 1 hour |
+
+Other administrators and this server itself cannot be opened this way, and an app is offered only
+once it supports it:
+
+1. Set the client's **Support URI**. Opening the app sends the browser there with `iss` and
+   `login_hint`, the third-party login OpenID Connect defines. Start the usual sign-in from it and
+   send the hint back unchanged:
+
+   ```ts
+   url.searchParams.set("login_hint", request.searchParams.get("login_hint"));
+   ```
+
+2. Read who is there from the ID token. `sub` is still the person, so their data loads as always.
+
+   | Claim            | Value                                                            |
+   | ---------------- | ---------------------------------------------------------------- |
+   | `act`            | `{ sub, name }` of the administrator; absent in a normal sign-in |
+   | `support_access` | `view`, or `change` when the person allowed changes              |
+   | `sid`            | The visit, which the logout token names when it ends             |
+   | `exp`            | When the visit ends; the app's own session ends with it          |
+
+3. Show a banner naming the administrator while `act` is present. With `view`, refuse every change.
+   With `change`, still refuse what only the owner should do, such as billing, API keys and deleting.
+4. Register a back-channel logout URI and end the session whose `sid` arrives. That token has no
+   `sub`, so the person's own sign-in stays.
+
+There is no refresh token. UserInfo and introspection report `act` too, and refuse the visit's access
+token from the moment it ends.
 
 ## Rate Limiting
 

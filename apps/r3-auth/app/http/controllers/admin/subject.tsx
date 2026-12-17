@@ -46,7 +46,7 @@ export default createController(routes.admin.subject, {
 			}
 
 			let [sessions, connections] = await Promise.all([
-				ctx.models.sessions.findBySubjectId(subjectId),
+				ctx.models.sessions.findDevices(subjectId),
 				ctx.models.connections.findBySubjectId(subjectId),
 			]);
 
@@ -113,6 +113,7 @@ export default createController(routes.admin.subject, {
 						};
 					})}
 					editHref={routes.admin.subjectEdit.index.href({ subjectId })}
+					supportHref={routes.admin.subjectSupport.index.href({ subjectId })}
 					labels={{
 						id: t("admin.subjects.detail.id"),
 						emailVerifiedAt: t("admin.subjects.detail.emailVerifiedAt"),
@@ -123,6 +124,7 @@ export default createController(routes.admin.subject, {
 						notSet: t("admin.subjects.detail.notSet"),
 						admin: t("admin.subjects.roles.admin"),
 						edit: t("admin.subjects.actions.edit"),
+						support: t("admin.support.title"),
 						copy: {
 							label: t("admin.clients.actions.copy"),
 							copied: t("admin.clients.actions.copied"),

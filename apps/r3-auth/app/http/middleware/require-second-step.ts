@@ -9,11 +9,15 @@
 
 import type { Middleware, RequestContext } from "remix/router";
 
+import { toMs } from "@sdxc/duration";
 import { redirect } from "@sdxc/http/response";
 
 import { setReturnTo } from "~/app/http/middleware/session";
 import { MFA_CONTEXT } from "~/config/oidc";
 import routes from "~/routes/web";
+
+/** Time left for what comes after the page, so a proof accepted here is not stale on arrival. */
+const CROSSING_MS = toMs("1 minute");
 
 /** Asks for the second step unless this session passed it. Runs after `requireSubject`. */
 export const requireSecondStep: Middleware = (ctx, next) => {
@@ -25,6 +29,27 @@ export const requireSecondStep: Middleware = (ctx, next) => {
 		status: redirect.Status.SeeOther,
 	});
 };
+
+/**
+ * Asks for the second step again unless it was passed inside `maxAge` milliseconds, for the one
+ * action a session left open must not reach. Runs after `requireSubject`, on a GET alone.
+ */
+export function requireRecentSecondStep(maxAge: number): Middleware {
+	return (ctx, next) => {
+		let provedAt = ctx.accountSession.second_factor_at;
+		if (provedAt !== null && Date.now() - provedAt < maxAge - CROSSING_MS) return next();
+
+		ctx.log.note("two_step.recent_required");
+		setReturnTo(ctx.url.pathname);
+		let searchParams = {
+			acr_values: MFA_CONTEXT,
+			max_age: String(Math.floor((maxAge - CROSSING_MS) / 1000)),
+		};
+		return redirect(routes.authorize.href(null, { searchParams }), {
+			status: redirect.Status.SeeOther,
+		});
+	};
+}
 
 /**
  * Asks for the second step of anyone who has an authenticator, so an inbox or a password alone

@@ -41,7 +41,7 @@ export async function hashRefreshToken(token: string): Promise<string> {
 
 export const Sessions = createModel(sessions, {
 	generateId: generateUUID,
-	optional: ["expires_at", "scope", "auth_methods"],
+	optional: ["expires_at", "scope", "auth_methods", "support_request_id"],
 
 	scopes: {
 		/** Sessions whose expiry has passed, which the sweep removes. */
@@ -60,6 +60,20 @@ export const Sessions = createModel(sessions, {
 		findBySubjectId(subjectId: string): Promise<SessionWithClient[]> {
 			return this.ofSubject(subjectId)
 				.orderBy("updated_at", "desc")
+				.with({ client: sessionClient })
+				.all();
+		},
+
+		/** The sessions a subject opened themselves, in the same order: their devices. */
+		async findDevices(subjectId: string): Promise<SessionWithClient[]> {
+			let rows = await this.findBySubjectId(subjectId);
+			return rows.filter((row) => row.support_request_id === null);
+		},
+
+		/** The open visits of one support request, each with its client. */
+		findBySupportRequest(requestId: string): Promise<SessionWithClient[]> {
+			return this.active()
+				.where({ support_request_id: requestId })
 				.with({ client: sessionClient })
 				.all();
 		},
@@ -102,6 +116,12 @@ export const Sessions = createModel(sessions, {
 		 */
 		async deleteBySubjectAndId(subjectId: string, id: string): Promise<number> {
 			return (await this.ofSubject(subjectId).where({ id }).delete()).affectedRows;
+		},
+
+		/** Ends every visit of one support request, answering how many. */
+		async deleteBySupportRequest(requestId: string): Promise<number> {
+			let visits = this.query().where({ support_request_id: requestId });
+			return (await visits.delete()).affectedRows;
 		},
 
 		/** Revokes every session a subject has, across all clients, answering how many. */

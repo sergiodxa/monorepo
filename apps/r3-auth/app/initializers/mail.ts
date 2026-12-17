@@ -75,6 +75,18 @@ mail.map(
 	emails.twoStepResetRequested,
 	lazy(() => import("~/app/emails/two-step-reset-requested")),
 );
+mail.map(
+	emails.supportRequested,
+	lazy(() => import("~/app/emails/support-requested")),
+);
+mail.map(
+	emails.supportAnswered,
+	lazy(() => import("~/app/emails/support-answered")),
+);
+mail.map(
+	emails.supportStarted,
+	lazy(() => import("~/app/emails/support-started")),
+);
 
 declare module "@sdxc/mail" {
 	/** Types the `t()` every template receives with the keys of the app's message bundles. */

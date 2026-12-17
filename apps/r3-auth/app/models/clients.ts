@@ -39,6 +39,7 @@ export interface ClientEdit {
 	frontchannel_logout_session_required?: "true" | "false";
 	second_factor_required?: "true" | "false";
 	sign_in_max_age?: number | null;
+	support_uri?: string | null;
 }
 
 /** Every address a sign-in may return to for this client, the main one first. */

@@ -44,7 +44,7 @@ export default createAction(routes.userinfo, async (ctx) => {
 	}
 
 	try {
-		let { subject, scope } = await createOidcProvider(ctx.models).userinfo({
+		let { subject, scope, actor } = await createOidcProvider(ctx.models).userinfo({
 			accessToken: authorization.slice("Bearer ".length),
 		});
 
@@ -58,7 +58,7 @@ export default createAction(routes.userinfo, async (ctx) => {
 
 		ctx.log.set({ subject: { id: subject.id } });
 
-		let claims: Record<string, unknown> = { sub: subject.id };
+		let claims: Record<string, unknown> = { sub: subject.id, ...actor };
 
 		if (scope.includes("email")) {
 			claims.email = subject.emailAddress;

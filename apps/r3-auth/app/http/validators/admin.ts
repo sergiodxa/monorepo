@@ -13,6 +13,7 @@ import * as checks from "remix/data-schema/checks";
 import { usernameSchema } from "~/app/http/validators/username";
 import { CLIENT_SECRET_NAME_MAX_LENGTH } from "~/app/models/client-secrets";
 import { SIGN_IN_MAX_AGES } from "~/app/services/sign-in-age";
+import { SUPPORT_REASON_MAX_LENGTH } from "~/config/support";
 
 /** Longest description a client may carry, matching what the detail page can show. */
 const DESCRIPTION_MAX_LENGTH = 280;
@@ -101,6 +102,7 @@ export const UpdateClientSchema = s.object({
 	backchannelLogoutSessionRequired: textBooleanCheckbox(),
 	frontchannelLogoutUri: optionalUrl(),
 	frontchannelLogoutSessionRequired: textBooleanCheckbox(),
+	supportUri: optionalUrl(),
 });
 
 /** A validated client edit. */
@@ -185,3 +187,22 @@ export const SubjectIntentSchema = s.variant("intent", {
 
 /** A validated subject detail intent. */
 export type SubjectIntent = s.InferOutput<typeof SubjectIntentSchema>;
+
+/** A request to open one app as a person. The reason is trimmed, since the person reads it. */
+export const AskForSupportSchema = s.object({
+	clientId: s.string().pipe(checks.minLength(1)),
+	reason: s
+		.string()
+		.transform((value) => value.trim())
+		.pipe(checks.minLength(1), checks.maxLength(SUPPORT_REASON_MAX_LENGTH)),
+	change: checkbox(),
+});
+
+/** A validated support request. */
+export type AskForSupportForm = s.InferOutput<typeof AskForSupportSchema>;
+
+/** The end of one support request. */
+export const EndSupportSchema = s.object({ requestId: s.string().pipe(checks.minLength(1)) });
+
+/** A validated end of a support request. */
+export type EndSupportForm = s.InferOutput<typeof EndSupportSchema>;

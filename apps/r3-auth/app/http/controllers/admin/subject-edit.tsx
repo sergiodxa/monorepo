@@ -28,6 +28,7 @@ import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
 import { submittedText } from "~/app/http/view-models/submitted";
 import { forgetPicture } from "~/app/services/image-cache";
 import { savePictureChange } from "~/app/services/profile-picture";
+import { endSupportBy } from "~/app/services/support-access";
 import SubjectEditView from "~/resources/views/admin/subject-edit";
 import routes from "~/routes/web";
 
@@ -194,6 +195,9 @@ export default createController(routes.admin.subjectEdit, {
 
 			if (isFailure(updated) && isTaken(updated.error, "username")) return refuseUsername();
 			unwrap(updated);
+			if (subject.role === "admin" && input.role !== "admin") {
+				await endSupportBy(ctx.models, subjectId);
+			}
 			if (ctx.formData.has(REMOVE_PICTURE_FIELD)) {
 				await savePictureChange(ctx.models, subjectId, { type: "remove" });
 				ctx.log.note("admin.subject.picture_removed");

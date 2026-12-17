@@ -124,6 +124,8 @@ export namespace AdminView {
 		signInMaxAge: number | null;
 		backchannelLogoutUri: string | null;
 		backchannelLogoutSessionRequired: boolean;
+		/** Where an administrator's visit to the app starts, or `null` when it takes none. */
+		supportUri: string | null;
 		frontchannelLogoutUri: string | null;
 		frontchannelLogoutSessionRequired: boolean;
 		createdAt: string;
@@ -365,6 +367,7 @@ export function toClientDetail(client: SelectClient, locale: string): AdminView.
 		signInMaxAge: client.sign_in_max_age,
 		backchannelLogoutUri: client.backchannel_logout_uri,
 		backchannelLogoutSessionRequired: client.backchannel_logout_session_required === "true",
+		supportUri: client.support_uri,
 		frontchannelLogoutUri: client.frontchannel_logout_uri,
 		frontchannelLogoutSessionRequired: client.frontchannel_logout_session_required === "true",
 		createdAt: toDate(client.created_at, locale),

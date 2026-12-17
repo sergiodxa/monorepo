@@ -12,6 +12,7 @@ import * as checks from "remix/data-schema/checks";
 import type { PromptValue } from "~/app/http/middleware/session";
 import type { SupportedScope } from "~/config/oidc";
 
+import { supportRequestIn } from "~/app/services/support-hint";
 import { MFA_CONTEXT, SCOPES_SUPPORTED } from "~/config/oidc";
 
 /** `prompt` values this server understands; anything else in the list is ignored. */
@@ -57,6 +58,8 @@ export const AuthorizeQuerySchema = s.object({
 		return values.length > 0 ? values : undefined;
 	}),
 	provider: s.optional(s.string()),
+	/** The support request an app was opened with, which it sends back as it got it. */
+	login_hint: s.optional(s.string()).transform((value) => supportRequestIn(value)),
 	acr_values: s.optional(s.string()).transform((value) => {
 		let values = value?.split(" ").filter((entry) => entry === MFA_CONTEXT) ?? [];
 		return values.length > 0 ? values : undefined;

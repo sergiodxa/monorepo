@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { toUnixSeconds } from "@sdxc/dates";
 import { isFailure, unwrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { env } from "cloudflare:workers";
@@ -14,6 +15,7 @@ import * as s from "remix/data-schema";
 import { getContext } from "remix/middleware/async-context";
 
 import type { AuthModels } from "~/app/models";
+import type { Delegation } from "~/app/services/tokens/delegation";
 import type { SelectClient, SelectSession } from "~/database/schema";
 
 import { logoutUrisOf } from "~/app/models/clients";
@@ -64,7 +66,7 @@ function toEngineClient(client: SelectClient) {
  * Reshapes a session row for the engine. The timestamps become `Date`s here, since
  * the columns hold epoch milliseconds and the engine compares instants.
  */
-function toEngineSession(session: SelectSession): OIDC.Session {
+function toEngineSession(session: SelectSession, delegation: Delegation | null): OIDC.Session {
 	return {
 		id: session.id,
 		clientId: session.client_id,
@@ -78,7 +80,31 @@ function toEngineSession(session: SelectSession): OIDC.Session {
 			secondFactorAt: session.second_factor_at === null ? null : new Date(session.second_factor_at),
 			methods: session.auth_methods.split(" ").filter((method) => method.length > 0),
 		},
+		delegation,
 	};
+}
+
+/**
+ * Reads a stored session for the engine. An administrator's visit exists only while its
+ * request does and its visitor is still an administrator; otherwise it answers `null`, as a
+ * revoked session does.
+ */
+async function readSession(
+	models: AuthModels,
+	session: SelectSession | null,
+): Promise<OIDC.Session | null> {
+	if (!session) return null;
+	if (session.support_request_id === null) return toEngineSession(session, null);
+
+	let request = await models.supportRequests.findDetail(session.support_request_id);
+	if (!request || request.ended_at !== null || request.admin?.role !== "admin") return null;
+
+	return toEngineSession(session, {
+		sessionId: session.id,
+		actor: { id: request.admin.id, name: request.admin.display_name },
+		access: request.access === "change" ? "change" : "view",
+		endsAt: toUnixSeconds(session.expires_at),
+	});
 }
 
 /**
@@ -114,7 +140,8 @@ function toEngineSubject(subject: {
 /**
  * Lists a subject's sessions joined to the logout configuration of the client each
  * belongs to, keeping only clients that registered the requested logout channel and
- * dropping the client that started the logout.
+ * dropping the client that started the logout. A visit hears over the back channel alone,
+ * since a front-channel frame would load in the person's browser, where the visitor is not.
  *
  * @param channel - Which logout URI a client must have registered to be included.
  * @param excludeClientId - The initiating client, which is notified by the response it already gets.
@@ -131,7 +158,9 @@ async function findSessionsForLogout(
 	for (let session of sessions) {
 		let client = session.client;
 		if (!client) continue;
-		if (excludeClientId && client.id === excludeClientId) continue;
+
+		let visit = session.support_request_id !== null;
+		if (visit ? channel === "frontchannel" : client.id === excludeClientId) continue;
 
 		let uri =
 			channel === "backchannel" ? client.backchannel_logout_uri : client.frontchannel_logout_uri;
@@ -144,6 +173,7 @@ async function findSessionsForLogout(
 			backchannelLogoutSessionRequired: client.backchannel_logout_session_required,
 			frontchannelLogoutUri: client.frontchannel_logout_uri,
 			frontchannelLogoutSessionRequired: client.frontchannel_logout_session_required,
+			visit,
 		});
 	}
 
@@ -212,14 +242,12 @@ export function createOidcRepository(models: AuthModels): OIDC.Repository {
 
 		/** Resolves a session by its public id, as an authorization code names it. */
 		async findSessionById(sessionId) {
-			let session = await models.sessions.find(sessionId);
-			return session ? toEngineSession(session) : null;
+			return await readSession(models, await models.sessions.find(sessionId));
 		},
 
 		/** Resolves a presented refresh token to its session by the token's hash. */
 		async findSessionByRefreshToken(refreshToken) {
-			let session = await models.sessions.findByRefreshToken(refreshToken);
-			return session ? toEngineSession(session) : null;
+			return await readSession(models, await models.sessions.findByRefreshToken(refreshToken));
 		},
 
 		/** Mints the session's refresh token, storing only its hash. */
@@ -275,7 +303,7 @@ export function createOidcRepository(models: AuthModels): OIDC.Repository {
 		 * Opens a session under a public id; its refresh token is minted only when a code
 		 * redemption earns one.
 		 */
-		async createSession(subjectId, clientId, ip, ua, scope, authentication) {
+		async createSession(subjectId, clientId, ip, ua, scope, authentication, supportRequestId) {
 			let session = unwrap(
 				await models.sessions.create({
 					subject_id: subjectId,
@@ -287,6 +315,7 @@ export function createOidcRepository(models: AuthModels): OIDC.Repository {
 					second_factor_at: authentication?.secondFactorAt?.getTime() ?? null,
 					expires_at: authentication?.expiresAt?.getTime(),
 					auth_methods: authentication?.methods.join(" ") ?? "",
+					support_request_id: supportRequestId ?? null,
 				}),
 			);
 			return { id: session.id };

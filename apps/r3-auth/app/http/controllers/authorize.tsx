@@ -17,6 +17,7 @@ import { createAction } from "remix/router";
 import type { AuthzState, ResponseMode } from "~/app/http/middleware/session";
 import type { AuthorizeQuery } from "~/app/http/validators/authorize";
 import type { AppContext } from "~/app/initializers/router";
+import type { BrowserSession } from "~/app/services/browser-session";
 import type { OIDC } from "~/app/services/oidc-provider";
 
 import { getAccessToken, setAuthz } from "~/app/http/middleware/session";
@@ -33,6 +34,7 @@ import { getBrowserSession } from "~/app/services/browser-session";
 import { startGitHubLogin } from "~/app/services/github-login";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import { isFresh, strictestMaxAge } from "~/app/services/sign-in-age";
+import { checkVisit, notifyVisit } from "~/app/services/support-access";
 import { MFA_CONTEXT } from "~/config/oidc";
 import routes from "~/routes/web";
 
@@ -87,8 +89,13 @@ async function errorRedirect(
  * bare `/authorize` reaches the account area through the same flow relying parties use.
  *
  * @param secondStep - Whether this sign-in must pass the second step.
+ * @param maxAge - Seconds ago the person may have proved it, as the page asking sent them.
  */
-async function selfRedirect(ctx: AppContext, secondStep: boolean): Promise<Response> {
+async function selfRedirect(
+	ctx: AppContext,
+	secondStep: boolean,
+	maxAge: string | null,
+): Promise<Response> {
 	let client = unwrap(await ctx.models.clients.ensureAuthServerClient(ctx.url));
 	let state = randomToken();
 
@@ -101,11 +108,61 @@ async function selfRedirect(ctx: AppContext, secondStep: boolean): Promise<Respo
 	url.searchParams.set("state", state);
 	url.searchParams.set("scope", SELF_LOGIN_SCOPE);
 	if (secondStep) url.searchParams.set("acr_values", MFA_CONTEXT);
+	if (maxAge) url.searchParams.set("max_age", maxAge);
 
 	ctx.log.set({ client: { id: client.id } });
 	ctx.log.note("oidc.authorize.self_redirect");
 
 	return redirect(url.toString(), { status: redirect.Status.SeeOther });
+}
+
+/**
+ * Answers an app opened for an administrator's visit with a code for the person it is as. The
+ * visitor stays signed in here as themselves, and the code earns no refresh token, so the visit
+ * ends with the hour. A refusal tells the app only that access was denied.
+ */
+async function visitResponse(
+	ctx: AppContext,
+	query: AuthorizeQuery,
+	{ session, pkce }: { session: BrowserSession | null; pkce: OIDC.Pkce | undefined },
+): Promise<Response> {
+	let requestId = query.login_hint ?? "";
+	let visit = await checkVisit(ctx.models, requestId, { clientId: query.client_id, session });
+	if (isFailure(visit) || !session) {
+		ctx.log.set({ oidc: { error: "access_denied" } });
+		ctx.log.note("support.visit_refused", {
+			reason: isFailure(visit) ? visit.error.reason : "not_theirs",
+		});
+		return await errorRedirect(ctx, query, "access_denied", "The visit cannot be opened");
+	}
+
+	let { subject, endsAt } = visit.data;
+	let code = await createOidcProvider(ctx.models).generateAuthzCode({
+		subjectId: subject.id,
+		clientId: query.client_id,
+		ip: ctx.ip?.toString() ?? null,
+		ua: ctx.request.headers.get("user-agent"),
+		redirectUri: query.redirect_uri,
+		state: query.state,
+		nonce: query.nonce,
+		scope: query.scope.granted.filter((scope) => scope !== "offline_access"),
+		responseMode: query.response_mode,
+		pkce,
+		authentication: toAuthentication({ ...session, expiresAt: endsAt }),
+		supportRequestId: requestId,
+	});
+
+	if (isFailure(code)) {
+		ctx.log.set({ oidc: { error: code.error.code } });
+		return await errorRedirect(ctx, query, code.error.code, code.error.description);
+	}
+
+	await ctx.models.supportRequests.recordVisit(requestId);
+	await notifyVisit(ctx, visit.data);
+	ctx.log.note("support.visit_opened", { requestId, as: subject.id });
+
+	let { redirectUri, params, responseMode } = code.data;
+	return await authorizationResponse(ctx, redirectUri, params, responseMode);
 }
 
 /**
@@ -129,7 +186,7 @@ export default createAction(routes.authorize, async (ctx) => {
 			});
 		}
 
-		return await selfRedirect(ctx, secondStep);
+		return await selfRedirect(ctx, secondStep, ctx.url.searchParams.get("max_age"));
 	}
 
 	let query = result.data;
@@ -161,6 +218,8 @@ export default createAction(routes.authorize, async (ctx) => {
 		ctx.log.note("oidc.authorize.code_challenge_method_unsupported");
 		return await errorRedirect(ctx, query, "invalid_request", "Unsupported code_challenge_method");
 	}
+
+	if (query.login_hint) return await visitResponse(ctx, query, { session, pkce });
 
 	let silent = query.prompt?.includes("none") ?? false;
 	if (silent && !session) {

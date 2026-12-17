@@ -326,6 +326,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/account/two-step-setup")),
 	);
 	router.map(
+		routes.account.support,
+		lazy(() => import("~/app/http/controllers/account/support")),
+	);
+	router.map(
 		routes.account.verifyEmailResend,
 		lazy(() => import("~/app/http/controllers/account/verify-email-resend")),
 	);
@@ -380,6 +384,14 @@ export function createWebRouter(options: WebRouterOptions) {
 	router.map(
 		routes.admin.subjectEdit,
 		lazy(() => import("~/app/http/controllers/admin/subject-edit")),
+	);
+	router.map(
+		routes.admin.subjectSupport,
+		lazy(() => import("~/app/http/controllers/admin/subject-support")),
+	);
+	router.map(
+		routes.admin.supportVisit,
+		lazy(() => import("~/app/http/controllers/admin/support-visit")),
 	);
 	router.map(
 		routes.api.subject,

@@ -64,6 +64,15 @@ export const ConnectionsIntentSchema = s.variant("intent", {
 /** A validated connections-page submission. */
 export type ConnectionsIntent = s.InferOutput<typeof ConnectionsIntentSchema>;
 
+/** What the support page's single `POST` route was asked to do, always about one request. */
+export const SupportIntentSchema = s.object({
+	intent: s.enum_(["allow", "decline", "end"] as const),
+	requestId: s.string().pipe(checks.minLength(1)),
+});
+
+/** A validated support-page submission. */
+export type SupportIntent = s.InferOutput<typeof SupportIntentSchema>;
+
 /** What the grants page's single `POST` route was asked to do. */
 export const GrantsIntentSchema = s.variant("intent", {
 	revoke: s.object({

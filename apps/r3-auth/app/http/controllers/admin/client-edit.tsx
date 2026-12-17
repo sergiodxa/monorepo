@@ -71,6 +71,15 @@ function labels(ctx: AppContext) {
 			},
 			frontchannelSessionRequired: t("admin.clients.form.frontchannelLogoutSessionRequired.label"),
 		},
+		support: {
+			title: t("admin.clients.sections.support"),
+			description: t("admin.clients.form.support"),
+			supportUri: {
+				label: t("admin.clients.form.supportUri.label"),
+				placeholder: t("admin.clients.form.supportUri.placeholder"),
+				help: t("admin.clients.form.supportUri.help"),
+			},
+		},
 	};
 }
 
@@ -81,6 +90,7 @@ const TEXT_FIELDS = [
 	"logoUrl",
 	"backchannelLogoutUri",
 	"frontchannelLogoutUri",
+	"supportUri",
 ] as const;
 
 /** Words a refused submission for the fields it names. */
@@ -95,6 +105,7 @@ function explain(ctx: AppContext, issues: ValidationError["issues"]) {
 			logoutUri: ctx.intl.t("admin.clients.form.errors.logoutUri"),
 			backchannelLogoutUri: ctx.intl.t("admin.clients.form.errors.backchannelLogoutUri"),
 			frontchannelLogoutUri: ctx.intl.t("admin.clients.form.errors.frontchannelLogoutUri"),
+			supportUri: ctx.intl.t("admin.clients.form.errors.supportUri"),
 		},
 		ctx.intl.t("admin.clients.form.invalid"),
 	);
@@ -237,6 +248,7 @@ export default createController(routes.admin.clientEdit, {
 				backchannel_logout_session_required: input.backchannelLogoutSessionRequired,
 				frontchannel_logout_uri: input.frontchannelLogoutUri,
 				frontchannel_logout_session_required: input.frontchannelLogoutSessionRequired,
+				support_uri: input.supportUri,
 			});
 
 			unwrap(edited);

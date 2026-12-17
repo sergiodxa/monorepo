@@ -67,6 +67,40 @@ export default emails({
 	/** The one-time code asked for before resetting a lost authenticator app, valid for `minutes`. */
 	twoStepResetCode: email({ props: s.object({ code: s.string(), minutes: s.number() }) }),
 
+	/** The question whether `admin` may open `app` as the reader, answered at `url` before `answerBy`. */
+	supportRequested: email({
+		props: s.object({
+			admin: s.string(),
+			app: s.string(),
+			reason: s.string(),
+			access: s.enum_(["view", "change"]),
+			answerBy: s.number(),
+			url: s.string(),
+		}),
+	}),
+
+	/** What a person answered to an administrator's request, opened at `url` until `openBy`. */
+	supportAnswered: email({
+		props: s.object({
+			person: s.string(),
+			app: s.string(),
+			allowed: s.boolean(),
+			openBy: s.nullable(s.number()),
+			url: s.string(),
+		}),
+	}),
+
+	/** The notice that `admin` is using `app` as the reader until `endsAt`, ended at `url`. */
+	supportStarted: email({
+		props: s.object({
+			admin: s.string(),
+			app: s.string(),
+			access: s.enum_(["view", "change"]),
+			endsAt: s.number(),
+			url: s.string(),
+		}),
+	}),
+
 	/** The warning that a reset opens at `opensAt`, with the `url` that stops it. */
 	twoStepResetRequested: email({
 		props: s.object({ opensAt: s.number(), url: s.string(), reminder: s.boolean() }),

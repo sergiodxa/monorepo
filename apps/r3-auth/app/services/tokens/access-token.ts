@@ -12,6 +12,9 @@ import { toSeconds } from "@sdxc/duration";
 import { JWT } from "@sdxc/jwt";
 import { generateUUID } from "@sdxc/uuid/v4";
 
+import type { Delegation } from "~/app/services/tokens/delegation";
+
+import { delegationClaims } from "~/app/services/tokens/delegation";
 import { ACCESS_TOKEN_TTL, ISSUER } from "~/config/oidc";
 
 /** An access token, read from or minted for the OAuth 2.0 endpoints. */
@@ -66,6 +69,11 @@ export default class AccessToken extends JWT {
 		return this.parser.string("client_id");
 	}
 
+	/** The session the token ends with (`sid`), or `null` for one that lasts its own lifetime. */
+	get sessionId(): string | null {
+		return this.parser.has("sid") ? this.parser.string("sid") : null;
+	}
+
 	/**
 	 * Mints an access token valid for {@link ACCESS_TOKEN_TTL}. Timestamps are seconds
 	 * since the epoch, the NumericDate form RFC 7519 defines, and `scope` is written
@@ -75,15 +83,19 @@ export default class AccessToken extends JWT {
 	 * @param claims.subjectId - The person the token speaks for, or the client itself for `client_credentials`, where RFC 9068 §2.2.1 has `sub` name the client.
 	 * @param claims.clientId - The client that asked for the token.
 	 * @param claims.scope - Granted scopes, joined into the space-separated claim.
+	 * @param claims.delegation - Who is acting for the subject, when it is not the subject.
 	 */
 	static generate(claims: {
 		audience: string | string[];
 		subjectId: string;
 		clientId: string;
 		scope?: string[];
+		delegation?: Delegation | null;
 	}) {
 		let now = toUnixSeconds(Date.now());
-		let expiresAt = now + toSeconds(ACCESS_TOKEN_TTL);
+		let { delegation } = claims;
+		let lifetime = now + toSeconds(ACCESS_TOKEN_TTL);
+		let expiresAt = delegation ? Math.min(lifetime, delegation.endsAt) : lifetime;
 
 		return new AccessToken({
 			aud: claims.audience,
@@ -94,6 +106,7 @@ export default class AccessToken extends JWT {
 			jti: generateUUID(),
 			sub: claims.subjectId,
 			...(claims.scope && { scope: claims.scope.join(" ") }),
+			...(delegation && delegationClaims(delegation)),
 		});
 	}
 

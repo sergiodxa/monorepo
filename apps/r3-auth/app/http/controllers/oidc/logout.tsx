@@ -135,6 +135,13 @@ export default createController(routes.oidc.logout, {
 				throw error;
 			}
 
+			if (logout.visitId) {
+				ctx.log.note("support.visit_left", { visitId: logout.visitId });
+				return redirect(postLogoutUrl(ctx, logout.redirectUri, params.state), {
+					status: redirect.Status.SeeOther,
+				});
+			}
+
 			await provider.deliverBackchannelLogoutTokens(logout.subjectId, logout.backchannelSessions);
 
 			if (refreshToken) await ctx.models.sessions.deleteByRefreshToken(refreshToken);

@@ -33,6 +33,7 @@ async function grantsPage(ctx: AppContext): Promise<Response> {
 	let subject = ctx.subject;
 	let granted = await ctx.models.grants.findBySubjectId(subject.id);
 	let grants = granted.filter((grant) => grant.client_id !== AUTH_SERVER_CLIENT_ID);
+	let asked = await ctx.models.supportRequests.query().where({ subject_id: subject.id }).count();
 
 	return await ctx.render(
 		<AccountLayout
@@ -45,6 +46,15 @@ async function grantsPage(ctx: AppContext): Promise<Response> {
 			})}
 		>
 			<GrantsView
+				support={
+					asked > 0
+						? {
+								title: ctx.intl.t("support.title"),
+								description: ctx.intl.t("support.description"),
+								action: ctx.intl.t("grants.actions.support"),
+							}
+						: null
+				}
 				empty={{
 					title: ctx.intl.t("grants.empty.title"),
 					description: ctx.intl.t("grants.empty.description"),

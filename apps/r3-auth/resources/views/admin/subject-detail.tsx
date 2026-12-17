@@ -55,6 +55,7 @@ namespace SubjectDetailView {
 		/** Badge on an account that can open this area. */
 		admin: string;
 		edit: string;
+		support: string;
 		copy: { label: string; copied: string };
 		sessions: SessionItem.Labels & {
 			title: string;
@@ -81,6 +82,8 @@ namespace SubjectDetailView {
 		sessions: Session[];
 		connections: Connection[];
 		editHref: string;
+		/** Where an administrator asks to open one of their apps as them. */
+		supportHref: string;
 	}
 }
 
@@ -101,7 +104,8 @@ function NothingYet(handle: Handle<{ title: string; description: string }>) {
 /** Renders a subject's profile, sessions and provider links with their actions. */
 export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props>) {
 	return () => {
-		let { chrome, assets, labels, subject, sessions, connections, editHref } = handle.props;
+		let { chrome, assets, labels, subject, sessions, connections, editHref, supportHref } =
+			handle.props;
 		let { danger } = labels;
 		let deleteDialogId = `delete-subject-${subject.id}`;
 
@@ -110,9 +114,14 @@ export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props
 				chrome={chrome}
 				assets={assets}
 				actions={
-					<LinkButton href={editHref} color="neutral" variant="surface" size="sm">
-						{labels.edit}
-					</LinkButton>
+					<>
+						<LinkButton href={supportHref} color="neutral" variant="surface" size="sm">
+							{labels.support}
+						</LinkButton>
+						<LinkButton href={editHref} color="neutral" variant="surface" size="sm">
+							{labels.edit}
+						</LinkButton>
+					</>
 				}
 			>
 				<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>

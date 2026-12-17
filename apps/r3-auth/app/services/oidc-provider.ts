@@ -14,6 +14,9 @@ import { elapsed, subtract, toUnixSeconds } from "@sdxc/dates";
 import { JWK, JWT } from "@sdxc/jwt";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 
+import type { SupportAccess } from "~/app/models/support-requests";
+import type { Delegation } from "~/app/services/tokens/delegation";
+
 import { SESSION_TTL } from "~/app/models/sessions";
 import AccessToken from "~/app/services/tokens/access-token";
 import IdToken from "~/app/services/tokens/id-token";
@@ -219,6 +222,8 @@ export namespace OIDC {
 		backchannelLogoutSessionRequired: string | null;
 		frontchannelLogoutUri: string | null;
 		frontchannelLogoutSessionRequired: string | null;
+		/** Whether it is a visit by someone else, which ends on its own and leaves the person signed in. */
+		visit?: boolean;
 	}
 
 	/**
@@ -326,6 +331,7 @@ export namespace OIDC {
 			ua: string | null,
 			scope: string[],
 			authentication?: Authentication,
+			supportRequestId?: string | null,
 		): Promise<{ id: string }>;
 
 		findOrCreateGrant(subjectId: string, clientId: string): Promise<Grant>;
@@ -369,6 +375,8 @@ export namespace OIDC {
 		scope: string[];
 		/** How its person signed in; absent for a session that recorded nothing. */
 		authentication?: Authentication;
+		/** Who is acting for its person, when it is an administrator's visit. */
+		delegation?: Delegation | null;
 	}
 
 	/** When and how a person proved who they are, which the ID tokens of the session report. */
@@ -408,6 +416,8 @@ export namespace OIDC {
 		pkce?: Pkce | null;
 		/** How the person signed in, recorded on the session; absent means just now, by means unknown. */
 		authentication?: Authentication;
+		/** The support request the code opens a visit for, which records no consent by the person. */
+		supportRequestId?: string | null;
 	}
 
 	/** Where to send the browser next, and with which parameters, after issuing a code. */
@@ -581,6 +591,9 @@ export class OIDC {
 				iss: string;
 				aud?: string | string[];
 				token_type: "Bearer";
+				/** Who is acting for `sub`, and what they may do, in an administrator's visit. */
+				act?: { sub: string; name: string };
+				support_access?: SupportAccess;
 		  }
 	> {
 		let client = await this.repository.findClientById(args.clientId);
@@ -627,6 +640,9 @@ export class OIDC {
 		if (isFailure(accessToken)) return { active: false };
 		if (!isIssuedToOrFor(accessToken.data, args.clientId)) return { active: false };
 
+		let delegation = await this.delegationOf(accessToken.data);
+		if (accessToken.data.sessionId && !delegation) return { active: false };
+
 		return {
 			active: true,
 			sub: accessToken.data.subject,
@@ -636,6 +652,7 @@ export class OIDC {
 			iss: accessToken.data.issuer,
 			aud: accessToken.data.audience ?? undefined,
 			token_type: "Bearer",
+			...(delegation && actorClaims(delegation)),
 		};
 	}
 
@@ -667,15 +684,29 @@ export class OIDC {
 			throw new InvalidTokenError("The access token was not issued with the openid scope");
 		}
 
+		let delegation = await this.delegationOf(accessToken);
+		if (accessToken.sessionId && !delegation) throw new InvalidTokenError("The visit has ended");
+
 		let subject = await this.repository.findSubjectById(accessToken.subject);
 
-		return { subject, scope };
+		return { subject, scope, actor: delegation ? actorClaims(delegation) : null };
+	}
+
+	/**
+	 * Who is acting through an access token, read from the visit it belongs to, so a token stops
+	 * working the moment its visit ends. `null` for a person's own token and for an ended visit.
+	 */
+	private async delegationOf(token: AccessToken): Promise<Delegation | null> {
+		if (!token.sessionId) return null;
+		let session = await this.repository.findSessionById(token.sessionId);
+		if (!session || elapsed(session.expiresAt) > 0) return null;
+		return session.delegation ?? null;
 	}
 
 	/**
 	 * Ends every session of the subject this browser is signed in as, so sign-out is global across
-	 * relying parties; a hint from a signed-out browser only earns the redirect. Only an exact match with a registered logout URI becomes the redirect, and the parties to notify are
-	 * read while their rows still exist.
+	 * relying parties; a hint from a signed-out browser only earns the redirect, and one from a
+	 * visit ends that visit alone. Only a registered logout URI becomes the redirect.
 	 *
 	 * @returns The subject logged out, the initiating client, the verified redirect to honor if any, and whom to notify.
 	 * @throws {InvalidRequestError} When the hint is unusable, neither hint nor session is given, or a parameter contradicts the hint.
@@ -697,6 +728,19 @@ export class OIDC {
 			subjectId = hinted.subjectId;
 			clientId = hinted.clientId;
 			client = await this.repository.findClientById(hinted.clientId);
+
+			if (hinted.visitId) {
+				await this.repository.deleteSessionById(hinted.visitId);
+				let { postLogoutRedirectUri } = args;
+				return {
+					subjectId,
+					clientId,
+					visitId: hinted.visitId,
+					redirectUri: client?.logoutUris.find((uri) => uri === postLogoutRedirectUri),
+					backchannelSessions: [],
+					frontchannelUrls: [],
+				};
+			}
 		} else if (args.sessionSubject) {
 			subjectId = args.sessionSubject;
 			clientId = args.clientId;
@@ -729,6 +773,7 @@ export class OIDC {
 			return {
 				subjectId: subject.id,
 				clientId,
+				visitId: null,
 				redirectUri,
 				backchannelSessions: [],
 				frontchannelUrls: [],
@@ -745,6 +790,7 @@ export class OIDC {
 		return {
 			subjectId: subject.id,
 			clientId,
+			visitId: null,
 			redirectUri,
 			backchannelSessions,
 			frontchannelUrls: this.buildFrontchannelLogoutUrls(frontchannelSessions),
@@ -758,13 +804,13 @@ export class OIDC {
 	 *
 	 * @param hint - The `id_token_hint` as received.
 	 * @param requestedClientId - The `client_id` the request carried, recorded with a refusal.
-	 * @returns The subject the hint identifies and the relying party it was issued to.
+	 * @returns The subject the hint identifies, the relying party it was issued to, and the visit it belongs to.
 	 * @throws {InvalidRequestError} When verification fails, the hint names no single subject and audience, or its audience contradicts `client_id`.
 	 */
 	private async subjectAndClientFromIdTokenHint(
 		hint: string,
 		requestedClientId?: string,
-	): Promise<{ subjectId: string; clientId: string }> {
+	): Promise<{ subjectId: string; clientId: string; visitId: string | null }> {
 		let signingKeys = await this.repository.getSigningKey();
 
 		let verified = await wrap(() =>
@@ -794,7 +840,11 @@ export class OIDC {
 			throw new InvalidRequestError("client_id does not match id_token_hint audience");
 		}
 
-		return { subjectId: idToken.subject, clientId: idToken.audience };
+		return {
+			subjectId: idToken.subject,
+			clientId: idToken.audience,
+			visitId: idToken.visitId,
+		};
 	}
 
 	/**
@@ -809,6 +859,7 @@ export class OIDC {
 		let issued = await wrap(async () => {
 			let authTime = latestProof(input.authentication) ?? toUnixSeconds(Date.now());
 
+			let visit = input.supportRequestId ?? null;
 			let [session, _grant] = await Promise.all([
 				this.repository.createSession(
 					input.subjectId,
@@ -817,8 +868,9 @@ export class OIDC {
 					input.ua,
 					input.scope ?? ["openid"],
 					input.authentication,
+					visit,
 				),
-				this.repository.findOrCreateGrant(input.subjectId, input.clientId),
+				visit ? null : this.repository.findOrCreateGrant(input.subjectId, input.clientId),
 			]);
 
 			let code = randomToken();
@@ -985,9 +1037,15 @@ export class OIDC {
 
 		let response = await wrap(async () => {
 			let sessionId =
-				recipient.backchannelLogoutSessionRequired === "true" ? recipient.sessionId : undefined;
+				recipient.visit || recipient.backchannelLogoutSessionRequired === "true"
+					? recipient.sessionId
+					: undefined;
 
-			let logoutToken = LogoutToken.generate(subjectId, clientId, sessionId);
+			let logoutToken = LogoutToken.generate(
+				recipient.visit ? null : subjectId,
+				clientId,
+				sessionId,
+			);
 			let signedToken = await logoutToken.sign(JWK.Algorithm.ES256, signingKeys);
 
 			return await fetch(recipient.backchannelLogoutUri, {
@@ -1193,6 +1251,7 @@ export class OIDC {
 				subjectId,
 				clientId,
 				scope: authz.scope,
+				delegation: session.delegation,
 			}),
 		);
 
@@ -1213,6 +1272,7 @@ export class OIDC {
 					nonce: authz.nonce,
 					scope: authz.scope,
 					authTime: authz.authTime,
+					delegation: session.delegation,
 					...authenticationClaims(session.authentication),
 				},
 			),
@@ -1229,7 +1289,7 @@ export class OIDC {
 			access_token: accessToken,
 			token_type: "Bearer" as const,
 			...(refreshToken && { refresh_token: refreshToken }),
-			expires_in: AccessToken.ttl,
+			expires_in: lifetimeOf(session.delegation),
 			id_token: idToken,
 			scope: authz.scope.join(" "),
 		};
@@ -1450,6 +1510,17 @@ function authenticationClaims(authentication?: OIDC.Authentication) {
 	return secondFactorAt
 		? { acr: MFA_CONTEXT, amr: [...methods, "mfa"] }
 		: { acr: null, amr: methods };
+}
+
+/** The access token's lifetime in seconds: its own, or what is left of the visit it belongs to. */
+function lifetimeOf(delegation?: Delegation | null): number {
+	if (!delegation) return AccessToken.ttl;
+	return Math.max(0, Math.min(AccessToken.ttl, delegation.endsAt - toUnixSeconds(Date.now())));
+}
+
+/** Who is acting and what they may do, as the introspection and UserInfo answers report it. */
+function actorClaims({ actor, access }: Delegation) {
+	return { act: { sub: actor.id, name: actor.name }, support_access: access };
 }
 
 /**

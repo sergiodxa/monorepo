@@ -67,12 +67,13 @@ test("every admin page and form asks for the second step", async () => {
 	unwrap(await app.models.subjects.update(fixtures.subjectId, { role: "admin" }));
 	await signIn(app, fixtures);
 	let params = { clientId: fixtures.clientId, subjectId: fixtures.subjectId };
-	let { dashboard, subjects, ...forms } = routes.admin;
+	let { dashboard, subjects, supportVisit, ...forms } = routes.admin;
 
 	for (let page of [dashboard, subjects, ...Object.values(forms).map((form) => form.index)]) {
 		let path = page.href(params);
 		expect([path, await target(path)]).toEqual([path, STEP_UP]);
 	}
+	expect(await target(supportVisit.href({ requestId: "any" }))).toBe(`${STEP_UP}&max_age=540`);
 	for (let { action } of Object.values(forms)) {
 		let path = action.href(params);
 		let refused = await postForm(app, path, {});

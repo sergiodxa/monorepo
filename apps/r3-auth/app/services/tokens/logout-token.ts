@@ -49,16 +49,16 @@ export default class LogoutToken extends JWT {
 	 * Mints a logout token for one relying party, timestamped in the seconds RFC 7519
 	 * NumericDate defines so a relying party's `iat`/`exp` checks accept it.
 	 *
-	 * @param subjectId - The person being logged out.
+	 * @param subjectId - The person being logged out, or `null` to end the named session alone.
 	 * @param clientId - The relying party receiving the notification.
 	 * @param sessionId - Session to name, when the client requires session-specific logout.
 	 */
-	static generate(subjectId: string, clientId: string, sessionId?: string) {
+	static generate(subjectId: string | null, clientId: string, sessionId?: string) {
 		let now = toUnixSeconds(Date.now());
 
 		return new LogoutToken({
 			iss: ISSUER,
-			sub: subjectId,
+			...(subjectId && { sub: subjectId }),
 			aud: clientId,
 			iat: now,
 			exp: now + toSeconds(LOGOUT_TOKEN_TTL),

@@ -23,6 +23,7 @@ import type { RecoveryCodes } from "./recovery-codes";
 import type { Sessions } from "./sessions";
 import type { SignInDays } from "./sign-in-days";
 import type { Subjects } from "./subjects";
+import type { SupportRequests } from "./support-requests";
 import type { TwoStepResets } from "./two-step-resets";
 
 /** The registry the router, the job dispatcher and the command line each bind per invocation. */
@@ -40,6 +41,7 @@ export default createModels({
 	recoveryCodes: () => import("./recovery-codes"),
 	twoStepResets: () => import("./two-step-resets"),
 	signInDays: () => import("./sign-in-days"),
+	supportRequests: () => import("./support-requests"),
 });
 
 /**
@@ -61,6 +63,7 @@ export interface AuthModelEntries {
 	recoveryCodes: typeof RecoveryCodes;
 	twoStepResets: typeof TwoStepResets;
 	signInDays: typeof SignInDays;
+	supportRequests: typeof SupportRequests;
 }
 
 /** The registry bound to one request or job, for code handed `ctx.models`. */

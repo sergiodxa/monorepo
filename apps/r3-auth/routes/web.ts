@@ -173,6 +173,11 @@ export default route({
 		connectionFinish: get("/account/connections/finish"),
 		/** Sends the subject to the payment platform's page for their cards, invoices and plans. */
 		billing: get("/account/billing"),
+		/**
+		 * Administrators' requests to open an app as the subject: `GET` lists them, and `POST`
+		 * allows, declines or ends one, by `intent`.
+		 */
+		support: form("/account/support"),
 		/** Two-step sign-in: GET shows its state, and POST changes it by `intent`. */
 		twoStep: form("/account/two-step"),
 		/** Sets an authenticator app up, or replaces the current one once it was proved. */
@@ -190,6 +195,10 @@ export default route({
 		subjects: get("/admin/subjects"),
 		subject: form("/admin/subjects/:subjectId"),
 		subjectEdit: form("/admin/subjects/:subjectId/edit"),
+		/** Asks a person to let an administrator open one app as them, and lists those requests. */
+		subjectSupport: form("/admin/subjects/:subjectId/support"),
+		/** Sends the administrator to the app an allowed request is for, once they prove it is them. */
+		supportVisit: get("/admin/support/:requestId"),
 	},
 
 	api: {

@@ -109,6 +109,8 @@ export const sessions = table({
 		authenticated_at: c.integer().nullable(),
 		second_factor_at: c.integer().nullable(),
 		auth_methods: c.text().default(""),
+		/** The request a visit by an administrator runs on; `null` for the person's own session. */
+		support_request_id: c.text().nullable(),
 	},
 });
 
@@ -145,6 +147,8 @@ export const clients = table({
 		second_factor_required: c.enum(["true", "false"]).default("false"),
 		/** Seconds after which its people prove who they are again, or `null` for no limit. */
 		sign_in_max_age: c.integer().nullable(),
+		/** Where an administrator's visit to this app starts, or `null` when it takes none. */
+		support_uri: c.text().nullable(),
 	},
 });
 
@@ -335,3 +339,41 @@ export type SelectSignInDay = TableRow<typeof signInDays>;
 
 /** The subject a reset belongs to, so the daily reminder knows where to write. */
 export const resetSubject = belongsTo(twoStepResets, subjects, { foreignKey: "subject_id" });
+
+/**
+ * An administrator's request to open one app as one person. It waits until `answer_by`, opens
+ * until `open_by` once allowed, and stays afterwards as the record of who asked and why.
+ */
+export const supportRequests = table({
+	name: "support_requests",
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+		/** Whose account it is about. */
+		subject_id: c.text(),
+		/** The administrator who asked, the only one who can open it. */
+		admin_id: c.text(),
+		client_id: c.text(),
+		reason: c.text(),
+		access: c.enum(["view", "change"]),
+		answer_by: c.integer(),
+		allowed_at: c.integer().nullable(),
+		open_by: c.integer().nullable(),
+		declined_at: c.integer().nullable(),
+		ended_at: c.integer().nullable(),
+		last_opened_at: c.integer().nullable(),
+	},
+});
+
+export type SelectSupportRequest = TableRow<typeof supportRequests>;
+
+/** The app a support request is for. */
+export const supportClient = belongsTo(supportRequests, clients, { foreignKey: "client_id" });
+
+/** The administrator who made a support request. */
+export const supportAdmin = belongsTo(supportRequests, subjects, { foreignKey: "admin_id" });
+
+/** The person a support request is about. */
+export const supportSubject = belongsTo(supportRequests, subjects, { foreignKey: "subject_id" });

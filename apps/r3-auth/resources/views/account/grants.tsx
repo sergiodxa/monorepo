@@ -10,7 +10,7 @@ import type { Handle } from "remix/component";
 
 import { AppWindowIcon } from "@sdxc/icons";
 import { bg } from "@sdxc/u/color";
-import { Button, Confirm, Logo } from "@sdxc/ui";
+import { Button, Confirm, LinkButton, Logo } from "@sdxc/ui";
 import { Empty, SettingsSection } from "@sdxc/ui/app";
 
 import type { GrantRow } from "~/app/http/view-models/account-grant";
@@ -44,6 +44,8 @@ namespace GrantsView {
 		confirm: { title: string; confirm: string; cancel: string };
 		/** The consents to list, oldest first, each date already a sentence. */
 		grants: Row[];
+		/** The way to administrators' requests, once there has been one. */
+		support: { title: string; description: string; action: string } | null;
 	}
 }
 
@@ -106,7 +108,7 @@ function GrantItem(
 /** Renders the authorized apps, or what the page is for when there are none. */
 export default function GrantsView(handle: Handle<GrantsView.Props>) {
 	return () => {
-		let { empty, labels, confirm, grants } = handle.props;
+		let { empty, labels, confirm, grants, support } = handle.props;
 
 		if (grants.length === 0) {
 			return (
@@ -121,13 +123,35 @@ export default function GrantsView(handle: Handle<GrantsView.Props>) {
 		}
 
 		return (
-			<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
-				<SettingsSection.Card role="list">
-					{grants.map((grant) => (
-						<GrantItem key={grant.clientId} grant={grant} labels={labels} confirm={confirm} />
-					))}
-				</SettingsSection.Card>
-			</SettingsSection>
+			<>
+				<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
+					<SettingsSection.Card role="list">
+						{grants.map((grant) => (
+							<GrantItem key={grant.clientId} grant={grant} labels={labels} confirm={confirm} />
+						))}
+					</SettingsSection.Card>
+				</SettingsSection>
+				{support && (
+					<SettingsSection save="none">
+						<SettingsSection.Card>
+							<SettingsSection.Row layout="action">
+								<SettingsSection.Label>{support.title}</SettingsSection.Label>
+								<SettingsSection.Help>{support.description}</SettingsSection.Help>
+								<SettingsSection.Control>
+									<LinkButton
+										href={routes.account.support.index.href()}
+										color="neutral"
+										variant="surface"
+										size="sm"
+									>
+										{support.action}
+									</LinkButton>
+								</SettingsSection.Control>
+							</SettingsSection.Row>
+						</SettingsSection.Card>
+					</SettingsSection>
+				)}
+			</>
 		);
 	};
 }

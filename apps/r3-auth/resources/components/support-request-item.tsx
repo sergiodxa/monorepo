@@ -1,0 +1,87 @@
+/**
+ * One request to open an app as someone, as a row of a settings card: the app, what was asked
+ * and why, what it allows, where it stands, and the controls its reader has. The person's
+ * account and the admin area list the same requests through it, each in its own words.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Handle, RemixNode } from "remix/component";
+
+import { borderEdge, fg } from "@sdxc/u/color";
+import { raw } from "@sdxc/u/general";
+import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
+import { mbs, pis } from "@sdxc/u/size";
+import { text } from "@sdxc/u/typography";
+import { Badge, Logo } from "@sdxc/ui";
+import { SettingsSection } from "@sdxc/ui/app";
+
+import FallbackImage from "~/resources/components/fallback-image";
+
+export namespace SupportRequestItem {
+	/** A request with its sentences already composed for the reader. */
+	export interface Request {
+		id: string;
+		app: string;
+		logoUrl: string | null;
+		/** Who asked whom, for which app. */
+		title: string;
+		/** Why, in the words of whoever asked. */
+		reason: string;
+		/** What it allows and its dates, in reading order. */
+		facts: string[];
+		/** Where it stands, or `null` when the list around it already says so. */
+		status: { label: string; color: "brand" | "success" | "neutral" } | null;
+	}
+
+	export interface Props {
+		request: Request;
+		/** What the reader can do about it, when there is anything left to do. */
+		children?: RemixNode;
+	}
+}
+
+/** Renders the row as a list item; its card carries `role="list"`. */
+export function SupportRequestItem(handle: Handle<SupportRequestItem.Props>) {
+	return () => {
+		let { request, children } = handle.props;
+
+		return (
+			<SettingsSection.Row layout="action" role="listitem">
+				<SettingsSection.Media>
+					<Logo>
+						{request.logoUrl && <FallbackImage whole src={request.logoUrl} />}
+						<Logo.Fallback aria-hidden="true">{request.app.charAt(0).toUpperCase()}</Logo.Fallback>
+					</Logo>
+				</SettingsSection.Media>
+				<SettingsSection.Label>
+					{request.title}{" "}
+					{request.status && (
+						<Badge color={request.status.color} variant="secondary">
+							{request.status.label}
+						</Badge>
+					)}
+				</SettingsSection.Label>
+				<SettingsSection.Help mix={[vstack({ gap: 2 }), raw({ overflowWrap: "anywhere" })]}>
+					<q
+						mix={[
+							fg("neutral.emphasis"),
+							pis(3),
+							mbs(1),
+							borderEdge("inline-start", { width: 2, color: "neutral" }),
+						]}
+					>
+						{request.reason}
+					</q>
+					<span mix={[text("xs")]}>{request.facts.join(" · ")}</span>
+				</SettingsSection.Help>
+				{children && (
+					<SettingsSection.Control mix={[hstack({ gap: 2, align: "center" }), flexWrap("wrap")]}>
+						{children}
+					</SettingsSection.Control>
+				)}
+			</SettingsSection.Row>
+		);
+	};
+}

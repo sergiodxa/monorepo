@@ -11,6 +11,9 @@ import { toSeconds } from "@sdxc/duration";
 import { JWT } from "@sdxc/jwt";
 import { generateUUID } from "@sdxc/uuid/v4";
 
+import type { Delegation } from "~/app/services/tokens/delegation";
+
+import { delegationClaims } from "~/app/services/tokens/delegation";
 import { ID_TOKEN_TTL, ISSUER } from "~/config/oidc";
 
 /** An ID token, read from or minted for a relying party. */
@@ -65,6 +68,11 @@ export default class IdToken extends JWT {
 		return this.parser.has("acr") ? this.parser.string("acr") : null;
 	}
 
+	/** The visit the token belongs to (`sid`), or `null` when the person signed in themselves. */
+	get visitId(): string | null {
+		return this.parser.has("act") ? this.parser.string("sid") : null;
+	}
+
 	/**
 	 * Mints an ID token valid for {@link ID_TOKEN_TTL}, timestamped in the seconds
 	 * RFC 7519 NumericDate defines. The granted scope decides which optional claims
@@ -72,7 +80,7 @@ export default class IdToken extends JWT {
 	 *
 	 * @param subject - The person being identified.
 	 * @param client - The relying party the token is addressed to.
-	 * @param options - Nonce to echo, granted scopes, and when and how the person signed in.
+	 * @param options - Nonce to echo, granted scopes, when and how the person signed in, and who is acting for them.
 	 */
 	static generate(
 		subject: {
@@ -92,11 +100,14 @@ export default class IdToken extends JWT {
 			authTime?: number;
 			acr?: string | null;
 			amr?: string[];
+			delegation?: Delegation | null;
 		},
 	) {
 		let scope = options?.scope ?? ["openid"];
 		let now = toUnixSeconds(Date.now());
-		let expiresAt = now + toSeconds(ID_TOKEN_TTL);
+		let delegation = options?.delegation;
+		let lifetime = now + toSeconds(ID_TOKEN_TTL);
+		let expiresAt = delegation ? Math.min(lifetime, delegation.endsAt) : lifetime;
 
 		return new IdToken({
 			sub: subject.id,
@@ -109,6 +120,7 @@ export default class IdToken extends JWT {
 			...(options?.acr && { acr: options.acr }),
 			...(options?.amr && options.amr.length > 0 && { amr: options.amr }),
 			...(options?.nonce && { nonce: options.nonce }),
+			...(delegation && delegationClaims(delegation)),
 			...(scope.includes("email") && {
 				email: subject.email,
 				email_verified: subject.emailVerified,

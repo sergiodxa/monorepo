@@ -67,7 +67,7 @@ function toViewRow(ctx: AppContext, session: SessionRow) {
 async function sessionsPage(ctx: AppContext): Promise<Response> {
 	let subject = ctx.subject;
 	let t = ctx.intl.t;
-	let sessions = await ctx.models.sessions.findBySubjectId(subject.id);
+	let sessions = await ctx.models.sessions.findDevices(subject.id);
 	let rows = sessions.map((session) => toSessionRow(session, ctx.accountSession.id, ctx.locale));
 	let current = rows.find((row) => row.isCurrent);
 

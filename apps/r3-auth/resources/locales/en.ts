@@ -165,6 +165,47 @@ export default {
 			expected: "If this was you, sign in again after that date and ask for the reset once more.",
 		},
 
+		supportRequested: {
+			subject: "Can we open {$app} as you?",
+			preview: "{$admin} asked, and only you can allow it.",
+			heading: "Can we open {$app} as you?",
+			body: "{$admin} wants to open {$app} with your account to help you.",
+			reason: "Their reason: “{$reason}”",
+			access: {
+				view: "They would only be able to look, for up to one hour at a time during one day.",
+				change:
+					"They would be able to look and make changes, for up to one hour at a time during one day.",
+			},
+			action: "Answer the request",
+			ignore: "Nothing happens unless you allow it. The request closes on {$date}.",
+		},
+
+		supportAnswered: {
+			allowed: {
+				subject: "{$person} allowed you to open {$app}",
+				heading: "{$person} said yes",
+				body: "You can open {$app} as {$person} until {$date}. Each visit lasts one hour.",
+			},
+			declined: {
+				subject: "{$person} declined your request for {$app}",
+				heading: "{$person} said no",
+				body: "You cannot open {$app} as {$person}.",
+			},
+			action: "See the request",
+		},
+
+		supportStarted: {
+			subject: "{$admin} opened {$app} as you",
+			preview: "It ends by itself on {$date}.",
+			heading: "{$admin} opened {$app} as you",
+			body: "You allowed this. It ends by itself on {$date}, and you can end it sooner.",
+			access: {
+				view: "They can look and cannot change anything.",
+				change: "They can look and make changes.",
+			},
+			action: "End it now",
+		},
+
 		signInCode: {
 			subject: "{$code} is your Auth sign-in code",
 			preview: "Type this code in the browser where you asked for it.",
@@ -589,6 +630,7 @@ export default {
 				addresses: "Addresses",
 				signIn: "Sign-in",
 				notifications: "Sign-out notifications",
+				support: "Support access",
 			},
 			table: {
 				name: "Client",
@@ -730,10 +772,18 @@ export default {
 				frontchannelLogoutSessionRequired: {
 					label: "Send the session ID with front-channel logout requests",
 				},
+				support:
+					"Lets an admin open this app as someone who allowed it. Set it only once the app shows who is there and limits what they can do.",
+				supportUri: {
+					label: "Support URI",
+					placeholder: "https://example.com/auth/support",
+					help: "Where the app starts signing the admin in.",
+				},
 				submit: "Save",
 				cancel: "Cancel",
 				invalid: "Not saved. Check the fields in red.",
 				errors: {
+					supportUri: "Enter a full web address, or leave this empty.",
 					name: "Enter a name.",
 					description: "Use at most 280 characters.",
 					logoUrl: "Enter a full web address, or leave this empty.",
@@ -742,6 +792,45 @@ export default {
 					logoutUri: "Enter a full address, like https://example.com/logout.",
 					backchannelLogoutUri: "Enter a full web address, or leave this empty.",
 					frontchannelLogoutUri: "Enter a full web address, or leave this empty.",
+				},
+			},
+		},
+		/** Asking a person to let an admin open one of their apps as them. */
+		support: {
+			documentTitle: "Support access to {$name} | Auth",
+			title: "Support access",
+			description: "Open one of {$name}'s apps as them, once they allow it.",
+			requests: "Requests",
+			actions: { open: "Open the app", end: "End access", cancel: "Cancel request" },
+			form: {
+				title: "Ask for access",
+				app: { label: "App", help: "Only apps they use that support this." },
+				reason: {
+					label: "Reason",
+					help: "They read it before they answer.",
+					placeholder: "You wrote that your monitor shows as down, and we want to see why.",
+				},
+				change: {
+					label: "Ask to make changes too",
+					help: "Without this you can only look.",
+				},
+				submit: "Send request",
+				invalid: "Not sent. Check the fields in red.",
+				errors: {
+					app: "Choose one of their apps.",
+					reason: "Write a reason of 500 characters or fewer.",
+					open: "They already have a request for this app. End it before asking again.",
+				},
+			},
+			unavailable: {
+				noApps: {
+					title: "None of their apps support this",
+					description:
+						"An app can be opened this way once its client has a support URI and the person uses it.",
+				},
+				admin: {
+					title: "Admins cannot be opened by another admin",
+					description: "This keeps one admin's account from reaching the others.",
 				},
 			},
 		},
@@ -1004,6 +1093,7 @@ export default {
 		authorizedOn: "Authorized {$date}",
 		actions: {
 			revoke: "Revoke access",
+			support: "See requests",
 		},
 		confirm: {
 			cancel: "Cancel",
@@ -1013,6 +1103,39 @@ export default {
 					"{$client} loses access to your account and you are signed out of it. It asks for your permission again next time.",
 				confirm: "Revoke access",
 			},
+		},
+	},
+
+	/** Admins asking to open an app as the person, in their account and on their admin page. */
+	support: {
+		documentTitle: "Support access | Auth",
+		title: "Support access",
+		description: "Requests from our team to open one of your apps as you, to help you with it.",
+		titles: {
+			waiting: "{$admin} wants to open {$app} as you",
+			allowed: "{$admin} can open {$app} as you",
+			past: "{$admin} asked to open {$app} as you",
+		},
+		sections: { waiting: "Waiting for your answer", current: "Allowed now", past: "Earlier" },
+		actions: { allow: "Allow", decline: "Decline", end: "End access" },
+		access: { view: "Can only look", change: "Can look and make changes" },
+		facts: {
+			askedBy: "Asked by {$admin}",
+			answerBy: "Closes on {$date}",
+			openBy: "Until {$date}",
+			neverOpened: "Never opened",
+			lastOpened: "Last opened on {$date}",
+		},
+		status: {
+			waiting: "Waiting",
+			allowed: "Allowed",
+			declined: "Declined",
+			ended: "Ended",
+			expired: "Expired",
+		},
+		empty: {
+			title: "No requests",
+			description: "When our team asks to open one of your apps as you, you answer here.",
 		},
 	},
 
