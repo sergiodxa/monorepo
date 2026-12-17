@@ -161,8 +161,14 @@ function PasskeyItem(
 						</Logo.Fallback>
 					</Logo>
 				</SettingsSection.Media>
-				<SettingsSection.Label mix={[raw({ overflowWrap: "anywhere" })]}>
-					{passkey.name}{" "}
+				<SettingsSection.Label
+					mix={[
+						hstack({ gap: 2, align: "center" }),
+						flexWrap("wrap"),
+						raw({ overflowWrap: "anywhere" }),
+					]}
+				>
+					{passkey.name}
 					{passkey.suspended && (
 						<Badge color="danger" variant="secondary">
 							{labels.suspended}

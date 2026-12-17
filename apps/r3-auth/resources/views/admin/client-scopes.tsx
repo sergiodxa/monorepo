@@ -8,7 +8,7 @@
 
 import type { Handle } from "remix/component";
 
-import { vstack } from "@sdxc/u/layout";
+import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { text } from "@sdxc/u/typography";
 import { Badge, Button, Checkbox, Dialog, TextField } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
@@ -184,8 +184,8 @@ export function ClientScopesSection(handle: Handle<ClientScopesSection.Props>) {
 					)}
 					{scopes.map((scope) => (
 						<SettingsSection.Row key={scope.id} layout="action" role="listitem">
-							<SettingsSection.Label>
-								{scope.label}{" "}
+							<SettingsSection.Label mix={[hstack({ gap: 2, align: "center" }), flexWrap("wrap")]}>
+								{scope.label}
 								{scope.makesChanges && (
 									<Badge color="warning" variant="secondary">
 										{labels.makesChanges}

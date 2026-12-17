@@ -10,6 +10,7 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { CircleQuestionMarkIcon, MonitorIcon, SmartphoneIcon, TabletIcon } from "@sdxc/icons";
+import { flexWrap, hstack } from "@sdxc/u/layout";
 import { Badge, Logo } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
@@ -72,8 +73,8 @@ export function SessionItem(handle: Handle<SessionItem.Props>) {
 						</Logo.Fallback>
 					</Logo>
 				</SettingsSection.Media>
-				<SettingsSection.Label>
-					{session.name}{" "}
+				<SettingsSection.Label mix={[hstack({ gap: 2, align: "center" }), flexWrap("wrap")]}>
+					{session.name}
 					{session.isStale && (
 						<Badge color="neutral" variant="secondary">
 							{labels.stale}

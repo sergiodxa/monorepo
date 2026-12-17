@@ -58,8 +58,8 @@ export function SupportRequestItem(handle: Handle<SupportRequestItem.Props>) {
 						<Logo.Fallback aria-hidden="true">{request.app.charAt(0).toUpperCase()}</Logo.Fallback>
 					</Logo>
 				</SettingsSection.Media>
-				<SettingsSection.Label>
-					{request.title}{" "}
+				<SettingsSection.Label mix={[hstack({ gap: 2, align: "center" }), flexWrap("wrap")]}>
+					{request.title}
 					{request.status && (
 						<Badge color={request.status.color} variant="secondary">
 							{request.status.label}
