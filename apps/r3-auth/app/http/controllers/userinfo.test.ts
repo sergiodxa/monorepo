@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { unwrap } from "@sdxc/result";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import type { TestApp } from "~/app/test/http";
@@ -100,6 +101,18 @@ describe("GET /userinfo", () => {
 			name: "Jane Doe",
 			preferred_username: "jane",
 			picture: "https://example.com/jane.png",
+		});
+	});
+
+	test("adds the language and time zone a person chose", async () => {
+		let preferences = { locale: "es-AR", timezone: "America/Montevideo" };
+		unwrap(await app.models.subjects.update(fixtures.subjectId, preferences));
+
+		let response = await userinfo(await tokenWithScope("openid profile"));
+
+		expect(await response.json()).toMatchObject({
+			locale: "es-AR",
+			zoneinfo: "America/Montevideo",
 		});
 	});
 

@@ -29,18 +29,27 @@ import { pictureField, refusedPicture, unsavedPicture } from "~/app/http/view-mo
 import { typedValue } from "~/app/http/view-models/typed-value";
 import { readPictureChange, savePictureChange } from "~/app/services/profile-picture";
 import { spendRateLimit } from "~/app/services/rate-limit";
+import { localeChoices, timeZoneGroups } from "~/app/services/regional-preferences";
 import AccountLayout from "~/resources/layouts/account";
 import ProfileEditView from "~/resources/views/account/profile-edit";
 import routes from "~/routes/web";
 
-/** The two names, as they were submitted or as they are currently stored. */
+/** The fields, as they were submitted or as they are currently stored. */
 interface ProfileValues {
 	displayName: string;
 	username: string;
+	/** Blank when there is no choice. */
+	locale: string;
+	timezone: string;
 }
 
 function storedValues(subject: SelectSubject): ProfileValues {
-	return { displayName: subject.display_name, username: subject.username };
+	return {
+		displayName: subject.display_name,
+		username: subject.username,
+		locale: subject.locale ?? "",
+		timezone: subject.timezone ?? "",
+	};
 }
 
 /** What to say beside each refused field; a field with nothing wrong is absent. */
@@ -48,7 +57,7 @@ type ProfileErrors = Partial<Record<keyof ProfileValues, string>>;
 
 /**
  * Says how to fix each field the validator refused, in the reader's language. One message
- * per field covers the one way it can fail, since a name is only ever missing.
+ * per field covers the one way it can fail: a name is missing, or a choice is not on its list.
  */
 function fieldErrors(ctx: AppContext, issues: ValidationError["issues"]): ProfileErrors {
 	let refused = new Set(
@@ -63,6 +72,8 @@ function fieldErrors(ctx: AppContext, issues: ValidationError["issues"]): Profil
 		errors.displayName = ctx.intl.t("profile.edit.errors.displayName");
 	}
 	if (refused.has("username")) errors.username = ctx.intl.t("profile.edit.errors.username");
+	if (refused.has("locale")) errors.locale = ctx.intl.t("profile.edit.errors.locale");
+	if (refused.has("timezone")) errors.timezone = ctx.intl.t("profile.edit.errors.timezone");
 	return errors;
 }
 
@@ -115,6 +126,26 @@ async function editPage(
 						error: errors.username ?? null,
 					},
 				}}
+				choices={{
+					locale: {
+						label: ctx.intl.t("profile.edit.form.locale.label"),
+						description: ctx.intl.t("profile.edit.form.locale.description"),
+						none: ctx.intl.t("profile.edit.form.none"),
+						empty: ctx.intl.t("profile.edit.form.noMatch"),
+						options: localeChoices(ctx.locale),
+						value: values.locale,
+						error: errors.locale ?? null,
+					},
+					timezone: {
+						label: ctx.intl.t("profile.edit.form.timezone.label"),
+						description: ctx.intl.t("profile.edit.form.timezone.description"),
+						none: ctx.intl.t("profile.edit.form.none"),
+						empty: ctx.intl.t("profile.edit.form.noMatch"),
+						options: timeZoneGroups(ctx.locale, Date.now()),
+						value: values.timezone,
+						error: errors.timezone ?? null,
+					},
+				}}
 				usernameCheck={{
 					current: ctx.subject.username,
 					href: routes.usernameAvailability.href(),
@@ -148,9 +179,12 @@ export default createController(routes.account.profileEdit, {
 		action: async (ctx) => {
 			let subject = ctx.subject;
 
+			let stored = storedValues(subject);
 			let typed = {
 				displayName: typedValue(ctx.formData, "displayName", subject.display_name),
 				username: typedValue(ctx.formData, "username", subject.username),
+				locale: typedValue(ctx.formData, "locale", stored.locale),
+				timezone: typedValue(ctx.formData, "timezone", stored.timezone),
 			};
 
 			/** Answers with the form as it was typed and what is wrong with the picture. */
@@ -183,6 +217,8 @@ export default createController(routes.account.profileEdit, {
 					await ctx.models.subjects.update(subject.id, {
 						display_name: result.data.displayName,
 						username: result.data.username,
+						locale: (result.data.locale ?? subject.locale) || null,
+						timezone: (result.data.timezone ?? subject.timezone) || null,
 					}),
 				);
 			} catch (error) {
@@ -190,7 +226,7 @@ export default createController(routes.account.profileEdit, {
 					error: error instanceof Error ? error.message : "Unknown error",
 				});
 
-				return editPage(ctx, result.data, {
+				return editPage(ctx, typed, {
 					errors: { username: ctx.intl.t("profile.edit.errors.usernameTaken") },
 					picture: unsavedPicture(ctx),
 				});

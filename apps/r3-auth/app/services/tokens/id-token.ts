@@ -82,6 +82,8 @@ export default class IdToken extends JWT {
 			username: string;
 			displayName: string;
 			emailVerified: boolean;
+			locale: string | null;
+			timezone: string | null;
 		},
 		client: { id: string },
 		options?: {
@@ -115,6 +117,8 @@ export default class IdToken extends JWT {
 				name: subject.displayName,
 				preferred_username: subject.username,
 				picture: subject.avatar,
+				...(subject.locale && { locale: subject.locale }),
+				...(subject.timezone && { zoneinfo: subject.timezone }),
 			}),
 		});
 	}

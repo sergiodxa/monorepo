@@ -20,6 +20,7 @@ import { logoutUrisOf, redirectUrisOf } from "~/app/models/clients";
 import { logoSrc } from "~/app/services/logo-url";
 import { personLetter } from "~/app/services/person-letter";
 import { pictureSrc } from "~/app/services/picture-url";
+import { describeLocale, describeTimeZone } from "~/app/services/regional-preferences";
 import routes from "~/routes/web";
 
 /** How many rows each admin listing shows on a page. */
@@ -164,6 +165,9 @@ export namespace AdminView {
 		emailVerified: boolean;
 		emailVerifiedAt: string | null;
 		createdAt: string;
+		/** The language and time zone they chose, or `null` for none. */
+		locale: string | null;
+		timezone: string | null;
 	}
 }
 
@@ -423,5 +427,7 @@ export function toSubjectDetail(subject: SelectSubject, locale: string): AdminVi
 		emailVerifiedAt:
 			subject.email_verified_at === null ? null : toDate(subject.email_verified_at, locale),
 		createdAt: toDate(subject.created_at, locale),
+		locale: describeLocale(subject.locale, locale),
+		timezone: describeTimeZone(subject.timezone),
 	};
 }

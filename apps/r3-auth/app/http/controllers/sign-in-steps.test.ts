@@ -172,6 +172,14 @@ describe("creating a first password", () => {
 		expectSignedIn(await givePassword(NEW_EMAIL, NEW_PASSWORD));
 	});
 
+	test("keeps the device's time zone, and its current name", async () => {
+		await signUpToOnboarding();
+		await postForm(app, routes.onboarding.action.href(), { timezone: "Asia/Calcutta" });
+
+		let subject = await app.models.subjects.findByEmail(NEW_EMAIL);
+		expect(subject?.timezone).toBe("Asia/Kolkata");
+	});
+
 	test("refuses a breached or short password, storing nothing", async () => {
 		await signUp();
 		let subject = await app.models.subjects.findByEmail(NEW_EMAIL);

@@ -18,6 +18,7 @@ import EmailVerificationViewModel, {
 } from "~/app/http/view-models/email-verification";
 import { personLetter } from "~/app/services/person-letter";
 import { pictureSrc } from "~/app/services/picture-url";
+import { describeLocale, describeTimeZone } from "~/app/services/regional-preferences";
 import AccountLayout from "~/resources/layouts/account";
 import ProfileView from "~/resources/views/account/profile";
 import routes from "~/routes/web";
@@ -61,7 +62,14 @@ export default createAction(routes.account.profile, {
 					letter={personLetter(subject)}
 					email={subject.email_address}
 					adminBadge={subject.role === "admin" ? ctx.intl.t("profile.view.admin") : null}
-					labels={{ email: ctx.intl.t("profile.view.email") }}
+					locale={describeLocale(subject.locale)}
+					timezone={describeTimeZone(subject.timezone)}
+					labels={{
+						email: ctx.intl.t("profile.view.email"),
+						locale: ctx.intl.t("profile.view.locale"),
+						timezone: ctx.intl.t("profile.view.timezone"),
+						notSet: ctx.intl.t("profile.view.notSet"),
+					}}
 					emailVerification={emailVerification}
 				/>
 			</AccountLayout>,

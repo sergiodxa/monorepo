@@ -27,6 +27,7 @@ const ADDRESS = "jane@example.com";
 const NONCE = "browser-nonce";
 const CODE = "042817";
 const NOW = Date.UTC(2026, 11, 15, 12);
+const PREFERENCES = { locale: "es-AR", timezone: "America/Argentina/Buenos_Aires" };
 
 let models: AuthModels;
 
@@ -152,12 +153,13 @@ describe("resolveEmailSubject", () => {
 	test("creates a verified subject with a derived username and a billing customer", async () => {
 		let billing = new MemoryBilling();
 
-		let { id } = unwrap(await resolveEmailSubject(models, billing, ADDRESS));
+		let { id } = unwrap(await resolveEmailSubject(models, billing, ADDRESS, PREFERENCES));
 		let subject = await models.subjects.find(id);
 
 		expect(subject?.email_address).toBe(ADDRESS);
 		expect(subject?.username).toBe("jane");
 		expect(subject?.display_name).toBe("jane");
+		expect(subject).toMatchObject(PREFERENCES);
 		expect(subject?.email_verified_at).not.toBeNull();
 		expect(isSuccess(await billing.customers.findByEmail(ADDRESS))).toBe(true);
 	});
@@ -173,7 +175,9 @@ describe("resolveEmailSubject", () => {
 			}),
 		);
 
-		let { id } = unwrap(await resolveEmailSubject(models, new MemoryBilling(), ADDRESS));
+		let { id } = unwrap(
+			await resolveEmailSubject(models, new MemoryBilling(), ADDRESS, PREFERENCES),
+		);
 
 		expect(id).toBe(existing.id);
 		expect((await models.subjects.find(id))?.email_verified_at).not.toBeNull();
@@ -191,7 +195,7 @@ describe("resolveEmailSubject", () => {
 		);
 
 		let { id } = unwrap(
-			await resolveEmailSubject(models, new MemoryBilling(), "jane_doe@example.com"),
+			await resolveEmailSubject(models, new MemoryBilling(), "jane_doe@example.com", PREFERENCES),
 		);
 
 		expect((await models.subjects.find(id))?.email_address).toBe("jane_doe@example.com");
@@ -208,7 +212,9 @@ describe("resolveEmailSubject", () => {
 			}),
 		);
 
-		let { id } = unwrap(await resolveEmailSubject(models, new MemoryBilling(), ADDRESS));
+		let { id } = unwrap(
+			await resolveEmailSubject(models, new MemoryBilling(), ADDRESS, PREFERENCES),
+		);
 
 		expect((await models.subjects.find(id))?.username).toMatch(/^jane-[0-9a-f]{4}$/);
 	});

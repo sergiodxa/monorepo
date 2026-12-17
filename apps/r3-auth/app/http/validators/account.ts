@@ -10,6 +10,7 @@ import * as s from "remix/data-schema";
 import * as checks from "remix/data-schema/checks";
 
 import { PASSKEY_NAME_MAX_LENGTH } from "~/app/services/passkeys";
+import { isLocale, isTimeZone } from "~/app/services/regional-preferences";
 import { isProviderId } from "~/config/providers";
 
 /**
@@ -21,10 +22,19 @@ export function avatarUrl() {
 	return s.union([s.literal<"">(""), s.string().pipe(checks.url())]);
 }
 
-/** The profile form's two names, both required. */
+/**
+ * The profile form: two required names, and a language and time zone picked from their lists. A
+ * blank choice clears it, and a field left out of the form keeps what is stored.
+ */
 export const UpdateProfileSchema = s.object({
 	displayName: s.string().pipe(checks.minLength(1)),
 	username: s.string().pipe(checks.minLength(1)),
+	locale: s.optional(
+		s.string().refine((value) => value === "" || isLocale(value), "Unknown locale"),
+	),
+	timezone: s.optional(
+		s.string().refine((value) => value === "" || isTimeZone(value), "Unknown time zone"),
+	),
 });
 
 /** A validated profile update. */

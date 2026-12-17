@@ -239,3 +239,42 @@ describe("POST /account/profile/edit", () => {
 		expect(subject?.display_name).toBe("Jane Doe");
 	});
 });
+
+describe("the language and time zone", () => {
+	let names = { displayName: "Jane Doe", username: "jane" };
+
+	beforeEach(async () => {
+		await signIn(app, fixtures);
+	});
+
+	test("are saved, and shown on the profile", async () => {
+		let response = await submitEdit({ ...names, locale: "es-AR", timezone: "Asia/Kolkata" });
+		expect(response.status).toBe(303);
+
+		let html = await (
+			await app.fetch(new Request(`${ORIGIN}${routes.account.profile.href()}`))
+		).text();
+		expect(html).toContain("Español (Argentina)");
+		expect(html).toContain("Asia/Kolkata");
+	});
+
+	test("are cleared by a blank choice and kept by a form without them", async () => {
+		await submitEdit({ ...names, locale: "es", timezone: "UTC" });
+		await submitEdit(names);
+		let kept = await app.models.subjects.find(fixtures.subjectId);
+		expect(kept).toMatchObject({ locale: "es", timezone: "UTC" });
+
+		await submitEdit({ ...names, locale: "", timezone: "" });
+		let cleared = await app.models.subjects.find(fixtures.subjectId);
+		expect(cleared).toMatchObject({ locale: null, timezone: null });
+	});
+
+	test("are refused when they are not on the lists", async () => {
+		let response = await submitEdit({ ...names, locale: "es-JP", timezone: "Mars/Olympus" });
+		let html = await response.text();
+
+		expect(response.status).toBe(400);
+		expect(html).toContain("Choose a language from the list.");
+		expect(html).toContain("Choose a time zone from the list.");
+	});
+});

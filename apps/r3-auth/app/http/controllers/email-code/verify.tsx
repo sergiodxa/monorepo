@@ -24,6 +24,7 @@ import { EmailCodeVerifySchema } from "~/app/http/validators/email-code";
 import { emailCodeRefusal } from "~/app/http/view-models/email-code";
 import { resolveEmailSubject, verifyEmailCode } from "~/app/services/email-code-sign-in";
 import { spendRateLimit } from "~/app/services/rate-limit";
+import { guessPreferences } from "~/app/services/regional-preferences";
 import routes from "~/routes/web";
 
 /** The code form for an address, with an error above it when re-rendered after a refusal. */
@@ -81,7 +82,12 @@ export default createController(routes.emailCode.verify, {
 			unsetEmailCode();
 			ctx.log.note("auth.email_code.verified");
 
-			let subject = await resolveEmailSubject(ctx.models, ctx.billing, pending.address);
+			let subject = await resolveEmailSubject(
+				ctx.models,
+				ctx.billing,
+				pending.address,
+				guessPreferences(ctx.request),
+			);
 			if (isFailure(subject)) {
 				ctx.log.warn("auth.email_code.subject_unresolved", { error: subject.error.message });
 				return await authorizationError(ctx, parked.authz, {

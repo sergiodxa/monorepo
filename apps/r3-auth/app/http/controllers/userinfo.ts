@@ -69,6 +69,8 @@ export default createAction(routes.userinfo, async (ctx) => {
 			claims.name = subject.displayName;
 			claims.preferred_username = subject.username;
 			claims.picture = subject.avatar;
+			if (subject.locale) claims.locale = subject.locale;
+			if (subject.timezone) claims.zoneinfo = subject.timezone;
 		}
 
 		return ok(claims);

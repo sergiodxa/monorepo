@@ -181,6 +181,10 @@ export namespace OIDC {
 		displayName: string;
 		emailAddress: string;
 		emailVerifiedAt: Date | null;
+		/** The language they prefer, or `null` when they never said. */
+		locale: string | null;
+		/** The time zone they keep, or `null` when they never said. */
+		timezone: string | null;
 	}
 
 	/** A subject's password credential. `verifiedAt` being `null` blocks sign-in outright. */
@@ -1199,6 +1203,8 @@ export class OIDC {
 					username: subject.username,
 					displayName: subject.displayName,
 					emailVerified: subject.emailVerifiedAt !== null,
+					locale: subject.locale,
+					timezone: subject.timezone,
 				},
 				{ id: authz.clientId },
 				{
@@ -1315,6 +1321,8 @@ export class OIDC {
 					username: subject.username,
 					displayName: subject.displayName,
 					emailVerified: subject.emailVerifiedAt !== null,
+					locale: subject.locale,
+					timezone: subject.timezone,
 				},
 				{ id: session.clientId },
 				{ authTime, scope: session.scope, ...authenticationClaims(session.authentication) },

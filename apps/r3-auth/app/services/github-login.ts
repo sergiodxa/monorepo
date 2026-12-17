@@ -28,6 +28,7 @@ import emails from "~/app/emails";
 import { setLinking } from "~/app/http/middleware/session";
 import { queueAvatarImport } from "~/app/services/avatar-import";
 import Customer from "~/app/services/customer";
+import { guessPreferences } from "~/app/services/regional-preferences";
 import { providerName } from "~/config/providers";
 import routes from "~/routes/web";
 
@@ -351,6 +352,7 @@ async function createSubject(
 			username,
 			avatar: identity.avatar,
 			email_verified_at: Date.now(),
+			...guessPreferences(ctx.request),
 		}),
 	);
 

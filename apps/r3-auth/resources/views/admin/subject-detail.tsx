@@ -49,6 +49,9 @@ namespace SubjectDetailView {
 		emailVerifiedAt: string;
 		notVerified: string;
 		createdAt: string;
+		locale: string;
+		timezone: string;
+		notSet: string;
 		/** Badge on an account that can open this area. */
 		admin: string;
 		edit: string;
@@ -143,6 +146,8 @@ export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props
 								empty={labels.notVerified}
 							/>
 							<Fact label={labels.createdAt} value={subject.createdAt} />
+							<Fact label={labels.locale} value={subject.locale} empty={labels.notSet} />
+							<Fact label={labels.timezone} value={subject.timezone} empty={labels.notSet} />
 						</Facts>
 					</SettingsSection.Card>
 				</SettingsSection>

@@ -117,6 +117,9 @@ export default createController(routes.admin.subject, {
 						emailVerifiedAt: t("admin.subjects.detail.emailVerifiedAt"),
 						notVerified: t("admin.subjects.detail.notVerified"),
 						createdAt: t("admin.subjects.table.createdAt"),
+						locale: t("admin.subjects.detail.locale"),
+						timezone: t("admin.subjects.detail.timezone"),
+						notSet: t("admin.subjects.detail.notSet"),
 						admin: t("admin.subjects.roles.admin"),
 						edit: t("admin.subjects.actions.edit"),
 						copy: {

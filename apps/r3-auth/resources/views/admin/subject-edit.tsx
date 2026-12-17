@@ -11,8 +11,7 @@ import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Form } from "@sdxc/ui";
 import type { Handle } from "remix/component";
 
-import { block } from "@sdxc/u/layout";
-import { mbe } from "@sdxc/u/size";
+import { vstack } from "@sdxc/u/layout";
 import { Description, Label, Select, TextField } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
@@ -110,10 +109,8 @@ export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 						</SettingsSection.Header>
 						<SettingsSection.Card>
 							<SettingsSection.Row layout="stacked">
-								<div mix={[splitField()]}>
-									<Label htmlFor="subject-role" mix={[block(), mbe(1.5)]}>
-										{labels.role.label}
-									</Label>
+								<div mix={[vstack({ gap: "0.5rem" }), splitField()]}>
+									<Label htmlFor="subject-role">{labels.role.label}</Label>
 									<Description id="subject-role-help" data-caption="">
 										{labels.role.help}
 									</Description>

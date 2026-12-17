@@ -701,6 +701,9 @@ export default {
 				id: "User ID",
 				emailVerifiedAt: "Email verified",
 				notVerified: "Not verified",
+				locale: "Language",
+				timezone: "Time zone",
+				notSet: "Not set",
 			},
 			edit: {
 				documentTitle: "Edit {$name} | Auth",
@@ -823,6 +826,9 @@ export default {
 		description: "How you appear to the apps you sign in to.",
 		view: {
 			email: "Email",
+			locale: "Language",
+			timezone: "Time zone",
+			notSet: "Each app decides",
 			/** Badge beside an admin's own name. */
 			admin: "Admin",
 			actions: {
@@ -853,7 +859,7 @@ export default {
 		usernameCheck: { available: "That username is available." },
 		edit: {
 			title: "Edit profile",
-			description: "Apps you sign in to show this name, username and picture.",
+			description: "Apps you sign in to can use what you set here.",
 			form: {
 				displayName: {
 					label: "Display name",
@@ -866,10 +872,24 @@ export default {
 					placeholder: "johndoe",
 					description: "A name only you have. Changing it changes your picture's address too.",
 				},
+				locale: {
+					label: "Language",
+					description: "Apps that are translated into it can use it for you.",
+				},
+				timezone: {
+					label: "Time zone",
+					description: "Apps show dates and times in it, even while you travel.",
+				},
+				/** The entry that makes no choice. */
+				none: "Let each app decide",
+				/** Said when a search of either list finds nothing. */
+				noMatch: "Nothing matches",
 				submit: "Save changes",
 				cancel: "Cancel",
 			},
 			errors: {
+				locale: "Choose a language from the list.",
+				timezone: "Choose a time zone from the list.",
 				displayName: "Enter your display name.",
 				username: "Enter a username.",
 				usernameTaken: "That username is already taken.",

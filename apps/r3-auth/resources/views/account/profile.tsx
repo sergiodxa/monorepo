@@ -8,7 +8,7 @@
 
 import type { Handle } from "remix/component";
 
-import { MailIcon, MailWarningIcon } from "@sdxc/icons";
+import { ClockIcon, LanguagesIcon, MailIcon, MailWarningIcon } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
 import { text } from "@sdxc/u/typography";
 import { Alert, Avatar, Badge, Button, Form, Logo } from "@sdxc/ui";
@@ -38,7 +38,10 @@ namespace ProfileView {
 		letter: string;
 		/** Badge text for a subject who is an admin, or `null` for everyone else. */
 		adminBadge: string | null;
-		labels: { email: string };
+		/** The language and time zone they chose, as they read it, or `null` for none. */
+		locale: string | null;
+		timezone: string | null;
+		labels: { email: string; locale: string; timezone: string; notSet: string };
 	}
 }
 
@@ -47,6 +50,7 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 	return () => {
 		let { displayName, username, email, avatar, letter, adminBadge, labels, emailVerification } =
 			handle.props;
+		let { locale, timezone } = handle.props;
 
 		return (
 			<>
@@ -115,6 +119,30 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 									{emailVerification.badge}
 								</Badge>
 							</SettingsSection.Control>
+						</SettingsSection.Row>
+
+						<SettingsSection.Row layout="inline-switch">
+							<SettingsSection.Media>
+								<Logo size="lg">
+									<Logo.Fallback>
+										<LanguagesIcon size={20} aria-hidden="true" />
+									</Logo.Fallback>
+								</Logo>
+							</SettingsSection.Media>
+							<SettingsSection.Label>{labels.locale}</SettingsSection.Label>
+							<SettingsSection.Help>{locale ?? labels.notSet}</SettingsSection.Help>
+						</SettingsSection.Row>
+
+						<SettingsSection.Row layout="inline-switch">
+							<SettingsSection.Media>
+								<Logo size="lg">
+									<Logo.Fallback>
+										<ClockIcon size={20} aria-hidden="true" />
+									</Logo.Fallback>
+								</Logo>
+							</SettingsSection.Media>
+							<SettingsSection.Label>{labels.timezone}</SettingsSection.Label>
+							<SettingsSection.Help>{timezone ?? labels.notSet}</SettingsSection.Help>
 						</SettingsSection.Row>
 					</SettingsSection.Card>
 				</SettingsSection>

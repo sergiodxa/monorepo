@@ -1,5 +1,5 @@
 /**
- * The profile edit form: a picture and two names, posted to the same URL that rendered them, and
+ * The profile edit form: a picture, two names, a language and a time zone, posted to the same URL that rendered them, and
  * re-rendered server-side with the submitted values and each field's own message when
  * something is wrong, so a rejected submission never loses what was typed.
  *
@@ -14,6 +14,7 @@ import { SettingsSection } from "@sdxc/ui/app";
 
 import type { PictureFieldProps } from "~/resources/components/picture-field";
 
+import { ChoiceField } from "~/resources/components/choice-field";
 import { PictureField } from "~/resources/components/picture-field";
 import { splitField } from "~/resources/components/split-field";
 import { UsernameField } from "~/resources/components/username-field";
@@ -37,6 +38,11 @@ namespace ProfileEditView {
 		picture: Omit<PictureFieldProps, "layout">;
 		/** The two names, keyed by the name each posts under. */
 		fields: { displayName: Field; username: Field };
+		/** The answers picked from a list, keyed by the name each posts under. */
+		choices: {
+			locale: Omit<ChoiceField.Props, "name">;
+			timezone: Omit<ChoiceField.Props, "name">;
+		};
 		/** The stored username, where another is checked while typed, and what each answer says. */
 		usernameCheck: { current: string; href: string; available: string; taken: string };
 		/** Submit and cancel labels. */
@@ -47,7 +53,7 @@ namespace ProfileEditView {
 /** Renders the profile edit form, pre-filled and with any validation feedback. */
 export default function ProfileEditView(handle: Handle<ProfileEditView.Props>) {
 	return () => {
-		let { picture, fields, usernameCheck, labels } = handle.props;
+		let { picture, fields, choices, usernameCheck, labels } = handle.props;
 		let refused = (["displayName", "username"] as const).find((name) => fields[name].error);
 
 		return (
@@ -93,6 +99,12 @@ export default function ProfileEditView(handle: Handle<ProfileEditView.Props>) {
 								error={fields.username.error}
 								focusOnLoad={refused === "username"}
 							/>
+						</SettingsSection.Row>
+						<SettingsSection.Row layout="stacked">
+							<ChoiceField name="locale" {...choices.locale} />
+						</SettingsSection.Row>
+						<SettingsSection.Row layout="stacked">
+							<ChoiceField name="timezone" {...choices.timezone} />
 						</SettingsSection.Row>
 						<SettingsSection.Footer>
 							<SettingsSection.Save>{labels.submit}</SettingsSection.Save>

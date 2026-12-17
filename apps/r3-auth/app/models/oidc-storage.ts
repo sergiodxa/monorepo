@@ -94,6 +94,8 @@ function toEngineSubject(subject: {
 	display_name: string;
 	email_address: string;
 	email_verified_at: number | null;
+	locale: string | null;
+	timezone: string | null;
 }): OIDC.Subject {
 	return {
 		id: subject.id,
@@ -103,6 +105,8 @@ function toEngineSubject(subject: {
 		emailAddress: subject.email_address,
 		emailVerifiedAt:
 			subject.email_verified_at === null ? null : new Date(subject.email_verified_at),
+		locale: subject.locale,
+		timezone: subject.timezone,
 	};
 }
 

@@ -26,6 +26,10 @@ export interface ApiSubject {
 	role: "user" | "admin";
 	username: string;
 	emailAddress: string;
+	/** The language they prefer, as a BCP 47 tag. */
+	locale: string | null;
+	/** The IANA time zone they keep. */
+	timezone: string | null;
 }
 
 /**
@@ -43,6 +47,8 @@ export const ApiSubjectSchema = s.object({
 	role: s.enum_(["user", "admin"]),
 	username: s.string(),
 	emailAddress: s.string(),
+	locale: s.defaulted(s.nullable(s.string()), null),
+	timezone: s.defaulted(s.nullable(s.string()), null),
 });
 
 /**
@@ -64,6 +70,8 @@ export function toApiSubject(subject: SelectSubject): ApiSubject {
 		role: subject.role === "admin" ? "admin" : "user",
 		username: subject.username,
 		emailAddress: subject.email_address,
+		locale: subject.locale,
+		timezone: subject.timezone,
 	};
 }
 

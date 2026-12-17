@@ -17,6 +17,7 @@ import { Button, Card, Form, Text, TextField } from "@sdxc/ui";
 
 import type { PictureFieldProps } from "~/resources/components/picture-field";
 
+import { DetectedTimeZone } from "~/resources/components/detected-time-zone";
 import { FlowCard } from "~/resources/components/flow-card";
 import { PictureField } from "~/resources/components/picture-field";
 import { UsernameField } from "~/resources/components/username-field";
@@ -69,6 +70,7 @@ export default function OnboardingView(handle: Handle<OnboardingView.Props>) {
 							data-rmx-document=""
 						>
 							<PictureField {...picture} layout="centered" />
+							<DetectedTimeZone name="timezone" />
 							<TextField
 								name="displayName"
 								defaultValue={values.displayName}

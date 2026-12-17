@@ -1076,6 +1076,8 @@ describe("OIDC", () => {
 					username: testSubject.username,
 					displayName: testSubject.displayName,
 					emailVerified: true,
+					locale: null,
+					timezone: null,
 				},
 				{ id: testClient.id },
 			);
@@ -1136,6 +1138,8 @@ describe("OIDC", () => {
 					username: testSubject.username,
 					displayName: testSubject.displayName,
 					emailVerified: true,
+					locale: null,
+					timezone: null,
 				},
 				{ id: testClient.id },
 			);
@@ -1186,7 +1190,16 @@ describe("OIDC", () => {
 			let provider = new OIDC(ISSUER, repo, createMockLog());
 			let { id, emailAddress: email, avatar, username, displayName } = testSubject;
 			let hint = IdToken.generate(
-				{ id, email, avatar, username, displayName, emailVerified: true },
+				{
+					id,
+					email,
+					avatar,
+					username,
+					displayName,
+					emailVerified: true,
+					locale: null,
+					timezone: null,
+				},
 				{ id: testClient.id },
 			);
 
@@ -1223,6 +1236,8 @@ describe("OIDC", () => {
 					username: testSubject.username,
 					displayName: testSubject.displayName,
 					emailVerified: true,
+					locale: null,
+					timezone: null,
 				},
 				{ id: testClient.id },
 			);
@@ -1252,6 +1267,8 @@ describe("OIDC", () => {
 					username: testSubject.username,
 					displayName: testSubject.displayName,
 					emailVerified: true,
+					locale: null,
+					timezone: null,
 				},
 				{ id: testClient.id },
 			);

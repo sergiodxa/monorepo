@@ -17,6 +17,7 @@ import { failure, isFailure, success, unwrap } from "@sdxc/result";
 import type { EmailCodePurpose, EmailCodeState } from "~/app/http/middleware/session";
 import type { AppContext } from "~/app/initializers/router";
 import type { AuthModels } from "~/app/models";
+import type { RegionalPreferences } from "~/app/services/regional-preferences";
 
 import emails from "~/app/emails";
 import { getEmailCode, setEmailCode } from "~/app/http/middleware/session";
@@ -227,12 +228,14 @@ export function usernameFromEmail(address: string, suffix?: string): string {
  * new subject gets a unique username and a billing customer that never blocks sign-in.
  *
  * @param address - An address already passed through {@link normalizeEmailAddress}.
+ * @param preferences - What a new subject starts preferring; an existing one keeps its own.
  * @returns The subject's id and whether it is new, with a name taken from its address, or a failure when no unique username could be stored.
  */
 export async function resolveEmailSubject(
 	models: AuthModels,
 	billing: Billing,
 	address: string,
+	preferences: RegionalPreferences,
 ): Promise<Result<{ id: string; unnamed: boolean }, Error>> {
 	let log = currentLog();
 	let existing = await models.subjects.findByEmailIgnoringCase(address);
@@ -256,6 +259,7 @@ export async function resolveEmailSubject(
 			username,
 			avatar: "",
 			email_verified_at: Date.now(),
+			...preferences,
 		});
 		if (isFailure(created)) {
 			let raced = await models.subjects.findByEmailIgnoringCase(address);

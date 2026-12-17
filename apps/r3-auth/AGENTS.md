@@ -34,11 +34,14 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   here 400s every login. This has broken once already.
 - MUST keep the supported scopes `openid profile email offline_access` and the UserInfo
   claim set `sub`, `email`, `email_verified`, `name`, `preferred_username`, `picture`,
-  each gated by the scope the access token was actually issued with. Every account has a
-  `picture`. `offline_access` is
+  `locale`, `zoneinfo`, each gated by the scope the access token was actually issued with. Every account has a
+  `picture`; `locale` and `zoneinfo` are absent until the person has one. `offline_access` is
   what earns a refresh token from the authorization-code grant, so a login that omits it
   is answered without one — this server's own sign-in asks for it so the account area can
   keep renewing.
+- MUST store a language only from `config/locales.ts` and a time zone only from
+  `config/time-zones.ts`, under its current name; a browser's older name goes through
+  `currentTimeZone()`. MUST NOT change either without the person asking.
 - MUST keep RP-initiated logout working with `id_token_hint` and
   `post_logout_redirect_uri`, including back-channel logout tokens to every other client
   and front-channel URI collection.

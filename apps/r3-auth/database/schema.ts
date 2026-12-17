@@ -31,6 +31,10 @@ export const subjects = table({
 		role: c.enum(["user", "admin"]).default("user"),
 		username: c.text(),
 		email_address: c.text(),
+		/** The language the person prefers, as a BCP 47 tag, or `null` while nobody chose one. */
+		locale: c.text().nullable(),
+		/** The IANA time zone the person keeps, wherever they are, or `null` for none. */
+		timezone: c.text().nullable(),
 		/** When sessions were last revoked: a sign-in left unfinished since before then is over. */
 		sign_ins_ended_at: c.integer().nullable(),
 	},

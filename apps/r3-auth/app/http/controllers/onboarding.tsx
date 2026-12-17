@@ -155,6 +155,7 @@ export default createController(routes.onboarding, {
 			let changes = {
 				username,
 				display_name: form.data.displayName || (unnamed ? username : subject.display_name),
+				timezone: form.data.timezone ?? subject.timezone,
 			};
 
 			try {
