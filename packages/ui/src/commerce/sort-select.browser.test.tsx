@@ -13,6 +13,8 @@ import type {} from "@vitest/browser-playwright";
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { Select } from "../components/select.js";
+
 import { SortSelect } from "./sort-select.js";
 
 import "../theme.css";
@@ -30,12 +32,12 @@ function Sort(handle: Handle<{ value: string; form?: string }>) {
 		<SortSelect form={handle.props.form}>
 			<SortSelect.Label>Sort by</SortSelect.Label>
 			<SortSelect.Select name="sort">
-				<option value="new" selected={handle.props.value === "new"}>
+				<Select.Option value="new" selected={handle.props.value === "new"}>
 					Newest
-				</option>
-				<option value="price" selected={handle.props.value === "price"}>
+				</Select.Option>
+				<Select.Option value="price" selected={handle.props.value === "price"}>
 					Price: low to high
-				</option>
+				</Select.Option>
 			</SortSelect.Select>
 			<SortSelect.Submit />
 		</SortSelect>
@@ -81,7 +83,7 @@ describe("SortSelect", () => {
 		mounted = render(
 			<SortSelect>
 				<SortSelect.Select name="sort">
-					<option value="new">Newest</option>
+					<Select.Option value="new">Newest</Select.Option>
 				</SortSelect.Select>
 			</SortSelect>,
 		);

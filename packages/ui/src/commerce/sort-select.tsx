@@ -35,7 +35,7 @@ export namespace SortSelect {
 	/** Every native `<label>` attribute. */
 	export interface LabelProps extends TagProps<"label"> {}
 
-	/** Every {@link Select} prop; the children are `<option>`s, the current order `selected`. */
+	/** Every {@link Select} prop; the children are `Select.Option`s, the current order `selected`. */
 	export interface SelectProps extends Select.Props {}
 
 	/** Every native `<button>` attribute; the children are its words, "Apply" when unset. */
@@ -58,7 +58,7 @@ function readRow(handle: Handle<unknown, any>): SortSelect.Context {
  * @example
  * <SortSelect form="filters">
  * 	<SortSelect.Label>Sort by</SortSelect.Label>
- * 	<SortSelect.Select name="sort"><option value="new" selected>Newest</option><option value="price">Price: low to high</option></SortSelect.Select>
+ * 	<SortSelect.Select name="sort"><Select.Option value="new" selected>Newest</Select.Option><Select.Option value="price">Price: low to high</Select.Option></SortSelect.Select>
  * 	<SortSelect.Submit>Apply</SortSelect.Submit>
  * </SortSelect>
  */
