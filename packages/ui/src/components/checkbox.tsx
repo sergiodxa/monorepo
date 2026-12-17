@@ -152,8 +152,8 @@ export function Checkbox(handle: Handle<Checkbox.Props>) {
 						when("&:has(~ input:disabled)", [cursor("not-allowed"), opacity(50)]),
 					]}
 				>
-					<CheckIcon />
-					<MinusIcon />
+					<CheckIcon strokeWidth={4} />
+					<MinusIcon strokeWidth={4} />
 				</span>
 				<input type="checkbox" {...rest} mix={mergeMix(visuallyHidden(), mix)} />
 				{children}

@@ -22,4 +22,10 @@ describe(Checkbox.name, () => {
 
 		expect(html).toContain("flex-shrink: 0;");
 	});
+
+	test("draws its mark two pixels thick at the size the box shows it", async () => {
+		let html = await renderToString(<Checkbox aria-label="Verified" defaultChecked />);
+
+		expect(html.match(/stroke-width="4"/g)).toHaveLength(2);
+	});
 });
