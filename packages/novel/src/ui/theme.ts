@@ -346,6 +346,7 @@ const BRIDGED_TOKENS = {
 	"--ui-neutral-fg-emphasis": "var(--novel-ui-ink)",
 	"--ui-neutral-fg": "color-mix(in oklab, var(--novel-ui-ink) 80%, transparent)",
 	"--ui-neutral-fg-muted": "color-mix(in oklab, var(--novel-ui-ink) 65%, transparent)",
+	"--ui-field-bg": "var(--novel-ui-field)",
 	"--ui-neutral-bg-tint": "var(--novel-ui-field)",
 	"--ui-neutral-bg-tint-hover": "color-mix(in oklab, var(--novel-ui-ink) 14%, transparent)",
 	"--ui-neutral-bg-tint-pressed": "color-mix(in oklab, var(--novel-ui-ink) 22%, transparent)",
