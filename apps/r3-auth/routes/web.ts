@@ -205,6 +205,8 @@ export default route({
 		 * removes it or stops a recovery, by `intent`.
 		 */
 		backupEmail: form("/account/backup-email"),
+		/** Says what a copy of the person's data has; POST answers with the file. */
+		download: form("/account/download"),
 		/** Says what deleting the account takes with it; POST starts the wait and signs out. */
 		delete: form("/account/delete"),
 		sessions: form("/account/sessions"),

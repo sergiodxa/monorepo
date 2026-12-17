@@ -1185,6 +1185,12 @@ export default {
 				copy: "Copy account number",
 				copied: "Copied",
 			},
+			/** The way to a copy of the person's data, right above deleting the account. */
+			download: {
+				title: "Download your data",
+				description: "A copy of what we have about you.",
+				action: "Download data",
+			},
 			/** The way to deleting the account, at the end of the page. */
 			delete: {
 				title: "Delete your account",
@@ -1667,6 +1673,23 @@ export default {
 		},
 	},
 
+	download: {
+		title: "Download your data",
+		description: "A ZIP file with what we have about you, and your picture if you uploaded one.",
+		contents: {
+			title: "What is in it",
+			profile: "Your name, username, email addresses, language and time zone",
+			signIn:
+				"Your passkeys and connected accounts, and whether you have a password and two-step sign-in",
+			sessions: "Where you are signed in, with each IP address and browser",
+			apps: "The apps you use and the AI tools you connected",
+			support: "Requests from support to open an app as you",
+			secrets: "Passwords, keys and codes are left out, so nobody can sign in with the file.",
+		},
+		apps: "Each app has its own data about you. Ask the app for that.",
+		submit: "Download",
+	},
+
 	deleteAccount: {
 		title: "Delete your account",
 		description:
@@ -1683,6 +1706,7 @@ export default {
 			details: "Your name, picture, email address and username",
 			access: "Your passkeys, password, connected accounts and two-step sign-in",
 			tools: "The access of every AI tool you connected",
+			download: "Download a copy first",
 			invoices: "Past invoices stay with our payment provider.",
 		},
 		plan: {

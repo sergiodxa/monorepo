@@ -90,6 +90,8 @@ namespace ProfileView {
 			timezone: string;
 			notSet: string;
 			accountNumber: { label: string; copy: string; copied: string };
+			/** The way to a copy of the person's data. */
+			download: { title: string; description: string; action: string };
 			/** The way to deleting the account. */
 			delete: { title: string; description: string; action: string };
 		};
@@ -282,6 +284,25 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 									label={labels.accountNumber.copy}
 									copiedLabel={labels.accountNumber.copied}
 								/>
+							</SettingsSection.Control>
+						</SettingsSection.Row>
+					</SettingsSection.Card>
+				</SettingsSection>
+
+				<SettingsSection save="none" aria-label={labels.download.title}>
+					<SettingsSection.Card>
+						<SettingsSection.Row layout="action">
+							<SettingsSection.Label>{labels.download.title}</SettingsSection.Label>
+							<SettingsSection.Help>{labels.download.description}</SettingsSection.Help>
+							<SettingsSection.Control>
+								<LinkButton
+									href={routes.account.download.index.href()}
+									color="neutral"
+									variant="surface"
+									size="sm"
+								>
+									{labels.download.action}
+								</LinkButton>
 							</SettingsSection.Control>
 						</SettingsSection.Row>
 					</SettingsSection.Card>

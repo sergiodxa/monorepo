@@ -340,6 +340,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/account/email")),
 	);
 	router.map(
+		routes.account.download,
+		lazy(() => import("~/app/http/controllers/account/download")),
+	);
+	router.map(
 		routes.account.delete,
 		lazy(() => import("~/app/http/controllers/account/delete")),
 	);

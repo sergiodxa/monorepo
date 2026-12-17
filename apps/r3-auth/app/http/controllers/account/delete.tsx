@@ -130,6 +130,7 @@ async function deletePage(
 						t("deleteAccount.own.access"),
 						t("deleteAccount.own.tools"),
 					],
+					download: t("deleteAccount.own.download"),
 					note: invoices ? t("deleteAccount.own.invoices") : null,
 				}}
 				submit={t("deleteAccount.submit")}

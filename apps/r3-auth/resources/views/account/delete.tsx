@@ -11,7 +11,7 @@ import type { Handle } from "remix/component";
 import { CircleAlertIcon } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
 import { flexWrap, hstack } from "@sdxc/u/layout";
-import { Alert, Button, Form, LinkButton, Logo } from "@sdxc/ui";
+import { Alert, Button, Form, Link, LinkButton, Logo } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
 import FallbackImage from "~/resources/components/fallback-image";
@@ -38,7 +38,7 @@ export namespace DeleteAccountView {
 		blocker: Blocker | null;
 		apps: { title: string; description: string; none: string; items: App[] };
 		/** What this server deletes, and what stays elsewhere for someone who bought something. */
-		own: { title: string; items: string[]; note: string | null };
+		own: { title: string; items: string[]; download: string; note: string | null };
 		submit: string;
 		cancel: string;
 	}
@@ -112,6 +112,9 @@ export default function DeleteAccountView(handle: Handle<DeleteAccountView.Props
 					<SettingsSection.Header>
 						<SettingsSection.Title>{own.title}</SettingsSection.Title>
 						{own.note && <SettingsSection.Description>{own.note}</SettingsSection.Description>}
+						<SettingsSection.Description>
+							<Link href={routes.account.download.index.href()}>{own.download}</Link>
+						</SettingsSection.Description>
 					</SettingsSection.Header>
 					<SettingsSection.Card role="list">
 						{own.items.map((item) => (

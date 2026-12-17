@@ -24,6 +24,14 @@ export const EmailChanges = createModel(emailChanges, {
 	generateId: generateUUID,
 
 	methods: {
+		/** The earlier addresses of one account that are still kept, newest first. */
+		async findBySubjectId(subjectId: string): Promise<SelectEmailChange[]> {
+			return await this.query()
+				.where({ subject_id: subjectId })
+				.orderBy("changed_at", "desc")
+				.all();
+		},
+
 		/**
 		 * The change that moved an account away from an address and can still be undone, matched in
 		 * any letter case, or `null`. An exact comparison decides, as `_` is a wildcard to `ilike`.

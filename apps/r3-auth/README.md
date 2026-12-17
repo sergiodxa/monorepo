@@ -49,22 +49,22 @@ this app only.
 
 ## Cloudflare Services
 
-| Service      | Binding                   | Purpose                                                                                                                                                             |
-| ------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1 Database  | `DB`                      | Subjects, credentials, connections, sessions, clients and grants                                                                                                    |
-| KV           | `KV`                      | Browser sessions, authorization codes, and the API's client/subject caches                                                                                          |
-| R2           | `R2`                      | The ES256 signing key pair behind every issued token and the JWKS                                                                                                   |
-| R2           | `AVATARS`                 | Profile pictures and app logos uploaded here, one object per owner                                                                                                  |
-| Queue        | `QUEUE`                   | Enqueues the expired-session sweep and every email this worker consumes                                                                                             |
-| Queue        | `DLQ`                     | Dead-letter queue for jobs that spent their three deliveries                                                                                                        |
-| Secrets      | `POLAR_ACCESS_TOKEN`      | Secrets Store token for mirroring a new subject into Polar                                                                                                          |
-| Email        | `EMAIL`                   | Every transactional message, including the new-sign-in notice                                                                                                       |
-| Rate limiter | `TOKEN_RATE_LIMITER`      | `/oauth/token`, 20 requests / 60s                                                                                                                                   |
-| Rate limiter | `INTROSPECT_RATE_LIMITER` | `/oauth/introspect`, 100 requests / 60s                                                                                                                             |
-| Rate limiter | `REVOKE_RATE_LIMITER`     | `/oauth/revoke`, 50 requests / 60s                                                                                                                                  |
-| Rate limiter | `AUTHORIZE_RATE_LIMITER`  | `GET /authorize`, 30 requests / 60s                                                                                                                                 |
-| Rate limiter | `USERNAME_RATE_LIMITER`   | `/usernames/availability`, 60 requests / 60s                                                                                                                        |
-| Rate limiter | `LOGIN_RATE_LIMITER`      | `POST /authorize/*`, `/auth/*`, `/account/password`, `/account/email`, `/account/delete`, `/account/backup-email`, `/recover*` and `/email/undo`, 10 requests / 60s |
+| Service      | Binding                   | Purpose                                                                                                                                                                                  |
+| ------------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1 Database  | `DB`                      | Subjects, credentials, connections, sessions, clients and grants                                                                                                                         |
+| KV           | `KV`                      | Browser sessions, authorization codes, and the API's client/subject caches                                                                                                               |
+| R2           | `R2`                      | The ES256 signing key pair behind every issued token and the JWKS                                                                                                                        |
+| R2           | `AVATARS`                 | Profile pictures and app logos uploaded here, one object per owner                                                                                                                       |
+| Queue        | `QUEUE`                   | Enqueues the expired-session sweep and every email this worker consumes                                                                                                                  |
+| Queue        | `DLQ`                     | Dead-letter queue for jobs that spent their three deliveries                                                                                                                             |
+| Secrets      | `POLAR_ACCESS_TOKEN`      | Secrets Store token for mirroring a new subject into Polar                                                                                                                               |
+| Email        | `EMAIL`                   | Every transactional message, including the new-sign-in notice                                                                                                                            |
+| Rate limiter | `TOKEN_RATE_LIMITER`      | `/oauth/token`, 20 requests / 60s                                                                                                                                                        |
+| Rate limiter | `INTROSPECT_RATE_LIMITER` | `/oauth/introspect`, 100 requests / 60s                                                                                                                                                  |
+| Rate limiter | `REVOKE_RATE_LIMITER`     | `/oauth/revoke`, 50 requests / 60s                                                                                                                                                       |
+| Rate limiter | `AUTHORIZE_RATE_LIMITER`  | `GET /authorize`, 30 requests / 60s                                                                                                                                                      |
+| Rate limiter | `USERNAME_RATE_LIMITER`   | `/usernames/availability`, 60 requests / 60s                                                                                                                                             |
+| Rate limiter | `LOGIN_RATE_LIMITER`      | `POST /authorize/*`, `/auth/*`, `/account/password`, `/account/email`, `/account/delete`, `/account/download`, `/account/backup-email`, `/recover*` and `/email/undo`, 10 requests / 60s |
 
 Observability is enabled. `nodejs_compat` is on, because the JWT and billing dependencies
 reach for Node built-ins.
@@ -345,6 +345,8 @@ discovery.
 | `/account/email`               | POST    | `intent=send` mails the code, `verify` checks it and moves the account, `restart` starts over        |
 | `/account/backup-email`        | GET     | The backup email, or the form that adds one                                                          |
 | `/account/backup-email`        | POST    | `intent=send`, `verify`, `restart`, `remove`, or `stop` for a recovery under way                     |
+| `/account/download`            | GET     | What a copy of the person's data has                                                                 |
+| `/account/download`            | POST    | The copy, as a ZIP file with `account.json` and their picture                                        |
 | `/account/delete`              | GET     | What deleting the account takes with it, or the plan to cancel first                                 |
 | `/account/delete`              | POST    | Starts the 7-day wait and signs out everywhere                                                       |
 | `/account/password`            | GET     | The form that changes the password, or a button that mails the link to create one                    |
@@ -689,7 +691,9 @@ Uploads, and the pictures copied from GitHub, are checked with
 
 A deploy requires both secrets to exist. Without an account, set them to `off`.
 
-The privacy policy already says that pictures are sent to this service.
+The privacy policy says that pictures are sent to this service only while the check is on. That part is in
+`resources/content/legal/picture-check.md`. With the check off, an administrator removes a picture from
+the Edit page of its person in Admin.
 
 An uploaded picture is stored at once and shown to its owner alone, at `/account/picture`. The
 `avatars.check` job then sends it to the service. Once it is cleared, everyone sees it; until then they
