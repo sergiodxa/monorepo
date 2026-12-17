@@ -1041,7 +1041,7 @@ export default {
 				},
 				email: {
 					label: "Email address",
-					help: "People are recognized by this address, so it cannot be changed here.",
+					help: "Only they can change it, from their profile.",
 				},
 				role: { label: "Role", help: "Admins can open this area and change anyone's account." },
 				removePicture: { label: "Remove their picture" },
