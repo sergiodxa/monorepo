@@ -208,10 +208,10 @@ function referenceWidest(a: number, b: number): number | null {
 	return left === null || right === null ? null : Math.max(left, right);
 }
 
-describe("decimal arithmetic", () => {
-	/** Operands across integers, decimals, -0, exponent forms and the edge of 1e21. */
-	const NUMBERS = [0, -0, 1, -1, 7, 100, 0.1, 0.2, 0.991, 1.5, -2.25, 1e20, 1e21, 1e-7, 123.456];
+/** Operands across integers, decimals, -0, exponent forms and the edge of 1e21. */
+const NUMBERS = [0, -0, 1, -1, 7, 100, 0.1, 0.2, 0.991, 1.5, -2.25, 1e20, 1e21, 1e-7, 123.456];
 
+describe("decimal arithmetic", () => {
 	test("rounds as reading places off the printed number did, for every pair of operands", () => {
 		for (let a of NUMBERS) {
 			for (let b of NUMBERS) {
