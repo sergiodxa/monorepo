@@ -24,7 +24,8 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   `/oauth/revoke`, `/oauth/introspect`, `/userinfo`, `/oidc/logout`,
   `/.well-known/jwks.json`,
   `/.well-known/openid-configuration`, `/.well-known/oauth-authorization-server`,
-  `/api/subjects/:subjectId`. Clients hardcode them instead of reading discovery.
+  `/api/subjects/:subjectId`, `/user/:username/avatar`, `/client/:clientId/logo`. Clients
+  hardcode them or keep the address they were given.
 - MUST keep signing the ES256 key pair stored in R2 and publishing the matching JWKS with
   the same key ids. Every worker issuing tokens for this issuer reads the same R2 file; a
   second key pair means clients reject tokens they cannot verify.
@@ -33,7 +34,8 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   here 400s every login. This has broken once already.
 - MUST keep the supported scopes `openid profile email offline_access` and the UserInfo
   claim set `sub`, `email`, `email_verified`, `name`, `preferred_username`, `picture`,
-  each gated by the scope the access token was actually issued with. `offline_access` is
+  each gated by the scope the access token was actually issued with. Every account has a
+  `picture`. `offline_access` is
   what earns a refresh token from the authorization-code grant, so a login that omits it
   is answered without one — this server's own sign-in asks for it so the account area can
   keep renewing.
@@ -76,7 +78,7 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
 - MUST persist through the `@sdxc/data-model` models in `app/models/`, one per table over
   `remix/data-table` (`@sdxc/data-table-d1` in production); no raw SQL in controllers.
   DB-facing field names stay `snake_case`. A model owns its table's domain rules (generated
-  ids and client secrets, session expiry, idempotent consent) and never touches i18n, the
+  ids and secrets, session expiry, idempotent consent) and never touches i18n, the
   request or rendering. Writes answer `@sdxc/result` Results; reads answer `null` for a
   missing row. Register a new model in `app/models/index.ts`, in both the registry and
   `AuthModelEntries`, the interface `ctx.models` is typed through.
@@ -106,8 +108,8 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   error envelopes.
 - MUST keep the app server-rendered: native `<dialog>` with command invokers for
   confirmations, `<details>` for disclosure, links styled with `aria-current` for
-  navigation. The only client island is the client-secret copy button; adding another needs
-  a reason the platform cannot cover. Islands live in `resources/components/`, the only
+  navigation. A client island needs a reason the platform cannot cover (passkeys, the camera,
+  shrinking a photo, copying), and the form around it MUST work without it. Islands live in `resources/components/`, the only
   directory `bootstrap/browser.ts` bundles: a layout or view in that glob ships the
   document's stylesheet a second time.
 - MUST link built assets through `app/initializers/assets.ts`, which reads the manifest
@@ -139,9 +141,11 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   them in the session `authz` state, and verify the `code_verifier` at the token endpoint. A
   code stored without a challenge redeems without a verifier, and that fallback MUST NOT be
   widened into skipping verification when a challenge was stored.
-- MUST validate `redirect_uri` by **exact match** against the client's registered value —
-  never a prefix, pattern, wildcard or normalized comparison.
-- MUST validate `post_logout_redirect_uri` against the client's registered logout URI by
+- MUST validate `redirect_uri` by **exact match** against one of the client's registered
+  values, `redirect_uri` and every entry of `additional_redirect_uris` — never a prefix,
+  pattern, wildcard or normalized comparison
+  ([ADR-004](../../docs/adr/r3-auth/ADR-004-several-addresses-per-client.md)).
+- MUST validate `post_logout_redirect_uri` against the client's registered logout URIs by
   exact match too.
 - MUST rate-limit the token, introspection, revocation, authorization and login endpoints,
   keeping the published `429` body and headers (`app/services/rate-limit.ts`). A development
@@ -175,10 +179,14 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   legacy hash exists to verify.
 - MUST NOT log, render, or echo back a password, an authorization code, a token, a client
   secret, or a hash.
+- A client authenticates with any of its rows in `client_secrets`, and the last one cannot be
+  revoked. `clients.secret` authenticates nothing. MUST NOT read it.
 - Client secrets are stored in plaintext in D1 and compared timing-safely. That is a known,
   deferred defect with an external blast radius (the stored copy is the only one clients
   hold); it MUST NOT be "fixed" opportunistically inside another change — it needs its own
   ADR and a migration.
+- MUST keep uploads apart from the signing keys: pictures and logos go to `AVATARS`, never to
+  `R2`, and MUST be decoded and stored again as WebP, never served as they were sent.
 - MUST authenticate confidential clients on every token, revocation and introspection call,
   accepting HTTP Basic and body credentials on `/oauth/token`.
 - MUST answer introspection only about a token issued to the calling client or naming it in
@@ -218,9 +226,9 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
 - `sdxc run db migrate` writes to `.cloudflare/state`, the directory `bun dev` reads,
   so a local reset is `rm -rf .cloudflare/state`; `sdxc run db migrate --remote` applies the
   chain to production.
-- The API caches a resolved client in KV for 7 days, so a deleted client or a rotated secret
-  keeps authenticating against `/api/*` until the `clients:<clientId>` key expires. A deleted
-  client's grants cascade away with it, so it reads no subject in that window.
+- The API caches a resolved client in KV for 7 days, so a deleted client keeps authenticating
+  against `/api/*` until the `clients:<clientId>` key expires. A revoked secret gets no new
+  token at once, and a token already issued works for its hour. A deleted client's grants cascade away with it, so it reads no subject in that window.
 - The session cookie is `__Host-auth:session` over HTTPS and `auth:session` on localhost. The
   prefix keeps it on this host alone, so it MUST NOT be given a `Domain`.
 - MUST NOT reach into another app's source. Copy and adapt instead.
@@ -241,8 +249,8 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   - `routes/web.ts` <- Registry of every URL this server answers
   - `config/oidc.ts` <- Issuer, token TTLs, scopes, and the discovery document
   - `app/initializers/database.ts` <- The D1 connection every request and job reads
-  - `app/initializers/mail.ts` <- The transport both mailers deliver through
-  - `app/initializers/rate-limiters.ts` <- The five limiter bindings, wrapped in their policies
+  - `app/initializers/mail.ts` <- The registry every email template is mapped onto
+  - `app/initializers/rate-limiters.ts` <- The six limiter bindings, wrapped in their policies
   - `app/initializers/assets.ts` <- `assetResolver`, the manifest lookup `render()` and `assets()` read
 - Auth core
   - `app/services/oidc-provider.ts` <- The storage-agnostic OAuth/OIDC engine
@@ -252,12 +260,12 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
 - HTTP layer
   - `app/http/controllers/oauth/token.ts` <- Grant handling, client auth, error envelopes
   - `app/http/middleware/require-subject.ts` <- Session guard with silent token refresh
+  - `app/http/controllers/default-handler.tsx` <- 404 handler for unmapped routes
   - `app/http/middleware/access.ts` <- Binds the subject as `ctx.access`; the admin-area guard
 - Authorization
   - `app/policies/abilities.ts` <- Every ability, with the context its check passes
   - `app/policies/policy.ts` <- Roles from the `role` column, and the own-client guard
   - `app/http/middleware/require-api-client.ts` <- JWKS-verified machine API guard
-  - `app/http/controllers/default-handler.tsx` <- 404 handler for unmapped routes
 - Data layer
   - `database/schema.ts` <- The D1 schema
   - `app/models/` <- One `@sdxc/data-model` model per table, registered in `index.ts`

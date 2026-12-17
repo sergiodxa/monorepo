@@ -4,13 +4,10 @@ OAuth 2.0 Authorization Server and OpenID Connect Provider: it authenticates peo
 a GitHub account, a passkey, a one-time code mailed to their address, or an email and
 password, and issues the ID, access and refresh tokens every other app signs in with.
 
-Production URL: https://auth.sergiodxa.com (still served by the `auth` worker; this worker
-is reachable on its `workers.dev` subdomain until the custom domain moves)
+Production URL: https://auth.sergiodxa.com, served by the `auth` worker.
 
-This is a Remix v3 (fetch-router + `remix/component`) rebuild of that server. It binds the same
-D1 database, KV namespace, R2 signing keys and queue, so both workers can run side by side
-while this one is verified endpoint by endpoint. The plan, the contracts relying parties
-depend on, and the cutover steps live in
+It is a Remix v3 app (fetch-router + `remix/component`). The contracts relying parties depend
+on are in [AGENTS.md](./AGENTS.md#frozen-contracts), and their history in
 [docs/adr/r3-auth/ADR-001](../../docs/adr/r3-auth/ADR-001-port-auth-to-remix-v3.md).
 
 ## Start
@@ -109,7 +106,7 @@ written inside the shared card in `app/emails/layout.tsx`.
 | Schedule    | Purpose                                                                             |
 | ----------- | ----------------------------------------------------------------------------------- |
 | `0 0 * * *` | Enqueues `remindTwoStepResets`: warns owners of waiting resets, forgets closed ones |
-| `0 0 * * *` | Enqueues `{ type: "cleanExpiredSessions" }` — **not declared yet** (see above)      |
+| `0 0 * * *` | Enqueues `cleanExpiredSessions`: deletes the sessions past their 30 days            |
 
 ## Features
 
@@ -155,6 +152,8 @@ written inside the shared card in `app/emails/layout.tsx`.
   while its owner is warned daily, or happens at once for someone who signed in with a passkey
   added at least 3 days ago. Five wrong codes lock the authenticator for 15 minutes, doubling up
   to a day.
+- **Several addresses per client**: a client registers any number of redirect and logout URIs, and
+  a request must name one of them exactly.
 - **PKCE enforced**: a `code_challenge` on the authorization request is carried through the
   login flow and its `code_verifier` is verified at the token endpoint. A code stored
   without a challenge still redeems without a verifier, so non-PKCE clients keep working.
@@ -258,28 +257,35 @@ discovery.
 | `/two-step/reset/cancel`             | POST    | Stops it                                                                 |
 | `/authorize/onboarding`              | GET     | Asks a new account for an optional picture, name and username            |
 | `/authorize/onboarding`              | POST    | Saves what was filled in, then issues a code                             |
+| `/password/forgot`                   | GET     | Asks for the address to send a reset link to                             |
+| `/password/forgot`                   | POST    | Mails the link, and answers the same for an address nobody has           |
+| `/password/reset`                    | GET     | The form for a new password, from that link                              |
+| `/password/reset`                    | POST    | Stores it and signs every device out                                     |
+| `/verify-email`                      | GET     | The button that confirms an address, from the link in its email          |
+| `/verify-email`                      | POST    | Confirms it                                                              |
 
 ### Account
 
-| Route                         | Methods | Description                                                                       |
-| ----------------------------- | ------- | --------------------------------------------------------------------------------- |
-| `/usernames/availability`     | GET     | `{ "available": boolean }` for `?username=`, for a signed-in or onboarding person |
-| `/account/profile`            | GET     | Profile overview                                                                  |
-| `/account/profile/edit`       | GET     | Edit form                                                                         |
-| `/account/profile/edit`       | POST    | Updates display name, username and picture                                        |
-| `/account/sessions`           | GET     | Active sessions with device, IP and last use                                      |
-| `/account/sessions`           | POST    | `intent=revoke` or `intent=revoke-all`                                            |
-| `/account/grants`             | GET     | Clients this subject has authorized                                               |
-| `/account/grants`             | POST    | `intent=revoke` — drops the grant and that client's sessions                      |
-| `/account/connections`        | GET     | Accounts at other services that sign the subject in                               |
-| `/account/connections`        | POST    | `intent=connect` goes to the provider, `disconnect` removes one                   |
-| `/account/connections/finish` | GET     | Where the provider's answer about connecting lands, through its callback          |
-| `/account/passkeys`           | GET     | The subject's passkeys, with a fresh enrolment challenge                          |
-| `/account/passkeys`           | POST    | `intent=enrol`, `rename` or `remove` — one of their passkeys                      |
-| `/account/two-step`           | GET     | Whether two-step sign-in is on, and any waiting reset                             |
-| `/account/two-step`           | POST    | `intent=turn-off`, `replace`, `new-codes`, `codes-saved` or `cancel-reset`        |
-| `/account/two-step/setup`     | GET     | The QR code for a first authenticator or a proved replacement                     |
-| `/account/two-step/setup`     | POST    | Turns that authenticator on once a code matches                                   |
+| Route                          | Methods | Description                                                                       |
+| ------------------------------ | ------- | --------------------------------------------------------------------------------- |
+| `/usernames/availability`      | GET     | `{ "available": boolean }` for `?username=`, for a signed-in or onboarding person |
+| `/account/profile`             | GET     | Profile overview                                                                  |
+| `/account/profile/edit`        | GET     | Edit form                                                                         |
+| `/account/profile/edit`        | POST    | Updates display name, username and picture                                        |
+| `/account/verify-email/resend` | POST    | Mails the link that confirms the subject's address again                          |
+| `/account/sessions`            | GET     | Active sessions with device, IP and last use                                      |
+| `/account/sessions`            | POST    | `intent=revoke` or `intent=revoke-all`                                            |
+| `/account/grants`              | GET     | Clients this subject has authorized                                               |
+| `/account/grants`              | POST    | `intent=revoke` — drops the grant and that client's sessions                      |
+| `/account/connections`         | GET     | Accounts at other services that sign the subject in                               |
+| `/account/connections`         | POST    | `intent=connect` goes to the provider, `disconnect` removes one                   |
+| `/account/connections/finish`  | GET     | Where the provider's answer about connecting lands, through its callback          |
+| `/account/passkeys`            | GET     | The subject's passkeys, with a fresh enrolment challenge                          |
+| `/account/passkeys`            | POST    | `intent=enrol`, `rename` or `remove` — one of their passkeys                      |
+| `/account/two-step`            | GET     | Whether two-step sign-in is on, and any waiting reset                             |
+| `/account/two-step`            | POST    | `intent=turn-off`, `replace`, `new-codes`, `codes-saved` or `cancel-reset`        |
+| `/account/two-step/setup`      | GET     | The QR code for a first authenticator or a proved replacement                     |
+| `/account/two-step/setup`      | POST    | Turns that authenticator on once a code matches                                   |
 
 ### Admin
 
@@ -313,6 +319,7 @@ control, and a request to change it returns to its detail page unchanged.
 | `/health`                  | GET     | `application/health+json` report: 200 pass/warn, 503 when D1/KV/R2 fails  |
 | `/user/:username/avatar`   | GET     | A person's picture or gradient, for any site; 404 for an unknown username |
 | `/client/:clientId/logo`   | GET     | An app's logo, for any site; 404 for an app without one                   |
+| `/reports/csp`             | POST    | Receives what a browser's Content Security Policy blocked                 |
 | `/api/subjects/:subjectId` | GET     | `{ subject }` of a subject who authorized the `client_credentials` caller |
 
 Anything unmatched renders the localized 404 page.
@@ -379,9 +386,8 @@ issuance.
 
 ## KV Key Layout
 
-Everything below the session prefix is shared at runtime with the worker still serving
-production, so the keys and the stored JSON stay interchangeable between the two. Only
-`session:` records belong to this worker alone.
+A deploy reads what the previous one wrote, so the keys and the stored JSON stay
+interchangeable between the two.
 
 | Key                                       | TTL     | Contents                       |
 | ----------------------------------------- | ------- | ------------------------------ |

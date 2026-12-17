@@ -1,5 +1,5 @@
 /**
- * Opens the five rate limiters protecting the OAuth, authorization and login surfaces,
+ * Opens the six rate limiters protecting the OAuth, authorization and login surfaces,
  * once per isolate, so every endpoint spends from the budget meant for it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
