@@ -1,6 +1,6 @@
 /**
  * Cloudflare Worker entry point. `fetch` builds the web router and forwards the request to
- * it, `scheduled` runs the daily billing reconciliation, and `queue` runs background jobs
+ * it, `scheduled` runs the daily erasures and billing reconciliation, and `queue` runs background jobs
  * through the dispatcher. It also re-exports both Durable Object classes.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -8,11 +8,13 @@
  */
 
 import * as cloudflare from "@sdxc/jobs/cloudflare";
+import { isFailure, wrap } from "@sdxc/result";
 import { env } from "cloudflare:workers";
 
 import { dispatcher } from "~/app/initializers/dispatcher";
 import { logger } from "~/app/initializers/logger";
 import { createWebRouter } from "~/app/initializers/router";
+import { eraseDeletedAccounts } from "~/app/services/account-erasure";
 import { reconcileBilling } from "~/app/services/billing-sync";
 
 export { FeedDO } from "~/app/models/feed-store";
@@ -47,13 +49,19 @@ export default {
 	},
 
 	/**
-	 * Re-reads what the platform says about every reader who has ever reached a checkout,
-	 * which is what recovers a delivery nobody received. It is bounded by how many readers
-	 * have paid rather than by how many readers there are.
+	 * Finishes every account erasure still owed, then re-reads what the platform says about
+	 * every reader who has ever reached a checkout, which recovers a delivery nobody received.
+	 * Erasures go first, so nobody just deleted is asked about.
 	 */
 	async scheduled(event, _environment, context) {
 		context.waitUntil(
-			logger.open("cron", { cron: { expression: event.cron } }).run(() => reconcileBilling()),
+			logger.open("cron", { cron: { expression: event.cron } }).run(async (log) => {
+				let erased = await wrap(() => eraseDeletedAccounts());
+				if (isFailure(erased)) log.fail(erased.error);
+				else log.set({ erasures: erased.data });
+
+				await reconcileBilling();
+			}),
 		);
 	},
 

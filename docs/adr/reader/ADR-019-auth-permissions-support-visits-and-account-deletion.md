@@ -35,11 +35,22 @@ way to delete an account.
 6. **Looking changes nothing.** A page a visitor opens skips what the reader's own visit does to
    their account: the stamp of their last visit, the synchronization behind the page, the click
    report that marks a post read, the billing check at sign-in and the appearance cookie.
+7. **A deleted account is erased by a job and a row.** `POST /.well-known/security-events`
+   verifies Auth's notice, writes a row in D1 (`account_deletions`), queues the erasure and
+   answers 202. The erasure cancels the Polar subscription first and stops there if it cannot,
+   then ends support visits, leaves every feed, empties the reader's object and deletes the
+   billing rows. Each step can be repeated, so a failed run starts over: from the queue for half
+   an hour, then from the daily cron until it finishes.
+8. **The row outlives the erasure by an hour or more.** Cancelling makes Polar send a webhook that
+   names the person, and deliveries are recorded. The next daily run erases once more and only
+   then deletes the row.
 
 ## Consequences
 
 - A new AI tool needs the ability it exercises, and a new ability is out of reach of AI tools
   until a permission grants it.
+- Reader has no delete button of its own: deleting the account at Auth is the one way, and it
+  deletes the account of every app. The Polar customer stays, as the record of what was paid.
 - A permission must be registered in Auth with the same name before anyone can be asked for it.
 - A visit that allows neither posts nor filters opens no page, and is turned away at sign-in.
 - Reading Reader during a visit costs one D1 read per request. Nobody else pays for it.

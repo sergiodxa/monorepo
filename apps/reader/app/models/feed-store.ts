@@ -355,6 +355,9 @@ export class FeedDO extends DurableObject<Cloudflare.Env> {
 			remaining: false,
 		});
 
+		/** A feed already purged, or never read, holds nothing for a grace period to keep. */
+		if (feed === null) return { remaining: false };
+
 		let now = Date.now();
 
 		/**
@@ -362,10 +365,8 @@ export class FeedDO extends DurableObject<Cloudflare.Env> {
 		 * re-download a feed — and it is no reason to leave somebody else's hub delivering
 		 * for a feed nobody reads.
 		 */
-		if (feed !== null) {
-			await this.#leaveHub(feed, "unfollowed");
-			await this.#clearHub("none", null, now);
-		}
+		await this.#leaveHub(feed, "unfollowed");
+		await this.#clearHub("none", null, now);
 
 		unwrap(await this.#models.feed.change({ purge_at: now + PURGE_GRACE_MS, updated_at: now }));
 		await retireFeed(this.#feedId());

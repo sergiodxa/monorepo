@@ -11,6 +11,7 @@ import type { BoundRegistry } from "@sdxc/data-model";
 
 import { createModels } from "@sdxc/data-model";
 
+import { AccountDeletions } from "~/app/models/catalog/account-deletions";
 import { BillingCustomers } from "~/app/models/catalog/billing-customers";
 import { BillingDeliveries } from "~/app/models/catalog/billing-deliveries";
 import { BillingSubscriptions } from "~/app/models/catalog/billing-subscriptions";
@@ -24,6 +25,7 @@ export const catalogModels = createModels({
 	billingSubscriptions: BillingSubscriptions,
 	billingDeliveries: BillingDeliveries,
 	supportVisits: SupportVisits,
+	accountDeletions: AccountDeletions,
 });
 
 /** The registry bound to the catalog's connection. */

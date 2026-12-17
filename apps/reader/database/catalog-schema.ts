@@ -138,3 +138,21 @@ export const supportVisits = table({
 
 /** One support visit, as it reads back. */
 export type SelectSupportVisit = TableRow<typeof supportVisits>;
+
+/**
+ * One account the identity provider says was deleted. The row is the app's promise to erase
+ * what it holds, so it outlives every attempt that fails.
+ */
+export const accountDeletions = table({
+	name: "account_deletions",
+	primaryKey: ["subject"],
+	columns: {
+		subject: c.text(),
+		requested_at: c.integer(),
+		/** When everything was first gone, `null` while any of it may remain. */
+		erased_at: c.integer().nullable(),
+	},
+});
+
+/** One account deletion, as it reads back. */
+export type SelectAccountDeletion = TableRow<typeof accountDeletions>;

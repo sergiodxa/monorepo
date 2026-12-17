@@ -89,6 +89,7 @@ const REACH: Array<[Route | RouteGroup, Opens]> = [
 	[routes.support, "nobody"],
 	[routes.docs.feedback, "nobody"],
 	[routes.webhooks, "nobody"],
+	[routes.securityEvents, "nobody"],
 	[routes.websub, "nobody"],
 	[routes.devLogin, "nobody"],
 ];

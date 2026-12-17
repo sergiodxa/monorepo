@@ -61,9 +61,8 @@ export default createController(routes.logout, {
 
 		/**
 		 * POST /logout — drops the local session and signs out of the identity provider, whose
-		 * `end_session_endpoint` the discovery document names. The local session is destroyed
-		 * either way, so an unreachable provider still ends the session here. A support visit ends
-		 * with it.
+		 * `end_session_endpoint` the discovery document names. The local session, and a support
+		 * visit with it, ends either way, even when the provider cannot be reached.
 		 */
 		async action(ctx) {
 			let visit = getViewer()?.visit;

@@ -26,6 +26,7 @@ export const dispatcher = createJobDispatcher({
 	queue: jobQueue,
 });
 
+dispatcher.map(jobs.accounts.erase, () => import("~/app/jobs/accounts/erase"));
 dispatcher.map(jobs.feeds.backfill, () => import("~/app/jobs/feeds/backfill"));
 
 declare module "@sdxc/jobs" {

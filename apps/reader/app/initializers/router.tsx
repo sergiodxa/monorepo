@@ -78,6 +78,9 @@ const AGENT_ENDPOINT = "/mcp";
  */
 const LOGOUT_NOTICE = "/webhooks/auth/logout";
 
+/** Where the identity provider announces a deleted account, signed the way a logout notice is. */
+const SECURITY_EVENTS = "/.well-known/security-events";
+
 /** The context a controller sees once the router's middleware has run. */
 export type AppContext = RouterContext<ReturnType<typeof createWebRouter>>;
 
@@ -156,7 +159,9 @@ export function createWebRouter(options: WebRouterOptions) {
 			 * exactly the unsafe cross-origin `POST` the default refusal is written to reject, so
 			 * the callback states its own provenance instead: an unguessable token in the path an
 			 */
-			cop({ insecureBypassPatterns: [WEBSUB_CALLBACK, AGENT_ENDPOINT, LOGOUT_NOTICE] }),
+			cop({
+				insecureBypassPatterns: [WEBSUB_CALLBACK, AGENT_ENDPOINT, LOGOUT_NOTICE, SECURITY_EVENTS],
+			}),
 			/**
 			 * Ahead of the renderer: Remix owns Content-Security-Policy and the request nonce;
 			 * this package owns HSTS, Referrer-Policy and the rest.
@@ -207,6 +212,10 @@ export function createWebRouter(options: WebRouterOptions) {
 	router.map(
 		routes.webhooks.auth.logout,
 		lazy(() => import("~/app/http/controllers/webhooks/auth/logout")),
+	);
+	router.map(
+		routes.securityEvents,
+		lazy(() => import("~/app/http/controllers/security-events")),
 	);
 	router.map(
 		routes.logout,

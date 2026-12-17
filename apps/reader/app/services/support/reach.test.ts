@@ -82,6 +82,7 @@ describe("the map of a support visit", () => {
 				...routesIn(routes.notifications),
 				...routesIn(routes.billing),
 				...routesIn(routes.webhooks),
+				routes.securityEvents,
 				...routesIn(routes.unsubscribe),
 				...routesIn(routes.websub),
 				routes.docs.feedback,

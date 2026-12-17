@@ -1,7 +1,7 @@
 /**
  * The shared database, and the only module that holds its binding: the feed catalog, which
  * names a feed by the id it assigns the first time anybody follows it, the billing projection
- * of what the payment platform last said about a reader, and the support visits under way.
+ * of what the payment platform last said, the support visits under way, and deleted accounts.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -18,6 +18,7 @@ import { Database, sql } from "remix/data-table";
 import type { CatalogModels } from "~/app/models/catalog";
 import type { NewVisit } from "~/app/services/support/visit";
 import type {
+	SelectAccountDeletion,
 	SelectBillingCustomer,
 	SelectBillingSubscription,
 	SelectSupportVisit,
@@ -382,4 +383,78 @@ export async function findOpenSupportVisit(id: string): Promise<SelectSupportVis
  */
 export async function endSupportVisit(id: string): Promise<void> {
 	await catalog().supportVisits.end(id);
+}
+
+/**
+ * Ends every support visit a person is part of, as the one visited or as the visitor.
+ *
+ * @param subject - The person, as the identity provider names them
+ */
+export async function forgetSupportVisits(subject: string): Promise<void> {
+	await catalog().supportVisits.forget(subject);
+}
+
+/**
+ * Records that a person's account is gone and their data must follow. Asking again leaves the
+ * first request as it was.
+ *
+ * @param subject - The deleted person, as the identity provider names them
+ */
+export async function requestAccountDeletion(subject: string): Promise<void> {
+	await connect().exec(sql`
+		insert into account_deletions (subject, requested_at)
+		values (${subject}, ${Date.now()})
+		on conflict (subject) do nothing
+	`);
+}
+
+/**
+ * The deletion on record for a person, or `null` when nobody asked for one or it is settled.
+ *
+ * @param subject - The deleted person
+ */
+export async function findAccountDeletion(subject: string): Promise<SelectAccountDeletion | null> {
+	return await catalog().accountDeletions.find(subject);
+}
+
+/** Every deletion on record, oldest first, which is what the daily sweep goes through. */
+export async function pendingAccountDeletions(): Promise<SelectAccountDeletion[]> {
+	return await catalog().accountDeletions.pending();
+}
+
+/**
+ * Records that everything about a person was erased, ahead of the sweep that looks once more.
+ *
+ * @param subject - The deleted person
+ * @param at - Epoch milliseconds the erasure finished
+ */
+export async function markAccountErased(subject: string, at: number): Promise<void> {
+	await catalog().accountDeletions.markErased(subject, at);
+}
+
+/**
+ * Deletes the record of a deletion, the last thing the database knows about the person.
+ *
+ * @param subject - The deleted person
+ */
+export async function settleAccountDeletion(subject: string): Promise<void> {
+	await catalog().accountDeletions.settle(subject);
+}
+
+/**
+ * Deletes what the billing projection holds about a person: their subscription, every delivery
+ * that names them or their customer, and the customer itself last, which is what names it.
+ *
+ * @param subject - The deleted person
+ */
+export async function forgetBilling(subject: string): Promise<void> {
+	await connect().exec(sql`delete from subscriptions where subject = ${subject}`);
+	await connect().exec(sql`
+		delete from billing_webhook_deliveries
+		where instr(payload, ${subject}) > 0 or exists (
+			select 1 from billing_customers
+			where subject = ${subject} and instr(payload, provider_customer_id) > 0
+		)
+	`);
+	await connect().exec(sql`delete from billing_customers where subject = ${subject}`);
 }

@@ -306,6 +306,9 @@ export default route({
 		},
 	},
 
+	/** Where the identity provider says an account was deleted. */
+	securityEvents: post("/.well-known/security-events"),
+
 	/**
 	 * The link a notification email carries out of the email channel. `GET` asks, because a
 	 * link scanner follows every URL it sees; `POST` acts, whether a person pressed the

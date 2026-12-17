@@ -15,6 +15,10 @@ import * as s from "remix/data-schema";
  * stays routable by the deploy that consumes it.
  */
 export default jobs({
+	accounts: {
+		/** Erases everything held about a person whose account was deleted. */
+		erase: job({ input: s.object({ subject: s.string() }) }),
+	},
 	feeds: {
 		/**
 		 * Walks a newly followed feed's history (RFC 5005): `prev-archive` back through an

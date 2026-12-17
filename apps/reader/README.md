@@ -59,9 +59,9 @@ and type check in one pass) and `bun run test`.
 | KV             | `KV`               | Sessions, the OIDC cache, each feed's head, extracted articles |
 | Durable Object | `USER`             | One object per reader: settings, subscriptions and posts       |
 | Durable Object | `FEED`             | One object per canonical feed: the fetching and its items      |
-| D1             | `PLATFORM_DB`      | The feed catalog, the billing projection and support visits    |
+| D1             | `PLATFORM_DB`      | The feed catalog, billing, support visits, deleted accounts    |
 | Rate limiter   | `MCP_RATE_LIMITER` | The burst budget in front of the agent endpoint                |
-| Queue          | `QUEUE`            | Background jobs: a newly followed feed's history walk          |
+| Queue          | `QUEUE`            | Background jobs: a feed's history walk, an account's erasure   |
 
 Each `USER` object is addressed by the reader's OIDC subject and keeps its own SQLite,
 migrated at boot. Fetching belongs to the feed rather than to any one follower: each `FEED`
@@ -126,6 +126,9 @@ to exist before the first deploy.
 - Support visits: a person who asked for help lets support open Reader as them, for as long and
   as far as they chose. A strip on every page says who is acting as whom, settings, tokens,
   plans and exports stay closed, and looking around marks nothing read
+- Deleting your account at auth.sergiodxa.com erases everything here too: the subscription is
+  cancelled first, then your feeds, posts, settings, tokens and billing records go. A step that
+  fails is tried again within minutes, and every day after that
 - Interface in English and Spanish, resolved per request
 - Public pages publish a canonical URL, Open Graph and Twitter cards (site and creator
   `@sergiodxa`), schema.org JSON-LD and microformats naming the publisher and each help
@@ -136,7 +139,8 @@ to exist before the first deploy.
 - **auth.sergiodxa.com** - OpenID Connect provider for sign-in and sign-out, and the OAuth server
   AI tools sign a person in with. Its access tokens are accepted at `/mcp`, whose address and
   permissions are registered there. It also starts support visits at `/auth/support` and says when
-  one ends at `/webhooks/auth/logout`
+  one ends at `/webhooks/auth/logout`, and says when an account is deleted at
+  `/.well-known/security-events`
 - **Polar** - the payment platform the plans are sold and billed through
 
 ## Routes
@@ -160,37 +164,38 @@ to exist before the first deploy.
 
 ### Signed in
 
-| Route                       | Description                                    |
-| --------------------------- | ---------------------------------------------- |
-| `/reading`                  | Every post, narrowed by `show` and by `q`      |
-| `/reading/read`             | `POST` takes every unread post out of it       |
-| `/reading/:feed`            | One feed, its health and its posts             |
-| `/reading/:feed/:item`      | One post, and the article behind its link      |
-| `/reading/folders/:folder`  | One folder's feeds, read as one stream         |
-| `/saved`                    | The posts you asked to keep                    |
-| `/feeds`                    | `POST` follows a feed                          |
-| `/feeds/refresh`            | `POST` checks every feed now                   |
-| `/feeds.opml`               | Your subscriptions as OPML                     |
-| `/feeds/import`             | `POST` follows everything in an OPML file      |
-| `/feeds/:feedId`            | `DELETE` unfollows a feed                      |
-| `/feeds/:feedId/refresh`    | `POST` checks that feed now                    |
-| `/feeds/:feedId/read`       | `POST` marks that feed's posts read            |
-| `/feeds/:feedId/velocity`   | `POST` sets how long that feed's posts stay    |
-| `/feeds/:feedId/folder`     | `POST` files that feed into a folder           |
-| `/folders`                  | `POST` makes a folder                          |
-| `/folders/:folderId`        | `POST` renames it, `DELETE` takes it away      |
-| `/items/:itemId/read`       | Marks an item read                             |
-| `/items/:itemId/save`       | Keeps an item, or stops keeping it             |
-| `/settings`                 | Your plan, how your pages look, OPML           |
-| `/settings/export.zip`      | Everything you keep, as one ZIP                |
-| `/settings/appearance`      | `POST` sets the scheme and the reading face    |
-| `/settings/tokens`          | `POST` mints an agent token, shown once        |
-| `/settings/tokens/:tokenId` | `DELETE` stops that token answering            |
-| `/mcp`                      | `GET` explains it, `POST` answers an agent     |
-| `/billing/checkout/:plan`   | `POST` opens the hosted page that sells a plan |
-| `/billing/portal`           | `POST` opens the hosted page that manages one  |
-| `/webhooks/billing`         | `POST` where the payment platform delivers     |
-| `/webhooks/auth/logout`     | `POST` where a support visit's end is told     |
+| Route                          | Description                                    |
+| ------------------------------ | ---------------------------------------------- |
+| `/reading`                     | Every post, narrowed by `show` and by `q`      |
+| `/reading/read`                | `POST` takes every unread post out of it       |
+| `/reading/:feed`               | One feed, its health and its posts             |
+| `/reading/:feed/:item`         | One post, and the article behind its link      |
+| `/reading/folders/:folder`     | One folder's feeds, read as one stream         |
+| `/saved`                       | The posts you asked to keep                    |
+| `/feeds`                       | `POST` follows a feed                          |
+| `/feeds/refresh`               | `POST` checks every feed now                   |
+| `/feeds.opml`                  | Your subscriptions as OPML                     |
+| `/feeds/import`                | `POST` follows everything in an OPML file      |
+| `/feeds/:feedId`               | `DELETE` unfollows a feed                      |
+| `/feeds/:feedId/refresh`       | `POST` checks that feed now                    |
+| `/feeds/:feedId/read`          | `POST` marks that feed's posts read            |
+| `/feeds/:feedId/velocity`      | `POST` sets how long that feed's posts stay    |
+| `/feeds/:feedId/folder`        | `POST` files that feed into a folder           |
+| `/folders`                     | `POST` makes a folder                          |
+| `/folders/:folderId`           | `POST` renames it, `DELETE` takes it away      |
+| `/items/:itemId/read`          | Marks an item read                             |
+| `/items/:itemId/save`          | Keeps an item, or stops keeping it             |
+| `/settings`                    | Your plan, how your pages look, OPML           |
+| `/settings/export.zip`         | Everything you keep, as one ZIP                |
+| `/settings/appearance`         | `POST` sets the scheme and the reading face    |
+| `/settings/tokens`             | `POST` mints an agent token, shown once        |
+| `/settings/tokens/:tokenId`    | `DELETE` stops that token answering            |
+| `/mcp`                         | `GET` explains it, `POST` answers an agent     |
+| `/billing/checkout/:plan`      | `POST` opens the hosted page that sells a plan |
+| `/billing/portal`              | `POST` opens the hosted page that manages one  |
+| `/webhooks/billing`            | `POST` where the payment platform delivers     |
+| `/webhooks/auth/logout`        | `POST` where a support visit's end is told     |
+| `/.well-known/security-events` | `POST` where a deleted account is told         |
 
 ## Scripts
 

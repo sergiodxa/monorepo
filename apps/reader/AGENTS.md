@@ -102,6 +102,9 @@ indicate requirement levels.
 - MUST keep a page free of writes during a visit (`viewer.visit`): no open stamp, no
   synchronization, no click report. `support-visit.test.ts` compares the reader's whole
   storage before and after a visitor loads each page.
+- MUST add anything new that is stored about a person outside their own object to
+  `eraseAccount` in `app/services/account-erasure.ts`, and keep every step there safe to
+  repeat: a failed run starts again from the top, and the subscription is cancelled first.
 - MUST leave a reader's object empty until a sign-in: `ensureUser` is what builds its schema,
   and `hasReader()` says whether somebody is a reader without storing anything. A subject
   that arrives from anywhere but the session is checked with it before the object is used.
@@ -182,6 +185,8 @@ indicate requirement levels.
   - `app/services/support/reach.ts` <- What opens each route to a support visit
   - `app/services/support/visit.ts` <- A visit's ID token, and the visit the viewer carries
   - `app/http/middleware/visit-reach.ts` <- The refusal of what a visit does not reach
+  - `app/http/controllers/security-events.ts` <- Where the identity provider says an account is gone
+  - `app/services/account-erasure.ts` <- Erasing everything held about a deleted person
   - `app/policies/policy.ts` <- One role per tier, a ceiling role per agent scope, switches as guards
   - `app/policies/access.ts` <- Binding the policy for one reader, answering plain data
 - Agents

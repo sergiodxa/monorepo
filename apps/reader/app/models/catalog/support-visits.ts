@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { gt, lte } from "remix/data-table";
+import { eq, gt, lte, or } from "remix/data-table";
 
 import type { NewVisit } from "~/app/services/support/visit";
 import type { SelectSupportVisit } from "~/database/catalog-schema";
@@ -35,6 +35,13 @@ export const SupportVisits = createModel(supportVisits, {
 		/** Ends a visit at once; ending one that is already over changes nothing. */
 		async end(id: string): Promise<void> {
 			await this.query().where({ id }).delete();
+		},
+
+		/** Ends every visit a person is part of, on either side of it. */
+		async forget(subject: string): Promise<void> {
+			await this.query()
+				.where(or(eq("subject_id", subject), eq("actor_id", subject)))
+				.delete();
 		},
 	},
 });

@@ -131,6 +131,9 @@ const SYNC_FEEDS_PER_REQUEST = 8;
 /** Feeds synchronized at once, so one slow object does not pace the rest of the batch. */
 const SYNC_CONCURRENCY = 4;
 
+/** Feeds told at once that a reader is gone, so erasing a long list stays inside one job. */
+const FEEDS_TOLD_AT_ONCE = 20;
+
 /** Pages of one feed a single run walks, so no feed can hold the object indefinitely. */
 const SYNC_PAGES_PER_FEED = 5;
 
@@ -1183,6 +1186,24 @@ export class UserDO extends DurableObject<Cloudflare.Env> {
 	async #open(): Promise<void> {
 		if (this.#opened()) return;
 		await this.ctx.blockConcurrencyWhile(() => runMigrations(this.#adapter));
+	}
+
+	/**
+	 * Deletes everything this object holds and leaves it as if nobody had ever signed in. Every
+	 * feed is told first, since this object's list is the only record of which ones know the
+	 * reader; a feed that does not answer fails the call with that list still here.
+	 */
+	async erase(): Promise<void> {
+		if (!this.#opened()) return;
+
+		let subscriptions = await this.#models.subscriptions.query().all();
+		for (let start = 0; start < subscriptions.length; start += FEEDS_TOLD_AT_ONCE) {
+			let batch = subscriptions.slice(start, start + FEEDS_TOLD_AT_ONCE);
+			await Promise.all(batch.map((feed) => feedStore(feed.feed_id).unsubscribe(this.#subject())));
+		}
+
+		await this.ctx.storage.deleteAlarm();
+		await this.ctx.storage.deleteAll();
 	}
 
 	/**

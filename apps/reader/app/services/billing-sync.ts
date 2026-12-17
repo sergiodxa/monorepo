@@ -62,8 +62,9 @@ export interface SyncOutcome {
 export type SyncFailure = BillingError | UnknownCustomerError;
 
 /**
- * Re-reads what a customer holds on the platform, writes that into the projection, and
- * hands the snapshot to the reader's object, which decides what it does to their tier.
+ * Re-reads what a customer holds on the platform, writes that into the projection, and hands
+ * it to the reader's object, which decides what it does to their tier. A customer who is no
+ * reader, or whose account was erased, is unknown here, so nothing is written about them.
  *
  * @param customerId - The customer to re-read, as the platform names them
  * @param source - Which path asked, for the record it leaves
@@ -87,7 +88,7 @@ export async function syncCustomer(
 	}
 
 	let subject = await subjectOf(state.data, customerId);
-	if (subject === null) {
+	if (subject === null || !(await userStore(subject).hasReader())) {
 		let error = new UnknownCustomerError(customerId);
 		log?.warn("billing.sync.failed", { customerId, code: "unknown_customer", retryable: false });
 
