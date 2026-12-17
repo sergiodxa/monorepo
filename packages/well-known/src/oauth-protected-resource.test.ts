@@ -30,9 +30,9 @@ describe(parse, () => {
 	test("reads the RFC 9728 §3.2 example", () => {
 		let metadata = unwrap(parse(RFC_EXAMPLE, { resource: "https://resource.example.com" }));
 		expect(metadata.resource).toEqual(new URL("https://resource.example.com"));
-		expect(metadata.authorizationServers.map((url) => url.href)).toEqual([
-			"https://as1.example.com/",
-			"https://as2.example.net/",
+		expect(metadata.authorizationServers).toEqual([
+			"https://as1.example.com",
+			"https://as2.example.net",
 		]);
 		expect(metadata.bearerMethodsSupported).toEqual(["header", "body"]);
 		expect(metadata.resourceDocumentation?.href).toBe(
@@ -67,6 +67,15 @@ describe(parse, () => {
 		expect(
 			isFailure(parse(document, { resource: "https://api.example/v1", match: "prefix" })),
 		).toBe(false);
+	});
+
+	test("fails on an authorization server that is no absolute URL", () => {
+		let document = JSON.stringify({
+			resource: "https://api.example",
+			authorization_servers: ["auth.example"],
+		});
+		let result = parse(document, { resource: "https://api.example" });
+		expect(isFailure(result) && result.error.issues[0]?.at).toBe("/authorization_servers/0");
 	});
 
 	test("fails on a missing resource and an unregistered bearer method", () => {
@@ -105,17 +114,27 @@ describe(stringify, () => {
 	test("writes registered names, a localized name's variants, and nothing defaulted", () => {
 		let metadata = define({
 			resource: new URL("https://api.example/mcp"),
-			authorizationServers: [new URL("https://auth.example")],
+			authorizationServers: ["https://auth.example"],
 			scopesSupported: ["read"],
 			resourceName: { value: "Reader", translations: { es: "Lector" } },
 		});
 		expect(JSON.parse(stringify(metadata))).toEqual({
 			resource: "https://api.example/mcp",
-			authorization_servers: ["https://auth.example/"],
+			authorization_servers: ["https://auth.example"],
 			scopes_supported: ["read"],
 			bearer_methods_supported: ["header"],
 			resource_name: "Reader",
 			"resource_name#es": "Lector",
+		});
+	});
+
+	test("writes each authorization server exactly as its issuer is spelled (RFC 8414 §3.3)", () => {
+		let metadata = define({
+			resource: new URL("https://api.example/mcp"),
+			authorizationServers: ["https://auth.example", "https://tenant.example/"],
+		});
+		expect(JSON.parse(stringify(metadata))).toMatchObject({
+			authorization_servers: ["https://auth.example", "https://tenant.example/"],
 		});
 	});
 

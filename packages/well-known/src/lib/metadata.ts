@@ -19,19 +19,23 @@ import { isObject, pointer, readExtensions, readJsonObject } from "./json.js";
 
 /**
  * How a member's JSON value maps to its field: `text` is a string, `url` one absolute
- * URL, `urls` and `strings` lists, `tokens` a space-delimited string read as a list (RFC
- * 7591 `scope`), `object` a JSON object kept as decoded, `boolean` a flag, and `localized`
- * a human-readable string with `#`-tagged language variants (RFC 9728 §2.1).
+ * URL, `urls` and `strings` lists, `identifiers` absolute URLs kept as the exact strings
+ * clients compare, `tokens` a space-delimited list, `object` a JSON object kept as decoded,
+ * `boolean` a flag, and `localized` a string with `#`-tagged language variants (RFC 9728 §2.1).
  */
 export type FieldKind =
 	| "text"
 	| "url"
 	| "urls"
+	| "identifiers"
 	| "strings"
 	| "tokens"
 	| "object"
 	| "boolean"
 	| "localized";
+
+/** The kinds whose field is an array, which an absent member leaves empty. */
+const LIST_KINDS = new Set<FieldKind>(["urls", "identifiers", "strings", "tokens"]);
 
 /** One row of the mapping table. */
 export interface Field {
@@ -62,8 +66,7 @@ interface Localized {
  * @param field - The row to default.
  */
 function defaultOf(field: Field): unknown {
-	if (field.kind === "urls" || field.kind === "strings" || field.kind === "tokens")
-		return Array.isArray(field.default) ? [...field.default] : [];
+	if (LIST_KINDS.has(field.kind)) return Array.isArray(field.default) ? [...field.default] : [];
 	if (field.kind === "boolean") return field.default ?? false;
 	return null;
 }
@@ -164,6 +167,7 @@ function readField(body: JsonObject, field: Field, issues: WellKnownParseError.I
 			return defaultOf(field);
 		}
 		case "urls":
+		case "identifiers":
 		case "strings": {
 			return readList(value, field, issues);
 		}
@@ -188,8 +192,8 @@ function readList(value: unknown, field: Field, issues: WellKnownParseError.Issu
 	let result: unknown[] = [];
 	for (let [index, entry] of value.entries()) {
 		let at = pointer(field.wire, index);
-		if (field.kind === "urls") {
-			if (isUrl(entry)) result.push(new URL(entry));
+		if (field.kind === "urls" || field.kind === "identifiers") {
+			if (isUrl(entry)) result.push(field.kind === "urls" ? new URL(entry) : entry);
 			else
 				issues.push({ at, message: `"${field.wire}" lists a value that is not an absolute URL.` });
 			continue;

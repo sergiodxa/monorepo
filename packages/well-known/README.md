@@ -62,7 +62,7 @@ import { define, stringify } from "@sdxc/well-known/oauth-protected-resource";
 
 let metadata = define({
 	resource: new URL("https://api.example.com/v1"),
-	authorizationServers: [new URL("https://auth.example.com")],
+	authorizationServers: ["https://auth.example.com"],
 	scopesSupported: ["read", "write"],
 });
 
@@ -436,7 +436,7 @@ import {
 
 let api = define({
 	resource: new URL("https://api.example.com/v1"),
-	authorizationServers: [new URL("https://auth.example.com")],
+	authorizationServers: ["https://auth.example.com"],
 	scopesSupported: ["read", "write"],
 	resourceName: { value: "Example API", translations: { es: "API de ejemplo" } },
 });

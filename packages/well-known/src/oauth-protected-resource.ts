@@ -30,8 +30,12 @@ export type BearerMethod = "header" | "body" | "query";
  */
 export interface ProtectedResourceMetadata<Extensions extends object = {}> {
 	resource: URL;
-	/** Issuer identifiers of the authorization servers whose tokens the resource accepts. */
-	authorizationServers: URL[];
+	/**
+	 * Issuer identifiers of the authorization servers whose tokens the resource accepts, each
+	 * written exactly as that server publishes its `issuer`: a client compares the two byte for
+	 * byte (RFC 8414 §3.3), so a trailing slash makes another issuer.
+	 */
+	authorizationServers: string[];
 	jwksUri: URL | null;
 	scopesSupported: string[];
 	bearerMethodsSupported: BearerMethod[];
@@ -76,7 +80,7 @@ export interface ParseOptions<Extensions extends object> {
 /** Every RFC 9728 member, by camelCase field. */
 const FIELDS = {
 	resource: { wire: "resource", kind: "url", required: true },
-	authorizationServers: { wire: "authorization_servers", kind: "urls" },
+	authorizationServers: { wire: "authorization_servers", kind: "identifiers" },
 	jwksUri: { wire: "jwks_uri", kind: "url" },
 	scopesSupported: { wire: "scopes_supported", kind: "strings" },
 	bearerMethodsSupported: {
