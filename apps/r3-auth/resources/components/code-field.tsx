@@ -12,7 +12,7 @@ import type { Handle } from "remix/component";
 import { border, outline } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { flex, flexCol, gap, grow } from "@sdxc/u/layout";
-import { bs, is, minIs, pi } from "@sdxc/u/size";
+import { bs, is, maxIs, minIs, pi } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { text } from "@sdxc/u/typography";
 import { FieldError, Label, OtpField } from "@sdxc/ui";
@@ -42,6 +42,9 @@ type CodeFieldProps = {
  */
 const REFUSED = ':is(:user-invalid, [aria-invalid="true"])';
 
+/** Width at which six boxes are square, so a wide page leaves them a row of digits. */
+const ROW_MEASURE = "22rem";
+
 /** Renders the boxes under their caption, with a refusal under them. */
 export const CodeField = clientEntry(
 	import.meta.url,
@@ -65,6 +68,7 @@ export const CodeField = clientEntry(
 						mix={[
 							flex(),
 							gap(2),
+							maxIs(ROW_MEASURE),
 							rounded("md"),
 							when(`&:has(${REFUSED})`, outline({ color: "danger.ring", offset: 4, width: 2 })),
 							otpSlots(),

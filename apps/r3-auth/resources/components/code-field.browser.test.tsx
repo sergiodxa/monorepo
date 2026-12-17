@@ -47,3 +47,10 @@ test("outlines nothing while there is no refusal", () => {
 
 	expect([group, ...boxes].filter(outlined)).toHaveLength(0);
 });
+
+test("keeps the row together in a page wider than it", () => {
+	let { group } = mount(null);
+	mounted!.container.style.width = "50rem";
+
+	expect(group.getBoundingClientRect().width).toBe(352);
+});
