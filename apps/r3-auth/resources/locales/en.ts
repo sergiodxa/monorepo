@@ -1067,6 +1067,8 @@ export default {
 			locale: "Language",
 			timezone: "Time zone",
 			notSet: "Not set",
+			/** What identifies the account to whoever helps its person. */
+			id: { label: "Account ID", copy: "Copy account ID", copied: "Copied" },
 			/** Badge beside an admin's own name. */
 			admin: "Admin",
 			actions: {

@@ -8,7 +8,7 @@
 
 import type { Handle } from "remix/component";
 
-import { ClockIcon, LanguagesIcon, MailIcon, MailWarningIcon } from "@sdxc/icons";
+import { ClockIcon, IdCardIcon, LanguagesIcon, MailIcon, MailWarningIcon } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
 import { text } from "@sdxc/u/typography";
 import { Alert, Avatar, Badge, Button, Form, Logo } from "@sdxc/ui";
@@ -16,6 +16,8 @@ import { SettingsSection } from "@sdxc/ui/app";
 
 import type { EmailVerificationViewModel } from "~/app/http/view-models/email-verification";
 
+import { CodeValue } from "~/resources/components/code-value";
+import CopyButton from "~/resources/components/copy-button";
 import FallbackImage from "~/resources/components/fallback-image";
 import { PageNotice } from "~/resources/components/page-notice";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
@@ -41,7 +43,15 @@ namespace ProfileView {
 		/** The language and time zone they chose, as they read it, or `null` for none. */
 		locale: string | null;
 		timezone: string | null;
-		labels: { email: string; locale: string; timezone: string; notSet: string };
+		/** What tells this account from every other one, for someone helping its person. */
+		id: string;
+		labels: {
+			email: string;
+			locale: string;
+			timezone: string;
+			notSet: string;
+			id: { label: string; copy: string; copied: string };
+		};
 	}
 }
 
@@ -50,7 +60,7 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 	return () => {
 		let { displayName, username, email, avatar, letter, adminBadge, labels, emailVerification } =
 			handle.props;
-		let { locale, timezone } = handle.props;
+		let { id, locale, timezone } = handle.props;
 
 		return (
 			<>
@@ -143,6 +153,23 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 							</SettingsSection.Media>
 							<SettingsSection.Label>{labels.timezone}</SettingsSection.Label>
 							<SettingsSection.Help>{timezone ?? labels.notSet}</SettingsSection.Help>
+						</SettingsSection.Row>
+
+						<SettingsSection.Row layout="inline-switch">
+							<SettingsSection.Media>
+								<Logo size="lg">
+									<Logo.Fallback>
+										<IdCardIcon size={20} aria-hidden="true" />
+									</Logo.Fallback>
+								</Logo>
+							</SettingsSection.Media>
+							<SettingsSection.Label>{labels.id.label}</SettingsSection.Label>
+							<SettingsSection.Help mix={[raw({ overflowWrap: "anywhere" })]}>
+								<CodeValue>{id}</CodeValue>
+							</SettingsSection.Help>
+							<SettingsSection.Control>
+								<CopyButton value={id} label={labels.id.copy} copiedLabel={labels.id.copied} />
+							</SettingsSection.Control>
 						</SettingsSection.Row>
 					</SettingsSection.Card>
 				</SettingsSection>

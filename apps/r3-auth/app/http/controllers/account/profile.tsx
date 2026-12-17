@@ -65,6 +65,7 @@ export default createAction(routes.account.profile, {
 					letter={personLetter(subject)}
 					email={subject.email_address}
 					adminBadge={subject.role === "admin" ? ctx.intl.t("profile.view.admin") : null}
+					id={subject.id}
 					locale={describeLocale(subject.locale)}
 					timezone={describeTimeZone(subject.timezone)}
 					labels={{
@@ -72,6 +73,11 @@ export default createAction(routes.account.profile, {
 						locale: ctx.intl.t("profile.view.locale"),
 						timezone: ctx.intl.t("profile.view.timezone"),
 						notSet: ctx.intl.t("profile.view.notSet"),
+						id: {
+							label: ctx.intl.t("profile.view.id.label"),
+							copy: ctx.intl.t("profile.view.id.copy"),
+							copied: ctx.intl.t("profile.view.id.copied"),
+						},
 					}}
 					emailVerification={emailVerification}
 				/>

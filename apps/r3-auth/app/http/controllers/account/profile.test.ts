@@ -58,6 +58,8 @@ describe("GET /account/profile", () => {
 		expect(response.status).toBe(200);
 		expect(html).toContain("Jane Doe");
 		expect(html).toContain("@jane");
+		expect(html).toContain(fixtures.subjectId);
+		expect(html).toContain("Copy account ID");
 		expect(html).toContain(EMAIL);
 		expect(html).toContain(routes.account.profileEdit.index.href());
 	});
