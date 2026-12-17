@@ -1,7 +1,7 @@
 /**
- * GET /admin — the admin landing page: how many clients are registered, how many
- * subjects exist, and how many sessions have not expired. The three counts are read in
- * parallel because none of them depends on another.
+ * GET /admin — the admin landing page: what may need an administrator, how much is registered,
+ * who joined, how people signed in and which apps they use. Everything is read in parallel,
+ * because nothing on the page depends on anything else.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,25 +12,46 @@ import { createAction } from "remix/router";
 import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
 import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
-import { toChrome } from "~/app/http/view-models/admin";
+import { toChrome, toSubjectRow } from "~/app/http/view-models/admin";
+import {
+	describeMethodsPeriod,
+	formatCount,
+	toAppRows,
+	toAttentionItem,
+	toDailyChart,
+	toMethodRow,
+} from "~/app/http/view-models/dashboard";
+import {
+	countNewPeople,
+	findAttention,
+	newestPeople,
+	rankApps,
+	totalSignIns,
+} from "~/app/services/dashboard";
 import DashboardView from "~/resources/views/admin/dashboard";
 import routes from "~/routes/web";
 
 export default createAction(routes.admin.dashboard, {
 	middleware: [requireSubject, subjectAccess, requireAdminArea, requireSecondStep],
 	/**
-	 * Renders the three aggregate counts that describe the server's size and liveness.
+	 * Renders the dashboard from one instant, so every list and chart agrees on what today is.
 	 */
 	handler: async (ctx) => {
-		let [clients, subjects, activeSessions] = await Promise.all([
-			ctx.models.clients.query().count(),
-			ctx.models.subjects.query().count(),
-			ctx.models.sessions.active().count(),
-		]);
+		let now = Date.now();
+		let [clients, subjects, activeSessions, attention, newPeople, signIns, apps, newest] =
+			await Promise.all([
+				ctx.models.clients.query().count(),
+				ctx.models.subjects.query().count(),
+				ctx.models.sessions.active().count(),
+				findAttention(ctx.models, now),
+				countNewPeople(ctx.db, now),
+				totalSignIns(ctx.models, now),
+				rankApps(ctx.db, ctx.models),
+				newestPeople(ctx.models),
+			]);
 
 		let t = ctx.intl.t;
-		/** Groups a large count the way the reader's language writes it. */
-		let format = (count: number) => new Intl.NumberFormat(ctx.locale).format(count);
+		let format = (count: number) => formatCount(ctx, count);
 
 		let chrome = toChrome(ctx, {
 			documentTitle: t("admin.dashboard.documentTitle"),
@@ -43,6 +64,39 @@ export default createAction(routes.admin.dashboard, {
 			<DashboardView
 				assets={ctx.assets}
 				chrome={chrome}
+				attention={{
+					title: t("admin.dashboard.attention.title"),
+					empty: t("admin.dashboard.attention.empty"),
+					items: attention.map((item) => toAttentionItem(ctx, item)),
+				}}
+				charts={[
+					toDailyChart(ctx, "people", newPeople),
+					toDailyChart(ctx, "signIns", signIns.accepted),
+					toDailyChart(ctx, "refused", signIns.refused),
+				]}
+				methods={{
+					title: t("admin.dashboard.methods.title"),
+					description: describeMethodsPeriod(ctx, signIns.accepted),
+					empty: t("admin.dashboard.methods.empty"),
+					columns: {
+						method: t("admin.dashboard.methods.columns.method"),
+						accepted: t("admin.dashboard.methods.columns.accepted"),
+						refused: t("admin.dashboard.methods.columns.refused"),
+					},
+					rows: signIns.methods.map((total) => toMethodRow(ctx, total)),
+				}}
+				apps={{
+					title: t("admin.dashboard.apps.title"),
+					description: t("admin.dashboard.apps.description"),
+					empty: t("admin.dashboard.apps.empty"),
+					rows: toAppRows(ctx, apps),
+				}}
+				people={{
+					title: t("admin.dashboard.people.title"),
+					all: t("admin.dashboard.people.all"),
+					allHref: routes.admin.subjects.href(),
+					rows: newest.map((subject) => toSubjectRow(subject, ctx.locale)),
+				}}
 				stats={[
 					{
 						label: t("admin.dashboard.stats.clients.label"),

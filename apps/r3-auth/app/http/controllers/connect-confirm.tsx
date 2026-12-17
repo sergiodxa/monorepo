@@ -37,6 +37,7 @@ import { verifyEmailCode } from "~/app/services/email-code-sign-in";
 import { resolveConfirmedIdentity } from "~/app/services/github-login";
 import { logoSrc } from "~/app/services/logo-url";
 import { spendRateLimit } from "~/app/services/rate-limit";
+import { countRefusal } from "~/app/services/sign-in-count";
 import { providerName } from "~/config/providers";
 import DocumentLayout from "~/resources/layouts/document";
 import ConnectConfirmView from "~/resources/views/connect-confirm";
@@ -132,6 +133,7 @@ export default createController(routes.connectConfirm, {
 			let verified = await verifyEmailCode(ctx.models, code, typed.data.code, Date.now());
 			if (isFailure(verified)) {
 				ctx.log.note("auth.provider.confirm_refused", { reason: verified.error.reason });
+				await countRefusal(ctx, "email");
 				return await confirmPage(ctx, current, emailCodeRefusal(ctx, verified.error));
 			}
 

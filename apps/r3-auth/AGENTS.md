@@ -69,6 +69,9 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   cookies: `workersCache` marks an answer with no `Cache-Control` as `private, no-store`, and
   `cache-policy.test.ts` asks every GET route. A write that changes a picture, a logo, a username
   or a display name MUST call `forgetPicture` or `forgetLogo` after it is stored
+- MUST count every way to sign in through `countSignIn` and `countRefusal`, which keep daily totals
+  and never stop a sign-in. A total MUST NOT say who signed in, and a day before counting began is
+  shown as unknown, never as zero
 - MUST tell relying parties a session ended through back-channel and front-channel logout, never
   through a Session Management iframe
   ([ADR-006](../../docs/adr/r3-auth/ADR-006-remove-session-management-iframe.md)).

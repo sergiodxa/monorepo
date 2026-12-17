@@ -128,6 +128,10 @@ written inside the shared card in `app/emails/layout.tsx`.
   whatever their address, several of them if they like. Providers are listed in
   `config/providers.ts`. An account with an authenticator app connects only from there. An admin can
   disconnect one from the person's page in the admin area, and the person is told by email.
+- **A dashboard for admins** lists what may need them (a waiting two-step reset, a passkey turned
+  off, an authenticator locked by wrong codes, a secret its app no longer uses), new users,
+  sign-ins and refusals over 30 days, and the apps most people use. Sign-ins are counted in
+  `sign_in_days` as daily totals per method, with nothing about who signed in.
 - **Optional steps after signing in.** Someone with no passkey is offered one, or a password
   (hashed with scrypt through `@sdxc/crypto`), and a new account is then asked for a name and
   username. GitHub supplies both, so a sign-up from there is asked only when its username is
@@ -307,7 +311,7 @@ control, and a request to change it returns to its detail page unchanged.
 
 | Route                             | Methods | Description                                                              |
 | --------------------------------- | ------- | ------------------------------------------------------------------------ |
-| `/admin`                          | GET     | Client, subject and active-session counts                                |
+| `/admin`                          | GET     | What needs attention, counts, sign-ins by day and method, apps and users |
 | `/admin/clients`                  | GET     | Paginated client list                                                    |
 | `/admin/clients`                  | POST    | `intent=delete`                                                          |
 | `/admin/clients/new`              | GET     | Create form                                                              |

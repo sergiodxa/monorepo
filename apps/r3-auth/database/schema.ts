@@ -310,5 +310,26 @@ export const twoStepResets = table({
 
 export type SelectTwoStepReset = TableRow<typeof twoStepResets>;
 
+/**
+ * How many sign-ins one way in accepted and refused on one UTC day, unique on (`day`, `method`).
+ * Only totals are kept, so the rows say nothing about any person.
+ */
+export const signInDays = table({
+	name: "sign_in_days",
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+		/** As `YYYY-MM-DD`. */
+		day: c.text(),
+		method: c.enum(["email", "pwd", "pop", "fed", "otp"]),
+		accepted: c.integer().default(0),
+		refused: c.integer().default(0),
+	},
+});
+
+export type SelectSignInDay = TableRow<typeof signInDays>;
+
 /** The subject a reset belongs to, so the daily reminder knows where to write. */
 export const resetSubject = belongsTo(twoStepResets, subjects, { foreignKey: "subject_id" });

@@ -14,9 +14,12 @@ import { beforeEach, describe, expect, test } from "vitest";
 import type { TestApp } from "~/app/test/http";
 import type { Fixtures } from "~/app/test/seed";
 
+import { dayOf } from "~/app/models/sign-in-days";
 import { createTestApp } from "~/app/test/http";
-import { ORIGIN, seed, signIn } from "~/app/test/seed";
+import { postForm } from "~/app/test/passkeys";
+import { authorizeUrl, EMAIL, ORIGIN, seed, signIn } from "~/app/test/seed";
 import { passSecondStep } from "~/app/test/two-step";
+import en from "~/resources/locales/en";
 import routes from "~/routes/web";
 
 let app: TestApp;
@@ -78,6 +81,32 @@ describe("GET /admin", () => {
 		let html = await (await get(routes.admin.dashboard.href())).text();
 
 		expect(html).toContain(">2<");
+	});
+
+	test("lists what needs attention, and says so when nothing does", async () => {
+		await signInAsAdmin();
+		let quiet = await (await get(routes.admin.dashboard.href())).text();
+		expect(quiet).toContain(en.admin.dashboard.attention.empty);
+
+		await app.models.twoStepResets.request(fixtures.subjectId, Date.now());
+		let html = await (await get(routes.admin.dashboard.href())).text();
+
+		expect(html).not.toContain(en.admin.dashboard.attention.empty);
+		expect(html).toContain("Jane Doe asked to reset two-step sign-in");
+	});
+
+	test("counts a sign-in by how it was proved, and a wrong password as refused", async () => {
+		let today = async () => await app.models.signInDays.since(dayOf(Date.now()));
+		await app.fetch(new Request(authorizeUrl(fixtures), { redirect: "manual" }));
+		await postForm(app, routes.passwordSignIn.action.href(), { email: EMAIL, password: "wrong" });
+		expect(await today()).toMatchObject([{ method: "pwd", accepted: 0, refused: 1 }]);
+
+		await signInAsAdmin();
+
+		expect(await today()).toMatchObject([{ method: "pwd", accepted: 1, refused: 1 }]);
+		let html = await (await get(routes.admin.dashboard.href())).text();
+		expect(html).toContain(en.admin.dashboard.methods.names.pwd);
+		expect(html).toContain("not counted yet");
 	});
 
 	test("leads back to the admin's own account", async () => {

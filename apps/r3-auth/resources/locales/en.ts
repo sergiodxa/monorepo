@@ -494,7 +494,69 @@ export default {
 		dashboard: {
 			documentTitle: "Admin Dashboard | Auth",
 			title: "Dashboard",
-			description: "What is registered on this server, and how much of it is signed in.",
+			description: "Who uses this server, how they sign in, and what may need you.",
+			attention: {
+				title: "Needs attention",
+				empty: "Nothing needs you right now.",
+				viewUser: "View user",
+				viewClient: "View client",
+				reset: {
+					title: "{$person} asked to reset two-step sign-in",
+					detail:
+						"It opens {$date}. They were emailed, and can stop it until then if it was not them.",
+				},
+				passkey: {
+					title: "{$person} has a passkey that stopped working: {$passkey}",
+					detail: "It was turned off because it may have been copied. Ask them to add a new one.",
+				},
+				locked: {
+					title: "{$person} typed too many wrong two-step codes",
+					detail: "They can try again {$date}.",
+				},
+				secret: {
+					title: "{$client} has a secret it no longer uses: {$secret}",
+					detail: "Nothing used it for {$days} days, and another one is in use. You can revoke it.",
+				},
+			},
+			charts: {
+				people: { title: "New users", description: "Accounts created in the last {$days} days" },
+				signIns: {
+					title: "Sign-ins",
+					description: "In the last {$days} days",
+					since: "Since {$day}, when counting began",
+				},
+				refused: {
+					title: "Refused sign-ins",
+					description: "Wrong passwords and codes in the last {$days} days",
+					since: "Wrong passwords and codes since {$day}",
+				},
+				day: "{$day}: {$total}",
+				unknown: "{$day}: not counted yet",
+				today: "Today",
+				peak: "Busiest day: {$total}",
+			},
+			methods: {
+				title: "How people sign in",
+				description: "In the last {$days} days",
+				since: "Since {$day}, when counting began",
+				empty: "Nobody signed in since this started being counted.",
+				columns: { method: "Method", accepted: "Sign-ins", refused: "Refused" },
+				names: {
+					email: "Code by email",
+					pwd: "Password",
+					pop: "Passkey",
+					fed: "GitHub",
+					otp: "Two-step code",
+				},
+			},
+			apps: {
+				title: "Apps by people",
+				description: "How many people have opened each app",
+				empty: "Nobody has opened an app yet.",
+				people:
+					".input {$count :number}\n.match $count\none {{{$count} person}}\n* {{{$count} people}}",
+			},
+			people: { title: "Newest users", all: "All users" },
 			stats: {
 				clients: {
 					label: "Clients",

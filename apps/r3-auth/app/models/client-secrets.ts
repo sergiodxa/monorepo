@@ -47,6 +47,22 @@ export const ClientSecrets = createModel(clientSecrets, {
 		},
 
 		/**
+		 * The secrets nobody used since an instant whose client has used another one since, so
+		 * revoking one is unlikely to lock its client out. The longest unused come first.
+		 */
+		async idle(before: number, limit: number): Promise<SelectClientSecret[]> {
+			let rows = await this.query().orderBy("created_at", "asc").all();
+			let inUse = new Set(
+				rows.filter((row) => (row.last_used_at ?? 0) >= before).map((row) => row.client_id),
+			);
+			let lastSign = (row: SelectClientSecret) => row.last_used_at ?? row.created_at;
+			return rows
+				.filter((row) => lastSign(row) < before && inUse.has(row.client_id))
+				.sort((a, b) => lastSign(a) - lastSign(b))
+				.slice(0, limit);
+		},
+
+		/**
 		 * Gives a client another secret; the ones it has keep working. The created row is where
 		 * a caller reads the value to reveal it.
 		 */

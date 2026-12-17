@@ -19,6 +19,7 @@ import { completeSubjectSignIn } from "~/app/http/responses/subject-sign-in";
 import { PasswordSignInSchema } from "~/app/http/validators/password";
 import { createOidcProvider } from "~/app/models/oidc-storage";
 import { spendRateLimit } from "~/app/services/rate-limit";
+import { countRefusal } from "~/app/services/sign-in-count";
 import routes from "~/routes/web";
 
 export default createController(routes.passwordSignIn, {
@@ -69,6 +70,7 @@ export default createController(routes.passwordSignIn, {
 			if (isFailure(subject)) {
 				ctx.log.set({ oidc: { error: subject.error.code } });
 				ctx.log.note("auth.login_refused");
+				await countRefusal(ctx, "pwd");
 				return signInPage(ctx, parked.client, parked.authz, {
 					step: { kind: "password", address: form.data.email },
 					error: ctx.intl.t("authorize.errors.accessDenied"),

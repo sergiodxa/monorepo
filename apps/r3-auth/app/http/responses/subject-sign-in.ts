@@ -20,6 +20,7 @@ import { createOidcProvider } from "~/app/models/oidc-storage";
 import { rememberBrowserSession } from "~/app/services/browser-session";
 import { sendVerificationEmail } from "~/app/services/email-verification";
 import { notifyNewSignIn } from "~/app/services/sign-in-alert";
+import { countSignIn } from "~/app/services/sign-in-count";
 import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
 
 /**
@@ -100,6 +101,7 @@ export async function completeSubjectSignIn(
 	rememberBrowserSession(result.data.sessionId, subjectId);
 
 	if (!proof.renewed) {
+		await countSignIn(ctx, proof.methods);
 		await notifyNewSignIn(ctx, subjectId);
 		await sendVerificationEmail(ctx, subjectId);
 	}

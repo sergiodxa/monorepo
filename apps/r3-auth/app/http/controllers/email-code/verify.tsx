@@ -25,6 +25,7 @@ import { emailCodeRefusal } from "~/app/http/view-models/email-code";
 import { resolveEmailSubject, verifyEmailCode } from "~/app/services/email-code-sign-in";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import { guessPreferences } from "~/app/services/regional-preferences";
+import { countRefusal } from "~/app/services/sign-in-count";
 import routes from "~/routes/web";
 
 /** The code form for an address, with an error above it when re-rendered after a refusal. */
@@ -76,6 +77,7 @@ export default createController(routes.emailCode.verify, {
 			let verified = await verifyEmailCode(ctx.models, pending, form.data.code, Date.now());
 			if (isFailure(verified)) {
 				ctx.log.note("auth.email_code.refused", { reason: verified.error.reason });
+				await countRefusal(ctx, "email");
 				return codePage(ctx, parked, pending.address, emailCodeRefusal(ctx, verified.error));
 			}
 

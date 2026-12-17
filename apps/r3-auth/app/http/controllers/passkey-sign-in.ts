@@ -19,6 +19,7 @@ import { completeSubjectSignIn } from "~/app/http/responses/subject-sign-in";
 import { PasskeySignInSchema } from "~/app/http/validators/passkey";
 import { verifyPasskeySignIn } from "~/app/services/passkeys";
 import { spendRateLimit } from "~/app/services/rate-limit";
+import { countRefusal } from "~/app/services/sign-in-count";
 import routes from "~/routes/web";
 
 /**
@@ -42,6 +43,7 @@ export default createAction(routes.passkeySignIn, async (ctx) => {
 		ctx.log.note("passkey.sign_in_refused", {
 			reason: subject && isFailure(subject) ? subject.error.reason : "form",
 		});
+		await countRefusal(ctx, "pop");
 		return signInPage(ctx, parked.client, parked.authz, {
 			passkeyError: ctx.intl.t("authorize.errors.passkeyRefused"),
 			status: 400,

@@ -21,6 +21,7 @@ import type { Grants } from "./grants";
 import type { Passkeys } from "./passkeys";
 import type { RecoveryCodes } from "./recovery-codes";
 import type { Sessions } from "./sessions";
+import type { SignInDays } from "./sign-in-days";
 import type { Subjects } from "./subjects";
 import type { TwoStepResets } from "./two-step-resets";
 
@@ -38,6 +39,7 @@ export default createModels({
 	authenticators: () => import("./authenticators"),
 	recoveryCodes: () => import("./recovery-codes"),
 	twoStepResets: () => import("./two-step-resets"),
+	signInDays: () => import("./sign-in-days"),
 });
 
 /**
@@ -58,6 +60,7 @@ export interface AuthModelEntries {
 	authenticators: typeof Authenticators;
 	recoveryCodes: typeof RecoveryCodes;
 	twoStepResets: typeof TwoStepResets;
+	signInDays: typeof SignInDays;
 }
 
 /** The registry bound to one request or job, for code handed `ctx.models`. */

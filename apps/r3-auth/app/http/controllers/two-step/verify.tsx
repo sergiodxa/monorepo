@@ -27,6 +27,7 @@ import { TwoStepCodeSchema } from "~/app/http/validators/two-step";
 import { codeDigits } from "~/app/http/view-models/email-code";
 import { twoStepRefusal } from "~/app/http/view-models/two-step";
 import { spendRateLimit } from "~/app/services/rate-limit";
+import { countRefusal } from "~/app/services/sign-in-count";
 import {
 	notifyTwoStep,
 	spendRecoveryCode,
@@ -116,6 +117,7 @@ export default createController(routes.twoStep, {
 					);
 			if (isFailure(checked)) {
 				ctx.log.note("two_step.refused", { reason: checked.error.reason, recovery });
+				await countRefusal(ctx, "otp");
 				return codePage(ctx, current, twoStepRefusal(ctx, checked.error, recovery));
 			}
 
