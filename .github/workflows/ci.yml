@@ -62,14 +62,14 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
 
       # Vitest runs on Node, and the runner's default Node still flags node:sqlite (behind the
-      # in-memory test databases) as experimental, printing a warning from every worker. Node 24
-      # also crashes when a worker is terminated while it sets up a zlib stream or compiles
-      # WebAssembly, which the image codecs' abort tests do all the time; Node 26 does not.
+      # in-memory test databases) as experimental, printing a warning from every worker. Node
+      # before 26.15.1 also crashes when a worker is terminated while it sets up a zlib stream,
+      # which the image codecs' abort tests do all the time, so the range starts there.
       - &setup-node
         name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: ^26.15.1
           # Bun installs the dependencies; the action would otherwise cache npm's, because the
           # npm entry in the root devEngines reads as "npm is the package manager", and fail
           # over the package-lock.json this repo does not have.
