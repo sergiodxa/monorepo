@@ -107,7 +107,8 @@ export default emails({
 			agent: s.string(),
 			host: s.string(),
 			app: s.string(),
-			access: s.enum_(["view", "change"]),
+			/** What it may do, each in the app's own words. */
+			permissions: s.array(s.string()),
 			url: s.string(),
 		}),
 	}),

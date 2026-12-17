@@ -15,18 +15,21 @@ import { ACTION_BACKGROUND, EmailLayout } from "~/app/emails/layout";
 export default createEmail(emails.agentConnected, {
 	subject: ({ t, agent, app }) => t("emails.agentConnected.subject", { agent, app }),
 	body: (handle) => () => {
-		let { t, locale, agent, host, app, access, url } = handle.props;
+		let { t, locale, agent, host, app, permissions, url } = handle.props;
 
 		return (
 			<EmailLayout
 				lang={locale}
 				t={t}
 				title={t("emails.agentConnected.heading", { agent, app })}
-				preview={t(`emails.agentConnected.access.${access}`)}
+				preview={t("emails.agentConnected.body", { agent, host, app })}
 			>
 				<Email.Heading>{t("emails.agentConnected.heading", { agent, app })}</Email.Heading>
 				<Email.Text>{t("emails.agentConnected.body", { agent, host, app })}</Email.Text>
-				<Email.Text>{t(`emails.agentConnected.access.${access}`)}</Email.Text>
+				<Email.Text>{t("emails.agentConnected.permissions")}</Email.Text>
+				{permissions.map((permission) => (
+					<Email.Text key={permission}>{`• ${permission}`}</Email.Text>
+				))}
 				<Email.Text>{t("emails.agentConnected.warning")}</Email.Text>
 				<Email.Button href={url} background={ACTION_BACKGROUND}>
 					{t("emails.agentConnected.action")}
@@ -38,7 +41,7 @@ export default createEmail(emails.agentConnected, {
 		agent: "Claude",
 		host: "claude.ai",
 		app: "Uptime",
-		access: "view" as const,
+		permissions: ["See everything you can see in Uptime"],
 		url: "https://auth.sergiodxa.com/account/grants",
 	}),
 });

@@ -17,9 +17,9 @@ import { failure, success, unwrap } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 
 import type { AuthModels } from "~/app/models";
-import type { AgentAccess } from "~/config/agents";
 
 import { takeAgentCode } from "~/app/models/agent-codes";
+import { currentScope } from "~/app/services/agent-scopes";
 import { normalizeResource } from "~/app/services/resource-uri";
 import { sign } from "~/app/services/signing-keys";
 import { AGENT_ISSUER, AGENT_TOKEN_TTL } from "~/config/agents";
@@ -47,17 +47,12 @@ export class AgentTokenError extends Error {
 	}
 }
 
-/** The scopes an access level is written as. */
-function scopesOf(access: AgentAccess): string {
-	return access === "change" ? "view change" : "view";
-}
-
 /** Signs a token one app accepts, naming the person in `sub` and the tool in `client_id`. */
 async function accessToken(claims: {
 	resource: string;
 	subjectId: string;
 	agentId: string;
-	access: AgentAccess;
+	scope: string;
 }): Promise<string> {
 	let now = toUnixSeconds(Date.now());
 	return await sign(
@@ -66,7 +61,7 @@ async function accessToken(claims: {
 			aud: claims.resource,
 			sub: claims.subjectId,
 			client_id: claims.agentId,
-			scope: scopesOf(claims.access),
+			scope: claims.scope,
 			iat: now,
 			exp: now + toSeconds(AGENT_TOKEN_TTL),
 			jti: generateUUID(),
@@ -126,7 +121,7 @@ export async function redeemAgentCode(
 			client_id: app.id,
 			agent_id: agreed.agentId,
 			agent_name: agreed.agentName,
-			access: agreed.access,
+			scope: agreed.scope,
 			refresh_token_hash: null,
 			previous_token_hash: null,
 			renewed_at: now,
@@ -141,7 +136,7 @@ export async function redeemAgentCode(
 		access_token: await accessToken({ ...agreed, subjectId: subject.id }),
 		token_type: "Bearer",
 		expires_in: toSeconds(AGENT_TOKEN_TTL),
-		scope: scopesOf(agreed.access),
+		scope: agreed.scope,
 		...(refreshToken && { refresh_token: refreshToken }),
 	});
 }
@@ -164,17 +159,19 @@ export async function renewAgentAccess(
 		return refuse("invalid_target", "The connection is for another resource");
 	}
 
-	let access: AgentAccess = connection.access === "change" ? "change" : "view";
+	let scope = await currentScope(models, connection.client_id, connection.scope);
+	if (!scope) return refuse("invalid_grant", "The app no longer offers these permissions");
+
 	return success({
 		access_token: await accessToken({
 			resource,
-			access,
+			scope,
 			subjectId: connection.subject_id,
 			agentId: connection.agent_id,
 		}),
 		token_type: "Bearer",
 		expires_in: toSeconds(AGENT_TOKEN_TTL),
-		scope: scopesOf(access),
+		scope,
 		refresh_token: refreshToken,
 	});
 }

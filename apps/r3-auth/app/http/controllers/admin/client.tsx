@@ -15,8 +15,11 @@ import { isFailure, unwrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
+import type { ClientIntent } from "~/app/http/validators/admin";
+import type { ScopeProblem } from "~/app/http/view-models/client-scopes";
 import type { AppContext } from "~/app/initializers/router";
 import type { SelectClient } from "~/database/schema";
+import type { ClientScopesSection } from "~/resources/views/admin/client-scopes";
 import type { ClientSecretsSection } from "~/resources/views/admin/client-secrets";
 
 import defaultHandler from "~/app/http/controllers/default-handler";
@@ -33,39 +36,50 @@ import {
 	toRevealChrome,
 } from "~/app/http/view-models/admin";
 import { secretRevealLabels } from "~/app/http/view-models/client-form";
+import { refusedScope, toClientScopes } from "~/app/http/view-models/client-scopes";
 import { typedValue } from "~/app/http/view-models/typed-value";
 import { CLIENT_SECRET_NAME_MAX_LENGTH } from "~/app/models/client-secrets";
 import abilities from "~/app/policies/abilities";
 import { deleteClient } from "~/app/services/delete-client";
 import { maxAgeInDays } from "~/app/services/sign-in-age";
+import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
 import ClientDetailView from "~/resources/views/admin/client-detail";
 import ClientSecretCreatedView from "~/resources/views/admin/client-secret-created";
 import routes from "~/routes/web";
 
+/** The intents that edit a client and take nothing away from it. */
+const EDITS: readonly string[] = ["create-secret", "create-scope", "remove-scope"];
+
 /**
- * Asks for the ability the posted intent needs: adding a secret is an edit, while revoking one
+ * Asks for the ability the posted intent needs: adding a secret and setting permissions are edits, while revoking one
  * or deleting the client takes access away. Any other intent needs the stricter of the two.
  */
 const requireIntentAbility: Middleware = (ctx, next) => {
 	let { update, delete: remove } = abilities.admin.client;
-	let ability = (ctx as AppContext).formData.get("intent") === "create-secret" ? update : remove;
+	let intent = (ctx as AppContext).formData.get("intent");
+	let ability = typeof intent === "string" && EDITS.includes(intent) ? update : remove;
 	return requireClientAbility(ability)(ctx, next);
 };
 
 /**
- * Renders the client's page. A refused name for a new secret re-renders it at a 400 with the
+ * Renders the client's page. A refused secret or permission re-renders it at a 400 with its
  * dialog open again.
  */
 async function clientPage(
 	ctx: AppContext,
 	client: SelectClient,
-	refusedSecret: ClientSecretsSection.Refused | null = null,
+	refused: {
+		secret?: ClientSecretsSection.Refused;
+		scope?: ClientScopesSection.Refused;
+	} = {},
 ): Promise<Response> {
-	let [authorizedUsers, secrets] = await Promise.all([
+	let [authorizedUsers, secrets, scopes] = await Promise.all([
 		ctx.models.grants.countByClientId(client.id),
 		ctx.models.clientSecrets.listByClient(client.id),
+		ctx.models.clientScopes.listByClient(client.id),
 	]);
 	let t = ctx.intl.t;
+	let actions = ctx.access.decide(abilities.admin.client, { client });
 
 	let chrome = toChrome(ctx, {
 		documentTitle: client.name,
@@ -82,11 +96,20 @@ async function clientPage(
 			client={toClientDetail(client, ctx.locale)}
 			authorizedUsers={new Intl.NumberFormat(ctx.locale).format(authorizedUsers)}
 			editHref={routes.admin.clientEdit.index.href({ clientId: client.id })}
-			actions={ctx.access.decide(abilities.admin.client, { client })}
+			actions={actions}
+			scopes={
+				client.id === AUTH_SERVER_CLIENT_ID
+					? null
+					: toClientScopes(ctx, {
+							scopes,
+							editable: actions.update,
+							refused: refused.scope ?? null,
+						})
+			}
 			secrets={secrets.map((secret) => toClientSecretRow(ctx, secret))}
 			intl={ctx.intl}
 			secretNameMaxLength={CLIENT_SECRET_NAME_MAX_LENGTH}
-			refusedSecret={refusedSecret}
+			refusedSecret={refused.secret ?? null}
 			labels={{
 				sections: {
 					registration: t("admin.clients.sections.registration"),
@@ -143,7 +166,7 @@ async function clientPage(
 				},
 			}}
 		/>,
-		{ status: refusedSecret ? 400 : 200 },
+		{ status: refused.secret || refused.scope ? 400 : 200 },
 	);
 }
 
@@ -163,8 +186,10 @@ async function createSecret(ctx: AppContext, name: string | null): Promise<Respo
 	if (name === null) {
 		ctx.log.note("admin.client.secret_name_invalid");
 		return await clientPage(ctx, client, {
-			name: typedValue(ctx.formData, "name"),
-			message: ctx.intl.t("admin.clients.secrets.create.error"),
+			secret: {
+				name: typedValue(ctx.formData, "name"),
+				message: ctx.intl.t("admin.clients.secrets.create.error"),
+			},
 		});
 	}
 
@@ -181,6 +206,52 @@ async function createSecret(ctx: AppContext, name: string | null): Promise<Respo
 			detailHref={routes.admin.client.index.href({ clientId })}
 		/>,
 	);
+}
+
+/**
+ * Adds a permission the route's client offers. Its name has to be new to that client,
+ * since the name is all the app reads.
+ *
+ * @param scope - The permission, or what was wrong with the one submitted.
+ */
+async function createScope(
+	ctx: AppContext,
+	scope: Extract<ClientIntent, { intent: "create-scope" }> | { problem: ScopeProblem },
+): Promise<Response> {
+	let clientId = ctx.params.clientId!;
+	let client = await ctx.models.clients.find(clientId);
+	if (!client) {
+		ctx.log.note("admin.client.not_found");
+		return defaultHandler(ctx);
+	}
+
+	let refuse = async (problem: ScopeProblem) => {
+		ctx.log.note("admin.client.scope_refused", { problem });
+		return await clientPage(ctx, client, { scope: refusedScope(ctx, problem) });
+	};
+	if ("problem" in scope) return await refuse(scope.problem);
+
+	let taken = await ctx.models.clientScopes.findBy({ client_id: clientId, name: scope.name });
+	if (taken) return await refuse("taken");
+
+	unwrap(
+		await ctx.models.clientScopes.create({
+			client_id: clientId,
+			name: scope.name,
+			label: scope.label,
+			description: scope.description,
+			makes_changes: scope.makesChanges,
+		}),
+	);
+	ctx.log.note("admin.client.scope_created", { scope: scope.name });
+	return backToClient(clientId);
+}
+
+/** Sends the browser back to the client's page, so a refresh re-runs the GET. */
+function backToClient(clientId: string): Response {
+	return redirect(routes.admin.client.index.href({ clientId }), {
+		status: redirect.Status.SeeOther,
+	});
 }
 
 export default createController(routes.admin.client, {
@@ -201,7 +272,8 @@ export default createController(routes.admin.client, {
 		},
 
 		/**
-		 * POST /admin/clients/:clientId — adds a secret and reveals it once, revokes one, or
+		 * POST /admin/clients/:clientId — adds a secret and reveals it once, revokes one, adds or
+		 * removes a permission, or
 		 * deletes this client and every consent for it. Grants go first, so a deletion
 		 * interrupted halfway leaves every remaining grant pointing at a client that still exists.
 		 */
@@ -214,7 +286,12 @@ export default createController(routes.admin.client, {
 
 				let result = await validate(ctx.formData, ClientIntentSchema);
 				if (isFailure(result)) {
-					if (ctx.formData.get("intent") === "create-secret") return await createSecret(ctx, null);
+					let refused = ctx.formData.get("intent");
+					if (refused === "create-secret") return await createSecret(ctx, null);
+					if (refused === "create-scope") {
+						let named = result.error.issues.some((issue) => issue.path?.includes("name"));
+						return await createScope(ctx, { problem: named ? "name" : "label" });
+					}
 					ctx.log.warn("admin.client.intent_invalid");
 					return badRequest({ error: "invalid_intent" });
 				}
@@ -223,15 +300,21 @@ export default createController(routes.admin.client, {
 
 				if (intent.intent === "create-secret") return await createSecret(ctx, intent.name);
 
+				if (intent.intent === "create-scope") return await createScope(ctx, intent);
+
+				if (intent.intent === "remove-scope") {
+					let removed = await ctx.models.clientScopes.remove(clientId, intent.scopeId);
+					ctx.log.note(removed ? "admin.client.scope_removed" : "admin.client.scope_not_found");
+					return backToClient(clientId);
+				}
+
 				if (intent.intent === "revoke-secret") {
 					let revoked = await ctx.models.clientSecrets.revoke(clientId, intent.secretId);
 					ctx.log.note(
 						revoked ? "admin.client.secret_revoked" : "admin.client.secret_not_revoked",
 						{ secret_id: intent.secretId },
 					);
-					return redirect(routes.admin.client.index.href({ clientId }), {
-						status: redirect.Status.SeeOther,
-					});
+					return backToClient(clientId);
 				}
 
 				await deleteClient(ctx.models, clientId);

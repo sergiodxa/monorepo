@@ -14,6 +14,7 @@ import { validate } from "@sdxc/validate";
 
 import type { AgentRequestState } from "~/app/http/middleware/session";
 import type { AppContext } from "~/app/initializers/router";
+import type { AgentScope } from "~/app/services/agent-scopes";
 import type { BrowserSession } from "~/app/services/browser-session";
 import type { SelectClient, SelectSubject } from "~/database/schema";
 
@@ -23,6 +24,7 @@ import { brokenLinkPage } from "~/app/http/responses/broken-link-page";
 import { admitSignIn } from "~/app/http/responses/page-policy";
 import { AgentQuerySchema } from "~/app/http/validators/agent";
 import { acceptsRedirect, agentHost, isLoopback, readAgent } from "~/app/services/agent-document";
+import { askedScopes, offeredScopes } from "~/app/services/agent-scopes";
 import { logoSrc } from "~/app/services/logo-url";
 import { personLetter } from "~/app/services/person-letter";
 import { pictureSrc } from "~/app/services/picture-url";
@@ -132,6 +134,8 @@ export async function agentRequest(
 	let subject = await ctx.models.subjects.find(session.subjectId);
 	if (!subject) return signInFirst(ctx, app, true);
 
+	let offered = await offeredScopes(ctx, app);
+	let scopes = askedScopes(offered, query.scope);
 	let request: AgentRequestState = {
 		id: randomToken(),
 		askedAt: Date.now(),
@@ -143,24 +147,26 @@ export async function agentRequest(
 		redirectUri,
 		state: query.state,
 		codeChallenge: query.code_challenge,
-		wantsChange: query.scope.includes("change"),
+		scopes: scopes.map(({ name, label, makesChanges }) => ({ name, label, makesChanges })),
 		offline: agent.renews || query.scope.includes("offline_access"),
 	};
 	setAgentRequest(request);
 	ctx.log.note("agent.asked");
 
-	return await requestPage(ctx, { request, app, subject });
+	return await requestPage(ctx, { request, scopes, app, subject });
 }
 
 /** The page itself: the app's mark, who asks, as whom, and the two answers. */
 async function requestPage(
 	ctx: AppContext,
-	{
-		request,
-		app,
-		subject,
-	}: { request: AgentRequestState; app: SelectClient; subject: SelectSubject },
+	page: {
+		request: AgentRequestState;
+		scopes: AgentScope[];
+		app: SelectClient;
+		subject: SelectSubject;
+	},
 ): Promise<Response> {
+	let { request, scopes, app, subject } = page;
 	let { redirectUri, agentName: agent, agentId } = request;
 	admitSignIn(ctx, { logoUrl: logoSrc(app), redirectUri });
 
@@ -186,14 +192,14 @@ async function requestPage(
 				otherAccountHref={otherAccount.pathname + otherAccount.search}
 				title={title}
 				description={t("agentRequest.description", { agent, host: agentHost(agentId) })}
-				wantsChange={request.wantsChange}
+				scopes={scopes}
 				warning={local ? t("agentRequest.local", { agent }) : null}
 				returnsTo={local ? null : t("agentRequest.returnsTo", { host: new URL(redirectUri).host })}
 				labels={{
 					signedInAs: t("agentRequest.signedInAs"),
-					view: t("agentRequest.view", { app: app.name }),
-					change: t("agentRequest.change.label"),
-					changeHelp: t("agentRequest.change.help", { app: app.name }),
+					given: t("agentRequest.given"),
+					alsoChoose: t("agentRequest.alsoChoose"),
+					choose: t("agentRequest.choose"),
 					allow: t("agentRequest.allow"),
 					deny: t("agentRequest.deny"),
 					otherAccount: t("agentRequest.otherAccount"),

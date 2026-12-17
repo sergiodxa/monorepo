@@ -334,25 +334,25 @@ else is redirected to `/account/sessions`. It also requires the second step: an 
 with one is asked for a code, or to set an authenticator up, and returns to the page they opened. This server's own client offers no edit, secret or delete
 control, and a request to change it returns to its detail page unchanged.
 
-| Route                                | Methods | Description                                                              |
-| ------------------------------------ | ------- | ------------------------------------------------------------------------ |
-| `/admin`                             | GET     | What needs attention, counts, sign-ins by day and method, apps and users |
-| `/admin/clients`                     | GET     | Paginated client list                                                    |
-| `/admin/clients`                     | POST    | `intent=delete`                                                          |
-| `/admin/clients/new`                 | GET     | Create form                                                              |
-| `/admin/clients/new`                 | POST    | Creates a client and reveals its generated secret once                   |
-| `/admin/clients/:clientId`           | GET     | Client detail with its secrets                                           |
-| `/admin/clients/:clientId`           | POST    | `intent=delete`, `create-secret` or `revoke-secret`                      |
-| `/admin/clients/:clientId/edit`      | GET     | Edit form, including the logout URIs                                     |
-| `/admin/clients/:clientId/edit`      | POST    | Updates the client and its logo                                          |
-| `/admin/subjects`                    | GET     | Paginated subject list; `?q=` searches name, username, email and id      |
-| `/admin/subjects/:subjectId`         | GET     | Subject detail with sessions and connections                             |
-| `/admin/subjects/:subjectId`         | POST    | `intent=delete`, `revoke-session`, `revoke-all-sessions` or `disconnect` |
-| `/admin/subjects/:subjectId/edit`    | GET     | Edit form                                                                |
-| `/admin/subjects/:subjectId/edit`    | POST    | Updates the subject, and removes their picture when asked                |
-| `/admin/subjects/:subjectId/support` | GET     | Asks to open one of their apps as them, and lists the requests           |
-| `/admin/subjects/:subjectId/support` | POST    | Sends a request, or ends one with `intent=end`                           |
-| `/admin/support/:requestId`          | GET     | Asks for a recent two-step code, then starts the visit at the app        |
+| Route                                | Methods | Description                                                                         |
+| ------------------------------------ | ------- | ----------------------------------------------------------------------------------- |
+| `/admin`                             | GET     | What needs attention, counts, sign-ins by day and method, apps and users            |
+| `/admin/clients`                     | GET     | Paginated client list                                                               |
+| `/admin/clients`                     | POST    | `intent=delete`                                                                     |
+| `/admin/clients/new`                 | GET     | Create form                                                                         |
+| `/admin/clients/new`                 | POST    | Creates a client and reveals its generated secret once                              |
+| `/admin/clients/:clientId`           | GET     | Client detail with its secrets                                                      |
+| `/admin/clients/:clientId`           | POST    | `intent=create-secret`, `revoke-secret`, `create-scope`, `remove-scope` or `delete` |
+| `/admin/clients/:clientId/edit`      | GET     | Edit form, including the logout URIs                                                |
+| `/admin/clients/:clientId/edit`      | POST    | Updates the client and its logo                                                     |
+| `/admin/subjects`                    | GET     | Paginated subject list; `?q=` searches name, username, email and id                 |
+| `/admin/subjects/:subjectId`         | GET     | Subject detail with sessions and connections                                        |
+| `/admin/subjects/:subjectId`         | POST    | `intent=delete`, `revoke-session`, `revoke-all-sessions` or `disconnect`            |
+| `/admin/subjects/:subjectId/edit`    | GET     | Edit form                                                                           |
+| `/admin/subjects/:subjectId/edit`    | POST    | Updates the subject, and removes their picture when asked                           |
+| `/admin/subjects/:subjectId/support` | GET     | Asks to open one of their apps as them, and lists the requests                      |
+| `/admin/subjects/:subjectId/support` | POST    | Sends a request, or ends one with `intent=end`                                      |
+| `/admin/support/:requestId`          | GET     | Asks for a recent two-step code, then starts the visit at the app                   |
 
 ### API and utility
 
@@ -471,8 +471,12 @@ To let tools use an app:
 
 3. Serve `api.metadata()` at `api.metadataUrl`, and answer a request without a valid token with `401`
    and `api.challenge()` in `WWW-Authenticate`. The tool finds this server from there.
-4. Load the person by `sub`. `client_id` is the tool. `scope` is `view`, or `view change` when the
-   person also allowed changes; refuse every change without it.
+4. Load the person by `sub`. `client_id` is the tool, and `scope` what the person gave it. Refuse
+   everything else.
+
+The scopes are `view` and `change` until the app lists its own, on the client's page under
+**Permissions**. Each has the scope the app reads, the words people read, and whether it
+makes changes: those are given only when ticked. List the same names in `scopesSupported`.
 
 An app's two-step and sign-in age rules apply when a person connects a tool. A tool disconnected here
 keeps working until its access token runs out.

@@ -124,7 +124,6 @@ describe("GET /.well-known/oauth-authorization-server", () => {
 			token_endpoint: "https://auth.sergiodxa.com/oauth/token",
 			token_endpoint_auth_methods_supported: ["none"],
 			code_challenge_methods_supported: ["S256"],
-			scopes_supported: ["view", "change", "offline_access"],
 			client_id_metadata_document_supported: true,
 		});
 	});

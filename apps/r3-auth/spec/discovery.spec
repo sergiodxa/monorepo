@@ -32,21 +32,18 @@ test "GET /.well-known/openid-configuration publishes the OIDC discovery documen
 	}
 }
 
-test "GET /.well-known/oauth-authorization-server serves the same metadata under RFC 8414" {
+test "GET /.well-known/oauth-authorization-server describes what an AI tool can use" {
 	when {
 		let result = http.get "http://localhost:3002/.well-known/oauth-authorization-server"
 	}
 	then {
 		expect result.status 200
-		expect result.json.issuer "auth.sergiodxa.com"
+		expect result.json.issuer "https://auth.sergiodxa.com"
 		expect result.json.authorization_endpoint "https://auth.sergiodxa.com/authorize"
 		expect result.json.token_endpoint "https://auth.sergiodxa.com/oauth/token"
-		expect result.json.userinfo_endpoint "https://auth.sergiodxa.com/userinfo"
 		expect result.json.jwks_uri "https://auth.sergiodxa.com/.well-known/jwks.json"
 		expect result.json.revocation_endpoint "https://auth.sergiodxa.com/oauth/revoke"
-		expect result.json.introspection_endpoint "https://auth.sergiodxa.com/oauth/introspect"
-		expect result.json.end_session_endpoint "https://auth.sergiodxa.com/oidc/logout"
-		expect result.json.scopes_supported
+		expect result.json.client_id_metadata_document_supported true
 		expect result.json.grant_types_supported
 		expect result.json.response_types_supported
 	}

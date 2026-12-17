@@ -99,8 +99,8 @@ test "POST /account/password refuses a wrong current password" {
 	}
 	when {
 		browser.navigate "http://localhost:3002/account/password"
-		browser.fill textbox "Current password" with "not my password"
-		browser.fill textbox "New password" with "violet harbor lantern moss"
+		browser.fill field "currentPassword" with "not my password"
+		browser.fill field "password" with "violet harbor lantern moss"
 		browser.click button "Change password"
 	}
 	then {

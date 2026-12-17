@@ -34,11 +34,14 @@ alone, so a document that asks for a key-based method is refused.
 
 **The person is asked every time.** The page shows the tool's name with the host of its address, the
 app, the account, and where the answer goes. A tool answering on the person's own computer gets a
-warning, since nothing proves which program is listening. Looking is the only thing given; changing
-needs a checkbox the person ticks.
+warning, since nothing proves which program is listening. Permissions that
+change nothing come with saying yes; each one that does needs a checkbox the person ticks.
 
-**Two permissions, `view` and `change`.** They are the words support access uses. Each app decides what
-they cover in it.
+**Each app lists its own permissions.** They belong to the app, and AI tools are the first to ask for
+them. An administrator adds them to the client, with the name the app
+reads in the token, the words people read, and whether it makes changes. An app that lists none offers
+two: `view` and `change`. The words live here because an app's own metadata carries only names. A
+permission removed from an app is gone from the next token.
 
 **The app's own sign-in rules apply to connecting.** An app that requires two steps or a recent sign-in
 gets them before the page is shown. They do not apply to renewals: a connection lasts until it goes

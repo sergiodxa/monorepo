@@ -12,7 +12,6 @@ import { validate } from "@sdxc/validate";
 import { env } from "cloudflare:workers";
 import * as s from "remix/data-schema";
 
-import { AGENT_SCOPES } from "~/config/agents";
 import { AUTHZ_CODE_TTL } from "~/config/oidc";
 
 /** Apart from the codes apps get, so neither kind is ever read as the other. */
@@ -27,7 +26,7 @@ const AGENT_CODE_SCHEMA = s.object({
 	resource: s.string(),
 	redirectUri: s.string(),
 	codeChallenge: s.string(),
-	access: s.enum_(AGENT_SCOPES),
+	scope: s.string(),
 	/** Whether the tool asked to renew its access. */
 	offline: s.boolean(),
 });

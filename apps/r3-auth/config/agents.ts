@@ -1,5 +1,5 @@
 /**
- * What an AI tool may ask for and for how long: its permissions, how long each thing it is given
+ * What an AI tool gets and for how long: the general permissions, how long each thing it is given
  * lasts, and the authorization server metadata it reads before it starts. Tools use an issuer of
  * their own, with a scheme, since they compare it with the address they fetched.
  *
@@ -14,11 +14,8 @@ import { ISSUER_HOST, WELL_KNOWN } from "~/config/oidc";
 /** The `iss` of every token and answer a tool gets. */
 export const AGENT_ISSUER = ISSUER_HOST;
 
-/** What a tool may do in an app: look, or look and make changes. The app decides what each covers. */
-export const AGENT_SCOPES = ["view", "change"] as const;
-
-/** How far a person lets a tool go; `change` includes `view`. */
-export type AgentAccess = (typeof AGENT_SCOPES)[number];
+/** The permissions an app offers until it lists its own: look, and make changes. */
+export const DEFAULT_AGENT_SCOPES = { view: "view", change: "change" };
 
 /** How long an access token works, which is also how long a disconnected tool may keep going. */
 export const AGENT_TOKEN_TTL = toMs("15 minutes");
@@ -38,7 +35,10 @@ export const AGENT_REUSE_GRACE = toMs("1 minute");
 /** The longest name shown for a tool; the rest is cut, since the tool chose it. */
 export const AGENT_NAME_MAX_LENGTH = 60;
 
-/** The RFC 8414 document, with only what a tool can use here. */
+/**
+ * The RFC 8414 document, with only what a tool can use here. Permissions belong to each app, which
+ * names them in its own metadata.
+ */
 export const AGENT_METADATA = {
 	issuer: AGENT_ISSUER,
 	authorization_endpoint: WELL_KNOWN.authorization_endpoint,
@@ -51,7 +51,6 @@ export const AGENT_METADATA = {
 	code_challenge_methods_supported: ["S256"],
 	token_endpoint_auth_methods_supported: ["none"],
 	revocation_endpoint_auth_methods_supported: ["none"],
-	scopes_supported: [...AGENT_SCOPES, "offline_access"],
 	client_id_metadata_document_supported: true,
 	authorization_response_iss_parameter_supported: true,
 };

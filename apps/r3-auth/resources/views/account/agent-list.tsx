@@ -9,6 +9,7 @@
 import type { Handle } from "remix/component";
 
 import { BotIcon } from "@sdxc/icons";
+import { m, mbs, pis } from "@sdxc/u/size";
 import { Button, Confirm, Logo } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
@@ -49,7 +50,16 @@ export default function AgentList(handle: Handle<AgentListProps>) {
 								</Logo>
 							</SettingsSection.Media>
 							<SettingsSection.Label>{row.name}</SettingsSection.Label>
-							<SettingsSection.Help>{row.facts.join(" · ")}</SettingsSection.Help>
+							<SettingsSection.Help>
+								{row.facts.join(" · ")}
+								{row.permissions.length > 0 && (
+									<ul mix={[m(0), mbs(1), pis(4)]}>
+										{row.permissions.map((permission) => (
+											<li key={permission}>{permission}</li>
+										))}
+									</ul>
+								)}
+							</SettingsSection.Help>
 							<RowEnd date={row.connectedOn}>
 								<Button
 									commandfor={DIALOG_ID_PREFIX + row.id}

@@ -346,8 +346,8 @@ export interface AgentRequestState {
 	redirectUri: string;
 	state?: string;
 	codeChallenge: string;
-	/** Whether it asked to make changes. */
-	wantsChange: boolean;
+	/** The permissions the page showed, and the ones among them that take a tick. */
+	scopes: { name: string; label: string; makesChanges: boolean }[];
 	/** Whether it asked to renew its access. */
 	offline: boolean;
 }

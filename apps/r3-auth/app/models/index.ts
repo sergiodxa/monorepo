@@ -13,6 +13,7 @@ import { createModels } from "@sdxc/data-model";
 
 import type { AgentConnections } from "./agent-connections";
 import type { Authenticators } from "./authenticators";
+import type { ClientScopes } from "./client-scopes";
 import type { ClientSecrets } from "./client-secrets";
 import type { Clients } from "./clients";
 import type { Connections } from "./connections";
@@ -44,6 +45,7 @@ export default createModels({
 	signInDays: () => import("./sign-in-days"),
 	supportRequests: () => import("./support-requests"),
 	agentConnections: () => import("./agent-connections"),
+	clientScopes: () => import("./client-scopes"),
 });
 
 /**
@@ -67,6 +69,7 @@ export interface AuthModelEntries {
 	signInDays: typeof SignInDays;
 	supportRequests: typeof SupportRequests;
 	agentConnections: typeof AgentConnections;
+	clientScopes: typeof ClientScopes;
 }
 
 /** The registry bound to one request or job, for code handed `ctx.models`. */

@@ -13,6 +13,7 @@ import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
+import type { AgentScope } from "~/app/services/agent-scopes";
 
 import subjectAccess from "~/app/http/middleware/access";
 import requireSubject from "~/app/http/middleware/require-subject";
@@ -21,6 +22,7 @@ import { toAgentRow } from "~/app/http/view-models/account-agent";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
 import { toGrantRow } from "~/app/http/view-models/account-grant";
 import abilities from "~/app/policies/abilities";
+import { offeredScopes } from "~/app/services/agent-scopes";
 import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
 import AccountLayout from "~/resources/layouts/account";
 import GrantsView from "~/resources/views/account/grants";
@@ -35,6 +37,11 @@ async function grantsPage(ctx: AppContext): Promise<Response> {
 	let granted = await ctx.models.grants.findBySubjectId(subject.id);
 	let grants = granted.filter((grant) => grant.client_id !== AUTH_SERVER_CLIENT_ID);
 	let connections = await ctx.models.agentConnections.findBySubjectId(subject.id);
+	let offered = new Map<string, AgentScope[]>();
+	for (let { client } of connections) {
+		if (!client || offered.has(client.id)) continue;
+		offered.set(client.id, await offeredScopes(ctx, client));
+	}
 	let asked = await ctx.models.supportRequests.query().where({ subject_id: subject.id }).count();
 
 	return await ctx.render(
@@ -62,7 +69,9 @@ async function grantsPage(ctx: AppContext): Promise<Response> {
 					description: ctx.intl.t("grants.agents.description"),
 					disconnect: ctx.intl.t("grants.agents.disconnect"),
 					cancel: ctx.intl.t("grants.confirm.cancel"),
-					rows: connections.map((connection) => toAgentRow(ctx, connection)),
+					rows: connections.map((connection) =>
+						toAgentRow(ctx, connection, offered.get(connection.client_id) ?? []),
+					),
 				}}
 				empty={{
 					title: ctx.intl.t("grants.empty.title"),

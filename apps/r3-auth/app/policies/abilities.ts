@@ -35,7 +35,7 @@ export default abilities({
 		client: {
 			update: ability({
 				context: context<{ client: ClientTarget }>("client"),
-				description: "Edit a client's registration or give it another secret",
+				description: "Edit a client's registration or its permissions, or give it another secret",
 			}),
 			delete: ability({
 				context: context<{ client: ClientTarget }>("client"),

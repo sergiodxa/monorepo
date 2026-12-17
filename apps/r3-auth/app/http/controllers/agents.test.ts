@@ -177,7 +177,8 @@ describe("a tool asks to use an app", () => {
 		expect(html).toContain("Claude is an AI tool from tool.sergiodxa.com.");
 		expect(html).toContain("jane@example.com");
 		expect(html).toContain("You will go to tool.sergiodxa.com.");
-		expect(html).not.toContain('name="change"');
+		expect(html).toContain("See everything you can see in Uptime");
+		expect(html).not.toContain('name="scope"');
 		expect(html).not.toContain("on this computer");
 	});
 
@@ -202,7 +203,7 @@ describe("a tool asks to use an app", () => {
 			client_id: AGENT_ID,
 			scope: "view",
 		});
-		expect(await connections()).toMatchObject([{ agent_name: "Claude", access: "view" }]);
+		expect(await connections()).toMatchObject([{ agent_name: "Claude", scope: "view" }]);
 		expect(await app.models.grants.hasConsented(fixtures.subjectId, fixtures.clientId)).toBe(true);
 	});
 
@@ -248,10 +249,10 @@ describe("a tool asks to use an app", () => {
 
 	test("makes changes only when asked for and ticked", async () => {
 		let asked = { scope: "view change" };
-		expect(await ask(asked)).toContain('name="change"');
+		expect(await ask(asked)).toContain('name="scope"');
 		expect((await connect(asked)).scope).toBe("view");
-		expect((await connect(asked, { change: "true" })).scope).toBe("view change");
-		expect((await connect({}, { change: "true" })).scope).toBe("view");
+		expect((await connect(asked, { scope: "change" })).scope).toBe("view change");
+		expect((await connect({}, { scope: "change" })).scope).toBe("view");
 	});
 
 	test("tells the tool the person said no", async () => {
@@ -301,6 +302,77 @@ describe("a tool asks to use an app", () => {
 		await app.models.clients.edit(fixtures.clientId, { resource_uri: RESOURCE });
 		await signIn(app, fixtures);
 		expect(await ask()).toContain("Let tool.sergiodxa.com use");
+	});
+});
+
+describe("an app that lists its own permissions", () => {
+	beforeEach(async () => {
+		await signIn(app, fixtures);
+		await list("monitors:read", "See your monitors", "false");
+		await list("monitors:write", "Add and delete monitors", "true");
+		await list("billing:read", "See your plan", "false");
+	});
+
+	async function list(name: string, label: string, changes: "true" | "false") {
+		return unwrap(
+			await app.models.clientScopes.create({
+				client_id: fixtures.clientId,
+				name,
+				label,
+				description: null,
+				makes_changes: changes,
+			}),
+		);
+	}
+
+	test("asks only about the ones the tool named, in the app's words", async () => {
+		let html = await ask({ scope: "monitors:read monitors:write view unknown" });
+
+		expect(html).toContain("See your monitors");
+		expect(html).toContain("Add and delete monitors");
+		expect(html).toContain('value="monitors:write"');
+		expect(html).not.toContain("See your plan");
+		expect(html).not.toContain("everything you can see");
+	});
+
+	test("gives what changes nothing to a tool that named none of them", async () => {
+		expect((await connect()).scope).toBe("monitors:read billing:read");
+	});
+
+	test("gives one that makes changes only when ticked, and never one that was not shown", async () => {
+		let asked = { scope: "monitors:read monitors:write" };
+
+		expect((await connect(asked)).scope).toBe("monitors:read");
+		expect((await connect(asked, { scope: "monitors:write" })).scope).toBe(
+			"monitors:read monitors:write",
+		);
+		expect((await connect(asked, { scope: "billing:read" })).scope).toBe("monitors:read");
+	});
+
+	test("tells the tool when nothing was given", async () => {
+		let location = await answer(await ask({ scope: "monitors:write" }), { intent: "allow" });
+
+		expect(location.searchParams.get("error")).toBe("access_denied");
+		expect(location.searchParams.get("code")).toBeNull();
+	});
+
+	test("takes a removed permission away at the next renewal", async () => {
+		let tokens = await connect();
+		let [first] = await app.models.clientScopes.listByClient(fixtures.clientId);
+		await app.models.clientScopes.remove(fixtures.clientId, first!.id);
+
+		let renewed = (await (await renew(tokens.refresh_token!)).json()) as Tokens;
+		expect(renewed.scope).toBe("billing:read");
+		expect(claimsOf(renewed.access_token)).toMatchObject({ scope: "billing:read" });
+	});
+
+	test("shows them in the email and in the account", async () => {
+		await connect();
+
+		expect(app.mail.messages.at(-1)!.html).toContain("See your monitors");
+		let html = await (await open(routes.account.grants.index.href())).text();
+		expect(html).toContain("See your monitors");
+		expect(html).not.toContain("Add and delete monitors");
 	});
 });
 
@@ -544,7 +616,7 @@ describe("ending a connection from the account", () => {
 		let page = routes.account.grants.index.href();
 		let html = await (await open(page)).text();
 		expect(html).toContain("AI tools");
-		expect(html).toContain("tool.sergiodxa.com · Uses Uptime · Can only look");
+		expect(html).toContain("tool.sergiodxa.com · Uses Uptime");
 
 		let [connection] = await connections();
 		await postForm(app, page, { intent: "disconnect-agent", connectionId: connection!.id });

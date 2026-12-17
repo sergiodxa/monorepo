@@ -12,7 +12,6 @@ import { validate } from "@sdxc/validate";
 import { createAction } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
-import type { AgentAccess } from "~/config/agents";
 
 import emails from "~/app/emails";
 import { takeAgentRequest } from "~/app/http/middleware/session";
@@ -30,7 +29,7 @@ import routes from "~/routes/web";
 async function notifyConnected(
 	ctx: AppContext,
 	to: string,
-	props: { agent: string; host: string; app: string; access: AgentAccess },
+	props: { agent: string; host: string; app: string; permissions: string[] },
 ): Promise<void> {
 	let url = new URL(routes.account.grants.index.href(), ISSUER_HOST).toString();
 	let queued = await ctx.email.queue(emails.agentConnected, { to, props: { ...props, url } });
@@ -39,7 +38,7 @@ async function notifyConnected(
 
 /**
  * The answer counts only for the page the person read, while the same person is signed in.
- * Changes are given only when the tool asked for them and the box was ticked.
+ * A permission is given only if that page showed it, and one that makes changes only if ticked.
  */
 export default createAction(routes.agentAnswer, async (ctx) => {
 	let request = takeAgentRequest();
@@ -78,7 +77,17 @@ export default createAction(routes.agentAnswer, async (ctx) => {
 	]);
 	if (!subject || !app) return brokenLinkPage(ctx, null);
 
-	let access: AgentAccess = request.wantsChange && answer.change ? "change" : "view";
+	let ticked = ctx.formData.getAll("scope");
+	let given = request.scopes.filter((scope) => !scope.makesChanges || ticked.includes(scope.name));
+	if (given.length === 0) {
+		ctx.log.note("agent.nothing_given");
+		return await answerAgent(ctx, request, {
+			error: "access_denied",
+			error_description: "The person gave no permission",
+		});
+	}
+
+	let scope = given.map(({ name }) => name).join(" ");
 	unwrap(await ctx.models.grants.findOrCreate(subject.id, app.id));
 	let code = await storeAgentCode({
 		agentId: request.agentId,
@@ -88,7 +97,7 @@ export default createAction(routes.agentAnswer, async (ctx) => {
 		resource: request.resource,
 		redirectUri: request.redirectUri,
 		codeChallenge: request.codeChallenge,
-		access,
+		scope,
 		offline: request.offline,
 	});
 
@@ -96,8 +105,8 @@ export default createAction(routes.agentAnswer, async (ctx) => {
 		agent: request.agentName,
 		host: agentHost(request.agentId),
 		app: app.name,
-		access,
+		permissions: given.map(({ label }) => label),
 	});
-	ctx.log.note("agent.allowed", { access });
+	ctx.log.note("agent.allowed", { scope });
 	return await answerAgent(ctx, request, { code });
 });

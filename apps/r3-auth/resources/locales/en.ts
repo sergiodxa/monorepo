@@ -198,10 +198,7 @@ export default {
 			subject: "{$agent} can now use {$app} as you",
 			heading: "{$agent} can now use {$app} as you",
 			body: "You connected {$agent}, an AI tool from {$host}, to {$app}.",
-			access: {
-				view: "It can look and cannot change anything.",
-				change: "It can look and make changes.",
-			},
+			permissions: "It can:",
 			warning: "If this was not you, disconnect it and change your password.",
 			action: "See your connected tools",
 		},
@@ -672,6 +669,47 @@ export default {
 				notSet: "Not set",
 				authorizedUsers: "Authorized users",
 			},
+			/** What an app lets someone else do for a person, on its page in Admin. */
+			scopes: {
+				title: "Permissions",
+				description:
+					"What a person can let something else do in this app for them. Only AI tools can ask for these today.",
+				empty: "None listed, so people are asked about two: seeing everything, and making changes.",
+				makesChanges: "Makes changes",
+				create: {
+					action: "New permission",
+					title: "New permission",
+					name: {
+						label: "Scope",
+						placeholder: "monitors:write",
+						help: "What the app reads in the token.",
+					},
+					label: {
+						label: "What it allows",
+						placeholder: "Add, edit and delete your monitors",
+						help: "People read this when they are asked.",
+					},
+					description: {
+						label: "More detail (optional)",
+						placeholder: "Deleting a monitor also deletes its history.",
+						help: "Shown under it.",
+					},
+					makesChanges: "It makes changes, so people have to tick it",
+					submit: "Add permission",
+				},
+				errors: {
+					name: "Use letters, numbers and : . / _ - with no spaces.",
+					taken: "This app already has that scope.",
+					label: "Enter what it allows, in 120 characters or fewer.",
+				},
+				remove: {
+					action: "Remove",
+					title: 'Remove "{$name}"?',
+					description:
+						"Whatever people gave it to loses it within 15 minutes. An AI tool left with no permissions has to be connected again.",
+					confirm: "Remove",
+				},
+			},
 			secrets: {
 				title: "Secrets",
 				description:
@@ -796,7 +834,7 @@ export default {
 				resourceUri: {
 					label: "MCP address",
 					placeholder: "https://example.com/mcp",
-					help: "Exactly as the app writes it in its protected resource metadata.",
+					help: "The address people give their AI tool. This server knows the app by it, so it has to match exactly.",
 				},
 				submit: "Save",
 				cancel: "Cancel",
@@ -1117,7 +1155,6 @@ export default {
 			description:
 				"Tools you connected to one of your apps. Each stops by itself after 30 days without use.",
 			uses: "Uses {$app}",
-			access: { view: "Can only look", change: "Can look and make changes" },
 			connectedOn: "Connected {$date}",
 			disconnect: "Disconnect",
 			confirm: {
@@ -1192,10 +1229,16 @@ export default {
 		title: "Let {$agent} use {$app}?",
 		description: "{$agent} is an AI tool from {$host}.",
 		signedInAs: "You are signed in as",
-		view: "It can look at everything you can see in {$app}.",
-		change: {
-			label: "Let it make changes too",
-			help: "It could add, edit and delete things in {$app} as you.",
+		given: "It will be able to:",
+		alsoChoose: "You can also let it:",
+		choose: "Choose what it can do:",
+		/** What an app offers until it lists its own permissions. */
+		scopes: {
+			view: "See everything you can see in {$app}",
+			change: {
+				label: "Make changes",
+				help: "It could add, edit and delete things in {$app} as you.",
+			},
 		},
 		local:
 			"The answer goes to a program on this computer. Only allow it if you started connecting {$agent} yourself just now.",

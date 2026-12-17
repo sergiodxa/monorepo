@@ -178,6 +178,27 @@ export const clientSecrets = table({
 export type SelectClientSecret = TableRow<typeof clientSecrets>;
 
 /**
+ * A permission an app offers whoever acts for a person in it, such as an AI tool. `name` is what the app reads in the token, `label` and
+ * `description` what the person reads, and one that `makes_changes` is given only when ticked.
+ */
+export const clientScopes = table({
+	name: "client_scopes",
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+		client_id: c.text(),
+		name: c.text(),
+		label: c.text(),
+		description: c.text().nullable(),
+		makes_changes: c.enum(["true", "false"]),
+	},
+});
+
+export type SelectClientScope = TableRow<typeof clientScopes>;
+
+/**
  * A subject's standing consent for one client. Unique on (`subject_id`, `client_id`),
  * so consent is recorded once and re-authorization is silent afterwards.
  */
@@ -396,7 +417,8 @@ export const agentConnections = table({
 		client_id: c.text(),
 		agent_id: c.text(),
 		agent_name: c.text(),
-		access: c.enum(["view", "change"]),
+		/** The permissions the person gave, separated by spaces. */
+		scope: c.text(),
 		refresh_token_hash: c.text().nullable(),
 		previous_token_hash: c.text().nullable(),
 		renewed_at: c.integer(),

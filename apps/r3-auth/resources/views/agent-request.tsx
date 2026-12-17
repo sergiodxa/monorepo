@@ -8,19 +8,20 @@
 
 import type { Handle } from "remix/component";
 
+import { CheckIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
-import { flex, flexCol, gap, items } from "@sdxc/u/layout";
-import { is, m, minIs, mis } from "@sdxc/u/size";
+import { raw } from "@sdxc/u/general";
+import { flex, flexCol, gap, items, shrink } from "@sdxc/u/layout";
+import { is, m, mbs, minIs, mis, p } from "@sdxc/u/size";
 import { balance, text, weight } from "@sdxc/u/typography";
 import { Alert, Avatar, Button, Card, Checkbox, Description, Form, Link, Text } from "@sdxc/ui";
 import { css } from "remix/component";
 
+import type { AgentScope } from "~/app/services/agent-scopes";
+
 import FallbackImage from "~/resources/components/fallback-image";
 import { FlowCard } from "~/resources/components/flow-card";
 import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
-
-/** Id of the sentence under the checkbox. */
-const CHANGE_HELP_ID = "agent-change-help";
 
 namespace AgentRequestView {
 	export interface Props {
@@ -37,17 +38,19 @@ namespace AgentRequestView {
 		title: string;
 		/** Who the tool is, with the host that vouches for it. */
 		description: string;
-		/** Whether the tool asked to make changes, which the person may allow or not. */
-		wantsChange: boolean;
+		/** What it asked for. One that makes changes is left for the person to tick. */
+		scopes: AgentScope[];
 		/** Said when the answer goes to a program on this computer. */
 		warning: string | null;
 		/** Says which site the answer goes to, or `null` when it stays on this computer. */
 		returnsTo: string | null;
 		labels: {
 			signedInAs: string;
-			view: string;
-			change: string;
-			changeHelp: string;
+			/** Introduces what comes with allowing it. */
+			given: string;
+			/** Introduces what the person may tick, after something given or on its own. */
+			alsoChoose: string;
+			choose: string;
 			allow: string;
 			deny: string;
 			otherAccount: string;
@@ -56,11 +59,54 @@ namespace AgentRequestView {
 	}
 }
 
+/** A permission in the app's own words. */
+function ScopeWords(handle: Handle<{ scope: AgentScope }>) {
+	return () => {
+		let { label, description } = handle.props.scope;
+
+		return (
+			<div mix={[flex(), flexCol(), gap(1), minIs(0), css({ overflowWrap: "anywhere" })]}>
+				<Text mix={[m(0), text("sm"), fg("neutral.emphasis")]}>{label}</Text>
+				{description && <Text mix={[m(0), text("sm"), fg("neutral.muted")]}>{description}</Text>}
+			</div>
+		);
+	};
+}
+
+/** A permission to make changes, unticked to begin with. */
+function ScopeChoice(handle: Handle<{ scope: AgentScope }>) {
+	return () => {
+		let { name, label, description } = handle.props.scope;
+		let helpId = `scope-${name}-help`;
+
+		return (
+			<div mix={[flex(), flexCol(), gap(1), css({ overflowWrap: "anywhere" })]}>
+				<Checkbox
+					name="scope"
+					value={name}
+					color="brand"
+					aria-describedby={description ? helpId : undefined}
+				>
+					<span mix={[text("sm")]}>{label}</span>
+				</Checkbox>
+				{description && (
+					<Description id={helpId} mix={[mis(7)]}>
+						{description}
+					</Description>
+				)}
+			</div>
+		);
+	};
+}
+
 /** Renders the account, what is asked and the two answers in a card, with the ways around it. */
 export default function AgentRequestView(handle: Handle<AgentRequestView.Props>) {
 	return () => {
 		let { app, account, action, requestId, otherAccountHref, title, description } = handle.props;
-		let { wantsChange, warning, returnsTo, labels } = handle.props;
+		let { scopes, warning, returnsTo, labels } = handle.props;
+
+		let given = scopes.filter((scope) => !scope.makesChanges);
+		let choices = scopes.filter((scope) => scope.makesChanges);
 
 		return (
 			<FlowLayout app={app} title={title} description={description}>
@@ -81,23 +127,29 @@ export default function AgentRequestView(handle: Handle<AgentRequestView.Props>)
 									</div>
 								</div>
 
-								<Text mix={[m(0), text("sm")]}>{labels.view}</Text>
-
-								{wantsChange && (
-									<div mix={[flex(), flexCol(), gap(1)]}>
-										<Checkbox
-											name="change"
-											value="true"
-											color="brand"
-											aria-describedby={CHANGE_HELP_ID}
-										>
-											<span mix={[text("sm")]}>{labels.change}</span>
-										</Checkbox>
-										<Description id={CHANGE_HELP_ID} mix={[mis(7)]}>
-											{labels.changeHelp}
-										</Description>
-									</div>
-								)}
+								<div mix={[flex(), flexCol(), gap(3)]}>
+									{given.length > 0 && (
+										<>
+											<Text mix={[m(0), text("sm"), fg("neutral.muted")]}>{labels.given}</Text>
+											<ul mix={[flex(), flexCol(), gap(3), m(0), p(0), raw({ listStyle: "none" })]}>
+												{given.map((scope) => (
+													<li key={scope.name} mix={[flex(), items("start"), gap(3)]}>
+														<CheckIcon size={16} aria-hidden="true" mix={[mbs(0.5), shrink(0)]} />
+														<ScopeWords scope={scope} />
+													</li>
+												))}
+											</ul>
+										</>
+									)}
+									{choices.length > 0 && (
+										<Text mix={[m(0), text("sm"), fg("neutral.muted")]}>
+											{given.length > 0 ? labels.alsoChoose : labels.choose}
+										</Text>
+									)}
+									{choices.map((scope) => (
+										<ScopeChoice key={scope.name} scope={scope} />
+									))}
+								</div>
 
 								{warning && (
 									<Alert color="warning">

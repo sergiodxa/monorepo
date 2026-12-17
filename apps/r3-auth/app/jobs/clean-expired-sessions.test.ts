@@ -157,7 +157,7 @@ describe("cleanExpiredSessions", () => {
 					client_id: clientId,
 					agent_id: "https://tool.example.com/client.json",
 					agent_name: name,
-					access: "view",
+					scope: "view",
 					refresh_token_hash: null,
 					previous_token_hash: null,
 					renewed_at: Date.now(),

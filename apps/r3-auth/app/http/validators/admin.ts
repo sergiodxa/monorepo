@@ -147,8 +147,14 @@ export const ClientsIntentSchema = s.variant("intent", {
 /** A validated client-list intent. */
 export type ClientsIntent = s.InferOutput<typeof ClientsIntentSchema>;
 
+/** The longest label or description a permission may have, so the page that asks stays readable. */
+export const CLIENT_SCOPE_TEXT_MAX_LENGTH = 120;
+
+/** A scope name as apps write them (`monitors:write`), without the spaces that separate two. */
+const SCOPE_NAME = /^(?!offline_access$)[\w.:/-]{1,64}$/;
+
 /**
- * The client detail page's three intents; the client id comes from the URL. A new secret's
+ * The client detail page's intents; the client id comes from the URL. A new secret's
  * name is trimmed and bounded, so every row in the list can be told apart.
  */
 export const ClientIntentSchema = s.variant("intent", {
@@ -159,6 +165,29 @@ export const ClientIntentSchema = s.variant("intent", {
 			.string()
 			.transform((value) => value.trim())
 			.pipe(checks.minLength(1), checks.maxLength(CLIENT_SECRET_NAME_MAX_LENGTH)),
+	}),
+	"create-scope": s.object({
+		intent: s.literal<"create-scope">("create-scope"),
+		name: s
+			.string()
+			.transform((value) => value.trim())
+			.refine((value) => SCOPE_NAME.test(value), "Expected a scope name"),
+		label: s
+			.string()
+			.transform((value) => value.trim())
+			.pipe(checks.minLength(1), checks.maxLength(CLIENT_SCOPE_TEXT_MAX_LENGTH)),
+		description: s
+			.optional(s.string())
+			.transform((value) => value?.trim() || null)
+			.refine(
+				(value) => value === null || value.length <= CLIENT_SCOPE_TEXT_MAX_LENGTH,
+				"Expected a shorter description",
+			),
+		makesChanges: textBooleanCheckbox(),
+	}),
+	"remove-scope": s.object({
+		intent: s.literal<"remove-scope">("remove-scope"),
+		scopeId: s.string().pipe(checks.minLength(1)),
 	}),
 	"revoke-secret": s.object({
 		intent: s.literal<"revoke-secret">("revoke-secret"),

@@ -367,6 +367,56 @@ describe("POST /admin/clients/:clientId", () => {
 	});
 });
 
+describe("the permissions on /admin/clients/:clientId", () => {
+	let page: string;
+	let scope = {
+		intent: "create-scope",
+		name: "monitors:write",
+		label: "Add and delete monitors",
+		makesChanges: "on",
+	};
+
+	beforeEach(async () => {
+		page = routes.admin.client.index.href({ clientId: fixtures.clientId });
+	});
+
+	test("are listed for every app but this server's own", async () => {
+		expect(await (await get(page)).text()).toContain("None listed, so people are asked about two");
+
+		let own = routes.admin.client.index.href({ clientId: AUTH_SERVER_CLIENT_ID });
+		expect(await (await get(own)).text()).not.toContain("New permission");
+	});
+
+	test("are added and removed", async () => {
+		expect((await post(page, scope)).status).toBe(303);
+
+		let [created] = await app.models.clientScopes.listByClient(fixtures.clientId);
+		expect(created).toMatchObject({ name: "monitors:write", makes_changes: "true" });
+		expect(await (await get(page)).text()).toContain("Add and delete monitors");
+
+		await post(page, { intent: "remove-scope", scopeId: created!.id });
+		expect(await app.models.clientScopes.listByClient(fixtures.clientId)).toEqual([]);
+	});
+
+	test("keep what was typed when refused", async () => {
+		let spaced = await post(page, { ...scope, name: "monitors write" });
+		let html = await spaced.text();
+		expect(spaced.status).toBe(400);
+		expect(html).toContain("Use letters, numbers and");
+		expect(html).toContain("monitors write");
+
+		expect((await post(page, { ...scope, name: "offline_access" })).status).toBe(400);
+		expect(await (await post(page, { ...scope, label: " " })).text()).toContain(
+			"Enter what it allows",
+		);
+
+		await post(page, scope);
+		let taken = await post(page, scope);
+		expect(await taken.text()).toContain("This app already has that scope.");
+		expect(await app.models.clientScopes.listByClient(fixtures.clientId)).toHaveLength(1);
+	});
+});
+
 describe("the secrets on /admin/clients/:clientId", () => {
 	let detail: string;
 

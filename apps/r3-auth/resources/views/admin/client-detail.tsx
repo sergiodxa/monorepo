@@ -16,6 +16,7 @@ import { DangerZone, SettingsSection } from "@sdxc/ui/app";
 import type { AdminView } from "~/app/http/view-models/admin";
 
 import AdminLayout from "~/resources/layouts/admin";
+import { ClientScopesSection } from "~/resources/views/admin/client-scopes";
 import { ClientSecretsSection } from "~/resources/views/admin/client-secrets";
 import { ConfirmDialog } from "~/resources/views/admin/confirm-dialog";
 import Facts, { Fact } from "~/resources/views/admin/facts";
@@ -62,6 +63,8 @@ namespace ClientDetailView {
 		secretNameMaxLength: number;
 		/** The new secret's name just refused, or `null`. */
 		refusedSecret: ClientSecretsSection.Refused | null;
+		/** The permissions it offers, or `null` for this server's own client, which offers none. */
+		scopes: ClientScopesSection.Props | null;
 	}
 }
 
@@ -69,7 +72,7 @@ namespace ClientDetailView {
 export default function ClientDetailView(handle: Handle<ClientDetailView.Props>) {
 	return () => {
 		let { chrome, assets, labels, client, authorizedUsers, editHref, actions } = handle.props;
-		let { secrets, intl, secretNameMaxLength, refusedSecret } = handle.props;
+		let { secrets, intl, secretNameMaxLength, refusedSecret, scopes } = handle.props;
 		let { sections, danger } = labels;
 		let dialogId = `delete-client-${client.id}`;
 
@@ -139,6 +142,8 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 						</Facts>
 					</SettingsSection.Card>
 				</SettingsSection>
+
+				{scopes && <ClientScopesSection {...scopes} />}
 
 				<SettingsSection save="none">
 					<SettingsSection.Header>

@@ -23,9 +23,8 @@ export const AgentQuerySchema = s.object({
 	prompt: s.optional(s.string()).transform((value) => value?.split(" ") ?? []),
 });
 
-/** The person's answer. `request` ties it to the page they read. */
+/** The person's answer. `request` ties it to the page they read; the ticks are read beside it. */
 export const AgentAnswerSchema = s.object({
 	request: s.string().pipe(checks.minLength(1)),
 	intent: s.enum_(["allow", "deny"] as const),
-	change: s.optional(s.string()).transform((value) => value !== undefined),
 });
