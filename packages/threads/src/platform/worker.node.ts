@@ -16,6 +16,15 @@ import { holdZlib, needsZlibGuard, ZLIB_GUARD } from "./zlib-guard.js";
 /** Whether terminating a thread has to wait for the zlib handle it may be building. */
 const GUARDS_ZLIB = needsZlibGuard(process.versions);
 
+/** The zlib locks of the threads alive now, which an exiting process holds before it ends them. */
+const GUARDS = new Set<Int32Array<SharedArrayBuffer>>();
+
+if (GUARDS_ZLIB) {
+	process.once("exit", () => {
+		for (let guard of GUARDS) holdZlib(guard);
+	});
+}
+
 /** The worker's whole program: the `.ts` retry, then the job loop on `parentPort`. */
 const SOURCE = `
 import { receiveMessageOnPort, workerData } from "node:worker_threads";
@@ -73,6 +82,7 @@ function spawn(listener: ThreadListener): ThreadPort {
 		workerData: { port: port2, requests, guard },
 		transferList: [port2],
 	});
+	GUARDS.add(guard);
 	let ended = false;
 	let failure: Error | undefined;
 	let stop = () => {
@@ -88,6 +98,7 @@ function spawn(listener: ThreadListener): ThreadPort {
 		stop();
 	});
 	worker.on("exit", (code: number) => {
+		GUARDS.delete(guard);
 		if (ended) return;
 		ended = true;
 		listener.exit(failure ?? new Error(`The thread exited with code ${code}`));

@@ -91,7 +91,7 @@ describe("stopping a thread while it builds a zlib handle", () => {
 		await worker.terminate();
 	});
 
-	test("the process survives aborting tasks that decompress", async () => {
+	test("the process survives aborting tasks that decompress, and exiting while one runs", async () => {
 		let slow = moduleURL(`${SLOW_HANDLES} slow(() => undefined, () => undefined);`);
 		let { stdout } = await promisify(execFile)(
 			process.execPath,

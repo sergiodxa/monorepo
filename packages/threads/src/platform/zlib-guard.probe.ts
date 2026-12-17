@@ -1,7 +1,7 @@
 /**
  * A script that aborts five tasks while each decompresses in a loop, then prints how each one
- * ended. `zlib-guard.test.ts` runs it with slow zlib handles, so nearly every abort arrives
- * while one is being built, and a process that dies prints nothing.
+ * ended and calls `process.exit()` with a sixth still running. `zlib-guard.test.ts` runs it with
+ * slow zlib handles, so nearly every stop arrives while one is being built.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,20 +15,30 @@ let threads = createThreads({ tasks: zlibTasks, pool: new Pool({ size: 1 }) }).m
 	zlibTasks.inflateForever,
 	lazy(() => import("../cases/zlib-handler.cases.js")),
 );
-let outcomes: string[] = [];
-for (let round = 0; round < 5; round++) {
-	let controller = new AbortController();
+
+/** Starts the endless task and resolves once its loop runs. */
+async function start(signal?: AbortSignal): Promise<() => Promise<string>> {
 	let started = new SharedArrayBuffer(4);
-	let running = threads.offload(zlibTasks.inflateForever, {
-		args: [started],
-		signal: controller.signal,
-	});
+	let running = threads.offload(zlibTasks.inflateForever, { args: [started], signal });
 	while (Atomics.load(new Int32Array(started), 0) === 0) {
 		await new Promise((resolve) => setTimeout(resolve, 5));
 	}
+	return async () => {
+		let result = await running;
+		return isFailure(result) ? result.error.code : "finished";
+	};
+}
+
+let outcomes: string[] = [];
+for (let round = 0; round < 5; round++) {
+	let controller = new AbortController();
+	let outcome = await start(controller.signal);
 	await new Promise((resolve) => setTimeout(resolve, round * 7));
 	controller.abort();
-	let result = await running;
-	outcomes.push(isFailure(result) ? result.error.code : "finished");
+	outcomes.push(await outcome());
 }
-process.stdout.write(JSON.stringify(outcomes));
+await start();
+await new Promise<void>((resolve) =>
+	process.stdout.write(JSON.stringify(outcomes), () => resolve()),
+);
+process.exit(0);
