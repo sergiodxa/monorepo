@@ -7,6 +7,7 @@
  */
 
 import { raw } from "@sdxc/u/general";
+import { Select } from "@sdxc/ui";
 import { SortSelect } from "@sdxc/ui/commerce/sort-select";
 
 /** The source the page shows. */
@@ -14,7 +15,7 @@ const CODE = `<SortSelect form="filters">
 	<SortSelect.Label>Sort by</SortSelect.Label>
 	<SortSelect.Select name="sort">
 		{orders.map((order) => (
-			<option value={order.value} selected={order.value === sort}>{order.label}</option>
+			<Select.Option value={order.value} selected={order.value === sort}>{order.label}</Select.Option>
 		))}
 	</SortSelect.Select>
 	<SortSelect.Submit>Apply</SortSelect.Submit>
@@ -37,9 +38,9 @@ export default {
 				<SortSelect.Label>Sort by</SortSelect.Label>
 				<SortSelect.Select name="sort">
 					{ORDERS.map((order) => (
-						<option value={order.value} selected={order.value === "new"}>
+						<Select.Option value={order.value} selected={order.value === "new"}>
 							{order.label}
-						</option>
+						</Select.Option>
 					))}
 				</SortSelect.Select>
 				<SortSelect.Submit>Apply</SortSelect.Submit>

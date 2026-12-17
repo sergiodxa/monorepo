@@ -12,7 +12,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { SlidersHorizontalIcon } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
-import { HeadingScope } from "@sdxc/ui";
+import { HeadingScope, Select } from "@sdxc/ui";
 import { FacetFilters } from "@sdxc/ui/commerce/facet-filters";
 import { SortSelect } from "@sdxc/ui/commerce/sort-select";
 import { Drawer } from "@sdxc/ui/drawer";
@@ -331,9 +331,9 @@ export default function ShopPage(handle: Handle<ShopPage.Props>) {
 										<SortSelect.Label>Sort by</SortSelect.Label>
 										<SortSelect.Select name="sort">
 											{SORTS.map((entry) => (
-												<option value={entry.id} selected={entry.id === query.sort.id}>
+												<Select.Option value={entry.id} selected={entry.id === query.sort.id}>
 													{entry.label}
-												</option>
+												</Select.Option>
 											))}
 										</SortSelect.Select>
 										<SortSelect.Submit />
