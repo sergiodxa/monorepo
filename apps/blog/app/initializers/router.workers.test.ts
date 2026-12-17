@@ -174,6 +174,26 @@ describe("the CMS guard", () => {
 		expect(response.headers.get("location")).toBe(routes.feed.href());
 	});
 
+	test("keeps the CMS closed to an admin whose sign-in took one step, writes included", async () => {
+		let db = await migratedDatabase();
+		let cookie = await signedInCookie(await seedAdmin(db), environment().COOKIE_SESSION_SECRET, {
+			secondStep: false,
+		});
+
+		let opened = await fetchPath(routes.cms.dashboard.href(), {
+			headers: { cookie, "sec-fetch-dest": "document" },
+		});
+		let location = new URL(opened.headers.get("location") ?? "https://blog.test");
+		expect(location.origin).toBe("https://auth.sergiodxa.com");
+		expect(location.searchParams.get("acr_values")).toBe("mfa");
+
+		let written = await fetchPath(routes.cms.purgeCache.href(), {
+			method: "POST",
+			headers: { cookie, "sec-fetch-site": "same-origin", "sec-fetch-dest": "empty" },
+		});
+		expect(written.headers.get("location")).toBe(routes.auth.secondStep.index.href());
+	});
+
 	test("lets a signed-in admin open the CMS dashboard", async () => {
 		let adminId = await seedAdmin(await migratedDatabase());
 		let cookie = await signedInCookie(adminId, environment().COOKIE_SESSION_SECRET);

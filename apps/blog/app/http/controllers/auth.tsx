@@ -13,13 +13,15 @@ import { redirect } from "@sdxc/http/response";
 import { isFailure, wrap } from "@sdxc/result";
 import { createAction, createController, type Middleware } from "remix/router";
 
-import { isAuthenticated, login, logout } from "~/app/http/middleware/auth";
+import { isAuthenticated, login, logout, passedSecondStep } from "~/app/http/middleware/auth";
+import { SECOND_STEP_ACR } from "~/app/http/middleware/require-second-step";
 import { parseReturnPath, requestedReturnPath } from "~/app/http/return-path";
 import { relyingParty } from "~/app/initializers/relying-party";
 import { UnverifiedEmailError } from "~/app/models/users";
 import { isDevLoginEnabled } from "~/app/services/dev-login";
 import { LoginView } from "~/resources/views/auth/login";
 import { LogoutView } from "~/resources/views/auth/logout";
+import { SecondStepView } from "~/resources/views/auth/second-step";
 import routes from "~/routes/web";
 
 /** What the login screen says about a login that could not be completed. */
@@ -36,6 +38,7 @@ const UNVERIFIED_EMAIL_FAILURE =
 const FAILURE_MESSAGES: Partial<Record<AuthErrorCode, string>> = {
 	[AuthErrorCode.MissingTransaction]: "Authentication failed. Missing transaction.",
 	[AuthErrorCode.StateMismatch]: "Authentication failed. Invalid state.",
+	[AuthErrorCode.AcrNotSatisfied]: "The CMS needs a second step. Please try again.",
 	[AuthErrorCode.MissingCode]: "Authentication failed. Missing callback params.",
 	[AuthErrorCode.MissingIdToken]: "Authentication failed. Missing token response.",
 };
@@ -105,6 +108,41 @@ export let loginController = createController(routes.auth.login, {
 		async action(ctx) {
 			let returnTo = await requestedReturnPath(ctx.url);
 			return relyingParty(ctx.url).authorize(contextOf(ctx), { returnTo });
+		},
+	},
+});
+
+/** Asks an editor for the second step the CMS requires, keeping the page they were opening. */
+export let secondStepController = createController(routes.auth.secondStep, {
+	actions: {
+		/**
+		 * Explains what is asked before leaving the site. Nobody signed in is sent to the login
+		 * screen, and someone who passed the step already goes on to their page.
+		 */
+		async index(ctx) {
+			let next = await requestedReturnPath(ctx.url);
+			if (!isAuthenticated()) {
+				return redirect(routes.auth.login.index.href(null, { searchParams: { next } }), {
+					status: redirect.Status.SeeOther,
+				});
+			}
+			if (passedSecondStep()) {
+				return redirect(next ?? routes.cms.dashboard.href(), {
+					status: redirect.Status.SeeOther,
+				});
+			}
+			return ctx.render(SecondStepView, { next });
+		},
+
+		/**
+		 * Starts an authorization the callback accepts only with a second step.
+		 * @returns Redirect to the provider authorization endpoint.
+		 */
+		async action(ctx) {
+			return relyingParty(ctx.url).authorize(contextOf(ctx), {
+				returnTo: await requestedReturnPath(ctx.url),
+				acrValues: SECOND_STEP_ACR,
+			});
 		},
 	},
 });
@@ -182,7 +220,8 @@ export let callbackAction = createAction(routes.auth.callback, {
 	 * @returns The login view carrying an error, or a 303 redirect to the page the login was started for, the dashboard when it named none.
 	 */
 	handler: async (ctx) => {
-		let result = await wrap(() => relyingParty(ctx.url).callback(contextOf(ctx)));
+		let client = relyingParty(ctx.url);
+		let result = await wrap(() => client.callback(contextOf(ctx)));
 
 		if (isFailure(result)) {
 			ctx.log.warn("auth.callback_failed", {
@@ -205,7 +244,7 @@ export let callbackAction = createAction(routes.auth.callback, {
 			return ctx.render(LoginView, { error: describeFailure(user.error) });
 		}
 
-		login(user.data);
+		login(user.data, { secondStep: client.mfa(grant.idToken) });
 		ctx.log
 			.set({ user: { id: user.data.id, username: user.data.username } })
 			.note("auth.callback_completed");

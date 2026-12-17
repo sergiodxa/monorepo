@@ -56,6 +56,7 @@ import purgePostList from "~/app/http/middleware/purge-post-list";
 import redirects from "~/app/http/middleware/redirects";
 import requireAdmin from "~/app/http/middleware/require-admin";
 import requireDevLogin from "~/app/http/middleware/require-dev-login";
+import requireSecondStep from "~/app/http/middleware/require-second-step";
 import session from "~/app/http/middleware/session";
 import socialCards from "~/app/http/middleware/social-cards";
 import supportDesk from "~/app/http/middleware/support-desk";
@@ -147,7 +148,7 @@ let requireCMSAuth: Middleware = (ctx, next) => {
  * so the group's guard is one decision: a new CMS route that forgets it is visible at the
  * map call, and it answers before the controller it protects is ever loaded.
  */
-const CMS_GUARDS: Middleware[] = [requireCMSAuth, requireAdmin, cmsShell];
+const CMS_GUARDS: Middleware[] = [requireCMSAuth, requireAdmin, requireSecondStep, cmsShell];
 
 /** The same, for the routes that write, which invalidate the shared listing afterwards. */
 const CMS_WRITE_GUARDS: Middleware[] = [...CMS_GUARDS, purgePostList];
@@ -543,6 +544,10 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 	router.map(
 		routes.auth.login,
 		lazy(() => import("~/app/http/controllers/auth").then((it) => it.loginController)),
+	);
+	router.map(
+		routes.auth.secondStep,
+		lazy(() => import("~/app/http/controllers/auth").then((it) => it.secondStepController)),
 	);
 	router.map(
 		routes.auth.logout,

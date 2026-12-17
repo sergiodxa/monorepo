@@ -25,6 +25,9 @@ import { relyingParty } from "~/app/initializers/relying-party";
  */
 export let AUTH_SESSION_USER_ID_KEY = "userId";
 
+/** Session key holding whether the sign-in behind it took a second step. */
+const SECOND_STEP_KEY = "secondStep";
+
 let authUserKey = createContextKey<schema.SelectUser | null>();
 
 /**
@@ -78,12 +81,21 @@ export function isAuthenticated() {
 /**
  * Signs the user in under a freshly generated session id, so the signed-in
  * session is distinct from the one held while anonymous.
+ *
+ * @param user The account signing in.
+ * @param options.secondStep Whether the provider vouched for a second step, which the CMS needs.
  */
-export function login(user: schema.SelectUser) {
+export function login(user: schema.SelectUser, options: { secondStep: boolean }) {
 	let session = readSession();
 	session.regenerateId();
 	session.set(AUTH_SESSION_USER_ID_KEY, user.id);
+	session.set(SECOND_STEP_KEY, options.secondStep);
 	getContext().set(authUserKey, user);
+}
+
+/** Whether the current session's sign-in took a second step; one from before it was recorded did not. */
+export function passedSecondStep(): boolean {
+	return readSession().get(SECOND_STEP_KEY) === true;
 }
 
 /**

@@ -65,9 +65,14 @@ export async function seedUser(db: Database, role: "admin" | "guest"): Promise<s
  *
  * @param userId The account the session is signed in as.
  * @param secret The key the cookie is signed with, which the app accepts only when it holds the same one.
+ * @param options.secondStep Whether the sign-in took a second step, as the CMS requires.
  * @returns The `name=value` pair a browser would send back.
  */
-export async function signedInCookie(userId: string, secret: string): Promise<string> {
+export async function signedInCookie(
+	userId: string,
+	secret: string,
+	options: { secondStep: boolean } = { secondStep: true },
+): Promise<string> {
 	let id = randomToken();
 	let tokens = {
 		idToken: "id-token",
@@ -75,7 +80,10 @@ export async function signedInCookie(userId: string, secret: string): Promise<st
 		refreshToken: null,
 		expiresAt: Math.floor(Date.now() / 1000) + LIFETIME_SECONDS,
 	};
-	await env.AUTH.put(`${SESSION_PREFIX}${id}`, JSON.stringify([{ userId, auth: tokens }, {}]));
+	await env.AUTH.put(
+		`${SESSION_PREFIX}${id}`,
+		JSON.stringify([{ userId, auth: tokens, ...options }, {}]),
+	);
 
 	let envelope = JSON.stringify({ value: id, expires: Date.now() + LIFETIME_SECONDS * 1000 });
 	let header = await createCookie(SESSION_COOKIE_NAME, { secrets: [secret] }).serialize(envelope);

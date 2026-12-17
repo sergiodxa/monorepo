@@ -29,6 +29,7 @@ import type { AppContext } from "~/app/initializers/router";
 
 import auth from "~/app/http/middleware/auth";
 import createEnvMiddleware from "~/app/http/middleware/env";
+import requireSecondStep from "~/app/http/middleware/require-second-step";
 import registry from "~/app/models";
 import { testDatabase } from "~/app/test/database";
 import { blankSearchFrame } from "~/app/test/frames";
@@ -36,7 +37,7 @@ import { bindModels } from "~/app/test/models";
 import { pageRenderer } from "~/app/test/renderer";
 import routes from "~/routes/web";
 
-import { callbackAction, loginController } from "./auth";
+import { callbackAction, loginController, secondStepController } from "./auth";
 
 /** The origin the blog answers on, which every login destination is held to. */
 const APP_ORIGIN = "https://blog.test";
@@ -168,7 +169,13 @@ function openBrowser(db: Database): Browser {
 
 	router.map(routes.searchFrame, blankSearchFrame);
 	router.map(routes.auth.login, loginController);
+	router.map(routes.auth.secondStep, secondStepController);
 	router.map(routes.auth.callback, callbackAction);
+	/** Stands in for a CMS page: what opens once the second step is passed. */
+	router.map(routes.cms.dashboard, {
+		middleware: [requireSecondStep],
+		handler: () => new Response("The CMS"),
+	});
 
 	async function visit(path: string, init: RequestInit = {}): Promise<Response> {
 		let headers = new Headers(init.headers);
@@ -327,5 +334,84 @@ describe("signing in with the email an existing account holds", () => {
 		expect(response.status).toBe(303);
 		expect(response.headers.get("location")).toBe(routes.cms.dashboard.href());
 		expect((await bindModels(db).users.find(admin.id))?.subject_id).toBe("subject-1");
+	});
+});
+
+describe("the second step the CMS asks for", () => {
+	let dashboard = routes.cms.dashboard.href();
+
+	/** A page load, which is the one request that can leave the site. */
+	let pageLoad = { headers: { "Sec-Fetch-Dest": "document" } };
+
+	/** Follows the provider back from a step it was asked for, with `claims` in the ID token. */
+	async function comeBack(browser: Browser, started: Response, claims: Record<string, unknown>) {
+		let authorization = new URL(started.headers.get("location") ?? APP_ORIGIN);
+		await serveGrant(authorization, claims);
+		let state = authorization.searchParams.get("state") ?? "";
+		return browser.visit(`${routes.auth.callback.href()}?code=auth-code&state=${state}`);
+	}
+
+	test("a sign-in asks for none, and opening the CMS goes to the provider for it", async () => {
+		let browser = openBrowser(await testDatabase());
+		let login = await browser.visit(routes.auth.login.action.href(), {
+			method: routes.auth.login.action.method,
+		});
+		expect(new URL(login.headers.get("location")!).searchParams.has("acr_values")).toBe(false);
+		await comeBack(browser, login, {});
+
+		let asked = await browser.visit(`${dashboard}?tab=drafts`, pageLoad);
+
+		let authorization = new URL(asked.headers.get("location")!);
+		expect(authorization.origin).toBe(ISSUER_ORIGIN);
+		expect(authorization.searchParams.get("acr_values")).toBe("mfa");
+
+		let back = await comeBack(browser, asked, { acr: "mfa", amr: ["pop", "otp", "mfa"] });
+		expect(back.headers.get("location")).toBe(`${dashboard}?tab=drafts`);
+		expect(await (await browser.visit(dashboard, pageLoad)).text()).toBe("The CMS");
+	});
+
+	test("stays closed when the provider answers without the step", async () => {
+		let browser = openBrowser(await testDatabase());
+		await browser.signIn(loginTo(dashboard));
+
+		let back = await comeBack(browser, await browser.visit(dashboard, pageLoad), { amr: ["pwd"] });
+
+		expect(await back.text()).toContain("The CMS needs a second step");
+		expect((await browser.visit(dashboard, pageLoad)).status).toBe(303);
+	});
+
+	test("a sign-in that already took two steps opens it at once", async () => {
+		let browser = openBrowser(await testDatabase());
+		await browser.signIn(loginTo(dashboard), { acr: "mfa" });
+
+		expect(await (await browser.visit(dashboard, pageLoad)).text()).toBe("The CMS");
+	});
+
+	test("an in-place request gets a page on this site that leads to the provider", async () => {
+		let browser = openBrowser(await testDatabase());
+		await browser.signIn(loginTo(dashboard));
+
+		let asked = await browser.visit(dashboard, { headers: { "Sec-Fetch-Dest": "empty" } });
+		let confirm = asked.headers.get("location")!;
+		expect(confirm).toBe(
+			routes.auth.secondStep.index.href(null, { searchParams: { next: dashboard } }),
+		);
+
+		let page = await (await browser.visit(confirm)).text();
+		expect(page).toContain("Confirm it&#39;s you");
+		expect(page).toMatch(/<form[^>]*data-rmx-document/);
+
+		let started = await browser.visit(confirm, { method: "POST" });
+		expect(new URL(started.headers.get("location")!).searchParams.get("acr_values")).toBe("mfa");
+	});
+
+	test("the page sends someone signed out to the login screen", async () => {
+		let browser = openBrowser(await testDatabase());
+
+		let response = await browser.visit(
+			routes.auth.secondStep.index.href(null, { searchParams: { next: dashboard } }),
+		);
+
+		expect(response.headers.get("location")).toBe(loginTo(dashboard));
 	});
 });

@@ -52,7 +52,7 @@ export default createController(routes.devLogin, {
 				await seedDevContent(ctx.models, user.id, getEnv("REDIRECTS"));
 			}
 
-			login(user);
+			login(user, { secondStep: true });
 			AuthSession.write(sessionOf(ctx), {
 				idToken: "dev-id-token",
 				accessToken: "dev-access-token",
