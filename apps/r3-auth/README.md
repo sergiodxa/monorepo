@@ -36,7 +36,12 @@ sdxc make command clients/rotate           # then: sdxc run clients rotate
 sdxc run about                             # the app's name and the versions it runs on
 sdxc run db console                        # SQL prompt over the local database
 sdxc run emails preview verifyEmail        # print an email from its preview(); /_emails in bun dev
+sdxc run admins grant ada@example.com      # let somebody open /admin, such as the first admin
+sdxc run clients create --name Reader --redirect-uri https://reader.example.com/auth/callback
 ```
+
+The last two change the local database. Add `--remote` to change production, with the Cloudflare
+account `cf` is signed in to.
 
 `sdxc` is the `@sdxc/kit` command line, installed with the project. Checks and tests run
 from the repo root: `bun check`, and `bun run test` or `vp test run --project r3-auth` for

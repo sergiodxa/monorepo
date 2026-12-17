@@ -87,3 +87,11 @@ cli.map(
 	commandset.typegen,
 	lazy(() => import("~/app/commands/typegen")),
 );
+cli.map(
+	commandset.admins.grant,
+	lazy(() => import("~/app/commands/admins/grant")),
+);
+cli.map(
+	commandset.clients.create,
+	lazy(() => import("~/app/commands/clients/create")),
+);

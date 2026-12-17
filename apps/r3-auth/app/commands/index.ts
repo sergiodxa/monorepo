@@ -10,6 +10,12 @@
 import { argument, command, commands, flag } from "@sdxc/cli";
 import { DB_COMMAND } from "@sdxc/database-middleware/cli";
 import * as s from "remix/data-schema";
+import * as checks from "remix/data-schema/checks";
+
+/** Runs a command that changes accounts or apps against production. */
+const REMOTE_FLAG = flag.boolean("remote", {
+	description: "Change the production database instead of the local copy",
+});
 
 /** The app's commands; `sdxc make command <name>` declares one here and maps its handler. */
 export default commands({
@@ -58,5 +64,55 @@ export default commands({
 	}),
 	typegen: command({
 		description: "Write the Worker's env types from cloudflare.config.ts",
+	}),
+	admins: commands({
+		grant: command({
+			description: "Let somebody who has an account open the admin area",
+			arguments: {
+				email: argument(s.string().pipe(checks.email()), {
+					description: "The email address they sign in with",
+				}),
+			},
+			flags: { remote: REMOTE_FLAG },
+			examples: ["admins grant ada@example.com", "admins grant ada@example.com --remote"],
+		}),
+	}),
+	clients: commands({
+		create: command({
+			description: "Register an app and print its client ID and secret",
+			flags: {
+				name: flag.string("name", {
+					required: true,
+					schema: s.string().pipe(checks.minLength(1)),
+					description: "The app's name, as people see it when they sign in",
+				}),
+				description: flag.string("description", {
+					description: "What the app does, shown under its name",
+				}),
+				redirectUri: flag
+					.string("redirect-uri", {
+						required: true,
+						schema: s.string().pipe(checks.url()),
+						valueName: "url",
+						description: "Where people return after signing in",
+					})
+					.multiple(),
+				logoutUri: flag
+					.string("logout-uri", {
+						schema: s.string().pipe(checks.url()),
+						valueName: "url",
+						description: "Where people return after signing out; the app's front page without one",
+					})
+					.multiple(),
+				requireTwoStep: flag.boolean("require-two-step", {
+					description: "Ask everyone who opens the app for a code from their authenticator app",
+				}),
+				remote: REMOTE_FLAG,
+				json: flag.boolean("json", { description: "Print the ID and the secret as JSON" }),
+			},
+			examples: [
+				"clients create --name Reader --redirect-uri https://reader.example.com/auth/callback --remote",
+			],
+		}),
 	}),
 });

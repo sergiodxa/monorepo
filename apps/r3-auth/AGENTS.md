@@ -241,6 +241,9 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
 - Bindings and secrets live in `cloudflare.config.ts`. A secret declared there with
   `bindings.secret()` is what gives it a type on `env`, and only declared keys reach the
   worker from `.dev.vars`.
+- A command that reads or changes rows MUST take its models from `commandModels(ctx, ctx.flags.remote)`
+  in `app/initializers/remote-database.ts`, so `--remote` works in production. Test it with
+  `createRemoteD1()`, since without `--remote` it opens the developer's own database.
 - `sdxc run db migrate` writes to `.cloudflare/state`, the directory `bun dev` reads,
   so a local reset is `rm -rf .cloudflare/state`; `sdxc run db migrate --remote` applies the
   chain to production.
