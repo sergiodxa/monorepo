@@ -35,6 +35,7 @@ import routes from "~/routes/web";
 const PAGE = routes.account.delete.index.href();
 const KEEP = routes.keepAccount.index.href();
 const EVENTS = "https://client.example.com/security-events";
+const DEFAULT_EVENTS = new URL("/.well-known/security-events", REDIRECT_URI).href;
 const DAY = 24 * 60 * 60 * 1000;
 
 const SERVER = setupServer();
@@ -109,6 +110,24 @@ describe("/account/delete", () => {
 
 		await hearEvents();
 		expect(await (await open(PAGE)).text()).toContain(en.deleteAccount.apps.told);
+	});
+
+	test.each([
+		[400, "told"],
+		[404, "untold"],
+		[200, "untold"],
+		[302, "untold"],
+	] as const)("takes a %i from the app's default address as %s", async (status, said) => {
+		let sent: string[] = [];
+		SERVER.use(
+			http.post(DEFAULT_EVENTS, async ({ request }) => {
+				sent.push(await request.text());
+				return new HttpResponse(null, { status, headers: { Location: "/login" } });
+			}),
+		);
+
+		expect(await (await open(PAGE)).text()).toContain(en.deleteAccount.apps[said]);
+		expect(sent).toEqual([""]);
 	});
 
 	test("starts a week's wait, signs out everywhere and says so by email", async () => {
@@ -242,7 +261,7 @@ describe("once the wait is over", () => {
 
 		expect(await subject()).toBeNull();
 		expect(await app.models.grants.findBySubjectId(fixtures.subjectId)).toHaveLength(0);
-		expect(await app.models.securityEvents.query().count()).toBe(0);
+		expect(await app.models.securityEvents.query().count()).toBe(1);
 		expect(app.mail.messages.at(-1)?.subject).toBe(en.emails.accountDeleted.subject);
 	});
 
@@ -279,6 +298,19 @@ describe("once the wait is over", () => {
 		});
 		expect(payload).not.toHaveProperty("sub");
 		expect(payload).not.toHaveProperty("exp");
+	});
+
+	test.each([
+		[202, "delivered"],
+		[404, "dropped"],
+	] as const)("is done with a default address that answers %i", async (status, outcome) => {
+		await postForm(app, PAGE, {});
+		waitDays(8);
+		await runErasure();
+		SERVER.use(http.post(DEFAULT_EVENTS, () => new HttpResponse(null, { status })));
+
+		expect(unwrap((await deliver()).outcome)).toBe(outcome);
+		expect(await app.models.securityEvents.query().count()).toBe(0);
 	});
 
 	test("keeps trying for 30 days and then gives up", async () => {

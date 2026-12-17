@@ -514,8 +514,9 @@ keeps working until its access token runs out.
 
 ## Account Deletion Events
 
-When an account is deleted, each app its person used gets a POST at the client's **Account deletion
-URI**. The body is a signed token (`Content-Type: application/secevent+jwt`), the account-purged event
+When an account is deleted, each app its person used gets a POST at `/.well-known/security-events` on
+the host of its first `https` redirect URI, so an app only has to add that route. The client's
+**Account deletion URI** names another address. The body is a signed token (`Content-Type: application/secevent+jwt`), the account-purged event
 of the [RISC profile](https://openid.net/specs/openid-risc-1_0-final.html):
 
 ```json
@@ -534,11 +535,12 @@ To take it:
 1. Verify the signature with the JWKS, then `iss`, `aud`, the `typ` header (`secevent+jwt`) and the
    event's name. There is no `exp`, so do not require one.
 2. Delete what the app has about `sub_id.sub`. Getting the same event again has to be harmless.
-3. Answer `202` once the deletion is done or safely queued.
+3. Answer `202` once the deletion is done or safely queued, and `400` to a token that is not valid. An
+   empty one is sent to learn whether the app listens, before its person is told that it does.
 
 Any answer outside `2xx`, or none in 10 seconds, is tried again: three times in the first half hour and
-then once a day for 30 days. An app without the address is listed to the person as one that may keep
-their data.
+then once a day for 30 days. A `404`, `405` or `410` at the default address means that nobody listens, and
+ends it. Such an app is listed to the person as one that may keep their data.
 
 ## Rate Limiting
 

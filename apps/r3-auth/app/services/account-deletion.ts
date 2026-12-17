@@ -18,7 +18,7 @@ import type { AuthModels } from "~/app/models";
 import emails from "~/app/emails";
 import { deleteAvatar } from "~/app/models/avatars";
 import { forgetPicture } from "~/app/services/image-cache";
-import { queueSecurityEvents } from "~/app/services/security-events";
+import { queueSecurityEvents, securityEventsAddress } from "~/app/services/security-events";
 import { signOutEverywhere } from "~/app/services/sign-out";
 import { AUTH_SERVER_CLIENT_ID, ISSUER_HOST } from "~/config/oidc";
 import routes from "~/routes/web";
@@ -68,7 +68,9 @@ export async function eraseAccount(ctx: EraseContext, subjectId: string): Promis
 	let { models } = ctx;
 	let grants = await models.grants.findBySubjectId(subjectId);
 	let told = grants.flatMap(({ client }) =>
-		client?.security_events_uri && client.id !== AUTH_SERVER_CLIENT_ID ? [client.id] : [],
+		client && client.id !== AUTH_SERVER_CLIENT_ID && securityEventsAddress(client)
+			? [client.id]
+			: [],
 	);
 	let eventIds = await models.securityEvents.recordFor(subjectId, told);
 

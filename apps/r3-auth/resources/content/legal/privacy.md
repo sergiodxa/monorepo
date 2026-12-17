@@ -38,7 +38,7 @@ Before a picture is stored, whether you upload it or it comes from GitHub, I sen
 
 ## Who else receives it
 
-**The apps you sign in to** receive your account's ID, name, username, email address, picture, language and time zone. They are told when you sign out and when your account is deleted.
+**The apps you sign in to** receive your account's ID, name, username, email address, picture, language and time zone. Apps that support it are told when you sign out and when your account is deleted.
 
 **AI tools you connect** can act in an app as you, only for what you allowed. They do not receive your profile.
 
@@ -68,7 +68,7 @@ Auth uses one cookie to keep you signed in. Others only remember choices you mak
 
 ## Deleting your account
 
-You can delete your account from [your account's settings](/account/delete). It is deleted 7 days later, and you can cancel until then. Your profile, picture, ways to sign in and activity are erased, and the apps you used are told.
+You can delete your account from [your account's settings](/account/delete). It is deleted 7 days later, and you can cancel until then. Your profile, picture, ways to sign in and activity are erased, and the apps you used that support it are told.
 
 Polar keeps the invoices of anything you paid for, as the law requires. Each app decides what happens to the data you have there.
 

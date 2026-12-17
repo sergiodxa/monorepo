@@ -31,6 +31,7 @@ import { requestDeletion } from "~/app/services/account-deletion";
 import Customer from "~/app/services/customer";
 import { logoSrc } from "~/app/services/logo-url";
 import { spendRateLimit } from "~/app/services/rate-limit";
+import { hearsSecurityEvents } from "~/app/services/security-events";
 import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
 import AccountLayout from "~/resources/layouts/account";
 import DocumentLayout from "~/resources/layouts/document";
@@ -86,16 +87,19 @@ async function checkBilling(ctx: AppContext): Promise<BillingCheck> {
 async function readApps(ctx: AppContext): Promise<View.App[]> {
 	let t = ctx.intl.t;
 	let grants = await ctx.models.grants.findBySubjectId(ctx.subject.id);
-	return grants
-		.filter((grant) => grant.client_id !== AUTH_SERVER_CLIENT_ID)
-		.map(({ client_id, client }) => ({
+	let apps = grants.filter((grant) => grant.client_id !== AUTH_SERVER_CLIENT_ID);
+	return await Promise.all(
+		apps.map(async ({ client_id, client }) => ({
 			id: client_id,
 			name: client?.name ?? client_id,
 			logoUrl: client ? logoSrc(client) : null,
 			data: t(
-				client?.security_events_uri ? "deleteAccount.apps.told" : "deleteAccount.apps.untold",
+				client && (await hearsSecurityEvents(client))
+					? "deleteAccount.apps.told"
+					: "deleteAccount.apps.untold",
 			),
-		}));
+		})),
+	);
 }
 
 /** Renders the page, with the button left out while something is in the way. */

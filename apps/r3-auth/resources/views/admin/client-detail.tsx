@@ -29,6 +29,8 @@ namespace ClientDetailView {
 		logoutUri: string;
 		backchannelLogoutUri: string;
 		securityEventsUri: string;
+		/** Marks an address the client leaves to the default. */
+		defaultAddress: string;
 		frontchannelLogoutUri: string;
 		supportUri: string;
 		resourceUri: string;
@@ -181,7 +183,13 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 								value={client.securityEventsUri}
 								empty={labels.notSet}
 								mono
-							/>
+							>
+								{client.securityEventsUri && client.securityEventsDefault && (
+									<Badge color="neutral" variant="secondary">
+										{labels.defaultAddress}
+									</Badge>
+								)}
+							</Fact>
 						</Facts>
 					</SettingsSection.Card>
 				</SettingsSection>

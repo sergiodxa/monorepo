@@ -22,6 +22,7 @@ import { logoSrc } from "~/app/services/logo-url";
 import { personLetter } from "~/app/services/person-letter";
 import { pictureSrc } from "~/app/services/picture-url";
 import { describeLocale, describeTimeZone } from "~/app/services/regional-preferences";
+import { securityEventsAddress } from "~/app/services/security-events";
 import routes from "~/routes/web";
 
 /** How many rows each admin listing shows on a page. */
@@ -123,8 +124,10 @@ export namespace AdminView {
 		secondFactorRequired: boolean;
 		/** Seconds a sign-in to this client is accepted for, or `null` for no limit. */
 		signInMaxAge: number | null;
-		/** Where the app is told an account was deleted. */
+		/** Where the app is told an account was deleted, the default address included. */
 		securityEventsUri: string | null;
+		/** Whether that address is the default one. */
+		securityEventsDefault: boolean;
 		backchannelLogoutUri: string | null;
 		backchannelLogoutSessionRequired: boolean;
 		/** Where an administrator's visit to the app starts, or `null` when it takes none. */
@@ -372,7 +375,8 @@ export function toClientDetail(client: SelectClient, locale: string): AdminView.
 		logoutUris: logoutUrisOf(client),
 		secondFactorRequired: client.second_factor_required === "true",
 		signInMaxAge: client.sign_in_max_age,
-		securityEventsUri: client.security_events_uri,
+		securityEventsUri: securityEventsAddress(client),
+		securityEventsDefault: client.security_events_uri === null,
 		backchannelLogoutUri: client.backchannel_logout_uri,
 		backchannelLogoutSessionRequired: client.backchannel_logout_session_required === "true",
 		supportUri: client.support_uri,

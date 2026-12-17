@@ -32,8 +32,8 @@ has. It needs a sign-in made minutes ago, and the second step when the account h
 the payment platform, and a confirmed click stops the next charge. They keep what they paid for until it
 ends. When the platform does not answer, the account is not deleted either.
 
-**Each app gets a signed RISC event, sent until it accepts it.** An app opts in with an address on its
-client. The notice is stored before anything is deleted, because the grants that say whom to tell go
+**Each app gets a signed RISC event, sent until it accepts it.** It is sent to
+`/.well-known/security-events` on the app's own host unless its client names another address. The notice is stored before anything is deleted, because the grants that say whom to tell go
 with the account. It is tried for 30 days.
 
 **The event cannot pass for a sign-in.** It has no `sub` and no `exp`, names the person in `sub_id` and
@@ -45,9 +45,14 @@ carries its own `typ`, as RFC 8417 asks.
 
 - The address and the username stay taken during the wait, and are free after it.
 - `security_events` keeps the id of a deleted account until its apps confirm, for 30 days at most.
-- An app without the address keeps its data. The person is told so before they decide.
+- An app that does not listen keeps its data. The person is told so before they decide.
 - Deletion runs once a day, so an account goes up to a day after its week is over.
 - The payment platform keeps the customer and its invoices.
+
+- That path is our own convention. OpenID's Shared Signals only has a well-known address for the
+  sender, and has receivers register theirs.
+- Before saying that an app will be asked, the page sends it an empty token. RFC 8935 has a receiver
+  answer `400` to it, which no missing page does.
 
 ## Alternatives Considered
 

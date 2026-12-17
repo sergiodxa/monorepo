@@ -142,7 +142,7 @@ export const clients = table({
 		logout_uri: c.text(),
 		additional_redirect_uris: c.json() as ColumnBuilder<string[]>,
 		additional_logout_uris: c.json() as ColumnBuilder<string[]>,
-		/** Where the app is told that a person's account was deleted, or `null` when it cannot be. */
+		/** Where the app is told that a person's account was deleted, or `null` for the default address. */
 		security_events_uri: c.text().nullable(),
 		backchannel_logout_uri: c.text().nullable(),
 		backchannel_logout_session_required: c.enum(["true", "false"]).default("false"),

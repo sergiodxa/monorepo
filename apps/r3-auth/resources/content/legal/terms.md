@@ -33,7 +33,7 @@ When you sign in to an app, it receives your profile. When you connect an AI too
 
 ## Ending your account
 
-You can delete your account at any time from [your account's settings](/account/delete). Cancel any subscription first.
+You can delete your account at any time from [your account's settings](/account/delete). If you have a paid plan, that page asks you to cancel it first.
 
 I may suspend or close an account that breaks these terms or puts other people at risk. Unless it is urgent or the law forbids it, I will tell you why, and you can answer.
 

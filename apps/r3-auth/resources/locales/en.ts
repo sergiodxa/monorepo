@@ -748,6 +748,7 @@ export default {
 					optional: "Only when the app asks for it",
 				},
 				sessionRequired: "Sends the session ID",
+				defaultAddress: "Default",
 				notSet: "Not set",
 				authorizedUsers: "Authorized users",
 			},
@@ -906,8 +907,8 @@ export default {
 				},
 				securityEventsUri: {
 					label: "Account deletion URI",
-					placeholder: "https://example.com/security-events",
-					help: "This server sends a signed event here when a person’s account is deleted, so the app deletes what it has about them. It is the account-purged event of OpenID RISC.",
+					placeholder: "https://example.com/.well-known/security-events",
+					help: "This server sends a signed event here when a person’s account is deleted, so the app deletes what it has about them. It is the account-purged event of OpenID RISC. Leave it empty to use /.well-known/security-events on the app’s own address.",
 				},
 				frontchannelLogoutSessionRequired: {
 					label: "Send the session ID with front-channel logout requests",
