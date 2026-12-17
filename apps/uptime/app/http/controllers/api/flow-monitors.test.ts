@@ -23,6 +23,7 @@ import type { ApiKeyScope, InsertFlowMonitorResult, SelectTeam } from "~/databas
 
 import models from "~/app/http/middleware/models";
 import { encodeId } from "~/app/services/typed-id";
+import { createActiveSubscription } from "~/app/test/billing";
 import { createTestDatabase } from "~/app/test/db";
 import { markInFlight } from "~/app/test/idempotency";
 import { bindModels } from "~/app/test/models";
@@ -1369,6 +1370,7 @@ describe("PATCH /api/v1/flow-monitors/:flowMonitorId", () => {
 	test("PUT keeps refusing null and rescheduling on a re-sent isEnabled: true", async () => {
 		let { db } = createTestDatabase();
 		let team = await createTeamRow(db);
+		await createActiveSubscription(db, team.owner_id);
 		let key = await createApiKey(db, team.id, ["flow-monitors:write"]);
 		let monitor = unwrap(
 			await bindModels(db).flowMonitors.create({

@@ -76,7 +76,7 @@ describe("AppShell", () => {
 	test("counts each kind's failing monitors beside its nav row, named for a screen reader", async () => {
 		let html = await render("en", {
 			attention: { http: 2, dns: 0, tcp: 0, flow: 0, cron: 1 },
-			billingProblem: false,
+			billingProblem: null,
 			isOwner: true,
 		});
 
@@ -88,18 +88,33 @@ describe("AppShell", () => {
 	test("shows the billing banner with the payment link to the owner only", async () => {
 		let asOwner = await render("en", {
 			attention: { http: 0, dns: 0, tcp: 0, flow: 0, cron: 0 },
-			billingProblem: true,
+			billingProblem: "past_due",
 			isOwner: true,
 		});
 		let asMember = await render("en", {
 			attention: { http: 0, dns: 0, tcp: 0, flow: 0, cron: 0 },
-			billingProblem: true,
+			billingProblem: "past_due",
 			isOwner: false,
 		});
 
 		expect(asOwner).toContain(en.page.billing.banner.cta);
 		expect(asMember).toContain(en.page.billing.banner.member);
 		expect(asMember).not.toContain(en.page.billing.banner.cta);
+	});
+
+	test("offers the owner of unsubscribed monitors a subscription, and tells a member who can", async () => {
+		let attention = { http: 0, dns: 0, tcp: 0, flow: 0, cron: 0 };
+		let copy = en.page.billing.banner.unsubscribed;
+		let asOwner = await render("en", { attention, billingProblem: "unsubscribed", isOwner: true });
+		let asMember = await render("en", {
+			attention,
+			billingProblem: "unsubscribed",
+			isOwner: false,
+		});
+
+		expect(asOwner).toContain(`>${copy.cta}<`);
+		expect(asMember).toContain("Ask them to subscribe.");
+		expect(asMember).not.toContain(`>${copy.cta}<`);
 	});
 
 	test("offers every destination in the command palette with its g-key", async () => {

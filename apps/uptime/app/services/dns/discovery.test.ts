@@ -116,9 +116,10 @@ let checkDns = (await import("~/app/jobs/check-dns")).default;
 
 async function seedMonitor(db: Database, domain: string, teamId = "team-1") {
 	let models = bindModels(db);
-	return unwrap(
+	let monitor = unwrap(
 		await models.dnsMonitors.create({ team_id: teamId, name: domain, domain, is_enabled: true }),
 	);
+	return await db.update(dnsMonitors, monitor.id, { next_due_at: Date.now() });
 }
 
 /** Gives a monitor tracked names, which is what a check plans its sweep from. */

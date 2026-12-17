@@ -24,6 +24,7 @@ import {
 	TRIAL_WATCH_DURATION_DAYS,
 } from "~/app/models/trial-watches";
 import { convertTrialWatches } from "~/app/services/trial/conversion";
+import { createSubscribedTeam } from "~/app/test/billing";
 import { createTestDatabase } from "~/app/test/db";
 import { bindModels } from "~/app/test/models";
 import { monitorDailyStats, monitors, trialWatches, trialWatchResults } from "~/database/schema";
@@ -349,7 +350,19 @@ describe("what a claimed target becomes", () => {
 		expect((await created()).at(0)?.name).toBe("example.com");
 	});
 
-	test("arrives enabled and due, so the sweep checks it without anyone touching a toggle", async () => {
+	test("waits for a subscription when the owner has none", async () => {
+		let lead = await createLead();
+		await attempt(lead.id, "https://example.com", 1);
+
+		await convert();
+
+		let [monitor] = await created();
+		expect(monitor?.enabled_at).not.toBeNull();
+		expect(monitor?.next_due_at).toBeNull();
+	});
+
+	test("arrives enabled and due for an owner who subscribes", async () => {
+		await createSubscribedTeam(db, TEAM_ID, AUTHOR_ID);
 		let lead = await createLead();
 		await attempt(lead.id, "https://example.com", 1);
 

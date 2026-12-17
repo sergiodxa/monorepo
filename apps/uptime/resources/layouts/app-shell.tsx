@@ -347,6 +347,7 @@ export default function AppShell(handle: Handle<AppShell.Props>) {
 						{banner ?? (
 							<BillingBanner
 								intl={intl}
+								problem={shellData?.billingProblem ?? "past_due"}
 								teamSlug={team.slug}
 								isOwner={shellData?.isOwner ?? false}
 							/>

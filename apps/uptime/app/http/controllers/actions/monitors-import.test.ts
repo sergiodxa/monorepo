@@ -35,6 +35,7 @@ import type { SelectMembership, SelectTeam } from "~/database/schema";
 
 import i18n from "~/app/http/middleware/i18n";
 import { MAX_IMPORT_LINES } from "~/app/http/validators/monitor-import";
+import { createActiveSubscription } from "~/app/test/billing";
 import { createTestDatabase } from "~/app/test/db";
 import { testAssets } from "~/app/test/document-assets";
 import { memberships, monitors, teams } from "~/database/schema";
@@ -209,6 +210,7 @@ describe("importMonitors", () => {
 	 */
 	test("creates a monitor indistinguishable from one the single create form makes", async () => {
 		let { db, team, membership } = await createFixture();
+		await createActiveSubscription(db, team.owner_id);
 
 		await submit(db, team, membership, { urls: "https://example.com/health" });
 

@@ -3042,6 +3042,13 @@ export default {
 				member:
 					"The team owner's last payment didn't go through, so monitoring is paused. Ask them to update the payment method.",
 				cta: "Update payment method",
+				unsubscribed: {
+					owner:
+						"Your scheduled checks are paused because you don't have a subscription. Subscribe to start them.",
+					member:
+						"Scheduled checks are paused because the team owner doesn't have a subscription. Ask them to subscribe.",
+					cta: "Subscribe",
+				},
 			},
 		},
 

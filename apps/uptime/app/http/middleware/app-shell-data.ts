@@ -10,15 +10,17 @@
 import type { Middleware } from "remix/router";
 
 import type { AttentionCounts } from "~/app/models/attention-counts";
+import type { BillingProblem } from "~/app/services/billing-problem";
 
 import { getViewer } from "~/app/http/middleware/auth";
 import { attentionCounts } from "~/app/models/attention-counts";
-import { hasBillingProblem } from "~/app/services/billing-problem";
+import { findBillingProblem } from "~/app/services/billing-problem";
 
 /** What the shell reads beside the screen, published as `ctx.shell`. */
 export interface AppShellData {
 	attention: AttentionCounts;
-	billingProblem: boolean;
+	/** What the team's owner has to resolve before checks run, or `null` when nothing is. */
+	billingProblem: BillingProblem | null;
 	/** Whether the viewer owns the team, the one person who can fix a billing problem. */
 	isOwner: boolean;
 }
@@ -39,7 +41,7 @@ export default function appShellData(): Middleware {
 	return async (ctx, next) => {
 		let [attention, billingProblem] = await Promise.all([
 			attentionCounts(ctx.db, ctx.team.id),
-			hasBillingProblem(ctx.models, ctx.team.owner_id),
+			findBillingProblem(ctx.models, ctx.team),
 		]);
 		ctx.shell = { attention, billingProblem, isOwner: getViewer()?.id === ctx.team.owner_id };
 		return next();

@@ -125,7 +125,7 @@ describe("appShellData", () => {
 		let shell = await fetchShell(db, owner);
 
 		expect(shell.attention).toEqual({ http: 1, dns: 0, tcp: 1, flow: 0, cron: 1 });
-		expect(shell.billingProblem).toBe(false);
+		expect(shell.billingProblem).toBe("unsubscribed");
 	});
 
 	test("flags a past-due owner subscription and tells the owner apart from a member", async () => {
@@ -149,7 +149,7 @@ describe("appShellData", () => {
 		let asOwner = await fetchShell(db, owner);
 		let asMember = await fetchShell(db, member);
 
-		expect(asOwner).toMatchObject({ billingProblem: true, isOwner: true });
-		expect(asMember).toMatchObject({ billingProblem: true, isOwner: false });
+		expect(asOwner).toMatchObject({ billingProblem: "past_due", isOwner: true });
+		expect(asMember).toMatchObject({ billingProblem: "past_due", isOwner: false });
 	});
 });

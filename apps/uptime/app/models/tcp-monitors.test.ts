@@ -17,6 +17,7 @@ import { describe, expect, test } from "vitest";
 import type { TcpMonitors } from "~/app/models/tcp-monitors";
 import type { TcpCheckResult } from "~/app/services/tcp-check";
 
+import { createSubscribedTeam } from "~/app/test/billing";
 import { createTestDatabase } from "~/app/test/db";
 import { bindModels, recordJobs } from "~/app/test/models";
 import { tcpMonitorResults, tcpMonitors } from "~/database/schema";
@@ -39,6 +40,7 @@ describe("tcpMonitors.create", () => {
 		let { db } = createTestDatabase();
 		let models = bindModels(db, recordJobs().jobs);
 		let teamId = generateUUID();
+		await createSubscribedTeam(db, teamId);
 
 		let monitor = unwrap(
 			await models.tcpMonitors.create({ team_id: teamId, ...tcpMonitorInput() }),
@@ -121,8 +123,10 @@ describe("tcpMonitors.claimDue", () => {
 	test("claims a newly created monitor on the first tick after it exists", async () => {
 		let { db } = createTestDatabase();
 		let models = bindModels(db, recordJobs().jobs);
+		let teamId = generateUUID();
+		await createSubscribedTeam(db, teamId);
 		let monitor = unwrap(
-			await models.tcpMonitors.create({ team_id: generateUUID(), ...tcpMonitorInput() }),
+			await models.tcpMonitors.create({ team_id: teamId, ...tcpMonitorInput() }),
 		);
 
 		let claimed = await models.tcpMonitors.claimDue(Date.now() + 1000);
@@ -147,9 +151,11 @@ describe("tcpMonitors.claimDue", () => {
 	test("never claims the same monitor twice in the same minute", async () => {
 		let { db } = createTestDatabase();
 		let models = bindModels(db, recordJobs().jobs);
+		let teamId = generateUUID();
+		await createSubscribedTeam(db, teamId);
 		unwrap(
 			await models.tcpMonitors.create({
-				team_id: generateUUID(),
+				team_id: teamId,
 				...tcpMonitorInput({ interval_seconds: 60 }),
 			}),
 		);
@@ -201,8 +207,10 @@ describe("tcpMonitors.claimDue", () => {
 	test("projects only the columns a check reads, plus the team that pays for it", async () => {
 		let { db } = createTestDatabase();
 		let models = bindModels(db, recordJobs().jobs);
+		let teamId = generateUUID();
+		await createSubscribedTeam(db, teamId);
 		let monitor = unwrap(
-			await models.tcpMonitors.create({ team_id: generateUUID(), ...tcpMonitorInput() }),
+			await models.tcpMonitors.create({ team_id: teamId, ...tcpMonitorInput() }),
 		);
 
 		let [claimed] = await models.tcpMonitors.claimDue(Date.now() + 1000);
@@ -269,8 +277,10 @@ describe("tcpMonitors.update scheduling", () => {
 	test("unschedules a disabled monitor and reschedules a re-enabled one", async () => {
 		let { db } = createTestDatabase();
 		let models = bindModels(db, recordJobs().jobs);
+		let teamId = generateUUID();
+		await createSubscribedTeam(db, teamId);
 		let monitor = unwrap(
-			await models.tcpMonitors.create({ team_id: generateUUID(), ...tcpMonitorInput() }),
+			await models.tcpMonitors.create({ team_id: teamId, ...tcpMonitorInput() }),
 		);
 
 		let disabled = unwrap(await models.tcpMonitors.update(monitor.id, { is_enabled: false }));

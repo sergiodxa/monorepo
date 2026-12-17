@@ -93,6 +93,8 @@ Not with an HTTP monitor. To check an endpoint that needs a token, write a [flow
 </question>
 <question title="How much does a monitor cost?">
 
+Scheduled checks need a subscription on the account of the person who owns the team. Without one you can still add monitors and run a check by hand; scheduled checks start when the Owner subscribes.
+
 Every check is one ping. The $5 monthly subscription includes 100,000 pings; past that, each block of 10,000 pings costs $1. A monitor checking every minute uses 43,200 pings in a 30-day month, and one checking every 10 minutes uses 4,320.
 
 </question>

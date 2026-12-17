@@ -267,13 +267,15 @@ export const Monitors = createModel(monitors, {
 
 	callbacks: {
 		/**
-		 * A new monitor is enabled immediately with `next_due_at` stamped at now, so the very
-		 * next cron tick claims it and it reports a status straight away.
+		 * A new monitor is enabled immediately. On a subscribed team it is due at once, so the next
+		 * cron tick claims it; otherwise it waits for the owner to subscribe.
 		 */
-		async beforeCreate(values) {
+		async beforeCreate(values, ctx) {
 			return {
 				enabled_at: Date.now(),
-				next_due_at: nextDueAtOnEnable(true),
+				next_due_at: nextDueAtOnEnable(
+					await ctx.models.subscriptions.maySchedule(values.team_id, true),
+				),
 				...values,
 			};
 		},
@@ -284,7 +286,10 @@ export const Monitors = createModel(monitors, {
 		 */
 		async beforeUpdate(values, ctx, before) {
 			let patch = await nextDueAtPatch(ctx.db, monitors, before.id, {
-				enabled: values.enabled_at === undefined ? undefined : values.enabled_at !== null,
+				enabled: await ctx.models.subscriptions.maySchedule(
+					before.team_id,
+					values.enabled_at === undefined ? undefined : values.enabled_at !== null,
+				),
 				intervalSeconds: values.interval_seconds,
 			});
 			return { ...values, ...patch };

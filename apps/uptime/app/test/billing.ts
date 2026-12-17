@@ -15,6 +15,7 @@ import { unwrap } from "@sdxc/result";
 
 import { MONITORING_PRODUCT, PING_METER } from "~/app/initializers/billing";
 import Subscriptions from "~/app/models/subscriptions";
+import { teams } from "~/database/schema";
 
 /** An enqueuer for a binding whose model queues nothing, which fails loudly if one ever does. */
 const refuseJobs: JobEnqueuer = {
@@ -86,7 +87,24 @@ function subscriptionsOn(db: Database) {
  * entitlement gates in tests read the answer straight from this projection.
  */
 export async function createActiveSubscription(db: Database, ownerId: string): Promise<void> {
-	await subscriptionsOn(db).sync(ownerId, entitlementState());
+	await subscriptionsOn(db).sync(ownerId, entitlementState({ subscriptionId: `sub_${ownerId}` }));
+}
+
+/**
+ * Creates the team `teamId` with an owner who subscribes, so monitors a test creates on it are
+ * scheduled the way a paying team's are.
+ */
+export async function createSubscribedTeam(
+	db: Database,
+	teamId: string,
+	ownerId = "owner-1",
+): Promise<void> {
+	await db.create(
+		teams,
+		{ id: teamId, owner_id: ownerId, name: "Acme", slug: `acme-${teamId}`, logo: null },
+		{ touch: true },
+	);
+	await createActiveSubscription(db, ownerId);
 }
 
 /**

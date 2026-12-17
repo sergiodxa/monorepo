@@ -9,6 +9,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { unwrap } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -16,7 +17,11 @@ import type { UptimeModels } from "~/app/models";
 
 import { MONITORING_PRODUCT } from "~/app/initializers/billing";
 import { claimDue } from "~/app/services/scheduling";
-import { emptyEntitlementState, entitlementState } from "~/app/test/billing";
+import {
+	createRevokedSubscription,
+	emptyEntitlementState,
+	entitlementState,
+} from "~/app/test/billing";
 import { createTestDatabase } from "~/app/test/db";
 import { bindModels, recordJobs } from "~/app/test/models";
 import { dnsMonitors, flowMonitors, monitors, tcpMonitors, teams } from "~/database/schema";
@@ -267,6 +272,81 @@ describe("subscriptions.applyEntitlement", () => {
 		expect(await models.subscriptions.applyEntitlement("owner-1", true)).toBe(0);
 
 		expect((await db.findOne(monitors, { where: { id: monitor.id } }))?.next_due_at).toBe(dueAt);
+	});
+});
+
+/**
+ * Creating a monitor and turning one back on both ask for a schedule, so each kind is held to
+ * the same rule through both: nothing is scheduled until the team's owner subscribes.
+ */
+describe("monitors of an owner who does not subscribe", () => {
+	let kinds = {
+		http: async (teamId: string) => {
+			let created = unwrap(
+				await models.monitors.create({
+					team_id: teamId,
+					author_id: "author-1",
+					name: "Site",
+					url: "https://example.com",
+				}),
+			);
+			await models.monitors.update(created.id, { enabled_at: null });
+			let resumed = unwrap(await models.monitors.update(created.id, { enabled_at: Date.now() }));
+			return [created, resumed];
+		},
+		tcp: async (teamId: string) => {
+			let created = unwrap(
+				await models.tcpMonitors.create({ team_id: teamId, name: "DB", host: "db", port: 5432 }),
+			);
+			await models.tcpMonitors.update(created.id, { is_enabled: false });
+			return [created, unwrap(await models.tcpMonitors.update(created.id, { is_enabled: true }))];
+		},
+		dns: async (teamId: string) => {
+			let created = unwrap(
+				await models.dnsMonitors.create({ team_id: teamId, name: "Zone", domain: "example.com" }),
+			);
+			await models.dnsMonitors.update(created.id, { is_enabled: false });
+			return [created, unwrap(await models.dnsMonitors.update(created.id, { is_enabled: true }))];
+		},
+		flow: async (teamId: string) => {
+			let created = unwrap(
+				await models.flowMonitors.create({
+					team_id: teamId,
+					name: "Checkout",
+					source: 'test("home", async () => {});',
+				}),
+			);
+			await models.flowMonitors.update(created.id, { is_enabled: false });
+			return [created, unwrap(await models.flowMonitors.update(created.id, { is_enabled: true }))];
+		},
+	};
+
+	for (let [kind, createAndResume] of Object.entries(kinds)) {
+		test(`leaves a new and a re-enabled ${kind} monitor waiting`, async () => {
+			let team = await createTeam(db, "owner-1");
+
+			let rows = await createAndResume(team.id);
+
+			expect(rows.map((row) => row.next_due_at)).toEqual([null, null]);
+			expect(await models.subscriptions.hasWaitingMonitors(team.id)).toBe(true);
+		});
+
+		test(`schedules a waiting ${kind} monitor once the owner subscribes`, async () => {
+			let team = await createTeam(db, "owner-1");
+			await createAndResume(team.id);
+
+			expect(await models.subscriptions.applyEntitlement("owner-1", true)).toBe(1);
+			expect(await models.subscriptions.hasWaitingMonitors(team.id)).toBe(false);
+		});
+	}
+
+	test("waits for an owner whose subscription ended too", async () => {
+		let team = await createTeam(db, "owner-1");
+		await createRevokedSubscription(db, "owner-1");
+
+		let rows = await kinds.http(team.id);
+
+		expect(rows.map((row) => row.next_due_at)).toEqual([null, null]);
 	});
 });
 

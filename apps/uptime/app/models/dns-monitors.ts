@@ -171,12 +171,15 @@ export const DnsMonitors = createModel(dnsMonitors, {
 	callbacks: {
 		/**
 		 * A new monitor is enabled unless the caller says otherwise (matching the column's own
-		 * default) and due at once, so it reports a status on the next cron tick.
+		 * default). On a subscribed team it is due at once and reports a status on the next cron tick;
+		 * otherwise it waits for the owner to subscribe.
 		 */
-		async beforeCreate(values) {
+		async beforeCreate(values, ctx) {
 			return {
 				...values,
-				next_due_at: nextDueAtOnEnable(values.is_enabled ?? true),
+				next_due_at: nextDueAtOnEnable(
+					await ctx.models.subscriptions.maySchedule(values.team_id, values.is_enabled ?? true),
+				),
 			};
 		},
 
@@ -187,7 +190,7 @@ export const DnsMonitors = createModel(dnsMonitors, {
 		 */
 		async beforeUpdate(values, ctx, before) {
 			let patch = await nextDueAtPatch(ctx.db, dnsMonitors, before.id, {
-				enabled: values.is_enabled,
+				enabled: await ctx.models.subscriptions.maySchedule(before.team_id, values.is_enabled),
 				intervalSeconds: values.interval_seconds,
 			});
 			let registration =

@@ -116,21 +116,23 @@ export const FlowMonitors = createModel(flowMonitors, {
 		},
 
 		/**
-		 * A new monitor runs hourly unless told otherwise, is enabled unless the caller says so,
-		 * and is due at once, so it reports a status instead of waiting one silent interval.
+		 * A new monitor runs hourly unless told otherwise and is enabled unless the caller says
+		 * so. On a subscribed team it is due at once; otherwise it waits for the owner to subscribe.
 		 */
-		async beforeCreate(values) {
+		async beforeCreate(values, ctx) {
 			return {
 				...values,
 				interval_seconds: values.interval_seconds ?? DEFAULT_FLOW_INTERVAL_SECONDS,
-				next_due_at: nextDueAtOnEnable(values.is_enabled ?? true),
+				next_due_at: nextDueAtOnEnable(
+					await ctx.models.subscriptions.maySchedule(values.team_id, values.is_enabled ?? true),
+				),
 			};
 		},
 
 		/** Keeps `next_due_at` consistent with an edit that changes whether or how often it runs. */
 		async beforeUpdate(values, ctx, before) {
 			let patch = await nextDueAtPatch(ctx.db, flowMonitors, before.id, {
-				enabled: values.is_enabled,
+				enabled: await ctx.models.subscriptions.maySchedule(before.team_id, values.is_enabled),
 				intervalSeconds: values.interval_seconds,
 			});
 			return { ...values, ...patch };

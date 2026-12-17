@@ -3080,6 +3080,13 @@ export default {
 				member:
 					"L'ultimo pagamento del proprietario del team non è andato a buon fine, quindi il monitoraggio è in pausa. Chiedigli di aggiornare il metodo di pagamento.",
 				cta: "Aggiorna metodo di pagamento",
+				unsubscribed: {
+					owner:
+						"I tuoi controlli pianificati sono in pausa perché non hai un abbonamento. Abbonati per avviarli.",
+					member:
+						"I controlli pianificati sono in pausa perché il proprietario del team non ha un abbonamento. Chiedigli di abbonarsi.",
+					cta: "Abbonati",
+				},
 			},
 		},
 

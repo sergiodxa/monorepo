@@ -3093,6 +3093,13 @@ export default {
 				member:
 					"Le dernier paiement du propriétaire de l'équipe n'a pas abouti, la surveillance est donc en pause. Demandez-lui de mettre à jour le moyen de paiement.",
 				cta: "Mettre à jour le moyen de paiement",
+				unsubscribed: {
+					owner:
+						"Vos vérifications planifiées sont en pause car vous n'avez pas d'abonnement. Abonnez-vous pour les démarrer.",
+					member:
+						"Les vérifications planifiées sont en pause car le propriétaire de l'équipe n'a pas d'abonnement. Demandez-lui de s'abonner.",
+					cta: "S'abonner",
+				},
 			},
 		},
 

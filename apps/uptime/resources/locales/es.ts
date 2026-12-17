@@ -3069,6 +3069,13 @@ export default {
 				member:
 					"El último pago del propietario del equipo no se completó, así que la monitorización está en pausa. Pídele que actualice el método de pago.",
 				cta: "Actualizar método de pago",
+				unsubscribed: {
+					owner:
+						"Tus comprobaciones programadas están en pausa porque no tienes una suscripción. Suscríbete para iniciarlas.",
+					member:
+						"Las comprobaciones programadas están en pausa porque el propietario del equipo no tiene una suscripción. Pídele que se suscriba.",
+					cta: "Suscribirse",
+				},
 			},
 		},
 

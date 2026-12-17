@@ -25,7 +25,7 @@ import type { InsertFlowMonitor } from "~/database/schema";
 import { createTestBilling } from "~/app/test/billing";
 import { createTestDatabase } from "~/app/test/db";
 import { installFlags } from "~/app/test/flags";
-import { teams } from "~/database/schema";
+import { flowMonitors, teams } from "~/database/schema";
 
 /** A run whose every test passed, which is the neutral result each case narrows from. */
 function passing(overrides: Partial<FlowCheckResult> = {}): FlowCheckResult {
@@ -124,7 +124,7 @@ async function runJob(db: Database) {
 
 async function seedMonitor(db: Database, overrides: Partial<InsertFlowMonitor> = {}) {
 	let models = bindModels(db);
-	return unwrap(
+	let monitor = unwrap(
 		await models.flowMonitors.create({
 			team_id: "team-1",
 			name: "Checkout",
@@ -133,6 +133,8 @@ async function seedMonitor(db: Database, overrides: Partial<InsertFlowMonitor> =
 			...overrides,
 		}),
 	);
+	if (!monitor.is_enabled) return monitor;
+	return await db.update(flowMonitors, monitor.id, { next_due_at: Date.now() });
 }
 
 beforeEach(() => {

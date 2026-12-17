@@ -3094,6 +3094,13 @@ export default {
 				member:
 					"Die letzte Zahlung des Teambesitzers ist fehlgeschlagen, daher ist das Monitoring pausiert. Bitte ihn, die Zahlungsmethode zu aktualisieren.",
 				cta: "Zahlungsmethode aktualisieren",
+				unsubscribed: {
+					owner:
+						"Deine geplanten Prüfungen sind pausiert, weil du kein Abo hast. Schließe ein Abo ab, um sie zu starten.",
+					member:
+						"Die geplanten Prüfungen sind pausiert, weil der Teambesitzer kein Abo hat. Bitte ihn, ein Abo abzuschließen.",
+					cta: "Abonnieren",
+				},
 			},
 		},
 

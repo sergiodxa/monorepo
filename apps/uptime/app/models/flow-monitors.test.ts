@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { FlowCheckResult } from "~/app/services/flow-check";
 
+import { createSubscribedTeam } from "~/app/test/billing";
 import { createTestDatabase } from "~/app/test/db";
 import { bindModels, recordJobs } from "~/app/test/models";
 import { DEFAULT_FLOW_INTERVAL_SECONDS } from "~/config/pricing";
@@ -63,7 +64,8 @@ const TEAM_ID = "team-1";
 
 describe("flowMonitors.create", () => {
 	test("creates a flow monitor for a team, hourly and due at once", async () => {
-		let { models } = setup();
+		let { db, models } = setup();
+		await createSubscribedTeam(db, TEAM_ID);
 
 		let monitor = unwrap(
 			await models.flowMonitors.create({ team_id: "team-1", name: "Checkout", source: SOURCE }),
@@ -120,7 +122,8 @@ describe("flowMonitors.update", () => {
 	});
 
 	test("unschedules a disabled monitor and reschedules a re-enabled one", async () => {
-		let { models } = setup();
+		let { db, models } = setup();
+		await createSubscribedTeam(db, TEAM_ID);
 		let monitor = unwrap(
 			await models.flowMonitors.create({ team_id: "team-1", name: "Checkout", source: SOURCE }),
 		);
@@ -166,7 +169,8 @@ describe("flowMonitors.inTeam", () => {
 
 describe("flowMonitors.claimDue", () => {
 	test("projects only the columns a run reads, and never claims twice", async () => {
-		let { models } = setup();
+		let { db, models } = setup();
+		await createSubscribedTeam(db, TEAM_ID);
 		let monitor = unwrap(
 			await models.flowMonitors.create({ team_id: "team-1", name: "Checkout", source: SOURCE }),
 		);

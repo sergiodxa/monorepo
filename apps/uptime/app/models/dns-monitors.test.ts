@@ -16,6 +16,7 @@ import type { UptimeModels } from "~/app/models";
 import type { InsertDnsMonitor } from "~/database/schema";
 
 import { MAX_DNS_MONITORS_PER_TEAM } from "~/app/models/dns-monitors";
+import { createSubscribedTeam } from "~/app/test/billing";
 import { createTestDatabase } from "~/app/test/db";
 import { bindModels, recordJobs } from "~/app/test/models";
 import { dnsMonitorResults, dnsMonitors } from "~/database/schema";
@@ -23,9 +24,10 @@ import { dnsMonitorResults, dnsMonitors } from "~/database/schema";
 let db: Database;
 let models: UptimeModels;
 
-beforeEach(() => {
+beforeEach(async () => {
 	db = createTestDatabase().db;
 	models = bindModels(db, recordJobs().jobs);
+	await createSubscribedTeam(db, "team-1");
 });
 
 /** A valid `dnsMonitors.create` input for `team-1`, with any field overridable per test. */

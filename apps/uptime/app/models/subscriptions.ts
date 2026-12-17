@@ -166,6 +166,41 @@ export const Subscriptions = createModel(subscriptions, {
 		},
 
 		/**
+		 * Whether a monitor its team wants running may be scheduled: only a team whose owner is
+		 * known to subscribe has its checks paid for. One that waits is scheduled by
+		 * {@link applyEntitlement} as soon as the owner subscribes.
+		 *
+		 * @param wanted - Whether the team wants it running; `undefined`, for an edit that leaves that alone, stays `undefined`
+		 */
+		async maySchedule<wanted extends boolean | undefined>(
+			teamId: string,
+			wanted: wanted,
+		): Promise<boolean | wanted> {
+			if (!wanted) return wanted;
+			let team = await this.context.models.teams.find(teamId);
+			return team !== null && (await this.isActive(team.owner_id));
+		},
+
+		/**
+		 * Whether the team has a monitor it wants running that no schedule will ever claim, which
+		 * is how one waiting for its owner to subscribe reads.
+		 */
+		async hasWaitingMonitors(teamId: string): Promise<boolean> {
+			let waiting = SCHEDULED_TABLES.map(
+				({ table, enabled }) =>
+					`EXISTS (SELECT 1 FROM ${getTableName(table)} WHERE team_id = ? AND next_due_at IS NULL AND ${enabled})`,
+			);
+
+			let result = await this.db.exec(
+				`SELECT ${waiting.join(" OR ")} AS waiting`,
+				SCHEDULED_TABLES.map(() => teamId),
+			);
+
+			let [row] = (result.rows ?? []) as unknown as { waiting: number }[];
+			return Boolean(row?.waiting);
+		},
+
+		/**
 		 * Schedules or unschedules every monitor the owner's teams hold, returning the rows moved.
 		 * Enforcing entitlement at write time keeps the every-minute claim join-free;
 		 * moving only rows whose schedule changes preserves the user's enabled intent and cadence.

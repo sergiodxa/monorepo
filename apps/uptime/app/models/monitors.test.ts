@@ -22,6 +22,7 @@ import { describe, expect, test, vi } from "vitest";
 import type { Monitors } from "~/app/models/monitors";
 import type { HttpP99Scope } from "~/app/services/analytics";
 
+import { createActiveSubscription } from "~/app/test/billing";
 import {
 	applyMigrations,
 	compileSqliteStatement,
@@ -141,9 +142,9 @@ async function dueIds(db: Database, scheduledAt: number) {
 	return due.map((row) => row.id);
 }
 
-/** Inserts a team row so the claim's team has an owner to resolve. */
+/** Inserts a team whose owner subscribes, so its monitors are scheduled and have someone to bill. */
 async function createTeam(db: Database, overrides: Partial<{ ownerId: string }> = {}) {
-	return await db.create(
+	let team = await db.create(
 		teams,
 		{
 			id: generateUUID(),
@@ -154,6 +155,8 @@ async function createTeam(db: Database, overrides: Partial<{ ownerId: string }> 
 		},
 		{ touch: true, returnRow: true },
 	);
+	await createActiveSubscription(db, team.owner_id);
+	return team;
 }
 
 describe("monitors.create", () => {

@@ -163,7 +163,7 @@ async function seedMonitor(
 	teamId = "team-1",
 ) {
 	let models = bindModels(db);
-	return unwrap(
+	let monitor = unwrap(
 		await models.dnsMonitors.create({
 			team_id: teamId,
 			name: "Example domain",
@@ -172,6 +172,8 @@ async function seedMonitor(
 			...overrides,
 		}),
 	);
+	if (!monitor.is_enabled) return monitor;
+	return await db.update(dnsMonitors, monitor.id, { next_due_at: Date.now() });
 }
 
 /** A watched record as discovery imported it: resolved, enabled, `ok`. */

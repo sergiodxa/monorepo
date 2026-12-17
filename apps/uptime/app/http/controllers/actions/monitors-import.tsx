@@ -60,7 +60,7 @@ function importSubmission(
 
 /**
  * Created monitors rely on the every-minute scheduler for their first check: `monitors.create`
- * stamps `next_due_at` at now, so the scheduler claims all of them on its next tick, keeping
+ * makes a subscribed team's monitors due at once, so its next tick claims all of them, keeping
  * this request's cost flat no matter how long the pasted list is.
  */
 export const importMonitors = createAction(routes.actions.monitor.http.import, async (ctx) => {
