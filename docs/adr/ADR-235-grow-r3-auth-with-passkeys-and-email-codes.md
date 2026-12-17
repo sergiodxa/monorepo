@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-15
+**Accepted** - 2026-12-17 (built and deployed; Turnstile and the sign-in checks below are open)
 
 ## Background
 
@@ -208,8 +208,7 @@ proving their address
       proved sign-in waits in the browser's session for up to 10 minutes; adding a passkey or
       "Not now" completes it, and a new authorization request drops it. Only a subject with no
       passkey is asked, and "Not now" stops that browser asking for 180 days.
-- [ ] Exit: the author signs in to every app with a passkey, on desktop and phone. This needs the
-      deploy in Phase 5.
+- [ ] Exit: the author signs in to every app with a passkey, on desktop and phone.
 
 ### Phase 4 — linking rules
 
@@ -221,10 +220,10 @@ proving their address
 
 - [x] Review the new flows end to end with the `owasp-security-check` skill. Fix each finding with a
       regression test (r3-auth ADR-008 records what changed).
-- Set `TWO_STEP_SECRET` with `cf workers secrets update`, to the output of
-  `openssl rand -base64 32` (r3-auth ADR-007). It can never be changed afterwards.
-- Deploy with `sdxc deploy` (it migrates, then deploys). Smoke-check sign-in from the blog, the
-  reader and uptime.
+- [x] Set `TWO_STEP_SECRET` with `cf workers secrets update`, to the output of
+      `openssl rand -base64 32` (r3-auth ADR-007). It can never be changed afterwards.
+- [x] Deploy with `sdxc deploy` (it migrates, then deploys).
+- [ ] Smoke-check a whole sign-in from the blog, the reader and uptime.
 
 ### Later
 
