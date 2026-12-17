@@ -26,7 +26,7 @@ async function readHeader(bytes: Uint8Array, size: number, maxPixels = 2 ** 28) 
 	let reader = webpHeader(maxPixels);
 	let status: HeaderReader.Status<WebP.Image> = { status: "more" };
 	for (let at = 0; at < bytes.length && status.status === "more"; at += size) {
-		status = await reader.push(bytes.slice(at, at + size));
+		status = reader.push(bytes.slice(at, at + size));
 	}
 	return status;
 }

@@ -19,8 +19,10 @@ const run = promisify(execFile);
 
 /** What `bundled.probe.ts` reports for each `thread` setting. */
 interface Report {
-	decodeBusy: number;
-	encodeBusy: number;
+	/** Milliseconds of the calling thread's CPU time for each of three decodes. */
+	decodeCpu: number[];
+	/** Milliseconds of the calling thread's CPU time for each of three encodes. */
+	encodeCpu: number[];
 	pixels: number;
 	bytes: number;
 }
@@ -66,6 +68,11 @@ afterAll(async () => {
 	await rm(directory, { recursive: true, force: true });
 });
 
+/** The middle of three or more numbers. */
+function median(values: number[]): number {
+	return [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
+}
+
 describe("a bundled application", () => {
 	test("never runs again on a thread, and gets the same pixels and bytes everywhere", () => {
 		for (let build of builds) {
@@ -75,19 +82,28 @@ describe("a bundled application", () => {
 		}
 	});
 
+	/**
+	 * The calling thread's CPU time, which other work on a loaded machine leaves alone. The
+	 * best threaded run counts, since noise only adds time, and half the inline cost separates
+	 * the outcomes: copying pixels stays under it, and a job run inline costs all of it.
+	 */
 	test("split into chunks, decodes and encodes off the calling thread", () => {
 		for (let build of builds.filter((each) => each.split)) {
 			expect(build.files.length, build.runtime).toBeGreaterThan(2);
-			expect(build.report.true.decodeBusy, build.runtime).toBeLessThan(0.35);
-			expect(build.report.true.encodeBusy, build.runtime).toBeLessThan(0.35);
-			expect(build.report.false.decodeBusy, build.runtime).toBeGreaterThan(0.5);
+			let { true: threaded, false: inline } = build.report;
+			let decoding = median(inline.decodeCpu) / 2;
+			let encoding = median(inline.encodeCpu) / 2;
+			expect(Math.min(...threaded.decodeCpu), `${build.runtime} decode`).toBeLessThan(decoding);
+			expect(Math.min(...threaded.encodeCpu), `${build.runtime} encode`).toBeLessThan(encoding);
 		}
 	});
 
 	test("in one file, runs inline because the handler shares the application's file", () => {
 		for (let build of builds.filter((each) => !each.split)) {
 			expect(build.files, build.runtime).toEqual(["bundled.probe.js"]);
-			expect(build.report.true.decodeBusy, build.runtime).toBeGreaterThan(0.5);
+			let { true: threaded, false: inline } = build.report;
+			let half = median(inline.decodeCpu) / 2;
+			expect(median(threaded.decodeCpu), build.runtime).toBeGreaterThan(half);
 		}
 	});
 });

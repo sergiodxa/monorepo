@@ -117,7 +117,7 @@ type ResidualSpan = (
  * One small loop per predictor mode, indexed by mode, so each stays monomorphic and small
  * enough for the engine to inline its prediction and subtraction.
  */
-const residualSpans: ReadonlyArray<ResidualSpan> = [
+const RESIDUAL_SPANS: ReadonlyArray<ResidualSpan> = [
 	(pixels, start, end, width, out, o) => {
 		for (let at = start; at < end; at++) {
 			out[o + at] = subPixels(pixels[at] as number, 0xff000000);
@@ -244,7 +244,7 @@ export function residualSpan(
 	out: Uint32Array,
 	outAt: number,
 ): void {
-	(residualSpans[mode] as ResidualSpan)(pixels, start, end, width, out, outAt - start);
+	(RESIDUAL_SPANS[mode] as ResidualSpan)(pixels, start, end, width, out, outAt - start);
 }
 
 /**
