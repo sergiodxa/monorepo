@@ -39,6 +39,9 @@ vi.doMock("cloudflare:workers", () => ({
 		 * in this file off the network.
 		 */
 		UPTIME_CRON_API_KEY: undefined,
+		/** Undefined here as they are deployed while the picture check is off. */
+		ARACHNID_SHIELD_USERNAME: undefined,
+		ARACHNID_SHIELD_PASSWORD: undefined,
 	}),
 	/**
 	 * Reads `context` at call time, so reassigning it between tests takes
@@ -152,11 +155,13 @@ async function createSession(expiresAt: number): Promise<string> {
 }
 
 describe("scheduled", () => {
-	test("enqueues the sweep and the reset reminders on the daily trigger", async () => {
+	test("enqueues the sweep, both reminders and the due deletions on the daily trigger", async () => {
 		await schedule("0 0 * * *");
 		expect(queue.messages.map((message) => message.body)).toMatchObject([
 			{ job: "cleanExpiredSessions" },
 			{ job: "remindTwoStepResets" },
+			{ job: "remindRecoveries" },
+			{ job: "accounts.erase" },
 		]);
 	});
 
