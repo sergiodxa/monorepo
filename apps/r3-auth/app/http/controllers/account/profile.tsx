@@ -17,6 +17,7 @@ import EmailVerificationViewModel, {
 	RESEND_OUTCOME_PARAM,
 } from "~/app/http/view-models/email-verification";
 import { currentDetails } from "~/app/http/view-models/passkey-signal";
+import { isRecovering } from "~/app/models/backup-emails";
 import { personLetter } from "~/app/services/person-letter";
 import { pictureSrc } from "~/app/services/picture-url";
 import { describeLocale, describeTimeZone } from "~/app/services/regional-preferences";
@@ -27,8 +28,9 @@ import routes from "~/routes/web";
 
 export default createAction(routes.account.profile, {
 	middleware: [requireSubject, subjectAccess],
-	handler(ctx) {
+	handler: async (ctx) => {
 		let subject = ctx.subject;
+		let backup = await ctx.models.backupEmails.findBySubjectId(subject.id);
 
 		let emailVerification = EmailVerificationViewModel.default(
 			ctx.intl,
@@ -37,7 +39,7 @@ export default createAction(routes.account.profile, {
 			routes.account.verifyEmailResend.href(),
 		);
 
-		return ctx.render(
+		return await ctx.render(
 			<AccountLayout
 				assets={ctx.assets}
 				{...accountChrome(ctx, {
@@ -64,6 +66,10 @@ export default createAction(routes.account.profile, {
 					avatar={pictureSrc(subject)}
 					letter={personLetter(subject)}
 					email={subject.email_address}
+					backupEmail={{
+						address: backup?.address ?? null,
+						recovering: backup !== null && isRecovering(backup, Date.now()),
+					}}
 					adminBadge={subject.role === "admin" ? ctx.intl.t("profile.view.admin") : null}
 					id={subject.id}
 					locale={describeLocale(subject.locale)}
@@ -73,6 +79,15 @@ export default createAction(routes.account.profile, {
 						changeEmail: {
 							label: ctx.intl.t("profile.view.actions.changeEmail"),
 							name: ctx.intl.t("profile.view.actions.changeEmailName"),
+						},
+						backupEmail: {
+							label: ctx.intl.t("profile.view.backupEmail.label"),
+							none: ctx.intl.t("profile.view.backupEmail.none"),
+							recovering: ctx.intl.t("profile.view.backupEmail.recovering"),
+							add: ctx.intl.t("profile.view.backupEmail.add"),
+							addName: ctx.intl.t("profile.view.backupEmail.addName"),
+							manage: ctx.intl.t("profile.view.backupEmail.manage"),
+							manageName: ctx.intl.t("profile.view.backupEmail.manageName"),
 						},
 						locale: ctx.intl.t("profile.view.locale"),
 						timezone: ctx.intl.t("profile.view.timezone"),

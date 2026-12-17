@@ -75,6 +75,8 @@ namespace AuthorizeView {
 			/** Abandons this address and returns to the first step. */
 			changeEmail: string;
 			password: { label: string; show: string; emailCode: string; forgot: string };
+			/** The way to recovery, for someone whose code goes to an inbox they lost. */
+			recover: string;
 			emailCode: EmailCodeLabels;
 			passkey: { cta: string; failed: string };
 		};
@@ -326,6 +328,11 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 					{step.kind === "password" && (
 						<Link href={routes.password.forgot.index.href()} color="neutral">
 							{labels.password.forgot}
+						</Link>
+					)}
+					{step.kind === "code" && (
+						<Link href={routes.recover.index.href()} color="neutral">
+							{labels.recover}
 						</Link>
 					)}
 					{returnsTo && (

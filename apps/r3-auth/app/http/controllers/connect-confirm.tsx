@@ -27,17 +27,18 @@ import {
 	getConfirmable,
 	sendConfirmCode,
 } from "~/app/http/responses/connect-confirm";
-import { heldAddressPage } from "~/app/http/responses/held-address";
 import { completeProvedSignIn, proveFirstStep, startOver } from "~/app/http/responses/held-sign-in";
 import { admitSignIn } from "~/app/http/responses/page-policy";
+import { reservedAddressPage } from "~/app/http/responses/reserved-address";
 import { getParkedSignIn, getSignInHref } from "~/app/http/responses/sign-in-page";
 import { authorizationError } from "~/app/http/responses/subject-sign-in";
 import { EmailCodeVerifySchema, MailedCodeSchema } from "~/app/http/validators/email-code";
 import { codeDigits, emailCodeRefusal } from "~/app/http/view-models/email-code";
 import { verifyEmailCode } from "~/app/services/email-code-sign-in";
-import { ADDRESS_HELD, resolveConfirmedIdentity } from "~/app/services/github-login";
+import { resolveConfirmedIdentity } from "~/app/services/github-login";
 import { logoSrc } from "~/app/services/logo-url";
 import { spendRateLimit } from "~/app/services/rate-limit";
+import { ReservedAddressError } from "~/app/services/reserved-address";
 import { countRefusal } from "~/app/services/sign-in-count";
 import { providerName } from "~/config/providers";
 import DocumentLayout from "~/resources/layouts/document";
@@ -144,7 +145,9 @@ export default createController(routes.connectConfirm, {
 
 			let subject = await resolveConfirmedIdentity(ctx, pending);
 			if (isFailure(subject)) {
-				if (subject.error.code === ADDRESS_HELD) return await heldAddressPage(ctx);
+				if (subject.error instanceof ReservedAddressError) {
+					return await reservedAddressPage(ctx, subject.error.as);
+				}
 				return await authorizationError(ctx, parked.authz, subject.error);
 			}
 

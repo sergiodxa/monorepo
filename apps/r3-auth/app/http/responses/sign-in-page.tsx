@@ -156,6 +156,7 @@ export function signInPage(
 						emailCode: t("authorize.forms.password.emailCode"),
 						forgot: t("password.forgot.link"),
 					},
+					recover: t("recover.link"),
 					emailCode: {
 						email: {
 							label: t("authorize.forms.emailCode.email.label"),

@@ -46,8 +46,11 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
 - MUST serve `/.well-known/oauth-authorization-server` for AI tools, with the issuer that has a scheme,
   and `/.well-known/openid-configuration` for apps, with the one that has none.
 - MUST change an account's address through `changeEmail()`, which keeps the old one for its undo link,
-  and MUST check `emailChanges.findHolding()` before creating an account with an address
+  and MUST check `findReservation()` before giving any account an address: it knows the ones left days
+  ago and the backups of other accounts
   ([ADR-021](../../docs/adr/r3-auth/ADR-021-change-address-with-an-undo.md)).
+- MUST NOT sign anyone in with a backup email. It only starts the wait that `recoverAccount()` runs, and
+  two-step sign-in stays on ([ADR-023](../../docs/adr/r3-auth/ADR-023-backup-email-waits-three-days.md)).
 - MUST delete an account through `eraseAccount()`, which stores the notice each app gets before it
   deletes the grants that say whom to tell
   ([ADR-022](../../docs/adr/r3-auth/ADR-022-delete-an-account-after-a-week.md)).

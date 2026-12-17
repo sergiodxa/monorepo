@@ -126,6 +126,45 @@ export default {
 			ignore: "If it is not you, ignore this message. Nothing changes without the code.",
 		},
 
+		backupEmailCode: {
+			subject: "{$code} is your code to add this backup email",
+			preview: "Type this code in the browser where you asked for it.",
+			heading: "Confirm your backup email",
+			body: "Someone is adding this address to their Auth account, to get back in if they lose their main one. If it is you, type this code in the browser where you asked for it. Never read it out to anyone: we will not ask you for it.",
+			expiry: "The code works for {$minutes} minutes and can be used once.",
+			ignore: "If it is not you, ignore this message. Nothing changes without the code.",
+		},
+
+		backupEmailChanged: {
+			added: "Your backup email was added",
+			removed: "Your backup email was removed",
+			addedBody: "{$address} can now get you back into your Auth account if you lose this address.",
+			removedBody: "Your Auth account no longer has a backup email.",
+			unexpected: "If this was not you, change it and sign out every session you do not know.",
+			action: "Open backup email",
+			expected: "If this was you, there is nothing to do.",
+		},
+
+		recoveryCode: {
+			subject: "{$code} is your code to get back in",
+			preview: "Type this code in the browser where you asked for it.",
+			heading: "Get back into your account",
+			body: "Someone is using this backup email to get into an Auth account. If it is you, type this code in the browser where you asked for it. Never read it out to anyone: we will not ask you for it.",
+			expiry: "The code works for {$minutes} minutes and can be used once.",
+			ignore: "If it is not you, ignore this message. Nothing changes without the code.",
+		},
+
+		recoveryRequested: {
+			subject: "Someone is getting into your account with its backup email",
+			reminderSubject: "Reminder: someone is getting into your account",
+			preview: "They can finish from {$date} unless you stop it.",
+			heading: "Is it you getting back in?",
+			body: "Someone who reads your backup email said they can no longer read this one. From {$date} they can make the backup email your main address.",
+			unexpected: "If this was not you, stop it now. It takes one click and no sign-in.",
+			action: "Stop it",
+			expected: "If this was you, come back after that date with your backup email.",
+		},
+
 		emailChanged: {
 			subject: "Your Auth account uses another email now",
 			preview: "If it was not you, you can undo it until {$date}.",
@@ -1113,6 +1152,15 @@ export default {
 		description: "How you appear to the apps you sign in to.",
 		view: {
 			email: "Email",
+			backupEmail: {
+				label: "Backup email",
+				none: "Not set. It gets you back in if you lose your email.",
+				recovering: "In use to get in",
+				add: "Add",
+				addName: "Add a backup email",
+				manage: "Manage",
+				manageName: "Manage backup email",
+			},
 			locale: "Language",
 			timezone: "Time zone",
 			notSet: "Not set",
@@ -1464,6 +1512,98 @@ export default {
 			quiet: "Apps show the new one the next time they ask for your details.",
 			action: "Back to your profile",
 		},
+	},
+
+	/** The account page for the address that only gets its person back in. */
+	backupEmail: {
+		title: "Backup email",
+		description: "If you can no longer read your email, this address gets you back in.",
+		next: "Backup address",
+		hint: "Use one you will still have if you lose the main one. It never signs you in.",
+		send: "Send a code",
+		cancel: "Cancel",
+		code: {
+			label: "6-digit code",
+			sent: "We sent it to {$address}. The address is added once you type it.",
+			submit: "Add address",
+			restart: "Use another address",
+		},
+		errors: {
+			same: "That is your main address. Use a different one.",
+			taken: "That address belongs to another account. Use a different one.",
+		},
+		set: {
+			help: "Getting back in with it takes 3 days, and we tell your main address first.",
+			remove: "Remove",
+			removeName: "Remove backup email",
+		},
+		recovering: {
+			waiting: "Someone is getting into your account with it. They can finish from {$date}.",
+			open: "Someone can now get into your account with it.",
+			stop: "Stop it",
+		},
+	},
+
+	/** Getting back into an account with its backup address, from the sign-in page. */
+	recover: {
+		link: "Cannot read that email anymore?",
+		title: "Get back into your account",
+		description: "Use the backup email you added to your profile.",
+		/** Said instead to someone who tried to sign in with a backup address. */
+		fromSignIn:
+			"The address you typed is a backup email. It does not sign you in, but it can get you back in.",
+		address: { label: "Backup email", placeholder: "you@example.com" },
+		send: "Send a code",
+		back: "Back to sign in",
+		code: {
+			title: "Enter the code we sent",
+			description: "It went to {$address}.",
+			label: "6-digit code",
+			submit: "Continue",
+			restart: "Use another address",
+		},
+		none: {
+			title: "No account has that backup email",
+			description:
+				"You may have added another address. Without a backup email, only a passkey, your password or a connected account gets you in.",
+			action: "Try another address",
+		},
+		waiting: {
+			title: "You can get in from {$day}",
+			description: "We told your main address, in case this was not you.",
+			confirmed: "You confirmed your backup email",
+			wait: "Wait until {$date}",
+			stop: "Anyone who reads your main address can stop it before then.",
+			again: "Come back to this page",
+			confirm: "Confirm your backup email again. It becomes your main address.",
+			action: "Back to sign in",
+		},
+		done: {
+			title: "You are back in",
+			description:
+				"Your account now uses {$address}, and everyone was signed out. Your earlier address can undo this for 7 days.",
+			action: "Sign in",
+		},
+	},
+
+	/** The link in the warning sent while a recovery waits. */
+	recoverStop: {
+		documentTitle: "Stop the recovery",
+		confirm: {
+			title: "Stop them from getting in?",
+			description: "Nothing about your account changes, and it keeps its backup email.",
+			submit: "Stop it",
+		},
+		stopped: {
+			title: "Nobody is getting in",
+			description:
+				"If it was not you, someone else reads your backup email. Remove it from your profile.",
+		},
+		over: {
+			title: "There is nothing to stop",
+			description: "It was already stopped or finished, or the link is incomplete.",
+		},
+		action: "Open backup email",
 	},
 
 	/** The link in the warning an earlier address gets. */

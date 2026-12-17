@@ -23,6 +23,7 @@ import emails from "~/app/emails";
 import { getEmailCode, setEmailCode } from "~/app/http/middleware/session";
 import { EMAIL_CODE_ATTEMPTS, EMAIL_CODE_TTL } from "~/app/models/email-codes";
 import Customer from "~/app/services/customer";
+import { findReservation, ReservedAddressError } from "~/app/services/reserved-address";
 import { toUsername } from "~/app/services/username";
 
 /** Digits in a code: short enough to type from a phone, with the attempt cap doing the rest. */
@@ -47,6 +48,8 @@ const MESSAGES = {
 	"add-password": emails.passwordCode,
 	"connect-provider": emails.connectCode,
 	"change-email": emails.changeEmailCode,
+	"backup-email": emails.backupEmailCode,
+	"recover-account": emails.recoveryCode,
 } satisfies Record<EmailCodePurpose, unknown>;
 
 /**
@@ -71,14 +74,6 @@ export class EmailCodeError extends Error {
 		this.reason = reason;
 		this.attemptsLeft = attemptsLeft;
 	}
-}
-
-/**
- * The address has no account, and one that left it days ago can still bring it back, so nobody
- * signs up with it yet.
- */
-export class HeldAddressError extends Error {
-	override name = "HeldAddressError";
 }
 
 /** An address as codes and subjects are matched on it: trimmed and lowercased. */
@@ -232,7 +227,7 @@ export function usernameFromEmail(address: string, suffix?: string): string {
  *
  * @param address - An address already passed through {@link normalizeEmailAddress}.
  * @param preferences - What a new subject starts preferring; an existing one keeps its own.
- * @returns The subject's id and whether it is new, with a name taken from its address, or a failure when the address is held or no unique username could be stored.
+ * @returns The subject's id and whether it is new, with a name taken from its address, or a failure when the address is reserved or no unique username could be stored.
  */
 export async function resolveEmailSubject(
 	models: AuthModels,
@@ -251,9 +246,10 @@ export async function resolveEmailSubject(
 		return success({ id: existing.id, unnamed: false });
 	}
 
-	if (await models.emailChanges.findHolding(address, Date.now())) {
-		log?.note("auth.email_code.address_held");
-		return failure(new HeldAddressError("The address can still go back to its account"));
+	let reservation = await findReservation(models, address, Date.now());
+	if (reservation) {
+		log?.note("auth.email_code.address_reserved", { as: reservation.as });
+		return failure(new ReservedAddressError(reservation.as));
 	}
 
 	for (let attempt = 0; attempt < USERNAME_ATTEMPTS; attempt++) {

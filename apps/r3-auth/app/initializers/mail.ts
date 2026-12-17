@@ -68,6 +68,22 @@ mail.map(
 	lazy(() => import("~/app/emails/email-changed")),
 );
 mail.map(
+	emails.backupEmailCode,
+	lazy(() => import("~/app/emails/backup-email-code")),
+);
+mail.map(
+	emails.backupEmailChanged,
+	lazy(() => import("~/app/emails/backup-email-changed")),
+);
+mail.map(
+	emails.recoveryCode,
+	lazy(() => import("~/app/emails/recovery-code")),
+);
+mail.map(
+	emails.recoveryRequested,
+	lazy(() => import("~/app/emails/recovery-requested")),
+);
+mail.map(
 	emails.deletionRequested,
 	lazy(() => import("~/app/emails/deletion-requested")),
 );

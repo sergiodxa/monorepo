@@ -15,11 +15,12 @@ import { createAction } from "remix/router";
 
 import { getAuthz, isLinking } from "~/app/http/middleware/session";
 import { askToConfirm } from "~/app/http/responses/connect-confirm";
-import { heldAddressPage } from "~/app/http/responses/held-address";
 import { completeProvedSignIn, proveFirstStep } from "~/app/http/responses/held-sign-in";
+import { reservedAddressPage } from "~/app/http/responses/reserved-address";
 import { authorizationError } from "~/app/http/responses/subject-sign-in";
-import { ADDRESS_HELD, finishGitHubLogin, resolveGitHubSubject } from "~/app/services/github-login";
+import { finishGitHubLogin, resolveGitHubSubject } from "~/app/services/github-login";
 import { spendRateLimit } from "~/app/services/rate-limit";
+import { ReservedAddressError } from "~/app/services/reserved-address";
 import routes from "~/routes/web";
 
 /**
@@ -58,8 +59,10 @@ export default createAction(routes.auth.providerCallback, async (ctx) => {
 
 	let subject = await resolveGitHubSubject(ctx, identity.data);
 	if (isFailure(subject)) {
+		if (subject.error instanceof ReservedAddressError) {
+			return await reservedAddressPage(ctx, subject.error.as);
+		}
 		ctx.log.note("auth.provider.subject_unresolved", { code: subject.error.code });
-		if (subject.error.code === ADDRESS_HELD) return await heldAddressPage(ctx);
 		return await authorizationError(ctx, authz, subject.error);
 	}
 

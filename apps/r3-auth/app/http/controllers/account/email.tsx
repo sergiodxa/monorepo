@@ -14,7 +14,7 @@ import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
-import type { ChangeEmailView as View } from "~/resources/views/account/change-email";
+import type { ProveAddressView as View } from "~/resources/views/account/prove-address";
 
 import subjectAccess from "~/app/http/middleware/access";
 import { requireRecentSignIn } from "~/app/http/middleware/require-recent-sign-in";
@@ -22,7 +22,7 @@ import { requireSecondStepWhenOn } from "~/app/http/middleware/require-second-st
 import requireSubject from "~/app/http/middleware/require-subject";
 import { returnHere } from "~/app/http/middleware/return-here";
 import { getEmailCode, rotateSession, unsetEmailCode } from "~/app/http/middleware/session";
-import { ChangeEmailSchema, EmailCodeVerifySchema } from "~/app/http/validators/email-code";
+import { EmailCodeVerifySchema, ProveAddressSchema } from "~/app/http/validators/email-code";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
 import { codeDigits, emailCodeRefusal } from "~/app/http/view-models/email-code";
 import { changeEmail } from "~/app/services/email-change";
@@ -34,7 +34,7 @@ import {
 } from "~/app/services/email-code-sign-in";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import AccountLayout from "~/resources/layouts/account";
-import ChangeEmailView from "~/resources/views/account/change-email";
+import ProveAddressView from "~/resources/views/account/prove-address";
 import routes from "~/routes/web";
 
 /** Query parameter the redirect after a change carries: whether the old address was warned. */
@@ -109,7 +109,7 @@ async function emailPage(ctx: AppContext, state: View.State): Promise<Response> 
 				parent: { label: t("profile.title"), href: routes.account.profile.href() },
 			})}
 		>
-			<ChangeEmailView state={state} />
+			<ProveAddressView action={routes.account.email.action.href()} state={state} />
 		</AccountLayout>,
 		{ status: refused ? 400 : 200, headers: { "Cache-Control": "private, no-store" } },
 	);
@@ -170,7 +170,11 @@ async function finishChange(ctx: AppContext, typed: string): Promise<Response> {
 	}
 
 	unsetEmailCode();
-	let outcome = await changeEmail(ctx, address);
+	let outcome = await changeEmail(ctx, {
+		subject: ctx.subject,
+		address,
+		provedAt: ctx.accountSession.authenticated_at ?? ctx.accountSession.created_at,
+	});
 	if (outcome.kind === "taken") {
 		ctx.log.note("email_change.address_taken");
 		return await emailPage(ctx, addressStep(ctx, address, t("changeEmail.errors.taken")));
@@ -198,7 +202,7 @@ export default createController(routes.account.email, {
 			let limited = await spendRateLimit(ctx.limiters.login, addressKey(ctx.ip));
 			if (limited) return limited;
 
-			let form = await validate(ctx.formData, ChangeEmailSchema);
+			let form = await validate(ctx.formData, ProveAddressSchema);
 			if (isFailure(form)) return backToPage();
 
 			switch (form.data.intent) {

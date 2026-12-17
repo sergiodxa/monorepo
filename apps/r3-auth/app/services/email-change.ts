@@ -13,7 +13,7 @@ import { gte } from "remix/data-table";
 
 import type { AppContext } from "~/app/initializers/router";
 import type { AuthModels } from "~/app/models";
-import type { SelectEmailChange } from "~/database/schema";
+import type { SelectBackupEmail, SelectEmailChange, SelectSubject } from "~/database/schema";
 
 import emails from "~/app/emails";
 import Customer from "~/app/services/customer";
@@ -31,6 +31,15 @@ export interface EmailUndoLink {
 
 /** How a change ended; `taken` means another account has the address, or can still get it back. */
 export type EmailChangeOutcome = { kind: "changed"; warned: boolean } | { kind: "taken" };
+
+/** Whose address changes, to what, and since when whoever changes it was in. */
+export interface EmailChangeRequest {
+	subject: SelectSubject;
+	/** An address already passed through `normalizeEmailAddress` and proved by a code. */
+	address: string;
+	/** When they signed in, or asked to get back in; an undo removes every way in added since. */
+	provedAt: number;
+}
 
 /** The link that brings an earlier address back, from the inbox it was sent to. */
 async function undoUrl(changeId: string): Promise<string> {
@@ -69,15 +78,27 @@ async function updateCustomer(ctx: AppContext, subjectId: string, previous: stri
 	}
 }
 
+/** Finishes a change: the address is no longer its account's backup, and invoices go to it. */
+async function settle(
+	ctx: AppContext,
+	subjectId: string,
+	previous: string,
+	backup: SelectBackupEmail | null,
+): Promise<void> {
+	if (backup) await ctx.models.backupEmails.deleteBySubjectId(subjectId);
+	await updateCustomer(ctx, subjectId, previous);
+}
+
 /**
- * Moves the signed-in account to an address its owner just proved. The warning is queued before
- * this answers, and a warning that cannot be queued takes the change back: without it the owner
- * of the old address would have no way to know.
- *
- * @param address - An address already passed through `normalizeEmailAddress` and proved by a code.
+ * Moves an account to an address its owner just proved. The warning is queued before this
+ * answers, and a warning that cannot be queued takes the change back: without it the owner of
+ * the old address would have no way to know. An address that was its backup stops being one.
  */
-export async function changeEmail(ctx: AppContext, address: string): Promise<EmailChangeOutcome> {
-	let { models, subject } = ctx;
+export async function changeEmail(
+	ctx: AppContext,
+	{ subject, address, provedAt }: EmailChangeRequest,
+): Promise<EmailChangeOutcome> {
+	let { models } = ctx;
 	let now = Date.now();
 	let previous = subject.email_address;
 
@@ -85,21 +106,22 @@ export async function changeEmail(ctx: AppContext, address: string): Promise<Ema
 	if (holding && holding.subject_id !== subject.id) return { kind: "taken" };
 	let owner = await models.subjects.findByEmailIgnoringCase(address);
 	if (owner && owner.id !== subject.id) return { kind: "taken" };
+	let backup = await models.backupEmails.findByAddress(address);
+	if (backup && backup.subject_id !== subject.id) return { kind: "taken" };
 
 	if (holding) {
 		if (!(await storeAddress(models, subject.id, address))) return { kind: "taken" };
 		await models.emailChanges.forgetFrom(holding);
-		await updateCustomer(ctx, subject.id, previous);
+		await settle(ctx, subject.id, previous, backup);
 		return { kind: "changed", warned: false };
 	}
 
 	if (subject.email_verified_at === null) {
 		if (!(await storeAddress(models, subject.id, address))) return { kind: "taken" };
-		await updateCustomer(ctx, subject.id, previous);
+		await settle(ctx, subject.id, previous, backup);
 		return { kind: "changed", warned: false };
 	}
 
-	let provedAt = ctx.accountSession.authenticated_at ?? ctx.accountSession.created_at;
 	let change = unwrap(await models.emailChanges.record(subject.id, previous, provedAt, now));
 	if (!(await storeAddress(models, subject.id, address))) {
 		await models.emailChanges.delete(change.id);
@@ -116,7 +138,7 @@ export async function changeEmail(ctx: AppContext, address: string): Promise<Ema
 		throw queued.error;
 	}
 
-	await updateCustomer(ctx, subject.id, previous);
+	await settle(ctx, subject.id, previous, backup);
 	return { kind: "changed", warned: true };
 }
 
@@ -143,12 +165,13 @@ async function removeWaysInSince(models: AuthModels, subjectId: string, since: n
 	let authenticator = await models.authenticators.findBySubject(subjectId);
 	if (authenticator && authenticator.created_at >= since) await removeTwoStep(models, subjectId);
 	await models.twoStepResets.removeBySubject(subjectId);
+	await models.backupEmails.query().where(added).where(gte("verified_at", since)).delete();
 }
 
 /**
  * Brings an earlier address back, and puts out whoever changed it: every session ends, and every
- * way in added since they signed in goes. An account they asked to delete is kept. The change is forgotten last, so a failure on the way
- * leaves the link working.
+ * way in added since they signed in goes. An account they asked to delete is kept. The change is
+ * forgotten last, so a failure on the way leaves the link working.
  */
 export async function undoEmailChange(ctx: AppContext, change: SelectEmailChange): Promise<void> {
 	let { models } = ctx;

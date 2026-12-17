@@ -71,6 +71,7 @@ dispatcher.map(jobs.cleanExpiredSessions, () => import("~/app/jobs/clean-expired
 
 /** Loaded only on its own daily run. */
 dispatcher.map(jobs.remindTwoStepResets, () => import("~/app/jobs/remind-two-step-resets"));
+dispatcher.map(jobs.remindRecoveries, () => import("~/app/jobs/remind-recoveries"));
 
 /** Delivers what `ctx.email.queue()` enqueued, loaded only once a delivery arrives. */
 dispatcher.map(jobs.email, () => import("~/app/jobs/email"));

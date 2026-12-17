@@ -110,6 +110,18 @@ export default route({
 	emailUndo: form("/email/undo"),
 
 	/**
+	 * Gets someone back into an account with its backup address: POST mails a code to it, checks
+	 * the code and starts the wait or finishes it, or starts over, by `intent`.
+	 */
+	recover: form("/recover"),
+
+	/**
+	 * Stops a recovery, reached from the link in its warnings without signing in: GET shows the
+	 * button, and POST stops it.
+	 */
+	recoverStop: form("/recover/stop"),
+
+	/**
 	 * Asks a new person for an optional name and username, the last step before the relying
 	 * party is answered: GET shows the form, POST saves what was filled in and continues.
 	 */
@@ -175,6 +187,11 @@ export default route({
 		 * starts over with a different address, by `intent`.
 		 */
 		email: form("/account/email"),
+		/**
+		 * The address that gets the subject back in: POST mails a code to one, checks the code,
+		 * removes it or stops a recovery, by `intent`.
+		 */
+		backupEmail: form("/account/backup-email"),
 		/** Says what deleting the account takes with it; POST starts the wait and signs out. */
 		delete: form("/account/delete"),
 		sessions: form("/account/sessions"),

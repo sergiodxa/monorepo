@@ -13,6 +13,7 @@ import { createModels } from "@sdxc/data-model";
 
 import type { AgentConnections } from "./agent-connections";
 import type { Authenticators } from "./authenticators";
+import type { BackupEmails } from "./backup-emails";
 import type { ClientScopes } from "./client-scopes";
 import type { ClientSecrets } from "./client-secrets";
 import type { Clients } from "./clients";
@@ -40,6 +41,7 @@ export default createModels({
 	grants: () => import("./grants"),
 	sessions: () => import("./sessions"),
 	emailChanges: () => import("./email-changes"),
+	backupEmails: () => import("./backup-emails"),
 	emailCodes: () => import("./email-codes"),
 	passkeys: () => import("./passkeys"),
 	authenticators: () => import("./authenticators"),
@@ -66,6 +68,7 @@ export interface AuthModelEntries {
 	grants: typeof Grants;
 	sessions: typeof Sessions;
 	emailChanges: typeof EmailChanges;
+	backupEmails: typeof BackupEmails;
 	emailCodes: typeof EmailCodes;
 	passkeys: typeof Passkeys;
 	authenticators: typeof Authenticators;

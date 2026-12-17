@@ -49,28 +49,28 @@ this app only.
 
 ## Cloudflare Services
 
-| Service      | Binding                   | Purpose                                                                                                                       |
-| ------------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| D1 Database  | `DB`                      | Subjects, credentials, connections, sessions, clients and grants                                                              |
-| KV           | `KV`                      | Browser sessions, authorization codes, and the API's client/subject caches                                                    |
-| R2           | `R2`                      | The ES256 signing key pair behind every issued token and the JWKS                                                             |
-| R2           | `AVATARS`                 | Profile pictures and app logos uploaded here, one object per owner                                                            |
-| Queue        | `QUEUE`                   | Enqueues the expired-session sweep and every email this worker consumes                                                       |
-| Queue        | `DLQ`                     | Dead-letter queue for jobs that spent their three deliveries                                                                  |
-| Secrets      | `POLAR_ACCESS_TOKEN`      | Secrets Store token for mirroring a new subject into Polar                                                                    |
-| Email        | `EMAIL`                   | Every transactional message, including the new-sign-in notice                                                                 |
-| Rate limiter | `TOKEN_RATE_LIMITER`      | `/oauth/token`, 20 requests / 60s                                                                                             |
-| Rate limiter | `INTROSPECT_RATE_LIMITER` | `/oauth/introspect`, 100 requests / 60s                                                                                       |
-| Rate limiter | `REVOKE_RATE_LIMITER`     | `/oauth/revoke`, 50 requests / 60s                                                                                            |
-| Rate limiter | `AUTHORIZE_RATE_LIMITER`  | `GET /authorize`, 30 requests / 60s                                                                                           |
-| Rate limiter | `USERNAME_RATE_LIMITER`   | `/usernames/availability`, 60 requests / 60s                                                                                  |
-| Rate limiter | `LOGIN_RATE_LIMITER`      | `POST /authorize/*`, `/auth/*`, `/account/password`, `/account/email`, `/account/delete` and `/email/undo`, 10 requests / 60s |
+| Service      | Binding                   | Purpose                                                                                                                                                             |
+| ------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1 Database  | `DB`                      | Subjects, credentials, connections, sessions, clients and grants                                                                                                    |
+| KV           | `KV`                      | Browser sessions, authorization codes, and the API's client/subject caches                                                                                          |
+| R2           | `R2`                      | The ES256 signing key pair behind every issued token and the JWKS                                                                                                   |
+| R2           | `AVATARS`                 | Profile pictures and app logos uploaded here, one object per owner                                                                                                  |
+| Queue        | `QUEUE`                   | Enqueues the expired-session sweep and every email this worker consumes                                                                                             |
+| Queue        | `DLQ`                     | Dead-letter queue for jobs that spent their three deliveries                                                                                                        |
+| Secrets      | `POLAR_ACCESS_TOKEN`      | Secrets Store token for mirroring a new subject into Polar                                                                                                          |
+| Email        | `EMAIL`                   | Every transactional message, including the new-sign-in notice                                                                                                       |
+| Rate limiter | `TOKEN_RATE_LIMITER`      | `/oauth/token`, 20 requests / 60s                                                                                                                                   |
+| Rate limiter | `INTROSPECT_RATE_LIMITER` | `/oauth/introspect`, 100 requests / 60s                                                                                                                             |
+| Rate limiter | `REVOKE_RATE_LIMITER`     | `/oauth/revoke`, 50 requests / 60s                                                                                                                                  |
+| Rate limiter | `AUTHORIZE_RATE_LIMITER`  | `GET /authorize`, 30 requests / 60s                                                                                                                                 |
+| Rate limiter | `USERNAME_RATE_LIMITER`   | `/usernames/availability`, 60 requests / 60s                                                                                                                        |
+| Rate limiter | `LOGIN_RATE_LIMITER`      | `POST /authorize/*`, `/auth/*`, `/account/password`, `/account/email`, `/account/delete`, `/account/backup-email`, `/recover*` and `/email/undo`, 10 requests / 60s |
 
 Observability is enabled. `nodejs_compat` is on, because the JWT and billing dependencies
 reach for Node built-ins.
 
 The worker owns the `auth` queue's single consumer slot and the daily cron that feeds it:
-the cron enqueues the expired-session sweep, the two-step reset reminders and the deletion of accounts whose wait is over at midnight UTC, `ctx.email.queue()` enqueues
+the cron enqueues the expired-session sweep, the two-step reset and recovery reminders and the deletion of accounts whose wait is over at midnight UTC, `ctx.email.queue()` enqueues
 each email, `QUEUE` publishes both, and the `queue` handler in `bootstrap/worker.ts` answers
 them. A message that spends its three deliveries lands in `auth-dlq`, which this worker also consumes so the body is recorded and
 acked; `DLQ` writes an unreadable body there directly.
@@ -153,6 +153,10 @@ written inside the shared card in `app/emails/layout.tsx`.
 - **Changing the email address** takes a sign-in made minutes ago and a code sent to the new address.
   The old one gets a link that undoes it for 7 days, signs everyone out and removes every way in
   added since. Nobody else signs up with the old address until then.
+- **A backup email** gets someone back in when they lose their main inbox, and never signs them in.
+  A code sent to it at `/recover` starts a 3-day wait and warns the main address daily with a link
+  that stops it. A code after the wait makes it the main address, signs everyone out and leaves two-step
+  sign-in on. The earlier address can undo it for 7 days.
 - **Deleting the account** lists the apps the person loses, takes a sign-in made minutes ago, signs
   out everywhere and waits 7 days. Signing in before then asks whether to keep it. Someone whose plan
   renews cancels it first. After that the daily `accounts.erase` job deletes everything here and
@@ -300,6 +304,10 @@ discovery.
 | `/two-step/reset/cancel`             | POST    | Stops it                                                                 |
 | `/authorize/onboarding`              | GET     | Asks a new account for an optional picture, name and username            |
 | `/authorize/onboarding`              | POST    | Saves what was filled in, then issues a code                             |
+| `/recover`                           | GET     | Asks for a backup email, or for the code sent to it                      |
+| `/recover`                           | POST    | `intent=send`, `verify` (starts the wait or finishes) or `restart`       |
+| `/recover/stop`                      | GET     | The button that stops a recovery, from its warning                       |
+| `/recover/stop`                      | POST    | Stops it                                                                 |
 | `/authorize/keep-account`            | GET     | Asks someone signing in to an account about to be deleted to keep it     |
 | `/authorize/keep-account`            | POST    | `intent=keep` continues the sign-in, `leave` changes nothing             |
 | `/email/undo`                        | GET     | The button that brings an earlier address back, from its warning         |
@@ -332,6 +340,8 @@ discovery.
 | `/account/billing`             | GET     | Opens the Polar page with the subject's cards, invoices and plans                                    |
 | `/account/email`               | GET     | The form for another address, or the field for the code sent to it                                   |
 | `/account/email`               | POST    | `intent=send` mails the code, `verify` checks it and moves the account, `restart` starts over        |
+| `/account/backup-email`        | GET     | The backup email, or the form that adds one                                                          |
+| `/account/backup-email`        | POST    | `intent=send`, `verify`, `restart`, `remove`, or `stop` for a recovery under way                     |
 | `/account/delete`              | GET     | What deleting the account takes with it, or the plan to cancel first                                 |
 | `/account/delete`              | POST    | Starts the 7-day wait and signs out everywhere                                                       |
 | `/account/password`            | GET     | The form that changes the password, or a button that mails the link to create one                    |

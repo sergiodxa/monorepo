@@ -62,6 +62,14 @@ export async function resetCancelToken(resetId: string): Promise<string> {
 	return Base64Url.encode(await derive(`cancel-reset:${resetId}`));
 }
 
+/**
+ * The token a recovery's stop link carries. It names the recovery by its date, so a link from an
+ * earlier one stops nothing.
+ */
+export async function recoveryStopToken(backupId: string, opensAt: number): Promise<string> {
+	return Base64Url.encode(await derive(`stop-recovery:${backupId}:${opensAt}`));
+}
+
 /** The token the link that undoes a change of address carries. */
 export async function emailUndoToken(changeId: string): Promise<string> {
 	return Base64Url.encode(await derive(`undo-email-change:${changeId}`));

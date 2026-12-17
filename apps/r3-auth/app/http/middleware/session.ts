@@ -231,7 +231,9 @@ export type EmailCodePurpose =
 	| "two-step-reset"
 	| "add-password"
 	| "connect-provider"
-	| "change-email";
+	| "change-email"
+	| "backup-email"
+	| "recover-account";
 
 /**
  * The email code this browser is waiting on for a purpose, or `null` when it asked for none.

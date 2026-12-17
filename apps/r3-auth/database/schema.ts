@@ -365,6 +365,27 @@ export const emailChanges = table({
 export type SelectEmailChange = TableRow<typeof emailChanges>;
 
 /**
+ * The address an account can be recovered with, one per account and unique on `address`. The
+ * two dates are set while a recovery is under way: it can be finished between them.
+ */
+export const backupEmails = table({
+	name: "backup_emails",
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+		subject_id: c.text(),
+		address: c.text(),
+		verified_at: c.integer(),
+		opens_at: c.integer().nullable(),
+		closes_at: c.integer().nullable(),
+	},
+});
+
+export type SelectBackupEmail = TableRow<typeof backupEmails>;
+
+/**
  * A notice that an account was deleted, kept until its app confirms it, unique on (`client_id`,
  * `subject_id`). `subject_id` names an account that is gone, so it references nothing.
  */
@@ -406,6 +427,9 @@ export type SelectSignInDay = TableRow<typeof signInDays>;
 
 /** The subject a reset belongs to, so the daily reminder knows where to write. */
 export const resetSubject = belongsTo(twoStepResets, subjects, { foreignKey: "subject_id" });
+
+/** The account a backup address belongs to, so the daily reminder knows where to write. */
+export const backupSubject = belongsTo(backupEmails, subjects, { foreignKey: "subject_id" });
 
 /**
  * An administrator's request to open one app as one person. It waits until `answer_by`, opens

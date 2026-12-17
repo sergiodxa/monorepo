@@ -17,19 +17,16 @@ import type { ParkedSignIn } from "~/app/http/responses/sign-in-page";
 import type { AppContext } from "~/app/initializers/router";
 
 import { getEmailCode, unsetEmailCode } from "~/app/http/middleware/session";
-import { heldAddressPage } from "~/app/http/responses/held-address";
 import { completeProvedSignIn, proveFirstStep } from "~/app/http/responses/held-sign-in";
+import { reservedAddressPage } from "~/app/http/responses/reserved-address";
 import { getParkedSignIn, signInPage } from "~/app/http/responses/sign-in-page";
 import { authorizationError } from "~/app/http/responses/subject-sign-in";
 import { EmailCodeVerifySchema } from "~/app/http/validators/email-code";
 import { emailCodeRefusal } from "~/app/http/view-models/email-code";
-import {
-	HeldAddressError,
-	resolveEmailSubject,
-	verifyEmailCode,
-} from "~/app/services/email-code-sign-in";
+import { resolveEmailSubject, verifyEmailCode } from "~/app/services/email-code-sign-in";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import { guessPreferences } from "~/app/services/regional-preferences";
+import { ReservedAddressError } from "~/app/services/reserved-address";
 import { countRefusal } from "~/app/services/sign-in-count";
 import routes from "~/routes/web";
 
@@ -96,7 +93,9 @@ export default createController(routes.emailCode.verify, {
 				guessPreferences(ctx.request),
 			);
 			if (isFailure(subject)) {
-				if (subject.error instanceof HeldAddressError) return await heldAddressPage(ctx);
+				if (subject.error instanceof ReservedAddressError) {
+					return await reservedAddressPage(ctx, subject.error.as);
+				}
 				ctx.log.warn("auth.email_code.subject_unresolved", { error: subject.error.message });
 				return await authorizationError(ctx, parked.authz, {
 					code: "server_error",

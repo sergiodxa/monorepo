@@ -1,6 +1,6 @@
 /**
- * The account page for the address: the form for a new one, the field for the code sent to it,
- * and the confirmation once the account moved.
+ * Proving an address from the account area, for it to become the account's own or its backup: the
+ * form for it, the field for the code sent to it, and the confirmation.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -19,12 +19,13 @@ import { splitField } from "~/resources/components/split-field";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
 
-export namespace ChangeEmailView {
+export namespace ProveAddressView {
 	/** What the page shows. */
 	export type State =
 		| {
 				kind: "address";
-				current: { label: string; value: string };
+				/** The address there is now, for reference, or `null` when there is none. */
+				current: { label: string; value: string } | null;
 				next: { label: string; hint: string; value: string; error: string | null };
 				submit: string;
 				cancel: string;
@@ -43,27 +44,35 @@ export namespace ChangeEmailView {
 		| { kind: "changed"; title: string; description: string; action: string };
 
 	export interface Props {
+		/** Where the forms post, with `intent` set to `send`, `verify` or `restart`. */
+		action: string;
 		state: State;
 	}
 }
 
 /** The current address, for reference, and the field for the new one. */
 function AddressForm(
-	handle: Handle<{ state: Extract<ChangeEmailView.State, { kind: "address" }> }>,
+	handle: Handle<{
+		action: string;
+		state: Extract<ProveAddressView.State, { kind: "address" }>;
+	}>,
 ) {
 	return () => {
-		let { current, next, submit, cancel } = handle.props.state;
+		let { action, state } = handle.props;
+		let { current, next, submit, cancel } = state;
 
 		return (
 			<SettingsSection save="explicit" aria-labelledby={PAGE_TITLE_ID}>
-				<SettingsSection.Form action={routes.account.email.action.href()} data-rmx-document="">
+				<SettingsSection.Form action={action} data-rmx-document="">
 					<input type="hidden" name="intent" value="send" />
-					<SettingsSection.Row layout="inline-switch">
-						<SettingsSection.Label>{current.label}</SettingsSection.Label>
-						<SettingsSection.Help mix={[raw({ overflowWrap: "anywhere" })]}>
-							{current.value}
-						</SettingsSection.Help>
-					</SettingsSection.Row>
+					{current && (
+						<SettingsSection.Row layout="inline-switch">
+							<SettingsSection.Label>{current.label}</SettingsSection.Label>
+							<SettingsSection.Help mix={[raw({ overflowWrap: "anywhere" })]}>
+								{current.value}
+							</SettingsSection.Help>
+						</SettingsSection.Row>
+					)}
 					<SettingsSection.Row layout="stacked">
 						<TextField
 							name="email"
@@ -98,13 +107,15 @@ function AddressForm(
 }
 
 /** The id of the form that goes back to the address, which a button in the other form sends. */
-const RESTART_FORM_ID = "change-email-restart";
+const RESTART_FORM_ID = "prove-address-restart";
 
 /** The field for the code, saying where it went. */
-function CodeForm(handle: Handle<{ state: Extract<ChangeEmailView.State, { kind: "code" }> }>) {
+function CodeForm(
+	handle: Handle<{ action: string; state: Extract<ProveAddressView.State, { kind: "code" }> }>,
+) {
 	return () => {
-		let { label, hint, digits, error, submit, restart } = handle.props.state;
-		let action = routes.account.email.action.href();
+		let { action, state } = handle.props;
+		let { label, hint, digits, error, submit, restart } = state;
 
 		return (
 			<SettingsSection save="explicit" aria-labelledby={PAGE_TITLE_ID}>
@@ -114,12 +125,12 @@ function CodeForm(handle: Handle<{ state: Extract<ChangeEmailView.State, { kind:
 				<SettingsSection.Form action={action} data-rmx-document="">
 					<input type="hidden" name="intent" value="verify" />
 					<SettingsSection.Row layout="stacked">
-						<SettingsSection.Label id="change-email-code-label">{label}</SettingsSection.Label>
+						<SettingsSection.Label id="prove-address-code-label">{label}</SettingsSection.Label>
 						<SettingsSection.Help mix={[raw({ overflowWrap: "anywhere" })]}>
 							{hint}
 						</SettingsSection.Help>
 						<SettingsSection.Control mix={[mbs(2)]}>
-							<CodeField id="change-email-code" digits={digits} error={error} focusOnLoad />
+							<CodeField id="prove-address-code" digits={digits} error={error} focusOnLoad />
 						</SettingsSection.Control>
 					</SettingsSection.Row>
 					<SettingsSection.Footer>
@@ -135,12 +146,12 @@ function CodeForm(handle: Handle<{ state: Extract<ChangeEmailView.State, { kind:
 }
 
 /** Renders the step the change is in. */
-export default function ChangeEmailView(handle: Handle<ChangeEmailView.Props>) {
+export default function ProveAddressView(handle: Handle<ProveAddressView.Props>) {
 	return () => {
-		let { state } = handle.props;
+		let { action, state } = handle.props;
 
-		if (state.kind === "address") return <AddressForm state={state} />;
-		if (state.kind === "code") return <CodeForm state={state} />;
+		if (state.kind === "address") return <AddressForm action={action} state={state} />;
+		if (state.kind === "code") return <CodeForm action={action} state={state} />;
 
 		return (
 			<Empty color="success" role="status">

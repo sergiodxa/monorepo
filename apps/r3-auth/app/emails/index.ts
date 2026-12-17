@@ -55,6 +55,20 @@ export default emails({
 	/** The warning to the address an account moved away from, with the `url` that brings it back until `undoUntil`. */
 	emailChanged: email({ props: s.object({ url: s.string(), undoUntil: s.number() }) }),
 
+	/** The one-time code that proves the address an account is about to keep as its backup. */
+	backupEmailCode: email({ props: s.object({ code: s.string(), minutes: s.number() }) }),
+
+	/** The notice that the account's backup is now `address`, or that it has none. */
+	backupEmailChanged: email({ props: s.object({ address: s.nullable(s.string()) }) }),
+
+	/** The one-time code that proves a backup address to get back into its account. */
+	recoveryCode: email({ props: s.object({ code: s.string(), minutes: s.number() }) }),
+
+	/** The warning that a recovery can be finished from `opensAt`, with the `url` that stops it. */
+	recoveryRequested: email({
+		props: s.object({ opensAt: s.number(), url: s.string(), reminder: s.boolean() }),
+	}),
+
 	/** The notice that the account will be deleted unless its person signs in at `url` before `until`. */
 	deletionRequested: email({ props: s.object({ until: s.number(), url: s.string() }) }),
 

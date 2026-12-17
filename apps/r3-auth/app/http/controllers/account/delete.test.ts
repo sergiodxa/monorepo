@@ -7,12 +7,7 @@
  */
 
 import { MemoryBilling } from "@sdxc/billing/providers/memory";
-import { publishModels } from "@sdxc/data-model/testing";
-import { createJobContext } from "@sdxc/jobs";
 import { JWT } from "@sdxc/jwt";
-import { Log } from "@sdxc/logger";
-import { Mailer } from "@sdxc/mail";
-import { CurrentMailer } from "@sdxc/mail/middleware/jobs";
 import { isFailure, unwrap } from "@sdxc/result";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -22,6 +17,7 @@ import type { TestApp } from "~/app/test/http";
 import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
+import { runJob } from "~/app/test/jobs";
 import { postForm } from "~/app/test/passkeys";
 import {
 	authorizeUrl,
@@ -92,23 +88,8 @@ async function signInAgain(): Promise<string | null> {
 
 /** Runs the daily erasure against the app's own storage and mailer. */
 async function runErasure(): Promise<void> {
-	let { default: jobs } = await import("~/app/jobs");
 	let { default: handler } = await import("~/app/jobs/accounts/erase");
-	let { default: registry } = await import("~/app/models");
-	let { mail } = await import("~/app/initializers/mail");
-	let sender = await import("~/app/emails/sender");
-	let log = new Log({ kind: "job", sink: () => {} });
-	let ctx = createJobContext(jobs.accounts.erase, { id: "message-1", attempts: 1, log });
-	publishModels(ctx, registry, { db: app.db });
-	let mailer: Mailer = new Mailer({
-		transport: app.mail,
-		from: sender.MAIL_FROM,
-		replyTo: sender.MAIL_REPLY_TO,
-		mail,
-		queue: async (delivery) => void (await mailer.deliver(delivery)),
-	});
-	ctx.set(CurrentMailer, mailer, { property: "email" });
-	await log.run(() => handler(ctx));
+	await runJob(app, handler);
 }
 
 /** Delivers the one notice waiting, as the job does. */

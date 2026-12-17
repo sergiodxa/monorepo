@@ -30,6 +30,7 @@ import { queueAvatarImport } from "~/app/services/avatar-import";
 import Customer from "~/app/services/customer";
 import { USERNAME_FALLBACK } from "~/app/services/email-code-sign-in";
 import { guessPreferences } from "~/app/services/regional-preferences";
+import { findReservation, ReservedAddressError } from "~/app/services/reserved-address";
 import { toUsername } from "~/app/services/username";
 import { providerName } from "~/config/providers";
 import routes from "~/routes/web";
@@ -77,9 +78,6 @@ export interface GitHubIdentity {
 	 */
 	emailVerified: boolean;
 }
-
-/** The {@link ProviderLoginError} code for an address an account left days ago and can still get back. */
-export const ADDRESS_HELD = "address_held";
 
 /**
  * Why a GitHub sign-in could not be completed, in the shape an authorization error
@@ -316,7 +314,7 @@ async function connectSubject(
 	ctx: AppContext,
 	subject: Subject,
 	identity: ProviderIdentity,
-): Promise<Result<ResolvedSubject, ProviderLoginError>> {
+): Promise<Result<ResolvedSubject, ProviderLoginError | ReservedAddressError>> {
 	ctx.log.set({ subject: { id: subject.id } });
 
 	if (await ctx.models.authenticators.findBySubject(subject.id)) {
@@ -346,12 +344,13 @@ async function createSubject(
 	ctx: AppContext,
 	identity: ProviderIdentity,
 	address: string,
-): Promise<Result<ResolvedSubject, ProviderLoginError>> {
+): Promise<Result<ResolvedSubject, ProviderLoginError | ReservedAddressError>> {
 	let { models, billing, log } = ctx;
 
-	if (await models.emailChanges.findHolding(address, Date.now())) {
-		log.note("auth.provider.address_held");
-		return failure(new ProviderLoginError(ADDRESS_HELD, "The address was changed recently"));
+	let reservation = await findReservation(models, address, Date.now());
+	if (reservation) {
+		log.note("auth.provider.address_reserved", { as: reservation.as });
+		return failure(new ReservedAddressError(reservation.as));
 	}
 
 	let wanted = toUsername(identity.accountName);
@@ -400,7 +399,7 @@ async function createSubject(
 export async function resolveGitHubSubject(
 	ctx: AppContext,
 	identity: GitHubIdentity,
-): Promise<Result<GitHubOutcome, ProviderLoginError>> {
+): Promise<Result<GitHubOutcome, ProviderLoginError | ReservedAddressError>> {
 	let { models, log } = ctx;
 	let { profile, emailVerified } = identity;
 	let email = profile.email;
@@ -445,7 +444,7 @@ export async function resolveGitHubSubject(
 export async function resolveConfirmedIdentity(
 	ctx: AppContext,
 	{ address, ...identity }: ProviderIdentity & { address: string },
-): Promise<Result<ResolvedSubject, ProviderLoginError>> {
+): Promise<Result<ResolvedSubject, ProviderLoginError | ReservedAddressError>> {
 	let { models } = ctx;
 	let connection = await models.connections.findByIdentity(identity.provider, identity.externalId);
 	if (connection) return success({ id: connection.subject_id, unnamed: false });

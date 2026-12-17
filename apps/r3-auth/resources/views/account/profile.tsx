@@ -8,7 +8,14 @@
 
 import type { Handle } from "remix/component";
 
-import { ClockIcon, IdCardIcon, LanguagesIcon, MailIcon, MailWarningIcon } from "@sdxc/icons";
+import {
+	ClockIcon,
+	IdCardIcon,
+	LifeBuoyIcon,
+	LanguagesIcon,
+	MailIcon,
+	MailWarningIcon,
+} from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
 import { hstack } from "@sdxc/u/layout";
 import { text } from "@sdxc/u/typography";
@@ -37,6 +44,8 @@ namespace ProfileView {
 		/** The subject's handle, rendered with a leading `@`. */
 		username: string;
 		email: string;
+		/** The address that gets them back in, and whether someone is using it to do so. */
+		backupEmail: { address: string | null; recovering: boolean };
 		/** Where the subject's picture is. */
 		avatar: string;
 		/** Shown instead whenever a picture hosted elsewhere is unreachable. */
@@ -52,6 +61,16 @@ namespace ProfileView {
 			email: string;
 			/** The link to the page that changes the address, and its name away from its row. */
 			changeEmail: { label: string; name: string };
+			/** The row for the backup address; each button has a name that reads away from its row. */
+			backupEmail: {
+				label: string;
+				none: string;
+				recovering: string;
+				add: string;
+				addName: string;
+				manage: string;
+				manageName: string;
+			};
 			locale: string;
 			timezone: string;
 			notSet: string;
@@ -67,7 +86,7 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 	return () => {
 		let { displayName, username, email, avatar, letter, adminBadge, labels, emailVerification } =
 			handle.props;
-		let { id, locale, timezone } = handle.props;
+		let { id, locale, timezone, backupEmail } = handle.props;
 
 		return (
 			<>
@@ -148,6 +167,43 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 									aria-label={labels.changeEmail.name}
 								>
 									{labels.changeEmail.label}
+								</LinkButton>
+							</SettingsSection.Control>
+						</SettingsSection.Row>
+
+						<SettingsSection.Row layout="action">
+							<SettingsSection.Media>
+								<Logo size="lg">
+									<Logo.Fallback>
+										<LifeBuoyIcon size={20} aria-hidden="true" />
+									</Logo.Fallback>
+								</Logo>
+							</SettingsSection.Media>
+							<SettingsSection.Label>{labels.backupEmail.label}</SettingsSection.Label>
+							<SettingsSection.Help mix={[raw({ overflowWrap: "anywhere" })]}>
+								{backupEmail.address ?? labels.backupEmail.none}
+							</SettingsSection.Help>
+							<SettingsSection.Control
+								mix={[
+									hstack({ gap: 3, align: "center" }),
+									raw({ [NARROW_CARD]: { inlineSize: "100%", justifyContent: "space-between" } }),
+								]}
+							>
+								{backupEmail.recovering && (
+									<Badge color="warning" variant="secondary">
+										{labels.backupEmail.recovering}
+									</Badge>
+								)}
+								<LinkButton
+									href={routes.account.backupEmail.index.href()}
+									color="neutral"
+									variant="surface"
+									size="sm"
+									aria-label={
+										backupEmail.address ? labels.backupEmail.manageName : labels.backupEmail.addName
+									}
+								>
+									{backupEmail.address ? labels.backupEmail.manage : labels.backupEmail.add}
 								</LinkButton>
 							</SettingsSection.Control>
 						</SettingsSection.Row>
