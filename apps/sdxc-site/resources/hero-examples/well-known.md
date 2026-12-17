@@ -5,7 +5,7 @@ import { createRouter } from "remix/router";
 
 const RESOURCE = define({
 	resource: new URL("https://api.example.com"),
-	authorizationServers: [new URL("https://auth.example.com")],
+	authorizationServers: ["https://auth.example.com"],
 	scopesSupported: ["read", "write"],
 });
 
