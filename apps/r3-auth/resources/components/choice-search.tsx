@@ -25,6 +25,8 @@ type ChoiceSearchProps = {
 	/** The ids of the help and error text under the field, separated by spaces. */
 	describedBy: string;
 	invalid: boolean;
+	/** What the field says while there is no choice. */
+	placeholder: string;
 	/** What the field says when nothing in the list matches. */
 	empty: string;
 };
@@ -38,7 +40,8 @@ interface Entry {
 }
 
 function readEntries(list: HTMLSelectElement): Entry[] {
-	return Array.from(list.options, (option) => ({
+	let choices = Array.from(list.options).filter((option) => !option.disabled);
+	return choices.map((option) => ({
 		value: option.value,
 		name: option.dataset.name ?? option.text,
 		detail: option.dataset.detail,
@@ -74,7 +77,7 @@ export const ChoiceSearch = clientEntry(
 		/** Empties the field, so opening it shows the whole list with the choice as a hint. */
 		function startSearch(event: Event) {
 			if (!(event.target instanceof HTMLInputElement)) return;
-			event.target.placeholder = chosenName();
+			event.target.placeholder = chosenName() || handle.props.placeholder;
 			event.target.value = "";
 			event.target.dispatchEvent(new Event("input", { bubbles: true }));
 		}
@@ -86,7 +89,7 @@ export const ChoiceSearch = clientEntry(
 
 		return () => {
 			if (!list) return null;
-			let { labelId, describedBy, invalid, empty } = handle.props;
+			let { labelId, describedBy, invalid, placeholder, empty } = handle.props;
 
 			return (
 				<div
@@ -107,6 +110,7 @@ export const ChoiceSearch = clientEntry(
 						aria-labelledby={labelId}
 						aria-describedby={describedBy}
 						aria-invalid={invalid || undefined}
+						placeholder={placeholder}
 						defaultValue={chosenName()}
 					>
 						<Autocomplete.Empty>{empty}</Autocomplete.Empty>

@@ -25,7 +25,7 @@ beforeEach(() => {
 				label="Language"
 				description="Apps can use it for you."
 				value="es-AR"
-				none="Let each app decide"
+				placeholder="Choose one"
 				empty="Nothing matches"
 				options={localeChoices("en")}
 				error={null}
@@ -85,14 +85,5 @@ describe("ChoiceField", () => {
 
 		expect(field.value).toBe("🇦🇷 Español (Argentina)");
 		expect(posted()).toEqual(["es-AR"]);
-	});
-
-	test("can be cleared by choosing to let each app decide", async () => {
-		let field = await search();
-		await userEvent.click(field);
-		await userEvent.fill(field, "let each");
-		await userEvent.keyboard("{ArrowDown}{Enter}");
-
-		expect(posted()).toEqual([""]);
 	});
 });

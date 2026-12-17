@@ -828,7 +828,7 @@ export default {
 			email: "Email",
 			locale: "Language",
 			timezone: "Time zone",
-			notSet: "Each app decides",
+			notSet: "Not set",
 			/** Badge beside an admin's own name. */
 			admin: "Admin",
 			actions: {
@@ -880,8 +880,8 @@ export default {
 					label: "Time zone",
 					description: "Apps show dates and times in it, even while you travel.",
 				},
-				/** The entry that makes no choice. */
-				none: "Let each app decide",
+				/** Shown in either list while there is no choice. */
+				choose: "Choose one",
 				/** Said when a search of either list finds nothing. */
 				noMatch: "Nothing matches",
 				submit: "Save changes",

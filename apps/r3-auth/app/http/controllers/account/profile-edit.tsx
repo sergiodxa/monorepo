@@ -29,7 +29,11 @@ import { pictureField, refusedPicture, unsavedPicture } from "~/app/http/view-mo
 import { typedValue } from "~/app/http/view-models/typed-value";
 import { readPictureChange, savePictureChange } from "~/app/services/profile-picture";
 import { spendRateLimit } from "~/app/services/rate-limit";
-import { localeChoices, timeZoneGroups } from "~/app/services/regional-preferences";
+import {
+	guessPreferences,
+	localeChoices,
+	timeZoneGroups,
+} from "~/app/services/regional-preferences";
 import AccountLayout from "~/resources/layouts/account";
 import ProfileEditView from "~/resources/views/account/profile-edit";
 import routes from "~/routes/web";
@@ -38,17 +42,22 @@ import routes from "~/routes/web";
 interface ProfileValues {
 	displayName: string;
 	username: string;
-	/** Blank when there is no choice. */
+	/** Blank when there is neither a choice nor a guess. */
 	locale: string;
 	timezone: string;
 }
 
-function storedValues(subject: SelectSubject): ProfileValues {
+/**
+ * What the form starts with. A language or time zone nobody chose is suggested from the request,
+ * and stored only when the person saves the form.
+ */
+function storedValues(subject: SelectSubject, request: Request): ProfileValues {
+	let guess = guessPreferences(request);
 	return {
 		displayName: subject.display_name,
 		username: subject.username,
-		locale: subject.locale ?? "",
-		timezone: subject.timezone ?? "",
+		locale: subject.locale ?? guess.locale ?? "",
+		timezone: subject.timezone ?? guess.timezone ?? "",
 	};
 }
 
@@ -130,7 +139,7 @@ async function editPage(
 					locale: {
 						label: ctx.intl.t("profile.edit.form.locale.label"),
 						description: ctx.intl.t("profile.edit.form.locale.description"),
-						none: ctx.intl.t("profile.edit.form.none"),
+						placeholder: ctx.intl.t("profile.edit.form.choose"),
 						empty: ctx.intl.t("profile.edit.form.noMatch"),
 						options: localeChoices(ctx.locale),
 						value: values.locale,
@@ -139,7 +148,7 @@ async function editPage(
 					timezone: {
 						label: ctx.intl.t("profile.edit.form.timezone.label"),
 						description: ctx.intl.t("profile.edit.form.timezone.description"),
-						none: ctx.intl.t("profile.edit.form.none"),
+						placeholder: ctx.intl.t("profile.edit.form.choose"),
 						empty: ctx.intl.t("profile.edit.form.noMatch"),
 						options: timeZoneGroups(ctx.locale, Date.now()),
 						value: values.timezone,
@@ -168,7 +177,7 @@ export default createController(routes.account.profileEdit, {
 		/** GET /account/profile/edit — the form, pre-filled from the stored row. */
 		index() {
 			let ctx = getContext();
-			return editPage(ctx, storedValues(ctx.subject));
+			return editPage(ctx, storedValues(ctx.subject, ctx.request));
 		},
 
 		/**
@@ -179,7 +188,7 @@ export default createController(routes.account.profileEdit, {
 		action: async (ctx) => {
 			let subject = ctx.subject;
 
-			let stored = storedValues(subject);
+			let stored = storedValues(subject, ctx.request);
 			let typed = {
 				displayName: typedValue(ctx.formData, "displayName", subject.display_name),
 				username: typedValue(ctx.formData, "username", subject.username),
@@ -217,8 +226,8 @@ export default createController(routes.account.profileEdit, {
 					await ctx.models.subjects.update(subject.id, {
 						display_name: result.data.displayName,
 						username: result.data.username,
-						locale: (result.data.locale ?? subject.locale) || null,
-						timezone: (result.data.timezone ?? subject.timezone) || null,
+						locale: result.data.locale ?? subject.locale,
+						timezone: result.data.timezone ?? subject.timezone,
 					}),
 				);
 			} catch (error) {

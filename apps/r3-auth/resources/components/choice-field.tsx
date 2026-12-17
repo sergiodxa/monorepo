@@ -26,10 +26,10 @@ export namespace ChoiceField {
 		name: string;
 		label: string;
 		description: string;
-		/** The chosen value, or blank for none. */
+		/** The chosen value, or blank while there is none. */
 		value: string;
-		/** What the entry for no choice says. */
-		none: string;
+		/** What the field says while there is no choice; nobody can go back to it. */
+		placeholder: string;
 		/** What a search that finds nothing says. */
 		empty: string;
 		/** The list, as entries on their own or under headings. */
@@ -74,7 +74,7 @@ function ChoiceOption(handle: Handle<{ choice: Choice; chosen: string }>) {
 /** Renders the caption, the list and what is wrong with the last choice. */
 export function ChoiceField(handle: Handle<ChoiceField.Props>) {
 	return () => {
-		let { name, label, description, value, none, empty, options, error } = handle.props;
+		let { name, label, description, value, placeholder, empty, options, error } = handle.props;
 		let id = `${name}-choice`;
 		let describedBy = error ? `${id}-help ${id}-error` : `${id}-help`;
 
@@ -107,9 +107,11 @@ export function ChoiceField(handle: Handle<ChoiceField.Props>) {
 						<Select.Trigger>
 							<Select.Value mix={[hstack({ gap: 2, align: "center" })]} />
 						</Select.Trigger>
-						<Select.Option value="" selected={value === ""}>
-							{none}
-						</Select.Option>
+						{value === "" && (
+							<Select.Option value="" selected disabled hidden>
+								{placeholder}
+							</Select.Option>
+						)}
 						{options.map((option) =>
 							"choices" in option ? (
 								<Select.Group key={option.label} label={option.label}>
@@ -127,6 +129,7 @@ export function ChoiceField(handle: Handle<ChoiceField.Props>) {
 						labelId={`${id}-label`}
 						describedBy={describedBy}
 						invalid={error !== null}
+						placeholder={placeholder}
 						empty={empty}
 					/>
 				</div>

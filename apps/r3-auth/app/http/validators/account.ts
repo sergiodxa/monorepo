@@ -24,17 +24,13 @@ export function avatarUrl() {
 
 /**
  * The profile form: two required names, and a language and time zone picked from their lists. A
- * blank choice clears it, and a field left out of the form keeps what is stored.
+ * field left out of the form keeps what is stored.
  */
 export const UpdateProfileSchema = s.object({
 	displayName: s.string().pipe(checks.minLength(1)),
 	username: s.string().pipe(checks.minLength(1)),
-	locale: s.optional(
-		s.string().refine((value) => value === "" || isLocale(value), "Unknown locale"),
-	),
-	timezone: s.optional(
-		s.string().refine((value) => value === "" || isTimeZone(value), "Unknown time zone"),
-	),
+	locale: s.optional(s.string().refine((value) => isLocale(value), "Unknown locale")),
+	timezone: s.optional(s.string().refine((value) => isTimeZone(value), "Unknown time zone")),
 });
 
 /** A validated profile update. */

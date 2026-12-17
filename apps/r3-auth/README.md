@@ -142,8 +142,7 @@ written inside the shared card in `app/emails/layout.tsx`.
   the first letter of their name if they gave one, so every account has
   a `picture` claim. That address ends in `?v=` and the upload time, which a browser keeps for good;
   without it, or with an old one, the current picture is kept for five minutes. The `avatars.import` job copies a new GitHub account's picture here.
-- **Language and time zone**: chosen from fixed lists on the profile, or left for each app to
-  decide. A new account starts with the language its browser asks for and the time zone of its
+- **Language and time zone**: chosen from fixed lists on the profile. A new account starts with the language its browser asks for and the time zone of its
   device. Both stay as they are while the person travels, and reach apps as the standard `locale`
   and `zoneinfo` claims, so an app that notices a difference can offer to change them.
 - **App logos**: uploaded on the client forms in the same formats, up to 5 MB, and kept whole with

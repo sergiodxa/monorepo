@@ -258,15 +258,24 @@ describe("the language and time zone", () => {
 		expect(html).toContain("Asia/Kolkata");
 	});
 
-	test("are cleared by a blank choice and kept by a form without them", async () => {
+	test("are kept by a form without them", async () => {
 		await submitEdit({ ...names, locale: "es", timezone: "UTC" });
 		await submitEdit(names);
+
 		let kept = await app.models.subjects.find(fixtures.subjectId);
 		expect(kept).toMatchObject({ locale: "es", timezone: "UTC" });
+	});
 
-		await submitEdit({ ...names, locale: "", timezone: "" });
-		let cleared = await app.models.subjects.find(fixtures.subjectId);
-		expect(cleared).toMatchObject({ locale: null, timezone: null });
+	test("are suggested from the browser, and stored only by saving", async () => {
+		let response = await app.fetch(
+			new Request(`${ORIGIN}${routes.account.profileEdit.index.href()}`, {
+				headers: { "Accept-Language": "pt-BR" },
+			}),
+		);
+
+		expect(await response.text()).toMatch(/<option value="pt-BR"[^>]* selected/);
+		let subject = await app.models.subjects.find(fixtures.subjectId);
+		expect(subject?.locale).toBeNull();
 	});
 
 	test("are refused when they are not on the lists", async () => {
@@ -276,5 +285,6 @@ describe("the language and time zone", () => {
 		expect(response.status).toBe(400);
 		expect(html).toContain("Choose a language from the list.");
 		expect(html).toContain("Choose a time zone from the list.");
+		expect((await submitEdit({ ...names, locale: "" })).status).toBe(400);
 	});
 });
