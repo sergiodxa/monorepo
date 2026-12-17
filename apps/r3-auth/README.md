@@ -64,7 +64,7 @@ this app only.
 | Rate limiter | `REVOKE_RATE_LIMITER`     | `/oauth/revoke`, 50 requests / 60s                                         |
 | Rate limiter | `AUTHORIZE_RATE_LIMITER`  | `GET /authorize`, 30 requests / 60s                                        |
 | Rate limiter | `USERNAME_RATE_LIMITER`   | `/usernames/availability`, 60 requests / 60s                               |
-| Rate limiter | `LOGIN_RATE_LIMITER`      | `POST /authorize/*` and `/auth/*`, 10 requests / 60s                       |
+| Rate limiter | `LOGIN_RATE_LIMITER`      | `POST /authorize/*`, `/auth/*` and `/account/password`, 10 requests / 60s  |
 
 Observability is enabled. `nodejs_compat` is on, because the JWT and billing dependencies
 reach for Node built-ins.
@@ -146,6 +146,15 @@ written inside the shared card in `app/emails/layout.tsx`.
   already taken here. After a GitHub sign-in, a password takes a code from the inbox first. Every
   step can be passed over. The password form can suggest random words,
   generated in the browser, and after three refused passwords it offers emailed codes instead.
+- **Changing the password** from the account takes the current one and the same checks as a first
+  one, signs the person out everywhere else and mails a notice. Someone without a password gets a
+  button that mails the link to create it. Password managers reach the page through
+  `/.well-known/change-password`.
+- **Passkeys stay in step with password managers.** `/.well-known/passkey-endpoints` says where
+  passkeys are added and managed. In browsers with the
+  [WebAuthn signal methods](https://www.w3.org/TR/webauthn-3/#sctn-signal-methods), the passkeys
+  page lists the ones that still work, so a removed one stops being offered, the profile gives the
+  current name, and a sign-in with a passkey this server does not hold says to forget it.
 - **Profile pictures**: uploaded at onboarding or on the profile as PNG, JPEG or WebP, up to 1 MB
   and 6 megapixels, and stored again as a square WebP of at most 512 pixels, which drops location
   data. The browser shrinks larger photos before sending them, and takes one with the device's
@@ -211,8 +220,8 @@ written inside the shared card in `app/emails/layout.tsx`.
   sends nothing: nobody authenticated on that path.
 - **Rate limiting** on every token, authorization and login endpoint (see below).
 - **Server-rendered HTML.** First-party JavaScript is a few islands: passkeys, copy buttons, the
-  address lists of a client, the strength of a new password, whether a username is free, and the
-  preview of a new picture or logo.
+  address lists of a client, the strength of a new password, whether a username is free, the
+  preview of a new picture or logo, and what the browser is told about passkeys.
   Dialogs are native `<dialog>` elements driven by command invokers.
 - **Localized copy** through `@sdxc/i18n`; English is the only catalog today
   (`resources/locales/en.ts`), written as MessageFormat 2 messages.
@@ -244,6 +253,8 @@ discovery.
 | `/.well-known/openid-configuration`       | GET     | OIDC discovery document                                                                       |
 | `/.well-known/oauth-authorization-server` | GET     | The same document, per RFC 8414                                                               |
 | `/.well-known/jwks.json`                  | GET     | Public JSON Web Key Set                                                                       |
+| `/.well-known/change-password`            | GET     | Redirects to `/account/password`                                                              |
+| `/.well-known/passkey-endpoints`          | GET     | Where a password manager sends someone to add or manage passkeys                              |
 
 ### Authentication
 
@@ -304,6 +315,8 @@ discovery.
 | `/account/connections`         | POST    | `intent=connect` goes to the provider, `disconnect` removes one                   |
 | `/account/connections/finish`  | GET     | Where the provider's answer about connecting lands, through its callback          |
 | `/account/billing`             | GET     | Opens the Polar page with the subject's cards, invoices and plans                 |
+| `/account/password`            | GET     | The form that changes the password, or a button that mails the link to create one |
+| `/account/password`            | POST    | Checks the current password, stores the new one and ends every other session      |
 | `/account/passkeys`            | GET     | The subject's passkeys, with a fresh enrolment challenge                          |
 | `/account/passkeys`            | POST    | `intent=enrol`, `rename` or `remove` — one of their passkeys                      |
 | `/account/two-step`            | GET     | Whether two-step sign-in is on, and any waiting reset                             |
@@ -395,6 +408,9 @@ through `@sdxc/rate-limit`. Limits are per Cloudflare location (edge-local).
 | `GET /authorize`                                                                   | 30 req/min  | IP                                          |
 | `POST /authorize/*`, `POST /auth/*`, `POST /account/two-step*`, `POST /two-step/*` | 10 req/min  | IP                                          |
 | `GET /usernames/availability`                                                      | 60 req/min  | subject id                                  |
+
+`POST /account/password` spends the 10 req/min per IP too, and each guess at the current password
+also spends the 10 req/min per account that the sign-in page's password form does.
 
 A picture sent to `/authorize/onboarding` or `/account/profile/edit` spends the same 10 req/min
 per IP; those forms without one spend nothing.

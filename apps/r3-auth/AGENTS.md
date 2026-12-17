@@ -126,8 +126,8 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   error envelopes.
 - MUST keep the app server-rendered: native `<dialog>` with command invokers for
   confirmations, `<details>` for disclosure, links styled with `aria-current` for
-  navigation. A client island needs a reason the platform cannot cover (passkeys, the camera,
-  shrinking a photo, copying), and the form around it MUST work without it. Islands live in `resources/components/`, the only
+  navigation. A client island needs a reason the platform cannot cover (passkeys and telling the
+  browser about them, the camera, shrinking a photo, copying), and the form around it MUST work without it. Islands live in `resources/components/`, the only
   directory `bootstrap/browser.ts` bundles: a layout or view in that glob ships the
   document's stylesheet a second time.
 - MUST link built assets through `app/initializers/assets.ts`, which reads the manifest
@@ -210,6 +210,18 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
 - MUST answer introspection only about a token issued to the calling client or naming it in
   `aud`; any other token reads `{ active: false }`, the same as one never issued.
 
+### Password managers
+
+- MUST keep `/.well-known/change-password` and `/.well-known/passkey-endpoints` where their
+  specifications put them, and MUST answer 404 to any `/.well-known/*` address nobody serves: a
+  password manager checks for that before it trusts the first one.
+- MUST put `returnHere` before `requireSubject` on a page a password manager sends people to, so
+  they land on it after signing in.
+- MUST tell the browser about passkeys through `resources/components/passkey-signal.tsx`, with a
+  message from `app/http/view-models/passkey-signal.ts`. The accepted list MUST hold every passkey
+  that still signs the person in, since a browser hides any it leaves out
+  ([ADR-019](../../docs/adr/r3-auth/ADR-019-tell-password-managers-what-changed.md)).
+
 ### Cross-origin protection
 
 - MUST keep the `cop()` bypass list in `app/initializers/router.tsx` (`/oauth/{path...}`,
@@ -224,7 +236,8 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   `error_description`) and the right status, and MUST redirect authorization errors back to
   the validated `redirect_uri` with `error`, `error_description`, `state` and `iss`.
 - MUST keep refusals indistinguishable where distinguishing them helps an attacker (missing
-  vs. malformed vs. expired token, wrong password vs. unknown address).
+  vs. malformed vs. expired token, wrong password vs. unknown address). A passkey this server does
+  not hold shows the same sentence as any other refusal, and is named only to the browser.
 - MUST use `@sdxc/logger` (`ctx.log` in HTTP handlers and in job handlers alike,
   `currentLog()` anywhere else), never `console.log`, and MUST record dotted event names,
   scalar fields and ids only — never token, code, secret or password material.

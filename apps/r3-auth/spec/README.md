@@ -200,7 +200,7 @@ Two success paths remain out of reach, both for the same root cause:
 | `commands/login.spec`        | `login(email, password)` — register-or-sign-in through the real form         |
 | `commands/seed.spec`         | `seed_admin`, `seed_code_client`, `seed_refresh_session` — the SQL seeds     |
 | `commands/sign-in-page.spec` | `assert_on_sign_in_page` — the shared sign-in-page assertion                 |
-| `account-signed-in.spec`     | signed-in `/account/*`: landing, profile view/edit, sessions, grants, logout |
+| `account-signed-in.spec`     | signed-in `/account/*`: landing, profile, sessions, grants, password, logout |
 | `admin-signed-in.spec`       | admin `/admin/*`: dashboard, subject list, create a client                   |
 | `authorize-code.spec`        | signed-in `/authorize` → redirect carrying a `code`                          |
 | `id-token.spec`              | `refresh_token` grant → `jwt.verify`/`jwt.decode` the signed `id_token`      |
@@ -210,7 +210,7 @@ Two success paths remain out of reach, both for the same root cause:
 | `userinfo.spec`              | `GET /userinfo` — bearer challenge for a missing and a forged token          |
 | `authorize.spec`             | `form /authorize` (anonymous observables)                                    |
 | `verify-email.spec`          | `form /verify-email`                                                         |
-| `password.spec`              | `form /password/forgot` + `form /password/reset`                             |
+| `password.spec`              | `form /password/{forgot,reset}`, the change-password address                 |
 | `auth-providers.spec`        | `POST /auth/:provider`, both callbacks                                       |
 | `oauth.spec`                 | `POST /oauth/{token,revoke,introspect}` — credentialed success and failure   |
 | `oidc.spec`                  | `form /oidc/logout`                                                          |
