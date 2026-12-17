@@ -1,5 +1,5 @@
 /**
- * Router-level tests of the three discovery documents. They assert the shape relying
+ * Router-level tests of the discovery documents. They assert the shape relying
  * parties read: the frozen scheme-less issuer, the endpoint URLs, the advertised
  * capabilities, that both metadata paths serve one identical document, and that the
  * published JWKS carries public key material only — the private scalar would let anybody
@@ -137,5 +137,16 @@ describe("GET /.well-known/jwks.json", () => {
 			expect(key.crv).toBe("P-256");
 			expect(key.d).toBeUndefined();
 		}
+	});
+});
+
+describe("GET /.well-known/passkey-endpoints", () => {
+	test("sends a password manager to the passkeys page, on the host it asked", async () => {
+		let { response, body } = await fetchJson<unknown>(routes.wellKnown.passkeyEndpoints.href());
+		let page = `${ORIGIN}${routes.account.passkeys.index.href()}`;
+
+		expect(response.status).toBe(200);
+		expect(response.headers.get("content-type")).toContain("application/json");
+		expect(body).toEqual({ enroll: page, manage: page });
 	});
 });

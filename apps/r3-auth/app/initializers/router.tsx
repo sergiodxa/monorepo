@@ -342,6 +342,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/well-known/change-password")),
 	);
 	router.map(
+		routes.wellKnown.passkeyEndpoints,
+		lazy(() => import("~/app/http/controllers/well-known/passkey-endpoints")),
+	);
+	router.map(
 		routes.admin.dashboard,
 		lazy(() => import("~/app/http/controllers/admin/dashboard")),
 	);

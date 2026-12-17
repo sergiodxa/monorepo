@@ -22,6 +22,7 @@ import emails from "~/app/emails";
 import subjectAccess from "~/app/http/middleware/access";
 import { requireSecondStepWhenOn } from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
+import { returnHere } from "~/app/http/middleware/return-here";
 import { PasskeysIntentSchema } from "~/app/http/validators/account";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
 import { typedValue } from "~/app/http/view-models/typed-value";
@@ -156,7 +157,7 @@ function backToList(): Response {
 }
 
 export default createController(routes.account.passkeys, {
-	middleware: [requireSubject, subjectAccess, requireSecondStepWhenOn],
+	middleware: [returnHere, requireSubject, subjectAccess, requireSecondStepWhenOn],
 	actions: {
 		/** GET /account/passkeys — lists the subject's passkeys and offers to add one. */
 		index: async (ctx) => {

@@ -148,6 +148,8 @@ export default route({
 		jwks: get("/.well-known/jwks.json"),
 		/** Where a password manager sends a person to change the password it holds. */
 		changePassword: get("/.well-known/change-password"),
+		/** Tells a password manager where passkeys are added and looked after. */
+		passkeyEndpoints: get("/.well-known/passkey-endpoints"),
 	},
 
 	account: {

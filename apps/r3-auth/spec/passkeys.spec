@@ -14,6 +14,19 @@ test "GET /account/passkeys redirects an anonymous visitor to sign-in" {
 	}
 }
 
+# GET /.well-known/passkey-endpoints — where a password manager sends a person to add a
+# passkey or look after the ones they have, on the host it asked.
+test "GET /.well-known/passkey-endpoints names the passkeys page" {
+	when {
+		let result = http.get "http://localhost:3002/.well-known/passkey-endpoints"
+	}
+	then {
+		expect result.status 200
+		expect result.json.enroll "http://localhost:3002/account/passkeys"
+		expect result.json.manage "http://localhost:3002/account/passkeys"
+	}
+}
+
 # POST /account/passkeys — the guard answers before any intent is read; following the
 # 303 ends on the sign-in page.
 test "POST /account/passkeys is refused for an anonymous visitor" {
