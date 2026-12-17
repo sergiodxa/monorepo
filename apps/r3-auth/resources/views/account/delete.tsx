@@ -90,7 +90,7 @@ export default function DeleteAccountView(handle: Handle<DeleteAccountView.Props
 		return (
 			<>
 				{blocker && (
-					<PageNotice color="warning">
+					<PageNotice color="warning" titled>
 						<Alert.Icon>
 							<CircleAlertIcon />
 						</Alert.Icon>
