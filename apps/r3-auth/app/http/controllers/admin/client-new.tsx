@@ -22,7 +22,7 @@ import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { CreateClientSchema } from "~/app/http/validators/admin";
 import { toChrome, toRevealChrome } from "~/app/http/view-models/admin";
-import { clientFormLabels } from "~/app/http/view-models/client-form";
+import { clientFormLabels, secretRevealLabels } from "~/app/http/view-models/client-form";
 import { explainIssues } from "~/app/http/view-models/form-issues";
 import { submittedList, submittedText } from "~/app/http/view-models/submitted";
 import ClientNewView from "~/resources/views/admin/client-new";
@@ -44,7 +44,10 @@ function chrome(ctx: AppContext) {
 
 /** Every string the create page renders, resolved once per request. */
 function labels(ctx: AppContext) {
-	return clientFormLabels(ctx, ctx.intl.t("admin.clients.create.success"));
+	return {
+		...clientFormLabels(ctx),
+		reveal: secretRevealLabels(ctx, ctx.intl.t("admin.clients.create.success")),
+	};
 }
 
 /** Fields a refused registration gives back as typed. */

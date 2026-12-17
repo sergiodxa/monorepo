@@ -9,6 +9,7 @@
  */
 
 import { ok } from "@sdxc/http/response/json";
+import { unwrap } from "@sdxc/result";
 import { getContext } from "remix/middleware/async-context";
 import { get, route } from "remix/routes";
 import { beforeEach, describe, expect, test } from "vitest";
@@ -19,6 +20,7 @@ import type { Fixtures } from "~/app/test/seed";
 import { isAccessTokenExpiringSoon } from "~/app/services/access-token-claims";
 import { createTestApp } from "~/app/test/http";
 import { openSelfSession, ORIGIN, seed, signIn } from "~/app/test/seed";
+import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
 import routes from "~/routes/web";
 
 /**
@@ -131,6 +133,18 @@ describe("requireSubject", () => {
 
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({ id: fixtures.subjectId, role: "user" });
+	});
+
+	test("refreshes with this client's newest secret, whichever it registered with", async () => {
+		let refreshToken = await openSelfSession(app, fixtures);
+		await app.signIn(expiredAccessToken(fixtures.subjectId), refreshToken);
+		unwrap(await app.models.clientSecrets.issue(AUTH_SERVER_CLIENT_ID, "Second"));
+		let first = (await app.models.clientSecrets.listByClient(AUTH_SERVER_CLIENT_ID)).at(-1)!;
+		await app.models.clientSecrets.revoke(AUTH_SERVER_CLIENT_ID, first.id);
+
+		let response = await app.fetch(new Request(`${ORIGIN}${guarded.subject.href()}`));
+
+		expect(response.status).toBe(200);
 	});
 
 	test("the refresh writes a usable access token back, so the next request needs no other", async () => {

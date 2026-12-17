@@ -1,7 +1,7 @@
 /**
  * Router-level tests for the four client-administration pages: the paginated listing,
- * registration with its one-time secret reveal, the detail page with the secret kept
- * hidden, the editor including both logout channels, and both delete intents. The
+ * registration with its one-time secret reveal, the detail page and its secrets, the editor
+ * including both logout channels, and both delete intents. The
  * session-required columns hold the text "true" or "false", which the logout fan-out
  * compares against exactly, so the editor tests assert on those strings.
  *
@@ -331,7 +331,6 @@ describe("GET /admin/clients/:clientId", () => {
 		expect(html).toContain(fixtures.clientId);
 		expect(html).toContain("https://client.example.com/callback");
 		expect(html).toContain("Authorized users");
-		expect(html).toContain("Only shown when it is generated");
 		expect(html).not.toContain(fixtures.clientSecret);
 	});
 
@@ -365,6 +364,152 @@ describe("POST /admin/clients/:clientId", () => {
 
 		expect(response.status).toBe(400);
 		expect(await app.models.clients.find(fixtures.clientId)).not.toBeNull();
+	});
+});
+
+describe("the secrets on /admin/clients/:clientId", () => {
+	let detail: string;
+
+	beforeEach(() => {
+		detail = routes.admin.client.action.href({ clientId: fixtures.clientId });
+	});
+
+	/** The seeded client's secrets, newest first. */
+	async function secrets() {
+		return await app.models.clientSecrets.listByClient(fixtures.clientId);
+	}
+
+	/** Whether a secret still gets the client a token. */
+	async function authenticates(secret: string): Promise<boolean> {
+		let response = await exchange(secret);
+		return response.status === 200;
+	}
+
+	/** Asks for a service token with one of the client's secrets. */
+	async function exchange(secret: string): Promise<Response> {
+		return await post(routes.oauth.token.href(), {
+			grant_type: "client_credentials",
+			client_id: fixtures.clientId,
+			client_secret: secret,
+		});
+	}
+
+	test("lists each by name, ending, creation and last use, never in full", async () => {
+		let unused = unwrap(await app.models.clientSecrets.issue(fixtures.clientId, "Staging"));
+		let html = await (await get(detail)).text();
+
+		expect(html).toContain("Staging");
+		expect(html).toContain(`Ends in ${unused.secret.slice(-4)}`);
+		expect(html).toContain("Never used");
+		expect(html).toContain("Last used on");
+		expect(html).not.toContain(unused.secret);
+		expect(html).not.toContain(fixtures.clientSecret);
+	});
+
+	test("create-secret reveals a new one once and keeps the old one working", async () => {
+		let response = await post(detail, { intent: "create-secret", name: " Production " });
+		let html = await response.text();
+		let [created] = await secrets();
+
+		expect(response.status).toBe(200);
+		expect(created?.name).toBe("Production");
+		expect(html).toContain(created!.secret);
+		expect(html).toContain("Copy the secret now");
+		expect(html).not.toContain(fixtures.clientSecret);
+		expect(await (await get(detail)).text()).not.toContain(created!.secret);
+
+		expect(await authenticates(created!.secret)).toBe(true);
+		expect(await authenticates(fixtures.clientSecret)).toBe(true);
+	});
+
+	test.each([
+		["no name", ""],
+		["a blank name", "   "],
+		["a name over 64 characters", "x".repeat(65)],
+	])("create-secret with %s reopens the dialog with the error on the field", async (_, name) => {
+		let response = await post(detail, { intent: "create-secret", name });
+		let html = await response.text();
+
+		expect(response.status).toBe(400);
+		expect(html).toMatch(/<dialog(?=[^>]*id="new-secret")(?=[^>]*\sopen)/);
+		expect(html).toMatch(/<input(?=[^>]*name="name")(?=[^>]*aria-invalid="true")/);
+		expect(html).toContain("Enter a name of 64 characters or fewer.");
+		if (name) expect(html).toContain(`value="${name}"`);
+		expect(await secrets()).toHaveLength(1);
+	});
+
+	test("create-secret answers 404 for a client that does not exist", async () => {
+		let response = await post(routes.admin.client.action.href({ clientId: "missing" }), {
+			intent: "create-secret",
+			name: "Production",
+		});
+
+		expect(response.status).toBe(404);
+	});
+
+	test("revoke-secret stops that secret alone", async () => {
+		let [first] = await secrets();
+		let second = unwrap(await app.models.clientSecrets.issue(fixtures.clientId, "Production"));
+
+		let response = await post(detail, { intent: "revoke-secret", secretId: first!.id });
+
+		expect(response.status).toBe(303);
+		expect(response.headers.get("location")).toBe(detail);
+		expect(await authenticates(fixtures.clientSecret)).toBe(false);
+		expect(await authenticates(second.secret)).toBe(true);
+	});
+
+	test("the last secret has no Revoke, and posting it changes nothing", async () => {
+		let [last] = await secrets();
+
+		expect(await (await get(detail)).text()).not.toContain("revoke-secret");
+
+		let response = await post(detail, { intent: "revoke-secret", secretId: last!.id });
+		expect(response.status).toBe(303);
+		expect(await authenticates(fixtures.clientSecret)).toBe(true);
+	});
+
+	test("revoke-secret ignores a secret another client holds", async () => {
+		let other = unwrap(
+			await app.models.clients.create({
+				name: "Other",
+				redirect_uri: "https://other.example.com/callback",
+				logout_uri: "https://other.example.com/logout",
+			}),
+		);
+		unwrap(await app.models.clientSecrets.issue(other.id, "Second"));
+		unwrap(await app.models.clientSecrets.issue(fixtures.clientId, "Second"));
+		let theirs = (await app.models.clientSecrets.newest(other.id))!;
+
+		await post(detail, { intent: "revoke-secret", secretId: theirs.id });
+
+		expect(await app.models.clientSecrets.listByClient(other.id)).toHaveLength(2);
+		expect(await secrets()).toHaveLength(2);
+	});
+
+	test("both ask for the second step first", async () => {
+		let [first] = await secrets();
+		unwrap(await app.models.clientSecrets.issue(fixtures.clientId, "Second"));
+		await app.models.sessions
+			.query()
+			.where({ subject_id: fixtures.subjectId })
+			.update({ second_factor_at: null });
+
+		await post(detail, { intent: "create-secret", name: "Third" });
+		await post(detail, { intent: "revoke-secret", secretId: first!.id });
+
+		expect(await secrets()).toHaveLength(2);
+	});
+
+	test("both are closed to someone who is not an admin", async () => {
+		let [first] = await secrets();
+		unwrap(await app.models.clientSecrets.issue(fixtures.clientId, "Second"));
+		unwrap(await app.models.subjects.update(fixtures.subjectId, { role: "user" }));
+
+		await post(detail, { intent: "create-secret", name: "Third" });
+		await post(detail, { intent: "revoke-secret", secretId: first!.id });
+
+		expect(await secrets()).toHaveLength(2);
 	});
 });
 
@@ -462,27 +607,6 @@ describe("/admin/clients/:clientId/edit", () => {
 		expect(after?.second_factor_required).toBe("false");
 	});
 
-	test("POST with regenerateSecret rotates the secret and reveals the new one once", async () => {
-		let response = await post(
-			routes.admin.clientEdit.action.href({ clientId: fixtures.clientId }),
-			{
-				name: "Client App",
-				redirectUri: "https://client.example.com/callback",
-				logoutUri: "https://client.example.com/logout",
-				regenerateSecret: "on",
-			},
-		);
-
-		expect(response.status).toBe(200);
-
-		let client = await app.models.clients.find(fixtures.clientId);
-		expect(client?.secret).not.toBe(fixtures.clientSecret);
-
-		let html = await response.text();
-		expect(html).toContain(client!.secret);
-		expect(html).not.toContain(fixtures.clientSecret);
-	});
-
 	test("POST re-renders with a 400 and changes nothing when the name is empty", async () => {
 		let response = await post(
 			routes.admin.clientEdit.action.href({ clientId: fixtures.clientId }),
@@ -506,7 +630,6 @@ describe("/admin/clients/:clientId/edit", () => {
 				name: "Typed Name",
 				redirectUri: VALID_CLIENT.redirectUri,
 				logoutUri: "https://client.example.com/logout",
-				regenerateSecret: "on",
 			},
 		);
 
@@ -515,24 +638,21 @@ describe("/admin/clients/:clientId/edit", () => {
 
 		let client = await app.models.clients.find(fixtures.clientId);
 		expect(client?.name).toBe("Client App");
-		expect(client?.secret).toBe(fixtures.clientSecret);
 	});
 
-	test("POST keeps what was typed, the rotation request included, when refused", async () => {
+	test("POST keeps what was typed when refused", async () => {
 		let response = await post(
 			routes.admin.clientEdit.action.href({ clientId: fixtures.clientId }),
 			{
 				name: "",
 				redirectUri: "https://typed.example.com/callback",
 				logoutUri: "https://client.example.com/logout",
-				regenerateSecret: "on",
 			},
 		);
 		let html = await response.text();
 
 		expect(html).toContain('value="https://typed.example.com/callback"');
 		expect(html).not.toContain('value="Client App"');
-		expect(html).toMatch(/<input[^>]*name="regenerateSecret"[^>]*\schecked/);
 		expect(html).not.toMatch(/<input[^>]*name="frontchannelLogoutSessionRequired"[^>]*\schecked/);
 	});
 
@@ -572,6 +692,28 @@ describe("/admin/clients/:clientId/edit", () => {
 describe("this server's own client", () => {
 	beforeEach(async () => {
 		unwrap(await app.models.clients.ensureAuthServerClient(new URL(ORIGIN)));
+	});
+
+	test("its detail page offers no way to change its secrets, and a post changes none", async () => {
+		let detail = routes.admin.client.action.href({ clientId: AUTH_SERVER_CLIENT_ID });
+		unwrap(await app.models.clientSecrets.issue(AUTH_SERVER_CLIENT_ID, "Second"));
+		let before = await app.models.clientSecrets.listByClient(AUTH_SERVER_CLIENT_ID);
+
+		let html = await (await get(detail)).text();
+		expect(html).toContain("Second");
+		expect(html).not.toContain("create-secret");
+		expect(html).not.toContain("revoke-secret");
+
+		for (let body of [
+			{ intent: "create-secret", name: "Third" },
+			{ intent: "create-secret", name: "" },
+			{ intent: "revoke-secret", secretId: before[0]!.id },
+		] as Record<string, string>[]) {
+			let response = await post(detail, body);
+			expect(response.status).toBe(303);
+			expect(response.headers.get("location")).toBe(detail);
+		}
+		expect(await app.models.clientSecrets.listByClient(AUTH_SERVER_CLIENT_ID)).toEqual(before);
 	});
 
 	test("its detail page offers neither edit nor delete", async () => {
@@ -626,7 +768,7 @@ describe("this server's own client", () => {
 	test("POST edit changes nothing", async () => {
 		let response = await post(
 			routes.admin.clientEdit.action.href({ clientId: AUTH_SERVER_CLIENT_ID }),
-			{ ...VALID_CLIENT, regenerateSecret: "true" },
+			VALID_CLIENT,
 		);
 		let client = await app.models.clients.find(AUTH_SERVER_CLIENT_ID);
 

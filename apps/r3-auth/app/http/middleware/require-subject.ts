@@ -62,14 +62,14 @@ export const requireSubject: Middleware = async (ctx, next) => {
 
 	if (isAccessTokenExpiringSoon(accessToken)) {
 		try {
-			let client = await ctx.models.clients.find(AUTH_SERVER_CLIENT_ID);
-			if (!client) throw new Error("Auth server client not found");
+			let secret = await ctx.models.clientSecrets.newest(AUTH_SERVER_CLIENT_ID);
+			if (!secret) throw new Error("Auth server client not found");
 
 			let tokens = await createOidcProvider(ctx.models).token({
 				type: "refresh_token",
 				refreshToken,
-				clientId: client.id,
-				clientSecret: client.secret,
+				clientId: AUTH_SERVER_CLIENT_ID,
+				clientSecret: secret.secret,
 			});
 
 			/**

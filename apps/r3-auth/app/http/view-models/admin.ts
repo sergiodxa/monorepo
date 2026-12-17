@@ -11,7 +11,12 @@ import { formatParts } from "@sdxc/dates";
 import { Pagination } from "@sdxc/pagination";
 
 import type { AppContext } from "~/app/initializers/router";
-import type { SelectClient, SelectConnection, SelectSubject } from "~/database/schema";
+import type {
+	SelectClient,
+	SelectClientSecret,
+	SelectConnection,
+	SelectSubject,
+} from "~/database/schema";
 import type { AreaLayout } from "~/resources/layouts/area";
 
 import { admitPictures } from "~/app/http/responses/page-policy";
@@ -120,6 +125,16 @@ export namespace AdminView {
 		frontchannelLogoutUri: string | null;
 		frontchannelLogoutSessionRequired: boolean;
 		createdAt: string;
+	}
+
+	/** One of a client's secrets as its page lists it, recognizable without being readable. */
+	export interface ClientSecretRow {
+		id: string;
+		name: string;
+		/** How it ends, when it was created and when it was last used, in the order shown. */
+		facts: string[];
+		/** The confirmation that revokes it, naming it. */
+		confirmation: { title: string; description: string; confirm: string; cancel: string };
 	}
 
 	/** A subject as the list shows it. */
@@ -358,6 +373,37 @@ export function toClientDetail(client: SelectClient, locale: string): AdminView.
 		frontchannelLogoutUri: client.frontchannel_logout_uri,
 		frontchannelLogoutSessionRequired: client.frontchannel_logout_session_required === "true",
 		createdAt: toDate(client.created_at, locale),
+	};
+}
+
+/** Characters of a secret a page shows, enough to match it with the one an app holds. */
+const SECRET_HINT_LENGTH = 4;
+
+/** Shapes one of a client's secrets for its page, keeping only how the secret ends. */
+export function toClientSecretRow(
+	ctx: AppContext,
+	secret: SelectClientSecret,
+): AdminView.ClientSecretRow {
+	let t = ctx.intl.t;
+
+	return {
+		id: secret.id,
+		name: secret.name,
+		facts: [
+			t("admin.clients.secrets.endsIn", { ending: secret.secret.slice(-SECRET_HINT_LENGTH) }),
+			t("admin.clients.secrets.createdOn", { date: toDate(secret.created_at, ctx.locale) }),
+			secret.last_used_at === null
+				? t("admin.clients.secrets.neverUsed")
+				: t("admin.clients.secrets.lastUsedOn", {
+						date: toDate(secret.last_used_at, ctx.locale),
+					}),
+		],
+		confirmation: {
+			title: t("admin.clients.secrets.revoke.title", { name: secret.name }),
+			description: t("admin.clients.secrets.revoke.description"),
+			confirm: t("admin.clients.secrets.revoke.confirm"),
+			cancel: t("admin.cancel"),
+		},
 	};
 }
 

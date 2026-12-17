@@ -521,7 +521,6 @@ export default {
 			detail: {
 				id: "Client ID",
 				secret: "Client secret",
-				secretHidden: "Only shown when it is generated",
 				secondFactor: {
 					label: "Two-step sign-in",
 					required: "Required",
@@ -530,6 +529,32 @@ export default {
 				sessionRequired: "Sends the session ID",
 				notSet: "Not set",
 				authorizedUsers: "Authorized users",
+			},
+			secrets: {
+				title: "Secrets",
+				description:
+					"Use one for each place the app runs. To change one, add a new secret, give it to the app, then revoke the old one. An app always keeps at least one.",
+				endsIn: "Ends in {$ending}",
+				createdOn: "Created on {$date}",
+				lastUsedOn: "Last used on {$date}",
+				neverUsed: "Never used",
+				created: "Secret created",
+				create: {
+					action: "New secret",
+					title: "New secret",
+					name: "Name",
+					placeholder: "Production",
+					help: "Where the app will use it.",
+					submit: "Create secret",
+					error: "Enter a name of 64 characters or fewer.",
+				},
+				revoke: {
+					action: "Revoke",
+					title: "Revoke {$name}?",
+					description:
+						"Anything still using this secret stops working right away. This cannot be undone.",
+					confirm: "Revoke secret",
+				},
 			},
 			create: {
 				documentTitle: "New client | Auth",
@@ -540,7 +565,6 @@ export default {
 			edit: {
 				documentTitle: "Edit {$name} | Auth",
 				title: "Edit client",
-				secretRegenerated: "New client secret",
 			},
 			delete: {
 				action: "Delete client",
@@ -589,10 +613,6 @@ export default {
 				},
 				frontchannelLogoutSessionRequired: {
 					label: "Send the session ID with front-channel logout requests",
-				},
-				regenerateSecret: {
-					label: "Generate a new secret",
-					help: "The current secret stops working as soon as you save.",
 				},
 				submit: "Save",
 				cancel: "Cancel",

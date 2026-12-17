@@ -11,6 +11,7 @@ import * as s from "remix/data-schema";
 import * as checks from "remix/data-schema/checks";
 
 import { avatarUrl } from "~/app/http/validators/account";
+import { CLIENT_SECRET_NAME_MAX_LENGTH } from "~/app/models/client-secrets";
 
 /** Longest description a client may carry, matching what the detail page can show. */
 const DESCRIPTION_MAX_LENGTH = 280;
@@ -80,19 +81,13 @@ export const CreateClientSchema = s.object(CLIENT_FIELDS);
 /** A validated client registration. */
 export type CreateClientForm = s.InferOutput<typeof CreateClientSchema>;
 
-/**
- * A client edit, as the edit form posts it.
- *
- * `regenerateSecret` rotates the secret and reveals the new value once, the only way
- * it changes.
- */
+/** A client edit, as the edit form posts it. */
 export const UpdateClientSchema = s.object({
 	...CLIENT_FIELDS,
 	backchannelLogoutUri: optionalUrl(),
 	backchannelLogoutSessionRequired: textBooleanCheckbox(),
 	frontchannelLogoutUri: optionalUrl(),
 	frontchannelLogoutSessionRequired: textBooleanCheckbox(),
-	regenerateSecret: checkbox(),
 });
 
 /** A validated client edit. */
@@ -129,9 +124,23 @@ export const ClientsIntentSchema = s.variant("intent", {
 /** A validated client-list intent. */
 export type ClientsIntent = s.InferOutput<typeof ClientsIntentSchema>;
 
-/** The client detail page's only intent; the client id comes from the URL, not the form. */
+/**
+ * The client detail page's three intents; the client id comes from the URL. A new secret's
+ * name is trimmed and bounded, so every row in the list can be told apart.
+ */
 export const ClientIntentSchema = s.variant("intent", {
 	delete: s.object({ intent: s.literal<"delete">("delete") }),
+	"create-secret": s.object({
+		intent: s.literal<"create-secret">("create-secret"),
+		name: s
+			.string()
+			.transform((value) => value.trim())
+			.pipe(checks.minLength(1), checks.maxLength(CLIENT_SECRET_NAME_MAX_LENGTH)),
+	}),
+	"revoke-secret": s.object({
+		intent: s.literal<"revoke-secret">("revoke-secret"),
+		secretId: s.string().pipe(checks.minLength(1)),
+	}),
 });
 
 /** A validated client detail intent. */

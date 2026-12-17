@@ -335,3 +335,34 @@ describe("logout queries", () => {
 		expect(await repository.findSessionsForBackchannelLogout(subjectId)).toEqual([]);
 	});
 });
+
+describe("client secrets", () => {
+	test("lists every secret of a client and records a use on the one given", async () => {
+		let second = unwrap(await models.clientSecrets.issue(clientId, "Production"));
+
+		let secrets = await repository.findClientSecrets(clientId);
+		expect(secrets).toHaveLength(2);
+		expect(secrets[0]).toEqual({ id: second.id, secret: second.secret, lastUsedAt: null });
+
+		let before = Date.now();
+		await repository.recordClientSecretUse(secrets[0]!);
+
+		let [used, other] = await repository.findClientSecrets(clientId);
+		expect(used?.lastUsedAt?.getTime()).toBeGreaterThanOrEqual(before);
+		expect(other?.lastUsedAt).toBeNull();
+	});
+
+	test("a use right after another one keeps the recorded time", async () => {
+		let recent = Date.now() - 60_000;
+		await models.clientSecrets
+			.query()
+			.where({ client_id: clientId })
+			.update({ last_used_at: recent });
+
+		let [secret] = await repository.findClientSecrets(clientId);
+		await repository.recordClientSecretUse(secret!);
+
+		let [after] = await repository.findClientSecrets(clientId);
+		expect(after?.lastUsedAt?.getTime()).toBe(recent);
+	});
+});

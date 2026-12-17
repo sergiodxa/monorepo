@@ -1,7 +1,7 @@
 /**
- * One relying party's registration, read-only: what an app is configured with, the addresses
- * this server sends people to, how it hears about a sign-out, and the deletion kept apart
- * from all of it.
+ * One relying party's page: what it is registered with, the secrets it authenticates with, the
+ * addresses this server sends people to, how it hears about a sign-out, and the deletion kept
+ * apart from all of it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,6 +16,7 @@ import { DangerZone, SettingsSection } from "@sdxc/ui/app";
 import type { AdminView } from "~/app/http/view-models/admin";
 
 import AdminLayout from "~/resources/layouts/admin";
+import { ClientSecretsSection } from "~/resources/views/admin/client-secrets";
 import { ConfirmDialog } from "~/resources/views/admin/confirm-dialog";
 import Facts, { Fact } from "~/resources/views/admin/facts";
 
@@ -23,8 +24,6 @@ namespace ClientDetailView {
 	export interface Labels {
 		sections: { registration: string; addresses: string; notifications: string };
 		id: string;
-		secret: string;
-		secretHidden: string;
 		redirectUri: string;
 		logoutUri: string;
 		backchannelLogoutUri: string;
@@ -39,6 +38,7 @@ namespace ClientDetailView {
 		copy: { label: string; copied: string };
 		danger: { title: string; action: string; description: string };
 		confirm: ConfirmDialog.Copy;
+		secrets: ClientSecretsSection.Labels;
 	}
 
 	export interface Props {
@@ -51,6 +51,11 @@ namespace ClientDetailView {
 		authorizedUsers: string;
 		editHref: string;
 		actions: AdminView.ClientActions;
+		secrets: AdminView.ClientSecretRow[];
+		/** Longest name a new secret takes. */
+		secretNameMaxLength: number;
+		/** The new secret's name just refused, or `null`. */
+		refusedSecret: ClientSecretsSection.Refused | null;
 	}
 }
 
@@ -58,6 +63,7 @@ namespace ClientDetailView {
 export default function ClientDetailView(handle: Handle<ClientDetailView.Props>) {
 	return () => {
 		let { chrome, assets, labels, client, authorizedUsers, editHref, actions } = handle.props;
+		let { secrets, secretNameMaxLength, refusedSecret } = handle.props;
 		let { sections, danger } = labels;
 		let dialogId = `delete-client-${client.id}`;
 
@@ -80,7 +86,6 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 					<SettingsSection.Card>
 						<Facts>
 							<Fact label={labels.id} value={client.id} copy={labels.copy} mono />
-							<Fact label={labels.secret} value={null} empty={labels.secretHidden} />
 							<Fact
 								label={labels.secondFactor.label}
 								value={
@@ -94,6 +99,14 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 						</Facts>
 					</SettingsSection.Card>
 				</SettingsSection>
+
+				<ClientSecretsSection
+					labels={labels.secrets}
+					secrets={secrets}
+					actions={actions}
+					nameMaxLength={secretNameMaxLength}
+					refused={refusedSecret}
+				/>
 
 				<SettingsSection save="none">
 					<SettingsSection.Header>

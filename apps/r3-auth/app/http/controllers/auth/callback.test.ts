@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { unwrap } from "@sdxc/result";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import type { TestApp } from "~/app/test/http";
@@ -14,6 +15,7 @@ import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
 import { authorizeUrl, ORIGIN, seed, submitSignIn } from "~/app/test/seed";
+import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
 import routes from "~/routes/web";
 
 let app: TestApp;
@@ -61,6 +63,17 @@ describe("GET /auth/callback", () => {
 
 		let afterwards = await visit(`${ORIGIN}${routes.authorize.href()}`);
 		expect(afterwards.headers.get("location")).toBe(routes.account.sessions.index.href());
+	});
+
+	test("redeems the code with this client's newest secret, whichever it registered with", async () => {
+		let callback = await signInAsSelf();
+		unwrap(await app.models.clientSecrets.issue(AUTH_SERVER_CLIENT_ID, "Second"));
+		let first = (await app.models.clientSecrets.listByClient(AUTH_SERVER_CLIENT_ID)).at(-1)!;
+		await app.models.clientSecrets.revoke(AUTH_SERVER_CLIENT_ID, first.id);
+
+		expect((await visit(callback)).headers.get("location")).toBe(
+			routes.account.sessions.index.href(),
+		);
 	});
 
 	test("refuses a callback with no code or state", async () => {

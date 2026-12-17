@@ -12,6 +12,7 @@ import type { BoundModels } from "@sdxc/data-model";
 import { createModels } from "@sdxc/data-model";
 
 import type { Authenticators } from "./authenticators";
+import type { ClientSecrets } from "./client-secrets";
 import type { Clients } from "./clients";
 import type { Connections } from "./connections";
 import type { Credentials } from "./credentials";
@@ -29,6 +30,7 @@ export default createModels({
 	credentials: () => import("./credentials"),
 	connections: () => import("./connections"),
 	clients: () => import("./clients"),
+	clientSecrets: () => import("./client-secrets"),
 	grants: () => import("./grants"),
 	sessions: () => import("./sessions"),
 	emailCodes: () => import("./email-codes"),
@@ -48,6 +50,7 @@ export interface AuthModelEntries {
 	credentials: typeof Credentials;
 	connections: typeof Connections;
 	clients: typeof Clients;
+	clientSecrets: typeof ClientSecrets;
 	grants: typeof Grants;
 	sessions: typeof Sessions;
 	emailCodes: typeof EmailCodes;

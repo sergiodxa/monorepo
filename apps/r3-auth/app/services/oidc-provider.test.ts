@@ -89,9 +89,17 @@ let testAuthzCode = {
 type MockRepository = { [Key in keyof OIDC.Repository]: OIDC.Repository[Key] };
 
 function createMockRepository(): MockRepository {
-	return {
+	let repo = {
 		getSigningKey: vi.fn(async () => testKeyPair),
 		findClientById: vi.fn(async (id: string) => (id === testClient.id ? testClient : null)),
+		/** The secret of whichever client the double resolves, so registering one is enough. */
+		findClientSecrets: vi.fn(async (id: string): Promise<OIDC.ClientSecret[]> => {
+			let client = await repo.findClientById(id);
+			return client
+				? [{ id: `secret-of-${client.id}`, secret: client.secret, lastUsedAt: null }]
+				: [];
+		}),
+		recordClientSecretUse: vi.fn(async () => {}),
 		findClientByLogoutUri: vi.fn(async (uri: string) =>
 			testClient.logoutUris.includes(uri) ? testClient : null,
 		),
@@ -109,7 +117,8 @@ function createMockRepository(): MockRepository {
 		touchSession: vi.fn(async () => {}),
 		findSessionsForBackchannelLogout: vi.fn(async () => [] as OIDC.SessionWithClient[]),
 		findSessionsForFrontchannelLogout: vi.fn(async () => [] as OIDC.SessionWithClient[]),
-	} as unknown as MockRepository;
+	};
+	return repo as unknown as MockRepository;
 }
 
 /** A second registered client, holding no tokens of its own, to ask about another's. */
@@ -917,6 +926,117 @@ describe("OAuth2Provider", () => {
 				error: "key store unavailable",
 			});
 		});
+	});
+});
+
+/**
+ * Every call that authenticates a client, made with one presented secret, so each rule about
+ * secrets is proved on all five.
+ */
+const AUTHENTICATED_CALLS: [string, (provider: OIDC, clientSecret: string) => Promise<unknown>][] =
+	[
+		[
+			"the authorization_code grant",
+			(provider, clientSecret) =>
+				provider.token({
+					type: "authorization_code",
+					code: "valid-code",
+					redirectUri: REDIRECT_URI,
+					clientId: testClient.id,
+					clientSecret,
+				}),
+		],
+		[
+			"the refresh_token grant",
+			(provider, clientSecret) =>
+				provider.token({
+					type: "refresh_token",
+					refreshToken: TEST_REFRESH_TOKEN,
+					clientId: testClient.id,
+					clientSecret,
+				}),
+		],
+		[
+			"the client_credentials grant",
+			(provider, clientSecret) =>
+				provider.token({
+					type: "client_credentials",
+					resource: [],
+					clientId: testClient.id,
+					clientSecret,
+				}),
+		],
+		[
+			"revocation",
+			(provider, clientSecret) =>
+				provider.revoke({ clientId: testClient.id, clientSecret, token: TEST_REFRESH_TOKEN }),
+		],
+		[
+			"introspection",
+			(provider, clientSecret) =>
+				provider.introspect({ clientId: testClient.id, clientSecret, token: TEST_REFRESH_TOKEN }),
+		],
+	];
+
+describe.each(AUTHENTICATED_CALLS)("client secrets in %s", (_name, call) => {
+	let production = { id: "production", secret: "production-secret", lastUsedAt: null };
+	let development = { id: "development", secret: "development-secret", lastUsedAt: null };
+
+	/** A repository whose client holds exactly these secrets. */
+	function holding(...secrets: OIDC.ClientSecret[]): MockRepository {
+		return { ...createMockRepository(), findClientSecrets: vi.fn(async () => secrets) };
+	}
+
+	test("accepts any of the client's secrets and records the one used", async () => {
+		for (let used of [production, development]) {
+			let repo = holding(production, development);
+			await call(new OIDC(ISSUER, repo, createMockLog()), used.secret);
+
+			expect(repo.recordClientSecretUse).toHaveBeenCalledOnce();
+			expect(repo.recordClientSecretUse).toHaveBeenCalledWith(used);
+		}
+	});
+
+	test("refuses a secret the client no longer holds, recording nothing", async () => {
+		let repo = holding(production);
+
+		await expect(call(new OIDC(ISSUER, repo, createMockLog()), development.secret)).rejects.toThrow(
+			OIDC.InvalidClientError,
+		);
+		expect(repo.recordClientSecretUse).not.toHaveBeenCalled();
+	});
+
+	test("refuses a client with no secrets, whatever it presents", async () => {
+		for (let presented of ["", testClient.secret]) {
+			await expect(call(new OIDC(ISSUER, holding(), createMockLog()), presented)).rejects.toThrow(
+				OIDC.InvalidClientError,
+			);
+		}
+	});
+
+	test("refuses an empty secret even when an empty one is stored", async () => {
+		let repo = holding({ id: "empty", secret: "", lastUsedAt: null });
+
+		await expect(call(new OIDC(ISSUER, repo, createMockLog()), "")).rejects.toThrow(
+			OIDC.InvalidClientError,
+		);
+	});
+
+	test("answers as usual when the use cannot be recorded, and logs it without the secret", async () => {
+		let repo = holding(production);
+		repo.recordClientSecretUse = vi.fn(async () => {
+			throw new Error("The database is unavailable");
+		});
+		let log = createMockLog();
+
+		await call(new OIDC(ISSUER, repo, log), production.secret);
+
+		expect(log.warn).toHaveBeenCalledWith("oidc.client.secret_use_not_recorded", {
+			clientId: testClient.id,
+			secretId: production.id,
+			error: "The database is unavailable",
+		});
+		expect(JSON.stringify(log.warn.mock.calls)).not.toContain(production.secret);
 	});
 });
 

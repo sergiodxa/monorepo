@@ -190,6 +190,13 @@ export namespace OIDC {
 		verifiedAt: Date | null;
 	}
 
+	/** One of the secrets a client authenticates with. `lastUsedAt` is `null` before its first use. */
+	export interface ClientSecret {
+		id: string;
+		secret: string;
+		lastUsedAt: Date | null;
+	}
+
 	/** A recorded consent: this subject authorized this client. */
 	export interface Grant {
 		id: string;
@@ -237,12 +244,20 @@ export namespace OIDC {
 			Nullable<{
 				id: string;
 				name: string;
-				secret: string;
 				logoutUris: string[];
 				/** Whether this client only accepts sign-ins that proved two steps. */
 				secondFactorRequired?: boolean;
 			}>
 		>;
+
+		/** Every secret that authenticates the client; empty when it has none. */
+		findClientSecrets(clientId: string): Promise<ClientSecret[]>;
+
+		/**
+		 * Records that a secret just authenticated its client, given as it was read so a recent
+		 * use needs no write.
+		 */
+		recordClientSecretUse(secret: ClientSecret): Promise<void>;
 
 		/**
 		 * Resolves a registered post-logout address to a client by exact equality on the
@@ -253,7 +268,6 @@ export namespace OIDC {
 			Nullable<{
 				id: string;
 				name: string;
-				secret: string;
 				logoutUris: string[];
 			}>
 		>;
@@ -516,7 +530,7 @@ export class OIDC {
 		tokenTypeHint?: "access_token" | "refresh_token";
 	}) {
 		let client = await this.repository.findClientById(args.clientId);
-		if (!client || !timingSafeEqual(client.secret, args.clientSecret)) {
+		if (!client || !(await this.verifyClientSecret(client.id, args.clientSecret))) {
 			throw new InvalidClientError("Invalid client credentials");
 		}
 
@@ -564,7 +578,7 @@ export class OIDC {
 		  }
 	> {
 		let client = await this.repository.findClientById(args.clientId);
-		if (!client || !timingSafeEqual(client.secret, args.clientSecret)) {
+		if (!client || !(await this.verifyClientSecret(client.id, args.clientSecret))) {
 			throw new InvalidClientError("Invalid client credentials");
 		}
 
@@ -1067,6 +1081,33 @@ export class OIDC {
 	}
 
 	/**
+	 * Whether the presented secret is one of the client's. Every secret is compared, so the time
+	 * taken tells nothing about which one matched, and a client without secrets never
+	 * authenticates. The use is recorded, and a failed write is logged while the request goes on.
+	 */
+	private async verifyClientSecret(clientId: string, presented: string): Promise<boolean> {
+		if (!presented) return false;
+
+		let matched: OIDC.ClientSecret | null = null;
+		for (let candidate of await this.repository.findClientSecrets(clientId)) {
+			if (timingSafeEqual(candidate.secret, presented)) matched = candidate;
+		}
+		if (!matched) return false;
+
+		let used = matched;
+		let recorded = await wrap(() => this.repository.recordClientSecretUse(used));
+		if (isFailure(recorded)) {
+			this.log.warn("oidc.client.secret_use_not_recorded", {
+				clientId,
+				secretId: used.id,
+				error: recorded.error.message,
+			});
+		}
+
+		return true;
+	}
+
+	/**
 	 * Redeems an authorization code. A refresh token, minted here, rides along only for a request
 	 * that asked for `offline_access` (OIDC Core §11), and the response names the scope it
 	 * granted (RFC 6749 §3.3). The redirect URI must repeat the authorization request's (§4.1.3).
@@ -1094,16 +1135,14 @@ export class OIDC {
 			throw new InvalidGrantError("Session has expired");
 		}
 
-		if (client.secret) {
-			if (!args.clientId || !args.clientSecret) {
-				throw new InvalidClientError("Client authentication required");
-			}
-			if (args.clientId !== clientId) {
-				throw new InvalidClientError("Client ID mismatch");
-			}
-			if (!timingSafeEqual(client.secret, args.clientSecret)) {
-				throw new InvalidClientError("Invalid client credentials");
-			}
+		if (!args.clientId || !args.clientSecret) {
+			throw new InvalidClientError("Client authentication required");
+		}
+		if (args.clientId !== clientId) {
+			throw new InvalidClientError("Client ID mismatch");
+		}
+		if (!(await this.verifyClientSecret(client.id, args.clientSecret))) {
+			throw new InvalidClientError("Invalid client credentials");
 		}
 
 		if (authz.redirectUri !== args.redirectUri) {
@@ -1201,7 +1240,7 @@ export class OIDC {
 		let client = await this.repository.findClientById(args.clientId);
 		if (!client) throw new InvalidClientError("Client is not registered");
 
-		if (!timingSafeEqual(client.secret, args.clientSecret)) {
+		if (!(await this.verifyClientSecret(client.id, args.clientSecret))) {
 			throw new InvalidClientError("Client is not registered");
 		}
 
@@ -1234,11 +1273,7 @@ export class OIDC {
 		clientSecret: string;
 	}) {
 		let client = await this.repository.findClientById(args.clientId);
-		if (
-			!client?.secret ||
-			!args.clientSecret ||
-			!timingSafeEqual(client.secret, args.clientSecret)
-		) {
+		if (!client || !(await this.verifyClientSecret(client.id, args.clientSecret))) {
 			throw new InvalidClientError("Invalid client credentials");
 		}
 

@@ -1,7 +1,6 @@
 /**
  * GET/POST /admin/clients/:clientId/edit — updates a relying party's registration,
- * including both logout channels and their `session_required` flags, and rotates the
- * secret on request.
+ * including both logout channels and their `session_required` flags.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -23,7 +22,7 @@ import requireClientAbility from "~/app/http/middleware/require-client-ability";
 import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateClientSchema } from "~/app/http/validators/admin";
-import { toChrome, toClientDetail, toRevealChrome } from "~/app/http/view-models/admin";
+import { toChrome, toClientDetail } from "~/app/http/view-models/admin";
 import { clientFormLabels } from "~/app/http/view-models/client-form";
 import { explainIssues } from "~/app/http/view-models/form-issues";
 import { submittedList, submittedText } from "~/app/http/view-models/submitted";
@@ -49,7 +48,7 @@ function labels(ctx: AppContext) {
 	let t = ctx.intl.t;
 
 	return {
-		...clientFormLabels(ctx, t("admin.clients.edit.secretRegenerated")),
+		...clientFormLabels(ctx),
 		notifications: {
 			title: t("admin.clients.sections.notifications"),
 			description: t("admin.clients.form.notifications"),
@@ -65,11 +64,6 @@ function labels(ctx: AppContext) {
 				help: t("admin.clients.form.frontchannelLogoutUri.help"),
 			},
 			frontchannelSessionRequired: t("admin.clients.form.frontchannelLogoutSessionRequired.label"),
-		},
-		secret: {
-			title: t("admin.clients.detail.secret"),
-			description: t("admin.clients.form.regenerateSecret.help"),
-			regenerate: t("admin.clients.form.regenerateSecret.label"),
 		},
 	};
 }
@@ -131,10 +125,7 @@ export default createController(routes.admin.clientEdit, {
 			);
 		},
 
-		/**
-		 * POST /admin/clients/:clientId/edit — persists the edit, then either reveals a
-		 * rotated secret or returns to the detail page.
-		 */
+		/** POST /admin/clients/:clientId/edit — persists the edit and returns to the detail page. */
 		action: async (ctx) => {
 			let clientId = ctx.params.clientId!;
 			ctx.log.set({ client: { id: clientId } });
@@ -169,7 +160,6 @@ export default createController(routes.admin.clientEdit, {
 								"frontchannelLogoutSessionRequired",
 							),
 						}}
-						regenerateSecret={ctx.formData.has("regenerateSecret")}
 						detailHref={routes.admin.client.index.href({ clientId })}
 						issues={issues}
 					/>,
@@ -216,25 +206,11 @@ export default createController(routes.admin.clientEdit, {
 				backchannel_logout_session_required: input.backchannelLogoutSessionRequired,
 				frontchannel_logout_uri: input.frontchannelLogoutUri,
 				frontchannel_logout_session_required: input.frontchannelLogoutSessionRequired,
-				regenerateSecret: input.regenerateSecret,
 			});
 
-			let updated = unwrap(edited);
+			unwrap(edited);
 
-			ctx.log.note("admin.client.updated", { secret_rotated: input.regenerateSecret });
-
-			if (updated.newSecret) {
-				return ctx.render(
-					<ClientEditView
-						assets={ctx.assets}
-						chrome={toRevealChrome(ctx, updated.name)}
-						labels={labels(ctx)}
-						client={toClientDetail(updated, ctx.locale)}
-						detailHref={routes.admin.client.index.href({ clientId })}
-						newSecret={updated.newSecret}
-					/>,
-				);
-			}
+			ctx.log.note("admin.client.updated");
 
 			return redirect(routes.admin.client.index.href({ clientId }), {
 				status: redirect.Status.SeeOther,

@@ -153,6 +153,9 @@ written inside the shared card in `app/emails/layout.tsx`.
   rendered as hidden iframes.
 - **Admin area** for clients and subjects, with a one-time reveal of a newly generated
   client secret.
+- **Several secrets per client**: any of them authenticates it, and each shows when it was last
+  used, recorded at most every five minutes. To change one, add a new secret, give it to the
+  app, then revoke the old one; the last one cannot be revoked.
 - **Content Security Policy**, enforced on every page and starting from `default-src 'none'`.
   Inline scripts and styles need the response's nonce. A sign-in step may only submit to this
   server, the app it returns to and GitHub, and load only that app's logo; what a page adds is in
@@ -259,8 +262,8 @@ discovery.
 
 Every route requires the `admin.access` ability, which only the `admin` role holds; anyone
 else is redirected to `/account/sessions`. It also requires the second step: an admin signed in
-with one is asked for a code, or to set an authenticator up, and returns to the page they opened. This server's own client offers no edit or delete
-control, and a request to edit or delete it returns to its detail page unchanged.
+with one is asked for a code, or to set an authenticator up, and returns to the page they opened. This server's own client offers no edit, secret or delete
+control, and a request to change it returns to its detail page unchanged.
 
 | Route                             | Methods | Description                                                |
 | --------------------------------- | ------- | ---------------------------------------------------------- |
@@ -269,8 +272,8 @@ control, and a request to edit or delete it returns to its detail page unchanged
 | `/admin/clients`                  | POST    | `intent=delete`                                            |
 | `/admin/clients/new`              | GET     | Create form                                                |
 | `/admin/clients/new`              | POST    | Creates a client and reveals its generated secret once     |
-| `/admin/clients/:clientId`        | GET     | Client detail                                              |
-| `/admin/clients/:clientId`        | POST    | `intent=delete`                                            |
+| `/admin/clients/:clientId`        | GET     | Client detail with its secrets                             |
+| `/admin/clients/:clientId`        | POST    | `intent=delete`, `create-secret` or `revoke-secret`        |
 | `/admin/clients/:clientId/edit`   | GET     | Edit form, including the logout URIs                       |
 | `/admin/clients/:clientId/edit`   | POST    | Updates the client                                         |
 | `/admin/subjects`                 | GET     | Paginated subject list                                     |
@@ -360,14 +363,21 @@ production, so the keys and the stored JSON stay interchangeable between the two
 | `session:<id>`                            | 30 days | A browser session record       |
 
 **Operator note:** because the API's client lookup is cached for seven days, a client that
-is deleted or whose secret is rotated keeps authenticating against `/api/*` until its entry
-expires. Purge the `clients:<clientId>` key when a client must lose access immediately.
+is deleted keeps authenticating against `/api/*` until its entry expires. Purge the
+`clients:<clientId>` key when a client must lose access immediately. Revoking a secret stops new
+tokens at once, while an access token already issued with it works until it expires.
 
 ## Database
 
 Every table is mirrored in `database/schema.ts`, and every timestamp column is an integer holding epoch
 milliseconds. `sessions.id` is a public UUID, the `sid` relying parties see; the refresh
 token handed to clients is stored only as `sessions.refresh_token_hash`.
+
+A client authenticates with its rows in `client_secrets`. `clients.secret` keeps the value it was
+registered with and authenticates nothing.
+
+`subjects.avatar_uploaded_at` is set while the account's picture is in the `AVATARS` bucket, under
+`avatars/<subject id>`. `subjects.avatar` holds only the address of a picture hosted elsewhere.
 
 An authenticator's secret is stored encrypted, and recovery codes as keyed hashes, both with
 keys derived from `TWO_STEP_SECRET`. Changing that secret makes every stored authenticator and

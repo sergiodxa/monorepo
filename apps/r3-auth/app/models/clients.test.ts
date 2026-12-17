@@ -1,6 +1,6 @@
 /**
  * Tests for the clients model: registration with a generated secret, listing and counting,
- * edits with and without secret rotation, deletion, and the bootstrap of the authorization
+ * edits, deletion, and the bootstrap of the authorization
  * server's own client registration.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -173,17 +173,6 @@ describe("clients.edit", () => {
 
 		expect(updated.name).toBe("Renamed");
 		expect(updated.secret).toBe(client.secret);
-		expect(updated.newSecret).toBeUndefined();
-	});
-
-	test("rotates the secret and reports the new one once when asked", async () => {
-		let client = await createClient();
-		let updated = unwrap(await models.clients.edit(client.id, { regenerateSecret: true }));
-
-		expect(updated.newSecret).toBeTypeOf("string");
-		expect(updated.secret).toBe(updated.newSecret as string);
-		expect(updated.secret).not.toBe(client.secret);
-		expect(isUUID(updated.secret)).toBe(false);
 	});
 
 	test("stores the back- and front-channel logout settings", async () => {

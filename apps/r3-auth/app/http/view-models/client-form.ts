@@ -8,15 +8,33 @@
 
 import type { AppContext } from "~/app/initializers/router";
 
-/** Copy for the shared fields, the form around them, and the secret's one-time reveal. */
+/** Copy for the shared fields and the form around them. */
 export type ClientFormLabels = ReturnType<typeof clientFormLabels>;
 
+/** Copy for a secret's one-time reveal. */
+export type SecretRevealLabels = ReturnType<typeof secretRevealLabels>;
+
 /**
- * Resolves the shared copy.
+ * Resolves the copy around a secret shown once.
  *
- * @param revealTitle - What the reveal says just happened, which differs between the two.
+ * @param title - What just happened: a client was registered, or it got another secret.
  */
-export function clientFormLabels(ctx: AppContext, revealTitle: string) {
+export function secretRevealLabels(ctx: AppContext, title: string) {
+	let t = ctx.intl.t;
+
+	return {
+		title,
+		warning: t("admin.clients.secretWarning"),
+		id: t("admin.clients.detail.id"),
+		secret: t("admin.clients.detail.secret"),
+		view: t("admin.clients.actions.view"),
+		copy: t("admin.clients.actions.copy"),
+		copied: t("admin.clients.actions.copied"),
+	};
+}
+
+/** Resolves the copy of the fields both forms share. */
+export function clientFormLabels(ctx: AppContext) {
 	let t = ctx.intl.t;
 
 	return {
@@ -63,15 +81,6 @@ export function clientFormLabels(ctx: AppContext, revealTitle: string) {
 			submit: t("admin.clients.form.submit"),
 			cancel: t("admin.clients.form.cancel"),
 			invalid: t("admin.clients.form.invalid"),
-		},
-		reveal: {
-			title: revealTitle,
-			warning: t("admin.clients.secretWarning"),
-			id: t("admin.clients.detail.id"),
-			secret: t("admin.clients.detail.secret"),
-			view: t("admin.clients.actions.view"),
-			copy: t("admin.clients.actions.copy"),
-			copied: t("admin.clients.actions.copied"),
 		},
 	};
 }

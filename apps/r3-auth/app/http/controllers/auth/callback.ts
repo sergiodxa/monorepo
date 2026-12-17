@@ -26,7 +26,7 @@ import routes from "~/routes/web";
 
 /**
  * GET /auth/callback — redeems this server's own authorization code and starts a
- * session. The exchange authenticates with the client secret, the session begins only
+ * session. The exchange authenticates with this client's newest secret, the session begins only
  * once a refresh token comes back, and a failure logs the OAuth reason alone.
  */
 export default createAction(routes.auth.callback, async (ctx) => {
@@ -54,8 +54,8 @@ export default createAction(routes.auth.callback, async (ctx) => {
 		return badRequest({ message: "Invalid client" });
 	}
 
-	let client = await ctx.models.clients.find(AUTH_SERVER_CLIENT_ID);
-	if (!client) {
+	let secret = await ctx.models.clientSecrets.newest(AUTH_SERVER_CLIENT_ID);
+	if (!secret) {
 		ctx.log.warn("auth.callback.client_missing");
 		return badRequest({ message: "Auth server client not found" });
 	}
@@ -65,8 +65,8 @@ export default createAction(routes.auth.callback, async (ctx) => {
 			type: "authorization_code",
 			code,
 			redirectUri: authz.redirectUri,
-			clientId: client.id,
-			clientSecret: client.secret,
+			clientId: AUTH_SERVER_CLIENT_ID,
+			clientSecret: secret.secret,
 		});
 
 		if (!("refresh_token" in tokens) || typeof tokens.refresh_token !== "string") {

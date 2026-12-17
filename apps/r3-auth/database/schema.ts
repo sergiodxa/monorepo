@@ -106,7 +106,8 @@ export type SelectSession = TableRow<typeof sessions>;
 export type InsertSession = InsertRow<typeof sessions>;
 
 /**
- * A registered relying party. `secret` stays plaintext since the client holds the only copy.
+ * A registered relying party. `secret` is the one it was registered with; what authenticates
+ * it are its rows in `client_secrets`.
  * `redirect_uri` and `logout_uri` are its main addresses; the `additional_*` lists hold the
  * others the same app runs at, each matched as exactly as the main one.
  */
@@ -135,6 +136,26 @@ export const clients = table({
 
 export type SelectClient = TableRow<typeof clients>;
 export type InsertClient = InsertRow<typeof clients>;
+
+/**
+ * A secret a client authenticates with, several per client. `secret` is plaintext, since it is
+ * compared with what the client presents, and `last_used_at` is null until it authenticates.
+ */
+export const clientSecrets = table({
+	name: "client_secrets",
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+		client_id: c.text(),
+		name: c.text(),
+		secret: c.text(),
+		last_used_at: c.integer().nullable(),
+	},
+});
+
+export type SelectClientSecret = TableRow<typeof clientSecrets>;
 
 /**
  * A subject's standing consent for one client. Unique on (`subject_id`, `client_id`),

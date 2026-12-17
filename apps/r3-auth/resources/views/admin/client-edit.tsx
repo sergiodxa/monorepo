@@ -1,6 +1,6 @@
 /**
- * The client edit form: the registration fields, both ways the app can hear about a sign-out,
- * and the opt-in that replaces the secret, followed by the new secret's one-time reveal.
+ * The client edit form: the registration fields, and both ways the app can hear about a
+ * sign-out.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -18,7 +18,6 @@ import type { ClientFormLabels } from "~/app/http/view-models/client-form";
 import AdminLayout from "~/resources/layouts/admin";
 import { AdminForm, CheckboxRow } from "~/resources/views/admin/admin-form";
 import { ClientFields, UrlRow } from "~/resources/views/admin/client-fields";
-import SecretReveal from "~/resources/views/admin/secret-reveal";
 
 namespace ClientEditView {
 	/** A section's heading and the sentence under it. */
@@ -34,7 +33,6 @@ namespace ClientEditView {
 			frontchannelLogoutUri: ClientFields.Field;
 			frontchannelSessionRequired: string;
 		};
-		secret: Section & { regenerate: string };
 	}
 
 	export interface Props {
@@ -43,36 +41,18 @@ namespace ClientEditView {
 		assets: DocumentAssets;
 		labels: Labels;
 		client: AdminView.ClientDetail;
-		/** Where cancel and the post-rotation link go. */
+		/** Where cancel goes. */
 		detailHref: string;
-		/** Set only on the render that follows a secret rotation. */
-		newSecret?: string;
-		/** Whether the rotation box starts ticked, as a refused submission left it. */
-		regenerateSecret?: boolean;
 		/** Why the previous submission was refused. */
 		issues?: Form.Issue[];
 	}
 }
 
-/** Renders the client edit form, or the replaced secret's one-time reveal. */
+/** Renders the client edit form. */
 export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 	return () => {
-		let { chrome, assets, labels, client, detailHref, newSecret, issues, regenerateSecret } =
-			handle.props;
-		let { notifications, secret } = labels;
-
-		if (newSecret) {
-			return (
-				<AdminLayout chrome={chrome} assets={assets}>
-					<SecretReveal
-						labels={labels.reveal}
-						clientId={client.id}
-						secret={newSecret}
-						href={detailHref}
-					/>
-				</AdminLayout>
-			);
-		}
+		let { chrome, assets, labels, client, detailHref, issues } = handle.props;
+		let { notifications } = labels;
 
 		return (
 			<AdminLayout chrome={chrome} assets={assets}>
@@ -106,18 +86,6 @@ export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 								checked={client.frontchannelLogoutSessionRequired}
 							>
 								{notifications.frontchannelSessionRequired}
-							</CheckboxRow>
-						</SettingsSection.Card>
-					</SettingsSection>
-
-					<SettingsSection save="none">
-						<SettingsSection.Header>
-							<SettingsSection.Title>{secret.title}</SettingsSection.Title>
-							<SettingsSection.Description>{secret.description}</SettingsSection.Description>
-						</SettingsSection.Header>
-						<SettingsSection.Card>
-							<CheckboxRow name="regenerateSecret" checked={regenerateSecret}>
-								{secret.regenerate}
 							</CheckboxRow>
 						</SettingsSection.Card>
 					</SettingsSection>

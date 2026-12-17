@@ -30,6 +30,7 @@ command seed_admin() {
 command seed_code_client() {
 	db.query "DELETE FROM clients WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' OR redirect_uri = 'http://localhost:3002/.well-known/openid-configuration'"
 	db.query "INSERT INTO clients (id, created_at, updated_at, name, secret, redirect_uri, logout_uri) VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 1786300000000, 1786300000000, 'Spec Code Client', 'spec-secret', 'http://localhost:3002/.well-known/openid-configuration', 'http://localhost:3002/.well-known/openid-configuration')"
+	db.query "INSERT OR REPLACE INTO client_secrets (id, created_at, updated_at, client_id, name, secret) SELECT id, created_at, updated_at, id, 'Default', secret FROM clients WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'"
 }
 
 # A second relying party, registered beside `seed_code_client`'s, that holds no token of
@@ -40,6 +41,7 @@ command seed_code_client() {
 command seed_other_client() {
 	db.query "DELETE FROM clients WHERE id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'"
 	db.query "INSERT INTO clients (id, created_at, updated_at, name, secret, redirect_uri, logout_uri) VALUES ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 1786300000000, 1786300000000, 'Spec Other Client', 'other-secret', 'http://localhost:3002/.well-known/openid-configuration?other', 'http://localhost:3002/.well-known/openid-configuration?other')"
+	db.query "INSERT OR REPLACE INTO client_secrets (id, created_at, updated_at, client_id, name, secret) SELECT id, created_at, updated_at, id, 'Default', secret FROM clients WHERE id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'"
 }
 
 # A subject and one of its live sessions, so the machine endpoints have real state to

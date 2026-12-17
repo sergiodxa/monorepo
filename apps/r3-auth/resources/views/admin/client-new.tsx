@@ -11,7 +11,7 @@ import type { Form } from "@sdxc/ui";
 import type { Handle } from "remix/component";
 
 import type { AdminView } from "~/app/http/view-models/admin";
-import type { ClientFormLabels } from "~/app/http/view-models/client-form";
+import type { ClientFormLabels, SecretRevealLabels } from "~/app/http/view-models/client-form";
 
 import AdminLayout from "~/resources/layouts/admin";
 import { AdminForm } from "~/resources/views/admin/admin-form";
@@ -26,11 +26,15 @@ namespace ClientNewView {
 		href: string;
 	}
 
+	export interface Labels extends ClientFormLabels {
+		reveal: SecretRevealLabels;
+	}
+
 	export interface Props {
 		chrome: AdminView.Chrome;
 		/** The request's document assets. */
 		assets: DocumentAssets;
-		labels: ClientFormLabels;
+		labels: Labels;
 		cancelHref: string;
 		/** Set only on the render that follows a successful creation. */
 		created?: Created;

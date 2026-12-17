@@ -246,13 +246,11 @@ describe("the client_credentials grant", () => {
 	 * base64 produces.
 	 */
 	test("a secret containing base64 padding characters still authenticates over Basic", async () => {
-		let { clients } = await import("~/database/schema");
-
 		let secret = "??>";
-		await app.db.updateMany(clients, { secret }, { where: { id: fixtures.clientId } });
-
-		let client = await app.models.clients.find(fixtures.clientId);
-		expect(client?.secret).toBe(secret);
+		await app.models.clientSecrets
+			.query()
+			.where({ client_id: fixtures.clientId })
+			.update({ secret });
 
 		let response = await post(
 			{ grant_type: "client_credentials" },

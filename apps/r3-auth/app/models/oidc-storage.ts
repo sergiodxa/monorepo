@@ -47,13 +47,12 @@ const AUTHZ_CODE_SCHEMA = s.object({
 
 /**
  * Reshapes a client row into the engine's client: the columns the protocol reads to
- * authenticate it and validate where a sign-out returns.
+ * name it and validate where a sign-out returns.
  */
 function toEngineClient(client: SelectClient) {
 	return {
 		id: client.id,
 		name: client.name,
-		secret: client.secret,
 		logoutUris: logoutUrisOf(client),
 		secondFactorRequired: client.second_factor_required === "true",
 	};
@@ -157,6 +156,24 @@ export function createOidcRepository(models: AuthModels): OIDC.Repository {
 		async findClientById(clientId) {
 			let client = await models.clients.find(clientId);
 			return client ? toEngineClient(client) : null;
+		},
+
+		/** Lists every secret that authenticates a client. */
+		async findClientSecrets(clientId) {
+			let secrets = await models.clientSecrets.listByClient(clientId);
+			return secrets.map((secret) => ({
+				id: secret.id,
+				secret: secret.secret,
+				lastUsedAt: secret.last_used_at === null ? null : new Date(secret.last_used_at),
+			}));
+		},
+
+		/** Records a secret's use, at most once per interval the model sets. */
+		async recordClientSecretUse(secret) {
+			await models.clientSecrets.recordUse(
+				{ id: secret.id, last_used_at: secret.lastUsedAt?.getTime() ?? null },
+				Date.now(),
+			);
 		},
 
 		/**

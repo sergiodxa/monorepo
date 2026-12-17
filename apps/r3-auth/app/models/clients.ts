@@ -1,7 +1,7 @@
 /**
  * Registered OAuth clients: lookup by logout URI, the newest-first listing the admin screens
- * page through, registration with a generated secret, edits that may rotate it, and the
- * authorization server's own registration, created the first time it signs somebody in.
+ * page through, registration with a first secret, edits, and the authorization server's own
+ * registration, created the first time it signs somebody in.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,19 +13,17 @@ import type { ValidationError } from "@sdxc/validate";
 
 import { randomToken } from "@sdxc/crypto";
 import { createModel } from "@sdxc/data-model";
-import { isFailure, success } from "@sdxc/result";
+import { success, unwrap } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v7";
 
 import type { PageWindow } from "~/app/models/subjects";
 import type { SelectClient } from "~/database/schema";
 
+import { ClientSecrets, FIRST_CLIENT_SECRET_NAME } from "~/app/models/client-secrets";
 import { AUTH_SERVER_CLIENT_ID, AUTH_SERVER_NAME } from "~/config/oidc";
 import { clients } from "~/database/schema";
 
-/**
- * The changes an edit accepts. `regenerateSecret` rotates the secret, which is the only way
- * to change it.
- */
+/** The changes an edit accepts; a client's secrets are managed apart from it. */
 export interface ClientEdit {
 	name?: string;
 	description?: string | null;
@@ -39,12 +37,6 @@ export interface ClientEdit {
 	frontchannel_logout_uri?: string | null;
 	frontchannel_logout_session_required?: "true" | "false";
 	second_factor_required?: "true" | "false";
-	regenerateSecret?: boolean;
-}
-
-/** An edited client, carrying `newSecret` only when the edit rotated it. */
-export interface EditedClient extends SelectClient {
-	newSecret?: string;
 }
 
 /** Every address a sign-in may return to for this client, the main one first. */
@@ -102,24 +94,12 @@ export const Clients = createModel(clients, {
 				.all();
 		},
 
-		/**
-		 * Applies an edit, rotating the secret when asked. The new secret is reported once, on
-		 * the answer, so a caller reveals it exactly once.
-		 */
+		/** Applies an edit to the registration; its secrets stay as they are. */
 		async edit(
 			id: string,
 			input: ClientEdit,
-		): Promise<Result<EditedClient, ValidationError | NotFound>> {
-			let { regenerateSecret, ...changes } = input;
-			let newSecret = regenerateSecret ? randomToken() : undefined;
-
-			let updated = await this.update(
-				id,
-				newSecret === undefined ? changes : { ...changes, secret: newSecret },
-			);
-			if (isFailure(updated)) return updated;
-
-			return success({ ...updated.data, newSecret });
+		): Promise<Result<SelectClient, ValidationError | NotFound>> {
+			return await this.update(id, input);
 		},
 
 		/**
@@ -156,6 +136,27 @@ export const Clients = createModel(clients, {
 				additional_redirect_uris: values.additional_redirect_uris ?? [],
 				additional_logout_uris: values.additional_logout_uris ?? [],
 			};
+		},
+
+		/**
+		 * Stores the first secret the client authenticates with, the value the created row
+		 * carries. When that write fails the client is removed again, so every registration
+		 * that exists can authenticate.
+		 */
+		async afterCreate(client, ctx) {
+			try {
+				unwrap(
+					await ClientSecrets.bind({ db: ctx.db }).create({
+						client_id: client.id,
+						name: FIRST_CLIENT_SECRET_NAME,
+						secret: client.secret,
+						last_used_at: null,
+					}),
+				);
+			} catch (error) {
+				await ctx.db.delete(clients, client.id);
+				throw error;
+			}
 		},
 	},
 });
