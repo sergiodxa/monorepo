@@ -25,7 +25,7 @@ If you find a security problem, please [tell me](mailto:hello@sergiodxa.com) bef
 
 ## Your picture and name
 
-They stay yours. You let me store them and show them in Auth and in the apps you use, for as long as you have an account. Pictures are checked as the [privacy policy](/legal/privacy) describes, and I may remove one that breaks these terms.
+They stay yours. You let me store them and show them in Auth and in the apps you use, for as long as you have an account. I may remove a picture that breaks these terms.
 
 ## Apps and AI tools you connect
 

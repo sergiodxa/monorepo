@@ -34,7 +34,7 @@ I use this information to sign you in, to keep your account safe, to send the em
 
 Anyone who knows your username can open your profile picture, because apps show it. If you have not set one, a drawing with your initial is shown.
 
-Before anyone else can see a picture you upload, and before one from GitHub is stored, I send it to [Arachnid Shield](https://projectarachnid.com/), a service of the Canadian Centre for Child Protection. It compares the picture with known images of child sexual abuse. Your name and email address are not sent with it. A picture that matches is deleted, and I may have to report it to the authorities.
+{picture check}
 
 ## Who else receives it
 
@@ -50,7 +50,6 @@ Before anyone else can see a picture you upload, and before one from GitHub is s
 - [Polar](https://polar.sh/legal/privacy) handles payments. It receives your name, email address and account ID when you create your account. Card details go only to Polar.
 - [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), only if you use it to sign in.
 - [Have I Been Pwned](https://haveibeenpwned.com/Privacy) tells me if a new password is in a known leak. It receives the first 5 characters of the password's hash, never the password.
-- [Arachnid Shield](https://projectarachnid.com/), as described above.
 
 They may process data outside your country. I also share information when the law requires it.
 
@@ -74,7 +73,7 @@ Polar keeps the invoices of anything you paid for, as the law requires. Each app
 
 ## Your rights
 
-You can see and change most of your information in your account. You can also ask me for a copy of it, to correct it, to delete it, or to stop using it in some way. Depending on where you live, you may also complain to your data protection authority.
+You can see and change most of your information in your account, and [download a copy of it](/account/download). You can also ask me to correct it, to delete it, or to stop using it in some way. Depending on where you live, you may also complain to your data protection authority.
 
 ## Children
 

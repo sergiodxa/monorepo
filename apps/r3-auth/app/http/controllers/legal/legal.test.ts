@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { MemoryMediaSafety } from "@sdxc/media-safety/providers/memory";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import type { TestApp } from "~/app/test/http";
@@ -32,8 +33,6 @@ describe("legal pages", () => {
 
 		expect(response.status).toBe(200);
 		expect(html).toContain("Privacy policy</h1>");
-		expect(html).toContain("Arachnid Shield");
-		expect(html).toContain("Canadian Centre for Child Protection");
 		expect(html).toContain(`href="${routes.legal.terms.href()}"`);
 	});
 
@@ -44,6 +43,16 @@ describe("legal pages", () => {
 		expect(response.status).toBe(200);
 		expect(html).toContain("Terms of service</h1>");
 		expect(html).toContain(`href="${routes.legal.privacy.href()}"`);
+	});
+
+	test("say that pictures are checked only while they are", async () => {
+		let unchecked = await (await get(routes.legal.privacy.href())).text();
+		app = await createTestApp({ mediaSafety: new MemoryMediaSafety() });
+		let checked = await (await get(routes.legal.privacy.href())).text();
+
+		expect(unchecked).not.toContain("Arachnid Shield");
+		expect(unchecked).not.toContain("{picture check}");
+		expect(checked).toContain("Arachnid Shield");
 	});
 
 	test("are named by discovery", async () => {
