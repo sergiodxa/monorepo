@@ -137,6 +137,12 @@ export default route({
 	/** The MCP address's RFC 9728 metadata, at the path §3.1 derives from `/mcp`. */
 	mcpMetadata: get("/.well-known/oauth-protected-resource/mcp"),
 
+	/**
+	 * The identity provider's security events, at the address it uses for every app that names no
+	 * other. A deleted account there erases that person here.
+	 */
+	securityEvents: post("/.well-known/security-events"),
+
 	app: {
 		index: get("/app"),
 		team: {
@@ -451,8 +457,6 @@ export default route({
 		auth: {
 			/** The identity provider's back-channel logout notices, which end a support visit. */
 			logout: post("/webhooks/auth/logout"),
-			/** Its security events, of which a deleted account erases that person here. */
-			securityEvents: post("/webhooks/auth/security-events"),
 		},
 	},
 

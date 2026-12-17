@@ -1187,8 +1187,8 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/webhooks/auth/logout")),
 	);
 	router.map(
-		routes.webhooks.auth.securityEvents,
-		lazy(() => import("~/app/http/controllers/webhooks/auth/security-events")),
+		routes.securityEvents,
+		lazy(() => import("~/app/http/controllers/security-events")),
 	);
 
 	/**

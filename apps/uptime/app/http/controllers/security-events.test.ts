@@ -67,7 +67,7 @@ function claims(changes: Record<string, unknown> = {}): Record<string, unknown> 
 /** Posts a token as the provider's server does, with no cookie and no origin. */
 function push(token: string): Promise<Response> {
 	return router.fetch(
-		new Request(`https://uptime.test${routes.webhooks.auth.securityEvents.href()}`, {
+		new Request(`https://uptime.test${routes.securityEvents.href()}`, {
 			method: "POST",
 			headers: { "Content-Type": "application/secevent+jwt" },
 			body: token,
