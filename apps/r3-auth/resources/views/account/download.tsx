@@ -9,6 +9,7 @@
 import type { Handle } from "remix/component";
 
 import { DownloadIcon } from "@sdxc/icons";
+import { hstack } from "@sdxc/u/layout";
 import { Button, Form } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
@@ -49,10 +50,12 @@ export default function DownloadView(handle: Handle<DownloadView.Props>) {
 				</SettingsSection>
 
 				<Form method="post" action={routes.account.download.action.href()} data-rmx-document="">
-					<Button type="submit" color="brand">
-						<DownloadIcon size={16} aria-hidden="true" />
-						{submit}
-					</Button>
+					<div mix={[hstack({ align: "center" })]}>
+						<Button type="submit" color="brand">
+							<DownloadIcon size={16} aria-hidden="true" />
+							{submit}
+						</Button>
+					</div>
 				</Form>
 			</>
 		);
