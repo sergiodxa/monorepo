@@ -952,6 +952,7 @@ export default {
 			open: "Add it to the app on this device",
 			code: "Type the 6-digit code it shows",
 			submit: "Turn on",
+			cancel: "Back to your account",
 		},
 		codes: {
 			title: "Save your recovery codes",

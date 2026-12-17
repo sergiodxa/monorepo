@@ -32,39 +32,23 @@ export namespace Step {
 	}
 }
 
-/** The width its card needs before two steps fit beside each other. */
-const BESIDE = "@container (min-width: 36rem)";
-
-export namespace StepList {
-	export interface Props {
-		/** Whether two steps sit side by side in a wide card, rather than leaving half of it empty. */
-		beside?: boolean;
-		children: RemixNode;
-	}
-}
-
 /** Renders the list its {@link Step}s go in. */
-export default function StepList(handle: Handle<StepList.Props>) {
-	return () => {
-		let { beside = false, children } = handle.props;
-
-		return (
-			<ol
-				mix={[
-					raw({
-						display: "grid",
-						gap: "1.5rem 2.5rem",
-						listStyle: "none",
-						...(beside ? { [BESIDE]: { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" } } : {}),
-					}),
-					m(0),
-					p(0),
-				]}
-			>
-				{children}
-			</ol>
-		);
-	};
+export default function StepList(handle: Handle<{ children: RemixNode }>) {
+	return () => (
+		<ol
+			mix={[
+				raw({
+					display: "grid",
+					gap: "1.5rem",
+					listStyle: "none",
+				}),
+				m(0),
+				p(0),
+			]}
+		>
+			{handle.props.children}
+		</ol>
+	);
 }
 
 /** Renders one step. */

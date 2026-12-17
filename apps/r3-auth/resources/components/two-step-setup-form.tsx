@@ -51,8 +51,6 @@ export namespace TwoStepSetupForm {
 		setup: TwoStepSetup;
 		/** Why the last code was refused, or `null`. */
 		error: string | null;
-		/** Whether the steps sit side by side when their card is wide. */
-		beside?: boolean;
 		labels: Labels;
 	}
 }
@@ -60,10 +58,10 @@ export namespace TwoStepSetupForm {
 /** Renders the two steps: add the account to the app, then type the code it shows. */
 export default function TwoStepSetupForm(handle: Handle<TwoStepSetupForm.Props>) {
 	return () => {
-		let { action, setup, error, beside, labels } = handle.props;
+		let { action, setup, error, labels } = handle.props;
 
 		return (
-			<StepList beside={beside}>
+			<StepList>
 				<Step number={1} title={labels.scan} wide>
 					<div mix={[flex(), flexCol(), items("center"), gap(3)]}>
 						<QrCode

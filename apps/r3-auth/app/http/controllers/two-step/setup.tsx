@@ -27,6 +27,7 @@ import { TwoStepCodeSchema } from "~/app/http/validators/two-step";
 import { setupLabels, twoStepRefusal } from "~/app/http/view-models/two-step";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import { confirmSetup, getOrStartSetup, TwoStepError } from "~/app/services/two-step";
+import OtherAccount from "~/resources/components/other-account";
 import TwoStepSetupView from "~/resources/views/two-step/setup";
 import routes from "~/routes/web";
 
@@ -45,8 +46,11 @@ async function setupPage(ctx: AppContext, { held, subject }: HeldTwoStep, error?
 				description={t("twoStep.setup.required", { client: held.parked.client.name })}
 				setup={await getOrStartSetup(subject, Date.now())}
 				error={error ?? null}
-				labels={{ ...setupLabels(ctx), otherAccount: t("twoStep.otherAccount") }}
-			/>
+				action={routes.twoStepSetup.action.href()}
+				labels={setupLabels(ctx)}
+			>
+				<OtherAccount>{t("twoStep.otherAccount")}</OtherAccount>
+			</TwoStepSetupView>
 		),
 	});
 }

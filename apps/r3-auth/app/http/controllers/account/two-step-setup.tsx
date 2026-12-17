@@ -9,7 +9,7 @@
 import { redirect } from "@sdxc/http/response";
 import { addressKey } from "@sdxc/rate-limit";
 import { isFailure } from "@sdxc/result";
-import { SettingsSection } from "@sdxc/ui/app";
+import { Link } from "@sdxc/ui";
 import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
@@ -18,46 +18,33 @@ import type { AppContext } from "~/app/initializers/router";
 import subjectAccess from "~/app/http/middleware/access";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { TwoStepCodeSchema } from "~/app/http/validators/two-step";
-import { accountChrome } from "~/app/http/view-models/account-chrome";
 import { setupLabels, twoStepRefusal } from "~/app/http/view-models/two-step";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import { canSetUp, confirmSetup, getOrStartSetup, TwoStepError } from "~/app/services/two-step";
-import TwoStepSetupForm from "~/resources/components/two-step-setup-form";
-import AccountLayout from "~/resources/layouts/account";
+import DocumentLayout from "~/resources/layouts/document";
+import TwoStepSetupView from "~/resources/views/two-step/setup";
 import routes from "~/routes/web";
 
 /** Renders the QR code of the setup in progress, with why its last code was refused. */
 async function setupPage(ctx: AppContext, error?: string): Promise<Response> {
 	let t = ctx.intl.t;
+	let title = t("twoStep.setup.title");
 
 	return await ctx.render(
-		<AccountLayout
-			assets={ctx.assets}
-			{...accountChrome(ctx, {
-				current: "twoStep",
-				heading: t("twoStep.setup.title"),
-				description: t("twoStep.setup.description"),
-				documentTitle: t("twoStep.setup.title"),
-				parent: {
-					label: t("twoStep.account.title"),
-					href: routes.account.twoStep.index.href(),
-				},
-			})}
-		>
-			<SettingsSection save="none">
-				<SettingsSection.Card>
-					<SettingsSection.Row layout="stacked">
-						<TwoStepSetupForm
-							action={routes.account.twoStepSetup.action.href()}
-							setup={await getOrStartSetup(ctx.subject, Date.now())}
-							error={error ?? null}
-							beside
-							labels={setupLabels(ctx)}
-						/>
-					</SettingsSection.Row>
-				</SettingsSection.Card>
-			</SettingsSection>
-		</AccountLayout>,
+		<DocumentLayout assets={ctx.assets} title={title}>
+			<TwoStepSetupView
+				title={title}
+				description={t("twoStep.setup.description")}
+				setup={await getOrStartSetup(ctx.subject, Date.now())}
+				error={error ?? null}
+				action={routes.account.twoStepSetup.action.href()}
+				labels={setupLabels(ctx)}
+			>
+				<Link href={routes.account.twoStep.index.href()} color="neutral">
+					{t("twoStep.setup.cancel")}
+				</Link>
+			</TwoStepSetupView>
+		</DocumentLayout>,
 		{ status: error ? 400 : 200, headers: { "Cache-Control": "private, no-store" } },
 	);
 }
