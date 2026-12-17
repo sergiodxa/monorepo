@@ -223,8 +223,11 @@ async function pixels(result: DecodedImage): Promise<Image> {
 	return read.data;
 }
 
-/** A decode of `source` that publishes its rows in random bands, yielding between them. */
-function streamed(source: Image, next: () => number): DecodedImage {
+/**
+ * A decode of `source` that publishes its rows in random bands, yielding between them. It stops
+ * after `last` rows until it is aborted, so an abort always finds it running.
+ */
+function streamed(source: Image, next: () => number, last = source.height): DecodedImage {
 	return new DecodedImage("test", undefined, undefined, async (job) => {
 		let copy = { ...source, data: new Uint8ClampedArray(source.data.length) };
 		let info = { format: "test", width: source.width, height: source.height, alpha: true };
@@ -238,6 +241,9 @@ function streamed(source: Image, next: () => number): DecodedImage {
 			rows += band;
 			job.rows(rows);
 			await new Promise((resolve) => setTimeout(resolve, 0));
+			if (rows >= last && last < source.height && !job.signal.aborted) {
+				await new Promise((resolve) => job.signal.addEventListener("abort", resolve));
+			}
 			if (job.signal.aborted) return success(undefined);
 		}
 		return success(undefined);
@@ -511,7 +517,7 @@ describe("aborts", () => {
 
 	test("an abort releases a streamed source", async () => {
 		let controller = new AbortController();
-		let source = streamed(noise(random(8), 40, 400, "opaque"), random(9));
+		let source = streamed(noise(random(8), 40, 400, "opaque"), random(9), 200);
 		let result = resize(source, { width: 20, signal: controller.signal });
 		let bands = result.bands().getReader();
 		await bands.read();
