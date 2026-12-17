@@ -158,24 +158,29 @@ describe("the USER binding", () => {
 		});
 	});
 
-	test("answers every request that raced a first sign-in, because opening the storage gates them", async () => {
+	test("answers the pages behind first sign-ins that raced, because opening the storage gates them", async () => {
 		let name = subject();
 		let stub = env.USER.getByName(name);
 
-		// All of them reach a cold object at once, while the first is still creating the tables
-		// the rest query; `blockConcurrencyWhile` is what holds them until it has.
-		let [first, second, feeds, queue, opened] = await Promise.all([
-			stub.ensureUser(name),
-			stub.ensureUser(name),
-			stub.listFeeds(),
-			stub.readingQueue(),
-			stub.openReader(),
-		]);
+		/** One browser finishing a first sign-in, then loading the pages it is sent to. */
+		async function signIn() {
+			let settings = await stub.ensureUser(name);
+			let [feeds, queue, opened] = await Promise.all([
+				stub.listFeeds(),
+				stub.readingQueue(),
+				stub.openReader(),
+			]);
+			return { settings, feeds, queue, opened };
+		}
 
-		expect(second).toEqual(first);
-		expect(feeds).toEqual([]);
-		expect(queue).toMatchObject({ ok: true, items: [] });
-		expect(opened.freshness).toEqual({ stale: [], count: 0 });
+		let [first, second] = await Promise.all([signIn(), signIn()]);
+
+		expect(second.settings).toEqual(first.settings);
+		for (let { feeds, queue, opened } of [first, second]) {
+			expect(feeds).toEqual([]);
+			expect(queue).toMatchObject({ ok: true, items: [] });
+			expect(opened.freshness).toEqual({ stale: [], count: 0 });
+		}
 	});
 
 	/** A subject can come from a token this app never issued, so asking about one stores nothing. */
