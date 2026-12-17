@@ -13,6 +13,7 @@ import type { IdToken } from "@sdxc/auth/id-token";
 import type { I18n } from "@sdxc/i18n";
 import type { RemixNode } from "remix/component";
 import type { Renderer } from "remix/middleware/render";
+import type { RequestContext } from "remix/router";
 
 import { AuthError, AuthErrorCode } from "@sdxc/auth/auth-error";
 import { contextOf } from "@sdxc/auth/remix/context";
@@ -27,6 +28,7 @@ import { m, minBs, p } from "@sdxc/u/size";
 import { hover } from "@sdxc/u/state";
 import { fontSize, textAlign, textDecoration } from "@sdxc/u/typography";
 import { createController } from "remix/router";
+import { Session } from "remix/session";
 
 import type { UptimeModels } from "~/app/models";
 import type { TrialSignupAttribution } from "~/app/models/trial-conversions";
@@ -35,6 +37,8 @@ import { language as languageCookie, returnTo } from "~/app/initializers/cookies
 import { relyingParty } from "~/app/initializers/relying-party";
 import { provisionCustomer } from "~/app/services/customer";
 import { attributionProperties, trackAccountCreated } from "~/app/services/funnel-events";
+import { visitLanding } from "~/app/services/support/reach";
+import { isVisit, toVisitSession, visitOf } from "~/app/services/support/visit";
 import { convertTrialWatches } from "~/app/services/trial/conversion";
 import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
@@ -143,6 +147,34 @@ function authError(ctx: AuthErrorContext, message: string) {
 	);
 }
 
+/**
+ * Finishes the sign-in of a support visit: records it and opens the first page the person
+ * allowed. The person's account stays as they left it, so nothing a real sign-in provisions
+ * happens here. A visit with nothing to open, or missing a claim, signs nobody in.
+ */
+async function startVisit(ctx: RequestContext, idToken: IdToken): Promise<Response> {
+	let visit = visitOf(idToken);
+	if (isFailure(visit)) {
+		ctx.log.warn("support.visit_invalid", { message: visit.error.message });
+		ctx.get(Session)?.destroy();
+		return authError(ctx, ctx.intl.t("auth.error.signInFailedGeneric"));
+	}
+
+	ctx.log.set({ actor: { id: visit.data.actor_id, visit: visit.data.id } });
+
+	let [team] = await ctx.models.teams.listForSubject(visit.data.subject_id);
+	let { permissions } = toVisitSession(visit.data);
+	if (!team || visitLanding(permissions, team.slug) === null) {
+		ctx.get(Session)?.destroy();
+		return authError(ctx, ctx.intl.t("support.noPage"));
+	}
+
+	await ctx.models.supportVisits.open(visit.data);
+	ctx.log.note("support.visit_started", { permissions: visit.data.permissions });
+
+	return redirect(routes.app.index.href(), { status: redirect.Status.SeeOther });
+}
+
 export default createController(routes.auth, {
 	actions: {
 		/**
@@ -188,6 +220,8 @@ export default createController(routes.auth, {
 			 * attributed to the subject it provisioned it for.
 			 */
 			ctx.log.set({ user: { id: idToken.subject } });
+
+			if (isVisit(idToken)) return startVisit(ctx, idToken);
 
 			let customer = await provisionCustomer(ctx.billing, idToken);
 

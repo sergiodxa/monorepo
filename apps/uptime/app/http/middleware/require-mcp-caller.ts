@@ -103,12 +103,8 @@ async function bindPerson(
 ): Promise<void> {
 	let within = permissionCeiling(token.scopes);
 	let asked = await requestedTeam(ctx.request);
-	let chosen =
-		asked === null
-			? memberships.length === 1
-				? memberships[0]
-				: undefined
-			: memberships.find(({ team }) => names(asked, team));
+	let only = memberships.length === 1 ? memberships[0] : undefined;
+	let chosen = asked === null ? only : memberships.find(({ team }) => names(asked, team));
 
 	if (chosen) {
 		ctx.apiTeam = chosen.team;

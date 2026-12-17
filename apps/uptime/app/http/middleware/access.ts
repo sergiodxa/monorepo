@@ -15,6 +15,7 @@ import type { UptimeModels } from "~/app/models";
 import type { ApiKeyScope, SelectApiKey, SelectTeam } from "~/database/schema";
 
 import { features } from "~/app/initializers/flags";
+import { permissionCeiling } from "~/app/policies/permissions";
 import policy, { API_SCOPES, rolesOf, scopeRole } from "~/app/policies/policy";
 import { hashApiKey } from "~/app/services/api/key";
 import { apiChallenge } from "~/app/services/api/metadata";
@@ -37,15 +38,28 @@ async function billingOf(models: UptimeModels, team: SelectTeam) {
 	return { subscription: await models.subscriptions.stateFor(team.owner_id) };
 }
 
-/**
- * The principal of every team page and form action. A refused admin page or action answers the
- * same 403 page whichever ability it guards.
- */
-export const teamAccess = access(policy, {
+/** A team member using the app themselves, with everything their role holds. */
+const memberAccess = access(policy, {
 	roles: (ctx) => rolesOf(ctx.team, ctx.membership),
 	facts: { billing: (ctx) => billingOf(ctx.models, ctx.team) },
 	onDenied: () => forbidden("You do not have permission to perform this action."),
 });
+
+/** The same person's access during a support visit, capped by what they allowed the visitor. */
+const visitAccess = access(policy, {
+	roles: (ctx) => rolesOf(ctx.team, ctx.membership),
+	within: (ctx) => permissionCeiling(ctx.visit?.permissions ?? []),
+	facts: { billing: (ctx) => billingOf(ctx.models, ctx.team) },
+	onDenied: () => forbidden("You do not have permission to perform this action."),
+});
+
+/**
+ * The principal of every team page and form action. A refused admin page or action answers the
+ * same 403 page whichever ability it guards. A
+ * support visit holds the person's role within the permissions they allowed.
+ */
+export const teamAccess: typeof memberAccess = (ctx, next) =>
+	ctx.visit ? visitAccess(ctx, next) : memberAccess(ctx, next);
 
 /**
  * The principal of every API request. A refusal answers 403 with a Bearer challenge naming

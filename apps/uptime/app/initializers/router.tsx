@@ -381,6 +381,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/auth")),
 	);
 	router.map(
+		routes.supportVisit,
+		lazy(() => import("~/app/http/controllers/support-visit")),
+	);
+	router.map(
 		routes.logout,
 		lazy(() => import("~/app/http/controllers/logout")),
 	);
@@ -1177,6 +1181,10 @@ export function createWebRouter(options: WebRouterOptions) {
 	router.map(
 		routes.webhooks.polar,
 		lazy(() => import("~/app/http/controllers/webhooks/polar")),
+	);
+	router.map(
+		routes.webhooks.auth.logout,
+		lazy(() => import("~/app/http/controllers/webhooks/auth/logout")),
 	);
 
 	/**

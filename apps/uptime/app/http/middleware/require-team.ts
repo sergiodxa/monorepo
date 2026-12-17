@@ -12,6 +12,7 @@ import type { Middleware } from "remix/router";
 import { notFound } from "@sdxc/http/response/html";
 import { currentLog } from "@sdxc/logger";
 
+import type { VisitSession } from "~/app/services/support/visit";
 import type { SelectMembership, SelectTeam } from "~/database/schema";
 
 import { getViewer } from "~/app/http/middleware/auth";
@@ -22,6 +23,8 @@ declare module "@remix-run/fetch-router" {
 		team: SelectTeam;
 		membership: SelectMembership;
 		teams: SelectTeam[];
+		/** The support visit this request belongs to, absent for anyone acting as themselves. */
+		visit?: VisitSession;
 	}
 }
 
@@ -52,6 +55,7 @@ export let requireTeam: Middleware = async (ctx, next) => {
 	ctx.team = team;
 	ctx.membership = membership;
 	ctx.teams = teams;
+	ctx.visit = viewer.visit;
 
 	/**
 	 * Attributes the whole invocation to the team it resolved, so a question about one

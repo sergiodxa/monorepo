@@ -48,6 +48,7 @@ export default createAction(routes.sitemap, async ({ request }) => {
 		sitemap: false,
 		robots: false,
 		auth: false,
+		supportVisit: false,
 		logout: false,
 		marketing: {
 			feature: marketingPages(features, 0.8, updatedAt),

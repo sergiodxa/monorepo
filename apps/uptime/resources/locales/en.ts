@@ -7116,4 +7116,17 @@ export default {
 			},
 		},
 	},
+	support: {
+		banner: {
+			region: "Support visit",
+			message: "{$actor} from support is using Uptime as {$person}. The visit ends at {$time}.",
+			end: "End visit",
+		},
+		refused: {
+			title: "Not part of this visit",
+			description: "{$person} did not allow this for the support visit.",
+			back: "Go back",
+		},
+		noPage: "This person's permissions open no page of Uptime, or they have no team yet.",
+	},
 } as const;

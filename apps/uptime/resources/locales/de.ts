@@ -7242,4 +7242,18 @@ export default {
 			},
 		},
 	},
+	support: {
+		banner: {
+			region: "Support-Besuch",
+			message: "{$actor} vom Support nutzt Uptime als {$person}. Der Besuch endet um {$time}.",
+			end: "Besuch beenden",
+		},
+		refused: {
+			title: "Nicht Teil dieses Besuchs",
+			description: "{$person} hat das für den Support-Besuch nicht erlaubt.",
+			back: "Zurück",
+		},
+		noPage:
+			"Die Berechtigungen dieser Person öffnen keine Seite von Uptime, oder sie hat noch kein Team.",
+	},
 } satisfies LocaleMessages<typeof en>;

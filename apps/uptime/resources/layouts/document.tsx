@@ -15,10 +15,13 @@ import { bg, fg } from "@sdxc/u/color";
 import { m } from "@sdxc/u/size";
 import { font } from "@sdxc/u/typography";
 import { ImportMap } from "remix/component/server";
+import { getContext } from "remix/middleware/async-context";
 
 import { SEO } from "~/app/initializers/seo";
 import { marketingCardVersion, SOCIAL_CARD_SIZE, socialCardUrl } from "~/app/services/social-card";
+import { getVisitedViewer } from "~/app/services/support/visited-viewer";
 import { SITE_OWNER_PROFILES } from "~/config/site";
+import SupportVisitBanner from "~/resources/components/support-visit-banner";
 
 import "@sdxc/ui/reset.css";
 import "~/resources/css/colors.css";
@@ -97,7 +100,8 @@ namespace DocumentLayout {
 /**
  * Renders the outer `<html>`/`<head>`/`<body>` shell around `children`. The client entry
  * script loads `async`, so a non-blocking Frame's `<template>` is picked up the moment
- * that chunk of the streamed response arrives.
+ * that chunk of the streamed response arrives. During a support visit the body opens with the
+ * strip naming who is acting as whom.
  */
 export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 	return () => {
@@ -111,6 +115,7 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 			children,
 		} = handle.props;
 		let { script, stylesheets, nonce } = assets;
+		let visited = getVisitedViewer();
 
 		return (
 			<html lang={locale} class="system">
@@ -146,6 +151,14 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 					<style>{FONT_FACE_CSS}</style>
 				</head>
 				<body mix={[m(0), bg("neutral.bg-tint"), fg("neutral.emphasis"), font("mono")]}>
+					{visited ? (
+						<SupportVisitBanner
+							intl={getContext().intl}
+							locale={locale}
+							viewer={visited}
+							visit={visited.visit}
+						/>
+					) : null}
 					{children}
 					<script type="module" async src={script.href}></script>
 					<script

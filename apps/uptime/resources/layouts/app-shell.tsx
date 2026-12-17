@@ -50,6 +50,8 @@ import { Session } from "remix/session";
 import type { AppShellData } from "~/app/http/middleware/app-shell-data";
 
 import { withPrefix } from "~/app/services/prefixed-translate";
+import { visitReaches } from "~/app/services/support/reach";
+import { getVisitedViewer } from "~/app/services/support/visited-viewer";
 import { teamLogoUrl } from "~/app/services/team-logo";
 import Avatar from "~/resources/components/avatar";
 import BillingBanner from "~/resources/components/billing-banner";
@@ -187,6 +189,14 @@ export default function AppShell(handle: Handle<AppShell.Props>) {
 			return href !== dashboardHref && currentPath.startsWith(`${href}/`);
 		}
 
+		let visit = getVisitedViewer()?.visit;
+
+		/** Whether this viewer can open a destination: everyone but a support visitor opens them all. */
+		function opens(item: { href: string; target?: "_blank" }): boolean {
+			if (visit === undefined || item.target !== undefined) return true;
+			return visitReaches(visit.permissions, "GET", item.href);
+		}
+
 		let monitorItems: NavItem[] = [
 			{
 				href: routes.app.team.monitors.index.href(teamParams),
@@ -275,22 +285,30 @@ export default function AppShell(handle: Handle<AppShell.Props>) {
 			target: "_blank",
 		});
 
+		let accountItem: NavItem = {
+			href: routes.app.team.account.href(teamParams),
+			label: t("sidebar.account.title"),
+			icon: <UserIcon />,
+		};
+
 		/** Draws a group's rows, opening an external destination in a new tab. */
 		let items = (list: NavItem[]) =>
-			list.map((item) => (
-				<Shell.Item
-					key={item.href}
-					href={item.href}
-					label={item.label}
-					icon={item.icon}
-					current={isCurrent(item.href)}
-					count={item.count}
-					countTone="danger"
-					countLabel={item.count ? t("attention", { count: item.count }) : undefined}
-					target={item.target}
-					rel={item.target ? "noreferrer" : undefined}
-				/>
-			));
+			list
+				.filter(opens)
+				.map((item) => (
+					<Shell.Item
+						key={item.href}
+						href={item.href}
+						label={item.label}
+						icon={item.icon}
+						current={isCurrent(item.href)}
+						count={item.count}
+						countTone="danger"
+						countLabel={item.count ? t("attention", { count: item.count }) : undefined}
+						target={item.target}
+						rel={item.target ? "noreferrer" : undefined}
+					/>
+				));
 
 		let teamLogo = <Logo src={teamLogoUrl(team.logo)} name={team.name} />;
 		let flashed = toast ?? sessionFlash();
@@ -378,9 +396,9 @@ export default function AppShell(handle: Handle<AppShell.Props>) {
 							aria-label={t("sidebar.userMenu.label")}
 							mix={[menuKeys()]}
 						>
-							<Menu.Item href={routes.app.team.account.href(teamParams)}>
-								{t("sidebar.account.title")}
-							</Menu.Item>
+							{opens(accountItem) ? (
+								<Menu.Item href={accountItem.href}>{accountItem.label}</Menu.Item>
+							) : null}
 							<Menu.Item href={routes.logout.index.href()}>
 								{t("sidebar.account.signOut")}
 							</Menu.Item>
@@ -511,23 +529,21 @@ export default function AppShell(handle: Handle<AppShell.Props>) {
 										},
 										...respondItems,
 										...teamItems.filter((item) => item.target === undefined),
-										{
-											href: routes.app.team.account.href(teamParams),
-											label: t("sidebar.account.title"),
-											icon: <UserIcon />,
-										},
-									].map((item) => (
-										<CommandPalette.Item
-											key={item.href}
-											id={`go:${item.href}`}
-											label={item.label}
-											href={item.href}
-											shortcut={item.shortcut}
-										>
-											<CommandPalette.ItemIcon>{item.icon}</CommandPalette.ItemIcon>
-											<CommandPalette.ItemTitle>{item.label}</CommandPalette.ItemTitle>
-										</CommandPalette.Item>
-									))}
+										accountItem,
+									]
+										.filter(opens)
+										.map((item) => (
+											<CommandPalette.Item
+												key={item.href}
+												id={`go:${item.href}`}
+												label={item.label}
+												href={item.href}
+												shortcut={item.shortcut}
+											>
+												<CommandPalette.ItemIcon>{item.icon}</CommandPalette.ItemIcon>
+												<CommandPalette.ItemTitle>{item.label}</CommandPalette.ItemTitle>
+											</CommandPalette.Item>
+										))}
 								</CommandPalette.Group>
 								<CommandPalette.Group>
 									<CommandPalette.GroupHeading>

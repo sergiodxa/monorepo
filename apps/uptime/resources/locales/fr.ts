@@ -7223,4 +7223,19 @@ export default {
 			},
 		},
 	},
+	support: {
+		banner: {
+			region: "Visite du support",
+			message:
+				"{$actor}, du support, utilise Uptime en tant que {$person}. La visite se termine à {$time}.",
+			end: "Terminer la visite",
+		},
+		refused: {
+			title: "Hors de cette visite",
+			description: "{$person} n'a pas autorisé ceci pour la visite du support.",
+			back: "Retour",
+		},
+		noPage:
+			"Les autorisations de cette personne n'ouvrent aucune page d'Uptime, ou elle n'a pas encore d'équipe.",
+	},
 } satisfies LocaleMessages<typeof en>;

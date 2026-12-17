@@ -19,6 +19,7 @@ export const models = createModels({
 	invites: () => import("./invites"),
 	memberships: () => import("./memberships"),
 	subscriptions: () => import("./subscriptions"),
+	supportVisits: () => import("./support-visits"),
 	teamDomains: () => import("./team-domains"),
 	teams: () => import("./teams"),
 	userPreferences: () => import("./user-preferences"),

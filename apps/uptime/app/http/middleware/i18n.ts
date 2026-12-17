@@ -34,7 +34,7 @@ async function findLocale(request: Request): Promise<string | null> {
 	if (!ctx.has(Auth)) return null;
 
 	let viewer = getViewer();
-	if (!viewer) return null;
+	if (!viewer || viewer.visit) return null;
 
 	let preferences = await ctx.models.userPreferences.findBy({ subject_id: viewer.id });
 

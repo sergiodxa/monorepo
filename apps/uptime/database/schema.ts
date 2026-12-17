@@ -202,6 +202,33 @@ export type SelectUserPreferences = TableRow<typeof userPreferences>;
 export type InsertUserPreferences = InsertRow<typeof userPreferences>;
 
 /**
+ * The open support visits, one row each: a member of the support staff using the app as a
+ * person who allowed it at the identity provider. A visit whose row is gone is over, so a
+ * session that names it stops signing anyone in.
+ */
+export const supportVisits = table({
+	name: "support_visits",
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		/** The visit's `sid` at the identity provider, which its notices name it by. */
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+		/** Whose account is being visited. */
+		subject_id: c.text(),
+		/** Who is visiting. */
+		actor_id: c.text(),
+		actor_name: c.text(),
+		/** The permissions the person allowed, separated by spaces as the token spells them. */
+		permissions: c.text(),
+		ends_at: c.integer(),
+	},
+});
+
+export type SelectSupportVisit = TableRow<typeof supportVisits>;
+export type InsertSupportVisit = InsertRow<typeof supportVisits>;
+
+/**
  * The queue of accounts asked to be deleted, one row per person waiting for the daily sweep.
  * The row is the retry state too: it is removed only once the whole erasure succeeds and the
  * confirmation mail is accepted, so a run that fails halfway is retried untouched tomorrow.

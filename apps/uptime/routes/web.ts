@@ -71,6 +71,11 @@ export default route({
 	/** GET = OAuth callback ("index"), POST = starts the OAuth flow ("action"). */
 	auth: form("/auth"),
 	/** GET = confirmation page ("index"), POST = destroys the session ("action"). */
+	/**
+	 * Where the identity provider starts a support visit, sending `iss` and the visit's
+	 * `login_hint` (OpenID Connect third-party initiated login).
+	 */
+	supportVisit: get("/auth/support"),
 	logout: form("/logout"),
 	/**
 	 * Local-only sign-in as the seeded user: GET shows the button, POST writes the session.
@@ -443,6 +448,10 @@ export default route({
 	 */
 	webhooks: {
 		polar: post("/webhooks/polar"),
+		auth: {
+			/** The identity provider's back-channel logout notices, which end a support visit. */
+			logout: post("/webhooks/auth/logout"),
+		},
 	},
 
 	api: {

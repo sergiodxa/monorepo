@@ -7107,4 +7107,18 @@ export default {
 			},
 		},
 	},
+	support: {
+		banner: {
+			region: "サポートの訪問",
+			message:
+				"サポートの{$actor}が{$person}としてUptimeを使用しています。訪問は{$time}に終了します。",
+			end: "訪問を終了",
+		},
+		refused: {
+			title: "この訪問の対象外です",
+			description: "{$person}はサポートの訪問にこの操作を許可していません。",
+			back: "戻る",
+		},
+		noPage: "この人の権限で開けるUptimeのページがないか、まだチームがありません。",
+	},
 } satisfies LocaleMessages<typeof en>;
