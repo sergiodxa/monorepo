@@ -19,6 +19,7 @@ import { is, bs, minBs, pi, pb } from "@sdxc/u/size";
 import { when, hover, invalid } from "@sdxc/u/state";
 import { text } from "@sdxc/u/typography";
 
+import { FIELD_FILL } from "../styles/field-fill.js";
 import { interactiveTransition } from "../styles/interactive-transition.js";
 
 /** Semantic color role {@link TextArea} falls back to when `color` is omitted. */
@@ -84,7 +85,7 @@ export function TextArea(handle: Handle<TextArea.Props>) {
 						minBs("6rem"),
 						rounded("md"),
 						border({ color: "neutral", width: 1 }),
-						bg("neutral.bg-tint"),
+						bg(FIELD_FILL),
 						fg("neutral.fg-emphasis"),
 						pi("0.75rem"),
 						pb("0.5rem"),

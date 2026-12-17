@@ -24,6 +24,8 @@ import { after, precededBy, when } from "@sdxc/u/state";
 import { scale } from "@sdxc/u/transform";
 import { text } from "@sdxc/u/typography";
 
+import { FIELD_FILL } from "../styles/field-fill.js";
+
 /**
  * `role="radiogroup"` applied through {@link attrs} unless a consumer
  * supplies its own `role`, announcing the host as a radio group landmark to
@@ -213,7 +215,7 @@ RadioGroup.Radio = function RadioGroupRadio(handle: Handle<RadioGroup.RadioProps
 						]),
 						rounded("full"),
 						border({ color: "neutral.strong", width: 2 }),
-						bg("neutral.tint"),
+						bg(FIELD_FILL),
 						transition("background-color, border-color"),
 						precededBy("input:checked", after(scale(1))),
 						precededBy("input:checked", [border("brand.solid"), bg("brand.solid")]),

@@ -19,6 +19,7 @@ import { block, center, hidden, hstack, relative, shrink } from "@sdxc/u/layout"
 import { bs, is } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 
+import { FIELD_FILL } from "../styles/field-fill.js";
 import { interactiveTransition } from "../styles/interactive-transition.js";
 import { warnIfNoAccessibleName } from "../utils/warn-if-no-accessible-name.js";
 
@@ -92,7 +93,7 @@ export function Checkbox(handle: Handle<Checkbox.Props>) {
 						shrink(0),
 						rounded("sm"),
 						border({ width: 2, color: "neutral.strong" }),
-						bg("neutral.tint"),
+						bg(FIELD_FILL),
 						interactiveTransition(),
 
 						when("& > svg", [hidden(), is("0.75rem"), bs("0.75rem")]),

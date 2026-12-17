@@ -44,6 +44,7 @@ import { text, textAlign, truncate } from "@sdxc/u/typography";
 
 import { durations } from "../animations/tokens.js";
 import { mirrorSelectedOption } from "../mixins/mirror-selected-option.js";
+import { FIELD_FILL } from "../styles/field-fill.js";
 import { floatingSurface, surfaceInset } from "../styles/floating-surface.js";
 
 /**
@@ -221,7 +222,7 @@ export function Select(handle: Handle<Select.Props>) {
 				bs("2.5rem"),
 				rounded("md"),
 				border({ color: "neutral", width: 1 }),
-				bg("neutral.tint"),
+				bg(FIELD_FILL),
 				fg("neutral.emphasis"),
 				pi("0.75rem"),
 				pb("0.5rem"),

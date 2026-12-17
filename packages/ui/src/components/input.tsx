@@ -20,6 +20,7 @@ import { bs, is, pb, pi } from "@sdxc/u/size";
 import { focusVisible, hover, invalid, when } from "@sdxc/u/state";
 import { text } from "@sdxc/u/typography";
 
+import { FIELD_FILL } from "../styles/field-fill.js";
 import { interactiveTransition } from "../styles/interactive-transition.js";
 
 /** Semantic color role {@link Input} falls back to when `color` is omitted. */
@@ -90,7 +91,7 @@ export function Input(handle: Handle<Input.Props>) {
 						bs(10),
 						rounded("md"),
 						border({ color: "neutral", width: 1 }),
-						bg("neutral.tint"),
+						bg(FIELD_FILL),
 						fg("neutral.emphasis"),
 						pi(3),
 						pb(2),

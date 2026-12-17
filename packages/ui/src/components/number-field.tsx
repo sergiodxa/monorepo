@@ -21,6 +21,7 @@ import { bs, is } from "@sdxc/u/size";
 import { active, focusVisible, hover, invalid, when } from "@sdxc/u/state";
 import { tabularNums, textAlign } from "@sdxc/u/typography";
 
+import { FIELD_FILL } from "../styles/field-fill.js";
 import { fieldStackLayout } from "../styles/field-stack-layout.js";
 import { interactiveTransition } from "../styles/interactive-transition.js";
 
@@ -163,7 +164,7 @@ NumberField.Group = function NumberFieldGroup(handle: Handle<NumberField.GroupPr
 						is("full"),
 						rounded("md"),
 						border({ color: "neutral", width: 1 }),
-						bg("neutral.tint"),
+						bg(FIELD_FILL),
 						fg("neutral.emphasis"),
 						hover(border("neutral.border-hover")),
 						/**

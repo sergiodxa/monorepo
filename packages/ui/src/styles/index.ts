@@ -9,6 +9,7 @@
  */
 
 export * from "./code-block-text.js";
+export * from "./field-fill.js";
 export * from "./field-stack-layout.js";
 export * from "./floating-surface.js";
 export * from "./hit-area.js";

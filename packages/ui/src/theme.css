@@ -101,6 +101,9 @@
 	/* Images: an inset hairline that holds the edge against a same-tone background */
 	--ui-image-outline: rgb(0 0 0 / 0.1);
 
+	/* Fields: a fill apart from the tint of the card they sit in */
+	--ui-field-bg: white;
+
 	/* Raised surfaces: frames, cards and code that sit above a band, and their edges */
 	--ui-surface-raised: white;
 	--ui-shadow-surface: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.05);
@@ -256,6 +259,9 @@
  * inverse or brand band that re-points them on its own element reaches its children.
  */
 .dark {
+	/* Fields: sunk to the page, below the card they sit in */
+	--ui-field-bg: var(--ui-color-neutral-950);
+
 	/* Raised surfaces: one step above the page, edged by a top-lit hairline */
 	--ui-surface-raised: color-mix(
 		in oklch,
@@ -274,6 +280,9 @@
 
 @media (prefers-color-scheme: dark) {
 	.system {
+		/* Fields: sunk to the page, below the card they sit in */
+		--ui-field-bg: var(--ui-color-neutral-950);
+
 		/* Raised surfaces: one step above the page, edged by a top-lit hairline */
 		--ui-surface-raised: color-mix(
 			in oklch,
