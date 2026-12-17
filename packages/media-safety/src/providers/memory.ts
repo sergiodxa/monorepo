@@ -11,13 +11,7 @@ import type { Result } from "@sdxc/result";
 import { Hex, sha256 } from "@sdxc/crypto";
 import { failure, success, unwrap } from "@sdxc/result";
 
-import type {
-	MediaAddress,
-	MediaFile,
-	MediaMatch,
-	MediaSafety,
-	MediaScan,
-} from "../core/contract.js";
+import type { MediaMatch, MediaSafety, MediaScan } from "../core/contract.js";
 import type { MediaSafetyErrorCode } from "../core/errors.js";
 
 import { MediaSafetyError } from "../core/errors.js";
@@ -37,11 +31,11 @@ export class MemoryMediaSafety implements MediaSafety {
 	/** The provider's name, for logs. */
 	readonly name = "memory";
 
-	#scans: (MediaFile | MediaAddress)[] = [];
+	#scans: (Blob | URL)[] = [];
 	#answers: (MediaMatch | MediaSafetyErrorCode)[] = [];
 
 	/** Everything scanned so far, oldest first. */
-	get scans(): readonly (MediaFile | MediaAddress)[] {
+	get scans(): readonly (Blob | URL)[] {
 		return this.#scans;
 	}
 
@@ -61,13 +55,13 @@ export class MemoryMediaSafety implements MediaSafety {
 	 * Records the scan and gives the next scripted answer. The digest is the file's own, or that
 	 * of the address for a file it would have to download.
 	 */
-	async scan(media: MediaFile | MediaAddress): Promise<Result<MediaScan, MediaSafetyError>> {
+	async scan(media: Blob | URL): Promise<Result<MediaScan, MediaSafetyError>> {
 		this.#scans.push(media);
 		let answer = this.#answers.shift() ?? null;
 		if (typeof answer === "string") {
 			return failure(new MediaSafetyError(`The scan failed: ${answer}`, { code: answer }));
 		}
-		let source = "url" in media ? String(media.url) : new Uint8Array(media.data);
+		let source = media instanceof URL ? media.href : new Uint8Array(await media.arrayBuffer());
 		return success({ match: answer, sha256: Hex.encode(unwrap(await sha256(source))) });
 	}
 }

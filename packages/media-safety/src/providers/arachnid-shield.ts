@@ -18,9 +18,7 @@ import { failure, isFailure, success, wrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 
 import type {
-	MediaAddress,
 	MediaCategory,
-	MediaFile,
 	MediaMatch,
 	MediaSafety,
 	MediaScan,
@@ -35,6 +33,9 @@ const DEFAULT_BASE_URL = "https://shield.projectarachnid.com/";
 
 /** How long a scan may take, upload included. */
 const DEFAULT_TIMEOUT: DurationInput = "30 seconds";
+
+/** What a file that carries no media type is sent as. */
+const UNKNOWN_TYPE = "application/octet-stream";
 
 /** The classification that means the file is not known. */
 const NO_KNOWN_MATCH = "no-known-match";
@@ -74,17 +75,17 @@ class ShieldClient extends APIClient {
 	}
 
 	/** Sends a file, or the address of one, to be scanned. */
-	scan(media: MediaFile | MediaAddress, signal: AbortSignal): Promise<Response> {
-		if ("url" in media) {
+	scan(media: Blob | URL, signal: AbortSignal): Promise<Response> {
+		if (media instanceof URL) {
 			return this.post("v1/url/", {
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ url: String(media.url) }),
+				body: JSON.stringify({ url: media.href }),
 				signal,
 			});
 		}
 		return this.post("v1/media/", {
-			headers: { "Content-Type": media.type },
-			body: new Uint8Array(media.data),
+			headers: { "Content-Type": media.type || UNKNOWN_TYPE },
+			body: media,
 			signal,
 		});
 	}
@@ -151,7 +152,7 @@ export class ArachnidShield implements MediaSafety {
 	 * @param options - A signal that gives up before the timeout does.
 	 */
 	async scan(
-		media: MediaFile | MediaAddress,
+		media: Blob | URL,
 		options: ScanOptions = {},
 	): Promise<Result<MediaScan, MediaSafetyError>> {
 		let timeout = AbortSignal.timeout(this.#timeout);

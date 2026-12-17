@@ -17,18 +17,6 @@ import type { MediaSafetyError } from "./errors.js";
  */
 export type MediaCategory = "csam" | "harmful-abusive-material" | "other";
 
-/** A file as it was received, before resizing or encoding it again, so an exact copy matches. */
-export interface MediaFile {
-	data: Uint8Array;
-	/** Its media type, such as `image/jpeg`. */
-	type: string;
-}
-
-/** A file the provider downloads itself. The address has to be public. */
-export interface MediaAddress {
-	url: string | URL;
-}
-
 /** What a scanned file matched. */
 export interface MediaMatch {
 	category: MediaCategory;
@@ -64,12 +52,10 @@ export interface MediaSafety {
 	 * Checks one file. A failure means the file was not checked, so treat it as neither safe nor
 	 * a match: hold the upload, or ask for another try.
 	 *
-	 * @param media - The file, or an address the provider downloads it from.
+	 * @param media - The file as it was received, since an exact copy stops matching once resized
+	 * or encoded again, or the public address the provider downloads it from.
 	 * @returns What it matched, or why it could not be checked.
-	 * @example let scan = await safety.scan({ data, type: "image/jpeg" });
+	 * @example let scan = await safety.scan(formData.get("photo") as File);
 	 */
-	scan(
-		media: MediaFile | MediaAddress,
-		options?: ScanOptions,
-	): Promise<Result<MediaScan, MediaSafetyError>>;
+	scan(media: Blob | URL, options?: ScanOptions): Promise<Result<MediaScan, MediaSafetyError>>;
 }

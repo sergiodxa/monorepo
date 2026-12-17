@@ -23,7 +23,7 @@ const ADDRESS_URL = "https://shield.projectarachnid.com/v1/url/";
 const SHA256 = "2DB0DA447137B17D49988EEEFC5AD73A58EF9F28215078D1D2F4263423BC4508";
 
 /** A file to scan; the answers decide what it is. */
-const FILE = { data: new Uint8Array([1, 2, 3]), type: "image/png" };
+const FILE = new File([new Uint8Array([1, 2, 3])], "photo.png", { type: "image/png" });
 
 const SERVER = setupServer();
 beforeAll(() => SERVER.listen({ onUnhandledRequest: "error" }));
@@ -90,7 +90,7 @@ describe("ArachnidShield", () => {
 			}),
 		);
 
-		let scan = unwrap(await shield.scan({ url: new URL("https://example.com/a.jpg") }));
+		let scan = unwrap(await shield.scan(new URL("https://example.com/a.jpg")));
 
 		expect(body).toEqual({ url: "https://example.com/a.jpg" });
 		expect(scan.match).toEqual({ category: "csam", providerCategory: "csam", kind: "near" });

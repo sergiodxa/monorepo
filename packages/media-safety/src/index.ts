@@ -8,9 +8,7 @@
  */
 
 export type {
-	MediaAddress,
 	MediaCategory,
-	MediaFile,
 	MediaMatch,
 	MediaSafety,
 	MediaScan,

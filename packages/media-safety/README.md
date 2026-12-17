@@ -26,18 +26,18 @@ import { isFailure } from "@sdxc/result";
 
 let safety = new ArachnidShield({ username: SHIELD_USERNAME, password: SHIELD_PASSWORD });
 
-let scan = await safety.scan({ data: bytes, type: "image/jpeg" });
+let scan = await safety.scan(file);
 if (isFailure(scan)) return "not checked";
 if (scan.data.match) return "refused";
 ```
 
-Scan the bytes as they were received. Resizing or encoding a picture again changes it, and an
+Pass the `File` from the form, or any `Blob`, as it was received. Resizing or encoding a picture again changes it, and an
 exact copy of a known file no longer matches exactly.
 
 ### Scan a file at an address
 
 ```ts
-let scan = await safety.scan({ url: "https://example.com/photo.jpg" });
+let scan = await safety.scan(new URL("https://example.com/photo.jpg"));
 ```
 
 The provider downloads the file, so the address has to be public.
@@ -55,8 +55,8 @@ A scan finds material that is already known:
 ### `MediaSafety`
 
 The contract: a `name` for logs and `scan(media, options?)`, which answers
-`Result<MediaScan, MediaSafetyError>`. `media` is a `MediaFile` (`{ data, type }`) or a
-`MediaAddress` (`{ url }`), and `options.signal` gives up on the scan.
+`Result<MediaScan, MediaSafetyError>`. `media` is a `File`, any other `Blob`, or a
+`URL`, and `options.signal` gives up on the scan.
 
 ### `MediaScan`
 
@@ -106,8 +106,7 @@ import type { MediaSafety } from "@sdxc/media-safety";
 import { isFailure } from "@sdxc/result";
 
 export async function acceptUpload(safety: MediaSafety, file: File) {
-	let data = new Uint8Array(await file.arrayBuffer());
-	let scan = await safety.scan({ data, type: file.type });
+	let scan = await safety.scan(file);
 
 	if (isFailure(scan)) return { status: "try-again" };
 	if (scan.data.match) {
@@ -118,7 +117,7 @@ export async function acceptUpload(safety: MediaSafety, file: File) {
 		});
 		return { status: "refused" };
 	}
-	return { status: "accepted", data };
+	return { status: "accepted" };
 }
 ```
 
@@ -131,11 +130,11 @@ A failed scan is not a pass. When people cannot wait, keep the file where nobody
 it and check it again later.
 
 ```ts
-import type { MediaFile, MediaSafety } from "@sdxc/media-safety";
+import type { MediaSafety } from "@sdxc/media-safety";
 
 import { isFailure } from "@sdxc/result";
 
-export async function checkHeldUpload(safety: MediaSafety, file: MediaFile, attempt: number) {
+export async function checkHeldUpload(safety: MediaSafety, file: Blob, attempt: number) {
 	let scan = await safety.scan(file);
 	if (isFailure(scan)) {
 		let { retryable, retryAfter } = scan.error;
@@ -191,7 +190,7 @@ Implement `MediaSafety` for a database this package does not include. Answer eve
 `MediaSafetyError`, so callers keep branching on the same codes.
 
 ```ts
-import type { MediaAddress, MediaFile, MediaSafety } from "@sdxc/media-safety";
+import type { MediaSafety } from "@sdxc/media-safety";
 
 import { MediaSafetyError } from "@sdxc/media-safety";
 import { failure, success } from "@sdxc/result";
@@ -201,11 +200,11 @@ export class DigestList implements MediaSafety {
 
 	constructor(readonly digests: ReadonlySet<string>) {}
 
-	async scan(media: MediaFile | MediaAddress) {
-		if ("url" in media) {
+	async scan(media: Blob | URL) {
+		if (media instanceof URL) {
 			return failure(new MediaSafetyError("Send the file itself", { code: "invalid_media" }));
 		}
-		let digest = await crypto.subtle.digest("SHA-256", new Uint8Array(media.data));
+		let digest = await crypto.subtle.digest("SHA-256", await media.arrayBuffer());
 		let sha256 = Array.from(new Uint8Array(digest), (byte) =>
 			byte.toString(16).padStart(2, "0"),
 		).join("");

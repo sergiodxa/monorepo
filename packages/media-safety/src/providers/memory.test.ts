@@ -12,7 +12,7 @@ import { expect, test } from "vitest";
 import { MemoryMediaSafety } from "./memory.js";
 
 /** A file to scan. */
-const FILE = { data: new TextEncoder().encode("abc"), type: "image/png" };
+const FILE = new File(["abc"], "photo.png", { type: "image/png" });
 
 test("gives the scripted answers in order, and then finds nothing", async () => {
 	let safety = new MemoryMediaSafety().matchNext({ kind: "near" }).failNext();
