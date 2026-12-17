@@ -129,7 +129,7 @@ Only `bun dev` reads `LOCAL_AUTH_ORIGIN`; a deployed build always uses auth.serg
 
 | Field in Auth's admin   | Path in Uptime                                         |
 | ----------------------- | ------------------------------------------------------ |
-| Redirect URI            | `/auth/callback`                                       |
+| Redirect URI            | `/auth`                                                |
 | Back-channel logout URI | `/webhooks/auth/logout`                                |
 | Support URI             | `/auth/support`                                        |
 | MCP address             | `/mcp`                                                 |
