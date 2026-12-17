@@ -9,7 +9,7 @@
 import type { Billing, Customer as BillingCustomer } from "@sdxc/billing";
 import type { Result } from "@sdxc/result";
 
-import { BillingError } from "@sdxc/billing";
+import { ANY, BillingError } from "@sdxc/billing";
 import { failure, isFailure, success } from "@sdxc/result";
 
 import type { SelectSubject } from "~/database/schema";
@@ -96,7 +96,7 @@ export default class Customer {
 		let found = await billing.subscriptions.list({
 			customer: { id: customer.data.id },
 			status: ["trialing", "active", "past_due"],
-			anyProduct: true,
+			product: ANY,
 			limit: 100,
 		});
 		if (isFailure(found)) return found;
