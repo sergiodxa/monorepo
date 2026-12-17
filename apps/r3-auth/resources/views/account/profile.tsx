@@ -55,8 +55,8 @@ namespace ProfileView {
 		/** The language and time zone they chose, as they read it, or `null` for none. */
 		locale: string | null;
 		timezone: string | null;
-		/** What tells this account from every other one, for someone helping its person. */
-		id: string;
+		/** What a person gives whoever helps them, so their account is found. */
+		accountNumber: string;
 		labels: {
 			email: string;
 			/** The link to the page that changes the address, and its name away from its row. */
@@ -74,7 +74,7 @@ namespace ProfileView {
 			locale: string;
 			timezone: string;
 			notSet: string;
-			id: { label: string; copy: string; copied: string };
+			accountNumber: { label: string; copy: string; copied: string };
 			/** The way to deleting the account. */
 			delete: { title: string; description: string; action: string };
 		};
@@ -86,7 +86,7 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 	return () => {
 		let { displayName, username, email, avatar, letter, adminBadge, labels, emailVerification } =
 			handle.props;
-		let { id, locale, timezone, backupEmail } = handle.props;
+		let { accountNumber, locale, timezone, backupEmail } = handle.props;
 
 		return (
 			<>
@@ -240,12 +240,16 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 									</Logo.Fallback>
 								</Logo>
 							</SettingsSection.Media>
-							<SettingsSection.Label>{labels.id.label}</SettingsSection.Label>
-							<SettingsSection.Help mix={[raw({ overflowWrap: "anywhere" })]}>
-								<CodeValue>{id}</CodeValue>
+							<SettingsSection.Label>{labels.accountNumber.label}</SettingsSection.Label>
+							<SettingsSection.Help>
+								<CodeValue>{accountNumber}</CodeValue>
 							</SettingsSection.Help>
 							<SettingsSection.Control>
-								<CopyButton value={id} label={labels.id.copy} copiedLabel={labels.id.copied} />
+								<CopyButton
+									value={accountNumber}
+									label={labels.accountNumber.copy}
+									copiedLabel={labels.accountNumber.copied}
+								/>
 							</SettingsSection.Control>
 						</SettingsSection.Row>
 					</SettingsSection.Card>

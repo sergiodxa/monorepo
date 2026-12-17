@@ -45,6 +45,7 @@ namespace SubjectDetailView {
 	}
 
 	export interface Labels {
+		accountNumber: string;
 		id: string;
 		emailVerifiedAt: string;
 		notVerified: string;
@@ -148,6 +149,12 @@ export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props
 							)}
 						</SettingsSection.Row>
 						<Facts>
+							<Fact
+								label={labels.accountNumber}
+								value={subject.accountNumber}
+								copy={labels.copy}
+								mono
+							/>
 							<Fact label={labels.id} value={subject.id} copy={labels.copy} mono />
 							<Fact
 								label={labels.emailVerifiedAt}

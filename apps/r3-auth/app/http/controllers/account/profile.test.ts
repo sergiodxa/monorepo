@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import type { TestApp } from "~/app/test/http";
 import type { Fixtures } from "~/app/test/seed";
 
+import { accountNumber } from "~/app/services/account-number";
 import { createTestApp } from "~/app/test/http";
 import { islandProps } from "~/app/test/islands";
 import { EMAIL, ORIGIN, seed, signIn } from "~/app/test/seed";
@@ -58,8 +59,9 @@ describe("GET /account/profile", () => {
 		expect(response.status).toBe(200);
 		expect(html).toContain("Jane Doe");
 		expect(html).toContain("@jane");
-		expect(html).toContain(fixtures.subjectId);
-		expect(html).toContain("Copy account ID");
+		expect(html).toContain(accountNumber(fixtures.subjectId));
+		expect(html).toContain("Copy account number");
+		expect(html).not.toContain(fixtures.subjectId);
 		expect(html).toContain(EMAIL);
 		expect(html).toContain(routes.account.profileEdit.index.href());
 	});

@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import type { TestApp } from "~/app/test/http";
 import type { Fixtures } from "~/app/test/seed";
 
+import { accountNumber } from "~/app/services/account-number";
 import { createTestApp } from "~/app/test/http";
 import { ORIGIN, seed, signIn } from "~/app/test/seed";
 import { passSecondStep } from "~/app/test/two-step";
@@ -132,6 +133,24 @@ describe("GET /admin/subjects", () => {
 
 		expect(html).toContain("1 user found");
 		expect(html).not.toContain("Other Person 1");
+	});
+
+	test("finds one person by the account number they read out", async () => {
+		await createOtherSubject("1");
+		let number = accountNumber(fixtures.subjectId);
+
+		for (let typed of [number, number.replaceAll("-", ""), number.replaceAll("-", " ")]) {
+			let query = new URLSearchParams({ q: typed });
+			let html = await (await get(`${routes.admin.subjects.href()}?${query}`)).text();
+
+			expect(html).toContain("1 user found");
+			expect(html).toContain("@jane<");
+		}
+
+		let page = await (
+			await get(routes.admin.subject.index.href({ subjectId: fixtures.subjectId }))
+		).text();
+		expect(page).toContain(number);
 	});
 
 	test("keeps the search while paging, and starts a new one on its first page", async () => {

@@ -115,6 +115,7 @@ export default createController(routes.admin.subject, {
 					editHref={routes.admin.subjectEdit.index.href({ subjectId })}
 					supportHref={routes.admin.subjectSupport.index.href({ subjectId })}
 					labels={{
+						accountNumber: t("admin.subjects.detail.accountNumber"),
 						id: t("admin.subjects.detail.id"),
 						emailVerifiedAt: t("admin.subjects.detail.emailVerifiedAt"),
 						notVerified: t("admin.subjects.detail.notVerified"),

@@ -986,13 +986,14 @@ export default {
 			},
 			search: {
 				label: "Search users",
-				placeholder: "Name, username or email",
+				placeholder: "Name, username, email or number",
 				found:
 					".input {$count :number}\n.match $count\none {{{$count} user found}}\n* {{{$count} users found}}",
 				clear: "Show everyone",
 				empty: {
 					title: "Nobody matches “{$search}”",
-					description: "Try part of a name, a username or an email address.",
+					description:
+						"Try part of a name, a username or an email address, or a whole account number.",
 				},
 			},
 			sections: {
@@ -1009,6 +1010,7 @@ export default {
 				more: "More actions",
 			},
 			detail: {
+				accountNumber: "Account number",
 				id: "User ID",
 				emailVerifiedAt: "Email verified",
 				notVerified: "Not verified",
@@ -1166,8 +1168,12 @@ export default {
 			locale: "Language",
 			timezone: "Time zone",
 			notSet: "Not set",
-			/** What identifies the account to whoever helps its person. */
-			id: { label: "Account ID", copy: "Copy account ID", copied: "Copied" },
+			/** What a person gives whoever helps them. */
+			accountNumber: {
+				label: "Account number",
+				copy: "Copy account number",
+				copied: "Copied",
+			},
 			/** The way to deleting the account, at the end of the page. */
 			delete: {
 				title: "Delete your account",

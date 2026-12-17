@@ -17,6 +17,7 @@ import type { AreaLayout } from "~/resources/layouts/area";
 import { admitPictures } from "~/app/http/responses/page-policy";
 import { areaShell } from "~/app/http/view-models/area-shell";
 import { logoutUrisOf, redirectUrisOf } from "~/app/models/clients";
+import { accountNumber } from "~/app/services/account-number";
 import { logoSrc } from "~/app/services/logo-url";
 import { personLetter } from "~/app/services/person-letter";
 import { pictureSrc } from "~/app/services/picture-url";
@@ -165,6 +166,8 @@ export namespace AdminView {
 	/** A subject as the detail and edit pages show it. */
 	export interface SubjectDetail {
 		id: string;
+		/** What the person calls their account by; the page shows it beside the id. */
+		accountNumber: string;
 		displayName: string;
 		username: string;
 		emailAddress: string;
@@ -431,6 +434,7 @@ export function toSubjectRow(subject: SelectSubject, locale: string): AdminView.
 export function toSubjectDetail(subject: SelectSubject, locale: string): AdminView.SubjectDetail {
 	return {
 		id: subject.id,
+		accountNumber: accountNumber(subject.id),
 		displayName: subject.display_name,
 		username: subject.username,
 		emailAddress: subject.email_address,

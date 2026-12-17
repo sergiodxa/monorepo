@@ -12,8 +12,9 @@ import type { ModelRow } from "@sdxc/data-model";
 import { Hex, randomBytes } from "@sdxc/crypto";
 import { createModel } from "@sdxc/data-model";
 import { generateUUID } from "@sdxc/uuid/v7";
-import { eq, ilike, lte, or } from "remix/data-table";
+import { ilike, inList, lte, or } from "remix/data-table";
 
+import { accountNumber, readAccountNumber } from "~/app/services/account-number";
 import { subjects } from "~/database/schema";
 
 /** Random bytes behind the ending of a username already taken, written as four hex digits. */
@@ -32,15 +33,16 @@ export const Subjects = createModel(subjects, {
 	scopes: {
 		/**
 		 * The people whose name, username or email contains a term in any letter case, or whose id
-		 * is the term. `_` and `%` stay wildcards, so a term with one may also match a near miss.
+		 * is the term or one of `ids`. `_` and `%` stay wildcards, so a term with one may also match
+		 * a near miss.
 		 */
-		matching: (query, term: string) =>
+		matching: (query, term: string, ids: readonly string[]) =>
 			query.where(
 				or(
 					ilike("display_name", `%${term}%`),
 					ilike("username", `%${term}%`),
 					ilike("email_address", `%${term}%`),
-					eq("id", term),
+					inList("id", [term, ...ids]),
 				),
 			),
 	},
@@ -135,12 +137,24 @@ export const Subjects = createModel(subjects, {
 		},
 
 		/**
+		 * The ids of the accounts with the number a term is, none when it is not one. Numbers are
+		 * computed, so this reads every id, as any search here reads every row.
+		 */
+		async numbered(term: string): Promise<string[]> {
+			let wanted = readAccountNumber(term);
+			if (wanted === null) return [];
+			let rows = await this.query().select("id").all();
+			return rows.flatMap(({ id }) => (accountNumber(id) === wanted ? [id] : []));
+		},
+
+		/**
 		 * One page of subjects oldest first, so a page number keeps pointing at the same people.
 		 *
 		 * @param term - Keeps only the people it matches; empty keeps everyone.
 		 */
-		page(window: PageWindow, term = "") {
-			return (term ? this.matching(term) : this.query())
+		async page(window: PageWindow, term = "") {
+			let ids = await this.numbered(term);
+			return await (term ? this.matching(term, ids) : this.query())
 				.orderBy("created_at", "asc")
 				.limit(window.limit)
 				.offset(window.offset)
@@ -149,7 +163,8 @@ export const Subjects = createModel(subjects, {
 
 		/** How many subjects a term matches, or how many there are when it is empty. */
 		async countMatching(term: string): Promise<number> {
-			return await (term ? this.matching(term) : this.query()).count();
+			let ids = await this.numbered(term);
+			return await (term ? this.matching(term, ids) : this.query()).count();
 		},
 	},
 });

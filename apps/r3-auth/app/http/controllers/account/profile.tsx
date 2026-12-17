@@ -18,6 +18,7 @@ import EmailVerificationViewModel, {
 } from "~/app/http/view-models/email-verification";
 import { currentDetails } from "~/app/http/view-models/passkey-signal";
 import { isRecovering } from "~/app/models/backup-emails";
+import { accountNumber } from "~/app/services/account-number";
 import { personLetter } from "~/app/services/person-letter";
 import { pictureSrc } from "~/app/services/picture-url";
 import { describeLocale, describeTimeZone } from "~/app/services/regional-preferences";
@@ -71,7 +72,7 @@ export default createAction(routes.account.profile, {
 						recovering: backup !== null && isRecovering(backup, Date.now()),
 					}}
 					adminBadge={subject.role === "admin" ? ctx.intl.t("profile.view.admin") : null}
-					id={subject.id}
+					accountNumber={accountNumber(subject.id)}
 					locale={describeLocale(subject.locale)}
 					timezone={describeTimeZone(subject.timezone)}
 					labels={{
@@ -97,10 +98,10 @@ export default createAction(routes.account.profile, {
 							description: ctx.intl.t("profile.view.delete.description"),
 							action: ctx.intl.t("profile.view.delete.action"),
 						},
-						id: {
-							label: ctx.intl.t("profile.view.id.label"),
-							copy: ctx.intl.t("profile.view.id.copy"),
-							copied: ctx.intl.t("profile.view.id.copied"),
+						accountNumber: {
+							label: ctx.intl.t("profile.view.accountNumber.label"),
+							copy: ctx.intl.t("profile.view.accountNumber.copy"),
+							copied: ctx.intl.t("profile.view.accountNumber.copied"),
 						},
 					}}
 					emailVerification={emailVerification}
