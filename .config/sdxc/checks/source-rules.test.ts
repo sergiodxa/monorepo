@@ -55,6 +55,7 @@ describe("monorepo source rules", () => {
 		let result = await check("monorepo-stack-imports").run(
 			context({
 				"packages/markdown/bench/mdx.bench.ts": 'import { createElement } from "react";\n',
+				"packages/markdown/bench/cases.ts": 'import { createElement } from "react";\n',
 				"packages/markdown/src/render.ts": 'import { createElement } from "react";\n',
 			}),
 		);

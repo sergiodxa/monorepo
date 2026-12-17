@@ -32,7 +32,7 @@ const GENERATED = /\/(?:node_modules|dist|\.cloudflare)\/|\/mockServiceWorker\.j
 const APP_LAYOUT = new RegExp(`^apps/[^/]+/(?:${PROJECT_FOLDERS.join("|")})/`);
 
 /** A benchmark, which loads the libraries it measures a package against. */
-const BENCHMARK = /\.bench\.tsx?$/;
+const BENCHMARK = /\.bench\.tsx?$|^packages\/[^/]+\/bench\//;
 
 /**
  * Where a rule applies: every workspace, every file but benchmarks, or only the code an app's
