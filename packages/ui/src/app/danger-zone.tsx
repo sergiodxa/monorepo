@@ -22,8 +22,6 @@ import { Button } from "../components/button.js";
 
 import type { ActionPlacement as ActionPlacementType } from "./styles/action-row.js";
 
-import { onTitleLine } from "./styles/action-row.js";
-
 /** The marker attribute the section's and rows' layouts select their parts by. */
 const PART = "data-danger-zone-part";
 
@@ -49,14 +47,14 @@ export namespace DangerZone {
 		titleId: string;
 	}
 
-	/** Where an action's button sits: at the row's end on its title's line, or below its text. */
+	/** Where an action's button sits: at the row's end, centred on it, or below its text. */
 	export type ActionPlacement = ActionPlacementType;
 
 	/** Every native `<div>` attribute, plus where the row's button sits. */
 	export interface ActionProps extends TagProps<"div"> {
 		/**
 		 * Where the button sits on a wide card: under the text, for a row that lists its
-		 * consequences, or at the row's end on the title's line, for a short one. A narrow
+		 * consequences, or at the row's end, centred on it, for a short one. A narrow
 		 * card always puts it under the text.
 		 *
 		 * @default "below"
@@ -193,7 +191,7 @@ DangerZone.Card = function DangerZoneCard(handle: Handle<TagProps<"div">>) {
 						vstack({ gap: 0, align: "stretch" }),
 						rounded("lg"),
 						border({ color: "danger", width: 1 }),
-						bg(),
+						bg("var(--ui-settings-card-bg, var(--ui-bg, Canvas))"),
 						overflow("hidden"),
 						divide("block", "danger"),
 					],
@@ -251,6 +249,14 @@ DangerZone.Action = function DangerZoneAction(
 								: {}),
 						}),
 						when(`& > :not([${PART}=control])`, raw({ gridColumn: "1" })),
+						raw({
+							[`&:has(> :is([${PART}=action-description], [${PART}=consequences]))`]: {
+								"--ui-danger-zone-lines": "2",
+							},
+							[`&:has(> [${PART}=action-description]):has(> [${PART}=consequences])`]: {
+								"--ui-danger-zone-lines": "3",
+							},
+						}),
 					]}
 				>
 					{children}
@@ -342,8 +348,8 @@ DangerZone.Consequences = function DangerZoneConsequences(handle: Handle<TagProp
 
 /**
  * The row's danger button, which opens the `Confirm` its `commandfor` names. Under the text it
- * keeps a wider gap from the line above; placed at the end of a wide row it is centred on the
- * title's first line.
+ * keeps a wider gap from the line above; placed at the end of a wide row it is centred on
+ * the whole row.
  *
  * @param handle Runtime handle carrying the button's props.
  * @returns The render function producing the button in its cell.
@@ -365,10 +371,16 @@ DangerZone.Trigger = function DangerZoneTrigger(handle: Handle<DangerZone.Trigge
 						justifySelf: "start",
 						marginBlockStart: "0.5rem",
 						...(end
-							? { [ROW_WIDE]: { gridColumn: "2", gridRow: "1", marginBlockStart: "0" } }
+							? {
+									[ROW_WIDE]: {
+										gridColumn: "2",
+										gridRow: "1 / span var(--ui-danger-zone-lines, 1)",
+										alignSelf: "center",
+										marginBlockStart: "0",
+									},
+								}
 							: {}),
 					}),
-					end ? onTitleLine(ROW_CONTAINER) : undefined,
 				]}
 			>
 				<Button

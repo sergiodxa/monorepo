@@ -23,7 +23,6 @@ import { Button } from "../components/button.js";
 
 import { submitOnChange } from "./mixins/submit-on-change.js";
 import { SaveShortcut } from "./save-bar.js";
-import { onTitleLine } from "./styles/action-row.js";
 
 /** Container the card measures, so a row stacks in a narrow pane as well as on a phone. */
 const CARD_CONTAINER = "ui-settings-card";
@@ -81,7 +80,7 @@ export namespace SettingsSection {
 
 	/**
 	 * Where a row's label sits against its control. `"action"` puts a button that acts at once
-	 * at the row's end on its label's first line; `"action-below"` puts it under the text.
+	 * at the row's end, centred on it; `"action-below"` puts it under the text.
 	 */
 	export type RowLayout = "split" | "stacked" | "inline-switch" | "action" | "action-below";
 
@@ -353,7 +352,10 @@ SettingsSection.Description = function SettingsSectionDescription(
 	};
 };
 
-/** A card's box and the 1px rules between the rows and footer it holds. */
+/**
+ * A card's box and the 1px rules between the rows and footer it holds. A page whose own
+ * background is tinted lifts its cards off it through `--ui-settings-card-bg`.
+ */
 function cardMix() {
 	return [
 		container(CARD_CONTAINER),
@@ -361,7 +363,7 @@ function cardMix() {
 		vstack({ gap: 0, align: "stretch" }),
 		rounded("lg"),
 		border({ color: "neutral", width: 1 }),
-		bg(),
+		bg("var(--ui-settings-card-bg, var(--ui-bg, Canvas))"),
 		overflow("hidden"),
 		raw({
 			[`& > ${RULED} ~ ${RULED}`]: {
@@ -641,7 +643,7 @@ SettingsSection.Help = function SettingsSectionHelp(handle: Handle<SettingsSecti
 
 /**
  * A row's control. In an `"action"` row on a wide card it is one small-text line tall, so the
- * button centres on the label's first line.
+ * button centres on the whole row.
  *
  * @param handle Runtime handle carrying the wrapper's props.
  * @returns The render function producing the control.
@@ -660,7 +662,7 @@ SettingsSection.Control = function SettingsSectionControl(
 				data-slot="settings-row-control"
 				{...rest}
 				data-settings-section-part="control"
-				mix={mergeMix([minIs(0), layout === "action" ? onTitleLine(CARD_CONTAINER) : []], mix)}
+				mix={mergeMix([minIs(0), layout === "action" ? raw({ alignSelf: "center" }) : []], mix)}
 			/>
 		);
 	};

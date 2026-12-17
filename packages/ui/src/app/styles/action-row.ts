@@ -1,6 +1,6 @@
 /**
  * The placement every settings-style action row shares: a button that acts at once sits at
- * the row's end centred on the title's first line, or under the text at its start, and a
+ * the row's end, centred on the whole row, or under the text at its start, and a
  * narrow container always stacks it under the text.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -8,10 +8,8 @@
  */
 
 import type { ElementProps, MixinDescriptor } from "@remix-run/component";
-import type { UtilityMixin } from "@sdxc/u";
 
 import { raw } from "@sdxc/u/general";
-import { text } from "@sdxc/u/typography";
 
 import type { CSSStyles } from "../../utils/css-styles.js";
 
@@ -19,8 +17,8 @@ import type { CSSStyles } from "../../utils/css-styles.js";
 const ACTION_ROW_MIN = "32rem";
 
 /**
- * Where an action row's button sits on a wide container: `"end"` beside the title's first
- * line, for a description of a line or two; `"below"` under the text, for a longer one or
+ * Where an action row's button sits on a wide container: `"end"` beside the
+ * text, for a description of a line or two; `"below"` under the text, for a longer one or
  * one holding a list or warning.
  */
 export type ActionPlacement = "end" | "below";
@@ -56,24 +54,4 @@ export function actionRowGrid<Node extends Element = Element>(
 				}
 			: {}),
 	});
-}
-
-/**
- * Centres an end-placed control on the title's first line: on a wide container the
- * control's box is one small-text line tall and the button overflows it evenly into the
- * row's padding. Below 32rem the box wraps the control as stacked content.
- *
- * @param containerName The container query name the row measures.
- * @returns The mixins for the element wrapping the row's control.
- * @example
- * <div mix={[onTitleLine("ui-settings-card")]}><Button>Open billing portal</Button></div>
- */
-export function onTitleLine(containerName: string): UtilityMixin[] {
-	let styles: CSSStyles = {};
-	styles[`@container ${containerName} (min-width: ${ACTION_ROW_MIN})`] = {
-		display: "flex",
-		alignItems: "center",
-		blockSize: "1lh",
-	};
-	return [text("sm"), raw(styles)];
 }

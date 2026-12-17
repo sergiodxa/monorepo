@@ -183,19 +183,17 @@ describe("SettingsSection", () => {
 		expect(Math.abs(label.top - control.top)).toBeLessThan(1);
 	});
 
-	test("puts an action row's button at the row's end, centred on the label's first line", () => {
+	test("puts an action row's button at the row's end, centred on the row", () => {
 		let host = mount(billingSection(), 1280);
 		let row = host.querySelector<HTMLElement>('[data-slot="settings-row"]')!;
 		let { text, control } = rowParts(host);
 		let button = host.querySelector("a")!.getBoundingClientRect();
-		let label = row.querySelector('[data-slot="settings-row-label"]')!;
-		let firstLine = label.getClientRects()[0]!;
 		let rowBox = row.getBoundingClientRect();
 		let contentEnd = rowBox.right - parseFloat(getComputedStyle(row).paddingInlineEnd);
 
 		expect(Math.abs(button.right - contentEnd)).toBeLessThan(1);
 		expect(Math.abs(control.right - contentEnd)).toBeLessThan(1);
-		expect(Math.abs(centre(button) - centre(firstLine))).toBeLessThan(1);
+		expect(Math.abs(centre(button) - centre(rowBox))).toBeLessThan(1);
 		expect(text.width).toBeGreaterThan(rowBox.width / 2);
 	});
 

@@ -104,15 +104,14 @@ describe("DangerZone", () => {
 		expect(Math.abs(button.left - text.left)).toBeLessThan(1);
 	});
 
-	test("puts an end-placed button at the row's end, centred on the title's line", () => {
+	test("puts an end-placed button at the row's end, centred on the row", () => {
 		let host = mount(720, "end");
 		let button = host.querySelector("[commandfor]")!.getBoundingClientRect();
 		let title = host.querySelector('[data-slot="danger-zone-action"] p')!.getClientRects()[0]!;
 
 		expect(button.left).toBeGreaterThan(title.right);
-		expect(Math.abs(button.top + button.height / 2 - (title.top + title.height / 2))).toBeLessThan(
-			1,
-		);
+		let row = host.querySelector('[data-slot="danger-zone-row"]')!.getBoundingClientRect();
+		expect(Math.abs(button.top + button.height / 2 - (row.top + row.height / 2))).toBeLessThan(1);
 	});
 
 	test("stacks an end-placed button under the text in a narrow card", () => {
