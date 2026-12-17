@@ -81,7 +81,8 @@ export const PasskeyEnrol = clientEntry(
 			<form
 				method="post"
 				action={handle.props.action}
-				mix={[flex(), flexCol(), gap(2), items(handle.props.fill ? "stretch" : "start")]}
+				data-rmx-document=""
+				mix={[flex(), flexCol(), gap(2), items(handle.props.fill ? "stretch" : "center")]}
 			>
 				<input type="hidden" name="intent" value="enrol" />
 				<input type="hidden" name="credential" value="" />
@@ -94,14 +95,7 @@ export const PasskeyEnrol = clientEntry(
 					{handle.props.label}
 				</Button>
 				{message && (
-					<Text
-						role="alert"
-						mix={[
-							text("sm"),
-							fg("danger.emphasis"),
-							textAlign(handle.props.fill ? "center" : "start"),
-						]}
-					>
+					<Text role="alert" mix={[text("sm"), fg("danger"), textAlign("center")]}>
 						{message}
 					</Text>
 				)}

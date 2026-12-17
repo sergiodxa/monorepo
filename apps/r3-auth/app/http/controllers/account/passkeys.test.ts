@@ -172,6 +172,18 @@ describe("enrolling a passkey", () => {
 		expect(await response.text()).toContain(en.passkeys.errors.challenge);
 	});
 
+	test("loads a refusal as a new page, so its reason shows", async () => {
+		await signIn(app, fixtures);
+		let action = routes.account.passkeys.action.href();
+
+		let refused = await postForm(app, action, { intent: "enrol", credential: "{}" });
+		let html = await refused.text();
+
+		expect(islandProps(html, "PasskeyEnrol")["error"]).toBe(en.passkeys.errors.challenge);
+		let form = /<form[^>]*>(?=<input type="hidden" name="intent" value="enrol")/.exec(html);
+		expect(form?.[0]).toContain("data-rmx-document");
+	});
+
 	test("refuses the same authenticator twice", async () => {
 		await signIn(app, fixtures);
 		let authenticator = await Authenticator.create();
