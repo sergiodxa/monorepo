@@ -117,6 +117,7 @@ export const PACKAGES_WITHOUT_COMMAND_LINES: readonly string[] = [
 	"mail",
 	"markdown",
 	"math",
+	"media-safety",
 	"messageformat",
 	"messaging",
 	"microformats",
