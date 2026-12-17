@@ -1676,7 +1676,32 @@ export default {
 		plan: {
 			title: "You have a paid plan",
 			description: "Cancel it first, so you are not charged for something you can no longer open.",
-			action: "Open Billing",
+		},
+		plans: {
+			title: "What you pay for",
+			unnamed: "Paid plan",
+			price: {
+				day: "{$price} a day",
+				week: "{$price} a week",
+				month: "{$price} a month",
+				year: "{$price} a year",
+			},
+			renews: "Renews on {$date}",
+			ends: "Canceled, ends on {$date}",
+			action: "Cancel plan",
+			failed: {
+				title: "We could not cancel your plan",
+				description: "Nothing changed. Try again in a few minutes, or cancel it from Billing.",
+			},
+			confirm: {
+				title: "Cancel {$name}?",
+				until:
+					"You are not charged again. You can use it until {$date}, or until your account is deleted.",
+				description:
+					"You are not charged again. You can use it until the time you paid for is over, or until your account is deleted.",
+				confirm: "Cancel plan",
+				cancel: "Keep it",
+			},
 		},
 		unknownPlan: {
 			title: "We cannot check your plan right now",

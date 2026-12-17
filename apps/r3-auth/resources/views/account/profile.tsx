@@ -268,7 +268,7 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 								<LinkButton
 									href={routes.account.delete.index.href()}
 									color="danger"
-									variant="surface"
+									variant="outline"
 									size="sm"
 								>
 									{labels.delete.action}

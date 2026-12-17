@@ -79,7 +79,7 @@ export default function BackupEmailView(handle: Handle<BackupEmailView.Props>) {
 									<Button
 										type="submit"
 										color="danger"
-										variant="surface"
+										variant="outline"
 										size="sm"
 										aria-label={labels.removeName}
 									>

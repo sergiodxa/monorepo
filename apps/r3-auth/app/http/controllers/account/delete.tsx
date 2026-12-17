@@ -1,16 +1,19 @@
 /**
  * `/account/delete` — what deleting the signed-in account takes with it, and the button that
- * starts the wait. Someone with a plan that renews cancels it first, so nothing keeps charging
- * a person who can no longer open what they pay for.
+ * starts the wait. Someone with a plan that renews cancels it here first, so nothing keeps
+ * charging a person who can no longer open what they pay for.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import { redirect } from "@sdxc/http/response";
 import { addressKey } from "@sdxc/rate-limit";
 import { isFailure } from "@sdxc/result";
+import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
+import type { PlanRow } from "~/app/http/view-models/account-plan";
 import type { AppContext } from "~/app/initializers/router";
 import type { DeleteAccountView as View } from "~/resources/views/account/delete";
 
@@ -20,7 +23,9 @@ import { requireSecondStepWhenOn } from "~/app/http/middleware/require-second-st
 import requireSubject from "~/app/http/middleware/require-subject";
 import { returnHere } from "~/app/http/middleware/return-here";
 import { destroySession, unsetTokens } from "~/app/http/middleware/session";
+import { CancelPlanSchema } from "~/app/http/validators/account";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
+import { toPlanRow } from "~/app/http/view-models/account-plan";
 import { formatMoment } from "~/app/http/view-models/two-step";
 import { requestDeletion } from "~/app/services/account-deletion";
 import Customer from "~/app/services/customer";
@@ -36,6 +41,7 @@ import routes from "~/routes/web";
 /** What billing says about deleting: nothing in the way, a plan to cancel, or no answer. */
 interface BillingCheck {
 	blocker: View.Blocker | null;
+	plans: PlanRow[];
 	/** Whether the person ever bought anything, so past invoices stay behind. */
 	invoices: boolean;
 }
@@ -46,11 +52,12 @@ interface BillingCheck {
  */
 async function checkBilling(ctx: AppContext): Promise<BillingCheck> {
 	let t = ctx.intl.t;
-	let plan = await Customer.findPlan(ctx.billing, ctx.subject);
+	let plan = await Customer.findPlans(ctx.billing, ctx.subject);
 	if (isFailure(plan)) {
 		ctx.log.warn("account.deletion_billing_unknown", { code: plan.error.code });
 		return {
 			invoices: false,
+			plans: [],
 			blocker: {
 				title: t("deleteAccount.unknownPlan.title"),
 				description: t("deleteAccount.unknownPlan.description"),
@@ -61,13 +68,15 @@ async function checkBilling(ctx: AppContext): Promise<BillingCheck> {
 			},
 		};
 	}
+	let plans = plan.data.plans.map((item) => toPlanRow(ctx, item));
 	return {
 		invoices: plan.data.customer,
-		blocker: plan.data.renews
+		plans,
+		blocker: plans.some(({ renews }) => renews)
 			? {
 					title: t("deleteAccount.plan.title"),
 					description: t("deleteAccount.plan.description"),
-					action: { label: t("deleteAccount.plan.action"), href: routes.account.billing.href() },
+					action: null,
 				}
 			: null,
 	};
@@ -90,7 +99,11 @@ async function readApps(ctx: AppContext): Promise<View.App[]> {
 }
 
 /** Renders the page, with the button left out while something is in the way. */
-async function deletePage(ctx: AppContext, { blocker, invoices }: BillingCheck, status = 200) {
+async function deletePage(
+	ctx: AppContext,
+	{ blocker, plans, invoices }: BillingCheck,
+	status = 200,
+) {
 	let t = ctx.intl.t;
 	return await ctx.render(
 		<AccountLayout
@@ -105,6 +118,15 @@ async function deletePage(ctx: AppContext, { blocker, invoices }: BillingCheck, 
 		>
 			<DeleteAccountView
 				blocker={blocker}
+				plans={{
+					title: t("deleteAccount.plans.title"),
+					items: plans,
+					cancel: t("deleteAccount.plans.action"),
+					confirm: {
+						confirm: t("deleteAccount.plans.confirm.confirm"),
+						cancel: t("deleteAccount.plans.confirm.cancel"),
+					},
+				}}
 				apps={{
 					title: t("deleteAccount.apps.title"),
 					description: t("deleteAccount.apps.description"),
@@ -128,6 +150,30 @@ async function deletePage(ctx: AppContext, { blocker, invoices }: BillingCheck, 
 	);
 }
 
+/**
+ * Stops a plan from renewing and shows the page again, where the plan now says when it ends.
+ * When billing refuses, the page says so and nothing has changed.
+ */
+async function cancelPlan(ctx: AppContext, planId: string): Promise<Response> {
+	let canceled = await Customer.cancelPlan(ctx.billing, ctx.subject, planId);
+	if (isFailure(canceled) && canceled.error.code !== "not_found") {
+		ctx.log.warn("account.plan_not_canceled", { code: canceled.error.code });
+		let t = ctx.intl.t;
+		let billing = await checkBilling(ctx);
+		let blocker = {
+			title: t("deleteAccount.plans.failed.title"),
+			description: t("deleteAccount.plans.failed.description"),
+			action: null,
+			failed: true,
+		};
+		return await deletePage(ctx, { ...billing, blocker }, 502);
+	}
+	ctx.log.note(isFailure(canceled) ? "account.plan_not_found" : "account.plan_canceled", {
+		planId,
+	});
+	return redirect(routes.account.delete.index.href(), { status: redirect.Status.SeeOther });
+}
+
 export default createController(routes.account.delete, {
 	middleware: [
 		returnHere,
@@ -141,12 +187,15 @@ export default createController(routes.account.delete, {
 		index: async (ctx) => await deletePage(ctx, await checkBilling(ctx)),
 
 		/**
-		 * POST /account/delete — starts the wait and signs out everywhere. Billing is asked again,
-		 * since a plan may have started while the page was open.
+		 * POST /account/delete — cancels a plan, or starts the wait and signs out everywhere. Billing
+		 * is asked again before that, since a plan may have started while the page was open.
 		 */
 		action: async (ctx) => {
 			let limited = await spendRateLimit(ctx.limiters.login, addressKey(ctx.ip));
 			if (limited) return limited;
+
+			let cancel = await validate(ctx.formData, CancelPlanSchema);
+			if (!isFailure(cancel)) return await cancelPlan(ctx, cancel.data.planId);
 
 			let billing = await checkBilling(ctx);
 			if (billing.blocker) return await deletePage(ctx, billing, 409);

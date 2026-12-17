@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Billing, Customer as BillingCustomer } from "@sdxc/billing";
+import type { Billing, Customer as BillingCustomer, Subscription } from "@sdxc/billing";
 import type { Result } from "@sdxc/result";
 
 import { ANY, BillingError } from "@sdxc/billing";
@@ -73,13 +73,13 @@ export default class Customer {
 	}
 
 	/**
-	 * Whether a subject pays for something that will renew, whichever app sold it, and whether
-	 * they ever bought anything. A plan already set to end counts as none.
+	 * Every plan a subject pays for, whichever app sold it, and whether they ever bought
+	 * anything. A plan already set to end is there too, with `cancelAtPeriodEnd`.
 	 */
-	static async findPlan(
+	static async findPlans(
 		billing: Billing,
 		subject: BillableSubject & Pick<SelectSubject, "email_verified_at">,
-	): Promise<Result<{ customer: boolean; renews: boolean }, BillingError>> {
+	): Promise<Result<{ customer: boolean; plans: Subscription[] }, BillingError>> {
 		let customer = await billing.customers.find({ externalId: subject.id });
 		if (
 			isFailure(customer) &&
@@ -90,7 +90,7 @@ export default class Customer {
 		}
 		if (isFailure(customer)) {
 			if (customer.error.code !== "not_found") return customer;
-			return success({ customer: false, renews: false });
+			return success({ customer: false, plans: [] });
 		}
 
 		let found = await billing.subscriptions.list({
@@ -100,10 +100,34 @@ export default class Customer {
 			limit: 100,
 		});
 		if (isFailure(found)) return found;
-		return success({
-			customer: true,
-			renews: found.data.items.some((subscription) => !subscription.cancelAtPeriodEnd),
-		});
+		return success({ customer: true, plans: found.data.items });
+	}
+
+	/**
+	 * Stops one of a subject's own plans from renewing; they keep what they paid for until it
+	 * ends. One that already ends changes nothing.
+	 *
+	 * @returns `not_found` for a plan that is not theirs.
+	 */
+	static async cancelPlan(
+		billing: Billing,
+		subject: BillableSubject & Pick<SelectSubject, "email_verified_at">,
+		planId: string,
+	): Promise<Result<Subscription, BillingError>> {
+		let found = await Customer.findPlans(billing, subject);
+		if (isFailure(found)) return found;
+
+		let plan = found.data.plans.find(({ id }) => id === planId);
+		if (!plan) {
+			return failure(
+				new BillingError("The person has no such plan", {
+					code: "not_found",
+					connection: billing.connection,
+				}),
+			);
+		}
+		if (plan.cancelAtPeriodEnd) return success(plan);
+		return await billing.subscriptions.cancel(plan.id, { atPeriodEnd: true });
 	}
 
 	/**
