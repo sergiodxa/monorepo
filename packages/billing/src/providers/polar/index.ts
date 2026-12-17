@@ -51,6 +51,7 @@ import type {
 	UsageEvent,
 } from "../../core/types.js";
 
+import { ANY } from "../../core/any.js";
 import { BillingError, reportSkipped } from "../../core/errors.js";
 import { secretReader, verificationSecret } from "../../core/secret.js";
 
@@ -788,7 +789,7 @@ export class PolarBilling extends APIClient implements Billing {
 				if (isFailure(page)) return page;
 
 				let product: string | undefined;
-				if (query?.product !== undefined) {
+				if (query?.product !== undefined && query.product !== ANY) {
 					let id = this.#productId(query.product, "invalid_request");
 					if (isFailure(id)) return id;
 					product = id.data;
@@ -810,7 +811,7 @@ export class PolarBilling extends APIClient implements Billing {
 				let mapped = this.#pageOf(
 					listed.data,
 					page.data,
-					(item) => mapSubscription(item, this.#mapping, { anyProduct: query?.anyProduct }),
+					(item) => mapSubscription(item, this.#mapping, { anyProduct: query?.product === ANY }),
 					{ skipUnmappable: true },
 				);
 

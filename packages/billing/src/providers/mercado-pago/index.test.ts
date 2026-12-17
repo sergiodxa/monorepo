@@ -19,6 +19,8 @@ import type { Billing } from "../../core/contract.js";
 import type { BillingError } from "../../core/errors.js";
 import type { Secret } from "../../core/secret.js";
 
+import { ANY } from "../../core/any.js";
+
 import type { MercadoPagoProduct } from "./catalog.js";
 
 import { decodeCursor, toMajorUnits, toMinorUnits } from "./money.js";
@@ -529,7 +531,7 @@ describe("MercadoPagoBilling", () => {
 		expect(page.data.items.map((subscription) => subscription.id)).toEqual(["2c938084"]);
 		expect(warned.mock.calls.at(0)?.at(0)).toContain("plan_unknown");
 
-		let every = await billing().subscriptions.list({ anyProduct: true });
+		let every = await billing().subscriptions.list({ product: ANY });
 
 		expect(isSuccess(every)).toBe(true);
 		if (!isSuccess(every)) return;

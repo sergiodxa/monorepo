@@ -146,7 +146,7 @@ checkouts.find(id: string)
 checkouts.finish(id: string)
 
 subscriptions.find(id: string)
-subscriptions.list({ customer?, product?, status?, anyProduct?, limit?, cursor? }?)
+subscriptions.list({ customer?, product?, status?, limit?, cursor? }?)
 subscriptions.cancel(id: string, { atPeriodEnd? }?)
 
 entitlements.of(customer: CustomerRef)
@@ -181,7 +181,7 @@ meters.quantities({ meter, customer?, from, to, interval })
 - `usage.ingest` answers `{ accepted }`, counts a repeated `externalId` once and chunks to the
   platform's limit itself. A meter read names its whole window: `from`, `to` and `interval`.
 - A list skips a row naming a product the provider was not configured with; only
-  `cursor === null` ends a list. `subscriptions.list({ anyProduct: true })` keeps those rows with a
+  `cursor === null` ends a list. `subscriptions.list({ product: ANY })` keeps those rows with a
   `null` `productSlug`.
 
 `webhooks` holds the three questions the endpoint asks: `verify(request, rawBody)` answers a

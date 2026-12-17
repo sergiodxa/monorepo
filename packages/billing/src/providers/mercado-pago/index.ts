@@ -47,6 +47,7 @@ import type {
 	Subscription,
 } from "../../core/types.js";
 
+import { ANY } from "../../core/any.js";
 import { BillingError, reportSkipped } from "../../core/errors.js";
 import { secretReader, verificationSecret } from "../../core/secret.js";
 import { DEFAULT_PAGE_SIZE } from "../../core/types.js";
@@ -854,12 +855,15 @@ export class MercadoPagoBilling extends APIClient implements Billing {
 				let filter = await this.#subscriptionFilter(query?.customer);
 				if (isFailure(filter)) return filter;
 
+				let anyProduct = query?.product === ANY;
+				let product = query?.product === ANY ? undefined : query?.product;
+
 				return await this.#search<Subscription>(
 					`/preapproval/search`,
-					{ ...filter.data, preapproval_plan_id: this.#catalog.planFor(query?.product) },
+					{ ...filter.data, preapproval_plan_id: this.#catalog.planFor(product) },
 					query,
 					(payload) => {
-						let mapped = this.#mapSearchedSubscription(payload, { anyProduct: query?.anyProduct });
+						let mapped = this.#mapSearchedSubscription(payload, { anyProduct });
 						if (isFailure(mapped)) return mapped;
 						if (mapped.data === null) return success(null);
 						if (query?.status !== undefined && !query.status.includes(mapped.data.status)) {

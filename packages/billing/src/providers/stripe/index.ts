@@ -49,6 +49,7 @@ import type {
 	Subscription,
 } from "../../core/types.js";
 
+import { ANY } from "../../core/any.js";
 import { BillingError, reportSkipped } from "../../core/errors.js";
 import { secretReader, verificationSecret } from "../../core/secret.js";
 import { DEFAULT_PAGE_SIZE } from "../../core/types.js";
@@ -877,7 +878,7 @@ export class StripeBilling extends APIClient implements Billing {
 
 				let priceId: string | undefined;
 
-				if (query?.product !== undefined) {
+				if (query?.product !== undefined && query.product !== ANY) {
 					let entry = this.#catalog.get(query.product);
 					if (entry === undefined) {
 						return this.#fail(
@@ -920,7 +921,7 @@ export class StripeBilling extends APIClient implements Billing {
 				for (let payload of found.data.data) {
 					if (narrowLocally && statuses?.includes(payload.status) !== true) continue;
 
-					let mapped = this.#mapSubscription(payload, { anyProduct: query?.anyProduct });
+					let mapped = this.#mapSubscription(payload, { anyProduct: query?.product === ANY });
 
 					if (isFailure(mapped)) {
 						reportSkipped(this.connection, mapped.error.message);

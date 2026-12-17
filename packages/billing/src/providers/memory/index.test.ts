@@ -12,6 +12,8 @@ import { describe, expect, test, vi } from "vitest";
 
 import type { Customer, Order } from "../../core/types.js";
 
+import { ANY } from "../../core/any.js";
+
 import type { MemoryBillingOptions, MemoryProductSeed } from "./index.js";
 
 import { MemoryBilling } from "./index.js";
@@ -478,6 +480,25 @@ describe("MemoryBilling", () => {
 
 		expect(event.order.customerId).toBeNull();
 		expect(event.order.customerEmail).toBe("u_1@example.com");
+	});
+
+	test("keeps one product's subscriptions, or every one with ANY", async () => {
+		let billing = build();
+		let customer = await unwrap(
+			billing.customers.create({ email: "one@example.com", externalId: "u_1" }),
+		);
+		let checkout = await unwrap(
+			billing.checkouts.create({ product: "pro", customer: { id: customer.id } }),
+		);
+		await unwrap(billing.checkouts.finish(checkout.id));
+
+		let count = async (product?: string | typeof ANY) =>
+			(await unwrap(billing.subscriptions.list({ product }))).items.length;
+
+		expect(await count("pro")).toBe(1);
+		expect(await count("any")).toBe(0);
+		expect(await count(ANY)).toBe(1);
+		expect(await count()).toBe(1);
 	});
 
 	test("fails a whole group, and one method of it, until it is healed", async () => {

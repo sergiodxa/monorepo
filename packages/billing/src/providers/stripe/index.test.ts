@@ -18,6 +18,7 @@ import type { Billing } from "../../core/contract.js";
 import type { BillingError } from "../../core/errors.js";
 import type { Secret } from "../../core/secret.js";
 
+import { ANY } from "../../core/any.js";
 import { supports } from "../../core/supports.js";
 
 import type { StripeBillingOptions } from "./index.js";
@@ -661,7 +662,7 @@ describe("StripeBilling subscriptions", () => {
 		expect(result.data.items.map((subscription) => subscription.id)).toEqual(["sub_1"]);
 		expect(warned.mock.calls.at(0)?.at(0)).toContain("sub_9");
 
-		let every = await create().subscriptions.list({ anyProduct: true });
+		let every = await create().subscriptions.list({ product: ANY });
 
 		if (isFailure(every)) throw every.error;
 

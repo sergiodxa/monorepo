@@ -18,6 +18,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vite
 import type { BillingErrorCode } from "../../core/errors.js";
 import type { Secret } from "../../core/secret.js";
 
+import { ANY } from "../../core/any.js";
 import { BillingError } from "../../core/errors.js";
 
 import { PolarBilling } from "./index.js";
@@ -544,7 +545,7 @@ describe("PolarBilling", () => {
 		expect(warned.mock.calls.at(0)?.at(0)).toContain("019unconfigured");
 		warned.mockClear();
 
-		let every = await unwrap(polar().subscriptions.list({ anyProduct: true }));
+		let every = await unwrap(polar().subscriptions.list({ product: ANY }));
 
 		expect(every.items.map(({ id, productSlug }) => [id, productSlug === null])).toEqual([
 			["019elsewhere", true],

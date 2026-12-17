@@ -63,6 +63,7 @@ import type {
 	UsageRecord,
 } from "../../core/types.js";
 
+import { ANY } from "../../core/any.js";
 import { BillingError } from "../../core/errors.js";
 import { DEFAULT_PAGE_SIZE } from "../../core/types.js";
 
@@ -1046,9 +1047,8 @@ export class MemoryBilling implements Billing {
 
 				let items = [...this.#subscriptionRecords.values()].filter((subscription) => {
 					if (customer !== null && subscription.customerId !== customer.id) return false;
-					if (query?.product !== undefined && subscription.productSlug !== query.product) {
-						return false;
-					}
+					let product = query?.product === ANY ? undefined : query?.product;
+					if (product !== undefined && subscription.productSlug !== product) return false;
 
 					return query?.status === undefined || query.status.includes(subscription.status);
 				});

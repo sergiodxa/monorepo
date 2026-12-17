@@ -9,6 +9,7 @@
 
 import type { Result } from "@sdxc/result";
 
+import type { ANY } from "./any.js";
 import type { BillingError } from "./errors.js";
 import type {
 	BillingEvent,
@@ -224,17 +225,13 @@ export interface PortalApi {
 /** Filters and paging for a subscription list. */
 export interface ListSubscriptionsQuery {
 	customer?: CustomerRef;
-	/** Our own name for the subscribed product. */
-	product?: string;
+	/**
+	 * Our own name for the subscribed product; omitted keeps every configured one. `ANY` also keeps
+	 * the products this connection was configured without, each with a `null` `productSlug`.
+	 */
+	product?: string | typeof ANY;
 	/** Statuses to keep; omitted keeps every one. */
 	status?: SubscriptionStatus[];
-	/**
-	 * Keeps subscriptions to products this connection was configured without, each with a `null`
-	 * `productSlug`, for a caller asking whether someone pays for anything at all.
-	 *
-	 * @default false
-	 */
-	anyProduct?: boolean;
 	limit?: number;
 	cursor?: string;
 }
