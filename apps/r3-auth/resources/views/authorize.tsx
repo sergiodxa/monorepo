@@ -15,9 +15,12 @@ import { is, m } from "@sdxc/u/size";
 import { balance, text, whiteSpace } from "@sdxc/u/typography";
 import { Button, Card, Form, Link, Separator, Text, TextField } from "@sdxc/ui";
 
+import type { PasskeySignalMessage } from "~/resources/components/passkey-signal";
+
 import CodeField from "~/resources/components/code-field";
 import { FlowCard } from "~/resources/components/flow-card";
 import PasskeySignIn from "~/resources/components/passkey-sign-in";
+import PasskeySignal from "~/resources/components/passkey-signal";
 import PasswordField from "~/resources/components/password-field";
 import { ProviderMark } from "~/resources/components/provider-mark";
 import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
@@ -79,6 +82,8 @@ namespace AuthorizeView {
 		 * challenge; `null` past the first step, which is the one offering a passkey.
 		 */
 		passkeyOptions: string | null;
+		/** What to tell the browser about the passkey just refused, or `null`. */
+		passkeySignal: PasskeySignalMessage | null;
 		step: SignInStep;
 		/** Why what was typed was refused, shown under its field, or `null`. */
 		error: string | null;
@@ -286,6 +291,7 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 	return () => {
 		let { clientName, clientLogoUrl, title, description, returnsTo, labels, error, step } =
 			handle.props;
+		let { passkeySignal } = handle.props;
 
 		return (
 			<FlowLayout
@@ -304,6 +310,7 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 								error={error}
 							/>
 						)}
+						{passkeySignal && <PasskeySignal message={passkeySignal} />}
 						{step.kind === "password" && (
 							<PasswordStep address={step.address} labels={labels} error={error} />
 						)}

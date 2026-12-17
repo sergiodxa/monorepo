@@ -15,6 +15,7 @@ import type { SignInStep } from "~/resources/views/authorize";
 import { getAuthz } from "~/app/http/middleware/session";
 import { admitSignIn } from "~/app/http/responses/page-policy";
 import { codeDigits } from "~/app/http/view-models/email-code";
+import { unknownPasskey } from "~/app/http/view-models/passkey-signal";
 import { logoSrc } from "~/app/services/logo-url";
 import { issuePasskeySignIn } from "~/app/services/passkeys";
 import DocumentLayout from "~/resources/layouts/document";
@@ -29,6 +30,8 @@ export interface SignInPageOptions {
 	error?: string;
 	/** Why the passkey was refused, already translated; it shows under its button. */
 	passkeyError?: string;
+	/** A passkey this server does not hold, for the browser to stop offering. */
+	unknownPasskey?: string | null;
 	/** The status to answer with; `200` unless the page reports a refused attempt. */
 	status?: number;
 }
@@ -141,6 +144,7 @@ export function signInPage(
 				passkeyError={options.passkeyError ?? null}
 				step={step}
 				passkeyOptions={passkeyOptions}
+				passkeySignal={options.unknownPasskey ? unknownPasskey(ctx, options.unknownPasskey) : null}
 				labels={{
 					github: t("authorize.forms.github.cta"),
 					separator: t("authorize.forms.separator"),

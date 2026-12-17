@@ -25,9 +25,11 @@ import requireSubject from "~/app/http/middleware/require-subject";
 import { returnHere } from "~/app/http/middleware/return-here";
 import { PasskeysIntentSchema } from "~/app/http/validators/account";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
+import { acceptedPasskeys } from "~/app/http/view-models/passkey-signal";
 import { typedValue } from "~/app/http/view-models/typed-value";
 import { enrolPasskey, issuePasskeyEnrolment } from "~/app/services/passkeys";
 import PasskeyEnrol from "~/resources/components/passkey-enrol";
+import PasskeySignal from "~/resources/components/passkey-signal";
 import AccountLayout from "~/resources/layouts/account";
 import PasskeysView from "~/resources/views/account/passkeys";
 import routes from "~/routes/web";
@@ -75,6 +77,7 @@ function refusalMessage(ctx: AppContext, reason: PasskeyRefusal): string {
 		case "duplicate":
 			return ctx.intl.t("passkeys.errors.duplicate");
 		case "rejected":
+		case "unknown":
 		case "suspended":
 			return ctx.intl.t("passkeys.errors.rejected");
 	}
@@ -111,6 +114,7 @@ async function passkeysPage(ctx: AppContext, refusal: Refusal = {}): Promise<Res
 			})}
 			actions={passkeys.length > 0 && enrol}
 		>
+			<PasskeySignal message={acceptedPasskeys(ctx, subject, passkeys)} />
 			<PasskeysView
 				empty={{
 					title: t("passkeys.empty.title"),

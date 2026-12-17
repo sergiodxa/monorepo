@@ -31,20 +31,26 @@ export const PASSKEY_NAME_MAX_LENGTH = 64;
 
 /**
  * Why a passkey ceremony did not complete: a missing, spent or stale `challenge`; a response
- * the relying party `rejected` or a credential this server does not hold; a passkey
- * `suspended` after its counter went backwards; or a `duplicate` of one already enrolled.
+ * the relying party `rejected`; a passkey `unknown` to this server; one `suspended` after its
+ * counter went backwards; or a `duplicate` of one already enrolled.
  */
-export type PasskeyRefusal = "challenge" | "rejected" | "suspended" | "duplicate";
+export type PasskeyRefusal = "challenge" | "rejected" | "unknown" | "suspended" | "duplicate";
 
 /** A ceremony that did not complete, and why, for the log and the page's message. */
 export class PasskeyCeremonyError extends Error {
 	readonly reason: PasskeyRefusal;
+	/** The passkey the browser used, for an `unknown` refusal only, so it can be told to forget it. */
+	readonly credentialId: string | null;
 
-	/** @param reason - Why the ceremony was refused. */
-	constructor(reason: PasskeyRefusal) {
+	/**
+	 * @param reason - Why the ceremony was refused.
+	 * @param credentialId - The base64url id of a passkey this server does not hold.
+	 */
+	constructor(reason: PasskeyRefusal, credentialId: string | null = null) {
 		super(`Passkey ceremony refused: ${reason}`);
 		this.name = "PasskeyCeremonyError";
 		this.reason = reason;
+		this.credentialId = credentialId;
 	}
 }
 
@@ -182,7 +188,7 @@ export async function verifyPasskeySignIn(
 	}
 
 	let passkey = await ctx.models.passkeys.findByCredentialId(parsed.id);
-	if (!passkey) return failure(new PasskeyCeremonyError("rejected"));
+	if (!passkey) return failure(new PasskeyCeremonyError("unknown", parsed.id));
 	if (passkey.suspended_at !== null) return failure(new PasskeyCeremonyError("suspended"));
 
 	let verified = await relyingParty(ctx.url).verifyAuthentication(parsed, {

@@ -16,9 +16,11 @@ import { accountChrome } from "~/app/http/view-models/account-chrome";
 import EmailVerificationViewModel, {
 	RESEND_OUTCOME_PARAM,
 } from "~/app/http/view-models/email-verification";
+import { currentDetails } from "~/app/http/view-models/passkey-signal";
 import { personLetter } from "~/app/services/person-letter";
 import { pictureSrc } from "~/app/services/picture-url";
 import { describeLocale, describeTimeZone } from "~/app/services/regional-preferences";
+import PasskeySignal from "~/resources/components/passkey-signal";
 import AccountLayout from "~/resources/layouts/account";
 import ProfileView from "~/resources/views/account/profile";
 import routes from "~/routes/web";
@@ -55,6 +57,7 @@ export default createAction(routes.account.profile, {
 					</LinkButton>
 				}
 			>
+				<PasskeySignal message={currentDetails(ctx, subject)} />
 				<ProfileView
 					displayName={subject.display_name}
 					username={subject.username}

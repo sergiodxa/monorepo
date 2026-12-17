@@ -15,8 +15,9 @@ import type { TestApp } from "~/app/test/http";
 import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
+import { islandProps } from "~/app/test/islands";
 import { enrolThroughPage, issuedOptions, postForm } from "~/app/test/passkeys";
-import { authorizeUrl, exchangeCode, REDIRECT_URI, seed, signIn } from "~/app/test/seed";
+import { authorizeUrl, exchangeCode, ORIGIN, REDIRECT_URI, seed, signIn } from "~/app/test/seed";
 import en from "~/resources/locales/en";
 import routes from "~/routes/web";
 
@@ -108,9 +109,26 @@ describe("signing in with a passkey", () => {
 		let stranger = await Authenticator.create();
 
 		let response = await submit(await stranger.authenticate(await openSignIn()));
+		let html = await response.text();
 
 		expect(response.status).toBe(400);
 		expect(authorizationCode(response)).toBeNull();
+		expect(html).toContain(en.authorize.errors.passkeyRefused);
+		expect(islandProps(html, "PasskeySignal")["message"]).toEqual({
+			kind: "unknown",
+			rpId: new URL(ORIGIN).hostname,
+			credentialId: stranger.id,
+		});
+	});
+
+	test("names no passkey to the browser when one it holds is refused", async () => {
+		authenticator.userHandle = Base64Url.encode("someone-else");
+
+		let response = await submit(await authenticator.authenticate(await openSignIn()));
+		let html = await response.text();
+
+		expect(html).toContain(en.authorize.errors.passkeyRefused);
+		expect(() => islandProps(html, "PasskeySignal")).toThrow();
 	});
 
 	test("refuses an assertion whose user handle names another subject", async () => {

@@ -1,7 +1,7 @@
 /**
  * POST /authorize/passkey — signs in with a passkey assertion and answers the parked
- * authorization request. A refused assertion shows the sign-in page again with one
- * sentence, whatever the reason, so the page says nothing about which check failed.
+ * authorization request. A refused assertion shows the sign-in page again with one sentence,
+ * whatever the reason. A passkey this server does not hold is also named to the browser.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -46,6 +46,7 @@ export default createAction(routes.passkeySignIn, async (ctx) => {
 		await countRefusal(ctx, "pop");
 		return signInPage(ctx, parked.client, parked.authz, {
 			passkeyError: ctx.intl.t("authorize.errors.passkeyRefused"),
+			unknownPasskey: subject && isFailure(subject) ? subject.error.credentialId : null,
 			status: 400,
 		});
 	}

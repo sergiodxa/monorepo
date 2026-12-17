@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Base64Url } from "@sdxc/crypto";
 import { Authenticator } from "@sdxc/passkey/testing";
 import { unwrap } from "@sdxc/result";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -15,6 +16,7 @@ import type { TestApp } from "~/app/test/http";
 import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
+import { islandProps } from "~/app/test/islands";
 import { enrolThroughPage, issuedOptions, postForm } from "~/app/test/passkeys";
 import { ORIGIN, seed, signIn } from "~/app/test/seed";
 import en from "~/resources/locales/en";
@@ -60,6 +62,56 @@ describe("GET /account/passkeys", () => {
 		expect(options.excludeCredentials?.map((entry) => entry.id)).toEqual([authenticator.id]);
 		expect(options.authenticatorSelection?.residentKey).toBe("required");
 		expect(options.authenticatorSelection?.userVerification).toBe("required");
+	});
+});
+
+describe("telling the browser which passkeys still work", () => {
+	/** The message the page hands the browser. */
+	async function signal(): Promise<unknown> {
+		return islandProps(await (await openPage()).text(), "PasskeySignal")["message"];
+	}
+
+	/** The message listing these passkeys for the signed-in subject. */
+	function accepted(credentialIds: string[]) {
+		return {
+			kind: "accepted",
+			rpId: new URL(ORIGIN).hostname,
+			userId: Base64Url.encode(fixtures.subjectId),
+			credentialIds,
+		};
+	}
+
+	test("lists every one on the account, and one fewer once it is removed", async () => {
+		await signIn(app, fixtures);
+		let phone = await Authenticator.create();
+		let laptop = await Authenticator.create();
+		await enrolThroughPage(app, phone);
+		await enrolThroughPage(app, laptop);
+
+		expect(await signal()).toEqual(accepted([phone.id, laptop.id]));
+
+		let [first] = await app.models.passkeys.listBySubject(fixtures.subjectId);
+		await postForm(app, routes.account.passkeys.action.href(), {
+			intent: "remove",
+			passkeyId: first?.id ?? "",
+		});
+
+		expect(await signal()).toEqual(accepted([laptop.id]));
+	});
+
+	test("sends an empty list when none is left, so the last one removed is hidden too", async () => {
+		await signIn(app, fixtures);
+
+		expect(await signal()).toEqual(accepted([]));
+	});
+
+	test("leaves out a suspended one, which never signs in again", async () => {
+		await signIn(app, fixtures);
+		await enrolThroughPage(app, await Authenticator.create());
+		let [passkey] = await app.models.passkeys.listBySubject(fixtures.subjectId);
+		await app.models.passkeys.suspend(passkey?.id ?? "", Date.now());
+
+		expect(await signal()).toEqual(accepted([]));
 	});
 });
 

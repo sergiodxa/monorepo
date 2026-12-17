@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Base64Url } from "@sdxc/crypto";
 import { unwrap } from "@sdxc/result";
 import { beforeEach, describe, expect, test } from "vitest";
 
@@ -14,6 +15,7 @@ import type { TestApp } from "~/app/test/http";
 import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
+import { islandProps } from "~/app/test/islands";
 import { EMAIL, ORIGIN, seed, signIn } from "~/app/test/seed";
 import routes from "~/routes/web";
 
@@ -61,6 +63,21 @@ describe("GET /account/profile", () => {
 	});
 
 	/** JSON data blocks never execute, so the policy applies to every other inline script. */
+	test("tells the browser the name to show beside their passkeys, after a change too", async () => {
+		await signIn(app, fixtures);
+		await submitEdit({ displayName: "Jane Roe", username: "jane" });
+
+		let response = await app.fetch(new Request(`${ORIGIN}${routes.account.profile.href()}`));
+
+		expect(islandProps(await response.text(), "PasskeySignal")["message"]).toEqual({
+			kind: "details",
+			rpId: new URL(ORIGIN).hostname,
+			userId: Base64Url.encode(fixtures.subjectId),
+			name: EMAIL,
+			displayName: "Jane Roe",
+		});
+	});
+
 	test("admits every inline script by the nonce its CSP names", async () => {
 		await signIn(app, fixtures);
 
