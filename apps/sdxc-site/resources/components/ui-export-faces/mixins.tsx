@@ -222,6 +222,66 @@ function ClearFieldFace(_handle: Handle<ClearFieldFace.Props>) {
 	);
 }
 
+namespace RevealPasswordFace {
+	/** Takes no props: the face draws one fixed illustration. */
+	export interface Props {}
+}
+
+/** Field whose dots turn into the password they stand for. */
+function RevealPasswordFace(_handle: Handle<RevealPasswordFace.Props>) {
+	return () => (
+		<div
+			mix={[
+				font("mono"),
+				is("100%"),
+				maxIs("10rem"),
+				raw({
+					display: "grid",
+					fontSize: "0.75rem",
+					paddingInline: "0.55rem",
+					paddingBlock: "0.4rem",
+					borderRadius: "0.5rem",
+					border: `1px solid ${INK_STRONG}`,
+				}),
+			]}
+		>
+			<span
+				mix={[
+					keyframes("ui-export-reveal-dots", {
+						"0%, 45%": { opacity: "1" },
+						"50%, 95%": { opacity: "0" },
+						"100%": { opacity: "1" },
+					}),
+					raw({
+						gridArea: "1 / 1",
+						color: INK_STRONG,
+						animation: "ui-export-reveal-dots 3s infinite",
+					}),
+				]}
+			>
+				••••••••
+			</span>
+			<span
+				mix={[
+					keyframes("ui-export-reveal-text", {
+						"0%, 45%": { opacity: "0" },
+						"50%, 95%": { opacity: "1" },
+						"100%": { opacity: "0" },
+					}),
+					raw({
+						gridArea: "1 / 1",
+						color: BRAND,
+						opacity: 0,
+						animation: "ui-export-reveal-text 3s infinite",
+					}),
+				]}
+			>
+				sunlight
+			</span>
+		</div>
+	);
+}
+
 namespace ConfirmPhraseFace {
 	export interface Props {}
 }
@@ -1943,6 +2003,9 @@ export default function MixinFace(handle: Handle<MixinFace.Props>) {
 				break;
 			case "clearField":
 				body = <ClearFieldFace />;
+				break;
+			case "revealPassword":
+				body = <RevealPasswordFace />;
 				break;
 			case "confirmPhrase":
 				body = <ConfirmPhraseFace />;

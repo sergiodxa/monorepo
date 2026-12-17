@@ -1,5 +1,5 @@
 /**
- * Drives the live demos on the `sortable()` and `invokerFields()` pages in a real browser, so a
+ * Drives the live demos on the mixin pages in a real browser, so a
  * demo whose markup drifts from the mixin's contract fails here rather than on the page.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -10,6 +10,7 @@ import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import invokerFields from "~/resources/components/previews/mixins-invoker-fields";
+import revealPassword from "~/resources/components/previews/mixins-reveal-password";
 import sortable from "~/resources/components/previews/mixins-sortable";
 
 import "@sdxc/ui/reset.css";
@@ -58,5 +59,15 @@ describe("mixin demos", () => {
 		expect(dialog.open).toBe(true);
 		expect(type.value).toBe("bug");
 		dialog.close();
+	});
+	test("the revealPassword() demo shows the password and hides it again", async () => {
+		let root = await mount(revealPassword.render());
+		let input = root.querySelector("input")!;
+		let button = root.querySelector("button")!;
+
+		button.click();
+		expect(input.type).toBe("text");
+		button.click();
+		expect(input.type).toBe("password");
 	});
 });

@@ -135,6 +135,16 @@ const COMPONENTS: Foundations = {
 					controls: 'Fill of a `variant="surface"` button.',
 				},
 				{
+					name: "--ui-field-bg",
+					default: "white; neutral 950 in dark",
+					controls: "Fill of text fields, selects, number fields, checkboxes and radios.",
+				},
+				{
+					name: "--ui-settings-card-bg",
+					default: "the page background",
+					controls: "Fill of settings and danger zone cards, for a page with a tinted background.",
+				},
+				{
 					name: "--ui-shadow-control",
 					default: "a 1px drop with an inset highlight and ring",
 					controls: 'Tactile edge of a `variant="surface"` button.',
