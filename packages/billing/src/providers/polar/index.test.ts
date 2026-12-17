@@ -567,6 +567,19 @@ describe("PolarBilling", () => {
 		expect(error.message).toContain("019unconfigured");
 	});
 
+	test("cancels a subscription to a product configured elsewhere", async () => {
+		let received = stub(
+			polarSubscription({ product_id: "019unconfigured", cancel_at_period_end: true }),
+		);
+
+		let canceled = await unwrap(
+			polar().subscriptions.cancel("019subscription", { atPeriodEnd: true }),
+		);
+
+		expect(received.at(0)?.method).toBe("PATCH");
+		expect(canceled).toMatchObject({ productSlug: null, cancelAtPeriodEnd: true });
+	});
+
 	test("answers what a customer holds right now in one call", async () => {
 		let received = stub({
 			...polarCustomer(),

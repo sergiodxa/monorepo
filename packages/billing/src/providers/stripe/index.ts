@@ -953,7 +953,7 @@ export class StripeBilling extends APIClient implements Billing {
 
 				if (isFailure(answered)) return answered;
 
-				return this.#mapSubscription(answered.data);
+				return this.#mapSubscription(answered.data, { anyProduct: true });
 			},
 		};
 	}

@@ -264,7 +264,8 @@ export interface SubscriptionApi {
 	 *
 	 * @param subscription - The subscription's identifier.
 	 * @param options - `atPeriodEnd` keeps access until the paid period runs out; omitted ends it now.
-	 * @returns The subscription as stored after the change, `not_found` when the
+	 * @returns The subscription as stored after the change, with a `null` `productSlug` for a
+	 * product this connection was configured without, `not_found` when the
 	 * platform holds none, or `unsupported` when `atPeriodEnd` is `true` on a
 	 * platform that can only cancel immediately.
 	 */

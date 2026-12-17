@@ -833,7 +833,7 @@ export class PolarBilling extends APIClient implements Billing {
 
 				if (isFailure(answered)) return answered;
 
-				return mapSubscription(answered.data, this.#mapping);
+				return mapSubscription(answered.data, this.#mapping, { anyProduct: true });
 			},
 		};
 	}

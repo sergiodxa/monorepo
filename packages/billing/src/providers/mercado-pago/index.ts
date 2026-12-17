@@ -897,6 +897,7 @@ export class MercadoPagoBilling extends APIClient implements Billing {
 					canceled.data.raw,
 					this.#catalog,
 					this.connection,
+					{ anyProduct: true },
 				);
 			},
 		};
