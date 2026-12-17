@@ -142,7 +142,7 @@ export default createController(routes.onboarding, {
 				if (limited) return limited;
 			}
 
-			let change = await readPictureChange(picture);
+			let change = await readPictureChange(ctx, picture);
 			if (isFailure(change)) {
 				ctx.log.note("onboarding.picture_refused", { problem: change.error.problem });
 				return onboardingPage(ctx, held, subject, {

@@ -8,6 +8,7 @@
  */
 
 import type { Log } from "@sdxc/logger";
+import type { MediaSafety } from "@sdxc/media-safety";
 import type { Result } from "@sdxc/result";
 
 import { follow, readBytes, release } from "@sdxc/outbound";
@@ -18,6 +19,7 @@ import type { AuthModels } from "~/app/models";
 import jobs from "~/app/jobs";
 import { deleteAvatarVersion, storeFirstAvatar } from "~/app/models/avatars";
 import { forgetPicture } from "~/app/services/image-cache";
+import { checkPicture } from "~/app/services/picture-check";
 import { preparePicture } from "~/app/services/picture-image";
 import { PICTURE_MAX_BYTES, PICTURE_TYPES } from "~/config/pictures";
 
@@ -82,7 +84,7 @@ async function download(address: string): Promise<Result<Uint8Array, AvatarDownl
  * @returns How it ended, or a failure worth another try.
  */
 export async function importAvatar(
-	ctx: { models: AuthModels; log: Log },
+	ctx: { models: AuthModels; log: Log; mediaSafety: MediaSafety | null },
 	subjectId: string,
 ): Promise<Result<AvatarImportOutcome, Error>> {
 	let subject = await ctx.models.subjects.find(subjectId);
@@ -99,6 +101,11 @@ export async function importAvatar(
 	if (isFailure(picture)) {
 		ctx.log.warn("avatar.import.picture_refused", { problem: picture.error.problem });
 		return success("failed");
+	}
+
+	let checked = await checkPicture(ctx, file.data);
+	if (isFailure(checked)) {
+		return checked.error.problem === "unchecked" ? checked : success("failed");
 	}
 
 	let version = await storeFirstAvatar(subjectId, picture.data);

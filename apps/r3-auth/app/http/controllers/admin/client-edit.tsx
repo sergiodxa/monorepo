@@ -254,7 +254,7 @@ export default createController(routes.admin.clientEdit, {
 				return refuse([{ message, path: ["resourceUri"] }]);
 			}
 
-			let change = await readLogoChange(logo, input.logoUrl ?? null, existing);
+			let change = await readLogoChange(ctx, logo, input.logoUrl ?? null, existing);
 			if (isFailure(change)) return refuseLogo(change.error.problem);
 			let { columns, upload } = change.data;
 			if (upload) await storeLogo(clientId, upload);

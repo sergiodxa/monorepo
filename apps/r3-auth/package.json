@@ -36,6 +36,7 @@
 		"@sdxc/lazy-route": "workspace:*",
 		"@sdxc/logger": "workspace:*",
 		"@sdxc/mail": "workspace:*",
+		"@sdxc/media-safety": "workspace:*",
 		"@sdxc/messageformat": "workspace:*",
 		"@sdxc/outbound": "workspace:*",
 		"@sdxc/pagination": "workspace:*",

@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { MemoryMediaSafety } from "@sdxc/media-safety/providers/memory";
 import { unwrap } from "@sdxc/result";
 import { beforeEach, describe, expect, test } from "vitest";
 
@@ -30,9 +31,11 @@ const ADDRESS = "newcomer@example.com";
 
 let app: TestApp;
 let fixtures: Fixtures;
+let safety: MemoryMediaSafety;
 
 beforeEach(async () => {
-	app = await createTestApp();
+	safety = new MemoryMediaSafety();
+	app = await createTestApp({ mediaSafety: safety });
 	fixtures = await seed(app);
 });
 
@@ -89,6 +92,34 @@ describe("the profile form", () => {
 		expect((await post(EDIT, pictureForm({ ...NAMES, removePicture: "yes" }))).status).toBe(303);
 		expect(await stored()).toEqual([]);
 		expect(await subject()).toMatchObject({ avatar: "", avatar_uploaded_at: null });
+	});
+
+	test("checks the file as it was sent, and stores nothing of one that is known", async () => {
+		let picture = await makePicture("jpeg", 300, 200);
+		safety.matchNext();
+
+		let response = await post(
+			EDIT,
+			pictureForm({ ...NAMES, displayName: "J." }, { bytes: picture }),
+		);
+
+		expect(safety.scans).toEqual([{ data: picture, type: "image/jpeg" }]);
+		let html = await response.text();
+		expect(html).toContain(en.picture.errors.matched);
+		expect(html).toContain('value="J."');
+		expect(await stored()).toEqual([]);
+		expect(await subject()).toMatchObject({ display_name: "Jane Doe", avatar_uploaded_at: null });
+	});
+
+	test("stores nothing that could not be checked, and says whether to try again", async () => {
+		let picture = await makePicture("png", 30, 30);
+		safety.failNext("unavailable").failNext("invalid_media");
+
+		for (let problem of ["unchecked", "damaged"] as const) {
+			let response = await post(EDIT, pictureForm(NAMES, { bytes: picture }));
+			expect(await response.text()).toContain(en.picture.errors[problem]);
+		}
+		expect(await stored()).toEqual([]);
 	});
 
 	test("removes a picture hosted elsewhere", async () => {

@@ -19,10 +19,12 @@ import mailer from "@sdxc/mail/middleware/jobs";
 import { env } from "cloudflare:workers";
 
 import { MAIL_FROM, MAIL_REPLY_TO } from "~/app/emails/sender";
+import { mediaSafetyForJobs } from "~/app/http/middleware/media-safety";
 import { openDatabase } from "~/app/initializers/database";
 import { logger } from "~/app/initializers/logger";
 import { mail } from "~/app/initializers/mail";
 import { queueEmail, transport } from "~/app/initializers/mail-transport";
+import { openMediaSafety } from "~/app/initializers/media-safety";
 import jobs from "~/app/jobs";
 import registry from "~/app/models";
 
@@ -39,6 +41,7 @@ export const dispatcher = createJobDispatcher({
 	middleware: [
 		database(openDatabase),
 		models(registry, (ctx) => ({ db: ctx.require(Database) })),
+		mediaSafetyForJobs(openMediaSafety),
 		mailer({
 			transport,
 			from: MAIL_FROM,

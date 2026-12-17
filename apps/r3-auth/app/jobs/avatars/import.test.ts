@@ -11,6 +11,7 @@ import { publishModels } from "@sdxc/data-model/testing";
 import { Database } from "@sdxc/database-middleware";
 import { createJobContext } from "@sdxc/jobs";
 import { Log } from "@sdxc/logger";
+import { MemoryMediaSafety } from "@sdxc/media-safety/providers/memory";
 import { unwrap } from "@sdxc/result";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -18,6 +19,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 
 import type { TestApp } from "~/app/test/http";
 
+import { CurrentMediaSafety } from "~/app/http/middleware/media-safety";
 import jobs from "~/app/jobs";
 import registry from "~/app/models";
 import { createTestApp } from "~/app/test/http";
@@ -35,6 +37,7 @@ const RESOLVER = http.get("https://cloudflare-dns.com/dns-query", ({ request }) 
 let server = setupServer(RESOLVER);
 let app: TestApp;
 let picture: Uint8Array<ArrayBuffer>;
+let safety: MemoryMediaSafety;
 
 beforeAll(async () => {
 	server.listen({ onUnhandledRequest: "error" });
@@ -42,7 +45,10 @@ beforeAll(async () => {
 });
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
-beforeEach(async () => void (app = await createTestApp()));
+beforeEach(async () => {
+	app = await createTestApp();
+	safety = new MemoryMediaSafety();
+});
 
 /** Creates an account as a GitHub sign-up does, with the picture's address it gave. */
 async function signUp(avatar = GITHUB): Promise<string> {
@@ -83,6 +89,7 @@ async function run(subjectId: string): Promise<void> {
 	});
 	ctx.set(Database, app.db, { property: "db" });
 	publishModels(ctx, registry, { db: app.db });
+	ctx.set(CurrentMediaSafety, safety, { property: "mediaSafety" });
 	await log.run(() => handler(ctx));
 }
 
@@ -192,6 +199,17 @@ describe("avatars.import", () => {
 
 		await expect(run(id)).rejects.toThrow();
 
+		await expectUntouched(id);
+	});
+
+	test("keeps nothing of a picture that is known, and tries again when nobody could check", async () => {
+		let id = await signUp();
+		github(served);
+		safety.matchNext().failNext();
+
+		await run(id);
+		await expectUntouched(id);
+		await expect(run(id)).rejects.toThrow();
 		await expectUntouched(id);
 	});
 });

@@ -41,8 +41,11 @@ const EXACT_LOGO_MAX_BYTES = 128 * 1024;
 /** How long one picture may take; a file built to decode slowly is given up on. */
 const TIME_LIMIT_MS = 10_000;
 
-/** Why a file was refused: not a format read here, too large, or damaged. */
-export type PictureProblem = "type" | "size" | "damaged";
+/**
+ * Why a file was refused: not a format read here, too large, damaged, known to be abuse
+ * material, or not checked because the service that knows could not answer.
+ */
+export type PictureProblem = "type" | "size" | "damaged" | "matched" | "unchecked";
 
 /** A file that cannot become a picture or a logo. */
 export class PictureRefusedError extends Error {
@@ -55,6 +58,12 @@ export class PictureRefusedError extends Error {
 		this.name = "PictureRefusedError";
 		this.problem = problem;
 	}
+}
+
+/** The media type a file's first bytes say it is, whatever it was sent as. */
+export function pictureType(file: Uint8Array): string {
+	let info = FORMATS.probe(file);
+	return isFailure(info) ? "application/octet-stream" : `image/${info.data.format}`;
 }
 
 /** How a checked file is made to fit, given its size. */

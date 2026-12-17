@@ -12,8 +12,10 @@ import type { Result } from "@sdxc/result";
 import { failure, isFailure, success } from "@sdxc/result";
 
 import type { SubmittedPicture } from "~/app/http/validators/picture";
+import type { PictureCheckContext } from "~/app/services/picture-check";
 import type { SelectClient } from "~/database/schema";
 
+import { checkPicture } from "~/app/services/picture-check";
 import { PictureRefusedError, prepareLogo } from "~/app/services/picture-image";
 
 /** The logo columns a save writes. */
@@ -36,6 +38,7 @@ export const NO_LOGO: LogoColumns = { logo_url: null, logo_uploaded_at: null };
  * @param current - The client's logo before this save.
  */
 export async function readLogoChange(
+	ctx: PictureCheckContext,
 	submitted: SubmittedPicture,
 	typedUrl: string | null,
 	current: LogoColumns = NO_LOGO,
@@ -43,8 +46,11 @@ export async function readLogoChange(
 	if (submitted.type === "oversized") return failure(new PictureRefusedError("size"));
 
 	if (submitted.type === "file") {
-		let upload = await prepareLogo(new Uint8Array(await submitted.file.arrayBuffer()));
+		let file = new Uint8Array(await submitted.file.arrayBuffer());
+		let upload = await prepareLogo(file);
 		if (isFailure(upload)) return upload;
+		let checked = await checkPicture(ctx, file);
+		if (isFailure(checked)) return checked;
 		return success({
 			columns: { logo_url: null, logo_uploaded_at: Date.now() },
 			upload: upload.data,

@@ -222,6 +222,9 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   ADR and a migration.
 - MUST keep uploads apart from the signing keys: pictures and logos go to `AVATARS`, never to
   `R2`, and MUST be decoded and stored again as WebP, never served as they were sent.
+- MUST pass every new way to store a picture through `checkPicture` with the bytes as they arrived,
+  before anything is stored, and refuse a picture that could not be checked as one that matched.
+  MUST NOT store or log a picture that matched; `picture.matched` carries its digest and category
 - MUST authenticate confidential clients on every token, revocation and introspection call,
   accepting HTTP Basic and body credentials on `/oauth/token`.
 - MUST answer introspection only about a token issued to the calling client or naming it in

@@ -12,8 +12,10 @@ import { failure, isFailure, success } from "@sdxc/result";
 
 import type { SubmittedPicture } from "~/app/http/validators/picture";
 import type { AuthModels } from "~/app/models";
+import type { PictureCheckContext } from "~/app/services/picture-check";
 
 import { deleteAvatar, storeAvatar } from "~/app/models/avatars";
+import { checkPicture } from "~/app/services/picture-check";
 import { PictureRefusedError, preparePicture } from "~/app/services/picture-image";
 
 /** A change ready to be saved. */
@@ -24,13 +26,17 @@ export type PictureChange =
 
 /** Checks and encodes what a form sent, so a page can refuse it before saving anything else. */
 export async function readPictureChange(
+	ctx: PictureCheckContext,
 	submitted: SubmittedPicture,
 ): Promise<Result<PictureChange, PictureRefusedError>> {
 	if (submitted.type === "oversized") return failure(new PictureRefusedError("size"));
 	if (submitted.type !== "file") return success(submitted);
 
-	let picture = await preparePicture(new Uint8Array(await submitted.file.arrayBuffer()));
+	let file = new Uint8Array(await submitted.file.arrayBuffer());
+	let picture = await preparePicture(file);
 	if (isFailure(picture)) return picture;
+	let checked = await checkPicture(ctx, file);
+	if (isFailure(checked)) return checked;
 	return success({ type: "replace", picture: picture.data });
 }
 

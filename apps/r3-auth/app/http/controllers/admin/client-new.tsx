@@ -163,7 +163,7 @@ export default createController(routes.admin.clientNew, {
 				);
 			}
 
-			let change = await readLogoChange(logo, input.logoUrl ?? null);
+			let change = await readLogoChange(ctx, logo, input.logoUrl ?? null);
 			if (isFailure(change)) return refuseLogo(change.error.problem);
 			let { columns, upload } = change.data;
 			let clientId = generateUUID();

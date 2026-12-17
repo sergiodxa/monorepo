@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { MemoryMediaSafety } from "@sdxc/media-safety/providers/memory";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import type { TestApp } from "~/app/test/http";
@@ -38,9 +39,11 @@ const NEW_FIELDS = {
 
 let app: TestApp;
 let fixtures: Fixtures;
+let safety: MemoryMediaSafety;
 
 beforeEach(async () => {
-	app = await createTestApp();
+	safety = new MemoryMediaSafety();
+	app = await createTestApp({ mediaSafety: safety });
 	fixtures = await seed(app);
 	await app.models.subjects.update(fixtures.subjectId, { role: "admin" });
 	await signIn(app, fixtures);
@@ -160,6 +163,15 @@ describe("editing a client", () => {
 			expect(html).toContain('value="Typed Name"');
 		}
 		expect((await client()).name).toBe("Client App");
+		expect(await stored()).toEqual([]);
+	});
+
+	test("refuses a logo that is known abuse material", async () => {
+		safety.matchNext();
+
+		let response = await edit({}, await makeMark(40, 20));
+
+		expect(await response.text()).toContain(ERRORS.matched);
 		expect(await stored()).toEqual([]);
 	});
 

@@ -9,6 +9,7 @@
 
 import type { Billing } from "@sdxc/billing";
 import type { QueuedEmail, Transport } from "@sdxc/mail";
+import type { MediaSafety } from "@sdxc/media-safety";
 import type { Database } from "remix/data-table";
 
 import { MemoryBilling } from "@sdxc/billing/providers/memory";
@@ -56,6 +57,8 @@ export interface TestAppOptions {
 	 * to exercise an outage, or read the default back to assert on provisioning.
 	 */
 	billing?: Billing;
+	/** What pictures are checked with. The check is off by default, as it is without credentials. */
+	mediaSafety?: MediaSafety;
 	/**
 	 * Transport every mailer in this instance delivers through. Defaults to a recording
 	 * one, so a test reads what the app actually sent; pass a transport that fails to
@@ -290,6 +293,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
 		billing,
 		db,
 		limiters,
+		mediaSafety: options.mediaSafety,
 		mailTransport,
 		mailQueue: options.mailQueue ?? mailQueue,
 	});

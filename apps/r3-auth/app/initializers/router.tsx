@@ -9,6 +9,7 @@
 
 import type { Billing } from "@sdxc/billing";
 import type { QueuedEmail, Transport } from "@sdxc/mail";
+import type { MediaSafety } from "@sdxc/media-safety";
 import type { Database as DataTable } from "remix/data-table";
 import type { RouterContext } from "remix/router";
 
@@ -40,6 +41,7 @@ import type Limiters from "~/app/services/rate-limiters";
 import { MAIL_FROM, MAIL_REPLY_TO } from "~/app/emails/sender";
 import defaultHandler from "~/app/http/controllers/default-handler";
 import i18n from "~/app/http/middleware/i18n";
+import { mediaSafety } from "~/app/http/middleware/media-safety";
 import { pictureForms } from "~/app/http/middleware/picture-forms";
 import { rateLimiters } from "~/app/http/middleware/rate-limiters";
 import { createSessionMiddleware } from "~/app/http/middleware/session";
@@ -50,6 +52,7 @@ import { SUPPORTED_LANGUAGES } from "~/app/initializers/i18n";
 import { logger } from "~/app/initializers/logger";
 import { mail } from "~/app/initializers/mail";
 import { queueEmail, transport } from "~/app/initializers/mail-transport";
+import { openMediaSafety } from "~/app/initializers/media-safety";
 import { createRateLimiters } from "~/app/initializers/rate-limiters";
 import registry from "~/app/models";
 import { CONTENT_SECURITY_POLICY, SECURITY_POLICY } from "~/config/security-policy";
@@ -86,6 +89,8 @@ export interface WebRouterOptions {
 	db?: DataTable;
 	/** Limiters every protected endpoint spends from; defaults to this worker's own bindings. */
 	limiters?: Limiters;
+	/** What pictures are checked with; defaults to this worker's own, off until it has credentials. */
+	mediaSafety?: MediaSafety;
 	/** How mail leaves the worker; defaults to this worker's own transport. */
 	mailTransport?: Transport;
 	/** Where `ctx.email.queue()` hands a delivery; defaults to this worker's `email` job. */
@@ -105,6 +110,7 @@ export function createWebRouter(options: WebRouterOptions) {
 			database(options.db ?? openDatabase()),
 			models(registry, (ctx) => ({ db: ctx.db })),
 			rateLimiters(() => options.limiters ?? createRateLimiters()),
+			mediaSafety(() => options.mediaSafety ?? openMediaSafety()),
 			log(logger),
 			/** Marks every answer that states no lifetime of its own as one nobody may keep. */
 			workersCache({ cache: () => platformCache }),
