@@ -28,9 +28,9 @@ delete it from under its owner.
 **The page lists every app the person used**, each saying whether it will be asked to delete what it
 has. It needs a sign-in made minutes ago, and the second step when the account has it on.
 
-**A plan that renews is cancelled first, on the same page.** It lists what the person pays for, named by
-the payment platform, and a confirmed click stops the next charge. They keep what they paid for until it
-ends. When the platform does not answer, the account is not deleted either.
+**A plan that renews is cancelled first.** The page says there is one and leads to Billing, the payment
+platform's own page, instead of offering the button. When the platform does not answer, the account is
+not deleted either.
 
 **Each app gets a signed RISC event, sent until it accepts it.** It is sent to
 `/.well-known/security-events` on the app's own host unless its client names another address. The notice is stored before anything is deleted, because the grants that say whom to tell go
@@ -64,6 +64,11 @@ Rejected: a mistake, or someone else at an open browser, would cost everything w
 
 Rejected: a standard event can be checked with libraries that exist, and other providers send it.
 
-### Cancelling every plan along with the account
+### Cancelling the plan for the person
 
-Rejected: whether to lose the rest of a paid period is their choice, so each plan has its own button.
+Rejected: whether to lose the rest of a paid period is their choice, and Billing shows what it means.
+
+### Listing and cancelling plans on the page
+
+Rejected after building it: the page waited for several answers from the platform to show what its own
+page shows better.

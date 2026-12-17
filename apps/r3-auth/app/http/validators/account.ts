@@ -113,9 +113,3 @@ export const PasskeysIntentSchema = s.variant("intent", {
 
 /** A validated passkeys-page submission. */
 export type PasskeysIntent = s.InferOutput<typeof PasskeysIntentSchema>;
-
-/** The delete page's button that stops a plan from renewing. */
-export const CancelPlanSchema = s.object({
-	intent: s.literal<"cancel-plan">("cancel-plan"),
-	planId: s.string().pipe(checks.minLength(1)),
-});

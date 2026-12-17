@@ -149,63 +149,25 @@ describe("/account/delete", () => {
 		expect((await subject())?.deletes_at).toBeNull();
 	});
 
-	describe("with a plan that renews", () => {
-		/** Buys a month for someone, answering the plan's id. */
-		async function buy(email: string, externalId: string): Promise<string> {
-			let customer = await unwrap(billing.customers.create({ email, externalId }));
-			let checkout = await unwrap(
-				billing.checkouts.create({ product: "pro", customer: { id: customer.id } }),
-			);
-			await unwrap(billing.checkouts.finish(checkout.id));
-			let plans = await unwrap(billing.subscriptions.list({ customer: { id: customer.id } }));
-			return plans.items[0]!.id;
-		}
+	test("sends someone whose plan renews to Billing first", async () => {
+		let customer = await unwrap(
+			billing.customers.create({ email: EMAIL, externalId: fixtures.subjectId }),
+		);
+		let checkout = await unwrap(
+			billing.checkouts.create({ product: "pro", customer: { id: customer.id } }),
+		);
+		await unwrap(billing.checkouts.finish(checkout.id));
 
-		test("cancels it from the page, and only then deletes", async () => {
-			let planId = await buy(EMAIL, fixtures.subjectId);
+		let page = await (await open(PAGE)).text();
+		expect(page).toContain(en.deleteAccount.plan.title);
+		expect(page).toContain(`href="${routes.account.billing.href()}"`);
+		expect(page).not.toContain(en.deleteAccount.submit);
+		expect((await postForm(app, PAGE, {})).status).toBe(409);
+		expect((await subject())?.deletes_at).toBeNull();
 
-			let page = await (await open(PAGE)).text();
-			expect(page).toContain(en.deleteAccount.plan.title);
-			expect(page).toContain("$10 a month");
-			expect(page).not.toContain(en.deleteAccount.submit);
-			expect((await postForm(app, PAGE, {})).status).toBe(409);
-			expect((await subject())?.deletes_at).toBeNull();
-
-			let canceled = await postForm(app, PAGE, { intent: "cancel-plan", planId });
-			expect(canceled.status).toBe(303);
-			expect(await unwrap(billing.subscriptions.find(planId))).toMatchObject({
-				status: "active",
-				cancelAtPeriodEnd: true,
-			});
-
-			let after = await (await open(PAGE)).text();
-			expect(after).toContain("Ends on ");
-			expect(after).toContain(en.deleteAccount.plans.ended);
-			expect(after).not.toContain(en.deleteAccount.plan.title);
-			expect(after).toContain(en.deleteAccount.submit);
-			expect((await subject())?.deletes_at).toBeNull();
-		});
-
-		test("never cancels someone else's", async () => {
-			await buy(EMAIL, fixtures.subjectId);
-			let planId = await buy("other@example.com", "someone-else");
-
-			await postForm(app, PAGE, { intent: "cancel-plan", planId });
-
-			expect((await unwrap(billing.subscriptions.find(planId))).cancelAtPeriodEnd).toBe(false);
-		});
-
-		test("says when billing refused, and keeps the account", async () => {
-			let planId = await buy(EMAIL, fixtures.subjectId);
-			billing.fail("subscriptions.cancel");
-
-			let response = await postForm(app, PAGE, { intent: "cancel-plan", planId });
-			let html = await response.text();
-
-			expect(response.status).toBe(502);
-			expect(html).toContain(en.deleteAccount.plans.failed.title);
-			expect(html).not.toContain(en.deleteAccount.submit);
-		});
+		let plans = await unwrap(billing.subscriptions.list({ customer: { id: customer.id } }));
+		await unwrap(billing.subscriptions.cancel(plans.items[0]!.id, { atPeriodEnd: true }));
+		expect(await (await open(PAGE)).text()).toContain(en.deleteAccount.submit);
 	});
 
 	test("does not delete while billing cannot answer", async () => {

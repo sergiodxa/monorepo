@@ -28,7 +28,7 @@ const DELIVERY_TIMEOUT_MS = 10_000;
 export const SECURITY_EVENTS_PATH = "/.well-known/security-events";
 
 /** How long the page that deletes an account waits to learn whether an app listens. */
-const LISTENING_TIMEOUT_MS = 2000;
+const LISTENING_TIMEOUT_MS = 1000;
 
 /** The answers of an app that has nothing at the default address. */
 const NOBODY_THERE: readonly number[] = [404, 405, 410];

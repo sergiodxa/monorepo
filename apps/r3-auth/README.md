@@ -344,8 +344,8 @@ discovery.
 | `/account/email`               | POST    | `intent=send` mails the code, `verify` checks it and moves the account, `restart` starts over        |
 | `/account/backup-email`        | GET     | The backup email, or the form that adds one                                                          |
 | `/account/backup-email`        | POST    | `intent=send`, `verify`, `restart`, `remove`, or `stop` for a recovery under way                     |
-| `/account/delete`              | GET     | What deleting the account takes with it, and the plan to cancel first                                |
-| `/account/delete`              | POST    | Starts the 7-day wait and signs out everywhere; `intent=cancel-plan` stops a plan from renewing      |
+| `/account/delete`              | GET     | What deleting the account takes with it, or the plan to cancel first                                 |
+| `/account/delete`              | POST    | Starts the 7-day wait and signs out everywhere                                                       |
 | `/account/password`            | GET     | The form that changes the password, or a button that mails the link to create one                    |
 | `/account/password`            | POST    | Checks the current password, stores the new one and ends every other session                         |
 | `/account/passkeys`            | GET     | The subject's passkeys, with a fresh enrolment challenge                                             |
@@ -691,8 +691,8 @@ values, and a key it holds that the config does not declare never reaches the wo
 The Polar access token is not. It is the `POLAR_ACCESS_TOKEN` Secrets Store binding
 declared in `cloudflare.config.ts`, read as `await env.POLAR_ACCESS_TOKEN.get()` by
 `app/initializers/billing.ts`, and there is nothing to set with `cf workers secrets` — rotating it is a Secrets Store operation and
-takes effect without redeploying. The token needs `subscriptions:read` and `subscriptions:write`, since
-the page that deletes an account finds and cancels plans.
+takes effect without redeploying. The token needs `subscriptions:read`, since the
+page that deletes an account looks for a plan that renews.
 
 A store binding has no value outside Cloudflare's network, and the local simulation of it
 is an empty store, so `get()` throws during `bun dev`. Set `POLAR_ACCESS_TOKEN_LOCAL` in
