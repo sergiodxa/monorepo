@@ -64,8 +64,8 @@ export default function SubjectsView(handle: Handle<SubjectsView.Props>) {
 									<Table.Header>
 										<Table.Row>
 											<Table.Column>{labels.columns.name}</Table.Column>
-											<WideColumn>{labels.columns.username}</WideColumn>
-											<WideColumn>{labels.columns.createdAt}</WideColumn>
+											<WideColumn kind="username">{labels.columns.username}</WideColumn>
+											<WideColumn kind="date">{labels.columns.createdAt}</WideColumn>
 											<Table.ActionsColumn label={labels.columns.actions} />
 										</Table.Row>
 									</Table.Header>
@@ -91,8 +91,8 @@ export default function SubjectsView(handle: Handle<SubjectsView.Props>) {
 														</Badge>
 													)}
 												</RecordCell>
-												<WideCell>{`@${subject.username}`}</WideCell>
-												<WideCell>{subject.createdAt}</WideCell>
+												<WideCell kind="username">{`@${subject.username}`}</WideCell>
+												<WideCell kind="date">{subject.createdAt}</WideCell>
 												<Table.Actions overflowLabel={labels.actions.more}>
 													<Table.Action href={subject.editHref}>{labels.actions.edit}</Table.Action>
 												</Table.Actions>

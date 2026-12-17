@@ -83,7 +83,7 @@ export default function ClientsView(handle: Handle<ClientsView.Props>) {
 								<Table.Header>
 									<Table.Row>
 										<Table.Column>{labels.columns.name}</Table.Column>
-										<WideColumn>{labels.columns.createdAt}</WideColumn>
+										<WideColumn kind="date">{labels.columns.createdAt}</WideColumn>
 										<Table.ActionsColumn label={labels.columns.actions} />
 									</Table.Row>
 								</Table.Header>
@@ -109,7 +109,7 @@ export default function ClientsView(handle: Handle<ClientsView.Props>) {
 													</Badge>
 												)}
 											</RecordCell>
-											<WideCell>{client.createdAt}</WideCell>
+											<WideCell kind="date">{client.createdAt}</WideCell>
 											{client.actions.update || client.actions.delete ? (
 												<Table.Actions overflowLabel={labels.actions.more}>
 													{client.actions.update && (

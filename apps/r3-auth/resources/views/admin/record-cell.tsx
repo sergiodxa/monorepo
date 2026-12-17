@@ -63,26 +63,52 @@ export default function RecordCell(handle: Handle<RecordCell.Props>) {
 	};
 }
 
-/** Heads a column only a wide table has room for. */
-export function WideColumn(handle: Handle<{ children: RemixNode }>) {
-	return () => (
-		<Table.Column mix={[when(NARROW_TABLE, raw({ display: "none" }))]}>
-			{handle.props.children}
-		</Table.Column>
-	);
+/**
+ * Widths of the side columns, the same on every page of a list so nothing moves while paging
+ * through it. A date always fits; a longer username is cut short.
+ */
+const WIDE_COLUMN_WIDTHS = { username: "12rem", date: "9rem" };
+
+interface WideColumnProps {
+	/** What the column holds, which decides its width. */
+	kind: keyof typeof WIDE_COLUMN_WIDTHS;
+	children: string;
 }
 
-/** A cell under a {@link WideColumn}, on one line. */
-export function WideCell(handle: Handle<{ children: RemixNode }>) {
-	return () => (
-		<Table.Cell
-			mix={[
-				fg("neutral.muted"),
-				raw({ whiteSpace: "nowrap" }),
-				when(NARROW_TABLE, raw({ display: "none" })),
-			]}
-		>
-			{handle.props.children}
-		</Table.Cell>
-	);
+/** Heads a column only a wide table has room for. */
+export function WideColumn(handle: Handle<WideColumnProps>) {
+	return () => {
+		let width = WIDE_COLUMN_WIDTHS[handle.props.kind];
+		return (
+			<Table.Column
+				mix={[
+					raw({ minInlineSize: width, maxInlineSize: width }),
+					when(NARROW_TABLE, raw({ display: "none" })),
+				]}
+			>
+				{handle.props.children}
+			</Table.Column>
+		);
+	};
+}
+
+/** A cell under a {@link WideColumn}, on one line with its full text on hover. */
+export function WideCell(handle: Handle<WideColumnProps>) {
+	return () => {
+		let { kind, children } = handle.props;
+		let width = WIDE_COLUMN_WIDTHS[kind];
+		return (
+			<Table.Cell
+				title={children}
+				mix={[
+					fg("neutral.muted"),
+					truncate(),
+					raw({ minInlineSize: width, maxInlineSize: width }),
+					when(NARROW_TABLE, raw({ display: "none" })),
+				]}
+			>
+				{children}
+			</Table.Cell>
+		);
+	};
 }
