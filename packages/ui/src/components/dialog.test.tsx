@@ -52,6 +52,19 @@ describe("Dialog", () => {
 		);
 	});
 
+	test("keys the panel by its id, so an updated page never hands an open one to another record", async () => {
+		expect(await renderToString(<Dialog id="remove-1">Remove</Dialog>)).toContain(
+			'data-rmx-key="remove-1"',
+		);
+		expect(
+			await renderToString(
+				<Dialog id="remove-0" data-rmx-key="passkey-1">
+					Remove
+				</Dialog>,
+			),
+		).toContain('data-rmx-key="passkey-1"');
+	});
+
 	test("measures the modal panel against the viewport", async () => {
 		expect(flatten(await panelStyles())).toContain("&:modal { position: fixed; }");
 	});

@@ -138,7 +138,7 @@ export namespace Dialog {
  * declares the `ui-dialog` named container so {@link Dialog.Header} and {@link Dialog.Footer} can size against the panel's own width; Invoker Commands open and close it declaratively — a trigger elsewhere points `commandfor` at this element's `id` with `command="show-modal"`, and any control inside, including {@link Dialog.Close}, points `commandfor` at that same `id` with `command="close"`.
  *
  * A `<form method="post">` inside closes it once saved, in an `AppShell`; render `open` to keep it
- * up with what was refused.
+ * up with what was refused. One `id` per record (or `data-rmx-key`) keeps an open dialog on its record.
  *
  * @param handle Runtime handle carrying the host `<dialog>`'s props.
  * @returns The render function producing the panel's markup.
@@ -173,6 +173,7 @@ export function Dialog(handle: Handle<Dialog.Props>) {
 
 		return (
 			<dialog
+				data-rmx-key={id}
 				{...rest}
 				id={id}
 				data-slot="dialog"
