@@ -49,6 +49,7 @@ import requireUser from "~/app/http/middleware/require-user";
 import { writePresentation } from "~/app/initializers/cookies";
 import { vapidPublicKey } from "~/app/initializers/vapid";
 import { userStore } from "~/app/models/user-store";
+import { accountPortalUrl } from "~/app/services/account-portal";
 import { overBy, TIERS, tierRank } from "~/app/services/entitlement";
 import { POLL_FLOOR_MS } from "~/database/feed-schema";
 import { READING_FACES, THEMES } from "~/database/schema";
@@ -324,6 +325,39 @@ function planSection(ctx: AppContext, entitlement: UserStore.Entitlement) {
 							saved: entitlement.saved,
 						})}
 					</SettingsSection.Help>
+				</SettingsSection.Row>
+			</SettingsSection.Card>
+		</SettingsSection>
+	);
+}
+
+/**
+ * Where a reader changes their name, picture, email and password, and deletes their account:
+ * the identity provider's own page, since all of it belongs to every app they sign in to.
+ *
+ * @param ctx - The request being answered.
+ */
+function profileSection(ctx: AppContext) {
+	return (
+		<SettingsSection id={SETTINGS_ANCHORS.profile} save="none">
+			<SettingsSection.Header>
+				<SettingsSection.Title>{ctx.intl.t("settings.profile.legend")}</SettingsSection.Title>
+			</SettingsSection.Header>
+			<SettingsSection.Card>
+				<SettingsSection.Row>
+					<SettingsSection.Label>{ctx.intl.t("settings.profile.label")}</SettingsSection.Label>
+					<SettingsSection.Help>{ctx.intl.t("settings.profile.description")}</SettingsSection.Help>
+					<SettingsSection.Control>
+						<LinkButton
+							href={accountPortalUrl(new URL(routes.settings.href(), ctx.url))}
+							data-rmx-document=""
+							color="neutral"
+							variant="outline"
+							size="sm"
+						>
+							{ctx.intl.t("settings.profile.manage")}
+						</LinkButton>
+					</SettingsSection.Control>
 				</SettingsSection.Row>
 			</SettingsSection.Card>
 		</SettingsSection>
@@ -833,6 +867,8 @@ async function settingsPage(
 					/>
 
 					{planSection(ctx, entitlement)}
+
+					{profileSection(ctx)}
 
 					{appearanceSection(ctx, current)}
 

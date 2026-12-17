@@ -126,6 +126,8 @@ to exist before the first deploy.
 - Support visits: a person who asked for help lets support open Reader as them, for as long and
   as far as they chose. A strip on every page says who is acting as whom, settings, tokens,
   plans and exports stay closed, and looking around marks nothing read
+- A link to your account at auth.sergiodxa.com, in your menu and in Settings, where you change
+  your name, picture, email and password
 - Deleting your account at auth.sergiodxa.com erases everything here too: the subscription is
   cancelled first, then your feeds, posts, settings, tokens and billing records go. A step that
   fails is tried again within minutes, and every day after that

@@ -22,6 +22,7 @@ import { FRAME_PARAM } from "~/app/http/frames";
 import { getViewer } from "~/app/http/middleware/auth";
 import { features } from "~/app/initializers/flags";
 import { userStore } from "~/app/models/user-store";
+import { accountPortalUrl } from "~/app/services/account-portal";
 import { proxiedImage } from "~/app/services/media";
 import { offers } from "~/app/services/support/visited-viewer";
 import { QUIET_POSTS_PER_DAY } from "~/database/schema";
@@ -355,6 +356,7 @@ export async function chrome(ctx: ChromeContext): Promise<{
 	nav: AppLayout.Nav;
 	shortcuts: Shortcuts.Copy;
 	viewer: AppLayout.Viewer;
+	accountHref: string;
 	offered: AppLayout.Offered;
 	sidebarFeedsSrc: string;
 	currentPath: string;
@@ -391,6 +393,7 @@ export async function chrome(ctx: ChromeContext): Promise<{
 			dismiss: ctx.intl.t("nav.dismiss"),
 			settings: ctx.intl.t("nav.settings"),
 			account: ctx.intl.t("nav.account"),
+			manageAccount: ctx.intl.t("nav.manageAccount"),
 			logout: ctx.intl.t("nav.logout"),
 		},
 		/**
@@ -426,6 +429,7 @@ export async function chrome(ctx: ChromeContext): Promise<{
 			},
 		},
 		viewer: { name: viewer.name, email: viewer.email, avatar: viewer.avatar },
+		accountHref: accountPortalUrl(new URL(routes.settings.href(), ctx.url)),
 		/** A visit ends from the strip above the page, so its chrome carries no way out. */
 		offered: {
 			posts: offers("posts:read"),

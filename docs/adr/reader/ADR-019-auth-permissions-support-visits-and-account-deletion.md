@@ -44,6 +44,8 @@ way to delete an account.
 8. **The row outlives the erasure by an hour or more.** Cancelling makes Polar send a webhook that
    names the person, and deliveries are recorded. The next daily run erases once more and only
    then deletes the row.
+9. **A person's details are changed at Auth.** The account menu and Settings link to Auth's own
+   page with the way back to Reader. A visitor does not see the link.
 
 ## Consequences
 

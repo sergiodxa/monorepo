@@ -145,6 +145,8 @@ export default {
 		openSidebar: "Mostrar feeds y búsqueda",
 		settings: "Preferencias",
 		account: "Tu cuenta",
+		/** Links to the person's account at the identity provider. */
+		manageAccount: "Administrar cuenta",
 		logout: "Cerrar sesión",
 		/** Jumps past the sidebar to the page's own content, for a keyboard. */
 		skip: "Saltar a tus entradas",
@@ -849,6 +851,7 @@ export default {
 			reading: "Lectura",
 			data: "Tus datos",
 			plan: "Plan",
+			profile: "Perfil",
 			appearance: "Apariencia",
 			notifications: "Notificaciones",
 			checking: "Revisión",
@@ -869,6 +872,15 @@ export default {
 		/** Row labels of the transfer section, whose own copy lives with the feeds. */
 		data: {
 			export: "Exportar",
+		},
+
+		/** What belongs to the account the person signs in with, and the link to change it. */
+		profile: {
+			legend: "Tu perfil",
+			label: "Nombre, foto, correo y contraseña",
+			description:
+				"Pertenecen a la cuenta con la que inicias sesión en auth.sergiodxa.com, así que los cambias allí. Si borras esa cuenta, también se borra todo lo que Reader guarda de ti.",
+			manage: "Administrar cuenta",
 		},
 
 		/**

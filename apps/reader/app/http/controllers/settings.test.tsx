@@ -46,6 +46,23 @@ describe("GET /settings", () => {
 		expect(store.getSettings).not.toHaveBeenCalled();
 	});
 
+	/** In the menu every page carries, and in the section that says what belongs there. */
+	test("links to the person's own account at the identity provider, and back here", async () => {
+		let html = await (await fetchRoute(createRouter(VIEWER), routes.settings.href())).text();
+		let links = [...html.matchAll(/href="(https:\/\/auth\.sergiodxa\.com\/portal[^"]*)"/g)].map(
+			(match) => new URL((match[1] ?? "").replaceAll("&amp;", "&")),
+		);
+
+		expect(links).toHaveLength(2);
+		for (let link of links) {
+			expect(link.searchParams.get("page")).toBe("profile");
+			expect(link.searchParams.get("client_id")).not.toBeNull();
+			expect(new URL(link.searchParams.get("return_to") ?? "").pathname).toBe("/settings");
+		}
+		expect(html).toContain("Name, picture, email and password");
+		expect(html).toContain(`href="${routes.settings.href()}#profile"`);
+	});
+
 	test("says what the schedule is and where a reader goes for a feed sooner", async () => {
 		let response = await fetchRoute(createRouter(VIEWER), routes.settings.href());
 		let html = await response.text();

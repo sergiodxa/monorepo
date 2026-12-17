@@ -358,6 +358,7 @@ describe("what a visit is refused", () => {
 
 		let reading = await (await browser.fetch(READING)).text();
 		expect(reading).not.toContain(`href="${routes.settings.href()}"`);
+		expect(reading).not.toContain("/portal?");
 		expect(reading).not.toContain(`action="${routes.readAll.href()}"`);
 		expect(reading).not.toContain(`action="${routes.feeds.refreshAll.href()}"`);
 		expect(reading).not.toContain(routes.items.read.href({ itemId: "post-1" }));

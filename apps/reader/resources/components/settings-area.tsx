@@ -36,6 +36,7 @@ export const SETTINGS_ANCHORS = {
 	cadence: "cadence",
 	appearance: "appearance",
 	plan: "plan",
+	profile: "profile",
 	notifications: "notifications",
 	filters: "filters",
 	agents: "agents",
@@ -99,6 +100,7 @@ export function settingsNav(
 				label: intl.t("settings.nav.account"),
 				items: [
 					{ href: anchor(SETTINGS_ANCHORS.plan), label: intl.t("settings.nav.plan") },
+					{ href: anchor(SETTINGS_ANCHORS.profile), label: intl.t("settings.nav.profile") },
 					{ href: anchor(SETTINGS_ANCHORS.appearance), label: intl.t("settings.nav.appearance") },
 					{
 						href: anchor(SETTINGS_ANCHORS.notifications),

@@ -51,6 +51,8 @@ export default {
 		openSidebar: "Show feeds and search",
 		settings: "Settings",
 		account: "Your account",
+		/** Links to the person's account at the identity provider. */
+		manageAccount: "Manage account",
 		logout: "Sign out",
 		/** Jumps past the sidebar to the page's own content, for a keyboard. */
 		skip: "Skip to your posts",
@@ -750,6 +752,7 @@ export default {
 			reading: "Reading",
 			data: "Your data",
 			plan: "Plan",
+			profile: "Profile",
 			appearance: "Appearance",
 			notifications: "Notifications",
 			checking: "Checking",
@@ -770,6 +773,15 @@ export default {
 		/** Row labels of the transfer section, whose own copy lives with the feeds. */
 		data: {
 			export: "Export",
+		},
+
+		/** What belongs to the account the person signs in with, and the link to change it. */
+		profile: {
+			legend: "Your profile",
+			label: "Name, picture, email and password",
+			description:
+				"They belong to the account you sign in with at auth.sergiodxa.com, so you change them there. Deleting that account also deletes everything Reader keeps for you.",
+			manage: "Manage account",
 		},
 
 		/**

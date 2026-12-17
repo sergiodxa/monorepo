@@ -187,6 +187,7 @@ indicate requirement levels.
   - `app/http/middleware/visit-reach.ts` <- The refusal of what a visit does not reach
   - `app/http/controllers/security-events.ts` <- Where the identity provider says an account is gone
   - `app/services/account-erasure.ts` <- Erasing everything held about a deleted person
+  - `app/services/account-portal.ts` <- The link to a person's account at the identity provider
   - `app/policies/policy.ts` <- One role per tier, a ceiling role per agent scope, switches as guards
   - `app/policies/access.ts` <- Binding the policy for one reader, answering plain data
 - Agents

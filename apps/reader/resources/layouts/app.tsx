@@ -20,6 +20,7 @@ import {
 	RssIcon,
 	SearchIcon,
 	SettingsIcon,
+	UserIcon,
 } from "@sdxc/icons";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { raw } from "@sdxc/u/general";
@@ -139,6 +140,8 @@ export namespace AppLayout {
 		paletteTrigger: string;
 		/** Names the trigger the viewer's own menu opens from, and the menu it opens. */
 		account: string;
+		/** Links to the person's account at the identity provider. */
+		manageAccount: string;
 		logout: string;
 	}
 
@@ -200,6 +203,8 @@ export namespace AppLayout {
 		 */
 		shortcuts: Shortcuts.Copy;
 		viewer: Viewer;
+		/** Where the reader changes their name, picture, email and password. */
+		accountHref: string;
 		/**
 		 * The parts of the chrome whoever is here may use: all of them for the reader, and what a
 		 * support visit opens for a visitor.
@@ -614,6 +619,7 @@ export default function AppLayout(handle: Handle<AppLayout.Props>) {
 			headingLink,
 			locale,
 			nav,
+			accountHref,
 			offered,
 			parent,
 			primaryAction,
@@ -716,6 +722,12 @@ export default function AppLayout(handle: Handle<AppLayout.Props>) {
 									>
 										<SettingsIcon size={ICON_SIZE} />
 										{nav.settings}
+									</Menu.Item>
+								)}
+								{offered.account && (
+									<Menu.Item href={accountHref} data-rmx-document="">
+										<UserIcon size={ICON_SIZE} />
+										{nav.manageAccount}
 									</Menu.Item>
 								)}
 								<Menu.Item href={routes.docs.index.href()}>
