@@ -25,8 +25,11 @@ import {
 	apiKeys,
 	cronJobMonitors,
 	cronJobPings,
+	dnsMonitorRecords,
 	dnsMonitorResults,
 	dnsMonitors,
+	flowMonitorResults,
+	flowMonitors,
 	invites,
 	maintenanceWindows,
 	memberships,
@@ -34,10 +37,13 @@ import {
 	monitorDailyStats,
 	monitorResults,
 	monitors,
+	sslMonitors,
 	statusPageCronJobs,
 	statusPageDnsMonitors,
+	statusPageFlowMonitors,
 	statusPageMonitors,
 	statusPages,
+	statusPageSslMonitors,
 	statusPageTcpMonitors,
 	tcpMonitorResults,
 	tcpMonitors,
@@ -227,21 +233,30 @@ export type Team = ModelRow<typeof Teams>;
  */
 async function deleteOwnedRows(ctx: ModelContext, teamId: string): Promise<void> {
 	let db = ctx.db;
-	let [httpMonitors, dnsMonitorRows, tcpMonitorRows, cronJobRows, alertRows, statusPageRows] =
-		await Promise.all([
-			db.findMany(monitors, { where: { team_id: teamId } }),
-			db.findMany(dnsMonitors, { where: { team_id: teamId } }),
-			db.findMany(tcpMonitors, { where: { team_id: teamId } }),
-			db.findMany(cronJobMonitors, { where: { team_id: teamId } }),
-			db.findMany(alerts, { where: { team_id: teamId } }),
-			db.findMany(statusPages, { where: { team_id: teamId } }),
-		]);
+	let [
+		httpMonitors,
+		dnsMonitorRows,
+		tcpMonitorRows,
+		cronJobRows,
+		flowRows,
+		alertRows,
+		statusPageRows,
+	] = await Promise.all([
+		db.findMany(monitors, { where: { team_id: teamId } }),
+		db.findMany(dnsMonitors, { where: { team_id: teamId } }),
+		db.findMany(tcpMonitors, { where: { team_id: teamId } }),
+		db.findMany(cronJobMonitors, { where: { team_id: teamId } }),
+		db.findMany(flowMonitors, { where: { team_id: teamId } }),
+		db.findMany(alerts, { where: { team_id: teamId } }),
+		db.findMany(statusPages, { where: { team_id: teamId } }),
+	]);
 
 	let monitorIds = [
 		...httpMonitors.map((row) => row.id),
 		...dnsMonitorRows.map((row) => row.id),
 		...tcpMonitorRows.map((row) => row.id),
 		...cronJobRows.map((row) => row.id),
+		...flowRows.map((row) => row.id),
 	];
 
 	if (httpMonitors.length > 0) {
@@ -254,6 +269,12 @@ async function deleteOwnedRows(ctx: ModelContext, teamId: string): Promise<void>
 	}
 	if (dnsMonitorRows.length > 0) {
 		await db.deleteMany(dnsMonitorResults, {
+			where: inList(
+				"dns_monitor_id",
+				dnsMonitorRows.map((row) => row.id),
+			),
+		});
+		await db.deleteMany(dnsMonitorRecords, {
 			where: inList(
 				"dns_monitor_id",
 				dnsMonitorRows.map((row) => row.id),
@@ -276,6 +297,14 @@ async function deleteOwnedRows(ctx: ModelContext, teamId: string): Promise<void>
 			),
 		});
 	}
+	if (flowRows.length > 0) {
+		await db.deleteMany(flowMonitorResults, {
+			where: inList(
+				"flow_monitor_id",
+				flowRows.map((row) => row.id),
+			),
+		});
+	}
 	if (monitorIds.length > 0) {
 		await db.deleteMany(monitorDailyStats, { where: inList("monitor_id", monitorIds) });
 	}
@@ -292,11 +321,15 @@ async function deleteOwnedRows(ctx: ModelContext, teamId: string): Promise<void>
 		await db.deleteMany(statusPageDnsMonitors, { where: { status_page_id: statusPage.id } });
 		await db.deleteMany(statusPageTcpMonitors, { where: { status_page_id: statusPage.id } });
 		await db.deleteMany(statusPageCronJobs, { where: { status_page_id: statusPage.id } });
+		await db.deleteMany(statusPageSslMonitors, { where: { status_page_id: statusPage.id } });
+		await db.deleteMany(statusPageFlowMonitors, { where: { status_page_id: statusPage.id } });
 	}
 
 	await db.deleteMany(monitors, { where: { team_id: teamId } });
 	await db.deleteMany(dnsMonitors, { where: { team_id: teamId } });
 	await db.deleteMany(tcpMonitors, { where: { team_id: teamId } });
+	await db.deleteMany(flowMonitors, { where: { team_id: teamId } });
+	await db.deleteMany(sslMonitors, { where: { team_id: teamId } });
 	await db.deleteMany(cronJobMonitors, { where: { team_id: teamId } });
 	await db.deleteMany(alerts, { where: { team_id: teamId } });
 	await db.deleteMany(maintenanceWindows, { where: { team_id: teamId } });

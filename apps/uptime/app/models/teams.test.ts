@@ -28,8 +28,10 @@ import {
 	apiKeys,
 	cronJobMonitors,
 	cronJobPings,
+	dnsMonitorRecords,
 	dnsMonitorResults,
 	dnsMonitors,
+	flowMonitorResults,
 	flowMonitors,
 	invites,
 	maintenanceWindows,
@@ -38,8 +40,11 @@ import {
 	monitorDailyStats,
 	monitorResults,
 	monitors,
+	sslMonitors,
+	statusPageFlowMonitors,
 	statusPageMonitors,
 	statusPages,
+	statusPageSslMonitors,
 	tcpMonitorResults,
 	tcpMonitors,
 	teamDomains,
@@ -568,6 +573,80 @@ describe("teams.delete", () => {
 
 		await expectSeedGone(db, toDelete);
 		await expectSeedIntact(db, untouched);
+	});
+
+	test("takes flow and certificate monitors, their history and their status page places", async () => {
+		let { db, models } = setup();
+		let team = await createPersonal(models);
+		let ids = { flow: generateUUID(), ssl: generateUUID(), dns: generateUUID() };
+		let page = await db.create(
+			statusPages,
+			{
+				id: generateUUID(),
+				team_id: team.id,
+				name: "Acme",
+				slug: "acme-status",
+				title: "Status",
+			},
+			{ touch: true, returnRow: true },
+		);
+
+		await db.create(
+			flowMonitors,
+			{ id: ids.flow, team_id: team.id, name: "Checkout", source: "" },
+			{ touch: true },
+		);
+		await db.create(flowMonitorResults, {
+			id: generateUUID(),
+			flow_monitor_id: ids.flow,
+			status: "up",
+			checked_at: Date.now(),
+		});
+		await db.create(
+			sslMonitors,
+			{ id: ids.ssl, team_id: team.id, name: "Acme", hostname: "acme.com" },
+			{ touch: true },
+		);
+		await db.create(
+			dnsMonitors,
+			{ id: ids.dns, team_id: team.id, name: "Acme", domain: "acme.com" },
+			{ touch: true },
+		);
+		await db.create(
+			dnsMonitorRecords,
+			{
+				id: generateUUID(),
+				dns_monitor_id: ids.dns,
+				name: "acme.com",
+				record_type: "A",
+				value: "192.0.2.1",
+				source: "resolver",
+				status: "ok",
+				first_seen_at: Date.now(),
+			},
+			{ touch: true },
+		);
+		await db.create(statusPageFlowMonitors, {
+			id: generateUUID(),
+			flow_monitor_id: ids.flow,
+			status_page_id: page.id,
+			created_at: Date.now(),
+		});
+		await db.create(statusPageSslMonitors, {
+			id: generateUUID(),
+			ssl_monitor_id: ids.ssl,
+			status_page_id: page.id,
+			created_at: Date.now(),
+		});
+
+		unwrap(await models.teams.delete(team.id));
+
+		expect(await db.findMany(flowMonitors)).toEqual([]);
+		expect(await db.findMany(flowMonitorResults)).toEqual([]);
+		expect(await db.findMany(sslMonitors)).toEqual([]);
+		expect(await db.findMany(dnsMonitorRecords)).toEqual([]);
+		expect(await db.findMany(statusPageFlowMonitors)).toEqual([]);
+		expect(await db.findMany(statusPageSslMonitors)).toEqual([]);
 	});
 
 	test("succeeds for a team with no owned rows besides its own membership", async () => {
