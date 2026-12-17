@@ -292,6 +292,16 @@ describe("session revocation", () => {
 		expect(await models.sessions.findBySubjectId(subjectId)).toHaveLength(0);
 	});
 
+	test("deleteOthersBySubjectId keeps the one session named", async () => {
+		let kept = await openSession();
+		await openSession();
+		await openSession();
+
+		expect(await models.sessions.deleteOthersBySubjectId(subjectId, kept.id)).toBe(2);
+		let left = await models.sessions.findBySubjectId(subjectId);
+		expect(left.map((session) => session.id)).toEqual([kept.id]);
+	});
+
 	test("deleteBySubjectAndClient leaves the subject's other clients signed in", async () => {
 		let other = unwrap(
 			await models.clients.create({

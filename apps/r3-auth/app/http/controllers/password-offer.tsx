@@ -27,12 +27,9 @@ import {
 } from "~/app/http/responses/held-sign-in";
 import { admitSignIn } from "~/app/http/responses/page-policy";
 import { PasswordOfferSchema } from "~/app/http/validators/password";
+import { newPasswordField } from "~/app/http/view-models/new-password-field";
 import { logoSrc } from "~/app/services/logo-url";
-import {
-	checkNewPassword,
-	PASSWORD_MIN_LENGTH,
-	passwordRefusalMessage,
-} from "~/app/services/password-policy";
+import { checkNewPassword, passwordRefusalMessage } from "~/app/services/password-policy";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import DocumentLayout from "~/resources/layouts/document";
 import PasswordOfferView from "~/resources/views/password-offer";
@@ -62,27 +59,9 @@ function passwordPage(
 				app={{ name: client.name, logoUrl: logoSrc(client) }}
 				email={subject.email_address}
 				title={t("passwordOffer.title")}
-				minLength={PASSWORD_MIN_LENGTH}
-				identifiers={[subject.email_address, subject.username]}
-				error={refusal ?? null}
+				field={newPasswordField(ctx, subject, refusal ?? null)}
 				offerCodes={refused >= REFUSALS_BEFORE_CODES}
 				labels={{
-					password: t("passwordOffer.password"),
-					rule: t("passwordOffer.rule", { minLength: PASSWORD_MIN_LENGTH }),
-					strength: t("passwordOffer.strength.label"),
-					strengths: {
-						weak: t("passwordOffer.strength.weak"),
-						fair: t("passwordOffer.strength.fair"),
-						strong: t("passwordOffer.strength.strong"),
-					},
-					show: t("passwordField.show"),
-					suggest: {
-						offer: t("passwordOffer.suggest.offer"),
-						another: t("passwordOffer.suggest.another"),
-						copy: t("passwordOffer.suggest.copy"),
-						copied: t("passwordOffer.suggest.copied"),
-						keep: t("passwordOffer.suggest.keep"),
-					},
 					submit: t("passwordOffer.submit"),
 					skip: t("passkeyOffer.skip"),
 					codes: {

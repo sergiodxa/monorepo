@@ -8,7 +8,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { PasswordStrength } from "@sdxc/password-policy/strength";
 import type { Handle } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
@@ -17,6 +16,8 @@ import { flex, flexCol, gap } from "@sdxc/u/layout";
 import { is, mbs } from "@sdxc/u/size";
 import { text } from "@sdxc/u/typography";
 import { Button, Card, Form, Separator, Text } from "@sdxc/ui";
+
+import type { NewPasswordFieldProps } from "~/resources/components/new-password-field";
 
 import { FlowCard } from "~/resources/components/flow-card";
 import { NewPasswordField } from "~/resources/components/new-password-field";
@@ -30,23 +31,11 @@ namespace PasswordOfferView {
 		/** The account's address, shown so the person knows which account gets the password. */
 		email: string;
 		title: string;
-		/** Shortest password the browser lets through, the same floor the server holds. */
-		minLength: number;
-		/** The account's address and username, which a password may not contain. */
-		identifiers: string[];
-		/** Why the previous password was refused, beside the field. */
-		error: string | null;
+		/** The new-password field, with why the previous one was refused. */
+		field: NewPasswordFieldProps;
 		/** Whether to point out that no password is needed, for a person who keeps being refused. */
 		offerCodes: boolean;
 		labels: {
-			password: string;
-			rule: string;
-			/** Accessible name of the strength meter, then what each reading says. */
-			strength: string;
-			strengths: Record<PasswordStrength, string>;
-			/** Name of the button that shows the password. */
-			show: string;
-			suggest: { offer: string; another: string; copy: string; copied: string; keep: string };
 			submit: string;
 			skip: string;
 			/** The reminder that a code by email is enough, and the button that takes it. */
@@ -58,7 +47,7 @@ namespace PasswordOfferView {
 /** Renders the new-password form and the way past it. */
 export default function PasswordOfferView(handle: Handle<PasswordOfferView.Props>) {
 	return () => {
-		let { app, email, title, identifiers, minLength, error, offerCodes, labels } = handle.props;
+		let { app, email, title, field, offerCodes, labels } = handle.props;
 
 		return (
 			<FlowLayout app={app} title={title} description={email}>
@@ -73,17 +62,7 @@ export default function PasswordOfferView(handle: Handle<PasswordOfferView.Props
 								hidden
 								readOnly
 							/>
-							<NewPasswordField
-								label={labels.password}
-								minLength={minLength}
-								rule={labels.rule}
-								strengthLabel={labels.strength}
-								strengths={labels.strengths}
-								identifiers={identifiers}
-								showLabel={labels.show}
-								suggest={labels.suggest}
-								error={error}
-							/>
+							<NewPasswordField {...field} />
 							<Button type="submit" color="brand" mix={[is("100%")]}>
 								{labels.submit}
 							</Button>

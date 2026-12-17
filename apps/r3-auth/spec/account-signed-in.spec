@@ -91,6 +91,26 @@ test "GET /account/grants leaves the auth server itself out" {
 	}
 }
 
+# POST /account/password — a wrong current password is refused, which leaves the account's
+# password as it was for every other test. The router tests cover a change that goes through.
+test "POST /account/password refuses a wrong current password" {
+	given {
+		login "spec-user@spec.test" "correct horse battery"
+	}
+	when {
+		browser.navigate "http://localhost:3002/account/password"
+		browser.fill textbox "Current password" with "not my password"
+		browser.fill textbox "New password" with "violet harbor lantern moss"
+		browser.click button "Change password"
+	}
+	then {
+		eventually {
+			expect browser.heading "Password" first level 1
+			expect browser.text "That is not your current password. Try again."
+		}
+	}
+}
+
 # form /oidc/logout (interactive) — the account layout's Logout button ends the
 # session, so a protected page then falls back to the sign-in screen. The Logout
 # click also answers with a redirect chain that clears the cookie; the read-only URL

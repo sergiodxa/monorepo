@@ -20,8 +20,8 @@ export interface AccountChromeInput {
 	current: AccountLayout.Page;
 	/** The page's own heading, and the last breadcrumb segment. */
 	heading: string;
-	/** One sentence under the heading saying what the page is for. */
-	description: string;
+	/** One sentence under the heading saying what the page is for, when its content does not. */
+	description?: string;
 	/** Text for the `<title>` element, which may name the app rather than just the page. */
 	documentTitle: string;
 	/**
@@ -57,6 +57,7 @@ export function accountChrome(ctx: AppContext, input: AccountChromeInput): Accou
 			profile: ctx.intl.t("account.nav.items.profile"),
 			sessions: ctx.intl.t("account.nav.items.sessions"),
 			grants: ctx.intl.t("account.nav.items.grants"),
+			password: ctx.intl.t("account.nav.items.password"),
 			passkeys: ctx.intl.t("account.nav.items.passkeys"),
 			connections: ctx.intl.t("account.nav.items.connections"),
 			twoStep: ctx.intl.t("account.nav.items.twoStep"),

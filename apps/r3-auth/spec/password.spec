@@ -58,3 +58,25 @@ test "POST /password/reset rejects a submission carrying no token" {
 		expect result.ok false
 	}
 }
+
+# GET /.well-known/change-password — where a password manager sends a person to change a
+# password it holds. It leads to the account page, which asks a visitor to sign in first.
+test "GET /.well-known/change-password leads an anonymous visitor to sign-in" {
+	when {
+		browser.open "http://localhost:3002/.well-known/change-password"
+	}
+	then {
+		assert_on_sign_in_page
+	}
+}
+
+# A password manager trusts the address above only on a site that answers one nobody serves
+# with an error, and this is the name the specification has it ask for.
+test "an unknown well-known address answers 404" {
+	when {
+		let result = http.get "http://localhost:3002/.well-known/resource-that-should-not-exist-whose-status-code-should-not-be-200"
+	}
+	then {
+		expect result.status 404
+	}
+}

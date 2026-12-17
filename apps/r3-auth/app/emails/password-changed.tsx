@@ -1,6 +1,6 @@
 /**
- * The notice a subject receives once their password has been changed through a recovery
- * link, and every session on the account has been ended.
+ * The notice a subject receives once their password has been changed, through a recovery
+ * link or from their account, and the sessions on their other devices have been ended.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -23,7 +23,7 @@ function signInUrl(): string {
 }
 
 /**
- * Tells a subject that their password was changed and their sessions were ended. The
+ * Tells a subject that their password was changed and their other devices were signed out. The
  * sign-out is reported as well as the change, because it is the part a reader notices on
  * their other devices and an unexplained sign-out reads as a fault.
  */

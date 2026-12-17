@@ -38,7 +38,7 @@ const READINGS: Record<PasswordStrength, { value: number; color: SegmentedMeterT
  * Declared as a `type` to satisfy the serializable-props constraint a client entry's
  * props are checked against.
  */
-type NewPasswordFieldProps = {
+export type NewPasswordFieldProps = {
 	label: string;
 	/** Shortest password the server accepts, the same floor the browser holds. */
 	minLength: number;

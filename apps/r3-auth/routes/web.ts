@@ -146,6 +146,8 @@ export default route({
 		openidConfiguration: get("/.well-known/openid-configuration"),
 		oauthAuthorizationServer: get("/.well-known/oauth-authorization-server"),
 		jwks: get("/.well-known/jwks.json"),
+		/** Where a password manager sends a person to change the password it holds. */
+		changePassword: get("/.well-known/change-password"),
 	},
 
 	account: {
@@ -153,6 +155,8 @@ export default route({
 		profileEdit: form("/account/profile/edit"),
 		sessions: form("/account/sessions"),
 		grants: form("/account/grants"),
+		/** Changes the subject's password, or mails someone without one the link that creates it. */
+		password: form("/account/password"),
 		/**
 		 * The subject's passkeys: `GET` lists them and issues an enrolment challenge, and
 		 * `POST` enrols, renames or removes one, by `intent`.

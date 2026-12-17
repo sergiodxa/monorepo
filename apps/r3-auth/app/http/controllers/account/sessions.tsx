@@ -153,12 +153,10 @@ export default createController(routes.account.sessions, {
 			let submitted = result.data;
 
 			if (submitted.intent === "revoke-all") {
-				let owned = await ctx.models.sessions.findBySubjectId(subject.id);
-				let others = owned.filter((session) => session.id !== current);
 				await ctx.models.subjects.endHeldSignIns(subject.id, Date.now());
-				for (let session of others) await ctx.models.sessions.delete(session.id);
+				let revoked = await ctx.models.sessions.deleteOthersBySubjectId(subject.id, current);
 
-				ctx.log.set({ sessions: { revoked: others.length } });
+				ctx.log.set({ sessions: { revoked } });
 				ctx.log.note("session.revoked_all");
 
 				return backToList();

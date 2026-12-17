@@ -298,6 +298,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/account/grants")),
 	);
 	router.map(
+		routes.account.password,
+		lazy(() => import("~/app/http/controllers/account/password")),
+	);
+	router.map(
 		routes.account.connections,
 		lazy(() => import("~/app/http/controllers/account/connections")),
 	);
@@ -332,6 +336,10 @@ export function createWebRouter(options: WebRouterOptions) {
 	router.map(
 		routes.wellKnown.jwks,
 		lazy(() => import("~/app/http/controllers/well-known/jwks")),
+	);
+	router.map(
+		routes.wellKnown.changePassword,
+		lazy(() => import("~/app/http/controllers/well-known/change-password")),
 	);
 	router.map(
 		routes.admin.dashboard,

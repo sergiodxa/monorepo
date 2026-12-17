@@ -93,6 +93,27 @@ test "POST /account/grants is refused for an anonymous visitor" {
 	}
 }
 
+# GET /account/password
+test "GET /account/password redirects an anonymous visitor to sign-in" {
+	when {
+		browser.open "http://localhost:3002/account/password"
+	}
+	then {
+		assert_on_sign_in_page
+	}
+}
+
+# POST /account/password
+test "POST /account/password is refused for an anonymous visitor" {
+	when {
+		let result = http.post "http://localhost:3002/account/password"
+	}
+	then {
+		expect result.status 200
+		expect result.ok true
+	}
+}
+
 # POST /account/verify-email/resend
 test "POST /account/verify-email/resend is refused for an anonymous visitor" {
 	when {

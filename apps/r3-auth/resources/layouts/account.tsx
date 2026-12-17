@@ -14,6 +14,7 @@ import {
 	LayoutGridIcon,
 	LinkIcon,
 	MonitorSmartphoneIcon,
+	RectangleEllipsisIcon,
 	ShieldCheckIcon,
 	UserCogIcon,
 	UserIcon,
@@ -26,7 +27,14 @@ import routes from "~/routes/web";
 
 export namespace AccountLayout {
 	/** Which sidebar page is being rendered. */
-	export type Page = "profile" | "sessions" | "grants" | "passkeys" | "connections" | "twoStep";
+	export type Page =
+		| "profile"
+		| "sessions"
+		| "grants"
+		| "password"
+		| "passkeys"
+		| "connections"
+		| "twoStep";
 
 	/** The page a nested page returns to. */
 	export interface Parent {
@@ -45,6 +53,7 @@ export namespace AccountLayout {
 		profile: string;
 		sessions: string;
 		grants: string;
+		password: string;
 		passkeys: string;
 		connections: string;
 		twoStep: string;
@@ -58,7 +67,7 @@ export namespace AccountLayout {
 		/** The page's own heading, its one `<h1>`. */
 		heading: string;
 		/** One sentence under the heading. */
-		description: string;
+		description?: string;
 		/** Controls for the page as a whole, at the end of the heading's row. */
 		actions?: RemixNode;
 		/** Accessible name for the breadcrumb trail. */
@@ -110,6 +119,12 @@ export default function AccountLayout(handle: Handle<AccountLayout.Props>) {
 							href: routes.account.grants.index.href(),
 							icon: <LayoutGridIcon size={16} />,
 							current: current === "grants",
+						},
+						{
+							label: nav.password,
+							href: routes.account.password.index.href(),
+							icon: <RectangleEllipsisIcon size={16} />,
+							current: current === "password",
 						},
 						{
 							label: nav.passkeys,

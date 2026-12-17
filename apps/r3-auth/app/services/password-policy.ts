@@ -75,7 +75,7 @@ export async function checkNewPassword(
 /**
  * Whether a subject may set a first password from a sign-in step: only once its address is
  * proved, so nobody can leave a password on an account opened under someone else's address.
- * An existing password changes through a reset, which signs out every session.
+ * An existing password changes from the account area or through a reset.
  */
 export async function canCreatePassword(ctx: AppContext, subject: Subject): Promise<boolean> {
 	if (subject.email_verified_at === null) return false;

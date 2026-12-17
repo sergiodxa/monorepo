@@ -16,7 +16,7 @@ import { createModel } from "@sdxc/data-model";
 import { toMs } from "@sdxc/duration";
 import { unwrap } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v7";
-import { gt, lte } from "remix/data-table";
+import { gt, lte, ne } from "remix/data-table";
 
 import type { SelectClient, SelectSession } from "~/database/schema";
 
@@ -107,6 +107,11 @@ export const Sessions = createModel(sessions, {
 		/** Revokes every session a subject has, across all clients, answering how many. */
 		async deleteBySubjectId(subjectId: string): Promise<number> {
 			return (await this.ofSubject(subjectId).delete()).affectedRows;
+		},
+
+		/** Revokes every session a subject has but the one to keep, answering how many. */
+		async deleteOthersBySubjectId(subjectId: string, keptId: string): Promise<number> {
+			return (await this.ofSubject(subjectId).where(ne("id", keptId)).delete()).affectedRows;
 		},
 
 		/** Revokes a subject's sessions with one client, as consent withdrawal does. */

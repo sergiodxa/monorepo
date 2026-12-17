@@ -64,6 +64,12 @@ export const PasswordSignInSchema = s.object({
 /** A password chosen on the offer after a sign-in; the policy decides whether it is accepted. */
 export const PasswordOfferSchema = s.object({ password: s.string().pipe(checks.minLength(1)) });
 
+/** The change made from the account area: the password in use, and the one to replace it with. */
+export const ChangePasswordSchema = s.object({
+	currentPassword: s.string().pipe(checks.minLength(1)),
+	password: s.string().pipe(checks.minLength(1)),
+});
+
 /** The `token` a reset link carries on the query string. */
 export const ResetTokenQuerySchema = s.object({
 	token: s.string().pipe(checks.minLength(1), checks.maxLength(MAXIMUM_TOKEN_LENGTH)),

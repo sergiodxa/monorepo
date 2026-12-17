@@ -22,7 +22,7 @@ export default emails({
 		}),
 	}),
 
-	/** The notice a subject receives once a recovery link changed their password. */
+	/** The notice a subject receives once their password changed, by a recovery link or from their account. */
 	passwordChanged: email({ props: s.object({}) }),
 
 	/** The password-recovery link, valid for `minutes`. */

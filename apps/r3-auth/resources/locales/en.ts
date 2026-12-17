@@ -209,9 +209,9 @@ export default {
 			subject: "Your password was changed",
 			preview: "The password on your Auth account was changed.",
 			heading: "Your password was changed",
-			body: "The password on your Auth account has just been changed through a reset link.",
+			body: "The password on your Auth account has just been changed.",
 			sessions:
-				"Everything that was signed in to your account has been signed out, so you will be asked to sign in again on your other devices.",
+				"Your other devices and apps have been signed out, so you will be asked to sign in again there.",
 			action: "Sign in",
 			unexpected:
 				"If this was not you, reply to this message straight away — somebody else may have access to this mailbox.",
@@ -868,6 +868,7 @@ export default {
 				profile: "Profile",
 				sessions: "Sessions",
 				grants: "Apps",
+				password: "Password",
 				passkeys: "Passkeys",
 				connections: "Connected accounts",
 				twoStep: "Two-step",
@@ -1130,6 +1131,29 @@ export default {
 			submit: "Disconnect",
 		},
 		cancel: "Cancel",
+	},
+
+	/** The account page that changes a password, or says how to get one. */
+	changePassword: {
+		title: "Password",
+		description: "Changing it signs you out everywhere except here.",
+		current: "Current password",
+		submit: "Change password",
+		errors: {
+			missing: "Enter your current password and a new one.",
+			current: "That is not your current password. Try again.",
+		},
+		changed: {
+			title: "Password changed",
+			description: "Everything else that was signed in to your account has been signed out.",
+			action: "Review your sessions",
+		},
+		none: {
+			title: "You have no password",
+			description:
+				"You sign in without one. If you want one, we will email you a link to create it. Using the link signs you out everywhere.",
+			submit: "Email me a link",
+		},
 	},
 
 	passkeys: {
