@@ -167,7 +167,8 @@ Every export carries JSDoc, so the editor shows each full signature.
   validation message.
 - `Input`, `TextArea` — native text controls; the area grows with `field-sizing: content`.
 - `TextField`, `DateField`, `TimeField` — an input from native attributes, wired to the `.Label`,
-  `.Description` and `.Error` parts you write (plus `TextField.Prefix`/`.Suffix`).
+  `.Description` and `.Error` parts you write (plus `TextField.Prefix`/`.Suffix`, and
+  `TextField.Reveal`, the show-password button).
 - `NumberField`, `OtpField` — a number input with step buttons, and a one-time-code field.
 - `Checkbox`, `CheckboxGroup`, `RadioGroup`, `Switch` — native checked-state controls and their
   groupings.
@@ -769,6 +770,7 @@ Each mixin module documents why it needs JavaScript and what still works without
 | `persist(key)`                  | `Sidebar`                       | The collapsed state saved to a cookie, plus a `--ui-toggle` command.                |
 | `pressToggle()`                 | `ToggleButton`                  | Flips `aria-pressed` on click.                                                      |
 | `rangePreview(model)`           | `RangeCalendar.Grid`            | Hover and focus preview of the pending range.                                       |
+| `revealPassword()`              | a button                        | Shows and hides the password in its `commandfor` input.                             |
 | `sortable(options?)`            | an element in `[data-sortable]` | Drag and Shift+Arrow moves within and between lists, posting each item's move form. |
 | `stepper(options?)`             | `NumberField.Group`             | Press-and-hold repeat on the step buttons.                                          |
 | `tabKeys(options?)`             | `Tabs.List`                     | Arrow, Home/End tab activation.                                                     |

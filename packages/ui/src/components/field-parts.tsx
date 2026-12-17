@@ -2,7 +2,8 @@
  * The parts every labeled form field composes: its caption, supporting copy, validation
  * message and leading or trailing addons, plus the scope that hands them the ids their
  * field generated. `TextField`, `DateField`, `TimeField` and `ColorField` attach these as
- * their `.Label`, `.Description`, `.Error`, `.Prefix` and `.Suffix` statics.
+ * their `.Label`, `.Description`, `.Error`, `.Prefix` and `.Suffix` statics, and `TextField`
+ * adds the `.Reveal` button of a password.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,13 +12,20 @@
 import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
 import { Fragment } from "@remix-run/component";
+import { EyeIcon, EyeOffIcon } from "@sdxc/icons";
 import { mergeMix } from "@sdxc/u/general";
+import { absolute, hidden, insBs, insIe, relative } from "@sdxc/u/layout";
+import { bs, is, p } from "@sdxc/u/size";
+import { when } from "@sdxc/u/state";
+import { translateY } from "@sdxc/u/transform";
 
 import type { AriaInvalid, FieldColor } from "../utils/resolve-field-wiring.js";
 
+import { REVEAL_PASSWORD_COMMAND, revealPassword } from "../mixins/reveal-password.js";
 import { fieldStackLayout } from "../styles/field-stack-layout.js";
 import { resolveFieldWiring } from "../utils/resolve-field-wiring.js";
 
+import { Button } from "./button.js";
 import { Description } from "./description.js";
 import { FieldError } from "./field-error.js";
 import { resolveFieldIssue } from "./form.js";
@@ -72,6 +80,15 @@ export namespace FieldScope {
 	export interface AddonProps extends TagProps<"label"> {
 		/** The addon's static text: a currency, a unit, a domain. */
 		children: RemixNode;
+	}
+
+	/** Every {@link Button} prop the part leaves to the caller, with the name it is announced by. */
+	export interface RevealProps extends Omit<
+		Button.Props,
+		"type" | "variant" | "size" | "hidden" | "command" | "commandfor" | "children" | "aria-pressed"
+	> {
+		/** What pressing it does, such as "Show password"; it stays the same while pressed. */
+		"aria-label": string;
 	}
 }
 
@@ -236,6 +253,53 @@ export function FieldSuffix(handle: Handle<FieldScope.AddonProps>) {
 	};
 }
 
+/**
+ * The button at the trailing edge of a password field that shows what was typed and hides it
+ * again. It appears once script runs, and the password is hidden again as the form is sent.
+ *
+ * @param handle Runtime handle carrying the host `<button>`'s props.
+ * @returns The render function producing the button's markup.
+ * @example
+ * <TextField.Reveal aria-label={t("form.password.show")} />
+ */
+export function FieldReveal(handle: Handle<FieldScope.RevealProps>) {
+	return () => {
+		let { mix, ...rest } = handle.props;
+		let context = readFieldContext(handle);
+
+		return (
+			<Button
+				data-slot={`${context.slot}-reveal`}
+				{...rest}
+				type="button"
+				hidden
+				variant="ghost"
+				size="sm"
+				aria-pressed="false"
+				commandfor={context.controlId}
+				command={REVEAL_PASSWORD_COMMAND}
+				data-field-part="reveal"
+				mix={mergeMix(
+					[
+						revealPassword(),
+						is(8),
+						bs(8),
+						p(0),
+						absolute(),
+						insIe("0.25rem"),
+						insBs("50%"),
+						translateY("-50%"),
+					],
+					mix,
+				)}
+			>
+				<EyeIcon size={16} mix={[when('[aria-pressed="true"] > &', hidden())]} />
+				<EyeOffIcon size={16} mix={[when('[aria-pressed="false"] > &', hidden())]} />
+			</Button>
+		);
+	};
+}
+
 /** What a field reads from its own props to wire its parts to its control. */
 export interface FieldWiringInput {
 	/** The field's `data-slot`. */
@@ -262,9 +326,11 @@ export interface WiredField {
 		"aria-labelledby": string | undefined;
 		"aria-describedby": string | undefined;
 	};
+	/** Whether the caller wrote a `.Reveal`, which the control leaves room for at its end. */
+	hasReveal: boolean;
 	/**
 	 * Lays the caller's parts out around the control: the control follows the caption, the
-	 * addons join it in a group, every other part keeps the caller's order, and a `Form` issue
+	 * addons join it in a group, a `.Reveal` sits over its end, every other part keeps the caller's order, and a `Form` issue
 	 * with no `.Error` written gets one at the end.
 	 */
 	arrange(control: RemixNode): RemixNode[];
@@ -290,6 +356,7 @@ export function wireField(handle: Handle<unknown, any>, input: FieldWiringInput)
 	let hasDescription = nodes.some((node) => isFilledPart(node, FieldDescription));
 	let prefixes = nodes.filter((node) => isFilledPart(node, FieldPrefix));
 	let suffixes = nodes.filter((node) => isFilledPart(node, FieldSuffix));
+	let reveal = nodes.filter((node) => isElementOf(node, FieldReveal));
 	let { resolvedColor, resolvedInvalid, descriptionId, errorId, describedBy } = resolveFieldWiring(
 		handle.id,
 		{
@@ -323,8 +390,9 @@ export function wireField(handle: Handle<unknown, any>, input: FieldWiringInput)
 			"aria-labelledby": labelId,
 			"aria-describedby": [prefixId, suffixId, describedBy].filter(Boolean).join(" ") || undefined,
 		},
+		hasReveal: reveal.length > 0,
 		arrange(control) {
-			let joined = hasAddon ? (
+			let grouped = hasAddon ? (
 				<Group role="presentation">
 					{prefixes}
 					{control}
@@ -333,6 +401,18 @@ export function wireField(handle: Handle<unknown, any>, input: FieldWiringInput)
 			) : (
 				control
 			);
+			let joined =
+				reveal.length > 0 ? (
+					<div
+						data-slot={`${input.slot}-control`}
+						mix={[relative(), when("& ::-ms-reveal", hidden())]}
+					>
+						{grouped}
+						{reveal}
+					</div>
+				) : (
+					grouped
+				);
 			let lastLabel = nodes.reduce<number>(
 				(found, node, index) => (isElementOf(node, FieldLabel) ? index : found),
 				-1,
@@ -340,6 +420,7 @@ export function wireField(handle: Handle<unknown, any>, input: FieldWiringInput)
 			let arranged: RemixNode[] = lastLabel === -1 ? [joined] : [];
 			nodes.forEach((node, index) => {
 				if (isElementOf(node, FieldPrefix) || isElementOf(node, FieldSuffix)) return;
+				if (isElementOf(node, FieldReveal)) return;
 				arranged.push(node);
 				if (index === lastLabel) arranged.push(joined);
 			});

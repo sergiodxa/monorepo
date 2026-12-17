@@ -10,11 +10,14 @@
 
 import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { pie } from "@sdxc/u/size";
+
 import {
 	FieldDescription,
 	FieldErrorMessage,
 	FieldLabel,
 	FieldPrefix,
+	FieldReveal,
 	FieldScope,
 	FieldSuffix,
 	wireField,
@@ -23,6 +26,9 @@ import { Input } from "./input.js";
 
 /** Native `<input>` `type` {@link TextField} falls back to when `type` is omitted. */
 const DEFAULT_TYPE: TextField.Type = "text";
+
+/** The room a password leaves at its end for the `.Reveal` button over it. */
+const REVEAL_INSET = "var(--ui-text-field-reveal-inset, 2.5rem)";
 
 /**
  * Prop types for {@link TextField} and its parts.
@@ -70,7 +76,7 @@ export namespace TextField {
 		minLength?: number;
 		maxLength?: number;
 		/**
-		 * The field's parts: `.Label`, `.Description`, `.Error`, `.Prefix` and `.Suffix`.
+		 * The field's parts: `.Label`, `.Description`, `.Error`, `.Prefix`, `.Suffix` and `.Reveal`.
 		 * The control follows the caption, the addons join it, and the rest keep their order.
 		 */
 		children?: RemixNode;
@@ -86,6 +92,8 @@ export namespace TextField {
 	export interface PrefixProps extends FieldScope.AddonProps {}
 	/** Props accepted by {@link TextField.Suffix}: a native `<label>` joined to the control's trailing edge. */
 	export interface SuffixProps extends FieldScope.AddonProps {}
+	/** Props accepted by {@link TextField.Reveal}: the {@link Button} over a password's end, named by `aria-label`. */
+	export interface RevealProps extends FieldScope.RevealProps {}
 }
 
 /**
@@ -109,6 +117,11 @@ export namespace TextField {
  * <TextField name="username" defaultValue="ab">
  * 	<TextField.Label>{t("form.username.label")}</TextField.Label>
  * 	<TextField.Error>{t("form.username.tooShort")}</TextField.Error>
+ * </TextField>
+ * @example
+ * <TextField type="password" name="password">
+ * 	<TextField.Label>{t("form.password.label")}</TextField.Label>
+ * 	<TextField.Reveal aria-label={t("form.password.show")} />
  * </TextField>
  */
 export function TextField(handle: Handle<TextField.Props>) {
@@ -158,6 +171,7 @@ export function TextField(handle: Handle<TextField.Props>) {
 						pattern={pattern}
 						minLength={minLength}
 						maxLength={maxLength}
+						mix={field.hasReveal ? [pie(REVEAL_INSET)] : undefined}
 					/>,
 				)}
 			</FieldScope>
@@ -170,3 +184,4 @@ TextField.Description = FieldDescription;
 TextField.Error = FieldErrorMessage;
 TextField.Prefix = FieldPrefix;
 TextField.Suffix = FieldSuffix;
+TextField.Reveal = FieldReveal;

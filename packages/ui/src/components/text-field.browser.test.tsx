@@ -14,6 +14,7 @@ import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { Card } from "./card.js";
 import { Group } from "./group.js";
 import { Input } from "./input.js";
 import { TextField } from "./text-field.js";
@@ -228,5 +229,92 @@ describe("Group.Text", () => {
 		expect(document.activeElement).toBe(input);
 		expect(hasOutline(group)).toBe(true);
 		expect(hasOutline(input)).toBe(false);
+	});
+});
+
+describe("TextField with a reveal button", () => {
+	/** Mounts a password field with the button inside a form that stays on the page. */
+	async function mountReveal(width?: number) {
+		let host = mount(
+			<form action="javascript:void 0">
+				<TextField type="password" name="password" defaultValue="correct horse battery">
+					<TextField.Label>Password</TextField.Label>
+					<TextField.Reveal aria-label="Show password" />
+				</TextField>
+			</form>,
+			width,
+		);
+		let input = host.querySelector("input")!;
+		let button = host.querySelector("button")!;
+		await expect.poll(() => button.hidden).toBe(false);
+		return { input, button, form: host.querySelector("form")! };
+	}
+
+	/** The icons drawn on the button. */
+	function icons(button: HTMLElement) {
+		return [...button.querySelectorAll("svg")].filter((icon) => icon.getClientRects().length > 0);
+	}
+
+	test("shows the password and hides it again, keeping what was typed", async () => {
+		let { input, button } = await mountReveal();
+		let [eye] = icons(button);
+		expect(icons(button)).toHaveLength(1);
+		expect(button.getAttribute("aria-pressed")).toBe("false");
+
+		await userEvent.click(button);
+		await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
+		expect(input.type).toBe("text");
+		expect(input.value).toBe("correct horse battery");
+		expect(icons(button)).toHaveLength(1);
+		expect(icons(button)[0]).not.toBe(eye);
+
+		await userEvent.click(button);
+		await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
+		expect(input.type).toBe("password");
+	});
+
+	test("sits over the input's end, centred, in the room the text leaves for it", async () => {
+		let { input, button } = await mountReveal(240);
+		let field = input.getBoundingClientRect();
+		let box = button.getBoundingClientRect();
+
+		expect(box.right).toBeLessThan(field.right);
+		expect(box.top + box.height / 2).toBeCloseTo(field.top + field.height / 2, 0);
+		expect(field.right - Number.parseFloat(getComputedStyle(input).paddingInlineEnd)).toBeLessThan(
+			box.left,
+		);
+	});
+
+	test("hides the password as the form is sent", async () => {
+		let { input, button, form } = await mountReveal();
+		await userEvent.click(button);
+		expect(input.type).toBe("text");
+
+		form.addEventListener("submit", (event) => event.preventDefault());
+		form.requestSubmit();
+
+		expect(input.type).toBe("password");
+		await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
+	});
+
+	test("follows an input whose type something else changes", async () => {
+		let { input, button } = await mountReveal();
+		input.type = "text";
+		await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
+	});
+});
+
+describe("field fill", () => {
+	test.each(["light", "dark"])("stands apart from the card it sits in, in %s", (scheme) => {
+		let host = mount(
+			<div class={scheme}>
+				<Card>
+					<Input aria-label="Name" />
+				</Card>
+			</div>,
+		);
+		let card = getComputedStyle(host.querySelector("section")!).backgroundColor;
+
+		expect(getComputedStyle(host.querySelector("input")!).backgroundColor).not.toBe(card);
 	});
 });
