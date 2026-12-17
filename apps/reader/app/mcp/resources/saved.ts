@@ -8,14 +8,17 @@
 
 import { createResource } from "@sdxc/mcp/server";
 
+import { shows } from "~/app/mcp/agent";
 import { agentPage, agentStore, reported } from "~/app/mcp/page";
 import resourceset from "~/app/mcp/resources";
+import abilities from "~/app/policies/abilities";
 
 /** Posts the shelf's resource carries. */
 const SAVED_RESOURCE_POSTS = 50;
 
 /** Reads the shelf, newest first. */
 export default createResource(resourceset.saved, {
+	...shows(abilities.library.readPosts),
 	read: async () => {
 		let page = agentPage(await agentStore().savedQueue({ limit: SAVED_RESOURCE_POSTS }));
 

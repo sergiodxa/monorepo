@@ -54,7 +54,16 @@ const NO_CLAIMS: ReaderClaims = {
 	rules: { write: false, apply: false },
 	articles: { extract: false },
 	digests: { email: false },
-	agent: { connect: false, write: false },
+	agent: { connect: false },
+	library: {
+		readPosts: false,
+		changePosts: false,
+		readFeeds: false,
+		changeFeeds: false,
+		leaveFeeds: false,
+		readFilters: false,
+		changeFilters: false,
+	},
 };
 
 /**

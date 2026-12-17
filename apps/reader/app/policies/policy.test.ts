@@ -16,6 +16,13 @@ import { describe, expect, test } from "vitest";
 import type { Switches } from "~/app/policies/policy";
 
 import abilities from "~/app/policies/abilities";
+import {
+	covers,
+	PERMISSION_NAMES,
+	permissionCeiling,
+	PERMISSIONS,
+	permissionsIn,
+} from "~/app/policies/permissions";
 import policy, { agentRole, SWITCHED_OFF } from "~/app/policies/policy";
 import { TIER_LIMITS, TIERS } from "~/app/services/entitlement";
 import { AGENT_SCOPES } from "~/database/schema";
@@ -30,7 +37,7 @@ const ALL_ON: Switches = {
 
 /**
  * Which tiers each gated ability is sold on, read as the product's price list. Keeping and
- * applying a preview are on every tier; the rest are what a paid plan buys.
+ * applying a preview are on every tier, as is a reader's own library; a paid plan buys the rest.
  */
 const SOLD_ON: [AnyAbility, readonly string[]][] = [
 	[abilities.posts.keep, ["free", "paid", "premium"]],
@@ -40,7 +47,10 @@ const SOLD_ON: [AnyAbility, readonly string[]][] = [
 	[abilities.rules.write, ["paid", "premium"]],
 	[abilities.articles.extract, ["paid", "premium"]],
 	[abilities.agent.connect, ["paid", "premium"]],
-	[abilities.agent.write, ["paid", "premium"]],
+	...Object.values(abilities.library).map((ability): [AnyAbility, readonly string[]] => [
+		ability,
+		["free", "paid", "premium"],
+	]),
 	[abilities.digests.email, ["premium"]],
 ];
 
@@ -64,7 +74,7 @@ describe("the reader's policy", () => {
 
 	test("names a role for every tier in TIER_LIMITS and no tier TIER_LIMITS lacks", () => {
 		let roles = Object.keys(policy.definition.roles ?? {});
-		let tierRoles = roles.filter((role) => !role.startsWith("agent:"));
+		let tierRoles = roles.filter((role) => !role.includes(":"));
 
 		expect(tierRoles.sort()).toEqual(Object.keys(TIER_LIMITS).sort());
 		expect(tierRoles).toEqual([...TIERS].sort());
@@ -131,9 +141,15 @@ describe("an agent token", () => {
 			let holder = testAccess(policy, { roles: [tier], facts: { flags: ALL_ON } });
 			let paying = tier !== "free";
 
-			expect(access.claims(abilities.agent)).toEqual({
-				connect: paying,
-				write: paying && scope === "write",
+			expect(access.claims(abilities.agent)).toEqual({ connect: paying });
+			expect(access.claims(abilities.library)).toEqual({
+				readPosts: true,
+				readFeeds: true,
+				changePosts: scope === "write",
+				changeFeeds: scope === "write",
+				leaveFeeds: scope === "write",
+				readFilters: false,
+				changeFilters: false,
 			});
 
 			for (let ability of abilities.list()) {
@@ -145,7 +161,7 @@ describe("an agent token", () => {
 	test("a read token is refused writing as out of scope", () => {
 		let access = testAccess(policy, { roles: ["premium"], within: [agentRole("read")] });
 
-		expect(access.check(abilities.agent.write)).toMatchObject({
+		expect(access.check(abilities.library.changePosts)).toMatchObject({
 			allowed: false,
 			cause: "outOfScope",
 		});
@@ -160,5 +176,47 @@ describe("an agent token", () => {
 
 		expect(access.check(abilities.tags.label)).toMatchObject({ cause: "outOfScope" });
 		expect(access.check(abilities.digests.email)).toMatchObject({ cause: "outOfScope" });
+	});
+});
+
+describe("a permission", () => {
+	/** Binds a Premium reader's holder of some permissions, the widest plan there is. */
+	function holding(granted: string[]) {
+		return testAccess(policy, {
+			roles: ["premium"],
+			within: permissionCeiling(granted),
+			facts: { flags: ALL_ON },
+		});
+	}
+
+	test.each(PERMISSION_NAMES)("%s allows exactly what it lists", (permission) => {
+		let access = holding([permission]);
+		let allowed = abilities
+			.list()
+			.filter((ability) => access.can(ability))
+			.map((ability) => ability.name);
+
+		/** Keeping and applying a preview are granted to everyone, and stay under the ceiling. */
+		expect(allowed.sort()).toEqual([...PERMISSIONS[permission]].sort());
+	});
+
+	test("every change includes reading the same thing", () => {
+		expect(covers(["posts:write"], "posts:read")).toBe(true);
+		expect(covers(["feeds:write"], "feeds:read")).toBe(true);
+		expect(covers(["feeds:delete"], "feeds:read")).toBe(true);
+		expect(covers(["filters:write"], "filters:read")).toBe(true);
+	});
+
+	test("covers nothing it was not granted", () => {
+		expect(covers(["posts:read", "feeds:delete"], "posts:write")).toBe(false);
+		expect(covers(["posts:write"], "feeds:read")).toBe(false);
+		expect(covers(["openid", "posts:*", ""], "posts:read")).toBe(false);
+		expect(covers([], "posts:read")).toBe(false);
+	});
+
+	test("a name this app does not have grants nothing", () => {
+		expect(permissionsIn(["openid", "admin", "posts:read"])).toEqual(["posts:read"]);
+		expect(permissionCeiling(["admin"])).toEqual([]);
+		for (let ability of abilities.list()) expect(holding(["admin"]).can(ability)).toBe(false);
 	});
 });

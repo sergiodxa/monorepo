@@ -10,9 +10,10 @@ import { createTool, ToolError } from "@sdxc/mcp/server";
 
 import type { UserStore } from "~/app/models/user-store";
 
-import { WRITES } from "~/app/mcp/agent";
+import { needs } from "~/app/mcp/agent";
 import { agentStore, toAgentFeed } from "~/app/mcp/page";
 import toolset from "~/app/mcp/tools";
+import abilities from "~/app/policies/abilities";
 
 /**
  * The sentence a refused follow answers with, written so a model knows what would work.
@@ -32,7 +33,7 @@ function followFailure(reason: UserStore.FollowFailure): string {
 
 /** Follows whatever a URL leads to, and reports what came back with it. */
 export default createTool(toolset.followFeed, {
-	...WRITES,
+	...needs(abilities.library.changeFeeds),
 	handler: async (ctx) => {
 		let followed = await agentStore().followFeed(ctx.input.url);
 

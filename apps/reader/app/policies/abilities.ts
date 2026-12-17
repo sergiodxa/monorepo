@@ -35,6 +35,18 @@ export default abilities({
 	},
 	agent: {
 		connect: ability({ description: "Mint agent tokens and answer an agent at all" }),
-		write: ability({ description: "Answer an agent's writing tools" }),
+	},
+	/**
+	 * What a person hands to somebody acting for them. The reader holds all of it on every
+	 * plan, so each one only ever narrows an agent or a visitor.
+	 */
+	library: {
+		readPosts: ability({ description: "Read and search posts, kept posts and their labels" }),
+		changePosts: ability({ description: "Mark posts read, keep them and label them" }),
+		readFeeds: ability({ description: "List followed feeds, folders and how each feed is doing" }),
+		changeFeeds: ability({ description: "Follow, check, pin, file and set up feeds" }),
+		leaveFeeds: ability({ description: "Stop following a feed" }),
+		readFilters: ability({ description: "List and preview filter rules" }),
+		changeFilters: ability({ description: "Write, apply and delete filter rules" }),
 	},
 });

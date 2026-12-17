@@ -8,14 +8,15 @@
 
 import { createTool, ToolError } from "@sdxc/mcp/server";
 
-import { WRITES } from "~/app/mcp/agent";
+import { needs } from "~/app/mcp/agent";
 import { agentStore } from "~/app/mcp/page";
 import { NO_SUCH_POST } from "~/app/mcp/refusals";
 import toolset from "~/app/mcp/tools";
+import abilities from "~/app/policies/abilities";
 
 /** Keeps one post, or stops keeping it, refusing rather than evicting a full shelf. */
 export default createTool(toolset.savePost, {
-	...WRITES,
+	...needs(abilities.library.changePosts),
 	handler: async (ctx) => {
 		let kept = await agentStore().saveItem(ctx.input.itemId, ctx.input.saved);
 

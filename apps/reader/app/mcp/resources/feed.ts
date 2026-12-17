@@ -9,14 +9,17 @@
 
 import { createResource } from "@sdxc/mcp/server";
 
+import { shows } from "~/app/mcp/agent";
 import { agentPage, agentStore, reported, toAgentFeed } from "~/app/mcp/page";
 import resourceset from "~/app/mcp/resources";
+import abilities from "~/app/policies/abilities";
 
 /** Posts one feed's resource carries, which is enough to say what a publication is like. */
 const FEED_RESOURCE_POSTS = 20;
 
 /** Lists every followed feed by URI, and reads one back with its newest posts. */
 export default createResource(resourceset.feed, {
+	...shows(abilities.library.readFeeds, abilities.library.readPosts),
 	list: async () => {
 		let feeds = await agentStore().listFeeds();
 

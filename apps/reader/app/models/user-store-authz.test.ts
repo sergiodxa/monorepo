@@ -149,7 +149,16 @@ describe("the plan a reader's tier carries", () => {
 			rules: { write: true, apply: true },
 			articles: { extract: true },
 			digests: { email: false },
-			agent: { connect: true, write: true },
+			agent: { connect: true },
+			library: {
+				readPosts: true,
+				changePosts: true,
+				readFeeds: true,
+				changeFeeds: true,
+				leaveFeeds: true,
+				readFilters: true,
+				changeFilters: true,
+			},
 		});
 	});
 

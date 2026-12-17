@@ -20,7 +20,11 @@ import { describe, expect, test, vi } from "vitest";
 import type { AgentIdentity } from "~/app/mcp/agent";
 import type { Tier } from "~/app/services/entitlement";
 
-import { Agent, agentAccess, agentOf, WRITES } from "~/app/mcp/agent";
+import { Agent, agentAccess, agentOf, needs, shows } from "~/app/mcp/agent";
+import abilities from "~/app/policies/abilities";
+
+/** What a tool that marks posts declares about itself. */
+const WRITES = needs(abilities.library.changePosts);
 
 /** The tool a call is for, which the middleware carries but never reads. */
 const TOOL = {
@@ -59,9 +63,16 @@ describe("scope", () => {
 		expect(WRITES.available(await contextFor("write"))).toBe(true);
 	});
 
-	/** The token's scope caps its holder's tier, so a write token on the free tier writes nothing. */
-	test("hides a writing tool from a write-scoped credential whose holder's plan lacks it", async () => {
-		expect(WRITES.available(await contextFor("write", "free"))).toBe(false);
+	test("hides a resource unless the credential holds everything it shows", async () => {
+		let ctx = await contextFor("read");
+
+		expect(shows(abilities.library.readFeeds, abilities.library.readPosts).available(ctx)).toBe(
+			true,
+		);
+		expect(shows(abilities.library.readFilters).available(ctx)).toBe(false);
+		expect(shows(abilities.library.readPosts, abilities.library.readFilters).available(ctx)).toBe(
+			false,
+		);
 	});
 
 	/** A client working from a list it kept still meets this, as a refusal naming the ability. */
@@ -70,7 +81,7 @@ describe("scope", () => {
 		let refused = writeGuard(await contextFor("read"), next);
 
 		await expect(refused).rejects.toThrow(ForbiddenError);
-		await expect(refused).rejects.toThrow("agent.write is not permitted");
+		await expect(refused).rejects.toThrow("library.changePosts is not permitted");
 		expect(next).not.toHaveBeenCalled();
 	});
 

@@ -8,12 +8,13 @@
 
 import { createTool } from "@sdxc/mcp/server";
 
-import { WRITES } from "~/app/mcp/agent";
+import { needs } from "~/app/mcp/agent";
 import { agentStore } from "~/app/mcp/page";
 import toolset from "~/app/mcp/tools";
+import abilities from "~/app/policies/abilities";
 
 /** Takes one feed's unread posts out of the queue, and reports how many that was. */
 export default createTool(toolset.markFeedRead, {
-	...WRITES,
+	...needs(abilities.library.changePosts),
 	handler: async (ctx) => ({ marked: await agentStore().markFeedRead(ctx.input.feedId) }),
 });

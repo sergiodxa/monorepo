@@ -41,6 +41,9 @@ export interface AgentIdentity {
  */
 export const Agent = createContextKey<AgentIdentity>();
 
+/** One ability over the reader's library, which is all an agent's tools and resources exercise. */
+type LibraryAbility = (typeof abilities.library)[keyof typeof abilities.library];
+
 /** The scheme a refusal names, so a client that tried OAuth gets something it can report. */
 const CHALLENGE = "Bearer";
 
@@ -67,22 +70,38 @@ export function agentOf(ctx: AnyRequestContext | RequestContext): AgentIdentity 
 /**
  * Binds the reader's policy for the verified agent: the tier their object leased as the
  * role and the token's scope as the ceiling, so a token never acts past its scope nor past
- * its holder. The agent claims load before any tool runs, which is what `available` reads.
+ * its holder. The library claims load before any tool runs, which is what `available` reads.
  */
 export const agentAccess: Middleware = access(policy, {
 	roles: (ctx) => [agentOf(ctx).tier],
 	within: (ctx) => [agentRole(agentOf(ctx).scope)],
-	load: [abilities.agent],
+	load: [abilities.library],
 });
 
 /**
- * What a writing tool declares about itself: hidden from a credential that may not write,
- * and refused as `agent.write is not permitted` when a client calls one from a list it kept.
+ * What a tool declares about the ability it exercises: hidden from a credential without it, and
+ * refused as `library.changePosts is not permitted` when a client calls one from a list it kept.
+ *
+ * @param ability - The ability the tool exercises.
+ * @example export default createTool(toolset.markRead, { ...needs(abilities.library.changePosts), handler });
  */
-export const WRITES = {
-	...guard(abilities.agent.write),
-	middleware: [requireToolAbility(abilities.agent.write)],
-};
+export function needs(ability: LibraryAbility) {
+	return { ...guard(ability), middleware: [requireToolAbility(ability)] };
+}
+
+/**
+ * What a resource declares about what it shows: absent from every list, and unknown when read,
+ * for a credential missing any of the abilities its contents belong to.
+ *
+ * @param shown - Every ability the resource's contents belong to.
+ */
+export function shows(...shown: LibraryAbility[]) {
+	let guards = shown.map((ability) => guard(ability));
+
+	return {
+		available: (ctx: AnyRequestContext) => guards.every((entry) => entry.available(ctx)),
+	};
+}
 
 /** The verified agent, for code holding no context of its own. */
 export function currentAgent(): AgentIdentity {

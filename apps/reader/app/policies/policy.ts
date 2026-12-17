@@ -1,7 +1,7 @@
 /**
- * Who may do what in the reader: one role per tier, one ceiling role per agent scope, and
- * the operational switches as guards. Numeric limits stay in `TIER_LIMITS`, keyed by the
- * same tier names the roles here carry.
+ * Who may do what in the reader: one role per tier, one ceiling role per agent scope and per
+ * permission, and the operational switches as guards. Numeric limits stay in `TIER_LIMITS`,
+ * keyed by the same tier names the roles here carry.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,6 +14,7 @@ import { allow, definePolicy, deny, fact } from "@sdxc/authz";
 import type { AgentScope } from "~/database/schema";
 
 import abilities from "~/app/policies/abilities";
+import { PERMISSION_NAMES, PERMISSIONS, permissionRole } from "~/app/policies/permissions";
 
 /**
  * The reason every switch guard reports, so a caller tells a feature turned off for
@@ -55,21 +56,44 @@ function off(name: keyof Switches): Condition {
 
 /**
  * Every tier role grants what the tier below it does and more, so an upgrade never
- * removes an ability. A role per agent scope is only ever bound as `within`.
+ * removes an ability. A role per agent scope or permission is only ever bound as `within`.
  */
 const policy = definePolicy(abilities, {
 	facts: { flags: fact<Switches>() },
 	everyone: [allow(["posts.keep", "rules.apply"], { id: "everyone" })],
 	roles: {
-		free: [],
-		paid: [
-			allow(["folders.organize", "tags.label", "rules.write", "articles.extract", "agent"], {
-				id: "tier-paid",
-			}),
-		],
+		free: [allow("library", { id: "tier-free" })],
+		paid: {
+			inherits: ["free"],
+			grants: [
+				allow(["folders.organize", "tags.label", "rules.write", "articles.extract", "agent"], {
+					id: "tier-paid",
+				}),
+			],
+		},
 		premium: { inherits: ["paid"], grants: [allow("digests.email", { id: "tier-premium" })] },
-		"agent:read": [allow("agent.connect", { id: "scope-read" })],
-		"agent:write": [allow("agent", { id: "scope-write" })],
+		"agent:read": [
+			allow(["agent.connect", "library.readPosts", "library.readFeeds"], { id: "scope-read" }),
+		],
+		"agent:write": [
+			allow(
+				[
+					"agent.connect",
+					"library.readPosts",
+					"library.changePosts",
+					"library.readFeeds",
+					"library.changeFeeds",
+					"library.leaveFeeds",
+				],
+				{ id: "scope-write" },
+			),
+		],
+		...Object.fromEntries(
+			PERMISSION_NAMES.map((permission) => [
+				permissionRole(permission),
+				[allow(PERMISSIONS[permission], { id: permissionRole(permission) })],
+			]),
+		),
 	},
 	guards: [
 		deny("posts.keep", { id: "switch-saved-posts", when: off("savedPosts"), reason: SWITCHED_OFF }),

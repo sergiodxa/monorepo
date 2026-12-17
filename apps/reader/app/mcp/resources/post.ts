@@ -9,11 +9,14 @@
 
 import { createResource } from "@sdxc/mcp/server";
 
+import { shows } from "~/app/mcp/agent";
 import { agentStore, reported, toAgentPost } from "~/app/mcp/page";
 import resourceset from "~/app/mcp/resources";
+import abilities from "~/app/policies/abilities";
 
 /** Reads one post back with the publisher's own link to it. */
 export default createResource(resourceset.post, {
+	...shows(abilities.library.readPosts),
 	read: async (ctx) => {
 		let opened = await agentStore().openPost(ctx.variables.itemId);
 		if (opened === null) return reported("post", null);

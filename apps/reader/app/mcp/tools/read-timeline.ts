@@ -12,8 +12,10 @@ import { waitUntil } from "cloudflare:workers";
 
 import type { UserStore } from "~/app/models/user-store";
 
+import { needs } from "~/app/mcp/agent";
 import { agentPage, agentStore } from "~/app/mcp/page";
 import toolset from "~/app/mcp/tools";
+import abilities from "~/app/policies/abilities";
 
 /**
  * Opens the reader's queue and brings whatever is stale up to date behind the answer.
@@ -33,14 +35,17 @@ async function opened(options: UserStore.ReadingQueueOptions) {
 }
 
 /** The queue, checked for freshness on a first page and paged without checking after that. */
-export default createTool(toolset.readTimeline, async (ctx) => {
-	let options = {
-		readState: ctx.input.readState,
-		limit: ctx.input.limit,
-		cursor: ctx.input.cursor ?? null,
-	};
+export default createTool(toolset.readTimeline, {
+	...needs(abilities.library.readPosts),
+	handler: async (ctx) => {
+		let options = {
+			readState: ctx.input.readState,
+			limit: ctx.input.limit,
+			cursor: ctx.input.cursor ?? null,
+		};
 
-	if (ctx.input.cursor === undefined) return await opened(options);
+		if (ctx.input.cursor === undefined) return await opened(options);
 
-	return agentPage(await agentStore().readingQueue(options));
+		return agentPage(await agentStore().readingQueue(options));
+	},
 });

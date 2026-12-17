@@ -160,7 +160,7 @@ export const FREE_ENTITLEMENT: UserStore.Entitlement = {
 	graceUntil: null,
 	tierCheckedAt: 0,
 	limits: TIER_LIMITS.free,
-	/** What the free tier's role grants with every switch on: keeping and applying a preview. */
+	/** What the free tier's role grants with every switch on: keeping, applying a preview, and their own library. */
 	can: {
 		posts: { keep: true },
 		folders: { organize: false },
@@ -168,7 +168,16 @@ export const FREE_ENTITLEMENT: UserStore.Entitlement = {
 		rules: { write: false, apply: true },
 		articles: { extract: false },
 		digests: { email: false },
-		agent: { connect: false, write: false },
+		agent: { connect: false },
+		library: {
+			readPosts: true,
+			changePosts: true,
+			readFeeds: true,
+			changeFeeds: true,
+			leaveFeeds: true,
+			readFilters: true,
+			changeFilters: true,
+		},
 	},
 	over: [],
 	feeds: 0,
