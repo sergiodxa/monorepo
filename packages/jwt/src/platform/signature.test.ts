@@ -1,6 +1,6 @@
 /**
  * Runs the shared signature cases against the Node and web variants in the threads pool, holds
- * the decoders to `Uint8Array.fromBase64` over generated segments, checks the threads pool
+ * the decoders to a reference base64url decoder over generated segments, checks the threads pool
  * resolves the `node` variant, and runs the cases under Bun in a child process.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -42,13 +42,17 @@ function mulberry32(seed: number): () => number {
 }
 
 /**
- * What `Uint8Array.fromBase64` decodes under the base64url alphabet, the decoder jose uses.
+ * What a base64url decoder answers for `segment`, or `null` when it refuses it. `atob` reads
+ * whitespace, padding and spare bits by the rules `Uint8Array.fromBase64` follows, and every
+ * supported Node has it; its own two extra characters are refused, as base64url does.
  *
  * @param segment - The segment.
  */
 function reference(segment: string): number[] | null {
+	if (/[+/]/.test(segment)) return null;
 	try {
-		return [...Uint8Array.fromBase64(segment, { alphabet: "base64url" })];
+		let binary = atob(segment.replaceAll("-", "+").replaceAll("_", "/"));
+		return Array.from(binary, (character) => character.charCodeAt(0));
 	} catch {
 		return null;
 	}
