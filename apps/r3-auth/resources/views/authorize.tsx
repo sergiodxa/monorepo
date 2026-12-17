@@ -278,7 +278,7 @@ function EmailStep(
 
 				<Divider label={labels.separator} />
 
-				<div mix={[flex(), flexCol(), gap(2)]}>
+				<div mix={[flex(), flexCol(), gap(4)]}>
 					{passkeyOptions && (
 						<PasskeySignIn
 							action={routes.passkeySignIn.href()}
@@ -318,6 +318,18 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 				app={{ name: clientName, logoUrl: clientLogoUrl }}
 				title={title}
 				description={description}
+				corner={
+					step.kind === "email" && (
+						<Trans
+							intl={handle.props.intl}
+							i18nKey="authorize.forms.agreement"
+							components={{
+								terms: <Link href={routes.legal.terms.href()} color="neutral" />,
+								privacy: <Link href={routes.legal.privacy.href()} color="neutral" />,
+							}}
+						/>
+					)
+				}
 			>
 				<FlowCard>
 					<Card.Content mix={[flex(), flexCol(), gap(5)]}>
@@ -351,18 +363,6 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 						<Link href={routes.recover.index.href()} color="neutral">
 							{labels.recover}
 						</Link>
-					)}
-					{step.kind === "email" && (
-						<Text mix={[m(0), text("sm"), fg("neutral.muted"), balance()]}>
-							<Trans
-								intl={handle.props.intl}
-								i18nKey="authorize.forms.agreement"
-								components={{
-									terms: <Link href={routes.legal.terms.href()} color="neutral" />,
-									privacy: <Link href={routes.legal.privacy.href()} color="neutral" />,
-								}}
-							/>
-						</Text>
 					)}
 					{returnsTo && (
 						<Text mix={[m(0), text("sm"), fg("neutral.muted"), balance()]}>{returnsTo}</Text>

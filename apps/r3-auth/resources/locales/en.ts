@@ -471,7 +471,7 @@ export default {
 			lastUsed: "Last used",
 			changeEmail: "Use a different email",
 			agreement:
-				"By continuing, you agree to the {#terms}terms of service{/terms} and the {#privacy}privacy policy{/privacy}.",
+				"By continuing, you agree to the {#terms}terms{/terms} and {#privacy}privacy policy{/privacy}.",
 
 			/** The address everyone starts with, and the code mailed to one with no password. */
 			emailCode: {

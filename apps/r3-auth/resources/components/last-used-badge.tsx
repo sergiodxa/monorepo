@@ -23,7 +23,8 @@ export default function LastUsedBadge(handle: Handle<{ label: string | null }>) 
 					absolute(),
 					raw({
 						insetBlockStart: "-0.625rem",
-						insetInlineEnd: "0.75rem",
+						insetInlineEnd: "0.5rem",
+						zIndex: "1",
 						boxShadow: "0 0 0 2px var(--ui-surface-raised)",
 					}),
 				]}

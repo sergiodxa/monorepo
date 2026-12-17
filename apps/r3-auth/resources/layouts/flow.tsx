@@ -10,8 +10,8 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
-import { flex, flexCol, gap, items, justify } from "@sdxc/u/layout";
-import { is, m, maxIs, minBs, p } from "@sdxc/u/size";
+import { absolute, flex, flexCol, gap, inset, items, justify, relative } from "@sdxc/u/layout";
+import { is, m, maxIs, minBs, p, pbe } from "@sdxc/u/size";
 import { balance, text, textAlign } from "@sdxc/u/typography";
 import { Heading, Logo, Text } from "@sdxc/ui";
 import { css } from "remix/component";
@@ -35,18 +35,29 @@ namespace FlowLayout {
 		description?: string | null;
 		/** The step itself: a card for fields, or full-width buttons for a plain choice. */
 		children?: RemixNode;
+		/** One small line at the foot of the screen, in its corner where there is room. */
+		corner?: RemixNode;
 	}
 }
 
 /** Renders the column with its mark and heading above the step. */
 export default function FlowLayout(handle: Handle<FlowLayout.Props>) {
 	return () => {
-		let { app, title, description, children } = handle.props;
+		let { app, title, description, children, corner } = handle.props;
 		let name = app?.name ?? AUTH_SERVER_NAME;
 
 		return (
 			<main
-				mix={[flex(), flexCol(), items("center"), justify("center"), minBs("100dvh"), p(10, 4)]}
+				mix={[
+					flex(),
+					flexCol(),
+					items("center"),
+					justify("center"),
+					relative(),
+					minBs("100dvh"),
+					p(10, 4),
+					corner && pbe(14),
+				]}
 			>
 				<div mix={[flex(), flexCol(), gap(6), is("100%"), maxIs(COLUMN_MEASURE)]}>
 					<header mix={[flex(), flexCol(), items("center"), gap(4), textAlign("center")]}>
@@ -71,6 +82,22 @@ export default function FlowLayout(handle: Handle<FlowLayout.Props>) {
 
 					{children}
 				</div>
+
+				{corner && (
+					<Text
+						mix={[
+							m(0),
+							absolute(),
+							inset("auto", 4, 4, 4),
+							text("xs"),
+							fg("neutral.muted"),
+							balance(),
+							css({ textAlign: "center", "@media (min-width: 48rem)": { textAlign: "end" } }),
+						]}
+					>
+						{corner}
+					</Text>
+				)}
 			</main>
 		);
 	};
