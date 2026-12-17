@@ -285,6 +285,23 @@ export default function AppShell(handle: Handle<AppShell.Props>) {
 			target: "_blank",
 		});
 
+		let creatable = [
+			{ href: routes.app.team.monitors.new.href(teamParams), label: t("palette.create.http") },
+			{ href: routes.app.team.dnsMonitors.new.href(teamParams), label: t("palette.create.dns") },
+			{ href: routes.app.team.tcpMonitors.new.href(teamParams), label: t("palette.create.tcp") },
+			{ href: routes.app.team.flowMonitors.new.href(teamParams), label: t("palette.create.flow") },
+			{ href: routes.app.team.cronJobs.new.href(teamParams), label: t("palette.create.cron") },
+			{ href: routes.app.team.alerts.new.href(teamParams), label: t("palette.create.alert") },
+			{
+				href: routes.app.team.statusPages.new.href(teamParams),
+				label: t("palette.create.statusPage"),
+			},
+			{
+				href: routes.app.team.maintenanceWindows.new.href(teamParams),
+				label: t("palette.create.maintenance"),
+			},
+		].filter(opens);
+
 		let accountItem: NavItem = {
 			href: routes.app.team.account.href(teamParams),
 			label: t("sidebar.account.title"),
@@ -545,39 +562,26 @@ export default function AppShell(handle: Handle<AppShell.Props>) {
 											</CommandPalette.Item>
 										))}
 								</CommandPalette.Group>
-								<CommandPalette.Group>
-									<CommandPalette.GroupHeading>
-										{t("palette.groups.create")}
-									</CommandPalette.GroupHeading>
-									{[
-										[routes.app.team.monitors.new.href(teamParams), t("palette.create.http")],
-										[routes.app.team.dnsMonitors.new.href(teamParams), t("palette.create.dns")],
-										[routes.app.team.tcpMonitors.new.href(teamParams), t("palette.create.tcp")],
-										[routes.app.team.flowMonitors.new.href(teamParams), t("palette.create.flow")],
-										[routes.app.team.cronJobs.new.href(teamParams), t("palette.create.cron")],
-										[routes.app.team.alerts.new.href(teamParams), t("palette.create.alert")],
-										[
-											routes.app.team.statusPages.new.href(teamParams),
-											t("palette.create.statusPage"),
-										],
-										[
-											routes.app.team.maintenanceWindows.new.href(teamParams),
-											t("palette.create.maintenance"),
-										],
-									].map(([href, title]) => (
-										<CommandPalette.Item
-											key={href}
-											id={`create:${href}`}
-											label={title!}
-											href={href}
-										>
-											<CommandPalette.ItemIcon>
-												<PlusIcon />
-											</CommandPalette.ItemIcon>
-											<CommandPalette.ItemTitle>{title}</CommandPalette.ItemTitle>
-										</CommandPalette.Item>
-									))}
-								</CommandPalette.Group>
+								{creatable.length > 0 ? (
+									<CommandPalette.Group>
+										<CommandPalette.GroupHeading>
+											{t("palette.groups.create")}
+										</CommandPalette.GroupHeading>
+										{creatable.map(({ href, label }) => (
+											<CommandPalette.Item
+												key={href}
+												id={`create:${href}`}
+												label={label}
+												href={href}
+											>
+												<CommandPalette.ItemIcon>
+													<PlusIcon />
+												</CommandPalette.ItemIcon>
+												<CommandPalette.ItemTitle>{label}</CommandPalette.ItemTitle>
+											</CommandPalette.Item>
+										))}
+									</CommandPalette.Group>
+								) : null}
 								{teams.length > 1 ? (
 									<>
 										<CommandPalette.Group>

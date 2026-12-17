@@ -198,6 +198,21 @@ describe("a support visit", () => {
 			`href="${routes.app.team.monitors.index.href({ team: team.slug })}"`,
 		);
 		expect(html).not.toContain(`href="${routes.app.team.account.href({ team: team.slug })}"`);
+		expect(html).not.toContain(
+			`href="${routes.app.team.statusPages.new.href({ team: team.slug })}"`,
+		);
+	});
+
+	test("leaves out the sections of a page it cannot open", async () => {
+		visitWith(["monitors:read"]);
+		let url = new URL(
+			routes.app.team.dashboard.quickPing.href({ team: team.slug }),
+			"https://uptime.test",
+		);
+		let response = await router.fetch(new Request(url, { headers: { "X-Remix-Frame": "true" } }));
+
+		expect(response.status).toBe(200);
+		expect(await response.text()).toBe("");
 	});
 
 	test("leaves the person's own pages without the strip", async () => {

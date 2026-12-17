@@ -18,11 +18,18 @@ import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
 
 /**
- * Renders the refusal as a 403.
+ * Renders the refusal as a 403. A section of a page the visit can open renders as nothing
+ * instead, so the page shows what was allowed with no error where the rest would be.
  *
  * @param person - How the visited person is named on the page
  */
 export default function visitRefused(ctx: RequestContext, person: string): Promise<Response> {
+	if (ctx.request.headers.get("x-remix-frame") === "true") {
+		return Promise.resolve(
+			new Response("", { headers: { "content-type": "text/html; charset=utf-8" } }),
+		);
+	}
+
 	let title = ctx.intl.t("support.refused.title");
 
 	return Promise.resolve(
