@@ -1,7 +1,7 @@
 /**
  * The shared database, and the only module that holds its binding: the feed catalog, which
- * names a feed by the id it assigns the first time anybody follows it, and the billing
- * projection, which records what the payment platform last said about a reader.
+ * names a feed by the id it assigns the first time anybody follows it, the billing projection
+ * of what the payment platform last said about a reader, and the support visits under way.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,7 +16,12 @@ import { env } from "cloudflare:workers";
 import { Database, sql } from "remix/data-table";
 
 import type { CatalogModels } from "~/app/models/catalog";
-import type { SelectBillingCustomer, SelectBillingSubscription } from "~/database/catalog-schema";
+import type { NewVisit } from "~/app/services/support/visit";
+import type {
+	SelectBillingCustomer,
+	SelectBillingSubscription,
+	SelectSupportVisit,
+} from "~/database/catalog-schema";
 
 import { catalogModels } from "~/app/models/catalog";
 
@@ -350,3 +355,31 @@ export let deliveries: WebhookStore = {
 		await catalog().billingDeliveries.markProcessed(id);
 	},
 };
+
+/**
+ * Records a support visit the moment its sign-in finishes, which is what lets the visitor in.
+ *
+ * @param visit - The visit, as its ID token describes it
+ */
+export async function openSupportVisit(visit: NewVisit): Promise<void> {
+	await catalog().supportVisits.open(visit);
+}
+
+/**
+ * Reads a support visit while it lasts, and `null` from the moment it ends. A database that
+ * does not answer throws, so a visitor is let in only by a row that was really read.
+ *
+ * @param id - The visit's `sid` at the identity provider
+ */
+export async function findOpenSupportVisit(id: string): Promise<SelectSupportVisit | null> {
+	return await catalog().supportVisits.findOpen(id);
+}
+
+/**
+ * Ends a support visit at once. Ending one that is already over changes nothing.
+ *
+ * @param id - The visit's `sid` at the identity provider
+ */
+export async function endSupportVisit(id: string): Promise<void> {
+	await catalog().supportVisits.end(id);
+}

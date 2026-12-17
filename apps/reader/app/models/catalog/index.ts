@@ -15,6 +15,7 @@ import { BillingCustomers } from "~/app/models/catalog/billing-customers";
 import { BillingDeliveries } from "~/app/models/catalog/billing-deliveries";
 import { BillingSubscriptions } from "~/app/models/catalog/billing-subscriptions";
 import { CatalogFeeds } from "~/app/models/catalog/feeds";
+import { SupportVisits } from "~/app/models/catalog/support-visits";
 
 /** Every model over the catalog database. */
 export const catalogModels = createModels({
@@ -22,6 +23,7 @@ export const catalogModels = createModels({
 	billingCustomers: BillingCustomers,
 	billingSubscriptions: BillingSubscriptions,
 	billingDeliveries: BillingDeliveries,
+	supportVisits: SupportVisits,
 });
 
 /** The registry bound to the catalog's connection. */

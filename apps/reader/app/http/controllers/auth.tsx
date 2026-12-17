@@ -8,6 +8,7 @@
  */
 
 import type { DocumentAssets } from "@sdxc/assets-middleware";
+import type { IdToken } from "@sdxc/auth/id-token";
 import type { I18n } from "@sdxc/i18n";
 import type { RemixNode } from "remix/component";
 import type { Renderer } from "remix/middleware/render";
@@ -23,11 +24,17 @@ import { hover } from "@sdxc/u/state";
 import { fontSize, textAlign, textDecoration } from "@sdxc/u/typography";
 import { Heading, Text } from "@sdxc/ui";
 import { createController } from "remix/router";
+import { Session } from "remix/session";
+
+import type { AppContext } from "~/app/initializers/router";
 
 import { RETURN_TO_COOKIE, writePresentation } from "~/app/initializers/cookies";
 import { relyingParty } from "~/app/initializers/relying-party";
+import { openSupportVisit } from "~/app/models/registry";
 import { userStore } from "~/app/models/user-store";
 import { reconcileSubject } from "~/app/services/billing-sync";
+import { visitLanding } from "~/app/services/support/reach";
+import { isVisit, toVisitSession, visitOf } from "~/app/services/support/visit";
 import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
 
@@ -67,6 +74,33 @@ function authError(ctx: AuthErrorContext, message: string) {
 		</DocumentLayout>,
 		{ status: 400 },
 	);
+}
+
+/**
+ * Finishes the sign-in of a support visit: records it and opens the first page the reader
+ * allowed. The reader's account stays as they left it, so nothing their own sign-in writes is
+ * written here. A visit with nothing to open, or missing a claim, signs nobody in.
+ */
+async function startVisit(ctx: AppContext, idToken: IdToken): Promise<Response> {
+	let visit = visitOf(idToken);
+	if (isFailure(visit)) {
+		ctx.log.warn("support.visit_invalid", { message: visit.error.message });
+		ctx.get(Session)?.destroy();
+		return authError(ctx, ctx.intl.t("auth.error.generic"));
+	}
+
+	ctx.log.set({ actor: { id: visit.data.actor_id, visit: visit.data.id } });
+
+	let landing = visitLanding(toVisitSession(visit.data).permissions);
+	if (landing === null || !(await userStore(visit.data.subject_id).hasReader())) {
+		ctx.get(Session)?.destroy();
+		return authError(ctx, ctx.intl.t("visit.noPage"));
+	}
+
+	await openSupportVisit(visit.data);
+	ctx.log.note("support.visit_started", { permissions: visit.data.permissions });
+
+	return redirect(landing, { status: redirect.Status.SeeOther });
 }
 
 export default createController(routes.auth, {
@@ -120,6 +154,8 @@ export default createController(routes.auth, {
 			 */
 			let subject = finished.data.idToken.subject;
 			ctx.log.set({ user: { id: subject } });
+
+			if (isVisit(finished.data.idToken)) return await startVisit(ctx, finished.data.idToken);
 
 			/**
 			 * Idempotent, and run on every sign-in rather than once: there is no user table and

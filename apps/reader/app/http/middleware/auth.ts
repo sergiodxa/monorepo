@@ -15,7 +15,11 @@ import { currentLog } from "@sdxc/logger";
 import { getContext } from "remix/middleware/async-context";
 import { auth as createAuthMiddleware, Auth } from "remix/middleware/auth";
 
+import type { VisitSession } from "~/app/services/support/visit";
+
 import { relyingParty } from "~/app/initializers/relying-party";
+import { findOpenSupportVisit } from "~/app/models/registry";
+import { isVisit, toVisitSession } from "~/app/services/support/visit";
 
 /**
  * The signed-in reader, as the app names the claims it shows a person back to themselves
@@ -28,22 +32,33 @@ export interface Viewer {
 	name: string;
 	email: string;
 	avatar: string;
+	/**
+	 * Set while a member of the support staff uses the app as this reader. Every other field is
+	 * still the reader's, so anything that names who is acting reads this first.
+	 */
+	visit?: VisitSession;
 }
 
 /**
- * Projects the signed-in session's ID token into the viewer shape.
+ * Projects the signed-in session's ID token into the viewer shape. A support visit signs in
+ * only while its row says it is open, so one that ended answers `null`, as nobody signed in.
  *
  * @param auth - The token set the OIDC session scheme resolved.
  */
-function toViewer(auth: AuthSession): Viewer {
+async function toViewer(auth: AuthSession): Promise<Viewer | null> {
 	let idToken = auth.idToken;
 
-	return {
+	let viewer: Viewer = {
 		id: idToken.subject,
 		name: idToken.name ?? "",
 		email: idToken.email ?? "",
 		avatar: idToken.picture ?? "",
 	};
+	if (!isVisit(idToken)) return viewer;
+
+	let visit = await findOpenSupportVisit(idToken.sessionId ?? "");
+	if (visit?.subject_id !== viewer.id) return null;
+	return { ...viewer, visit: toVisitSession(visit) };
 }
 
 /**
@@ -60,11 +75,14 @@ export let auth: Middleware = (ctx, next) => {
 	/**
 	 * Puts `user.id` on the invocation's record here, the one place that knows who the
 	 * request is for before any handler runs, so the whole record is attributed and the
-	 * handlers under it record only what they alone know.
+	 * handlers under it record only what they alone know. A visit adds who is acting.
 	 */
 	function recordViewer() {
 		let viewer = getViewer();
 		if (viewer) currentLog()?.set({ user: { id: viewer.id } });
+		if (viewer?.visit) {
+			currentLog()?.set({ actor: { id: viewer.visit.actor.id, visit: viewer.visit.id } });
+		}
 		return next();
 	}
 };

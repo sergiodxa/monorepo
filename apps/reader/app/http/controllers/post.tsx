@@ -34,6 +34,7 @@ import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
 import { peekArticle, readArticle } from "~/app/services/article";
+import { offers } from "~/app/services/support/visited-viewer";
 import { SHELF_FULL_STATUS } from "~/resources/components/post-marks";
 import AppLayout from "~/resources/layouts/app";
 import Article from "~/resources/views/article";
@@ -347,31 +348,33 @@ export default createAction(routes.post, {
 						 */}
 						<div mix={[flex(), flexWrap("wrap"), items("center"), gap(3)]}>
 							{/** The mark with its name beside it, since a post's page has the room to say it. */}
-							<OptimisticToggle
-								action={routes.items.save.href({ itemId: item.id })}
-								name="saved"
-								pressed={item.savedAt !== null}
-								fields={{ returnTo: ctx.url.pathname }}
-								labels={{
-									label: ctx.intl.t("timeline.save"),
-									pressed: ctx.intl.t("timeline.unsave"),
-									failed: ctx.intl.t("timeline.saveFailed"),
-									refused: { [SHELF_FULL_STATUS]: ctx.intl.t("timeline.saveFull") },
-								}}
-							>
-								<OptimisticToggle.On>
-									<span style="display: inline-flex; align-items: center; gap: 0.375rem;">
-										<BookmarkCheckIcon size={16} />
-										{ctx.intl.t("timeline.unsave")}
-									</span>
-								</OptimisticToggle.On>
-								<OptimisticToggle.Off>
-									<span style="display: inline-flex; align-items: center; gap: 0.375rem;">
-										<BookmarkIcon size={16} />
-										{ctx.intl.t("timeline.save")}
-									</span>
-								</OptimisticToggle.Off>
-							</OptimisticToggle>
+							{offers("posts:write") && (
+								<OptimisticToggle
+									action={routes.items.save.href({ itemId: item.id })}
+									name="saved"
+									pressed={item.savedAt !== null}
+									fields={{ returnTo: ctx.url.pathname }}
+									labels={{
+										label: ctx.intl.t("timeline.save"),
+										pressed: ctx.intl.t("timeline.unsave"),
+										failed: ctx.intl.t("timeline.saveFailed"),
+										refused: { [SHELF_FULL_STATUS]: ctx.intl.t("timeline.saveFull") },
+									}}
+								>
+									<OptimisticToggle.On>
+										<span style="display: inline-flex; align-items: center; gap: 0.375rem;">
+											<BookmarkCheckIcon size={16} />
+											{ctx.intl.t("timeline.unsave")}
+										</span>
+									</OptimisticToggle.On>
+									<OptimisticToggle.Off>
+										<span style="display: inline-flex; align-items: center; gap: 0.375rem;">
+											<BookmarkIcon size={16} />
+											{ctx.intl.t("timeline.save")}
+										</span>
+									</OptimisticToggle.Off>
+								</OptimisticToggle>
+							)}
 
 							{item.url && (
 								<LinkButton
@@ -388,7 +391,9 @@ export default createAction(routes.post, {
 							)}
 						</div>
 
-						<Text mix={[text("xs"), fg("neutral.muted")]}>{ctx.intl.t("post.saveKeeps")}</Text>
+						{offers("posts:write") && (
+							<Text mix={[text("xs"), fg("neutral.muted")]}>{ctx.intl.t("post.saveKeeps")}</Text>
+						)}
 					</header>
 
 					{/**

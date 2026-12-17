@@ -33,6 +33,7 @@ import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { features } from "~/app/initializers/flags";
 import { userStore } from "~/app/models/user-store";
+import { offers } from "~/app/services/support/visited-viewer";
 import AppLayout, {
 	ActionLabel,
 	BAND_FIELD_HEIGHT,
@@ -250,124 +251,126 @@ export default createAction(routes.folder, {
 				heading={folder.title}
 				/** On the folder's own line, so acting on the group costs a click rather than a scroll. */
 				actions={
-					<>
-						<Button
-							commandfor={renameMenuId(folderId)}
-							command="toggle-popover"
-							color="neutral"
-							variant="ghost"
-							size="sm"
-							aria-label={ctx.intl.t("folders.rename.submit")}
-							title={ctx.intl.t("folders.rename.submit")}
-						>
-							{/** A pencil, which is the mark for changing the words on something. */}
-							<PencilIcon size={ACTION_ICON_SIZE} />
-							<ActionLabel>{ctx.intl.t("folders.rename.submit")}</ActionLabel>
-						</Button>
-
-						<Menu id={renameMenuId(folderId)} aria-label={ctx.intl.t("folders.rename.legend")}>
-							{/**
-							 * A field and its submit, which is the one control on this page that needs
-							 * two: a name is typed rather than chosen. Without script the popover is
-							 * the browser's own and the form is a plain submit, so it works either way.
-							 */}
-							<form
-								method="post"
-								action={routes.folders.rename.href({ folderId })}
-								mix={[attrs({ "data-rmx-document": "" }), flex(), items("center"), gap(2), p(2)]}
+					offers("feeds:write") && (
+						<>
+							<Button
+								commandfor={renameMenuId(folderId)}
+								command="toggle-popover"
+								color="neutral"
+								variant="ghost"
+								size="sm"
+								aria-label={ctx.intl.t("folders.rename.submit")}
+								title={ctx.intl.t("folders.rename.submit")}
 							>
-								<label htmlFor={nameFieldId("rename", folderId)} mix={[visuallyHidden()]}>
-									{ctx.intl.t("folders.name.label")}
-								</label>
+								{/** A pencil, which is the mark for changing the words on something. */}
+								<PencilIcon size={ACTION_ICON_SIZE} />
+								<ActionLabel>{ctx.intl.t("folders.rename.submit")}</ActionLabel>
+							</Button>
 
-								<input
-									id={nameFieldId("rename", folderId)}
-									type="text"
-									name={TITLE_FIELD}
-									required
-									defaultValue={folder.title}
-									placeholder={ctx.intl.t("folders.name.placeholder")}
-									mix={[
-										minIs(0),
-										bs(BAND_FIELD_HEIGHT),
-										boxSizing("border-box"),
-										p(0, 3),
-										rounded("lg"),
-										border({ color: "neutral.border", width: 1 }),
-										bg("neutral.bg"),
-										fg("neutral.emphasis"),
-										raw({ font: "inherit", fontSize: "0.875rem" }),
-									]}
-								/>
+							<Menu id={renameMenuId(folderId)} aria-label={ctx.intl.t("folders.rename.legend")}>
+								{/**
+								 * A field and its submit, which is the one control on this page that needs
+								 * two: a name is typed rather than chosen. Without script the popover is
+								 * the browser's own and the form is a plain submit, so it works either way.
+								 */}
+								<form
+									method="post"
+									action={routes.folders.rename.href({ folderId })}
+									mix={[attrs({ "data-rmx-document": "" }), flex(), items("center"), gap(2), p(2)]}
+								>
+									<label htmlFor={nameFieldId("rename", folderId)} mix={[visuallyHidden()]}>
+										{ctx.intl.t("folders.name.label")}
+									</label>
 
-								<Button type="submit" size="sm">
-									{ctx.intl.t("folders.rename.submit")}
-								</Button>
-							</form>
-						</Menu>
+									<input
+										id={nameFieldId("rename", folderId)}
+										type="text"
+										name={TITLE_FIELD}
+										required
+										defaultValue={folder.title}
+										placeholder={ctx.intl.t("folders.name.placeholder")}
+										mix={[
+											minIs(0),
+											bs(BAND_FIELD_HEIGHT),
+											boxSizing("border-box"),
+											p(0, 3),
+											rounded("lg"),
+											border({ color: "neutral.border", width: 1 }),
+											bg("neutral.bg"),
+											fg("neutral.emphasis"),
+											raw({ font: "inherit", fontSize: "0.875rem" }),
+										]}
+									/>
 
-						<Button
-							commandfor={createMenuId(folderId)}
-							command="toggle-popover"
-							color="neutral"
-							variant="ghost"
-							size="sm"
-							aria-label={ctx.intl.t("folders.create.submit")}
-							title={ctx.intl.t("folders.create.submit")}
-						>
-							{/** A folder with something being added to it, which is what this makes. */}
-							<FolderPlusIcon size={ACTION_ICON_SIZE} />
-							<ActionLabel>{ctx.intl.t("folders.create.submit")}</ActionLabel>
-						</Button>
+									<Button type="submit" size="sm">
+										{ctx.intl.t("folders.rename.submit")}
+									</Button>
+								</form>
+							</Menu>
 
-						<Menu id={createMenuId(folderId)} aria-label={ctx.intl.t("folders.create.legend")}>
-							<form
-								method="post"
-								action={routes.folders.create.href()}
-								mix={[attrs({ "data-rmx-document": "" }), flex(), items("center"), gap(2), p(2)]}
+							<Button
+								commandfor={createMenuId(folderId)}
+								command="toggle-popover"
+								color="neutral"
+								variant="ghost"
+								size="sm"
+								aria-label={ctx.intl.t("folders.create.submit")}
+								title={ctx.intl.t("folders.create.submit")}
 							>
-								<label htmlFor={nameFieldId("new", folderId)} mix={[visuallyHidden()]}>
-									{ctx.intl.t("folders.name.label")}
-								</label>
+								{/** A folder with something being added to it, which is what this makes. */}
+								<FolderPlusIcon size={ACTION_ICON_SIZE} />
+								<ActionLabel>{ctx.intl.t("folders.create.submit")}</ActionLabel>
+							</Button>
 
-								<input
-									id={nameFieldId("new", folderId)}
-									type="text"
-									name={TITLE_FIELD}
-									required
-									placeholder={ctx.intl.t("folders.name.placeholder")}
-									mix={[
-										minIs(0),
-										bs(BAND_FIELD_HEIGHT),
-										boxSizing("border-box"),
-										p(0, 3),
-										rounded("lg"),
-										border({ color: "neutral.border", width: 1 }),
-										bg("neutral.bg"),
-										fg("neutral.emphasis"),
-										raw({ font: "inherit", fontSize: "0.875rem" }),
-									]}
-								/>
+							<Menu id={createMenuId(folderId)} aria-label={ctx.intl.t("folders.create.legend")}>
+								<form
+									method="post"
+									action={routes.folders.create.href()}
+									mix={[attrs({ "data-rmx-document": "" }), flex(), items("center"), gap(2), p(2)]}
+								>
+									<label htmlFor={nameFieldId("new", folderId)} mix={[visuallyHidden()]}>
+										{ctx.intl.t("folders.name.label")}
+									</label>
 
-								<Button type="submit" size="sm">
-									{ctx.intl.t("folders.create.submit")}
-								</Button>
-							</form>
-						</Menu>
+									<input
+										id={nameFieldId("new", folderId)}
+										type="text"
+										name={TITLE_FIELD}
+										required
+										placeholder={ctx.intl.t("folders.name.placeholder")}
+										mix={[
+											minIs(0),
+											bs(BAND_FIELD_HEIGHT),
+											boxSizing("border-box"),
+											p(0, 3),
+											rounded("lg"),
+											border({ color: "neutral.border", width: 1 }),
+											bg("neutral.bg"),
+											fg("neutral.emphasis"),
+											raw({ font: "inherit", fontSize: "0.875rem" }),
+										]}
+									/>
 
-						<Button
-							commandfor={deletePromptId(folderId)}
-							command="show-modal"
-							color="danger"
-							variant="ghost"
-							size="sm"
-							aria-label={ctx.intl.t("folders.delete.submit")}
-							title={ctx.intl.t("folders.delete.submit")}
-						>
-							<TrashIcon size={ACTION_ICON_SIZE} />
-							<ActionLabel>{ctx.intl.t("folders.delete.submit")}</ActionLabel>
-						</Button>
-					</>
+									<Button type="submit" size="sm">
+										{ctx.intl.t("folders.create.submit")}
+									</Button>
+								</form>
+							</Menu>
+
+							<Button
+								commandfor={deletePromptId(folderId)}
+								command="show-modal"
+								color="danger"
+								variant="ghost"
+								size="sm"
+								aria-label={ctx.intl.t("folders.delete.submit")}
+								title={ctx.intl.t("folders.delete.submit")}
+							>
+								<TrashIcon size={ACTION_ICON_SIZE} />
+								<ActionLabel>{ctx.intl.t("folders.delete.submit")}</ActionLabel>
+							</Button>
+						</>
+					)
 				}
 				locale={ctx.locale}
 				{...await chrome(ctx)}
@@ -377,31 +380,33 @@ export default createAction(routes.folder, {
 					 * What deleting the folder does, which is nothing to any post: the feeds come back
 					 * unfiled and everything in them stays.
 					 */}
-					<HeadingScope level={2}>
-						<Confirm id={deletePromptId(folderId)}>
-							<Confirm.Form
-								action={routes.folders.delete.href({ folderId })}
-								/**
-								 * Letting go of a folder is left to the browser to navigate, so the queue it
-								 * answers with arrives as a new document and this prompt goes with the old
-								 * one.
-								 */
-								data-rmx-document=""
-							>
-								<input type="hidden" name="_method" value="DELETE" />
-								<Confirm.Header>
-									<Confirm.Title>{ctx.intl.t("folders.delete.title")}</Confirm.Title>
-									<Confirm.Description>
-										{ctx.intl.t("folders.delete.confirm", { title: folder.title })}
-									</Confirm.Description>
-								</Confirm.Header>
-								<Confirm.Footer>
-									<Confirm.Cancel>{ctx.intl.t("folders.delete.cancel")}</Confirm.Cancel>
-									<Confirm.Action>{ctx.intl.t("folders.delete.submit")}</Confirm.Action>
-								</Confirm.Footer>
-							</Confirm.Form>
-						</Confirm>
-					</HeadingScope>
+					{offers("feeds:write") && (
+						<HeadingScope level={2}>
+							<Confirm id={deletePromptId(folderId)}>
+								<Confirm.Form
+									action={routes.folders.delete.href({ folderId })}
+									/**
+									 * Letting go of a folder is left to the browser to navigate, so the queue it
+									 * answers with arrives as a new document and this prompt goes with the old
+									 * one.
+									 */
+									data-rmx-document=""
+								>
+									<input type="hidden" name="_method" value="DELETE" />
+									<Confirm.Header>
+										<Confirm.Title>{ctx.intl.t("folders.delete.title")}</Confirm.Title>
+										<Confirm.Description>
+											{ctx.intl.t("folders.delete.confirm", { title: folder.title })}
+										</Confirm.Description>
+									</Confirm.Header>
+									<Confirm.Footer>
+										<Confirm.Cancel>{ctx.intl.t("folders.delete.cancel")}</Confirm.Cancel>
+										<Confirm.Action>{ctx.intl.t("folders.delete.submit")}</Confirm.Action>
+									</Confirm.Footer>
+								</Confirm.Form>
+							</Confirm>
+						</HeadingScope>
+					)}
 
 					{note && (
 						<Alert color={note.color} mix={pageNote()}>

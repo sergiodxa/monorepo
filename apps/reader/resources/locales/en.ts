@@ -1241,6 +1241,22 @@ export default {
 	},
 
 	/** The support form: the one way a reader reaches a person. */
+	/** A visit from the support staff: the strip on every page, and what a visitor is refused. */
+	visit: {
+		banner: {
+			region: "Support visit",
+			message: "{$actor} from support is using Reader as {$person}. The visit ends at {$time}.",
+			end: "End visit",
+		},
+		refused: {
+			title: "Not part of this visit",
+			description: "{$person} did not allow this for the support visit.",
+			back: "Go back",
+		},
+		noPage:
+			"What this person allowed opens no page of Reader, or they have not used Reader yet. Ask them to allow reading their posts.",
+	},
+
 	support: {
 		title: "Contact support",
 		description: "Tell us what you tried and what you saw, and a person will reply to your email.",

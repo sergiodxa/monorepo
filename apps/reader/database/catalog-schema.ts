@@ -113,3 +113,28 @@ export type SelectBillingCustomer = TableRow<typeof billingCustomers>;
 
 /** One projected subscription, as it reads back. */
 export type SelectBillingSubscription = TableRow<typeof billingSubscriptions>;
+
+/**
+ * One support visit under way, keyed by the `sid` the identity provider gave it. The row
+ * exists exactly while the visit does, so finding none is what ends a visitor's session.
+ */
+export const supportVisits = table({
+	name: "support_visits",
+	primaryKey: ["id"],
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		id: c.text(),
+		/** The reader being visited. */
+		subject_id: c.text(),
+		actor_id: c.text(),
+		actor_name: c.text(),
+		/** What the reader allowed, as permission names separated by spaces. */
+		permissions: c.text(),
+		ends_at: c.integer(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+	},
+});
+
+/** One support visit, as it reads back. */
+export type SelectSupportVisit = TableRow<typeof supportVisits>;

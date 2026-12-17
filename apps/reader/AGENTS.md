@@ -95,6 +95,13 @@ indicate requirement levels.
 - MUST name what a person lets somebody else do in `app/policies/permissions.ts`, once for AI
   tools and support visits alike, and register each name at the identity provider. A
   permission is a ceiling: the reader's tier still decides.
+- MUST list every route in `app/services/support/reach.ts` with what opens it to a support
+  visit: the permissions it asks for, `"everyone"` or `"nobody"`. Anything holding a secret, a
+  token, billing, an export or the reader's own preferences is `"nobody"`. The router's last
+  middleware enforces it, so a controller only decides what to draw, with `offers(permission)`.
+- MUST keep a page free of writes during a visit (`viewer.visit`): no open stamp, no
+  synchronization, no click report. `support-visit.test.ts` compares the reader's whole
+  storage before and after a visitor loads each page.
 - MUST leave a reader's object empty until a sign-in: `ensureUser` is what builds its schema,
   and `hasReader()` says whether somebody is a reader without storing anything. A subject
   that arrives from anywhere but the session is checked with it before the object is used.
@@ -172,6 +179,9 @@ indicate requirement levels.
 - Authorization
   - `app/policies/abilities.ts` <- Every ability a tier, a switch or a token scope gates
   - `app/policies/permissions.ts` <- What a person can let an AI tool or a support visitor do
+  - `app/services/support/reach.ts` <- What opens each route to a support visit
+  - `app/services/support/visit.ts` <- A visit's ID token, and the visit the viewer carries
+  - `app/http/middleware/visit-reach.ts` <- The refusal of what a visit does not reach
   - `app/policies/policy.ts` <- One role per tier, a ceiling role per agent scope, switches as guards
   - `app/policies/access.ts` <- Binding the policy for one reader, answering plain data
 - Agents

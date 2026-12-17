@@ -66,6 +66,7 @@ import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { features } from "~/app/initializers/flags";
 import { userStore } from "~/app/models/user-store";
+import { offers } from "~/app/services/support/visited-viewer";
 import { SEARCH_NAME_LENGTH } from "~/database/schema";
 import AppLayout, {
 	ActionLabel,
@@ -386,9 +387,14 @@ export async function renderReadingQueue(
 	 * drawn above the queue. A frame is continuing a queue already on screen, and the strip
 	 * is already in the document that frame is written into.
 	 */
-	let pinned = isFrame ? [] : await store.pinnedStrip();
+	let pinned = isFrame || !offers("feeds:read") ? [] : await store.pinnedStrip();
 
-	if (isFrame) {
+	/**
+	 * A support visitor's look at the queue reads the page and stops there: opening it as the
+	 * reader does would count as them coming back, and start bringing in posts they have not
+	 * asked for.
+	 */
+	if (isFrame || viewer.visit) {
 		page = await store.readingQueue({
 			cursor,
 			readState: view.readState,
@@ -463,7 +469,9 @@ export async function renderReadingQueue(
 	 * offers to keep the one being read, and offers to forget it where it is already kept.
 	 * A frame continues a queue whose header is already on screen.
 	 */
-	let kept = hasQuery && !isFrame ? await store.listSearches() : [];
+	let changesPosts = offers("posts:write");
+	let changesFeeds = offers("feeds:write");
+	let kept = hasQuery && !isFrame && changesPosts ? await store.listSearches() : [];
 
 	let keptHere =
 		kept.find(
@@ -628,24 +636,26 @@ export async function renderReadingQueue(
 					 * A `POST` rather than a link: a sweep retrieves every origin the reader follows,
 					 * and a prefetcher or a mail scanner walks links of its own accord.
 					 */}
-					<form method="post" action={routes.feeds.refreshAll.href()}>
-						<QueueFields query={view.query} readState={view.readState} feedId={view.feedId} />
+					{changesFeeds && (
+						<form method="post" action={routes.feeds.refreshAll.href()}>
+							<QueueFields query={view.query} readState={view.readState} feedId={view.feedId} />
 
-						<Button
-							type="submit"
-							color="neutral"
-							variant="ghost"
-							size="sm"
-							aria-label={ctx.intl.t("feeds.checkAll.submit")}
-							title={ctx.intl.t("feeds.checkAll.submit")}
-						>
-							{/** The arrows a page is fetched again with, which is what this asks for. */}
-							<RefreshCwIcon size={ACTION_ICON_SIZE} />
-							<ActionLabel>{ctx.intl.t("feeds.checkAll.submit")}</ActionLabel>
-						</Button>
-					</form>
+							<Button
+								type="submit"
+								color="neutral"
+								variant="ghost"
+								size="sm"
+								aria-label={ctx.intl.t("feeds.checkAll.submit")}
+								title={ctx.intl.t("feeds.checkAll.submit")}
+							>
+								{/** The arrows a page is fetched again with, which is what this asks for. */}
+								<RefreshCwIcon size={ACTION_ICON_SIZE} />
+								<ActionLabel>{ctx.intl.t("feeds.checkAll.submit")}</ActionLabel>
+							</Button>
+						</form>
+					)}
 
-					{entries.length > 0 && (
+					{entries.length > 0 && changesPosts && (
 						<Button
 							/**
 							 * The app's own colour rather than the warning one: a sweep takes nothing away.
@@ -675,6 +685,7 @@ export async function renderReadingQueue(
 					 * than the address, so what is kept is a queue of this app's.
 					 */}
 					{hasQuery &&
+						changesPosts &&
 						!isRefusedQuery &&
 						(keptHere === null ? (
 							<form
@@ -749,62 +760,64 @@ export async function renderReadingQueue(
 			}
 			/** Following another feed is what the queue grows by, so it is the page's one primary action. */
 			primaryAction={
-				<>
-					{/**
-					 * Following another feed belongs beside the list its posts will join, and needs
-					 * one field to do it. The return key sends it, the way the sidebar's search box is
-					 * sent, so nothing takes width from the row for a button saying what the field
-					 */}
-					<form
-						id={FOLLOW_FORM_ID}
-						method="post"
-						action={routes.reading.action.href()}
-						/**
-						 * Submitted by the browser itself rather than fetched and patched in. Following
-						 * changes the sidebar, the queue and what the field should say next, so there is
-						 * no part of this page worth preserving across it — and the browser's own
-						 */
-						mix={[
-							attrs({ "data-rmx-document": "" }),
-							flex(),
-							items("center"),
-							grow(),
-							minIs(FOLLOW_FIELD_FLOOR),
-							maxIs(FOLLOW_FIELD_CAP),
-						]}
-					>
-						<QueueFields query={view.query} readState={view.readState} feedId={view.feedId} />
-
-						<label htmlFor={FOLLOW_FIELD_ID} mix={[visuallyHidden()]}>
-							{ctx.intl.t("feeds.follow.label")}
-						</label>
-
-						<input
-							id={FOLLOW_FIELD_ID}
-							type="url"
-							name="url"
-							required
-							autoComplete="url"
-							placeholder={ctx.intl.t("feeds.follow.placeholder")}
-							defaultValue={submission.value ?? undefined}
-							aria-invalid={submission.error === null ? undefined : "true"}
-							aria-describedby={submission.error === null ? undefined : FOLLOW_ERROR_ID}
+				changesFeeds && (
+					<>
+						{/**
+						 * Following another feed belongs beside the list its posts will join, and needs
+						 * one field to do it. The return key sends it, the way the sidebar's search box is
+						 * sent, so nothing takes width from the row for a button saying what the field
+						 */}
+						<form
+							id={FOLLOW_FORM_ID}
+							method="post"
+							action={routes.reading.action.href()}
+							/**
+							 * Submitted by the browser itself rather than fetched and patched in. Following
+							 * changes the sidebar, the queue and what the field should say next, so there is
+							 * no part of this page worth preserving across it — and the browser's own
+							 */
 							mix={[
-								is("full"),
-								minIs(0),
-								/** The height the app's top band is measured from, so it stands in it. */
-								bs(BAND_FIELD_HEIGHT),
-								boxSizing("border-box"),
-								p(0, 3),
-								rounded("lg"),
-								border({ color: "neutral.border", width: 1 }),
-								bg("neutral.bg"),
-								fg("neutral.emphasis"),
-								raw({ font: "inherit", fontSize: "0.875rem" }),
+								attrs({ "data-rmx-document": "" }),
+								flex(),
+								items("center"),
+								grow(),
+								minIs(FOLLOW_FIELD_FLOOR),
+								maxIs(FOLLOW_FIELD_CAP),
 							]}
-						/>
-					</form>
-				</>
+						>
+							<QueueFields query={view.query} readState={view.readState} feedId={view.feedId} />
+
+							<label htmlFor={FOLLOW_FIELD_ID} mix={[visuallyHidden()]}>
+								{ctx.intl.t("feeds.follow.label")}
+							</label>
+
+							<input
+								id={FOLLOW_FIELD_ID}
+								type="url"
+								name="url"
+								required
+								autoComplete="url"
+								placeholder={ctx.intl.t("feeds.follow.placeholder")}
+								defaultValue={submission.value ?? undefined}
+								aria-invalid={submission.error === null ? undefined : "true"}
+								aria-describedby={submission.error === null ? undefined : FOLLOW_ERROR_ID}
+								mix={[
+									is("full"),
+									minIs(0),
+									/** The height the app's top band is measured from, so it stands in it. */
+									bs(BAND_FIELD_HEIGHT),
+									boxSizing("border-box"),
+									p(0, 3),
+									rounded("lg"),
+									border({ color: "neutral.border", width: 1 }),
+									bg("neutral.bg"),
+									fg("neutral.emphasis"),
+									raw({ font: "inherit", fontSize: "0.875rem" }),
+								]}
+							/>
+						</form>
+					</>
+				)
 			}
 			locale={ctx.locale}
 			{...chromeProps}
@@ -815,7 +828,7 @@ export async function renderReadingQueue(
 				 * prompt is a native `dialog` the trigger opens through Invoker Commands, so the
 				 * sentence costs nothing until it is the thing being decided.
 				 */}
-				{entries.length > 0 && (
+				{entries.length > 0 && changesPosts && (
 					<HeadingScope level={2}>
 						<Confirm id={MARK_ALL_PROMPT_ID} color="brand">
 							<Confirm.Form

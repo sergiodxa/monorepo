@@ -24,11 +24,24 @@ way to delete an account.
    valid token can name somebody who never used Reader. The object builds its schema in
    `ensureUser` instead of its constructor, so asking about a stranger, or about somebody who
    deleted their account, stores nothing.
+4. **A support visit is a session that points at a row.** Auth signs the visitor in as the person,
+   with who is acting and what was allowed. Reader keeps the visit in D1 (`support_visits`) and
+   lets the visitor in only while that row is open, so ending it on either side ends it at the
+   next request. It sits in D1 and not in the reader's object so that no visit opens anybody's
+   storage by itself.
+5. **Every route says what opens it to a visit.** `app/services/support/reach.ts` lists them all,
+   and the router's last middleware refuses the rest, forms and frames included. A test fails on
+   a route the map leaves out, which is closed in any case.
+6. **Looking changes nothing.** A page a visitor opens skips what the reader's own visit does to
+   their account: the stamp of their last visit, the synchronization behind the page, the click
+   report that marks a post read, the billing check at sign-in and the appearance cookie.
 
 ## Consequences
 
 - A new AI tool needs the ability it exercises, and a new ability is out of reach of AI tools
   until a permission grants it.
 - A permission must be registered in Auth with the same name before anyone can be asked for it.
+- A visit that allows neither posts nor filters opens no page, and is turned away at sign-in.
+- Reading Reader during a visit costs one D1 read per request. Nobody else pays for it.
 - A call to a reader's object before their first sign-in fails instead of answering empty, except
   for the few methods that are asked about strangers.

@@ -35,8 +35,8 @@ export namespace TagChips {
 		name: string;
 		/** Where the posts under this label are read. */
 		href: string;
-		/** Where taking it off this post is submitted. */
-		removeAction: string;
+		/** Where taking it off this post is submitted, or `null` for a label that stays put. */
+		removeAction: string | null;
 	}
 
 	/** The translated copy the strip prints, which is the same on every surface. */
@@ -91,18 +91,20 @@ export default function TagChips(handle: Handle<TagChips.Props>) {
 							 * A form per label, so taking one off works without script. A browser form
 							 * sends `GET` and `POST` alone, so `_method` carries the `DELETE`.
 							 */}
-							<form
-								method="post"
-								action={chip.removeAction}
-								mix={[attrs({ "data-rmx-document": "" }), inlineFlex()]}
-							>
-								<input type="hidden" name="_method" value="DELETE" />
-								<input type="hidden" name="returnTo" value={returnTo} />
-								<TagGroup.Remove
-									aria-label={`${copy.remove} ${chip.name}`}
-									title={`${copy.remove} ${chip.name}`}
-								/>
-							</form>
+							{chip.removeAction && (
+								<form
+									method="post"
+									action={chip.removeAction}
+									mix={[attrs({ "data-rmx-document": "" }), inlineFlex()]}
+								>
+									<input type="hidden" name="_method" value="DELETE" />
+									<input type="hidden" name="returnTo" value={returnTo} />
+									<TagGroup.Remove
+										aria-label={`${copy.remove} ${chip.name}`}
+										title={`${copy.remove} ${chip.name}`}
+									/>
+								</form>
+							)}
 						</TagGroup.Tag>
 					))}
 				</TagGroup.List>

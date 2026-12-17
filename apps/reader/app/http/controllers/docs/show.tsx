@@ -33,6 +33,7 @@ import type { DocPage, DocSlug } from "~/resources/docs/registry";
 import { SUPPORT_FROM_PARAM } from "~/app/http/controllers/support";
 import { isAuthenticated } from "~/app/http/middleware/auth";
 import { SEO } from "~/app/initializers/seo";
+import { getVisitedViewer } from "~/app/services/support/visited-viewer";
 import { PUBLISHER } from "~/config/site";
 import { landingTranslate } from "~/resources/components/marketing/figures";
 import { docsFigures } from "~/resources/docs/figures";
@@ -128,26 +129,28 @@ export default createAction(routes.docs.show, async (ctx) => {
 				activePath={path}
 				toc={module.TOC}
 				footer={
-					<DocsFeedback id="docs-feedback" state={sent ? "sent" : "idle"}>
-						<DocsFeedback.Thanks>{t("docs.feedback.thanks")}</DocsFeedback.Thanks>
-						<DocsFeedback.Form
-							action={routes.docs.feedback.href()}
-							page={path}
-							resetScroll="manual"
-						>
-							<DocsFeedback.Vote>
-								<DocsFeedback.Question>{t("docs.feedback.question")}</DocsFeedback.Question>
-								<DocsFeedback.Choices>
-									<DocsFeedback.Choice value="yes">{t("docs.feedback.yes")}</DocsFeedback.Choice>
-									<DocsFeedback.Choice value="no">{t("docs.feedback.no")}</DocsFeedback.Choice>
-								</DocsFeedback.Choices>
-							</DocsFeedback.Vote>
-							<DocsFeedback.Note>
-								<DocsFeedback.NoteField>{t("docs.feedback.note")}</DocsFeedback.NoteField>
-								<DocsFeedback.Send>{t("docs.feedback.send")}</DocsFeedback.Send>
-							</DocsFeedback.Note>
-						</DocsFeedback.Form>
-					</DocsFeedback>
+					getVisitedViewer() === null && (
+						<DocsFeedback id="docs-feedback" state={sent ? "sent" : "idle"}>
+							<DocsFeedback.Thanks>{t("docs.feedback.thanks")}</DocsFeedback.Thanks>
+							<DocsFeedback.Form
+								action={routes.docs.feedback.href()}
+								page={path}
+								resetScroll="manual"
+							>
+								<DocsFeedback.Vote>
+									<DocsFeedback.Question>{t("docs.feedback.question")}</DocsFeedback.Question>
+									<DocsFeedback.Choices>
+										<DocsFeedback.Choice value="yes">{t("docs.feedback.yes")}</DocsFeedback.Choice>
+										<DocsFeedback.Choice value="no">{t("docs.feedback.no")}</DocsFeedback.Choice>
+									</DocsFeedback.Choices>
+								</DocsFeedback.Vote>
+								<DocsFeedback.Note>
+									<DocsFeedback.NoteField>{t("docs.feedback.note")}</DocsFeedback.NoteField>
+									<DocsFeedback.Send>{t("docs.feedback.send")}</DocsFeedback.Send>
+								</DocsFeedback.Note>
+							</DocsFeedback.Form>
+						</DocsFeedback>
+					)
 				}
 			>
 				<article mix={[mf("h-entry"), docsProse()]} lang={ctx.locale}>

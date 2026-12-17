@@ -201,6 +201,11 @@ export namespace Timeline {
 		/** Whether the reader has asked to keep this post, which no rule that deletes one reaches. */
 		isSaved: boolean;
 		/**
+		 * Whether the row only shows its marks, for somebody who may look and not press. The
+		 * state stays readable, and the controls that change it are left out.
+		 */
+		isFixed?: boolean;
+		/**
 		 * Whether one of the reader's own rules marked this post as it arrived. The mark says
 		 * a rule picked it out and nothing more: it is kept, aged out and reclaimed exactly as
 		 * every other post is.
@@ -474,28 +479,41 @@ export default function Timeline(handle: Handle<Timeline.Props>) {
 						>
 							<article mix={[flex(), items("center"), gap(2)]}>
 								<span mix={[shrink(0), flex()]}>
-									<OptimisticToggle
-										action={routes.items.read.href({ itemId: entry.id })}
-										name="read"
-										pressed={entry.isRead}
-										fields={{ returnTo }}
-										labels={{
-											label: copy.markRead,
-											pressed: copy.markUnread,
-											failed: copy.markFailed,
-										}}
-									>
-										<OptimisticToggle.On>
-											<span style={`${MARK_BOX} color: var(--ui-neutral-fg-muted);`}>
+									{entry.isFixed ? (
+										<span
+											style={`${MARK_BOX} color: var(--ui-neutral-fg-muted);`}
+											aria-hidden="true"
+										>
+											{entry.isRead ? (
 												<CircleCheckIcon size={MARK_ICON_SIZE} />
-											</span>
-										</OptimisticToggle.On>
-										<OptimisticToggle.Off>
-											<span style={`${MARK_BOX} color: var(--ui-brand-fg);`}>
+											) : (
 												<CircleIcon size={MARK_ICON_SIZE} />
-											</span>
-										</OptimisticToggle.Off>
-									</OptimisticToggle>
+											)}
+										</span>
+									) : (
+										<OptimisticToggle
+											action={routes.items.read.href({ itemId: entry.id })}
+											name="read"
+											pressed={entry.isRead}
+											fields={{ returnTo }}
+											labels={{
+												label: copy.markRead,
+												pressed: copy.markUnread,
+												failed: copy.markFailed,
+											}}
+										>
+											<OptimisticToggle.On>
+												<span style={`${MARK_BOX} color: var(--ui-neutral-fg-muted);`}>
+													<CircleCheckIcon size={MARK_ICON_SIZE} />
+												</span>
+											</OptimisticToggle.On>
+											<OptimisticToggle.Off>
+												<span style={`${MARK_BOX} color: var(--ui-brand-fg);`}>
+													<CircleIcon size={MARK_ICON_SIZE} />
+												</span>
+											</OptimisticToggle.Off>
+										</OptimisticToggle>
+									)}
 								</span>
 
 								{/**
@@ -637,7 +655,7 @@ export default function Timeline(handle: Handle<Timeline.Props>) {
 									/>
 								)}
 
-								{saving && (
+								{saving && !entry.isFixed && (
 									<span mix={[shrink(0), flex()]}>
 										<OptimisticToggle
 											action={routes.items.save.href({ itemId: entry.id })}

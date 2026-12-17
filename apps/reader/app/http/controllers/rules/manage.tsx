@@ -27,6 +27,7 @@ import { exactDate, timelineCopy, timelineEntries } from "~/app/http/controllers
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
+import { getVisitedViewer, offers } from "~/app/services/support/visited-viewer";
 import { RULE_ACTIONS, RULE_FIELDS, RULE_VALUE_LENGTH } from "~/database/schema";
 import {
 	SettingsNote,
@@ -229,6 +230,10 @@ async function rulesView(
 	/** The page answers only while filters are on, so its own link is always in the nav. */
 	let nav = settingsNav(ctx.intl, "filters", { filters: true });
 
+	/** A support visitor reads the filters on their own, with the form only where they may write. */
+	let visited = getVisitedViewer() !== null;
+	let changesFilters = offers("filters:write");
+
 	/** The rows the preview caught, drawn as the same list every reading surface draws. */
 	let previewed =
 		preview !== null && preview.ok
@@ -248,13 +253,15 @@ async function rulesView(
 			{...await chrome(ctx)}
 		>
 			<SettingsLayout page="section">
-				<SettingsSideNav sections={nav.sections} label={nav.labels.nav} />
+				{!visited && <SettingsSideNav sections={nav.sections} label={nav.labels.nav} />}
 				<SettingsLayout.Content>
-					<SettingsPhoneNav
-						sections={nav.sections}
-						label={nav.labels.nav}
-						jump={ctx.intl.t("settings.nav.jump")}
-					/>
+					{!visited && (
+						<SettingsPhoneNav
+							sections={nav.sections}
+							label={nav.labels.nav}
+							jump={ctx.intl.t("settings.nav.jump")}
+						/>
+					)}
 
 					<section mix={[vstack({ gap: 3, align: "stretch" })]}>
 						<Description>{ctx.intl.t("rules.description")}</Description>
@@ -311,14 +318,16 @@ async function rulesView(
 											{[read.scope, matched, last].filter((part) => part !== null).join(" · ")}
 										</SettingsSection.Help>
 										<SettingsSection.Control>
-											<form method="post" action={routes.rule.delete.href({ ruleId: rule.id })}>
-												{/** A browser form sends `GET` and `POST`, so the verb travels in the body. */}
-												<input type="hidden" name="_method" value="DELETE" />
+											{changesFilters && (
+												<form method="post" action={routes.rule.delete.href({ ruleId: rule.id })}>
+													{/** A browser form sends `GET` and `POST`, so the verb travels in the body. */}
+													<input type="hidden" name="_method" value="DELETE" />
 
-												<Button type="submit" size="sm" color="neutral" variant="outline">
-													{ctx.intl.t("rules.form.delete")}
-												</Button>
-											</form>
+													<Button type="submit" size="sm" color="neutral" variant="outline">
+														{ctx.intl.t("rules.form.delete")}
+													</Button>
+												</form>
+											)}
 										</SettingsSection.Control>
 									</SettingsSection.Row>
 								);
@@ -331,127 +340,129 @@ async function rulesView(
 					 * `POST` writes it. Both carry the same four fields, so what a reader previewed is
 					 * exactly what they save, and the card's footer holds both buttons.
 					 */}
-					<SettingsSection id="add-filter" save="instant">
-						<SettingsSection.Header>
-							<SettingsSection.Title>{ctx.intl.t("rules.form.legend")}</SettingsSection.Title>
-						</SettingsSection.Header>
-						<SettingsSection.Card>
-							<form
-								method="get"
-								action={routes.rules.index.href()}
-								mix={[vstack({ gap: 0, align: "stretch" }), divide("block", "neutral")]}
-							>
-								<SettingsSection.Row>
-									<SettingsSection.Label for={FIELD_ID}>
-										{ctx.intl.t("rules.fields.legend")}
-									</SettingsSection.Label>
-									<SettingsSection.Control>
-										<Select id={FIELD_ID} name={FIELD_FIELD}>
-											{RULE_FIELDS.map((offered) => (
-												<Select.Option
-													key={offered}
-													value={offered}
-													selected={candidate?.field === offered}
-												>
-													{ctx.intl.t(`rules.fields.${offered}`)}
-												</Select.Option>
-											))}
-										</Select>
-									</SettingsSection.Control>
-								</SettingsSection.Row>
-
-								<SettingsSection.Row>
-									<SettingsSection.Label for={VALUE_ID}>
-										{ctx.intl.t("rules.form.value")}
-									</SettingsSection.Label>
-									<SettingsSection.Control>
-										<Input
-											id={VALUE_ID}
-											name={VALUE_FIELD}
-											required
-											maxLength={RULE_VALUE_LENGTH}
-											value={candidate?.value ?? ""}
-											placeholder={ctx.intl.t("rules.form.valuePlaceholder")}
-										/>
-									</SettingsSection.Control>
-								</SettingsSection.Row>
-
-								<SettingsSection.Row>
-									<SettingsSection.Label for={ACTION_ID}>
-										{ctx.intl.t("rules.actions.legend")}
-									</SettingsSection.Label>
-									<SettingsSection.Control>
-										<Select id={ACTION_ID} name={ACTION_FIELD}>
-											{RULE_ACTIONS.map((offered) => (
-												<Select.Option
-													key={offered}
-													value={offered}
-													selected={candidate?.action === offered}
-												>
-													{ctx.intl.t(`rules.actions.${offered}`)}
-												</Select.Option>
-											))}
-										</Select>
-									</SettingsSection.Control>
-								</SettingsSection.Row>
-
-								<SettingsSection.Row>
-									<SettingsSection.Label for={FEED_ID}>
-										{ctx.intl.t("rules.form.feed")}
-									</SettingsSection.Label>
-									<SettingsSection.Control>
-										<Select id={FEED_ID} name={FEED_FIELD}>
-											<Select.Option value="" selected={candidate?.feedId == null}>
-												{ctx.intl.t("rules.form.allFeeds")}
-											</Select.Option>
-
-											{feeds.map((feed) => (
-												<Select.Option
-													key={feed.id}
-													value={feed.id}
-													selected={candidate?.feedId === feed.id}
-												>
-													{feed.title}
-												</Select.Option>
-											))}
-										</Select>
-									</SettingsSection.Control>
-								</SettingsSection.Row>
-
-								<div
-									mix={[
-										flex(),
-										flexWrap("wrap"),
-										gap(3),
-										items("center"),
-										p(3, 4),
-										bg("neutral.bg-tint"),
-									]}
+					{changesFilters && (
+						<SettingsSection id="add-filter" save="instant">
+							<SettingsSection.Header>
+								<SettingsSection.Title>{ctx.intl.t("rules.form.legend")}</SettingsSection.Title>
+							</SettingsSection.Header>
+							<SettingsSection.Card>
+								<form
+									method="get"
+									action={routes.rules.index.href()}
+									mix={[vstack({ gap: 0, align: "stretch" }), divide("block", "neutral")]}
 								>
-									{/**
-									 * First in the form, so Enter in the text field previews the candidate.
-									 */}
-									<Button type="submit" size="sm" color="neutral" variant="outline">
-										{ctx.intl.t("rules.preview.submit")}
-									</Button>
+									<SettingsSection.Row>
+										<SettingsSection.Label for={FIELD_ID}>
+											{ctx.intl.t("rules.fields.legend")}
+										</SettingsSection.Label>
+										<SettingsSection.Control>
+											<Select id={FIELD_ID} name={FIELD_FIELD}>
+												{RULE_FIELDS.map((offered) => (
+													<Select.Option
+														key={offered}
+														value={offered}
+														selected={candidate?.field === offered}
+													>
+														{ctx.intl.t(`rules.fields.${offered}`)}
+													</Select.Option>
+												))}
+											</Select>
+										</SettingsSection.Control>
+									</SettingsSection.Row>
 
-									{/**
-									 * The same fields, sent to this page's own `POST` rather than to its `GET`,
-									 * which is what makes previewing and saving one form with two buttons.
-									 */}
-									<Button
-										type="submit"
-										color="brand"
-										size="sm"
-										formMethod="post"
-										formAction={routes.rules.action.href()}
+									<SettingsSection.Row>
+										<SettingsSection.Label for={VALUE_ID}>
+											{ctx.intl.t("rules.form.value")}
+										</SettingsSection.Label>
+										<SettingsSection.Control>
+											<Input
+												id={VALUE_ID}
+												name={VALUE_FIELD}
+												required
+												maxLength={RULE_VALUE_LENGTH}
+												value={candidate?.value ?? ""}
+												placeholder={ctx.intl.t("rules.form.valuePlaceholder")}
+											/>
+										</SettingsSection.Control>
+									</SettingsSection.Row>
+
+									<SettingsSection.Row>
+										<SettingsSection.Label for={ACTION_ID}>
+											{ctx.intl.t("rules.actions.legend")}
+										</SettingsSection.Label>
+										<SettingsSection.Control>
+											<Select id={ACTION_ID} name={ACTION_FIELD}>
+												{RULE_ACTIONS.map((offered) => (
+													<Select.Option
+														key={offered}
+														value={offered}
+														selected={candidate?.action === offered}
+													>
+														{ctx.intl.t(`rules.actions.${offered}`)}
+													</Select.Option>
+												))}
+											</Select>
+										</SettingsSection.Control>
+									</SettingsSection.Row>
+
+									<SettingsSection.Row>
+										<SettingsSection.Label for={FEED_ID}>
+											{ctx.intl.t("rules.form.feed")}
+										</SettingsSection.Label>
+										<SettingsSection.Control>
+											<Select id={FEED_ID} name={FEED_FIELD}>
+												<Select.Option value="" selected={candidate?.feedId == null}>
+													{ctx.intl.t("rules.form.allFeeds")}
+												</Select.Option>
+
+												{feeds.map((feed) => (
+													<Select.Option
+														key={feed.id}
+														value={feed.id}
+														selected={candidate?.feedId === feed.id}
+													>
+														{feed.title}
+													</Select.Option>
+												))}
+											</Select>
+										</SettingsSection.Control>
+									</SettingsSection.Row>
+
+									<div
+										mix={[
+											flex(),
+											flexWrap("wrap"),
+											gap(3),
+											items("center"),
+											p(3, 4),
+											bg("neutral.bg-tint"),
+										]}
 									>
-										{ctx.intl.t("rules.form.submit")}
-									</Button>
-								</div>
-							</form>
-						</SettingsSection.Card>
-					</SettingsSection>
+										{/**
+										 * First in the form, so Enter in the text field previews the candidate.
+										 */}
+										<Button type="submit" size="sm" color="neutral" variant="outline">
+											{ctx.intl.t("rules.preview.submit")}
+										</Button>
+
+										{/**
+										 * The same fields, sent to this page's own `POST` rather than to its `GET`,
+										 * which is what makes previewing and saving one form with two buttons.
+										 */}
+										<Button
+											type="submit"
+											color="brand"
+											size="sm"
+											formMethod="post"
+											formAction={routes.rules.action.href()}
+										>
+											{ctx.intl.t("rules.form.submit")}
+										</Button>
+									</div>
+								</form>
+							</SettingsSection.Card>
+						</SettingsSection>
+					)}
 
 					{/**
 					 * What the candidate would have caught, read-only: a list of posts the reader can
@@ -490,22 +501,25 @@ async function rulesView(
 								</Alert>
 							)}
 
-							{preview.matched > 0 && candidate !== null && (
-								<form
-									method="post"
-									action={routes.rule.apply.href()}
-									mix={[flex(), gap(2), items("center"), grow()]}
-								>
-									<input type="hidden" name={FIELD_FIELD} value={candidate.field} />
-									<input type="hidden" name={VALUE_FIELD} value={candidate.value} />
-									<input type="hidden" name={ACTION_FIELD} value={candidate.action} />
-									<input type="hidden" name={FEED_FIELD} value={candidate.feedId ?? ""} />
+							{preview.matched > 0 &&
+								candidate !== null &&
+								changesFilters &&
+								offers("posts:write") && (
+									<form
+										method="post"
+										action={routes.rule.apply.href()}
+										mix={[flex(), gap(2), items("center"), grow()]}
+									>
+										<input type="hidden" name={FIELD_FIELD} value={candidate.field} />
+										<input type="hidden" name={VALUE_FIELD} value={candidate.value} />
+										<input type="hidden" name={ACTION_FIELD} value={candidate.action} />
+										<input type="hidden" name={FEED_FIELD} value={candidate.feedId ?? ""} />
 
-									<Button type="submit" color="neutral" variant="outline">
-										{ctx.intl.t("rules.preview.apply", { count: preview.matched })}
-									</Button>
-								</form>
-							)}
+										<Button type="submit" color="neutral" variant="outline">
+											{ctx.intl.t("rules.preview.apply", { count: preview.matched })}
+										</Button>
+									</form>
+								)}
 
 							{previewed.length > 0 && (
 								<Timeline
@@ -532,7 +546,9 @@ export default createController(routes.rules, {
 			if (!viewer) throw new Error("requireUser must run before this handler");
 
 			let store = userStore(viewer.id);
-			let candidate = candidateOf(ctx.url.searchParams);
+
+			/** A preview lists posts, so a visitor who may read none is shown the filters alone. */
+			let candidate = offers("posts:read") ? candidateOf(ctx.url.searchParams) : null;
 
 			let [held, feeds, entitlement, preview] = await Promise.all([
 				store.listRules(),

@@ -7,7 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Translate } from "@sdxc/i18n";
+import type { I18n, Translate } from "@sdxc/i18n";
+import type { Handle } from "remix/component";
 
 import {
 	CircleCheckIcon,
@@ -35,6 +36,7 @@ import { Empty } from "@sdxc/ui/app";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
+import type { UserStore } from "~/app/models/user-store";
 import type { FeedStatus } from "~/database/feed-schema";
 
 import { chrome } from "~/app/http/controllers/chrome";
@@ -59,6 +61,7 @@ import requireUser from "~/app/http/middleware/require-user";
 import { features } from "~/app/initializers/flags";
 import { feedStore } from "~/app/models/feed-store";
 import { userStore } from "~/app/models/user-store";
+import { offers } from "~/app/services/support/visited-viewer";
 import { VELOCITIES } from "~/database/schema";
 import AppLayout, {
 	ActionLabel,
@@ -257,7 +260,320 @@ const FAILURE_STATUS_KEYS: Partial<
 	parse_error: "feeds.status.parse_error",
 };
 
-/** GET /reading/:feed — one feed, its health and its posts. */
+/**
+ * What can be done to the whole feed, in the row beside its name. Each control is drawn for
+ * whoever may use it, which is the reader always and a support visitor as far as they allowed.
+ */
+function FeedActions(
+	handle: Handle<{ feed: UserStore.FeedSummary; folders: UserStore.Folder[]; intl: I18n }>,
+) {
+	return () => {
+		let { feed, folders, intl } = handle.props;
+		let feedId = feed.id;
+		let changes = offers("feeds:write");
+		let leavesFeeds = offers("feeds:delete");
+		let changesPosts = offers("posts:write");
+
+		return (
+			<>
+				{/**
+				 * A `POST` rather than a link: checking a feed reaches out to its origin and
+				 * writes what came back, which is not something a prefetcher should do by
+				 * following a URL.
+				 */}
+				{changes && (
+					<form method="post" action={routes.feeds.refresh.href({ feedId })}>
+						<Button
+							type="submit"
+							color="neutral"
+							variant="ghost"
+							size="sm"
+							aria-label={intl.t("feeds.check.submit")}
+							title={intl.t("feeds.check.submit")}
+						>
+							{/** The arrows a page is fetched again with, which is what this asks for. */}
+							<RefreshCwIcon size={ACTION_ICON_SIZE} />
+							<ActionLabel>{intl.t("feeds.check.submit")}</ActionLabel>
+						</Button>
+					</form>
+				)}
+
+				{/**
+				 * A `POST` rather than a link, for the reason the check is one: a prefetcher or a
+				 * mail scanner follows a `GET`, and following this one would take a feed out of a
+				 * reader's queue without them asking for it. It submits on the first click.
+				 */}
+				{changesPosts && (
+					<form method="post" action={routes.feeds.read.href({ feedId })}>
+						<Button
+							type="submit"
+							color="neutral"
+							variant="ghost"
+							size="sm"
+							aria-label={intl.t("timeline.markFeedRead")}
+							title={intl.t("timeline.markFeedRead")}
+						>
+							{/** The mark a row wears once it is read, here worn by the whole feed. */}
+							<CircleCheckIcon size={ACTION_ICON_SIZE} />
+							<ActionLabel>{intl.t("timeline.markFeedRead")}</ActionLabel>
+						</Button>
+					</form>
+				)}
+
+				{/**
+				 * Everything else a feed can be told, behind one trigger. Checking it and marking
+				 * it read are what a reader reaches for while reading; pinning it, filing it, how
+				 * long its posts stay and whether it may interrupt are decided once and then left
+				 */}
+				{(changes || leavesFeeds) && (
+					<>
+						<Button
+							commandfor={moreMenuId(feedId)}
+							command="toggle-popover"
+							color="neutral"
+							variant="ghost"
+							size="sm"
+							aria-label={intl.t("feeds.more.legend")}
+							title={intl.t("feeds.more.legend")}
+						>
+							{/**
+							 * The three dots a surface of further actions is named by everywhere, and
+							 * the whole control: the two beside it say what they do because they do it,
+							 * and a word here would only name the place the rest went.
+							 */}
+							<EllipsisIcon size={ACTION_ICON_SIZE} />
+						</Button>
+
+						<Menu id={moreMenuId(feedId)} aria-label={intl.t("feeds.more.legend")}>
+							{changes && (
+								<>
+									{/**
+									 * Pinning draws this feed above the queue, where a reader looks before they
+									 * start reading. It changes nothing the queue holds: the strip asks its own
+									 * bounded question and the queue below keeps every column and predicate it had.
+									 */}
+									<form method="post" action={routes.feeds.pin.href({ feedId })}>
+										<input
+											type="hidden"
+											name={PIN_FIELD}
+											value={feed.pinnedAt === null ? "true" : "false"}
+										/>
+
+										<Menu.Item type="submit" mix={[gap(2)]}>
+											<PinIcon size={ACTION_ICON_SIZE} />
+											{intl.t(feed.pinnedAt === null ? "feeds.pin.submit" : "feeds.pin.remove")}
+										</Menu.Item>
+									</form>
+
+									{/**
+									 * Whether a check that finds posts here is worth interrupting the reader for. It
+									 * is a judgement about this publisher, so it is stored on the subscription and
+									 * every browser they are reached on shares it; how they are reached is set once,
+									 */}
+									<form method="post" action={routes.feeds.notify.href({ feedId })}>
+										<input
+											type="hidden"
+											name={NOTIFY_FIELD}
+											value={feed.notify ? "false" : "true"}
+										/>
+
+										<Menu.Item type="submit" mix={[gap(2)]}>
+											{feed.notify ? (
+												<BellOffIcon size={ACTION_ICON_SIZE} />
+											) : (
+												<BellIcon size={ACTION_ICON_SIZE} />
+											)}
+
+											{intl.t(feed.notify ? "notifications.feed.off" : "notifications.feed.on")}
+										</Menu.Item>
+									</form>
+
+									{/**
+									 * A post's outbound link is rendered with its campaign metadata and click
+									 * identifiers removed, which leaves the reader's arrival unattributed and is what
+									 * almost every publisher's server is indifferent to.
+									 */}
+									<form method="post" action={routes.feeds.linkParameters.href({ feedId })}>
+										<input
+											type="hidden"
+											name={PARAMETERS_FIELD}
+											value={feed.keepLinkParameters ? "false" : "true"}
+										/>
+
+										<Menu.Item type="submit" mix={[gap(2)]}>
+											<LinkIcon size={ACTION_ICON_SIZE} />
+											{intl.t(
+												feed.keepLinkParameters
+													? "feeds.linkParameters.strip"
+													: "feeds.linkParameters.keep",
+											)}
+										</Menu.Item>
+									</form>
+
+									<Menu.Separator />
+
+									{/**
+									 * How long this feed's posts stay, which is the one control on this page that can
+									 * take away a post the reader has not read.
+									 */}
+									<Menu.Item
+										commandfor={velocityMenuId(feedId)}
+										command="toggle-popover"
+										mix={[justify("between"), gap(4)]}
+									>
+										<span mix={[flex(), items("center"), gap(2)]}>
+											{/** Time running out, which is what every span but one describes. */}
+											<HourglassIcon size={ACTION_ICON_SIZE} />
+											{intl.t("feeds.velocity.legend")}
+										</span>
+
+										<span mix={[text("xs"), fg("neutral.muted")]}>
+											{intl.t(`feeds.velocity.name.${feed.velocity}` as const)}
+										</span>
+									</Menu.Item>
+
+									{/**
+									 * Which group this feed reads in, which is a thing done to the feed the way
+									 * checking it and setting its span are. The row wears the answer, so the
+									 * filing is legible without opening anything.
+									 */}
+									<Menu.Item
+										commandfor={folderMenuId(feedId)}
+										command="toggle-popover"
+										mix={[justify("between"), gap(4)]}
+									>
+										<span mix={[flex(), items("center"), gap(2)]}>
+											{/** A folder, which is what the feed is being put into. */}
+											<FolderIcon size={ACTION_ICON_SIZE} />
+											{intl.t("folders.file.legend")}
+										</span>
+
+										<span mix={[text("xs"), fg("neutral.muted")]}>
+											{feed.folderTitle ?? intl.t("folders.file.none")}
+										</span>
+									</Menu.Item>
+								</>
+							)}
+							{changes && leavesFeeds && <Menu.Separator />}
+
+							{leavesFeeds && (
+								<Menu.Item
+									danger
+									commandfor={unfollowPromptId(feedId)}
+									command="show-modal"
+									mix={[gap(2)]}
+								>
+									{/** The tie between this reader and the feed, drawn as the broken link it becomes. */}
+									<UnlinkIcon size={ACTION_ICON_SIZE} />
+									{intl.t("feeds.unfollow.submit")}
+								</Menu.Item>
+							)}
+						</Menu>
+					</>
+				)}
+
+				{changes && (
+					<Menu id={velocityMenuId(feedId)} aria-label={intl.t("feeds.velocity.legend")}>
+						{/**
+						 * One form around every row, so each row is a submit carrying its own value. The
+						 * name leads and the span follows it quietly: a reader picking between these is
+						 * matching a kind of feed to a length of time, and the two read as one line rather
+						 */}
+						<form method="post" action={routes.feeds.velocity.href({ feedId })}>
+							<Text mix={[p(2), pb(1), text("xs"), fg("neutral.muted")]}>
+								{intl.t("feeds.velocity.description")}
+							</Text>
+
+							{VELOCITIES.map((velocity) => (
+								<Menu.Item
+									key={velocity}
+									type="submit"
+									name={VELOCITY_FIELD}
+									value={velocity}
+									aria-selected={velocity === feed.velocity ? "true" : undefined}
+									mix={[justify("between"), gap(4)]}
+								>
+									<span>{intl.t(`feeds.velocity.name.${velocity}` as const)}</span>
+									<span mix={[text("xs"), fg("neutral.muted")]}>
+										{intl.t(`feeds.velocity.window.${velocity}` as const)}
+									</span>
+								</Menu.Item>
+							))}
+						</form>
+					</Menu>
+				)}
+
+				{/**
+				 * Every folder the reader has is a submit of its own, the one it is in is marked,
+				 * and the field at the foot files it under a name they type — which is where most
+				 * folders come from.
+				 */}
+				{changes && (
+					<Menu id={folderMenuId(feedId)} aria-label={intl.t("folders.file.legend")}>
+						<form method="post" action={routes.folders.file.href({ feedId })}>
+							<Text mix={[p(2), pb(1), text("xs"), fg("neutral.muted")]}>
+								{intl.t("folders.file.description")}
+							</Text>
+
+							{folders.map((folder) => (
+								<Menu.Item
+									key={folder.id}
+									type="submit"
+									name={FOLDER_FIELD}
+									value={folder.id}
+									aria-selected={folder.id === feed.folderId ? "true" : undefined}
+									mix={[justify("between"), gap(4)]}
+								>
+									<span>{folder.title}</span>
+								</Menu.Item>
+							))}
+
+							{/**
+							 * Takes the feed out of the folder it is in, which is the empty value the
+							 * filing route reads as no folder at all. It is offered only to a feed
+							 * that is in one, since taking an unfiled feed out of nothing does nothing.
+							 */}
+							{feed.folderId !== null && (
+								<Menu.Item type="submit" name={FOLDER_FIELD} value="">
+									{intl.t("folders.file.remove")}
+								</Menu.Item>
+							)}
+
+							<div mix={[flex(), items("center"), gap(2), p(2)]}>
+								<label htmlFor={folderFieldId(feedId)} mix={[visuallyHidden()]}>
+									{intl.t("folders.name.label")}
+								</label>
+
+								<input
+									id={folderFieldId(feedId)}
+									type="text"
+									name={TITLE_FIELD}
+									placeholder={intl.t("folders.name.placeholder")}
+									mix={[
+										minIs(0),
+										bs(BAND_FIELD_HEIGHT),
+										boxSizing("border-box"),
+										p(0, 3),
+										rounded("lg"),
+										border({ color: "neutral.border", width: 1 }),
+										bg("neutral.bg"),
+										fg("neutral.emphasis"),
+										raw({ font: "inherit", fontSize: "0.875rem" }),
+									]}
+								/>
+
+								<Button type="submit" size="sm">
+									{intl.t("folders.file.submit")}
+								</Button>
+							</div>
+						</form>
+					</Menu>
+				)}
+			</>
+		);
+	};
+}
+
 /**
  * How many posts one page of a feed holds, which is the number the queue shows too: the
  * two surfaces are the same list of the same rows, and a page is sized to arrive under a
@@ -265,6 +581,7 @@ const FAILURE_STATUS_KEYS: Partial<
  */
 const PAGE_SIZE = 25;
 
+/** GET /reading/:feed — one feed, its health and its posts. */
 export default createAction(routes.feed, {
 	middleware: [requireUser],
 	async handler(ctx) {
@@ -458,10 +775,10 @@ export default createAction(routes.feed, {
 
 		/**
 		 * The reader's own copy of that rate, written down where the number was asked for
-		 * anyway. It is what the rail's quiet group is derived from, so nothing walks the
+		 * anyway, and only by the reader looking themselves. It is what the rail's quiet group is derived from, so nothing walks the
 		 * subscriptions to keep it and nobody is asked to restate a measurement.
 		 */
-		await store.recordPublishingRate(feedId, postsPerDay);
+		if (!viewer.visit) await store.recordPublishingRate(feedId, postsPerDay);
 
 		/**
 		 * How much a feed has to publish before the question is worth a reader's attention is
@@ -497,282 +814,7 @@ export default createAction(routes.feed, {
 				 * On the feed's own line, so acting on the whole feed costs a click rather than a
 				 * scroll past every post it ever published.
 				 */
-				actions={
-					<>
-						{/**
-						 * A `POST` rather than a link: checking a feed reaches out to its origin and
-						 * writes what came back, which is not something a prefetcher should do by
-						 * following a URL.
-						 */}
-						<form method="post" action={routes.feeds.refresh.href({ feedId })}>
-							<Button
-								type="submit"
-								color="neutral"
-								variant="ghost"
-								size="sm"
-								aria-label={ctx.intl.t("feeds.check.submit")}
-								title={ctx.intl.t("feeds.check.submit")}
-							>
-								{/** The arrows a page is fetched again with, which is what this asks for. */}
-								<RefreshCwIcon size={ACTION_ICON_SIZE} />
-								<ActionLabel>{ctx.intl.t("feeds.check.submit")}</ActionLabel>
-							</Button>
-						</form>
-
-						{/**
-						 * A `POST` rather than a link, for the reason the check is one: a prefetcher or a
-						 * mail scanner follows a `GET`, and following this one would take a feed out of a
-						 * reader's queue without them asking for it. It submits on the first click.
-						 */}
-						<form method="post" action={routes.feeds.read.href({ feedId })}>
-							<Button
-								type="submit"
-								color="neutral"
-								variant="ghost"
-								size="sm"
-								aria-label={ctx.intl.t("timeline.markFeedRead")}
-								title={ctx.intl.t("timeline.markFeedRead")}
-							>
-								{/** The mark a row wears once it is read, here worn by the whole feed. */}
-								<CircleCheckIcon size={ACTION_ICON_SIZE} />
-								<ActionLabel>{ctx.intl.t("timeline.markFeedRead")}</ActionLabel>
-							</Button>
-						</form>
-
-						{/**
-						 * Everything else a feed can be told, behind one trigger. Checking it and marking
-						 * it read are what a reader reaches for while reading; pinning it, filing it, how
-						 * long its posts stay and whether it may interrupt are decided once and then left
-						 */}
-						<Button
-							commandfor={moreMenuId(feedId)}
-							command="toggle-popover"
-							color="neutral"
-							variant="ghost"
-							size="sm"
-							aria-label={ctx.intl.t("feeds.more.legend")}
-							title={ctx.intl.t("feeds.more.legend")}
-						>
-							{/**
-							 * The three dots a surface of further actions is named by everywhere, and
-							 * the whole control: the two beside it say what they do because they do it,
-							 * and a word here would only name the place the rest went.
-							 */}
-							<EllipsisIcon size={ACTION_ICON_SIZE} />
-						</Button>
-
-						<Menu id={moreMenuId(feedId)} aria-label={ctx.intl.t("feeds.more.legend")}>
-							{/**
-							 * Pinning draws this feed above the queue, where a reader looks before they
-							 * start reading. It changes nothing the queue holds: the strip asks its own
-							 * bounded question and the queue below keeps every column and predicate it had.
-							 */}
-							<form method="post" action={routes.feeds.pin.href({ feedId })}>
-								<input
-									type="hidden"
-									name={PIN_FIELD}
-									value={feed.pinnedAt === null ? "true" : "false"}
-								/>
-
-								<Menu.Item type="submit" mix={[gap(2)]}>
-									<PinIcon size={ACTION_ICON_SIZE} />
-									{ctx.intl.t(feed.pinnedAt === null ? "feeds.pin.submit" : "feeds.pin.remove")}
-								</Menu.Item>
-							</form>
-
-							{/**
-							 * Whether a check that finds posts here is worth interrupting the reader for. It
-							 * is a judgement about this publisher, so it is stored on the subscription and
-							 * every browser they are reached on shares it; how they are reached is set once,
-							 */}
-							<form method="post" action={routes.feeds.notify.href({ feedId })}>
-								<input type="hidden" name={NOTIFY_FIELD} value={feed.notify ? "false" : "true"} />
-
-								<Menu.Item type="submit" mix={[gap(2)]}>
-									{feed.notify ? (
-										<BellOffIcon size={ACTION_ICON_SIZE} />
-									) : (
-										<BellIcon size={ACTION_ICON_SIZE} />
-									)}
-
-									{ctx.intl.t(feed.notify ? "notifications.feed.off" : "notifications.feed.on")}
-								</Menu.Item>
-							</form>
-
-							{/**
-							 * A post's outbound link is rendered with its campaign metadata and click
-							 * identifiers removed, which leaves the reader's arrival unattributed and is what
-							 * almost every publisher's server is indifferent to.
-							 */}
-							<form method="post" action={routes.feeds.linkParameters.href({ feedId })}>
-								<input
-									type="hidden"
-									name={PARAMETERS_FIELD}
-									value={feed.keepLinkParameters ? "false" : "true"}
-								/>
-
-								<Menu.Item type="submit" mix={[gap(2)]}>
-									<LinkIcon size={ACTION_ICON_SIZE} />
-									{ctx.intl.t(
-										feed.keepLinkParameters
-											? "feeds.linkParameters.strip"
-											: "feeds.linkParameters.keep",
-									)}
-								</Menu.Item>
-							</form>
-
-							<Menu.Separator />
-
-							{/**
-							 * How long this feed's posts stay, which is the one control on this page that can
-							 * take away a post the reader has not read.
-							 */}
-							<Menu.Item
-								commandfor={velocityMenuId(feedId)}
-								command="toggle-popover"
-								mix={[justify("between"), gap(4)]}
-							>
-								<span mix={[flex(), items("center"), gap(2)]}>
-									{/** Time running out, which is what every span but one describes. */}
-									<HourglassIcon size={ACTION_ICON_SIZE} />
-									{ctx.intl.t("feeds.velocity.legend")}
-								</span>
-
-								<span mix={[text("xs"), fg("neutral.muted")]}>
-									{ctx.intl.t(`feeds.velocity.name.${feed.velocity}` as const)}
-								</span>
-							</Menu.Item>
-
-							{/**
-							 * Which group this feed reads in, which is a thing done to the feed the way
-							 * checking it and setting its span are. The row wears the answer, so the
-							 * filing is legible without opening anything.
-							 */}
-							<Menu.Item
-								commandfor={folderMenuId(feedId)}
-								command="toggle-popover"
-								mix={[justify("between"), gap(4)]}
-							>
-								<span mix={[flex(), items("center"), gap(2)]}>
-									{/** A folder, which is what the feed is being put into. */}
-									<FolderIcon size={ACTION_ICON_SIZE} />
-									{ctx.intl.t("folders.file.legend")}
-								</span>
-
-								<span mix={[text("xs"), fg("neutral.muted")]}>
-									{feed.folderTitle ?? ctx.intl.t("folders.file.none")}
-								</span>
-							</Menu.Item>
-
-							<Menu.Separator />
-
-							<Menu.Item
-								danger
-								commandfor={unfollowPromptId(feedId)}
-								command="show-modal"
-								mix={[gap(2)]}
-							>
-								{/** The tie between this reader and the feed, drawn as the broken link it becomes. */}
-								<UnlinkIcon size={ACTION_ICON_SIZE} />
-								{ctx.intl.t("feeds.unfollow.submit")}
-							</Menu.Item>
-						</Menu>
-
-						<Menu id={velocityMenuId(feedId)} aria-label={ctx.intl.t("feeds.velocity.legend")}>
-							{/**
-							 * One form around every row, so each row is a submit carrying its own value. The
-							 * name leads and the span follows it quietly: a reader picking between these is
-							 * matching a kind of feed to a length of time, and the two read as one line rather
-							 */}
-							<form method="post" action={routes.feeds.velocity.href({ feedId })}>
-								<Text mix={[p(2), pb(1), text("xs"), fg("neutral.muted")]}>
-									{ctx.intl.t("feeds.velocity.description")}
-								</Text>
-
-								{VELOCITIES.map((velocity) => (
-									<Menu.Item
-										key={velocity}
-										type="submit"
-										name={VELOCITY_FIELD}
-										value={velocity}
-										aria-selected={velocity === feed.velocity ? "true" : undefined}
-										mix={[justify("between"), gap(4)]}
-									>
-										<span>{ctx.intl.t(`feeds.velocity.name.${velocity}` as const)}</span>
-										<span mix={[text("xs"), fg("neutral.muted")]}>
-											{ctx.intl.t(`feeds.velocity.window.${velocity}` as const)}
-										</span>
-									</Menu.Item>
-								))}
-							</form>
-						</Menu>
-
-						{/**
-						 * Every folder the reader has is a submit of its own, the one it is in is marked,
-						 * and the field at the foot files it under a name they type — which is where most
-						 * folders come from.
-						 */}
-						<Menu id={folderMenuId(feedId)} aria-label={ctx.intl.t("folders.file.legend")}>
-							<form method="post" action={routes.folders.file.href({ feedId })}>
-								<Text mix={[p(2), pb(1), text("xs"), fg("neutral.muted")]}>
-									{ctx.intl.t("folders.file.description")}
-								</Text>
-
-								{folders.map((folder) => (
-									<Menu.Item
-										key={folder.id}
-										type="submit"
-										name={FOLDER_FIELD}
-										value={folder.id}
-										aria-selected={folder.id === feed.folderId ? "true" : undefined}
-										mix={[justify("between"), gap(4)]}
-									>
-										<span>{folder.title}</span>
-									</Menu.Item>
-								))}
-
-								{/**
-								 * Takes the feed out of the folder it is in, which is the empty value the
-								 * filing route reads as no folder at all. It is offered only to a feed
-								 * that is in one, since taking an unfiled feed out of nothing does nothing.
-								 */}
-								{feed.folderId !== null && (
-									<Menu.Item type="submit" name={FOLDER_FIELD} value="">
-										{ctx.intl.t("folders.file.remove")}
-									</Menu.Item>
-								)}
-
-								<div mix={[flex(), items("center"), gap(2), p(2)]}>
-									<label htmlFor={folderFieldId(feedId)} mix={[visuallyHidden()]}>
-										{ctx.intl.t("folders.name.label")}
-									</label>
-
-									<input
-										id={folderFieldId(feedId)}
-										type="text"
-										name={TITLE_FIELD}
-										placeholder={ctx.intl.t("folders.name.placeholder")}
-										mix={[
-											minIs(0),
-											bs(BAND_FIELD_HEIGHT),
-											boxSizing("border-box"),
-											p(0, 3),
-											rounded("lg"),
-											border({ color: "neutral.border", width: 1 }),
-											bg("neutral.bg"),
-											fg("neutral.emphasis"),
-											raw({ font: "inherit", fontSize: "0.875rem" }),
-										]}
-									/>
-
-									<Button type="submit" size="sm">
-										{ctx.intl.t("folders.file.submit")}
-									</Button>
-								</div>
-							</form>
-						</Menu>
-					</>
-				}
+				actions={<FeedActions feed={feed} folders={folders} intl={ctx.intl} />}
 				/** The feed's name is the link to the site behind it, for a feed that names one. */
 				headingLink={
 					feed.siteUrl
@@ -788,30 +830,32 @@ export default createAction(routes.feed, {
 					 * itself: the prompt is a native `dialog` the trigger opens through Invoker
 					 * Commands, so the sentence costs nothing until it is the thing being decided.
 					 */}
-					<HeadingScope level={2}>
-						<Confirm id={unfollowPromptId(feedId)}>
-							<Confirm.Form
-								action={routes.feeds.unfollow.href({ feedId })}
-								/**
-								 * Letting go of a feed is left to the browser to navigate, so the list it
-								 * answers with arrives as a new document and this prompt goes with the old one.
-								 */
-								data-rmx-document=""
-							>
-								<input type="hidden" name="_method" value="DELETE" />
-								<Confirm.Header>
-									<Confirm.Title>{ctx.intl.t("feeds.unfollow.title")}</Confirm.Title>
-									<Confirm.Description>
-										{ctx.intl.t("feeds.unfollow.confirm", { title: feed.title })}
-									</Confirm.Description>
-								</Confirm.Header>
-								<Confirm.Footer>
-									<Confirm.Cancel>{ctx.intl.t("feeds.unfollow.cancel")}</Confirm.Cancel>
-									<Confirm.Action>{ctx.intl.t("feeds.unfollow.submit")}</Confirm.Action>
-								</Confirm.Footer>
-							</Confirm.Form>
-						</Confirm>
-					</HeadingScope>
+					{offers("feeds:delete") && (
+						<HeadingScope level={2}>
+							<Confirm id={unfollowPromptId(feedId)}>
+								<Confirm.Form
+									action={routes.feeds.unfollow.href({ feedId })}
+									/**
+									 * Letting go of a feed is left to the browser to navigate, so the list it
+									 * answers with arrives as a new document and this prompt goes with the old one.
+									 */
+									data-rmx-document=""
+								>
+									<input type="hidden" name="_method" value="DELETE" />
+									<Confirm.Header>
+										<Confirm.Title>{ctx.intl.t("feeds.unfollow.title")}</Confirm.Title>
+										<Confirm.Description>
+											{ctx.intl.t("feeds.unfollow.confirm", { title: feed.title })}
+										</Confirm.Description>
+									</Confirm.Header>
+									<Confirm.Footer>
+										<Confirm.Cancel>{ctx.intl.t("feeds.unfollow.cancel")}</Confirm.Cancel>
+										<Confirm.Action>{ctx.intl.t("feeds.unfollow.submit")}</Confirm.Action>
+									</Confirm.Footer>
+								</Confirm.Form>
+							</Confirm>
+						</HeadingScope>
+					)}
 
 					{/**
 					 * Under the name it describes and above the posts it explains: what the feed says it

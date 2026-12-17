@@ -19,6 +19,7 @@ import type { CatalogModels } from "~/app/models/catalog";
 import { catalogModels } from "~/app/models/catalog";
 import feedsSql from "~/database/catalog-migrations/0001-feeds.sql?raw";
 import billingSql from "~/database/catalog-migrations/0002-billing.sql?raw";
+import supportVisitsSql from "~/database/catalog-migrations/0003-support-visits.sql?raw";
 
 /** The epoch milliseconds every write is stamped with, threaded rather than mocked. */
 const NOW = 1_800_000_000_000;
@@ -41,6 +42,7 @@ async function apply(schema: string): Promise<void> {
 beforeAll(async () => {
 	await apply(feedsSql);
 	await apply(billingSql);
+	await apply(supportVisitsSql);
 	models = catalogModels.bind({
 		db: new Database(createD1DatabaseAdapter(env.PLATFORM_DB), { now: () => NOW }),
 	});
@@ -147,5 +149,49 @@ describe("billing deliveries", () => {
 
 		let row = await models.billingDeliveries.find(id);
 		expect(row?.processed === true || Number(row?.processed) === 1).toBe(true);
+	});
+});
+
+describe("support visits", () => {
+	/** A visit of one reader, ending `endsIn` milliseconds from now. */
+	function visit(endsIn: number) {
+		return {
+			id: `visit-${generateUUID()}`,
+			subject_id: "person-1",
+			actor_id: "staff-1",
+			actor_name: "Grace",
+			permissions: "posts:read",
+			ends_at: Date.now() + endsIn,
+		};
+	}
+
+	test("are found while they last, and starting one again replaces it", async () => {
+		let started = visit(60_000);
+		await models.supportVisits.open(started);
+		await models.supportVisits.open({ ...started, permissions: "posts:write" });
+
+		expect(await models.supportVisits.findOpen(started.id)).toMatchObject({
+			subject_id: "person-1",
+			permissions: "posts:write",
+		});
+	});
+
+	test("are gone once ended or past their time", async () => {
+		let ended = visit(60_000);
+		let late = visit(-1);
+		await models.supportVisits.open(ended);
+		await models.supportVisits.open(late);
+		await models.supportVisits.end(ended.id);
+
+		expect(await models.supportVisits.findOpen(ended.id)).toBeNull();
+		expect(await models.supportVisits.findOpen(late.id)).toBeNull();
+	});
+
+	test("already over are deleted when another one starts", async () => {
+		let late = visit(-1);
+		await models.supportVisits.open(late);
+		await models.supportVisits.open(visit(60_000));
+
+		expect(await models.supportVisits.find(late.id)).toBeNull();
 	});
 });

@@ -27,11 +27,12 @@ import {
 } from "@sdxc/ui/landing";
 import { createAction } from "remix/router";
 
-import { isAuthenticated } from "~/app/http/middleware/auth";
+import { getViewer } from "~/app/http/middleware/auth";
 import { SEO, productSchema, publisherSchema } from "~/app/initializers/seo";
 import { devLoginEnabled } from "~/app/services/dev-login";
 import { TIER_LIMITS } from "~/app/services/entitlement";
 import { HISTORY_ENTRY_LIMIT } from "~/app/services/history";
+import { visitLanding } from "~/app/services/support/reach";
 import { COMPARISON_SLUGS, FEATURE_KEYS, USE_CASE_SLUGS } from "~/config/marketing";
 import { POLL_FLOOR_MS } from "~/database/feed-schema";
 import { Checks, FaqColumn, MoreLink } from "~/resources/components/marketing/bands";
@@ -75,8 +76,11 @@ const PRIVACY_FACTS = [
  * reader, since the landing has nothing to tell somebody who already reads here.
  */
 export default createAction(routes.home, (ctx) => {
-	if (isAuthenticated()) {
-		return redirect(routes.reading.index.href(), { status: redirect.Status.SeeOther });
+	let viewer = getViewer();
+	if (viewer) {
+		/** A visitor is sent to the first page the reader they are helping allowed. */
+		let landing = viewer.visit ? visitLanding(viewer.visit.permissions) : null;
+		return redirect(landing ?? routes.reading.index.href(), { status: redirect.Status.SeeOther });
 	}
 
 	let t = landingTranslate(ctx.intl, ctx.locale);

@@ -59,7 +59,7 @@ and type check in one pass) and `bun run test`.
 | KV             | `KV`               | Sessions, the OIDC cache, each feed's head, extracted articles |
 | Durable Object | `USER`             | One object per reader: settings, subscriptions and posts       |
 | Durable Object | `FEED`             | One object per canonical feed: the fetching and its items      |
-| D1             | `PLATFORM_DB`      | The feed catalog, and what the payment platform last said      |
+| D1             | `PLATFORM_DB`      | The feed catalog, the billing projection and support visits    |
 | Rate limiter   | `MCP_RATE_LIMITER` | The burst budget in front of the agent endpoint                |
 | Queue          | `QUEUE`            | Background jobs: a newly followed feed's history walk          |
 
@@ -123,6 +123,9 @@ to exist before the first deploy.
   search it, list and read feeds, and — when you allow it — mark, keep, follow and unfollow.
   You sign in from the assistant and choose what it may do, or give it a token you mint in
   Settings; on the paid plan
+- Support visits: a person who asked for help lets support open Reader as them, for as long and
+  as far as they chose. A strip on every page says who is acting as whom, settings, tokens,
+  plans and exports stay closed, and looking around marks nothing read
 - Interface in English and Spanish, resolved per request
 - Public pages publish a canonical URL, Open Graph and Twitter cards (site and creator
   `@sergiodxa`), schema.org JSON-LD and microformats naming the publisher and each help
@@ -132,7 +135,8 @@ to exist before the first deploy.
 
 - **auth.sergiodxa.com** - OpenID Connect provider for sign-in and sign-out, and the OAuth server
   AI tools sign a person in with. Its access tokens are accepted at `/mcp`, whose address and
-  permissions are registered there
+  permissions are registered there. It also starts support visits at `/auth/support` and says when
+  one ends at `/webhooks/auth/logout`
 - **Polar** - the payment platform the plans are sold and billed through
 
 ## Routes
@@ -150,6 +154,7 @@ to exist before the first deploy.
 | `/docs/feedback`                            | `POST` records a page's "Was this helpful?" vote           |
 | `/support`                                  | The support form, mailed to the support inbox              |
 | `/auth`                                     | `GET` completes the OIDC callback, `POST` starts the flow  |
+| `/auth/support`                             | Where auth.sergiodxa.com sends support to start a visit    |
 | `/logout`                                   | `GET` confirms, `POST` ends the session                    |
 | `/.well-known/oauth-protected-resource/mcp` | Where an AI tool learns how a person signs in to `/mcp`    |
 
@@ -185,6 +190,7 @@ to exist before the first deploy.
 | `/billing/checkout/:plan`   | `POST` opens the hosted page that sells a plan |
 | `/billing/portal`           | `POST` opens the hosted page that manages one  |
 | `/webhooks/billing`         | `POST` where the payment platform delivers     |
+| `/webhooks/auth/logout`     | `POST` where a support visit's end is told     |
 
 ## Scripts
 

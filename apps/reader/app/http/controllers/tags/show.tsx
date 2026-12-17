@@ -41,6 +41,7 @@ import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { features } from "~/app/initializers/flags";
 import { userStore } from "~/app/models/user-store";
+import { offers } from "~/app/services/support/visited-viewer";
 import AppLayout, {
 	ActionLabel,
 	BAND_FIELD_HEIGHT,
@@ -261,75 +262,77 @@ export default createAction(routes.tag, {
 				heading={tag.name}
 				/** On the label's own line, so acting on it costs a click rather than a scroll. */
 				actions={
-					<>
-						<Button
-							commandfor={renameMenuId(tagId)}
-							command="toggle-popover"
-							color="neutral"
-							variant="ghost"
-							size="sm"
-							aria-label={ctx.intl.t("tags.rename.submit")}
-							title={ctx.intl.t("tags.rename.submit")}
-						>
-							{/** A pencil, which is the mark for changing the words on something. */}
-							<PencilIcon size={ACTION_ICON_SIZE} />
-							<ActionLabel>{ctx.intl.t("tags.rename.submit")}</ActionLabel>
-						</Button>
-
-						<Menu id={renameMenuId(tagId)} aria-label={ctx.intl.t("tags.rename.legend")}>
-							{/**
-							 * A field and its submit, which is the one control on this page that needs
-							 * two: a name is typed rather than chosen. Without script the popover is the
-							 * browser's own and the form is a plain submit, so it works either way.
-							 */}
-							<form
-								method="post"
-								action={routes.tags.rename.href({ tagId })}
-								mix={[attrs({ "data-rmx-document": "" }), flex(), items("center"), gap(2), p(2)]}
+					offers("posts:write") && (
+						<>
+							<Button
+								commandfor={renameMenuId(tagId)}
+								command="toggle-popover"
+								color="neutral"
+								variant="ghost"
+								size="sm"
+								aria-label={ctx.intl.t("tags.rename.submit")}
+								title={ctx.intl.t("tags.rename.submit")}
 							>
-								<label htmlFor={`rename-name-${tagId}`} mix={[visuallyHidden()]}>
-									{ctx.intl.t("tags.name.label")}
-								</label>
+								{/** A pencil, which is the mark for changing the words on something. */}
+								<PencilIcon size={ACTION_ICON_SIZE} />
+								<ActionLabel>{ctx.intl.t("tags.rename.submit")}</ActionLabel>
+							</Button>
 
-								<input
-									id={`rename-name-${tagId}`}
-									type="text"
-									name={NAME_FIELD}
-									required
-									defaultValue={tag.name}
-									placeholder={ctx.intl.t("tags.name.placeholder")}
-									mix={[
-										minIs(0),
-										bs(BAND_FIELD_HEIGHT),
-										boxSizing("border-box"),
-										p(0, 3),
-										rounded("lg"),
-										border({ color: "neutral.border", width: 1 }),
-										bg("neutral.bg"),
-										fg("neutral.emphasis"),
-										raw({ font: "inherit", fontSize: "0.875rem" }),
-									]}
-								/>
+							<Menu id={renameMenuId(tagId)} aria-label={ctx.intl.t("tags.rename.legend")}>
+								{/**
+								 * A field and its submit, which is the one control on this page that needs
+								 * two: a name is typed rather than chosen. Without script the popover is the
+								 * browser's own and the form is a plain submit, so it works either way.
+								 */}
+								<form
+									method="post"
+									action={routes.tags.rename.href({ tagId })}
+									mix={[attrs({ "data-rmx-document": "" }), flex(), items("center"), gap(2), p(2)]}
+								>
+									<label htmlFor={`rename-name-${tagId}`} mix={[visuallyHidden()]}>
+										{ctx.intl.t("tags.name.label")}
+									</label>
 
-								<Button type="submit" size="sm">
-									{ctx.intl.t("tags.rename.submit")}
-								</Button>
-							</form>
-						</Menu>
+									<input
+										id={`rename-name-${tagId}`}
+										type="text"
+										name={NAME_FIELD}
+										required
+										defaultValue={tag.name}
+										placeholder={ctx.intl.t("tags.name.placeholder")}
+										mix={[
+											minIs(0),
+											bs(BAND_FIELD_HEIGHT),
+											boxSizing("border-box"),
+											p(0, 3),
+											rounded("lg"),
+											border({ color: "neutral.border", width: 1 }),
+											bg("neutral.bg"),
+											fg("neutral.emphasis"),
+											raw({ font: "inherit", fontSize: "0.875rem" }),
+										]}
+									/>
 
-						<Button
-							commandfor={deletePromptId(tagId)}
-							command="show-modal"
-							color="danger"
-							variant="ghost"
-							size="sm"
-							aria-label={ctx.intl.t("tags.delete.submit")}
-							title={ctx.intl.t("tags.delete.submit")}
-						>
-							<TrashIcon size={ACTION_ICON_SIZE} />
-							<ActionLabel>{ctx.intl.t("tags.delete.submit")}</ActionLabel>
-						</Button>
-					</>
+									<Button type="submit" size="sm">
+										{ctx.intl.t("tags.rename.submit")}
+									</Button>
+								</form>
+							</Menu>
+
+							<Button
+								commandfor={deletePromptId(tagId)}
+								command="show-modal"
+								color="danger"
+								variant="ghost"
+								size="sm"
+								aria-label={ctx.intl.t("tags.delete.submit")}
+								title={ctx.intl.t("tags.delete.submit")}
+							>
+								<TrashIcon size={ACTION_ICON_SIZE} />
+								<ActionLabel>{ctx.intl.t("tags.delete.submit")}</ActionLabel>
+							</Button>
+						</>
+					)
 				}
 				locale={ctx.locale}
 				{...await chrome(ctx)}
@@ -340,23 +343,25 @@ export default createAction(routes.tag, {
 					 * it and stay kept. How many that is is the only consequence there is, so it is
 					 * the whole of what the prompt says.
 					 */}
-					<HeadingScope level={2}>
-						<Confirm id={deletePromptId(tagId)}>
-							<Confirm.Form action={routes.tags.delete.href({ tagId })} data-rmx-document="">
-								<input type="hidden" name="_method" value="DELETE" />
-								<Confirm.Header>
-									<Confirm.Title>{ctx.intl.t("tags.delete.title")}</Confirm.Title>
-									<Confirm.Description>
-										{ctx.intl.t("tags.delete.confirm", { name: tag.name, count: entries.length })}
-									</Confirm.Description>
-								</Confirm.Header>
-								<Confirm.Footer>
-									<Confirm.Cancel>{ctx.intl.t("tags.delete.cancel")}</Confirm.Cancel>
-									<Confirm.Action>{ctx.intl.t("tags.delete.submit")}</Confirm.Action>
-								</Confirm.Footer>
-							</Confirm.Form>
-						</Confirm>
-					</HeadingScope>
+					{offers("posts:write") && (
+						<HeadingScope level={2}>
+							<Confirm id={deletePromptId(tagId)}>
+								<Confirm.Form action={routes.tags.delete.href({ tagId })} data-rmx-document="">
+									<input type="hidden" name="_method" value="DELETE" />
+									<Confirm.Header>
+										<Confirm.Title>{ctx.intl.t("tags.delete.title")}</Confirm.Title>
+										<Confirm.Description>
+											{ctx.intl.t("tags.delete.confirm", { name: tag.name, count: entries.length })}
+										</Confirm.Description>
+									</Confirm.Header>
+									<Confirm.Footer>
+										<Confirm.Cancel>{ctx.intl.t("tags.delete.cancel")}</Confirm.Cancel>
+										<Confirm.Action>{ctx.intl.t("tags.delete.submit")}</Confirm.Action>
+									</Confirm.Footer>
+								</Confirm.Form>
+							</Confirm>
+						</HeadingScope>
+					)}
 
 					{note && (
 						<Alert color={note.color} mix={pageNote()}>

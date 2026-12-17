@@ -17,7 +17,9 @@ import { Button, Heading } from "@sdxc/ui";
 import { createController } from "remix/router";
 import { Session } from "remix/session";
 
+import { getViewer } from "~/app/http/middleware/auth";
 import { relyingParty } from "~/app/initializers/relying-party";
+import { endSupportVisit } from "~/app/models/registry";
 import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
 
@@ -60,9 +62,13 @@ export default createController(routes.logout, {
 		/**
 		 * POST /logout — drops the local session and signs out of the identity provider, whose
 		 * `end_session_endpoint` the discovery document names. The local session is destroyed
-		 * either way, so an unreachable provider still ends the session here.
+		 * either way, so an unreachable provider still ends the session here. A support visit ends
+		 * with it.
 		 */
 		async action(ctx) {
+			let visit = getViewer()?.visit;
+			if (visit) await endSupportVisit(visit.id);
+
 			let ended = await wrap(() =>
 				relyingParty(ctx.url).endSession(contextOf(ctx), {
 					returnTo: routes.home.href(),

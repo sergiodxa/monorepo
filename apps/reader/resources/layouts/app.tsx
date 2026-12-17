@@ -150,6 +150,16 @@ export namespace AppLayout {
 		avatar: string;
 	}
 
+	/** Which parts of the chrome are drawn. */
+	export interface Offered {
+		/** The queue, the saved posts and the search. */
+		posts: boolean;
+		/** The sidebar's feeds and the palette that jumps to one. */
+		feeds: boolean;
+		/** The settings and the way out, which are the reader's own. */
+		account: boolean;
+	}
+
 	export interface Props {
 		/** What the document links, which a page passes on from `ctx.assets`. */
 		assets: DocumentAssets;
@@ -190,6 +200,11 @@ export namespace AppLayout {
 		 */
 		shortcuts: Shortcuts.Copy;
 		viewer: Viewer;
+		/**
+		 * The parts of the chrome whoever is here may use: all of them for the reader, and what a
+		 * support visit opens for a visitor.
+		 */
+		offered: Offered;
 		/** Draws the sidebar as a rail of icons, as the reader last left it. */
 		collapsed: boolean;
 		/**
@@ -599,6 +614,7 @@ export default function AppLayout(handle: Handle<AppLayout.Props>) {
 			headingLink,
 			locale,
 			nav,
+			offered,
 			parent,
 			primaryAction,
 			searchQuery,
@@ -650,13 +666,15 @@ export default function AppLayout(handle: Handle<AppLayout.Props>) {
 						</AppShell.SidebarHeader>
 						<AppShell.Nav aria-label={nav.label}>
 							<AppShell.Group>
-								<AppShell.Item
-									href={routes.reading.index.href()}
-									label={nav.reading}
-									icon={<InboxIcon size={ICON_SIZE} />}
-									current={isCurrent(routes.reading.index.href())}
-								/>
-								{nav.saved && (
+								{offered.posts && (
+									<AppShell.Item
+										href={routes.reading.index.href()}
+										label={nav.reading}
+										icon={<InboxIcon size={ICON_SIZE} />}
+										current={isCurrent(routes.reading.index.href())}
+									/>
+								)}
+								{nav.saved && offered.posts && (
 									<AppShell.Item
 										href={routes.saved.href()}
 										label={nav.saved}
@@ -671,7 +689,7 @@ export default function AppLayout(handle: Handle<AppLayout.Props>) {
 							 * alone, since a post opened on the page moves a count here.
 							 */}
 							<div mix={[raw({ display: "contents" })]}>
-								<Frame name={SIDEBAR_FEEDS_FRAME} src={sidebarFeedsSrc} />
+								{offered.feeds && <Frame name={SIDEBAR_FEEDS_FRAME} src={sidebarFeedsSrc} />}
 							</div>
 						</AppShell.Nav>
 						<AppShell.SidebarFooter>
@@ -691,22 +709,28 @@ export default function AppLayout(handle: Handle<AppLayout.Props>) {
 
 							{/** Opening upward from the foot of the sidebar, so it lands over the page. */}
 							<Menu id={USER_MENU_ID} placement="top-start" aria-label={nav.account}>
-								<Menu.Item
-									href={routes.settings.href()}
-									aria-current={isCurrent(routes.settings.href()) ? "page" : undefined}
-								>
-									<SettingsIcon size={ICON_SIZE} />
-									{nav.settings}
-								</Menu.Item>
+								{offered.account && (
+									<Menu.Item
+										href={routes.settings.href()}
+										aria-current={isCurrent(routes.settings.href()) ? "page" : undefined}
+									>
+										<SettingsIcon size={ICON_SIZE} />
+										{nav.settings}
+									</Menu.Item>
+								)}
 								<Menu.Item href={routes.docs.index.href()}>
 									<LifeBuoyIcon size={ICON_SIZE} />
 									{nav.help}
 								</Menu.Item>
-								<Menu.Separator />
-								<Menu.Item href={routes.logout.index.href()}>
-									<LogOutIcon size={ICON_SIZE} />
-									{nav.logout}
-								</Menu.Item>
+								{offered.account && (
+									<>
+										<Menu.Separator />
+										<Menu.Item href={routes.logout.index.href()}>
+											<LogOutIcon size={ICON_SIZE} />
+											{nav.logout}
+										</Menu.Item>
+									</>
+								)}
 							</Menu>
 						</AppShell.SidebarFooter>
 					</AppShell.Sidebar>
@@ -716,42 +740,46 @@ export default function AppLayout(handle: Handle<AppLayout.Props>) {
 							 * Searching starts from the bar every page shares, so a reader can look for a
 							 * post from wherever they are standing.
 							 */}
-							<form
-								method="get"
-								action={routes.reading.index.href()}
-								mix={[raw({ flex: "1 1 auto", minInlineSize: "0", maxInlineSize: "28rem" })]}
-							>
-								<SearchField aria-label={nav.searchLabel}>
-									<SearchField.Input
-										/**
-										 * Keyed by the page it was drawn for, so moving between pages replaces
-										 * the field rather than patching it.
-										 */
-										data-rmx-key={`${SIDEBAR_SEARCH_FIELD_ID}:${currentPath}?${searchQuery}`}
-										id={SIDEBAR_SEARCH_FIELD_ID}
-										name={SEARCH_PARAM}
-										placeholder={nav.searchPlaceholder}
-										defaultValue={searchQuery}
-										autoComplete="off"
-										aria-keyshortcuts="/"
-									/>
-								</SearchField>
-							</form>
+							{offered.posts && (
+								<form
+									method="get"
+									action={routes.reading.index.href()}
+									mix={[raw({ flex: "1 1 auto", minInlineSize: "0", maxInlineSize: "28rem" })]}
+								>
+									<SearchField aria-label={nav.searchLabel}>
+										<SearchField.Input
+											/**
+											 * Keyed by the page it was drawn for, so moving between pages replaces
+											 * the field rather than patching it.
+											 */
+											data-rmx-key={`${SIDEBAR_SEARCH_FIELD_ID}:${currentPath}?${searchQuery}`}
+											id={SIDEBAR_SEARCH_FIELD_ID}
+											name={SEARCH_PARAM}
+											placeholder={nav.searchPlaceholder}
+											defaultValue={searchQuery}
+											autoComplete="off"
+											aria-keyshortcuts="/"
+										/>
+									</SearchField>
+								</form>
+							)}
 							<span mix={[raw({ marginInlineStart: "auto" })]} />
 							{/**
 							 * The way into the palette for a pointer, advertising the key that opens it from
 							 * anywhere. A narrower screen keeps the top bar for the search box, and ⌘K still opens it there.
 							 */}
-							<CommandPalette.Trigger
-								for={FEED_PALETTE_ID}
-								mix={[
-									hidden(),
-									media("(min-width: 64rem)", raw({ display: "inline-flex" })),
-									raw({ inlineSize: "auto" }),
-								]}
-							>
-								{nav.paletteTrigger}
-							</CommandPalette.Trigger>
+							{offered.feeds && (
+								<CommandPalette.Trigger
+									for={FEED_PALETTE_ID}
+									mix={[
+										hidden(),
+										media("(min-width: 64rem)", raw({ display: "inline-flex" })),
+										raw({ inlineSize: "auto" }),
+									]}
+								>
+									{nav.paletteTrigger}
+								</CommandPalette.Trigger>
+							)}
 							<ShortcutsIsland
 								copy={shortcuts}
 								searchFieldId={SIDEBAR_SEARCH_FIELD_ID}

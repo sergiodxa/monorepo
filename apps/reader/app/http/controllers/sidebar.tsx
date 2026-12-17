@@ -25,6 +25,7 @@ import { getViewer } from "~/app/http/middleware/auth";
 import frameFallback from "~/app/http/middleware/frame-fallback";
 import requireUser from "~/app/http/middleware/require-user";
 import { features } from "~/app/initializers/flags";
+import { getVisitedViewer, offers } from "~/app/services/support/visited-viewer";
 import { FeedPalette, SidebarFeeds } from "~/resources/layouts/app";
 import routes from "~/routes/web";
 
@@ -110,6 +111,9 @@ export default createAction(routes.sidebar.feeds, {
 		/** Saved posts are a place only while keeping them is switched on, as in the rail. */
 		let saving = await ctx.flags.get(features.savedPosts);
 
+		/** A support visitor jumps only to the places their visit opens. */
+		let readsPosts = offers("posts:read");
+
 		let allFeeds = [...pinned, ...folders.flatMap((folder) => folder.feeds), ...unfiled, ...quiet];
 
 		let palette = (
@@ -130,13 +134,17 @@ export default createAction(routes.sidebar.feeds, {
 				places={{
 					label: ctx.intl.t("nav.palette.places"),
 					items: [
-						{
-							id: "place-reading",
-							title: ctx.intl.t("nav.reading"),
-							href: routes.reading.index.href(),
-							icon: <InboxIcon size={16} />,
-						},
-						...(saving
+						...(readsPosts
+							? [
+									{
+										id: "place-reading",
+										title: ctx.intl.t("nav.reading"),
+										href: routes.reading.index.href(),
+										icon: <InboxIcon size={16} />,
+									},
+								]
+							: []),
+						...(saving && readsPosts
 							? [
 									{
 										id: "place-saved",
@@ -146,12 +154,16 @@ export default createAction(routes.sidebar.feeds, {
 									},
 								]
 							: []),
-						{
-							id: "place-settings",
-							title: ctx.intl.t("nav.settings"),
-							href: routes.settings.href(),
-							icon: <SettingsIcon size={16} />,
-						},
+						...(getVisitedViewer() === null
+							? [
+									{
+										id: "place-settings",
+										title: ctx.intl.t("nav.settings"),
+										href: routes.settings.href(),
+										icon: <SettingsIcon size={16} />,
+									},
+								]
+							: []),
 					],
 				}}
 				folders={{

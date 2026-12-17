@@ -15,6 +15,7 @@ import type { BillingCustomers } from "~/app/models/catalog/billing-customers";
 import type { BillingDeliveries } from "~/app/models/catalog/billing-deliveries";
 import type { BillingSubscriptions } from "~/app/models/catalog/billing-subscriptions";
 import type { CatalogFeeds } from "~/app/models/catalog/feeds";
+import type { SupportVisits } from "~/app/models/catalog/support-visits";
 
 /** The entries of the catalog's registry, each resolved only when a model reads it. */
 export interface CatalogModelEntries {
@@ -22,6 +23,7 @@ export interface CatalogModelEntries {
 	billingCustomers: typeof BillingCustomers;
 	billingSubscriptions: typeof BillingSubscriptions;
 	billingDeliveries: typeof BillingDeliveries;
+	supportVisits: typeof SupportVisits;
 }
 
 /** What the catalog's models read as `this.context`: the binding's database and their siblings. */

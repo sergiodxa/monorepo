@@ -21,6 +21,9 @@ export default route({
 	/** GET = the OIDC callback ("index"), POST = starts the authorization flow ("action"). */
 	auth: form("/auth"),
 
+	/** Where the identity provider sends a member of the support staff to start a visit. */
+	supportVisit: get("/auth/support"),
+
 	/** GET = the confirmation page ("index"), POST = destroys the session ("action"). */
 	logout: form("/logout"),
 
@@ -297,6 +300,10 @@ export default route({
 	 */
 	webhooks: {
 		billing: post("/webhooks/billing"),
+		auth: {
+			/** Where the identity provider says one of its sessions ended. */
+			logout: post("/webhooks/auth/logout"),
+		},
 	},
 
 	/**

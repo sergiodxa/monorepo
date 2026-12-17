@@ -16,6 +16,7 @@ import type { UserStore } from "~/app/models/user-store";
 import type { TagChips } from "~/resources/views/tag-chips";
 import type { Timeline } from "~/resources/views/timeline";
 
+import { getVisitedViewer, offers } from "~/app/services/support/visited-viewer";
 import routes from "~/routes/web";
 
 const MINUTE = 60_000;
@@ -184,6 +185,13 @@ export function timelineEntries(
 ): Timeline.Entry[] {
 	let now = Date.now();
 
+	/**
+	 * A support visitor's rows carry only the marks their visit can press, and report no click:
+	 * looking at a post on somebody's behalf leaves it as unread as they left it.
+	 */
+	let marking = offers("posts:write");
+	let visited = getVisitedViewer() !== null;
+
 	return items.map((item) => {
 		let url = linkable(item.url, keepParameters.has(item.feedId));
 
@@ -203,7 +211,7 @@ export function timelineEntries(
 			 * Where the browser reports the click, so following the title is what takes the
 			 * post out of the queue. A row with nothing to open carries no report.
 			 */
-			ping: url === null ? null : routes.items.open.href({ itemId: item.id }),
+			ping: url === null || visited ? null : routes.items.open.href({ itemId: item.id }),
 			/**
 			 * The post's own page, which holds what the feed gave and, underneath it, the
 			 * article behind the link. A row whose feed gave no address has nothing to fetch,
@@ -224,6 +232,7 @@ export function timelineEntries(
 			 * the queue shows as kept there, and the one control means one thing everywhere.
 			 */
 			isSaved: item.savedAt !== null,
+			isFixed: !marking,
 			/**
 			 * Whether a rule of the reader's own picked this post out on arrival. Read off the
 			 * post, so the mark means the same thing wherever the post is met.
@@ -239,10 +248,12 @@ export function timelineEntries(
 						id: tag.id,
 						name: tag.name,
 						href: routes.tag.href({ tag: tag.id }),
-						removeAction: routes.tags.remove.href({ itemId: item.id, tagId: tag.id }),
+						removeAction: marking
+							? routes.tags.remove.href({ itemId: item.id, tagId: tag.id })
+							: null,
 					}))
 				: [],
-			applyTagAction: tagging ? routes.tags.apply.href({ itemId: item.id }) : null,
+			applyTagAction: tagging && marking ? routes.tags.apply.href({ itemId: item.id }) : null,
 		};
 	});
 }

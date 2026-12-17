@@ -22,7 +22,9 @@ import { getContext } from "remix/middleware/async-context";
 import type { Theme } from "~/database/schema";
 
 import { SEO, openGraphLocale } from "~/app/initializers/seo";
+import { getVisitedViewer } from "~/app/services/support/visited-viewer";
 import { PUBLISHER } from "~/config/site";
+import SupportVisitBanner from "~/resources/components/support-visit-banner";
 
 import "@sdxc/ui/reset.css";
 import "~/resources/css/colors.css";
@@ -67,7 +69,8 @@ namespace DocumentLayout {
 /**
  * Renders the outer `<html>`/`<head>`/`<body>` shell around `children`. The client entry
  * loads `async`, so a non-blocking Frame's `<template>` is picked up as soon as its chunk
- * of the streamed response arrives.
+ * of the streamed response arrives. During a support visit the body opens with the strip
+ * naming who is acting as whom.
  */
 export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 	return () => {
@@ -81,6 +84,7 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 		 */
 		let { face, theme } = getContext().presentation;
 		let { nonce, script, stylesheets } = assets;
+		let visited = getVisitedViewer();
 
 		return (
 			<html
@@ -157,6 +161,14 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 						raw({ overflowAnchor: "none" }),
 					]}
 				>
+					{visited ? (
+						<SupportVisitBanner
+							intl={getContext().intl}
+							locale={locale}
+							viewer={visited}
+							visit={visited.visit}
+						/>
+					) : null}
 					{children}
 					<script type="module" async src={script.href}></script>
 				</body>

@@ -40,6 +40,7 @@ import presentation from "~/app/http/middleware/presentation";
 import publicPageCache from "~/app/http/middleware/public-page-cache";
 import { createSessionMiddleware } from "~/app/http/middleware/session";
 import supportDesk from "~/app/http/middleware/support-desk";
+import visitReach from "~/app/http/middleware/visit-reach";
 import { assetResolver } from "~/app/initializers/assets";
 import { flags } from "~/app/initializers/flags";
 import { SUPPORTED_LANGUAGES } from "~/app/initializers/i18n";
@@ -70,6 +71,12 @@ const WEBSUB_CALLBACK = "/websub/{feedId}/{token}";
  * deployment signed, and nothing there reads a cookie, so a client that happens to run
  */
 const AGENT_ENDPOINT = "/mcp";
+
+/**
+ * Where the identity provider announces the end of one of its sessions. Its server is the
+ * caller, and the notice is signed, so the signature is what says where it came from.
+ */
+const LOGOUT_NOTICE = "/webhooks/auth/logout";
 
 /** The context a controller sees once the router's middleware has run. */
 export type AppContext = RouterContext<ReturnType<typeof createWebRouter>>;
@@ -149,7 +156,7 @@ export function createWebRouter(options: WebRouterOptions) {
 			 * exactly the unsafe cross-origin `POST` the default refusal is written to reject, so
 			 * the callback states its own provenance instead: an unguessable token in the path an
 			 */
-			cop({ insecureBypassPatterns: [WEBSUB_CALLBACK, AGENT_ENDPOINT] }),
+			cop({ insecureBypassPatterns: [WEBSUB_CALLBACK, AGENT_ENDPOINT, LOGOUT_NOTICE] }),
 			/**
 			 * Ahead of the renderer: Remix owns Content-Security-Policy and the request nonce;
 			 * this package owns HSTS, Referrer-Policy and the rest.
@@ -172,6 +179,11 @@ export function createWebRouter(options: WebRouterOptions) {
 			 */
 			documentShellAssets,
 			render({ assets: assetResolver, onError: logRenderFailure }),
+			/**
+			 * Last, so it measures the request as every middleware above left it and can draw the
+			 * page that refuses one. Nothing a visitor sends reaches a controller around it.
+			 */
+			visitReach,
 		],
 		defaultHandler,
 	});
@@ -187,6 +199,14 @@ export function createWebRouter(options: WebRouterOptions) {
 	router.map(
 		routes.auth,
 		lazy(() => import("~/app/http/controllers/auth")),
+	);
+	router.map(
+		routes.supportVisit,
+		lazy(() => import("~/app/http/controllers/support-visit")),
+	);
+	router.map(
+		routes.webhooks.auth.logout,
+		lazy(() => import("~/app/http/controllers/webhooks/auth/logout")),
 	);
 	router.map(
 		routes.logout,

@@ -23,6 +23,7 @@ import { getViewer } from "~/app/http/middleware/auth";
 import { features } from "~/app/initializers/flags";
 import { userStore } from "~/app/models/user-store";
 import { proxiedImage } from "~/app/services/media";
+import { offers } from "~/app/services/support/visited-viewer";
 import { QUIET_POSTS_PER_DAY } from "~/database/schema";
 import { SEARCH_PARAM } from "~/resources/layouts/app";
 import routes from "~/routes/web";
@@ -354,6 +355,7 @@ export async function chrome(ctx: ChromeContext): Promise<{
 	nav: AppLayout.Nav;
 	shortcuts: Shortcuts.Copy;
 	viewer: AppLayout.Viewer;
+	offered: AppLayout.Offered;
 	sidebarFeedsSrc: string;
 	currentPath: string;
 	searchQuery: string;
@@ -424,6 +426,12 @@ export async function chrome(ctx: ChromeContext): Promise<{
 			},
 		},
 		viewer: { name: viewer.name, email: viewer.email, avatar: viewer.avatar },
+		/** A visit ends from the strip above the page, so its chrome carries no way out. */
+		offered: {
+			posts: offers("posts:read"),
+			feeds: offers("feeds:read"),
+			account: viewer.visit === undefined,
+		},
 		sidebarFeedsSrc: sidebarFeedsSrc(ctx.url.pathname),
 		/** Read on the server, so the first paint draws the sidebar at the width it was left. */
 		collapsed: readAppShellCookie(ctx.request.headers.get("Cookie")),
