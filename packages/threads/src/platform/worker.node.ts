@@ -11,6 +11,10 @@ import { MessageChannel, Worker } from "node:worker_threads";
 import type { JobReply, ThreadListener, ThreadPort, WorkerPlatform } from "./types.js";
 
 import { JOB_LOOP } from "./types.js";
+import { holdZlib, needsZlibGuard, ZLIB_GUARD } from "./zlib-guard.js";
+
+/** Whether terminating a thread has to wait for the zlib handle it may be building. */
+const GUARDS_ZLIB = needsZlibGuard(process.versions);
 
 /** The worker's whole program: the `.ts` retry, then the job loop on `parentPort`. */
 const SOURCE = `
@@ -27,7 +31,8 @@ nodeModule.registerHooks?.({
 	},
 });
 ${JOB_LOOP}
-let { port, requests } = workerData;
+let { port, requests, guard } = workerData;
+${GUARDS_ZLIB ? ZLIB_GUARD : ""}
 let post = (reply, transfer) => transfer.length > 0 ? port.postMessage(reply, transfer) : port.postMessage(reply);
 let running = 0;
 let seen = 0;
@@ -63,19 +68,24 @@ const SOURCE_URL = new URL(`data:text/javascript,${encodeURIComponent(SOURCE)}`)
 function spawn(listener: ThreadListener): ThreadPort {
 	let { port1, port2 } = new MessageChannel();
 	let requests = new Int32Array(new SharedArrayBuffer(4));
+	let guard = new Int32Array(new SharedArrayBuffer(4));
 	let worker = new Worker(SOURCE_URL, {
-		workerData: { port: port2, requests },
+		workerData: { port: port2, requests, guard },
 		transferList: [port2],
 	});
 	let ended = false;
 	let failure: Error | undefined;
+	let stop = () => {
+		if (GUARDS_ZLIB) holdZlib(guard);
+		void worker.terminate();
+	};
 	port1.on("message", (reply: JobReply) => listener.message(reply));
 	worker.on("error", (error: Error) => {
 		failure = error;
 	});
 	worker.on("messageerror", (error: Error) => {
 		failure = error;
-		void worker.terminate();
+		stop();
 	});
 	worker.on("exit", (code: number) => {
 		if (ended) return;
@@ -100,7 +110,7 @@ function spawn(listener: ThreadListener): ThreadPort {
 		terminate() {
 			ended = true;
 			port1.close();
-			void worker.terminate();
+			stop();
 		},
 	};
 }
