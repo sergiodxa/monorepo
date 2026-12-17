@@ -9,8 +9,11 @@
 
 import type { Handle } from "remix/component";
 
+import { border, outline } from "@sdxc/u/color";
+import { rounded } from "@sdxc/u/effects";
 import { flex, flexCol, gap, grow } from "@sdxc/u/layout";
 import { bs, is, minIs, pi } from "@sdxc/u/size";
+import { when } from "@sdxc/u/state";
 import { text } from "@sdxc/u/typography";
 import { FieldError, Label, OtpField } from "@sdxc/ui";
 import { otpSlots } from "@sdxc/ui/mixins";
@@ -33,6 +36,12 @@ type CodeFieldProps = {
 	focusOnLoad?: boolean;
 };
 
+/**
+ * A box whose digit was refused. Only all of them together are right or wrong, so the group draws
+ * one outline around them and each box keeps its usual border and focus ring.
+ */
+const REFUSED = ':is(:user-invalid, [aria-invalid="true"])';
+
 /** Renders the boxes under their caption, with a refusal under them. */
 export const CodeField = clientEntry(
 	import.meta.url,
@@ -53,7 +62,13 @@ export const CodeField = clientEntry(
 						role="group"
 						aria-labelledby={labelId}
 						aria-describedby={error ? errorId : undefined}
-						mix={[flex(), gap(2), otpSlots()]}
+						mix={[
+							flex(),
+							gap(2),
+							rounded("md"),
+							when(`&:has(${REFUSED})`, outline({ color: "danger.ring", offset: 4, width: 2 })),
+							otpSlots(),
+						]}
 					>
 						{digits.map((digit, index) => (
 							<OtpField
@@ -70,7 +85,17 @@ export const CodeField = clientEntry(
 								autoFocus={index === 0 && focusOnLoad}
 								aria-invalid={error ? "true" : undefined}
 								aria-describedby={error ? errorId : undefined}
-								mix={[grow(), is(0), minIs(0), pi(0), bs("3.25rem"), text("2xl")]}
+								mix={[
+									grow(),
+									is(0),
+									minIs(0),
+									pi(0),
+									bs("3.25rem"),
+									text("2xl"),
+									when(`&${REFUSED}`, border("neutral")),
+									when(`&${REFUSED}:not(:focus-visible)`, outline("none")),
+									when(`&${REFUSED}:focus-visible`, outline({ color: "brand.ring", offset: 0 })),
+								]}
 							/>
 						))}
 					</div>
