@@ -184,6 +184,12 @@ export default route({
 		passkeyEndpoints: get("/.well-known/passkey-endpoints"),
 	},
 
+	/**
+	 * Where an app sends a person to look after their account: opens `page` and, with `client_id`
+	 * and `return_to`, offers the way back to the app on every page of the area.
+	 */
+	portal: get("/portal"),
+
 	account: {
 		profile: get("/account/profile"),
 		profileEdit: form("/account/profile/edit"),

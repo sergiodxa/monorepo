@@ -1159,6 +1159,8 @@ export default {
 		collapse: "Collapse sidebar",
 		menu: "{$name}, account menu",
 		logout: "Logout",
+		/** Leads to the app that sent the person to their account. */
+		back: "Back to {$app}",
 	},
 
 	profile: {

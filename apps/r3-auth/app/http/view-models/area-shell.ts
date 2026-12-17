@@ -12,8 +12,10 @@ import { readAppShellCookie } from "@sdxc/ui/app/app-shell";
 import type { AppContext } from "~/app/initializers/router";
 import type { AreaLayout } from "~/resources/layouts/area";
 
+import { getPortal } from "~/app/http/middleware/session";
 import { personLetter } from "~/app/services/person-letter";
 import { ownPictureSrc } from "~/app/services/picture-url";
+import { currentPortal } from "~/app/services/portal";
 
 /**
  * Reads the signed-in person and the sidebar's state off the request.
@@ -21,7 +23,12 @@ import { ownPictureSrc } from "~/app/services/picture-url";
  * @param ctx - A request past `requireSubject`, which is what publishes the person.
  */
 export function areaShell(ctx: AppContext): AreaLayout.Shell {
+	let portal = currentPortal(getPortal(), Date.now());
 	return {
+		back: portal && {
+			label: ctx.intl.t("shell.back", { app: portal.appName }),
+			href: portal.returnTo,
+		},
 		collapsed: readAppShellCookie(ctx.request.headers.get("Cookie")),
 		viewer: {
 			name: ctx.subject.display_name,

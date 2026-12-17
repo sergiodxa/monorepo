@@ -52,6 +52,7 @@ enum SESSION_KEYS {
 	PENDING_CONNECTION = "pendingConnection",
 	LINKING = "linking",
 	AGENT_REQUEST = "agentRequest",
+	PORTAL = "portal",
 }
 
 /** Response modes an authorization request may ask its answer to be delivered in. */
@@ -573,4 +574,27 @@ export function setShownRecoveryCodes(state: SealedState): void {
 /** Forgets the readable recovery codes, after which only their digests exist. */
 export function unsetShownRecoveryCodes(): void {
 	readSession().unset(SESSION_KEYS.RECOVERY_CODES);
+}
+
+/** The app that sent a person to their account, and where it wants them back. */
+export interface PortalState {
+	appName: string;
+	returnTo: string;
+	openedAt: number;
+}
+
+/** The app to offer the way back to, or `null` when the person came on their own. */
+export function getPortal(): PortalState | null {
+	let value: unknown = readSession().get(SESSION_KEYS.PORTAL);
+	if (typeof value !== "object" || value === null) return null;
+	let candidate = value as Partial<PortalState>;
+	if (typeof candidate.appName !== "string" || typeof candidate.returnTo !== "string") return null;
+	if (typeof candidate.openedAt !== "number") return null;
+	return candidate as PortalState;
+}
+
+/** Remembers the app that sent a person here, or forgets the one before with `null`. */
+export function setPortal(state: PortalState | null): void {
+	if (state) readSession().set(SESSION_KEYS.PORTAL, state);
+	else readSession().unset(SESSION_KEYS.PORTAL);
 }

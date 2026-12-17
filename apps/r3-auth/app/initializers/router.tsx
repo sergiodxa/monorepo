@@ -316,6 +316,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/oidc/logout")),
 	);
 	router.map(
+		routes.portal,
+		lazy(() => import("~/app/http/controllers/portal")),
+	);
+	router.map(
 		routes.account.profile,
 		lazy(() => import("~/app/http/controllers/account/profile")),
 	);

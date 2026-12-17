@@ -10,14 +10,14 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle, RemixNode } from "remix/component";
 
-import { KeyRoundIcon, LogOutIcon } from "@sdxc/icons";
+import { ArrowLeftIcon, KeyRoundIcon, LogOutIcon } from "@sdxc/icons";
 import { bg, fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { flexWrap, hstack, shrink, vstack } from "@sdxc/u/layout";
 import { overflow } from "@sdxc/u/overflow";
-import { maxIs, mbs, mi, minIs, pb, pbs } from "@sdxc/u/size";
+import { maxIs, mbs, mi, minIs, mis, pb, pbs } from "@sdxc/u/size";
 import { text, truncate } from "@sdxc/u/typography";
-import { Avatar, Breadcrumbs, Form, HeadingScope, Link, Menu } from "@sdxc/ui";
+import { Avatar, Breadcrumbs, Form, HeadingScope, Link, LinkButton, Menu } from "@sdxc/ui";
 import { AppShell, PageHeader } from "@sdxc/ui/app";
 
 import DocumentLayout from "~/resources/layouts/document";
@@ -82,6 +82,8 @@ export namespace AreaLayout {
 	export interface Shell {
 		/** Whether this browser left the sidebar as a rail of icons. */
 		collapsed: boolean;
+		/** The way back to the app that sent the person here, or `null` when none did. */
+		back: { label: string; href: string } | null;
 		/** The signed-in person, as the foot of the sidebar shows them. */
 		viewer: { name: string; email: string; avatar: string; letter: string };
 		skip: string;
@@ -210,7 +212,9 @@ export default function AreaLayout(handle: Handle<AreaLayout.Props>) {
 							mix={[bg("var(--auth-page-bg)")]}
 						>
 							<Breadcrumbs aria-label={breadcrumbsLabel} mix={[minIs(0), overflow("hidden")]}>
-								<Breadcrumbs.List mix={[raw({ whiteSpace: "nowrap" })]}>
+								<Breadcrumbs.List
+									mix={[minIs(0), raw({ whiteSpace: "nowrap", flexWrap: "nowrap" })]}
+								>
 									{[{ label: area.name, href: area.href }, ...parents].map((crumb) => (
 										<Breadcrumbs.Item
 											key={crumb.href}
@@ -223,10 +227,25 @@ export default function AreaLayout(handle: Handle<AreaLayout.Props>) {
 										</Breadcrumbs.Item>
 									))}
 									<Breadcrumbs.Item mix={[minIs(0)]}>
-										<Breadcrumbs.Current mix={[truncate()]}>{heading}</Breadcrumbs.Current>
+										<Breadcrumbs.Current mix={[minIs(0), raw({ display: "block" }), truncate()]}>
+											{heading}
+										</Breadcrumbs.Current>
 									</Breadcrumbs.Item>
 								</Breadcrumbs.List>
 							</Breadcrumbs>
+							{shell.back && (
+								<LinkButton
+									href={shell.back.href}
+									color="neutral"
+									variant="surface"
+									size="sm"
+									data-rmx-document=""
+									mix={[mis("auto"), maxIs("14rem"), shrink(0)]}
+								>
+									<ArrowLeftIcon size={ICON_SIZE} aria-hidden="true" />
+									<span mix={[truncate()]}>{shell.back.label}</span>
+								</LinkButton>
+							)}
 						</AppShell.Topbar>
 
 						<AppShell.Main>

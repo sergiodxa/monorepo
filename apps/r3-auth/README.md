@@ -326,6 +326,7 @@ discovery.
 | Route                          | Methods | Description                                                                                          |
 | ------------------------------ | ------- | ---------------------------------------------------------------------------------------------------- |
 | `/usernames/availability`      | GET     | `{ "available": boolean }` for `?username=`, for a signed-in or onboarding person                    |
+| `/portal`                      | GET     | Where apps send people to their account; see [Linking to an account](#linking-to-an-account)         |
 | `/account/profile`             | GET     | Profile overview                                                                                     |
 | `/account/profile/edit`        | GET     | Edit form                                                                                            |
 | `/account/profile/edit`        | POST    | Updates display name, username, picture, language and time zone                                      |
@@ -511,6 +512,30 @@ makes changes: those are given only when ticked. List the same names in `scopesS
 
 An app's two-step and sign-in age rules apply when a person connects a tool. A tool disconnected here
 keeps working until its access token runs out.
+
+## Linking to an Account
+
+People change their name, picture, email and password here, not in each app. An app links to it with a
+plain URL, such as behind a "Manage account" button:
+
+```text
+https://auth.sergiodxa.com/portal?client_id=<client id>&page=profile&return_to=https://app.example.com/settings
+```
+
+| Parameter   | Meaning                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| `page`      | What to open. Anything else, or nothing, opens `profile`                                  |
+| `client_id` | The app, so the page can name it                                                          |
+| `return_to` | Where **Back to** _app_ leads. It must be on the origin of one of the app's redirect URIs |
+
+`page` is one of `profile`, `edit-profile`, `email`, `sessions`, `apps`, `password`, `passkeys`,
+`connections`, `two-step`, `billing` or `delete`.
+
+There is nothing to request first: the link holds no secret and signs nobody in. Someone signed in here
+goes straight to the page, and anyone else signs in on the way. The way back shows for an hour. A
+`return_to` that is not allowed only leaves it out.
+
+An app sees a changed name or picture the next time it asks `/oidc/userinfo` or gets a new ID token.
 
 ## Account Deletion Events
 
