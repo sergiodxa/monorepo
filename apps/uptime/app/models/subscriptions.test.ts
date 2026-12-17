@@ -19,7 +19,7 @@ import { claimDue } from "~/app/services/scheduling";
 import { emptyEntitlementState, entitlementState } from "~/app/test/billing";
 import { createTestDatabase } from "~/app/test/db";
 import { bindModels, recordJobs } from "~/app/test/models";
-import { dnsMonitors, monitors, tcpMonitors, teams } from "~/database/schema";
+import { dnsMonitors, flowMonitors, monitors, tcpMonitors, teams } from "~/database/schema";
 
 type Db = ReturnType<typeof createTestDatabase>["db"];
 
@@ -209,12 +209,24 @@ describe("subscriptions.applyEntitlement", () => {
 			},
 			{ touch: true, returnRow: true },
 		);
+		let flow = await db.create(
+			flowMonitors,
+			{
+				id: generateUUID(),
+				team_id: team.id,
+				name: "Sign in",
+				source: "",
+				next_due_at: Date.now(),
+			},
+			{ touch: true, returnRow: true },
+		);
 
-		expect(await models.subscriptions.applyEntitlement("owner-1", false)).toBe(3);
+		expect(await models.subscriptions.applyEntitlement("owner-1", false)).toBe(4);
 
 		expect((await db.findOne(monitors, { where: { id: monitor.id } }))?.next_due_at).toBeNull();
 		expect((await db.findOne(tcpMonitors, { where: { id: tcp.id } }))?.next_due_at).toBeNull();
 		expect((await db.findOne(dnsMonitors, { where: { id: dns.id } }))?.next_due_at).toBeNull();
+		expect((await db.findOne(flowMonitors, { where: { id: flow.id } }))?.next_due_at).toBeNull();
 	});
 
 	test("leaves another owner's monitors alone", async () => {

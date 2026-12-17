@@ -20,7 +20,14 @@ import type { SelectSubscription } from "~/database/schema";
 
 import { MONITORING_PRODUCT } from "~/app/initializers/billing";
 import { nextDueAtOnEnable } from "~/app/services/scheduling";
-import { dnsMonitors, monitors, subscriptions, tcpMonitors, teams } from "~/database/schema";
+import {
+	dnsMonitors,
+	flowMonitors,
+	monitors,
+	subscriptions,
+	tcpMonitors,
+	teams,
+} from "~/database/schema";
 
 /**
  * What this app knows about an owner's entitlement. `"unknown"` means the projection has
@@ -51,13 +58,14 @@ const ENTITLING_STATUSES: readonly string[] = ["active", "trialing"];
 
 /**
  * Every monitor table whose scheduling follows the owner's entitlement, with the predicate
- * that table uses for "the user wants this monitor checked": all three carry `next_due_at`
+ * that table uses for "the user wants this monitor checked": all of them carry `next_due_at`
  * with the same meaning while spelling "enabled" their own way.
  */
 const SCHEDULED_TABLES: readonly { table: AnyTable; enabled: string }[] = [
 	{ table: monitors, enabled: "enabled_at IS NOT NULL" },
 	{ table: tcpMonitors, enabled: "is_enabled = 1" },
 	{ table: dnsMonitors, enabled: "is_enabled = 1" },
+	{ table: flowMonitors, enabled: "is_enabled = 1" },
 ];
 
 /** Whether a stored status is one that grants monitoring. */
