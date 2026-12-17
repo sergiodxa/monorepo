@@ -17,7 +17,7 @@ export const CONTENT_SECURITY_POLICY: CSP.Directives = {
 	defaultSrc: ["self"],
 	scriptSrc: ["self", "https://static.cloudflareinsights.com"],
 	styleSrc: ["self", "unsafe-inline"],
-	imgSrc: ["self", "data:", "https://avatars.githubusercontent.com"],
+	imgSrc: ["self", "data:", "https://avatars.githubusercontent.com", "https://auth.sergiodxa.com"],
 	fontSrc: ["self"],
 	connectSrc: ["self", "https://cloudflareinsights.com"],
 	frameSrc: ["https://www.youtube-nocookie.com"],

@@ -632,6 +632,10 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		lazy(() => import("~/app/http/controllers/cms/webmentions"), CMS_GUARDS),
 	);
 	router.map(
+		routes.cms.users,
+		lazy(() => import("~/app/http/controllers/cms/users"), CMS_GUARDS),
+	);
+	router.map(
 		routes.cspReports,
 		lazy(() => import("~/app/http/controllers/csp-reports")),
 	);

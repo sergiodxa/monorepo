@@ -110,7 +110,8 @@ with it empty, is answered with a 500.
   existing account holding its email only when the identity provider has verified that
   address; an unverified one is sent back to the login screen to verify it first. An admin
   whose sign-in took one step is sent to the provider for the second before any CMS page
-  opens, and comes back to the page they were opening; a guest is never asked. "Manage
+  opens, and comes back to the page they were opening; a guest is never asked. `/cms/users`
+  lists everyone who signed in, with their role and when they joined, to read only. "Manage
   account" in the CMS's user menu opens the person's account at the provider. When an account
   is deleted there, the provider's signed notice at `POST /.well-known/security-events` deletes
   it here; an admin's or an author's row is emptied of personal data instead, which keeps the

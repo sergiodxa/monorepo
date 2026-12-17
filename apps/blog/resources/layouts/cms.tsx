@@ -25,6 +25,7 @@ import {
 	PlusIcon,
 	SignpostIcon,
 	StickyNoteIcon,
+	UsersIcon,
 } from "@sdxc/icons";
 import { grow, hstack, justify } from "@sdxc/u/layout";
 import { m } from "@sdxc/u/size";
@@ -202,6 +203,12 @@ function libraryAndSite(): { library: Destination[]; site: Destination[] } {
 				label: "Redirects",
 				icon: <SignpostIcon />,
 				shortcut: "g r",
+			},
+			{
+				href: routes.cms.users.index.href(),
+				label: "Users",
+				icon: <UsersIcon />,
+				shortcut: "g u",
 			},
 		],
 	};

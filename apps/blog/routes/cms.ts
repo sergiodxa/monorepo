@@ -27,5 +27,7 @@ export default route({
 	/** Saved searches; a kind's topic edits its title and description only, and stays. */
 	topics: resources("/topics", { exclude: ["show"] }),
 	redirects: resources("/redirects", { only: ["index", "new", "create", "destroy"] }),
+	/** Everyone who signed in, to read only: people change their own details at the provider. */
+	users: resources("/users", { only: ["index"] }),
 	webmentions: resources("/webmentions", { only: ["index", "update"] }),
 });

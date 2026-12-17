@@ -16,6 +16,10 @@ describe("CONTENT_SECURITY_POLICY", () => {
 		expect(CONTENT_SECURITY_POLICY.imgSrc).toContain("https://avatars.githubusercontent.com");
 	});
 
+	test("loads the pictures the identity provider hosts", () => {
+		expect(CONTENT_SECURITY_POLICY.imgSrc).toContain("https://auth.sergiodxa.com");
+	});
+
 	test("lets the Web Analytics beacon load and report page views", () => {
 		expect(CONTENT_SECURITY_POLICY.scriptSrc).toContain("https://static.cloudflareinsights.com");
 		expect(CONTENT_SECURITY_POLICY.connectSrc).toContain("https://cloudflareinsights.com");
