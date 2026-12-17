@@ -12,7 +12,7 @@ import type { Handle, RemixNode } from "remix/component";
 import { borderEdge, fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
-import { mbs, pis } from "@sdxc/u/size";
+import { p, pb, pbe, pbs, pis } from "@sdxc/u/size";
 import { text } from "@sdxc/u/typography";
 import { Badge, Logo } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
@@ -48,7 +48,7 @@ export function SupportRequestItem(handle: Handle<SupportRequestItem.Props>) {
 		let { request, children } = handle.props;
 
 		return (
-			<SettingsSection.Row layout="action" role="listitem">
+			<SettingsSection.Row layout="action" role="listitem" mix={[p(5)]}>
 				<SettingsSection.Media>
 					<Logo>
 						{request.logoUrl && <FallbackImage whole src={request.logoUrl} />}
@@ -63,12 +63,14 @@ export function SupportRequestItem(handle: Handle<SupportRequestItem.Props>) {
 						</Badge>
 					)}
 				</SettingsSection.Label>
-				<SettingsSection.Help mix={[vstack({ gap: 2 }), raw({ overflowWrap: "anywhere" })]}>
+				<SettingsSection.Help
+					mix={[vstack({ gap: 3 }), pbs(2), pbe(1), raw({ overflowWrap: "anywhere" })]}
+				>
 					<q
 						mix={[
 							fg("neutral.emphasis"),
 							pis(3),
-							mbs(1),
+							pb(0.5),
 							borderEdge("inline-start", { width: 2, color: "neutral" }),
 						]}
 					>
