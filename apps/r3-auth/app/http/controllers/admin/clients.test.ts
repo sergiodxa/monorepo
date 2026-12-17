@@ -607,6 +607,27 @@ describe("/admin/clients/:clientId/edit", () => {
 		expect(after?.second_factor_required).toBe("false");
 	});
 
+	test("POST sets and clears how old a sign-in may be, and refuses a limit not offered", async () => {
+		let registration = {
+			name: "Example",
+			redirectUri: "https://client.example.com/callback",
+			logoutUri: "https://client.example.com/logout",
+		};
+		let edit = routes.admin.clientEdit.action.href({ clientId: fixtures.clientId });
+
+		await post(edit, { ...registration, signInMaxAge: "604800" });
+		let client = await app.models.clients.find(fixtures.clientId);
+		expect(client?.sign_in_max_age).toBe(604_800);
+		expect(await (await get(edit)).text()).toMatch(/<option[^>]*value="604800"[^>]*\sselected/);
+		let detail = routes.admin.client.index.href({ clientId: fixtures.clientId });
+		expect(await (await get(detail)).text()).toContain("After 7 days");
+
+		expect((await post(edit, { ...registration, signInMaxAge: "5" })).status).toBe(400);
+
+		await post(edit, { ...registration, signInMaxAge: "" });
+		expect((await app.models.clients.find(fixtures.clientId))?.sign_in_max_age).toBeNull();
+	});
+
 	test("POST re-renders with a 400 and changes nothing when the name is empty", async () => {
 		let response = await post(
 			routes.admin.clientEdit.action.href({ clientId: fixtures.clientId }),

@@ -25,7 +25,7 @@ import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateClientSchema } from "~/app/http/validators/admin";
 import { LOGO_FIELD, submittedLogo } from "~/app/http/validators/picture";
 import { toChrome, toClientDetail } from "~/app/http/view-models/admin";
-import { clientFormLabels } from "~/app/http/view-models/client-form";
+import { submittedMaxAge, clientFormLabels } from "~/app/http/view-models/client-form";
 import { explainIssues } from "~/app/http/view-models/form-issues";
 import { logoField, refusedLogoField } from "~/app/http/view-models/logo-field";
 import { submittedList, submittedText } from "~/app/http/view-models/submitted";
@@ -166,6 +166,7 @@ export default createController(routes.admin.clientEdit, {
 								...submittedText(ctx.formData, TEXT_FIELDS),
 								...addresses,
 								secondFactorRequired: ctx.formData.has("secondFactorRequired"),
+								signInMaxAge: submittedMaxAge(ctx.formData),
 								backchannelLogoutSessionRequired: ctx.formData.has(
 									"backchannelLogoutSessionRequired",
 								),
@@ -231,6 +232,7 @@ export default createController(routes.admin.clientEdit, {
 				additional_redirect_uris: additionalRedirectUris,
 				additional_logout_uris: additionalLogoutUris,
 				second_factor_required: input.secondFactorRequired,
+				sign_in_max_age: input.signInMaxAge,
 				backchannel_logout_uri: input.backchannelLogoutUri,
 				backchannel_logout_session_required: input.backchannelLogoutSessionRequired,
 				frontchannel_logout_uri: input.frontchannelLogoutUri,

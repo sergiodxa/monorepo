@@ -368,6 +368,14 @@ The request is the browser's to change, so check the ID token that comes back be
 
 With `prompt=none`, a missing second step answers `interaction_required`.
 
+## Asking People to Sign In Again
+
+A client's **Ask to sign in again** setting limits how old a sign-in may be: 1, 3, 7 or 14 days, or
+none. It is checked when the app is opened and when it renews its tokens, so the app needs no
+change. A refused renewal answers `invalid_grant`, and the app sends the person to `/authorize`.
+
+The app can ask for a fresher sign-in with `max_age`. The shorter of the two decides.
+
 ## Rate Limiting
 
 Implemented with [Cloudflare rate limiting bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)

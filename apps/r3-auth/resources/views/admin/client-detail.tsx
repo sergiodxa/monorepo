@@ -32,6 +32,8 @@ namespace ClientDetailView {
 		notSet: string;
 		/** Whether a sign-in takes two steps, as a fact and its two answers. */
 		secondFactor: { label: string; required: string; optional: string };
+		/** How long a sign-in is accepted for. */
+		signInMaxAge: { label: string; value: string };
 		authorizedUsers: string;
 		createdAt: string;
 		edit: string;
@@ -96,6 +98,7 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 										: labels.secondFactor.optional
 								}
 							/>
+							<Fact label={labels.signInMaxAge.label} value={labels.signInMaxAge.value} />
 							<Fact label={labels.authorizedUsers} value={authorizedUsers} />
 							<Fact label={labels.createdAt} value={client.createdAt} />
 						</Facts>

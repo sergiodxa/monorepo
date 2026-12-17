@@ -143,6 +143,8 @@ export const clients = table({
 		frontchannel_logout_uri: c.text().nullable(),
 		frontchannel_logout_session_required: c.enum(["true", "false"]).default("false"),
 		second_factor_required: c.enum(["true", "false"]).default("false"),
+		/** Seconds after which its people prove who they are again, or `null` for no limit. */
+		sign_in_max_age: c.integer().nullable(),
 	},
 });
 

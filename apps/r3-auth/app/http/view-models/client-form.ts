@@ -8,6 +8,8 @@
 
 import type { AppContext } from "~/app/initializers/router";
 
+import { maxAgeInDays, SIGN_IN_MAX_AGES } from "~/app/services/sign-in-age";
+
 /** Copy for the shared fields and the form around them. */
 export type ClientFormLabels = ReturnType<typeof clientFormLabels>;
 
@@ -31,6 +33,11 @@ export function secretRevealLabels(ctx: AppContext, title: string) {
 		copy: t("admin.clients.actions.copy"),
 		copied: t("admin.clients.actions.copied"),
 	};
+}
+
+/** The limit a refused form was submitted with, or `null` for none. */
+export function submittedMaxAge(formData: FormData): number | null {
+	return Number(formData.get("signInMaxAge")) || null;
 }
 
 /** Resolves the copy of the fields both forms share. */
@@ -79,6 +86,17 @@ export function clientFormLabels(ctx: AppContext) {
 		secondFactor: {
 			description: t("admin.clients.form.secondFactorRequired.help"),
 			label: t("admin.clients.form.secondFactorRequired.label"),
+		},
+		signInMaxAge: {
+			label: t("admin.clients.form.signInMaxAge.label"),
+			help: t("admin.clients.form.signInMaxAge.help"),
+			options: [
+				{ value: null, label: t("admin.clients.form.signInMaxAge.none") },
+				...SIGN_IN_MAX_AGES.map((seconds) => ({
+					value: seconds,
+					label: t("admin.clients.signInMaxAge", { count: maxAgeInDays(seconds) }),
+				})),
+			],
 		},
 		form: {
 			submit: t("admin.clients.form.submit"),

@@ -11,9 +11,9 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
-import { m } from "@sdxc/u/size";
+import { m, mis } from "@sdxc/u/size";
 import { text } from "@sdxc/u/typography";
-import { Button, Checkbox, Form, LinkButton, Text } from "@sdxc/ui";
+import { Button, Checkbox, Description, Form, LinkButton, Text } from "@sdxc/ui";
 import { SaveShortcut, SettingsSection } from "@sdxc/ui/app";
 
 export namespace AdminForm {
@@ -75,16 +75,33 @@ export function AdminForm(handle: Handle<AdminForm.Props>) {
 
 /** One yes-or-no choice on a row of its own, its words the size of the form's other text. */
 export function CheckboxRow(
-	handle: Handle<{ name: string; checked?: boolean; children: RemixNode }>,
+	handle: Handle<{
+		name: string;
+		checked?: boolean;
+		/** What choosing it does, under the words. */
+		description?: string;
+		children: RemixNode;
+	}>,
 ) {
 	return () => {
-		let { name, checked, children } = handle.props;
+		let { name, checked, description, children } = handle.props;
+		let helpId = `${name}-help`;
 
 		return (
 			<SettingsSection.Row layout="stacked">
-				<Checkbox name={name} color="brand" defaultChecked={checked}>
+				<Checkbox
+					name={name}
+					color="brand"
+					defaultChecked={checked}
+					aria-describedby={description ? helpId : undefined}
+				>
 					<span mix={[text("sm")]}>{children}</span>
 				</Checkbox>
+				{description && (
+					<Description id={helpId} mix={[mis(6)]}>
+						{description}
+					</Description>
+				)}
 			</SettingsSection.Row>
 		);
 	};

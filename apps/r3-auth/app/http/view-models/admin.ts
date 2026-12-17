@@ -120,6 +120,8 @@ export namespace AdminView {
 		logoutUris: string[];
 		/** Whether signing in to this app always takes two steps. */
 		secondFactorRequired: boolean;
+		/** Seconds a sign-in to this client is accepted for, or `null` for no limit. */
+		signInMaxAge: number | null;
 		backchannelLogoutUri: string | null;
 		backchannelLogoutSessionRequired: boolean;
 		frontchannelLogoutUri: string | null;
@@ -360,6 +362,7 @@ export function toClientDetail(client: SelectClient, locale: string): AdminView.
 		redirectUris: redirectUrisOf(client),
 		logoutUris: logoutUrisOf(client),
 		secondFactorRequired: client.second_factor_required === "true",
+		signInMaxAge: client.sign_in_max_age,
 		backchannelLogoutUri: client.backchannel_logout_uri,
 		backchannelLogoutSessionRequired: client.backchannel_logout_session_required === "true",
 		frontchannelLogoutUri: client.frontchannel_logout_uri,

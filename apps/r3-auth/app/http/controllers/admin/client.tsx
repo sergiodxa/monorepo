@@ -37,6 +37,7 @@ import { typedValue } from "~/app/http/view-models/typed-value";
 import { CLIENT_SECRET_NAME_MAX_LENGTH } from "~/app/models/client-secrets";
 import abilities from "~/app/policies/abilities";
 import { deleteClient } from "~/app/services/delete-client";
+import { maxAgeInDays } from "~/app/services/sign-in-age";
 import ClientDetailView from "~/resources/views/admin/client-detail";
 import ClientSecretCreatedView from "~/resources/views/admin/client-secret-created";
 import routes from "~/routes/web";
@@ -101,6 +102,13 @@ async function clientPage(
 					label: t("admin.clients.detail.secondFactor.label"),
 					required: t("admin.clients.detail.secondFactor.required"),
 					optional: t("admin.clients.detail.secondFactor.optional"),
+				},
+				signInMaxAge: {
+					label: t("admin.clients.form.signInMaxAge.label"),
+					value:
+						client.sign_in_max_age === null
+							? t("admin.clients.form.signInMaxAge.none")
+							: t("admin.clients.signInMaxAge", { count: maxAgeInDays(client.sign_in_max_age) }),
 				},
 				sessionRequired: t("admin.clients.detail.sessionRequired"),
 				notSet: t("admin.clients.detail.notSet"),

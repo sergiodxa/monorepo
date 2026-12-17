@@ -9,7 +9,8 @@
 
 import type { Handle } from "remix/component";
 
-import { Form, TextField } from "@sdxc/ui";
+import { vstack } from "@sdxc/u/layout";
+import { Description, Form, Label, Select, TextField } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
 import type { LogoFieldProps } from "~/resources/components/logo-field";
@@ -46,6 +47,12 @@ export namespace ClientFields {
 		sections: { app: string; addresses: string; signIn: string };
 		/** The setting that makes every sign-in to this app take two steps. */
 		secondFactor: { label: string; description: string };
+		/** How long a sign-in is accepted for: the caption, and the limits to choose from. */
+		signInMaxAge: {
+			label: string;
+			help: string;
+			options: { value: number | null; label: string }[];
+		};
 		fields: {
 			name: DescribedField;
 			description: DescribedField;
@@ -63,6 +70,8 @@ export namespace ClientFields {
 		redirectUris: string[];
 		logoutUris: string[];
 		secondFactorRequired: boolean;
+		/** Seconds, or `null` for no limit. */
+		signInMaxAge: number | null;
 	}
 
 	export interface Props {
@@ -144,7 +153,7 @@ function AddressesRow(
 export function ClientFields(handle: Handle<ClientFields.Props>) {
 	return () => {
 		let { labels, logo, values } = handle.props;
-		let { sections, fields, secondFactor } = labels;
+		let { sections, fields, secondFactor, signInMaxAge } = labels;
 
 		return (
 			<>
@@ -197,12 +206,38 @@ export function ClientFields(handle: Handle<ClientFields.Props>) {
 				<SettingsSection save="none">
 					<SettingsSection.Header>
 						<SettingsSection.Title>{sections.signIn}</SettingsSection.Title>
-						<SettingsSection.Description>{secondFactor.description}</SettingsSection.Description>
 					</SettingsSection.Header>
 					<SettingsSection.Card>
-						<CheckboxRow name="secondFactorRequired" checked={values?.secondFactorRequired}>
+						<CheckboxRow
+							name="secondFactorRequired"
+							checked={values?.secondFactorRequired}
+							description={secondFactor.description}
+						>
 							{secondFactor.label}
 						</CheckboxRow>
+						<SettingsSection.Row layout="stacked">
+							<div mix={[vstack({ gap: "0.5rem" }), splitField()]}>
+								<Label htmlFor="sign-in-max-age">{signInMaxAge.label}</Label>
+								<Description id="sign-in-max-age-help" data-caption="">
+									{signInMaxAge.help}
+								</Description>
+								<Select
+									id="sign-in-max-age"
+									name="signInMaxAge"
+									aria-describedby="sign-in-max-age-help"
+								>
+									{signInMaxAge.options.map((option) => (
+										<Select.Option
+											key={option.label}
+											value={option.value === null ? "" : String(option.value)}
+											selected={option.value === (values?.signInMaxAge ?? null)}
+										>
+											{option.label}
+										</Select.Option>
+									))}
+								</Select>
+							</div>
+						</SettingsSection.Row>
 					</SettingsSection.Card>
 				</SettingsSection>
 			</>

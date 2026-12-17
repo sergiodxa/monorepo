@@ -251,6 +251,8 @@ export namespace OIDC {
 				logoutUris: string[];
 				/** Whether this client only accepts sign-ins that proved two steps. */
 				secondFactorRequired?: boolean;
+				/** Seconds after which a sign-in no longer renews, or `null` for no limit. */
+				signInMaxAge?: number | null;
 			}>
 		>;
 
@@ -1271,7 +1273,7 @@ export class OIDC {
 	 * token was issued to may redeem it, and only once it authenticates (RFC 6749 §6).
 	 *
 	 * @throws {InvalidClientError} When the client credentials do not check out.
-	 * @throws {InvalidGrantError} When the token is unknown, expired, issued to another client, or from a sign-in without the second step its client requires.
+	 * @throws {InvalidGrantError} When the token is unknown, expired, issued to another client, or from a sign-in its client no longer accepts: one without the second step, or too old.
 	 */
 	private async refreshTokenGrant(args: {
 		refreshToken: string;
@@ -1296,6 +1298,11 @@ export class OIDC {
 			throw new InvalidGrantError("This client requires a second authentication step");
 		}
 
+		let provedAt = latestProof(session.authentication) ?? toUnixSeconds(session.createdAt);
+		if (client.signInMaxAge && toUnixSeconds(new Date()) - provedAt > client.signInMaxAge) {
+			throw new InvalidGrantError("This client requires a more recent sign-in");
+		}
+
 		await this.repository.touchSession(session.id);
 
 		let subject = await this.repository.findSubjectById(session.subjectId);
@@ -1310,7 +1317,7 @@ export class OIDC {
 			}),
 		);
 
-		let authTime = latestProof(session.authentication) ?? toUnixSeconds(session.createdAt);
+		let authTime = provedAt;
 
 		let idToken = await this.signJWT(
 			IdToken.generate(

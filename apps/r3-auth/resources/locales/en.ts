@@ -604,6 +604,8 @@ export default {
 				copy: "Copy",
 				copied: "Copied",
 			},
+			signInMaxAge:
+				".input {$count :number}\n.match $count\none {{After {$count} day}}\n* {{After {$count} days}}",
 			detail: {
 				id: "Client ID",
 				secret: "Client secret",
@@ -703,6 +705,11 @@ export default {
 				secondFactorRequired: {
 					label: "Require two-step sign-in",
 					help: "Everyone who opens this app proves a code from their authenticator app, and sets one up if they have none. People already signed in are asked the next time the app renews their session.",
+				},
+				signInMaxAge: {
+					label: "Ask to sign in again",
+					none: "Only when the session ends, after 30 days",
+					help: "People prove who they are again once their sign-in is this old. The app can ask sooner.",
 				},
 				addAddress: "Add another",
 				removeAddress: "Remove",

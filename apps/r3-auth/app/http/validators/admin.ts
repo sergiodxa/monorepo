@@ -12,6 +12,7 @@ import * as checks from "remix/data-schema/checks";
 
 import { usernameSchema } from "~/app/http/validators/username";
 import { CLIENT_SECRET_NAME_MAX_LENGTH } from "~/app/models/client-secrets";
+import { SIGN_IN_MAX_AGES } from "~/app/services/sign-in-age";
 
 /** Longest description a client may carry, matching what the detail page can show. */
 const DESCRIPTION_MAX_LENGTH = 280;
@@ -58,6 +59,17 @@ function addressList() {
 		.refine((addresses) => addresses.length > 0, "Expected at least one address");
 }
 
+/** One of the limits the form offers, in seconds; its empty choice means no limit. */
+function signInMaxAge() {
+	return s
+		.optional(s.string())
+		.refine(
+			(value) => !value || SIGN_IN_MAX_AGES.includes(Number(value)),
+			"Expected one of the offered limits",
+		)
+		.transform((value) => (value ? Number(value) : null));
+}
+
 /** Fields shared by registering a client and editing one. */
 const CLIENT_FIELDS = {
 	name: s.string().pipe(checks.minLength(1)),
@@ -73,6 +85,7 @@ const CLIENT_FIELDS = {
 	redirectUri: addressList(),
 	logoutUri: addressList(),
 	secondFactorRequired: textBooleanCheckbox(),
+	signInMaxAge: signInMaxAge(),
 };
 
 /** A new client registration, as the create form posts it. */

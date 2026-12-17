@@ -25,7 +25,11 @@ import requireSubject from "~/app/http/middleware/require-subject";
 import { CreateClientSchema } from "~/app/http/validators/admin";
 import { LOGO_FIELD, submittedLogo } from "~/app/http/validators/picture";
 import { toChrome, toRevealChrome } from "~/app/http/view-models/admin";
-import { clientFormLabels, secretRevealLabels } from "~/app/http/view-models/client-form";
+import {
+	submittedMaxAge,
+	clientFormLabels,
+	secretRevealLabels,
+} from "~/app/http/view-models/client-form";
 import { explainIssues } from "~/app/http/view-models/form-issues";
 import { logoField, refusedLogoField } from "~/app/http/view-models/logo-field";
 import { submittedList, submittedText } from "~/app/http/view-models/submitted";
@@ -119,6 +123,7 @@ export default createController(routes.admin.clientNew, {
 							...typed,
 							...addresses,
 							secondFactorRequired: ctx.formData.has("secondFactorRequired"),
+							signInMaxAge: submittedMaxAge(ctx.formData),
 						}}
 					/>,
 					{ status: 400 },
@@ -176,6 +181,7 @@ export default createController(routes.admin.clientNew, {
 				additional_redirect_uris: additionalRedirectUris,
 				additional_logout_uris: additionalLogoutUris,
 				second_factor_required: input.secondFactorRequired ? "true" : "false",
+				sign_in_max_age: input.signInMaxAge,
 			});
 
 			if (isFailure(created) && upload) await deleteLogo(clientId);

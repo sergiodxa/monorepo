@@ -32,6 +32,7 @@ import { createOidcProvider } from "~/app/models/oidc-storage";
 import { getBrowserSession } from "~/app/services/browser-session";
 import { startGitHubLogin } from "~/app/services/github-login";
 import { spendRateLimit } from "~/app/services/rate-limit";
+import { isFresh, strictestMaxAge } from "~/app/services/sign-in-age";
 import { MFA_CONTEXT } from "~/config/oidc";
 import routes from "~/routes/web";
 
@@ -44,12 +45,6 @@ const CODE_CHALLENGE_METHODS: readonly string[] = ["S256", "plain"];
  * first access token lasts.
  */
 const SELF_LOGIN_SCOPE = "openid offline_access";
-
-/** Whether something proved at `at` is recent enough for the `max_age` a request set. */
-function isFresh(at: number | null, maxAge: number | undefined, now: number): boolean {
-	if (maxAge === undefined) return true;
-	return at !== null && now - at <= maxAge * 1000;
-}
 
 /**
  * The PKCE challenge an authorization request commits to. RFC 7636 §4.3 defaults the
@@ -173,6 +168,7 @@ export default createAction(routes.authorize, async (ctx) => {
 		return await errorRedirect(ctx, query, "login_required", "User is not authenticated");
 	}
 
+	let maxAge = strictestMaxAge(query.max_age, client.sign_in_max_age);
 	let authz: AuthzState = {
 		clientId: query.client_id,
 		state: query.state,
@@ -184,7 +180,7 @@ export default createAction(routes.authorize, async (ctx) => {
 		codeChallenge: pkce?.challenge,
 		codeChallengeMethod: pkce?.method,
 		acrValues: query.acr_values,
-		maxAge: query.max_age,
+		maxAge,
 	};
 
 	let now = Date.now();
@@ -193,7 +189,7 @@ export default createAction(routes.authorize, async (ctx) => {
 
 	if (session && !forceLogin && twoSteps) {
 		let { secondFactorAt } = session;
-		if (secondFactorAt === null || !isFresh(secondFactorAt, query.max_age, now)) {
+		if (secondFactorAt === null || !isFresh(secondFactorAt, maxAge, now)) {
 			if (silent) {
 				ctx.log.set({ oidc: { error: "interaction_required" } });
 				return await errorRedirect(
@@ -215,8 +211,7 @@ export default createAction(routes.authorize, async (ctx) => {
 	}
 
 	let stale =
-		session !== null &&
-		!isFresh(session.secondFactorAt ?? session.authenticatedAt, query.max_age, now);
+		session !== null && !isFresh(session.secondFactorAt ?? session.authenticatedAt, maxAge, now);
 	if (stale && silent) {
 		ctx.log.set({ oidc: { error: "login_required" } });
 		return await errorRedirect(ctx, query, "login_required", "The sign-in is too old");

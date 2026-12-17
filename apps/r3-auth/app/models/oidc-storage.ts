@@ -56,6 +56,7 @@ function toEngineClient(client: SelectClient) {
 		name: client.name,
 		logoutUris: logoutUrisOf(client),
 		secondFactorRequired: client.second_factor_required === "true",
+		signInMaxAge: client.sign_in_max_age,
 	};
 }
 
