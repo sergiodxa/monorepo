@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted** - 2026-12-17 (built and deployed; turning Turnstile on and the sign-in checks below are open)
+**Accepted** - 2026-12-17 (built and deployed; the sign-in checks below are open)
 
 ## Background
 
@@ -197,7 +197,7 @@ proving their address
       neutral username, and the daily sweep of stale code rows.
 - [x] Turnstile on the email step, `/recover` and `/password/forgot`, off while its keys are unset
       (r3-auth ADR-027).
-- [ ] Allow `auth.sergiodxa.com` on the Turnstile widget, set its secret, and deploy,
+- [x] Allow `auth.sergiodxa.com` on the Turnstile widget, set its secret, and deploy,
       as the app's README lays out under "Bot check". Blog comments open after this.
 - [ ] Exit: a new person signs up by code through the blog's sign-in, and the blog receives a valid
       `preferred_username`. This needs the deploy in Phase 5.

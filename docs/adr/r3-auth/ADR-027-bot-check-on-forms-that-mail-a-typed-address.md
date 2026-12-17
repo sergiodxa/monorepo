@@ -2,8 +2,7 @@
 
 ## Status
 
-**Accepted** - 2026-12-17. The site key is set; the check starts with the next deploy, which needs the
-secret.
+**Accepted** - 2026-12-17. The check is on in production.
 
 ## Background
 
