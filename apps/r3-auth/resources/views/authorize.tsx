@@ -12,15 +12,17 @@ import type { Handle } from "remix/component";
 
 import { Trans } from "@sdxc/i18n/ui";
 import { fg } from "@sdxc/u/color";
-import { flex, flexCol, flexWrap, gap, grow, items, justify } from "@sdxc/u/layout";
+import { flex, flexCol, flexWrap, gap, grow, items, justify, relative } from "@sdxc/u/layout";
 import { is, m } from "@sdxc/u/size";
 import { balance, text, whiteSpace } from "@sdxc/u/typography";
 import { Button, Card, Form, Link, Separator, Text, TextField } from "@sdxc/ui";
 
+import type { SignInWay } from "~/app/http/responses/last-sign-in";
 import type { PasskeySignalMessage } from "~/resources/components/passkey-signal";
 
 import CodeField from "~/resources/components/code-field";
 import { FlowCard } from "~/resources/components/flow-card";
+import LastUsedBadge from "~/resources/components/last-used-badge";
 import PasskeyNotice from "~/resources/components/passkey-notice";
 import PasskeySignIn from "~/resources/components/passkey-sign-in";
 import PasskeySignal from "~/resources/components/passkey-signal";
@@ -73,6 +75,8 @@ namespace AuthorizeView {
 		/** Copy for every form on the page. */
 		labels: {
 			github: string;
+			/** Marks the button this browser used last. */
+			lastUsed: string;
 			separator: string;
 			/** Submit label every step shares. */
 			next: string;
@@ -92,6 +96,8 @@ namespace AuthorizeView {
 		/** What to tell the browser about the passkey just refused, or `null`. */
 		passkeySignal: PasskeySignalMessage | null;
 		step: SignInStep;
+		/** The way this browser signed in last, or `null` when it never did. */
+		lastUsed: SignInWay | null;
 		/** Why what was typed was refused, shown under its field, or `null`. */
 		error: string | null;
 		/** Why the passkey was refused, shown at the top of the card, or `null`. */
@@ -231,13 +237,16 @@ function CodeStep(
  */
 function EmailStep(
 	handle: Handle<
-		Pick<AuthorizeView.Setup, "labels" | "passkeyOptions" | "passkeyError" | "error"> & {
+		Pick<
+			AuthorizeView.Setup,
+			"labels" | "lastUsed" | "passkeyOptions" | "passkeyError" | "error"
+		> & {
 			address: string;
 		}
 	>,
 ) {
 	return () => {
-		let { labels, address, passkeyOptions, passkeyError, error } = handle.props;
+		let { labels, lastUsed, address, passkeyOptions, passkeyError, error } = handle.props;
 
 		return (
 			<>
@@ -261,8 +270,9 @@ function EmailStep(
 						<TextField.Label>{labels.emailCode.email.label}</TextField.Label>
 					</TextField>
 
-					<Button type="submit" color="brand" mix={[is("100%")]}>
+					<Button type="submit" color="brand" mix={[relative(), is("100%")]}>
 						{labels.next}
+						<LastUsedBadge label={lastUsed === "email" ? labels.lastUsed : null} />
 					</Button>
 				</Form>
 
@@ -275,6 +285,7 @@ function EmailStep(
 							options={passkeyOptions}
 							label={labels.passkey.cta}
 							failed={labels.passkey.failed}
+							badge={lastUsed === "passkey" ? labels.lastUsed : null}
 						/>
 					)}
 
@@ -283,9 +294,10 @@ function EmailStep(
 						action={routes.auth.provider.href({ provider: "github" })}
 						data-rmx-document=""
 					>
-						<Button type="submit" color="neutral" variant="surface" mix={[is("100%")]}>
+						<Button type="submit" color="neutral" variant="surface" mix={[relative(), is("100%")]}>
 							<ProviderMark provider="github" />
 							{labels.github}
+							<LastUsedBadge label={lastUsed === "github" ? labels.lastUsed : null} />
 						</Button>
 					</Form>
 				</div>
@@ -312,6 +324,7 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 						{step.kind === "email" && (
 							<EmailStep
 								labels={labels}
+								lastUsed={handle.props.lastUsed}
 								address={step.address ?? ""}
 								passkeyOptions={handle.props.passkeyOptions}
 								passkeyError={handle.props.passkeyError}

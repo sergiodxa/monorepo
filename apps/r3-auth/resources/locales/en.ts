@@ -467,6 +467,8 @@ export default {
 		forms: {
 			separator: "or",
 			next: "Continue",
+			/** On the button this browser signed in with last time. */
+			lastUsed: "Last used",
 			changeEmail: "Use a different email",
 			agreement:
 				"By continuing, you agree to the {#terms}terms of service{/terms} and the {#privacy}privacy policy{/privacy}.",

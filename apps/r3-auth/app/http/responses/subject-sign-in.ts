@@ -16,6 +16,7 @@ import type { OIDC } from "~/app/services/oidc-provider";
 
 import { setHeldSignIn, unsetAuthz } from "~/app/http/middleware/session";
 import { authorizationResponse } from "~/app/http/responses/authorization-response";
+import { rememberSignIn } from "~/app/http/responses/last-sign-in";
 import { askForSecondFactor, awaitsSecondFactor } from "~/app/http/responses/second-factor";
 import { createOidcProvider } from "~/app/models/oidc-storage";
 import { rememberBrowserSession } from "~/app/services/browser-session";
@@ -117,10 +118,11 @@ export async function completeSubjectSignIn(
 
 	if (authz.clientId !== AUTH_SERVER_CLIENT_ID) unsetAuthz();
 
-	return await authorizationResponse(
+	let response = await authorizationResponse(
 		ctx,
 		result.data.redirectUri,
 		result.data.params,
 		result.data.responseMode,
 	);
+	return proof.renewed ? response : await rememberSignIn(response, proof.methods);
 }

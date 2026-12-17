@@ -13,10 +13,12 @@ import type { Handle } from "remix/component";
 import { KeyRoundIcon } from "@sdxc/icons";
 import { CancelledError, Passkey } from "@sdxc/passkey/client";
 import { isFailure, isSuccess } from "@sdxc/result";
+import { relative } from "@sdxc/u/layout";
 import { is } from "@sdxc/u/size";
 import { Button } from "@sdxc/ui";
 import { clientEntry, on } from "remix/component";
 
+import LastUsedBadge from "~/resources/components/last-used-badge";
 import { PasskeyFailedEvent } from "~/resources/components/passkey-notice";
 
 /**
@@ -32,6 +34,8 @@ type PasskeySignInProps = {
 	label: string;
 	/** Reported when the prompt ends without a passkey for a reason other than dismissal. */
 	failed: string;
+	/** Marks the button as the way this browser signed in last, or `null`. */
+	badge: string | null;
 };
 
 /**
@@ -76,10 +80,11 @@ export const PasskeySignIn = clientEntry(
 					type="button"
 					color="neutral"
 					variant="surface"
-					mix={[is("100%"), on("click", () => void prompt())]}
+					mix={[relative(), is("100%"), on("click", () => void prompt())]}
 				>
 					<KeyRoundIcon size={16} aria-hidden="true" />
 					{handle.props.label}
+					<LastUsedBadge label={handle.props.badge} />
 				</Button>
 			</form>
 		);

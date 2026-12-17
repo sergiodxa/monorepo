@@ -55,7 +55,7 @@ They may process data outside your country. I also share information when the la
 
 ## Cookies
 
-Auth uses one cookie to keep you signed in. Others only remember choices you make here, such as hiding the sidebar or not adding a passkey. There are no analytics or advertising cookies.
+Auth uses one cookie to keep you signed in. Others only remember choices you make here, such as hiding the sidebar or not adding a passkey, and how you last signed in, such as with a passkey or GitHub. There are no analytics or advertising cookies.
 
 ## How long it is kept
 

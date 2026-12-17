@@ -13,6 +13,7 @@ import type { SelectClient } from "~/database/schema";
 import type { SignInStep } from "~/resources/views/authorize";
 
 import { getAuthz } from "~/app/http/middleware/session";
+import { readLastSignIn } from "~/app/http/responses/last-sign-in";
 import { admitSignIn } from "~/app/http/responses/page-policy";
 import { codeDigits } from "~/app/http/view-models/email-code";
 import { unknownPasskey } from "~/app/http/view-models/passkey-signal";
@@ -102,12 +103,12 @@ export function getSignInHref(): string {
  * heading names the address given, so a mistyped one is noticed before the person waits for
  * a message that is not coming.
  */
-export function signInPage(
+export async function signInPage(
 	ctx: AppContext,
 	client: SelectClient,
 	authz: AuthzState,
 	options: SignInPageOptions = {},
-): Response | Promise<Response> {
+): Promise<Response> {
 	let step: SignInStep = options.step ?? { kind: "email" };
 	let t = ctx.intl.t;
 
@@ -132,7 +133,7 @@ export function signInPage(
 		{ github: step.kind === "email" },
 	);
 
-	return ctx.render(
+	return await ctx.render(
 		<DocumentLayout assets={ctx.assets} title={title}>
 			<AuthorizeView
 				clientName={client.name}
@@ -143,11 +144,13 @@ export function signInPage(
 				error={options.error ?? null}
 				passkeyError={options.passkeyError ?? null}
 				step={step}
+				lastUsed={step.kind === "email" ? await readLastSignIn(ctx.request) : null}
 				intl={ctx.intl}
 				passkeyOptions={passkeyOptions}
 				passkeySignal={options.unknownPasskey ? unknownPasskey(ctx, options.unknownPasskey) : null}
 				labels={{
 					github: t("authorize.forms.github.cta"),
+					lastUsed: t("authorize.forms.lastUsed"),
 					separator: t("authorize.forms.separator"),
 					next: t("authorize.forms.next"),
 					changeEmail: t("authorize.forms.changeEmail"),
