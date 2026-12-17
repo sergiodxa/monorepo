@@ -380,7 +380,8 @@ export const supportRequests = table({
 		admin_id: c.text(),
 		client_id: c.text(),
 		reason: c.text(),
-		access: c.enum(["view", "change"]),
+		/** The permissions asked for, separated by spaces. */
+		scope: c.text(),
 		answer_by: c.integer(),
 		allowed_at: c.integer().nullable(),
 		open_by: c.integer().nullable(),

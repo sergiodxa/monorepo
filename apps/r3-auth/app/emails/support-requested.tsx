@@ -16,7 +16,7 @@ import { formatMoment } from "~/app/http/view-models/two-step";
 export default createEmail(emails.supportRequested, {
 	subject: ({ t, app }) => t("emails.supportRequested.subject", { app }),
 	body: (handle) => () => {
-		let { t, locale, admin, app, reason, access, answerBy, url } = handle.props;
+		let { t, locale, admin, app, reason, permissions, answerBy, url } = handle.props;
 		let date = formatMoment(answerBy, locale);
 
 		return (
@@ -29,7 +29,11 @@ export default createEmail(emails.supportRequested, {
 				<Email.Heading>{t("emails.supportRequested.heading", { app })}</Email.Heading>
 				<Email.Text>{t("emails.supportRequested.body", { admin, app })}</Email.Text>
 				<Email.Text>{t("emails.supportRequested.reason", { reason })}</Email.Text>
-				<Email.Text>{t(`emails.supportRequested.access.${access}`)}</Email.Text>
+				<Email.Text>{t("emails.supportRequested.permissions")}</Email.Text>
+				{permissions.map((permission) => (
+					<Email.Text key={permission}>{`• ${permission}`}</Email.Text>
+				))}
+				<Email.Text>{t("emails.supportRequested.limit")}</Email.Text>
 				<Email.Button href={url} background={ACTION_BACKGROUND}>
 					{t("emails.supportRequested.action")}
 				</Email.Button>
@@ -41,7 +45,7 @@ export default createEmail(emails.supportRequested, {
 		admin: "Ada Lovelace",
 		app: "Uptime",
 		reason: "You wrote that the monitor for your shop shows as down.",
-		access: "view" as const,
+		permissions: ["See your monitors and their history"],
 		answerBy: Date.UTC(2027, 0, 4, 15, 30),
 		url: "https://auth.sergiodxa.com/account/support",
 	}),

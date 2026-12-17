@@ -9,10 +9,12 @@
 
 import type { AppContext } from "~/app/initializers/router";
 import type { SupportRequestDetail, SupportStatus } from "~/app/models/support-requests";
+import type { AppScope } from "~/app/services/app-scopes";
 import type { SupportRequestItem } from "~/resources/components/support-request-item";
 
 import { formatMoment } from "~/app/http/view-models/two-step";
 import { supportStatus } from "~/app/models/support-requests";
+import { scopeLabels } from "~/app/services/app-scopes";
 import { logoSrc } from "~/app/services/logo-url";
 
 /** A request ready to render, with what decides which controls it gets. */
@@ -59,16 +61,24 @@ function visited(ctx: AppContext, { allowed_at, last_opened_at }: SupportRequest
 		: ctx.intl.t("support.facts.lastOpened", { date: formatMoment(last_opened_at, ctx.locale) });
 }
 
+/** Everything a request asked for, so the record stays whole after its app stops offering some. */
+function everAsked(offered: AppScope[], scope: string): string[] {
+	let words = new Map(offered.map(({ name, label }) => [name, label]));
+	return scope.split(" ").map((name) => words.get(name) ?? name);
+}
+
 /**
  * Shapes one request for a list. The person's own list is headed by status, so only a request
  * that is over carries one there.
  *
  * @param reader - Whether the person it is about reads it, or an administrator.
+ * @param offered - The permissions its app offers now; a request that is over names any other as the app does.
  */
 export function toSupportRow(
 	ctx: AppContext,
 	request: SupportRequestDetail,
 	reader: "subject" | "admin",
+	offered: AppScope[],
 ): SupportRequestRow {
 	let t = ctx.intl.t;
 	let state = supportStatus(request, Date.now());
@@ -85,10 +95,13 @@ export function toSupportRow(
 		reason: request.reason,
 		facts: [
 			reader === "admin" ? t("support.facts.askedBy", { admin }) : null,
-			t(`support.access.${request.access === "change" ? "change" : "view"}`),
 			deadline(ctx, request, state),
 			visited(ctx, request),
 		].filter((fact) => fact !== null),
+		permissions:
+			titleOf(state) === "past"
+				? everAsked(offered, request.scope)
+				: scopeLabels(offered, request.scope),
 		status:
 			reader === "subject" && titleOf(state) !== "past"
 				? null

@@ -28,9 +28,6 @@ export const SUPPORT_OPEN_TTL = toMs("1 day");
 /** How long one visit lasts. */
 export const SUPPORT_VISIT_TTL = toMs("1 hour");
 
-/** What a visitor may do: look, or change things too. */
-export type SupportAccess = "view" | "change";
-
 /** A request with its app and both people, each `null` once its row is gone. */
 export interface SupportRequestDetail extends SelectSupportRequest {
 	client: SelectClient | null;
@@ -89,7 +86,8 @@ export const SupportRequests = createModel(supportRequests, {
 			adminId: string;
 			clientId: string;
 			reason: string;
-			access: SupportAccess;
+			/** The permissions asked for, separated by spaces. */
+			scope: string;
 		}): Promise<SelectSupportRequest> {
 			return unwrap(
 				await this.create({
@@ -97,7 +95,7 @@ export const SupportRequests = createModel(supportRequests, {
 					admin_id: request.adminId,
 					client_id: request.clientId,
 					reason: request.reason,
-					access: request.access,
+					scope: request.scope,
 					answer_by: Date.now() + SUPPORT_ANSWER_TTL,
 				}),
 			);

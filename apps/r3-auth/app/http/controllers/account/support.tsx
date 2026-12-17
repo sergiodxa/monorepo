@@ -19,6 +19,7 @@ import { returnHere } from "~/app/http/middleware/return-here";
 import { SupportIntentSchema } from "~/app/http/validators/account";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
 import { toSupportRow } from "~/app/http/view-models/support-request";
+import { offeredByApp } from "~/app/services/app-scopes";
 import { endSupport, notifyAnswer } from "~/app/services/support-access";
 import AccountLayout from "~/resources/layouts/account";
 import SupportView from "~/resources/views/account/support";
@@ -39,6 +40,10 @@ export default createController(routes.account.support, {
 		index: async (ctx) => {
 			let t = ctx.intl.t;
 			let requests = await ctx.models.supportRequests.findBySubjectId(ctx.subject.id);
+			let offered = await offeredByApp(
+				ctx,
+				requests.map(({ client }) => client),
+			);
 
 			return await ctx.render(
 				<AccountLayout
@@ -52,7 +57,9 @@ export default createController(routes.account.support, {
 					})}
 				>
 					<SupportView
-						requests={requests.map((request) => toSupportRow(ctx, request, "subject"))}
+						requests={requests.map((request) =>
+							toSupportRow(ctx, request, "subject", offered.get(request.client_id) ?? []),
+						)}
 						labels={{
 							waiting: t("support.sections.waiting"),
 							current: t("support.sections.current"),

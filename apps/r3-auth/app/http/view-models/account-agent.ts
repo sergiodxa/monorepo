@@ -10,9 +10,10 @@ import { formatParts } from "@sdxc/dates";
 
 import type { AppContext } from "~/app/initializers/router";
 import type { AgentConnectionWithApp } from "~/app/models/agent-connections";
-import type { AgentScope } from "~/app/services/agent-scopes";
+import type { AppScope } from "~/app/services/app-scopes";
 
 import { agentHost } from "~/app/services/agent-document";
+import { scopeLabels } from "~/app/services/app-scopes";
 
 /** One connected tool, ready to render. */
 export interface AgentRow {
@@ -36,15 +37,13 @@ export interface AgentRow {
 export function toAgentRow(
 	ctx: AppContext,
 	connection: AgentConnectionWithApp,
-	offered: AgentScope[],
+	offered: AppScope[],
 ): AgentRow {
 	let t = ctx.intl.t;
 	let agent = connection.agent_name;
 	let host = agentHost(connection.agent_id);
 	let app = connection.client?.name ?? connection.client_id;
 	let facts = [t("grants.agents.uses", { app })];
-	let given = connection.scope.split(" ");
-	let permissions = offered.filter(({ name }) => given.includes(name)).map(({ label }) => label);
 	let date = formatParts(new Date(connection.created_at), {
 		locale: ctx.locale,
 		timeZone: "UTC",
@@ -59,7 +58,7 @@ export function toAgentRow(
 		id: connection.id,
 		name: agent,
 		facts: agent === host ? facts : [host, ...facts],
-		permissions,
+		permissions: scopeLabels(offered, connection.scope),
 		connectedOn: t("grants.agents.connectedOn", { date }),
 		confirmation: {
 			title: t("grants.agents.confirm.title", { agent }),

@@ -171,11 +171,8 @@ export default {
 			heading: "Can we open {$app} as you?",
 			body: "{$admin} wants to open {$app} with your account to help you.",
 			reason: "Their reason: “{$reason}”",
-			access: {
-				view: "They would only be able to look, for up to one hour at a time during one day.",
-				change:
-					"They would be able to look and make changes, for up to one hour at a time during one day.",
-			},
+			permissions: "They would be able to:",
+			limit: "Only this, for up to one hour at a time during one day.",
 			action: "Answer the request",
 			ignore: "Nothing happens unless you allow it. The request closes on {$date}.",
 		},
@@ -207,10 +204,7 @@ export default {
 			preview: "It ends by itself on {$date}.",
 			heading: "{$admin} opened {$app} as you",
 			body: "You allowed this. It ends by itself on {$date}, and you can end it sooner.",
-			access: {
-				view: "They can look and cannot change anything.",
-				change: "They can look and make changes.",
-			},
+			permissions: "They can:",
 			action: "End it now",
 		},
 
@@ -673,7 +667,7 @@ export default {
 			scopes: {
 				title: "Permissions",
 				description:
-					"What people can let something else, such as an AI tool, do in this app for them. Signing in to the app never asks about these.",
+					"What an AI tool, or an admin giving support, can do in this app as someone. Signing in to the app never asks about these.",
 				empty: "None listed, so people are asked about two: seeing everything, and making changes.",
 				makesChanges: "Makes changes",
 				create: {
@@ -869,14 +863,15 @@ export default {
 					help: "They read it before they answer.",
 					placeholder: "You wrote that your monitor shows as down, and we want to see why.",
 				},
-				change: {
-					label: "Ask to make changes too",
-					help: "Without this you can only look.",
+				scopes: {
+					label: "What you need to do",
+					help: "The app's permissions, in the words they read. Ask only for what helps.",
 				},
 				submit: "Send request",
 				invalid: "Not sent. Check the fields in red.",
 				errors: {
 					app: "Choose one of their apps.",
+					scopes: "Choose at least one permission.",
 					reason: "Write a reason of 500 characters or fewer.",
 					open: "They already have a request for this app. End it before asking again.",
 				},
@@ -1190,7 +1185,6 @@ export default {
 		},
 		sections: { waiting: "Waiting for your answer", current: "Allowed now", past: "Earlier" },
 		actions: { allow: "Allow", decline: "Decline", end: "End access" },
-		access: { view: "Can only look", change: "Can look and make changes" },
 		facts: {
 			askedBy: "Asked by {$admin}",
 			answerBy: "Closes on {$date}",
@@ -1224,6 +1218,15 @@ export default {
 		returnsTo: "You will go to {$host}.",
 	},
 
+	/** What an app offers until it lists its own permissions. */
+	appScopes: {
+		view: "See everything you can see in {$app}",
+		change: {
+			label: "Make changes",
+			help: "Adding, editing and deleting things in {$app} as you.",
+		},
+	},
+
 	/** An AI tool asking to use one of the person's apps. */
 	agentRequest: {
 		title: "Let {$agent} use {$app}?",
@@ -1232,14 +1235,6 @@ export default {
 		given: "It will be able to:",
 		alsoChoose: "You can also let it:",
 		choose: "Choose what it can do:",
-		/** What an app offers until it lists its own permissions. */
-		scopes: {
-			view: "See everything you can see in {$app}",
-			change: {
-				label: "Make changes",
-				help: "It could add, edit and delete things in {$app} as you.",
-			},
-		},
 		local:
 			"The answer goes to a program on this computer. Only allow it if you started connecting {$agent} yourself just now.",
 		returnsTo: "You will go to {$host}.",

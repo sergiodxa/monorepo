@@ -39,8 +39,10 @@ days, and a permission nobody remembers giving should not work a week later.
 **An app takes part by registering where its visits start.** That address is the app's statement that it
 reads `act`. Without one the app is never offered, so no app receives such a token unaware.
 
-**View only unless changes are asked for.** `support_access` says `view` or `change`. Auth cannot enforce
-it inside an app, so an app that registers the address takes on enforcing it.
+**An administrator asks for the app's own permissions.** They are the ones AI tools ask for
+([ADR-020](./ADR-020-ai-tools-connect-to-one-app.md)), so an app checks one list whoever is acting.
+The request starts with those that change nothing, the person reads each one before answering, and
+`support_scope` carries what they allowed. Auth cannot enforce it: the app refuses everything else.
 
 **Auth itself and other administrators are out of reach.** A visit to either would turn one
 administrator's session into every account.

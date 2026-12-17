@@ -19,7 +19,7 @@ import { generateUUID } from "@sdxc/uuid/v4";
 import type { AuthModels } from "~/app/models";
 
 import { takeAgentCode } from "~/app/models/agent-codes";
-import { currentScope } from "~/app/services/agent-scopes";
+import { currentScope } from "~/app/services/app-scopes";
 import { normalizeResource } from "~/app/services/resource-uri";
 import { sign } from "~/app/services/signing-keys";
 import { AGENT_ISSUER, AGENT_TOKEN_TTL } from "~/config/agents";

@@ -14,7 +14,6 @@ import { elapsed, subtract, toUnixSeconds } from "@sdxc/dates";
 import { JWK, JWT } from "@sdxc/jwt";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 
-import type { SupportAccess } from "~/app/models/support-requests";
 import type { Delegation } from "~/app/services/tokens/delegation";
 
 import { SESSION_TTL } from "~/app/models/sessions";
@@ -593,7 +592,7 @@ export class OIDC {
 				token_type: "Bearer";
 				/** Who is acting for `sub`, and what they may do, in an administrator's visit. */
 				act?: { sub: string; name: string };
-				support_access?: SupportAccess;
+				support_scope?: string;
 		  }
 	> {
 		let client = await this.repository.findClientById(args.clientId);
@@ -1519,8 +1518,8 @@ function lifetimeOf(delegation?: Delegation | null): number {
 }
 
 /** Who is acting and what they may do, as the introspection and UserInfo answers report it. */
-function actorClaims({ actor, access }: Delegation) {
-	return { act: { sub: actor.id, name: actor.name }, support_access: access };
+function actorClaims({ actor, scope }: Delegation) {
+	return { act: { sub: actor.id, name: actor.name }, support_scope: scope };
 }
 
 /**

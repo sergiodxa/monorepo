@@ -14,7 +14,7 @@ import { validate } from "@sdxc/validate";
 
 import type { AgentRequestState } from "~/app/http/middleware/session";
 import type { AppContext } from "~/app/initializers/router";
-import type { AgentScope } from "~/app/services/agent-scopes";
+import type { AppScope } from "~/app/services/app-scopes";
 import type { BrowserSession } from "~/app/services/browser-session";
 import type { SelectClient, SelectSubject } from "~/database/schema";
 
@@ -24,7 +24,7 @@ import { brokenLinkPage } from "~/app/http/responses/broken-link-page";
 import { admitSignIn } from "~/app/http/responses/page-policy";
 import { AgentQuerySchema } from "~/app/http/validators/agent";
 import { acceptsRedirect, agentHost, isLoopback, readAgent } from "~/app/services/agent-document";
-import { askedScopes, offeredScopes } from "~/app/services/agent-scopes";
+import { askedScopes, offeredScopes } from "~/app/services/app-scopes";
 import { logoSrc } from "~/app/services/logo-url";
 import { personLetter } from "~/app/services/person-letter";
 import { pictureSrc } from "~/app/services/picture-url";
@@ -161,7 +161,7 @@ async function requestPage(
 	ctx: AppContext,
 	page: {
 		request: AgentRequestState;
-		scopes: AgentScope[];
+		scopes: AppScope[];
 		app: SelectClient;
 		subject: SelectSubject;
 	},

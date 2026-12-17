@@ -73,7 +73,8 @@ export default emails({
 			admin: s.string(),
 			app: s.string(),
 			reason: s.string(),
-			access: s.enum_(["view", "change"]),
+			/** What they could do, each in the app's own words. */
+			permissions: s.array(s.string()),
 			answerBy: s.number(),
 			url: s.string(),
 		}),
@@ -95,7 +96,8 @@ export default emails({
 		props: s.object({
 			admin: s.string(),
 			app: s.string(),
-			access: s.enum_(["view", "change"]),
+			/** What they could do, each in the app's own words. */
+			permissions: s.array(s.string()),
 			endsAt: s.number(),
 			url: s.string(),
 		}),

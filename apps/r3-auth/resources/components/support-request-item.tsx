@@ -18,6 +18,7 @@ import { Badge, Logo } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
 import FallbackImage from "~/resources/components/fallback-image";
+import { PermissionList } from "~/resources/components/permission-list";
 
 export namespace SupportRequestItem {
 	/** A request with its sentences already composed for the reader. */
@@ -29,7 +30,9 @@ export namespace SupportRequestItem {
 		title: string;
 		/** Why, in the words of whoever asked. */
 		reason: string;
-		/** What it allows and its dates, in reading order. */
+		/** What it allows, each in the app's own words. */
+		permissions: string[];
+		/** Its dates, in reading order. */
 		facts: string[];
 		/** Where it stands, or `null` when the list around it already says so. */
 		status: { label: string; color: "brand" | "success" | "neutral" } | null;
@@ -76,6 +79,7 @@ export function SupportRequestItem(handle: Handle<SupportRequestItem.Props>) {
 					>
 						{request.reason}
 					</q>
+					<PermissionList permissions={request.permissions} />
 					<span mix={[text("xs")]}>{request.facts.join(" · ")}</span>
 				</SettingsSection.Help>
 				{children && (

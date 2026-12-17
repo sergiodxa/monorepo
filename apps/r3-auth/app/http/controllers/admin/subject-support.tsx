@@ -27,6 +27,7 @@ import { explainIssues } from "~/app/http/view-models/form-issues";
 import { submittedText } from "~/app/http/view-models/submitted";
 import { toSupportRow } from "~/app/http/view-models/support-request";
 import { supportStatus } from "~/app/models/support-requests";
+import { offeredByApp, offeredScopes } from "~/app/services/app-scopes";
 import {
 	askForSupport,
 	endSupport,
@@ -53,6 +54,7 @@ async function supportPage(
 		visitableApps(ctx.models, subject.id),
 		ctx.models.supportRequests.findBySubjectId(subject.id),
 	]);
+	let offered = await offeredByApp(ctx, [...apps, ...requests.map(({ client }) => client)]);
 	let subjectHref = routes.admin.subject.index.href({ subjectId: subject.id });
 	let blocked = isVisitable(subject) ? "noApps" : "admin";
 
@@ -69,9 +71,13 @@ async function supportPage(
 					{ label: subject.display_name, href: subjectHref },
 				],
 			})}
-			apps={isVisitable(subject) ? apps.map(({ id, name }) => ({ id, name })) : []}
+			apps={
+				isVisitable(subject)
+					? apps.map(({ id, name }) => ({ id, name, scopes: offered.get(id) ?? [] }))
+					: []
+			}
 			requests={requests.map((request) => {
-				let row = toSupportRow(ctx, request, "admin");
+				let row = toSupportRow(ctx, request, "admin", offered.get(request.client_id) ?? []);
 				let mine = row.adminId === ctx.subject.id;
 				return {
 					...row,
@@ -92,9 +98,9 @@ async function supportPage(
 					help: t("admin.support.form.reason.help"),
 					placeholder: t("admin.support.form.reason.placeholder"),
 				},
-				change: {
-					label: t("admin.support.form.change.label"),
-					help: t("admin.support.form.change.help"),
+				scopes: {
+					label: t("admin.support.form.scopes.label"),
+					help: t("admin.support.form.scopes.help"),
 				},
 				form: {
 					submit: t("admin.support.form.submit"),
@@ -151,7 +157,7 @@ export default createController(routes.admin.subjectSupport, {
 
 			let values = {
 				...submittedText(ctx.formData, ["clientId", "reason"]),
-				change: ctx.formData.has("change"),
+				scopes: ctx.formData.getAll("scope").map(String),
 			};
 
 			let result = await validate(ctx.formData, AskForSupportSchema);
@@ -165,7 +171,7 @@ export default createController(routes.admin.subjectSupport, {
 				return await supportPage(ctx, subject, { issues, values });
 			}
 
-			let { clientId, reason, change } = result.data;
+			let { clientId, reason } = result.data;
 			let apps = isVisitable(subject) ? await visitableApps(ctx.models, subjectId) : [];
 			let client = apps.find((app) => app.id === clientId);
 			if (!client) {
@@ -184,7 +190,14 @@ export default createController(routes.admin.subjectSupport, {
 				return await supportPage(ctx, subject, { issues, values });
 			}
 
-			await askForSupport(ctx, { subject, client, reason, access: change ? "change" : "view" });
+			let offered = await offeredScopes(ctx, client);
+			let scopes = offered.filter(({ name }) => values.scopes.includes(`${clientId} ${name}`));
+			if (scopes.length === 0) {
+				let issues = [{ message: t("admin.support.form.errors.scopes"), path: ["scope"] }];
+				return await supportPage(ctx, subject, { issues, values });
+			}
+
+			await askForSupport(ctx, { subject, client, reason, scopes });
 			return redirect(here, { status: redirect.Status.SeeOther });
 		},
 	},

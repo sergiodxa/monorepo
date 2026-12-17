@@ -16,18 +16,24 @@ import { Empty, SettingsSection } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
 import type { SupportRequestRow } from "~/app/http/view-models/support-request";
+import type { AppScope } from "~/app/services/app-scopes";
 
 import { SupportRequestItem } from "~/resources/components/support-request-item";
 import AdminLayout from "~/resources/layouts/admin";
-import { AdminForm, CheckboxRow } from "~/resources/views/admin/admin-form";
-import { SupportAppRow, SupportReasonRow } from "~/resources/views/admin/support-fields";
+import { AdminForm } from "~/resources/views/admin/admin-form";
+import {
+	SupportAppRow,
+	SupportReasonRow,
+	SupportScopesRow,
+} from "~/resources/views/admin/support-fields";
 
 export namespace SubjectSupportView {
 	/** A refused form's fields, as they were typed. */
 	export interface Values {
 		clientId: string;
 		reason: string;
-		change: boolean;
+		/** Each ticked permission, as its app's id and its scope. */
+		scopes: string[];
 	}
 
 	export interface Labels {
@@ -35,7 +41,7 @@ export namespace SubjectSupportView {
 		ask: string;
 		app: { label: string; help: string };
 		reason: { label: string; help: string; placeholder: string };
-		change: { label: string; help: string };
+		scopes: { label: string; help: string };
 		form: AdminForm.Labels;
 		/** Why there is no form, when nothing of this person's can be opened. */
 		unavailable: { title: string; description: string };
@@ -57,7 +63,7 @@ export namespace SubjectSupportView {
 		assets: DocumentAssets;
 		labels: Labels;
 		/** The apps to choose from; empty when none can be opened. */
-		apps: { id: string; name: string }[];
+		apps: { id: string; name: string; scopes: AppScope[] }[];
 		requests: Request[];
 		values?: Values;
 		issues?: Form.Issue[];
@@ -92,13 +98,7 @@ export function SubjectSupportView(handle: Handle<SubjectSupportView.Props>) {
 							<SettingsSection.Card>
 								<SupportAppRow label={labels.app} apps={apps} value={values?.clientId} />
 								<SupportReasonRow label={labels.reason} value={values?.reason} />
-								<CheckboxRow
-									name="change"
-									checked={values?.change}
-									description={labels.change.help}
-								>
-									{labels.change.label}
-								</CheckboxRow>
+								<SupportScopesRow label={labels.scopes} apps={apps} ticked={values?.scopes} />
 							</SettingsSection.Card>
 						</SettingsSection>
 					</AdminForm>

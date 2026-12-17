@@ -16,7 +16,7 @@ import { formatMoment } from "~/app/http/view-models/two-step";
 export default createEmail(emails.supportStarted, {
 	subject: ({ t, admin, app }) => t("emails.supportStarted.subject", { admin, app }),
 	body: (handle) => () => {
-		let { t, locale, admin, app, access, endsAt, url } = handle.props;
+		let { t, locale, admin, app, permissions, endsAt, url } = handle.props;
 		let date = formatMoment(endsAt, locale);
 
 		return (
@@ -28,7 +28,10 @@ export default createEmail(emails.supportStarted, {
 			>
 				<Email.Heading>{t("emails.supportStarted.heading", { admin, app })}</Email.Heading>
 				<Email.Text>{t("emails.supportStarted.body", { date })}</Email.Text>
-				<Email.Text>{t(`emails.supportStarted.access.${access}`)}</Email.Text>
+				<Email.Text>{t("emails.supportStarted.permissions")}</Email.Text>
+				{permissions.map((permission) => (
+					<Email.Text key={permission}>{`• ${permission}`}</Email.Text>
+				))}
 				<Email.Button href={url} background={ACTION_BACKGROUND}>
 					{t("emails.supportStarted.action")}
 				</Email.Button>
@@ -38,7 +41,7 @@ export default createEmail(emails.supportStarted, {
 	preview: () => ({
 		admin: "Ada Lovelace",
 		app: "Uptime",
-		access: "view" as const,
+		permissions: ["See your monitors and their history"],
 		endsAt: Date.UTC(2027, 0, 4, 16, 30),
 		url: "https://auth.sergiodxa.com/account/support",
 	}),

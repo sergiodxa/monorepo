@@ -50,14 +50,32 @@ async function get(path: string): Promise<Response> {
 	return await app.fetch(new Request(`${ORIGIN}${path}`, { redirect: "manual" }));
 }
 
+/** Gives the app two permissions of its own. */
+async function listScopes(): Promise<void> {
+	for (let [name, label] of [
+		["monitors:read", "See your monitors"],
+		["monitors:write", "Add and delete monitors"],
+	] as const) {
+		unwrap(
+			await app.models.clientScopes.create({
+				client_id: fixtures.clientId,
+				name,
+				label,
+				description: null,
+				makes_changes: name.endsWith("write") ? "true" : "false",
+			}),
+		);
+	}
+}
+
 /** A request the person already allowed. */
-async function allowedRequest(access: "view" | "change" = "view"): Promise<string> {
+async function allowedRequest(scope = "view"): Promise<string> {
 	let { id } = await app.models.supportRequests.ask({
 		subjectId: personId,
 		adminId,
 		clientId: fixtures.clientId,
 		reason: "Your monitor shows as down",
-		access,
+		scope,
 	});
 	expect(await app.models.supportRequests.allow(id, personId)).toBe(true);
 	return id;
@@ -127,6 +145,7 @@ describe("asking", () => {
 		let response = await postForm(app, page(), {
 			clientId: fixtures.clientId,
 			reason: "  Your monitor shows as down ",
+			scope: `${fixtures.clientId} view`,
 		});
 		expect(response.status).toBe(303);
 
@@ -134,7 +153,7 @@ describe("asking", () => {
 		expect(request).toMatchObject({
 			admin_id: adminId,
 			reason: "Your monitor shows as down",
-			access: "view",
+			scope: "view",
 			allowed_at: null,
 		});
 		let sent = app.queued.at(-1);
@@ -153,6 +172,24 @@ describe("asking", () => {
 		expect(again.status).toBe(400);
 		expect(await again.text()).toContain("already have a request for this app");
 		expect(await app.models.supportRequests.findBySubjectId(personId)).toHaveLength(1);
+	});
+
+	test("asks for the app's own permissions, and the person reads them", async () => {
+		await listScopes();
+		expect(await (await get(page())).text()).toContain("Add and delete monitors");
+
+		let ask = (scope: string) =>
+			postForm(app, page(), { clientId: fixtures.clientId, reason: "Why", scope });
+		for (let scope of ["", "view", `${fixtures.clientId} change`, "another-app monitors:read"]) {
+			let refused = await ask(scope);
+			expect(refused.status).toBe(400);
+			expect(await refused.text()).toContain("Choose at least one permission");
+		}
+
+		await ask(`${fixtures.clientId} monitors:write`);
+		let [request] = await app.models.supportRequests.findBySubjectId(personId);
+		expect(request).toMatchObject({ scope: "monitors:write" });
+		expect(JSON.stringify(app.queued.at(-1))).toContain("Add and delete monitors");
 	});
 
 	test("offers no app that did not register where visits start", async () => {
@@ -183,7 +220,7 @@ describe("answering", () => {
 			adminId: personId,
 			clientId: fixtures.clientId,
 			reason: "Your monitor shows as down",
-			access: "change",
+			scope: "view change",
 		});
 		return id;
 	}
@@ -196,7 +233,8 @@ describe("answering", () => {
 		let html = await (await get(page)).text();
 		expect(html).toContain("Grace Hopper wants to open Client App as you");
 		expect(html).toContain("Your monitor shows as down");
-		expect(html).toContain("Can look and make changes");
+		expect(html).toContain("See everything you can see in Client App");
+		expect(html).toContain("Make changes");
 
 		await postForm(app, page, { intent: "allow", requestId: id });
 		let request = await find(id);
@@ -227,7 +265,7 @@ describe("answering", () => {
 			adminId,
 			clientId: fixtures.clientId,
 			reason: "Why",
-			access: "view",
+			scope: "view",
 		});
 		for (let intent of ["allow", "decline", "end"]) {
 			await postForm(app, page, { intent, requestId: id });
@@ -265,7 +303,7 @@ describe("opening", () => {
 			expect(claims).toMatchObject({
 				sub: personId,
 				act: { sub: adminId, name: "Jane Doe" },
-				support_access: "view",
+				support_scope: "view",
 				sid: session.id,
 			});
 			expect(claims.exp).toBeLessThanOrEqual(Math.ceil(session.expires_at / 1000));
@@ -275,8 +313,24 @@ describe("opening", () => {
 		expect(Number(tokens.expires_in)).toBeLessThanOrEqual(3600);
 	});
 
+	test("a permission the app stopped offering is gone, and the last one ends the visit", async () => {
+		await listScopes();
+		let id = await allowedRequest("monitors:read monitors:write");
+		let tokens = await visit(id);
+		expect(claimsOf(tokens.id_token!)).toMatchObject({
+			support_scope: "monitors:read monitors:write",
+		});
+
+		await app.models.clientScopes.query().where({ name: "monitors:write" }).delete();
+		let left = await visit(id);
+		expect(claimsOf(left.id_token!)).toMatchObject({ support_scope: "monitors:read" });
+
+		await app.models.clientScopes.query().update({ name: "reports:read" });
+		expect((await openVisit(id)).searchParams.get("error")).toBe("access_denied");
+	});
+
 	test("tells the person and leaves the admin signed in as themselves", async () => {
-		await visit(await allowedRequest("change"));
+		await visit(await allowedRequest("view change"));
 		expect(app.queued.at(-1)).toMatchObject({ email: "supportStarted" });
 		expect(JSON.stringify(app.queued.at(-1))).toContain("grace@example.com");
 
@@ -335,7 +389,7 @@ describe("opening", () => {
 			adminId,
 			clientId: fixtures.clientId,
 			reason: "Why",
-			access: "view",
+			scope: "view",
 		});
 		expect((await openVisit(id)).searchParams.get("error")).toBe("access_denied");
 		expect((await openVisit("nothing")).searchParams.get("error")).toBe("access_denied");
@@ -369,7 +423,7 @@ describe("ending", () => {
 		let id = await allowedRequest();
 		let tokens = await visit(id);
 		let { sid } = claimsOf(tokens.id_token!);
-		let actor = { act: { sub: adminId, name: "Jane Doe" }, support_access: "view" };
+		let actor = { act: { sub: adminId, name: "Jane Doe" }, support_scope: "view" };
 
 		expect(await (await userinfo(tokens.access_token!)).json()).toMatchObject(actor);
 		expect(await introspect(tokens.access_token!)).toMatchObject({ active: true, ...actor });

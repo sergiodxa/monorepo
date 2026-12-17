@@ -14,13 +14,15 @@ import { failure, isFailure, success } from "@sdxc/result";
 
 import type { AppContext } from "~/app/initializers/router";
 import type { AuthModels } from "~/app/models";
-import type { SupportAccess, SupportRequestDetail } from "~/app/models/support-requests";
+import type { SupportRequestDetail } from "~/app/models/support-requests";
+import type { AppScope } from "~/app/services/app-scopes";
 import type { BrowserSession } from "~/app/services/browser-session";
 import type { SelectClient, SelectSubject, SelectSupportRequest } from "~/database/schema";
 
 import emails from "~/app/emails";
 import { createOidcProvider } from "~/app/models/oidc-storage";
 import { SUPPORT_VISIT_TTL, supportStatus } from "~/app/models/support-requests";
+import { currentScope, offeredScopes, scopeLabels } from "~/app/services/app-scopes";
 import { AUTH_SERVER_CLIENT_ID, ISSUER_HOST } from "~/config/oidc";
 import routes from "~/routes/web";
 
@@ -34,6 +36,7 @@ export type VisitRefusal =
 	| "not_theirs"
 	| "protected"
 	| "not_connected"
+	| "nothing_allowed"
 	| "stale_proof";
 
 /** A visit about to open: who it is as, with what access, and when it ends. */
@@ -67,15 +70,16 @@ export async function visitableApps(
 /** Asks a person to allow a visit and mails them where to answer, in the language they chose. */
 export async function askForSupport(
 	ctx: AppContext,
-	request: { subject: SelectSubject; client: SelectClient; reason: string; access: SupportAccess },
+	request: { subject: SelectSubject; client: SelectClient; reason: string; scopes: AppScope[] },
 ): Promise<SelectSupportRequest> {
-	let { subject, client, reason, access } = request;
+	let { subject, client, reason, scopes } = request;
+	let scope = scopes.map(({ name }) => name).join(" ");
 	let asked = await ctx.models.supportRequests.ask({
 		subjectId: subject.id,
 		adminId: ctx.subject.id,
 		clientId: client.id,
 		reason,
-		access,
+		scope,
 	});
 
 	let queued = await ctx.email.queue(emails.supportRequested, {
@@ -84,7 +88,7 @@ export async function askForSupport(
 			admin: ctx.subject.display_name,
 			app: client.name,
 			reason,
-			access,
+			permissions: scopes.map(({ label }) => label),
 			answerBy: asked.answer_by,
 			url: new URL(routes.account.support.index.href(), ISSUER_HOST).toString(),
 		},
@@ -94,7 +98,7 @@ export async function askForSupport(
 		throw queued.error;
 	}
 
-	ctx.log.note("support.requested", { requestId: asked.id, access });
+	ctx.log.note("support.requested", { requestId: asked.id, scope });
 	return asked;
 }
 
@@ -143,6 +147,8 @@ export async function checkVisit(
 	if (!takesVisits(client) || !isVisitable(subject)) return refuse("protected");
 	if (!(await models.grants.hasConsented(subject.id, client.id))) return refuse("not_connected");
 
+	if (!(await currentScope(models, client.id, request.scope))) return refuse("nothing_allowed");
+
 	let { secondFactorAt } = visitor.session;
 	if (secondFactorAt === null || now - secondFactorAt > SUPPORT_PROOF_TTL) {
 		return refuse("stale_proof");
@@ -154,12 +160,13 @@ export async function checkVisit(
 /** Tells the person that someone is in their account now, and where to end it. */
 export async function notifyVisit(ctx: AppContext, visit: Visit): Promise<void> {
 	let { request, subject, admin, endsAt } = visit;
+	let offered = request.client ? await offeredScopes(ctx, request.client) : [];
 	let queued = await ctx.email.queue(emails.supportStarted, {
 		to: subject.email_address,
 		props: {
 			admin: admin.display_name,
 			app: request.client?.name ?? request.client_id,
-			access: request.access,
+			permissions: scopeLabels(offered, request.scope),
 			endsAt,
 			url: new URL(routes.account.support.index.href(), ISSUER_HOST).toString(),
 		},

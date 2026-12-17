@@ -19,6 +19,7 @@ import type { Delegation } from "~/app/services/tokens/delegation";
 import type { SelectClient, SelectSession } from "~/database/schema";
 
 import { logoutUrisOf } from "~/app/models/clients";
+import { currentScope } from "~/app/services/app-scopes";
 import { OIDC } from "~/app/services/oidc-provider";
 import { pictureUrl } from "~/app/services/picture-url";
 import { getSigningKey } from "~/app/services/signing-keys";
@@ -86,7 +87,7 @@ function toEngineSession(session: SelectSession, delegation: Delegation | null):
 
 /**
  * Reads a stored session for the engine. An administrator's visit exists only while its
- * request does and its visitor is still an administrator; otherwise it answers `null`, as a
+ * request does, its visitor is still an administrator and the app offers something they were given; otherwise it answers `null`, as a
  * revoked session does.
  */
 async function readSession(
@@ -99,10 +100,13 @@ async function readSession(
 	let request = await models.supportRequests.findDetail(session.support_request_id);
 	if (!request || request.ended_at !== null || request.admin?.role !== "admin") return null;
 
+	let scope = await currentScope(models, request.client_id, request.scope);
+	if (!scope) return null;
+
 	return toEngineSession(session, {
 		sessionId: session.id,
 		actor: { id: request.admin.id, name: request.admin.display_name },
-		access: request.access === "change" ? "change" : "view",
+		scope,
 		endsAt: toUnixSeconds(session.expires_at),
 	});
 }

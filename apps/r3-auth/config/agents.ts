@@ -1,6 +1,5 @@
 /**
- * What an AI tool gets and for how long: the general permissions, how long each thing it is given
- * lasts, and the authorization server metadata it reads before it starts. Tools use an issuer of
+ * What an AI tool gets and for how long, and the authorization server metadata it reads before it starts. Tools use an issuer of
  * their own, with a scheme, since they compare it with the address they fetched.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -13,9 +12,6 @@ import { ISSUER_HOST, WELL_KNOWN } from "~/config/oidc";
 
 /** The `iss` of every token and answer a tool gets. */
 export const AGENT_ISSUER = ISSUER_HOST;
-
-/** The permissions an app offers until it lists its own: look, and make changes. */
-export const DEFAULT_AGENT_SCOPES = { view: "view", change: "change" };
 
 /** How long an access token works, which is also how long a disconnected tool may keep going. */
 export const AGENT_TOKEN_TTL = toMs("15 minutes");

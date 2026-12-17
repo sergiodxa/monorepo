@@ -17,7 +17,7 @@ import { balance, text, weight } from "@sdxc/u/typography";
 import { Alert, Avatar, Button, Card, Checkbox, Description, Form, Link, Text } from "@sdxc/ui";
 import { css } from "remix/component";
 
-import type { AgentScope } from "~/app/services/agent-scopes";
+import type { AppScope } from "~/app/services/app-scopes";
 
 import FallbackImage from "~/resources/components/fallback-image";
 import { FlowCard } from "~/resources/components/flow-card";
@@ -39,7 +39,7 @@ namespace AgentRequestView {
 		/** Who the tool is, with the host that vouches for it. */
 		description: string;
 		/** What it asked for. One that makes changes is left for the person to tick. */
-		scopes: AgentScope[];
+		scopes: AppScope[];
 		/** Said when the answer goes to a program on this computer. */
 		warning: string | null;
 		/** Says which site the answer goes to, or `null` when it stays on this computer. */
@@ -60,7 +60,7 @@ namespace AgentRequestView {
 }
 
 /** A permission in the app's own words. */
-function ScopeWords(handle: Handle<{ scope: AgentScope }>) {
+function ScopeWords(handle: Handle<{ scope: AppScope }>) {
 	return () => {
 		let { label, description } = handle.props.scope;
 
@@ -74,7 +74,7 @@ function ScopeWords(handle: Handle<{ scope: AgentScope }>) {
 }
 
 /** A permission to make changes, unticked to begin with. */
-function ScopeChoice(handle: Handle<{ scope: AgentScope }>) {
+function ScopeChoice(handle: Handle<{ scope: AppScope }>) {
 	return () => {
 		let { name, label, description } = handle.props.scope;
 		let helpId = `scope-${name}-help`;

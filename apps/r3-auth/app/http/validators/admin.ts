@@ -229,7 +229,6 @@ export const AskForSupportSchema = s.object({
 		.string()
 		.transform((value) => value.trim())
 		.pipe(checks.minLength(1), checks.maxLength(SUPPORT_REASON_MAX_LENGTH)),
-	change: checkbox(),
 });
 
 /** A validated support request. */

@@ -426,15 +426,16 @@ once it supports it:
 
 2. Read who is there from the ID token. `sub` is still the person, so their data loads as always.
 
-   | Claim            | Value                                                            |
-   | ---------------- | ---------------------------------------------------------------- |
-   | `act`            | `{ sub, name }` of the administrator; absent in a normal sign-in |
-   | `support_access` | `view`, or `change` when the person allowed changes              |
-   | `sid`            | The visit, which the logout token names when it ends             |
-   | `exp`            | When the visit ends; the app's own session ends with it          |
+   | Claim           | Value                                                            |
+   | --------------- | ---------------------------------------------------------------- |
+   | `act`           | `{ sub, name }` of the administrator; absent in a normal sign-in |
+   | `support_scope` | The permissions the person allowed, separated by spaces          |
+   | `sid`           | The visit, which the logout token names when it ends             |
+   | `exp`           | When the visit ends; the app's own session ends with it          |
 
-3. Show a banner naming the administrator while `act` is present. With `view`, refuse every change.
-   With `change`, still refuse what only the owner should do, such as billing, API keys and deleting.
+3. Show a banner naming the administrator while `act` is present, and refuse everything
+   `support_scope` leaves out. These are the app's own permissions, the same ones AI tools ask for:
+   `view` and `change` until it lists its own on the client's page.
 4. Register a back-channel logout URI and end the session whose `sid` arrives. That token has no
    `sub`, so the person's own sign-in stays.
 

@@ -9,12 +9,13 @@
 import type { Handle } from "remix/component";
 
 import { BotIcon } from "@sdxc/icons";
-import { m, mbs, pis } from "@sdxc/u/size";
+import { vstack } from "@sdxc/u/layout";
 import { Button, Confirm, Logo } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
 import type { AgentRow } from "~/app/http/view-models/account-agent";
 
+import { PermissionList } from "~/resources/components/permission-list";
 import { RowEnd } from "~/resources/components/row-end";
 import routes from "~/routes/web";
 
@@ -50,15 +51,9 @@ export default function AgentList(handle: Handle<AgentListProps>) {
 								</Logo>
 							</SettingsSection.Media>
 							<SettingsSection.Label>{row.name}</SettingsSection.Label>
-							<SettingsSection.Help>
-								{row.facts.join(" · ")}
-								{row.permissions.length > 0 && (
-									<ul mix={[m(0), mbs(1), pis(4)]}>
-										{row.permissions.map((permission) => (
-											<li key={permission}>{permission}</li>
-										))}
-									</ul>
-								)}
+							<SettingsSection.Help mix={[vstack({ gap: 3 })]}>
+								<span>{row.facts.join(" · ")}</span>
+								<PermissionList permissions={row.permissions} />
 							</SettingsSection.Help>
 							<RowEnd date={row.connectedOn}>
 								<Button

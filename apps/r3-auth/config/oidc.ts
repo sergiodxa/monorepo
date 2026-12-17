@@ -89,7 +89,7 @@ export const WELL_KNOWN = {
 		"zoneinfo",
 		"sid",
 		"act",
-		"support_access",
+		"support_scope",
 	],
 	acr_values_supported: [MFA_CONTEXT],
 	code_challenge_methods_supported: ["S256", "plain"],
