@@ -535,7 +535,7 @@ There is nothing to request first: the link holds no secret and signs nobody in.
 goes straight to the page, and anyone else signs in on the way. The way back shows for an hour. A
 `return_to` that is not allowed only leaves it out.
 
-An app sees a changed name or picture the next time it asks `/oidc/userinfo` or gets a new ID token.
+An app sees a changed name or picture the next time it asks `/userinfo` or gets a new ID token.
 
 ## Account Deletion Events
 
