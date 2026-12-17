@@ -12,8 +12,8 @@ import { WorkerKVCache } from "@sdxc/cache/worker-kv";
 
 import { getEnv } from "~/app/http/middleware/env";
 
-/** Origin the provider serves every one of its endpoints on. */
-const AUTH_ORIGIN = "https://auth.sergiodxa.com";
+/** Origin the provider serves every one of its endpoints and a person's own account pages on. */
+export const AUTH_ORIGIN = "https://auth.sergiodxa.com";
 
 /**
  * The `iss` the provider writes into every token it signs. It carries no scheme, and

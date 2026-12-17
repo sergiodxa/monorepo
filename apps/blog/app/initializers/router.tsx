@@ -96,6 +96,7 @@ const MACHINE_PATHS = new Set<string>([
 	routes.activityPub.inbox.href(),
 	routes.sponsorsWebhook.href(),
 	routes.cspReports.href(),
+	routes.securityEvents.href(),
 ]);
 
 /**
@@ -540,6 +541,10 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 	router.map(
 		routes.jsonFeed,
 		lazy(() => import("~/app/http/controllers/feeds/json-feed")),
+	);
+	router.map(
+		routes.securityEvents,
+		lazy(() => import("~/app/http/controllers/security-events")),
 	);
 	router.map(
 		routes.auth.login,

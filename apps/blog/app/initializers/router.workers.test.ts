@@ -194,6 +194,15 @@ describe("the CMS guard", () => {
 		expect(written.headers.get("location")).toBe(routes.auth.secondStep.index.href());
 	});
 
+	test("links an admin to their account at the identity provider", async () => {
+		let db = await migratedDatabase();
+		let cookie = await signedInCookie(await seedAdmin(db), environment().COOKIE_SESSION_SECRET);
+
+		let html = await (await fetchPath(routes.cms.dashboard.href(), { headers: { cookie } })).text();
+
+		expect(html).toContain("https://auth.sergiodxa.com/portal?client_id=test&amp;page=profile");
+	});
+
 	test("lets a signed-in admin open the CMS dashboard", async () => {
 		let adminId = await seedAdmin(await migratedDatabase());
 		let cookie = await signedInCookie(adminId, environment().COOKIE_SESSION_SECRET);
@@ -219,6 +228,17 @@ describe("cross-origin protection", () => {
 			headers: { cookie, ...headers },
 		});
 	}
+
+	test("lets the identity provider push a notice, which is refused for what it holds", async () => {
+		let response = await fetchPath(routes.securityEvents.href(), {
+			method: "POST",
+			headers: { origin: "https://auth.sergiodxa.com", "sec-fetch-site": "cross-site" },
+			body: "",
+		});
+
+		expect(response.status).toBe(400);
+		expect(await response.json()).toMatchObject({ err: "invalid_request" });
+	});
 
 	test("lets the signed-in admin write to the CMS from the CMS itself", async () => {
 		let response = await purgeCache({ "sec-fetch-site": "same-origin" });

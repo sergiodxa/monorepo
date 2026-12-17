@@ -43,7 +43,9 @@ import type { CMSToast } from "~/app/http/toast";
 import { currentRequest } from "~/app/http/current-request";
 import { getAuthUser } from "~/app/http/middleware/auth";
 import { readCMSShell } from "~/app/http/middleware/cms-shell";
+import { getEnv } from "~/app/http/middleware/env";
 import { readToast } from "~/app/http/toast";
+import { accountPortalUrl } from "~/app/services/account-portal";
 import { PROFILE } from "~/config/profile";
 import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
@@ -296,6 +298,16 @@ export function CMSLayout(handle: Handle<CMSLayout.Props>) {
 									mix={[menuKeys()]}
 								>
 									<Menu.Item href={routes.feed.href()}>View the site</Menu.Item>
+									{context && (
+										<Menu.Item
+											href={accountPortalUrl(
+												getEnv("CLIENT_ID"),
+												new URL(routes.cms.dashboard.href(), context.url),
+											)}
+										>
+											Manage account
+										</Menu.Item>
+									)}
 									<Menu.Item href={routes.auth.logout.index.href()}>Sign out</Menu.Item>
 								</Menu>
 							</AppShell.SidebarFooter>

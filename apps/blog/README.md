@@ -110,7 +110,11 @@ with it empty, is answered with a 500.
   existing account holding its email only when the identity provider has verified that
   address; an unverified one is sent back to the login screen to verify it first. An admin
   whose sign-in took one step is sent to the provider for the second before any CMS page
-  opens, and comes back to the page they were opening; a guest is never asked. CMS writes,
+  opens, and comes back to the page they were opening; a guest is never asked. "Manage
+  account" in the CMS's user menu opens the person's account at the provider. When an account
+  is deleted there, the provider's signed notice at `POST /.well-known/security-events` deletes
+  it here; an admin's or an author's row is emptied of personal data instead, which keeps the
+  posts. CMS writes,
   like every form post on the site, are accepted only from the blog's own pages: a browser
   submitting one from another origin, a `*.sergiodxa.com` sibling included, gets a 403.
   `POST /mcp` and `POST /webmention` take any origin, since they read no cookie.
@@ -240,55 +244,56 @@ text/markdown`) writes the same list as Markdown.
 
 ## Routes
 
-| Route                    | Description                                            |
-| ------------------------ | ------------------------------------------------------ |
-| `/`                      | Homepage                                               |
-| `/articles`              | Articles topic                                         |
-| `/articles/:slug`        | Article detail page                                    |
-| `/articles/:slug.epub`   | Article as an EPUB ebook                               |
-| `/tutorials`             | Tutorials topic                                        |
-| `/tutorials/:slug`       | Tutorial detail page                                   |
-| `/tutorials/:slug.epub`  | Tutorial as an EPUB ebook                              |
-| `/bookmarks`             | Bookmarks topic                                        |
-| `/glossary`              | Glossary topic, every entry at `#<slug>`               |
-| `/notes`                 | Notes topic                                            |
-| `/notes/:slug`           | One note, `:slug` its publish instant in base 36       |
-| `/til`                   | TIL topic                                              |
-| `/til/:slug`             | One TIL                                                |
-| `/releases`              | Weekly releases topic                                  |
-| `/releases/:slug`        | One week's releases post, `:slug` as `2026-w42`        |
-| `/topics`                | Every topic                                            |
-| `/topics/:slug`          | An author's topic                                      |
-| `/topics/:slug.rss`      | An author's topic as RSS (also `.atom`, `.json`)       |
-| `/search`                | Full-text search over published posts                  |
-| `/frames/search`         | Search dialog body and top matches for `q`             |
-| `/rss`                   | Main RSS feed                                          |
-| `/atom.xml`              | Main feed as Atom                                      |
-| `/feed.json`             | Main feed as JSON Feed                                 |
-| `/:topic.rss`            | A kind's topic as RSS, e.g. `/articles.rss`            |
-| `/:topic.atom`           | A kind's topic as Atom                                 |
-| `/:topic.json`           | A kind's topic as JSON Feed                            |
-| `/sitemap.xml`           | Sitemap for search engines                             |
-| `/health`                | Dependency health report (`application/health+json`)   |
-| `/webmention`            | Webmention endpoint (POST)                             |
-| `/activitypub/actor`     | ActivityPub actor (`@hello@sergiodxa.com`)             |
-| `/activitypub/inbox`     | ActivityPub inbox, personal and shared (POST, signed)  |
-| `/activitypub/outbox`    | Published posts as `Create`s, `?page=true` pages       |
-| `/activitypub/followers` | Follower count and pages                               |
-| `/activitypub/following` | Empty collection                                       |
-| `/.well-known/webfinger` | WebFinger; `self` is the ActivityPub actor             |
-| `/.well-known/nodeinfo`  | Links the NodeInfo 2.1 document                        |
-| `/nodeinfo/2.1`          | NodeInfo: software, one user, post count               |
-| `/apps`                  | Showcase of apps the author ships (`.md` for Markdown) |
-| `/apps/encore`           | Encore App Store landing                               |
-| `/apps/encore/support`   | Encore support page and form                           |
-| `/apps/encore/privacy`   | Encore privacy policy (`.md` for Markdown)             |
-| `/apps/wakaba`           | Wakaba App Store landing                               |
-| `/about`                 | Who the author is (`.md` for Markdown)                 |
-| `/press`                 | Press kit for events and podcasts (`.md` for Markdown) |
-| `/now`                   | What the author is focused on now (`.md` for Markdown) |
-| `/uses`                  | What the author works with (`.md` for Markdown)        |
-| `/resume`                | The author's résumé (`.md` for Markdown, PDF download) |
+| Route                          | Description                                            |
+| ------------------------------ | ------------------------------------------------------ |
+| `/`                            | Homepage                                               |
+| `/articles`                    | Articles topic                                         |
+| `/articles/:slug`              | Article detail page                                    |
+| `/articles/:slug.epub`         | Article as an EPUB ebook                               |
+| `/tutorials`                   | Tutorials topic                                        |
+| `/tutorials/:slug`             | Tutorial detail page                                   |
+| `/tutorials/:slug.epub`        | Tutorial as an EPUB ebook                              |
+| `/bookmarks`                   | Bookmarks topic                                        |
+| `/glossary`                    | Glossary topic, every entry at `#<slug>`               |
+| `/notes`                       | Notes topic                                            |
+| `/notes/:slug`                 | One note, `:slug` its publish instant in base 36       |
+| `/til`                         | TIL topic                                              |
+| `/til/:slug`                   | One TIL                                                |
+| `/releases`                    | Weekly releases topic                                  |
+| `/releases/:slug`              | One week's releases post, `:slug` as `2026-w42`        |
+| `/topics`                      | Every topic                                            |
+| `/topics/:slug`                | An author's topic                                      |
+| `/topics/:slug.rss`            | An author's topic as RSS (also `.atom`, `.json`)       |
+| `/search`                      | Full-text search over published posts                  |
+| `/frames/search`               | Search dialog body and top matches for `q`             |
+| `/rss`                         | Main RSS feed                                          |
+| `/atom.xml`                    | Main feed as Atom                                      |
+| `/feed.json`                   | Main feed as JSON Feed                                 |
+| `/:topic.rss`                  | A kind's topic as RSS, e.g. `/articles.rss`            |
+| `/:topic.atom`                 | A kind's topic as Atom                                 |
+| `/:topic.json`                 | A kind's topic as JSON Feed                            |
+| `/sitemap.xml`                 | Sitemap for search engines                             |
+| `/health`                      | Dependency health report (`application/health+json`)   |
+| `/webmention`                  | Webmention endpoint (POST)                             |
+| `/activitypub/actor`           | ActivityPub actor (`@hello@sergiodxa.com`)             |
+| `/activitypub/inbox`           | ActivityPub inbox, personal and shared (POST, signed)  |
+| `/activitypub/outbox`          | Published posts as `Create`s, `?page=true` pages       |
+| `/activitypub/followers`       | Follower count and pages                               |
+| `/activitypub/following`       | Empty collection                                       |
+| `/.well-known/webfinger`       | WebFinger; `self` is the ActivityPub actor             |
+| `/.well-known/nodeinfo`        | Links the NodeInfo 2.1 document                        |
+| `/nodeinfo/2.1`                | NodeInfo: software, one user, post count               |
+| `/.well-known/security-events` | Deleted accounts, pushed by the identity provider      |
+| `/apps`                        | Showcase of apps the author ships (`.md` for Markdown) |
+| `/apps/encore`                 | Encore App Store landing                               |
+| `/apps/encore/support`         | Encore support page and form                           |
+| `/apps/encore/privacy`         | Encore privacy policy (`.md` for Markdown)             |
+| `/apps/wakaba`                 | Wakaba App Store landing                               |
+| `/about`                       | Who the author is (`.md` for Markdown)                 |
+| `/press`                       | Press kit for events and podcasts (`.md` for Markdown) |
+| `/now`                         | What the author is focused on now (`.md` for Markdown) |
+| `/uses`                        | What the author works with (`.md` for Markdown)        |
+| `/resume`                      | The author's résumé (`.md` for Markdown, PDF download) |
 
 ## Client Islands
 

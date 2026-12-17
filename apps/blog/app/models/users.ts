@@ -16,7 +16,7 @@ import { generateUUID } from "@sdxc/uuid/v7";
 
 import type { SelectUser } from "~/database/schema";
 
-import { users } from "~/database/schema";
+import { posts, users } from "~/database/schema";
 
 /** The profile fields a login reads from the auth provider. */
 export interface AuthProfile {
@@ -58,6 +58,33 @@ export const Users = createModel(users, {
 
 		findByUsername(username: string) {
 			return this.findBy({ username });
+		},
+
+		/**
+		 * Forgets the person behind a deleted account, answering whether one was held. Deleting a row
+		 * deletes its posts, so the row of an admin, or of anyone who ever wrote, is emptied instead:
+		 * nothing personal stays in it and nobody can sign in as it.
+		 */
+		async forget(subjectId: string): Promise<boolean> {
+			let user = await this.findBy({ subject_id: subjectId });
+			if (user === null) return false;
+
+			let wrote = await this.db.query(posts).where({ author_id: user.id }).exists();
+			if (user.role !== "admin" && !wrote) {
+				let guest = this.query().where({ id: user.id, role: "guest" });
+				return (await guest.delete()).affectedRows > 0;
+			}
+
+			let forgotten = await this.update(user.id, {
+				subject_id: null,
+				role: "guest",
+				email: `deleted-${user.id}@deleted.invalid`,
+				avatar: "",
+				username: `deleted-${user.id}`,
+				display_name: "Deleted account",
+			});
+			if (isFailure(forgotten)) throw forgotten.error;
+			return true;
 		},
 
 		/**

@@ -228,6 +228,8 @@ export default route({
 	jsonFeed,
 
 	cms: route("/cms", cms),
+	/** Where the identity provider pushes its security events (RFC 8935), at its default address. */
+	securityEvents: post("/.well-known/security-events"),
 	/** Where browsers report Content Security Policy violations, named by `Reporting-Endpoints`. */
 	cspReports: post("/reports/csp"),
 	/** The crawl rules and AI usage preferences, served as robots.txt. */
