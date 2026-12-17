@@ -137,6 +137,9 @@ export namespace Dialog {
  * tinted and, where supported, blurred to dim the page behind it. The panel
  * declares the `ui-dialog` named container so {@link Dialog.Header} and {@link Dialog.Footer} can size against the panel's own width; Invoker Commands open and close it declaratively — a trigger elsewhere points `commandfor` at this element's `id` with `command="show-modal"`, and any control inside, including {@link Dialog.Close}, points `commandfor` at that same `id` with `command="close"`.
  *
+ * A `<form method="post">` inside closes it once saved, in an `AppShell`; render `open` to keep it
+ * up with what was refused.
+ *
  * @param handle Runtime handle carrying the host `<dialog>`'s props.
  * @returns The render function producing the panel's markup.
  * @example
@@ -173,6 +176,7 @@ export function Dialog(handle: Handle<Dialog.Props>) {
 				{...rest}
 				id={id}
 				data-slot="dialog"
+				data-server-open={rest.open ? "" : undefined}
 				mix={mergeMix(
 					[
 						/**

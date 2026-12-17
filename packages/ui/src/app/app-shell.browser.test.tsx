@@ -18,6 +18,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 
 import { Avatar } from "../components/avatar.js";
+import { Dialog } from "../components/dialog.js";
 import { Menu } from "../components/menu.js";
 
 import { APP_SHELL_COOKIE, AppShell, readAppShellCookie } from "./app-shell.js";
@@ -652,6 +653,68 @@ describe("AppShell", () => {
 		expect(here!.hasAttribute("data-current")).toBe(true);
 		expect(elsewhere!.hasAttribute("aria-current")).toBe(false);
 		expect(elsewhere!.hasAttribute("data-current")).toBe(false);
+	});
+
+	describe("a form answered inside an open dialog", () => {
+		/** Mounts a shell with a rename dialog the visitor opened, and returns the dialog. */
+		function openRename(method: "get" | "post" = "post"): HTMLDialogElement {
+			mountShell({
+				children: (
+					<Dialog id="rename" aria-label="Rename">
+						<form method={method}>
+							<input name="name" aria-label="Name" />
+						</form>
+					</Dialog>
+				),
+			});
+			let dialog = document.querySelector<HTMLDialogElement>("#rename")!;
+			dialog.showModal();
+			return dialog;
+		}
+
+		/** Sends what Remix sends from a form it submits in place, ending with `finished`. */
+		async function submit(dialog: HTMLDialogElement, finished: Promise<AbortSignal>) {
+			let element = dialog.querySelector("form")!;
+			let init = { element, method: element.method, finished };
+			element.dispatchEvent(
+				Object.assign(new Event("rmx:navigation", { bubbles: true, composed: true }), init),
+			);
+			await finished.catch(() => {});
+			await frames();
+		}
+
+		test("closes the dialog once the answer is in the page", async () => {
+			let dialog = openRename();
+			let answer = Promise.withResolvers<AbortSignal>();
+			let submitted = submit(dialog, answer.promise);
+			await frames();
+			expect(dialog.open).toBe(true);
+
+			answer.resolve(new AbortController().signal);
+			await submitted;
+			expect(dialog.open).toBe(false);
+		});
+
+		test("keeps the dialog when the server drew it open again to show what was refused", async () => {
+			let dialog = openRename();
+			dialog.toggleAttribute("data-server-open", true);
+			await submit(dialog, Promise.resolve(new AbortController().signal));
+			expect(dialog.open).toBe(true);
+		});
+
+		test("keeps the dialog, and what was typed, when the answer never came", async () => {
+			let dialog = openRename();
+			await submit(dialog, Promise.reject(new TypeError("Failed to fetch")));
+			expect(dialog.open).toBe(true);
+			await submit(dialog, Promise.resolve(AbortSignal.abort()));
+			expect(dialog.open).toBe(true);
+		});
+
+		test("keeps the dialog for a form that only reads, such as a filter", async () => {
+			let dialog = openRename("get");
+			await submit(dialog, Promise.resolve(new AbortController().signal));
+			expect(dialog.open).toBe(true);
+		});
 	});
 
 	test("a navigation retitles the page from the pane it landed", () => {

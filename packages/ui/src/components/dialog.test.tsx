@@ -39,6 +39,19 @@ function flatten(css: string): string {
 }
 
 describe("Dialog", () => {
+	test("marks a panel the server draws open, so a form's answer can be told from the visitor's own open state", async () => {
+		expect(
+			await renderToString(
+				<Dialog id="rename" open>
+					Rename
+				</Dialog>,
+			),
+		).toContain("data-server-open");
+		expect(await renderToString(<Dialog id="rename">Rename</Dialog>)).not.toContain(
+			"data-server-open",
+		);
+	});
+
 	test("measures the modal panel against the viewport", async () => {
 		expect(flatten(await panelStyles())).toContain("&:modal { position: fixed; }");
 	});

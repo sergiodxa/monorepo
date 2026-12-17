@@ -1,7 +1,6 @@
 /**
- * Why JS: writing the collapse cookie, a ⌘B shortcut, closing the phone sheet when a link is
- * followed in place, re-marking the current row, retitling the page and restoring the content
- * panel's scroll after a frame navigation and following a back row on Esc need script.
+ * Why JS: the collapse cookie, ⌘B, Esc on a back row, and what a navigation in place leaves
+ * behind (an open sheet or saved dialog, the current row, the title, the panel's scroll).
  * No-JS baseline: the checkbox still collapses the sidebar through CSS and the sheet opens and
  * closes through the Popover API; the collapse lasts until the next page load.
  *
@@ -9,7 +8,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ElementProps, MixinFactory } from "@remix-run/component";
+import type { ElementProps, MixinFactory, NavigationEvent } from "@remix-run/component";
 
 import { createMixin } from "@remix-run/component";
 
@@ -169,6 +168,8 @@ function enhance(
 		{ signal },
 	);
 
+	doc.addEventListener("rmx:navigation", (event) => void closeAnsweredDialog(event), { signal });
+
 	let sheetBelow = readOptions()?.sheetBelow ?? DEFAULT_SHEET_BELOW;
 	let docked = doc.defaultView?.matchMedia(appShellQueries(sheetBelow).docked);
 	docked?.addEventListener(
@@ -179,6 +180,21 @@ function enhance(
 		},
 		{ signal },
 	);
+}
+
+/**
+ * Closes the dialog a posted form sits in once its answer is in the page, since an update in
+ * place keeps whatever the visitor had open. It stays for an answer that draws it open again, to
+ * show what was refused, and for one that failed or was replaced, so nothing typed is lost.
+ */
+async function closeAnsweredDialog({ element, method, finished }: NavigationEvent) {
+	let dialog = element?.closest<HTMLDialogElement>('dialog[data-slot="dialog"]');
+	if (!dialog || method !== "post") return;
+	let answered = await finished.then(
+		(signal) => !signal.aborted,
+		() => false,
+	);
+	if (answered && !dialog.hasAttribute("data-server-open")) dialog.close();
 }
 
 /**
