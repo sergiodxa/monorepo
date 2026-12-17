@@ -55,6 +55,8 @@ export namespace AreaLayout {
 		icon: RemixNode;
 		/** Whether the page being rendered is this one, or sits under it. */
 		current?: boolean;
+		/** Set on a page that leads off this site, so the browser loads it whole. */
+		"data-rmx-document"?: "";
 	}
 
 	/** The area's own part of the sidebar: its name, its pages and the way to the other area. */

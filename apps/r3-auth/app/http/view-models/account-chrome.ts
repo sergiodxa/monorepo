@@ -61,6 +61,7 @@ export function accountChrome(ctx: AppContext, input: AccountChromeInput): Accou
 			passkeys: ctx.intl.t("account.nav.items.passkeys"),
 			connections: ctx.intl.t("account.nav.items.connections"),
 			twoStep: ctx.intl.t("account.nav.items.twoStep"),
+			billing: ctx.intl.t("account.nav.items.billing"),
 			admin: ctx.intl.t("account.nav.items.admin"),
 		},
 		shell: areaShell(ctx),

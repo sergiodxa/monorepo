@@ -219,11 +219,11 @@ written inside the shared card in `app/emails/layout.tsx`.
 
 ## Integrations
 
-| Service | Purpose                                                                 |
-| ------- | ----------------------------------------------------------------------- |
-| GitHub  | Social sign-in (OAuth app; `read:user user:email`)                      |
-| Polar   | A subject is mirrored as a billing customer when it is first created    |
-| Uptime  | The session-sweep job pings its cron monitor with `UPTIME_CRON_API_KEY` |
+| Service | Purpose                                                                                            |
+| ------- | -------------------------------------------------------------------------------------------------- |
+| GitHub  | Social sign-in (OAuth app; `read:user user:email`)                                                 |
+| Polar   | A subject is mirrored as a billing customer when it is first created, and Billing opens its portal |
+| Uptime  | The session-sweep job pings its cron monitor with `UPTIME_CRON_API_KEY`                            |
 
 ## Routes
 
@@ -303,6 +303,7 @@ discovery.
 | `/account/connections`         | GET     | Accounts at other services that sign the subject in                               |
 | `/account/connections`         | POST    | `intent=connect` goes to the provider, `disconnect` removes one                   |
 | `/account/connections/finish`  | GET     | Where the provider's answer about connecting lands, through its callback          |
+| `/account/billing`             | GET     | Opens the Polar page with the subject's cards, invoices and plans                 |
 | `/account/passkeys`            | GET     | The subject's passkeys, with a fresh enrolment challenge                          |
 | `/account/passkeys`            | POST    | `intent=enrol`, `rename` or `remove` — one of their passkeys                      |
 | `/account/two-step`            | GET     | Whether two-step sign-in is on, and any waiting reset                             |

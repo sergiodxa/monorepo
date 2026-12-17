@@ -171,6 +171,8 @@ export default route({
 		connections: form("/account/connections"),
 		/** Where a provider's answer about connecting an account lands, through the sign-in callback. */
 		connectionFinish: get("/account/connections/finish"),
+		/** Sends the subject to the payment platform's page for their cards, invoices and plans. */
+		billing: get("/account/billing"),
 		/** Two-step sign-in: GET shows its state, and POST changes it by `intent`. */
 		twoStep: form("/account/two-step"),
 		/** Sets an authenticator app up, or replaces the current one once it was proved. */

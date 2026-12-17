@@ -883,8 +883,26 @@ export default {
 				passkeys: "Passkeys",
 				connections: "Connected accounts",
 				twoStep: "Two-step",
+				billing: "Billing",
 				admin: "Admin",
 			},
+		},
+	},
+
+	/** What `/account/billing` says when it cannot hand the person to the payment platform. */
+	billing: {
+		documentTitle: "Billing | Auth",
+		title: "Billing",
+		unavailable: {
+			title: "We could not open your billing page",
+			description: "Nothing changed, and your plans keep working. Try again in a few minutes.",
+			action: "Try again",
+		},
+		unverified: {
+			title: "Confirm your email address first",
+			description:
+				"Your invoices are kept under your email address, so we need to know it is yours.",
+			action: "Go to your profile",
 		},
 	},
 

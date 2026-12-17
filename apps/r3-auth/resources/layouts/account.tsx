@@ -10,6 +10,7 @@ import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle, RemixNode } from "remix/component";
 
 import {
+	CreditCardIcon,
 	KeyRoundIcon,
 	LayoutGridIcon,
 	LinkIcon,
@@ -34,7 +35,8 @@ export namespace AccountLayout {
 		| "password"
 		| "passkeys"
 		| "connections"
-		| "twoStep";
+		| "twoStep"
+		| "billing";
 
 	/** The page a nested page returns to. */
 	export interface Parent {
@@ -57,6 +59,7 @@ export namespace AccountLayout {
 		passkeys: string;
 		connections: string;
 		twoStep: string;
+		billing: string;
 		/** Label of the link to the admin area, offered only to an admin. */
 		admin: string;
 	}
@@ -143,6 +146,13 @@ export default function AccountLayout(handle: Handle<AccountLayout.Props>) {
 							href: routes.account.twoStep.index.href(),
 							icon: <ShieldCheckIcon size={16} />,
 							current: current === "twoStep",
+						},
+						{
+							label: nav.billing,
+							href: routes.account.billing.href(),
+							icon: <CreditCardIcon size={16} />,
+							current: current === "billing",
+							"data-rmx-document": "",
 						},
 					],
 					other: isAdmin

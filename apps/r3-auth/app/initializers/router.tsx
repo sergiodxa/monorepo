@@ -310,6 +310,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/account/connection-finish")),
 	);
 	router.map(
+		routes.account.billing,
+		lazy(() => import("~/app/http/controllers/account/billing")),
+	);
+	router.map(
 		routes.account.passkeys,
 		lazy(() => import("~/app/http/controllers/account/passkeys")),
 	);
