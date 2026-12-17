@@ -134,7 +134,7 @@ describe("entering the code", () => {
 		expect(code).not.toBeNull();
 
 		let subject = await app.models.subjects.findByEmail(NEW_ADDRESS);
-		expect(subject?.username).toBe("newcomer");
+		expect(subject?.username).toMatch(/^user-[0-9a-f]{6}$/);
 		expect(subject?.email_verified_at).not.toBeNull();
 
 		let tokens = await exchangeCode(app, fixtures, { code: code ?? "" });

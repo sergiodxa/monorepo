@@ -44,7 +44,7 @@ interface Refusal {
 
 /**
  * Renders the form. Each placeholder is the account's current value, showing what a blank
- * field keeps: the username from the address, or the name GitHub gave.
+ * field keeps: the neutral username, or the name GitHub gave.
  */
 async function onboardingPage(
 	ctx: AppContext,

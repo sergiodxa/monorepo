@@ -82,8 +82,9 @@ GitHub, and Google later, is connected once, in the provider, and every app gets
   mail queue. Turnstile guards the email step once its keys exist in Cloudflare
   ([r3-auth ADR-027](./r3-auth/ADR-027-bot-check-on-forms-that-mail-a-typed-address.md)).
 - The first verified code for an unknown email creates the subject with `email_verified_at` set.
-  It gets a username derived from the email's local part (made unique with a short suffix), which
-  the person can change on the profile page. Display name defaults to the username.
+  It gets a neutral username, `user-` and six random characters, which the person can change at
+  onboarding or on the profile page. Display name defaults to the username. Nothing is taken from
+  the address, because apps show the name and the picture's URL contains the username.
 
 ### Passkeys
 
@@ -193,7 +194,7 @@ proving their address
       rate limits.
 - [x] The `email_codes` table and migration, the `/authorize` email step (`POST /authorize/email`)
       and code step (`/authorize/code`, `POST /authorize/code/cancel`), the email template, the
-      username derivation, and the daily sweep of stale code rows.
+      neutral username, and the daily sweep of stale code rows.
 - [x] Turnstile on the email step, `/recover` and `/password/forgot`, off while its keys are unset
       (r3-auth ADR-027).
 - [ ] Create the Turnstile widget, set its site key and secret, and deploy, as the app's README lays

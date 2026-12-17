@@ -28,7 +28,7 @@ import emails from "~/app/emails";
 import { setLinking } from "~/app/http/middleware/session";
 import { queueAvatarImport } from "~/app/services/avatar-import";
 import Customer from "~/app/services/customer";
-import { USERNAME_FALLBACK } from "~/app/services/email-code-sign-in";
+import { neutralUsername } from "~/app/services/email-code-sign-in";
 import { guessPreferences } from "~/app/services/regional-preferences";
 import { findReservation, ReservedAddressError } from "~/app/services/reserved-address";
 import { toUsername } from "~/app/services/username";
@@ -354,7 +354,7 @@ async function createSubject(
 	}
 
 	let wanted = toUsername(identity.accountName);
-	let username = await models.subjects.freeUsername(wanted || USERNAME_FALLBACK);
+	let username = await models.subjects.freeUsername(wanted || neutralUsername());
 	let subject = unwrap(
 		await models.subjects.create({
 			email_address: address,

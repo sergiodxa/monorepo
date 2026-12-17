@@ -8,7 +8,7 @@
 
 import { MemoryBilling } from "@sdxc/billing/providers/memory";
 import { isFailure, isSuccess, unwrap } from "@sdxc/result";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { AuthModels } from "~/app/models";
 
@@ -18,12 +18,15 @@ import {
 	digestEmailCode,
 	normalizeEmailAddress,
 	resolveEmailSubject,
-	usernameFromEmail,
 	verifyEmailCode,
 } from "~/app/services/email-code-sign-in";
 import { createTestModels } from "~/app/test/models";
 
 const ADDRESS = "jane@example.com";
+
+/** What a new account is called until its person picks a name: nothing in it is from the address. */
+const NEUTRAL_USERNAME = /^user-[0-9a-f]{6}$/;
+
 const NONCE = "browser-nonce";
 const CODE = "042817";
 const NOW = Date.UTC(2026, 11, 15, 12);
@@ -135,30 +138,16 @@ describe("verifyEmailCode", () => {
 	});
 });
 
-describe("usernameFromEmail", () => {
-	test("folds the local part to the username alphabet", () => {
-		expect(usernameFromEmail("Jane.Doe+news@example.com")).toBe("jane-doe-news");
-	});
-
-	test("falls back when nothing usable is left", () => {
-		expect(usernameFromEmail("..@example.com")).toBe("user");
-	});
-
-	test("appends a suffix after a dash", () => {
-		expect(usernameFromEmail("jane@example.com", "a1b2")).toBe("jane-a1b2");
-	});
-});
-
 describe("resolveEmailSubject", () => {
-	test("creates a verified subject with a derived username and a billing customer", async () => {
+	test("creates a verified subject with a neutral name and a billing customer", async () => {
 		let billing = new MemoryBilling();
 
 		let { id } = unwrap(await resolveEmailSubject(models, billing, ADDRESS, PREFERENCES));
 		let subject = await models.subjects.find(id);
 
 		expect(subject?.email_address).toBe(ADDRESS);
-		expect(subject?.username).toBe("jane");
-		expect(subject?.display_name).toBe("jane");
+		expect(subject?.username).toMatch(NEUTRAL_USERNAME);
+		expect(subject?.display_name).toBe(subject?.username);
 		expect(subject).toMatchObject(PREFERENCES);
 		expect(subject?.email_verified_at).not.toBeNull();
 		expect(isSuccess(await billing.customers.findByEmail(ADDRESS))).toBe(true);
@@ -201,21 +190,25 @@ describe("resolveEmailSubject", () => {
 		expect((await models.subjects.find(id))?.email_address).toBe("jane_doe@example.com");
 	});
 
-	test("steps around a taken username with a suffix", async () => {
+	test("draws another username when one is taken", async () => {
 		unwrap(
 			await models.subjects.create({
 				email_address: "other@example.com",
 				display_name: "Other",
-				username: "jane",
+				username: "user-000000",
 				avatar: "",
 				email_verified_at: Date.now(),
 			}),
 		);
+		let draw = vi.spyOn(crypto, "getRandomValues").mockImplementationOnce((bytes) => bytes);
 
 		let { id } = unwrap(
 			await resolveEmailSubject(models, new MemoryBilling(), ADDRESS, PREFERENCES),
 		);
+		draw.mockRestore();
 
-		expect((await models.subjects.find(id))?.username).toMatch(/^jane-[0-9a-f]{4}$/);
+		let username = (await models.subjects.find(id))?.username;
+		expect(username).toMatch(NEUTRAL_USERNAME);
+		expect(username).not.toBe("user-000000");
 	});
 });

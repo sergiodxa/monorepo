@@ -135,7 +135,9 @@ written inside the shared card in `app/emails/layout.tsx`.
   disconnect one from the person's page in the admin area, and the person is told by email.
 - **Usernames** are lowercase letters, digits and single dashes, up to 80 characters. Capitals are
   saved in lowercase, and a name is taken whatever the capitals its holder uses. A name made from a
-  GitHub account or an email address has its other characters turned into dashes.
+  GitHub account has its other characters turned into dashes. Someone who signs up by email is
+  `user-` and six random characters, as both username and display name, until they pick a name, so
+  nothing public comes from their address.
 - **A dashboard for admins** lists what may need them (a waiting two-step reset, a passkey turned
   off, an authenticator locked by wrong codes, a secret its app no longer uses), new users,
   sign-ins and refusals over 30 days, and the apps most people use. Sign-ins are counted in
@@ -144,8 +146,8 @@ written inside the shared card in `app/emails/layout.tsx`.
   (hashed with scrypt through `@sdxc/crypto`), and a new account is then asked for a name and
   username. GitHub supplies both, so a sign-up from there is asked only when its username is
   already taken here. After a GitHub sign-in, a password takes a code from the inbox first. Every
-  step can be passed over. The password form can suggest random words,
-  generated in the browser, and after three refused passwords it offers emailed codes instead.
+  step can be passed over, which keeps the username the account was created with. The password form
+  can suggest random words, generated in the browser, and after three refused passwords it offers emailed codes instead.
 - **Changing the password** from the account takes the current one and the same checks as a first
   one, signs the person out everywhere else and mails a notice. Someone without a password gets a
   button that mails the link to create it. Password managers reach the page through

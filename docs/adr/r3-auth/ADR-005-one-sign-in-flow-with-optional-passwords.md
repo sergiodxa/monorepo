@@ -22,8 +22,9 @@ never asked an existing account for its password.
    passkey, and an existing password changes only through a reset. After a provider's sign-in, an
    emailed code comes before the password
    ([ADR-009](./ADR-009-trust-an-address-github-verified.md)).
-4. **A new account is then asked for a name and username**, both optional. The username taken from
-   the address is the field's placeholder, and a blank field keeps it. A provider that supplies both
+4. **A new account is then asked for a name and username**, both optional. The neutral
+   username the account was created with, such as `user-7f3a9c`, is the field's placeholder, and a
+   blank field keeps it. A provider that supplies both
    skips this step, unless its username is already taken and the account was created under another.
 5. **The relying party is answered last.** The proved sign-in waits in the browser's session for up
    to ten minutes a step, and a new authorization request drops it.

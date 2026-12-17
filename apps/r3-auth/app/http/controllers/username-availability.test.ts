@@ -94,7 +94,8 @@ describe("everyone else", () => {
 		await postForm(app, routes.passkeyOffer.action.href(), { intent: "skip" });
 
 		expect(await (await ask("jane")).json()).toEqual({ available: false });
-		expect(await (await ask("newcomer")).json()).toEqual({ available: true });
+		let own = (await app.models.subjects.findByEmail("newcomer@example.com"))!.username;
+		expect(await (await ask(own)).json()).toEqual({ available: true });
 	});
 });
 

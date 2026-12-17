@@ -231,7 +231,7 @@ describe("onboarding", () => {
 		let html = await (await app.fetch(new Request(`${ORIGIN}${ACTION}`))).text();
 
 		expect(pictureInput(html)).toContain('type="file"');
-		expect(html).toContain('src="/user/newcomer/avatar?v=');
+		expect(html).toContain(`src="/user/${(await newcomer()).username}/avatar?v=`);
 		expect(html).not.toContain('name="removePicture"');
 	});
 
@@ -263,7 +263,7 @@ describe("onboarding", () => {
 
 		expect(response.status).toBe(400);
 		expect(await response.text()).toContain(message);
-		expect((await newcomer()).username).toBe("newcomer");
+		expect((await newcomer()).username).toMatch(/^user-/);
 	});
 
 	test("asks for the picture again when the username was taken", async () => {

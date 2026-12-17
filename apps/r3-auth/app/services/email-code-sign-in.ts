@@ -24,7 +24,6 @@ import { getEmailCode, setEmailCode } from "~/app/http/middleware/session";
 import { EMAIL_CODE_ATTEMPTS, EMAIL_CODE_TTL } from "~/app/models/email-codes";
 import Customer from "~/app/services/customer";
 import { findReservation, ReservedAddressError } from "~/app/services/reserved-address";
-import { toUsername } from "~/app/services/username";
 
 /** Digits in a code: short enough to type from a phone, with the attempt cap doing the rest. */
 export const EMAIL_CODE_LENGTH = 6;
@@ -32,13 +31,10 @@ export const EMAIL_CODE_LENGTH = 6;
 /** The largest multiple of a million a 32-bit draw can land under, so every code is equally likely. */
 const UNBIASED_CEILING = Math.floor(0x1_00_00_00_00 / 1_000_000) * 1_000_000;
 
-/** Longest username a derived one keeps from the address, before any suffix. */
-const USERNAME_BASE_LENGTH = 24;
+/** Random bytes in a neutral username, two characters each: enough that a repeat is rare. */
+const USERNAME_RANDOM_BYTES = 3;
 
-/** Username used when nothing usable is left of the address's local part. */
-export const USERNAME_FALLBACK = "user";
-
-/** Derived usernames tried before giving up, each with a fresh random suffix after the first. */
+/** Neutral usernames drawn before giving up on finding a free one. */
 const USERNAME_ATTEMPTS = 5;
 
 /** The message each purpose mails its code in, so a code always says what it is for. */
@@ -206,28 +202,23 @@ export async function verifyEmailCode(
 }
 
 /**
- * A username derived from an address's local part, cut to a short base so a suffix reads well
- * after it.
+ * A username for someone who has not picked one. Apps show usernames and a picture's address has
+ * one in it, so it is random and says nothing about the person.
  *
- * @param suffix - Appended after a dash to step around a name already taken.
- * @example
- * usernameFromEmail("Jane.Doe+news@example.com"); // "jane-doe-news"
+ * @example neutralUsername(); // "user-7f3a9c"
  */
-export function usernameFromEmail(address: string, suffix?: string): string {
-	let local = address.split("@")[0] ?? "";
-	let base = toUsername(local.slice(0, USERNAME_BASE_LENGTH)) || USERNAME_FALLBACK;
-
-	return suffix ? `${base}-${suffix}` : base;
+export function neutralUsername(): string {
+	return `user-${Hex.encode(randomBytes(USERNAME_RANDOM_BYTES))}`;
 }
 
 /**
  * The subject an address belongs to, created on first use. A match in any letter case is
  * that person, and its address now counts as verified since the code proved the inbox. A
- * new subject gets a unique username and a billing customer that never blocks sign-in.
+ * new subject gets a {@link neutralUsername} and a billing customer that never blocks sign-in.
  *
  * @param address - An address already passed through {@link normalizeEmailAddress}.
  * @param preferences - What a new subject starts preferring; an existing one keeps its own.
- * @returns The subject's id and whether it is new, with a name taken from its address, or a failure when the address is reserved or no unique username could be stored.
+ * @returns The subject's id and whether it is new and still has a {@link neutralUsername} for a name, or a failure when the address is reserved or no unique username could be stored.
  */
 export async function resolveEmailSubject(
 	models: AuthModels,
@@ -253,8 +244,7 @@ export async function resolveEmailSubject(
 	}
 
 	for (let attempt = 0; attempt < USERNAME_ATTEMPTS; attempt++) {
-		let suffix = attempt === 0 ? undefined : Hex.encode(randomBytes(2));
-		let username = usernameFromEmail(address, suffix);
+		let username = neutralUsername();
 		if (await models.subjects.usernameTaken(username)) continue;
 
 		let created = await models.subjects.create({
@@ -285,5 +275,5 @@ export async function resolveEmailSubject(
 		return success({ id: created.data.id, unnamed: true });
 	}
 
-	return failure(new Error("No unique username could be derived for the address"));
+	return failure(new Error("No free username was found"));
 }

@@ -243,14 +243,15 @@ describe("creating a first password", () => {
 });
 
 describe("onboarding", () => {
-	test("shows the username from the address as the placeholder of a blank field", async () => {
+	test("shows the neutral username as the placeholder of a blank field", async () => {
 		await signUpToOnboarding();
 
 		let html = await (await open(routes.onboarding.index.href())).text();
 		let field = html.match(/<input[^>]*name="username"[^>]*>/)?.[0];
 
-		expect(field).toContain('placeholder="newcomer"');
-		expect(field).not.toContain('value="newcomer"');
+		expect(field).toMatch(/placeholder="user-[0-9a-f]{6}"/);
+		expect(field).not.toContain('value="user-');
+		expect(html).not.toContain("newcomer");
 		expect(field).not.toContain("required");
 	});
 
@@ -260,7 +261,8 @@ describe("onboarding", () => {
 		expectSignedIn(await postForm(app, routes.onboarding.action.href(), {}));
 
 		let subject = await app.models.subjects.findByEmail(NEW_EMAIL);
-		expect(subject).toMatchObject({ username: "newcomer", display_name: "newcomer" });
+		expect(subject?.username).toMatch(/^user-[0-9a-f]{6}$/);
+		expect(subject?.display_name).toBe(subject?.username);
 	});
 
 	test("saves a name and a username, trimmed", async () => {
@@ -305,6 +307,6 @@ describe("onboarding", () => {
 		let response = await postForm(app, routes.onboarding.action.href(), { username: "early" });
 
 		expect(response.headers.get("location")).toMatch(/^\/authorize\?/);
-		expect((await app.models.subjects.findByEmail(NEW_EMAIL))?.username).toBe("newcomer");
+		expect((await app.models.subjects.findByEmail(NEW_EMAIL))?.username).toMatch(/^user-/);
 	});
 });
