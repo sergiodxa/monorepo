@@ -139,6 +139,20 @@ describe("signing in with a passkey", () => {
 		expect(authorizationCode(response)).toBeNull();
 	});
 
+	test("loads the refusal as a new page, so its reason and its fresh challenge are used", async () => {
+		authenticator.userHandle = Base64Url.encode("someone-else");
+		let refused = await submit(await authenticator.authenticate(await openSignIn()));
+		let html = await refused.text();
+
+		let form = new RegExp(`<form(?=[^>]*action="${routes.passkeySignIn.href()}")[^>]*>`).exec(html);
+		expect(form?.[0]).toContain("data-rmx-document");
+
+		authenticator.userHandle = null;
+		let options = issuedOptions<PublicKeyCredentialRequestOptionsJSON>(html, "PasskeySignIn");
+		let retried = await submit(await authenticator.authenticate(options));
+		expect(authorizationCode(retried)).not.toBeNull();
+	});
+
 	test("refuses an assertion with no authorization request parked", async () => {
 		let options = await openSignIn();
 		app.resetCookies();

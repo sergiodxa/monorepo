@@ -79,6 +79,7 @@ export const PasskeySignIn = clientEntry(
 				method="post"
 				action={handle.props.action}
 				id={formId}
+				data-rmx-document=""
 				mix={[flex(), flexCol(), gap(2)]}
 			>
 				<input type="hidden" name="assertion" value="" />
