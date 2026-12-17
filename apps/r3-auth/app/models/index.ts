@@ -11,6 +11,7 @@ import type { BoundModels } from "@sdxc/data-model";
 
 import { createModels } from "@sdxc/data-model";
 
+import type { AgentConnections } from "./agent-connections";
 import type { Authenticators } from "./authenticators";
 import type { ClientSecrets } from "./client-secrets";
 import type { Clients } from "./clients";
@@ -42,6 +43,7 @@ export default createModels({
 	twoStepResets: () => import("./two-step-resets"),
 	signInDays: () => import("./sign-in-days"),
 	supportRequests: () => import("./support-requests"),
+	agentConnections: () => import("./agent-connections"),
 });
 
 /**
@@ -64,6 +66,7 @@ export interface AuthModelEntries {
 	twoStepResets: typeof TwoStepResets;
 	signInDays: typeof SignInDays;
 	supportRequests: typeof SupportRequests;
+	agentConnections: typeof AgentConnections;
 }
 
 /** The registry bound to one request or job, for code handed `ctx.models`. */

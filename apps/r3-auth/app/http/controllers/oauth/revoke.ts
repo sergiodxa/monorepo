@@ -8,20 +8,45 @@
  */
 
 import { badRequest, unauthorized } from "@sdxc/http/response/json";
+import { addressKey } from "@sdxc/rate-limit";
 import { isFailure } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { createAction } from "remix/router";
 
+import type { AppContext } from "~/app/initializers/router";
+
 import { TokenIntrospectionSchema } from "~/app/http/validators/oauth";
 import { createOidcProvider } from "~/app/models/oidc-storage";
+import { isAgentId } from "~/app/services/agent-document";
 import { credentialsFromHeader } from "~/app/services/client-credentials";
 import { OIDC } from "~/app/services/oidc-provider";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import routes from "~/routes/web";
 
+/** Ends the connection an AI tool's refresh token belongs to, which the tool holds no secret for. */
+async function revokeAgent(ctx: AppContext, agentId: string): Promise<Response> {
+	ctx.log.set({ agent: { id: agentId } });
+
+	let limited = await spendRateLimit(ctx.limiters.revoke, addressKey(ctx.ip));
+	if (limited) return limited;
+
+	let result = await validate(ctx.formData, TokenIntrospectionSchema);
+	if (isFailure(result)) {
+		return badRequest({ error: "invalid_request", error_description: "Invalid request body" });
+	}
+
+	let ended = await ctx.models.agentConnections.deleteByRefreshToken(result.data.token, agentId);
+	ctx.log.note("agent.revoked", { ended });
+	return new Response(null, { status: 200 });
+}
+
 /** POST /oauth/revoke — invalidates a refresh token the calling client owns. */
 export default createAction(routes.oauth.revoke, async (ctx) => {
 	let credentials = credentialsFromHeader(ctx.request.headers);
+	let agentId = ctx.formData.get("client_id");
+	if (!credentials && typeof agentId === "string" && isAgentId(agentId)) {
+		return await revokeAgent(ctx, agentId);
+	}
 	if (!credentials) {
 		ctx.log.set({ oidc: { error: "invalid_client" } });
 		return unauthorized(

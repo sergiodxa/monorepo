@@ -1,6 +1,6 @@
 /**
- * The daily session sweep: deletes every session row whose `expires_at` has passed, and
- * every email-code row whose send budget has reset. Both are spent material the tables
+ * The daily session sweep: deletes every session row whose `expires_at` has passed, every AI
+ * tool nobody used in time, and every email-code row whose send budget has reset. All are spent material the tables
  * keep holding; this job bounds them and reports to the cron monitor that it still runs.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -13,12 +13,15 @@ import jobs from "~/app/jobs";
 
 /**
  * Reads the expired ids first so the run's record reports what the sweep actually
- * removed, and records the counts alone. Email codes are swept on every run, whether
- * or not any session expired.
+ * removed, and records the counts alone. Email codes and unused tools are swept on every run,
+ * whether or not any session expired.
  */
 export default createJobHandler(jobs.cleanExpiredSessions, async (ctx) => {
 	let staleCodes = await ctx.models.emailCodes.deleteStale(Date.now());
 	ctx.log.set({ email_codes: { deleted: staleCodes } });
+
+	let { affectedRows: unusedAgents } = await ctx.models.agentConnections.expired().delete();
+	ctx.log.set({ agents: { deleted: unusedAgents } });
 
 	let expiredSessions = await ctx.models.sessions.expired().all();
 	ctx.log.set({ sessions: { expired: expiredSessions.length } });

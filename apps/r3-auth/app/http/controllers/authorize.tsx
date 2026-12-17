@@ -21,6 +21,7 @@ import type { BrowserSession } from "~/app/services/browser-session";
 import type { OIDC } from "~/app/services/oidc-provider";
 
 import { getAccessToken, setAuthz } from "~/app/http/middleware/session";
+import { agentRequest } from "~/app/http/responses/agent-request";
 import { authorizationResponse } from "~/app/http/responses/authorization-response";
 import { brokenLinkPage } from "~/app/http/responses/broken-link-page";
 import { awaitsContinue, continuePage } from "~/app/http/responses/continue-page";
@@ -30,6 +31,7 @@ import { toAuthentication } from "~/app/http/responses/subject-sign-in";
 import { AuthorizeQuerySchema } from "~/app/http/validators/authorize";
 import { redirectUrisOf } from "~/app/models/clients";
 import { createOidcProvider } from "~/app/models/oidc-storage";
+import { isAgentId } from "~/app/services/agent-document";
 import { getBrowserSession } from "~/app/services/browser-session";
 import { startGitHubLogin } from "~/app/services/github-login";
 import { spendRateLimit } from "~/app/services/rate-limit";
@@ -175,18 +177,25 @@ export default createAction(routes.authorize, async (ctx) => {
 	let subjectId = session?.subjectId ?? null;
 	if (subjectId) ctx.log.set({ subject: { id: subjectId } });
 
+	let agentId = ctx.url.searchParams.get("client_id");
+	if (isAgentId(agentId)) {
+		let limited = await spendRateLimit(ctx.limiters.authorize, addressKey(ctx.ip));
+		return limited ?? (await agentRequest(ctx, agentId, session));
+	}
+
 	let result = await validate(ctx.url.searchParams, AuthorizeQuerySchema);
 
 	if (isFailure(result)) {
 		let secondStep = ctx.url.searchParams.get("acr_values") === MFA_CONTEXT;
-		if (subjectId && getAccessToken() && !secondStep) {
+		let maxAge = ctx.url.searchParams.get("max_age");
+		if (subjectId && getAccessToken() && !secondStep && maxAge === null) {
 			ctx.log.note("oidc.authorize.already_signed_in");
 			return redirect(routes.account.sessions.index.href(), {
 				status: redirect.Status.SeeOther,
 			});
 		}
 
-		return await selfRedirect(ctx, secondStep, ctx.url.searchParams.get("max_age"));
+		return await selfRedirect(ctx, secondStep, maxAge);
 	}
 
 	let query = result.data;

@@ -12,6 +12,7 @@ import * as checks from "remix/data-schema/checks";
 
 import { usernameSchema } from "~/app/http/validators/username";
 import { CLIENT_SECRET_NAME_MAX_LENGTH } from "~/app/models/client-secrets";
+import { normalizeResource } from "~/app/services/resource-uri";
 import { SIGN_IN_MAX_AGES } from "~/app/services/sign-in-age";
 import { SUPPORT_REASON_MAX_LENGTH } from "~/config/support";
 
@@ -103,6 +104,10 @@ export const UpdateClientSchema = s.object({
 	frontchannelLogoutUri: optionalUrl(),
 	frontchannelLogoutSessionRequired: textBooleanCheckbox(),
 	supportUri: optionalUrl(),
+	resourceUri: s
+		.optional(s.string())
+		.refine((value) => !value || normalizeResource(value) !== null, "Expected an https address")
+		.transform((value) => (value ? normalizeResource(value) : null)),
 });
 
 /** A validated client edit. */

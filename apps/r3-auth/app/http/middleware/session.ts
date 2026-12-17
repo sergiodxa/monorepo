@@ -51,6 +51,7 @@ enum SESSION_KEYS {
 	RETURN_TO = "returnTo",
 	PENDING_CONNECTION = "pendingConnection",
 	LINKING = "linking",
+	AGENT_REQUEST = "agentRequest",
 }
 
 /** Response modes an authorization request may ask its answer to be delivered in. */
@@ -327,6 +328,43 @@ export function takeLinking(state: string | null): LinkingState | null {
 	let linking = getLinking(state);
 	if (linking) readSession().unset(SESSION_KEYS.LINKING);
 	return linking;
+}
+
+/** What an AI tool asked for, while its person reads the page that says so. */
+export interface AgentRequestState {
+	/** Printed in the page, so an answer counts only for the request it was read on. */
+	id: string;
+	askedAt: number;
+	/** Who was asked, which must still be who is signed in when they answer. */
+	subjectId: string;
+	/** The address of the tool's own document, and the name it gives there. */
+	agentId: string;
+	agentName: string;
+	/** The app it wants to use, and that app's MCP address. */
+	clientId: string;
+	resource: string;
+	redirectUri: string;
+	state?: string;
+	codeChallenge: string;
+	/** Whether it asked to make changes. */
+	wantsChange: boolean;
+	/** Whether it asked to renew its access. */
+	offline: boolean;
+}
+
+/** Remembers what a tool asked for, replacing any earlier request. */
+export function setAgentRequest(request: AgentRequestState): void {
+	readSession().set(SESSION_KEYS.AGENT_REQUEST, request);
+}
+
+/** Takes the waiting request out of the session, so it is answered once; `null` when none waits. */
+export function takeAgentRequest(): AgentRequestState | null {
+	let value: unknown = readSession().get(SESSION_KEYS.AGENT_REQUEST);
+	readSession().unset(SESSION_KEYS.AGENT_REQUEST);
+	if (typeof value !== "object" || value === null) return null;
+	let candidate = value as Partial<AgentRequestState>;
+	if (typeof candidate.id !== "string" || typeof candidate.askedAt !== "number") return null;
+	return candidate as AgentRequestState;
 }
 
 /** The address this browser is giving a password for, or `null` when it is at another step. */

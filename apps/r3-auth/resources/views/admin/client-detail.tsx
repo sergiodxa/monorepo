@@ -29,6 +29,7 @@ namespace ClientDetailView {
 		backchannelLogoutUri: string;
 		frontchannelLogoutUri: string;
 		supportUri: string;
+		resourceUri: string;
 		sessionRequired: string;
 		notSet: string;
 		/** Whether a sign-in takes two steps, as a fact and its two answers. */
@@ -123,6 +124,18 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 						<Facts>
 							<Fact label={labels.redirectUri} value={client.redirectUris} mono />
 							<Fact label={labels.logoutUri} value={client.logoutUris} mono />
+							<Fact
+								label={labels.supportUri}
+								value={client.supportUri}
+								empty={labels.notSet}
+								mono
+							/>
+							<Fact
+								label={labels.resourceUri}
+								value={client.resourceUri}
+								empty={labels.notSet}
+								mono
+							/>
 						</Facts>
 					</SettingsSection.Card>
 				</SettingsSection>
@@ -157,12 +170,6 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 									</Badge>
 								)}
 							</Fact>
-							<Fact
-								label={labels.supportUri}
-								value={client.supportUri}
-								empty={labels.notSet}
-								mono
-							/>
 						</Facts>
 					</SettingsSection.Card>
 				</SettingsSection>

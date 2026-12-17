@@ -40,6 +40,7 @@ export interface ClientEdit {
 	second_factor_required?: "true" | "false";
 	sign_in_max_age?: number | null;
 	support_uri?: string | null;
+	resource_uri?: string | null;
 }
 
 /** Every address a sign-in may return to for this client, the main one first. */

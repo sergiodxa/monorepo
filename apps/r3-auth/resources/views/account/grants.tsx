@@ -1,6 +1,6 @@
 /**
  * The authorized-apps page: every client the subject has consented to, with a control
- * that withdraws the consent and ends the sessions it produced.
+ * that withdraws the consent and ends the sessions it produced, and the AI tools connected to them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,10 +14,12 @@ import { Button, Confirm, LinkButton, Logo } from "@sdxc/ui";
 import { Empty, SettingsSection } from "@sdxc/ui/app";
 
 import type { GrantRow } from "~/app/http/view-models/account-grant";
+import type { AgentListProps } from "~/resources/views/account/agent-list";
 
 import FallbackImage from "~/resources/components/fallback-image";
 import { RowEnd } from "~/resources/components/row-end";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
+import AgentList from "~/resources/views/account/agent-list";
 import routes from "~/routes/web";
 
 /** Prefix for each app's confirmation dialog id, completed with its client id. */
@@ -44,6 +46,8 @@ namespace GrantsView {
 		confirm: { title: string; confirm: string; cancel: string };
 		/** The consents to list, oldest first, each date already a sentence. */
 		grants: Row[];
+		/** The AI tools the person connected; the section is left out when there are none. */
+		agents: AgentListProps;
 		/** The way to administrators' requests, once there has been one. */
 		support: { title: string; description: string; action: string } | null;
 	}
@@ -108,9 +112,9 @@ function GrantItem(
 /** Renders the authorized apps, or what the page is for when there are none. */
 export default function GrantsView(handle: Handle<GrantsView.Props>) {
 	return () => {
-		let { empty, labels, confirm, grants, support } = handle.props;
+		let { empty, labels, confirm, grants, agents, support } = handle.props;
 
-		if (grants.length === 0) {
+		if (grants.length === 0 && agents.rows.length === 0) {
 			return (
 				<Empty kind="first-run" mix={[bg("var(--ui-surface-raised)")]}>
 					<Empty.Icon>
@@ -124,13 +128,16 @@ export default function GrantsView(handle: Handle<GrantsView.Props>) {
 
 		return (
 			<>
-				<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
-					<SettingsSection.Card role="list">
-						{grants.map((grant) => (
-							<GrantItem key={grant.clientId} grant={grant} labels={labels} confirm={confirm} />
-						))}
-					</SettingsSection.Card>
-				</SettingsSection>
+				{grants.length > 0 && (
+					<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
+						<SettingsSection.Card role="list">
+							{grants.map((grant) => (
+								<GrantItem key={grant.clientId} grant={grant} labels={labels} confirm={confirm} />
+							))}
+						</SettingsSection.Card>
+					</SettingsSection>
+				)}
+				{agents.rows.length > 0 && <AgentList {...agents} />}
 				{support && (
 					<SettingsSection save="none">
 						<SettingsSection.Card>

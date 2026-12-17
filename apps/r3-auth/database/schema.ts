@@ -149,6 +149,8 @@ export const clients = table({
 		sign_in_max_age: c.integer().nullable(),
 		/** Where an administrator's visit to this app starts, or `null` when it takes none. */
 		support_uri: c.text().nullable(),
+		/** Where this app answers AI tools, without a trailing slash, or `null` when it takes none. */
+		resource_uri: c.text().nullable(),
 	},
 });
 
@@ -377,3 +379,32 @@ export const supportAdmin = belongsTo(supportRequests, subjects, { foreignKey: "
 
 /** The person a support request is about. */
 export const supportSubject = belongsTo(supportRequests, subjects, { foreignKey: "subject_id" });
+
+/**
+ * An AI tool a person connected to one app. `agent_id` is the address of the tool's own document
+ * and `agent_name` what it called itself when it was connected. The current refresh token and the
+ * one before it are kept as hashes, so one used twice is recognised.
+ */
+export const agentConnections = table({
+	name: "agent_connections",
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+		subject_id: c.text(),
+		client_id: c.text(),
+		agent_id: c.text(),
+		agent_name: c.text(),
+		access: c.enum(["view", "change"]),
+		refresh_token_hash: c.text().nullable(),
+		previous_token_hash: c.text().nullable(),
+		renewed_at: c.integer(),
+		expires_at: c.integer(),
+	},
+});
+
+export type SelectAgentConnection = TableRow<typeof agentConnections>;
+
+/** The app a tool was connected to. */
+export const agentClient = belongsTo(agentConnections, clients, { foreignKey: "client_id" });

@@ -49,6 +49,7 @@ export type AuthorizationResponseContext = RequestContext<any, any> &
  * @param redirectUri - The client's registered redirect URI, already validated.
  * @param params - The response parameters, such as `code` and `state`, or an `error`; `iss` is added here.
  * @param responseMode - How the client asked to receive them; defaults to `query`.
+ * @param issuer - The issuer the client read this server's metadata under; apps use the default.
  * @returns A redirect for `query` and `fragment`, or the form-post page.
  */
 export async function authorizationResponse(
@@ -56,8 +57,9 @@ export async function authorizationResponse(
 	redirectUri: string,
 	params: Record<string, string>,
 	responseMode: ResponseMode = "query",
+	issuer: string = ISSUER,
 ): Promise<Response> {
-	let fields = { ...params, iss: ISSUER };
+	let fields = { ...params, iss: issuer };
 
 	if (responseMode === "form_post") {
 		admitFormPost(ctx, redirectUri);

@@ -198,6 +198,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/continue-to")),
 	);
 	router.map(
+		routes.agentAnswer,
+		lazy(() => import("~/app/http/controllers/agent-answer")),
+	);
+	router.map(
 		routes.connectConfirm,
 		lazy(() => import("~/app/http/controllers/connect-confirm")),
 	);

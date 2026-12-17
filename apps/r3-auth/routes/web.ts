@@ -79,6 +79,9 @@ export default route({
 	 */
 	continueTo: post("/authorize/continue"),
 
+	/** The answer to an AI tool that asked, at {@link routes.authorize}, to use one app. */
+	agentAnswer: post("/authorize/agent"),
+
 	/**
 	 * The second step, for an app that requires it: GET asks for the code of the authenticator
 	 * app, or for a recovery code with `?method=recovery`, and POST checks it and continues.

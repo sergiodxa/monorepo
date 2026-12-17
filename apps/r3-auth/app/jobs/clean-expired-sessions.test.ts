@@ -148,4 +148,29 @@ describe("cleanExpiredSessions", () => {
 		expect(await models.emailCodes.findByAddress("new@example.com")).not.toBeNull();
 		expect(record["email_codes.deleted"]).toBe(1);
 	});
+
+	test("deletes AI tools nobody used in time", async () => {
+		let connect = async (name: string, expiresAt: number) =>
+			unwrap(
+				await models.agentConnections.create({
+					subject_id: subjectId,
+					client_id: clientId,
+					agent_id: "https://tool.example.com/client.json",
+					agent_name: name,
+					access: "view",
+					refresh_token_hash: null,
+					previous_token_hash: null,
+					renewed_at: Date.now(),
+					expires_at: expiresAt,
+				}),
+			);
+		await connect("Unused", Date.now() - 1000);
+		await connect("Used", Date.now() + 60_000);
+
+		let record = await run();
+
+		let left = await models.agentConnections.query().all();
+		expect(left.map((row) => row.agent_name)).toEqual(["Used"]);
+		expect(record["agents.deleted"]).toBe(1);
+	});
 });

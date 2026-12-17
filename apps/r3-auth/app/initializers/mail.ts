@@ -87,6 +87,10 @@ mail.map(
 	emails.supportStarted,
 	lazy(() => import("~/app/emails/support-started")),
 );
+mail.map(
+	emails.agentConnected,
+	lazy(() => import("~/app/emails/agent-connected")),
+);
 
 declare module "@sdxc/mail" {
 	/** Types the `t()` every template receives with the keys of the app's message bundles. */

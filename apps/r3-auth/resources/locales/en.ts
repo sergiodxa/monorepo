@@ -194,6 +194,17 @@ export default {
 			action: "See the request",
 		},
 
+		agentConnected: {
+			subject: "{$agent} can now use {$app} as you",
+			heading: "{$agent} can now use {$app} as you",
+			body: "You connected {$agent}, an AI tool from {$host}, to {$app}.",
+			access: {
+				view: "It can look and cannot change anything.",
+				change: "It can look and make changes.",
+			},
+			warning: "If this was not you, disconnect it and change your password.",
+			action: "See your connected tools",
+		},
 		supportStarted: {
 			subject: "{$admin} opened {$app} as you",
 			preview: "It ends by itself on {$date}.",
@@ -631,6 +642,7 @@ export default {
 				signIn: "Sign-in",
 				notifications: "Sign-out notifications",
 				support: "Support access",
+				agents: "AI tools",
 			},
 			table: {
 				name: "Client",
@@ -779,11 +791,20 @@ export default {
 					placeholder: "https://example.com/auth/support",
 					help: "Where the app starts signing the admin in.",
 				},
+				agents:
+					"Lets people connect AI tools to this app. Set it only once the app checks the tokens this server gives them.",
+				resourceUri: {
+					label: "MCP address",
+					placeholder: "https://example.com/mcp",
+					help: "Exactly as the app writes it in its protected resource metadata.",
+				},
 				submit: "Save",
 				cancel: "Cancel",
 				invalid: "Not saved. Check the fields in red.",
 				errors: {
 					supportUri: "Enter a full web address, or leave this empty.",
+					resourceUri: "Enter a full https address, or leave this empty.",
+					resourceUriTaken: "Another client already uses this MCP address.",
 					name: "Enter a name.",
 					description: "Use at most 280 characters.",
 					logoUrl: "Enter a full web address, or leave this empty.",
@@ -1091,6 +1112,20 @@ export default {
 			description: "Apps you sign in to with this account are listed here.",
 		},
 		authorizedOn: "Authorized {$date}",
+		agents: {
+			title: "AI tools",
+			description:
+				"Tools you connected to one of your apps. Each stops by itself after 30 days without use.",
+			uses: "Uses {$app}",
+			access: { view: "Can only look", change: "Can look and make changes" },
+			connectedOn: "Connected {$date}",
+			disconnect: "Disconnect",
+			confirm: {
+				title: "Disconnect {$agent}?",
+				description:
+					"It stops using {$app} within 15 minutes. To use it again, connect it from the tool.",
+			},
+		},
 		actions: {
 			revoke: "Revoke access",
 			support: "See requests",
@@ -1150,6 +1185,25 @@ export default {
 		submit: "Continue",
 		otherAccount: "Use another account",
 		returnsTo: "You will go to {$host}.",
+	},
+
+	/** An AI tool asking to use one of the person's apps. */
+	agentRequest: {
+		title: "Let {$agent} use {$app}?",
+		description: "{$agent} is an AI tool from {$host}.",
+		signedInAs: "You are signed in as",
+		view: "It can look at everything you can see in {$app}.",
+		change: {
+			label: "Let it make changes too",
+			help: "It could add, edit and delete things in {$app} as you.",
+		},
+		local:
+			"The answer goes to a program on this computer. Only allow it if you started connecting {$agent} yourself just now.",
+		returnsTo: "You will go to {$host}.",
+		allow: "Allow",
+		deny: "Don't allow",
+		otherAccount: "Use another account",
+		later: "You can disconnect it at any time from your account.",
 	},
 
 	passkeyOffer: {

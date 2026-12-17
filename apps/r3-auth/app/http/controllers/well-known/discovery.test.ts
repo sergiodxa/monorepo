@@ -1,8 +1,7 @@
 /**
  * Router-level tests of the discovery documents. They assert the shape relying
  * parties read: the frozen scheme-less issuer, the endpoint URLs, the advertised
- * capabilities, that both metadata paths serve one identical document, and that the
- * published JWKS carries public key material only — the private scalar would let anybody
+ * capabilities, the separate document AI tools read, and that the published JWKS carries public key material only — the private scalar would let anybody
  * mint tokens this server's relying parties trust.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -112,14 +111,22 @@ describe("GET /.well-known/openid-configuration", () => {
 });
 
 describe("GET /.well-known/oauth-authorization-server", () => {
-	test("serves the identical document RFC 8414 clients look for", async () => {
-		let oidc = await fetchJson<DiscoveryDocument>(routes.wellKnown.openidConfiguration.href());
-		let oauth = await fetchJson<DiscoveryDocument>(
+	test("describes what an AI tool can use, under the address it was read from", async () => {
+		let { response, body } = await fetchJson<DiscoveryDocument>(
 			routes.wellKnown.oauthAuthorizationServer.href(),
 		);
 
-		expect(oauth.response.status).toBe(200);
-		expect(oauth.body).toEqual(oidc.body);
+		expect(response.status).toBe(200);
+		expect(response.headers.get("access-control-allow-origin")).toBe("*");
+		expect(body).toMatchObject({
+			issuer: "https://auth.sergiodxa.com",
+			authorization_endpoint: "https://auth.sergiodxa.com/authorize",
+			token_endpoint: "https://auth.sergiodxa.com/oauth/token",
+			token_endpoint_auth_methods_supported: ["none"],
+			code_challenge_methods_supported: ["S256"],
+			scopes_supported: ["view", "change", "offline_access"],
+			client_id_metadata_document_supported: true,
+		});
 	});
 });
 

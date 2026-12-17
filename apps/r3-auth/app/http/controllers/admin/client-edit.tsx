@@ -80,6 +80,15 @@ function labels(ctx: AppContext) {
 				help: t("admin.clients.form.supportUri.help"),
 			},
 		},
+		agents: {
+			title: t("admin.clients.sections.agents"),
+			description: t("admin.clients.form.agents"),
+			resourceUri: {
+				label: t("admin.clients.form.resourceUri.label"),
+				placeholder: t("admin.clients.form.resourceUri.placeholder"),
+				help: t("admin.clients.form.resourceUri.help"),
+			},
+		},
 	};
 }
 
@@ -91,6 +100,7 @@ const TEXT_FIELDS = [
 	"backchannelLogoutUri",
 	"frontchannelLogoutUri",
 	"supportUri",
+	"resourceUri",
 ] as const;
 
 /** Words a refused submission for the fields it names. */
@@ -106,6 +116,7 @@ function explain(ctx: AppContext, issues: ValidationError["issues"]) {
 			backchannelLogoutUri: ctx.intl.t("admin.clients.form.errors.backchannelLogoutUri"),
 			frontchannelLogoutUri: ctx.intl.t("admin.clients.form.errors.frontchannelLogoutUri"),
 			supportUri: ctx.intl.t("admin.clients.form.errors.supportUri"),
+			resourceUri: ctx.intl.t("admin.clients.form.errors.resourceUri"),
 		},
 		ctx.intl.t("admin.clients.form.invalid"),
 	);
@@ -227,6 +238,15 @@ export default createController(routes.admin.clientEdit, {
 				);
 			}
 
+			let sharesResource =
+				input.resourceUri !== null &&
+				(await ctx.models.clients.findBy({ resource_uri: input.resourceUri }));
+			if (sharesResource && sharesResource.id !== clientId) {
+				ctx.log.note("admin.client.resource_uri_taken");
+				let message = ctx.intl.t("admin.clients.form.errors.resourceUriTaken");
+				return refuse([{ message, path: ["resourceUri"] }]);
+			}
+
 			let change = await readLogoChange(logo, input.logoUrl ?? null, existing);
 			if (isFailure(change)) return refuseLogo(change.error.problem);
 			let { columns, upload } = change.data;
@@ -249,6 +269,7 @@ export default createController(routes.admin.clientEdit, {
 				frontchannel_logout_uri: input.frontchannelLogoutUri,
 				frontchannel_logout_session_required: input.frontchannelLogoutSessionRequired,
 				support_uri: input.supportUri,
+				resource_uri: input.resourceUri,
 			});
 
 			unwrap(edited);

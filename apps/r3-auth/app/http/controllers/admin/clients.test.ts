@@ -607,6 +607,43 @@ describe("/admin/clients/:clientId/edit", () => {
 		expect(after?.second_factor_required).toBe("false");
 	});
 
+	test("POST sets and clears where the app answers AI tools, one app per address", async () => {
+		let registration = {
+			name: "Example",
+			redirectUri: "https://client.example.com/callback",
+			logoutUri: "https://client.example.com/logout",
+		};
+		let edit = routes.admin.clientEdit.action.href({ clientId: fixtures.clientId });
+
+		await post(edit, { ...registration, resourceUri: "https://client.example.com/mcp/" });
+		let client = await app.models.clients.find(fixtures.clientId);
+		expect(client?.resource_uri).toBe("https://client.example.com/mcp");
+		let detail = routes.admin.client.index.href({ clientId: fixtures.clientId });
+		expect(await (await get(detail)).text()).toContain("https://client.example.com/mcp");
+
+		let refused = await post(edit, { ...registration, resourceUri: "http://client.example.com" });
+		expect(refused.status).toBe(400);
+		expect(await refused.text()).toContain("Enter a full https address, or leave this empty.");
+
+		let other = unwrap(
+			await app.models.clients.create({
+				name: "Other",
+				redirect_uri: "https://other.example.com/callback",
+				logout_uri: "https://other.example.com/logout",
+			}),
+		);
+		let taken = await post(routes.admin.clientEdit.action.href({ clientId: other.id }), {
+			name: "Other",
+			redirectUri: "https://other.example.com/callback",
+			logoutUri: "https://other.example.com/logout",
+			resourceUri: "https://client.example.com/mcp",
+		});
+		expect(await taken.text()).toContain("Another client already uses this MCP address.");
+
+		await post(edit, { ...registration, resourceUri: "" });
+		expect((await app.models.clients.find(fixtures.clientId))?.resource_uri).toBeNull();
+	});
+
 	test("POST sets and clears how old a sign-in may be, and refuses a limit not offered", async () => {
 		let registration = {
 			name: "Example",

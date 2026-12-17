@@ -108,10 +108,10 @@ written inside the shared card in `app/emails/layout.tsx`.
 
 ### Cron Triggers
 
-| Schedule    | Purpose                                                                             |
-| ----------- | ----------------------------------------------------------------------------------- |
-| `0 0 * * *` | Enqueues `remindTwoStepResets`: warns owners of waiting resets, forgets closed ones |
-| `0 0 * * *` | Enqueues `cleanExpiredSessions`: deletes the sessions past their 30 days            |
+| Schedule    | Purpose                                                                               |
+| ----------- | ------------------------------------------------------------------------------------- |
+| `0 0 * * *` | Enqueues `remindTwoStepResets`: warns owners of waiting resets, forgets closed ones   |
+| `0 0 * * *` | Enqueues `cleanExpiredSessions`: deletes the sessions and AI tools past their 30 days |
 
 ## Features
 
@@ -251,7 +251,7 @@ discovery.
 | `/oidc/logout`                            | GET     | RP-initiated logout; needs `id_token_hint`, and asks the person first without one             |
 | `/oidc/logout`                            | POST    | The interactive sign-out button                                                               |
 | `/.well-known/openid-configuration`       | GET     | OIDC discovery document                                                                       |
-| `/.well-known/oauth-authorization-server` | GET     | The same document, per RFC 8414                                                               |
+| `/.well-known/oauth-authorization-server` | GET     | What an AI tool can use here, per RFC 8414, under an issuer with a scheme                     |
 | `/.well-known/jwks.json`                  | GET     | Public JSON Web Key Set                                                                       |
 | `/.well-known/change-password`            | GET     | Redirects to `/account/password`                                                              |
 | `/.well-known/passkey-endpoints`          | GET     | Where a password manager sends someone to add or manage passkeys                              |
@@ -285,6 +285,7 @@ discovery.
 | `/authorize/two-step/recovery-codes` | GET     | The codes that setup issued                                              |
 | `/authorize/two-step/recovery-codes` | POST    | Forgets them and continues the held sign-in                              |
 | `/authorize/continue`                | POST    | Remembers that a signed-in person wants the app, and resumes its request |
+| `/authorize/agent`                   | POST    | Answers an AI tool that asked to use an app: `intent=allow` or `deny`    |
 | `/authorize/two-step/reset`          | GET     | Explains the reset, takes the emailed code, or says when it opens        |
 | `/authorize/two-step/reset`          | POST    | `intent=send` or `verify`                                                |
 | `/two-step/reset/cancel`             | GET     | The button that stops a waiting reset, from the link in its emails       |
@@ -300,31 +301,31 @@ discovery.
 
 ### Account
 
-| Route                          | Methods | Description                                                                       |
-| ------------------------------ | ------- | --------------------------------------------------------------------------------- |
-| `/usernames/availability`      | GET     | `{ "available": boolean }` for `?username=`, for a signed-in or onboarding person |
-| `/account/profile`             | GET     | Profile overview                                                                  |
-| `/account/profile/edit`        | GET     | Edit form                                                                         |
-| `/account/profile/edit`        | POST    | Updates display name, username, picture, language and time zone                   |
-| `/account/verify-email/resend` | POST    | Mails the link that confirms the subject's address again                          |
-| `/account/sessions`            | GET     | Active sessions with device, IP and last use                                      |
-| `/account/sessions`            | POST    | `intent=revoke` or `intent=revoke-all`                                            |
-| `/account/grants`              | GET     | Clients this subject has authorized                                               |
-| `/account/grants`              | POST    | `intent=revoke` — drops the grant and that client's sessions                      |
-| `/account/connections`         | GET     | Accounts at other services that sign the subject in                               |
-| `/account/connections`         | POST    | `intent=connect` goes to the provider, `disconnect` removes one                   |
-| `/account/support`             | GET     | Administrators' requests to open an app as the subject                            |
-| `/account/support`             | POST    | `intent=allow`, `decline` or `end`                                                |
-| `/account/connections/finish`  | GET     | Where the provider's answer about connecting lands, through its callback          |
-| `/account/billing`             | GET     | Opens the Polar page with the subject's cards, invoices and plans                 |
-| `/account/password`            | GET     | The form that changes the password, or a button that mails the link to create one |
-| `/account/password`            | POST    | Checks the current password, stores the new one and ends every other session      |
-| `/account/passkeys`            | GET     | The subject's passkeys, with a fresh enrolment challenge                          |
-| `/account/passkeys`            | POST    | `intent=enrol`, `rename` or `remove` — one of their passkeys                      |
-| `/account/two-step`            | GET     | Whether two-step sign-in is on, and any waiting reset                             |
-| `/account/two-step`            | POST    | `intent=turn-off`, `replace`, `new-codes`, `codes-saved` or `cancel-reset`        |
-| `/account/two-step/setup`      | GET     | The QR code for a first authenticator or a proved replacement                     |
-| `/account/two-step/setup`      | POST    | Turns that authenticator on once a code matches                                   |
+| Route                          | Methods | Description                                                                                          |
+| ------------------------------ | ------- | ---------------------------------------------------------------------------------------------------- |
+| `/usernames/availability`      | GET     | `{ "available": boolean }` for `?username=`, for a signed-in or onboarding person                    |
+| `/account/profile`             | GET     | Profile overview                                                                                     |
+| `/account/profile/edit`        | GET     | Edit form                                                                                            |
+| `/account/profile/edit`        | POST    | Updates display name, username, picture, language and time zone                                      |
+| `/account/verify-email/resend` | POST    | Mails the link that confirms the subject's address again                                             |
+| `/account/sessions`            | GET     | Active sessions with device, IP and last use                                                         |
+| `/account/sessions`            | POST    | `intent=revoke` or `intent=revoke-all`                                                               |
+| `/account/grants`              | GET     | Clients this subject has authorized, and the AI tools they connected                                 |
+| `/account/grants`              | POST    | `intent=revoke` drops the grant with its sessions and tools; `intent=disconnect-agent` ends one tool |
+| `/account/connections`         | GET     | Accounts at other services that sign the subject in                                                  |
+| `/account/connections`         | POST    | `intent=connect` goes to the provider, `disconnect` removes one                                      |
+| `/account/support`             | GET     | Administrators' requests to open an app as the subject                                               |
+| `/account/support`             | POST    | `intent=allow`, `decline` or `end`                                                                   |
+| `/account/connections/finish`  | GET     | Where the provider's answer about connecting lands, through its callback                             |
+| `/account/billing`             | GET     | Opens the Polar page with the subject's cards, invoices and plans                                    |
+| `/account/password`            | GET     | The form that changes the password, or a button that mails the link to create one                    |
+| `/account/password`            | POST    | Checks the current password, stores the new one and ends every other session                         |
+| `/account/passkeys`            | GET     | The subject's passkeys, with a fresh enrolment challenge                                             |
+| `/account/passkeys`            | POST    | `intent=enrol`, `rename` or `remove` — one of their passkeys                                         |
+| `/account/two-step`            | GET     | Whether two-step sign-in is on, and any waiting reset                                                |
+| `/account/two-step`            | POST    | `intent=turn-off`, `replace`, `new-codes`, `codes-saved` or `cancel-reset`                           |
+| `/account/two-step/setup`      | GET     | The QR code for a first authenticator or a proved replacement                                        |
+| `/account/two-step/setup`      | POST    | Turns that authenticator on once a code matches                                                      |
 
 ### Admin
 
@@ -440,6 +441,42 @@ once it supports it:
 There is no refresh token. UserInfo and introspection report `act` too, and refuse the visit's access
 token from the moment it ends.
 
+## Connecting AI Tools to an App
+
+A person can let an AI tool use one of their apps over MCP by signing in here, with no API key to copy.
+The tool gets a token for that app alone, and they see and disconnect it at `/account/grants`.
+
+The tool is known by its [Client ID Metadata Document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/),
+whose address is its `client_id`, so there is nothing to register here.
+
+| What                          | Lasts      |
+| ----------------------------- | ---------- |
+| The question, once shown      | 10 minutes |
+| An access token               | 15 minutes |
+| A connection that is not used | 30 days    |
+
+To let tools use an app:
+
+1. Set the client's **MCP address**, the exact address of its MCP endpoint.
+2. Verify the tokens with `@sdxc/auth`. They have their own issuer, with a scheme:
+
+   ```ts
+   let issuer = Issuer.for("https://auth.sergiodxa.com", { discovery: "oauth" });
+   let api = new ResourceServer(issuer, {
+   	resource: "https://uptime.example.com/mcp",
+   	metadata: { scopesSupported: ["view", "change"] },
+   });
+   let token = await api.verifyRequest(request);
+   ```
+
+3. Serve `api.metadata()` at `api.metadataUrl`, and answer a request without a valid token with `401`
+   and `api.challenge()` in `WWW-Authenticate`. The tool finds this server from there.
+4. Load the person by `sub`. `client_id` is the tool. `scope` is `view`, or `view change` when the
+   person also allowed changes; refuse every change without it.
+
+An app's two-step and sign-in age rules apply when a person connects a tool. A tool disconnected here
+keeps working until its access token runs out.
+
 ## Rate Limiting
 
 Implemented with [Cloudflare rate limiting bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
@@ -482,12 +519,14 @@ issuance.
 A deploy reads what the previous one wrote, so the keys and the stored JSON stay
 interchangeable between the two.
 
-| Key                                       | TTL     | Contents                       |
-| ----------------------------------------- | ------- | ------------------------------ |
-| `authz-code:<code>`                       | 10 min  | An issued authorization code   |
-| `clients:<clientId>`                      | 7 days  | A client resolved for `/api/*` |
-| `clients:<clientId>:subjects:<subjectId>` | 7 days  | One client's copy of a subject |
-| `session:<id>`                            | 30 days | A browser session record       |
+| Key                                       | TTL            | Contents                                   |
+| ----------------------------------------- | -------------- | ------------------------------------------ |
+| `authz-code:<code>`                       | 10 min         | An issued authorization code               |
+| `agent-code:<code>`                       | 10 min         | An authorization code issued to an AI tool |
+| `agent-document:<sha256>`                 | 5 min to 1 day | What an AI tool's metadata document says   |
+| `clients:<clientId>`                      | 7 days         | A client resolved for `/api/*`             |
+| `clients:<clientId>:subjects:<subjectId>` | 7 days         | One client's copy of a subject             |
+| `session:<id>`                            | 30 days        | A browser session record                   |
 
 **Operator note:** because the API's client lookup is cached for seven days, a client that
 is deleted keeps authenticating against `/api/*` until its entry expires. Purge the

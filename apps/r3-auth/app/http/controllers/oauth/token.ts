@@ -13,8 +13,12 @@ import { validate } from "@sdxc/validate";
 import { getContext } from "remix/middleware/async-context";
 import { createAction } from "remix/router";
 
+import type { TokenRequest } from "~/app/http/validators/oauth";
+
 import { TokenRequestSchema } from "~/app/http/validators/oauth";
 import { createOidcProvider } from "~/app/models/oidc-storage";
+import { isAgentId } from "~/app/services/agent-document";
+import { redeemAgentCode, renewAgentAccess } from "~/app/services/agent-tokens";
 import { readClientCredentials } from "~/app/services/client-credentials";
 import { OIDC } from "~/app/services/oidc-provider";
 import { spendRateLimit } from "~/app/services/rate-limit";
@@ -64,6 +68,40 @@ function tokenError(error: unknown): Response {
 	return serverError();
 }
 
+/** Answers an AI tool, which is known by its document's address and holds no secret. */
+async function agentTokens(
+	body: Exclude<TokenRequest, { grant_type: "client_credentials" }>,
+	agentId: string,
+): Promise<Response> {
+	let ctx = getContext();
+	ctx.log.set({ agent: { id: agentId } });
+
+	let tokens =
+		body.grant_type === "authorization_code"
+			? await redeemAgentCode(ctx.models, {
+					agentId,
+					code: body.code,
+					redirectUri: body.redirect_uri,
+					codeVerifier: body.code_verifier,
+					resource: body.resource,
+				})
+			: await renewAgentAccess(ctx.models, {
+					agentId,
+					refreshToken: body.refresh_token,
+					resource: body.resource,
+				});
+
+	if (isFailure(tokens)) {
+		let { code, message, reused } = tokens.error;
+		ctx.log.set({ oidc: { error: code } });
+		if (reused) ctx.log.warn("agent.refresh_token_reused");
+		return badRequest({ error: code, error_description: message }, { headers: NO_STORE_HEADERS });
+	}
+
+	ctx.log.note("agent.token_issued");
+	return ok(tokens.data, { headers: NO_STORE_HEADERS });
+}
+
 /**
  * POST /oauth/token — runs one of the three supported grants, answering a refresh or
  * client-credentials request that presents no client credentials `401`. Client-credentials
@@ -91,6 +129,11 @@ export default createAction(routes.oauth.token, async (ctx) => {
 			: addressKey(ctx.ip),
 	);
 	if (limited) return limited;
+
+	let agentId = body.client_id;
+	if (!credentials && isAgentId(agentId) && body.grant_type !== "client_credentials") {
+		return await agentTokens(body, agentId);
+	}
 
 	let oidc = createOidcProvider(ctx.models);
 

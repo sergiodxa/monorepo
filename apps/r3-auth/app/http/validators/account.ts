@@ -79,6 +79,10 @@ export const GrantsIntentSchema = s.variant("intent", {
 		intent: s.literal<"revoke">("revoke"),
 		clientId: s.string().pipe(checks.minLength(1)),
 	}),
+	"disconnect-agent": s.object({
+		intent: s.literal<"disconnect-agent">("disconnect-agent"),
+		connectionId: s.string().pipe(checks.minLength(1)),
+	}),
 });
 
 /** A validated grants-page submission. */

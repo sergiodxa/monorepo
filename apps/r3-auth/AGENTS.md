@@ -18,8 +18,8 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
 - MUST keep the `iss` claim and the discovery `issuer` as the **scheme-less** string
   `auth.sergiodxa.com` (`ISSUER` in `config/oidc.ts`). Clients compare that exact string when
   verifying an ID token; adding the scheme rejects every token they receive. The `iss`
-  authorization-response parameter stays `https://auth.sergiodxa.com`, and the two
-  deliberately disagree.
+  authorization-response parameter is the same string for apps; AI tools get
+  `https://auth.sergiodxa.com` in every place.
 - MUST keep these paths exactly where they are: `/authorize`, `/oauth/token`,
   `/oauth/revoke`, `/oauth/introspect`, `/userinfo`, `/oidc/logout`,
   `/.well-known/jwks.json`,
@@ -39,6 +39,13 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   what earns a refresh token from the authorization-code grant, so a login that omits it
   is answered without one — this server's own sign-in asks for it so the account area can
   keep renewing.
+- MUST give an AI tool a token for one app only: `aud` is that client's `resource_uri`, `iss` is
+  `AGENT_ISSUER` (with a scheme), and this server's own endpoints refuse it. MUST ask the person every
+  time, and MUST NOT store tools in `clients`
+  ([ADR-020](../../docs/adr/r3-auth/ADR-020-ai-tools-connect-to-one-app.md)).
+- MUST serve `/.well-known/oauth-authorization-server` for AI tools, with the issuer that has a scheme,
+  and `/.well-known/openid-configuration` for apps, with the one that has none.
+- MUST call `agentConnections.deleteBySubjectId()` wherever every session of a person ends.
 - MUST store a language only from `config/locales.ts` and a time zone only from
   `config/time-zones.ts`, under its current name; a browser's older name goes through
   `currentTimeZone()`. MUST NOT change either without the person asking.

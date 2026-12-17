@@ -98,6 +98,7 @@ async function clientPage(
 				logoutUri: t("admin.clients.form.logoutUri.label"),
 				backchannelLogoutUri: t("admin.clients.form.backchannelLogoutUri.label"),
 				supportUri: t("admin.clients.form.supportUri.label"),
+				resourceUri: t("admin.clients.form.resourceUri.label"),
 				frontchannelLogoutUri: t("admin.clients.form.frontchannelLogoutUri.label"),
 				secondFactor: {
 					label: t("admin.clients.detail.secondFactor.label"),

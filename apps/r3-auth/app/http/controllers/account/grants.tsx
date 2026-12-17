@@ -1,7 +1,7 @@
 /**
- * `/account/grants` — the apps a subject has authorized, and the withdrawal of one. A
- * withdrawal removes the consent and the sessions it produced, so the person is signed
- * out of that app and must consent again to return.
+ * `/account/grants` — the apps a subject has authorized, the AI tools they connected to them, and
+ * the withdrawal of either. Withdrawing an app removes the consent with the sessions and tools it
+ * produced, so the person is signed out of it and must consent again to return.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -17,6 +17,7 @@ import type { AppContext } from "~/app/initializers/router";
 import subjectAccess from "~/app/http/middleware/access";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { GrantsIntentSchema } from "~/app/http/validators/account";
+import { toAgentRow } from "~/app/http/view-models/account-agent";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
 import { toGrantRow } from "~/app/http/view-models/account-grant";
 import abilities from "~/app/policies/abilities";
@@ -33,6 +34,7 @@ async function grantsPage(ctx: AppContext): Promise<Response> {
 	let subject = ctx.subject;
 	let granted = await ctx.models.grants.findBySubjectId(subject.id);
 	let grants = granted.filter((grant) => grant.client_id !== AUTH_SERVER_CLIENT_ID);
+	let connections = await ctx.models.agentConnections.findBySubjectId(subject.id);
 	let asked = await ctx.models.supportRequests.query().where({ subject_id: subject.id }).count();
 
 	return await ctx.render(
@@ -55,6 +57,13 @@ async function grantsPage(ctx: AppContext): Promise<Response> {
 							}
 						: null
 				}
+				agents={{
+					title: ctx.intl.t("grants.agents.title"),
+					description: ctx.intl.t("grants.agents.description"),
+					disconnect: ctx.intl.t("grants.agents.disconnect"),
+					cancel: ctx.intl.t("grants.confirm.cancel"),
+					rows: connections.map((connection) => toAgentRow(ctx, connection)),
+				}}
 				empty={{
 					title: ctx.intl.t("grants.empty.title"),
 					description: ctx.intl.t("grants.empty.description"),
@@ -91,9 +100,9 @@ export default createController(routes.account.grants, {
 		},
 
 		/**
-		 * POST /account/grants — withdraws one consent, then the sessions it produced; with
-		 * no interactive transactions, that order leaves at worst sessions that expire on
-		 * their own. This server's own registration stays: it carries the current session.
+		 * POST /account/grants — disconnects a tool, or withdraws one consent and then the sessions
+		 * and tools it produced; with no interactive transactions, that order leaves at worst ones
+		 * that expire on their own. This server's own registration stays: it carries the current session.
 		 */
 		action: async (ctx) => {
 			let subject = ctx.subject;
@@ -102,6 +111,16 @@ export default createController(routes.account.grants, {
 
 			if (isFailure(result)) {
 				ctx.log.note("grant.revoke_invalid");
+				return backToList();
+			}
+
+			if (result.data.intent === "disconnect-agent") {
+				let { connectionId } = result.data;
+				let ended = await ctx.models.agentConnections.deleteBySubjectAndId(
+					subject.id,
+					connectionId,
+				);
+				ctx.log.note(ended ? "agent.disconnected" : "agent.not_found", { connectionId });
 				return backToList();
 			}
 
@@ -126,7 +145,9 @@ export default createController(routes.account.grants, {
 
 			let sessions = await ctx.models.sessions.deleteBySubjectAndClient(subject.id, clientId);
 
-			ctx.log.set({ sessions: { revoked: sessions } });
+			let agents = await ctx.models.agentConnections.deleteBySubjectAndClient(subject.id, clientId);
+
+			ctx.log.set({ sessions: { revoked: sessions }, agents: { revoked: agents } });
 			ctx.log.note("grant.revoked");
 
 			return backToList();

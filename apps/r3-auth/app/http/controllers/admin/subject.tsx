@@ -197,6 +197,7 @@ export default createController(routes.admin.subject, {
 
 			if (intent.intent === "revoke-all-sessions") {
 				await ctx.models.subjects.endHeldSignIns(subjectId, Date.now());
+				await ctx.models.agentConnections.deleteBySubjectId(subjectId);
 				let revoked = await ctx.models.sessions.deleteBySubjectId(subjectId);
 				ctx.log.set({ sessions: { revoked } });
 				ctx.log.note("admin.subject.sessions_revoked");
@@ -209,6 +210,7 @@ export default createController(routes.admin.subject, {
 				return redirect(here, { status: redirect.Status.SeeOther });
 			}
 
+			await ctx.models.agentConnections.deleteBySubjectId(subjectId);
 			await ctx.models.sessions.deleteBySubjectId(subjectId);
 			await ctx.models.grants.deleteBySubjectId(subjectId);
 			await deleteAvatar(subjectId);

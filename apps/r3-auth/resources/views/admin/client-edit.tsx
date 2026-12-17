@@ -1,6 +1,6 @@
 /**
  * The client edit form: the registration fields, both ways the app can hear about a
- * sign-out, and where an administrator's visit to it starts.
+ * sign-out, where an administrator's visit to it starts, and where it answers AI tools.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -35,6 +35,7 @@ namespace ClientEditView {
 			frontchannelSessionRequired: string;
 		};
 		support: Section & { supportUri: ClientFields.Field };
+		agents: Section & { resourceUri: ClientFields.Field };
 	}
 
 	export interface Props {
@@ -56,7 +57,7 @@ namespace ClientEditView {
 export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 	return () => {
 		let { chrome, assets, labels, client, logo, detailHref, issues } = handle.props;
-		let { notifications, support } = labels;
+		let { notifications, support, agents } = labels;
 
 		return (
 			<AdminLayout chrome={chrome} assets={assets}>
@@ -106,6 +107,16 @@ export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 						</SettingsSection.Header>
 						<SettingsSection.Card>
 							<UrlRow name="supportUri" field={support.supportUri} value={client.supportUri} />
+						</SettingsSection.Card>
+					</SettingsSection>
+
+					<SettingsSection save="none">
+						<SettingsSection.Header>
+							<SettingsSection.Title>{agents.title}</SettingsSection.Title>
+							<SettingsSection.Description>{agents.description}</SettingsSection.Description>
+						</SettingsSection.Header>
+						<SettingsSection.Card>
+							<UrlRow name="resourceUri" field={agents.resourceUri} value={client.resourceUri} />
 						</SettingsSection.Card>
 					</SettingsSection>
 				</AdminForm>

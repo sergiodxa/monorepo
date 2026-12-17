@@ -101,6 +101,17 @@ export default emails({
 		}),
 	}),
 
+	/** The notice that an AI tool from `host` can use `app` as the reader, ended at `url`. */
+	agentConnected: email({
+		props: s.object({
+			agent: s.string(),
+			host: s.string(),
+			app: s.string(),
+			access: s.enum_(["view", "change"]),
+			url: s.string(),
+		}),
+	}),
+
 	/** The warning that a reset opens at `opensAt`, with the `url` that stops it. */
 	twoStepResetRequested: email({
 		props: s.object({ opensAt: s.number(), url: s.string(), reminder: s.boolean() }),

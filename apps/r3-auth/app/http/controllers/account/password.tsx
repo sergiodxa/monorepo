@@ -127,6 +127,7 @@ async function signOutElsewhere(ctx: AppContext): Promise<number> {
 		AUTH_SERVER_CLIENT_ID,
 	);
 	await ctx.models.subjects.endHeldSignIns(subjectId, Date.now());
+	await ctx.models.agentConnections.deleteBySubjectId(subjectId);
 	return await ctx.models.sessions.deleteOthersBySubjectId(subjectId, ctx.accountSession.id);
 }
 
