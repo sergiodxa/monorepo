@@ -232,6 +232,17 @@ describe("PageHeader", () => {
 		expect(description.top).toBeGreaterThanOrEqual(Math.max(title.bottom, actions.bottom) - 1);
 	});
 
+	test("starts the content at the same place with and without actions on a wide pane", () => {
+		let heights = [undefined, <button style="block-size: 40px">Add</button>].map((actions) => {
+			mountHeader("60rem", { status: undefined, tabs: [], actions });
+			let { height } = document.querySelector('[data-slot="page-header"]')!.getBoundingClientRect();
+			document.body.replaceChildren();
+			return height;
+		});
+
+		expect(heights[1]).toBe(heights[0]);
+	});
+
 	for (let width of ["60rem", "30rem"]) {
 		test(`leaves 12px between a title row with a status pill and the description at ${width}`, () => {
 			mountHeader(width, {
