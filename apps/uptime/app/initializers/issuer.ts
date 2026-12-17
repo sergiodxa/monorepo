@@ -22,16 +22,34 @@ const AUTH_ORIGIN = "https://auth.sergiodxa.com";
 const AUTH_IDENTIFIER = "auth.sergiodxa.com";
 
 /**
+ * Where a copy of the provider runs on this machine, when `LOCAL_AUTH_ORIGIN` names one. A
+ * deployed build always answers `undefined`, so it only ever reaches the real provider.
+ */
+function localOrigin(): string | undefined {
+	if (!import.meta.env.DEV || !Reflect.has(env, "LOCAL_AUTH_ORIGIN")) return undefined;
+	let origin: unknown = Reflect.get(env, "LOCAL_AUTH_ORIGIN");
+	return typeof origin === "string" && origin !== "" ? origin : undefined;
+}
+
+/**
+ * The origin a person's browser reaches the provider on, for a link to a page of theirs there.
+ *
+ * @example new URL("/portal", authOrigin());
+ */
+export function authOrigin(): string {
+	return localOrigin() ?? AUTH_ORIGIN;
+}
+
+/**
  * The provider's documents as a copy of it running on this machine answers them, for trying a
  * whole sign-in locally: `LOCAL_AUTH_ORIGIN` in `.dev.vars` says where it runs. Its tokens name
- * the same issuers as the real ones, and a deployed build always reads the real provider.
+ * the same issuers as the real ones.
  *
  * @param identifier - The issuer the copy writes into the tokens being checked
  */
 function localMetadata(identifier: string): Issuer.Metadata | undefined {
-	if (!import.meta.env.DEV || !Reflect.has(env, "LOCAL_AUTH_ORIGIN")) return undefined;
-	let origin: unknown = Reflect.get(env, "LOCAL_AUTH_ORIGIN");
-	if (typeof origin !== "string" || origin === "") return undefined;
+	let origin = localOrigin();
+	if (origin === undefined) return undefined;
 
 	return {
 		issuer: identifier,

@@ -1499,6 +1499,7 @@ export default {
 					title: "Compte",
 					overview: "Aperçu",
 					teams: "Vos équipes",
+					manage: "Gérer le compte",
 					signOut: "Se déconnecter",
 				},
 			},
@@ -5526,6 +5527,13 @@ export default {
 				card: {
 					title: "Détails du profil",
 					description: "Votre nom, votre adresse e-mail et votre avatar.",
+				},
+
+				manage: {
+					title: "Modifier vos informations",
+					description:
+						"Votre nom, votre photo, votre adresse e-mail et votre mot de passe appartiennent au compte avec lequel vous vous connectez. Modifiez-les là-bas.",
+					cta: "Gérer le compte",
 				},
 			},
 

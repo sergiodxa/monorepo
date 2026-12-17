@@ -1483,6 +1483,7 @@ export default {
 					title: "Cuenta",
 					overview: "Resumen",
 					teams: "Sus Equipos",
+					manage: "Administrar cuenta",
 					signOut: "Cerrar sesión",
 				},
 			},
@@ -5499,6 +5500,13 @@ export default {
 				card: {
 					title: "Detalles del perfil",
 					description: "Su nombre, dirección de correo electrónico y avatar.",
+				},
+
+				manage: {
+					title: "Cambiar sus datos",
+					description:
+						"Su nombre, foto, correo electrónico y contraseña pertenecen a la cuenta con la que inicia sesión. Cámbielos allí.",
+					cta: "Administrar cuenta",
 				},
 			},
 

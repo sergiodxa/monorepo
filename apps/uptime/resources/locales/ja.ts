@@ -1456,6 +1456,7 @@ export default {
 					title: "アカウント",
 					overview: "概要",
 					teams: "チーム一覧",
+					manage: "アカウントを管理",
 					signOut: "ログアウト",
 				},
 			},
@@ -5436,6 +5437,13 @@ export default {
 				card: {
 					title: "プロフィール詳細",
 					description: "お名前、メールアドレス、アバター。",
+				},
+
+				manage: {
+					title: "情報を変更する",
+					description:
+						"お名前、画像、メールアドレス、パスワードは、ログインに使うアカウントで管理されています。変更はそちらで行ってください。",
+					cta: "アカウントを管理",
 				},
 			},
 

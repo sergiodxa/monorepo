@@ -199,7 +199,9 @@ describe("starting a visit", () => {
 
 		let page = await browser.fetch(DASHBOARD);
 		expect(page.status).toBe(200);
-		expect(await page.text()).toContain("Grace from support is using Uptime as ada@example.com.");
+		let body = await page.text();
+		expect(body).toContain("Grace from support is using Uptime as ada@example.com.");
+		expect(body).not.toContain("/portal?");
 
 		expect(isFailure(await platform.customers.find({ externalId: PERSON }))).toBe(true);
 		let refused = await browser.fetch(routes.app.team.account.href({ team: "acme" }));

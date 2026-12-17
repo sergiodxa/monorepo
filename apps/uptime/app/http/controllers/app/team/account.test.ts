@@ -164,6 +164,22 @@ describe("account page", () => {
 		expect(body).toContain(team.name);
 	});
 
+	test("links to where the name, picture, email and password are changed, and back here", async () => {
+		let { db, team, membership } = await createFixture();
+
+		let response = await renderAccount(db, team, membership);
+		let body = await response.text();
+
+		let link = [...body.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>/g)].find((match) =>
+			match[1]?.includes("/portal?"),
+		);
+		let url = new URL(link?.[1]?.replaceAll("&amp;", "&") ?? "");
+		expect(link?.[0]).toContain("data-rmx-document");
+		expect(url.searchParams.get("page")).toBe("profile");
+		expect(url.searchParams.get("return_to")).toBe("https://uptime.test/app/acme/account");
+		expect(body).toContain(en.page.account.profile.manage.cta);
+	});
+
 	/**
 	 * The Emails section is the switches, and what a switch is *worth* is whether it arrives
 	 * reflecting what the viewer chose: a checked switch that should have been off re-subscribes

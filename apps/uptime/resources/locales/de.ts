@@ -1489,6 +1489,7 @@ export default {
 					title: "Konto",
 					overview: "Übersicht",
 					teams: "Ihre Teams",
+					manage: "Konto verwalten",
 					signOut: "Abmelden",
 				},
 			},
@@ -5529,6 +5530,13 @@ export default {
 				card: {
 					title: "Profildetails",
 					description: "Ihr Name, Ihre E-Mail-Adresse und Ihr Avatar.",
+				},
+
+				manage: {
+					title: "Ihre Daten ändern",
+					description:
+						"Ihr Name, Bild, Ihre E-Mail-Adresse und Ihr Passwort gehören zu dem Konto, mit dem Sie sich anmelden. Ändern Sie sie dort.",
+					cta: "Konto verwalten",
 				},
 			},
 

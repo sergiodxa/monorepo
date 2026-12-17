@@ -78,6 +78,7 @@ describe("AppShell", () => {
 			attention: { http: 2, dns: 0, tcp: 0, flow: 0, cron: 1 },
 			billingProblem: null,
 			isOwner: true,
+			accountUrl: null,
 		});
 
 		expect(html).toContain(">2 need attention<");
@@ -90,11 +91,13 @@ describe("AppShell", () => {
 			attention: { http: 0, dns: 0, tcp: 0, flow: 0, cron: 0 },
 			billingProblem: "past_due",
 			isOwner: true,
+			accountUrl: null,
 		});
 		let asMember = await render("en", {
 			attention: { http: 0, dns: 0, tcp: 0, flow: 0, cron: 0 },
 			billingProblem: "past_due",
 			isOwner: false,
+			accountUrl: null,
 		});
 
 		expect(asOwner).toContain(en.page.billing.banner.cta);
@@ -105,11 +108,17 @@ describe("AppShell", () => {
 	test("offers the owner of unsubscribed monitors a subscription, and tells a member who can", async () => {
 		let attention = { http: 0, dns: 0, tcp: 0, flow: 0, cron: 0 };
 		let copy = en.page.billing.banner.unsubscribed;
-		let asOwner = await render("en", { attention, billingProblem: "unsubscribed", isOwner: true });
+		let asOwner = await render("en", {
+			attention,
+			billingProblem: "unsubscribed",
+			isOwner: true,
+			accountUrl: null,
+		});
 		let asMember = await render("en", {
 			attention,
 			billingProblem: "unsubscribed",
 			isOwner: false,
+			accountUrl: null,
 		});
 
 		expect(asOwner).toContain(`>${copy.cta}<`);
@@ -124,5 +133,23 @@ describe("AppShell", () => {
 		expect(html).toContain(en.app.layout.palette.create.http);
 		expect(html).toContain('data-palette-shortcut="g h"');
 		expect(html).toContain(`aria-label="${en.app.layout.help.trigger}"`);
+	});
+
+	test("links to the viewer's account as a full page load, when there is one to open", async () => {
+		let data = {
+			attention: { http: 0, dns: 0, tcp: 0, flow: 0, cron: 0 },
+			billingProblem: null,
+			isOwner: true,
+			accountUrl: "https://auth.acme.test/portal?page=profile",
+		};
+		let html = await render("en", data);
+
+		expect(/<a[^>]*href="https:\/\/auth\.acme\.test[^>]*>/.exec(html)?.[0]).toContain(
+			"data-rmx-document",
+		);
+		expect(html).toContain(en.app.layout.sidebar.account.manage);
+		expect(await render("en", { ...data, accountUrl: null })).not.toContain(
+			en.app.layout.sidebar.account.manage,
+		);
 	});
 });

@@ -17,7 +17,7 @@ import { hstack, vstack } from "@sdxc/u/layout";
 import { m, maxIs, minIs, p, pis } from "@sdxc/u/size";
 import { hover } from "@sdxc/u/state";
 import { fontSize, pretty, textDecoration, weight } from "@sdxc/u/typography";
-import { Alert, Button, Confirm, Dialog, Select, Switch, TextField } from "@sdxc/ui";
+import { Alert, Button, Confirm, Dialog, LinkButton, Select, Switch, TextField } from "@sdxc/ui";
 import { DangerZone, Empty, SettingsLayout, SettingsSection, Table } from "@sdxc/ui/app";
 import { getContext } from "remix/middleware/async-context";
 
@@ -29,6 +29,7 @@ import { EMAIL_PREFERENCES_ANCHOR } from "~/app/emails/shared/team-digest";
 import { getViewer } from "~/app/http/middleware/auth";
 import { fieldIssue, submittedText } from "~/app/http/validators/form-submission";
 import { wantsEmail } from "~/app/models/user-preferences";
+import { accountPortalUrl } from "~/app/services/account-portal";
 import { optionalEmails, supportedLanguages } from "~/database/schema";
 import Avatar from "~/resources/components/avatar";
 import AppShell from "~/resources/layouts/app-shell";
@@ -75,6 +76,7 @@ export default function AccountPage(handle: Handle<AccountPage.Props>) {
 		let { memberships, preferences, plan, queuedDeletion } = overview;
 
 		let t = ctx.intl.t;
+		let accountHref = routes.app.team.account.href({ team: ctx.team.slug });
 		let preferredLanguage = preferences?.preferred_language ?? null;
 		let cancelLabel = t("page.account.form.actions.cancel");
 		let saveLabel = t("page.account.language.form.cta");
@@ -98,7 +100,7 @@ export default function AccountPage(handle: Handle<AccountPage.Props>) {
 			>
 				<AppShell
 					team={ctx.team}
-					currentPath={routes.app.team.account.href({ team: ctx.team.slug })}
+					currentPath={accountHref}
 					teams={ctx.teams}
 					viewer={viewer}
 					isAdmin={ctx.membership.role === "admin"}
@@ -163,6 +165,24 @@ export default function AccountPage(handle: Handle<AccountPage.Props>) {
 													</a>
 												</div>
 											</div>
+										</SettingsSection.Control>
+									</SettingsSection.Row>
+									<SettingsSection.Row layout="action">
+										<SettingsSection.Label>
+											{t("page.account.profile.manage.title")}
+										</SettingsSection.Label>
+										<SettingsSection.Help>
+											{t("page.account.profile.manage.description")}
+										</SettingsSection.Help>
+										<SettingsSection.Control>
+											<LinkButton
+												href={accountPortalUrl(new URL(accountHref, ctx.url))}
+												data-rmx-document=""
+												size="sm"
+												variant="outline"
+											>
+												{t("page.account.profile.manage.cta")}
+											</LinkButton>
 										</SettingsSection.Control>
 									</SettingsSection.Row>
 								</SettingsSection.Card>

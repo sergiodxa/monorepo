@@ -152,4 +152,15 @@ describe("appShellData", () => {
 		expect(asOwner).toMatchObject({ billingProblem: "past_due", isOwner: true });
 		expect(asMember).toMatchObject({ billingProblem: "past_due", isOwner: false });
 	});
+
+	test("links the viewer to their account, coming back to the page they are on", async () => {
+		let { db } = createTestDatabase();
+		await seed(db);
+
+		let shell = await fetchShell(db, member);
+
+		let url = new URL(shell.accountUrl ?? "");
+		expect(url.pathname).toBe("/portal");
+		expect(url.searchParams.get("return_to")).toBe("https://example.com/acme");
+	});
 });

@@ -1490,6 +1490,7 @@ export default {
 					title: "Account",
 					overview: "Panoramica",
 					teams: "I Suoi Team",
+					manage: "Gestisci account",
 					signOut: "Esci",
 				},
 			},
@@ -5501,6 +5502,13 @@ export default {
 				card: {
 					title: "Dettagli profilo",
 					description: "Il suo nome, indirizzo email e avatar.",
+				},
+
+				manage: {
+					title: "Modificare i suoi dati",
+					description:
+						"Il suo nome, la foto, l'email e la password appartengono all'account con cui accede. Li modifichi lì.",
+					cta: "Gestisci account",
 				},
 			},
 

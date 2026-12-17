@@ -417,6 +417,11 @@ export default function AppShell(handle: Handle<AppShell.Props>) {
 							{opens(accountItem) ? (
 								<Menu.Item href={accountItem.href}>{accountItem.label}</Menu.Item>
 							) : null}
+							{shellData?.accountUrl ? (
+								<Menu.Item href={shellData.accountUrl} data-rmx-document="">
+									{t("sidebar.account.manage")}
+								</Menu.Item>
+							) : null}
 							<Menu.Item href={routes.logout.index.href()}>
 								{t("sidebar.account.signOut")}
 							</Menu.Item>

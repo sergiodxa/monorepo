@@ -1459,6 +1459,7 @@ export default {
 					title: "Account",
 					overview: "Overview",
 					teams: "Your Teams",
+					manage: "Manage account",
 					signOut: "Sign out",
 				},
 			},
@@ -5446,6 +5447,13 @@ export default {
 				card: {
 					title: "Profile Details",
 					description: "Your name, email address, and avatar.",
+				},
+
+				manage: {
+					title: "Change your details",
+					description:
+						"Your name, picture, email and password belong to the account you sign in with. Change them there.",
+					cta: "Manage account",
 				},
 			},
 
