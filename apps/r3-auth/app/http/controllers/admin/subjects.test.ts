@@ -18,6 +18,7 @@ import { accountNumber } from "~/app/services/account-number";
 import { createTestApp } from "~/app/test/http";
 import { ORIGIN, seed, signIn } from "~/app/test/seed";
 import { passSecondStep } from "~/app/test/two-step";
+import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
 import routes from "~/routes/web";
 
 /** A Chrome-on-macOS agent, so the device label has something recognizable to derive. */
@@ -248,6 +249,26 @@ describe("GET /admin/subjects/:subjectId", () => {
 		expect(html).toContain("MDQ6VXNlcjE=");
 	});
 
+	test("lists the apps the person authorized, each linked to its page, leaving this server out", async () => {
+		let subjectId = await createOtherSubject();
+		let path = routes.admin.subject.index.href({ subjectId });
+		expect(await (await get(path)).text()).toContain("No authorized apps");
+
+		unwrap(await app.models.grants.findOrCreate(subjectId, fixtures.clientId));
+		unwrap(await app.models.clients.ensureAuthServerClient(new URL(ORIGIN)));
+		unwrap(await app.models.grants.findOrCreate(subjectId, AUTH_SERVER_CLIENT_ID));
+		let html = await (await get(path)).text();
+
+		expect(html).toContain("Authorized apps");
+		expect(html).toMatch(/Authorized \w{3} \d{1,2}, \d{4}/);
+		expect(html).toContain(
+			`href="${routes.admin.client.index.href({ clientId: fixtures.clientId })}"`,
+		);
+		expect(html).not.toContain(
+			`href="${routes.admin.client.index.href({ clientId: AUTH_SERVER_CLIENT_ID })}"`,
+		);
+	});
+
 	test("labels a session's device and names the client it belongs to", async () => {
 		let other = await createOtherSubject();
 		unwrap(
@@ -347,6 +368,21 @@ describe("GET /admin/subjects/:subjectId", () => {
 		expect(html).toContain('id="revoke-session-0"');
 		expect(html).not.toContain(`id="revoke-session-${session.id}"`);
 		expect(html).toContain(`value="${session.id}"`);
+	});
+
+	test("a confirmation is keyed by its record, so it never turns into the next row's", async () => {
+		let connection = unwrap(
+			await app.models.connections.create({
+				provider: "github",
+				external_id: "MDQ6VXNlcjE=",
+				subject_id: fixtures.subjectId,
+			}),
+		);
+
+		let path = routes.admin.subject.index.href({ subjectId: fixtures.subjectId });
+		let html = await (await get(path)).text();
+
+		expect(html).toContain(`data-rmx-key="disconnect-0:disconnect:${connection.id}"`);
 	});
 
 	test("answers 404 for a subject that does not exist", async () => {

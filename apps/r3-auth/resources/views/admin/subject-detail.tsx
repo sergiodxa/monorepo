@@ -1,7 +1,7 @@
 /**
  * One account, with everything that can sign in as it: who it is, the live sessions (each
- * revocable, plus a revoke-all), the linked provider identities, each with its disconnect, and
- * the deletion kept apart from all of it.
+ * revocable, plus a revoke-all), the apps it authorized, the linked provider identities, each with
+ * its disconnect, and the deletion kept apart from all of it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,7 +11,7 @@ import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
-import { Avatar, Badge, Button, HeadingScope, LinkButton, Logo } from "@sdxc/ui";
+import { Avatar, Badge, Button, HeadingScope, Link, LinkButton, Logo } from "@sdxc/ui";
 import { DangerZone, Empty, SettingsSection } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
@@ -32,6 +32,16 @@ namespace SubjectDetailView {
 	export interface Session extends SessionItem.Session {
 		id: string;
 		confirmation: ConfirmDialog.Copy;
+	}
+
+	/** An app the person authorized, with its page in this area. */
+	export interface App {
+		id: string;
+		name: string;
+		logoUrl: string | null;
+		/** The app's own page, or `null` once the app is gone. */
+		href: string | null;
+		authorized: string;
 	}
 
 	/** A linked provider identity with its sentences already composed. */
@@ -65,6 +75,7 @@ namespace SubjectDetailView {
 			revokeAll: string;
 			revokeAllConfirm: ConfirmDialog.Copy;
 		};
+		apps: { title: string; empty: { title: string; description: string } };
 		connections: {
 			title: string;
 			disconnect: string;
@@ -81,6 +92,7 @@ namespace SubjectDetailView {
 		labels: Labels;
 		subject: AdminView.SubjectDetail;
 		sessions: Session[];
+		apps: App[];
 		connections: Connection[];
 		editHref: string;
 		/** Where an administrator asks to open one of their apps as them. */
@@ -105,7 +117,7 @@ function NothingYet(handle: Handle<{ title: string; description: string }>) {
 /** Renders a subject's profile, sessions and provider links with their actions. */
 export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props>) {
 	return () => {
-		let { chrome, assets, labels, subject, sessions, connections, editHref, supportHref } =
+		let { chrome, assets, labels, subject, sessions, apps, connections, editHref, supportHref } =
 			handle.props;
 		let { danger } = labels;
 		let deleteDialogId = `delete-subject-${subject.id}`;
@@ -211,6 +223,34 @@ export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props
 										fields={{ intent: "revoke-session", sessionId: session.id }}
 									/>
 								</SessionItem>
+							))}
+						</SettingsSection.Card>
+					)}
+				</SettingsSection>
+
+				<SettingsSection save="none">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{labels.apps.title}</SettingsSection.Title>
+					</SettingsSection.Header>
+					{apps.length === 0 ? (
+						<NothingYet {...labels.apps.empty} />
+					) : (
+						<SettingsSection.Card role="list">
+							{apps.map((app) => (
+								<SettingsSection.Row key={app.id} layout="action" role="listitem">
+									<SettingsSection.Media>
+										<Logo>
+											{app.logoUrl && <FallbackImage whole src={app.logoUrl} />}
+											<Logo.Fallback aria-hidden="true">
+												{app.name.charAt(0).toUpperCase()}
+											</Logo.Fallback>
+										</Logo>
+									</SettingsSection.Media>
+									<SettingsSection.Label>
+										{app.href ? <Link href={app.href}>{app.name}</Link> : app.name}
+									</SettingsSection.Label>
+									<SettingsSection.Help>{app.authorized}</SettingsSection.Help>
+								</SettingsSection.Row>
 							))}
 						</SettingsSection.Card>
 					)}

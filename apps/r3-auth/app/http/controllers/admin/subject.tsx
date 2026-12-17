@@ -1,6 +1,6 @@
 /**
- * GET/POST /admin/subjects/:subjectId — one account with its live sessions and provider
- * links, plus the intents that act on it: revoke one session or all of them, disconnect a
+ * GET/POST /admin/subjects/:subjectId — one account with its live sessions, authorized apps and
+ * provider links, plus the intents that act on it: revoke one session or all of them, disconnect a
  * provider, or delete the account.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -18,6 +18,7 @@ import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
 import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { SubjectIntentSchema } from "~/app/http/validators/admin";
+import { toGrantRow } from "~/app/http/view-models/account-grant";
 import {
 	describeSession,
 	sessionLabels,
@@ -28,13 +29,14 @@ import { describeConnection } from "~/app/http/view-models/connection";
 import { formatMoment } from "~/app/http/view-models/two-step";
 import { eraseAccount } from "~/app/services/account-deletion";
 import { removeConnection } from "~/app/services/connection-removal";
+import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
 import SubjectDetailView from "~/resources/views/admin/subject-detail";
 import routes from "~/routes/web";
 
 export default createController(routes.admin.subject, {
 	middleware: [requireSubject, subjectAccess, requireAdminArea, requireSecondStep],
 	actions: {
-		/** GET /admin/subjects/:subjectId — renders the profile, sessions and links. */
+		/** GET /admin/subjects/:subjectId — renders the profile, sessions, apps and links. */
 		index: async (ctx) => {
 			let subjectId = ctx.params.subjectId!;
 			ctx.log.set({ admin: { subject_id: subjectId } });
@@ -45,13 +47,17 @@ export default createController(routes.admin.subject, {
 				return defaultHandler(ctx);
 			}
 
-			let [sessions, connections] = await Promise.all([
+			let [sessions, granted, connections] = await Promise.all([
 				ctx.models.sessions.findDevices(subjectId),
+				ctx.models.grants.findBySubjectId(subjectId),
 				ctx.models.connections.findBySubjectId(subjectId),
 			]);
 
+			let grants = granted.filter((grant) => grant.client_id !== AUTH_SERVER_CLIENT_ID);
+
 			ctx.log.set({
 				sessions: { count: sessions.length },
+				grants: { count: grants.length },
 				connections: { count: connections.length },
 			});
 
@@ -89,6 +95,19 @@ export default createController(routes.admin.subject, {
 								confirm: t("admin.subjects.sessions.confirm.revoke.confirm"),
 								cancel,
 							},
+						};
+					})}
+					apps={grants.map((grant) => {
+						let { clientId, clientName, clientLogoUrl, authorizedOn } = toGrantRow(
+							grant,
+							ctx.locale,
+						);
+						return {
+							id: clientId,
+							name: clientName,
+							logoUrl: clientLogoUrl,
+							href: grant.client ? routes.admin.client.index.href({ clientId }) : null,
+							authorized: t("grants.authorizedOn", { date: authorizedOn }),
 						};
 					})}
 					connections={connections.map((connection) => {
@@ -144,6 +163,13 @@ export default createController(routes.admin.subject, {
 								description: t("admin.subjects.sessions.confirm.revokeAll.description"),
 								confirm: t("admin.subjects.sessions.confirm.revokeAll.confirm"),
 								cancel,
+							},
+						},
+						apps: {
+							title: t("admin.subjects.apps.title"),
+							empty: {
+								title: t("admin.subjects.apps.empty.title"),
+								description: t("admin.subjects.apps.empty.description"),
 							},
 						},
 						connections: {

@@ -1096,6 +1096,13 @@ export default {
 					},
 				},
 			},
+			apps: {
+				title: "Authorized apps",
+				empty: {
+					title: "No authorized apps",
+					description: "This person has not signed in to any app yet.",
+				},
+			},
 			connections: {
 				title: "Connected accounts",
 				empty: {
