@@ -673,7 +673,7 @@ export default {
 			scopes: {
 				title: "Permissions",
 				description:
-					"What a person can let something else do in this app for them. Only AI tools can ask for these today.",
+					"What people can let something else, such as an AI tool, do in this app for them. Signing in to the app never asks about these.",
 				empty: "None listed, so people are asked about two: seeing everything, and making changes.",
 				makesChanges: "Makes changes",
 				create: {

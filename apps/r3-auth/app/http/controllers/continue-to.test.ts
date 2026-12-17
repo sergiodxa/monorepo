@@ -66,6 +66,25 @@ describe("opening an app for the first time while signed in", () => {
 		expect(await app.models.grants.hasConsented(fixtures.subjectId, uptime.id)).toBe(false);
 	});
 
+	test("leaves an app's own permissions out of signing in to it", async () => {
+		let uptime = await register("Uptime");
+		unwrap(
+			await app.models.clientScopes.create({
+				client_id: uptime.id,
+				name: "monitors:write",
+				label: "Add and delete monitors",
+				description: null,
+				makes_changes: "true",
+			}),
+		);
+
+		expect(await (await open(uptime.request)).text()).not.toContain("Add and delete monitors");
+
+		let answer = await postForm(app, ACTION, { app: uptime.id });
+		let resumed = await open(answer.headers.get("location")!);
+		expect(new URL(resumed.headers.get("location")!).searchParams.get("code")).toBeTruthy();
+	});
+
 	test("answers the app after Continue, and never asks about it again", async () => {
 		let uptime = await register("Uptime");
 		await open(uptime.request);
