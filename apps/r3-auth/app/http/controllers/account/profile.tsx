@@ -10,6 +10,9 @@
 import { LinkButton } from "@sdxc/ui";
 import { createAction } from "remix/router";
 
+import type { AppContext } from "~/app/initializers/router";
+import type { PictureNotice } from "~/resources/views/account/profile";
+
 import subjectAccess from "~/app/http/middleware/access";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
@@ -21,12 +24,29 @@ import { toSupportNotice } from "~/app/http/view-models/support-request";
 import { isRecovering } from "~/app/models/backup-emails";
 import { accountNumber } from "~/app/services/account-number";
 import { personLetter } from "~/app/services/person-letter";
-import { pictureSrc } from "~/app/services/picture-url";
+import { ownPictureSrc } from "~/app/services/picture-url";
 import { describeLocale, describeTimeZone } from "~/app/services/regional-preferences";
 import PasskeySignal from "~/resources/components/passkey-signal";
 import AccountLayout from "~/resources/layouts/account";
 import ProfileView from "~/resources/views/account/profile";
 import routes from "~/routes/web";
+
+/** What to say about a picture nobody else sees yet, or that its check refused. */
+function pictureNotice({ intl, subject }: AppContext): PictureNotice | null {
+	if (subject.avatar_waiting_at !== null) {
+		return {
+			title: intl.t("picture.waiting.title"),
+			description: intl.t("picture.waiting.description"),
+			action: null,
+		};
+	}
+	if (subject.avatar_refused_at === null) return null;
+	return {
+		title: intl.t("picture.refused.title"),
+		description: intl.t("picture.refused.description"),
+		action: intl.t("picture.change"),
+	};
+}
 
 export default createAction(routes.account.profile, {
 	middleware: [requireSubject, subjectAccess],
@@ -66,7 +86,8 @@ export default createAction(routes.account.profile, {
 					support={toSupportNotice(ctx, await ctx.models.supportRequests.findWaiting(subject.id))}
 					displayName={subject.display_name}
 					username={subject.username}
-					avatar={pictureSrc(subject)}
+					avatar={ownPictureSrc(subject)}
+					picture={pictureNotice(ctx)}
 					letter={personLetter(subject)}
 					email={subject.email_address}
 					backupEmail={{

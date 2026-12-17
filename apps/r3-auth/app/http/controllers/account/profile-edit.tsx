@@ -220,7 +220,7 @@ export default createController(routes.account.profileEdit, {
 				if (limited) return limited;
 			}
 
-			let change = await readPictureChange(ctx, picture);
+			let change = await readPictureChange(picture);
 			if (isFailure(change)) return refusePicture(change.error.problem);
 
 			/** Asks for another username, with the rest of the form as it was typed. */
@@ -252,7 +252,7 @@ export default createController(routes.account.profileEdit, {
 				return refuseUsername();
 			}
 
-			await savePictureChange(ctx.models, subject.id, change.data);
+			await savePictureChange(ctx, subject.id, change.data);
 			await forgetPicture(subject.id);
 
 			ctx.log.note("profile.updated");

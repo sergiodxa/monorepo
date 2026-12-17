@@ -13,7 +13,7 @@ import type { AppContext } from "~/app/initializers/router";
 import type { AreaLayout } from "~/resources/layouts/area";
 
 import { personLetter } from "~/app/services/person-letter";
-import { pictureSrc } from "~/app/services/picture-url";
+import { ownPictureSrc } from "~/app/services/picture-url";
 
 /**
  * Reads the signed-in person and the sidebar's state off the request.
@@ -26,7 +26,7 @@ export function areaShell(ctx: AppContext): AreaLayout.Shell {
 		viewer: {
 			name: ctx.subject.display_name,
 			email: ctx.subject.email_address,
-			avatar: pictureSrc(ctx.subject),
+			avatar: ownPictureSrc(ctx.subject),
 			letter: personLetter(ctx.subject),
 		},
 		skip: ctx.intl.t("shell.skip"),

@@ -90,12 +90,51 @@ export const Subjects = createModel(subjects, {
 
 		/**
 		 * Records the picture this server hosts, or that there is none. Either answer replaces a
-		 * picture hosted elsewhere, so its address is cleared with it.
+		 * picture hosted elsewhere, so its address is cleared with it, and ends any check.
 		 */
 		async setAvatar(id: string, avatar: { uploadedAt: number | null }): Promise<void> {
+			await this.query().where({ id }).update({
+				avatar: "",
+				avatar_uploaded_at: avatar.uploadedAt,
+				avatar_waiting_at: null,
+				avatar_refused_at: null,
+			});
+		},
+
+		/** Records a picture only its owner sees until it is checked. Everyone else's stays. */
+		async holdAvatar(id: string, uploadedAt: number): Promise<void> {
 			await this.query()
 				.where({ id })
-				.update({ avatar: "", avatar_uploaded_at: avatar.uploadedAt });
+				.update({ avatar_waiting_at: uploadedAt, avatar_refused_at: null });
+		},
+
+		/**
+		 * Makes the waiting picture the one everybody sees, only while it is still the one waiting.
+		 *
+		 * @returns Whether it was; `false` means the person replaced or removed it first.
+		 */
+		async releaseAvatar(id: string, uploadedAt: number): Promise<boolean> {
+			let result = await this.query()
+				.where({ id, avatar_waiting_at: uploadedAt })
+				.update({ avatar: "", avatar_uploaded_at: uploadedAt, avatar_waiting_at: null });
+			return result.affectedRows === 1;
+		},
+
+		/** Ends the wait of a picture that cannot be used, only while it is still the one waiting. */
+		async refuseAvatar(id: string, uploadedAt: number): Promise<void> {
+			await this.query()
+				.where({ id, avatar_waiting_at: uploadedAt })
+				.update({ avatar_waiting_at: null, avatar_refused_at: Date.now() });
+		},
+
+		/** Forgets that a picture was refused, once its owner saw it and kept the one they had. */
+		async dismissRefusedAvatar(id: string): Promise<void> {
+			await this.query().where({ id }).update({ avatar_refused_at: null });
+		},
+
+		/** The accounts whose picture has waited for its check since before `time`. */
+		withAvatarWaitingSince(time: number) {
+			return this.query().where(lte("avatar_waiting_at", time)).all();
 		},
 
 		/**

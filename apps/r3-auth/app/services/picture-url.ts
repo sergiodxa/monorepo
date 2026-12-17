@@ -18,6 +18,9 @@ export type PictureOwner = Pick<
 	"username" | "avatar" | "avatar_uploaded_at" | "updated_at"
 >;
 
+/** The same columns, with the picture only its owner sees. */
+export type OwnPicture = PictureOwner & Pick<SelectSubject, "avatar_waiting_at">;
+
 /** A username a URL reads as "this folder" or "the one above", so no path can carry it. */
 const UNADDRESSABLE = /^\.{1,2}$/;
 
@@ -50,4 +53,20 @@ export function pictureUrl(owner: PictureOwner): string {
  */
 export function pictureSrc(owner: PictureOwner): string {
 	return hostedPath(owner) ?? owner.avatar;
+}
+
+/**
+ * The picture as its owner sees it on their own pages: the one they just uploaded, even while
+ * everyone else waits for its check.
+ */
+export function ownPictureSrc(owner: OwnPicture): string {
+	if (owner.avatar_waiting_at === null) return pictureSrc(owner);
+	return `${routes.account.picture.href()}?v=${owner.avatar_waiting_at}`;
+}
+
+/** Whether there is a picture to remove, shown to everyone or still waiting. */
+export function hasPicture(owner: OwnPicture): boolean {
+	return (
+		owner.avatar_uploaded_at !== null || owner.avatar_waiting_at !== null || owner.avatar !== ""
+	);
 }

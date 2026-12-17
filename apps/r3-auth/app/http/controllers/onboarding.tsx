@@ -142,7 +142,7 @@ export default createController(routes.onboarding, {
 				if (limited) return limited;
 			}
 
-			let change = await readPictureChange(ctx, picture);
+			let change = await readPictureChange(picture);
 			if (isFailure(change)) {
 				ctx.log.note("onboarding.picture_refused", { problem: change.error.problem });
 				return onboardingPage(ctx, held, subject, {
@@ -180,7 +180,7 @@ export default createController(routes.onboarding, {
 				return refuseUsername();
 			}
 
-			await savePictureChange(ctx.models, subject.id, change.data);
+			await savePictureChange(ctx, subject.id, change.data);
 			await forgetPicture(subject.id);
 
 			ctx.log.note("onboarding.completed");

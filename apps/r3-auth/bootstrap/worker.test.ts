@@ -155,12 +155,13 @@ async function createSession(expiresAt: number): Promise<string> {
 }
 
 describe("scheduled", () => {
-	test("enqueues the sweep, both reminders and the due deletions on the daily trigger", async () => {
+	test("enqueues the sweep, both reminders, the due deletions and the lost checks on the daily trigger", async () => {
 		await schedule("0 0 * * *");
 		expect(queue.messages.map((message) => message.body)).toMatchObject([
 			{ job: "cleanExpiredSessions" },
 			{ job: "remindTwoStepResets" },
 			{ job: "remindRecoveries" },
+			{ job: "avatars.recheck" },
 			{ job: "accounts.erase" },
 		]);
 	});

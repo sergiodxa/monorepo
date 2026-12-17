@@ -16,7 +16,7 @@ import type { AppContext } from "~/app/initializers/router";
 import type { AuthModels } from "~/app/models";
 
 import emails from "~/app/emails";
-import { deleteAvatar } from "~/app/models/avatars";
+import { deleteAvatar, deleteWaitingAvatars } from "~/app/models/avatars";
 import { forgetPicture } from "~/app/services/image-cache";
 import { queueSecurityEvents, securityEventsAddress } from "~/app/services/security-events";
 import { signOutEverywhere } from "~/app/services/sign-out";
@@ -76,7 +76,7 @@ export async function eraseAccount(ctx: EraseContext, subjectId: string): Promis
 
 	await signOutEverywhere(models, subjectId);
 	await models.grants.deleteBySubjectId(subjectId);
-	await deleteAvatar(subjectId);
+	await Promise.all([deleteAvatar(subjectId), deleteWaitingAvatars(subjectId)]);
 	await models.subjects.delete(subjectId);
 	await forgetPicture(subjectId);
 

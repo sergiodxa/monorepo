@@ -177,8 +177,8 @@ written inside the shared card in `app/emails/layout.tsx`.
   without it, or with an old one, the current picture is kept for five minutes. Cloudflare keeps a
   copy near its visitors and is told when a picture, name or username changes, so most requests
   never run the worker. The `avatars.import` job copies a new GitHub account's picture here.
-- **Picture check**: every picture and logo can be compared with known child abuse material before it
-  is stored. It is off until there is an account for it; see [Picture check](#picture-check).
+- **Picture check**: every picture and logo can be compared with known child abuse material before
+  others see it. It is off until there is an account for it; see [Picture check](#picture-check).
 - **Language and time zone**: chosen from fixed lists on the profile. A new account starts with the language its browser asks for and the time zone of its
   device. Both stay as they are while the person travels, and reach apps as the standard `locale`
   and `zoneinfo` claims, so an app that notices a difference can offer to change them.
@@ -658,17 +658,23 @@ Uploads, and the pictures copied from GitHub, are checked with
 [Arachnid Shield](https://projectarachnid.com/) once it is on. It is free, and needs an account.
 
 1. [Apply for an account](https://projectarachnid.com/en/api/accounts/register/).
-2. Set `ARACHNID_SHIELD_USERNAME` and `ARACHNID_SHIELD_PASSWORD` with `cf workers secrets update`.
-3. Set `PICTURE_CHECK` to `true` in `cloudflare.config.ts`.
-4. Upload a PNG, a JPEG and a WebP locally, with both values in `.dev.vars`, to see each one accepted.
-5. Deploy.
+2. Put both values in `.dev.vars` and upload a PNG, a JPEG and a WebP locally, to see each one accepted.
+3. Set `ARACHNID_SHIELD_USERNAME` and `ARACHNID_SHIELD_PASSWORD` with `cf workers secrets update`. That
+   turns the check on.
+
+A deploy requires both secrets to exist. Without an account, set them to `off`.
 
 The privacy policy already says that pictures are sent to this service.
 
-A match is refused, and the log records `picture.matched` with the file's SHA-256 and its category.
-The picture is not kept. Many countries require a report of a match, which is made by hand. When the
-service cannot answer, the picture is refused, `picture.unchecked` says why, and the person is asked to
-try again. Only known pictures match, so a new one is still for an administrator to remove.
+An uploaded picture is stored at once and shown to its owner alone, at `/account/picture`. The
+`avatars.check` job then sends it to the service. Once it is cleared, everyone sees it; until then they
+see the picture before it. Logos are checked while their form is saved, since only administrators add
+them, and a GitHub picture in the job that copies it.
+
+A match is deleted, and the log records `picture.matched` with the file's SHA-256 and its category. The
+person is told on their profile that the picture cannot be used. Many countries require a report of a match, which is made by hand. When the
+service cannot answer, `picture.unchecked` says why, and the picture keeps waiting: it is tried again
+within minutes and then once a day. Only known pictures match, so a new one is still for an administrator to remove.
 
 ## Environment Variables
 

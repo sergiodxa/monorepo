@@ -34,7 +34,7 @@ I use this information to sign you in, to keep your account safe, to send the em
 
 Anyone who knows your username can open your profile picture, because apps show it. If you have not set one, a drawing with your initial is shown.
 
-Before a picture is stored, whether you upload it or it comes from GitHub, I send it to [Arachnid Shield](https://projectarachnid.com/), a service of the Canadian Centre for Child Protection. It compares the picture with known images of child sexual abuse. Your name and email address are not sent with it. A picture that matches is refused, and I may have to report it to the authorities.
+Before anyone else can see a picture you upload, and before one from GitHub is stored, I send it to [Arachnid Shield](https://projectarachnid.com/), a service of the Canadian Centre for Child Protection. It compares the picture with known images of child sexual abuse. Your name and email address are not sent with it. A picture that matches is deleted, and I may have to report it to the authorities.
 
 ## Who else receives it
 

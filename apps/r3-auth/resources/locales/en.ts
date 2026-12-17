@@ -1459,6 +1459,16 @@ export default {
 			tryAgain: "Try again",
 			cancel: "Cancel",
 		},
+		/** Said to its owner while only they see it. */
+		waiting: {
+			title: "Only you can see your new picture",
+			description: "Everyone else sees it once we have checked it, usually in a minute.",
+		},
+		/** Said once the check refused it. */
+		refused: {
+			title: "Your picture cannot be used",
+			description: "Nobody else saw it. You can choose another one.",
+		},
 		errors: {
 			type: "Choose a PNG, JPEG or WebP image.",
 			size: "That picture is too large. Choose one of up to 1 MB and 6 megapixels.",

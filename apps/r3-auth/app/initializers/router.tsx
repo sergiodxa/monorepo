@@ -320,6 +320,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/account/profile")),
 	);
 	router.map(
+		routes.account.picture,
+		lazy(() => import("~/app/http/controllers/account/picture")),
+	);
+	router.map(
 		routes.account.profileEdit,
 		lazy(() => import("~/app/http/controllers/account/profile-edit")),
 	);

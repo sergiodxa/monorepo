@@ -53,5 +53,9 @@ export default jobs({
 	avatars: {
 		/** Copies the picture GitHub gave a new account into this server's own bucket. */
 		import: job({ input: s.object({ subjectId: s.string() }) }),
+		/** Checks an uploaded picture before anyone but its owner sees it. */
+		check: job({ input: s.object({ subjectId: s.string(), uploadedAt: s.number() }) }),
+		/** Asks again for the checks that never finished, once a day. */
+		recheck: job({ cron: "0 0 * * *" }),
 	},
 });

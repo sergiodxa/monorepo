@@ -15,7 +15,6 @@ import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
-import type { SelectSubject } from "~/database/schema";
 
 import defaultHandler from "~/app/http/controllers/default-handler";
 import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
@@ -27,6 +26,7 @@ import { toChrome, toSubjectDetail } from "~/app/http/view-models/admin";
 import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
 import { submittedText } from "~/app/http/view-models/submitted";
 import { forgetPicture } from "~/app/services/image-cache";
+import { hasPicture } from "~/app/services/picture-url";
 import { savePictureChange } from "~/app/services/profile-picture";
 import { endSupportBy } from "~/app/services/support-access";
 import SubjectEditView from "~/resources/views/admin/subject-edit";
@@ -84,11 +84,6 @@ function labels(ctx: AppContext) {
 			invalid: ctx.intl.t("admin.subjects.form.invalid"),
 		},
 	};
-}
-
-/** Whether the account has a picture of its own, kept here or at the address it came with. */
-function hasPicture(subject: SelectSubject): boolean {
-	return subject.avatar_uploaded_at !== null || subject.avatar !== "";
 }
 
 /** Fields a refused edit gives back as typed. */
@@ -199,7 +194,7 @@ export default createController(routes.admin.subjectEdit, {
 				await endSupportBy(ctx.models, subjectId);
 			}
 			if (ctx.formData.has(REMOVE_PICTURE_FIELD)) {
-				await savePictureChange(ctx.models, subjectId, { type: "remove" });
+				await savePictureChange(ctx, subjectId, { type: "remove" });
 				ctx.log.note("admin.subject.picture_removed");
 			}
 			await forgetPicture(subjectId);

@@ -9,13 +9,6 @@
 
 import { bindings, defineConfig, triggers } from "cf/config";
 
-/**
- * Whether uploaded pictures are checked against known child abuse material. Declaring a secret
- * makes a deploy require it, so this stays off until the service gives an account: set both
- * secrets with `cf workers secrets update`, turn this on and deploy.
- */
-const PICTURE_CHECK: boolean = false;
-
 export default defineConfig(({ mode }) => ({
 	worker: {
 		/**
@@ -146,13 +139,12 @@ export default defineConfig(({ mode }) => ({
 			 * stored one unreadable, so it is set once and kept.
 			 */
 			TWO_STEP_SECRET: bindings.secret(),
-			/** The account uploaded pictures are checked with. */
-			...(PICTURE_CHECK
-				? {
-						ARACHNID_SHIELD_USERNAME: bindings.secret(),
-						ARACHNID_SHIELD_PASSWORD: bindings.secret(),
-					}
-				: {}),
+			/**
+			 * The Arachnid Shield account pictures are checked with, and the only switch for that
+			 * check. Both have to exist for a deploy, so without an account they are set to `off`.
+			 */
+			ARACHNID_SHIELD_USERNAME: bindings.secret(),
+			ARACHNID_SHIELD_PASSWORD: bindings.secret(),
 			/**
 			 * Stands in for the Secrets Store binding, which has no local value. Declared outside
 			 * production builds only, so a deploy requires no worker secret of this name.

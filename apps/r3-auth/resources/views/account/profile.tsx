@@ -10,7 +10,9 @@ import type { Handle } from "remix/component";
 
 import {
 	ClockIcon,
+	EyeOffIcon,
 	IdCardIcon,
+	ImageOffIcon,
 	LifeBuoyIcon,
 	LanguagesIcon,
 	MailIcon,
@@ -32,6 +34,14 @@ import { NARROW_CARD } from "~/resources/components/row-end";
 import { SupportNotice } from "~/resources/components/support-notice";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
+
+/** A picture waiting for its check, or refused by it when there is an `action`. */
+export interface PictureNotice {
+	title: string;
+	description: string;
+	/** The link to choose another one. */
+	action: string | null;
+}
 
 namespace ProfileView {
 	export interface Props {
@@ -58,6 +68,8 @@ namespace ProfileView {
 		timezone: string | null;
 		/** Support requests waiting for an answer, over everything else. */
 		support: SupportNotice.Props | null;
+		/** What became of the last picture, while there is something to say. */
+		picture: PictureNotice | null;
 		/** What a person gives whoever helps them, so their account is found. */
 		accountNumber: string;
 		labels: {
@@ -89,11 +101,27 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 	return () => {
 		let { displayName, username, email, avatar, letter, adminBadge, labels, emailVerification } =
 			handle.props;
-		let { support, accountNumber, locale, timezone, backupEmail } = handle.props;
+		let { support, picture, accountNumber, locale, timezone, backupEmail } = handle.props;
 
 		return (
 			<>
 				{support && <SupportNotice {...support} />}
+				{picture && (
+					<PageNotice color={picture.action ? "danger" : "neutral"}>
+						<Alert.Icon>{picture.action ? <ImageOffIcon /> : <EyeOffIcon />}</Alert.Icon>
+						<Alert.Content>
+							<Alert.Title>{picture.title}</Alert.Title>
+							<Alert.Description>{picture.description}</Alert.Description>
+						</Alert.Content>
+						{picture.action && (
+							<Alert.Action>
+								<LinkButton href={routes.account.profileEdit.index.href()} color="danger" size="sm">
+									{picture.action}
+								</LinkButton>
+							</Alert.Action>
+						)}
+					</PageNotice>
+				)}
 				{!emailVerification.verified && (
 					<PageNotice color="warning">
 						<Alert.Icon>

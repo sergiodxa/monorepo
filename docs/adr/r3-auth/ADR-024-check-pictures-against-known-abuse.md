@@ -1,4 +1,4 @@
-# ADR-024: Pictures Are Checked Against Known Abuse Material Before They Are Stored
+# ADR-024: Pictures Are Checked Against Known Abuse Material Before Others See Them
 
 ## Status
 
@@ -14,26 +14,30 @@ Anyone with an account can upload a picture, and `/user/:username/avatar` shows 
 - Cloudflare's scan looks at what its cache served, so it answers after people saw the picture.
 - Arachnid Shield is free, needs an application, and knows only files found before
   ([ADR-237](../ADR-237-media-safety-package.md)).
-- `cf deploy` refuses a declared secret that is not set, so credentials cannot be declared early.
+- `cf deploy` refuses a declared secret that is not set, and removes one that is not declared.
 
 ## Decision
 
-**Every picture and logo is checked before it is stored**, uploads and the GitHub copy alike, once the
-file is known to be a picture. The bytes are sent as they arrived.
+**A person's upload is checked by a job, and only they see it until then.** It is stored apart from the
+picture everyone sees, with the file as it arrived, which is what the service is sent. Others keep
+seeing the picture before it. The form never waits for the service.
 
-**A match is refused with "That picture cannot be used."** The log gets `picture.matched` with the
-digest and the category. The picture is not kept, and the account is not touched.
+**A match is deleted and its owner is told that it cannot be used.** The log gets `picture.matched` with
+the digest and the category. The account is not touched.
 
-**A check nobody could make refuses too**, and asks to try again. The GitHub copy is retried by its
-queue, and the account keeps GitHub's address meanwhile.
+**A check nobody could make leaves the picture waiting.** The queue tries again within minutes, and a
+daily run asks again for every one left.
 
-**One constant turns it on.** `PICTURE_CHECK` in `cloudflare.config.ts` declares the two secrets, and the
-code checks pictures when both have a value.
+**A logo is checked while its form is saved**, since only administrators add them, and the GitHub copy in
+the job that makes it. Neither is stored when it matches or cannot be checked.
+
+**Setting the two secrets turns it on.** Both are always declared, so a deploy requires them. Without an
+account they hold `off`.
 
 ## Consequences
 
-- While Arachnid Shield is down, nobody can change their picture. Everything else on the form can be
-  saved without one.
+- While Arachnid Shield is down, a new picture stays visible to its owner only.
+- The file as it was sent is kept until the check ends, in a bucket nothing public reads that key from.
 - Uploaded pictures are sent to the Canadian Centre for Child Protection, which a privacy policy has
   to say.
 - A large photo is shrunk in the browser first, so it can match by its look and not by its exact bytes.
@@ -43,9 +47,10 @@ code checks pictures when both have a value.
 
 ## Alternatives Considered
 
-### Storing first and checking later
+### Checking while the form is saved
 
-Rejected: the picture would be public until the check ran.
+Rejected for people's pictures, after building it: everyone waited for another company's answer, and its
+outage refused every upload.
 
 ### Letting a picture through when the service is down
 

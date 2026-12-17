@@ -1,7 +1,7 @@
 /**
  * The service every picture is checked with: Arachnid Shield, which knows child abuse material
- * that was found before. It is off until its account's two secrets are set, and then every
- * upload goes through it with no other change.
+ * that was found before. Its account's two secrets turn it on: with both set every picture goes
+ * through it, and with either blank or `off` none does.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,9 +15,12 @@ import { env } from "cloudflare:workers";
 /** A person is waiting on a form, and a picture is small, so a slow answer is an outage. */
 const TIMEOUT = "10 seconds";
 
-/** Opens the service, or answers `null` while its credentials are missing. */
+/** What a secret holds while there is no account, since a deploy requires it to exist. */
+const OFF = "off";
+
+/** Opens the service, or answers `null` while there is no account for it. */
 export function openMediaSafety(): MediaSafety | null {
 	let { ARACHNID_SHIELD_USERNAME: username, ARACHNID_SHIELD_PASSWORD: password } = env;
-	if (!username || !password) return null;
+	if (!username || !password || username === OFF || password === OFF) return null;
 	return new ArachnidShield({ username, password, timeout: TIMEOUT });
 }

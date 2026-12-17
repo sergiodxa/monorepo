@@ -187,6 +187,8 @@ export default route({
 	account: {
 		profile: get("/account/profile"),
 		profileEdit: form("/account/profile/edit"),
+		/** The picture its owner just uploaded, which only they see until it is checked. */
+		picture: get("/account/picture"),
 		/**
 		 * Moves the account to another address: POST mails a code to it, checks the code, or
 		 * starts over with a different address, by `intent`.

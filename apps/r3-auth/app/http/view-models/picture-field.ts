@@ -13,7 +13,7 @@ import type { PictureFieldProps } from "~/resources/components/picture-field";
 
 import { PICTURE_FIELD, REMOVE_PICTURE_FIELD } from "~/app/http/validators/picture";
 import { defaultPictureSrc } from "~/app/services/default-picture";
-import { pictureSrc } from "~/app/services/picture-url";
+import { hasPicture, ownPictureSrc } from "~/app/services/picture-url";
 
 /** What a refused form says about its picture. */
 export interface PictureRefusal {
@@ -48,17 +48,21 @@ export function unsavedPicture(ctx: AppContext): PictureRefusal {
 export async function pictureField(
 	ctx: AppContext,
 	subject: SelectSubject,
-	refusal: PictureRefusal = { removing: false, error: null, focusOnLoad: false },
+	refusal: PictureRefusal = {
+		removing: false,
+		error: subject.avatar_refused_at === null ? null : ctx.intl.t("picture.errors.matched"),
+		focusOnLoad: false,
+	},
 ): Promise<Omit<PictureFieldProps, "layout">> {
 	let t = ctx.intl.t;
 	return {
-		src: pictureSrc(subject),
+		src: ownPictureSrc(subject),
 		fallback: await defaultPictureSrc(subject),
-		removable: subject.avatar_uploaded_at !== null || subject.avatar !== "",
+		removable: hasPicture(subject),
 		removing: refusal.removing,
 		labels: {
 			caption: t("picture.label"),
-			hint: t("picture.hint"),
+			hint: t(subject.avatar_waiting_at === null ? "picture.hint" : "picture.waiting.description"),
 			add: t("picture.add"),
 			change: t("picture.change"),
 			remove: t("picture.remove"),

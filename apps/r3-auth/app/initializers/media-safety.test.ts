@@ -32,6 +32,11 @@ test("is off until both secrets are set", () => {
 	expect(openMediaSafety()?.name).toBe("arachnid-shield");
 });
 
+test("stays off while a secret says so", () => {
+	Object.assign(env, { ARACHNID_SHIELD_USERNAME: "off", ARACHNID_SHIELD_PASSWORD: "off" });
+	expect(openMediaSafety()).toBeNull();
+});
+
 test("signs in with the secrets", async () => {
 	Object.assign(env, { ARACHNID_SHIELD_USERNAME: "jane", ARACHNID_SHIELD_PASSWORD: "s3cret" });
 	let authorization: string | null = null;

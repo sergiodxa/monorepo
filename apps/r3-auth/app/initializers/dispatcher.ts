@@ -82,6 +82,10 @@ dispatcher.map(jobs.email, () => import("~/app/jobs/email"));
 /** Loaded only after somebody signs up with GitHub, since it brings the image decoders. */
 dispatcher.map(jobs.avatars.import, () => import("~/app/jobs/avatars/import"));
 
+/** Loaded after somebody uploads a picture while pictures are checked. */
+dispatcher.map(jobs.avatars.check, () => import("~/app/jobs/avatars/check"));
+dispatcher.map(jobs.avatars.recheck, () => import("~/app/jobs/avatars/recheck"));
+
 /** Loaded on its own daily run, to erase the accounts whose wait is over. */
 dispatcher.map(jobs.accounts.erase, () => import("~/app/jobs/accounts/erase"));
 

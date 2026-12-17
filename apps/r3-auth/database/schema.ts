@@ -28,6 +28,10 @@ export const subjects = table({
 		avatar: c.text(),
 		/** When the picture this server hosts was stored, or `null` when it hosts none. */
 		avatar_uploaded_at: c.integer().nullable(),
+		/** When a picture only its owner sees was uploaded, until its check ends, or `null`. */
+		avatar_waiting_at: c.integer().nullable(),
+		/** When the last picture was refused by its check, until its owner has dealt with it. */
+		avatar_refused_at: c.integer().nullable(),
 		role: c.enum(["user", "admin"]).default("user"),
 		username: c.text(),
 		email_address: c.text(),
