@@ -32,6 +32,7 @@ import { submittedList, submittedText } from "~/app/http/view-models/submitted";
 import { deleteLogo, storeLogo } from "~/app/models/logos";
 import abilities from "~/app/policies/abilities";
 import { readLogoChange } from "~/app/services/client-logo";
+import { forgetLogo } from "~/app/services/image-cache";
 import ClientEditView from "~/resources/views/admin/client-edit";
 import routes from "~/routes/web";
 
@@ -240,6 +241,7 @@ export default createController(routes.admin.clientEdit, {
 			if (existing.logo_uploaded_at !== null && columns.logo_uploaded_at === null) {
 				await deleteLogo(clientId);
 			}
+			await forgetLogo(clientId);
 
 			ctx.log.note("admin.client.updated");
 

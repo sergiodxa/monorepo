@@ -56,6 +56,7 @@
 		"@sdxc/uuid": "workspace:*",
 		"@sdxc/validate": "workspace:*",
 		"@sdxc/webp": "workspace:*",
+		"@sdxc/workers-cache": "workspace:*",
 		"remix": "3.4.0"
 	},
 	"devDependencies": {

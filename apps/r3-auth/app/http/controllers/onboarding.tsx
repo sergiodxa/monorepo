@@ -27,6 +27,7 @@ import { submittedPicture } from "~/app/http/validators/picture";
 import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
 import { pictureField, refusedPicture, unsavedPicture } from "~/app/http/view-models/picture-field";
 import { submittedText } from "~/app/http/view-models/submitted";
+import { forgetPicture } from "~/app/services/image-cache";
 import { logoSrc } from "~/app/services/logo-url";
 import { readPictureChange, savePictureChange } from "~/app/services/profile-picture";
 import { spendRateLimit } from "~/app/services/rate-limit";
@@ -172,6 +173,7 @@ export default createController(routes.onboarding, {
 			}
 
 			await savePictureChange(ctx.models, subject.id, change.data);
+			await forgetPicture(subject.id);
 
 			ctx.log.note("onboarding.completed");
 			return await releaseSignIn(ctx, held.parked.authz, held);

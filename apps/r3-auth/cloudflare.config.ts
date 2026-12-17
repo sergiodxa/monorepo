@@ -28,6 +28,11 @@ export default defineConfig(({ mode }) => ({
 		placement: { mode: "off" },
 		observability: { enabled: true },
 		/**
+		 * Answers for the pictures and logos near their visitors, without running this worker. The
+		 * router marks everything else as never kept. A deploy starts on an empty cache.
+		 */
+		cache: { enabled: true, crossVersionCache: false },
+		/**
 		 * The hostname every relying party has hardcoded, and the one the issuer claims. It
 		 * lives with the worker that answers it, and a deploy claiming a hostname another
 		 * worker still holds is refused, so this line and that release are the same step.

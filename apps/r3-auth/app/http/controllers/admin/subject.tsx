@@ -27,6 +27,7 @@ import { toChrome, toSubjectDetail } from "~/app/http/view-models/admin";
 import { describeConnection } from "~/app/http/view-models/connection";
 import { deleteAvatar } from "~/app/models/avatars";
 import { removeConnection } from "~/app/services/connection-removal";
+import { forgetPicture } from "~/app/services/image-cache";
 import SubjectDetailView from "~/resources/views/admin/subject-detail";
 import routes from "~/routes/web";
 
@@ -210,6 +211,7 @@ export default createController(routes.admin.subject, {
 			await ctx.models.grants.deleteBySubjectId(subjectId);
 			await deleteAvatar(subjectId);
 			await ctx.models.subjects.delete(subjectId);
+			await forgetPicture(subjectId);
 
 			ctx.log.note("admin.subject.deleted");
 

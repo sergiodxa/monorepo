@@ -25,6 +25,8 @@ import { previews } from "@sdxc/mail/previews";
 import { cspPatch } from "@sdxc/security-headers/csp-patch";
 import { securityHeaders } from "@sdxc/security-headers/middleware";
 import { remixCsp } from "@sdxc/security-headers/remix";
+import workersCache from "@sdxc/workers-cache/middleware";
+import { cache as platformCache } from "cloudflare:workers";
 import { asyncContext } from "remix/middleware/async-context";
 import { cop } from "remix/middleware/cop";
 import { csp, getCspNonce } from "remix/middleware/csp";
@@ -104,6 +106,8 @@ export function createWebRouter(options: WebRouterOptions) {
 			models(registry, (ctx) => ({ db: ctx.db })),
 			rateLimiters(() => options.limiters ?? createRateLimiters()),
 			log(logger),
+			/** Marks every answer that states no lifetime of its own as one nobody may keep. */
+			workersCache({ cache: () => platformCache }),
 			getClientIP(),
 			pictureForms(),
 			formData(),

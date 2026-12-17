@@ -34,6 +34,8 @@ async function logo(clientId: string, headers: Record<string, string> = {}): Pro
 /** Checks what every logo answer promises the sites that show it. */
 function expectPublic(response: Response): void {
 	expect(response.headers.get("cache-control")).toBe("public, max-age=300");
+	expect(response.headers.get("cloudflare-cdn-cache-control")).toBe("public, max-age=86400");
+	expect(response.headers.get("cache-tag")).toBe(`logo:${fixtures.clientId}`);
 	expect(response.headers.get("cross-origin-resource-policy")).toBe("cross-origin");
 	expect(response.headers.get("x-content-type-options")).toBe("nosniff");
 	expect(response.headers.has("set-cookie")).toBe(false);
@@ -72,10 +74,12 @@ describe("GET /client/:clientId/logo", () => {
 	});
 
 	test("answers 404 for an app without a logo and for an unknown one", async () => {
-		for (let clientId of [fixtures.clientId, "nobody"]) {
-			let response = await logo(clientId);
-			expect(response.status).toBe(404);
-			expectPublic(response);
-		}
+		let known = await logo(fixtures.clientId);
+		expect(known.status).toBe(404);
+		expectPublic(known);
+
+		let unknown = await logo("nobody");
+		expect(unknown.status).toBe(404);
+		expect(unknown.headers.get("cache-control")).toBe("public, max-age=300");
 	});
 });

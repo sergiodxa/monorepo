@@ -141,13 +141,16 @@ written inside the shared card in `app/emails/layout.tsx`.
   picture, redirects to one hosted elsewhere, or draws a gradient unique to the person, with
   the first letter of their name if they gave one, so every account has
   a `picture` claim. That address ends in `?v=` and the upload time, which a browser keeps for good;
-  without it, or with an old one, the current picture is kept for five minutes. The `avatars.import` job copies a new GitHub account's picture here.
+  without it, or with an old one, the current picture is kept for five minutes. Cloudflare keeps a
+  copy near its visitors and is told when a picture, name or username changes, so most requests
+  never run the worker. The `avatars.import` job copies a new GitHub account's picture here.
 - **Language and time zone**: chosen from fixed lists on the profile. A new account starts with the language its browser asks for and the time zone of its
   device. Both stay as they are while the person travels, and reach apps as the standard `locale`
   and `zoneinfo` claims, so an app that notices a difference can offer to change them.
 - **App logos**: uploaded on the client forms in the same formats, up to 5 MB, and kept whole with
   their transparency, at most 512 pixels on the longest side. A logo hosted elsewhere is given by
-  its URL instead. `/client/:clientId/logo` serves either one.
+  its URL instead. `/client/:clientId/logo` serves either one, from
+  Cloudflare's copies as a picture is.
 - **Two-step sign-in** for the apps that need it: a code from an authenticator app after any
   first step. An admin requires it per client, an app can ask for it at any moment (see
   [Asking for a second step](#asking-for-a-second-step)), and a person can set it up from their

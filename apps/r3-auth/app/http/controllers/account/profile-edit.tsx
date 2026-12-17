@@ -27,6 +27,7 @@ import { submittedPicture } from "~/app/http/validators/picture";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
 import { pictureField, refusedPicture, unsavedPicture } from "~/app/http/view-models/picture-field";
 import { typedValue } from "~/app/http/view-models/typed-value";
+import { forgetPicture } from "~/app/services/image-cache";
 import { readPictureChange, savePictureChange } from "~/app/services/profile-picture";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import {
@@ -242,6 +243,7 @@ export default createController(routes.account.profileEdit, {
 			}
 
 			await savePictureChange(ctx.models, subject.id, change.data);
+			await forgetPicture(subject.id);
 
 			ctx.log.note("profile.updated");
 

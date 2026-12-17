@@ -10,7 +10,12 @@
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
-import { IMAGE_HEADERS, uploadedImageHeaders } from "~/app/http/responses/hosted-image";
+import {
+	IMAGE_HEADERS,
+	sharedImageHeaders,
+	uploadedImageHeaders,
+} from "~/app/http/responses/hosted-image";
+import { IMAGE_TAGS } from "~/app/initializers/cache";
 import { LOGO_CONTENT_TYPE, readLogo } from "~/app/models/logos";
 import routes from "~/routes/web";
 
@@ -27,7 +32,7 @@ export default createAction(routes.clientLogo, async (ctx) => {
 			return new Response(stored.body, {
 				status: stored.body ? 200 : 304,
 				headers: {
-					...uploadedImageHeaders(ctx.url, client.logo_uploaded_at),
+					...uploadedImageHeaders(ctx.url, client.logo_uploaded_at, IMAGE_TAGS.logo(client.id)),
 					"Content-Type": LOGO_CONTENT_TYPE,
 					ETag: stored.etag,
 				},
@@ -37,11 +42,12 @@ export default createAction(routes.clientLogo, async (ctx) => {
 	}
 
 	let external = URL.parse(client?.logo_url ?? "");
-	if (external?.protocol === "https:") {
+	if (client && external?.protocol === "https:") {
 		return new Response(null, {
 			status: 302,
-			headers: { ...IMAGE_HEADERS, Location: external.href },
+			headers: { ...sharedImageHeaders(IMAGE_TAGS.logo(client.id)), Location: external.href },
 		});
 	}
-	return new Response(null, { status: 404, headers: IMAGE_HEADERS });
+	let headers = client ? sharedImageHeaders(IMAGE_TAGS.logo(client.id)) : IMAGE_HEADERS;
+	return new Response(null, { status: 404, headers });
 });

@@ -17,6 +17,7 @@ import type { AuthModels } from "~/app/models";
 
 import jobs from "~/app/jobs";
 import { deleteAvatarVersion, storeFirstAvatar } from "~/app/models/avatars";
+import { forgetPicture } from "~/app/services/image-cache";
 import { preparePicture } from "~/app/services/picture-image";
 import { PICTURE_MAX_BYTES, PICTURE_TYPES } from "~/config/pictures";
 
@@ -104,7 +105,10 @@ export async function importAvatar(
 	if (version === null) return success("skipped");
 
 	let adopted = await ctx.models.subjects.adoptAvatar(subjectId, subject.avatar, Date.now());
-	if (adopted) return success("imported");
+	if (adopted) {
+		await forgetPicture(subjectId);
+		return success("imported");
+	}
 
 	await deleteAvatarVersion(subjectId, version);
 	return success("skipped");

@@ -60,6 +60,10 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
 - MUST keep the KV key shapes interchangeable across deployments: `authz-code:<code>`
   (10 min), `clients:<clientId>` and `clients:<clientId>:subjects:<subjectId>` (7 days).
   Own sessions live under `session:` and are this app's alone.
+- MUST keep every answer but a picture or a logo out of Cloudflare's cache, whose key ignores
+  cookies: `workersCache` marks an answer with no `Cache-Control` as `private, no-store`, and
+  `cache-policy.test.ts` asks every GET route. A write that changes a picture, a logo, a username
+  or a display name MUST call `forgetPicture` or `forgetLogo` after it is stored
 - MUST tell relying parties a session ended through back-channel and front-channel logout, never
   through a Session Management iframe
   ([ADR-006](../../docs/adr/r3-auth/ADR-006-remove-session-management-iframe.md)).

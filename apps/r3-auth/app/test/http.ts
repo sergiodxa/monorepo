@@ -19,6 +19,7 @@ import { MemoryTransport } from "@sdxc/mail/memory";
 import { CurrentMailer } from "@sdxc/mail/middleware/jobs";
 import { wrap } from "@sdxc/result";
 import { KVSessionStorage } from "@sdxc/session-storage-kv";
+import { createRecordingCache } from "@sdxc/workers-cache";
 import { createCookie } from "remix/cookie";
 import { vi } from "vitest";
 
@@ -102,7 +103,10 @@ let bindings: Record<string, unknown> = {
 	AVATARS: createR2Bucket(),
 };
 
-vi.doMock("cloudflare:workers", () => ({ env: bindings, waitUntil }));
+/** Cloudflare's cache, as a recording every app instance shares: a test reads what was cleared. */
+export const edgeCache = createRecordingCache();
+
+vi.doMock("cloudflare:workers", () => ({ cache: edgeCache, env: bindings, waitUntil }));
 
 /**
  * The application modules, imported lazily so the `cloudflare:workers` mock above is already

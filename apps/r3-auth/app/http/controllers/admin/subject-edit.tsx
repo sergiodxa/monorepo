@@ -25,6 +25,7 @@ import { toChrome, toSubjectDetail } from "~/app/http/view-models/admin";
 import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
 import { submittedText } from "~/app/http/view-models/submitted";
 import { deleteAvatar } from "~/app/models/avatars";
+import { forgetPicture } from "~/app/services/image-cache";
 import SubjectEditView from "~/resources/views/admin/subject-edit";
 import routes from "~/routes/web";
 
@@ -186,6 +187,7 @@ export default createController(routes.admin.subjectEdit, {
 			}
 			unwrap(updated);
 			if (replacesUpload) await deleteAvatar(subjectId);
+			await forgetPicture(subjectId);
 
 			ctx.log.note("admin.subject.updated", { role: input.role });
 

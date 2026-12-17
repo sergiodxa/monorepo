@@ -41,6 +41,8 @@ async function host(): Promise<void> {
 /** Checks what every picture answer promises the sites that show it. */
 function expectPublic(response: Response): void {
 	expect(response.headers.get("cache-control")).toBe("public, max-age=300");
+	expect(response.headers.get("cloudflare-cdn-cache-control")).toBe("public, max-age=86400");
+	expect(response.headers.get("cache-tag")).toBe(`picture:${fixtures.subjectId}`);
 	expect(response.headers.get("cross-origin-resource-policy")).toBe("cross-origin");
 	expect(response.headers.get("x-content-type-options")).toBe("nosniff");
 	expect(response.headers.has("set-cookie")).toBe(false);

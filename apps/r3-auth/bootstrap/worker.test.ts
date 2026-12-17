@@ -13,6 +13,7 @@ import type { Database as DataTableDatabase } from "remix/data-table";
 
 import { createEnv, createExecutionContext, createQueue } from "@sdxc/cloudflare-mocks";
 import { unwrap } from "@sdxc/result";
+import { createRecordingCache } from "@sdxc/workers-cache";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 /** The queue the cron produces into. */
@@ -29,6 +30,7 @@ let context = createExecutionContext();
  * `cloudflare:workers`, so that import sees this mock already registered.
  */
 vi.doMock("cloudflare:workers", () => ({
+	cache: createRecordingCache(),
 	env: createEnv<Env>({
 		QUEUE: queue,
 		DLQ: dlq,
