@@ -35,6 +35,10 @@ app that showed it sent its readers to that other site. Accounts without one sen
 8. **A new GitHub account's picture is copied by a background job**, from
    `avatars.githubusercontent.com` only. The bucket and the row both take the copy only while the
    person has not chosen a picture, and a failure leaves GitHub's address in place.
+9. **No new picture stays at another site.** Accounts from before this server hosted pictures keep
+   the address they have until they change it, and every sign-in provider added later must have its
+   pictures copied as GitHub's are. Nobody can type an address, administrators included: they can
+   only remove a picture.
 
 ## Alternatives
 

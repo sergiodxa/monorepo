@@ -14,15 +14,6 @@ import { isLocale, isTimeZone } from "~/app/services/regional-preferences";
 import { isProviderId } from "~/config/providers";
 
 /**
- * An avatar's address, blank for an account with no picture. Anything else must be an
- * absolute URL: the value renders straight into an `<img src>`, where the browser resolves
- * a relative or `javascript:` value against this origin.
- */
-export function avatarUrl() {
-	return s.union([s.literal<"">(""), s.string().pipe(checks.url())]);
-}
-
-/**
  * The profile form: two required names, and a language and time zone picked from their lists. A
  * field left out of the form keeps what is stored.
  */

@@ -10,7 +10,6 @@
 import * as s from "remix/data-schema";
 import * as checks from "remix/data-schema/checks";
 
-import { avatarUrl } from "~/app/http/validators/account";
 import { CLIENT_SECRET_NAME_MAX_LENGTH } from "~/app/models/client-secrets";
 
 /** Longest description a client may carry, matching what the detail page can show. */
@@ -101,7 +100,6 @@ export type UpdateClientForm = s.InferOutput<typeof UpdateClientSchema>;
 export const UpdateSubjectSchema = s.object({
 	displayName: s.string().pipe(checks.minLength(1)),
 	username: s.string().pipe(checks.minLength(1)),
-	avatar: avatarUrl(),
 	role: s.enum_(["user", "admin"] as const),
 	emailVerified: checkbox(),
 });

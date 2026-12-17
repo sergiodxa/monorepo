@@ -60,6 +60,8 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
 - MUST keep the KV key shapes interchangeable across deployments: `authz-code:<code>`
   (10 min), `clients:<clientId>` and `clients:<clientId>:subjects:<subjectId>` (7 days).
   Own sessions live under `session:` and are this app's alone.
+- MUST copy the picture of every account a provider creates into the `AVATARS` bucket, and never
+  add a field that takes a picture's address: only accounts that already had one keep it
 - MUST keep every answer but a picture or a logo out of Cloudflare's cache, whose key ignores
   cookies: `workersCache` marks an answer with no `Cache-Control` as `private, no-store`, and
   `cache-policy.test.ts` asks every GET route. A write that changes a picture, a logo, a username

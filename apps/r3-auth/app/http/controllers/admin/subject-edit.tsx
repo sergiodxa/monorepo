@@ -15,17 +15,19 @@ import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
+import type { SelectSubject } from "~/database/schema";
 
 import defaultHandler from "~/app/http/controllers/default-handler";
 import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
 import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateSubjectSchema } from "~/app/http/validators/admin";
+import { REMOVE_PICTURE_FIELD } from "~/app/http/validators/picture";
 import { toChrome, toSubjectDetail } from "~/app/http/view-models/admin";
 import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
 import { submittedText } from "~/app/http/view-models/submitted";
-import { deleteAvatar } from "~/app/models/avatars";
 import { forgetPicture } from "~/app/services/image-cache";
+import { savePictureChange } from "~/app/services/profile-picture";
 import SubjectEditView from "~/resources/views/admin/subject-edit";
 import routes from "~/routes/web";
 
@@ -60,11 +62,6 @@ function labels(ctx: AppContext) {
 				placeholder: ctx.intl.t("admin.subjects.form.username.placeholder"),
 				help: ctx.intl.t("admin.subjects.form.username.help"),
 			},
-			avatar: {
-				label: ctx.intl.t("admin.subjects.form.avatar.label"),
-				placeholder: ctx.intl.t("admin.subjects.form.avatar.placeholder"),
-				help: ctx.intl.t("admin.subjects.form.avatar.help"),
-			},
 		},
 		email: {
 			label: ctx.intl.t("admin.subjects.form.email.label"),
@@ -78,6 +75,7 @@ function labels(ctx: AppContext) {
 			user: ctx.intl.t("admin.subjects.roles.user"),
 			admin: ctx.intl.t("admin.subjects.roles.admin"),
 		},
+		removePicture: ctx.intl.t("admin.subjects.form.removePicture.label"),
 		emailVerified: ctx.intl.t("admin.subjects.form.emailVerified.label"),
 		form: {
 			submit: ctx.intl.t("admin.subjects.form.submit"),
@@ -87,8 +85,13 @@ function labels(ctx: AppContext) {
 	};
 }
 
+/** Whether the account has a picture of its own, kept here or at the address it came with. */
+function hasPicture(subject: SelectSubject): boolean {
+	return subject.avatar_uploaded_at !== null || subject.avatar !== "";
+}
+
 /** Fields a refused edit gives back as typed. */
-const TEXT_FIELDS = ["displayName", "username", "avatar", "role"] as const;
+const TEXT_FIELDS = ["displayName", "username", "role"] as const;
 
 /** Words a refused submission for the fields it names. */
 function explain(ctx: AppContext, issues: ValidationError["issues"]) {
@@ -97,7 +100,6 @@ function explain(ctx: AppContext, issues: ValidationError["issues"]) {
 		{
 			displayName: ctx.intl.t("admin.subjects.form.errors.displayName"),
 			username: ctx.intl.t("admin.subjects.form.errors.username"),
-			avatar: ctx.intl.t("admin.subjects.form.errors.avatar"),
 		},
 		ctx.intl.t("admin.subjects.form.invalid"),
 	);
@@ -122,7 +124,8 @@ export default createController(routes.admin.subjectEdit, {
 					assets={ctx.assets}
 					chrome={chrome(ctx, subject.display_name, subjectId)}
 					labels={labels(ctx)}
-					subject={{ ...toSubjectDetail(subject, ctx.locale), avatar: subject.avatar }}
+					subject={toSubjectDetail(subject, ctx.locale)}
+					hasPicture={hasPicture(subject)}
 					detailHref={routes.admin.subject.index.href({ subjectId })}
 				/>,
 			);
@@ -131,7 +134,7 @@ export default createController(routes.admin.subjectEdit, {
 		/**
 		 * POST /admin/subjects/:subjectId/edit — persists the edit and returns to the detail
 		 * page. Ticking the verified box stamps the time and clearing it drops the stamp. A
-		 * picture's address replaces one the person uploaded, which is deleted with it.
+		 * removed picture goes wherever it was kept, and the drawn one takes its place.
 		 */
 		action: async (ctx) => {
 			let subjectId = ctx.params.subjectId!;
@@ -155,6 +158,7 @@ export default createController(routes.admin.subjectEdit, {
 							...submittedText(ctx.formData, TEXT_FIELDS),
 							emailVerified: ctx.formData.has("emailVerified"),
 						}}
+						hasPicture={hasPicture(subject)}
 						detailHref={routes.admin.subject.index.href({ subjectId })}
 						issues={issues}
 					/>,
@@ -168,13 +172,9 @@ export default createController(routes.admin.subjectEdit, {
 			}
 
 			let input = result.data;
-			let replacesUpload = input.avatar !== "" && subject.avatar_uploaded_at !== null;
-
 			let updated = await ctx.models.subjects.update(subjectId, {
 				display_name: input.displayName,
 				username: input.username,
-				avatar: input.avatar,
-				avatar_uploaded_at: replacesUpload ? null : subject.avatar_uploaded_at,
 				role: input.role,
 				email_verified_at: input.emailVerified ? (subject.email_verified_at ?? Date.now()) : null,
 			});
@@ -186,7 +186,10 @@ export default createController(routes.admin.subjectEdit, {
 				]);
 			}
 			unwrap(updated);
-			if (replacesUpload) await deleteAvatar(subjectId);
+			if (ctx.formData.has(REMOVE_PICTURE_FIELD)) {
+				await savePictureChange(ctx.models, subjectId, { type: "remove" });
+				ctx.log.note("admin.subject.picture_removed");
+			}
 			await forgetPicture(subjectId);
 
 			ctx.log.note("admin.subject.updated", { role: input.role });

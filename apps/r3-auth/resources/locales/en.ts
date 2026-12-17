@@ -731,11 +731,7 @@ export default {
 					help: "People are recognized by this address, so it cannot be changed here.",
 				},
 				role: { label: "Role", help: "Admins can open this area and change anyone's account." },
-				avatar: {
-					label: "Avatar URL",
-					placeholder: "https://example.com/avatar.png",
-					help: "A picture at another site. It replaces one they uploaded; blank keeps theirs.",
-				},
+				removePicture: { label: "Remove their picture" },
 				emailVerified: { label: "The email address is verified" },
 				submit: "Save",
 				cancel: "Cancel",
@@ -744,7 +740,6 @@ export default {
 					displayName: "Enter a display name.",
 					username: "Enter a username.",
 					usernameTaken: "That username is already taken.",
-					avatar: "Enter a full web address, like https://example.com/avatar.png.",
 				},
 			},
 			roles: {

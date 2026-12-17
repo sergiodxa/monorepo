@@ -472,7 +472,6 @@ describe("/admin/subjects/:subjectId/edit", () => {
 			{
 				displayName: "Jane Q. Doe",
 				username: "janeq",
-				avatar: "https://example.com/new.png",
 				role: "user",
 			},
 		);
@@ -485,7 +484,7 @@ describe("/admin/subjects/:subjectId/edit", () => {
 		let subject = await app.models.subjects.find(fixtures.subjectId);
 		expect(subject?.display_name).toBe("Jane Q. Doe");
 		expect(subject?.username).toBe("janeq");
-		expect(subject?.avatar).toBe("https://example.com/new.png");
+		expect(subject?.avatar).toBe("https://example.com/jane.png");
 		expect(subject?.role).toBe("user");
 		/** The edit form omits the address field, so it stays unchanged. */
 		expect(subject?.email_address).toBe("jane@example.com");
@@ -497,7 +496,6 @@ describe("/admin/subjects/:subjectId/edit", () => {
 		await post(routes.admin.subjectEdit.action.href({ subjectId: other }), {
 			displayName: "Other Person 1",
 			username: "other1",
-			avatar: "https://example.com/other.png",
 			role: "user",
 			emailVerified: "on",
 		});
@@ -506,7 +504,6 @@ describe("/admin/subjects/:subjectId/edit", () => {
 		await post(routes.admin.subjectEdit.action.href({ subjectId: other }), {
 			displayName: "Other Person 1",
 			username: "other1",
-			avatar: "https://example.com/other.png",
 			role: "user",
 		});
 		expect((await app.models.subjects.find(other))?.email_verified_at).toBeNull();
@@ -518,7 +515,6 @@ describe("/admin/subjects/:subjectId/edit", () => {
 		await post(routes.admin.subjectEdit.action.href({ subjectId: other }), {
 			displayName: "Other Person 1",
 			username: "other1",
-			avatar: "https://example.com/other.png",
 			role: "admin",
 		});
 
@@ -531,7 +527,6 @@ describe("/admin/subjects/:subjectId/edit", () => {
 			{
 				displayName: "Jane Doe",
 				username: "jane",
-				avatar: "https://example.com/jane.png",
 				role: "superuser",
 			},
 		);
@@ -540,31 +535,23 @@ describe("/admin/subjects/:subjectId/edit", () => {
 		expect((await app.models.subjects.find(fixtures.subjectId))?.role).toBe("admin");
 	});
 
-	test("POST saves a person who has no avatar", async () => {
-		let response = await post(
-			routes.admin.subjectEdit.action.href({ subjectId: fixtures.subjectId }),
-			{ displayName: "Jane Doe", username: "janeq", avatar: "", role: "user" },
-		);
-
-		expect(response.status).toBe(303);
-		expect((await app.models.subjects.find(fixtures.subjectId))?.username).toBe("janeq");
-	});
-
-	test("POST keeps an uploaded picture while the address is blank, and replaces it with one", async () => {
+	test("POST removes a picture only when asked, wherever it is kept", async () => {
 		let path = routes.admin.subjectEdit.action.href({ subjectId: fixtures.subjectId });
 		let names = { displayName: "Jane Doe", username: "jane", role: "admin" };
+
+		await post(path, { ...names, removePicture: "on" });
+		expect((await app.models.subjects.find(fixtures.subjectId))?.avatar).toBe("");
+		expect(await (await get(path)).text()).not.toContain('name="removePicture"');
+
 		await app.avatars.put(`avatars/${fixtures.subjectId}`, "picture");
 		await app.models.subjects.setAvatar(fixtures.subjectId, { uploadedAt: 5 });
+		expect(await (await get(path)).text()).toContain('name="removePicture"');
 
-		await post(path, { ...names, avatar: "" });
+		await post(path, names);
 		expect((await app.models.subjects.find(fixtures.subjectId))?.avatar_uploaded_at).toBe(5);
-		expect((await app.avatars.list()).objects).toHaveLength(1);
 
-		await post(path, { ...names, avatar: "https://example.com/new.png" });
-		expect(await app.models.subjects.find(fixtures.subjectId)).toMatchObject({
-			avatar: "https://example.com/new.png",
-			avatar_uploaded_at: null,
-		});
+		await post(path, { ...names, removePicture: "on" });
+		expect((await app.models.subjects.find(fixtures.subjectId))?.avatar_uploaded_at).toBeNull();
 		expect((await app.avatars.list()).objects).toHaveLength(0);
 	});
 
@@ -577,23 +564,6 @@ describe("/admin/subjects/:subjectId/edit", () => {
 
 		expect(await app.models.subjects.find(other)).toBeNull();
 		expect((await app.avatars.list()).objects).toHaveLength(0);
-	});
-
-	test("POST re-renders with a 400 when the avatar is not a URL", async () => {
-		let response = await post(
-			routes.admin.subjectEdit.action.href({ subjectId: fixtures.subjectId }),
-			{
-				displayName: "Jane Doe",
-				username: "jane",
-				avatar: "nope",
-				role: "admin",
-			},
-		);
-
-		expect(response.status).toBe(400);
-		expect((await app.models.subjects.find(fixtures.subjectId))?.avatar).toBe(
-			"https://example.com/jane.png",
-		);
 	});
 
 	test("the edit form has real words in every field, so none shows a missing text's name", async () => {
@@ -612,7 +582,6 @@ describe("/admin/subjects/:subjectId/edit", () => {
 			{
 				displayName: "Typed Name",
 				username: "other1",
-				avatar: "https://example.com/jane.png",
 				role: "admin",
 			},
 		);
@@ -632,27 +601,24 @@ describe("/admin/subjects/:subjectId/edit", () => {
 	test("POST keeps what was typed when refused", async () => {
 		let response = await post(
 			routes.admin.subjectEdit.action.href({ subjectId: fixtures.subjectId }),
-			{ displayName: "Typed Name", username: "typed", avatar: "nope", role: "user" },
+			{ displayName: "Typed Name", username: "", role: "user" },
 		);
 		let html = await response.text();
 
 		expect(html).toContain('value="Typed Name"');
-		expect(html).toContain('value="typed"');
-		expect(html).toContain('value="nope"');
 		expect(html).toMatch(/<option[^>]*value="user"[^>]*\sselected/);
 	});
 
 	test("POST says how to fix each refused field", async () => {
 		let response = await post(
 			routes.admin.subjectEdit.action.href({ subjectId: fixtures.subjectId }),
-			{ displayName: "", username: "", avatar: "nope", role: "admin" },
+			{ displayName: "", username: "", role: "admin" },
 		);
 		let html = await response.text();
 
 		expect(response.status).toBe(400);
 		expect(html).toContain("Enter a display name.");
 		expect(html).toContain("Enter a username.");
-		expect(html).toContain("Enter a full web address, like https://example.com/avatar.png.");
 		expect(html).not.toContain("Expected");
 	});
 

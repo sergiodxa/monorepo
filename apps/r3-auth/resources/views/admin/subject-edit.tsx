@@ -17,10 +17,10 @@ import { SettingsSection } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
 
+import { REMOVE_PICTURE_FIELD } from "~/app/http/validators/picture";
 import { splitField } from "~/resources/components/split-field";
 import AdminLayout from "~/resources/layouts/admin";
 import { AdminForm, CheckboxRow } from "~/resources/views/admin/admin-form";
-import { UrlRow } from "~/resources/views/admin/client-fields";
 
 namespace SubjectEditView {
 	/** A field's caption, the line under it, and the hint shown while it is empty. */
@@ -32,11 +32,12 @@ namespace SubjectEditView {
 
 	export interface Labels {
 		sections: { profile: string; access: string };
-		fields: { displayName: Field; username: Field; avatar: Field };
+		fields: { displayName: Field; username: Field };
 		email: { label: string; help: string };
 		role: { label: string; help: string };
 		roles: { user: string; admin: string };
 		emailVerified: string;
+		removePicture: string;
 		form: AdminForm.Labels;
 	}
 
@@ -46,6 +47,8 @@ namespace SubjectEditView {
 		assets: DocumentAssets;
 		labels: Labels;
 		subject: AdminView.SubjectDetail;
+		/** Whether there is a picture to remove. */
+		hasPicture: boolean;
 		/** Where cancel returns to. */
 		detailHref: string;
 		/** Why the previous submission was refused. */
@@ -60,7 +63,7 @@ namespace SubjectEditView {
  */
 export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 	return () => {
-		let { chrome, assets, labels, subject, detailHref, issues } = handle.props;
+		let { chrome, assets, labels, subject, hasPicture, detailHref, issues } = handle.props;
 		let { sections, fields } = labels;
 
 		return (
@@ -99,7 +102,9 @@ export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 									</TextField.Description>
 								</TextField>
 							</SettingsSection.Row>
-							<UrlRow name="avatar" field={fields.avatar} value={subject.avatar} />
+							{hasPicture && (
+								<CheckboxRow name={REMOVE_PICTURE_FIELD}>{labels.removePicture}</CheckboxRow>
+							)}
 						</SettingsSection.Card>
 					</SettingsSection>
 

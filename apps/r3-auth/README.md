@@ -316,7 +316,7 @@ control, and a request to change it returns to its detail page unchanged.
 | `/admin/subjects/:subjectId`      | GET     | Subject detail with sessions and connections                             |
 | `/admin/subjects/:subjectId`      | POST    | `intent=delete`, `revoke-session`, `revoke-all-sessions` or `disconnect` |
 | `/admin/subjects/:subjectId/edit` | GET     | Edit form                                                                |
-| `/admin/subjects/:subjectId/edit` | POST    | Updates the subject                                                      |
+| `/admin/subjects/:subjectId/edit` | POST    | Updates the subject, and removes their picture when asked                |
 
 ### API and utility
 
