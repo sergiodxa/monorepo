@@ -42,6 +42,7 @@ export function RecoveryCodeSheet(
 					css({
 						display: "none",
 						"@media print": { display: "block" },
+						padding: "0.6in",
 						color: "#000",
 						fontSize: "12pt",
 						lineHeight: 1.5,
