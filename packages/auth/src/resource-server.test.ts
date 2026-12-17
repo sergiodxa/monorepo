@@ -11,6 +11,7 @@ import type { JWT } from "@sdxc/jwt";
 import type { ProtectedResourceMetadata } from "@sdxc/well-known/oauth-protected-resource";
 
 import { JWK } from "@sdxc/jwt";
+import { stringify } from "@sdxc/well-known/oauth-protected-resource";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import {
@@ -670,11 +671,28 @@ describe("resource identifier", () => {
 
 		expect(api.metadata()).toMatchObject({
 			resource: new URL(API),
-			authorizationServers: [new URL(ISSUER)],
+			authorizationServers: [ISSUER],
 			bearerMethodsSupported: ["header"],
 			scopesSupported: [],
 			jwksUri: null,
 		});
+	});
+
+	test("writes the authorization server exactly as the issuer was stated (RFC 8414 §3.3)", () => {
+		function published(issuer: Issuer): unknown {
+			let metadata = new ResourceServer(issuer, { resource: API }).metadata();
+			let document = JSON.parse(stringify(metadata)) as { authorization_servers: unknown };
+			return document.authorization_servers;
+		}
+
+		expect(published(new Issuer("https://auth.test"))).toEqual(["https://auth.test"]);
+		expect(published(new Issuer("https://auth.test/"))).toEqual(["https://auth.test/"]);
+		expect(
+			published(new Issuer(new URL("https://auth.test"), { identifier: "https://auth.test" })),
+		).toEqual(["https://auth.test"]);
+		expect(published(new Issuer("https://auth.test", { identifier: "auth.test" }))).toEqual([
+			"https://auth.test",
+		]);
 	});
 
 	test("publishes the members it was configured with, keeping its own resource", () => {
@@ -683,13 +701,13 @@ describe("resource identifier", () => {
 			metadata: {
 				scopesSupported: ["monitors:read"],
 				resourceName: { value: "Monitors", translations: { es: "Monitores" } },
-				authorizationServers: [new URL("https://other.test")],
+				authorizationServers: ["https://other.test"],
 			},
 		});
 
 		expect(api.metadata()).toMatchObject({
 			resource: new URL(API),
-			authorizationServers: [new URL("https://other.test")],
+			authorizationServers: ["https://other.test"],
 			scopesSupported: ["monitors:read"],
 			resourceName: { value: "Monitors", translations: { es: "Monitores" } },
 		});

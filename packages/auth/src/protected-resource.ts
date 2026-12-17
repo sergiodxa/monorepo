@@ -35,8 +35,11 @@ const TRAILING_SLASHES = /\/+$/;
  * @param left - One identifier.
  * @param right - The other identifier.
  */
-function sameServer(left: URL, right: URL): boolean {
-	return left.href.replace(TRAILING_SLASHES, "") === right.href.replace(TRAILING_SLASHES, "");
+function sameServer(left: URL | string, right: URL | string): boolean {
+	let [first, second] = [left, right].map((server) =>
+		new URL(server).href.replace(TRAILING_SLASHES, ""),
+	);
+	return first === second;
 }
 
 /**
@@ -275,7 +278,7 @@ export class ProtectedResource {
 		options: Omit<Issuer.Options, "discovery"> = {},
 	): Promise<Result<Issuer, AuthError>> {
 		let listed = this.metadata.authorizationServers;
-		let chosen = authorizationServer === undefined ? listed[0] : new URL(authorizationServer);
+		let chosen = authorizationServer ?? listed[0];
 
 		if (chosen === undefined) {
 			return failure(
@@ -289,7 +292,7 @@ export class ProtectedResource {
 		if (!listed.some((entry) => sameServer(entry, server))) {
 			return failure(
 				new AuthError(
-					`${this.metadata.resource.href} does not list ${server.href} as an authorization server.`,
+					`${this.metadata.resource.href} does not list ${String(server)} as an authorization server.`,
 					{ code: AuthErrorCode.IssuerMismatch },
 				),
 			);

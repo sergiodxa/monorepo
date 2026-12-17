@@ -146,7 +146,7 @@ fixed configuration and use the constructor for anything that varies per request
 
 #### Instance members
 
-- `url`, `metadata()`, `identifier()` (the `iss` value)
+- `url`, `address` (the URL exactly as you stated it), `metadata()`, `identifier()` (the `iss` value)
 - `keys()`: a key resolver for `JWT.verify` that refetches once for an unknown `kid`
 - `verifyIdToken(raw, { audience, algorithms?, clockTolerance? })`: an `IdToken` verified
   against this issuer, for a token that arrived outside the browser flow

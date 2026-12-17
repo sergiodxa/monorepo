@@ -143,18 +143,16 @@ function jwksCacheKey(url: URL): string {
 }
 
 /**
- * Names one configuration of an issuer by the options that change what it answers, so a
- * differing cache tier still resolves to one shared instance.
+ * Names one configuration of an issuer by the options that change what it answers, the
+ * spelling of its address among them, so a differing cache tier still resolves to one
+ * shared instance.
  *
  * @param url - Where the issuer serves its documents.
  * @param options - The rest of the configuration.
  */
 function instanceKey(url: string | URL, options: Issuer.Options): string {
-	let stated = String(url);
-	let address = URL.canParse(stated) ? new URL(stated).href : stated;
-
 	return JSON.stringify([
-		address,
+		String(url),
 		options.identifier ?? null,
 		options.discovery ?? "openid",
 		String(options.ttl ?? DEFAULT_TTL),
@@ -211,6 +209,13 @@ export class Issuer {
 	 */
 	readonly url: URL;
 
+	/**
+	 * The absolute URL naming the issuer to a client that discovers it, spelled exactly as the
+	 * app stated it: the configured `identifier` when that is a URL, or the address otherwise.
+	 * RFC 8414 §3.3 compares it byte for byte with the `issuer` published there.
+	 */
+	readonly address: string;
+
 	#cache: Issuer.CacheSource | null;
 	#configured: Issuer.Metadata | null;
 	#expected: string;
@@ -256,6 +261,10 @@ export class Issuer {
 		}
 
 		this.url = new URL(url);
+		this.address =
+			options.identifier !== undefined && URL.canParse(options.identifier)
+				? options.identifier
+				: String(url);
 		this.#cache = options.cache ?? null;
 		this.#configured = options.metadata ?? null;
 		this.#expected = options.identifier ?? this.url.href;

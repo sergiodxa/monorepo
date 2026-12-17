@@ -903,11 +903,13 @@ describe("Issuer.for", () => {
 		expect(Issuer.for(origin, { metadata })).not.toBe(Issuer.for(origin));
 	});
 
-	test("reads a trailing slash as the same address", async () => {
+	test("keeps the address each caller stated, so a trailing slash is another instance", async () => {
 		let pair = await keyPair();
 		let { origin } = freshProvider(pair);
 
-		expect(Issuer.for(`${origin}/`)).toBe(Issuer.for(origin));
+		expect(Issuer.for(`${origin}/`).address).toBe(`${origin}/`);
+		expect(Issuer.for(origin).address).toBe(origin);
+		expect(Issuer.for(origin)).toBe(Issuer.for(origin));
 	});
 
 	test("refuses an address carrying no scheme", () => {

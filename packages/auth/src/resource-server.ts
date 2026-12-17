@@ -170,7 +170,8 @@ export class ResourceServer<Configured extends ResourceServer.Options = Resource
 
 	/**
 	 * The RFC 9728 document to serve at `metadataUrl`. `authorizationServers` defaults to
-	 * the issuer's URL and `bearerMethodsSupported` to the header alone.
+	 * the issuer's `address`, spelled as it was configured since clients compare it byte for
+	 * byte, and `bearerMethodsSupported` to the header alone.
 	 *
 	 * @returns The document, or `null` for a server with no resource identifier, which
 	 *   has no metadata to publish.
@@ -183,7 +184,7 @@ export class ResourceServer<Configured extends ResourceServer.Options = Resource
 		}
 
 		return define({
-			authorizationServers: [new URL(this.#issuer.url)],
+			authorizationServers: [this.#issuer.address],
 			...this.#metadata,
 			resource: new URL(this.#resource),
 		});

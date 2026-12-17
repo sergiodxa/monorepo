@@ -151,7 +151,7 @@ describe("discover", () => {
 		let resource = unwrap(await ProtectedResource.discover(`${api}/v1`));
 
 		expect(resource.metadata.resource.href).toBe(`${api}/v1`);
-		expect(resource.metadata.authorizationServers).toEqual([new URL(as)]);
+		expect(resource.metadata.authorizationServers).toEqual([as]);
 		expect(resource.metadata.scopesSupported).toEqual(["read"]);
 	});
 
@@ -333,7 +333,7 @@ describe("issuer", () => {
 	function resourceListing(...servers: string[]): ProtectedResource {
 		return new ProtectedResource({
 			resource: new URL("https://api.test"),
-			authorizationServers: servers.map((entry) => new URL(entry)),
+			authorizationServers: servers,
 			jwksUri: null,
 			scopesSupported: [],
 			bearerMethodsSupported: ["header"],
