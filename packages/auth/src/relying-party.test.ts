@@ -15,6 +15,7 @@ import type { Result } from "@sdxc/result";
 import { JWK } from "@sdxc/jwt";
 import { MemoryAdapter, RateLimitError } from "@sdxc/rate-limit";
 import { failure } from "@sdxc/result";
+import { generateUUID } from "@sdxc/uuid/v4";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
@@ -526,6 +527,54 @@ describe("authorize", () => {
 
 		expect(params.get("ui_locales")).toBe("es");
 		expect(params.get("login_hint")).toBe("ada@x.com");
+	});
+});
+
+describe("authorize over a store that serves what it read before", () => {
+	/**
+	 * A key-value store as a cache in front of it answers: an entry read once keeps its old
+	 * value for later reads, while one nobody has read answers what was last written.
+	 */
+	class CachedSessions {
+		#stored = new Map<string, Record<string, unknown>>();
+		#cached = new Map<string, Record<string, unknown>>();
+
+		/** Opens the session under `id`, as a request carrying it in a cookie does. */
+		open(id: string): AuthSession.Store & { save(): string } {
+			let values = { ...(this.#cached.get(id) ?? this.#stored.get(id)) };
+			this.#cached.set(id, { ...values });
+			let current = id;
+
+			return {
+				get: (key) => values[key],
+				set: (key, value) => void (values[key] = value),
+				unset: (key) => void delete values[key],
+				regenerateId: () => void (current = generateUUID()),
+				save: () => {
+					this.#stored.set(current, { ...values });
+					return current;
+				},
+			};
+		}
+	}
+
+	test("finishes a login started in a session that was just read", async () => {
+		let sessions = new CachedSessions();
+		sessions.open("signed-in");
+		let rp = createRelyingParty();
+
+		let leaving = sessions.open("signed-in");
+		leaving.set("theme", "dark");
+		let redirected = await rp.authorize(
+			{ request: new Request("https://app.example.com/cms"), session: leaving },
+			{ acrValues: ["mfa"] },
+		);
+		let params = new URL(redirected.headers.get("location") ?? "").searchParams;
+		let id = leaving.save();
+
+		let returning = sessions.open(id);
+		expect(returning.get("theme")).toBe("dark");
+		expect(returning.get(TRANSACTION_SESSION_KEY)).toMatchObject({ state: params.get("state") });
 	});
 });
 

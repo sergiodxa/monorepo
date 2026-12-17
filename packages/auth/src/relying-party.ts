@@ -381,8 +381,8 @@ export class RelyingParty<profile = RelyingParty.Profile> implements AuthSession
 
 	/**
 	 * Starts a login, spending the browser's budget before the session is touched, so a
-	 * refused login leaves it as it was. `returnTo` resolves through `Location.safe`, taking
-	 * the configured fallback for anything naming another origin.
+	 * refused login leaves it as it was. The session moves to a new id, so a store that serves
+	 * recently read entries from a cache, as Workers KV does, gives the callback this login.
 	 *
 	 * @param ctx - The request and the session store the login is written to.
 	 * @param options - Where to return to, and what to ask the issuer for.
@@ -424,6 +424,7 @@ export class RelyingParty<profile = RelyingParty.Profile> implements AuthSession
 			maxAge,
 		};
 
+		ctx.session.regenerateId?.();
 		ctx.session.set(TRANSACTION_SESSION_KEY, transaction);
 
 		let params = new URLSearchParams();
