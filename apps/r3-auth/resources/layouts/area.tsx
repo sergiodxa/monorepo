@@ -55,6 +55,10 @@ export namespace AreaLayout {
 		icon: RemixNode;
 		/** Whether the page being rendered is this one, or sits under it. */
 		current?: boolean;
+		/** How many things there need the person, marked in red; zero marks none. */
+		count?: number;
+		/** What the count means, for a screen reader. */
+		countLabel?: string;
 		/** Set on a page that leads off this site, so the browser loads it whole. */
 		"data-rmx-document"?: "";
 	}
@@ -164,7 +168,7 @@ export default function AreaLayout(handle: Handle<AreaLayout.Props>) {
 						<AppShell.Nav aria-label={area.label}>
 							<AppShell.Group>
 								{area.items.map((item) => (
-									<AppShell.Item key={item.href} {...item} />
+									<AppShell.Item key={item.href} countTone="danger" {...item} />
 								))}
 							</AppShell.Group>
 							{area.other && (

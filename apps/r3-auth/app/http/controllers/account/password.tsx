@@ -98,7 +98,7 @@ async function passwordPage(ctx: AppContext, refusal: Refusal = {}): Promise<Res
 	return await ctx.render(
 		<AccountLayout
 			assets={ctx.assets}
-			{...accountChrome(ctx, {
+			{...await accountChrome(ctx, {
 				current: "password",
 				heading: t("changePassword.title"),
 				description: state.kind === "form" ? t("changePassword.description") : undefined,

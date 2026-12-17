@@ -106,7 +106,7 @@ async function passkeysPage(ctx: AppContext, refusal: Refusal = {}): Promise<Res
 	return await ctx.render(
 		<AccountLayout
 			assets={ctx.assets}
-			{...accountChrome(ctx, {
+			{...await accountChrome(ctx, {
 				current: "passkeys",
 				heading: t("passkeys.title"),
 				description: t("passkeys.description"),

@@ -37,10 +37,18 @@ export type AccountChrome = Omit<AccountLayout.Props, "children" | "assets" | "a
 /**
  * Translates the navigation and breadcrumb copy through the request's own translator, and
  * offers the admin link exactly when `ctx.access` opens the admin area. Only a page with a
- * parent has a trail. The page may also show pictures, which the policy otherwise blocks.
+ * parent has a trail. The page may also show pictures, which the policy otherwise blocks. Support
+ * requests waiting for an answer are counted beside the page that leads to them.
  */
-export function accountChrome(ctx: AppContext, input: AccountChromeInput): AccountChrome {
+export async function accountChrome(
+	ctx: AppContext,
+	input: AccountChromeInput,
+): Promise<AccountChrome> {
 	admitPictures(ctx);
+	let waiting = await ctx.models.supportRequests
+		.waiting()
+		.where({ subject_id: ctx.subject.id })
+		.count();
 
 	return {
 		documentTitle: input.documentTitle,
@@ -49,6 +57,7 @@ export function accountChrome(ctx: AppContext, input: AccountChromeInput): Accou
 		breadcrumbsLabel: ctx.intl.t("account.breadcrumbsLabel"),
 		parent: input.parent,
 		current: input.current,
+		waiting: { count: waiting, label: ctx.intl.t("support.waiting.count", { count: waiting }) },
 		isAdmin: ctx.access.can(abilities.admin.access),
 		nav: {
 			brand: ctx.intl.t("account.brand"),

@@ -48,7 +48,7 @@ export default createController(routes.account.support, {
 			return await ctx.render(
 				<AccountLayout
 					assets={ctx.assets}
-					{...accountChrome(ctx, {
+					{...await accountChrome(ctx, {
 						current: "grants",
 						heading: t("support.title"),
 						description: t("support.description"),

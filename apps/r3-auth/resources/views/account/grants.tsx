@@ -18,6 +18,7 @@ import type { AgentListProps } from "~/resources/views/account/agent-list";
 
 import FallbackImage from "~/resources/components/fallback-image";
 import { RowEnd } from "~/resources/components/row-end";
+import { SupportNotice } from "~/resources/components/support-notice";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import AgentList from "~/resources/views/account/agent-list";
 import routes from "~/routes/web";
@@ -50,7 +51,39 @@ namespace GrantsView {
 		agents: AgentListProps;
 		/** The way to administrators' requests, once there has been one. */
 		support: { title: string; description: string; action: string } | null;
+		/** What waits for an answer, which takes the place of `support`. */
+		waiting: SupportNotice.Props | null;
 	}
+}
+
+/** The way to the requests of support, over the apps: a notice while one waits for an answer. */
+function SupportAccess(handle: Handle<Pick<GrantsView.Props, "support" | "waiting">>) {
+	return () => {
+		let { support, waiting } = handle.props;
+		if (waiting) return <SupportNotice {...waiting} />;
+		if (!support) return null;
+
+		return (
+			<SettingsSection save="none">
+				<SettingsSection.Card>
+					<SettingsSection.Row layout="action">
+						<SettingsSection.Label>{support.title}</SettingsSection.Label>
+						<SettingsSection.Help>{support.description}</SettingsSection.Help>
+						<SettingsSection.Control>
+							<LinkButton
+								href={routes.account.support.index.href()}
+								color="neutral"
+								variant="surface"
+								size="sm"
+							>
+								{support.action}
+							</LinkButton>
+						</SettingsSection.Control>
+					</SettingsSection.Row>
+				</SettingsSection.Card>
+			</SettingsSection>
+		);
+	};
 }
 
 /** One app: its logo, what it says it is, and the control that withdraws its access. */
@@ -112,22 +145,26 @@ function GrantItem(
 /** Renders the authorized apps, or what the page is for when there are none. */
 export default function GrantsView(handle: Handle<GrantsView.Props>) {
 	return () => {
-		let { empty, labels, confirm, grants, agents, support } = handle.props;
+		let { empty, labels, confirm, grants, agents, support, waiting } = handle.props;
 
 		if (grants.length === 0 && agents.rows.length === 0) {
 			return (
-				<Empty kind="first-run" mix={[bg("var(--ui-surface-raised)")]}>
-					<Empty.Icon>
-						<AppWindowIcon size={20} />
-					</Empty.Icon>
-					<Empty.Title>{empty.title}</Empty.Title>
-					<Empty.Description>{empty.description}</Empty.Description>
-				</Empty>
+				<>
+					<SupportAccess support={support} waiting={waiting} />
+					<Empty kind="first-run" mix={[bg("var(--ui-surface-raised)")]}>
+						<Empty.Icon>
+							<AppWindowIcon size={20} />
+						</Empty.Icon>
+						<Empty.Title>{empty.title}</Empty.Title>
+						<Empty.Description>{empty.description}</Empty.Description>
+					</Empty>
+				</>
 			);
 		}
 
 		return (
 			<>
+				<SupportAccess support={support} waiting={waiting} />
 				{grants.length > 0 && (
 					<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
 						<SettingsSection.Card role="list">
@@ -138,26 +175,6 @@ export default function GrantsView(handle: Handle<GrantsView.Props>) {
 					</SettingsSection>
 				)}
 				{agents.rows.length > 0 && <AgentList {...agents} />}
-				{support && (
-					<SettingsSection save="none">
-						<SettingsSection.Card>
-							<SettingsSection.Row layout="action">
-								<SettingsSection.Label>{support.title}</SettingsSection.Label>
-								<SettingsSection.Help>{support.description}</SettingsSection.Help>
-								<SettingsSection.Control>
-									<LinkButton
-										href={routes.account.support.index.href()}
-										color="neutral"
-										variant="surface"
-										size="sm"
-									>
-										{support.action}
-									</LinkButton>
-								</SettingsSection.Control>
-							</SettingsSection.Row>
-						</SettingsSection.Card>
-					</SettingsSection>
-				)}
 			</>
 		);
 	};

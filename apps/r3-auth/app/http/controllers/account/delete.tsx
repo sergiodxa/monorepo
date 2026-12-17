@@ -95,7 +95,7 @@ async function deletePage(ctx: AppContext, { blocker, invoices }: BillingCheck, 
 	return await ctx.render(
 		<AccountLayout
 			assets={ctx.assets}
-			{...accountChrome(ctx, {
+			{...await accountChrome(ctx, {
 				current: "profile",
 				heading: t("deleteAccount.title"),
 				description: t("deleteAccount.description"),

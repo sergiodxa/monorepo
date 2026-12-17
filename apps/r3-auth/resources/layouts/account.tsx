@@ -79,6 +79,8 @@ export namespace AccountLayout {
 		parent?: Parent;
 		/** Which sidebar page this one is or sits under, so exactly one is marked current. */
 		current: Page;
+		/** Support requests to answer, counted on the Apps row and named for a screen reader. */
+		waiting: { count: number; label: string };
 		/** Whether to offer the link into the admin area. */
 		isAdmin: boolean;
 		nav: Nav;
@@ -93,7 +95,7 @@ export namespace AccountLayout {
 /** Renders an account page inside the shared sidebar, with its own row marked current. */
 export default function AccountLayout(handle: Handle<AccountLayout.Props>) {
 	return () => {
-		let { parent, current, isAdmin, nav, children, ...page } = handle.props;
+		let { parent, current, waiting, isAdmin, nav, children, ...page } = handle.props;
 
 		return (
 			<AreaLayout
@@ -122,6 +124,8 @@ export default function AccountLayout(handle: Handle<AccountLayout.Props>) {
 							href: routes.account.grants.index.href(),
 							icon: <LayoutGridIcon size={16} />,
 							current: current === "grants",
+							count: waiting.count,
+							countLabel: waiting.label,
 						},
 						{
 							label: nav.password,

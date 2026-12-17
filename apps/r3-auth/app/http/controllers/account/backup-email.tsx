@@ -112,7 +112,7 @@ async function backupPage(ctx: AppContext, refused?: ProveView.State): Promise<R
 	return await ctx.render(
 		<AccountLayout
 			assets={ctx.assets}
-			{...accountChrome(ctx, {
+			{...await accountChrome(ctx, {
 				current: "profile",
 				heading: t("backupEmail.title"),
 				description: t("backupEmail.description"),

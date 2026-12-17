@@ -10,6 +10,7 @@
 import type { AppContext } from "~/app/initializers/router";
 import type { SupportRequestDetail, SupportStatus } from "~/app/models/support-requests";
 import type { AppScope } from "~/app/services/app-scopes";
+import type { SupportNotice } from "~/resources/components/support-notice";
 import type { SupportRequestItem } from "~/resources/components/support-request-item";
 
 import { formatMoment } from "~/app/http/view-models/two-step";
@@ -106,5 +107,37 @@ export function toSupportRow(
 			reader === "subject" && titleOf(state) !== "past"
 				? null
 				: { label: t(`support.status.${state}`), color: STATUS_COLORS[state] },
+	};
+}
+
+/**
+ * Words the notice for the requests a person has to answer, or `null` with none waiting.
+ *
+ * @param requests - The waiting ones, the first to close leading.
+ */
+export function toSupportNotice(
+	ctx: AppContext,
+	requests: SupportRequestDetail[],
+): SupportNotice.Props | null {
+	let first = requests.at(0);
+	if (!first) return null;
+
+	let t = ctx.intl.t;
+	let date = formatMoment(first.answer_by, ctx.locale);
+	let action = t("support.waiting.action");
+	if (requests.length > 1) {
+		return {
+			title: t("support.waiting.many", { count: requests.length }),
+			description: t("support.waiting.manyDescription", { date }),
+			action,
+		};
+	}
+	return {
+		title: t("support.titles.waiting", {
+			admin: first.admin?.display_name ?? first.admin_id,
+			app: first.client?.name ?? first.client_id,
+		}),
+		description: t("support.waiting.description", { date }),
+		action,
 	};
 }

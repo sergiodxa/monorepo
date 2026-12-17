@@ -1307,6 +1307,15 @@ export default {
 			allowed: "{$admin} can open {$app} as you",
 			past: "{$admin} asked to open {$app} as you",
 		},
+		/** The notice on the profile and the list of apps, and the count in the sidebar. */
+		waiting: {
+			count:
+				".input {$count :number}\n.match $count\none {{{$count} request to answer}}\n* {{{$count} requests to answer}}",
+			many: "Support has {$count} requests for you to answer",
+			description: "Allow or decline it before {$date}.",
+			manyDescription: "The first one closes on {$date}.",
+			action: "Answer",
+		},
 		sections: { waiting: "Waiting for your answer", current: "Allowed now", past: "Earlier" },
 		actions: { allow: "Allow", decline: "Decline", end: "End access" },
 		facts: {

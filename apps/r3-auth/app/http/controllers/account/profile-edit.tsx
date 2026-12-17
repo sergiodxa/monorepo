@@ -110,7 +110,7 @@ async function editPage(
 	return await ctx.render(
 		<AccountLayout
 			assets={ctx.assets}
-			{...accountChrome(ctx, {
+			{...await accountChrome(ctx, {
 				current: "profile",
 				heading: ctx.intl.t("profile.edit.title"),
 				documentTitle: ctx.intl.t("profile.edit.title"),

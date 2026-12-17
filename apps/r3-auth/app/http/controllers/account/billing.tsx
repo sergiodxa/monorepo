@@ -41,7 +41,7 @@ export default createAction(routes.account.billing, {
 		return ctx.render(
 			<BillingUnavailableView
 				assets={ctx.assets}
-				chrome={accountChrome(ctx, {
+				chrome={await accountChrome(ctx, {
 					documentTitle: ctx.intl.t("billing.documentTitle"),
 					heading: ctx.intl.t("billing.title"),
 					current: "billing",

@@ -77,7 +77,7 @@ export default createController(routes.account.connections, {
 			return await ctx.render(
 				<AccountLayout
 					assets={ctx.assets}
-					{...accountChrome(ctx, {
+					{...await accountChrome(ctx, {
 						current: "connections",
 						heading: t("connections.title"),
 						description: t("connections.description"),

@@ -74,7 +74,7 @@ async function sessionsPage(ctx: AppContext): Promise<Response> {
 	return await ctx.render(
 		<AccountLayout
 			assets={ctx.assets}
-			{...accountChrome(ctx, {
+			{...await accountChrome(ctx, {
 				current: "sessions",
 				heading: t("sessions.title"),
 				description: t("sessions.description"),

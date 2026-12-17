@@ -242,6 +242,33 @@ describe("answering", () => {
 		expect(app.queued.at(-1)).toMatchObject({ email: "supportAnswered" });
 	});
 
+	test("is announced on their profile, their apps and the sidebar until answered", async () => {
+		let id = await askedOfMe();
+
+		for (let path of [routes.account.profile.href(), routes.account.grants.index.href()]) {
+			let html = await (await get(path)).text();
+			let notice = html.indexOf("as you</");
+			expect(notice).toBeGreaterThan(0);
+			expect(notice).toBeLessThan(html.indexOf('data-slot="settings-section"'));
+			expect(html).toContain("Allow or decline it before");
+			expect(html).toContain("1 request to answer");
+		}
+		expect(await (await get(routes.account.sessions.index.href())).text()).toContain(
+			"1 request to answer",
+		);
+
+		let second = await askedOfMe();
+		expect(await (await get(routes.account.profile.href())).text()).toContain(
+			"Support has 2 requests for you to answer",
+		);
+
+		await app.models.supportRequests.decline(second, adminId);
+		await app.models.supportRequests.allow(id, adminId);
+		let html = await (await get(routes.account.grants.index.href())).text();
+		expect(html).not.toContain("to answer");
+		expect(html.indexOf("See requests")).toBeLessThan(html.indexOf('role="list"'));
+	});
+
 	test("declining is final", async () => {
 		let id = await askedOfMe();
 		await postForm(app, page, { intent: "decline", requestId: id });

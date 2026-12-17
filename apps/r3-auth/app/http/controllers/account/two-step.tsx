@@ -104,7 +104,7 @@ async function twoStepPage(ctx: AppContext, refusal?: View.Refusal): Promise<Res
 	return await ctx.render(
 		<AccountLayout
 			assets={ctx.assets}
-			{...accountChrome(ctx, {
+			{...await accountChrome(ctx, {
 				current: "twoStep",
 				heading: t("twoStep.account.title"),
 				description: t("twoStep.account.description"),

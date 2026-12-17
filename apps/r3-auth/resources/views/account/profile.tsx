@@ -29,6 +29,7 @@ import CopyButton from "~/resources/components/copy-button";
 import FallbackImage from "~/resources/components/fallback-image";
 import { PageNotice } from "~/resources/components/page-notice";
 import { NARROW_CARD } from "~/resources/components/row-end";
+import { SupportNotice } from "~/resources/components/support-notice";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
 
@@ -55,6 +56,8 @@ namespace ProfileView {
 		/** The language and time zone they chose, as they read it, or `null` for none. */
 		locale: string | null;
 		timezone: string | null;
+		/** Support requests waiting for an answer, over everything else. */
+		support: SupportNotice.Props | null;
 		/** What a person gives whoever helps them, so their account is found. */
 		accountNumber: string;
 		labels: {
@@ -86,10 +89,11 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 	return () => {
 		let { displayName, username, email, avatar, letter, adminBadge, labels, emailVerification } =
 			handle.props;
-		let { accountNumber, locale, timezone, backupEmail } = handle.props;
+		let { support, accountNumber, locale, timezone, backupEmail } = handle.props;
 
 		return (
 			<>
+				{support && <SupportNotice {...support} />}
 				{!emailVerification.verified && (
 					<PageNotice color="warning">
 						<Alert.Icon>

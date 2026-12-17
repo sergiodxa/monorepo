@@ -17,6 +17,7 @@ import EmailVerificationViewModel, {
 	RESEND_OUTCOME_PARAM,
 } from "~/app/http/view-models/email-verification";
 import { currentDetails } from "~/app/http/view-models/passkey-signal";
+import { toSupportNotice } from "~/app/http/view-models/support-request";
 import { isRecovering } from "~/app/models/backup-emails";
 import { accountNumber } from "~/app/services/account-number";
 import { personLetter } from "~/app/services/person-letter";
@@ -43,7 +44,7 @@ export default createAction(routes.account.profile, {
 		return await ctx.render(
 			<AccountLayout
 				assets={ctx.assets}
-				{...accountChrome(ctx, {
+				{...await accountChrome(ctx, {
 					current: "profile",
 					heading: ctx.intl.t("profile.title"),
 					description: ctx.intl.t("profile.description"),
@@ -62,6 +63,7 @@ export default createAction(routes.account.profile, {
 			>
 				<PasskeySignal message={currentDetails(ctx, subject)} />
 				<ProfileView
+					support={toSupportNotice(ctx, await ctx.models.supportRequests.findWaiting(subject.id))}
 					displayName={subject.display_name}
 					username={subject.username}
 					avatar={pictureSrc(subject)}

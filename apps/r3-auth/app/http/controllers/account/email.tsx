@@ -101,7 +101,7 @@ async function emailPage(ctx: AppContext, state: View.State): Promise<Response> 
 	return await ctx.render(
 		<AccountLayout
 			assets={ctx.assets}
-			{...accountChrome(ctx, {
+			{...await accountChrome(ctx, {
 				current: "profile",
 				heading: t("changeEmail.title"),
 				description: state.kind === "changed" ? undefined : t("changeEmail.description"),

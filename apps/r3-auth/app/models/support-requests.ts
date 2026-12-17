@@ -72,6 +72,15 @@ export const SupportRequests = createModel(supportRequests, {
 				.all();
 		},
 
+		/** The requests a person still has to answer, the one that closes first leading. */
+		async findWaiting(subjectId: string): Promise<SupportRequestDetail[]> {
+			return await this.waiting()
+				.where({ subject_id: subjectId })
+				.orderBy("answer_by", "asc")
+				.with({ client: supportClient, admin: supportAdmin, subject: supportSubject })
+				.all();
+		},
+
 		/** Ends every request about a person that could still be answered or opened. */
 		async endBySubjectId(subjectId: string, now: number): Promise<void> {
 			await this.query()

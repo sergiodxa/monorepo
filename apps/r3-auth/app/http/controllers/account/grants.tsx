@@ -20,6 +20,7 @@ import { GrantsIntentSchema } from "~/app/http/validators/account";
 import { toAgentRow } from "~/app/http/view-models/account-agent";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
 import { toGrantRow } from "~/app/http/view-models/account-grant";
+import { toSupportNotice } from "~/app/http/view-models/support-request";
 import abilities from "~/app/policies/abilities";
 import { offeredByApp } from "~/app/services/app-scopes";
 import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
@@ -45,7 +46,7 @@ async function grantsPage(ctx: AppContext): Promise<Response> {
 	return await ctx.render(
 		<AccountLayout
 			assets={ctx.assets}
-			{...accountChrome(ctx, {
+			{...await accountChrome(ctx, {
 				current: "grants",
 				heading: ctx.intl.t("grants.title"),
 				description: ctx.intl.t("grants.description"),
@@ -53,6 +54,7 @@ async function grantsPage(ctx: AppContext): Promise<Response> {
 			})}
 		>
 			<GrantsView
+				waiting={toSupportNotice(ctx, await ctx.models.supportRequests.findWaiting(subject.id))}
 				support={
 					asked > 0
 						? {
