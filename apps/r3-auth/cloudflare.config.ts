@@ -140,16 +140,18 @@ export default defineConfig(({ mode }) => ({
 			 */
 			TWO_STEP_SECRET: bindings.secret(),
 			/**
-			 * The Arachnid Shield account pictures are checked with, and the only switch for that
-			 * check. Both have to exist for a deploy, so without an account they are set to `off`.
+			 * Declared outside production builds only, since a deploy requires every secret it
+			 * declares. The Polar token stands in for the Secrets Store binding, which has no local
+			 * value. The Arachnid Shield pair turns the picture check on, which production has off:
+			 * moving the pair above, next to the others, and setting both turns it on there.
 			 */
-			ARACHNID_SHIELD_USERNAME: bindings.secret(),
-			ARACHNID_SHIELD_PASSWORD: bindings.secret(),
-			/**
-			 * Stands in for the Secrets Store binding, which has no local value. Declared outside
-			 * production builds only, so a deploy requires no worker secret of this name.
-			 */
-			...(mode === "production" ? {} : { POLAR_ACCESS_TOKEN_LOCAL: bindings.secret() }),
+			...(mode === "production"
+				? {}
+				: {
+						POLAR_ACCESS_TOKEN_LOCAL: bindings.secret(),
+						ARACHNID_SHIELD_USERNAME: bindings.secret(),
+						ARACHNID_SHIELD_PASSWORD: bindings.secret(),
+					}),
 		},
 	},
 }));

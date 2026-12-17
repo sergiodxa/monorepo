@@ -686,10 +686,11 @@ Uploads, and the pictures copied from GitHub, are checked with
 
 1. [Apply for an account](https://projectarachnid.com/en/api/accounts/register/).
 2. Put both values in `.dev.vars` and upload a PNG, a JPEG and a WebP locally, to see each one accepted.
-3. Set `ARACHNID_SHIELD_USERNAME` and `ARACHNID_SHIELD_PASSWORD` with `cf workers secrets update`. That
-   turns the check on.
+3. In `cloudflare.config.ts`, move `ARACHNID_SHIELD_USERNAME` and `ARACHNID_SHIELD_PASSWORD` out of the
+   block for local builds, next to the other secrets.
+4. Set both with `cf workers secrets update <name> --worker auth`, then deploy. That turns the check on.
 
-A deploy requires both secrets to exist. Without an account, set them to `off`.
+Production has the check off, so neither secret is needed to deploy. Once they are declared, both are.
 
 The privacy policy says that pictures are sent to this service only while the check is on. That part is in
 `resources/content/legal/picture-check.md`. With the check off, an administrator removes a picture from

@@ -31,8 +31,9 @@ daily run asks again for every one left.
 **A logo is checked while its form is saved**, since only administrators add them, and the GitHub copy in
 the job that makes it. Neither is stored when it matches or cannot be checked.
 
-**Setting the two secrets turns it on.** Both are always declared, so a deploy requires them. Without an
-account they hold `off`.
+**It is off in production until it is wanted.** A deploy requires every secret the config declares and
+deletes the others, so the two secrets are declared for local builds only. Turning the check on means
+declaring them for production and setting both.
 
 ## Consequences
 
