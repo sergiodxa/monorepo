@@ -12,6 +12,7 @@ import type { Handle } from "remix/component";
 
 import type { AdminView } from "~/app/http/view-models/admin";
 import type { ClientFormLabels, SecretRevealLabels } from "~/app/http/view-models/client-form";
+import type { LogoFieldProps } from "~/resources/components/logo-field";
 
 import AdminLayout from "~/resources/layouts/admin";
 import { AdminForm } from "~/resources/views/admin/admin-form";
@@ -38,6 +39,8 @@ namespace ClientNewView {
 		cancelHref: string;
 		/** Set only on the render that follows a successful creation. */
 		created?: Created;
+		/** The logo control, filled for this client. */
+		logo: LogoFieldProps;
 		/** Why the previous submission was refused. */
 		issues?: Form.Issue[];
 		/** What a refused submission typed into each field. */
@@ -48,7 +51,7 @@ namespace ClientNewView {
 /** Renders the registration form, or the created client's one-time secret reveal. */
 export default function ClientNewView(handle: Handle<ClientNewView.Props>) {
 	return () => {
-		let { chrome, assets, labels, cancelHref, created, issues, values } = handle.props;
+		let { chrome, assets, labels, cancelHref, created, logo, issues, values } = handle.props;
 
 		return (
 			<AdminLayout chrome={chrome} assets={assets}>
@@ -60,8 +63,13 @@ export default function ClientNewView(handle: Handle<ClientNewView.Props>) {
 						href={created.href}
 					/>
 				) : (
-					<AdminForm labels={labels.form} cancelHref={cancelHref} issues={issues}>
-						<ClientFields labels={labels} values={values} />
+					<AdminForm
+						labels={labels.form}
+						cancelHref={cancelHref}
+						issues={issues}
+						encType="multipart/form-data"
+					>
+						<ClientFields labels={labels} logo={logo} values={values} />
 					</AdminForm>
 				)}
 			</AdminLayout>

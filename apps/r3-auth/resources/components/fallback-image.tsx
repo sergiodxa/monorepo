@@ -9,6 +9,7 @@
 
 import type { Handle } from "remix/component";
 
+import { fit } from "@sdxc/u/size";
 import { Avatar } from "@sdxc/ui/avatar";
 import { imageFallback } from "@sdxc/ui/mixins";
 import { clientEntry } from "remix/component";
@@ -20,6 +21,8 @@ import { clientEntry } from "remix/component";
 type FallbackImageProps = {
 	/** Absolute URL of the picture. */
 	src: string;
+	/** Shows all of the picture, as a logo needs, where a photo fills its frame. */
+	whole?: boolean;
 };
 
 /**
@@ -29,7 +32,10 @@ type FallbackImageProps = {
 export const FallbackImage = clientEntry(
 	import.meta.url,
 	function FallbackImage(handle: Handle<FallbackImageProps>) {
-		return () => <Avatar.Image src={handle.props.src} alt="" mix={[imageFallback()]} />;
+		return () => {
+			let { src, whole } = handle.props;
+			return <Avatar.Image src={src} alt="" mix={[imageFallback(), whole && fit("contain")]} />;
+		};
 	},
 );
 

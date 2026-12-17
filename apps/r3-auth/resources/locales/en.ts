@@ -597,12 +597,35 @@ export default {
 					"People can no longer sign in to this app, and the access they gave it is removed. This cannot be undone.",
 			},
 			form: {
-				name: { label: "Name", placeholder: "My app" },
+				name: {
+					label: "Name",
+					placeholder: "My app",
+					help: "People see it when they sign in, and in their list of apps.",
+				},
 				description: {
 					label: "Description",
 					placeholder: "What the app is for, in 280 characters or fewer",
+					help: "Shown under the app's name in the same places.",
 				},
-				logoUrl: { label: "Logo URL", placeholder: "https://example.com/logo.png" },
+				logo: {
+					label: "Logo",
+					hint: "Shown with the app's name. Use a PNG, JPEG or WebP of up to 5 MB.",
+					add: "Add a logo",
+					change: "Change logo",
+					remove: "Remove logo",
+					keep: "Keep logo",
+					errors: {
+						type: "Choose a PNG, JPEG or WebP image.",
+						size: "That logo is too large. Choose one of up to 5 MB and 6 megapixels.",
+						damaged: "That logo could not be read. Choose another one.",
+						again: "Choose the logo again. It was not saved.",
+					},
+				},
+				logoUrl: {
+					label: "Logo URL",
+					placeholder: "https://example.com/logo.png",
+					help: "Only for a logo hosted somewhere else. A logo added above replaces it.",
+				},
 				redirectUri: {
 					label: "Redirect URIs",
 					item: "Redirect URI",
@@ -947,6 +970,20 @@ export default {
 		change: "Change photo",
 		remove: "Remove photo",
 		keep: "Keep photo",
+		camera: {
+			title: "Take a photo",
+			starting: "Allow the camera if your browser asks.",
+			live: "Center your face in the circle.",
+			taken: "Use this photo, or take another one.",
+			blocked: "The camera is blocked. Allow it for this site in your browser, then try again.",
+			unavailable:
+				"The camera did not start. Close other apps that may be using it, then try again.",
+			take: "Take photo",
+			use: "Use photo",
+			retake: "Take another",
+			tryAgain: "Try again",
+			cancel: "Cancel",
+		},
 		errors: {
 			type: "Choose a PNG, JPEG or WebP image.",
 			size: "That picture is too large. Choose one of up to 1 MB and 6 megapixels.",
@@ -970,20 +1007,6 @@ export default {
 	},
 
 	connections: {
-		camera: {
-			title: "Take a photo",
-			starting: "Allow the camera if your browser asks.",
-			live: "Center your face in the circle.",
-			taken: "Use this photo, or take another one.",
-			blocked: "The camera is blocked. Allow it for this site in your browser, then try again.",
-			unavailable:
-				"The camera did not start. Close other apps that may be using it, then try again.",
-			take: "Take photo",
-			use: "Use photo",
-			retake: "Take another",
-			tryAgain: "Try again",
-			cancel: "Cancel",
-		},
 		title: "Connected accounts",
 		description:
 			"Accounts at other services that sign you in here. Their email can be different from yours.",

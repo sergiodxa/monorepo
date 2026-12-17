@@ -51,7 +51,7 @@ export default function FlowLayout(handle: Handle<FlowLayout.Props>) {
 				<div mix={[flex(), flexCol(), gap(6), is("100%"), maxIs(COLUMN_MEASURE)]}>
 					<header mix={[flex(), flexCol(), items("center"), gap(4), textAlign("center")]}>
 						<Logo size="lg">
-							{app?.logoUrl && <FallbackImage src={app.logoUrl} />}
+							{app?.logoUrl && <FallbackImage whole src={app.logoUrl} />}
 							<Logo.Fallback aria-hidden="true">{name.charAt(0)}</Logo.Fallback>
 						</Logo>
 

@@ -35,6 +35,7 @@ import { EmailCodeVerifySchema, MailedCodeSchema } from "~/app/http/validators/e
 import { codeDigits, emailCodeRefusal } from "~/app/http/view-models/email-code";
 import { verifyEmailCode } from "~/app/services/email-code-sign-in";
 import { resolveConfirmedIdentity } from "~/app/services/github-login";
+import { logoSrc } from "~/app/services/logo-url";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import { providerName } from "~/config/providers";
 import DocumentLayout from "~/resources/layouts/document";
@@ -63,12 +64,12 @@ async function confirmPage(ctx: AppContext, { pending, parked }: Confirming, err
 	let { client, authz } = parked;
 	let works = await confirmCodeWorks(ctx, pending.address);
 	let names = { address: pending.address, provider: providerName(pending.provider) };
-	admitSignIn(ctx, { logoUrl: client.logo_url, redirectUri: authz.redirectUri });
+	admitSignIn(ctx, { logoUrl: logoSrc(client), redirectUri: authz.redirectUri });
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={t("connectConfirm.title")}>
 			<ConnectConfirmView
-				app={{ name: client.name, logoUrl: client.logo_url }}
+				app={{ name: client.name, logoUrl: logoSrc(client) }}
 				title={t("connectConfirm.title")}
 				description={
 					works ? t("connectConfirm.sent", names) : (error ?? t("connectConfirm.ask", names))

@@ -14,6 +14,7 @@ import { SettingsSection } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
 import type { ClientFormLabels } from "~/app/http/view-models/client-form";
+import type { LogoFieldProps } from "~/resources/components/logo-field";
 
 import AdminLayout from "~/resources/layouts/admin";
 import { AdminForm, CheckboxRow } from "~/resources/views/admin/admin-form";
@@ -43,6 +44,8 @@ namespace ClientEditView {
 		client: AdminView.ClientDetail;
 		/** Where cancel goes. */
 		detailHref: string;
+		/** The logo control, filled for this client. */
+		logo: LogoFieldProps;
 		/** Why the previous submission was refused. */
 		issues?: Form.Issue[];
 	}
@@ -51,13 +54,18 @@ namespace ClientEditView {
 /** Renders the client edit form. */
 export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 	return () => {
-		let { chrome, assets, labels, client, detailHref, issues } = handle.props;
+		let { chrome, assets, labels, client, logo, detailHref, issues } = handle.props;
 		let { notifications } = labels;
 
 		return (
 			<AdminLayout chrome={chrome} assets={assets}>
-				<AdminForm labels={labels.form} cancelHref={detailHref} issues={issues}>
-					<ClientFields labels={labels} values={client} />
+				<AdminForm
+					labels={labels.form}
+					cancelHref={detailHref}
+					issues={issues}
+					encType="multipart/form-data"
+				>
+					<ClientFields labels={labels} logo={logo} values={client} />
 
 					<SettingsSection save="none">
 						<SettingsSection.Header>

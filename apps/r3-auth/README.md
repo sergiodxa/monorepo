@@ -52,7 +52,7 @@ this app only.
 | D1 Database  | `DB`                      | Subjects, credentials, connections, sessions, clients and grants           |
 | KV           | `KV`                      | Browser sessions, authorization codes, and the API's client/subject caches |
 | R2           | `R2`                      | The ES256 signing key pair behind every issued token and the JWKS          |
-| R2           | `AVATARS`                 | Profile pictures uploaded here, one object per account                     |
+| R2           | `AVATARS`                 | Profile pictures and app logos uploaded here, one object per owner         |
 | Queue        | `QUEUE`                   | Enqueues the expired-session sweep and every email this worker consumes    |
 | Queue        | `DLQ`                     | Dead-letter queue for jobs that spent their three deliveries               |
 | Secrets      | `POLAR_ACCESS_TOKEN`      | Secrets Store token for mirroring a new subject into Polar                 |
@@ -143,6 +143,9 @@ written inside the shared card in `app/emails/layout.tsx`.
   camera where there is one. `/user/:username/avatar` serves the
   picture, redirects to one hosted elsewhere, or draws the person's initials, so every account has
   a `picture` claim. The `avatars.import` job copies a new GitHub account's picture here.
+- **App logos**: uploaded on the client forms in the same formats, up to 5 MB, and kept whole with
+  their transparency, at most 512 pixels on the longest side. A logo hosted elsewhere is given by
+  its URL instead. `/client/:clientId/logo` serves either one.
 - **Two-step sign-in** for the apps that need it: a code from an authenticator app after any
   first step. An admin requires it per client, an app can ask for it at any moment (see
   [Asking for a second step](#asking-for-a-second-step)), and a person can set it up from their
@@ -187,7 +190,7 @@ written inside the shared card in `app/emails/layout.tsx`.
 - **Rate limiting** on every token, authorization and login endpoint (see below).
 - **Server-rendered HTML.** First-party JavaScript is a few islands: passkeys, copy buttons, the
   address lists of a client, the strength of a new password, whether a username is free, and the
-  preview of a new picture.
+  preview of a new picture or logo.
   Dialogs are native `<dialog>` elements driven by command invokers.
 - **Localized copy** through `@sdxc/i18n`; English is the only catalog today
   (`resources/locales/en.ts`), written as MessageFormat 2 messages.
@@ -294,7 +297,7 @@ control, and a request to change it returns to its detail page unchanged.
 | `/admin/clients/:clientId`        | GET     | Client detail with its secrets                                           |
 | `/admin/clients/:clientId`        | POST    | `intent=delete`, `create-secret` or `revoke-secret`                      |
 | `/admin/clients/:clientId/edit`   | GET     | Edit form, including the logout URIs                                     |
-| `/admin/clients/:clientId/edit`   | POST    | Updates the client                                                       |
+| `/admin/clients/:clientId/edit`   | POST    | Updates the client and its logo                                          |
 | `/admin/subjects`                 | GET     | Paginated subject list                                                   |
 | `/admin/subjects/:subjectId`      | GET     | Subject detail with sessions and connections                             |
 | `/admin/subjects/:subjectId`      | POST    | `intent=delete`, `revoke-session`, `revoke-all-sessions` or `disconnect` |
@@ -308,6 +311,7 @@ control, and a request to change it returns to its detail page unchanged.
 | `/`                        | GET     | Redirects to `/authorize`                                                 |
 | `/health`                  | GET     | `application/health+json` report: 200 pass/warn, 503 when D1/KV/R2 fails  |
 | `/user/:username/avatar`   | GET     | A person's picture or initials, for any site; 404 for an unknown username |
+| `/client/:clientId/logo`   | GET     | An app's logo, for any site; 404 for an app without one                   |
 | `/api/subjects/:subjectId` | GET     | `{ subject }` of a subject who authorized the `client_credentials` caller |
 
 Anything unmatched renders the localized 404 page.
@@ -401,6 +405,8 @@ registered with and authenticates nothing.
 
 `subjects.avatar_uploaded_at` is set while the account's picture is in the `AVATARS` bucket, under
 `avatars/<subject id>`. `subjects.avatar` holds only the address of a picture hosted elsewhere.
+`clients.logo_uploaded_at` and `clients.logo_url` work the same way for a client's logo, under
+`logos/<client id>` in the same bucket.
 
 An authenticator's secret is stored encrypted, and recovery codes as keyed hashes, both with
 keys derived from `TWO_STEP_SECRET`. Changing that secret makes every stored authenticator and

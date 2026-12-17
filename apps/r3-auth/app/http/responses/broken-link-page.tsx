@@ -11,6 +11,7 @@ import type { AppContext } from "~/app/initializers/router";
 import type { SelectClient } from "~/database/schema";
 
 import { admitLogo } from "~/app/http/responses/page-policy";
+import { logoSrc } from "~/app/services/logo-url";
 import DocumentLayout from "~/resources/layouts/document";
 import FlowLayout from "~/resources/layouts/flow";
 
@@ -24,12 +25,12 @@ export function brokenLinkPage(ctx: AppContext, client: SelectClient | null) {
 	let t = ctx.intl.t;
 	let title = t("authorize.brokenLink.title");
 
-	admitLogo(ctx, client?.logo_url ?? null);
+	admitLogo(ctx, client && logoSrc(client));
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={title}>
 			<FlowLayout
-				app={client ? { name: client.name, logoUrl: client.logo_url } : undefined}
+				app={client ? { name: client.name, logoUrl: logoSrc(client) } : undefined}
 				title={title}
 				description={
 					client

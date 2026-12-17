@@ -1,19 +1,21 @@
 /**
  * Tests of what becomes of an untrusted picture: the formats read by content, the limits on
- * bytes and pixels, and the square WebP that is all that is kept.
+ * bytes and pixels, the square WebP kept of a person's, and a logo kept whole with its
+ * transparency and edges.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import { png } from "@sdxc/png";
 import { isFailure, unwrap } from "@sdxc/result";
 import { webp } from "@sdxc/webp";
 import { describe, expect, test } from "vitest";
 
-import { preparePicture } from "~/app/services/picture-image";
+import { prepareLogo, preparePicture } from "~/app/services/picture-image";
 import { withoutPngMetadata } from "~/app/services/png-metadata";
-import { claimSize, makePicture } from "~/app/test/pictures";
-import { PICTURE_MAX_BYTES } from "~/config/pictures";
+import { claimSize, makeMark, makePicture } from "~/app/test/pictures";
+import { LOGO_MAX_BYTES, PICTURE_MAX_BYTES } from "~/config/pictures";
 
 /** The size of an encoded picture, read back from its header. */
 function sizeOf(file: Uint8Array) {
@@ -69,6 +71,69 @@ describe("preparePicture", () => {
 		let file = await makePicture("png", 200, 200);
 
 		expect(await problemOf(file.subarray(0, 60))).toBe("damaged");
+	});
+});
+
+/** A logo read back as pixels. */
+async function pixelsOf(file: Uint8Array) {
+	return unwrap(await webp.decode(file).image());
+}
+
+/** A square picture whose every pixel differs, which nothing can keep both exact and small. */
+async function noise(side: number): Promise<Uint8Array<ArrayBuffer>> {
+	let data = new Uint8ClampedArray(side * side * 4);
+	let seed = 1;
+	for (let index = 0; index < data.length; index++) {
+		seed = (seed * 48_271) % 2_147_483_647;
+		data[index] = index % 4 === 3 ? 255 : seed % 256;
+	}
+	return unwrap(await png.encode({ width: side, height: side, data }).bytes());
+}
+
+describe("prepareLogo", () => {
+	test("keeps a wide logo whole, at most 512 pixels on its longest side", async () => {
+		let logo = unwrap(await prepareLogo(await makeMark(1200, 300)));
+
+		expect(sizeOf(logo)).toEqual({ width: 512, height: 128 });
+	});
+
+	test("keeps a small logo at its own size", async () => {
+		expect(sizeOf(unwrap(await prepareLogo(await makeMark(120, 40))))).toEqual({
+			width: 120,
+			height: 40,
+		});
+	});
+
+	test("keeps transparency and the exact pixels of an edge", async () => {
+		let { data, width } = await pixelsOf(unwrap(await prepareLogo(await makeMark(64, 32))));
+		let at = (x: number) => [...data.subarray((16 * width + x) * 4, (16 * width + x) * 4 + 4)];
+
+		expect(at(31)).toEqual([20, 90, 220, 255]);
+		expect(at(32)[3]).toBe(0);
+	});
+
+	test("keeps a photo as a lighter file", async () => {
+		let source = await noise(512);
+
+		let logo = unwrap(await prepareLogo(source));
+
+		expect(logo.byteLength).toBeLessThan(source.byteLength / 2);
+		expect(sizeOf(logo)).toEqual({ width: 512, height: 512 });
+	});
+
+	test("takes files a person's picture may not be, and refuses its own limits", async () => {
+		let file = new Uint8Array(PICTURE_MAX_BYTES + 1);
+		file.set(await makeMark(8, 8));
+		expect(isFailure(await prepareLogo(file))).toBe(false);
+
+		let problem = async (bytes: Uint8Array) => {
+			let result = await prepareLogo(bytes);
+			return isFailure(result) ? result.error.problem : null;
+		};
+		expect(await problem(new Uint8Array(LOGO_MAX_BYTES + 1))).toBe("size");
+		expect(await problem(await claimSize(20_000, 20_000))).toBe("size");
+		expect(await problem(new TextEncoder().encode("<svg onload='alert(1)'/>"))).toBe("type");
+		expect(await problem((await makeMark(200, 200)).subarray(0, 60))).toBe("damaged");
 	});
 });
 

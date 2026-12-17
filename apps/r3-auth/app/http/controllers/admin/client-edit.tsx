@@ -15,6 +15,7 @@ import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
+import type { PictureProblem } from "~/app/services/picture-image";
 
 import defaultHandler from "~/app/http/controllers/default-handler";
 import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
@@ -22,11 +23,15 @@ import requireClientAbility from "~/app/http/middleware/require-client-ability";
 import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateClientSchema } from "~/app/http/validators/admin";
+import { LOGO_FIELD, submittedLogo } from "~/app/http/validators/picture";
 import { toChrome, toClientDetail } from "~/app/http/view-models/admin";
 import { clientFormLabels } from "~/app/http/view-models/client-form";
 import { explainIssues } from "~/app/http/view-models/form-issues";
+import { logoField, refusedLogoField } from "~/app/http/view-models/logo-field";
 import { submittedList, submittedText } from "~/app/http/view-models/submitted";
+import { deleteLogo, storeLogo } from "~/app/models/logos";
 import abilities from "~/app/policies/abilities";
+import { readLogoChange } from "~/app/services/client-logo";
 import ClientEditView from "~/resources/views/admin/client-edit";
 import routes from "~/routes/web";
 
@@ -120,6 +125,7 @@ export default createController(routes.admin.clientEdit, {
 					chrome={chrome(ctx, client.name, clientId)}
 					labels={labels(ctx)}
 					client={toClientDetail(client, ctx.locale)}
+					logo={logoField(ctx, { name: client.name, client })}
 					detailHref={routes.admin.client.index.href({ clientId })}
 				/>,
 			);
@@ -141,8 +147,13 @@ export default createController(routes.admin.clientEdit, {
 				logoutUris: submittedList(ctx.formData, "logoutUri"),
 			};
 
-			/** Answers with the form as it was typed and what to fix. */
-			let refuse = (issues: Form.Issue[]) =>
+			let logo = submittedLogo(ctx.formData);
+
+			/**
+			 * Answers with the form as it was typed and what to fix. What was typed is lost with a
+			 * file too large to read, so that form shows the stored client again.
+			 */
+			let refuse = (issues: Form.Issue[], problem: PictureProblem | null = null) =>
 				ctx.render(
 					<ClientEditView
 						assets={ctx.assets}
@@ -150,21 +161,33 @@ export default createController(routes.admin.clientEdit, {
 						labels={labels(ctx)}
 						client={{
 							...toClientDetail(existing, ctx.locale),
-							...submittedText(ctx.formData, TEXT_FIELDS),
-							...addresses,
-							secondFactorRequired: ctx.formData.has("secondFactorRequired"),
-							backchannelLogoutSessionRequired: ctx.formData.has(
-								"backchannelLogoutSessionRequired",
-							),
-							frontchannelLogoutSessionRequired: ctx.formData.has(
-								"frontchannelLogoutSessionRequired",
-							),
+							...(logo.type !== "oversized" && {
+								...submittedText(ctx.formData, TEXT_FIELDS),
+								...addresses,
+								secondFactorRequired: ctx.formData.has("secondFactorRequired"),
+								backchannelLogoutSessionRequired: ctx.formData.has(
+									"backchannelLogoutSessionRequired",
+								),
+								frontchannelLogoutSessionRequired: ctx.formData.has(
+									"frontchannelLogoutSessionRequired",
+								),
+							}),
 						}}
+						logo={refusedLogoField(ctx, { name: existing.name, client: existing }, problem)}
 						detailHref={routes.admin.client.index.href({ clientId })}
 						issues={issues}
 					/>,
 					{ status: 400 },
 				);
+
+			/** Answers with what is wrong with the logo, said beside it. */
+			let refuseLogo = (problem: PictureProblem) => {
+				ctx.log.note("admin.client.logo_refused", { problem });
+				let message = ctx.intl.t(`admin.clients.form.logo.errors.${problem}`);
+				return refuse([{ message, path: [LOGO_FIELD] }], problem);
+			};
+
+			if (logo.type === "oversized") return refuseLogo("size");
 
 			let result = await validate(
 				{
@@ -191,12 +214,17 @@ export default createController(routes.admin.clientEdit, {
 				);
 			}
 
+			let change = await readLogoChange(logo, input.logoUrl ?? null, existing);
+			if (isFailure(change)) return refuseLogo(change.error.problem);
+			let { columns, upload } = change.data;
+			if (upload) await storeLogo(clientId, upload);
+
 			let [redirectUri = "", ...additionalRedirectUris] = input.redirectUri;
 			let [logoutUri = "", ...additionalLogoutUris] = input.logoutUri;
 			let edited = await ctx.models.clients.edit(clientId, {
 				name: input.name,
 				description: input.description,
-				logo_url: input.logoUrl,
+				...columns,
 				redirect_uri: redirectUri,
 				logout_uri: logoutUri,
 				additional_redirect_uris: additionalRedirectUris,
@@ -209,6 +237,9 @@ export default createController(routes.admin.clientEdit, {
 			});
 
 			unwrap(edited);
+			if (existing.logo_uploaded_at !== null && columns.logo_uploaded_at === null) {
+				await deleteLogo(clientId);
+			}
 
 			ctx.log.note("admin.client.updated");
 

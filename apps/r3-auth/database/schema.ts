@@ -126,7 +126,9 @@ export const clients = table({
 		updated_at: c.integer(),
 		name: c.text(),
 		description: c.text().nullable(),
+		/** Where a logo hosted elsewhere is; `logo_uploaded_at` is set while this server hosts it. */
 		logo_url: c.text().nullable(),
+		logo_uploaded_at: c.integer().nullable(),
 		secret: c.text(),
 		redirect_uri: c.text(),
 		logout_uri: c.text(),

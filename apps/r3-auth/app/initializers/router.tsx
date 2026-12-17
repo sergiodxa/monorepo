@@ -226,6 +226,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/user-avatar")),
 	);
 	router.map(
+		routes.clientLogo,
+		lazy(() => import("~/app/http/controllers/client-logo")),
+	);
+	router.map(
 		routes.passkeyOffer,
 		lazy(() => import("~/app/http/controllers/passkey-offer")),
 	);

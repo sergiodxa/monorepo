@@ -15,6 +15,7 @@ import type { SignInStep } from "~/resources/views/authorize";
 import { getAuthz } from "~/app/http/middleware/session";
 import { admitSignIn } from "~/app/http/responses/page-policy";
 import { codeDigits } from "~/app/http/view-models/email-code";
+import { logoSrc } from "~/app/services/logo-url";
 import { issuePasskeySignIn } from "~/app/services/passkeys";
 import DocumentLayout from "~/resources/layouts/document";
 import AuthorizeView from "~/resources/views/authorize";
@@ -124,7 +125,7 @@ export function signInPage(
 
 	admitSignIn(
 		ctx,
-		{ logoUrl: client.logo_url, redirectUri: authz.redirectUri },
+		{ logoUrl: logoSrc(client), redirectUri: authz.redirectUri },
 		{ github: step.kind === "email" },
 	);
 
@@ -132,7 +133,7 @@ export function signInPage(
 		<DocumentLayout assets={ctx.assets} title={title}>
 			<AuthorizeView
 				clientName={client.name}
-				clientLogoUrl={client.logo_url}
+				clientLogoUrl={logoSrc(client)}
 				title={heading.title}
 				description={heading.description}
 				returnsTo={returnHost ? t("authorize.header.returnsTo", { host: returnHost }) : null}

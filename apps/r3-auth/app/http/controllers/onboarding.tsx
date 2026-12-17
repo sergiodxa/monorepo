@@ -27,6 +27,7 @@ import { submittedPicture } from "~/app/http/validators/picture";
 import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
 import { pictureField, refusedPicture, unsavedPicture } from "~/app/http/view-models/picture-field";
 import { submittedText } from "~/app/http/view-models/submitted";
+import { logoSrc } from "~/app/services/logo-url";
 import { readPictureChange, savePictureChange } from "~/app/services/profile-picture";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import DocumentLayout from "~/resources/layouts/document";
@@ -50,7 +51,7 @@ function onboardingPage(ctx: AppContext, held: HeldSignIn, subject: Subject, ref
 	let returnHost = getReturnHost(ctx, authz.redirectUri);
 
 	admitSignIn(ctx, {
-		logoUrl: client.logo_url,
+		logoUrl: logoSrc(client),
 		redirectUri: authz.redirectUri,
 		pictureUrl: subject.avatar,
 	});
@@ -58,7 +59,7 @@ function onboardingPage(ctx: AppContext, held: HeldSignIn, subject: Subject, ref
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={t("onboarding.title")}>
 			<OnboardingView
-				app={{ name: client.name, logoUrl: client.logo_url }}
+				app={{ name: client.name, logoUrl: logoSrc(client) }}
 				title={t("onboarding.title")}
 				description={t("onboarding.description")}
 				returnsTo={returnHost ? t("onboarding.returnsTo", { host: returnHost }) : null}

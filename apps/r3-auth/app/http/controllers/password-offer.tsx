@@ -27,6 +27,7 @@ import {
 } from "~/app/http/responses/held-sign-in";
 import { admitSignIn } from "~/app/http/responses/page-policy";
 import { PasswordOfferSchema } from "~/app/http/validators/password";
+import { logoSrc } from "~/app/services/logo-url";
 import {
 	checkNewPassword,
 	PASSWORD_MIN_LENGTH,
@@ -53,12 +54,12 @@ function passwordPage(
 ) {
 	let t = ctx.intl.t;
 	let { client, authz } = held.parked;
-	admitSignIn(ctx, { logoUrl: client.logo_url, redirectUri: authz.redirectUri });
+	admitSignIn(ctx, { logoUrl: logoSrc(client), redirectUri: authz.redirectUri });
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={t("passwordOffer.title")}>
 			<PasswordOfferView
-				app={{ name: client.name, logoUrl: client.logo_url }}
+				app={{ name: client.name, logoUrl: logoSrc(client) }}
 				email={subject.email_address}
 				title={t("passwordOffer.title")}
 				minLength={PASSWORD_MIN_LENGTH}

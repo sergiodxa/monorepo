@@ -96,7 +96,7 @@ export default function ClientsView(handle: Handle<ClientsView.Props>) {
 												detail={client.redirectUri}
 												media={
 													<Logo>
-														{client.logoUrl && <FallbackImage src={client.logoUrl} />}
+														{client.logoUrl && <FallbackImage whole src={client.logoUrl} />}
 														<Logo.Fallback aria-hidden="true">
 															{client.name.charAt(0).toUpperCase()}
 														</Logo.Fallback>

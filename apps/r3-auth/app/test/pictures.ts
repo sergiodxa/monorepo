@@ -26,6 +26,18 @@ export async function makePicture(
 	return unwrap(await ENCODERS[format].encode({ width, height, data }).bytes());
 }
 
+/**
+ * A PNG mark like a brand's: a solid block in the left half with a hard edge, and nothing but
+ * transparency in the right half.
+ */
+export async function makeMark(width: number, height: number): Promise<Uint8Array<ArrayBuffer>> {
+	let data = new Uint8ClampedArray(width * height * 4);
+	for (let index = 0; index < width * height; index++) {
+		if (index % width < width / 2) data.set([20, 90, 220, 255], index * 4);
+	}
+	return unwrap(await png.encode({ width, height, data }).bytes());
+}
+
 /** A small PNG whose header claims another size, which is all a limit on pixels reads. */
 export async function claimSize(width: number, height: number): Promise<Uint8Array<ArrayBuffer>> {
 	let file = await makePicture("png", 2, 2);
@@ -35,14 +47,15 @@ export async function claimSize(width: number, height: number): Promise<Uint8Arr
 	return file;
 }
 
-/** A multipart body like a browser's for a form with a picture. */
+/** A multipart body like a browser's for a form with a picture, or with `field` set, a logo. */
 export function pictureForm(
 	fields: Record<string, string>,
 	file?: { bytes: Uint8Array<ArrayBuffer>; name?: string; type?: string },
+	field = "picture",
 ): FormData {
 	let form = new FormData();
 	for (let [name, value] of Object.entries(fields)) form.set(name, value);
 	let { bytes = new Uint8Array(), name = "", type = "application/octet-stream" } = file ?? {};
-	form.set("picture", new File([bytes], name || "picture", { type }));
+	form.set(field, new File([bytes], name || "picture", { type }));
 	return form;
 }

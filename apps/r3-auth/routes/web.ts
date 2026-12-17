@@ -109,6 +109,9 @@ export default route({
 	 */
 	userAvatar: get("/user/:username/avatar"),
 
+	/** An app's logo, for this server's pages and any site that shows one. */
+	clientLogo: get("/client/:clientId/logo"),
+
 	password: {
 		/** GET asks for an address; POST mails a reset link when one belongs to a subject. */
 		forgot: form("/password/forgot"),

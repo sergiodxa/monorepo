@@ -12,8 +12,11 @@ import type { Handle } from "remix/component";
 import { Form, TextField } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
+import type { LogoFieldProps } from "~/resources/components/logo-field";
+
 import AddressListField from "~/resources/components/address-list-field";
 import ClientDescriptionField from "~/resources/components/client-description-field";
+import LogoField from "~/resources/components/logo-field";
 import { splitField } from "~/resources/components/split-field";
 import { CheckboxRow } from "~/resources/views/admin/admin-form";
 
@@ -23,6 +26,11 @@ export namespace ClientFields {
 		label: string;
 		placeholder: string;
 		help?: string;
+	}
+
+	/** A field whose caption always has its help under it. */
+	export interface DescribedField extends Field {
+		help: string;
 	}
 
 	/** A field holding several addresses, with the words for each one and its controls. */
@@ -39,8 +47,8 @@ export namespace ClientFields {
 		/** The setting that makes every sign-in to this app take two steps. */
 		secondFactor: { label: string; description: string };
 		fields: {
-			name: Field;
-			description: Field;
+			name: DescribedField;
+			description: DescribedField;
 			logoUrl: Field;
 			redirectUri: AddressField;
 			logoutUri: AddressField;
@@ -59,6 +67,8 @@ export namespace ClientFields {
 
 	export interface Props {
 		labels: Labels;
+		/** The logo control, filled for this client. */
+		logo: LogoFieldProps;
 		values?: Values;
 	}
 }
@@ -133,7 +143,7 @@ function AddressesRow(
 /** Renders the three sections, filled from `values`. */
 export function ClientFields(handle: Handle<ClientFields.Props>) {
 	return () => {
-		let { labels, values } = handle.props;
+		let { labels, logo, values } = handle.props;
 		let { sections, fields, secondFactor } = labels;
 
 		return (
@@ -152,14 +162,19 @@ export function ClientFields(handle: Handle<ClientFields.Props>) {
 								mix={[splitField()]}
 							>
 								<TextField.Label>{fields.name.label}</TextField.Label>
+								<TextField.Description data-caption="">{fields.name.help}</TextField.Description>
 							</TextField>
 						</SettingsSection.Row>
 						<SettingsSection.Row layout="stacked">
 							<ClientDescriptionField
 								label={fields.description.label}
+								help={fields.description.help}
 								placeholder={fields.description.placeholder}
 								defaultValue={values?.description ?? undefined}
 							/>
+						</SettingsSection.Row>
+						<SettingsSection.Row layout="stacked">
+							<LogoField {...logo} />
 						</SettingsSection.Row>
 						<UrlRow name="logoUrl" field={fields.logoUrl} value={values?.logoUrl} />
 					</SettingsSection.Card>

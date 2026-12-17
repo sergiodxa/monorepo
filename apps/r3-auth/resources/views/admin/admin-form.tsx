@@ -33,6 +33,8 @@ export namespace AdminForm {
 		 * field its path names, so a field needs no message threaded to it by hand.
 		 */
 		issues?: Form.Issue[];
+		/** Set by a form with a file in it, which a plain form would post as its name alone. */
+		encType?: "multipart/form-data";
 		children: RemixNode;
 	}
 }
@@ -40,11 +42,12 @@ export namespace AdminForm {
 /** Renders the form; ⌘S saves it while focus is inside. */
 export function AdminForm(handle: Handle<AdminForm.Props>) {
 	return () => {
-		let { labels, cancelHref, issues, children } = handle.props;
+		let { labels, cancelHref, issues, encType, children } = handle.props;
 
 		return (
 			<Form
 				method="post"
+				encType={encType}
 				issues={issues}
 				data-rmx-document=""
 				mix={[vstack({ gap: 8, align: "stretch" })]}

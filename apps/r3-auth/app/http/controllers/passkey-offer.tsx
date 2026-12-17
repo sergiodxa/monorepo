@@ -23,6 +23,7 @@ import {
 import { admitSignIn } from "~/app/http/responses/page-policy";
 import { getReturnHost } from "~/app/http/responses/sign-in-page";
 import { PasskeyOfferSchema } from "~/app/http/validators/passkey-offer";
+import { logoSrc } from "~/app/services/logo-url";
 import { enrolPasskey, issuePasskeyEnrolment } from "~/app/services/passkeys";
 import { canCreatePassword } from "~/app/services/password-policy";
 import DocumentLayout from "~/resources/layouts/document";
@@ -43,12 +44,12 @@ async function offerPage(ctx: AppContext, held: HeldSignIn, error?: string): Pro
 		: null;
 	let { client, authz } = held.parked;
 	let returnHost = getReturnHost(ctx, authz.redirectUri);
-	admitSignIn(ctx, { logoUrl: client.logo_url, redirectUri: authz.redirectUri });
+	admitSignIn(ctx, { logoUrl: logoSrc(client), redirectUri: authz.redirectUri });
 
 	return await ctx.render(
 		<DocumentLayout assets={ctx.assets} title={t("passkeyOffer.title")}>
 			<PasskeyOfferView
-				app={{ name: client.name, logoUrl: client.logo_url }}
+				app={{ name: client.name, logoUrl: logoSrc(client) }}
 				action={routes.passkeyOffer.action.href()}
 				title={t("passkeyOffer.title")}
 				description={t("passkeyOffer.description")}

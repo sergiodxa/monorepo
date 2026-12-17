@@ -31,6 +31,7 @@ import {
 	requestEmailCode,
 	verifyEmailCode,
 } from "~/app/services/email-code-sign-in";
+import { logoSrc } from "~/app/services/logo-url";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import DocumentLayout from "~/resources/layouts/document";
 import PasswordConfirmView from "~/resources/views/password-confirm";
@@ -48,12 +49,12 @@ function confirmPage(ctx: AppContext, current: HeldPassword, error?: string) {
 	let { client, authz } = current.held.parked;
 	let sent = pendingCode(current) !== null;
 	let address = current.subject.email_address;
-	admitSignIn(ctx, { logoUrl: client.logo_url, redirectUri: authz.redirectUri });
+	admitSignIn(ctx, { logoUrl: logoSrc(client), redirectUri: authz.redirectUri });
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={t("passwordConfirm.title")}>
 			<PasswordConfirmView
-				app={{ name: client.name, logoUrl: client.logo_url }}
+				app={{ name: client.name, logoUrl: logoSrc(client) }}
 				title={t("passwordConfirm.title")}
 				description={t(sent ? "passwordConfirm.sent" : "passwordConfirm.description", { address })}
 				sent={sent}

@@ -124,6 +124,14 @@ describe("a sign-in step", () => {
 		expect(policy.imgSrc).toEqual(["self", "data:", "https://cdn.example.net"]);
 	});
 
+	test("needs no other source for a logo hosted here", async () => {
+		await app.models.clients.update(fixtures.clientId, { logo_uploaded_at: 1 });
+
+		let policy = policyOf(await open(authorizeUrl(fixtures)));
+
+		expect(policy.imgSrc).toEqual(["self", "data:"]);
+	});
+
 	test("keeps its app and drops GitHub once the page no longer offers it", async () => {
 		await reachOffer();
 		for (let step of [routes.passkeyOffer, routes.passwordOffer]) {

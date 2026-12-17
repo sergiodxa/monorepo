@@ -11,6 +11,8 @@ import { formatParts } from "@sdxc/dates";
 
 import type { GrantWithClient } from "~/app/models/grants";
 
+import { logoSrc } from "~/app/services/logo-url";
+
 /** One row of the authorized-apps list, ready to render. */
 export interface GrantRow {
 	/** The client the consent was given to, which is what a revoke form posts back. */
@@ -37,7 +39,7 @@ export function toGrantRow(grant: GrantWithClient, locale: string): GrantRow {
 		clientId: grant.client_id,
 		clientName: grant.client?.name ?? grant.client_id,
 		clientDescription: grant.client?.description ?? null,
-		clientLogoUrl: grant.client?.logo_url ?? null,
+		clientLogoUrl: grant.client ? logoSrc(grant.client) : null,
 		authorizedOn: formatParts(new Date(grant.created_at), {
 			locale,
 			timeZone: "UTC",

@@ -17,6 +17,7 @@ import type { AreaLayout } from "~/resources/layouts/area";
 import { admitPictures } from "~/app/http/responses/page-policy";
 import { areaShell } from "~/app/http/view-models/area-shell";
 import { logoutUrisOf, redirectUrisOf } from "~/app/models/clients";
+import { logoSrc } from "~/app/services/logo-url";
 import { personInitials } from "~/app/services/person-initials";
 import { pictureSrc } from "~/app/services/picture-url";
 import routes from "~/routes/web";
@@ -111,6 +112,7 @@ export namespace AdminView {
 		id: string;
 		name: string;
 		description: string | null;
+		/** The address typed for a logo hosted elsewhere, as the edit form shows it. */
 		logoUrl: string | null;
 		/** Where sign-ins and sign-outs may return, the main address first. */
 		redirectUris: string[];
@@ -329,7 +331,7 @@ export function toClientRow(
 		id: client.id,
 		name: client.name,
 		redirectUri: client.redirect_uri,
-		logoUrl: client.logo_url,
+		logoUrl: logoSrc(client),
 		createdAt: toDate(client.created_at, locale),
 		href: routes.admin.client.index.href({ clientId: client.id }),
 		editHref: routes.admin.clientEdit.index.href({ clientId: client.id }),

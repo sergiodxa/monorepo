@@ -16,6 +16,7 @@ import type { Subject } from "~/app/models/subjects";
 import { setHeldSignIn } from "~/app/http/middleware/session";
 import { getHeldSignIn } from "~/app/http/responses/held-sign-in";
 import { admitSignIn } from "~/app/http/responses/page-policy";
+import { logoSrc } from "~/app/services/logo-url";
 import DocumentLayout from "~/resources/layouts/document";
 
 /** A sign-in held at one of the second step's pages, with its subject's row. */
@@ -52,7 +53,7 @@ export function twoStepPage(
 	page: { title: string; refused: boolean; children: RemixNode },
 ) {
 	let { client, authz } = held.parked;
-	admitSignIn(ctx, { logoUrl: client.logo_url, redirectUri: authz.redirectUri });
+	admitSignIn(ctx, { logoUrl: logoSrc(client), redirectUri: authz.redirectUri });
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={page.title}>
@@ -64,5 +65,5 @@ export function twoStepPage(
 
 /** The app a second-step page leads to, as its layout shows it. */
 export function appOf(held: HeldSignIn): { name: string; logoUrl: string | null } {
-	return { name: held.parked.client.name, logoUrl: held.parked.client.logo_url };
+	return { name: held.parked.client.name, logoUrl: logoSrc(held.parked.client) };
 }

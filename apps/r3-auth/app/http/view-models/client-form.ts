@@ -47,14 +47,17 @@ export function clientFormLabels(ctx: AppContext) {
 			name: {
 				label: t("admin.clients.form.name.label"),
 				placeholder: t("admin.clients.form.name.placeholder"),
+				help: t("admin.clients.form.name.help"),
 			},
 			description: {
 				label: t("admin.clients.form.description.label"),
 				placeholder: t("admin.clients.form.description.placeholder"),
+				help: t("admin.clients.form.description.help"),
 			},
 			logoUrl: {
 				label: t("admin.clients.form.logoUrl.label"),
 				placeholder: t("admin.clients.form.logoUrl.placeholder"),
+				help: t("admin.clients.form.logoUrl.help"),
 			},
 			redirectUri: {
 				label: t("admin.clients.form.redirectUri.label"),

@@ -9,9 +9,8 @@
 
 import type { Handle } from "remix/component";
 
-import { block } from "@sdxc/u/layout";
-import { mbe } from "@sdxc/u/size";
-import { FieldError, Form, Label, TextArea } from "@sdxc/ui";
+import { vstack } from "@sdxc/u/layout";
+import { Description, FieldError, Form, Label, TextArea } from "@sdxc/ui";
 
 import { splitField } from "~/resources/components/split-field";
 
@@ -21,6 +20,8 @@ const DESCRIPTION_MAX_LENGTH = 280;
 namespace ClientDescriptionField {
 	export interface Props {
 		label: string;
+		/** Says where people read the description. */
+		help: string;
 		placeholder: string;
 		/** The stored description, when the client already has one. */
 		defaultValue?: string;
@@ -30,14 +31,15 @@ namespace ClientDescriptionField {
 /** Renders the description box, marked invalid and described by its message when refused. */
 export default function ClientDescriptionField(handle: Handle<ClientDescriptionField.Props>) {
 	return () => {
-		let { label, placeholder, defaultValue } = handle.props;
+		let { label, help, placeholder, defaultValue } = handle.props;
 		let issue = handle.context.get(Form)?.getIssues("description")[0];
 
 		return (
-			<div mix={[splitField()]}>
-				<Label htmlFor="client-description" mix={[block(), mbe(1.5)]}>
-					{label}
-				</Label>
+			<div mix={[vstack({ gap: "0.5rem" }), splitField()]}>
+				<Label htmlFor="client-description">{label}</Label>
+				<Description id="client-description-help" data-caption="">
+					{help}
+				</Description>
 				<TextArea
 					id="client-description"
 					name="description"
@@ -46,7 +48,9 @@ export default function ClientDescriptionField(handle: Handle<ClientDescriptionF
 					defaultValue={defaultValue}
 					placeholder={placeholder}
 					aria-invalid={issue ? "true" : undefined}
-					aria-describedby={issue ? "client-description-error" : undefined}
+					aria-describedby={
+						issue ? "client-description-help client-description-error" : "client-description-help"
+					}
 				/>
 				{issue && <FieldError id="client-description-error">{issue.message}</FieldError>}
 			</div>

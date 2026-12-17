@@ -36,6 +36,7 @@ import { secretRevealLabels } from "~/app/http/view-models/client-form";
 import { typedValue } from "~/app/http/view-models/typed-value";
 import { CLIENT_SECRET_NAME_MAX_LENGTH } from "~/app/models/client-secrets";
 import abilities from "~/app/policies/abilities";
+import { deleteClient } from "~/app/services/delete-client";
 import ClientDetailView from "~/resources/views/admin/client-detail";
 import ClientSecretCreatedView from "~/resources/views/admin/client-secret-created";
 import routes from "~/routes/web";
@@ -222,8 +223,7 @@ export default createController(routes.admin.client, {
 					});
 				}
 
-				await ctx.models.grants.deleteByClientId(clientId);
-				await ctx.models.clients.delete(clientId);
+				await deleteClient(ctx.models, clientId);
 
 				ctx.log.note("admin.client.deleted");
 

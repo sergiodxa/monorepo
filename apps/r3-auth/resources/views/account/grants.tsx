@@ -63,7 +63,7 @@ function GrantItem(
 			<SettingsSection.Row layout="action" role="listitem">
 				<SettingsSection.Media>
 					<Logo>
-						{grant.clientLogoUrl && <FallbackImage src={grant.clientLogoUrl} />}
+						{grant.clientLogoUrl && <FallbackImage whole src={grant.clientLogoUrl} />}
 						<Logo.Fallback aria-hidden="true">
 							{grant.clientName.charAt(0).toUpperCase()}
 						</Logo.Fallback>

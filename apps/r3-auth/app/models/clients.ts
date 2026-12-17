@@ -28,6 +28,7 @@ export interface ClientEdit {
 	name?: string;
 	description?: string | null;
 	logo_url?: string | null;
+	logo_uploaded_at?: number | null;
 	redirect_uri?: string;
 	logout_uri?: string;
 	additional_redirect_uris?: string[];

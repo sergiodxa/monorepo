@@ -25,6 +25,7 @@ import {
 	toPagination,
 } from "~/app/http/view-models/admin";
 import abilities from "~/app/policies/abilities";
+import { deleteClient } from "~/app/services/delete-client";
 import ClientsView from "~/resources/views/admin/clients";
 import routes from "~/routes/web";
 
@@ -105,8 +106,7 @@ export default createController(routes.admin.clients, {
 				return redirect(routes.admin.clients.index.href(), { status: redirect.Status.SeeOther });
 			}
 
-			await ctx.models.grants.deleteByClientId(clientId);
-			await ctx.models.clients.delete(clientId);
+			await deleteClient(ctx.models, clientId);
 
 			ctx.log.note("admin.client.deleted");
 
