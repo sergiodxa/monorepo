@@ -17,9 +17,11 @@ app that showed it sent its readers to that other site. Accounts without one sen
 2. **`subjects.avatar_uploaded_at` says the picture is hosted here.** `subjects.avatar` keeps only
    the address of a picture hosted elsewhere, which works until the person uploads or removes one.
 3. **The address is `/user/:username/avatar`**, public and cached for five minutes. One function
-   decides every account's address, and adds the upload time to it, so a new picture is seen at once.
-4. **Everyone has a picture.** An account without one gets an SVG of its initials on a color taken
-   from its id, so `picture` is always present in UserInfo, ID tokens and the API.
+   decides every account's address, and adds the time it last changed to it, so a new
+   picture is seen at once.
+4. **Everyone has a picture.** An account without one gets an SVG gradient drawn from a digest
+   of its id, with the first letter of the person's name once they give one, so `picture` is always
+   present in UserInfo, ID tokens and the API.
 5. **An upload is never stored as it came.** Its type is read from its content, its size in bytes
    and pixels is checked before decoding, and it is drawn again as a 512-pixel WebP, which drops
    location data and anything else in the file. The limits are 1 MB and 6 megapixels; decoding a
@@ -38,6 +40,11 @@ app that showed it sent its readers to that other site. Accounts without one sen
 - **Cloudflare Images**: a paid service and another API for one small square per person.
 - **A new key per upload**: addresses that never change content, at the cost of deleting the old
   object and of leaving it behind when that fails.
+- **Initials**: two letters need to know which words of a name are given names and which are
+  surnames, and in what order, and a name does not say. A wrong guess misnames the person.
+- **One color and a letter**: people with the same one look alike.
+- **A gradient from the email address**: it would change with the address, and would let anyone test
+  whether an address belongs to a username.
 - **Storing the hosted address in `subjects.avatar`**: it would go stale with every username.
 
 ## Consequences
@@ -46,4 +53,4 @@ app that showed it sent its readers to that other site. Accounts without one sen
 - Changing a username changes the picture's address, and the old one answers `404`. Apps that
   stored it see the new one at the next sign-in.
 - An app that limits where its images come from has to allow this server's host.
-- An app that read a missing `picture` as "no picture" now gets the initials.
+- An app that read a missing `picture` as "no picture" now gets the gradient.

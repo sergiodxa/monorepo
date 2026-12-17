@@ -12,7 +12,7 @@ import type { SelectSubject } from "~/database/schema";
 import type { PictureFieldProps } from "~/resources/components/picture-field";
 
 import { PICTURE_FIELD, REMOVE_PICTURE_FIELD } from "~/app/http/validators/picture";
-import { personInitials } from "~/app/services/person-initials";
+import { defaultPictureSrc } from "~/app/services/default-picture";
 import { pictureSrc } from "~/app/services/picture-url";
 
 /** What a refused form says about its picture. */
@@ -45,15 +45,15 @@ export function unsavedPicture(ctx: AppContext): PictureRefusal {
 }
 
 /** Builds the control's props for an account, whichever way a page lays it out. */
-export function pictureField(
+export async function pictureField(
 	ctx: AppContext,
 	subject: SelectSubject,
 	refusal: PictureRefusal = { removing: false, error: null, focusOnLoad: false },
-): Omit<PictureFieldProps, "layout"> {
+): Promise<Omit<PictureFieldProps, "layout">> {
 	let t = ctx.intl.t;
 	return {
 		src: pictureSrc(subject),
-		initials: personInitials(subject),
+		fallback: await defaultPictureSrc(subject),
 		removable: subject.avatar_uploaded_at !== null || subject.avatar !== "",
 		removing: refusal.removing,
 		labels: {

@@ -18,7 +18,7 @@ import { admitPictures } from "~/app/http/responses/page-policy";
 import { areaShell } from "~/app/http/view-models/area-shell";
 import { logoutUrisOf, redirectUrisOf } from "~/app/models/clients";
 import { logoSrc } from "~/app/services/logo-url";
-import { personInitials } from "~/app/services/person-initials";
+import { personLetter } from "~/app/services/person-letter";
 import { pictureSrc } from "~/app/services/picture-url";
 import routes from "~/routes/web";
 
@@ -145,7 +145,7 @@ export namespace AdminView {
 		avatar: string;
 		/** `"user"` or `"admin"`; the column is an enum but reads back as a plain string. */
 		role: string;
-		initials: string;
+		letter: string;
 		createdAt: string;
 		href: string;
 		editHref: string;
@@ -160,7 +160,7 @@ export namespace AdminView {
 		avatar: string;
 		/** `"user"` or `"admin"`; the column is an enum but reads back as a plain string. */
 		role: string;
-		initials: string;
+		letter: string;
 		emailVerified: boolean;
 		emailVerifiedAt: string | null;
 		createdAt: string;
@@ -402,7 +402,7 @@ export function toSubjectRow(subject: SelectSubject, locale: string): AdminView.
 		emailAddress: subject.email_address,
 		avatar: pictureSrc(subject),
 		role: subject.role,
-		initials: personInitials(subject),
+		letter: personLetter(subject),
 		createdAt: toDate(subject.created_at, locale),
 		href: routes.admin.subject.index.href({ subjectId: subject.id }),
 		editHref: routes.admin.subjectEdit.index.href({ subjectId: subject.id }),
@@ -418,7 +418,7 @@ export function toSubjectDetail(subject: SelectSubject, locale: string): AdminVi
 		emailAddress: subject.email_address,
 		avatar: pictureSrc(subject),
 		role: subject.role,
-		initials: personInitials(subject),
+		letter: personLetter(subject),
 		emailVerified: subject.email_verified_at !== null,
 		emailVerifiedAt:
 			subject.email_verified_at === null ? null : toDate(subject.email_verified_at, locale),

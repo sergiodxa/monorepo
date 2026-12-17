@@ -78,7 +78,7 @@ describe("GET /user/:username/avatar", () => {
 		expectPublic(response);
 	});
 
-	test("draws the initials of a person without a picture", async () => {
+	test("draws a gradient for a person without a picture", async () => {
 		await app.models.subjects.setAvatar(fixtures.subjectId, { uploadedAt: null });
 
 		let response = await picture("jane");
@@ -88,7 +88,7 @@ describe("GET /user/:username/avatar", () => {
 		expect(response.headers.get("content-type")).toBe("image/svg+xml");
 		expect(response.headers.get("content-security-policy")).toBe("default-src 'none'");
 		expect(drawing).toMatch(/^<svg/);
-		expect(drawing).toContain(">JD</text>");
+		expect(drawing).toContain("<radialGradient");
 		expectPublic(response);
 
 		let etag = response.headers.get("etag")!;
@@ -96,7 +96,7 @@ describe("GET /user/:username/avatar", () => {
 	});
 
 	test.each(["http://example.com/jane.png", "javascript:alert(1)"])(
-		"draws the initials instead of sending a reader to %s",
+		"draws the gradient instead of sending a reader to %s",
 		async (avatar) => {
 			await app.models.subjects.update(fixtures.subjectId, { avatar });
 
@@ -104,7 +104,7 @@ describe("GET /user/:username/avatar", () => {
 		},
 	);
 
-	test("draws the initials while the stored file is missing", async () => {
+	test("draws the gradient while the stored file is missing", async () => {
 		await app.models.subjects.setAvatar(fixtures.subjectId, { uploadedAt: 1 });
 
 		expect((await picture("jane")).headers.get("content-type")).toBe("image/svg+xml");

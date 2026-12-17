@@ -42,6 +42,9 @@ const LABELS = {
 	problems: { type: "Wrong type.", damaged: "Damaged." },
 };
 
+/** The drawing shown for a person without a picture. */
+const FALLBACK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E";
+
 const CURRENT = "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
 
 let result: RenderResult | undefined;
@@ -57,7 +60,7 @@ function mount(props: { removable?: boolean; error?: string } = {}) {
 			<PictureField
 				layout="field"
 				src={CURRENT}
-				initials="JD"
+				fallback={FALLBACK}
 				removable={props.removable ?? true}
 				removing={false}
 				labels={LABELS}
@@ -117,22 +120,21 @@ describe("PictureField", () => {
 		await expect.poll(field.error).toBe("Damaged.");
 	});
 
-	test("shows the initials once the picture is marked to be removed, and drops the file", async () => {
+	test("shows the default drawing once the picture is marked to be removed, and drops the file", async () => {
 		let field = mount();
 		await userEvent.upload(field.file, await photo(20, 20));
 		await expect.poll(field.src).not.toBe(CURRENT);
 
 		await userEvent.click(field.remove.closest("label")!);
 
-		await expect.poll(field.src).toBeNull();
+		await expect.poll(field.src).toBe(FALLBACK);
 		expect(field.file.files).toHaveLength(0);
-		expect(field.container.textContent).toContain("JD");
 	});
 
 	test("unmarks the removal when another picture is chosen", async () => {
 		let field = mount();
 		await userEvent.click(field.remove.closest("label")!);
-		await expect.poll(field.src).toBeNull();
+		await expect.poll(field.src).toBe(FALLBACK);
 
 		await userEvent.upload(field.file, await photo(20, 20));
 
@@ -176,7 +178,7 @@ describe("PictureField", () => {
 					<PictureField
 						layout="field"
 						src={CURRENT}
-						initials="JD"
+						fallback={FALLBACK}
 						removable
 						removing={false}
 						labels={LABELS}

@@ -118,7 +118,7 @@ export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props
 							<SettingsSection.Media>
 								<Avatar size="lg">
 									<FallbackImage src={subject.avatar} />
-									<Avatar.Fallback aria-hidden="true">{subject.initials}</Avatar.Fallback>
+									<Avatar.Fallback aria-hidden="true">{subject.letter}</Avatar.Fallback>
 								</Avatar>
 							</SettingsSection.Media>
 							<SettingsSection.Label mix={[raw({ overflowWrap: "anywhere" })]}>

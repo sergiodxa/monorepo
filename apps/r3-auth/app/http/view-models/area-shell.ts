@@ -12,7 +12,7 @@ import { readAppShellCookie } from "@sdxc/ui/app/app-shell";
 import type { AppContext } from "~/app/initializers/router";
 import type { AreaLayout } from "~/resources/layouts/area";
 
-import { personInitials } from "~/app/services/person-initials";
+import { personLetter } from "~/app/services/person-letter";
 import { pictureSrc } from "~/app/services/picture-url";
 
 /**
@@ -27,7 +27,7 @@ export function areaShell(ctx: AppContext): AreaLayout.Shell {
 			name: ctx.subject.display_name,
 			email: ctx.subject.email_address,
 			avatar: pictureSrc(ctx.subject),
-			initials: personInitials(ctx.subject),
+			letter: personLetter(ctx.subject),
 		},
 		skip: ctx.intl.t("shell.skip"),
 		open: ctx.intl.t("shell.open"),

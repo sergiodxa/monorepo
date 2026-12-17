@@ -141,7 +141,8 @@ written inside the shared card in `app/emails/layout.tsx`.
   and 6 megapixels, and stored again as a square WebP of at most 512 pixels, which drops location
   data. The browser shrinks larger photos before sending them, and takes one with the device's
   camera where there is one. `/user/:username/avatar` serves the
-  picture, redirects to one hosted elsewhere, or draws the person's initials, so every account has
+  picture, redirects to one hosted elsewhere, or draws a gradient unique to the person, with
+  the first letter of their name if they gave one, so every account has
   a `picture` claim. The `avatars.import` job copies a new GitHub account's picture here.
 - **App logos**: uploaded on the client forms in the same formats, up to 5 MB, and kept whole with
   their transparency, at most 512 pixels on the longest side. A logo hosted elsewhere is given by
@@ -310,7 +311,7 @@ control, and a request to change it returns to its detail page unchanged.
 | -------------------------- | ------- | ------------------------------------------------------------------------- |
 | `/`                        | GET     | Redirects to `/authorize`                                                 |
 | `/health`                  | GET     | `application/health+json` report: 200 pass/warn, 503 when D1/KV/R2 fails  |
-| `/user/:username/avatar`   | GET     | A person's picture or initials, for any site; 404 for an unknown username |
+| `/user/:username/avatar`   | GET     | A person's picture or gradient, for any site; 404 for an unknown username |
 | `/client/:clientId/logo`   | GET     | An app's logo, for any site; 404 for an app without one                   |
 | `/api/subjects/:subjectId` | GET     | `{ subject }` of a subject who authorized the `client_credentials` caller |
 

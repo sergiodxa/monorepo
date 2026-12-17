@@ -79,14 +79,14 @@ interface Refusal {
  * @param values - What the fields start with: the stored row, or what was just submitted and refused, so a rejected save keeps the typing.
  * @param refusal - Why the submission was refused, or `null` on a first render.
  */
-function editPage(
+async function editPage(
 	ctx: AppContext,
 	values: ProfileValues,
 	refusal: Refusal | null = null,
-): Response | Promise<Response> {
+): Promise<Response> {
 	let errors = refusal?.errors ?? {};
 
-	return ctx.render(
+	return await ctx.render(
 		<AccountLayout
 			assets={ctx.assets}
 			{...accountChrome(ctx, {
@@ -98,7 +98,7 @@ function editPage(
 			})}
 		>
 			<ProfileEditView
-				picture={pictureField(ctx, ctx.subject, refusal?.picture)}
+				picture={await pictureField(ctx, ctx.subject, refusal?.picture)}
 				fields={{
 					displayName: {
 						label: ctx.intl.t("profile.edit.form.displayName.label"),

@@ -172,9 +172,9 @@ describe("the profile form", () => {
 
 describe("what apps are told", () => {
 	test.each([
-		["a hosted picture", 1234, "/user/jane/avatar?v=1234"],
-		["no picture", null, "/user/jane/avatar"],
-	])("is this server's address for %s", async (_case, uploadedAt, path) => {
+		["a hosted picture", 1234],
+		["no picture", null],
+	])("is this server's address for %s", async (_case, uploadedAt) => {
 		await app.models.subjects.setAvatar(fixtures.subjectId, { uploadedAt });
 
 		await app.fetch(new Request(authorizeUrl(fixtures, { scope: "openid profile" })));
@@ -190,6 +190,8 @@ describe("what apps are told", () => {
 			Buffer.from(tokens.id_token.split(".")[1]!, "base64url").toString(),
 		) as { picture?: string };
 
+		let subject = (await app.models.subjects.find(fixtures.subjectId))!;
+		let path = `/user/jane/avatar?v=${uploadedAt ?? subject.updated_at}`;
 		expect(await userinfo.json()).toMatchObject({ picture: `${ISSUER_HOST}${path}` });
 		expect(idToken.picture).toBe(`${ISSUER_HOST}${path}`);
 	});
@@ -229,7 +231,7 @@ describe("onboarding", () => {
 		let html = await (await app.fetch(new Request(`${ORIGIN}${ACTION}`))).text();
 
 		expect(pictureInput(html)).toContain('type="file"');
-		expect(html).toContain('src="/user/newcomer/avatar"');
+		expect(html).toContain('src="/user/newcomer/avatar?v=');
 		expect(html).not.toContain('name="removePicture"');
 	});
 

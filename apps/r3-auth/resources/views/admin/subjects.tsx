@@ -79,9 +79,7 @@ export default function SubjectsView(handle: Handle<SubjectsView.Props>) {
 													media={
 														<Avatar>
 															<FallbackImage src={subject.avatar} />
-															<Avatar.Fallback aria-hidden="true">
-																{subject.initials}
-															</Avatar.Fallback>
+															<Avatar.Fallback aria-hidden="true">{subject.letter}</Avatar.Fallback>
 														</Avatar>
 													}
 												>

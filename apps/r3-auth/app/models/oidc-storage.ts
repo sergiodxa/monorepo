@@ -89,6 +89,7 @@ function toEngineSubject(subject: {
 	id: string;
 	avatar: string;
 	avatar_uploaded_at: number | null;
+	updated_at: number;
 	username: string;
 	display_name: string;
 	email_address: string;

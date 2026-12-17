@@ -45,7 +45,12 @@ interface Refusal {
  * Renders the form. Each placeholder is the account's current value, showing what a blank
  * field keeps: the username from the address, or the name GitHub gave.
  */
-function onboardingPage(ctx: AppContext, held: HeldSignIn, subject: Subject, refusal?: Refusal) {
+async function onboardingPage(
+	ctx: AppContext,
+	held: HeldSignIn,
+	subject: Subject,
+	refusal?: Refusal,
+) {
 	let t = ctx.intl.t;
 	let { client, authz } = held.parked;
 	let returnHost = getReturnHost(ctx, authz.redirectUri);
@@ -56,7 +61,7 @@ function onboardingPage(ctx: AppContext, held: HeldSignIn, subject: Subject, ref
 		pictureUrl: subject.avatar,
 	});
 
-	return ctx.render(
+	return await ctx.render(
 		<DocumentLayout assets={ctx.assets} title={t("onboarding.title")}>
 			<OnboardingView
 				app={{ name: client.name, logoUrl: logoSrc(client) }}
@@ -65,7 +70,7 @@ function onboardingPage(ctx: AppContext, held: HeldSignIn, subject: Subject, ref
 				returnsTo={returnHost ? t("onboarding.returnsTo", { host: returnHost }) : null}
 				values={refusal?.values ?? { displayName: "", username: "" }}
 				issues={refusal?.issues ?? []}
-				picture={pictureField(ctx, subject, refusal?.picture)}
+				picture={await pictureField(ctx, subject, refusal?.picture)}
 				fields={{
 					displayName: {
 						label: t("onboarding.displayName.label"),

@@ -39,8 +39,8 @@ export type PictureFieldProps = {
 	layout: "field" | "centered";
 	/** Where the account's current picture is. */
 	src: string;
-	/** Shown where the picture would be once it is marked to be removed. */
-	initials: string;
+	/** Where the picture is that takes its place once it is marked to be removed. */
+	fallback: string;
 	/** Whether the account has a picture of its own, which "Remove" takes away. */
 	removable: boolean;
 	/** Whether "Remove" starts checked, as it was when the form was refused. */
@@ -158,9 +158,9 @@ export const PictureField = clientEntry(
 		}
 
 		return () => {
-			let { src, initials, removable, labels, focusOnLoad } = handle.props;
+			let { src, fallback, removable, labels, focusOnLoad } = handle.props;
 			let centered = handle.props.layout === "centered";
-			let shown = preview ?? (removing ? null : src);
+			let shown = preview ?? (removing ? fallback : src);
 			let hasPicture = preview !== null || (removable && !removing);
 			let describedBy = [!centered && hintId, error && errorId].filter(Boolean).join(" ");
 
@@ -210,8 +210,7 @@ export const PictureField = clientEntry(
 									mix={[visuallyHidden()]}
 								/>
 								<Avatar mix={[is("5rem"), bs("5rem"), text("xl")]}>
-									{shown && <Avatar.Image src={shown} alt="" mix={[imageFallback()]} />}
-									<Avatar.Fallback aria-hidden="true">{initials}</Avatar.Fallback>
+									<Avatar.Image src={shown} alt="" mix={[imageFallback()]} />
 								</Avatar>
 							</label>
 							<CameraCapture

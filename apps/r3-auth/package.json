@@ -16,6 +16,7 @@
 		"@sdxc/authz": "workspace:*",
 		"@sdxc/billing": "workspace:*",
 		"@sdxc/cli": "workspace:*",
+		"@sdxc/color": "workspace:*",
 		"@sdxc/crypto": "workspace:*",
 		"@sdxc/data-model": "workspace:*",
 		"@sdxc/data-table-d1": "workspace:*",

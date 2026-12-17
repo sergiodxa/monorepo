@@ -1,6 +1,6 @@
 /**
  * `GET /user/:username/avatar` — a person's picture at an address that never changes: the one
- * hosted here, a redirect to the one hosted elsewhere, or their initials. Anybody can read it,
+ * hosted here, a redirect to the one hosted elsewhere, or a gradient. Anybody can read it,
  * since apps show it to their own visitors.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
