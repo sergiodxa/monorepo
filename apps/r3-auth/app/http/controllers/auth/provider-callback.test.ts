@@ -256,7 +256,7 @@ describe("GET /auth/:provider/callback", () => {
 	});
 
 	describe("when GitHub does not verify the address", () => {
-		let confirm = routes.connectConfirm.index.href();
+		let confirmHref = routes.connectConfirm.index.href();
 		let unverified = [{ email: GITHUB_PROFILE.email, primary: true, verified: false }];
 
 		/** Comes back from GitHub with an address it did not verify. */
