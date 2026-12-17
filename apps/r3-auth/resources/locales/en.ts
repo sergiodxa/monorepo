@@ -425,7 +425,6 @@ export default {
 	legal: {
 		privacy: "Privacy policy",
 		terms: "Terms of service",
-		label: "Legal",
 	},
 
 	authorize: {

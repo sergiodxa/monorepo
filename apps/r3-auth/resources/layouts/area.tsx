@@ -10,14 +10,14 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle, RemixNode } from "remix/component";
 
-import { ArrowLeftIcon, KeyRoundIcon, LogOutIcon } from "@sdxc/icons";
+import { ArrowLeftIcon, KeyRoundIcon, LogOutIcon, ScrollTextIcon, ShieldIcon } from "@sdxc/icons";
 import { bg, fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
-import { flexWrap, hstack, shrink, vstack } from "@sdxc/u/layout";
+import { shrink, vstack } from "@sdxc/u/layout";
 import { overflow } from "@sdxc/u/overflow";
 import { maxIs, mbs, mi, minIs, mis, pb, pbs } from "@sdxc/u/size";
-import { text, truncate } from "@sdxc/u/typography";
-import { Avatar, Breadcrumbs, Form, HeadingScope, Link, LinkButton, Menu } from "@sdxc/ui";
+import { truncate } from "@sdxc/u/typography";
+import { Avatar, Breadcrumbs, Form, HeadingScope, LinkButton, Menu } from "@sdxc/ui";
 import { AppShell, PageHeader } from "@sdxc/ui/app";
 
 import DocumentLayout from "~/resources/layouts/document";
@@ -93,8 +93,8 @@ export namespace AreaLayout {
 		/** Names the person's menu and the row that opens it. */
 		menu: string;
 		logout: string;
-		/** The legal documents, named and linked under every page. */
-		legal: { label: string; privacy: string; terms: string };
+		/** The legal documents, named and linked in the person's menu. */
+		legal: { privacy: string; terms: string };
 	}
 
 	export interface Props {
@@ -195,6 +195,15 @@ export default function AreaLayout(handle: Handle<AreaLayout.Props>) {
 								aria-label={shell.menu}
 							/>
 							<Menu id={VIEWER_MENU_ID} placement="top-start" aria-label={shell.menu}>
+								<Menu.Item href={routes.legal.privacy.href()}>
+									<ShieldIcon size={ICON_SIZE} />
+									{shell.legal.privacy}
+								</Menu.Item>
+								<Menu.Item href={routes.legal.terms.href()}>
+									<ScrollTextIcon size={ICON_SIZE} />
+									{shell.legal.terms}
+								</Menu.Item>
+								<Menu.Separator />
 								<Form method="post" action={routes.oidc.logout.action.href()}>
 									<Menu.Item type="submit">
 										<LogOutIcon size={ICON_SIZE} />
@@ -261,18 +270,6 @@ export default function AreaLayout(handle: Handle<AreaLayout.Props>) {
 								<div mix={[vstack({ gap: 8, align: "stretch" }), pbs(2)]}>
 									<HeadingScope level={2}>{children}</HeadingScope>
 								</div>
-
-								<nav
-									aria-label={shell.legal.label}
-									mix={[hstack({ gap: 4 }), flexWrap("wrap"), pbs(12), text("sm")]}
-								>
-									<Link href={routes.legal.privacy.href()} color="neutral">
-										{shell.legal.privacy}
-									</Link>
-									<Link href={routes.legal.terms.href()} color="neutral">
-										{shell.legal.terms}
-									</Link>
-								</nav>
 							</div>
 						</AppShell.Main>
 					</AppShell.Content>

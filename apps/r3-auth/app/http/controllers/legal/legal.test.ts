@@ -55,10 +55,11 @@ describe("legal pages", () => {
 		});
 	});
 
-	test("are linked from every signed-in page", async () => {
+	test("are linked from the person's menu on every signed-in page", async () => {
 		await signIn(app, await seed(app));
 
-		let html = await (await get(routes.account.profile.href())).text();
+		let page = await (await get(routes.account.profile.href())).text();
+		let html = page.slice(page.indexOf('id="viewer-menu"'), page.indexOf("</aside>"));
 
 		expect(html).toContain(`href="${routes.legal.privacy.href()}"`);
 		expect(html).toContain(`href="${routes.legal.terms.href()}"`);
