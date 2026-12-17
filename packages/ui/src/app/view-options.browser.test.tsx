@@ -231,6 +231,20 @@ describe("ViewOptions", () => {
 		});
 	}
 
+	test("lists a select's choices in the package's rows, over a popover that stays open", async () => {
+		let form = mount("https://app.test/monitors");
+		let select = form.querySelector<HTMLSelectElement>('select[name="group"]')!;
+		await userEvent.click(select);
+		await expect.poll(() => select.matches(":open")).toBe(true);
+
+		expect(getComputedStyle(select.options[1]!).paddingInlineStart).toBe("12px");
+		await userEvent.keyboard("{ArrowDown}{Enter}");
+
+		await expect.poll(() => select.matches(":open")).toBe(false);
+		expect(select.value).toBe("status");
+		expect(form.querySelector("[popover]")!.matches(":popover-open")).toBe(true);
+	});
+
 	test("posts the same fields to the default endpoint from Set as default", () => {
 		let form = mount("/monitors?layout=grid");
 		let button = form.querySelector<HTMLButtonElement>('[data-slot="view-options-default"]')!;

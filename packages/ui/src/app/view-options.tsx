@@ -439,7 +439,7 @@ ViewOptions.Chips = function ViewOptionsChips(
 
 /**
  * One choice, drawn for the control it sits in: a segment wrapping a hidden radio, an
- * `<option>`, or a chip wrapping a hidden checkbox, marked chosen from the URL.
+ * {@link Select.Option}, or a chip wrapping a hidden checkbox, marked chosen from the URL.
  *
  * @param handle Runtime handle carrying the choice.
  * @returns The render function producing the choice.
@@ -461,9 +461,9 @@ ViewOptions.Option = function ViewOptionsOption(handle: Handle<ViewOptions.Optio
 
 		if (kind === "select") {
 			return (
-				<option value={value} selected={isChosen}>
+				<Select.Option value={value} selected={isChosen}>
 					{children ?? label}
-				</option>
+				</Select.Option>
 			);
 		}
 
