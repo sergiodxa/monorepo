@@ -10,6 +10,8 @@ import * as s from "remix/data-schema";
 
 import type { SelectSubject } from "~/database/schema";
 
+import { pictureUrl } from "~/app/services/picture-url";
+
 /**
  * A subject as the API returns it: camelCase fields and ISO-8601 timestamps, the shape
  * clients have always parsed.
@@ -58,7 +60,7 @@ export function toApiSubject(subject: SelectSubject): ApiSubject {
 		emailVerifiedAt:
 			subject.email_verified_at === null ? null : new Date(subject.email_verified_at).toISOString(),
 		displayName: subject.display_name,
-		avatar: subject.avatar,
+		avatar: pictureUrl(subject),
 		role: subject.role === "admin" ? "admin" : "user",
 		username: subject.username,
 		emailAddress: subject.email_address,

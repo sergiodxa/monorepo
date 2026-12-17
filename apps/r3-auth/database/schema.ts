@@ -24,7 +24,10 @@ export const subjects = table({
 		updated_at: c.integer(),
 		email_verified_at: c.integer().nullable(),
 		display_name: c.text(),
+		/** The address of a picture hosted elsewhere, blank for none. */
 		avatar: c.text(),
+		/** When the picture this server hosts was stored, or `null` when it hosts none. */
+		avatar_uploaded_at: c.integer().nullable(),
 		role: c.enum(["user", "admin"]).default("user"),
 		username: c.text(),
 		email_address: c.text(),

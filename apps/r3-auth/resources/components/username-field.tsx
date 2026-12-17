@@ -26,6 +26,8 @@ const CHECK_DELAY_MS = 400;
  */
 type UsernameFieldProps = {
 	label: string;
+	/** A line under the caption saying what a username is. */
+	description?: string;
 	placeholder: string;
 	/** What the field starts with: the stored name, a refused one, or blank. */
 	value: string;
@@ -66,6 +68,7 @@ async function checkAvailability(
 export const UsernameField = clientEntry(
 	import.meta.url,
 	function UsernameField(handle: Handle<UsernameFieldProps>) {
+		let availabilityId = `${handle.id}-available`;
 		let available: boolean | null = null;
 		let error = handle.props.error;
 
@@ -91,7 +94,8 @@ export const UsernameField = clientEntry(
 		}
 
 		return () => {
-			let { label, placeholder, value, required, autoComplete, labels, focusOnLoad } = handle.props;
+			let { label, description, placeholder, value, required, autoComplete, labels, focusOnLoad } =
+				handle.props;
 			let refusal: RemixNode = error ?? (available === false ? labels.taken : null);
 			let answer = available ? labels.available : available === false && labels.taken;
 
@@ -109,9 +113,16 @@ export const UsernameField = clientEntry(
 					mix={[splitField(), on<HTMLDivElement, "input">("input", check)]}
 				>
 					<TextField.Label>{label}</TextField.Label>
+					{description && (
+						<TextField.Description data-caption="">{description}</TextField.Description>
+					)}
 					{refusal && <TextField.Error>{refusal}</TextField.Error>}
 					{available && (
-						<TextField.Description mix={[fg("success.emphasis")]}>
+						<TextField.Description
+							id={availabilityId}
+							data-message=""
+							mix={[fg("success.emphasis")]}
+						>
 							{labels.available}
 						</TextField.Description>
 					)}

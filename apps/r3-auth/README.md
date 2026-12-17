@@ -52,6 +52,7 @@ this app only.
 | D1 Database  | `DB`                      | Subjects, credentials, connections, sessions, clients and grants           |
 | KV           | `KV`                      | Browser sessions, authorization codes, and the API's client/subject caches |
 | R2           | `R2`                      | The ES256 signing key pair behind every issued token and the JWKS          |
+| R2           | `AVATARS`                 | Profile pictures uploaded here, one object per account                     |
 | Queue        | `QUEUE`                   | Enqueues the expired-session sweep and every email this worker consumes    |
 | Queue        | `DLQ`                     | Dead-letter queue for jobs that spent their three deliveries               |
 | Secrets      | `POLAR_ACCESS_TOKEN`      | Secrets Store token for mirroring a new subject into Polar                 |
@@ -135,6 +136,11 @@ written inside the shared card in `app/emails/layout.tsx`.
   already taken here. After a GitHub sign-in, a password takes a code from the inbox first. Every
   step can be passed over. The password form can suggest random words,
   generated in the browser, and after three refused passwords it offers emailed codes instead.
+- **Profile pictures**: uploaded at onboarding or on the profile as PNG, JPEG or WebP, up to 1 MB
+  and 6 megapixels, and stored again as a square WebP of at most 512 pixels, which drops location
+  data. The browser shrinks larger photos before sending them. `/user/:username/avatar` serves the
+  picture, redirects to one hosted elsewhere, or draws the person's initials, so every account has
+  a `picture` claim. The `avatars.import` job copies a new GitHub account's picture here.
 - **Two-step sign-in** for the apps that need it: a code from an authenticator app after any
   first step. An admin requires it per client, an app can ask for it at any moment (see
   [Asking for a second step](#asking-for-a-second-step)), and a person can set it up from their
@@ -178,7 +184,8 @@ written inside the shared card in `app/emails/layout.tsx`.
   sends nothing: nobody authenticated on that path.
 - **Rate limiting** on every token, authorization and login endpoint (see below).
 - **Server-rendered HTML.** First-party JavaScript is a few islands: passkeys, copy buttons, the
-  address lists of a client, the strength of a new password, and whether a username is free.
+  address lists of a client, the strength of a new password, whether a username is free, and the
+  preview of a new picture.
   Dialogs are native `<dialog>` elements driven by command invokers.
 - **Localized copy** through `@sdxc/i18n`; English is the only catalog today
   (`resources/locales/en.ts`), written as MessageFormat 2 messages.
@@ -243,7 +250,7 @@ discovery.
 | `/authorize/two-step/reset`          | POST    | `intent=send` or `verify`                                                |
 | `/two-step/reset/cancel`             | GET     | The button that stops a waiting reset, from the link in its emails       |
 | `/two-step/reset/cancel`             | POST    | Stops it                                                                 |
-| `/authorize/onboarding`              | GET     | Asks an account with no chosen name for an optional one                  |
+| `/authorize/onboarding`              | GET     | Asks a new account for an optional picture, name and username            |
 | `/authorize/onboarding`              | POST    | Saves what was filled in, then issues a code                             |
 
 ### Account
@@ -298,6 +305,7 @@ control, and a request to change it returns to its detail page unchanged.
 | -------------------------- | ------- | ------------------------------------------------------------------------- |
 | `/`                        | GET     | Redirects to `/authorize`                                                 |
 | `/health`                  | GET     | `application/health+json` report: 200 pass/warn, 503 when D1/KV/R2 fails  |
+| `/user/:username/avatar`   | GET     | A person's picture or initials, for any site; 404 for an unknown username |
 | `/api/subjects/:subjectId` | GET     | `{ subject }` of a subject who authorized the `client_credentials` caller |
 
 Anything unmatched renders the localized 404 page.
@@ -341,6 +349,9 @@ through `@sdxc/rate-limit`. Limits are per Cloudflare location (edge-local).
 | `GET /authorize`                                                                   | 30 req/min  | IP                                          |
 | `POST /authorize/*`, `POST /auth/*`, `POST /account/two-step*`, `POST /two-step/*` | 10 req/min  | IP                                          |
 | `GET /usernames/availability`                                                      | 60 req/min  | subject id                                  |
+
+A picture sent to `/authorize/onboarding` or `/account/profile/edit` spends the same 10 req/min
+per IP; those forms without one spend nothing.
 
 An IP key is the client's IPv4 address, or the `/64` its IPv6 address belongs to, so a
 client rotating addresses inside its prefix spends one budget. Requests whose
@@ -424,6 +435,8 @@ uploads that build output as-is with `sdxc run deploy` (`cf deploy --prebuilt`).
 ```bash
 sdxc deploy
 ```
+
+The `auth-avatars` R2 bucket must exist before the first deploy that binds it.
 
 Secrets are set with `cf workers secrets update`.
 

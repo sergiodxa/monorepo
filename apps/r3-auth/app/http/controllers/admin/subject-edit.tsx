@@ -24,6 +24,7 @@ import { UpdateSubjectSchema } from "~/app/http/validators/admin";
 import { toChrome, toSubjectDetail } from "~/app/http/view-models/admin";
 import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
 import { submittedText } from "~/app/http/view-models/submitted";
+import { deleteAvatar } from "~/app/models/avatars";
 import SubjectEditView from "~/resources/views/admin/subject-edit";
 import routes from "~/routes/web";
 
@@ -51,14 +52,17 @@ function labels(ctx: AppContext) {
 			displayName: {
 				label: ctx.intl.t("admin.subjects.form.displayName.label"),
 				placeholder: ctx.intl.t("admin.subjects.form.displayName.placeholder"),
+				help: ctx.intl.t("admin.subjects.form.displayName.help"),
 			},
 			username: {
 				label: ctx.intl.t("admin.subjects.form.username.label"),
 				placeholder: ctx.intl.t("admin.subjects.form.username.placeholder"),
+				help: ctx.intl.t("admin.subjects.form.username.help"),
 			},
 			avatar: {
 				label: ctx.intl.t("admin.subjects.form.avatar.label"),
 				placeholder: ctx.intl.t("admin.subjects.form.avatar.placeholder"),
+				help: ctx.intl.t("admin.subjects.form.avatar.help"),
 			},
 		},
 		email: {
@@ -114,16 +118,16 @@ export default createController(routes.admin.subjectEdit, {
 					assets={ctx.assets}
 					chrome={chrome(ctx, subject.display_name, subjectId)}
 					labels={labels(ctx)}
-					subject={toSubjectDetail(subject, ctx.locale)}
+					subject={{ ...toSubjectDetail(subject, ctx.locale), avatar: subject.avatar }}
 					detailHref={routes.admin.subject.index.href({ subjectId })}
 				/>,
 			);
 		},
 
 		/**
-		 * POST /admin/subjects/:subjectId/edit — persists the edit and returns to the
-		 * detail page. The verified checkbox round trips: ticking it stamps the
-		 * verification time, clearing it drops the stamp.
+		 * POST /admin/subjects/:subjectId/edit — persists the edit and returns to the detail
+		 * page. Ticking the verified box stamps the time and clearing it drops the stamp. A
+		 * picture's address replaces one the person uploaded, which is deleted with it.
 		 */
 		action: async (ctx) => {
 			let subjectId = ctx.params.subjectId!;
@@ -160,11 +164,13 @@ export default createController(routes.admin.subjectEdit, {
 			}
 
 			let input = result.data;
+			let replacesUpload = input.avatar !== "" && subject.avatar_uploaded_at !== null;
 
 			let updated = await ctx.models.subjects.update(subjectId, {
 				display_name: input.displayName,
 				username: input.username,
 				avatar: input.avatar,
+				avatar_uploaded_at: replacesUpload ? null : subject.avatar_uploaded_at,
 				role: input.role,
 				email_verified_at: input.emailVerified ? (subject.email_verified_at ?? Date.now()) : null,
 			});
@@ -176,6 +182,7 @@ export default createController(routes.admin.subjectEdit, {
 				]);
 			}
 			unwrap(updated);
+			if (replacesUpload) await deleteAvatar(subjectId);
 
 			ctx.log.note("admin.subject.updated", { role: input.role });
 

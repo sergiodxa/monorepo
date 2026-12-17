@@ -124,18 +124,17 @@ describe("GET /account/profile/edit", () => {
 		expect(response.status).toBe(200);
 		expect(html).toContain('value="Jane Doe"');
 		expect(html).toContain('value="jane"');
-		expect(html).toContain('value="https://example.com/jane.png"');
+		expect(html).toContain('src="https://example.com/jane.png"');
 	});
 });
 
 describe("POST /account/profile/edit", () => {
-	test("saves the three editable fields and redirects to the profile", async () => {
+	test("saves both names and redirects to the profile", async () => {
 		await signIn(app, fixtures);
 
 		let response = await submitEdit({
 			displayName: "Jane R. Doe",
 			username: "janedoe",
-			avatar: "https://example.com/new.png",
 		});
 
 		expect(response.status).toBe(303);
@@ -144,18 +143,6 @@ describe("POST /account/profile/edit", () => {
 		let subject = await app.models.subjects.find(fixtures.subjectId);
 		expect(subject?.display_name).toBe("Jane R. Doe");
 		expect(subject?.username).toBe("janedoe");
-		expect(subject?.avatar).toBe("https://example.com/new.png");
-	});
-
-	test("saves without an avatar, which an account made by email starts without", async () => {
-		await signIn(app, fixtures);
-
-		let response = await submitEdit({ displayName: "Jane Doe", username: "janedoe", avatar: "" });
-
-		expect(response.status).toBe(303);
-		let subject = await app.models.subjects.find(fixtures.subjectId);
-		expect(subject?.username).toBe("janedoe");
-		expect(subject?.avatar).toBe("");
 	});
 
 	test("never changes the email address, even when the form carries one", async () => {
@@ -164,7 +151,6 @@ describe("POST /account/profile/edit", () => {
 		await submitEdit({
 			displayName: "Jane Doe",
 			username: "jane",
-			avatar: "https://example.com/jane.png",
 			email: "attacker@example.com",
 			role: "admin",
 		});
@@ -174,31 +160,12 @@ describe("POST /account/profile/edit", () => {
 		expect(subject?.role).toBe("user");
 	});
 
-	test("re-renders with the submitted values when the avatar is not a URL", async () => {
-		await signIn(app, fixtures);
-
-		let response = await submitEdit({
-			displayName: "Jane Kept",
-			username: "jane",
-			avatar: "not-a-url",
-		});
-		let html = await response.text();
-
-		expect(response.status).toBe(400);
-		expect(html).toContain('value="Jane Kept"');
-		expect(html).toContain('value="not-a-url"');
-
-		let subject = await app.models.subjects.find(fixtures.subjectId);
-		expect(subject?.display_name).toBe("Jane Doe");
-	});
-
 	test("re-renders when the display name is empty", async () => {
 		await signIn(app, fixtures);
 
 		let response = await submitEdit({
 			displayName: "",
 			username: "jane",
-			avatar: "https://example.com/jane.png",
 		});
 
 		expect(response.status).toBe(400);
@@ -210,13 +177,12 @@ describe("POST /account/profile/edit", () => {
 	test("says how to fix each refused field in the app's own words", async () => {
 		await signIn(app, fixtures);
 
-		let response = await submitEdit({ displayName: "", username: "", avatar: "not-a-url" });
+		let response = await submitEdit({ displayName: "", username: "" });
 		let html = await response.text();
 
 		expect(response.status).toBe(400);
 		expect(html).toContain("Enter your display name.");
 		expect(html).toContain("Enter a username.");
-		expect(html).toContain("Enter a full web address");
 		expect(html).not.toContain("Expected");
 	});
 
@@ -225,14 +191,12 @@ describe("POST /account/profile/edit", () => {
 
 		let response = await submitEdit({
 			username: "jane",
-			avatar: "https://example.com/jane.png",
 		});
 		let html = await response.text();
 
 		expect(response.status).toBe(400);
 		expect(html).toContain("Enter your display name.");
 		expect(html).not.toContain("Enter a username.");
-		expect(html).not.toContain("Enter a full web address");
 		expect(html).not.toContain("Expected");
 	});
 
@@ -251,7 +215,6 @@ describe("POST /account/profile/edit", () => {
 		let response = await submitEdit({
 			displayName: "Jane Doe",
 			username: "taken",
-			avatar: "https://example.com/jane.png",
 		});
 		let html = await response.text();
 

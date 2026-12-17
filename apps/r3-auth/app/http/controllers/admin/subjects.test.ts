@@ -502,6 +502,35 @@ describe("/admin/subjects/:subjectId/edit", () => {
 		expect((await app.models.subjects.find(fixtures.subjectId))?.username).toBe("janeq");
 	});
 
+	test("POST keeps an uploaded picture while the address is blank, and replaces it with one", async () => {
+		let path = routes.admin.subjectEdit.action.href({ subjectId: fixtures.subjectId });
+		let names = { displayName: "Jane Doe", username: "jane", role: "admin" };
+		await app.avatars.put(`avatars/${fixtures.subjectId}`, "picture");
+		await app.models.subjects.setAvatar(fixtures.subjectId, { uploadedAt: 5 });
+
+		await post(path, { ...names, avatar: "" });
+		expect((await app.models.subjects.find(fixtures.subjectId))?.avatar_uploaded_at).toBe(5);
+		expect((await app.avatars.list()).objects).toHaveLength(1);
+
+		await post(path, { ...names, avatar: "https://example.com/new.png" });
+		expect(await app.models.subjects.find(fixtures.subjectId)).toMatchObject({
+			avatar: "https://example.com/new.png",
+			avatar_uploaded_at: null,
+		});
+		expect((await app.avatars.list()).objects).toHaveLength(0);
+	});
+
+	test("deleting an account deletes its uploaded picture", async () => {
+		let other = await createOtherSubject();
+		await app.avatars.put(`avatars/${other}`, "picture");
+		await app.models.subjects.setAvatar(other, { uploadedAt: 5 });
+
+		await post(routes.admin.subject.action.href({ subjectId: other }), { intent: "delete" });
+
+		expect(await app.models.subjects.find(other)).toBeNull();
+		expect((await app.avatars.list()).objects).toHaveLength(0);
+	});
+
 	test("POST re-renders with a 400 when the avatar is not a URL", async () => {
 		let response = await post(
 			routes.admin.subjectEdit.action.href({ subjectId: fixtures.subjectId }),

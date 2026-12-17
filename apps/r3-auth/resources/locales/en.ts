@@ -683,14 +683,26 @@ export default {
 					"This signs them out everywhere and removes their account and the access they gave to apps. This cannot be undone.",
 			},
 			form: {
-				displayName: { label: "Display name", placeholder: "Ada Lovelace" },
-				username: { label: "Username", placeholder: "ada" },
+				displayName: {
+					label: "Display name",
+					placeholder: "Ada Lovelace",
+					help: "Their full name, a nickname, or anything they like. Two people can share it.",
+				},
+				username: {
+					label: "Username",
+					placeholder: "ada",
+					help: "A name only they have. Changing it changes their picture's address too.",
+				},
 				email: {
 					label: "Email address",
 					help: "People are recognized by this address, so it cannot be changed here.",
 				},
 				role: { label: "Role" },
-				avatar: { label: "Avatar URL", placeholder: "https://example.com/avatar.png" },
+				avatar: {
+					label: "Avatar URL",
+					placeholder: "https://example.com/avatar.png",
+					help: "A picture at another site. It replaces one they uploaded; blank keeps theirs.",
+				},
 				emailVerified: { label: "The email address is verified" },
 				submit: "Save",
 				cancel: "Cancel",
@@ -808,21 +820,23 @@ export default {
 			title: "Edit profile",
 			description: "Apps you sign in to show this name, username and picture.",
 			form: {
-				displayName: { label: "Display name", placeholder: "John Doe" },
-				username: { label: "Username", placeholder: "johndoe" },
-				avatar: {
-					label: "Avatar URL",
-					placeholder: "https://example.com/avatar.png",
-					description: "The web address of a square image. Leave it blank to have no picture.",
+				displayName: {
+					label: "Display name",
+					placeholder: "John Doe",
+					description:
+						"Your full name, a nickname, or anything you like. You can share it with someone else.",
+				},
+				username: {
+					label: "Username",
+					placeholder: "johndoe",
+					description: "A name only you have. Changing it changes your picture's address too.",
 				},
 				submit: "Save changes",
 				cancel: "Cancel",
 			},
 			errors: {
-				invalid: "Please check the highlighted fields and try again.",
 				displayName: "Enter your display name.",
 				username: "Enter a username.",
-				avatar: "Enter a full web address, like https://example.com/avatar.png.",
 				usernameTaken: "That username is already taken.",
 			},
 		},
@@ -932,7 +946,7 @@ export default {
 	/** The last step for a new account. Every field is optional. */
 	onboarding: {
 		title: "What should we call you?",
-		description: "Both are optional, and you can change them later.",
+		description: "Everything here is optional, and you can change it later.",
 		displayName: { label: "Display name" },
 		username: { label: "Username" },
 		submit: "Continue",

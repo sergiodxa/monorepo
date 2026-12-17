@@ -9,6 +9,7 @@
 
 import { job, jobs } from "@sdxc/jobs";
 import { EMAIL_DELIVERY } from "@sdxc/mail";
+import * as s from "remix/data-schema";
 
 /** What a job a cron monitor watches declares, so every one of them spells it the same way. */
 interface Monitored {
@@ -35,4 +36,9 @@ export default jobs({
 	 * instead of losing it.
 	 */
 	email: job({ input: EMAIL_DELIVERY }),
+
+	avatars: {
+		/** Copies the picture GitHub gave a new account into this server's own bucket. */
+		import: job({ input: s.object({ subjectId: s.string() }) }),
+	},
 });

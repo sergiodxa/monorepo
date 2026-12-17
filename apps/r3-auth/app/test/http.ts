@@ -99,6 +99,7 @@ let bindings: Record<string, unknown> = {
 	...TEST_ENV,
 	KV: createKVNamespace(),
 	R2: createR2Bucket(),
+	AVATARS: createR2Bucket(),
 };
 
 vi.doMock("cloudflare:workers", () => ({ env: bindings, waitUntil }));
@@ -159,6 +160,8 @@ export interface TestApp {
 	kv: ReturnType<typeof createKVNamespace>;
 	/** The bucket the signing keys are generated into on first use. */
 	r2: ReturnType<typeof createR2Bucket>;
+	/** The bucket profile pictures are stored in, one object per account. */
+	avatars: ReturnType<typeof createR2Bucket>;
 	/** The billing platform this instance bills against, so a test reads back what it provisioned. */
 	billing: Billing;
 	/**
@@ -230,9 +233,11 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
 
 	let appKv = createKVNamespace();
 	let appR2 = createR2Bucket();
+	let avatars = createR2Bucket();
 
 	bindings.KV = appKv;
 	bindings.R2 = appR2;
+	bindings.AVATARS = avatars;
 
 	let { db, models } = createTestModels();
 
@@ -292,6 +297,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
 		models,
 		kv: appKv,
 		r2: appR2,
+		avatars,
 		billing,
 		mail: recorder,
 		queued,

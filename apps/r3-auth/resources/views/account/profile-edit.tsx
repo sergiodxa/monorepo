@@ -1,5 +1,5 @@
 /**
- * The profile edit form. Three fields, posted to the same URL that rendered them, and
+ * The profile edit form: a picture and two names, posted to the same URL that rendered them, and
  * re-rendered server-side with the submitted values and each field's own message when
  * something is wrong, so a rejected submission never loses what was typed.
  *
@@ -9,10 +9,12 @@
 
 import type { Handle } from "remix/component";
 
-import { Alert, LinkButton, TextField } from "@sdxc/ui";
+import { LinkButton, TextField } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
-import { PageNotice } from "~/resources/components/page-notice";
+import type { PictureFieldProps } from "~/resources/components/picture-field";
+
+import { PictureField } from "~/resources/components/picture-field";
 import { splitField } from "~/resources/components/split-field";
 import { UsernameField } from "~/resources/components/username-field";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
@@ -24,84 +26,63 @@ namespace ProfileEditView {
 		label: string;
 		placeholder: string;
 		/** A line under the caption saying what the value should be. */
-		description?: string;
+		description: string;
 		value: string;
 		/** The validator's message for this field, or `null` when it is fine. */
 		error: string | null;
 	}
 
 	export interface Props {
-		/** The three editable fields, keyed by the name each posts under. */
-		fields: {
-			displayName: Field;
-			username: Field;
-			avatar: Field;
-		};
+		/** The account's picture and what its control says. */
+		picture: Omit<PictureFieldProps, "layout">;
+		/** The two names, keyed by the name each posts under. */
+		fields: { displayName: Field; username: Field };
 		/** The stored username, where another is checked while typed, and what each answer says. */
 		usernameCheck: { current: string; href: string; available: string; taken: string };
 		/** Submit and cancel labels. */
 		labels: { submit: string; cancel: string };
-		/** Says that the submission was refused, above the fields that say why. */
-		error: string | null;
 	}
-}
-
-/** One field on a row of its own, with the message that refused it when there is one. */
-function FieldRow(
-	handle: Handle<{
-		name: Exclude<keyof ProfileEditView.Props["fields"], "username">;
-		field: ProfileEditView.Field;
-		type?: "text" | "url";
-		required?: boolean;
-		autoComplete?: string;
-	}>,
-) {
-	return () => {
-		let { name, field, type = "text", required, autoComplete } = handle.props;
-
-		return (
-			<SettingsSection.Row layout="stacked">
-				<TextField
-					type={type}
-					name={name}
-					required={required}
-					placeholder={field.placeholder}
-					defaultValue={field.value}
-					autoComplete={autoComplete}
-					mix={[splitField()]}
-				>
-					<TextField.Label>{field.label}</TextField.Label>
-					{field.description && (
-						<TextField.Description data-caption="">{field.description}</TextField.Description>
-					)}
-					<TextField.Error>{field.error}</TextField.Error>
-				</TextField>
-			</SettingsSection.Row>
-		);
-	};
 }
 
 /** Renders the profile edit form, pre-filled and with any validation feedback. */
 export default function ProfileEditView(handle: Handle<ProfileEditView.Props>) {
 	return () => {
-		let { fields, usernameCheck, labels, error } = handle.props;
+		let { picture, fields, usernameCheck, labels } = handle.props;
+		let refused = (["displayName", "username"] as const).find((name) => fields[name].error);
 
 		return (
 			<>
-				{error && (
-					<PageNotice color="danger" role="alert">
-						<Alert.Content>
-							<Alert.Description>{error}</Alert.Description>
-						</Alert.Content>
-					</PageNotice>
-				)}
-
 				<SettingsSection save="explicit" aria-labelledby={PAGE_TITLE_ID}>
-					<SettingsSection.Form action={routes.account.profileEdit.action.href()}>
-						<FieldRow name="displayName" field={fields.displayName} required autoComplete="name" />
+					<SettingsSection.Form
+						action={routes.account.profileEdit.action.href()}
+						encType="multipart/form-data"
+						data-rmx-document=""
+					>
+						<SettingsSection.Row layout="stacked">
+							<PictureField {...picture} layout="field" />
+						</SettingsSection.Row>
+						<SettingsSection.Row layout="stacked">
+							<TextField
+								name="displayName"
+								required
+								placeholder={fields.displayName.placeholder}
+								defaultValue={fields.displayName.value}
+								// oxlint-disable-next-line jsx-a11y/no-autofocus -- Only the first refused field after a failed save, so the person lands on the problem.
+								autoFocus={refused === "displayName"}
+								autoComplete="name"
+								mix={[splitField()]}
+							>
+								<TextField.Label>{fields.displayName.label}</TextField.Label>
+								<TextField.Description data-caption="">
+									{fields.displayName.description}
+								</TextField.Description>
+								<TextField.Error>{fields.displayName.error}</TextField.Error>
+							</TextField>
+						</SettingsSection.Row>
 						<SettingsSection.Row layout="stacked">
 							<UsernameField
 								label={fields.username.label}
+								description={fields.username.description}
 								placeholder={fields.username.placeholder}
 								value={fields.username.value}
 								current={usernameCheck.current}
@@ -110,10 +91,9 @@ export default function ProfileEditView(handle: Handle<ProfileEditView.Props>) {
 								autoComplete="username"
 								labels={usernameCheck}
 								error={fields.username.error}
-								focusOnLoad={false}
+								focusOnLoad={refused === "username"}
 							/>
 						</SettingsSection.Row>
-						<FieldRow name="avatar" field={fields.avatar} type="url" />
 						<SettingsSection.Footer>
 							<SettingsSection.Save>{labels.submit}</SettingsSection.Save>
 							<LinkButton

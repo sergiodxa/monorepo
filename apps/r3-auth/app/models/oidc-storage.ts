@@ -18,6 +18,7 @@ import type { SelectClient, SelectSession } from "~/database/schema";
 
 import { logoutUrisOf } from "~/app/models/clients";
 import { OIDC } from "~/app/services/oidc-provider";
+import { pictureUrl } from "~/app/services/picture-url";
 import { getSigningKey } from "~/app/services/signing-keys";
 import { AUTHZ_CODE_TTL, ISSUER } from "~/config/oidc";
 
@@ -87,6 +88,7 @@ function toEngineSession(session: SelectSession): OIDC.Session {
 function toEngineSubject(subject: {
 	id: string;
 	avatar: string;
+	avatar_uploaded_at: number | null;
 	username: string;
 	display_name: string;
 	email_address: string;
@@ -94,7 +96,7 @@ function toEngineSubject(subject: {
 }): OIDC.Subject {
 	return {
 		id: subject.id,
-		avatar: subject.avatar,
+		avatar: pictureUrl(subject),
 		username: subject.username,
 		displayName: subject.display_name,
 		emailAddress: subject.email_address,

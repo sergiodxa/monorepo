@@ -1,7 +1,7 @@
 /**
- * The last step for a new account: what to be called, both fields optional. Placeholders
- * show what a blank field keeps, so one button serves the person who fills them in and the
- * person who moves on.
+ * The last step for a new account: a picture and what to be called, all of it optional.
+ * Placeholders show what a blank field keeps, so one button serves the person who fills them
+ * in and the person who moves on.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,7 +15,10 @@ import { is, m } from "@sdxc/u/size";
 import { balance, text } from "@sdxc/u/typography";
 import { Button, Card, Form, Text, TextField } from "@sdxc/ui";
 
+import type { PictureFieldProps } from "~/resources/components/picture-field";
+
 import { FlowCard } from "~/resources/components/flow-card";
+import { PictureField } from "~/resources/components/picture-field";
 import { UsernameField } from "~/resources/components/username-field";
 import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
 import routes from "~/routes/web";
@@ -38,6 +41,8 @@ namespace OnboardingView {
 		values: { displayName: string; username: string };
 		/** Why the previous submission was refused, beside the field to fix. */
 		issues: FormTypes.Issue[];
+		/** The account's picture and what its control says. */
+		picture: Omit<PictureFieldProps, "layout">;
 		fields: { displayName: Field; username: Field };
 		/** Where a username is checked while typed, and what each answer says. */
 		usernameCheck: { href: string; available: string; taken: string };
@@ -45,11 +50,11 @@ namespace OnboardingView {
 	}
 }
 
-/** Renders the optional name and username form. */
+/** Renders the optional picture, name and username form. */
 export default function OnboardingView(handle: Handle<OnboardingView.Props>) {
 	return () => {
 		let { app, title, description, returnsTo, values, issues, fields, submit } = handle.props;
-		let { usernameCheck } = handle.props;
+		let { usernameCheck, picture } = handle.props;
 		let usernameIssue = issues.find((issue) => issue.path?.[0] === "username");
 
 		return (
@@ -59,9 +64,11 @@ export default function OnboardingView(handle: Handle<OnboardingView.Props>) {
 						<Form
 							method="post"
 							action={routes.onboarding.action.href()}
+							encType="multipart/form-data"
 							issues={issues.filter((issue) => issue !== usernameIssue)}
 							data-rmx-document=""
 						>
+							<PictureField {...picture} layout="centered" />
 							<TextField
 								name="displayName"
 								defaultValue={values.displayName}

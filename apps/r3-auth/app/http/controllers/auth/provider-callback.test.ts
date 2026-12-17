@@ -223,6 +223,22 @@ describe("GET /auth/:provider/callback", () => {
 		expect(response.headers.get("location")).toContain(`${REDIRECT_URI}?`);
 	});
 
+	test("asks for a new account's GitHub picture to be copied, and leaves an existing one's", async () => {
+		let { dispatcher } = await import("~/app/initializers/dispatcher");
+		let { default: jobs } = await import("~/app/jobs");
+		let enqueue = vi.spyOn(dispatcher, "enqueue").mockResolvedValue(undefined as never);
+		let imports = () => enqueue.mock.calls.filter(([job]) => job === jobs.avatars.import);
+
+		respondWithProfile();
+		await finishFlow({ code: "gh-code", state: await startFlow({ prompt: "login" }) });
+		let subject = await app.models.subjects.findByEmail(GITHUB_PROFILE.email);
+		expect(imports().map(([, input]) => input)).toEqual([{ subjectId: subject!.id }]);
+
+		await finishFlow({ code: "gh-code", state: await startFlow({ prompt: "login" }) });
+		expect(imports()).toHaveLength(1);
+		enqueue.mockRestore();
+	});
+
 	test("creates the account under a close username when GitHub's is taken, and asks", async () => {
 		await app.models.subjects.update(fixtures.subjectId, { username: GITHUB_PROFILE.login });
 		respondWithProfile({ ...GITHUB_PROFILE, name: null });

@@ -22,6 +22,8 @@ import type { AreaLayout } from "~/resources/layouts/area";
 import { admitPictures } from "~/app/http/responses/page-policy";
 import { areaShell } from "~/app/http/view-models/area-shell";
 import { logoutUrisOf, redirectUrisOf } from "~/app/models/clients";
+import { personInitials } from "~/app/services/person-initials";
+import { pictureSrc } from "~/app/services/picture-url";
 import { providerName } from "~/config/providers";
 import routes from "~/routes/web";
 
@@ -328,11 +330,6 @@ export function toDeleteClientCopy(ctx: AppContext, name: string) {
 	};
 }
 
-/** First two characters of a name, for the avatar fallback when no image loads. */
-function toInitials(displayName: string): string {
-	return displayName.slice(0, 2).toUpperCase();
-}
-
 /**
  * Shapes a client row for the list, resolving its own links so the view renders ready-made
  * hrefs, beside the actions the viewer may take on it.
@@ -415,9 +412,9 @@ export function toSubjectRow(subject: SelectSubject, locale: string): AdminView.
 		displayName: subject.display_name,
 		username: subject.username,
 		emailAddress: subject.email_address,
-		avatar: subject.avatar,
+		avatar: pictureSrc(subject),
 		role: subject.role,
-		initials: toInitials(subject.display_name),
+		initials: personInitials(subject),
 		createdAt: toDate(subject.created_at, locale),
 		href: routes.admin.subject.index.href({ subjectId: subject.id }),
 		editHref: routes.admin.subjectEdit.index.href({ subjectId: subject.id }),
@@ -431,9 +428,9 @@ export function toSubjectDetail(subject: SelectSubject, locale: string): AdminVi
 		displayName: subject.display_name,
 		username: subject.username,
 		emailAddress: subject.email_address,
-		avatar: subject.avatar,
+		avatar: pictureSrc(subject),
 		role: subject.role,
-		initials: toInitials(subject.display_name),
+		initials: personInitials(subject),
 		emailVerified: subject.email_verified_at !== null,
 		emailVerifiedAt:
 			subject.email_verified_at === null ? null : toDate(subject.email_verified_at, locale),

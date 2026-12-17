@@ -38,6 +38,7 @@ import type Limiters from "~/app/services/rate-limiters";
 import { MAIL_FROM, MAIL_REPLY_TO } from "~/app/emails/sender";
 import defaultHandler from "~/app/http/controllers/default-handler";
 import i18n from "~/app/http/middleware/i18n";
+import { pictureForms } from "~/app/http/middleware/picture-forms";
 import { rateLimiters } from "~/app/http/middleware/rate-limiters";
 import { createSessionMiddleware } from "~/app/http/middleware/session";
 import { assetResolver } from "~/app/initializers/assets";
@@ -104,6 +105,7 @@ export function createWebRouter(options: WebRouterOptions) {
 			rateLimiters(() => options.limiters ?? createRateLimiters()),
 			log(logger),
 			getClientIP(),
+			pictureForms(),
 			formData(),
 			methodOverride(),
 			createSessionMiddleware(options.kv, options.cookieSecret, options.secure),
@@ -218,6 +220,10 @@ export function createWebRouter(options: WebRouterOptions) {
 	router.map(
 		routes.usernameAvailability,
 		lazy(() => import("~/app/http/controllers/username-availability")),
+	);
+	router.map(
+		routes.userAvatar,
+		lazy(() => import("~/app/http/controllers/user-avatar")),
 	);
 	router.map(
 		routes.passkeyOffer,

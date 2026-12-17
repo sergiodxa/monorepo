@@ -24,6 +24,7 @@ import {
 	toSessionRow,
 } from "~/app/http/view-models/account-session";
 import { toChrome, toConnectionRow, toSubjectDetail } from "~/app/http/view-models/admin";
+import { deleteAvatar } from "~/app/models/avatars";
 import SubjectDetailView from "~/resources/views/admin/subject-detail";
 import routes from "~/routes/web";
 
@@ -152,8 +153,8 @@ export default createController(routes.admin.subject, {
 
 		/**
 		 * POST /admin/subjects/:subjectId — deletes the account, or revokes one or all of
-		 * its sessions. A delete removes sessions and grants first, so an interrupted run
-		 * leaves every remaining row pointing at a subject that still exists.
+		 * its sessions. A delete removes sessions, grants and the picture first, so an
+		 * interrupted run leaves everything that remains belonging to a subject that still exists.
 		 */
 		action: async (ctx) => {
 			let subjectId = ctx.params.subjectId!;
@@ -186,6 +187,7 @@ export default createController(routes.admin.subject, {
 
 			await ctx.models.sessions.deleteBySubjectId(subjectId);
 			await ctx.models.grants.deleteBySubjectId(subjectId);
+			await deleteAvatar(subjectId);
 			await ctx.models.subjects.delete(subjectId);
 
 			ctx.log.note("admin.subject.deleted");

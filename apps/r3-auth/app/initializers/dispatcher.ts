@@ -75,6 +75,9 @@ dispatcher.map(jobs.remindTwoStepResets, () => import("~/app/jobs/remind-two-ste
 /** Delivers what `ctx.email.queue()` enqueued, loaded only once a delivery arrives. */
 dispatcher.map(jobs.email, () => import("~/app/jobs/email"));
 
+/** Loaded only after somebody signs up with GitHub, since it brings the image decoders. */
+dispatcher.map(jobs.avatars.import, () => import("~/app/jobs/avatars/import"));
+
 declare module "@sdxc/jobs" {
 	/** Types every job handler's `ctx` with what the dispatcher's middleware publishes: `ctx.db`, `ctx.models` and `ctx.email`. */
 	interface JobTypes {

@@ -1,6 +1,6 @@
 /**
  * `/account/profile/edit` — the form that changes a subject's display name, username and
- * avatar, and the update it posts.
+ * picture, and the update it posts.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,36 +9,38 @@
 import type { ValidationError } from "@sdxc/validate";
 
 import { redirect } from "@sdxc/http/response";
+import { addressKey } from "@sdxc/rate-limit";
 import { isFailure, unwrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { getContext } from "remix/middleware/async-context";
 import { createController } from "remix/router";
 
+import type { PictureRefusal } from "~/app/http/view-models/picture-field";
 import type { AppContext } from "~/app/initializers/router";
+import type { PictureProblem } from "~/app/services/picture-image";
 import type { SelectSubject } from "~/database/schema";
 
 import subjectAccess from "~/app/http/middleware/access";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateProfileSchema } from "~/app/http/validators/account";
+import { submittedPicture } from "~/app/http/validators/picture";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
+import { pictureField, refusedPicture, unsavedPicture } from "~/app/http/view-models/picture-field";
 import { typedValue } from "~/app/http/view-models/typed-value";
+import { readPictureChange, savePictureChange } from "~/app/services/profile-picture";
+import { spendRateLimit } from "~/app/services/rate-limit";
 import AccountLayout from "~/resources/layouts/account";
 import ProfileEditView from "~/resources/views/account/profile-edit";
 import routes from "~/routes/web";
 
-/** The three editable values, as they were submitted or as they are currently stored. */
+/** The two names, as they were submitted or as they are currently stored. */
 interface ProfileValues {
 	displayName: string;
 	username: string;
-	avatar: string;
 }
 
 function storedValues(subject: SelectSubject): ProfileValues {
-	return {
-		displayName: subject.display_name,
-		username: subject.username,
-		avatar: subject.avatar,
-	};
+	return { displayName: subject.display_name, username: subject.username };
 }
 
 /** What to say beside each refused field; a field with nothing wrong is absent. */
@@ -46,8 +48,7 @@ type ProfileErrors = Partial<Record<keyof ProfileValues, string>>;
 
 /**
  * Says how to fix each field the validator refused, in the reader's language. One message
- * per field covers every way it can fail: a name is only ever missing, and an avatar
- * is only ever malformed.
+ * per field covers the one way it can fail, since a name is only ever missing.
  */
 function fieldErrors(ctx: AppContext, issues: ValidationError["issues"]): ProfileErrors {
 	let refused = new Set(
@@ -62,22 +63,29 @@ function fieldErrors(ctx: AppContext, issues: ValidationError["issues"]): Profil
 		errors.displayName = ctx.intl.t("profile.edit.errors.displayName");
 	}
 	if (refused.has("username")) errors.username = ctx.intl.t("profile.edit.errors.username");
-	if (refused.has("avatar")) errors.avatar = ctx.intl.t("profile.edit.errors.avatar");
 	return errors;
 }
 
+/** Why a submission was refused: what each name needs, and what happened to the picture. */
+interface Refusal {
+	errors: ProfileErrors;
+	picture: PictureRefusal;
+}
+
 /**
- * Renders the edit form. Passing `errors` marks the whole form as refused, so a summary
- * above the fields points at the ones that say why.
+ * Renders the edit form. Passing `refusal` answers as one, with each field saying what is
+ * wrong with it and the first of them focused.
  *
  * @param values - What the fields start with: the stored row, or what was just submitted and refused, so a rejected save keeps the typing.
- * @param errors - Why the submission was refused, or `null` on a first render.
+ * @param refusal - Why the submission was refused, or `null` on a first render.
  */
 function editPage(
 	ctx: AppContext,
 	values: ProfileValues,
-	errors: ProfileErrors | null = null,
+	refusal: Refusal | null = null,
 ): Response | Promise<Response> {
+	let errors = refusal?.errors ?? {};
+
 	return ctx.render(
 		<AccountLayout
 			assets={ctx.assets}
@@ -90,25 +98,21 @@ function editPage(
 			})}
 		>
 			<ProfileEditView
+				picture={pictureField(ctx, ctx.subject, refusal?.picture)}
 				fields={{
 					displayName: {
 						label: ctx.intl.t("profile.edit.form.displayName.label"),
 						placeholder: ctx.intl.t("profile.edit.form.displayName.placeholder"),
+						description: ctx.intl.t("profile.edit.form.displayName.description"),
 						value: values.displayName,
-						error: errors?.displayName ?? null,
+						error: errors.displayName ?? null,
 					},
 					username: {
 						label: ctx.intl.t("profile.edit.form.username.label"),
 						placeholder: ctx.intl.t("profile.edit.form.username.placeholder"),
+						description: ctx.intl.t("profile.edit.form.username.description"),
 						value: values.username,
-						error: errors?.username ?? null,
-					},
-					avatar: {
-						label: ctx.intl.t("profile.edit.form.avatar.label"),
-						placeholder: ctx.intl.t("profile.edit.form.avatar.placeholder"),
-						description: ctx.intl.t("profile.edit.form.avatar.description"),
-						value: values.avatar,
-						error: errors?.avatar ?? null,
+						error: errors.username ?? null,
 					},
 				}}
 				usernameCheck={{
@@ -121,10 +125,9 @@ function editPage(
 					submit: ctx.intl.t("profile.edit.form.submit"),
 					cancel: ctx.intl.t("profile.edit.form.cancel"),
 				}}
-				error={errors ? ctx.intl.t("profile.edit.errors.invalid") : null}
 			/>
 		</AccountLayout>,
-		{ status: errors ? 400 : 200 },
+		{ status: refusal ? 400 : 200 },
 	);
 }
 
@@ -145,27 +148,41 @@ export default createController(routes.account.profileEdit, {
 		action: async (ctx) => {
 			let subject = ctx.subject;
 
+			let typed = {
+				displayName: typedValue(ctx.formData, "displayName", subject.display_name),
+				username: typedValue(ctx.formData, "username", subject.username),
+			};
+
+			/** Answers with the form as it was typed and what is wrong with the picture. */
+			let refusePicture = (problem: PictureProblem) => {
+				ctx.log.note("profile.picture_refused", { problem });
+				return editPage(ctx, typed, { errors: {}, picture: refusedPicture(ctx, problem) });
+			};
+
+			let picture = submittedPicture(ctx.formData);
+			if (picture.type === "oversized") return refusePicture("size");
+
 			let result = await validate(ctx.formData, UpdateProfileSchema);
 
 			if (isFailure(result)) {
 				ctx.log.note("profile.update_invalid");
-				return editPage(
-					ctx,
-					{
-						displayName: typedValue(ctx.formData, "displayName", subject.display_name),
-						username: typedValue(ctx.formData, "username", subject.username),
-						avatar: typedValue(ctx.formData, "avatar", subject.avatar),
-					},
-					fieldErrors(ctx, result.error.issues),
-				);
+				let errors = fieldErrors(ctx, result.error.issues);
+				return editPage(ctx, typed, { errors, picture: unsavedPicture(ctx) });
 			}
+
+			if (picture.type === "file") {
+				let limited = await spendRateLimit(ctx.limiters.login, addressKey(ctx.ip));
+				if (limited) return limited;
+			}
+
+			let change = await readPictureChange(picture);
+			if (isFailure(change)) return refusePicture(change.error.problem);
 
 			try {
 				unwrap(
 					await ctx.models.subjects.update(subject.id, {
 						display_name: result.data.displayName,
 						username: result.data.username,
-						avatar: result.data.avatar,
 					}),
 				);
 			} catch (error) {
@@ -174,9 +191,12 @@ export default createController(routes.account.profileEdit, {
 				});
 
 				return editPage(ctx, result.data, {
-					username: ctx.intl.t("profile.edit.errors.usernameTaken"),
+					errors: { username: ctx.intl.t("profile.edit.errors.usernameTaken") },
+					picture: unsavedPicture(ctx),
 				});
 			}
+
+			await savePictureChange(ctx.models, subject.id, change.data);
 
 			ctx.log.note("profile.updated");
 

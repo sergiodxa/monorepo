@@ -56,6 +56,11 @@ export default defineConfig(({ mode }) => ({
 			 * read the same file, or tokens stop verifying against the published JWKS.
 			 */
 			R2: bindings.r2({ name: "auth" }),
+			/**
+			 * The profile pictures this server hosts, apart from the signing keys so code that
+			 * stores an upload can never reach them.
+			 */
+			AVATARS: bindings.r2({ name: "auth-avatars" }),
 			/** Publishes the daily sweep and every queued email onto the queue this worker consumes. */
 			QUEUE: bindings.queue({ name: "auth" }),
 			/**

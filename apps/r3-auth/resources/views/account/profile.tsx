@@ -32,11 +32,10 @@ namespace ProfileView {
 		/** The subject's handle, rendered with a leading `@`. */
 		username: string;
 		email: string;
-		/**
-		 * Absolute URL of the subject's avatar image; the card shows their initials
-		 * whenever an image hosted elsewhere is unreachable.
-		 */
+		/** Where the subject's picture is. */
 		avatar: string;
+		/** Shown instead whenever a picture hosted elsewhere is unreachable. */
+		initials: string;
 		/** Badge text for a subject who is an admin, or `null` for everyone else. */
 		adminBadge: string | null;
 		labels: { email: string };
@@ -46,7 +45,7 @@ namespace ProfileView {
 /** Renders the signed-in subject's profile, in the same terms an app they sign in to sees it. */
 export default function ProfileView(handle: Handle<ProfileView.Props>) {
 	return () => {
-		let { displayName, username, email, avatar, adminBadge, labels, emailVerification } =
+		let { displayName, username, email, avatar, initials, adminBadge, labels, emailVerification } =
 			handle.props;
 
 		return (
@@ -78,9 +77,7 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 							<SettingsSection.Media>
 								<Avatar size="lg">
 									<FallbackImage src={avatar} />
-									<Avatar.Fallback aria-hidden="true">
-										{displayName.slice(0, 2).toUpperCase()}
-									</Avatar.Fallback>
+									<Avatar.Fallback aria-hidden="true">{initials}</Avatar.Fallback>
 								</Avatar>
 							</SettingsSection.Media>
 							<SettingsSection.Label mix={[text("base"), raw({ overflowWrap: "anywhere" })]}>

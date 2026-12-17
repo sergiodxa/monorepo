@@ -77,7 +77,7 @@ export namespace AreaLayout {
 		/** Whether this browser left the sidebar as a rail of icons. */
 		collapsed: boolean;
 		/** The signed-in person, as the foot of the sidebar shows them. */
-		viewer: { name: string; email: string; avatar: string };
+		viewer: { name: string; email: string; avatar: string; initials: string };
 		skip: string;
 		open: string;
 		close: string;
@@ -174,8 +174,8 @@ export default function AreaLayout(handle: Handle<AreaLayout.Props>) {
 							<AppShell.Identity
 								avatar={
 									<Avatar size="sm">
-										{viewer.avatar && <Avatar.Image src={viewer.avatar} alt="" />}
-										<Avatar.Fallback>{viewer.name.slice(0, 2).toUpperCase()}</Avatar.Fallback>
+										<Avatar.Image src={viewer.avatar} alt="" />
+										<Avatar.Fallback>{viewer.initials}</Avatar.Fallback>
 									</Avatar>
 								}
 								name={viewer.name}

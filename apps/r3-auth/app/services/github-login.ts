@@ -26,6 +26,7 @@ import type { SelectSubject } from "~/database/schema";
 
 import emails from "~/app/emails";
 import { setLinking } from "~/app/http/middleware/session";
+import { queueAvatarImport } from "~/app/services/avatar-import";
 import Customer from "~/app/services/customer";
 import { providerName } from "~/config/providers";
 import routes from "~/routes/web";
@@ -359,6 +360,7 @@ async function createSubject(
 		return failure(new ProviderLoginError("server_error", PROVISIONING_FAILED));
 	}
 
+	await queueAvatarImport(ctx, subject.id);
 	let customer = await Customer.findOrCreateByEmail(billing, subject);
 
 	if (isFailure(customer)) {

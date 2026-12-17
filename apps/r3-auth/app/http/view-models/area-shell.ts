@@ -12,6 +12,9 @@ import { readAppShellCookie } from "@sdxc/ui/app/app-shell";
 import type { AppContext } from "~/app/initializers/router";
 import type { AreaLayout } from "~/resources/layouts/area";
 
+import { personInitials } from "~/app/services/person-initials";
+import { pictureSrc } from "~/app/services/picture-url";
+
 /**
  * Reads the signed-in person and the sidebar's state off the request.
  *
@@ -23,7 +26,8 @@ export function areaShell(ctx: AppContext): AreaLayout.Shell {
 		viewer: {
 			name: ctx.subject.display_name,
 			email: ctx.subject.email_address,
-			avatar: ctx.subject.avatar,
+			avatar: pictureSrc(ctx.subject),
+			initials: personInitials(ctx.subject),
 		},
 		skip: ctx.intl.t("shell.skip"),
 		open: ctx.intl.t("shell.open"),

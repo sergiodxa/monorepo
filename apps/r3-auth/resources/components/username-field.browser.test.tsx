@@ -36,10 +36,11 @@ afterEach(() => result?.cleanup());
 afterAll(() => worker.stop());
 
 /** Mounts the field for someone whose username is `jane`. */
-function mount(error: string | null = null) {
+function mount(error: string | null = null, description?: string) {
 	result = render(
 		<UsernameField
 			label="Username"
+			description={description}
 			placeholder="jane"
 			value=""
 			current="jane"
@@ -82,6 +83,18 @@ describe("UsernameField", () => {
 		await expect.poll(() => announced(container)).toBe("");
 		await expect.poll(() => announced(container)).toBe("That username is available.");
 		expect(input.value).toBe("taken2");
+	});
+
+	test("keeps its description linked to the input while a name is available", async () => {
+		let { container, input } = mount(null, "A name only you have.");
+
+		await userEvent.fill(input, "ada");
+		await expect.poll(() => announced(container)).toBe("That username is available.");
+
+		let described = document.getElementById(input.getAttribute("aria-describedby")!);
+		expect(described?.textContent).toBe("A name only you have.");
+		let ids = [...container.querySelectorAll("[id]")].map((element) => element.id);
+		expect(new Set(ids).size).toBe(ids.length);
 	});
 
 	test("checks once after a burst of typing", async () => {

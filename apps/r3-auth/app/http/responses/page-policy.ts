@@ -28,10 +28,15 @@ function sourceOf(address: string | null): CSP.Source[] {
 	return [(url.origin === "null" ? url.protocol : url.origin) as CSP.Source];
 }
 
-/** Lets a page show one app's logo. */
-export function admitLogo(ctx: AppContext, logoUrl: string | null): void {
+/** Lets a page show one app's logo and, on a page about one person, their picture. */
+export function admitLogo(
+	ctx: AppContext,
+	logoUrl: string | null,
+	pictureUrl: string | null = null,
+): void {
 	let sources = CONTENT_SECURITY_POLICY.imgSrc ?? [];
-	patchCsp(ctx, { policy: { imgSrc: [...sources, ...sourceOf(logoUrl)] } });
+	let pictures = [...sourceOf(logoUrl), ...sourceOf(pictureUrl)];
+	patchCsp(ctx, { policy: { imgSrc: [...sources, ...pictures] } });
 }
 
 /**
@@ -41,10 +46,10 @@ export function admitLogo(ctx: AppContext, logoUrl: string | null): void {
  */
 export function admitSignIn(
 	ctx: AppContext,
-	app: { logoUrl: string | null; redirectUri: string },
+	app: { logoUrl: string | null; redirectUri: string; pictureUrl?: string },
 	{ github = false }: { github?: boolean } = {},
 ): void {
-	admitLogo(ctx, app.logoUrl);
+	admitLogo(ctx, app.logoUrl, app.pictureUrl);
 	let formAction: CSP.Source[] = ["self", ...sourceOf(app.redirectUri)];
 	if (github) formAction.push(GITHUB_ORIGIN);
 	patchCsp(ctx, { policy: { formAction } });

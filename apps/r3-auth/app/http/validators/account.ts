@@ -21,11 +21,10 @@ export function avatarUrl() {
 	return s.union([s.literal<"">(""), s.string().pipe(checks.url())]);
 }
 
-/** The profile form: the two names are required, and the picture is optional. */
+/** The profile form's two names, both required. */
 export const UpdateProfileSchema = s.object({
 	displayName: s.string().pipe(checks.minLength(1)),
 	username: s.string().pipe(checks.minLength(1)),
-	avatar: avatarUrl(),
 });
 
 /** A validated profile update. */

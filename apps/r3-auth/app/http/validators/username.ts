@@ -19,3 +19,6 @@ export const UsernameQuerySchema = s.object({
 		.transform((value) => value.trim())
 		.pipe(checks.minLength(1), checks.maxLength(NAME_MAX_LENGTH)),
 });
+
+/** The username a path names, exactly as stored. */
+export const UsernameParamsSchema = s.object({ username: s.string() });

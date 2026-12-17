@@ -55,6 +55,34 @@ export const Subjects = createModel(subjects, {
 			await this.query().where({ id }).update({ sign_ins_ended_at: now });
 		},
 
+		/** The subject with a username, or `null`, compared exactly as the unique index does. */
+		findByUsername(username: string) {
+			return this.findBy({ username });
+		},
+
+		/**
+		 * Records the picture this server hosts, or that there is none. Either answer replaces a
+		 * picture hosted elsewhere, so its address is cleared with it.
+		 */
+		async setAvatar(id: string, avatar: { uploadedAt: number | null }): Promise<void> {
+			await this.query()
+				.where({ id })
+				.update({ avatar: "", avatar_uploaded_at: avatar.uploadedAt });
+		},
+
+		/**
+		 * Records a hosted copy of the picture at `address`, only while that address is still the
+		 * account's picture.
+		 *
+		 * @returns Whether it was; `false` means the person chose or removed a picture first.
+		 */
+		async adoptAvatar(id: string, address: string, uploadedAt: number): Promise<boolean> {
+			let result = await this.query()
+				.where({ id, avatar: address, avatar_uploaded_at: null })
+				.update({ avatar: "", avatar_uploaded_at: uploadedAt });
+			return result.affectedRows === 1;
+		},
+
 		/** Whether a username is already taken, compared exactly as the unique index does. */
 		async usernameTaken(username: string): Promise<boolean> {
 			return (await this.findBy({ username })) !== null;

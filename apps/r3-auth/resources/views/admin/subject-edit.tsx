@@ -24,10 +24,11 @@ import { AdminForm, CheckboxRow } from "~/resources/views/admin/admin-form";
 import { UrlRow } from "~/resources/views/admin/client-fields";
 
 namespace SubjectEditView {
-	/** A field's caption and the hint shown while it is empty. */
+	/** A field's caption, the line under it, and the hint shown while it is empty. */
 	export interface Field {
 		label: string;
 		placeholder: string;
+		help: string;
 	}
 
 	export interface Labels {
@@ -80,6 +81,9 @@ export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 									mix={[splitField()]}
 								>
 									<TextField.Label>{fields.displayName.label}</TextField.Label>
+									<TextField.Description data-caption="">
+										{fields.displayName.help}
+									</TextField.Description>
 								</TextField>
 							</SettingsSection.Row>
 							<SettingsSection.Row layout="stacked">
@@ -91,6 +95,9 @@ export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 									mix={[splitField()]}
 								>
 									<TextField.Label>{fields.username.label}</TextField.Label>
+									<TextField.Description data-caption="">
+										{fields.username.help}
+									</TextField.Description>
 								</TextField>
 							</SettingsSection.Row>
 							<UrlRow name="avatar" field={fields.avatar} value={subject.avatar} />

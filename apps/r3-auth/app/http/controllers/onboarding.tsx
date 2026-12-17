@@ -1,7 +1,7 @@
 /**
- * `/authorize/onboarding` — the last step for a new account: an optional name and username.
+ * `/authorize/onboarding` — the last step for a new account: an optional picture, name and username.
  * A field left blank keeps what the account was created with, so submitting an empty form
- * is how a person moves on without choosing either.
+ * is how a person moves on without choosing anything.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,11 +9,13 @@
 
 import type { Form } from "@sdxc/ui";
 
+import { addressKey } from "@sdxc/rate-limit";
 import { isFailure, unwrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
 import type { HeldSignIn } from "~/app/http/responses/held-sign-in";
+import type { PictureRefusal } from "~/app/http/view-models/picture-field";
 import type { AppContext } from "~/app/initializers/router";
 import type { Subject } from "~/app/models/subjects";
 
@@ -21,8 +23,12 @@ import { getHeldSignIn, releaseSignIn, startOver } from "~/app/http/responses/he
 import { admitSignIn } from "~/app/http/responses/page-policy";
 import { getReturnHost } from "~/app/http/responses/sign-in-page";
 import { OnboardingSchema } from "~/app/http/validators/onboarding";
+import { submittedPicture } from "~/app/http/validators/picture";
 import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
+import { pictureField, refusedPicture, unsavedPicture } from "~/app/http/view-models/picture-field";
 import { submittedText } from "~/app/http/view-models/submitted";
+import { readPictureChange, savePictureChange } from "~/app/services/profile-picture";
+import { spendRateLimit } from "~/app/services/rate-limit";
 import DocumentLayout from "~/resources/layouts/document";
 import OnboardingView from "~/resources/views/onboarding";
 import routes from "~/routes/web";
@@ -31,6 +37,7 @@ import routes from "~/routes/web";
 interface Refusal {
 	values: { displayName: string; username: string };
 	issues: Form.Issue[];
+	picture: PictureRefusal;
 }
 
 /**
@@ -42,7 +49,11 @@ function onboardingPage(ctx: AppContext, held: HeldSignIn, subject: Subject, ref
 	let { client, authz } = held.parked;
 	let returnHost = getReturnHost(ctx, authz.redirectUri);
 
-	admitSignIn(ctx, { logoUrl: client.logo_url, redirectUri: authz.redirectUri });
+	admitSignIn(ctx, {
+		logoUrl: client.logo_url,
+		redirectUri: authz.redirectUri,
+		pictureUrl: subject.avatar,
+	});
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={t("onboarding.title")}>
@@ -53,6 +64,7 @@ function onboardingPage(ctx: AppContext, held: HeldSignIn, subject: Subject, ref
 				returnsTo={returnHost ? t("onboarding.returnsTo", { host: returnHost }) : null}
 				values={refusal?.values ?? { displayName: "", username: "" }}
 				issues={refusal?.issues ?? []}
+				picture={pictureField(ctx, subject, refusal?.picture)}
 				fields={{
 					displayName: {
 						label: t("onboarding.displayName.label"),
@@ -91,6 +103,16 @@ export default createController(routes.onboarding, {
 			let t = ctx.intl.t;
 			let values = submittedText(ctx.formData, ["displayName", "username"]);
 
+			let picture = submittedPicture(ctx.formData);
+			if (picture.type === "oversized") {
+				ctx.log.note("onboarding.picture_refused", { problem: "size" });
+				return onboardingPage(ctx, held, subject, {
+					values,
+					issues: [],
+					picture: refusedPicture(ctx, "size"),
+				});
+			}
+
 			let form = await validate(ctx.formData, OnboardingSchema);
 			if (isFailure(form)) {
 				ctx.log.note("onboarding.form_invalid");
@@ -100,7 +122,26 @@ export default createController(routes.onboarding, {
 					{ displayName: tooLong, username: tooLong },
 					tooLong,
 				);
-				return onboardingPage(ctx, held, subject, { values, issues });
+				return onboardingPage(ctx, held, subject, {
+					values,
+					issues,
+					picture: unsavedPicture(ctx),
+				});
+			}
+
+			if (picture.type === "file") {
+				let limited = await spendRateLimit(ctx.limiters.login, addressKey(ctx.ip));
+				if (limited) return limited;
+			}
+
+			let change = await readPictureChange(picture);
+			if (isFailure(change)) {
+				ctx.log.note("onboarding.picture_refused", { problem: change.error.problem });
+				return onboardingPage(ctx, held, subject, {
+					values,
+					issues: [],
+					picture: refusedPicture(ctx, change.error.problem),
+				});
 			}
 
 			let username = form.data.username || subject.username;
@@ -116,8 +157,14 @@ export default createController(routes.onboarding, {
 				if (!isTaken(error, "username")) throw error;
 				ctx.log.note("onboarding.username_taken");
 				let issues = [{ message: t("onboarding.errors.usernameTaken"), path: ["username"] }];
-				return onboardingPage(ctx, held, subject, { values, issues });
+				return onboardingPage(ctx, held, subject, {
+					values,
+					issues,
+					picture: unsavedPicture(ctx),
+				});
 			}
+
+			await savePictureChange(ctx.models, subject.id, change.data);
 
 			ctx.log.note("onboarding.completed");
 			return await releaseSignIn(ctx, held.parked.authz, held);

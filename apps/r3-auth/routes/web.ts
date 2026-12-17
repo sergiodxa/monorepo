@@ -103,6 +103,12 @@ export default route({
 	/** Whether `?username=` is free, for the person typing it on onboarding or their profile. */
 	usernameAvailability: get("/usernames/availability"),
 
+	/**
+	 * A person's picture, for this server's pages and every app that shows one. Apps store this
+	 * address, so it stays where it is.
+	 */
+	userAvatar: get("/user/:username/avatar"),
+
 	password: {
 		/** GET asks for an address; POST mails a reset link when one belongs to a subject. */
 		forgot: form("/password/forgot"),

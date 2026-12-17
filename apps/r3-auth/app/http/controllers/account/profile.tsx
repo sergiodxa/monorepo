@@ -16,6 +16,8 @@ import { accountChrome } from "~/app/http/view-models/account-chrome";
 import EmailVerificationViewModel, {
 	RESEND_OUTCOME_PARAM,
 } from "~/app/http/view-models/email-verification";
+import { personInitials } from "~/app/services/person-initials";
+import { pictureSrc } from "~/app/services/picture-url";
 import AccountLayout from "~/resources/layouts/account";
 import ProfileView from "~/resources/views/account/profile";
 import routes from "~/routes/web";
@@ -55,7 +57,8 @@ export default createAction(routes.account.profile, {
 				<ProfileView
 					displayName={subject.display_name}
 					username={subject.username}
-					avatar={subject.avatar}
+					avatar={pictureSrc(subject)}
+					initials={personInitials(subject)}
 					email={subject.email_address}
 					adminBadge={subject.role === "admin" ? ctx.intl.t("profile.view.admin") : null}
 					labels={{ email: ctx.intl.t("profile.view.email") }}
