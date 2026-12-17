@@ -14,7 +14,7 @@ import { hstack, vstack } from "@sdxc/u/layout";
 import { when } from "@sdxc/u/state";
 import { Description, Label, Select } from "@sdxc/ui";
 import { FieldError } from "@sdxc/ui/field-error";
-import { attrs, css } from "remix/component";
+import { attrs } from "remix/component";
 
 import type { Choice, ChoiceGroup } from "~/app/services/regional-preferences";
 
@@ -91,18 +91,7 @@ export function ChoiceField(handle: Handle<ChoiceField.Props>) {
 						id={id}
 						name={name}
 						aria-describedby={describedBy}
-						mix={
-							[
-								error !== null && attrs({ "aria-invalid": "true" }),
-								css({
-									"&::picker(select)": {
-										appearance: "base-select",
-										maxBlockSize: "20rem",
-										marginBlock: "0.25rem",
-									},
-								}),
-							] as Select.Props["mix"]
-						}
+						mix={[error !== null && attrs({ "aria-invalid": "true" })] as Select.Props["mix"]}
 					>
 						<Select.Trigger>
 							<Select.Value mix={[hstack({ gap: 2, align: "center" })]} />
