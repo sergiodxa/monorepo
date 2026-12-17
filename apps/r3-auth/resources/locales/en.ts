@@ -704,7 +704,7 @@ export default {
 					label: "Email address",
 					help: "People are recognized by this address, so it cannot be changed here.",
 				},
-				role: { label: "Role" },
+				role: { label: "Role", help: "Admins can open this area and change anyone's account." },
 				avatar: {
 					label: "Avatar URL",
 					placeholder: "https://example.com/avatar.png",

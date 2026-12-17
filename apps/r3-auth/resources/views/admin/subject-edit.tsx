@@ -13,7 +13,7 @@ import type { Handle } from "remix/component";
 
 import { block } from "@sdxc/u/layout";
 import { mbe } from "@sdxc/u/size";
-import { Label, Select, TextField } from "@sdxc/ui";
+import { Description, Label, Select, TextField } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
@@ -35,7 +35,7 @@ namespace SubjectEditView {
 		sections: { profile: string; access: string };
 		fields: { displayName: Field; username: Field; avatar: Field };
 		email: { label: string; help: string };
-		role: string;
+		role: { label: string; help: string };
 		roles: { user: string; admin: string };
 		emailVerified: string;
 		form: AdminForm.Labels;
@@ -112,9 +112,12 @@ export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 							<SettingsSection.Row layout="stacked">
 								<div mix={[splitField()]}>
 									<Label htmlFor="subject-role" mix={[block(), mbe(1.5)]}>
-										{labels.role}
+										{labels.role.label}
 									</Label>
-									<Select id="subject-role" name="role">
+									<Description id="subject-role-help" data-caption="">
+										{labels.role.help}
+									</Description>
+									<Select id="subject-role" name="role" aria-describedby="subject-role-help">
 										<Select.Option value="user" selected={subject.role === "user"}>
 											{labels.roles.user}
 										</Select.Option>

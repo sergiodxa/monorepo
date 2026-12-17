@@ -69,7 +69,10 @@ function labels(ctx: AppContext) {
 			label: ctx.intl.t("admin.subjects.form.email.label"),
 			help: ctx.intl.t("admin.subjects.form.email.help"),
 		},
-		role: ctx.intl.t("admin.subjects.form.role.label"),
+		role: {
+			label: ctx.intl.t("admin.subjects.form.role.label"),
+			help: ctx.intl.t("admin.subjects.form.role.help"),
+		},
 		roles: {
 			user: ctx.intl.t("admin.subjects.roles.user"),
 			admin: ctx.intl.t("admin.subjects.roles.admin"),
