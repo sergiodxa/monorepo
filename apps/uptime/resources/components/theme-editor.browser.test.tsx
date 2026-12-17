@@ -75,6 +75,7 @@ let mounted: RenderResult[] = [];
 beforeAll(() => worker.start({ onUnhandledRequest: "error", quiet: true }));
 
 afterEach(() => {
+	worker.resetHandlers();
 	for (let result of mounted.splice(0)) result.cleanup();
 	document.body.replaceChildren();
 	problems = [];
@@ -340,6 +341,39 @@ describe("theme editor", () => {
 
 		form.requestSubmit(form.querySelector<HTMLButtonElement>("#refresh")!);
 		await vi.waitFor(() => expect(posted.map((entry) => entry.url)).toEqual([PREVIEW_URL]));
+	});
+
+	test("closing the editor while a check and a preview are still arriving stops both quietly", async () => {
+		let arriving = 0;
+		for (let url of [CHECK_URL, PREVIEW_URL]) {
+			worker.use(
+				http.post(`*${url}`, () => {
+					arriving++;
+					let body = new ReadableStream({
+						start(controller) {
+							controller.enqueue(new TextEncoder().encode("{"));
+						},
+					});
+					return new HttpResponse(body);
+				}),
+			);
+		}
+		let rejections: unknown[] = [];
+		let onRejection = (event: PromiseRejectionEvent) => {
+			event.preventDefault();
+			rejections.push(event.reason);
+		};
+		window.addEventListener("unhandledrejection", onRejection);
+		let { layout } = mountEditor("preview", { settings: { checkDelay: 200 } });
+		await userEvent.type(layout, "x");
+		await vi.waitFor(() => expect(arriving).toBeGreaterThanOrEqual(3));
+		await new Promise((resolve) => setTimeout(resolve, 100));
+
+		for (let result of mounted.splice(0)) result.cleanup();
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		window.removeEventListener("unhandledrejection", onRejection);
+		expect(rejections).toEqual([]);
 	});
 
 	test("draws a wider preview at its width, scaled down to fit the pane", async () => {

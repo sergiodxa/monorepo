@@ -203,7 +203,9 @@ export const ThemeEditorBehavior = clientEntry(
 								signal: checking.signal,
 							}).catch(() => null);
 							if (!response?.ok) return;
-							let { problems } = (await response.json()) as { problems: CheckedProblem[] };
+							let body: unknown = await response.json().catch(() => null);
+							if (!body) return;
+							let { problems } = body as { problems: CheckedProblem[] };
 							document.dispatchEvent(
 								new CustomEvent(THEME_PROBLEMS_EVENT, {
 									detail: problemsByFile(editor, problems),
@@ -226,7 +228,9 @@ export const ThemeEditorBehavior = clientEntry(
 								signal: previewing.signal,
 							}).catch(() => null);
 							if (!response?.ok) return;
-							frame.srcdoc = await response.text();
+							let page = await response.text().catch(() => null);
+							if (page === null) return;
+							frame.srcdoc = page;
 						}
 
 						/** Marks the theme unsaved and offers to discard it. */
