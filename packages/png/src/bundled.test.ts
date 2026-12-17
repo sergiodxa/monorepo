@@ -100,18 +100,18 @@ describe("a bundled application", () => {
 	});
 
 	/**
-	 * The calling thread's CPU time, which other work on a loaded machine leaves alone: a job on
-	 * a thread costs it a fraction of the same job inline, and a job that ran on the calling
-	 * thread costs it as much.
+	 * The calling thread's CPU time, which other work on a loaded machine leaves alone. The
+	 * best threaded run counts, since noise only adds time, and half the inline cost separates
+	 * the outcomes: copying pixels stays under it, and a job run inline costs all of it.
 	 */
 	test("split into chunks, decodes and encodes off the calling thread", () => {
 		for (let build of builds.filter((each) => each.split)) {
 			expect(build.files.length, build.runtime).toBeGreaterThan(2);
 			let { true: threaded, false: inline } = build.report;
-			let decoding = median(inline.decodeCpu) / 3;
-			let encoding = median(inline.encodeCpu) / 3;
-			expect(median(threaded.decodeCpu), `${build.runtime} decode`).toBeLessThan(decoding);
-			expect(median(threaded.encodeCpu), `${build.runtime} encode`).toBeLessThan(encoding);
+			let decoding = median(inline.decodeCpu) / 2;
+			let encoding = median(inline.encodeCpu) / 2;
+			expect(Math.min(...threaded.decodeCpu), `${build.runtime} decode`).toBeLessThan(decoding);
+			expect(Math.min(...threaded.encodeCpu), `${build.runtime} encode`).toBeLessThan(encoding);
 		}
 	});
 

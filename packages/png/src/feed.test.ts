@@ -161,26 +161,26 @@ describe("decode feeds the inflater", () => {
 	});
 });
 
-describe("a large decode shares the event loop", () => {
-	/**
-	 * Decodes a 1000×1000 noise PNG without slicing and reports whether a timer set just before
-	 * the decode ran before it finished, which needs the inflate to run off the event loop.
-	 */
-	const SCENARIO = `
-		import { decode } from ${JSON.stringify(new URL("./decode.ts", import.meta.url).href)};
-		import { encode } from ${JSON.stringify(new URL("./encode.ts", import.meta.url).href)};
-		let width = 1000, height = 1000, data = new Uint8ClampedArray(width * height * 4), state = 7;
-		for (let i = 0; i < data.length; i++) {
-			state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-			data[i] = state >>> 24;
-		}
-		let bytes = (await encode({ width, height, data }).bytes()).data;
-		let fired = false;
-		setTimeout(() => { fired = true; }, 0);
-		let result = await decode(bytes, { budget: Infinity }).image();
-		process.stdout.write(JSON.stringify({ decoded: "data" in result, fired }));
-	`;
+/**
+ * Decodes a 1000×1000 noise PNG without slicing and reports whether a timer set just before
+ * the decode ran before it finished, which needs the inflate to run off the event loop.
+ */
+const SCENARIO = `
+	import { decode } from ${JSON.stringify(new URL("./decode.ts", import.meta.url).href)};
+	import { encode } from ${JSON.stringify(new URL("./encode.ts", import.meta.url).href)};
+	let width = 1000, height = 1000, data = new Uint8ClampedArray(width * height * 4), state = 7;
+	for (let i = 0; i < data.length; i++) {
+		state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+		data[i] = state >>> 24;
+	}
+	let bytes = (await encode({ width, height, data }).bytes()).data;
+	let fired = false;
+	setTimeout(() => { fired = true; }, 0);
+	let result = await decode(bytes, { budget: Infinity }).image();
+	process.stdout.write(JSON.stringify({ decoded: "data" in result, fired }));
+`;
 
+describe("a large decode shares the event loop", () => {
 	test("a timer set before the decode runs before it finishes", async () => {
 		let image = noise(1000, 1000);
 		let bytes = unwrap(await encode(image).bytes());
