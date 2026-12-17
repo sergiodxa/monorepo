@@ -139,7 +139,8 @@ written inside the shared card in `app/emails/layout.tsx`.
   generated in the browser, and after three refused passwords it offers emailed codes instead.
 - **Profile pictures**: uploaded at onboarding or on the profile as PNG, JPEG or WebP, up to 1 MB
   and 6 megapixels, and stored again as a square WebP of at most 512 pixels, which drops location
-  data. The browser shrinks larger photos before sending them. `/user/:username/avatar` serves the
+  data. The browser shrinks larger photos before sending them, and takes one with the device's
+  camera where there is one. `/user/:username/avatar` serves the
   picture, redirects to one hosted elsewhere, or draws the person's initials, so every account has
   a `picture` claim. The `avatars.import` job copies a new GitHub account's picture here.
 - **Two-step sign-in** for the apps that need it: a code from an authenticator app after any

@@ -1,7 +1,7 @@
 /**
  * Client island: the control for an account's picture, where the picture itself opens the file
- * picker. Without script it is a file input and a checkbox; with it, the chosen picture shows at
- * once and a photo too large for the server is made smaller before it is sent.
+ * picker and the camera beside it takes a photo. Without script it is a file input and a
+ * checkbox; with it, the new picture shows at once, made smaller when the server would refuse it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,7 +9,6 @@
 
 import type { Handle } from "remix/component";
 
-import { CameraIcon } from "@sdxc/icons";
 import { isFailure } from "@sdxc/result";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, border, fg, outline } from "@sdxc/u/color";
@@ -23,8 +22,11 @@ import { Avatar, Description, FieldError, Label } from "@sdxc/ui";
 import { imageFallback } from "@sdxc/ui/mixins";
 import { clientEntry, on } from "remix/component";
 
+import type { PhotoTakenEvent } from "~/resources/components/camera-capture";
+
 import { PICTURE_FIELD, REMOVE_PICTURE_FIELD } from "~/app/http/validators/picture";
 import { PICTURE_TYPES } from "~/config/pictures";
+import { CameraCapture } from "~/resources/components/camera-capture";
 import { readPickedPicture } from "~/resources/components/picture-file";
 import { splitField } from "~/resources/components/split-field";
 
@@ -53,6 +55,8 @@ export type PictureFieldProps = {
 		/** Takes the picture away, and takes that back before the form is saved. */
 		remove: string;
 		keep: string;
+		/** The camera button and the dialog it opens. */
+		camera: CameraCapture.Labels;
 		/** What is wrong with a file this browser cannot use. */
 		problems: { type: string; damaged: string };
 	};
@@ -140,6 +144,19 @@ export const PictureField = clientEntry(
 			void handle.update();
 		}
 
+		/** Puts a photo from the camera where a chosen file would be, so both are sent alike. */
+		async function keepPhoto(
+			event: PhotoTakenEvent & { currentTarget: HTMLElement },
+			signal: AbortSignal,
+		) {
+			let input = event.currentTarget.querySelector<HTMLInputElement>("input[type=file]");
+			if (!input) return;
+			let transfer = new DataTransfer();
+			transfer.items.add(event.file);
+			input.files = transfer.files;
+			await choose(input, signal);
+		}
+
 		return () => {
 			let { src, initials, removable, labels, focusOnLoad } = handle.props;
 			let centered = handle.props.layout === "centered";
@@ -153,6 +170,7 @@ export const PictureField = clientEntry(
 						vstack({ gap: "0.5rem" }),
 						centered ? items("center") : splitField(),
 						on<HTMLDivElement, "change">("change", change),
+						on<HTMLDivElement, "photo-taken">("photo-taken", keepPhoto),
 					]}
 				>
 					{!centered && <Label htmlFor={inputId}>{labels.caption}</Label>}
@@ -167,51 +185,52 @@ export const PictureField = clientEntry(
 							flexWrap(),
 						]}
 					>
-						<label
-							mix={[
-								relative(),
-								flex(),
-								shrink(0),
-								circle(),
-								cursor("pointer"),
-								when("&:has(input:focus-visible)", outline({ color: "brand.ring", offset: 2 })),
-								when(
-									"&:has(input[aria-invalid=true])",
-									outline({ color: "danger.ring", offset: 2 }),
-								),
-							]}
-						>
-							<input
-								type="file"
-								id={inputId}
-								name={PICTURE_FIELD}
-								accept={PICTURE_TYPES.join(",")}
-								// oxlint-disable-next-line jsx-a11y/no-autofocus -- Only after a refused picture, so the person lands on the problem.
-								autoFocus={focusOnLoad}
-								aria-invalid={error ? "true" : undefined}
-								aria-describedby={describedBy || undefined}
-								mix={[visuallyHidden()]}
-							/>
-							<Avatar mix={[is("5rem"), bs("5rem"), text("xl")]}>
-								{shown && <Avatar.Image src={shown} alt="" mix={[imageFallback()]} />}
-								<Avatar.Fallback aria-hidden="true">{initials}</Avatar.Fallback>
-							</Avatar>
-							<span
-								aria-hidden="true"
+						<div mix={[relative(), flex(), shrink(0)]}>
+							<label
+								mix={[
+									flex(),
+									circle(),
+									cursor("pointer"),
+									when("&:has(input:focus-visible)", outline({ color: "brand.ring", offset: 2 })),
+									when(
+										"&:has(input[aria-invalid=true])",
+										outline({ color: "danger.ring", offset: 2 }),
+									),
+								]}
+							>
+								<input
+									type="file"
+									id={inputId}
+									name={PICTURE_FIELD}
+									accept={PICTURE_TYPES.join(",")}
+									// oxlint-disable-next-line jsx-a11y/no-autofocus -- Only after a refused picture, so the person lands on the problem.
+									autoFocus={focusOnLoad}
+									aria-invalid={error ? "true" : undefined}
+									aria-describedby={describedBy || undefined}
+									mix={[visuallyHidden()]}
+								/>
+								<Avatar mix={[is("5rem"), bs("5rem"), text("xl")]}>
+									{shown && <Avatar.Image src={shown} alt="" mix={[imageFallback()]} />}
+									<Avatar.Fallback aria-hidden="true">{initials}</Avatar.Fallback>
+								</Avatar>
+							</label>
+							<CameraCapture
+								labels={labels.camera}
 								mix={[
 									absolute(),
 									raw({ insetInlineEnd: "-0.25rem", insetBlockEnd: "-0.25rem" }),
-									raw({ display: "grid", placeItems: "center" }),
+									raw({ display: "grid", placeItems: "center", padding: 0 }),
 									is("2rem"),
+									bs("2rem"),
 									circle(),
+									cursor("pointer"),
 									bg("var(--ui-bg, Canvas)"),
 									fg("neutral"),
 									border({ color: "neutral", width: 1 }),
+									when("&:focus-visible", outline({ color: "brand.ring", offset: 2 })),
 								]}
-							>
-								<CameraIcon size={16} />
-							</span>
-						</label>
+							/>
+						</div>
 						<div mix={[hstack({ gap: 4, align: "center" }), flexWrap()]}>
 							<label htmlFor={inputId} mix={[pictureAction(), fg("neutral")]}>
 								{hasPicture ? labels.change : labels.add}

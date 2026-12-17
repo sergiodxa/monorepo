@@ -970,6 +970,20 @@ export default {
 	},
 
 	connections: {
+		camera: {
+			title: "Take a photo",
+			starting: "Allow the camera if your browser asks.",
+			live: "Center your face in the circle.",
+			taken: "Use this photo, or take another one.",
+			blocked: "The camera is blocked. Allow it for this site in your browser, then try again.",
+			unavailable:
+				"The camera did not start. Close other apps that may be using it, then try again.",
+			take: "Take photo",
+			use: "Use photo",
+			retake: "Take another",
+			tryAgain: "Try again",
+			cancel: "Cancel",
+		},
 		title: "Connected accounts",
 		description:
 			"Accounts at other services that sign you in here. Their email can be different from yours.",

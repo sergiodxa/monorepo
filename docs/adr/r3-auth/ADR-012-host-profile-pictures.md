@@ -26,7 +26,10 @@ app that showed it sent its readers to that other site. Accounts without one sen
    6-megapixel photo takes about 75 MB of a Worker's 128 MB.
 6. **The browser makes larger photos smaller before sending them**, since most phones exceed
    both limits. Without script those photos are refused with an explanation.
-7. **A new GitHub account's picture is copied by a background job**, from
+7. **The camera is used inside the page**, on computers and phones alike, and its photo is sent as
+   a chosen file is. Every page allows the camera to this origin, since the page a person arrived
+   on sets that policy for those they navigate to without a reload. The browser still asks them.
+8. **A new GitHub account's picture is copied by a background job**, from
    `avatars.githubusercontent.com` only. The bucket and the row both take the copy only while the
    person has not chosen a picture, and a failure leaves GitHub's address in place.
 

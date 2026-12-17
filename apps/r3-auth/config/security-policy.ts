@@ -37,8 +37,12 @@ export const SECURITY_POLICY: SecurityHeaders.Policy = {
 	strictTransportSecurity: { maxAge: 31536000 },
 	referrerPolicy: "strict-origin-when-cross-origin",
 	xFrameOptions: "DENY",
+	/**
+	 * The camera is open to this origin on every page, though only the picture forms use it: the
+	 * page a person arrived on sets the policy for those they navigate to without a reload.
+	 */
 	permissionsPolicy: {
-		camera: [],
+		camera: ["self"],
 		microphone: [],
 		geolocation: [],
 		payment: [],
