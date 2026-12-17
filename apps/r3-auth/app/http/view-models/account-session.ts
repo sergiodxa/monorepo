@@ -9,7 +9,7 @@
 
 import type { DeviceType as ParsedDeviceType } from "@sdxc/user-agent";
 
-import { formatParts } from "@sdxc/dates";
+import { formatParts, formatRelative } from "@sdxc/dates";
 import { parse } from "@sdxc/user-agent";
 
 import type { AppContext } from "~/app/initializers/router";
@@ -66,7 +66,7 @@ export interface SessionRow {
 	ip: string | null;
 	/** Name of the client the session was issued to, when its registration still exists. */
 	clientName: string | null;
-	/** When the session was last used, formatted for the request's language. */
+	/** How long ago the session was last used, such as "3 days ago", in the request's language. */
 	lastAccessed: string;
 	/** When the session stops refreshing, formatted for the request's language. */
 	expires: string;
@@ -115,7 +115,7 @@ export function toSessionRow(
 		deviceType: ua.deviceType,
 		ip: session.ip_address,
 		clientName: session.client?.name ?? null,
-		lastAccessed: formatDate(session.updated_at, locale),
+		lastAccessed: formatRelative(new Date(session.updated_at), { locale }),
 		expires: formatDate(session.expires_at, locale),
 		isCurrent,
 		isStale: !isCurrent && Date.now() - session.updated_at > STALE_AFTER_MS,
@@ -124,22 +124,18 @@ export function toSessionRow(
 
 /**
  * Composes a row into the sentences a device list shows: what the device is recognized by,
- * then its app, address and dates in reading order, leaving out whatever was never recorded.
+ * then its app and address, leaving out whatever was never recorded, and when it was last used.
  */
 export function describeSession(
 	ctx: AppContext,
 	session: SessionRow,
-): { name: string; facts: string[] } {
+): { name: string; facts: string[]; active: string } {
 	let t = ctx.intl.t;
 
 	return {
 		name: t("sessions.name", { browser: session.browser, os: session.os }),
-		facts: [
-			session.clientName,
-			session.ip,
-			t("sessions.lastAccessed", { date: session.lastAccessed }),
-			t("sessions.expires", { date: session.expires }),
-		].filter((fact) => fact !== null),
+		facts: [session.clientName, session.ip].filter((fact) => fact !== null),
+		active: t("sessions.active", { when: session.lastAccessed }),
 	};
 }
 

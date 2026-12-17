@@ -17,6 +17,8 @@ import { text, weight } from "@sdxc/u/typography";
 import { Button, FieldError, Input, Text } from "@sdxc/ui";
 import { clientEntry, on } from "remix/component";
 
+import { splitField } from "~/resources/components/split-field";
+
 /**
  * Declared as a `type` to satisfy the serializable-props constraint a client
  * entry's props are checked against.
@@ -89,62 +91,68 @@ export const AddressListField = clientEntry(
 					role="group"
 					aria-labelledby={labelId}
 					aria-describedby={helpId}
-					mix={[flex(), flexCol(), gap(2)]}
+					mix={[flex(), flexCol(), gap(2), splitField()]}
 				>
-					<span id={labelId} mix={[text("sm"), weight("medium"), fg("neutral.emphasis")]}>
+					<span
+						id={labelId}
+						data-caption=""
+						mix={[text("sm"), weight("medium"), fg("neutral.emphasis")]}
+					>
 						{label}
 					</span>
-					{rows.map((row, index) => {
-						let inputId = `${handle.id}-${row.key}`;
-						let errorId = `${inputId}-error`;
-
-						return (
-							<div key={row.key} mix={[flex(), flexCol(), gap(1.5)]}>
-								<div mix={[flex(), items("center"), gap(1)]}>
-									<Input
-										id={inputId}
-										type="url"
-										name={name}
-										required={index === 0}
-										defaultValue={row.value}
-										placeholder={placeholder}
-										// oxlint-disable-next-line jsx-a11y/no-autofocus -- Only the first refused field after a failed submit, so the administrator lands on the problem.
-										autoFocus={index === focusIndex || undefined}
-										aria-label={`${itemLabel} ${index + 1}`}
-										aria-invalid={row.error ? "true" : undefined}
-										aria-describedby={row.error ? errorId : undefined}
-										mix={[grow(), minIs(0)]}
-									/>
-									{rows.length > 1 && (
-										<Button
-											type="button"
-											variant="ghost"
-											color="neutral"
-											aria-label={`${removeLabel} ${itemLabel} ${index + 1}`}
-											mix={[on("click", () => remove(index))]}
-										>
-											<XIcon aria-hidden="true" />
-										</Button>
-									)}
-								</div>
-								{row.error && <FieldError id={errorId}>{row.error}</FieldError>}
-							</div>
-						);
-					})}
-					<Text id={helpId} mix={[m(0), text("sm"), fg("neutral.muted")]}>
+					<Text id={helpId} data-caption="" mix={[m(0), text("sm"), fg("neutral.muted")]}>
 						{help}
 					</Text>
-					<div>
-						<Button
-							type="button"
-							variant="outline"
-							color="neutral"
-							size="sm"
-							mix={[on("click", add)]}
-						>
-							<PlusIcon aria-hidden="true" />
-							{addLabel}
-						</Button>
+					<div mix={[flex(), flexCol(), gap(2)]}>
+						{rows.map((row, index) => {
+							let inputId = `${handle.id}-${row.key}`;
+							let errorId = `${inputId}-error`;
+
+							return (
+								<div key={row.key} mix={[flex(), flexCol(), gap(1.5)]}>
+									<div mix={[flex(), items("center"), gap(1)]}>
+										<Input
+											id={inputId}
+											type="url"
+											name={name}
+											required={index === 0}
+											defaultValue={row.value}
+											placeholder={placeholder}
+											// oxlint-disable-next-line jsx-a11y/no-autofocus -- Only the first refused field after a failed submit, so the administrator lands on the problem.
+											autoFocus={index === focusIndex || undefined}
+											aria-label={`${itemLabel} ${index + 1}`}
+											aria-invalid={row.error ? "true" : undefined}
+											aria-describedby={row.error ? errorId : undefined}
+											mix={[grow(), minIs(0)]}
+										/>
+										{rows.length > 1 && (
+											<Button
+												type="button"
+												variant="ghost"
+												color="neutral"
+												aria-label={`${removeLabel} ${itemLabel} ${index + 1}`}
+												mix={[on("click", () => remove(index))]}
+											>
+												<XIcon aria-hidden="true" />
+											</Button>
+										)}
+									</div>
+									{row.error && <FieldError id={errorId}>{row.error}</FieldError>}
+								</div>
+							);
+						})}
+						<div>
+							<Button
+								type="button"
+								variant="surface"
+								color="neutral"
+								size="sm"
+								mix={[on("click", add)]}
+							>
+								<PlusIcon aria-hidden="true" />
+								{addLabel}
+							</Button>
+						</div>
 					</div>
 				</div>
 			);

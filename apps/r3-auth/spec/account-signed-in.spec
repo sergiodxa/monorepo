@@ -14,7 +14,7 @@ test "signing in with valid credentials lands on the authenticated account area"
 	then {
 		eventually {
 			expect browser.url "http://localhost:3002/account/sessions"
-			expect browser.text "Your current session"
+			expect browser.text "This device"
 		}
 	}
 }
@@ -56,9 +56,8 @@ test "POST /account/profile/edit saves a changed display name and shows it" {
 	}
 }
 
-# GET /account/sessions — the signed-in subject's own live session is listed under its
-# own heading. A heading's name also matches the ones containing it ("Other sessions"),
-# so the first one is the level-1 page title.
+# GET /account/sessions — the signed-in subject's own live session is listed and
+# marked as this device.
 test "GET /account/sessions lists the current session" {
 	given {
 		login "spec-user@spec.test" "correct horse battery"
@@ -69,17 +68,17 @@ test "GET /account/sessions lists the current session" {
 	then {
 		eventually {
 			expect browser.heading "Sessions" first level 1
-			expect browser.text "Your current session"
+			expect browser.text "This device"
 		}
 	}
 }
 
-# GET /account/grants — the authorized-apps list renders, and the sign-in above
-# created a grant for the auth server's own client, so it is the populated state
-# (not the "No authorized apps yet" empty state).
-test "GET /account/grants lists the app the sign-in authorized" {
+# GET /account/grants — the sign-in above only created a grant for the auth server's own
+# client, which the list leaves out, so a person who used no app yet sees the empty state.
+test "GET /account/grants leaves the auth server itself out" {
 	given {
 		login "spec-user@spec.test" "correct horse battery"
+		db.query "DELETE FROM grants WHERE subject_id IN (SELECT id FROM subjects WHERE email_address = 'spec-user@spec.test')"
 	}
 	when {
 		browser.navigate "http://localhost:3002/account/grants"
@@ -87,7 +86,7 @@ test "GET /account/grants lists the app the sign-in authorized" {
 	then {
 		eventually {
 			expect browser.heading "Authorized apps" first level 1
-			expect browser.text "Auth by Sergio Xalambrí"
+			expect browser.text "No authorized apps yet"
 		}
 	}
 }
@@ -100,10 +99,12 @@ test "GET /account/grants lists the app the sign-in authorized" {
 test "logging out returns a protected page to the sign-in screen" {
 	given {
 		login "spec-user@spec.test" "correct horse battery"
+		db.query "UPDATE subjects SET display_name = 'Spec User' WHERE email_address = 'spec-user@spec.test'"
 	}
 	when {
 		browser.navigate "http://localhost:3002/account/sessions"
-		browser.click button "Logout"
+		browser.click button "Spec User, account menu"
+		browser.click menuitem "Logout"
 		browser.url
 		browser.url
 		browser.navigate "http://localhost:3002/account/profile"

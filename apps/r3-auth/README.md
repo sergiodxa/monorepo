@@ -240,7 +240,7 @@ discovery.
 | `/account/profile`        | GET     | Profile overview                                                                  |
 | `/account/profile/edit`   | GET     | Edit form                                                                         |
 | `/account/profile/edit`   | POST    | Updates display name, username and avatar                                         |
-| `/account/sessions`       | GET     | Active sessions with device, IP and expiry                                        |
+| `/account/sessions`       | GET     | Active sessions with device, IP and last use                                      |
 | `/account/sessions`       | POST    | `intent=revoke` or `intent=revoke-all`                                            |
 | `/account/grants`         | GET     | Clients this subject has authorized                                               |
 | `/account/grants`         | POST    | `intent=revoke` — drops the grant and that client's sessions                      |

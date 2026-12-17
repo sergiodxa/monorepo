@@ -16,7 +16,7 @@ import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
 import { ORIGIN, seed, signIn } from "~/app/test/seed";
-import { AUTH_SERVER_CLIENT_ID, AUTH_SERVER_NAME } from "~/config/oidc";
+import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
 import routes from "~/routes/web";
 
 let app: TestApp;
@@ -73,7 +73,7 @@ describe("GET /account/grants", () => {
 		expect(html).toContain('command="show-modal"');
 	});
 
-	test("lists this server's own registration without a revoke control", async () => {
+	test("leaves this server's own registration out of the list", async () => {
 		await signIn(app, fixtures);
 		unwrap(await app.models.clients.ensureAuthServerClient(new URL(ORIGIN)));
 		unwrap(await app.models.grants.findOrCreate(fixtures.subjectId, AUTH_SERVER_CLIENT_ID));
@@ -82,9 +82,9 @@ describe("GET /account/grants", () => {
 			await app.fetch(new Request(`${ORIGIN}${routes.account.grants.index.href()}`))
 		).text();
 
-		expect(html).toContain(AUTH_SERVER_NAME);
-		expect(html).toContain("Required");
-		expect(html).not.toContain(`value="${AUTH_SERVER_CLIENT_ID}"`);
+		expect(html).toContain("Client App");
+		expect(html).not.toContain(AUTH_SERVER_CLIENT_ID);
+		expect(html.split('role="listitem"').length - 1).toBe(1);
 	});
 });
 

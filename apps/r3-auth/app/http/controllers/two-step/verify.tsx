@@ -61,7 +61,7 @@ function codePage(ctx: AppContext, { held }: HeldTwoStep, error?: string) {
 					submit: t("twoStep.verify.submit"),
 					useRecovery: t("twoStep.verify.useRecovery"),
 					useApp: t("twoStep.recovery.useApp"),
-					lost: t("twoStep.verify.lost"),
+					lost: t("twoStep.recovery.lost"),
 					otherAccount: t("twoStep.otherAccount"),
 				}}
 			/>

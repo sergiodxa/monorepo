@@ -1,6 +1,6 @@
 /**
- * The shell every admin page renders inside: the bar both areas share, badged as the admin
- * area, with one tab per admin section and the link back to the admin's own account.
+ * The shell every admin page renders inside: the sidebar both areas share, named as the
+ * admin area, with one row per admin section and the link back to the admin's own account.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,6 +8,8 @@
 
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle, RemixNode } from "remix/component";
+
+import { LayoutDashboardIcon, LayoutGridIcon, UserIcon, UsersIcon } from "@sdxc/icons";
 
 import type { AdminView } from "~/app/http/view-models/admin";
 
@@ -26,7 +28,7 @@ namespace AdminLayout {
 	}
 }
 
-/** Renders an admin page inside the shared bar, with its section's tab marked current. */
+/** Renders an admin page inside the shared sidebar, with its section's row marked current. */
 export default function AdminLayout(handle: Handle<AdminLayout.Props>) {
 	return () => {
 		let { chrome, actions, assets, children } = handle.props;
@@ -37,29 +39,36 @@ export default function AdminLayout(handle: Handle<AdminLayout.Props>) {
 				{...page}
 				actions={actions}
 				assets={assets}
-				bar={{
-					brand: { label: nav.brand, href: routes.admin.dashboard.href() },
-					badge: nav.badge,
+				area={{
+					brand: nav.brand,
+					name: nav.area,
+					href: routes.admin.dashboard.href(),
 					label: nav.label,
-					tabs: [
+					items: [
 						{
 							label: nav.dashboard,
 							href: routes.admin.dashboard.href(),
+							icon: <LayoutDashboardIcon size={16} />,
 							current: section === "dashboard",
 						},
 						{
 							label: nav.clients,
 							href: routes.admin.clients.index.href(),
+							icon: <LayoutGridIcon size={16} />,
 							current: section === "clients",
 						},
 						{
 							label: nav.subjects,
 							href: routes.admin.subjects.href(),
+							icon: <UsersIcon size={16} />,
 							current: section === "subjects",
 						},
 					],
-					link: { label: nav.account, href: routes.account.profile.href() },
-					logout: nav.logout,
+					other: {
+						label: nav.account,
+						href: routes.account.profile.href(),
+						icon: <UserIcon size={16} />,
+					},
 				}}
 			>
 				{children}

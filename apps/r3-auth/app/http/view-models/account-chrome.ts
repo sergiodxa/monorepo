@@ -11,6 +11,7 @@ import type { AppContext } from "~/app/initializers/router";
 import type { AccountLayout } from "~/resources/layouts/account";
 
 import { admitPictures } from "~/app/http/responses/page-policy";
+import { areaShell } from "~/app/http/view-models/area-shell";
 import abilities from "~/app/policies/abilities";
 
 /** What a page contributes to its own chrome; everything else is derived here. */
@@ -51,6 +52,7 @@ export function accountChrome(ctx: AppContext, input: AccountChromeInput): Accou
 		isAdmin: ctx.access.can(abilities.admin.access),
 		nav: {
 			brand: ctx.intl.t("account.brand"),
+			area: ctx.intl.t("account.nav.area"),
 			label: ctx.intl.t("account.nav.label"),
 			profile: ctx.intl.t("account.nav.items.profile"),
 			sessions: ctx.intl.t("account.nav.items.sessions"),
@@ -58,7 +60,7 @@ export function accountChrome(ctx: AppContext, input: AccountChromeInput): Accou
 			passkeys: ctx.intl.t("account.nav.items.passkeys"),
 			twoStep: ctx.intl.t("account.nav.items.twoStep"),
 			admin: ctx.intl.t("account.nav.items.admin"),
-			logout: ctx.intl.t("account.nav.items.logout"),
 		},
+		shell: areaShell(ctx),
 	};
 }

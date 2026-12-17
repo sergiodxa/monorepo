@@ -14,6 +14,7 @@ import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { Alert, Button, Dialog, LinkButton, Logo, TextField } from "@sdxc/ui";
 import { Empty, SettingsSection } from "@sdxc/ui/app";
 
+import { PageNotice } from "~/resources/components/page-notice";
 import RecoveryCodeList from "~/resources/components/recovery-code-list";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
@@ -71,7 +72,7 @@ function ChangeDialog(
 
 		return (
 			<>
-				<Button commandfor={id} command="show-modal" color="neutral" variant="outline" size="sm">
+				<Button commandfor={id} command="show-modal" color="neutral" variant="surface" size="sm">
 					{change.action}
 				</Button>
 				<Dialog id={id} aria-labelledby={`${id}-title`}>
@@ -94,7 +95,7 @@ function ChangeDialog(
 								commandfor={id}
 								command="close"
 								color="neutral"
-								variant="outline"
+								variant="surface"
 							>
 								{cancel}
 							</Button>
@@ -210,25 +211,25 @@ export default function TwoStepAccountView(handle: Handle<TwoStepAccountView.Pro
 		return (
 			<>
 				{error && (
-					<Alert color="danger" role="alert">
+					<PageNotice color="danger" role="alert">
 						<Alert.Content>
 							<Alert.Description>{error}</Alert.Description>
 						</Alert.Content>
-					</Alert>
+					</PageNotice>
 				)}
 
 				{reset && (
-					<Alert color="warning">
+					<PageNotice color="warning">
 						<Alert.Content mix={[vstack({ gap: 3, align: "start" })]}>
 							<Alert.Description>{reset.message}</Alert.Description>
 							<form method="post" action={routes.account.twoStep.action.href()}>
 								<input type="hidden" name="intent" value="cancel-reset" />
-								<Button type="submit" color="neutral" variant="outline" size="sm">
+								<Button type="submit" color="warning" size="sm">
 									{reset.cancel}
 								</Button>
 							</form>
 						</Alert.Content>
-					</Alert>
+					</PageNotice>
 				)}
 
 				{state.kind === "off" && (

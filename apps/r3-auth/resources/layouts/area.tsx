@@ -1,7 +1,7 @@
 /**
- * The chrome both signed-in areas wear, the account pages and the admin pages: a top bar
- * with the product's name, a link to the other area and the sign-out form over a row of
- * tabs, then the page's header and its content in one column that lines up with the bar.
+ * The frame both signed-in areas wear, the account pages and the admin pages: a sidebar with
+ * the area's pages, the way to the other area and the signed-in person's menu, beside the
+ * page's trail, header and content. The sidebar is a sheet behind a menu button on a phone.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,23 +10,30 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle, RemixNode } from "remix/component";
 
+import { KeyRoundIcon, LogOutIcon } from "@sdxc/icons";
 import { bg, fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
-import { hstack, insBs, shrink, sticky, vstack } from "@sdxc/u/layout";
-import { maxIs, mi, minIs, mis, pb, pbs, pi } from "@sdxc/u/size";
-import { z } from "@sdxc/u/stacking";
-import { text, truncate, weight } from "@sdxc/u/typography";
-import { Badge, Button, Form, HeadingScope, LinkButton, NavLink } from "@sdxc/ui";
-import { PageHeader } from "@sdxc/ui/app";
+import { shrink, vstack } from "@sdxc/u/layout";
+import { overflow } from "@sdxc/u/overflow";
+import { maxIs, mbs, mi, minIs, pb, pbs } from "@sdxc/u/size";
+import { truncate } from "@sdxc/u/typography";
+import { Avatar, Breadcrumbs, Form, HeadingScope, Menu } from "@sdxc/ui";
+import { AppShell, PageHeader } from "@sdxc/ui/app";
 
 import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
 
-/** Width the bar's content, the header and the page share, so their edges line up. */
+/** Width the header and the page share, so a form or a list keeps a readable line. */
 const MEASURE = "52rem";
 
-/** Every area's tabs fit a phone's width, so the row keeps all of them at any size. */
-const TABS_ON_PHONES = 4;
+/** A page too narrow for its whole trail, which keeps the last two steps of it. */
+const NARROW_PAGE = "@media (max-width: 40rem)";
+
+/** Edge of the sidebar's glyphs, the size a row's icon slot holds. */
+const ICON_SIZE = 16;
+
+/** The `id` the person's own menu answers to, which its trigger names. */
+const VIEWER_MENU_ID = "viewer-menu";
 
 /**
  * `id` of the page's `<h1>`. A page whose whole content is one section names it with
@@ -41,25 +48,42 @@ export namespace AreaLayout {
 		href: string;
 	}
 
-	/** One page of the area. */
-	export interface Tab {
+	/** One page of the area, as a row of the sidebar. */
+	export interface Item {
 		label: string;
 		href: string;
+		icon: RemixNode;
 		/** Whether the page being rendered is this one, or sits under it. */
-		current: boolean;
+		current?: boolean;
 	}
 
-	/** The area's bar: who it belongs to, its pages and the ways out. */
-	export interface Bar {
-		/** The product's name, which links to the area's first page. */
-		brand: { label: string; href: string };
-		/** Names the area beside the product, for one a person has to tell apart. */
-		badge?: string;
-		/** Accessible name for the row of tabs. */
+	/** The area's own part of the sidebar: its name, its pages and the way to the other area. */
+	export interface Area {
+		/** The product's name, at the head of the sidebar. */
+		brand: string;
+		/** The area's name, under the product's and first in every trail. */
+		name: string;
+		/** The area's first page, where its name in the trail leads. */
+		href: string;
+		/** Accessible name for the sidebar and its links. */
 		label: string;
-		tabs: Tab[];
+		items: Item[];
 		/** The other area, when the person may open it. */
-		link?: { label: string; href: string };
+		other?: Item;
+	}
+
+	/** The part of the sidebar both areas share. */
+	export interface Shell {
+		/** Whether this browser left the sidebar as a rail of icons. */
+		collapsed: boolean;
+		/** The signed-in person, as the foot of the sidebar shows them. */
+		viewer: { name: string; email: string; avatar: string };
+		skip: string;
+		open: string;
+		close: string;
+		collapse: string;
+		/** Names the person's menu and the row that opens it. */
+		menu: string;
 		logout: string;
 	}
 
@@ -74,9 +98,10 @@ export namespace AreaLayout {
 		actions?: RemixNode;
 		/** Accessible name for the breadcrumb trail. */
 		breadcrumbsLabel: string;
-		/** The pages this one is nested under, outermost first; a tab's own page has none. */
+		/** The pages this one is nested under, outermost first; a sidebar page has none. */
 		parents: Parent[];
-		bar: Bar;
+		area: Area;
+		shell: Shell;
 		/** The request's document assets, handed to the document shell. */
 		assets: DocumentAssets;
 		children: RemixNode;
@@ -84,7 +109,7 @@ export namespace AreaLayout {
 }
 
 /**
- * Renders the top bar, the tabs and the page frame around a page's content. The header's
+ * Renders the sidebar, the trail and the page frame around a page's content. The header's
  * title is the page's one `<h1>`, so content headings start at level 2, and the sign-out
  * button submits to the logout endpoint, which owns session cleanup.
  */
@@ -97,85 +122,122 @@ export default function AreaLayout(handle: Handle<AreaLayout.Props>) {
 			actions,
 			breadcrumbsLabel,
 			parents,
-			bar,
+			area,
+			shell,
 			assets,
 			children,
 		} = handle.props;
-		let parent = parents.at(-1);
+		let { viewer } = shell;
 
 		return (
 			<DocumentLayout assets={assets} title={documentTitle}>
-				<header mix={[sticky(), insBs(0), z(10), bg()]}>
-					<div
-						mix={[hstack({ gap: 2, align: "center" }), maxIs(MEASURE), mi("auto"), pi(4), pbs(3)]}
-					>
-						<NavLink
-							href={bar.brand.href}
-							hasBackground
-							mix={[minIs(0), truncate(), text("sm"), weight("semibold"), fg("neutral.emphasis")]}
-						>
-							{bar.brand.label}
-						</NavLink>
-						{bar.badge && (
-							<Badge color="brand" variant="secondary" mix={[shrink(0)]}>
-								{bar.badge}
-							</Badge>
-						)}
+				<AppShell collapsed={shell.collapsed} mix={[bg("var(--auth-frame-bg)")]}>
+					<AppShell.Skip>{shell.skip}</AppShell.Skip>
+					<AppShell.Sidebar aria-label={area.label}>
+						<AppShell.SidebarHeader closeLabel={shell.close}>
+							<AppShell.Identity
+								avatar={
+									<span
+										mix={[
+											raw({
+												display: "grid",
+												placeItems: "center",
+												inlineSize: "100%",
+												blockSize: "100%",
+											}),
+											bg("brand.solid"),
+											fg("brand.on-solid"),
+										]}
+									>
+										<KeyRoundIcon size={14} />
+									</span>
+								}
+								name={area.brand}
+								detail={area.name}
+							/>
+						</AppShell.SidebarHeader>
 
-						<div mix={[hstack({ gap: 2, align: "center" }), mis("auto"), shrink(0)]}>
-							{bar.link && (
-								<LinkButton href={bar.link.href} color="neutral" variant="ghost" size="sm">
-									{bar.link.label}
-								</LinkButton>
+						<AppShell.Nav aria-label={area.label}>
+							<AppShell.Group>
+								{area.items.map((item) => (
+									<AppShell.Item key={item.href} {...item} />
+								))}
+							</AppShell.Group>
+							{area.other && (
+								<AppShell.Group mix={[mbs("auto")]}>
+									<AppShell.Item {...area.other} />
+								</AppShell.Group>
 							)}
+						</AppShell.Nav>
 
-							<Form method="post" action={routes.oidc.logout.action.href()}>
-								<Button type="submit" color="neutral" variant="outline" size="sm">
-									{bar.logout}
-								</Button>
-							</Form>
-						</div>
-					</div>
+						<AppShell.SidebarFooter>
+							<AppShell.Identity
+								avatar={
+									<Avatar size="sm">
+										{viewer.avatar && <Avatar.Image src={viewer.avatar} alt="" />}
+										<Avatar.Fallback>{viewer.name.slice(0, 2).toUpperCase()}</Avatar.Fallback>
+									</Avatar>
+								}
+								name={viewer.name}
+								detail={viewer.email}
+								commandfor={VIEWER_MENU_ID}
+								command="toggle-popover"
+								aria-label={shell.menu}
+							/>
+							<Menu id={VIEWER_MENU_ID} placement="top-start" aria-label={shell.menu}>
+								<Form method="post" action={routes.oidc.logout.action.href()}>
+									<Menu.Item type="submit">
+										<LogOutIcon size={ICON_SIZE} />
+										{shell.logout}
+									</Menu.Item>
+								</Form>
+							</Menu>
+						</AppShell.SidebarFooter>
+					</AppShell.Sidebar>
 
-					<PageHeader.Tabs
-						aria-label={bar.label}
-						narrow={TABS_ON_PHONES}
-						mix={[raw({ paddingInline: `max(1rem, calc((100% - ${MEASURE}) / 2 + 1rem))` })]}
-					>
-						{bar.tabs.map((tab) => (
-							<PageHeader.Tab key={tab.href} href={tab.href} current={tab.current}>
-								{tab.label}
-							</PageHeader.Tab>
-						))}
-					</PageHeader.Tabs>
-				</header>
-
-				<main mix={[maxIs(MEASURE), mi("auto"), pi(4), pb(8)]}>
-					<PageHeader>
-						{parent && (
-							<>
-								<PageHeader.Crumbs aria-label={breadcrumbsLabel}>
-									{parents.map((crumb) => (
-										<PageHeader.Crumb key={crumb.href} href={crumb.href}>
-											{crumb.label}
-										</PageHeader.Crumb>
+					<AppShell.Content mix={[bg("var(--auth-page-bg)")]}>
+						<AppShell.Topbar
+							menuLabel={shell.open}
+							collapseLabel={shell.collapse}
+							mix={[bg("var(--auth-page-bg)")]}
+						>
+							<Breadcrumbs aria-label={breadcrumbsLabel} mix={[minIs(0), overflow("hidden")]}>
+								<Breadcrumbs.List mix={[raw({ whiteSpace: "nowrap" })]}>
+									{[{ label: area.name, href: area.href }, ...parents].map((crumb) => (
+										<Breadcrumbs.Item
+											key={crumb.href}
+											mix={[
+												shrink(0),
+												raw({ [NARROW_PAGE]: { "&:nth-last-child(n + 3)": { display: "none" } } }),
+											]}
+										>
+											<Breadcrumbs.Link href={crumb.href}>{crumb.label}</Breadcrumbs.Link>
+										</Breadcrumbs.Item>
 									))}
-									<PageHeader.Crumb current>{heading}</PageHeader.Crumb>
-								</PageHeader.Crumbs>
-								<PageHeader.Parent href={parent.href}>{parent.label}</PageHeader.Parent>
-							</>
-						)}
-						<PageHeader.Title id={PAGE_TITLE_ID} mix={[raw({ overflowWrap: "anywhere" })]}>
-							{heading}
-						</PageHeader.Title>
-						{description && <PageHeader.Description>{description}</PageHeader.Description>}
-						{actions && <PageHeader.Actions>{actions}</PageHeader.Actions>}
-					</PageHeader>
+									<Breadcrumbs.Item mix={[minIs(0)]}>
+										<Breadcrumbs.Current mix={[truncate()]}>{heading}</Breadcrumbs.Current>
+									</Breadcrumbs.Item>
+								</Breadcrumbs.List>
+							</Breadcrumbs>
+						</AppShell.Topbar>
 
-					<div mix={[vstack({ gap: 8, align: "stretch" }), pbs(2)]}>
-						<HeadingScope level={2}>{children}</HeadingScope>
-					</div>
-				</main>
+						<AppShell.Main>
+							<div mix={[maxIs(MEASURE), mi("auto"), pb(4)]}>
+								<PageHeader>
+									<PageHeader.Title id={PAGE_TITLE_ID} mix={[raw({ overflowWrap: "anywhere" })]}>
+										{heading}
+									</PageHeader.Title>
+									{description && <PageHeader.Description>{description}</PageHeader.Description>}
+									{actions && <PageHeader.Actions>{actions}</PageHeader.Actions>}
+								</PageHeader>
+
+								<div mix={[vstack({ gap: 8, align: "stretch" }), pbs(2)]}>
+									<HeadingScope level={2}>{children}</HeadingScope>
+								</div>
+							</div>
+						</AppShell.Main>
+					</AppShell.Content>
+				</AppShell>
 			</DocumentLayout>
 		);
 	};

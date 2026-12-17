@@ -92,11 +92,22 @@ describe("GET /admin/subjects", () => {
 		 * Oldest first, so the seeded subject leads page one and the last filler is
 		 * alone on page two.
 		 */
-		expect(first).toContain("Jane Doe");
+		expect(first).toContain("@jane<");
 
 		let second = await (await get(`${routes.admin.subjects.href()}?page=2`)).text();
 		expect(second).toContain("Other Person 9");
-		expect(second).not.toContain("Jane Doe");
+		expect(second).not.toContain("@jane<");
+	});
+
+	test("links the pages around the current one and leaves the rest out", async () => {
+		for (let index = 0; index < 60; index++) await createOtherSubject(String(index));
+
+		let html = await (await get(`${routes.admin.subjects.href()}?page=4&sort=name`)).text();
+		let pages = [...html.matchAll(/href="[^"]*[?]page=(\d+)&amp;sort=name"[^>]*>(\d+)</g)];
+
+		expect(pages.map((match) => match[2])).toEqual(["1", "3", "4", "5", "7"]);
+		expect(pages.every((match) => match[1] === match[2])).toBe(true);
+		expect(html).toContain("Page 4 of 7");
 	});
 
 	test("renders an empty state when the page holds nothing", async () => {
@@ -153,7 +164,7 @@ describe("GET /admin/subjects/:subjectId", () => {
 		let html = await (await get(routes.admin.subject.index.href({ subjectId: other }))).text();
 
 		expect(html).toContain("No active sessions");
-		expect(html).not.toContain("Revoke all sessions");
+		expect(html).not.toContain("Sign out everywhere");
 		expect(html).toContain("No connected accounts");
 	});
 
@@ -169,7 +180,7 @@ describe("GET /admin/subjects/:subjectId", () => {
 		);
 
 		let one = await (await get(routes.admin.subject.index.href({ subjectId: other }))).text();
-		expect(one).not.toContain("Revoke all sessions");
+		expect(one).not.toContain("Sign out everywhere");
 
 		unwrap(
 			await app.models.sessions.create({
@@ -181,7 +192,7 @@ describe("GET /admin/subjects/:subjectId", () => {
 		);
 
 		let two = await (await get(routes.admin.subject.index.href({ subjectId: other }))).text();
-		expect(two).toContain("Revoke all sessions");
+		expect(two).toContain("Sign out everywhere");
 	});
 
 	test("each confirmation is a native dialog holding a real form that posts the intent", async () => {

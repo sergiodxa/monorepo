@@ -9,8 +9,11 @@
 
 import type { Handle } from "remix/component";
 
-import { flex, flexCol, gap } from "@sdxc/u/layout";
+import { block } from "@sdxc/u/layout";
+import { mbe } from "@sdxc/u/size";
 import { FieldError, Form, Label, TextArea } from "@sdxc/ui";
+
+import { splitField } from "~/resources/components/split-field";
 
 /** Longest description the box accepts, matching the validator. */
 const DESCRIPTION_MAX_LENGTH = 280;
@@ -31,8 +34,10 @@ export default function ClientDescriptionField(handle: Handle<ClientDescriptionF
 		let issue = handle.context.get(Form)?.getIssues("description")[0];
 
 		return (
-			<div mix={[flex(), flexCol(), gap(1.5)]}>
-				<Label htmlFor="client-description">{label}</Label>
+			<div mix={[splitField()]}>
+				<Label htmlFor="client-description" mix={[block(), mbe(1.5)]}>
+					{label}
+				</Label>
 				<TextArea
 					id="client-description"
 					name="description"

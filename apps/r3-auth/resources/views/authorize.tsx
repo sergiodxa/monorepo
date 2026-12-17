@@ -17,7 +17,9 @@ import { Alert, Button, Card, Form, Link, Separator, Text, TextField } from "@sd
 import { css } from "remix/component";
 
 import CodeField from "~/resources/components/code-field";
+import { FlowCard } from "~/resources/components/flow-card";
 import PasskeySignIn from "~/resources/components/passkey-sign-in";
+import PasswordField from "~/resources/components/password-field";
 import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
 import routes from "~/routes/web";
 
@@ -67,7 +69,7 @@ namespace AuthorizeView {
 			next: string;
 			/** Abandons this address and returns to the first step. */
 			changeEmail: string;
-			password: { label: string; emailCode: string; forgot: string };
+			password: { label: string; show: string; emailCode: string; forgot: string };
 			emailCode: EmailCodeLabels;
 			passkey: { cta: string; failed: string };
 		};
@@ -151,7 +153,6 @@ function PasswordStep(
 				<Form
 					method="post"
 					action={routes.passwordSignIn.action.href()}
-					issues={error ? [{ message: error, path: ["password"] }] : []}
 					data-rmx-document=""
 					mix={[flex(), flexCol(), gap(4)]}
 				>
@@ -163,16 +164,14 @@ function PasswordStep(
 						hidden
 						readOnly
 					/>
-					<TextField
-						type="password"
+					<PasswordField
 						name="password"
-						required
-						// oxlint-disable-next-line jsx-a11y/no-autofocus -- The page exists to take this one password, right after the person gave their address.
-						autoFocus
+						label={labels.password.label}
+						showLabel={labels.password.show}
 						autoComplete="current-password"
-					>
-						<TextField.Label>{labels.password.label}</TextField.Label>
-					</TextField>
+						error={error}
+						focusOnLoad
+					/>
 					<Button type="submit" color="brand" mix={[is("100%")]}>
 						{labels.next}
 					</Button>
@@ -309,7 +308,7 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 				title={title}
 				description={description}
 			>
-				<Card>
+				<FlowCard>
 					<Card.Content mix={[flex(), flexCol(), gap(5)]}>
 						{step.kind === "email" && (
 							<EmailStep
@@ -325,7 +324,7 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 							<CodeStep address={step.address} labels={labels} error={error} />
 						)}
 					</Card.Content>
-				</Card>
+				</FlowCard>
 
 				<FlowFooter>
 					{step.kind === "password" && (

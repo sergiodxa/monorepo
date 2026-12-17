@@ -9,13 +9,13 @@
 
 import type { Handle } from "remix/component";
 
-import { maxIs } from "@sdxc/u/size";
 import { Form, TextField } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
 import AddressListField from "~/resources/components/address-list-field";
 import ClientDescriptionField from "~/resources/components/client-description-field";
-import { CheckboxRow, FIELD_MEASURE } from "~/resources/views/admin/admin-form";
+import { splitField } from "~/resources/components/split-field";
+import { CheckboxRow } from "~/resources/views/admin/admin-form";
 
 export namespace ClientFields {
 	/** A field's caption, the hint shown while it is empty, and what it is for. */
@@ -83,10 +83,12 @@ export function UrlRow(
 					required={required}
 					defaultValue={value ?? ""}
 					placeholder={field.placeholder}
-					mix={[maxIs(FIELD_MEASURE)]}
+					mix={[splitField()]}
 				>
 					<TextField.Label>{field.label}</TextField.Label>
-					{field.help && <TextField.Description>{field.help}</TextField.Description>}
+					{field.help && (
+						<TextField.Description data-caption="">{field.help}</TextField.Description>
+					)}
 				</TextField>
 			</SettingsSection.Row>
 		);
@@ -116,15 +118,13 @@ function AddressesRow(
 
 		return (
 			<SettingsSection.Row layout="stacked">
-				<div mix={[maxIs(FIELD_MEASURE)]}>
-					<AddressListField
-						{...field}
-						name={name}
-						values={values}
-						errors={messages}
-						focusIndex={focusIndex === -1 ? null : focusIndex}
-					/>
-				</div>
+				<AddressListField
+					{...field}
+					name={name}
+					values={values}
+					errors={messages}
+					focusIndex={focusIndex === -1 ? null : focusIndex}
+				/>
 			</SettingsSection.Row>
 		);
 	};
@@ -149,19 +149,17 @@ export function ClientFields(handle: Handle<ClientFields.Props>) {
 								required
 								defaultValue={values?.name ?? ""}
 								placeholder={fields.name.placeholder}
-								mix={[maxIs(FIELD_MEASURE)]}
+								mix={[splitField()]}
 							>
 								<TextField.Label>{fields.name.label}</TextField.Label>
 							</TextField>
 						</SettingsSection.Row>
 						<SettingsSection.Row layout="stacked">
-							<div mix={[maxIs(FIELD_MEASURE)]}>
-								<ClientDescriptionField
-									label={fields.description.label}
-									placeholder={fields.description.placeholder}
-									defaultValue={values?.description ?? undefined}
-								/>
-							</div>
+							<ClientDescriptionField
+								label={fields.description.label}
+								placeholder={fields.description.placeholder}
+								defaultValue={values?.description ?? undefined}
+							/>
 						</SettingsSection.Row>
 						<UrlRow name="logoUrl" field={fields.logoUrl} value={values?.logoUrl} />
 					</SettingsSection.Card>

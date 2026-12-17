@@ -15,6 +15,8 @@ import { SettingsSection } from "@sdxc/ui/app";
 
 import type { DeviceType } from "~/app/http/view-models/account-session";
 
+import { RowEnd } from "~/resources/components/row-end";
+
 /** Keeps the dot on the line it ends, so a wrapped list of facts starts each line with a fact. */
 const FACT_SEPARATOR = " · ";
 
@@ -40,8 +42,10 @@ export namespace SessionItem {
 		deviceType: DeviceType;
 		/** What the device is recognized by, such as "Safari on iOS". */
 		name: string;
-		/** The app, address and dates of the session, in reading order. */
+		/** The app and address of the session, in reading order. */
 		facts: string[];
+		/** When it was last used, or that it is this one. */
+		active: RemixNode;
 		isStale: boolean;
 	}
 
@@ -49,7 +53,7 @@ export namespace SessionItem {
 		session: Session;
 		labels: Labels;
 		/** The control that ends the session, with the dialog it opens. */
-		children: RemixNode;
+		children?: RemixNode;
 	}
 }
 
@@ -77,7 +81,7 @@ export function SessionItem(handle: Handle<SessionItem.Props>) {
 					)}
 				</SettingsSection.Label>
 				<SettingsSection.Help>{session.facts.join(FACT_SEPARATOR)}</SettingsSection.Help>
-				<SettingsSection.Control>{children}</SettingsSection.Control>
+				<RowEnd date={session.active}>{children}</RowEnd>
 			</SettingsSection.Row>
 		);
 	};

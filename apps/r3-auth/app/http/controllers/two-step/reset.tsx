@@ -19,10 +19,9 @@ import type { AppContext } from "~/app/initializers/router";
 import { getEmailCode, unsetEmailCode } from "~/app/http/middleware/session";
 import { startOver } from "~/app/http/responses/held-sign-in";
 import { appOf, getHeldTwoStep, twoStepPage } from "~/app/http/responses/two-step-step";
-import { EmailCodeVerifySchema } from "~/app/http/validators/email-code";
-import { TwoStepResetSchema } from "~/app/http/validators/two-step";
+import { EmailCodeVerifySchema, MailedCodeSchema } from "~/app/http/validators/email-code";
 import { emailCodeRefusal } from "~/app/http/view-models/email-code";
-import { formatMoment } from "~/app/http/view-models/two-step";
+import { formatDay, formatMoment } from "~/app/http/view-models/two-step";
 import {
 	normalizeEmailAddress,
 	requestEmailCode,
@@ -46,15 +45,14 @@ async function resetPage(ctx: AppContext, { held, subject }: HeldTwoStep, error?
 	let sent = getEmailCode("two-step-reset") !== null;
 	let immediate = vouched || reset !== null;
 
-	let title = t(opensAt === null ? "twoStep.reset.title" : "twoStep.reset.waiting.title");
+	let title = t("twoStep.reset.title");
 	let description = t(immediate ? "twoStep.reset.now" : "twoStep.reset.later");
 	if (sent) description = t("twoStep.reset.sent", { address: subject.email_address });
 	let step: "start" | "code" | "waiting" = sent ? "code" : "start";
 	if (opensAt !== null) {
 		step = "waiting";
-		description = t("twoStep.reset.waiting.description", {
-			date: formatMoment(opensAt, ctx.locale),
-		});
+		title = t("twoStep.reset.waiting.title", { day: formatDay(opensAt, ctx.locale) });
+		description = t("twoStep.reset.waiting.description");
 	}
 
 	return await twoStepPage(ctx, held, {
@@ -67,6 +65,18 @@ async function resetPage(ctx: AppContext, { held, subject }: HeldTwoStep, error?
 				description={description}
 				step={step}
 				error={error ?? null}
+				waiting={{
+					confirmed: t("twoStep.reset.waiting.confirmed"),
+					wait: t("twoStep.reset.waiting.wait", {
+						date: formatMoment(opensAt ?? now, ctx.locale),
+					}),
+					stop: t("twoStep.reset.waiting.stop"),
+					again: t("twoStep.reset.waiting.again"),
+					choose: t("twoStep.reset.waiting.choose", {
+						recovery: t("twoStep.verify.useRecovery"),
+						lost: t("twoStep.recovery.lost"),
+					}),
+				}}
 				labels={{
 					send: t("twoStep.reset.send"),
 					resend: t("authorize.forms.emailCode.resend"),
@@ -109,7 +119,7 @@ export default createController(routes.twoStepReset, {
 			let { held, subject } = current;
 			let address = normalizeEmailAddress(subject.email_address);
 
-			let form = await validate(ctx.formData, TwoStepResetSchema);
+			let form = await validate(ctx.formData, MailedCodeSchema);
 			if (isFailure(form)) {
 				ctx.log.note("two_step.reset_form_invalid");
 				return await resetPage(ctx, current, ctx.intl.t("authorize.errors.codeFormat"));

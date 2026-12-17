@@ -5,7 +5,7 @@
 # GET with a well-formed request naming a client that is not registered: the query
 # passes schema validation (a version-4 UUID client_id, a valid redirect URI, a
 # state), so the handler spends the per-IP authorize budget and looks the client
-# up — and answers a 404 page saying the link does not work, beside the id it named. A
+# up — and answers a 404 page saying the link does not work. A
 # parameterless `/authorize` redirects to itself instead (covered by home.spec's `/`).
 # The client_id is a synthetic v4 UUID chosen to be unregistered; a repeating-digit
 # placeholder collides with the demo clients dev databases tend to carry.

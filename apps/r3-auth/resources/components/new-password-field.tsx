@@ -51,6 +51,8 @@ type NewPasswordFieldProps = {
 	/** The account's address, which makes a password built from it read as weak. */
 	identifiers: string[];
 	/** What the button that suggests a password says, and what follows once one is in the field. */
+	/** Name of the button that shows the password. */
+	showLabel: string;
 	suggest: { offer: string; another: string; copy: string; copied: string; keep: string };
 	/** Why the server refused the last password, shown until the person types again. */
 	error: string | null;
@@ -63,7 +65,7 @@ export const NewPasswordField = clientEntry(
 		let password = "";
 		let error = handle.props.error;
 		let suggestion: string | null = null;
-		let readable = false;
+		let suggested = false;
 		let ready = false;
 		let copied = false;
 		let input: HTMLInputElement | null = null;
@@ -73,15 +75,9 @@ export const NewPasswordField = clientEntry(
 			void handle.update();
 		});
 
-		/**
-		 * Keeps the field at hand, and masks a readable password as the form leaves, since a
-		 * password manager only saves what it finds in a password field.
-		 */
-		function connect(field: HTMLDivElement, signal: AbortSignal) {
+		/** Keeps the field at hand. */
+		function connect(field: HTMLDivElement) {
 			input = field.querySelector("input");
-			input?.form?.addEventListener("submit", () => input?.setAttribute("type", "password"), {
-				signal,
-			});
 		}
 
 		/** Puts a new random password in the field, readable so the person can keep it. */
@@ -90,7 +86,8 @@ export const NewPasswordField = clientEntry(
 			suggestion = generatePassword();
 			password = suggestion;
 			input.value = suggestion;
-			readable = true;
+			input.type = "text";
+			suggested = true;
 			error = null;
 			void handle.update();
 		}
@@ -108,12 +105,15 @@ export const NewPasswordField = clientEntry(
 
 		/**
 		 * Reads the password again and drops the refusal, which was about another one. An
-		 * emptied field goes back to hiding what is typed.
+		 * emptied suggestion leaves the field hiding what is typed next.
 		 */
 		function read(event: Event) {
 			if (!(event.target instanceof HTMLInputElement)) return;
 			password = event.target.value;
-			if (password === "") readable = false;
+			if (password === "" && suggested) {
+				event.target.type = "password";
+				suggested = false;
+			}
 			error = null;
 			void handle.update();
 		}
@@ -126,6 +126,7 @@ export const NewPasswordField = clientEntry(
 				strengthLabel,
 				strengths,
 				identifiers,
+				showLabel,
 				suggest: words,
 			} = handle.props;
 			let long = isSuccess(checkLength(password, { minLength }));
@@ -137,7 +138,7 @@ export const NewPasswordField = clientEntry(
 
 			return (
 				<TextField
-					type={readable ? "text" : "password"}
+					type="password"
 					name="password"
 					required
 					// oxlint-disable-next-line jsx-a11y/no-autofocus -- Only after a refused password, so the person lands on the field to fix.
@@ -149,16 +150,15 @@ export const NewPasswordField = clientEntry(
 							display: "grid",
 							gridTemplateColumns: "minmax(0, 1fr)",
 							"& > label": { gridArea: "1 / 1", alignSelf: "baseline" },
-							"& > input": {
-								gridArea: "2 / 1",
-								paddingInlineEnd: readable ? "2.25rem" : undefined,
-							},
+							'& > [data-slot="text-field-control"]': { gridArea: "2 / 1" },
+							"--ui-text-field-reveal-inset": suggested ? "4.5rem" : undefined,
 						}),
 						ref(connect),
 						on<HTMLDivElement, "input">("input", read),
 					]}
 				>
 					<TextField.Label>{label}</TextField.Label>
+					<TextField.Reveal aria-label={showLabel} title={showLabel} />
 					{error && <TextField.Error>{error}</TextField.Error>}
 					{!error && (
 						<>
@@ -202,9 +202,9 @@ export const NewPasswordField = clientEntry(
 							on("click", suggest),
 						]}
 					>
-						{readable ? words.another : words.offer}
+						{suggested ? words.another : words.offer}
 					</Button>
-					{readable && (
+					{suggested && (
 						<Button
 							type="button"
 							size="sm"
@@ -216,7 +216,7 @@ export const NewPasswordField = clientEntry(
 							command={COPY_COMMAND}
 							mix={[
 								p(1),
-								raw({ gridArea: "2 / 1", placeSelf: "center end", marginInlineEnd: "0.25rem" }),
+								raw({ gridArea: "2 / 1", placeSelf: "center end", marginInlineEnd: "2.25rem" }),
 								copyToClipboard(),
 								on<HTMLButtonElement, "ui:copy">("ui:copy", confirmCopy),
 							]}

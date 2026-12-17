@@ -15,6 +15,8 @@ import { fg } from "@sdxc/u/color";
 import { TextField } from "@sdxc/ui";
 import { clientEntry, on } from "remix/component";
 
+import { splitField } from "~/resources/components/split-field";
+
 /** How long typing must pause before a name is checked, in milliseconds. */
 const CHECK_DELAY_MS = 400;
 
@@ -104,7 +106,7 @@ export const UsernameField = clientEntry(
 					autoComplete={autoComplete}
 					autoCapitalize="none"
 					spellcheck={false}
-					mix={[on<HTMLDivElement, "input">("input", check)]}
+					mix={[splitField(), on<HTMLDivElement, "input">("input", check)]}
 				>
 					<TextField.Label>{label}</TextField.Label>
 					{refusal && <TextField.Error>{refusal}</TextField.Error>}

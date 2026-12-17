@@ -56,11 +56,7 @@ function resetPage(
 	issues: Form.Issue[] = [],
 ): Response | Promise<Response> {
 	return ctx.render(
-		<DocumentLayout
-			assets={ctx.assets}
-			title={ctx.intl.t("password.reset.documentTitle")}
-			clientRuntime={false}
-		>
+		<DocumentLayout assets={ctx.assets} title={ctx.intl.t("password.reset.documentTitle")}>
 			<ResetPasswordView
 				title={ctx.intl.t("password.reset.title")}
 				description={ctx.intl.t("password.reset.description")}
@@ -71,6 +67,7 @@ function resetPage(
 				}}
 				confirmation={{ label: ctx.intl.t("password.reset.confirmation.label") }}
 				minLength={PASSWORD_MIN_LENGTH}
+				show={ctx.intl.t("passwordField.show")}
 				submit={ctx.intl.t("password.reset.submit")}
 				issues={issues}
 			/>

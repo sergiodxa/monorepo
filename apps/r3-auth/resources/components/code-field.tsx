@@ -17,7 +17,8 @@ namespace CodeField {
 	export interface Props {
 		/** The input's id, unique on the page. */
 		id: string;
-		label: string;
+		/** The caption over the field, left out where the page labels `id` itself. */
+		label?: string;
 		placeholder?: string;
 		/** Why the last code was refused, or `null`. */
 		error: string | null;
@@ -34,7 +35,7 @@ export default function CodeField(handle: Handle<CodeField.Props>) {
 
 		return (
 			<div mix={[flex(), flexCol(), gap(2)]}>
-				<Label htmlFor={id}>{label}</Label>
+				{label && <Label htmlFor={id}>{label}</Label>}
 				<OtpField
 					id={id}
 					name="code"

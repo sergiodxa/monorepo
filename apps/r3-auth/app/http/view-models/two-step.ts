@@ -53,6 +53,18 @@ export function recoveryCodesLabels(ctx: AppContext) {
 	};
 }
 
+/** The day something happens, in the reader's language and counted in UTC. */
+export function formatDay(epochMs: number, locale: string): string {
+	return formatParts(new Date(epochMs), {
+		locale,
+		timeZone: "UTC",
+		month: "long",
+		day: "numeric",
+	})
+		.map((part) => part.value)
+		.join("");
+}
+
 /** The day and time something happens, in the reader's language. Times are UTC and say so. */
 export function formatMoment(epochMs: number, locale: string): string {
 	return formatParts(new Date(epochMs), {

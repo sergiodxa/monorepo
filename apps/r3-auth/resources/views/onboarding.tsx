@@ -15,6 +15,7 @@ import { is, m } from "@sdxc/u/size";
 import { balance, text } from "@sdxc/u/typography";
 import { Button, Card, Form, Text, TextField } from "@sdxc/ui";
 
+import { FlowCard } from "~/resources/components/flow-card";
 import { UsernameField } from "~/resources/components/username-field";
 import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
 import routes from "~/routes/web";
@@ -53,7 +54,7 @@ export default function OnboardingView(handle: Handle<OnboardingView.Props>) {
 
 		return (
 			<FlowLayout app={app} title={title} description={description}>
-				<Card>
+				<FlowCard>
 					<Card.Content>
 						<Form
 							method="post"
@@ -86,7 +87,7 @@ export default function OnboardingView(handle: Handle<OnboardingView.Props>) {
 							</Button>
 						</Form>
 					</Card.Content>
-				</Card>
+				</FlowCard>
 
 				{returnsTo && (
 					<FlowFooter>

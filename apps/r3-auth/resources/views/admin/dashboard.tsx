@@ -10,6 +10,7 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle } from "remix/component";
 
+import { raw } from "@sdxc/u/general";
 import { gap, grid, gridTemplate } from "@sdxc/u/layout";
 import { StatCard } from "@sdxc/ui/app";
 
@@ -55,7 +56,16 @@ export default function DashboardView(handle: Handle<DashboardView.Props>) {
 					]}
 				>
 					{stats.map((stat) => (
-						<StatCard key={stat.label} href={stat.href}>
+						<StatCard
+							key={stat.label}
+							href={stat.href}
+							mix={[
+								raw({
+									backgroundColor: "var(--ui-surface-raised)",
+									"&:is(a):hover": { backgroundColor: "var(--ui-neutral-bg-tint-hover)" },
+								}),
+							]}
+						>
 							<StatCard.Label>{stat.label}</StatCard.Label>
 							<StatCard.Value>{stat.value}</StatCard.Value>
 							<StatCard.Footer>{stat.description}</StatCard.Footer>

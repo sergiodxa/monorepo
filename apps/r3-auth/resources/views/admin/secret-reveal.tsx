@@ -9,12 +9,12 @@
 
 import type { Handle } from "remix/component";
 
-import { raw } from "@sdxc/u/general";
-import { font } from "@sdxc/u/typography";
 import { Alert, LinkButton } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
+import { CodeValue } from "~/resources/components/code-value";
 import CopyButton from "~/resources/components/copy-button";
+import { PageNotice } from "~/resources/components/page-notice";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 
 namespace SecretReveal {
@@ -49,11 +49,11 @@ function Credential(
 		return (
 			<SettingsSection.Row layout="action">
 				<SettingsSection.Label>{label}</SettingsSection.Label>
-				<SettingsSection.Help mix={[font("mono"), raw({ overflowWrap: "anywhere" })]}>
-					{value}
+				<SettingsSection.Help>
+					<CodeValue>{value}</CodeValue>
 				</SettingsSection.Help>
 				<SettingsSection.Control>
-					<CopyButton value={value} label={copy} copiedLabel={copied} />
+					<CopyButton raised value={value} label={copy} copiedLabel={copied} />
 				</SettingsSection.Control>
 			</SettingsSection.Row>
 		);
@@ -67,12 +67,12 @@ export default function SecretReveal(handle: Handle<SecretReveal.Props>) {
 
 		return (
 			<>
-				<Alert color="warning">
+				<PageNotice color="warning">
 					<Alert.Content>
 						<Alert.Title>{labels.title}</Alert.Title>
 						<Alert.Description>{labels.warning}</Alert.Description>
 					</Alert.Content>
-				</Alert>
+				</PageNotice>
 
 				<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
 					<SettingsSection.Card>

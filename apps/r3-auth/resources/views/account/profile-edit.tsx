@@ -9,16 +9,14 @@
 
 import type { Handle } from "remix/component";
 
-import { maxIs } from "@sdxc/u/size";
 import { Alert, LinkButton, TextField } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
+import { PageNotice } from "~/resources/components/page-notice";
+import { splitField } from "~/resources/components/split-field";
 import { UsernameField } from "~/resources/components/username-field";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
-
-/** Width of a field, long enough for a URL and short enough to read as a form. */
-const FIELD_MEASURE = "30rem";
 
 namespace ProfileEditView {
 	/** A field's caption, hint text, the value it starts with, and its own failure. */
@@ -70,10 +68,12 @@ function FieldRow(
 					placeholder={field.placeholder}
 					defaultValue={field.value}
 					autoComplete={autoComplete}
-					mix={[maxIs(FIELD_MEASURE)]}
+					mix={[splitField()]}
 				>
 					<TextField.Label>{field.label}</TextField.Label>
-					{field.description && <TextField.Description>{field.description}</TextField.Description>}
+					{field.description && (
+						<TextField.Description data-caption="">{field.description}</TextField.Description>
+					)}
 					<TextField.Error>{field.error}</TextField.Error>
 				</TextField>
 			</SettingsSection.Row>
@@ -89,31 +89,29 @@ export default function ProfileEditView(handle: Handle<ProfileEditView.Props>) {
 		return (
 			<>
 				{error && (
-					<Alert color="danger" role="alert">
+					<PageNotice color="danger" role="alert">
 						<Alert.Content>
 							<Alert.Description>{error}</Alert.Description>
 						</Alert.Content>
-					</Alert>
+					</PageNotice>
 				)}
 
 				<SettingsSection save="explicit" aria-labelledby={PAGE_TITLE_ID}>
 					<SettingsSection.Form action={routes.account.profileEdit.action.href()}>
 						<FieldRow name="displayName" field={fields.displayName} required autoComplete="name" />
 						<SettingsSection.Row layout="stacked">
-							<div mix={[maxIs(FIELD_MEASURE)]}>
-								<UsernameField
-									label={fields.username.label}
-									placeholder={fields.username.placeholder}
-									value={fields.username.value}
-									current={usernameCheck.current}
-									checkHref={usernameCheck.href}
-									required
-									autoComplete="username"
-									labels={usernameCheck}
-									error={fields.username.error}
-									focusOnLoad={false}
-								/>
-							</div>
+							<UsernameField
+								label={fields.username.label}
+								placeholder={fields.username.placeholder}
+								value={fields.username.value}
+								current={usernameCheck.current}
+								checkHref={usernameCheck.href}
+								required
+								autoComplete="username"
+								labels={usernameCheck}
+								error={fields.username.error}
+								focusOnLoad={false}
+							/>
 						</SettingsSection.Row>
 						<FieldRow name="avatar" field={fields.avatar} type="url" />
 						<SettingsSection.Footer>

@@ -12,6 +12,7 @@ import { flex, flexCol, gap } from "@sdxc/u/layout";
 import { is } from "@sdxc/u/size";
 import { Button, Card, Form } from "@sdxc/ui";
 
+import { FlowCard } from "~/resources/components/flow-card";
 import RecoveryCodeList from "~/resources/components/recovery-code-list";
 import FlowLayout from "~/resources/layouts/flow";
 import routes from "~/routes/web";
@@ -34,7 +35,7 @@ export default function RecoveryCodesView(handle: Handle<RecoveryCodesView.Props
 
 		return (
 			<FlowLayout app={app} title={title} description={description}>
-				<Card>
+				<FlowCard>
 					<Card.Content mix={[flex(), flexCol(), gap(5)]}>
 						<RecoveryCodeList codes={codes} labels={labels} />
 						<Form method="post" action={routes.twoStepCodes.action.href()} data-rmx-document="">
@@ -43,7 +44,7 @@ export default function RecoveryCodesView(handle: Handle<RecoveryCodesView.Props
 							</Button>
 						</Form>
 					</Card.Content>
-				</Card>
+				</FlowCard>
 			</FlowLayout>
 		);
 	};

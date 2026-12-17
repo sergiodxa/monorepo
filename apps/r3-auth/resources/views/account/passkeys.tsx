@@ -10,11 +10,13 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { KeyRoundIcon } from "@sdxc/icons";
+import { bg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { Alert, Badge, Button, Confirm, Dialog, Logo, TextField } from "@sdxc/ui";
 import { Empty, SettingsSection } from "@sdxc/ui/app";
 
+import { PageNotice } from "~/resources/components/page-notice";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
 
@@ -71,7 +73,7 @@ function RenameDialog(
 						<TextField.Label>{labels.rename.field}</TextField.Label>
 					</TextField>
 					<Dialog.Footer>
-						<Button type="button" commandfor={id} command="close" color="neutral" variant="outline">
+						<Button type="button" commandfor={id} command="close" color="neutral" variant="surface">
 							{labels.cancel}
 						</Button>
 						<Button type="submit" color="brand">
@@ -141,7 +143,7 @@ function PasskeyItem(handle: Handle<{ passkey: PasskeysView.Row; labels: Passkey
 							commandfor={renameId}
 							command="show-modal"
 							color="neutral"
-							variant="outline"
+							variant="surface"
 							size="sm"
 						>
 							{labels.rename.action}
@@ -150,7 +152,7 @@ function PasskeyItem(handle: Handle<{ passkey: PasskeysView.Row; labels: Passkey
 							commandfor={removeId}
 							command="show-modal"
 							color="neutral"
-							variant="outline"
+							variant="surface"
 							size="sm"
 						>
 							{labels.remove.action}
@@ -172,15 +174,15 @@ export default function PasskeysView(handle: Handle<PasskeysView.Props>) {
 		return (
 			<>
 				{error && (
-					<Alert color="danger" role="alert">
+					<PageNotice color="danger" role="alert">
 						<Alert.Content>
 							<Alert.Description>{error}</Alert.Description>
 						</Alert.Content>
-					</Alert>
+					</PageNotice>
 				)}
 
 				{passkeys.length === 0 ? (
-					<Empty kind="first-run">
+					<Empty kind="first-run" mix={[bg("var(--ui-surface-raised)")]}>
 						<Empty.Icon>
 							<KeyRoundIcon size={20} />
 						</Empty.Icon>

@@ -60,11 +60,7 @@ export default createController(routes.admin.clients, {
 						),
 						confirmation: toDeleteClientCopy(ctx, client.name),
 					}))}
-					pagination={toPagination(ctx.url, page, totalCount, {
-						label: ctx.intl.t("admin.pagination.label"),
-						previous: ctx.intl.t("admin.pagination.previous"),
-						next: ctx.intl.t("admin.pagination.next"),
-					})}
+					pagination={toPagination(ctx, page, totalCount)}
 					labels={{
 						empty: {
 							title: ctx.intl.t("admin.clients.empty.title"),

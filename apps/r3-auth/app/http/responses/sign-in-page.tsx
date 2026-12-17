@@ -143,6 +143,7 @@ export function signInPage(
 					changeEmail: t("authorize.forms.changeEmail"),
 					password: {
 						label: t("authorize.forms.password.label"),
+						show: t("passwordField.show"),
 						emailCode: t("authorize.forms.password.emailCode"),
 						forgot: t("password.forgot.link"),
 					},

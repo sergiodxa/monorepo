@@ -145,16 +145,14 @@ export default createAction(routes.authorize, async (ctx) => {
 	let client = await ctx.models.clients.find(query.client_id);
 	if (!client) {
 		ctx.log.note("oidc.authorize.client_unknown");
-		return brokenLinkPage(ctx, { reason: "client", clientId: query.client_id });
+		return brokenLinkPage(ctx, null);
 	}
 
 	if (!redirectUrisOf(client).includes(query.redirect_uri)) {
-		ctx.log.note("oidc.authorize.redirect_uri_mismatch");
-		return brokenLinkPage(ctx, {
-			reason: "redirect",
-			client,
-			redirectUri: query.redirect_uri,
+		ctx.log.note("oidc.authorize.redirect_uri_mismatch", {
+			redirectUri: query.redirect_uri.split("?", 1)[0],
 		});
+		return brokenLinkPage(ctx, client);
 	}
 
 	if (query.scope.ignored.length > 0) {

@@ -45,11 +45,7 @@ export default createAction(routes.admin.subjects, {
 				assets={ctx.assets}
 				chrome={chrome}
 				subjects={subjects.map((subject) => toSubjectRow(subject, ctx.locale))}
-				pagination={toPagination(ctx.url, page, totalCount, {
-					label: ctx.intl.t("admin.pagination.label"),
-					previous: ctx.intl.t("admin.pagination.previous"),
-					next: ctx.intl.t("admin.pagination.next"),
-				})}
+				pagination={toPagination(ctx, page, totalCount)}
 				labels={{
 					empty: {
 						title: ctx.intl.t("admin.subjects.empty.title"),

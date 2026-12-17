@@ -45,7 +45,7 @@ export default createAction(routes.account.profile, {
 					<LinkButton
 						href={routes.account.profileEdit.index.href()}
 						color="neutral"
-						variant="outline"
+						variant="surface"
 						size="sm"
 					>
 						{ctx.intl.t("profile.view.actions.edit")}

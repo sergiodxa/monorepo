@@ -89,6 +89,7 @@ function passwordPage(
 						fair: t("passwordOffer.strength.fair"),
 						strong: t("passwordOffer.strength.strong"),
 					},
+					show: t("passwordField.show"),
 					suggest: {
 						offer: t("passwordOffer.suggest.offer"),
 						another: t("passwordOffer.suggest.another"),

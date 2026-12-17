@@ -69,8 +69,8 @@ describe("GET /account/sessions", () => {
 	});
 
 	/**
-	 * The page title is the one `<h1>` and each group of sessions is a section a level below
-	 * it, so the document outline names the page once.
+	 * The page title is the one `<h1>` and names the list too, so the document outline says
+	 * what the page is once.
 	 */
 	test("names the page with a single level-one heading", async () => {
 		await signIn(app, fixtures);
@@ -80,8 +80,7 @@ describe("GET /account/sessions", () => {
 		).text();
 
 		expect(html.match(/<h1\b/g)).toHaveLength(1);
-		expect(html).toMatch(/<h2\b[^>]*>\s*Your current session\s*</);
-		expect(html).toMatch(/<h2\b[^>]*>\s*Other sessions\s*</);
+		expect(html).toMatch(/aria-labelledby="page-title"/);
 	});
 
 	test("lists each session with its parsed device, address and client", async () => {
@@ -105,11 +104,15 @@ describe("GET /account/sessions", () => {
 	/** The revoke form posts the public id, so the page carries no refresh token. */
 	test("renders no refresh token into the page", async () => {
 		let tokens = await signIn(app, fixtures);
+		let other = await extraSession(
+			"Mozilla/5.0 (Macintosh) Chrome/120.0 Safari/537.36",
+			"198.51.100.4",
+		);
 
 		let response = await app.fetch(new Request(`${ORIGIN}${routes.account.sessions.index.href()}`));
 		let html = await response.text();
 
-		expect(html).toContain(await sessionIdOf(tokens.refresh_token));
+		expect(html).toContain(`value="${other}"`);
 		expect(html).not.toContain(tokens.refresh_token);
 	});
 
@@ -121,7 +124,7 @@ describe("GET /account/sessions", () => {
 			await app.fetch(new Request(`${ORIGIN}${routes.account.sessions.index.href()}`))
 		).text();
 
-		expect(html.split("Your current session").length - 1).toBe(1);
+		expect(html.split(`>${en.sessions.current}<`).length - 1).toBe(1);
 	});
 
 	test("offers to revoke the other sessions only when there are some", async () => {
@@ -132,7 +135,7 @@ describe("GET /account/sessions", () => {
 			).text();
 
 		let alone = await open();
-		expect(alone).toContain(en.sessions.others.empty.title);
+		expect(alone).toContain(en.sessions.alone);
 		expect(alone).not.toContain('value="revoke-all"');
 
 		await extraSession(
@@ -141,7 +144,7 @@ describe("GET /account/sessions", () => {
 		);
 
 		let accompanied = await open();
-		expect(accompanied).not.toContain(en.sessions.others.empty.title);
+		expect(accompanied).not.toContain(en.sessions.alone);
 		expect(accompanied).toContain('value="revoke-all"');
 	});
 
@@ -155,6 +158,7 @@ describe("GET /account/sessions", () => {
 
 	test("opens a confirmation dialog per row rather than shipping script", async () => {
 		await signIn(app, fixtures);
+		await extraSession("Mozilla/5.0 (Macintosh) Chrome/120.0 Safari/537.36", "198.51.100.4");
 
 		let html = await (
 			await app.fetch(new Request(`${ORIGIN}${routes.account.sessions.index.href()}`))

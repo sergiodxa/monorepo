@@ -9,12 +9,14 @@
 import type { Handle } from "remix/component";
 
 import { AppWindowIcon } from "@sdxc/icons";
-import { Badge, Button, Confirm, Logo } from "@sdxc/ui";
+import { bg } from "@sdxc/u/color";
+import { Button, Confirm, Logo } from "@sdxc/ui";
 import { Empty, SettingsSection } from "@sdxc/ui/app";
 
 import type { GrantRow } from "~/app/http/view-models/account-grant";
 
 import FallbackImage from "~/resources/components/fallback-image";
+import { RowEnd } from "~/resources/components/row-end";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
 
@@ -37,8 +39,6 @@ namespace GrantsView {
 		empty: { title: string; description: string };
 		labels: {
 			revoke: string;
-			/** Shown in place of the control for the auth server's own consent. */
-			cannotRevoke: string;
 		};
 		/** Confirmation copy shared by every app; the sentence itself lives on the row. */
 		confirm: { title: string; confirm: string; cancel: string };
@@ -70,64 +70,47 @@ function GrantItem(
 					</Logo>
 				</SettingsSection.Media>
 				<SettingsSection.Label>{grant.clientName}</SettingsSection.Label>
-				<SettingsSection.Help>
-					{grant.clientDescription && (
-						<>
-							{grant.clientDescription}
-							<br />
-						</>
-					)}
-					{grant.authorizedOn}
-				</SettingsSection.Help>
-				<SettingsSection.Control>
-					{grant.isAuthServer ? (
-						<Badge color="neutral" variant="secondary">
-							{labels.cannotRevoke}
-						</Badge>
-					) : (
-						<>
-							<Button
-								commandfor={dialogId}
-								command="show-modal"
-								color="neutral"
-								variant="outline"
-								size="sm"
-							>
-								{labels.revoke}
-							</Button>
-							<Confirm id={dialogId} color="danger">
-								<Confirm.Form action={routes.account.grants.action.href()}>
-									<input type="hidden" name="intent" value="revoke" />
-									<input type="hidden" name="clientId" value={grant.clientId} />
-									<Confirm.Header>
-										<Confirm.Title>{confirm.title}</Confirm.Title>
-										<Confirm.Description>{grant.confirmDescription}</Confirm.Description>
-									</Confirm.Header>
-									<Confirm.Footer>
-										<Confirm.Cancel>{confirm.cancel}</Confirm.Cancel>
-										<Confirm.Action>{confirm.confirm}</Confirm.Action>
-									</Confirm.Footer>
-								</Confirm.Form>
-							</Confirm>
-						</>
-					)}
-				</SettingsSection.Control>
+				{grant.clientDescription && (
+					<SettingsSection.Help>{grant.clientDescription}</SettingsSection.Help>
+				)}
+				<RowEnd date={grant.authorizedOn}>
+					<Button
+						commandfor={dialogId}
+						command="show-modal"
+						color="neutral"
+						variant="surface"
+						size="sm"
+					>
+						{labels.revoke}
+					</Button>
+					<Confirm id={dialogId} color="danger">
+						<Confirm.Form action={routes.account.grants.action.href()}>
+							<input type="hidden" name="intent" value="revoke" />
+							<input type="hidden" name="clientId" value={grant.clientId} />
+							<Confirm.Header>
+								<Confirm.Title>{confirm.title}</Confirm.Title>
+								<Confirm.Description>{grant.confirmDescription}</Confirm.Description>
+							</Confirm.Header>
+							<Confirm.Footer>
+								<Confirm.Cancel>{confirm.cancel}</Confirm.Cancel>
+								<Confirm.Action>{confirm.confirm}</Confirm.Action>
+							</Confirm.Footer>
+						</Confirm.Form>
+					</Confirm>
+				</RowEnd>
 			</SettingsSection.Row>
 		);
 	};
 }
 
-/**
- * Renders the authorized apps. This server's own registration is listed with a "Required"
- * badge where the control would be, since withdrawing it would end the current session.
- */
+/** Renders the authorized apps, or what the page is for when there are none. */
 export default function GrantsView(handle: Handle<GrantsView.Props>) {
 	return () => {
 		let { empty, labels, confirm, grants } = handle.props;
 
 		if (grants.length === 0) {
 			return (
-				<Empty kind="first-run">
+				<Empty kind="first-run" mix={[bg("var(--ui-surface-raised)")]}>
 					<Empty.Icon>
 						<AppWindowIcon size={20} />
 					</Empty.Icon>

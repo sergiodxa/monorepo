@@ -17,6 +17,7 @@ import { SettingsSection } from "@sdxc/ui/app";
 import type { EmailVerificationViewModel } from "~/app/http/view-models/email-verification";
 
 import FallbackImage from "~/resources/components/fallback-image";
+import { PageNotice } from "~/resources/components/page-notice";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 
 namespace ProfileView {
@@ -51,7 +52,7 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 		return (
 			<>
 				{!emailVerification.verified && (
-					<Alert color="warning">
+					<PageNotice color="warning">
 						<Alert.Icon>
 							<MailWarningIcon />
 						</Alert.Icon>
@@ -63,12 +64,12 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 						</Alert.Content>
 						<Alert.Action>
 							<Form method="post" action={emailVerification.actionHref}>
-								<Button type="submit" color="neutral" variant="outline" size="sm">
+								<Button type="submit" color="warning" size="sm">
 									{emailVerification.action}
 								</Button>
 							</Form>
 						</Alert.Action>
-					</Alert>
+					</PageNotice>
 				)}
 
 				<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>

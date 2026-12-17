@@ -8,11 +8,13 @@
 
 import type { Handle } from "remix/component";
 
+import { raw } from "@sdxc/u/general";
 import { flex, flexCol, gap } from "@sdxc/u/layout";
 import { is } from "@sdxc/u/size";
-import { Button, Card, Form, Link, TextField } from "@sdxc/ui";
+import { Button, Card, Form, Link, LinkButton, TextField } from "@sdxc/ui";
 
 import CodeField from "~/resources/components/code-field";
+import { FlowCard } from "~/resources/components/flow-card";
 import OtherAccount from "~/resources/components/other-account";
 import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
 import routes from "~/routes/web";
@@ -38,7 +40,10 @@ namespace TwoStepView {
 	}
 }
 
-/** Renders the form and the ways around it. */
+/**
+ * Renders the form with the other code one press away, and a single way out under the card:
+ * another account, or a reset for a person who has no recovery code either.
+ */
 export default function TwoStepView(handle: Handle<TwoStepView.Props>) {
 	return () => {
 		let { app, title, description, recovery, error, labels } = handle.props;
@@ -46,8 +51,8 @@ export default function TwoStepView(handle: Handle<TwoStepView.Props>) {
 
 		return (
 			<FlowLayout app={app} title={title} description={description}>
-				<Card>
-					<Card.Content>
+				<FlowCard>
+					<Card.Content mix={[flex(), flexCol(), gap(3)]}>
 						<Form
 							method="post"
 							action={routes.twoStep.action.href(null, query)}
@@ -75,26 +80,29 @@ export default function TwoStepView(handle: Handle<TwoStepView.Props>) {
 								{labels.submit}
 							</Button>
 						</Form>
+						<LinkButton
+							href={routes.twoStep.index.href(
+								null,
+								recovery ? undefined : { searchParams: { method: "recovery" } },
+							)}
+							color="neutral"
+							variant="ghost"
+							size="sm"
+							mix={[raw({ alignSelf: "center" })]}
+						>
+							{recovery ? labels.useApp : labels.useRecovery}
+						</LinkButton>
 					</Card.Content>
-				</Card>
+				</FlowCard>
 
 				<FlowFooter>
 					{recovery ? (
-						<Link href={routes.twoStep.index.href()} color="neutral">
-							{labels.useApp}
+						<Link href={routes.twoStepReset.index.href()} color="neutral">
+							{labels.lost}
 						</Link>
 					) : (
-						<Link
-							href={routes.twoStep.index.href(null, { searchParams: { method: "recovery" } })}
-							color="neutral"
-						>
-							{labels.useRecovery}
-						</Link>
+						<OtherAccount>{labels.otherAccount}</OtherAccount>
 					)}
-					<Link href={routes.twoStepReset.index.href()} color="neutral">
-						{labels.lost}
-					</Link>
-					<OtherAccount>{labels.otherAccount}</OtherAccount>
 				</FlowFooter>
 			</FlowLayout>
 		);

@@ -1,6 +1,6 @@
 /**
- * New recovery codes in two columns, with one button that copies them all. It is the only
- * time they can be read, so they are set large, in a face that tells look-alikes apart.
+ * New recovery codes in columns that all hold the same number, with one button that copies
+ * them all. It is the only time they can be read, so their face tells look-alikes apart.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,35 +8,63 @@
 
 import type { Handle } from "remix/component";
 
-import { bg } from "@sdxc/u/color";
+import { bg, border, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
-import { flex, flexCol, gap, items } from "@sdxc/u/layout";
-import { is, m, p } from "@sdxc/u/size";
-import { css } from "remix/component";
+import { raw } from "@sdxc/u/general";
+import { flex, items, justify } from "@sdxc/u/layout";
+import { is, m, p, pb, pi } from "@sdxc/u/size";
+import { text } from "@sdxc/u/typography";
 
+import { CodeValue } from "~/resources/components/code-value";
 import CopyButton from "~/resources/components/copy-button";
+
+/** Room for five columns. Ten codes split evenly into two or five, so it never uses three or four. */
+const WIDE = "@container (min-width: 40rem)";
 
 /** Renders the list and its copy button. */
 export default function RecoveryCodeList(
 	handle: Handle<{ codes: string[]; labels: { list: string; copy: string; copied: string } }>,
 ) {
+	let captionId = `${handle.id}-caption`;
+
 	return () => {
 		let { codes, labels } = handle.props;
 
 		return (
-			<div mix={[flex(), flexCol(), items("center"), gap(4)]}>
+			<div
+				mix={[
+					is("100%"),
+					rounded("lg"),
+					border({ color: "neutral", width: 1 }),
+					bg("neutral.tint"),
+					raw({ overflow: "hidden", containerType: "inline-size" }),
+				]}
+			>
+				<div
+					mix={[
+						flex(),
+						items("center"),
+						justify("between"),
+						pi("1rem", "0.5rem"),
+						pb(1.5),
+						raw({ borderBlockEnd: "1px solid var(--ui-neutral-border)" }),
+					]}
+				>
+					<span id={captionId} mix={[text("sm"), fg("neutral.muted")]}>
+						{labels.list}
+					</span>
+					<CopyButton value={codes.join("\n")} label={labels.copy} copiedLabel={labels.copied} />
+				</div>
 				<ul
-					aria-label={labels.list}
+					aria-labelledby={captionId}
 					mix={[
 						m(0),
 						p(4),
-						is("100%"),
-						rounded("lg"),
-						bg("neutral.bg-tint-hover"),
-						css({
+						raw({
 							listStyle: "none",
 							display: "grid",
-							gridTemplateColumns: "repeat(auto-fit, minmax(8.5rem, 1fr))",
+							gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+							[WIDE]: { gridTemplateColumns: "repeat(5, minmax(0, 1fr))" },
 							gap: "0.5rem 1rem",
 							textAlign: "center",
 						}),
@@ -44,11 +72,10 @@ export default function RecoveryCodeList(
 				>
 					{codes.map((code) => (
 						<li key={code}>
-							<code>{code}</code>
+							<CodeValue>{code}</CodeValue>
 						</li>
 					))}
 				</ul>
-				<CopyButton value={codes.join("\n")} label={labels.copy} copiedLabel={labels.copied} />
 			</div>
 		);
 	};

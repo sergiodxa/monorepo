@@ -8,11 +8,14 @@
  */
 
 import { formatParts } from "@sdxc/dates";
+import { Pagination } from "@sdxc/pagination";
 
 import type { AppContext } from "~/app/initializers/router";
 import type { SelectClient, SelectConnection, SelectSubject } from "~/database/schema";
+import type { AreaLayout } from "~/resources/layouts/area";
 
 import { admitPictures } from "~/app/http/responses/page-policy";
+import { areaShell } from "~/app/http/view-models/area-shell";
 import { logoutUrisOf, redirectUrisOf } from "~/app/models/clients";
 import routes from "~/routes/web";
 
@@ -31,17 +34,16 @@ export namespace AdminView {
 
 	/** Copy for the admin navigation, resolved once per request. */
 	export interface Nav {
-		/** The product's name, shared with the account area's bar. */
+		/** The product's name, shared with the account area. */
 		brand: string;
-		/** Names the admin area beside the product. */
-		badge: string;
+		/** The admin area's own name. */
+		area: string;
 		label: string;
 		dashboard: string;
 		clients: string;
 		subjects: string;
 		/** Label of the link back to the admin's own account. */
 		account: string;
-		logout: string;
 	}
 
 	/** The chrome an admin page wears around its own body: title, heading, breadcrumbs, and nav. */
@@ -58,22 +60,25 @@ export namespace AdminView {
 		breadcrumbsLabel: string;
 		/** Navigation copy and which section is current. */
 		nav: Nav;
+		/** The person, the sidebar's state and its controls' names. */
+		shell: AreaLayout.Shell;
 		section: Section;
 	}
 
-	/** One page link in a listing's pagination control. */
-	export interface PageLink {
-		number: number;
-		href: string;
-		current: boolean;
-	}
+	/** One entry of a listing's page row: a page link, or a gap standing for the pages left out. */
+	export type PageItem =
+		| { type: "page"; number: number; href: string; current: boolean }
+		| { type: "gap" };
 
 	/** A listing's pagination state, already resolved to links. */
 	export interface Pagination {
 		label: string;
 		previous: { label: string; href?: string };
 		next: { label: string; href?: string };
-		pages: PageLink[];
+		/** The first, last and neighbouring pages, so the row stays short however long the list is. */
+		pages: PageItem[];
+		/** Where the reader is, such as "Page 2 of 7", shown where the page row has no room. */
+		status: string;
 		/** Whether the control is worth rendering at all. */
 		visible: boolean;
 	}
@@ -180,31 +185,43 @@ function pageHref(url: URL, page: number): string {
  *
  * The view renders previous and next as inert exactly where `href` is undefined, at
  * the ends of the range.
+ *
+ * @param ctx - The request, for its address and translator.
+ * @param page - The requested page; one past the end counts as the last.
+ * @param totalCount - Rows across every page.
  */
 export function toPagination(
-	url: URL,
+	ctx: AppContext,
 	page: number,
 	totalCount: number,
-	labels: { label: string; previous: string; next: string },
 ): AdminView.Pagination {
-	let totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+	let pagination = new Pagination({ page, perPage: PAGE_SIZE, total: totalCount });
 
 	return {
-		label: labels.label,
+		label: ctx.intl.t("admin.pagination.label"),
 		previous: {
-			label: labels.previous,
-			href: page > 1 ? pageHref(url, page - 1) : undefined,
+			label: ctx.intl.t("admin.pagination.previous"),
+			href: pagination.prev === null ? undefined : pageHref(ctx.url, pagination.prev),
 		},
 		next: {
-			label: labels.next,
-			href: page < totalPages ? pageHref(url, page + 1) : undefined,
+			label: ctx.intl.t("admin.pagination.next"),
+			href: pagination.next === null ? undefined : pageHref(ctx.url, pagination.next),
 		},
-		pages: Array.from({ length: totalPages }, (_, index) => ({
-			number: index + 1,
-			href: pageHref(url, index + 1),
-			current: index + 1 === page,
-		})),
-		visible: totalPages > 1,
+		pages: pagination.series().map((item) =>
+			item.type === "gap"
+				? item
+				: {
+						type: "page",
+						number: item.page,
+						href: pageHref(ctx.url, item.page),
+						current: item.current,
+					},
+		),
+		status: ctx.intl.t("admin.pagination.status", {
+			page: pagination.page,
+			pages: pagination.pages,
+		}),
+		visible: pagination.pages > 1,
 	};
 }
 
@@ -216,13 +233,12 @@ export function toPagination(
 export function toNav(ctx: AppContext): AdminView.Nav {
 	return {
 		brand: ctx.intl.t("account.brand"),
-		badge: ctx.intl.t("admin.nav.badge"),
+		area: ctx.intl.t("admin.nav.area"),
 		label: ctx.intl.t("admin.nav.label"),
 		dashboard: ctx.intl.t("admin.nav.items.dashboard"),
 		clients: ctx.intl.t("admin.nav.items.clients"),
 		subjects: ctx.intl.t("admin.nav.items.subjects"),
 		account: ctx.intl.t("admin.nav.items.account"),
-		logout: ctx.intl.t("admin.nav.items.logout"),
 	};
 }
 
@@ -251,6 +267,7 @@ export function toChrome(
 		parents: input.parents ?? [],
 		breadcrumbsLabel: ctx.intl.t("admin.breadcrumbs.label"),
 		nav: toNav(ctx),
+		shell: areaShell(ctx),
 	};
 }
 

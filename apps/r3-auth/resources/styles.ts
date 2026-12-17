@@ -83,7 +83,7 @@ export const THEME = css({
 });
 
 /**
- * The page surface: white by default, the darkest neutral in a dark scheme,
+ * The page surface: a light tint, or the darkest neutral in a dark scheme, under raised cards,
  * with `color-scheme: dark` so native controls and scrollbars match. Apply to
  * both `<html>` and `<body>` so a short page's canvas stays dark beneath it.
  *
@@ -91,11 +91,16 @@ export const THEME = css({
  * <body mix={DOCUMENT}>
  */
 export const DOCUMENT = css({
-	backgroundColor: "#fff",
+	backgroundColor: "var(--ui-color-neutral-100)",
+	"--auth-frame-bg": "var(--ui-color-neutral-100)",
+	"--auth-page-bg": "var(--ui-color-neutral-50)",
+	"--ui-settings-card-bg": "var(--ui-surface-raised)",
 	fontFamily: "var(--ui-font-sans)",
 
 	"@media (prefers-color-scheme: dark)": {
 		colorScheme: "dark",
 		backgroundColor: "var(--ui-color-neutral-950)",
+		"--auth-frame-bg": "oklch(0.12 0 0)",
+		"--auth-page-bg": "var(--ui-color-neutral-950)",
 	},
 });

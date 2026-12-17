@@ -12,6 +12,7 @@ import { Card } from "@sdxc/ui";
 import type { TwoStepSetup } from "~/app/services/two-step";
 import type { TwoStepSetupForm as SetupForm } from "~/resources/components/two-step-setup-form";
 
+import { FlowCard } from "~/resources/components/flow-card";
 import OtherAccount from "~/resources/components/other-account";
 import TwoStepSetupForm from "~/resources/components/two-step-setup-form";
 import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
@@ -38,7 +39,7 @@ export default function TwoStepSetupView(handle: Handle<TwoStepSetupView.Props>)
 
 		return (
 			<FlowLayout app={app} title={title} description={description}>
-				<Card>
+				<FlowCard>
 					<Card.Content>
 						<TwoStepSetupForm
 							action={routes.twoStepSetup.action.href()}
@@ -47,7 +48,7 @@ export default function TwoStepSetupView(handle: Handle<TwoStepSetupView.Props>)
 							labels={labels}
 						/>
 					</Card.Content>
-				</Card>
+				</FlowCard>
 				<FlowFooter>
 					<OtherAccount>{labels.otherAccount}</OtherAccount>
 				</FlowFooter>

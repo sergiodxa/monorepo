@@ -44,13 +44,14 @@ const NO_STORE: HeadersInit = { "Cache-Control": "no-store, private" };
 /** Composes one session into the sentences its row and its confirmation show. */
 function toViewRow(ctx: AppContext, session: SessionRow) {
 	let t = ctx.intl.t;
-	let { name, facts } = describeSession(ctx, session);
+	let { name, facts, active } = describeSession(ctx, session);
 
 	return {
 		id: session.id,
 		deviceType: session.deviceType,
 		name,
 		facts,
+		active,
 		isStale: session.isStale,
 		confirmation: {
 			title: t("sessions.confirm.revoke.title"),
@@ -85,12 +86,9 @@ async function sessionsPage(ctx: AppContext): Promise<Response> {
 				others={rows.filter((row) => !row.isCurrent).map((row) => toViewRow(ctx, row))}
 				labels={{
 					current: t("sessions.current"),
-					others: t("sessions.others.title"),
+					others: t("sessions.others"),
+					alone: t("sessions.alone"),
 					empty: t("sessions.empty"),
-					noOthers: {
-						title: t("sessions.others.empty.title"),
-						description: t("sessions.others.empty.description"),
-					},
 					...sessionLabels(ctx),
 					revoke: t("sessions.actions.revoke"),
 					revokeAll: t("sessions.actions.revokeAll"),

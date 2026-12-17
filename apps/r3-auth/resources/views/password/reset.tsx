@@ -11,8 +11,10 @@ import type { Form as FormTypes } from "@sdxc/ui";
 import type { Handle } from "remix/component";
 
 import { is } from "@sdxc/u/size";
-import { Button, Card, Form, TextField } from "@sdxc/ui";
+import { Button, Card, Form } from "@sdxc/ui";
 
+import { FlowCard } from "~/resources/components/flow-card";
+import PasswordField from "~/resources/components/password-field";
 import FlowLayout from "~/resources/layouts/flow";
 import routes from "~/routes/web";
 
@@ -30,6 +32,8 @@ namespace ResetPasswordView {
 		confirmation: { label: string };
 		/** Shortest password the browser lets through, the same floor the server holds. */
 		minLength: number;
+		/** Name of the button that shows a password. */
+		show: string;
 		/** Submit label. */
 		submit: string;
 		/** Why the previous submission was refused, beside the field to fix. */
@@ -40,44 +44,46 @@ namespace ResetPasswordView {
 /** Renders the new-password form for a validated recovery link. */
 export default function ResetPasswordView(handle: Handle<ResetPasswordView.Props>) {
 	return () => {
-		let { title, description, token, password, confirmation, minLength, submit, issues } =
+		let { title, description, token, password, confirmation, minLength, show, submit, issues } =
 			handle.props;
-		let refused = issues.some((issue) => issue.path?.[0] === "password");
+
+		/** Why the field with this name was refused, or `null`. */
+		function refusalOf(name: string): string | null {
+			return issues.find((issue) => issue.path?.[0] === name)?.message ?? null;
+		}
 
 		return (
 			<FlowLayout title={title} description={description}>
-				<Card>
+				<FlowCard>
 					<Card.Content>
-						<Form method="post" action={routes.password.reset.action.href()} issues={issues}>
+						<Form method="post" action={routes.password.reset.action.href()} data-rmx-document="">
 							<input type="hidden" name="token" value={token} />
 
-							<TextField
-								type="password"
+							<PasswordField
 								name="password"
-								required
+								label={password.label}
+								showLabel={show}
 								autoComplete="new-password"
 								minLength={minLength}
-							>
-								<TextField.Label>{password.label}</TextField.Label>
-								{!refused && <TextField.Description>{password.description}</TextField.Description>}
-							</TextField>
+								description={password.description}
+								error={refusalOf("password")}
+							/>
 
-							<TextField
-								type="password"
+							<PasswordField
 								name="passwordConfirmation"
-								required
+								label={confirmation.label}
+								showLabel={show}
 								autoComplete="new-password"
 								minLength={minLength}
-							>
-								<TextField.Label>{confirmation.label}</TextField.Label>
-							</TextField>
+								error={refusalOf("passwordConfirmation")}
+							/>
 
 							<Button type="submit" color="brand" mix={[is("100%")]}>
 								{submit}
 							</Button>
 						</Form>
 					</Card.Content>
-				</Card>
+				</FlowCard>
 			</FlowLayout>
 		);
 	};

@@ -9,7 +9,6 @@
 import { redirect } from "@sdxc/http/response";
 import { addressKey } from "@sdxc/rate-limit";
 import { isFailure } from "@sdxc/result";
-import { maxIs } from "@sdxc/u/size";
 import { SettingsSection } from "@sdxc/ui/app";
 import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
@@ -26,9 +25,6 @@ import { canSetUp, confirmSetup, getOrStartSetup, TwoStepError } from "~/app/ser
 import TwoStepSetupForm from "~/resources/components/two-step-setup-form";
 import AccountLayout from "~/resources/layouts/account";
 import routes from "~/routes/web";
-
-/** Widest the form gets, so the QR code and the field stay one column on a wide page. */
-const FORM_MEASURE = "22rem";
 
 /** Renders the QR code of the setup in progress, with why its last code was refused. */
 async function setupPage(ctx: AppContext, error?: string): Promise<Response> {
@@ -51,14 +47,13 @@ async function setupPage(ctx: AppContext, error?: string): Promise<Response> {
 			<SettingsSection save="none">
 				<SettingsSection.Card>
 					<SettingsSection.Row layout="stacked">
-						<div mix={[maxIs(FORM_MEASURE)]}>
-							<TwoStepSetupForm
-								action={routes.account.twoStepSetup.action.href()}
-								setup={await getOrStartSetup(ctx.subject, Date.now())}
-								error={error ?? null}
-								labels={setupLabels(ctx)}
-							/>
-						</div>
+						<TwoStepSetupForm
+							action={routes.account.twoStepSetup.action.href()}
+							setup={await getOrStartSetup(ctx.subject, Date.now())}
+							error={error ?? null}
+							beside
+							labels={setupLabels(ctx)}
+						/>
 					</SettingsSection.Row>
 				</SettingsSection.Card>
 			</SettingsSection>

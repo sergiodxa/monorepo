@@ -67,7 +67,7 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 				assets={assets}
 				actions={
 					actions.update && (
-						<LinkButton href={editHref} color="neutral" variant="outline" size="sm">
+						<LinkButton href={editHref} color="neutral" variant="surface" size="sm">
 							{labels.edit}
 						</LinkButton>
 					)

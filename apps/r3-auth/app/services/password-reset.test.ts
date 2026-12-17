@@ -603,7 +603,8 @@ describe("completing a reset", () => {
 		let response = await submitReset(token, "short");
 
 		expect(response.status).toBe(400);
-		expect((await response.text()).split("Use at least 8 characters.")).toHaveLength(2);
+		let shown = (await response.text()).replaceAll(/<script[\s\S]*?<\/script>/g, "");
+		expect(shown.split("Use at least 8 characters.")).toHaveLength(2);
 	});
 
 	test("refuses a breached password, saying why", async () => {

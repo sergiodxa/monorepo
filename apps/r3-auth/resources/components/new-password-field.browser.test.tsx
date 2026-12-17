@@ -29,6 +29,7 @@ function mount(error: string | null = null, container?: HTMLElement) {
 			strengthLabel="Password strength"
 			strengths={{ weak: "Weak.", fair: "Fair.", strong: "Strong." }}
 			identifiers={["jane.doe@example.com", "jane"]}
+			showLabel="Show password"
 			suggest={{
 				offer: "Suggest a password",
 				another: "Try another",

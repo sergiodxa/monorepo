@@ -68,14 +68,15 @@ export default createController(routes.admin.subject, {
 					subject={toSubjectDetail(subject, ctx.locale)}
 					sessions={sessions.map((session) => {
 						let row = toSessionRow(session, null, ctx.locale);
-						let { name, facts } = describeSession(ctx, row);
+						let { name, facts, active } = describeSession(ctx, row);
 
 						return {
 							id: row.id,
 							deviceType: row.deviceType,
 							isStale: row.isStale,
 							name,
-							facts,
+							facts: [...facts, t("sessions.expires", { date: row.expires })],
+							active,
 							confirmation: {
 								title: t("admin.subjects.sessions.confirm.revoke.title"),
 								description: t("admin.subjects.sessions.confirm.revoke.description", {

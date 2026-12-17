@@ -100,7 +100,7 @@ export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props
 				chrome={chrome}
 				assets={assets}
 				actions={
-					<LinkButton href={editHref} color="neutral" variant="outline" size="sm">
+					<LinkButton href={editHref} color="neutral" variant="surface" size="sm">
 						{labels.edit}
 					</LinkButton>
 				}
@@ -148,8 +148,8 @@ export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props
 								<Button
 									commandfor={REVOKE_ALL_DIALOG_ID}
 									command="show-modal"
-									color="danger"
-									variant="outline"
+									color="neutral"
+									variant="surface"
 									size="sm"
 								>
 									{labels.sessions.revokeAll}
@@ -172,7 +172,7 @@ export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props
 										commandfor={`revoke-session-${index}`}
 										command="show-modal"
 										color="neutral"
-										variant="outline"
+										variant="surface"
 										size="sm"
 									>
 										{labels.sessions.revoke}

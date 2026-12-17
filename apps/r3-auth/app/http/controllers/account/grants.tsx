@@ -25,9 +25,14 @@ import AccountLayout from "~/resources/layouts/account";
 import GrantsView from "~/resources/views/account/grants";
 import routes from "~/routes/web";
 
+/**
+ * Renders the list. This server's own consent stays out of it: the person is reading the page
+ * through it, so it is nothing they authorized knowingly or could withdraw.
+ */
 async function grantsPage(ctx: AppContext): Promise<Response> {
 	let subject = ctx.subject;
-	let grants = await ctx.models.grants.findBySubjectId(subject.id);
+	let granted = await ctx.models.grants.findBySubjectId(subject.id);
+	let grants = granted.filter((grant) => grant.client_id !== AUTH_SERVER_CLIENT_ID);
 
 	return await ctx.render(
 		<AccountLayout
@@ -46,7 +51,6 @@ async function grantsPage(ctx: AppContext): Promise<Response> {
 				}}
 				labels={{
 					revoke: ctx.intl.t("grants.actions.revoke"),
-					cannotRevoke: ctx.intl.t("grants.cannotRevoke"),
 				}}
 				confirm={{
 					title: ctx.intl.t("grants.confirm.revoke.title"),
@@ -54,7 +58,7 @@ async function grantsPage(ctx: AppContext): Promise<Response> {
 					cancel: ctx.intl.t("grants.confirm.cancel"),
 				}}
 				grants={grants.map((grant) => {
-					let row = toGrantRow(grant, AUTH_SERVER_CLIENT_ID, ctx.locale);
+					let row = toGrantRow(grant, ctx.locale);
 					return {
 						...row,
 						authorizedOn: ctx.intl.t("grants.authorizedOn", { date: row.authorizedOn }),

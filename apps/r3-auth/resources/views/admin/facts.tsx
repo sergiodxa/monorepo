@@ -11,10 +11,10 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
 import { flexWrap, hstack } from "@sdxc/u/layout";
-import { minIs, pb, pi } from "@sdxc/u/size";
-import { font } from "@sdxc/u/typography";
+import { mi, minIs, pb, pi } from "@sdxc/u/size";
 import { PropertyList } from "@sdxc/ui";
 
+import { CodeValue } from "~/resources/components/code-value";
 import CopyButton from "~/resources/components/copy-button";
 
 /** Frames the rows; put it directly inside a `SettingsSection.Card`. */
@@ -57,15 +57,15 @@ export function Fact(handle: Handle<Fact.Props>) {
 						<PropertyList.Empty>{empty}</PropertyList.Empty>
 					) : (
 						<div mix={[hstack({ gap: 2, align: "center" }), flexWrap("wrap")]}>
-							<span
-								mix={[minIs(0), raw({ overflowWrap: "anywhere" }), mono ? font("mono") : undefined]}
-							>
-								{typeof value === "string"
-									? value
-									: value.map((line) => <div key={line}>{line}</div>)}
-							</span>
+							<div mix={[minIs(0), raw({ overflowWrap: "anywhere" })]}>
+								{(typeof value === "string" ? [value] : value).map((line) => (
+									<div key={line}>{mono ? <CodeValue>{line}</CodeValue> : line}</div>
+								))}
+							</div>
 							{copy && typeof value === "string" && (
-								<CopyButton value={value} label={copy.label} copiedLabel={copy.copied} />
+								<span mix={[mi(-1), raw({ display: "inline-flex", marginBlock: "-0.5rem" })]}>
+									<CopyButton value={value} label={copy.label} copiedLabel={copy.copied} />
+								</span>
 							)}
 							{children}
 						</div>

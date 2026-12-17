@@ -146,14 +146,17 @@ describe("toSessionRow", () => {
 		expect(toSessionRow(session({ client: null }), null, "en").clientName).toBeNull();
 	});
 
-	test("formats both dates for the requested language", () => {
+	test("words the last use as a distance and the end as a date, in the requested language", () => {
 		let row = toSessionRow(
-			session({ updated_at: Date.UTC(2026, 0, 15), expires_at: Date.UTC(2026, 1, 14) }),
+			session({
+				updated_at: Date.now() - 3 * 24 * 60 * 60 * 1000,
+				expires_at: Date.UTC(2026, 1, 14),
+			}),
 			null,
 			"en-US",
 		);
 
-		expect(row.lastAccessed).toContain("2026");
+		expect(row.lastAccessed).toBe("3 days ago");
 		expect(row.expires).toContain("2026");
 	});
 });

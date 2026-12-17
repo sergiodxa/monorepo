@@ -119,7 +119,7 @@ export default {
 			body: "Someone who can read your email asked to remove the authenticator app from your Auth account. They can finish from {$date}.",
 			unexpected: "If this was not you, stop it now. It takes one click and no sign-in.",
 			action: "Stop the reset",
-			expected: "If this was you, sign in again after that date and choose the same option.",
+			expected: "If this was you, sign in again after that date and ask for the reset once more.",
 		},
 
 		signInCode: {
@@ -270,11 +270,10 @@ export default {
 		/** A link that cannot start a sign-in, read by whoever followed it and by the app's developer. */
 		brokenLink: {
 			title: "This sign-in link does not work",
-			client: "It is for an app that is not registered here.",
-			redirect: "{$client} asked to send you back to an address it has not registered.",
-			help: "Go back to the app and try again. If it keeps happening, tell the people who run it.",
-			clientId: "Client ID in the link",
-			redirectUri: "Return address in the link",
+			client:
+				"It comes from an app we don't know. Go back to the app and try again. If it keeps happening, tell the people who run it.",
+			redirect:
+				"{$client} has a problem with its sign-in. Go back and try again. If it keeps happening, tell the people who run it.",
 		},
 
 		/**
@@ -328,34 +327,30 @@ export default {
 	sessions: {
 		title: "Sessions",
 		description:
-			"The devices and browsers signed in to your account. Revoke any you do not recognize.",
-		current: "Your current session",
-		others: {
-			title: "Other sessions",
-			empty: {
-				title: "No other sessions",
-				description: "This is the only place you are signed in.",
-			},
-		},
+			"The devices and browsers signed in to your account. Sign out any you do not recognize.",
+		current: "This device",
+		others: "Keep this device signed in and end the rest.",
+		alone: "This is the only place you are signed in.",
 		stale: "Inactive",
-		lastAccessed: "Last accessed on {$date}",
+		/** `{$when}` is a distance from now, such as "3 days ago" or "yesterday". */
+		active: "Active {$when}",
 		expires: "Expires on {$date}",
 		actions: {
-			revoke: "Revoke",
-			revokeAll: "Revoke all other sessions",
+			revoke: "Sign out",
+			revokeAll: "Sign out all others",
 		},
 		confirm: {
 			cancel: "Cancel",
 			revoke: {
-				title: "Revoke session?",
-				description: "This signs {$device} out of your account.",
-				descriptionCurrent: "This is the session you are using now. Revoking it signs you out.",
-				confirm: "Revoke session",
+				title: "Sign out this device?",
+				description: "{$device} has to sign in again to use your account.",
+				descriptionCurrent: "This is the device you are using now, so it signs you out.",
+				confirm: "Sign out",
 			},
 			revokeAll: {
-				title: "Revoke all other sessions?",
-				description: "This signs every other device out. Only your current session stays.",
-				confirm: "Revoke all",
+				title: "Sign out every other device?",
+				description: "Each one has to sign in again. This device stays signed in.",
+				confirm: "Sign out all others",
 			},
 		},
 		empty: "No active sessions found.",
@@ -430,15 +425,14 @@ export default {
 
 	admin: {
 		nav: {
-			/** Names the admin area beside the product's name. */
-			badge: "Admin",
+			/** Names the admin area under the product's name, and first in its trails. */
+			area: "Admin",
 			label: "Admin navigation",
 			items: {
 				dashboard: "Dashboard",
 				clients: "Clients",
 				subjects: "Users",
 				account: "Account",
-				logout: "Logout",
 			},
 		},
 		breadcrumbs: {
@@ -448,6 +442,8 @@ export default {
 			label: "Pagination",
 			previous: "Previous",
 			next: "Next",
+			/** Between the two links on a phone, where the page numbers have no room. */
+			status: "Page {$page} of {$pages}",
 		},
 		cancel: "Cancel",
 		/** Heading over what cannot be undone. */
@@ -661,19 +657,19 @@ export default {
 					description: "This person is not signed in anywhere.",
 				},
 				actions: {
-					revoke: "Revoke",
-					revokeAll: "Revoke all sessions",
+					revoke: "Sign out",
+					revokeAll: "Sign out everywhere",
 				},
 				confirm: {
 					revoke: {
-						title: "Revoke session?",
-						description: "This signs {$device} out of their account.",
-						confirm: "Revoke session",
+						title: "Sign out this device?",
+						description: "{$device} has to sign in again to use their account.",
+						confirm: "Sign out",
 					},
 					revokeAll: {
-						title: "Revoke all sessions?",
+						title: "Sign out every device?",
 						description: "This signs the person out everywhere. They have to sign in again.",
-						confirm: "Revoke all",
+						confirm: "Sign out everywhere",
 					},
 				},
 			},
@@ -694,6 +690,8 @@ export default {
 		brand: "Auth by Sergio Xalambrí",
 		breadcrumbsLabel: "Breadcrumb",
 		nav: {
+			/** Names the account area under the product's name, and first in its trails. */
+			area: "Account",
 			label: "Account navigation",
 			items: {
 				profile: "Profile",
@@ -702,9 +700,18 @@ export default {
 				passkeys: "Passkeys",
 				twoStep: "Two-step",
 				admin: "Admin",
-				logout: "Logout",
 			},
 		},
+	},
+
+	/** The sidebar around every signed-in page, shared by the account and admin areas. */
+	shell: {
+		skip: "Skip to content",
+		open: "Open navigation",
+		close: "Close navigation",
+		collapse: "Collapse sidebar",
+		menu: "{$name}, account menu",
+		logout: "Logout",
 	},
 
 	profile: {
@@ -771,8 +778,7 @@ export default {
 			title: "No authorized apps yet",
 			description: "Apps you sign in to with this account are listed here.",
 		},
-		authorizedOn: "Authorized on {$date}",
-		cannotRevoke: "Required",
+		authorizedOn: "Authorized {$date}",
 		actions: {
 			revoke: "Revoke access",
 		},
@@ -878,6 +884,9 @@ export default {
 		cancel: "Cancel",
 	},
 
+	/** The button every password field carries. */
+	passwordField: { show: "Show password" },
+
 	/** The second step of a sign-in, its setup and its recovery. */
 	twoStep: {
 		copy: "Copy",
@@ -889,7 +898,6 @@ export default {
 			label: "6-digit code",
 			submit: "Continue",
 			useRecovery: "Use a recovery code",
-			lost: "I can't use my app or my recovery codes",
 		},
 		recovery: {
 			title: "Enter a recovery code",
@@ -897,18 +905,19 @@ export default {
 				"Use one of the codes you saved when you set up two-step sign-in. Each one works once.",
 			label: "Recovery code",
 			useApp: "Use my authenticator app",
+			lost: "I don't have a recovery code either",
 		},
 		setup: {
 			title: "Set up two-step sign-in",
 			required:
 				"{$client} asks for a code from an authenticator app as well. You set it up once, for every app.",
 			description: "Use an app such as 1Password, Google Authenticator or Microsoft Authenticator.",
-			scan: "Scan this with your authenticator app.",
+			scan: "Scan this with your authenticator app",
 			qr: "QR code that adds this account to your authenticator app",
-			manual: "On your phone, or can't scan it?",
-			key: "Type this key in your authenticator app, or open the app if it is on this device.",
-			open: "Open the app",
-			code: "Then type the 6-digit code it shows",
+			manual: "Can't scan it?",
+			key: "Type this setup key in your app instead",
+			open: "My app is on this device, open it",
+			code: "Type the 6-digit code it shows",
 			submit: "Turn on",
 		},
 		codes: {
@@ -930,9 +939,13 @@ export default {
 			submit: "Continue",
 			back: "Back to the code",
 			waiting: {
-				title: "Your reset is on its way",
-				description:
-					"You can set up a new authenticator app from {$date}. Sign in again then and choose this same option.",
+				title: "Come back on {$day}",
+				description: "The wait keeps someone who got into your email from taking your account.",
+				confirmed: "You confirmed your email",
+				wait: "Wait until {$date}",
+				stop: "We emailed you a link that stops the reset, in case it wasn't you.",
+				again: "Sign in again and finish the reset",
+				choose: 'Choose "{$recovery}", then "{$lost}".',
 			},
 		},
 		cancel: {

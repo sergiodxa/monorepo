@@ -18,6 +18,7 @@ import { is, mbs } from "@sdxc/u/size";
 import { text } from "@sdxc/u/typography";
 import { Button, Card, Form, Separator, Text } from "@sdxc/ui";
 
+import { FlowCard } from "~/resources/components/flow-card";
 import { NewPasswordField } from "~/resources/components/new-password-field";
 import FlowLayout from "~/resources/layouts/flow";
 import routes from "~/routes/web";
@@ -43,6 +44,8 @@ namespace PasswordOfferView {
 			/** Accessible name of the strength meter, then what each reading says. */
 			strength: string;
 			strengths: Record<PasswordStrength, string>;
+			/** Name of the button that shows the password. */
+			show: string;
 			suggest: { offer: string; another: string; copy: string; copied: string; keep: string };
 			submit: string;
 			skip: string;
@@ -59,7 +62,7 @@ export default function PasswordOfferView(handle: Handle<PasswordOfferView.Props
 
 		return (
 			<FlowLayout app={app} title={title} description={email}>
-				<Card>
+				<FlowCard>
 					<Card.Content mix={[flex(), flexCol(), gap(2)]}>
 						<Form method="post" action={routes.passwordOffer.action.href()} data-rmx-document="">
 							<input
@@ -77,6 +80,7 @@ export default function PasswordOfferView(handle: Handle<PasswordOfferView.Props
 								strengthLabel={labels.strength}
 								strengths={labels.strengths}
 								identifiers={identifiers}
+								showLabel={labels.show}
 								suggest={labels.suggest}
 								error={error}
 							/>
@@ -108,7 +112,7 @@ export default function PasswordOfferView(handle: Handle<PasswordOfferView.Props
 							</Button>
 						</Form>
 					</Card.Content>
-				</Card>
+				</FlowCard>
 			</FlowLayout>
 		);
 	};

@@ -110,7 +110,7 @@ describe("with the inbox alone", () => {
 		await reachSecondStep();
 		expect((await proveInbox()).headers.get("location")).toBe(RESET);
 		expect(app.mail.messages.at(-1)?.subject).toBe(en.emails.twoStepResetRequested.subject);
-		expect(await (await open(RESET)).text()).toContain(en.twoStep.reset.waiting.title);
+		expect(await (await open(RESET)).text()).toContain(en.twoStep.reset.waiting.confirmed);
 		expect(await app.models.authenticators.findBySubject(fixtures.subjectId)).not.toBeNull();
 
 		waitDays(2.9);

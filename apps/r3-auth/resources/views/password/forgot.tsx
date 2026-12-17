@@ -13,6 +13,7 @@ import type { Handle } from "remix/component";
 import { is } from "@sdxc/u/size";
 import { Button, Card, Form, Link, TextField } from "@sdxc/ui";
 
+import { FlowCard } from "~/resources/components/flow-card";
 import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
 import routes from "~/routes/web";
 
@@ -42,7 +43,7 @@ export default function ForgotPasswordView(handle: Handle<ForgotPasswordView.Pro
 
 		return (
 			<FlowLayout title={title} description={description}>
-				<Card>
+				<FlowCard>
 					<Card.Content>
 						<Form method="post" action={routes.password.forgot.action.href()} issues={issues}>
 							<TextField
@@ -61,7 +62,7 @@ export default function ForgotPasswordView(handle: Handle<ForgotPasswordView.Pro
 							</Button>
 						</Form>
 					</Card.Content>
-				</Card>
+				</FlowCard>
 
 				<FlowFooter>
 					<Link href={back.href} color="neutral">

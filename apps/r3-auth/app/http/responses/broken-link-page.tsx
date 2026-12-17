@@ -12,36 +12,29 @@ import type { SelectClient } from "~/database/schema";
 
 import { admitLogo } from "~/app/http/responses/page-policy";
 import DocumentLayout from "~/resources/layouts/document";
-import BrokenLinkView from "~/resources/views/broken-link";
+import FlowLayout from "~/resources/layouts/flow";
 
-/** Either the app is unknown, or it is known and the return address is not. */
-export type BrokenLink =
-	| { reason: "client"; clientId: string }
-	| { reason: "redirect"; client: SelectClient; redirectUri: string };
-
-/** Answers `404` with what is wrong and the value whoever runs the app has to correct. */
-export function brokenLinkPage(ctx: AppContext, link: BrokenLink) {
+/**
+ * Answers `404` with what the person can do next. Whoever runs the app finds the refused value
+ * in this server's log, since it means nothing to the person who followed the link.
+ *
+ * @param client - The app the link is for, or `null` when this server does not know it.
+ */
+export function brokenLinkPage(ctx: AppContext, client: SelectClient | null) {
 	let t = ctx.intl.t;
-	let known = link.reason === "redirect" ? link.client : null;
 	let title = t("authorize.brokenLink.title");
 
-	admitLogo(ctx, known?.logo_url ?? null);
+	admitLogo(ctx, client?.logo_url ?? null);
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={title}>
-			<BrokenLinkView
-				app={known ? { name: known.name, logoUrl: known.logo_url } : undefined}
+			<FlowLayout
+				app={client ? { name: client.name, logoUrl: client.logo_url } : undefined}
 				title={title}
 				description={
-					known
-						? t("authorize.brokenLink.redirect", { client: known.name })
+					client
+						? t("authorize.brokenLink.redirect", { client: client.name })
 						: t("authorize.brokenLink.client")
-				}
-				help={t("authorize.brokenLink.help")}
-				detail={
-					link.reason === "redirect"
-						? { label: t("authorize.brokenLink.redirectUri"), value: link.redirectUri }
-						: { label: t("authorize.brokenLink.clientId"), value: link.clientId }
 				}
 			/>
 		</DocumentLayout>,

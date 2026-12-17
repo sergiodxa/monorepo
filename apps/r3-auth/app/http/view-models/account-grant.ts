@@ -1,7 +1,7 @@
 /**
  * Shapes a consent grant for the account area's authorized-apps list: the client's own
  * identity as it registered it, the date consent was given already formatted for the
- * request's language, and whether the grant is this server's own and stays permanent.
+ * request's language.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -23,13 +23,6 @@ export interface GrantRow {
 	clientLogoUrl: string | null;
 	/** When consent was given, formatted for the request's language. */
 	authorizedOn: string;
-	/**
-	 * Whether this grant is this server's own registration.
-	 *
-	 * Withdrawing it would delete the session the person is reading the page with, so
-	 * the row locks out revocation and the server refuses the request too.
-	 */
-	isAuthServer: boolean;
 }
 
 /**
@@ -37,14 +30,9 @@ export interface GrantRow {
  * renders, with the client id standing in for the missing name so the consent stays
  * visible and revocable.
  *
- * @param authServerClientId - This server's own client registration.
  * @param locale - Language the consent date is formatted for.
  */
-export function toGrantRow(
-	grant: GrantWithClient,
-	authServerClientId: string,
-	locale: string,
-): GrantRow {
+export function toGrantRow(grant: GrantWithClient, locale: string): GrantRow {
 	return {
 		clientId: grant.client_id,
 		clientName: grant.client?.name ?? grant.client_id,
@@ -59,6 +47,5 @@ export function toGrantRow(
 		})
 			.map((part) => part.value)
 			.join(""),
-		isAuthServer: grant.client_id === authServerClientId,
 	};
 }

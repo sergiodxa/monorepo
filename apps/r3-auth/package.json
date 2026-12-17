@@ -34,6 +34,7 @@
 		"@sdxc/logger": "workspace:*",
 		"@sdxc/mail": "workspace:*",
 		"@sdxc/messageformat": "workspace:*",
+		"@sdxc/pagination": "workspace:*",
 		"@sdxc/passkey": "workspace:*",
 		"@sdxc/password-policy": "workspace:*",
 		"@sdxc/qr": "workspace:*",

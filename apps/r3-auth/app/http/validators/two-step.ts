@@ -21,12 +21,6 @@ function typedCode() {
 /** A code from the authenticator app, or a recovery code in its place. */
 export const TwoStepCodeSchema = s.object({ code: typedCode() });
 
-/** The reset page's two forms: one asks for an email, the other answers it. */
-export const TwoStepResetSchema = s.variant("intent", {
-	send: s.object({ intent: s.literal<"send">("send") }),
-	verify: s.object({ intent: s.literal<"verify">("verify"), code: typedCode() }),
-});
-
 /** The parts of a cancel link, read from its address and posted back by its button. */
 export const ResetCancelSchema = s.object({
 	reset: s.string().pipe(checks.minLength(1), checks.maxLength(64)),

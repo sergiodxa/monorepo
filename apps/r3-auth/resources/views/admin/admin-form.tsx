@@ -14,8 +14,7 @@ import { text } from "@sdxc/u/typography";
 import { Alert, Button, Checkbox, Form, LinkButton } from "@sdxc/ui";
 import { SaveShortcut, SettingsSection } from "@sdxc/ui/app";
 
-/** Width of a field, long enough for a URL and short enough to read as a form. */
-export const FIELD_MEASURE = "30rem";
+import { PageNotice } from "~/resources/components/page-notice";
 
 export namespace AdminForm {
 	export interface Labels {
@@ -51,11 +50,11 @@ export function AdminForm(handle: Handle<AdminForm.Props>) {
 				mix={[vstack({ gap: 8, align: "stretch" })]}
 			>
 				{issues && issues.length > 0 && (
-					<Alert color="danger" role="alert">
+					<PageNotice color="danger" role="alert">
 						<Alert.Content>
 							<Alert.Description>{labels.invalid}</Alert.Description>
 						</Alert.Content>
-					</Alert>
+					</PageNotice>
 				)}
 
 				{children}

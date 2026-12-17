@@ -11,15 +11,16 @@ import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Form } from "@sdxc/ui";
 import type { Handle } from "remix/component";
 
-import { gap, vstack } from "@sdxc/u/layout";
-import { maxIs } from "@sdxc/u/size";
+import { block } from "@sdxc/u/layout";
+import { mbe } from "@sdxc/u/size";
 import { Label, Select, TextField } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
 
+import { splitField } from "~/resources/components/split-field";
 import AdminLayout from "~/resources/layouts/admin";
-import { AdminForm, CheckboxRow, FIELD_MEASURE } from "~/resources/views/admin/admin-form";
+import { AdminForm, CheckboxRow } from "~/resources/views/admin/admin-form";
 import { UrlRow } from "~/resources/views/admin/client-fields";
 
 namespace SubjectEditView {
@@ -76,7 +77,7 @@ export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 									required
 									defaultValue={subject.displayName}
 									placeholder={fields.displayName.placeholder}
-									mix={[maxIs(FIELD_MEASURE)]}
+									mix={[splitField()]}
 								>
 									<TextField.Label>{fields.displayName.label}</TextField.Label>
 								</TextField>
@@ -87,7 +88,7 @@ export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 									required
 									defaultValue={subject.username}
 									placeholder={fields.username.placeholder}
-									mix={[maxIs(FIELD_MEASURE)]}
+									mix={[splitField()]}
 								>
 									<TextField.Label>{fields.username.label}</TextField.Label>
 								</TextField>
@@ -102,8 +103,10 @@ export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 						</SettingsSection.Header>
 						<SettingsSection.Card>
 							<SettingsSection.Row layout="stacked">
-								<div mix={[vstack({ align: "stretch" }), gap(1.5), maxIs(FIELD_MEASURE)]}>
-									<Label htmlFor="subject-role">{labels.role}</Label>
+								<div mix={[splitField()]}>
+									<Label htmlFor="subject-role" mix={[block(), mbe(1.5)]}>
+										{labels.role}
+									</Label>
 									<Select id="subject-role" name="role">
 										<Select.Option value="user" selected={subject.role === "user"}>
 											{labels.roles.user}
@@ -115,13 +118,9 @@ export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 								</div>
 							</SettingsSection.Row>
 							<SettingsSection.Row layout="stacked">
-								<TextField
-									readOnly
-									defaultValue={subject.emailAddress}
-									mix={[maxIs(FIELD_MEASURE)]}
-								>
+								<TextField readOnly defaultValue={subject.emailAddress} mix={[splitField()]}>
 									<TextField.Label>{labels.email.label}</TextField.Label>
-									<TextField.Description>{labels.email.help}</TextField.Description>
+									<TextField.Description data-caption="">{labels.email.help}</TextField.Description>
 								</TextField>
 							</SettingsSection.Row>
 							<CheckboxRow name="emailVerified" checked={subject.emailVerified}>

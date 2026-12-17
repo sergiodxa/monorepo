@@ -1,7 +1,6 @@
 /**
- * The active-sessions page: the session this browser is signed in with in a section of its
- * own, then every other device holding a live refresh token, with a revoke control on each
- * and one for all the others at once.
+ * The active-sessions page: one list of every device signed in, this browser first, with a
+ * control that signs each of the others out and one for all of them at once.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,12 +8,17 @@
 
 import type { Handle } from "remix/component";
 
-import { Button, Confirm, HeadingScope } from "@sdxc/ui";
+import { fg } from "@sdxc/u/color";
+import { raw } from "@sdxc/u/general";
+import { m, mis } from "@sdxc/u/size";
+import { text } from "@sdxc/u/typography";
+import { Badge, Button, Confirm, Text } from "@sdxc/ui";
 import { Empty, SettingsSection } from "@sdxc/ui/app";
 
 import type { SessionRow } from "~/app/http/view-models/account-session";
 
 import { SessionItem } from "~/resources/components/session-item";
+import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
 
 /** `id` of the dialog confirming that every other session is revoked. */
@@ -39,8 +43,10 @@ namespace SessionsView {
 		deviceType: SessionRow["deviceType"];
 		/** What the device is recognized by, such as "Safari on iOS". */
 		name: string;
-		/** The app, address and dates of the session, in reading order. */
+		/** The app and address of the session, in reading order. */
 		facts: string[];
+		/** When it was last used. */
+		active: string;
 		isStale: boolean;
 		confirmation: Confirmation;
 	}
@@ -51,14 +57,13 @@ namespace SessionsView {
 		/** Every other live session, most recently used first. */
 		others: Row[];
 		labels: {
-			/** Heading over the current session. */
+			/** Marks the session this browser is using, in place of when it was last used. */
 			current: string;
-			/** Heading over the other ones. */
-			others: string;
 			/** What the page says when there is no session at all to list. */
 			empty: string;
-			/** What the second section says when this is the only session. */
-			noOthers: { title: string; description: string };
+			/** What the list ends with: how to end the rest, or that there is no other session. */
+			others: string;
+			alone: string;
 			/** Badge on a session untouched for long enough to look abandoned. */
 			stale: string;
 			/** Accessible names of the device icons. */
@@ -119,7 +124,7 @@ function RevocableSession(
 					commandfor={dialogId}
 					command="show-modal"
 					color="neutral"
-					variant="outline"
+					variant="surface"
 					size="sm"
 				>
 					{labels.revoke}
@@ -149,55 +154,51 @@ export default function SessionsView(handle: Handle<SessionsView.Props>) {
 		}
 
 		return (
-			<>
-				{current && (
-					<SettingsSection save="none">
-						<SettingsSection.Header>
-							<SettingsSection.Title>{labels.current}</SettingsSection.Title>
-						</SettingsSection.Header>
-						<SettingsSection.Card role="list">
-							<RevocableSession session={current} labels={labels} />
-						</SettingsSection.Card>
-					</SettingsSection>
-				)}
-
-				<SettingsSection save="none">
-					<SettingsSection.Header>
-						<SettingsSection.Title>{labels.others}</SettingsSection.Title>
+			<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
+				<SettingsSection.Card>
+					<div
+						role="list"
+						mix={[raw({ "& > * + *": { borderBlockStart: "1px solid var(--ui-neutral-border)" } })]}
+					>
+						{current && (
+							<SessionItem
+								session={{
+									...current,
+									active: (
+										<Badge color="success" variant="secondary">
+											{labels.current}
+										</Badge>
+									),
+								}}
+								labels={labels}
+							/>
+						)}
+						{others.map((session) => (
+							<RevocableSession key={session.id} session={session} labels={labels} />
+						))}
+					</div>
+					<SettingsSection.Footer>
+						<Text mix={[m(0), text("sm"), fg("neutral.muted")]}>
+							{others.length > 0 ? labels.others : labels.alone}
+						</Text>
 						{others.length > 0 && (
-							<SettingsSection.Actions>
+							<>
 								<Button
 									commandfor={REVOKE_ALL_DIALOG_ID}
 									command="show-modal"
-									color="danger"
-									variant="outline"
+									color="neutral"
+									variant="surface"
 									size="sm"
+									mix={[mis("auto")]}
 								>
 									{labels.revokeAll}
 								</Button>
 								<RevokeDialog id={REVOKE_ALL_DIALOG_ID} copy={revokeAll} intent="revoke-all" />
-							</SettingsSection.Actions>
+							</>
 						)}
-					</SettingsSection.Header>
-
-					{others.length === 0 ? (
-						<SettingsSection.Card>
-							<HeadingScope level={3}>
-								<Empty kind="cleared" size="compact">
-									<Empty.Title>{labels.noOthers.title}</Empty.Title>
-									<Empty.Description>{labels.noOthers.description}</Empty.Description>
-								</Empty>
-							</HeadingScope>
-						</SettingsSection.Card>
-					) : (
-						<SettingsSection.Card role="list">
-							{others.map((session) => (
-								<RevocableSession key={session.id} session={session} labels={labels} />
-							))}
-						</SettingsSection.Card>
-					)}
-				</SettingsSection>
-			</>
+					</SettingsSection.Footer>
+				</SettingsSection.Card>
+			</SettingsSection>
 		);
 	};
 }
