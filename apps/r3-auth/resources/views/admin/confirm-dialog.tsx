@@ -30,13 +30,16 @@ export namespace ConfirmDialog {
 	}
 }
 
-/** Renders the dialog; it posts to the page it is on, which owns the action. */
+/**
+ * Renders the dialog; it posts to the page it is on, which owns the action. Its key names the record
+ * it acts on, so a list that moves up never hands an open confirmation to the next row.
+ */
 export function ConfirmDialog(handle: Handle<ConfirmDialog.Props>) {
 	return () => {
 		let { id, copy, fields } = handle.props;
 
 		return (
-			<Confirm id={id} color="danger">
+			<Confirm id={id} data-rmx-key={[id, ...Object.values(fields)].join(":")} color="danger">
 				<Confirm.Form>
 					{Object.entries(fields).map(([name, value]) => (
 						<input key={name} type="hidden" name={name} value={value} />
