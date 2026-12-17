@@ -34,7 +34,8 @@ export async function checkPicture(
 ): Promise<Result<null, PictureRefusedError>> {
 	if (ctx.mediaSafety === null) return success(null);
 
-	let scan = await ctx.mediaSafety.scan({ data: file, type: pictureType(file) });
+	let picture = new Blob([new Uint8Array(file)], { type: pictureType(file) });
+	let scan = await ctx.mediaSafety.scan(picture);
 	if (isFailure(scan)) {
 		let { code, message } = scan.error;
 		ctx.log.warn("picture.unchecked", { reason: code, error: message });

@@ -103,7 +103,10 @@ describe("the profile form", () => {
 			pictureForm({ ...NAMES, displayName: "J." }, { bytes: picture }),
 		);
 
-		expect(safety.scans).toEqual([{ data: picture, type: "image/jpeg" }]);
+		let [scanned] = safety.scans as Blob[];
+		expect(safety.scans).toHaveLength(1);
+		expect(scanned?.type).toBe("image/jpeg");
+		expect(new Uint8Array(await scanned!.arrayBuffer())).toEqual(new Uint8Array(picture));
 		let html = await response.text();
 		expect(html).toContain(en.picture.errors.matched);
 		expect(html).toContain('value="J."');

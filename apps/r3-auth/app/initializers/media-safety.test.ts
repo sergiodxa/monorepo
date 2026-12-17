@@ -42,7 +42,7 @@ test("signs in with the secrets", async () => {
 		}),
 	);
 
-	await openMediaSafety()?.scan({ data: new Uint8Array([1]), type: "image/png" });
+	await openMediaSafety()?.scan(new Blob(["photo"], { type: "image/png" }));
 
 	expect(authorization).toBe(`Basic ${btoa("jane:s3cret")}`);
 });
