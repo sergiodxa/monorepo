@@ -72,7 +72,15 @@ export const PACKAGE_GROUPS: PackageGroupDefinition[] = [
 	},
 	{
 		title: "Forms & abuse",
-		packages: ["captcha", "privacy-pass", "honeypot", "spam", "password-policy", "email-address"],
+		packages: [
+			"captcha",
+			"privacy-pass",
+			"honeypot",
+			"spam",
+			"media-safety",
+			"password-policy",
+			"email-address",
+		],
 	},
 	{
 		title: "Content & formats",
