@@ -62,6 +62,9 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   Own sessions live under `session:` and are this app's alone.
 - MUST copy the picture of every account a provider creates into the `AVATARS` bucket, and never
   add a field that takes a picture's address: only accounts that already had one keep it
+- MUST name an app and the account before answering it for someone who arrives signed in and has no
+  `grants` row for it, and call that step "Continue", never "authorize" or "allow". Only the POST
+  that names the waiting app may record the answer
 - MUST keep every answer but a picture or a logo out of Cloudflare's cache, whose key ignores
   cookies: `workersCache` marks an answer with no `Cache-Control` as `private, no-store`, and
   `cache-policy.test.ts` asks every GET route. A write that changes a picture, a logo, a username

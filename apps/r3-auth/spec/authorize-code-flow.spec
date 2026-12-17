@@ -24,6 +24,10 @@ test "the authorization_code flow issues tokens whose access token returns full 
 	}
 	when {
 		browser.navigate "http://localhost:3002/authorize?response_type=code&client_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&redirect_uri=http://localhost:3002/.well-known/openid-configuration&state=spec-code-flow&scope=openid+email+profile"
+		# The app is new to this person, so the first visit names it and waits for an answer.
+		browser.click button "Continue"
+		# A first read lets the redirect land before the URL is captured.
+		browser.url
 		# The landing IS the redirect the authorization produced; the fresh `code` and the
 		# echoed `state` are read straight out of it, once it is boxed for a dotted read.
 		let landing = browser.url

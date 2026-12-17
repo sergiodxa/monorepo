@@ -22,6 +22,7 @@ import type { OIDC } from "~/app/services/oidc-provider";
 import { getAccessToken, setAuthz } from "~/app/http/middleware/session";
 import { authorizationResponse } from "~/app/http/responses/authorization-response";
 import { brokenLinkPage } from "~/app/http/responses/broken-link-page";
+import { awaitsContinue, continuePage } from "~/app/http/responses/continue-page";
 import { askForSecondFactor, requiresSecondFactor } from "~/app/http/responses/second-factor";
 import { signInPage } from "~/app/http/responses/sign-in-page";
 import { toAuthentication } from "~/app/http/responses/subject-sign-in";
@@ -222,6 +223,21 @@ export default createAction(routes.authorize, async (ctx) => {
 	}
 
 	if (session && !forceLogin && !stale) {
+		if (await awaitsContinue(ctx, session.subjectId, client)) {
+			if (silent) {
+				ctx.log.set({ oidc: { error: "interaction_required" } });
+				return await errorRedirect(
+					ctx,
+					query,
+					"interaction_required",
+					"The person has not used this application yet",
+				);
+			}
+
+			let page = await continuePage(ctx, { client, authz, subjectId: session.subjectId });
+			if (page) return page;
+		}
+
 		let code = await createOidcProvider(ctx.models).generateAuthzCode({
 			subjectId: session.subjectId,
 			clientId: client.id,

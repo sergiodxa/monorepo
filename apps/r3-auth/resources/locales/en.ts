@@ -918,6 +918,15 @@ export default {
 	 * The passkeys page. Removing a passkey never locks anyone out, since an emailed code
 	 * always works, so its confirmation says so instead of warning.
 	 */
+	/** Asked once per app of someone already signed in. */
+	continueTo: {
+		title: "Continue to {$client}",
+		signedInAs: "You are signed in as",
+		submit: "Continue",
+		otherAccount: "Use another account",
+		returnsTo: "You will go to {$host}.",
+	},
+
 	passkeyOffer: {
 		title: "Sign in faster next time",
 		description:

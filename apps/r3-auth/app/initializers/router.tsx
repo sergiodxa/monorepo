@@ -194,6 +194,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/password-confirm")),
 	);
 	router.map(
+		routes.continueTo,
+		lazy(() => import("~/app/http/controllers/continue-to")),
+	);
+	router.map(
 		routes.connectConfirm,
 		lazy(() => import("~/app/http/controllers/connect-confirm")),
 	);

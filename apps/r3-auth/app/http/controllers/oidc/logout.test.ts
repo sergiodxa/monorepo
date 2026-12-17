@@ -126,6 +126,7 @@ async function registerOtherClient(options: OtherClientOptions = {}): Promise<st
 	url.searchParams.set("client_id", other.id);
 	url.searchParams.set("redirect_uri", "https://other.example.com/callback");
 
+	unwrap(await app.models.grants.findOrCreate(fixtures.subjectId, other.id));
 	let response = await app.fetch(new Request(url.toString(), { redirect: "manual" }));
 	expect(response.status).toBe(303);
 

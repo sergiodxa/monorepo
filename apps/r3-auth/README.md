@@ -189,6 +189,9 @@ written inside the shared card in `app/emails/layout.tsx`.
   this server's own client registration can be neither edited, deleted, nor withdrawn.
 - **Machine-to-machine API**: `client_credentials` token plus `GET /api/subjects/:id`,
   answering a client about the subjects who authorized it.
+- **A page before a new app**: the first time someone already signed in opens an app, a page names
+  the app and the account and waits for "Continue". The answer is remembered until the person
+  removes the app from their account; `prompt=none` gets `interaction_required` meanwhile.
 - **New-sign-in notice**: every authentication that opens a session mails the subject the
   browser, system, device class and address it came from, with a link to the device list.
   It is delivered by the `email` job, so a failed send cannot fail a sign-in, and it carries
@@ -217,18 +220,18 @@ discovery.
 
 ### OAuth 2.0 / OpenID Connect
 
-| Route                                     | Methods | Description                                                                        |
-| ----------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
-| `/authorize`                              | GET     | Authorization endpoint: SSO, `prompt` handling, or the sign-in page                |
-| `/oauth/token`                            | POST    | Token endpoint; client credentials in an HTTP Basic header **or** in the form body |
-| `/oauth/revoke`                           | POST    | Token revocation                                                                   |
-| `/oauth/introspect`                       | POST    | Token introspection                                                                |
-| `/userinfo`                               | GET     | UserInfo claims for a bearer access token, gated by the granted scopes             |
-| `/oidc/logout`                            | GET     | RP-initiated logout; needs `id_token_hint`, and asks the person first without one  |
-| `/oidc/logout`                            | POST    | The interactive sign-out button                                                    |
-| `/.well-known/openid-configuration`       | GET     | OIDC discovery document                                                            |
-| `/.well-known/oauth-authorization-server` | GET     | The same document, per RFC 8414                                                    |
-| `/.well-known/jwks.json`                  | GET     | Public JSON Web Key Set                                                            |
+| Route                                     | Methods | Description                                                                                   |
+| ----------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| `/authorize`                              | GET     | Authorization endpoint: SSO, `prompt` handling, the sign-in page, or the one before a new app |
+| `/oauth/token`                            | POST    | Token endpoint; client credentials in an HTTP Basic header **or** in the form body            |
+| `/oauth/revoke`                           | POST    | Token revocation                                                                              |
+| `/oauth/introspect`                       | POST    | Token introspection                                                                           |
+| `/userinfo`                               | GET     | UserInfo claims for a bearer access token, gated by the granted scopes                        |
+| `/oidc/logout`                            | GET     | RP-initiated logout; needs `id_token_hint`, and asks the person first without one             |
+| `/oidc/logout`                            | POST    | The interactive sign-out button                                                               |
+| `/.well-known/openid-configuration`       | GET     | OIDC discovery document                                                                       |
+| `/.well-known/oauth-authorization-server` | GET     | The same document, per RFC 8414                                                               |
+| `/.well-known/jwks.json`                  | GET     | Public JSON Web Key Set                                                                       |
 
 ### Authentication
 
@@ -258,6 +261,7 @@ discovery.
 | `/authorize/two-step/setup`          | POST    | Turns two-step sign-in on once a code matches                            |
 | `/authorize/two-step/recovery-codes` | GET     | The codes that setup issued                                              |
 | `/authorize/two-step/recovery-codes` | POST    | Forgets them and continues the held sign-in                              |
+| `/authorize/continue`                | POST    | Remembers that a signed-in person wants the app, and resumes its request |
 | `/authorize/two-step/reset`          | GET     | Explains the reset, takes the emailed code, or says when it opens        |
 | `/authorize/two-step/reset`          | POST    | `intent=send` or `verify`                                                |
 | `/two-step/reset/cancel`             | GET     | The button that stops a waiting reset, from the link in its emails       |

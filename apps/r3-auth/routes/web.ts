@@ -74,6 +74,12 @@ export default route({
 	connectConfirm: form("/authorize/provider/confirm"),
 
 	/**
+	 * Someone already signed in goes on to an app they had not opened before, which the page at
+	 * {@link routes.authorize} names and asks about.
+	 */
+	continueTo: post("/authorize/continue"),
+
+	/**
 	 * The second step, for an app that requires it: GET asks for the code of the authenticator
 	 * app, or for a recovery code with `?method=recovery`, and POST checks it and continues.
 	 */
