@@ -1,12 +1,7 @@
 /**
- * Focus coordination for an OtpField group: advances focus on each typed
- * digit, retreats on `Backspace` from an empty slot, and splits a pasted
- * code across every slot it fits, starting at the slot that received it.
- * Why JS: distributing typed and pasted characters across single-character
- * inputs, moving focus along with them, requires reading each keystroke and
- * clipboard payload as it arrives; no CSS selector expresses that. No-JS
- * baseline: the group still renders as ordinary text inputs, each reachable
- * through `Tab`; only auto-advance, retreat, and paste-splitting are unavailable.
+ * Focus coordination for a group of one-character inputs: typing moves to the next slot,
+ * `Backspace` and the arrow keys move back, and a pasted or autofilled code is split across
+ * the slots. Without script the slots stay ordinary inputs, each reachable through `Tab`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -75,9 +70,24 @@ function assembleCode(slots: readonly HTMLInputElement[]): string | null {
 }
 
 /**
- * Writes each character of `text` — interior whitespace stripped, so a code
- * copied as "123 456" lands as six characters — into consecutive slots from
- * `startIndex`, overwriting until every character is placed or slots run out.
+ * Keeps the characters a slot takes: whitespace goes, and so does anything the slot's own
+ * `pattern` refuses on its own, so a code copied as "123-456" lands as six digits.
+ *
+ * @param slot Slot whose `pattern` decides; one without it takes every character.
+ * @param text Typed, pasted or autofilled text.
+ * @returns The accepted characters, in order.
+ */
+function acceptedCharacters(slot: HTMLInputElement, text: string): string[] {
+	let characters = Array.from(text.replace(/\s+/g, ""));
+	if (slot.pattern === "") return characters;
+
+	let accepted = new RegExp(`^(?:${slot.pattern})$`, "v");
+	return characters.filter((character) => accepted.test(character));
+}
+
+/**
+ * Writes each accepted character of `text` into consecutive slots from `startIndex`,
+ * overwriting until every character is placed or slots run out.
  *
  * @param slots Slot inputs in document order.
  * @param startIndex Index of the slot the distribution begins at.
@@ -89,10 +99,9 @@ function distributeAcrossSlots(
 	startIndex: number,
 	text: string,
 ): number {
-	let characters = Array.from(text.replace(/\s+/g, ""));
 	let filled = 0;
 
-	for (let character of characters) {
+	for (let character of acceptedCharacters(slots[startIndex]!, text)) {
 		let index = startIndex + filled;
 		if (index >= slots.length) break;
 
@@ -105,12 +114,12 @@ function distributeAcrossSlots(
 
 /**
  * Coordinates focus across an OtpField group's slot inputs identified by
- * {@link OTP_SLOT_ATTRIBUTE}, querying them fresh on every interaction so
- * slots can be added, removed, or disabled without the mixin losing sync.
+ * {@link OTP_SLOT_ATTRIBUTE}. A slot's `pattern` decides which characters it takes, and the
+ * first slot's `maxLength` should fit the whole code, so autofill can deliver it there.
  *
  * @example
  * <div role="group" mix={otpSlots()}>
- * 	<input data-otp-slot maxLength={1} inputMode="numeric" aria-label={t("otp.slot", { position: 1 })} />
+ * 	<input data-otp-slot maxLength={3} inputMode="numeric" autoComplete="one-time-code" aria-label={t("otp.slot", { position: 1 })} />
  * 	<input data-otp-slot maxLength={1} inputMode="numeric" aria-label={t("otp.slot", { position: 2 })} />
  * 	<input data-otp-slot maxLength={1} inputMode="numeric" aria-label={t("otp.slot", { position: 3 })} />
  * </div>
@@ -147,27 +156,42 @@ export const otpSlots = createMixin<HTMLElement>((handle) => {
 					let index = slots.indexOf(target);
 					if (index === -1) return;
 
-					if (target.value.length > 1) {
-						let focusIndex = distributeAcrossSlots(slots, index, target.value);
-						slots[focusIndex]?.focus();
-					} else {
-						slots[index + 1]?.focus();
-					}
+					let typed = target.value;
+					target.value = "";
+					let focusIndex = distributeAcrossSlots(slots, index, typed);
+					if (target.value === "") return;
+					slots[focusIndex]?.focus();
 
 					reportIfComplete(host, slots);
 				}),
+				on<HTMLElement, "focusin">("focusin", (event) => {
+					let target = event.target;
+					if (!(target instanceof HTMLInputElement)) return;
+					if (target.matches(`[${OTP_SLOT_ATTRIBUTE}]`)) target.select();
+				}),
 				on<HTMLElement, "keydown">("keydown", (event) => {
-					if (event.key !== "Backspace") return;
+					if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
 
 					let target = event.target;
 					if (!(target instanceof HTMLInputElement)) return;
 					if (!target.matches(`[${OTP_SLOT_ATTRIBUTE}]`)) return;
-					if (target.value.length > 0) return;
 
 					let host = event.currentTarget;
 					let slots = querySlots(host);
 					let index = slots.indexOf(target);
-					let previous = index === -1 ? undefined : slots[index - 1];
+					if (index === -1) return;
+
+					if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+						let neighbor = slots[index + (event.key === "ArrowLeft" ? -1 : 1)];
+						if (!neighbor) return;
+						event.preventDefault();
+						neighbor.focus();
+						return;
+					}
+
+					if (event.key !== "Backspace" || target.value.length > 0) return;
+
+					let previous = slots[index - 1];
 					if (!previous) return;
 
 					event.preventDefault();

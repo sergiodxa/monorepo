@@ -766,7 +766,7 @@ Each mixin module documents why it needs JavaScript and what still works without
 | `longPress(options?)`           | any element                     | Fires after a pointer holds still for `duration`.                                   |
 | `menuKeys(options?)`            | `Menu`                          | The ARIA menu pattern: roving focus, arrows, typeahead.                             |
 | `mirrorSelectedOption()`        | a `<selectedcontent>`           | Keeps the customizable select's trigger showing the chosen option.                  |
-| `otpSlots()`                    | an `OtpField` group             | Focus moving across slots, and pasted codes split.                                  |
+| `otpSlots()`                    | an `OtpField` group             | Focus moving across slots, and pasted or autofilled codes split.                    |
 | `persist(key)`                  | `Sidebar`                       | The collapsed state saved to a cookie, plus a `--ui-toggle` command.                |
 | `pressToggle()`                 | `ToggleButton`                  | Flips `aria-pressed` on click.                                                      |
 | `rangePreview(model)`           | `RangeCalendar.Grid`            | Hover and focus preview of the pending range.                                       |
