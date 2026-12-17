@@ -44,7 +44,7 @@ export function createMediaSafety(): MediaSafety | null {
 
 ## Check before you store
 
-Scan the bytes exactly as they arrived, before resizing or encoding them again:
+Scan the file exactly as it arrived, before resizing or encoding it again:
 
 ```typescript {% title="app/services/accept-picture.ts" %}
 import type { MediaSafety } from "@sdxc/media-safety";
@@ -52,12 +52,8 @@ import type { MediaSafety } from "@sdxc/media-safety";
 import { currentLog } from "@sdxc/logger";
 import { failure, isFailure, success } from "@sdxc/result";
 
-export async function acceptPicture(
-	safety: MediaSafety,
-	data: Uint8Array,
-	type: string,
-) {
-	let scan = await safety.scan({ data, type });
+export async function acceptPicture(safety: MediaSafety, file: File) {
+	let scan = await safety.scan(file);
 
 	if (isFailure(scan)) {
 		currentLog()?.set({ picture: { unchecked: scan.error.code } });
@@ -72,7 +68,7 @@ export async function acceptPicture(
 		return failure(new Error("This picture cannot be used. Choose another one."));
 	}
 
-	return success(data);
+	return success(file);
 }
 ```
 
@@ -89,7 +85,7 @@ Three things happen here:
 
 ## Test it without a harmful file
 
-`MemoryMediaSafety` reports a match for any bytes when you ask it to:
+`MemoryMediaSafety` reports a match for any file when you ask it to:
 
 ```typescript {% title="app/services/accept-picture.test.ts" %}
 import { MemoryMediaSafety } from "@sdxc/media-safety/providers/memory";
@@ -100,11 +96,11 @@ import { acceptPicture } from "./accept-picture";
 
 test("refuses a known picture, and one nobody could check", async () => {
 	let safety = new MemoryMediaSafety().matchNext().failNext("unavailable");
-	let picture = new Uint8Array([1, 2, 3]);
+	let picture = new File(["photo"], "photo.png", { type: "image/png" });
 
-	expect(isFailure(await acceptPicture(safety, picture, "image/png"))).toBe(true);
-	expect(isFailure(await acceptPicture(safety, picture, "image/png"))).toBe(true);
-	expect(isFailure(await acceptPicture(safety, picture, "image/png"))).toBe(false);
+	expect(isFailure(await acceptPicture(safety, picture))).toBe(true);
+	expect(isFailure(await acceptPicture(safety, picture))).toBe(true);
+	expect(isFailure(await acceptPicture(safety, picture))).toBe(false);
 });
 ```
 
