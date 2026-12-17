@@ -9,9 +9,10 @@
 import type { ManagementClient } from "@sdxc/auth/management-client";
 import type { CurrentJobContext } from "@sdxc/jobs";
 import type { Mailer } from "@sdxc/mail";
+import type { Result } from "@sdxc/result";
 
 import { createJobHandler } from "@sdxc/jobs";
-import { isFailure } from "@sdxc/result";
+import { isFailure, success } from "@sdxc/result";
 
 import type { DeletedTeamNotice } from "~/app/services/account-erasure";
 import type { SelectAccountDeletion } from "~/database/schema";
@@ -19,7 +20,7 @@ import type { SelectAccountDeletion } from "~/database/schema";
 import emails from "~/app/emails";
 import { polar } from "~/app/initializers/billing";
 import jobs from "~/app/jobs";
-import { eraseAccount } from "~/app/services/account-erasure";
+import { eraseAccount, planAccountErasure } from "~/app/services/account-erasure";
 import { recordCost } from "~/app/services/cost";
 import { resolveSubjects } from "~/app/services/subjects";
 
@@ -61,6 +62,14 @@ async function erase(
 	admin: ManagementClient,
 	request: SelectAccountDeletion,
 ): Promise<boolean> {
+	if (request.purged_at !== null && (await ownsSharedTeam(ctx, request.subject_id))) {
+		ctx.log.warn("accounts.purge_held", {
+			"subject.id": request.subject_id,
+			reason: "owns_shared_team",
+		});
+		return false;
+	}
+
 	let erased = await eraseAccount(ctx.models, polar, request.subject_id, request.email);
 
 	if (isFailure(erased)) {
@@ -90,9 +99,7 @@ async function erase(
 		});
 	}
 
-	/** Counted before the send, because a rejected send is still a billed one. */
-	recordCost("emailSent");
-	let sent = await mailer.send(emails.accountDeleted, { to: request.email, props: {} });
+	let sent = await confirm(mailer, request.email);
 
 	if (isFailure(sent)) {
 		/**
@@ -118,6 +125,27 @@ async function erase(
 	});
 
 	return true;
+}
+
+/**
+ * Whether other people would lose a team to this erasure. The person asking here reads that
+ * warning before confirming; the identity provider's notice comes from someone who never saw
+ * it, so such an account waits, with everything in place, for someone to decide about the team.
+ */
+async function ownsSharedTeam(ctx: CurrentJobContext, subjectId: string): Promise<boolean> {
+	return (await planAccountErasure(ctx.models, subjectId)).othersLosingAccess > 0;
+}
+
+/**
+ * Mails the account holder that everything is gone, when the request came with an address. The
+ * identity provider confirms the deletions it announces, so those need no second message.
+ */
+async function confirm(mailer: Mailer, email: string | null): Promise<Result<null, Error>> {
+	if (email === null) return success(null);
+	/** Counted before the send, because a rejected send is still a billed one. */
+	recordCost("emailSent");
+	let sent = await mailer.send(emails.accountDeleted, { to: email, props: {} });
+	return isFailure(sent) ? sent : success(null);
 }
 
 /**

@@ -451,6 +451,8 @@ export default route({
 		auth: {
 			/** The identity provider's back-channel logout notices, which end a support visit. */
 			logout: post("/webhooks/auth/logout"),
+			/** Its security events, of which a deleted account erases that person here. */
+			securityEvents: post("/webhooks/auth/security-events"),
 		},
 	},
 

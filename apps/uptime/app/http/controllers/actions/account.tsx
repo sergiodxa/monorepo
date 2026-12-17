@@ -194,7 +194,7 @@ export const cancelDeletion = createAction(routes.accountActions.cancelDeletion,
 	let viewer = getViewer();
 	if (!viewer) throw new Error("requireUser must run before this handler");
 
-	await ctx.models.accountDeletions.remove(viewer.id);
+	await ctx.models.accountDeletions.cancel(viewer.id);
 
 	let session = ctx.get(Session);
 	session?.flash("toast", {

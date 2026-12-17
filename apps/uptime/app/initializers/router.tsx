@@ -1186,6 +1186,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		routes.webhooks.auth.logout,
 		lazy(() => import("~/app/http/controllers/webhooks/auth/logout")),
 	);
+	router.map(
+		routes.webhooks.auth.securityEvents,
+		lazy(() => import("~/app/http/controllers/webhooks/auth/security-events")),
+	);
 
 	/**
 	 * Bearer-API-key-gated REST API. Each file with 2+ actions wires through one

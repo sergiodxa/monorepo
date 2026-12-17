@@ -531,4 +531,38 @@ describe("deleteAccounts", () => {
 			"accounts.failed": 1,
 		});
 	});
+
+	describe("an account the identity provider deleted", () => {
+		test("is erased with no second confirmation", async () => {
+			let { db } = createTestDatabase();
+			let models = bindModels(db);
+			let alone = await createTeamRow(db);
+			await addMember(db, alone.id, "subject-1");
+			await models.accountDeletions.enqueuePurged("subject-1");
+
+			await runJob(db);
+
+			expect(await db.find(teams, alone.id)).toBeNull();
+			expect(transport.messages).toHaveLength(0);
+			expect(await models.accountDeletions.listPending()).toEqual([]);
+		});
+
+		test("waits with everything in place while other people are in a team it owns", async () => {
+			let { db } = createTestDatabase();
+			let models = bindModels(db);
+			let shared = await createTeamRow(db);
+			await addMember(db, shared.id, "subject-1");
+			await addMember(db, shared.id, "subject-2", "member");
+			await sell("subject-1");
+			await models.accountDeletions.enqueuePurged("subject-1");
+
+			let record = await runJob(db);
+
+			expect(noteOf(record, "accounts.purge_held")).toBeDefined();
+			expect(await db.find(teams, shared.id)).not.toBeNull();
+			expect(cancelMock).not.toHaveBeenCalled();
+			expect(transport.messages).toHaveLength(0);
+			expect(await models.accountDeletions.listPending()).toHaveLength(1);
+		});
+	});
 });

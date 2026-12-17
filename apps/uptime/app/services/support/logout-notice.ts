@@ -36,13 +36,15 @@ export class InvalidNoticeError extends Error {
  * @param raw - The `logout_token` as posted
  * @param issuer - The provider expected to have signed it
  * @param audience - This app's client id there
- * @throws When the provider's keys cannot be read, so the sender tries again
+ * @throws When the notice cannot be checked yet, so the sender tries again
  */
 export async function readLogoutNotice(
 	raw: string,
 	issuer: Issuer,
-	audience: string,
+	audience: string | undefined,
 ): Promise<Result<{ sessionId: string | null }, InvalidNoticeError>> {
+	if (!audience) throw new Error("No client id to check the notice against");
+
 	let [keys, identifier] = await Promise.all([issuer.keys(), issuer.identifier()]);
 
 	let verified = await wrap(() =>

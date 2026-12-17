@@ -243,12 +243,14 @@ export const accountDeletions = table({
 		subject_id: c.text().unique(),
 		/**
 		 * Address the confirmation mail goes to — the one account-holder address stored
-		 * anywhere in this app. Captured here because deletion erases the OIDC subject and
-		 * every other trace, so this request is the only chance to have one to mail.
+		 * anywhere in this app, captured because this request is the only chance to have one.
+		 * `null` when the identity provider announced the deletion, which it confirms itself.
 		 */
-		email: c.text(),
+		email: c.text().nullable(),
 		/** When the person asked, which is what the queued-state copy tells them back. */
 		requested_at: c.integer(),
+		/** When the identity provider said the account is gone, after which nothing cancels it. */
+		purged_at: c.integer().nullable(),
 	},
 });
 

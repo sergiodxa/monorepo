@@ -1,7 +1,7 @@
 /**
  * Plans and performs account erasure for the daily deletion sweep. Owning a team destroys it
  * along with every other member's access, since this schema has no owner-transfer feature;
- * {@link planAccountErasure} previews that impact and {@link eraseAccount} performs it, canc
+ * {@link planAccountErasure} previews that impact and {@link eraseAccount} performs it, ending billing first.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -118,14 +118,19 @@ export async function planAccountErasure(
  * @param models - The models bound to the app database.
  * @param billing - The configured platform, used only to end the subject's subscriptions.
  * @param subjectId - The OIDC subject being erased.
- * @param email - The address captured with the request, used to find a trial lead to forget.
+ * @param address - The address captured with the request, used to find a trial lead and the
+ * invitations to forget. `null` reads it from the billing platform, before billing ends.
  */
 export async function eraseAccount(
 	models: UptimeModels,
 	billing: Billing,
 	subjectId: string,
-	email: string,
+	address: string | null,
 ): Promise<Result<AccountErasureReport, Error>> {
+	let known = address === null ? await billingAddress(billing, subjectId) : success(address);
+	if (isFailure(known)) return known;
+	let email = known.data;
+
 	let revoked = await cancelBilling(billing, subjectId);
 	if (isFailure(revoked)) return revoked;
 
@@ -151,6 +156,10 @@ export async function eraseAccount(
 			continue;
 		}
 
+		await models.monitors
+			.query()
+			.where({ team_id: team.id, author_id: subjectId })
+			.update({ author_id: team.owner_id });
 		await models.memberships.remove(team.id, subjectId);
 		membershipsRemoved++;
 	}
@@ -162,6 +171,10 @@ export async function eraseAccount(
 	 */
 	await models.subscriptions.query().where({ external_customer_id: subjectId }).delete();
 
+	await models.trialConversions.query().where({ owner_id: subjectId }).delete();
+	await models.supportVisits.query().where({ subject_id: subjectId }).delete();
+	await models.supportVisits.query().where({ actor_id: subjectId }).delete();
+
 	await models.userPreferences.query().where({ subject_id: subjectId }).delete();
 
 	/**
@@ -169,14 +182,14 @@ export async function eraseAccount(
 	 * is personal data sitting in somebody else's team, and one they sent is an offer from an
 	 * account being deleted. Accepted invites already vanished into a membership row.
 	 */
-	await models.invites.query().where({ email }).delete();
+	if (email !== null) await models.invites.query().where({ email }).delete();
 	await models.invites.query().where({ sender_id: subjectId }).delete();
 
 	/**
 	 * A trial lead tied to this address is forgotten too, so erasure reaches data captured
 	 * before any account existed. `forget` performs the same hard delete an unsubscribe does.
 	 */
-	let lead = await models.leads.findByEmail(email);
+	let lead = email === null ? null : await models.leads.findByEmail(email);
 	if (lead) await models.leads.forget(lead.id);
 
 	return success({
@@ -186,6 +199,20 @@ export async function eraseAccount(
 		subscriptionsRevoked: revoked.data,
 		deletedTeams,
 	});
+}
+
+/**
+ * The address the billing platform holds for a subject, `null` when it knows no such person. A
+ * platform that cannot answer fails the erasure, so the address is looked up again tomorrow.
+ */
+async function billingAddress(
+	billing: Billing,
+	subjectId: string,
+): Promise<Result<string | null, Error>> {
+	let customer = await billing.customers.find({ externalId: subjectId });
+	if (!isFailure(customer)) return success(customer.data.email);
+	if (customer.error.code === "not_found") return success(null);
+	return failure(new Error(`Could not read the customer ${subjectId}: ${customer.error.message}`));
 }
 
 /**

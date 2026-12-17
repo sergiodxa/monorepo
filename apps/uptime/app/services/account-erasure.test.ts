@@ -31,7 +31,9 @@ import {
 	memberships,
 	monitors,
 	subscriptions,
+	supportVisits,
 	teams,
+	trialConversions,
 	userPreferences,
 } from "~/database/schema";
 
@@ -389,5 +391,83 @@ describe("eraseAccount", () => {
 
 		expect(await db.findOne(teams, { where: { id: owned.id } })).toBeNull();
 		expect(await db.findOne(teams, { where: { id: joined.id } })).not.toBeNull();
+	});
+});
+
+describe("eraseAccount, with no address given", () => {
+	test("finds the person's address in billing, and forgets every trace of them", async () => {
+		let { db } = createTestDatabase();
+		let models = bindModels(db);
+		let now = Date.now();
+		let team = await db.create(
+			teams,
+			{ id: generateUUID(), owner_id: "owner-2", name: "Beta", slug: "beta", logo: null },
+			{ touch: true, returnRow: true },
+		);
+		for (let subject_id of ["owner-2", SUBJECT]) {
+			await db.create(
+				memberships,
+				{ id: generateUUID(), team_id: team.id, subject_id, role: "member" },
+				{ touch: true },
+			);
+		}
+		let monitor = await db.create(
+			monitors,
+			{
+				id: generateUUID(),
+				team_id: team.id,
+				author_id: SUBJECT,
+				name: "Home",
+				url: "https://beta.com",
+			},
+			{ touch: true, returnRow: true },
+		);
+		await db.create(
+			invites,
+			{ id: generateUUID(), team_id: team.id, sender_id: "owner-2", email: EMAIL },
+			{ touch: true },
+		);
+		await db.create(
+			trialConversions,
+			{
+				id: generateUUID(),
+				owner_id: SUBJECT,
+				lead_created_at: now,
+				urls: "[]",
+				signed_up_at: now,
+			},
+			{ touch: true },
+		);
+		for (let [subject_id, actor_id] of [
+			[SUBJECT, "staff-1"],
+			["owner-2", SUBJECT],
+		] as const) {
+			await models.supportVisits.open({
+				id: generateUUID(),
+				subject_id,
+				actor_id,
+				actor_name: "Grace",
+				permissions: "",
+				ends_at: now + 60_000,
+			});
+		}
+
+		unwrap(await eraseAccount(models, await createBilling(), SUBJECT, null));
+
+		expect(await db.find(monitors, monitor.id)).toMatchObject({ author_id: "owner-2" });
+		expect(await db.findMany(invites)).toEqual([]);
+		expect(await db.findMany(trialConversions)).toEqual([]);
+		expect(await db.findMany(supportVisits)).toEqual([]);
+		expect(await db.findMany(memberships)).toHaveLength(1);
+	});
+
+	test("erases someone billing never knew, and stops when billing cannot answer", async () => {
+		let { db } = createTestDatabase();
+		let models = bindModels(db);
+
+		expect(isSuccess(await eraseAccount(models, createTestBilling(), SUBJECT, null))).toBe(true);
+		expect(isFailure(await eraseAccount(models, await createFailingBilling(), SUBJECT, null))).toBe(
+			true,
+		);
 	});
 });
