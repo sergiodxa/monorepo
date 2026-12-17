@@ -161,6 +161,10 @@ export const SubjectIntentSchema = s.variant("intent", {
 	"revoke-all-sessions": s.object({
 		intent: s.literal<"revoke-all-sessions">("revoke-all-sessions"),
 	}),
+	disconnect: s.object({
+		intent: s.literal<"disconnect">("disconnect"),
+		connectionId: s.string().pipe(checks.minLength(1)),
+	}),
 });
 
 /** A validated subject detail intent. */

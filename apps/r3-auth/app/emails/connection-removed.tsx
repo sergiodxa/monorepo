@@ -17,7 +17,7 @@ import routes from "~/routes/web";
 export default createEmail(emails.connectionRemoved, {
 	subject: ({ t, provider }) => t("emails.connectionRemoved.subject", { provider }),
 	body: (handle) => () => {
-		let { t, locale, provider } = handle.props;
+		let { t, locale, provider, removedBy } = handle.props;
 		let subject = t("emails.connectionRemoved.subject", { provider });
 		let body = t("emails.connectionRemoved.body", { provider });
 		let href = new URL(routes.account.connections.index.href(), ISSUER_HOST).toString();
@@ -26,13 +26,13 @@ export default createEmail(emails.connectionRemoved, {
 			<EmailLayout lang={locale} t={t} title={subject} preview={body}>
 				<Email.Heading>{subject}</Email.Heading>
 				<Email.Text>{body}</Email.Text>
-				<Email.Text>{t("emails.connectionRemoved.expected", { provider })}</Email.Text>
+				<Email.Text>{t(`emails.connectionRemoved.${removedBy}.expected`)}</Email.Text>
 				<Email.Button href={href} background={ACTION_BACKGROUND}>
 					{t("emails.connectionRemoved.action")}
 				</Email.Button>
-				<Email.Text muted>{t("emails.connectionRemoved.unexpected", { provider })}</Email.Text>
+				<Email.Text muted>{t(`emails.connectionRemoved.${removedBy}.unexpected`)}</Email.Text>
 			</EmailLayout>
 		);
 	},
-	preview: () => ({ provider: "GitHub" }),
+	preview: () => ({ provider: "GitHub", removedBy: "owner" as const }),
 });

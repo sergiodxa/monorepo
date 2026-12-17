@@ -129,7 +129,8 @@ written inside the shared card in `app/emails/layout.tsx`.
   that one stops working.
 - **Connected accounts**: from their account, a person connects and disconnects GitHub accounts
   whatever their address, several of them if they like. Providers are listed in
-  `config/providers.ts`. An account with an authenticator app connects only from there.
+  `config/providers.ts`. An account with an authenticator app connects only from there. An admin can
+  disconnect one from the person's page in the admin area, and the person is told by email.
 - **Optional steps after signing in.** Someone with no passkey is offered one, or a password
   (hashed with scrypt through `@sdxc/crypto`), and a new account is then asked for a name and
   username. GitHub supplies both, so a sign-up from there is asked only when its username is
@@ -282,22 +283,22 @@ else is redirected to `/account/sessions`. It also requires the second step: an 
 with one is asked for a code, or to set an authenticator up, and returns to the page they opened. This server's own client offers no edit, secret or delete
 control, and a request to change it returns to its detail page unchanged.
 
-| Route                             | Methods | Description                                                |
-| --------------------------------- | ------- | ---------------------------------------------------------- |
-| `/admin`                          | GET     | Client, subject and active-session counts                  |
-| `/admin/clients`                  | GET     | Paginated client list                                      |
-| `/admin/clients`                  | POST    | `intent=delete`                                            |
-| `/admin/clients/new`              | GET     | Create form                                                |
-| `/admin/clients/new`              | POST    | Creates a client and reveals its generated secret once     |
-| `/admin/clients/:clientId`        | GET     | Client detail with its secrets                             |
-| `/admin/clients/:clientId`        | POST    | `intent=delete`, `create-secret` or `revoke-secret`        |
-| `/admin/clients/:clientId/edit`   | GET     | Edit form, including the logout URIs                       |
-| `/admin/clients/:clientId/edit`   | POST    | Updates the client                                         |
-| `/admin/subjects`                 | GET     | Paginated subject list                                     |
-| `/admin/subjects/:subjectId`      | GET     | Subject detail with sessions and connections               |
-| `/admin/subjects/:subjectId`      | POST    | `intent=delete`, `revoke-session` or `revoke-all-sessions` |
-| `/admin/subjects/:subjectId/edit` | GET     | Edit form                                                  |
-| `/admin/subjects/:subjectId/edit` | POST    | Updates the subject                                        |
+| Route                             | Methods | Description                                                              |
+| --------------------------------- | ------- | ------------------------------------------------------------------------ |
+| `/admin`                          | GET     | Client, subject and active-session counts                                |
+| `/admin/clients`                  | GET     | Paginated client list                                                    |
+| `/admin/clients`                  | POST    | `intent=delete`                                                          |
+| `/admin/clients/new`              | GET     | Create form                                                              |
+| `/admin/clients/new`              | POST    | Creates a client and reveals its generated secret once                   |
+| `/admin/clients/:clientId`        | GET     | Client detail with its secrets                                           |
+| `/admin/clients/:clientId`        | POST    | `intent=delete`, `create-secret` or `revoke-secret`                      |
+| `/admin/clients/:clientId/edit`   | GET     | Edit form, including the logout URIs                                     |
+| `/admin/clients/:clientId/edit`   | POST    | Updates the client                                                       |
+| `/admin/subjects`                 | GET     | Paginated subject list                                                   |
+| `/admin/subjects/:subjectId`      | GET     | Subject detail with sessions and connections                             |
+| `/admin/subjects/:subjectId`      | POST    | `intent=delete`, `revoke-session`, `revoke-all-sessions` or `disconnect` |
+| `/admin/subjects/:subjectId/edit` | GET     | Edit form                                                                |
+| `/admin/subjects/:subjectId/edit` | POST    | Updates the subject                                                      |
 
 ### API and utility
 

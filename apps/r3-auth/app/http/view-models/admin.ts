@@ -11,12 +11,7 @@ import { formatParts } from "@sdxc/dates";
 import { Pagination } from "@sdxc/pagination";
 
 import type { AppContext } from "~/app/initializers/router";
-import type {
-	SelectClient,
-	SelectClientSecret,
-	SelectConnection,
-	SelectSubject,
-} from "~/database/schema";
+import type { SelectClient, SelectClientSecret, SelectSubject } from "~/database/schema";
 import type { AreaLayout } from "~/resources/layouts/area";
 
 import { admitPictures } from "~/app/http/responses/page-policy";
@@ -24,7 +19,6 @@ import { areaShell } from "~/app/http/view-models/area-shell";
 import { logoutUrisOf, redirectUrisOf } from "~/app/models/clients";
 import { personInitials } from "~/app/services/person-initials";
 import { pictureSrc } from "~/app/services/picture-url";
-import { providerName } from "~/config/providers";
 import routes from "~/routes/web";
 
 /** How many rows each admin listing shows on a page. */
@@ -167,14 +161,6 @@ export namespace AdminView {
 		initials: string;
 		emailVerified: boolean;
 		emailVerifiedAt: string | null;
-		createdAt: string;
-	}
-
-	/** A linked provider identity as the subject detail page shows it. */
-	export interface ConnectionRow {
-		id: string;
-		provider: string;
-		externalId: string;
 		createdAt: string;
 	}
 }
@@ -435,18 +421,5 @@ export function toSubjectDetail(subject: SelectSubject, locale: string): AdminVi
 		emailVerifiedAt:
 			subject.email_verified_at === null ? null : toDate(subject.email_verified_at, locale),
 		createdAt: toDate(subject.created_at, locale),
-	};
-}
-
-/** Shapes a provider connection for the subject detail page. */
-export function toConnectionRow(
-	connection: SelectConnection,
-	locale: string,
-): AdminView.ConnectionRow {
-	return {
-		id: connection.id,
-		provider: providerName(connection.provider),
-		externalId: connection.external_id,
-		createdAt: toDate(connection.created_at, locale),
 	};
 }

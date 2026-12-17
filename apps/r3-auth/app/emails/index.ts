@@ -50,7 +50,9 @@ export default emails({
 	connectCode: email({ props: s.object({ code: s.string(), minutes: s.number() }) }),
 
 	/** The notice that `provider` no longer signs in to the account. */
-	connectionRemoved: email({ props: s.object({ provider: s.string() }) }),
+	connectionRemoved: email({
+		props: s.object({ provider: s.string(), removedBy: s.enum_(["owner", "admin"]) }),
+	}),
 
 	/** The notice that `provider` can now sign in to the account. */
 	connectionAdded: email({ props: s.object({ provider: s.string() }) }),

@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { formatParts } from "@sdxc/dates";
 import { redirect } from "@sdxc/http/response";
 import { addressKey } from "@sdxc/rate-limit";
 import { isFailure } from "@sdxc/result";
@@ -18,35 +17,23 @@ import type { AppContext } from "~/app/initializers/router";
 import type { Connection } from "~/app/models/connections";
 import type { LinkOutcome } from "~/app/services/github-login";
 
-import emails from "~/app/emails";
 import subjectAccess from "~/app/http/middleware/access";
 import { requireSecondStepWhenOn } from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { admitGitHubForm } from "~/app/http/responses/page-policy";
 import { ConnectionsIntentSchema } from "~/app/http/validators/account";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
+import { describeConnection } from "~/app/http/view-models/connection";
+import { removeConnection } from "~/app/services/connection-removal";
 import { startGitHubLink } from "~/app/services/github-login";
 import { spendRateLimit } from "~/app/services/rate-limit";
-import { providerName, PROVIDERS } from "~/config/providers";
+import { PROVIDERS } from "~/config/providers";
 import AccountLayout from "~/resources/layouts/account";
 import ConnectionsView from "~/resources/views/account/connections";
 import routes from "~/routes/web";
 
 /** The ways connecting can end that the page has a sentence for. */
 const OUTCOMES: readonly LinkOutcome[] = ["connected", "already", "taken", "failed"];
-
-/** An instant as a short date in the reader's language. */
-function formatDate(epochMs: number, locale: string): string {
-	return formatParts(new Date(epochMs), {
-		locale,
-		timeZone: "UTC",
-		year: "numeric",
-		month: "short",
-		day: "numeric",
-	})
-		.map((part) => part.value)
-		.join("");
-}
 
 /** How connecting just ended, read from the address the provider's answer led to. */
 function readNotice(ctx: AppContext) {
@@ -59,26 +46,17 @@ function readNotice(ctx: AppContext) {
 	};
 }
 
-/** Words one connected account for its row. */
+/** One connected account as its row shows it. */
 function toConnection(ctx: AppContext, connection: Connection) {
 	let t = ctx.intl.t;
-	let provider = providerName(connection.provider);
-	let account = connection.account_name;
-	let connected = t("connections.connectedOn", {
-		date: formatDate(connection.created_at, ctx.locale),
-	});
-	let used =
-		connection.last_used_at === null
-			? t("connections.neverUsed")
-			: t("connections.lastUsedOn", { date: formatDate(connection.last_used_at, ctx.locale) });
+	let { provider, account, connected, used } = describeConnection(ctx, connection);
+	let name = account ?? t("connections.unnamed", { provider });
 
 	return {
 		id: connection.id,
-		name: account ?? t("connections.unnamed", { provider }),
+		name,
 		details: `${connected}\u00a0· ${used}`,
-		disconnectDescription: t("connections.disconnect.description", {
-			name: account ?? t("connections.unnamed", { provider }),
-		}),
+		disconnectDescription: t("connections.disconnect.description", { name }),
 	};
 }
 
@@ -152,20 +130,7 @@ export default createController(routes.account.connections, {
 				return await startGitHubLink(ctx, subject.id);
 			}
 
-			let { connectionId } = form.data;
-			let owned = await ctx.models.connections.findBySubjectId(subject.id);
-			let target = owned.find((connection) => connection.id === connectionId);
-			let removed = await ctx.models.connections.disconnect(subject.id, connectionId);
-			if (removed && target) {
-				let queued = await ctx.email.queue(emails.connectionRemoved, {
-					to: subject.email_address,
-					props: { provider: providerName(target.provider) },
-				});
-				if (isFailure(queued)) {
-					ctx.log.warn("connection.notice_not_queued", { error: queued.error.message });
-				}
-			}
-			ctx.log.note(removed ? "connection.removed" : "connection.not_found");
+			await removeConnection(ctx, subject, form.data.connectionId, "owner");
 			return backToList();
 		},
 	},

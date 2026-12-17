@@ -1,7 +1,7 @@
 /**
  * One account, with everything that can sign in as it: who it is, the live sessions (each
- * revocable, plus a revoke-all), the linked provider identities, and the deletion kept
- * apart from all of it.
+ * revocable, plus a revoke-all), the linked provider identities, each with its disconnect, and
+ * the deletion kept apart from all of it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,7 +10,6 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle } from "remix/component";
 
-import { LinkIcon } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
 import { Avatar, Badge, Button, HeadingScope, LinkButton, Logo } from "@sdxc/ui";
 import { DangerZone, Empty, SettingsSection } from "@sdxc/ui/app";
@@ -18,6 +17,7 @@ import { DangerZone, Empty, SettingsSection } from "@sdxc/ui/app";
 import type { AdminView } from "~/app/http/view-models/admin";
 
 import FallbackImage from "~/resources/components/fallback-image";
+import { ProviderMark } from "~/resources/components/provider-mark";
 import { SessionItem } from "~/resources/components/session-item";
 import AdminLayout from "~/resources/layouts/admin";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
@@ -37,8 +37,11 @@ namespace SubjectDetailView {
 	/** A linked provider identity with its sentences already composed. */
 	export interface Connection {
 		id: string;
+		/** The provider's id, which picks its mark. */
 		provider: string;
+		name: string;
 		facts: string[];
+		confirmation: ConfirmDialog.Copy;
 	}
 
 	export interface Labels {
@@ -57,7 +60,11 @@ namespace SubjectDetailView {
 			revokeAll: string;
 			revokeAllConfirm: ConfirmDialog.Copy;
 		};
-		connections: { title: string; empty: { title: string; description: string } };
+		connections: {
+			title: string;
+			disconnect: string;
+			empty: { title: string; description: string };
+		};
 		danger: { title: string; action: string; description: string };
 		confirm: ConfirmDialog.Copy;
 	}
@@ -196,19 +203,35 @@ export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props
 						<NothingYet {...labels.connections.empty} />
 					) : (
 						<SettingsSection.Card role="list">
-							{connections.map((connection) => (
+							{connections.map((connection, index) => (
 								<SettingsSection.Row key={connection.id} layout="action" role="listitem">
 									<SettingsSection.Media>
 										<Logo>
-											<Logo.Fallback aria-hidden="true">
-												<LinkIcon size={18} />
+											<Logo.Fallback>
+												<ProviderMark provider={connection.provider} size={18} />
 											</Logo.Fallback>
 										</Logo>
 									</SettingsSection.Media>
-									<SettingsSection.Label>{connection.provider}</SettingsSection.Label>
+									<SettingsSection.Label>{connection.name}</SettingsSection.Label>
 									<SettingsSection.Help mix={[raw({ overflowWrap: "anywhere" })]}>
 										{connection.facts.join(" · ")}
 									</SettingsSection.Help>
+									<SettingsSection.Control>
+										<Button
+											commandfor={`disconnect-${index}`}
+											command="show-modal"
+											color="neutral"
+											variant="surface"
+											size="sm"
+										>
+											{labels.connections.disconnect}
+										</Button>
+										<ConfirmDialog
+											id={`disconnect-${index}`}
+											copy={connection.confirmation}
+											fields={{ intent: "disconnect", connectionId: connection.id }}
+										/>
+									</SettingsSection.Control>
 								</SettingsSection.Row>
 							))}
 						</SettingsSection.Card>

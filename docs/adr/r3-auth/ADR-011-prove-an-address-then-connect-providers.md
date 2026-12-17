@@ -36,7 +36,11 @@ passes the same guards as that page, again, when the provider's answer comes bac
 address still works and takes the second step, but adds no way in.
 
 **A provider account belongs to one person here.** One that already signs in to someone else stays
-theirs until they disconnect it.
+theirs until they disconnect it, or an admin does it for them.
+
+**An admin can disconnect a provider for someone, and cannot connect one.** It is for support, and the
+person is told by email that it was done for them. Their sessions stay, since ending those is a
+separate choice on the same page.
 
 ## Consequences
 

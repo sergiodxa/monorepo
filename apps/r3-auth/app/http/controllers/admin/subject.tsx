@@ -1,7 +1,7 @@
 /**
  * GET/POST /admin/subjects/:subjectId — one account with its live sessions and provider
- * links, plus the three intents that act on it: delete the account, revoke one session, or
- * revoke them all.
+ * links, plus the intents that act on it: revoke one session or all of them, disconnect a
+ * provider, or delete the account.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -23,8 +23,10 @@ import {
 	sessionLabels,
 	toSessionRow,
 } from "~/app/http/view-models/account-session";
-import { toChrome, toConnectionRow, toSubjectDetail } from "~/app/http/view-models/admin";
+import { toChrome, toSubjectDetail } from "~/app/http/view-models/admin";
+import { describeConnection } from "~/app/http/view-models/connection";
 import { deleteAvatar } from "~/app/models/avatars";
+import { removeConnection } from "~/app/services/connection-removal";
 import SubjectDetailView from "~/resources/views/admin/subject-detail";
 import routes from "~/routes/web";
 
@@ -89,15 +91,24 @@ export default createController(routes.admin.subject, {
 						};
 					})}
 					connections={connections.map((connection) => {
-						let row = toConnectionRow(connection, ctx.locale);
+						let { provider, account, connected, used } = describeConnection(ctx, connection);
+						let name = account ? `${provider} (${account})` : provider;
 
 						return {
-							id: row.id,
-							provider: row.provider,
+							id: connection.id,
+							provider: connection.provider,
+							name: account ? `${provider} · ${account}` : provider,
 							facts: [
-								t("admin.subjects.connections.externalId", { id: row.externalId }),
-								t("admin.subjects.connections.linkedAt", { date: row.createdAt }),
+								connected,
+								used,
+								t("admin.subjects.connections.externalId", { id: connection.external_id }),
 							],
+							confirmation: {
+								title: t("admin.subjects.connections.disconnect.title"),
+								description: t("admin.subjects.connections.disconnect.description", { name }),
+								confirm: t("admin.subjects.connections.disconnect.action"),
+								cancel,
+							},
 						};
 					})}
 					editHref={routes.admin.subjectEdit.index.href({ subjectId })}
@@ -130,6 +141,7 @@ export default createController(routes.admin.subject, {
 						},
 						connections: {
 							title: t("admin.subjects.connections.title"),
+							disconnect: t("admin.subjects.connections.disconnect.action"),
 							empty: {
 								title: t("admin.subjects.connections.empty.title"),
 								description: t("admin.subjects.connections.empty.description"),
@@ -152,8 +164,8 @@ export default createController(routes.admin.subject, {
 		},
 
 		/**
-		 * POST /admin/subjects/:subjectId — deletes the account, or revokes one or all of
-		 * its sessions. A delete removes sessions, grants and the picture first, so an
+		 * POST /admin/subjects/:subjectId — revokes one or all sessions, disconnects a provider,
+		 * or deletes the account. A delete removes sessions, grants and the picture first, so an
 		 * interrupted run leaves everything that remains belonging to a subject that still exists.
 		 */
 		action: async (ctx) => {
@@ -182,6 +194,12 @@ export default createController(routes.admin.subject, {
 				let revoked = await ctx.models.sessions.deleteBySubjectId(subjectId);
 				ctx.log.set({ sessions: { revoked } });
 				ctx.log.note("admin.subject.sessions_revoked");
+				return redirect(here, { status: redirect.Status.SeeOther });
+			}
+
+			if (intent.intent === "disconnect") {
+				let subject = await ctx.models.subjects.find(subjectId);
+				if (subject) await removeConnection(ctx, subject, intent.connectionId, "admin");
 				return redirect(here, { status: redirect.Status.SeeOther });
 			}
 

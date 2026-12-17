@@ -118,6 +118,54 @@ describe("GET /admin/subjects", () => {
 });
 
 describe("GET /admin/subjects/:subjectId", () => {
+	test("disconnects one account and tells its owner, leaving the others", async () => {
+		let other = await createOtherSubject();
+		let [work, personal] = await Promise.all(
+			["1", "2"].map(async (external_id) =>
+				unwrap(
+					await app.models.connections.create({
+						provider: "github",
+						external_id,
+						subject_id: other,
+						account_name: `octocat-${external_id}`,
+					}),
+				),
+			),
+		);
+		let page = routes.admin.subject.index.href({ subjectId: other });
+		expect(await (await get(page)).text()).toContain("GitHub · octocat-1");
+
+		let response = await post(routes.admin.subject.action.href({ subjectId: other }), {
+			intent: "disconnect",
+			connectionId: work!.id,
+		});
+
+		expect(response.status).toBe(303);
+		let left = await app.models.connections.findBySubjectId(other);
+		expect(left.map((row) => row.id)).toEqual([personal!.id]);
+		let notice = app.mail.messages.at(-1);
+		expect(notice?.subject).toBe("GitHub is no longer connected to your account");
+		expect(notice?.text).toContain("We disconnected it for you");
+	});
+
+	test("leaves an account connected to somebody else alone", async () => {
+		let [owner, other] = [await createOtherSubject("owner"), await createOtherSubject("other")];
+		let theirs = unwrap(
+			await app.models.connections.create({
+				provider: "github",
+				external_id: "7",
+				subject_id: owner,
+			}),
+		);
+
+		await post(routes.admin.subject.action.href({ subjectId: other }), {
+			intent: "disconnect",
+			connectionId: theirs.id,
+		});
+
+		expect(await app.models.connections.findBySubjectId(owner)).toHaveLength(1);
+	});
+
 	test("renders the profile, the sessions and the connected accounts", async () => {
 		unwrap(
 			await app.models.connections.create({

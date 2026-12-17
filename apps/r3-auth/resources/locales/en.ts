@@ -95,10 +95,17 @@ export default {
 		connectionRemoved: {
 			subject: "{$provider} is no longer connected to your account",
 			body: "It no longer signs in to your Auth account.",
-			expected: "If you disconnected it, there is nothing to do.",
 			action: "Review connected accounts",
-			unexpected:
-				"If this was not you, someone may be signed in to your account. Sign out every other device.",
+			owner: {
+				expected: "If you disconnected it, there is nothing to do.",
+				unexpected:
+					"If this was not you, someone may be signed in to your account. Sign out every other device.",
+			},
+			admin: {
+				expected:
+					"We disconnected it for you. You can still sign in with a code sent to this address.",
+				unexpected: "If you did not ask for it, you can connect it again from your account.",
+			},
 		},
 
 		connectCode: {
@@ -748,7 +755,12 @@ export default {
 					description: "This person has not signed in through another provider.",
 				},
 				externalId: "Provider ID {$id}",
-				linkedAt: "Linked on {$date}",
+				disconnect: {
+					action: "Disconnect",
+					title: "Disconnect this account?",
+					description:
+						"{$name} will no longer sign them in. They can still use a code sent to their email, and we will email them about this. They stay signed in where they are.",
+				},
 			},
 		},
 	},
