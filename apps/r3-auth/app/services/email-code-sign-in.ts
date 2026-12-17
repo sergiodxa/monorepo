@@ -46,6 +46,7 @@ const MESSAGES = {
 	"two-step-reset": emails.twoStepResetCode,
 	"add-password": emails.passwordCode,
 	"connect-provider": emails.connectCode,
+	"change-email": emails.changeEmailCode,
 } satisfies Record<EmailCodePurpose, unknown>;
 
 /**
@@ -70,6 +71,14 @@ export class EmailCodeError extends Error {
 		this.reason = reason;
 		this.attemptsLeft = attemptsLeft;
 	}
+}
+
+/**
+ * The address has no account, and one that left it days ago can still bring it back, so nobody
+ * signs up with it yet.
+ */
+export class HeldAddressError extends Error {
+	override name = "HeldAddressError";
 }
 
 /** An address as codes and subjects are matched on it: trimmed and lowercased. */
@@ -223,7 +232,7 @@ export function usernameFromEmail(address: string, suffix?: string): string {
  *
  * @param address - An address already passed through {@link normalizeEmailAddress}.
  * @param preferences - What a new subject starts preferring; an existing one keeps its own.
- * @returns The subject's id and whether it is new, with a name taken from its address, or a failure when no unique username could be stored.
+ * @returns The subject's id and whether it is new, with a name taken from its address, or a failure when the address is held or no unique username could be stored.
  */
 export async function resolveEmailSubject(
 	models: AuthModels,
@@ -240,6 +249,11 @@ export async function resolveEmailSubject(
 			log?.note("auth.email_code.address_verified");
 		}
 		return success({ id: existing.id, unnamed: false });
+	}
+
+	if (await models.emailChanges.findHolding(address, Date.now())) {
+		log?.note("auth.email_code.address_held");
+		return failure(new HeldAddressError("The address can still go back to its account"));
 	}
 
 	for (let attempt = 0; attempt < USERNAME_ATTEMPTS; attempt++) {

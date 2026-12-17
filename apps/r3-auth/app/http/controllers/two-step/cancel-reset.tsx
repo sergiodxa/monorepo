@@ -13,14 +13,13 @@ import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
-import type { ResetCancel } from "~/resources/views/two-step/cancel-reset";
 
 import { ResetCancelSchema } from "~/app/http/validators/two-step";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import { findCancellableReset } from "~/app/services/two-step-reset";
 import DocumentLayout from "~/resources/layouts/document";
+import ConfirmLinkView from "~/resources/views/confirm-link";
 import NoticeView from "~/resources/views/notice";
-import CancelResetView from "~/resources/views/two-step/cancel-reset";
 import routes from "~/routes/web";
 
 /** The address carries a token, so it stays out of `Referer` headers and caches. */
@@ -52,7 +51,7 @@ function outcomePage(ctx: AppContext, outcome: "stopped" | "over") {
 }
 
 /** The button that stops the reset a live link names. */
-function confirmPage(ctx: AppContext, link: ResetCancel) {
+function confirmPage(ctx: AppContext, link: { reset: string; token: string }) {
 	let t = ctx.intl.t;
 	return ctx.render(
 		<DocumentLayout
@@ -60,10 +59,11 @@ function confirmPage(ctx: AppContext, link: ResetCancel) {
 			title={t("twoStep.cancel.documentTitle")}
 			clientRuntime={false}
 		>
-			<CancelResetView
+			<ConfirmLinkView
 				title={t("twoStep.cancel.confirm.title")}
 				description={t("twoStep.cancel.confirm.description")}
-				link={link}
+				action={routes.twoStepResetCancel.action.href()}
+				fields={{ ...link }}
 				submit={t("twoStep.cancel.confirm.submit")}
 			/>
 		</DocumentLayout>,

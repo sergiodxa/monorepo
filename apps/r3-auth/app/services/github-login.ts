@@ -78,6 +78,9 @@ export interface GitHubIdentity {
 	emailVerified: boolean;
 }
 
+/** The {@link ProviderLoginError} code for an address an account left days ago and can still get back. */
+export const ADDRESS_HELD = "address_held";
+
 /**
  * Why a GitHub sign-in could not be completed, in the shape an authorization error
  * response carries so the relying party is told something it can act on.
@@ -345,6 +348,11 @@ async function createSubject(
 	address: string,
 ): Promise<Result<ResolvedSubject, ProviderLoginError>> {
 	let { models, billing, log } = ctx;
+
+	if (await models.emailChanges.findHolding(address, Date.now())) {
+		log.note("auth.provider.address_held");
+		return failure(new ProviderLoginError(ADDRESS_HELD, "The address was changed recently"));
+	}
 
 	let wanted = toUsername(identity.accountName);
 	let username = await models.subjects.freeUsername(wanted || USERNAME_FALLBACK);

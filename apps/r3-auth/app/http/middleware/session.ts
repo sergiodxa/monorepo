@@ -226,7 +226,12 @@ export interface EmailCodeState {
 }
 
 /** What an emailed code proves the inbox for. */
-export type EmailCodePurpose = "sign-in" | "two-step-reset" | "add-password" | "connect-provider";
+export type EmailCodePurpose =
+	| "sign-in"
+	| "two-step-reset"
+	| "add-password"
+	| "connect-provider"
+	| "change-email";
 
 /**
  * The email code this browser is waiting on for a purpose, or `null` when it asked for none.

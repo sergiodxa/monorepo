@@ -27,6 +27,7 @@ import {
 	getConfirmable,
 	sendConfirmCode,
 } from "~/app/http/responses/connect-confirm";
+import { heldAddressPage } from "~/app/http/responses/held-address";
 import { completeProvedSignIn, proveFirstStep, startOver } from "~/app/http/responses/held-sign-in";
 import { admitSignIn } from "~/app/http/responses/page-policy";
 import { getParkedSignIn, getSignInHref } from "~/app/http/responses/sign-in-page";
@@ -34,7 +35,7 @@ import { authorizationError } from "~/app/http/responses/subject-sign-in";
 import { EmailCodeVerifySchema, MailedCodeSchema } from "~/app/http/validators/email-code";
 import { codeDigits, emailCodeRefusal } from "~/app/http/view-models/email-code";
 import { verifyEmailCode } from "~/app/services/email-code-sign-in";
-import { resolveConfirmedIdentity } from "~/app/services/github-login";
+import { ADDRESS_HELD, resolveConfirmedIdentity } from "~/app/services/github-login";
 import { logoSrc } from "~/app/services/logo-url";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import { countRefusal } from "~/app/services/sign-in-count";
@@ -142,7 +143,10 @@ export default createController(routes.connectConfirm, {
 			ctx.log.note("auth.provider.confirmed");
 
 			let subject = await resolveConfirmedIdentity(ctx, pending);
-			if (isFailure(subject)) return await authorizationError(ctx, parked.authz, subject.error);
+			if (isFailure(subject)) {
+				if (subject.error.code === ADDRESS_HELD) return await heldAddressPage(ctx);
+				return await authorizationError(ctx, parked.authz, subject.error);
+			}
 
 			return await completeProvedSignIn(ctx, parked.authz, {
 				...proveFirstStep(subject.data.id, "fed"),

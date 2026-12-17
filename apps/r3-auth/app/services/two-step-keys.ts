@@ -61,3 +61,8 @@ export async function digestRecoveryCode(subjectId: string, code: string): Promi
 export async function resetCancelToken(resetId: string): Promise<string> {
 	return Base64Url.encode(await derive(`cancel-reset:${resetId}`));
 }
+
+/** The token the link that undoes a change of address carries. */
+export async function emailUndoToken(changeId: string): Promise<string> {
+	return Base64Url.encode(await derive(`undo-email-change:${changeId}`));
+}

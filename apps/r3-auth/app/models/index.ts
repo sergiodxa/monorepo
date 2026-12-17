@@ -18,6 +18,7 @@ import type { ClientSecrets } from "./client-secrets";
 import type { Clients } from "./clients";
 import type { Connections } from "./connections";
 import type { Credentials } from "./credentials";
+import type { EmailChanges } from "./email-changes";
 import type { EmailCodes } from "./email-codes";
 import type { Grants } from "./grants";
 import type { Passkeys } from "./passkeys";
@@ -37,6 +38,7 @@ export default createModels({
 	clientSecrets: () => import("./client-secrets"),
 	grants: () => import("./grants"),
 	sessions: () => import("./sessions"),
+	emailChanges: () => import("./email-changes"),
 	emailCodes: () => import("./email-codes"),
 	passkeys: () => import("./passkeys"),
 	authenticators: () => import("./authenticators"),
@@ -61,6 +63,7 @@ export interface AuthModelEntries {
 	clientSecrets: typeof ClientSecrets;
 	grants: typeof Grants;
 	sessions: typeof Sessions;
+	emailChanges: typeof EmailChanges;
 	emailCodes: typeof EmailCodes;
 	passkeys: typeof Passkeys;
 	authenticators: typeof Authenticators;

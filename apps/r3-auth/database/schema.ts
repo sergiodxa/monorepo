@@ -340,6 +340,27 @@ export const twoStepResets = table({
 export type SelectTwoStepReset = TableRow<typeof twoStepResets>;
 
 /**
+ * An address an account moved away from, which can come back until `undo_until`. Nobody else
+ * gets an account with it before then. `proved_at` is when whoever changed it had signed in.
+ */
+export const emailChanges = table({
+	name: "email_changes",
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+		subject_id: c.text(),
+		previous_address: c.text(),
+		proved_at: c.integer(),
+		changed_at: c.integer(),
+		undo_until: c.integer(),
+	},
+});
+
+export type SelectEmailChange = TableRow<typeof emailChanges>;
+
+/**
  * How many sign-ins one way in accepted and refused on one UTC day, unique on (`day`, `method`).
  * Only totals are kept, so the rows say nothing about any person.
  */

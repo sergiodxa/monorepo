@@ -15,7 +15,7 @@ import { text } from "@sdxc/u/typography";
 import { SettingsSection } from "@sdxc/ui/app";
 
 /** A card too narrow for the control to sit beside the row's text. */
-const NARROW_CARD = "@container ui-settings-card (max-width: 31.99rem)";
+export const NARROW_CARD = "@container ui-settings-card (max-width: 31.99rem)";
 
 /** Renders the date as small, muted text, then the control. */
 export function RowEnd(handle: Handle<{ date: RemixNode; children?: RemixNode }>) {

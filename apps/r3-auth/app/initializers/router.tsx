@@ -226,6 +226,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/two-step/cancel-reset")),
 	);
 	router.map(
+		routes.emailUndo,
+		lazy(() => import("~/app/http/controllers/email-undo")),
+	);
+	router.map(
 		routes.onboarding,
 		lazy(() => import("~/app/http/controllers/onboarding")),
 	);
@@ -292,6 +296,10 @@ export function createWebRouter(options: WebRouterOptions) {
 	router.map(
 		routes.account.profileEdit,
 		lazy(() => import("~/app/http/controllers/account/profile-edit")),
+	);
+	router.map(
+		routes.account.email,
+		lazy(() => import("~/app/http/controllers/account/email")),
 	);
 	router.map(
 		routes.account.sessions,

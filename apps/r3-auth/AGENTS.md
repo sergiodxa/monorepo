@@ -45,6 +45,10 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   ([ADR-020](../../docs/adr/r3-auth/ADR-020-ai-tools-connect-to-one-app.md)).
 - MUST serve `/.well-known/oauth-authorization-server` for AI tools, with the issuer that has a scheme,
   and `/.well-known/openid-configuration` for apps, with the one that has none.
+- MUST change an account's address through `changeEmail()`, which keeps the old one for its undo link,
+  and MUST check `emailChanges.findHolding()` before creating an account with an address
+  ([ADR-021](../../docs/adr/r3-auth/ADR-021-change-address-with-an-undo.md)).
+- MUST put a page that can take an account from its owner behind `requireRecentSignIn`.
 - MUST call `agentConnections.deleteBySubjectId()` wherever every session of a person ends.
 - MUST store a language only from `config/locales.ts` and a time zone only from
   `config/time-zones.ts`, under its current name; a browser's older name goes through

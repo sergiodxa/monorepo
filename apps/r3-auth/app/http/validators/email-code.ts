@@ -10,9 +10,13 @@
 import { parseEmailAddress } from "@sdxc/email-address";
 import { isSuccess } from "@sdxc/result";
 import * as s from "remix/data-schema";
+import * as checks from "remix/data-schema/checks";
 
 import { enteredCode } from "~/app/http/validators/entered-code";
 import { EMAIL_CODE_LENGTH, normalizeEmailAddress } from "~/app/services/email-code-sign-in";
+
+/** Longest address anything reads, the limit mail itself sets. */
+const EMAIL_MAX_LENGTH = 254;
 
 /** A code as typed: exactly the code's digits once spaces and dashes are taken out. */
 const CODE_PATTERN = new RegExp(`^[0-9]{${EMAIL_CODE_LENGTH}}$`);
@@ -43,4 +47,20 @@ export const MailedCodeSchema = s.variant("intent", {
 		intent: s.literal<"verify">("verify"),
 		code: enteredCode(),
 	}),
+});
+
+/** The forms of the page that moves an account to another address. */
+export const ChangeEmailSchema = s.variant("intent", {
+	send: s.object({
+		intent: s.literal<"send">("send"),
+		email: s.string().pipe(checks.maxLength(EMAIL_MAX_LENGTH)),
+	}),
+	verify: s.object({ intent: s.literal<"verify">("verify"), code: enteredCode() }),
+	restart: s.object({ intent: s.literal<"restart">("restart") }),
+});
+
+/** The parts of an undo link, read from its address and posted back by its button. */
+export const EmailUndoSchema = s.object({
+	change: s.string().pipe(checks.minLength(1), checks.maxLength(64)),
+	token: s.string().pipe(checks.minLength(1), checks.maxLength(128)),
 });

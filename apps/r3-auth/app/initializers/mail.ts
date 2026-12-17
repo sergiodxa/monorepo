@@ -60,6 +60,14 @@ mail.map(
 	lazy(() => import("~/app/emails/connect-code")),
 );
 mail.map(
+	emails.changeEmailCode,
+	lazy(() => import("~/app/emails/change-email-code")),
+);
+mail.map(
+	emails.emailChanged,
+	lazy(() => import("~/app/emails/email-changed")),
+);
+mail.map(
 	emails.connectionRemoved,
 	lazy(() => import("~/app/emails/connection-removed")),
 );

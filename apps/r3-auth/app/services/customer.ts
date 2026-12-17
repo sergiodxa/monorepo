@@ -49,6 +49,30 @@ export default class Customer {
 	}
 
 	/**
+	 * Moves a subject's customer to their current address: the one linked to them, or one known
+	 * only by the address they had. Someone who never became a customer has nothing to move.
+	 *
+	 * @param previousAddress - The address their customer may still be filed under.
+	 */
+	static async changeEmail(
+		billing: Billing,
+		subject: BillableSubject,
+		previousAddress: string,
+	): Promise<Result<BillingCustomer | null, BillingError>> {
+		let customer = await billing.customers.find({ externalId: subject.id });
+		if (isFailure(customer) && customer.error.code === "not_found") {
+			customer = await billing.customers.findByEmail(previousAddress);
+		}
+		if (isFailure(customer)) {
+			return customer.error.code === "not_found" ? success(null) : customer;
+		}
+		return await billing.customers.update(
+			{ id: customer.data.id },
+			{ email: subject.email_address },
+		);
+	}
+
+	/**
 	 * Opens the page where a subject manages what they pay for, whichever app sold it, and creates
 	 * their customer when sign-up could not. A customer known only by its address opens for nobody
 	 * but someone who proved that address, since the page lists its invoices.

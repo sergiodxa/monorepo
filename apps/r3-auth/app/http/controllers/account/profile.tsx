@@ -70,6 +70,10 @@ export default createAction(routes.account.profile, {
 					timezone={describeTimeZone(subject.timezone)}
 					labels={{
 						email: ctx.intl.t("profile.view.email"),
+						changeEmail: {
+							label: ctx.intl.t("profile.view.actions.changeEmail"),
+							name: ctx.intl.t("profile.view.actions.changeEmailName"),
+						},
 						locale: ctx.intl.t("profile.view.locale"),
 						timezone: ctx.intl.t("profile.view.timezone"),
 						notSet: ctx.intl.t("profile.view.notSet"),

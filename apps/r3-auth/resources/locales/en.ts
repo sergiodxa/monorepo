@@ -117,6 +117,26 @@ export default {
 			ignore: "If it was not you, ignore this message. Nothing is connected without the code.",
 		},
 
+		changeEmailCode: {
+			subject: "{$code} is your code to confirm this address",
+			preview: "Type this code in the browser where you asked for it.",
+			heading: "Confirm your new email",
+			body: "Someone is moving their Auth account to this address. If it is you, type this code in the browser where you asked for it. Never read it out to anyone: we will not ask you for it.",
+			expiry: "The code works for {$minutes} minutes and can be used once.",
+			ignore: "If it is not you, ignore this message. Nothing changes without the code.",
+		},
+
+		emailChanged: {
+			subject: "Your Auth account uses another email now",
+			preview: "If it was not you, you can undo it until {$date}.",
+			heading: "Your email address was changed",
+			body: "Your Auth account no longer uses this address. You sign in with the new one from now on.",
+			unexpected:
+				"If it was not you, get your account back. It works until {$date}, and takes one click and no sign-in.",
+			action: "It wasn’t me, undo it",
+			expected: "If it was you, there is nothing to do.",
+		},
+
 		twoStepChanged: {
 			on: {
 				subject: "Two-step sign-in is on",
@@ -370,6 +390,8 @@ export default {
 			accessDenied: "That password is not right. Try again, or get a code by email.",
 			serverError: "Something went wrong. Please try again.",
 			emailInvalid: "Enter a valid email address.",
+			addressHeld:
+				"An account stopped using this address in the last 7 days. Sign in with its new address, or undo the change from the email we sent here.",
 			codeFormat: "Enter the 6-digit code from the email.",
 			codeInvalid: "That code is not right. You can try {$attempts} more times.",
 			codeExhausted: "Too many wrong codes. Ask for a new code.",
@@ -1072,6 +1094,8 @@ export default {
 			/** Badge beside an admin's own name. */
 			admin: "Admin",
 			actions: {
+				changeEmail: "Change",
+				changeEmailName: "Change email",
 				edit: "Edit profile",
 			},
 			/**
@@ -1380,6 +1404,56 @@ export default {
 	},
 
 	/** The account page that changes a password, or says how to get one. */
+	changeEmail: {
+		title: "Email address",
+		description: "You sign in with it, and the apps you use receive it.",
+		current: "Current address",
+		next: "New address",
+		hint: "We will send a 6-digit code to it. Nothing changes until you type the code.",
+		send: "Send a code",
+		cancel: "Cancel",
+		code: {
+			label: "6-digit code",
+			sent: "We sent it to {$address}. Nothing changes until you type it.",
+			submit: "Change address",
+			restart: "Use another address",
+		},
+		errors: {
+			invalid: "Enter an email address, like name@example.com.",
+			same: "That is already your address.",
+			taken: "Another account uses that address. Choose a different one.",
+			limited: "We already sent several codes to that address. Wait 15 minutes and try again.",
+		},
+		changed: {
+			title: "Your address is now {$address}",
+			warned:
+				"We told your old address, which can undo the change for 7 days. Apps show the new one the next time they ask for your details.",
+			quiet: "Apps show the new one the next time they ask for your details.",
+			action: "Back to your profile",
+		},
+	},
+
+	/** The link in the warning an earlier address gets. */
+	emailUndo: {
+		documentTitle: "Undo the change of address",
+		confirm: {
+			title: "Get your account back?",
+			description:
+				"Your account goes back to this email address. Everyone is signed out, and any passkey, password or connected account added since the change is removed.",
+			submit: "Undo the change",
+		},
+		done: {
+			title: "Your account is yours again",
+			description:
+				"It uses this email address again, and everyone was signed out. Sign in with a code, then add a passkey.",
+			action: "Sign in",
+		},
+		over: {
+			title: "There is nothing to undo",
+			description: "The change was already undone, its 7 days are over, or the link is incomplete.",
+		},
+	},
+
 	changePassword: {
 		title: "Password",
 		description: "Changing it signs you out everywhere except here.",

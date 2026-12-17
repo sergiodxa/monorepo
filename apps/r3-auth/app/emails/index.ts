@@ -49,6 +49,12 @@ export default emails({
 	/** The one-time code that proves an address before another provider's account signs in with it, valid for `minutes`. */
 	connectCode: email({ props: s.object({ code: s.string(), minutes: s.number() }) }),
 
+	/** The one-time code that proves the address an account is about to move to, valid for `minutes`. */
+	changeEmailCode: email({ props: s.object({ code: s.string(), minutes: s.number() }) }),
+
+	/** The warning to the address an account moved away from, with the `url` that brings it back until `undoUntil`. */
+	emailChanged: email({ props: s.object({ url: s.string(), undoUntil: s.number() }) }),
+
 	/** The notice that `provider` no longer signs in to the account. */
 	connectionRemoved: email({
 		props: s.object({ provider: s.string(), removedBy: s.enum_(["owner", "admin"]) }),

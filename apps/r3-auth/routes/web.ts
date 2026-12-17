@@ -104,6 +104,12 @@ export default route({
 	twoStepResetCancel: form("/two-step/reset/cancel"),
 
 	/**
+	 * Brings an account's earlier address back, reached from the link in the warning sent to it
+	 * and without signing in: GET shows the button, and POST undoes the change.
+	 */
+	emailUndo: form("/email/undo"),
+
+	/**
 	 * Asks a new person for an optional name and username, the last step before the relying
 	 * party is answered: GET shows the form, POST saves what was filled in and continues.
 	 */
@@ -158,6 +164,11 @@ export default route({
 	account: {
 		profile: get("/account/profile"),
 		profileEdit: form("/account/profile/edit"),
+		/**
+		 * Moves the account to another address: POST mails a code to it, checks the code, or
+		 * starts over with a different address, by `intent`.
+		 */
+		email: form("/account/email"),
 		sessions: form("/account/sessions"),
 		grants: form("/account/grants"),
 		/** Changes the subject's password, or mails someone without one the link that creates it. */

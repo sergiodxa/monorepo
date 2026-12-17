@@ -49,22 +49,22 @@ this app only.
 
 ## Cloudflare Services
 
-| Service      | Binding                   | Purpose                                                                    |
-| ------------ | ------------------------- | -------------------------------------------------------------------------- |
-| D1 Database  | `DB`                      | Subjects, credentials, connections, sessions, clients and grants           |
-| KV           | `KV`                      | Browser sessions, authorization codes, and the API's client/subject caches |
-| R2           | `R2`                      | The ES256 signing key pair behind every issued token and the JWKS          |
-| R2           | `AVATARS`                 | Profile pictures and app logos uploaded here, one object per owner         |
-| Queue        | `QUEUE`                   | Enqueues the expired-session sweep and every email this worker consumes    |
-| Queue        | `DLQ`                     | Dead-letter queue for jobs that spent their three deliveries               |
-| Secrets      | `POLAR_ACCESS_TOKEN`      | Secrets Store token for mirroring a new subject into Polar                 |
-| Email        | `EMAIL`                   | Every transactional message, including the new-sign-in notice              |
-| Rate limiter | `TOKEN_RATE_LIMITER`      | `/oauth/token`, 20 requests / 60s                                          |
-| Rate limiter | `INTROSPECT_RATE_LIMITER` | `/oauth/introspect`, 100 requests / 60s                                    |
-| Rate limiter | `REVOKE_RATE_LIMITER`     | `/oauth/revoke`, 50 requests / 60s                                         |
-| Rate limiter | `AUTHORIZE_RATE_LIMITER`  | `GET /authorize`, 30 requests / 60s                                        |
-| Rate limiter | `USERNAME_RATE_LIMITER`   | `/usernames/availability`, 60 requests / 60s                               |
-| Rate limiter | `LOGIN_RATE_LIMITER`      | `POST /authorize/*`, `/auth/*` and `/account/password`, 10 requests / 60s  |
+| Service      | Binding                   | Purpose                                                                                                    |
+| ------------ | ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| D1 Database  | `DB`                      | Subjects, credentials, connections, sessions, clients and grants                                           |
+| KV           | `KV`                      | Browser sessions, authorization codes, and the API's client/subject caches                                 |
+| R2           | `R2`                      | The ES256 signing key pair behind every issued token and the JWKS                                          |
+| R2           | `AVATARS`                 | Profile pictures and app logos uploaded here, one object per owner                                         |
+| Queue        | `QUEUE`                   | Enqueues the expired-session sweep and every email this worker consumes                                    |
+| Queue        | `DLQ`                     | Dead-letter queue for jobs that spent their three deliveries                                               |
+| Secrets      | `POLAR_ACCESS_TOKEN`      | Secrets Store token for mirroring a new subject into Polar                                                 |
+| Email        | `EMAIL`                   | Every transactional message, including the new-sign-in notice                                              |
+| Rate limiter | `TOKEN_RATE_LIMITER`      | `/oauth/token`, 20 requests / 60s                                                                          |
+| Rate limiter | `INTROSPECT_RATE_LIMITER` | `/oauth/introspect`, 100 requests / 60s                                                                    |
+| Rate limiter | `REVOKE_RATE_LIMITER`     | `/oauth/revoke`, 50 requests / 60s                                                                         |
+| Rate limiter | `AUTHORIZE_RATE_LIMITER`  | `GET /authorize`, 30 requests / 60s                                                                        |
+| Rate limiter | `USERNAME_RATE_LIMITER`   | `/usernames/availability`, 60 requests / 60s                                                               |
+| Rate limiter | `LOGIN_RATE_LIMITER`      | `POST /authorize/*`, `/auth/*`, `/account/password`, `/account/email` and `/email/undo`, 10 requests / 60s |
 
 Observability is enabled. `nodejs_compat` is on, because the JWT and billing dependencies
 reach for Node built-ins.
@@ -150,6 +150,9 @@ written inside the shared card in `app/emails/layout.tsx`.
   one, signs the person out everywhere else and mails a notice. Someone without a password gets a
   button that mails the link to create it. Password managers reach the page through
   `/.well-known/change-password`.
+- **Changing the email address** takes a sign-in made minutes ago and a code sent to the new address.
+  The old one gets a link that undoes it for 7 days, signs everyone out and removes every way in
+  added since. Nobody else signs up with the old address until then.
 - **Passkeys stay in step with password managers.** `/.well-known/passkey-endpoints` says where
   passkeys are added and managed. In browsers with the
   [WebAuthn signal methods](https://www.w3.org/TR/webauthn-3/#sctn-signal-methods), the passkeys
@@ -292,6 +295,8 @@ discovery.
 | `/two-step/reset/cancel`             | POST    | Stops it                                                                 |
 | `/authorize/onboarding`              | GET     | Asks a new account for an optional picture, name and username            |
 | `/authorize/onboarding`              | POST    | Saves what was filled in, then issues a code                             |
+| `/email/undo`                        | GET     | The button that brings an earlier address back, from its warning         |
+| `/email/undo`                        | POST    | Brings it back and signs everyone out                                    |
 | `/password/forgot`                   | GET     | Asks for the address to send a reset link to                             |
 | `/password/forgot`                   | POST    | Mails the link, and answers the same for an address nobody has           |
 | `/password/reset`                    | GET     | The form for a new password, from that link                              |
@@ -318,6 +323,8 @@ discovery.
 | `/account/support`             | POST    | `intent=allow`, `decline` or `end`                                                                   |
 | `/account/connections/finish`  | GET     | Where the provider's answer about connecting lands, through its callback                             |
 | `/account/billing`             | GET     | Opens the Polar page with the subject's cards, invoices and plans                                    |
+| `/account/email`               | GET     | The form for another address, or the field for the code sent to it                                   |
+| `/account/email`               | POST    | `intent=send` mails the code, `verify` checks it and moves the account, `restart` starts over        |
 | `/account/password`            | GET     | The form that changes the password, or a button that mails the link to create one                    |
 | `/account/password`            | POST    | Checks the current password, stores the new one and ends every other session                         |
 | `/account/passkeys`            | GET     | The subject's passkeys, with a fresh enrolment challenge                                             |

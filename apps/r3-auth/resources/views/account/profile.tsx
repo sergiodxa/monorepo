@@ -10,8 +10,9 @@ import type { Handle } from "remix/component";
 
 import { ClockIcon, IdCardIcon, LanguagesIcon, MailIcon, MailWarningIcon } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
+import { hstack } from "@sdxc/u/layout";
 import { text } from "@sdxc/u/typography";
-import { Alert, Avatar, Badge, Button, Form, Logo } from "@sdxc/ui";
+import { Alert, Avatar, Badge, Button, Form, LinkButton, Logo } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
 import type { EmailVerificationViewModel } from "~/app/http/view-models/email-verification";
@@ -20,7 +21,9 @@ import { CodeValue } from "~/resources/components/code-value";
 import CopyButton from "~/resources/components/copy-button";
 import FallbackImage from "~/resources/components/fallback-image";
 import { PageNotice } from "~/resources/components/page-notice";
+import { NARROW_CARD } from "~/resources/components/row-end";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
+import routes from "~/routes/web";
 
 namespace ProfileView {
 	export interface Props {
@@ -47,6 +50,8 @@ namespace ProfileView {
 		id: string;
 		labels: {
 			email: string;
+			/** The link to the page that changes the address, and its name away from its row. */
+			changeEmail: { label: string; name: string };
 			locale: string;
 			timezone: string;
 			notSet: string;
@@ -109,7 +114,7 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 							)}
 						</SettingsSection.Row>
 
-						<SettingsSection.Row layout="inline-switch">
+						<SettingsSection.Row layout="action">
 							<SettingsSection.Media>
 								<Logo size="lg">
 									<Logo.Fallback>
@@ -121,13 +126,27 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 							<SettingsSection.Help mix={[raw({ overflowWrap: "anywhere" })]}>
 								{email}
 							</SettingsSection.Help>
-							<SettingsSection.Control>
+							<SettingsSection.Control
+								mix={[
+									hstack({ gap: 3, align: "center" }),
+									raw({ [NARROW_CARD]: { inlineSize: "100%", justifyContent: "space-between" } }),
+								]}
+							>
 								<Badge
 									color={emailVerification.verified ? "success" : "warning"}
 									variant="secondary"
 								>
 									{emailVerification.badge}
 								</Badge>
+								<LinkButton
+									href={routes.account.email.index.href()}
+									color="neutral"
+									variant="surface"
+									size="sm"
+									aria-label={labels.changeEmail.name}
+								>
+									{labels.changeEmail.label}
+								</LinkButton>
 							</SettingsSection.Control>
 						</SettingsSection.Row>
 
