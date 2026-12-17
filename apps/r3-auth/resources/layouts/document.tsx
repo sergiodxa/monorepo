@@ -13,7 +13,7 @@ import type { Handle, RemixNode } from "remix/component";
 import { container } from "@sdxc/u/layout";
 import { ImportMap } from "remix/component/server";
 
-import { DOCUMENT, THEME } from "~/resources/styles";
+import { DOCUMENT, PRINT_SHEET, THEME } from "~/resources/styles";
 
 import "@sdxc/ui/reset.css";
 import "@sdxc/ui/theme.css";
@@ -55,7 +55,7 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 		let { script, stylesheets, nonce } = assets;
 
 		return (
-			<html lang="en" class="system" mix={[THEME, DOCUMENT]}>
+			<html lang="en" class="system" mix={[THEME, DOCUMENT, PRINT_SHEET]}>
 				<head>
 					<meta charSet="utf-8" />
 					<meta name="viewport" content="width=device-width, initial-scale=1" />

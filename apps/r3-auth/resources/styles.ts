@@ -104,3 +104,33 @@ export const DOCUMENT = css({
 		"--auth-page-bg": "var(--ui-color-neutral-950)",
 	},
 });
+
+/** Everything on the page that is neither a print sheet, inside one, nor around one. */
+const OFF_THE_SHEET = ":not(:has([data-print-sheet]), [data-print-sheet], [data-print-sheet] *)";
+
+/**
+ * Prints an element marked `data-print-sheet` alone: what is beside it goes, and what is
+ * around it loses its frame. A page without one prints as it is. Apply it to `<html>`.
+ *
+ * @example
+ * <html mix={[THEME, DOCUMENT, PRINT_SHEET]}>
+ */
+export const PRINT_SHEET = css({
+	"@media print": {
+		"&:has([data-print-sheet])": { background: "#fff !important" },
+		[`&:has([data-print-sheet]) ${OFF_THE_SHEET}`]: { display: "none !important" },
+		"& :has([data-print-sheet])": {
+			display: "block !important",
+			overflow: "visible !important",
+			containerType: "normal !important",
+			position: "static !important",
+			minBlockSize: "0 !important",
+			maxInlineSize: "none !important",
+			margin: "0 !important",
+			padding: "0 !important",
+			border: "0 !important",
+			boxShadow: "none !important",
+			background: "none !important",
+		},
+	},
+});

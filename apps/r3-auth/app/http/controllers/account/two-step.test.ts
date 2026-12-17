@@ -13,7 +13,7 @@ import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
 import { postForm } from "~/app/test/passkeys";
-import { openSelfSession, ORIGIN, seed, signIn } from "~/app/test/seed";
+import { EMAIL, openSelfSession, ORIGIN, seed, signIn } from "~/app/test/seed";
 import { codeFor, setupSecret, shownRecoveryCodes, wrongCodeFor } from "~/app/test/two-step";
 import en from "~/resources/locales/en";
 import routes from "~/routes/web";
@@ -73,6 +73,20 @@ describe("the two-step page", () => {
 		expect(page).toContain("Codes left: 10");
 		expect(shownRecoveryCodes(page)).toHaveLength(0);
 		expect((await open(SETUP)).headers.get("location")).toBe(PAGE);
+	});
+
+	test("prints the codes with the account they belong to", async () => {
+		let { secret } = await turnOn();
+		await postForm(app, PAGE, { intent: "new-codes", code: await codeFor(secret) });
+
+		let html = await (await open(PAGE)).text();
+
+		let codes = shownRecoveryCodes(html);
+		let sheet = html.slice(html.search(/<section[^>]*data-print-sheet/));
+		expect(sheet).toContain("Auth for sergiodxa.com");
+		expect(sheet).toContain(`Recovery codes for ${EMAIL}`);
+		expect(codes).toHaveLength(10);
+		for (let code of codes) expect(sheet).toContain(`${code}</li>`);
 	});
 
 	test("makes no change without a right code", async () => {

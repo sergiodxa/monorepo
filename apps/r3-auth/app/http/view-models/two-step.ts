@@ -44,13 +44,25 @@ export function setupLabels(ctx: AppContext) {
 	};
 }
 
-/** Copy for a list of new recovery codes. */
-export function recoveryCodesLabels(ctx: AppContext) {
+/**
+ * Copy for a list of new recovery codes and for the page they print as.
+ *
+ * @param address - The email of the account they open, so the paper says whose they are.
+ */
+export function recoveryCodesLabels(ctx: AppContext, address: string) {
 	let t = ctx.intl.t;
+	let today = new Intl.DateTimeFormat(ctx.locale, { dateStyle: "long", timeZone: "UTC" });
 	return {
 		list: t("twoStep.codes.list"),
 		copy: t("twoStep.codes.copy"),
 		copied: t("twoStep.copied"),
+		print: t("twoStep.codes.print"),
+		sheet: {
+			service: t("twoStep.codes.sheet.service"),
+			title: t("twoStep.codes.sheet.title", { address }),
+			created: t("twoStep.codes.sheet.created", { date: today.format(Date.now()) }),
+			instructions: t("twoStep.codes.sheet.instructions"),
+		},
 		submit: t("twoStep.codes.submit"),
 	};
 }

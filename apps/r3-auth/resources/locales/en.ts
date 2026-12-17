@@ -959,6 +959,15 @@ export default {
 				"If you lose your phone, one of these gets you in. They are shown only now, so keep them in your password manager or on paper.",
 			list: "Recovery codes",
 			copy: "Copy all",
+			print: "Print",
+			/** The page the codes print as, kept on paper. */
+			sheet: {
+				service: "Auth for sergiodxa.com",
+				title: "Recovery codes for {$address}",
+				instructions:
+					"Use one when you don't have your authenticator app. Each code works once, so tick its box after you use it.",
+				created: "Printed on {$date}. New codes replace these.",
+			},
 			submit: "I saved them, continue",
 			done: "I saved them",
 		},

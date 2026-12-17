@@ -14,6 +14,8 @@ import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { Alert, Button, Dialog, LinkButton, Logo, TextField } from "@sdxc/ui";
 import { Empty, SettingsSection } from "@sdxc/ui/app";
 
+import type { RecoveryCodeList as CodeListTypes } from "~/resources/components/recovery-code-list";
+
 import { PageNotice } from "~/resources/components/page-notice";
 import RecoveryCodeList from "~/resources/components/recovery-code-list";
 import ReopenDialog from "~/resources/components/reopen-dialog";
@@ -46,7 +48,7 @@ export namespace TwoStepAccountView {
 				title: string;
 				description: string;
 				codes: string[];
-				labels: { list: string; copy: string; copied: string; submit: string };
+				labels: CodeListTypes.Labels & { submit: string };
 		  }
 		| {
 				kind: "on";

@@ -56,7 +56,10 @@ async function readState(ctx: AppContext): Promise<View.State> {
 			title: t("twoStep.codes.title"),
 			description: t("twoStep.codes.description"),
 			codes: shown,
-			labels: { ...recoveryCodesLabels(ctx), submit: t("twoStep.codes.done") },
+			labels: {
+				...recoveryCodesLabels(ctx, ctx.subject.email_address),
+				submit: t("twoStep.codes.done"),
+			},
 		};
 	}
 

@@ -34,7 +34,7 @@ export default createController(routes.twoStepCodes, {
 						title={title}
 						description={ctx.intl.t("twoStep.codes.description")}
 						codes={codes}
-						labels={recoveryCodesLabels(ctx)}
+						labels={recoveryCodesLabels(ctx, current.subject.email_address)}
 					/>
 				),
 			});

@@ -12,6 +12,8 @@ import { flex, flexCol, gap } from "@sdxc/u/layout";
 import { is } from "@sdxc/u/size";
 import { Button, Card, Form } from "@sdxc/ui";
 
+import type { RecoveryCodeList as CodeListTypes } from "~/resources/components/recovery-code-list";
+
 import { FlowCard } from "~/resources/components/flow-card";
 import RecoveryCodeList from "~/resources/components/recovery-code-list";
 import FlowLayout from "~/resources/layouts/flow";
@@ -24,7 +26,7 @@ namespace RecoveryCodesView {
 		title: string;
 		description: string;
 		codes: string[];
-		labels: { list: string; copy: string; copied: string; submit: string };
+		labels: CodeListTypes.Labels & { submit: string };
 	}
 }
 

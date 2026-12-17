@@ -1,6 +1,6 @@
 /**
- * New recovery codes in columns that all hold the same number, with one button that copies
- * them all. It is the only time they can be read, so their face tells look-alikes apart.
+ * New recovery codes in columns that all hold the same number, with buttons that copy or
+ * print them all. It is the only time they can be read, so their face tells look-alikes apart.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -17,13 +17,27 @@ import { text } from "@sdxc/u/typography";
 
 import { CodeValue } from "~/resources/components/code-value";
 import CopyButton from "~/resources/components/copy-button";
+import { PrintButton } from "~/resources/components/print-button";
+import { RecoveryCodeSheet } from "~/resources/components/recovery-code-sheet";
 
 /** Room for five columns. Ten codes split evenly into two or five, so it never uses three or four. */
 const WIDE = "@container (min-width: 40rem)";
 
-/** Renders the list and its copy button. */
+export namespace RecoveryCodeList {
+	export interface Labels {
+		/** What the list is, over it. */
+		list: string;
+		copy: string;
+		copied: string;
+		print: string;
+		/** What the printed page says around the codes. */
+		sheet: RecoveryCodeSheet.Labels;
+	}
+}
+
+/** Renders the list with its buttons, and the sheet it prints as. */
 export default function RecoveryCodeList(
-	handle: Handle<{ codes: string[]; labels: { list: string; copy: string; copied: string } }>,
+	handle: Handle<{ codes: string[]; labels: RecoveryCodeList.Labels }>,
 ) {
 	let captionId = `${handle.id}-caption`;
 
@@ -53,7 +67,10 @@ export default function RecoveryCodeList(
 					<span id={captionId} mix={[text("sm"), fg("neutral.muted")]}>
 						{labels.list}
 					</span>
-					<CopyButton value={codes.join("\n")} label={labels.copy} copiedLabel={labels.copied} />
+					<div mix={[flex(), items("center")]}>
+						<PrintButton label={labels.print} />
+						<CopyButton value={codes.join("\n")} label={labels.copy} copiedLabel={labels.copied} />
+					</div>
 				</div>
 				<ul
 					aria-labelledby={captionId}
@@ -76,6 +93,7 @@ export default function RecoveryCodeList(
 						</li>
 					))}
 				</ul>
+				<RecoveryCodeSheet codes={codes} labels={labels.sheet} />
 			</div>
 		);
 	};
