@@ -89,6 +89,17 @@ describe("the two-step page", () => {
 		expect(shownRecoveryCodes(await (await open(PAGE)).text())).toHaveLength(0);
 	});
 
+	test("brings the dialog of a refused change back with the reason under its field", async () => {
+		let { secret } = await turnOn();
+
+		let code = await wrongCodeFor(secret);
+		let html = await (await postForm(app, PAGE, { intent: "turn-off", code })).text();
+
+		expect(html).toMatch(/<dialog(?=[^>]*\sopen)[^>]*id="two-step-turn-off"/);
+		expect(html).not.toMatch(/<dialog(?=[^>]*\sopen)[^>]*id="two-step-replace"/);
+		expect(html.match(/data-field-error/g)).toHaveLength(1);
+	});
+
 	test("turns off with a code and mails about it", async () => {
 		let { secret } = await turnOn();
 

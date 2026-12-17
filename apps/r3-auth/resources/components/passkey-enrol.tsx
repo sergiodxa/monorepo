@@ -32,6 +32,8 @@ type PasskeyEnrolProps = {
 	unsupported: string;
 	/** Shown when the ceremony ends without a passkey, such as the person dismissing it. */
 	failed: string;
+	/** Why the server refused the last passkey, or `null`. */
+	error: string | null;
 	/** Stretches the button across its column, for a page whose one task is this. */
 	fill?: boolean;
 };
@@ -43,7 +45,7 @@ type PasskeyEnrolProps = {
 export const PasskeyEnrol = clientEntry(
 	import.meta.url,
 	function PasskeyEnrol(handle: Handle<PasskeyEnrolProps>) {
-		let message: string | null = null;
+		let message = handle.props.error;
 		let pending = false;
 
 		/** Runs the ceremony and submits the response, or explains why there is none. */

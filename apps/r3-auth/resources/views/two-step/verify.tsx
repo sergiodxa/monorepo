@@ -31,6 +31,7 @@ namespace TwoStepView {
 		error: string | null;
 		labels: {
 			code: string;
+			digits: string[];
 			submit: string;
 			useRecovery: string;
 			useApp: string;
@@ -74,7 +75,13 @@ export default function TwoStepView(handle: Handle<TwoStepView.Props>) {
 									<TextField.Label>{labels.code}</TextField.Label>
 								</TextField>
 							) : (
-								<CodeField id="two-step-code" label={labels.code} error={error} focusOnLoad />
+								<CodeField
+									id="two-step-code"
+									label={labels.code}
+									digits={labels.digits}
+									error={error}
+									focusOnLoad
+								/>
 							)}
 							<Button type="submit" color="brand" mix={[is("100%")]}>
 								{labels.submit}

@@ -19,6 +19,7 @@ import type { AppContext } from "~/app/initializers/router";
 import { setPasswordAddress } from "~/app/http/middleware/session";
 import { getParkedSignIn, signInPage } from "~/app/http/responses/sign-in-page";
 import { EmailCodeRequestSchema } from "~/app/http/validators/email-code";
+import { typedValue } from "~/app/http/view-models/typed-value";
 import { requestEmailCode } from "~/app/services/email-code-sign-in";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import routes from "~/routes/web";
@@ -53,6 +54,7 @@ export default createAction(routes.emailCode.request, async (ctx) => {
 	if (isFailure(result)) {
 		ctx.log.note("auth.email_code.address_invalid");
 		return signInPage(ctx, parked.client, parked.authz, {
+			step: { kind: "email", address: typedValue(ctx.formData, "email") },
 			error: ctx.intl.t("authorize.errors.emailInvalid"),
 			status: 400,
 		});

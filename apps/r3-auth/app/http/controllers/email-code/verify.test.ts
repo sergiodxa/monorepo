@@ -15,7 +15,6 @@ import type { Fixtures } from "~/app/test/seed";
 import { createTestApp } from "~/app/test/http";
 import { skipHeldSteps } from "~/app/test/passkeys";
 import { authorizeUrl, EMAIL, exchangeCode, ORIGIN, REDIRECT_URI, seed } from "~/app/test/seed";
-import en from "~/resources/locales/en";
 import routes from "~/routes/web";
 
 const NEW_ADDRESS = "newcomer@example.com";
@@ -108,7 +107,11 @@ describe("requesting a code", () => {
 		let response = await requestCode("not-an-address");
 
 		expect(response.status).toBe(400);
-		expect(await response.text()).toContain(en.authorize.errors.emailInvalid);
+		let html = await response.text();
+		expect(html).toMatch(/data-field-error[^>]*>Enter a valid email address\./);
+		expect(html).toMatch(/<input(?=[^>]*aria-invalid="true")[^>]*name="email"/);
+		expect(html).toContain('value="not-an-address"');
+		expect(html).not.toContain('data-slot="alert"');
 	});
 
 	test("refuses a request with no authorization request parked", async () => {
@@ -147,6 +150,26 @@ describe("entering the code", () => {
 
 		let session = await app.models.sessions.query().where({ subject_id: fixtures.subjectId }).all();
 		expect(session.length).toBeGreaterThan(0);
+	});
+
+	test("reads the digits posted one per box as the code", async () => {
+		await park();
+		await requestCode(NEW_ADDRESS);
+		let body = new URLSearchParams();
+		for (let digit of codeSentTo(NEW_ADDRESS)) body.append("code", digit);
+
+		let response = await skipHeldSteps(
+			app,
+			await app.fetch(
+				new Request(`${ORIGIN}${routes.emailCode.verify.action.href()}`, {
+					method: "POST",
+					redirect: "manual",
+					body,
+				}),
+			),
+		);
+
+		expect(authorizationCode(response)).not.toBeNull();
 	});
 
 	test("tolerates the spaces a person groups the digits with", async () => {

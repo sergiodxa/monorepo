@@ -23,7 +23,7 @@ export namespace MailedCodeForm {
 		sent: boolean;
 		/** Why the last code was refused, or `null`. */
 		error: string | null;
-		labels: { send: string; resend: string; code: string; submit: string };
+		labels: { send: string; resend: string; code: string; digits: string[]; submit: string };
 	}
 }
 
@@ -63,7 +63,13 @@ export function MailedCodeForm(handle: Handle<MailedCodeForm.Props>) {
 						mix={[flex(), flexCol(), gap(4)]}
 					>
 						<input type="hidden" name="intent" value="verify" />
-						<CodeField id="mailed-code" label={labels.code} error={error} focusOnLoad />
+						<CodeField
+							id="mailed-code"
+							label={labels.code}
+							digits={labels.digits}
+							error={error}
+							focusOnLoad
+						/>
 						<Button type="submit" color="brand" mix={[is("100%")]}>
 							{labels.submit}
 						</Button>

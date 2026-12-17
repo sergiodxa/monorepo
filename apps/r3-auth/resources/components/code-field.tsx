@@ -1,6 +1,7 @@
 /**
- * The field for a 6-digit one-time code, set large enough to check at a glance. It takes the
- * browser's one-time-code autofill, and shows why the last code was refused under it.
+ * Client island: the field for a 6-digit one-time code, one box per digit. Typing and
+ * deleting move between the boxes, and a pasted or autofilled code fills them all. Every box
+ * posts as `code`, so without script the digits still arrive together.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,52 +9,80 @@
 
 import type { Handle } from "remix/component";
 
-import { flex, flexCol, gap } from "@sdxc/u/layout";
-import { bs } from "@sdxc/u/size";
-import { text, tracking } from "@sdxc/u/typography";
+import { flex, flexCol, gap, grow } from "@sdxc/u/layout";
+import { bs, is, minIs, pi } from "@sdxc/u/size";
+import { text } from "@sdxc/u/typography";
 import { FieldError, Label, OtpField } from "@sdxc/ui";
+import { otpSlots } from "@sdxc/ui/mixins";
+import { clientEntry } from "remix/component";
 
-namespace CodeField {
-	export interface Props {
-		/** The input's id, unique on the page. */
-		id: string;
-		/** The caption over the field, left out where the page labels `id` itself. */
-		label?: string;
-		placeholder?: string;
-		/** Why the last code was refused, or `null`. */
-		error: string | null;
-		/** Whether the page exists to take this code, so typing can start at once. */
-		focusOnLoad?: boolean;
-	}
-}
+/**
+ * Declared as a `type` to satisfy the serializable-props constraint a client entry's
+ * props are checked against.
+ */
+type CodeFieldProps = {
+	/** The first box's id, unique on the page. */
+	id: string;
+	/** The caption over the field; where it is left out, the page has an element with the id `<id>-label`. */
+	label?: string;
+	/** The name of each box, which also says how many there are. */
+	digits: string[];
+	/** Why the last code was refused, or `null`. */
+	error: string | null;
+	/** Whether the page exists to take this code, so typing can start at once. */
+	focusOnLoad?: boolean;
+};
 
-/** Renders the labelled field, posted as `code`. */
-export default function CodeField(handle: Handle<CodeField.Props>) {
-	return () => {
-		let { id, label, placeholder = "123456", error, focusOnLoad = false } = handle.props;
-		let errorId = `${id}-error`;
+/** Renders the boxes under their caption, with a refusal under them. */
+export const CodeField = clientEntry(
+	import.meta.url,
+	function CodeField(handle: Handle<CodeFieldProps>) {
+		return () => {
+			let { id, label, digits, error, focusOnLoad = false } = handle.props;
+			let labelId = `${id}-label`;
+			let errorId = `${id}-error`;
 
-		return (
-			<div mix={[flex(), flexCol(), gap(2)]}>
-				{label && <Label htmlFor={id}>{label}</Label>}
-				<OtpField
-					id={id}
-					name="code"
-					required
-					// oxlint-disable-next-line jsx-a11y/no-autofocus -- Only where the page exists to take this code.
-					autoFocus={focusOnLoad}
-					pattern="[0-9]{6}"
-					placeholder={placeholder}
-					aria-invalid={error ? "true" : undefined}
-					aria-describedby={error ? errorId : undefined}
-					mix={[bs("3.25rem"), text("2xl"), tracking("0.3em")]}
-				/>
-				{error && (
-					<FieldError id={errorId} role="alert">
-						{error}
-					</FieldError>
-				)}
-			</div>
-		);
-	};
-}
+			return (
+				<div mix={[flex(), flexCol(), gap(2)]}>
+					{label && (
+						<Label id={labelId} htmlFor={id}>
+							{label}
+						</Label>
+					)}
+					<div
+						role="group"
+						aria-labelledby={labelId}
+						aria-describedby={error ? errorId : undefined}
+						mix={[flex(), gap(2), otpSlots()]}
+					>
+						{digits.map((digit, index) => (
+							<OtpField
+								key={index}
+								id={index === 0 ? id : `${id}-${index + 1}`}
+								name="code"
+								required
+								length={index === 0 ? digits.length : 1}
+								pattern="[0-9]"
+								data-otp-slot=""
+								aria-label={digit}
+								autoComplete={index === 0 ? "one-time-code" : "off"}
+								// oxlint-disable-next-line jsx-a11y/no-autofocus -- Only where the page exists to take this code.
+								autoFocus={index === 0 && focusOnLoad}
+								aria-invalid={error ? "true" : undefined}
+								aria-describedby={error ? errorId : undefined}
+								mix={[grow(), is(0), minIs(0), pi(0), bs("3.25rem"), text("2xl")]}
+							/>
+						))}
+					</div>
+					{error && (
+						<FieldError id={errorId} role="alert">
+							{error}
+						</FieldError>
+					)}
+				</div>
+			);
+		};
+	},
+);
+
+export default CodeField;

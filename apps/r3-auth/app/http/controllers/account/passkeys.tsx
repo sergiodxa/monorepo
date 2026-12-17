@@ -16,6 +16,7 @@ import { createController } from "remix/router";
 import type { AppContext } from "~/app/initializers/router";
 import type { Passkey } from "~/app/models/passkeys";
 import type { PasskeyRefusal } from "~/app/services/passkeys";
+import type { RefusedRename } from "~/resources/views/account/passkeys";
 
 import emails from "~/app/emails";
 import subjectAccess from "~/app/http/middleware/access";
@@ -23,6 +24,7 @@ import { requireSecondStepWhenOn } from "~/app/http/middleware/require-second-st
 import requireSubject from "~/app/http/middleware/require-subject";
 import { PasskeysIntentSchema } from "~/app/http/validators/account";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
+import { typedValue } from "~/app/http/view-models/typed-value";
 import { enrolPasskey, issuePasskeyEnrolment } from "~/app/services/passkeys";
 import PasskeyEnrol from "~/resources/components/passkey-enrol";
 import AccountLayout from "~/resources/layouts/account";
@@ -45,6 +47,25 @@ function formatDate(epochMs: number, locale: string): string {
 		.join("");
 }
 
+/** What was just refused: adding a passkey, or a new name for one. */
+interface Refusal {
+	enrol?: string;
+	rename?: RefusedRename;
+}
+
+/** What a form that did not validate was trying to do, with what it typed. */
+function readRefusal(ctx: AppContext): Refusal {
+	if (ctx.formData.get("intent") !== "rename")
+		return { enrol: ctx.intl.t("passkeys.errors.rejected") };
+	return {
+		rename: {
+			passkeyId: typedValue(ctx.formData, "passkeyId"),
+			name: typedValue(ctx.formData, "name"),
+			message: ctx.intl.t("passkeys.errors.invalid"),
+		},
+	};
+}
+
 /** The sentence the page shows for a refused enrolment. */
 function refusalMessage(ctx: AppContext, reason: PasskeyRefusal): string {
 	switch (reason) {
@@ -60,9 +81,9 @@ function refusalMessage(ctx: AppContext, reason: PasskeyRefusal): string {
 
 /**
  * Renders the list with a fresh enrolment challenge, so every view of the page can enrol
- * once. A refused submission re-renders with its reason at a 400.
+ * once. A refused submission re-renders at a 400, its reason under the control it came from.
  */
-async function passkeysPage(ctx: AppContext, error?: string): Promise<Response> {
+async function passkeysPage(ctx: AppContext, refusal: Refusal = {}): Promise<Response> {
 	let subject = ctx.subject;
 	let passkeys: Passkey[] = await ctx.models.passkeys.listBySubject(subject.id);
 	let enrolOptions = issuePasskeyEnrolment(ctx, subject, passkeys);
@@ -74,6 +95,7 @@ async function passkeysPage(ctx: AppContext, error?: string): Promise<Response> 
 			label={t("passkeys.enrol.label")}
 			unsupported={t("passkeys.enrol.unsupported")}
 			failed={t("passkeys.enrol.failed")}
+			error={refusal.enrol ?? null}
 		/>
 	);
 
@@ -93,7 +115,7 @@ async function passkeysPage(ctx: AppContext, error?: string): Promise<Response> 
 					title: t("passkeys.empty.title"),
 					description: t("passkeys.empty.description"),
 				}}
-				error={error ?? null}
+				refusedRename={refusal.rename ?? null}
 				labels={{
 					suspended: t("passkeys.suspended"),
 					rename: {
@@ -124,7 +146,7 @@ async function passkeysPage(ctx: AppContext, error?: string): Promise<Response> 
 				{enrol}
 			</PasskeysView>
 		</AccountLayout>,
-		{ status: error ? 400 : 200, headers: PRIVATE_HEADERS },
+		{ status: refusal.enrol || refusal.rename ? 400 : 200, headers: PRIVATE_HEADERS },
 	);
 }
 
@@ -152,7 +174,7 @@ export default createController(routes.account.passkeys, {
 
 			if (isFailure(result)) {
 				ctx.log.note("passkey.form_invalid");
-				return await passkeysPage(ctx, ctx.intl.t("passkeys.errors.invalid"));
+				return await passkeysPage(ctx, readRefusal(ctx));
 			}
 
 			let intent = result.data;
@@ -160,7 +182,9 @@ export default createController(routes.account.passkeys, {
 			if (intent.intent === "enrol") {
 				let enrolled = await enrolPasskey(ctx, subject.id, intent.credential);
 				if (isFailure(enrolled)) {
-					return await passkeysPage(ctx, refusalMessage(ctx, enrolled.error.reason));
+					return await passkeysPage(ctx, {
+						enrol: refusalMessage(ctx, enrolled.error.reason),
+					});
 				}
 				return backToList();
 			}

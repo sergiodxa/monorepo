@@ -14,6 +14,7 @@ import type { SignInStep } from "~/resources/views/authorize";
 
 import { getAuthz } from "~/app/http/middleware/session";
 import { admitSignIn } from "~/app/http/responses/page-policy";
+import { codeDigits } from "~/app/http/view-models/email-code";
 import { issuePasskeySignIn } from "~/app/services/passkeys";
 import DocumentLayout from "~/resources/layouts/document";
 import AuthorizeView from "~/resources/views/authorize";
@@ -23,8 +24,10 @@ import routes from "~/routes/web";
 export interface SignInPageOptions {
 	/** Which step to show; the first one unless an address was given. */
 	step?: SignInStep;
-	/** Why the previous attempt was refused, already translated, when this is a re-render. */
+	/** Why what was typed was refused, already translated; it shows under its field. */
 	error?: string;
+	/** Why the passkey was refused, already translated; it shows under its button. */
+	passkeyError?: string;
 	/** The status to answer with; `200` unless the page reports a refused attempt. */
 	status?: number;
 }
@@ -134,6 +137,7 @@ export function signInPage(
 				description={heading.description}
 				returnsTo={returnHost ? t("authorize.header.returnsTo", { host: returnHost }) : null}
 				error={options.error ?? null}
+				passkeyError={options.passkeyError ?? null}
 				step={step}
 				passkeyOptions={passkeyOptions}
 				labels={{
@@ -154,7 +158,7 @@ export function signInPage(
 						},
 						code: {
 							label: t("authorize.forms.emailCode.code.label"),
-							placeholder: t("authorize.forms.emailCode.code.placeholder"),
+							digits: codeDigits(ctx),
 						},
 						resend: t("authorize.forms.emailCode.resend"),
 					},

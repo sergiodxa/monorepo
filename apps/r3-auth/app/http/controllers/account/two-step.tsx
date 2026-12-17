@@ -90,8 +90,11 @@ async function readState(ctx: AppContext): Promise<View.State> {
 	};
 }
 
-/** Renders the page; a refused change re-renders it with its reason at a 400. */
-async function twoStepPage(ctx: AppContext, error?: string): Promise<Response> {
+/** The dialogs that ask for a code, by the intent their form posts. */
+const CODE_INTENTS: readonly View.Intent[] = ["replace", "new-codes", "turn-off"];
+
+/** Renders the page; a refused change comes back in its own dialog, at a 400. */
+async function twoStepPage(ctx: AppContext, refusal?: View.Refusal): Promise<Response> {
 	let t = ctx.intl.t;
 	let reset = await ctx.models.twoStepResets.findCurrent(ctx.subject.id, Date.now());
 
@@ -106,7 +109,7 @@ async function twoStepPage(ctx: AppContext, error?: string): Promise<Response> {
 			})}
 		>
 			<TwoStepAccountView
-				error={error ?? null}
+				refusal={refusal ?? null}
 				reset={
 					reset && {
 						message: t("twoStep.account.reset.message", {
@@ -118,7 +121,7 @@ async function twoStepPage(ctx: AppContext, error?: string): Promise<Response> {
 				state={await readState(ctx)}
 			/>
 		</AccountLayout>,
-		{ status: error ? 400 : 200, headers: { "Cache-Control": "private, no-store" } },
+		{ status: refusal ? 400 : 200, headers: { "Cache-Control": "private, no-store" } },
 	);
 }
 
@@ -145,7 +148,10 @@ export default createController(routes.account.twoStep, {
 			let form = await validate(ctx.formData, TwoStepIntentSchema);
 			if (isFailure(form)) {
 				ctx.log.note("two_step.form_invalid");
-				return await twoStepPage(ctx, twoStepRefusal(ctx, new TwoStepError("invalid")));
+				let intent = CODE_INTENTS.find((known) => known === ctx.formData.get("intent"));
+				if (!intent) return backToPage();
+				let message = twoStepRefusal(ctx, new TwoStepError("invalid"));
+				return await twoStepPage(ctx, { intent, message });
 			}
 
 			let change = form.data;
@@ -165,7 +171,10 @@ export default createController(routes.account.twoStep, {
 			let proved = await verifyTwoStepProof(ctx.models, subject.id, change.code, now);
 			if (isFailure(proved)) {
 				ctx.log.note("two_step.refused", { reason: proved.error.reason, intent: change.intent });
-				return await twoStepPage(ctx, twoStepRefusal(ctx, proved.error));
+				return await twoStepPage(ctx, {
+					intent: change.intent,
+					message: twoStepRefusal(ctx, proved.error),
+				});
 			}
 
 			if (change.intent === "replace") {

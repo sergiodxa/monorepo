@@ -24,6 +24,7 @@ import {
 	twoStepPage,
 } from "~/app/http/responses/two-step-step";
 import { TwoStepCodeSchema } from "~/app/http/validators/two-step";
+import { codeDigits } from "~/app/http/view-models/email-code";
 import { twoStepRefusal } from "~/app/http/view-models/two-step";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import {
@@ -58,6 +59,7 @@ function codePage(ctx: AppContext, { held }: HeldTwoStep, error?: string) {
 				error={error ?? null}
 				labels={{
 					code: t(recovery ? "twoStep.recovery.label" : "twoStep.verify.label"),
+					digits: codeDigits(ctx),
 					submit: t("twoStep.verify.submit"),
 					useRecovery: t("twoStep.verify.useRecovery"),
 					useApp: t("twoStep.recovery.useApp"),

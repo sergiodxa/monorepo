@@ -20,7 +20,7 @@ import { getEmailCode, unsetEmailCode } from "~/app/http/middleware/session";
 import { startOver } from "~/app/http/responses/held-sign-in";
 import { appOf, getHeldTwoStep, twoStepPage } from "~/app/http/responses/two-step-step";
 import { EmailCodeVerifySchema, MailedCodeSchema } from "~/app/http/validators/email-code";
-import { emailCodeRefusal } from "~/app/http/view-models/email-code";
+import { codeDigits, emailCodeRefusal } from "~/app/http/view-models/email-code";
 import { formatDay, formatMoment } from "~/app/http/view-models/two-step";
 import {
 	normalizeEmailAddress,
@@ -81,6 +81,7 @@ async function resetPage(ctx: AppContext, { held, subject }: HeldTwoStep, error?
 					send: t("twoStep.reset.send"),
 					resend: t("authorize.forms.emailCode.resend"),
 					code: t("twoStep.verify.label"),
+					digits: codeDigits(ctx),
 					submit: t("twoStep.reset.submit"),
 					back: t("twoStep.reset.back"),
 				}}

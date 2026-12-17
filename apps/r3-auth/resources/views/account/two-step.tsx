@@ -16,6 +16,7 @@ import { Empty, SettingsSection } from "@sdxc/ui/app";
 
 import { PageNotice } from "~/resources/components/page-notice";
 import RecoveryCodeList from "~/resources/components/recovery-code-list";
+import ReopenDialog from "~/resources/components/reopen-dialog";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
 
@@ -26,6 +27,15 @@ export namespace TwoStepAccountView {
 		title: string;
 		description: string;
 		submit: string;
+	}
+
+	/** The changes a dialog asks a code for, as its form posts them. */
+	export type Intent = "replace" | "new-codes" | "turn-off";
+
+	/** A change whose code was refused, and the sentence that says why. */
+	export interface Refusal {
+		intent: Intent;
+		message: string;
 	}
 
 	/** What the page shows below any notice. */
@@ -49,8 +59,8 @@ export namespace TwoStepAccountView {
 		  };
 
 	export interface Props {
-		/** Why the last change was refused, or `null`. */
-		error: string | null;
+		/** The change just refused, which shows its dialog again with why, or `null`. */
+		refusal: Refusal | null;
 		/** The reset waiting on this account, with the button that stops it, or `null`. */
 		reset: { message: string; cancel: string } | null;
 		state: State;
@@ -60,14 +70,16 @@ export namespace TwoStepAccountView {
 /** The button and dialog for one change. */
 function ChangeDialog(
 	handle: Handle<{
-		intent: "replace" | "new-codes" | "turn-off";
+		intent: TwoStepAccountView.Intent;
+		refusal: TwoStepAccountView.Refusal | null;
 		change: TwoStepAccountView.Change;
 		code: string;
 		cancel: string;
 	}>,
 ) {
 	return () => {
-		let { intent, change, code, cancel } = handle.props;
+		let { intent, refusal, change, code, cancel } = handle.props;
+		let error = refusal?.intent === intent ? refusal.message : null;
 		let id = `two-step-${intent}`;
 
 		return (
@@ -75,7 +87,7 @@ function ChangeDialog(
 				<Button commandfor={id} command="show-modal" color="neutral" variant="surface" size="sm">
 					{change.action}
 				</Button>
-				<Dialog id={id} aria-labelledby={`${id}-title`}>
+				<Dialog id={id} open={error !== null} aria-labelledby={`${id}-title`}>
 					<form
 						method="post"
 						action={routes.account.twoStep.action.href()}
@@ -86,8 +98,16 @@ function ChangeDialog(
 							<Dialog.Title id={`${id}-title`}>{change.title}</Dialog.Title>
 							<Dialog.Description>{change.description}</Dialog.Description>
 						</Dialog.Header>
-						<TextField name="code" required autoComplete="one-time-code" autoCapitalize="none">
+						<TextField
+							name="code"
+							required
+							autoComplete="one-time-code"
+							autoCapitalize="none"
+							// oxlint-disable-next-line jsx-a11y/no-autofocus -- Only after a refused code, in the dialog that came back for it.
+							autoFocus={error !== null}
+						>
 							<TextField.Label>{code}</TextField.Label>
+							{error && <TextField.Error>{error}</TextField.Error>}
 						</TextField>
 						<Dialog.Footer>
 							<Button
@@ -105,14 +125,21 @@ function ChangeDialog(
 						</Dialog.Footer>
 					</form>
 				</Dialog>
+				{error && <ReopenDialog id={id} />}
 			</>
 		);
 	};
 }
 
 /** Two-step sign-in in use: its app and its codes, one row each. */
-function InUse(handle: Handle<{ state: Extract<TwoStepAccountView.State, { kind: "on" }> }>) {
+function InUse(
+	handle: Handle<{
+		state: Extract<TwoStepAccountView.State, { kind: "on" }>;
+		refusal: TwoStepAccountView.Refusal | null;
+	}>,
+) {
 	return () => {
+		let { refusal } = handle.props;
 		let { app, codes, changes, code, cancel } = handle.props.state;
 
 		return (
@@ -132,12 +159,14 @@ function InUse(handle: Handle<{ state: Extract<TwoStepAccountView.State, { kind:
 							<div mix={[hstack({ gap: 2, align: "center" }), flexWrap("wrap")]}>
 								<ChangeDialog
 									intent="replace"
+									refusal={refusal}
 									change={changes.replace}
 									code={code}
 									cancel={cancel}
 								/>
 								<ChangeDialog
 									intent="turn-off"
+									refusal={refusal}
 									change={changes.turnOff}
 									code={code}
 									cancel={cancel}
@@ -158,6 +187,7 @@ function InUse(handle: Handle<{ state: Extract<TwoStepAccountView.State, { kind:
 						<SettingsSection.Control>
 							<ChangeDialog
 								intent="new-codes"
+								refusal={refusal}
 								change={changes.newCodes}
 								code={code}
 								cancel={cancel}
@@ -206,18 +236,10 @@ function NewCodes(handle: Handle<{ state: Extract<TwoStepAccountView.State, { ki
 /** Renders any notice, then the state the account is in. */
 export default function TwoStepAccountView(handle: Handle<TwoStepAccountView.Props>) {
 	return () => {
-		let { error, reset, state } = handle.props;
+		let { refusal, reset, state } = handle.props;
 
 		return (
 			<>
-				{error && (
-					<PageNotice color="danger" role="alert">
-						<Alert.Content>
-							<Alert.Description>{error}</Alert.Description>
-						</Alert.Content>
-					</PageNotice>
-				)}
-
 				{reset && (
 					<PageNotice color="warning">
 						<Alert.Content mix={[vstack({ gap: 3, align: "start" })]}>
@@ -247,7 +269,7 @@ export default function TwoStepAccountView(handle: Handle<TwoStepAccountView.Pro
 					</Empty>
 				)}
 				{state.kind === "codes" && <NewCodes state={state} />}
-				{state.kind === "on" && <InUse state={state} />}
+				{state.kind === "on" && <InUse state={state} refusal={refusal} />}
 			</>
 		);
 	};

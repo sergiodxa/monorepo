@@ -33,6 +33,8 @@ type PasskeySignInProps = {
 	label: string;
 	/** Shown when the prompt ends without a passkey for a reason other than dismissal. */
 	failed: string;
+	/** Why the server refused the last passkey, or `null`. */
+	error: string | null;
 };
 
 /**
@@ -42,7 +44,7 @@ type PasskeySignInProps = {
 export const PasskeySignIn = clientEntry(
 	import.meta.url,
 	function PasskeySignIn(handle: Handle<PasskeySignInProps>) {
-		let message: string | null = null;
+		let message = handle.props.error;
 		let options = JSON.parse(handle.props.options) as PublicKeyCredentialRequestOptionsJSON;
 		let formId = `${handle.id}-form`;
 

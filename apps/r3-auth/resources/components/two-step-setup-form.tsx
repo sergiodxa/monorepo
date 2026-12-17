@@ -9,14 +9,13 @@
 import type { Form as FormTypes } from "@sdxc/ui";
 import type { Handle } from "remix/component";
 
-import { ChevronDownIcon } from "@sdxc/icons";
 import { QrCode } from "@sdxc/qr/ui";
 import { bg, border, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { raw } from "@sdxc/u/general";
-import { flex, flexCol, gap, grow, items, justify } from "@sdxc/u/layout";
+import { flex, flexCol, gap, grow, items } from "@sdxc/u/layout";
 import { is, maxIs, mbs, minIs, pb, pi } from "@sdxc/u/size";
-import { hover, when } from "@sdxc/u/state";
+import { when } from "@sdxc/u/state";
 import { Button, Form, Link } from "@sdxc/ui";
 
 import type { TwoStepSetup } from "~/app/services/two-step";
@@ -35,16 +34,15 @@ export namespace TwoStepSetupForm {
 		scan: string;
 		/** The QR code's accessible name. */
 		qr: string;
-		/** Opens the key, for an app that cannot scan. */
-		manual: string;
-		/** What the key is, over it. */
+		/** What to do with the key, for an app that cannot scan. */
 		key: string;
-		/** Opens the authenticator app on this same device. */
+		/** Opens the authenticator app on a phone, which cannot scan its own screen. */
 		open: string;
 		copy: string;
 		copied: string;
 		/** The second step's instruction, which labels the code field. */
 		code: string;
+		digits: string[];
 		submit: string;
 	}
 
@@ -74,61 +72,61 @@ export default function TwoStepSetupForm(handle: Handle<TwoStepSetupForm.Props>)
 							size="11rem"
 							mix={[rounded("lg"), border({ color: "neutral", width: 1 }), maxIs("100%")]}
 						/>
-						<details mix={[is("100%"), when("&[open] > summary > svg", raw({ rotate: "180deg" }))]}>
-							<summary
+						<div mix={[flex(), flexCol(), gap(2), is("100%"), mbs(1)]}>
+							<span mix={[fg("neutral.muted")]}>{labels.key}</span>
+							<div
 								mix={[
 									flex(),
 									items("center"),
-									justify("center"),
-									gap(1),
-									fg("neutral.muted"),
-									hover(fg("neutral.emphasis")),
-									raw({ cursor: "pointer", listStyle: "none" }),
-									when("&::-webkit-details-marker", raw({ display: "none" })),
+									gap(2),
+									pi("0.75rem", "0.25rem"),
+									pb(1),
+									rounded("md"),
+									border({ color: "neutral", width: 1 }),
+									bg("neutral.tint"),
 								]}
 							>
-								{labels.manual}
-								<ChevronDownIcon size={16} aria-hidden="true" />
-							</summary>
-							<div mix={[flex(), flexCol(), gap(2), mbs(3)]}>
-								<span mix={[fg("neutral.muted")]}>{labels.key}</span>
-								<div
-									mix={[
-										flex(),
-										items("center"),
-										gap(2),
-										pi("0.75rem", "0.25rem"),
-										pb(1),
-										rounded("md"),
-										border({ color: "neutral", width: 1 }),
-										bg("neutral.tint"),
-									]}
-								>
-									<span mix={[grow(), minIs(0)]}>
-										<CodeValue>{setup.key}</CodeValue>
-									</span>
-									<CopyButton
-										value={setup.key.replaceAll(" ", "")}
-										label={labels.copy}
-										copiedLabel={labels.copied}
-									/>
-								</div>
-								<Link href={setup.uri} color="neutral">
-									{labels.open}
-								</Link>
+								<span mix={[grow(), minIs(0)]}>
+									<CodeValue>{setup.key}</CodeValue>
+								</span>
+								<CopyButton
+									value={setup.key.replaceAll(" ", "")}
+									label={labels.copy}
+									copiedLabel={labels.copied}
+								/>
 							</div>
-						</details>
+							<Link
+								href={setup.uri}
+								color="neutral"
+								mix={[when("@media (pointer: fine)", raw({ display: "none" }))]}
+							>
+								{labels.open}
+							</Link>
+						</div>
 					</div>
 				</Step>
 
-				<Step number={2} title={<label htmlFor={CODE_ID}>{labels.code}</label>} wide>
+				<Step
+					number={2}
+					title={
+						<label id={`${CODE_ID}-label`} htmlFor={CODE_ID}>
+							{labels.code}
+						</label>
+					}
+					wide
+				>
 					<Form
 						method="post"
 						action={action}
 						data-rmx-document=""
 						mix={[flex(), flexCol(), gap(4)]}
 					>
-						<CodeField id={CODE_ID} error={error} focusOnLoad={error !== null} />
+						<CodeField
+							id={CODE_ID}
+							digits={labels.digits}
+							error={error}
+							focusOnLoad={error !== null}
+						/>
 						<Button type="submit" color="brand" mix={[is("100%")]}>
 							{labels.submit}
 						</Button>

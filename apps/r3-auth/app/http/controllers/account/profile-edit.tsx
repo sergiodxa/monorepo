@@ -21,6 +21,7 @@ import subjectAccess from "~/app/http/middleware/access";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateProfileSchema } from "~/app/http/validators/account";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
+import { typedValue } from "~/app/http/view-models/typed-value";
 import AccountLayout from "~/resources/layouts/account";
 import ProfileEditView from "~/resources/views/account/profile-edit";
 import routes from "~/routes/web";
@@ -151,9 +152,9 @@ export default createController(routes.account.profileEdit, {
 				return editPage(
 					ctx,
 					{
-						displayName: readField(ctx.formData, "displayName", subject.display_name),
-						username: readField(ctx.formData, "username", subject.username),
-						avatar: readField(ctx.formData, "avatar", subject.avatar),
+						displayName: typedValue(ctx.formData, "displayName", subject.display_name),
+						username: typedValue(ctx.formData, "username", subject.username),
+						avatar: typedValue(ctx.formData, "avatar", subject.avatar),
 					},
 					fieldErrors(ctx, result.error.issues),
 				);
@@ -183,9 +184,3 @@ export default createController(routes.account.profileEdit, {
 		},
 	},
 });
-
-/** One submitted string, falling back to the stored value when the field was absent. */
-function readField(formData: FormData, name: string, fallback: string): string {
-	let value = formData.get(name);
-	return typeof value === "string" ? value : fallback;
-}

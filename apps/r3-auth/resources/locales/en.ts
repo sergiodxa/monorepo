@@ -320,7 +320,7 @@ export default {
 			/** The address everyone starts with, and the code mailed to one with no password. */
 			emailCode: {
 				email: { label: "Email address", placeholder: "you@example.com" },
-				code: { label: "Sign-in code", placeholder: "123456" },
+				code: { label: "Sign-in code" },
 				resend: "Send a new code",
 			},
 
@@ -915,6 +915,9 @@ export default {
 		cancel: "Cancel",
 	},
 
+	/** The name of one box of a code field. */
+	codeField: { digit: "Digit {$position} of {$length}" },
+
 	/** The button every password field carries. */
 	passwordField: { show: "Show password" },
 
@@ -945,9 +948,8 @@ export default {
 			description: "Use an app such as 1Password, Google Authenticator or Microsoft Authenticator.",
 			scan: "Scan this with your authenticator app",
 			qr: "QR code that adds this account to your authenticator app",
-			manual: "Can't scan it?",
-			key: "Type this setup key in your app instead",
-			open: "My app is on this device, open it",
+			key: "Can't scan it? Type this setup key in your app instead.",
+			open: "Add it to the app on this device",
 			code: "Type the 6-digit code it shows",
 			submit: "Turn on",
 		},

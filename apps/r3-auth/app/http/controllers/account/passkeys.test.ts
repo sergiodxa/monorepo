@@ -199,6 +199,8 @@ describe("renaming and removing", () => {
 		});
 
 		expect(response.status).toBe(400);
-		expect(await response.text()).toContain(en.passkeys.errors.invalid);
+		let html = await response.text();
+		expect(html).toMatch(/data-field-error[^>]*>Enter a name of up to 64 characters\./);
+		expect(html).toMatch(new RegExp(`<dialog(?=[^>]*\\sopen)[^>]*id="rename-${passkey?.id}"`));
 	});
 });

@@ -13,12 +13,19 @@ import { KeyRoundIcon } from "@sdxc/icons";
 import { bg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
-import { Alert, Badge, Button, Confirm, Dialog, Logo, TextField } from "@sdxc/ui";
+import { Badge, Button, Confirm, Dialog, Logo, TextField } from "@sdxc/ui";
 import { Empty, SettingsSection } from "@sdxc/ui/app";
 
-import { PageNotice } from "~/resources/components/page-notice";
+import ReopenDialog from "~/resources/components/reopen-dialog";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
+
+/** A new name that was refused, kept so it can be corrected. */
+export interface RefusedRename {
+	passkeyId: string;
+	name: string;
+	message: string;
+}
 
 namespace PasskeysView {
 	/** One passkey as the page lists it, dates already composed into sentences. */
@@ -41,8 +48,8 @@ namespace PasskeysView {
 
 	export interface Props {
 		empty: { title: string; description: string };
-		/** Why the last submission was refused, already translated. */
-		error: string | null;
+		/** The rename just refused, which shows its dialog again with why, or `null`. */
+		refusedRename: RefusedRename | null;
 		labels: Labels;
 		passkeys: Row[];
 		/** The enrol control, shown here only while there is no passkey to list. */
@@ -52,36 +59,56 @@ namespace PasskeysView {
 
 /** The dialog that renames one passkey, starting from its current name. */
 function RenameDialog(
-	handle: Handle<{ id: string; passkey: PasskeysView.Row; labels: PasskeysView.Labels }>,
+	handle: Handle<{
+		id: string;
+		passkey: PasskeysView.Row;
+		refused: RefusedRename | null;
+		labels: PasskeysView.Labels;
+	}>,
 ) {
 	return () => {
-		let { id, passkey, labels } = handle.props;
+		let { id, passkey, refused, labels } = handle.props;
 
 		return (
-			<Dialog id={id} aria-labelledby={`${id}-title`}>
-				<form
-					method="post"
-					action={routes.account.passkeys.action.href()}
-					mix={[vstack({ gap: 5, align: "stretch" })]}
-				>
-					<input type="hidden" name="intent" value="rename" />
-					<input type="hidden" name="passkeyId" value={passkey.id} />
-					<Dialog.Header>
-						<Dialog.Title id={`${id}-title`}>{labels.rename.title}</Dialog.Title>
-					</Dialog.Header>
-					<TextField name="name" required maxLength={64} defaultValue={passkey.name}>
-						<TextField.Label>{labels.rename.field}</TextField.Label>
-					</TextField>
-					<Dialog.Footer>
-						<Button type="button" commandfor={id} command="close" color="neutral" variant="surface">
-							{labels.cancel}
-						</Button>
-						<Button type="submit" color="brand">
-							{labels.rename.submit}
-						</Button>
-					</Dialog.Footer>
-				</form>
-			</Dialog>
+			<>
+				<Dialog id={id} open={refused !== null} aria-labelledby={`${id}-title`}>
+					<form
+						method="post"
+						action={routes.account.passkeys.action.href()}
+						mix={[vstack({ gap: 5, align: "stretch" })]}
+					>
+						<input type="hidden" name="intent" value="rename" />
+						<input type="hidden" name="passkeyId" value={passkey.id} />
+						<Dialog.Header>
+							<Dialog.Title id={`${id}-title`}>{labels.rename.title}</Dialog.Title>
+						</Dialog.Header>
+						<TextField
+							name="name"
+							required
+							maxLength={64}
+							defaultValue={refused?.name ?? passkey.name}
+						>
+							<TextField.Label>{labels.rename.field}</TextField.Label>
+							{refused && <TextField.Error>{refused.message}</TextField.Error>}
+						</TextField>
+						<Dialog.Footer>
+							<Button
+								type="button"
+								commandfor={id}
+								command="close"
+								color="neutral"
+								variant="surface"
+							>
+								{labels.cancel}
+							</Button>
+							<Button type="submit" color="brand">
+								{labels.rename.submit}
+							</Button>
+						</Dialog.Footer>
+					</form>
+				</Dialog>
+				{refused && <ReopenDialog id={id} />}
+			</>
 		);
 	};
 }
@@ -113,9 +140,15 @@ function RemoveDialog(
 }
 
 /** One passkey: its name, when it was added and used, and its two controls. */
-function PasskeyItem(handle: Handle<{ passkey: PasskeysView.Row; labels: PasskeysView.Labels }>) {
+function PasskeyItem(
+	handle: Handle<{
+		passkey: PasskeysView.Row;
+		refused: RefusedRename | null;
+		labels: PasskeysView.Labels;
+	}>,
+) {
 	return () => {
-		let { passkey, labels } = handle.props;
+		let { passkey, refused, labels } = handle.props;
 		let renameId = `rename-${passkey.id}`;
 		let removeId = `remove-${passkey.id}`;
 
@@ -158,7 +191,7 @@ function PasskeyItem(handle: Handle<{ passkey: PasskeysView.Row; labels: Passkey
 							{labels.remove.action}
 						</Button>
 					</div>
-					<RenameDialog id={renameId} passkey={passkey} labels={labels} />
+					<RenameDialog id={renameId} passkey={passkey} refused={refused} labels={labels} />
 					<RemoveDialog id={removeId} passkey={passkey} labels={labels} />
 				</SettingsSection.Control>
 			</SettingsSection.Row>
@@ -169,18 +202,10 @@ function PasskeyItem(handle: Handle<{ passkey: PasskeysView.Row; labels: Passkey
 /** Renders the passkey list, or the first-run state around the enrol control it is given. */
 export default function PasskeysView(handle: Handle<PasskeysView.Props>) {
 	return () => {
-		let { empty, error, labels, passkeys, children } = handle.props;
+		let { empty, refusedRename, labels, passkeys, children } = handle.props;
 
 		return (
 			<>
-				{error && (
-					<PageNotice color="danger" role="alert">
-						<Alert.Content>
-							<Alert.Description>{error}</Alert.Description>
-						</Alert.Content>
-					</PageNotice>
-				)}
-
 				{passkeys.length === 0 ? (
 					<Empty kind="first-run" mix={[bg("var(--ui-surface-raised)")]}>
 						<Empty.Icon>
@@ -194,7 +219,12 @@ export default function PasskeysView(handle: Handle<PasskeysView.Props>) {
 					<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
 						<SettingsSection.Card role="list">
 							{passkeys.map((passkey) => (
-								<PasskeyItem key={passkey.id} passkey={passkey} labels={labels} />
+								<PasskeyItem
+									key={passkey.id}
+									passkey={passkey}
+									refused={refusedRename?.passkeyId === passkey.id ? refusedRename : null}
+									labels={labels}
+								/>
 							))}
 						</SettingsSection.Card>
 					</SettingsSection>

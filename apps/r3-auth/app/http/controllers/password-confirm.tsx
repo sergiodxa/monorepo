@@ -25,7 +25,7 @@ import {
 } from "~/app/http/responses/held-sign-in";
 import { admitSignIn } from "~/app/http/responses/page-policy";
 import { EmailCodeVerifySchema, MailedCodeSchema } from "~/app/http/validators/email-code";
-import { emailCodeRefusal } from "~/app/http/view-models/email-code";
+import { codeDigits, emailCodeRefusal } from "~/app/http/view-models/email-code";
 import {
 	normalizeEmailAddress,
 	requestEmailCode,
@@ -62,6 +62,7 @@ function confirmPage(ctx: AppContext, current: HeldPassword, error?: string) {
 					send: t("passwordConfirm.send"),
 					resend: t("authorize.forms.emailCode.resend"),
 					code: t("passwordConfirm.code"),
+					digits: codeDigits(ctx),
 					submit: t("passwordConfirm.submit"),
 					back: t("passwordConfirm.back"),
 				}}

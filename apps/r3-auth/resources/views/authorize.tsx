@@ -13,7 +13,7 @@ import { fg } from "@sdxc/u/color";
 import { flex, flexCol, flexWrap, gap, grow, items, justify } from "@sdxc/u/layout";
 import { bs, is, m } from "@sdxc/u/size";
 import { balance, text, whiteSpace } from "@sdxc/u/typography";
-import { Alert, Button, Card, Form, Link, Separator, Text, TextField } from "@sdxc/ui";
+import { Button, Card, Form, Link, Separator, Text, TextField } from "@sdxc/ui";
 import { css } from "remix/component";
 
 import CodeField from "~/resources/components/code-field";
@@ -28,7 +28,7 @@ import routes from "~/routes/web";
  * address whose account has one, or the code mailed to any other.
  */
 export type SignInStep =
-	| { kind: "email" }
+	| { kind: "email"; address?: string }
 	| { kind: "password"; address: string }
 	| { kind: "code"; address: string };
 
@@ -42,7 +42,8 @@ namespace AuthorizeView {
 	/** Copy for both steps of sign-in by email code. */
 	export interface EmailCodeLabels {
 		email: Field;
-		code: Field;
+		/** The code field's caption and the name of each of its boxes. */
+		code: { label: string; digits: string[] };
 		/** Asks for a fresh code to the same address. */
 		resend: string;
 	}
@@ -79,8 +80,10 @@ namespace AuthorizeView {
 		 */
 		passkeyOptions: string | null;
 		step: SignInStep;
-		/** Why the previous attempt was refused, when there was one. */
+		/** Why what was typed was refused, shown under its field, or `null`. */
 		error: string | null;
+		/** Why the passkey was refused, shown under its button, or `null`. */
+		passkeyError: string | null;
 	}
 }
 
@@ -208,7 +211,7 @@ function CodeStep(
 					<CodeField
 						id="sign-in-code"
 						label={labels.emailCode.code.label}
-						placeholder={labels.emailCode.code.placeholder}
+						digits={labels.emailCode.code.digits}
 						error={error}
 						focusOnLoad
 					/>
@@ -232,24 +235,21 @@ function CodeStep(
  * returning ones alike, since the server knows from the address what to ask for next.
  */
 function EmailStep(
-	handle: Handle<Pick<AuthorizeView.Setup, "labels" | "passkeyOptions" | "error">>,
+	handle: Handle<
+		Pick<AuthorizeView.Setup, "labels" | "passkeyOptions" | "passkeyError" | "error"> & {
+			address: string;
+		}
+	>,
 ) {
 	return () => {
-		let { labels, passkeyOptions, error } = handle.props;
+		let { labels, address, passkeyOptions, passkeyError, error } = handle.props;
 
 		return (
 			<>
-				{error && (
-					<Alert color="danger" role="alert">
-						<Alert.Content>
-							<Alert.Description>{error}</Alert.Description>
-						</Alert.Content>
-					</Alert>
-				)}
-
 				<Form
 					method="post"
 					action={routes.emailCode.request.href()}
+					issues={error ? [{ message: error, path: ["email"] }] : []}
 					data-rmx-document=""
 					mix={[flex(), flexCol(), gap(4)]}
 				>
@@ -257,6 +257,7 @@ function EmailStep(
 						type="email"
 						name="email"
 						required
+						defaultValue={address}
 						placeholder={labels.emailCode.email.placeholder}
 						autoComplete="username webauthn"
 					>
@@ -277,6 +278,7 @@ function EmailStep(
 							options={passkeyOptions}
 							label={labels.passkey.cta}
 							failed={labels.passkey.failed}
+							error={passkeyError}
 						/>
 					)}
 
@@ -313,7 +315,9 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 						{step.kind === "email" && (
 							<EmailStep
 								labels={labels}
+								address={step.address ?? ""}
 								passkeyOptions={handle.props.passkeyOptions}
+								passkeyError={handle.props.passkeyError}
 								error={error}
 							/>
 						)}

@@ -43,7 +43,7 @@ export default createAction(routes.passkeySignIn, async (ctx) => {
 			reason: subject && isFailure(subject) ? subject.error.reason : "form",
 		});
 		return signInPage(ctx, parked.client, parked.authz, {
-			error: ctx.intl.t("authorize.errors.passkeyRefused"),
+			passkeyError: ctx.intl.t("authorize.errors.passkeyRefused"),
 			status: 400,
 		});
 	}

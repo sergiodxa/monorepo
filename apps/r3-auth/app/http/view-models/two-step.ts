@@ -11,6 +11,8 @@ import { formatParts } from "@sdxc/dates";
 import type { AppContext } from "~/app/initializers/router";
 import type { TwoStepError } from "~/app/services/two-step";
 
+import { codeDigits } from "~/app/http/view-models/email-code";
+
 /**
  * The sentence a refused code shows. A lock says how long it lasts, rounded up to a minute.
  *
@@ -32,12 +34,12 @@ export function setupLabels(ctx: AppContext) {
 	return {
 		scan: t("twoStep.setup.scan"),
 		qr: t("twoStep.setup.qr"),
-		manual: t("twoStep.setup.manual"),
 		key: t("twoStep.setup.key"),
 		open: t("twoStep.setup.open"),
 		copy: t("twoStep.copy"),
 		copied: t("twoStep.copied"),
 		code: t("twoStep.setup.code"),
+		digits: codeDigits(ctx),
 		submit: t("twoStep.setup.submit"),
 	};
 }

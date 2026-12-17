@@ -31,7 +31,14 @@ namespace TwoStepResetView {
 		error: string | null;
 		/** What has happened and what is left while a reset waits for its day. */
 		waiting: { confirmed: string; wait: string; stop: string; again: string; choose: string };
-		labels: { send: string; resend: string; code: string; submit: string; back: string };
+		labels: {
+			send: string;
+			resend: string;
+			code: string;
+			digits: string[];
+			submit: string;
+			back: string;
+		};
 	}
 }
 
