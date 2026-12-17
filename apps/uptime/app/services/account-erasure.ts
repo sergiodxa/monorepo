@@ -1,7 +1,7 @@
 /**
- * Plans and performs account erasure for the daily deletion sweep. Owning a team destroys it
- * along with every other member's access, since this schema has no owner-transfer feature;
- * {@link planAccountErasure} previews that impact and {@link eraseAccount} performs it, ending billing first.
+ * Plans and performs account erasure for the daily deletion sweep. A team the person owns goes
+ * to another member, and one they have alone is deleted with them. {@link planAccountErasure}
+ * previews that and {@link eraseAccount} performs it, ending billing first.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,12 +16,12 @@ import type { UptimeModels } from "~/app/models";
 
 import { cancelSubscriptions } from "~/app/services/customer";
 
-/** One team the subject owns, and therefore one team that deletion destroys. */
+/** One team the subject owns: handed over when others are in it, deleted when nobody is. */
 export interface OwnedTeamImpact {
 	id: string;
 	name: string;
 	slug: string;
-	/** Members other than the subject who lose access when this team goes. */
+	/** Members other than the subject, one of whom becomes the owner. */
 	otherMemberCount: number;
 }
 
@@ -41,43 +41,37 @@ export interface JoinedTeamImpact {
 export interface AccountErasurePlan {
 	ownedTeams: OwnedTeamImpact[];
 	joinedTeams: JoinedTeamImpact[];
-	/** Everyone other than the subject who loses a team, summed across the owned teams. */
-	othersLosingAccess: number;
 }
 
 /**
- * One destroyed team and the people who lost it, snapshotted so they can be told. Carries
- * only the team name and the other members' subject ids, enough to ask the identity
- * provider for an address, and excludes the erased subject, who gets their own confirmation.
+ * One team that changed hands, so its new owner can be told. Once the erasure is over nothing
+ * stored says the team was ever somebody else's.
  */
-export interface DeletedTeamNotice {
-	/** Display name of the team that no longer exists. */
-	teamName: string;
-	/** Subjects other than the erased one who were members when it was deleted. */
-	memberIds: string[];
+export interface HandedOverTeam {
+	name: string;
+	slug: string;
+	newOwnerId: string;
+	/** Whether the new owner already subscribes, so the team's checks go on, billed to them. */
+	subscribed: boolean;
 }
 
 /** What one completed erasure removed, for the sweep's log line. */
 export interface AccountErasureReport {
 	subjectId: string;
-	/** Teams destroyed because the subject owned them. */
+	/** Teams deleted because the subject was alone in them. */
 	teamsDeleted: number;
-	/** Memberships given up in teams that survive. */
+	/** Memberships given up in teams somebody else owns. */
 	membershipsRemoved: number;
 	/** Subscriptions cancelled on this run; `0` on a re-run of an already-cancelled account. */
 	subscriptionsRevoked: number;
-	/**
-	 * The destroyed teams that had other members, for the sweep to notify. Empty for a
-	 * personal team nobody else joined, and also empty on a re-run of an already-erased
-	 * account, since the membership rows it reads from are already gone by then.
-	 */
-	deletedTeams: DeletedTeamNotice[];
+	/** The teams that changed hands on this run; empty on a re-run of an erased account. */
+	handedOverTeams: HandedOverTeam[];
 }
 
 /**
  * Assembles the warning shown before anything is deleted. Splits memberships on
- * `owner_id`, the only fact that decides whether a team survives; an owned team's
- * `otherMemberCount` excludes the subject, so a personal team nobody else joined warns for `0`.
+ * `owner_id`; an owned team's `otherMemberCount` excludes the subject, so `0` is a team that
+ * is deleted and anything above it is one that gets a new owner.
  */
 export async function planAccountErasure(
 	models: UptimeModels,
@@ -103,11 +97,7 @@ export async function planAccountErasure(
 		});
 	}
 
-	return {
-		ownedTeams,
-		joinedTeams,
-		othersLosingAccess: ownedTeams.reduce((total, team) => total + team.otherMemberCount, 0),
-	};
+	return { ownedTeams, joinedTeams };
 }
 
 /**
@@ -137,22 +127,27 @@ export async function eraseAccount(
 	let memberships = await models.teams.listWithRoleForSubject(subjectId);
 	let teamsDeleted = 0;
 	let membershipsRemoved = 0;
-	let deletedTeams: DeletedTeamNotice[] = [];
+	let handedOverTeams: HandedOverTeam[] = [];
+
+	/**
+	 * The plan that paid for these teams' checks just ended, so they stop before any team
+	 * changes hands: a run cut short leaves a team waiting for its new owner's plan.
+	 */
+	await models.subscriptions.applyEntitlement(subjectId, false);
 
 	for (let { team, isOwner } of memberships) {
 		if (isOwner) {
-			/**
-			 * Who else is in this team is read while the team still exists, since the membership rows
-			 * are the only record of it and deleting the team removes them along with everything else
-			 * the team owns — which is what takes away their access.
-			 */
-			let others = (await models.memberships.inTeam(team.id).all())
-				.map((member) => member.subject_id)
-				.filter((memberId) => memberId !== subjectId);
+			let newOwnerId = await models.memberships.successorOf(team);
+			if (newOwnerId === null) {
+				unwrap(await models.teams.delete(team.id));
+				teamsDeleted++;
+				continue;
+			}
 
-			unwrap(await models.teams.delete(team.id));
-			teamsDeleted++;
-			if (others.length > 0) deletedTeams.push({ teamName: team.name, memberIds: others });
+			await models.teams.handOver(team, newOwnerId);
+			let subscribed = await models.subscriptions.isActive(newOwnerId);
+			if (subscribed) await models.subscriptions.applyEntitlement(newOwnerId, true);
+			handedOverTeams.push({ name: team.name, slug: team.slug, newOwnerId, subscribed });
 			continue;
 		}
 
@@ -197,7 +192,7 @@ export async function eraseAccount(
 		teamsDeleted,
 		membershipsRemoved,
 		subscriptionsRevoked: revoked.data,
-		deletedTeams,
+		handedOverTeams,
 	});
 }
 

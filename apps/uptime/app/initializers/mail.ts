@@ -32,8 +32,8 @@ mail.map(
 	lazy(() => import("~/app/emails/teams/invite")),
 );
 mail.map(
-	emails.teams.deleted,
-	lazy(() => import("~/app/emails/teams/deleted")),
+	emails.teams.handedOver,
+	lazy(() => import("~/app/emails/teams/handed-over")),
 );
 mail.map(
 	emails.teams.dailyDigest,

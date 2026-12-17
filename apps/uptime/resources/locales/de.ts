@@ -1746,7 +1746,7 @@ export default {
 			subject: "Ihr Uptime-Konto wurde gelöscht",
 			preview: "Ihr Konto und die dazugehörigen Daten wurden gelöscht.",
 			heading: "Ihr Konto wurde gelöscht",
-			body: "Sie haben uns gebeten, Ihr Uptime-Konto zu löschen, und das haben wir getan. Ihre Teams, Monitore, Benachrichtigungen, Statusseiten und Einstellungen sind weg, jedes Team, das Ihnen gehörte, wurde mit ihnen gelöscht, und Ihr Abonnement wurde gekündigt.",
+			body: "Sie haben uns gebeten, Ihr Uptime-Konto zu löschen, und das haben wir getan. Ihre Einstellungen und die Teams, in denen nur Sie waren, sind weg, samt ihren Monitoren, Benachrichtigungen und Statusseiten. Teams, die Ihnen gehörten und in denen noch andere waren, gehören jetzt einem dieser Mitglieder. Ihr Abonnement wurde gekündigt.",
 			retained: {
 				intro: "Einiges konnten wir nicht löschen, damit Sie genau wissen, wie es um Sie steht:",
 				billing:
@@ -1763,15 +1763,18 @@ export default {
 				"Sie erhalten diese E-Mail, weil Sie uns gebeten haben, Ihr Uptime-Konto zu löschen. An diese Adresse wird keine weitere E-Mail gesendet.",
 		},
 
-		teamDeleted: {
-			subject: "{$team} wurde auf Uptime gelöscht",
-			preview: "{$team} und alles, was es überwacht hat, existieren nicht mehr.",
-			heading: "{$team} wurde gelöscht",
-			body: "Die Person, der {$team} gehörte, hat ihr Uptime-Konto gelöscht, und das Team wurde damit ebenfalls gelöscht. Sie haben keinen Zugriff mehr darauf.",
-			lost: "Alles, was zu dem Team gehörte, ist weg: Seine Monitore, Benachrichtigungen und Statusseiten existieren nicht mehr, und nichts davon lässt sich wiederherstellen.",
-			next: "Wenn Sie diese Überwachung weiterhin brauchen, können Sie auf Uptime ein eigenes Team erstellen und sie neu einrichten.",
-			footer:
-				"Sie erhalten diese E-Mail, weil Sie Mitglied von {$team} auf Uptime waren. Sie müssen nichts weiter tun.",
+		teamHandedOver: {
+			subject: "{$team} auf Uptime gehört jetzt Ihnen",
+			preview: "Das bisherige Inhaberkonto wurde gelöscht, und das Team gehört nun Ihnen.",
+			heading: "{$team} gehört jetzt Ihnen",
+			body: "Die Person, der {$team} gehörte, hat ihr Uptime-Konto gelöscht. Das Team gehört deshalb jetzt Ihnen. Monitore, Verlauf, Benachrichtigungen, Statusseiten und Mitglieder sind alle noch da.",
+			paused:
+				"Die geplanten Prüfungen sind pausiert, weil das bisherige Abonnement sie bezahlt hat. Sie laufen weiter, sobald Sie ein Abonnement abschließen.",
+			running:
+				"Die Prüfungen laufen über Ihr Abonnement weiter und gehören damit jetzt zu dem, was Sie bezahlen.",
+			subscribe: "Abonnieren",
+			open: "Team öffnen",
+			footer: "Sie erhalten diese E-Mail, weil Sie Mitglied von {$team} auf Uptime sind.",
 		},
 
 		teamInvite: {
@@ -5665,13 +5668,13 @@ export default {
 						"Ihnen gehören keine Teams, daher werden nur Ihre eigenen Mitgliedschaften und Einstellungen entfernt. Die Teams, denen Sie angehören, bestehen ohne Sie weiter.",
 
 					ownedTeamsIntro:
-						"In dieser App gibt es keine Möglichkeit, ein Team an jemand anderen zu übergeben; deshalb wird jedes Team, das Ihnen gehört, mit Ihrem Konto gelöscht — samt seiner Monitore, Benachrichtigungen, Statusseiten, API-Schlüssel und Mitglieder:",
+						"Ein Team, das Sie mit anderen teilen, geht an das dienstälteste Mitglied mit Admin-Rolle, oder an das dienstälteste Mitglied, wenn es sonst keinen Admin gibt. Wir teilen es dieser Person per E-Mail mit. Ein Team, in dem nur Sie sind, wird mit Ihrem Konto gelöscht, samt seiner Monitore, Benachrichtigungen, Statusseiten und API-Schlüssel:",
 					ownedTeam:
-						".input {$count :number}\n.match $count\none {{{$name} — 1 weiteres Mitglied verliert den Zugriff.}}\n* {{{$name} — {$count} weitere Mitglieder verlieren den Zugriff.}}",
-					ownedTeamAlone: "{$name} — keine weiteren Mitglieder.",
+						".input {$count :number}\n.match $count\none {{{$name} — geht an das andere Mitglied.}}\n* {{{$name} — geht an eines der {$count} anderen Mitglieder.}}",
+					ownedTeamAlone: "{$name} — wird gelöscht, sonst ist niemand darin.",
 
-					othersWarning:
-						".input {$count :number}\n.match $count\none {{1 weitere Person verliert bei der Ausführung den Zugriff auf ein Team. Sie wird nicht gefragt und nicht gewarnt.}}\n* {{{$count} weitere Personen verlieren bei der Ausführung den Zugriff auf ihre Teams. Sie werden nicht gefragt und nicht gewarnt.}}",
+					checksStop:
+						"Ihr Abonnement bezahlt die Prüfungen in den Teams, die Ihnen gehören. In einem Team, das Sie mit anderen teilen, stoppen die geplanten Prüfungen, bis die neue Inhaberin oder der neue Inhaber ein Abonnement abschließt.",
 
 					retained: {
 						intro: "Manches lässt sich nicht löschen, und wir sagen es lieber offen:",

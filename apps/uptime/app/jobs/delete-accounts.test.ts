@@ -78,7 +78,7 @@ class SelectiveTransport implements Transport {
 }
 
 /**
- * The identity provider as this job sees it: one profile lookup per former member,
+ * The identity provider as this job sees it: one profile lookup per new owner,
  * answering only for the addresses a test seeded, or — with `authenticates` off — the
  * refusal a later run could survive.
  */
@@ -111,10 +111,10 @@ function fakeAdmin(): ManagementClient {
 	} as unknown as ManagementClient;
 }
 
-/** The addresses every `teams.deleted` email this run produced was sent to. */
+/** The addresses every `teams.handedOver` email this run produced was sent to. */
 function notifiedAddresses(messages: readonly NormalizedMessage[]) {
 	return messages
-		.filter((message) => isComposedEmail(message.email, emails.teams.deleted))
+		.filter((message) => isComposedEmail(message.email, emails.teams.handedOver))
 		.flatMap((message) => message.to.map((address) => address.email))
 		.sort();
 }
@@ -240,7 +240,6 @@ describe("deleteAccounts", () => {
 		let { db } = createTestDatabase();
 		let team = await createTeamRow(db);
 		await addMember(db, team.id, "subject-1");
-		await addMember(db, team.id, "colleague-1", "member");
 		await db.create(
 			monitors,
 			{
@@ -370,7 +369,6 @@ describe("deleteAccounts", () => {
 		let { db } = createTestDatabase();
 		let team = await createTeamRow(db);
 		await addMember(db, team.id, "subject-1");
-		await addMember(db, team.id, "colleague-1", "member");
 		await bindModels(db).accountDeletions.enqueue("subject-1", "ada@example.com");
 
 		await runJob(db);
@@ -383,25 +381,32 @@ describe("deleteAccounts", () => {
 		expect(await db.count(teams, { where: { id: team.id } })).toBe(0);
 	});
 
-	test("mails every other member of a destroyed team, and never the account being deleted", async () => {
+	test("mails a shared team's new owner alone, with where to subscribe", async () => {
 		let { db } = createTestDatabase();
 		let team = await createTeamRow(db, { name: "Acme" });
 		await addMember(db, team.id, "subject-1");
 		await addMember(db, team.id, "colleague-1", "member");
 		await addMember(db, team.id, "colleague-2", "admin");
-		/** Seeded so the owner's exclusion follows from the rule, independent of address resolution. */
+		/** Seeded so who is left out follows from the rule, independent of address resolution. */
 		addresses.set("subject-1", "ada@example.com");
 		addresses.set("colleague-1", "one@example.com");
 		addresses.set("colleague-2", "two@example.com");
 		await bindModels(db).accountDeletions.enqueue("subject-1", "ada@example.com");
 
-		await runJob(db);
+		let record = await runJob(db);
 
-		expect(notifiedAddresses(transport.messages)).toEqual(["one@example.com", "two@example.com"]);
-
-		let notice = transport.find((message) => isComposedEmail(message.email, emails.teams.deleted));
-		expect(notice?.subject).toBe("Acme has been deleted on Uptime");
+		expect(notifiedAddresses(transport.messages)).toEqual(["two@example.com"]);
+		let notice = transport.find((message) =>
+			isComposedEmail(message.email, emails.teams.handedOver),
+		);
+		expect(notice?.subject).toBe("Acme on Uptime is now yours");
+		expect(notice?.text).toContain(`https://uptime.sergiodxa.com/app/${team.slug}/checkout`);
+		expect(await db.find(teams, team.id)).toMatchObject({ owner_id: "colleague-2" });
 		expect(await bindModels(db).accountDeletions.findBy({ subject_id: "subject-1" })).toBeNull();
+		expect(noteOf(record, "accounts.deleted")).toMatchObject({
+			teams_deleted: 0,
+			teams_handed_over: 1,
+		});
 	});
 
 	test("notifies nobody for a team the deleted account was the only member of", async () => {
@@ -434,12 +439,14 @@ describe("deleteAccounts", () => {
 		expect(transport.messages).toHaveLength(1);
 	});
 
-	test("skips a member the identity provider cannot resolve and still mails the rest", async () => {
+	test("skips a new owner the identity provider cannot resolve and still mails the rest", async () => {
 		let { db } = createTestDatabase();
-		let team = await createTeamRow(db);
-		await addMember(db, team.id, "subject-1");
-		await addMember(db, team.id, "colleague-1", "member");
-		await addMember(db, team.id, "colleague-2", "member");
+		let first = await createTeamRow(db);
+		let second = await createTeamRow(db);
+		await addMember(db, first.id, "subject-1");
+		await addMember(db, first.id, "colleague-1", "member");
+		await addMember(db, second.id, "subject-1");
+		await addMember(db, second.id, "colleague-2", "member");
 		/** No address for colleague-1: the auth server refuses that subject. */
 		addresses.set("colleague-2", "two@example.com");
 		await bindModels(db).accountDeletions.enqueue("subject-1", "ada@example.com");
@@ -449,12 +456,10 @@ describe("deleteAccounts", () => {
 		expect(notifiedAddresses(transport.messages)).toEqual(["two@example.com"]);
 		expect(await bindModels(db).accountDeletions.findBy({ subject_id: "subject-1" })).toBeNull();
 
-		expect(noteOf(record, "accounts.member_profile_missing")?.["subject.id"]).toBe("colleague-1");
-		expect(noteOf(record, "accounts.members_notified")).toMatchObject({
-			teams: 1,
-			notified: 1,
-			skipped: 1,
-		});
+		expect(noteOf(record, "accounts.new_owner_profile_missing")?.["subject.id"]).toBe(
+			"colleague-1",
+		);
+		expect(noteOf(record, "accounts.new_owners_notified")).toMatchObject({ teams: 2, notified: 1 });
 	});
 
 	test("finishes the deletion when the provider refuses this app's credentials", async () => {
@@ -469,16 +474,16 @@ describe("deleteAccounts", () => {
 		await runJob(db);
 
 		expect(notifiedAddresses(transport.messages)).toEqual([]);
-		expect(await db.findOne(teams, { where: { id: team.id } })).toBeNull();
+		expect(await db.find(teams, team.id)).toMatchObject({ owner_id: "colleague-1" });
 		expect(await bindModels(db).accountDeletions.findBy({ subject_id: "subject-1" })).toBeNull();
 	});
 
 	/**
-	 * The rule the whole ordering rests on: by the time a notice is sent the data is already gone,
-	 * so keeping the row to retry it would strand a deleted person's request over somebody else's
-	 * bounce — and tomorrow's run could not resend it anyway, the memberships being gone.
+	 * By the time a notice is sent the team has changed hands, so keeping the row to retry it
+	 * would strand a deleted person's request over somebody else's bounce — and tomorrow's run
+	 * could not resend it anyway, with nothing left to say the team was ever theirs.
 	 */
-	test("a member notice the transport refuses does not keep the request queued", async () => {
+	test("a new owner notice the transport refuses does not keep the request queued", async () => {
 		let { db } = createTestDatabase();
 		let team = await createTeamRow(db);
 		await addMember(db, team.id, "subject-1");
@@ -487,15 +492,15 @@ describe("deleteAccounts", () => {
 		await bindModels(db).accountDeletions.enqueue("subject-1", "ada@example.com");
 
 		let selective = new SelectiveTransport((message) =>
-			isComposedEmail(message.email, emails.teams.deleted),
+			isComposedEmail(message.email, emails.teams.handedOver),
 		);
 		let record = await runJob(db, selective);
 
 		expect(notifiedAddresses(selective.messages)).toEqual(["one@example.com"]);
-		expect(await db.findOne(teams, { where: { id: team.id } })).toBeNull();
+		expect(await db.find(teams, team.id)).toMatchObject({ owner_id: "colleague-1" });
 		expect(await bindModels(db).accountDeletions.findBy({ subject_id: "subject-1" })).toBeNull();
 
-		expect(noteOf(record, "accounts.member_email_failed")?.["subject.id"]).toBe("colleague-1");
+		expect(noteOf(record, "accounts.new_owner_email_failed")?.["subject.id"]).toBe("colleague-1");
 		expect(record).toMatchObject({ "accounts.deleted": 1, "accounts.failed": 0 });
 	});
 
@@ -547,22 +552,22 @@ describe("deleteAccounts", () => {
 			expect(await models.accountDeletions.listPending()).toEqual([]);
 		});
 
-		test("waits with everything in place while other people are in a team it owns", async () => {
+		test("hands over its shared teams, as a deletion asked for here does", async () => {
 			let { db } = createTestDatabase();
 			let models = bindModels(db);
 			let shared = await createTeamRow(db);
 			await addMember(db, shared.id, "subject-1");
 			await addMember(db, shared.id, "subject-2", "member");
+			addresses.set("subject-2", "two@example.com");
 			await sell("subject-1");
 			await models.accountDeletions.enqueuePurged("subject-1");
 
-			let record = await runJob(db);
+			await runJob(db);
 
-			expect(noteOf(record, "accounts.purge_held")).toBeDefined();
-			expect(await db.find(teams, shared.id)).not.toBeNull();
-			expect(cancelMock).not.toHaveBeenCalled();
-			expect(transport.messages).toHaveLength(0);
-			expect(await models.accountDeletions.listPending()).toHaveLength(1);
+			expect(await db.find(teams, shared.id)).toMatchObject({ owner_id: "subject-2" });
+			expect(await heldSubscriptions("subject-1")).toBe(0);
+			expect(notifiedAddresses(transport.messages)).toEqual(["two@example.com"]);
+			expect(await models.accountDeletions.listPending()).toEqual([]);
 		});
 	});
 });

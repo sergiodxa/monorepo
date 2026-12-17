@@ -1739,7 +1739,7 @@ export default {
 			subject: "Su cuenta de Uptime ha sido eliminada",
 			preview: "Su cuenta y sus datos han sido eliminados.",
 			heading: "Su cuenta ha sido eliminada",
-			body: "Nos pidió eliminar su cuenta de Uptime y ya lo hicimos. Sus equipos, monitores, alertas, páginas de estado y preferencias ya no existen, todo equipo del que era propietario fue eliminado junto con ellos, y su suscripción fue cancelada.",
+			body: "Nos pidió eliminar su cuenta de Uptime y ya lo hicimos. Sus preferencias y los equipos en los que solo estaba usted ya no existen, con sus monitores, alertas y páginas de estado. Los equipos de los que era propietario y que compartía pertenecen ahora a otro de sus miembros. Su suscripción fue cancelada.",
 			retained: {
 				intro:
 					"Hay algunas cosas que no pudimos eliminar, para que sepa exactamente cómo queda todo:",
@@ -1757,15 +1757,18 @@ export default {
 				"Ha recibido este correo porque nos pidió eliminar su cuenta de Uptime. No se enviará ningún otro correo a esta dirección.",
 		},
 
-		teamDeleted: {
-			subject: "{$team} ha sido eliminado en Uptime",
-			preview: "{$team} y todo lo que monitoreaba ya no existen.",
-			heading: "{$team} ha sido eliminado",
-			body: "El propietario de {$team} eliminó su cuenta de Uptime, y el equipo fue eliminado junto con ella. Usted ya no tiene acceso a él.",
-			lost: "Todo lo que pertenecía al equipo ya no existe: sus monitores, alertas y páginas de estado desaparecieron, y nada de eso se puede recuperar.",
-			next: "Si todavía necesita este monitoreo, puede crear su propio equipo en Uptime y configurarlo de nuevo.",
-			footer:
-				"Ha recibido este correo porque era miembro de {$team} en Uptime. No hay nada que necesite hacer.",
+		teamHandedOver: {
+			subject: "{$team} en Uptime ahora es suyo",
+			preview: "Su propietario eliminó su cuenta y usted es el nuevo propietario.",
+			heading: "Ahora {$team} es suyo",
+			body: "El propietario de {$team} eliminó su cuenta de Uptime, así que el equipo ahora es suyo. Sus monitores, historial, alertas, páginas de estado y miembros siguen ahí.",
+			paused:
+				"Las comprobaciones programadas están en pausa, porque las pagaba la suscripción del propietario anterior. Se reanudan cuando usted se suscriba.",
+			running:
+				"Sus comprobaciones siguen funcionando con su suscripción, así que ahora forman parte de lo que usted paga.",
+			subscribe: "Suscribirse",
+			open: "Abrir el equipo",
+			footer: "Ha recibido este correo porque es miembro de {$team} en Uptime.",
 		},
 
 		teamInvite: {
@@ -5634,13 +5637,13 @@ export default {
 						"No es propietario de ningún equipo, así que solo se eliminarán sus propias membresías y preferencias. Los equipos a los que pertenece siguen adelante sin usted.",
 
 					ownedTeamsIntro:
-						"En esta aplicación no hay forma de traspasar un equipo a otra persona, así que todo equipo del que es propietario se elimina junto con su cuenta, con sus monitores, alertas, páginas de estado, claves de API y miembros:",
+						"Un equipo que comparte pasa a su administrador más antiguo, o a su miembro más antiguo si no hay otro administrador. Le avisamos por correo. Un equipo en el que solo está usted se elimina junto con su cuenta, con sus monitores, alertas, páginas de estado y claves de API:",
 					ownedTeam:
-						".input {$count :number}\n.match $count\none {{{$name} — 1 miembro más pierde el acceso.}}\n* {{{$name} — {$count} miembros más pierden el acceso.}}",
-					ownedTeamAlone: "{$name} — sin otros miembros.",
+						".input {$count :number}\n.match $count\none {{{$name} — pasa al otro miembro.}}\n* {{{$name} — pasa a uno de sus otros {$count} miembros.}}",
+					ownedTeamAlone: "{$name} — se elimina, no hay nadie más en él.",
 
-					othersWarning:
-						".input {$count :number}\n.match $count\none {{1 persona más perderá el acceso a un equipo cuando esto se ejecute. No se le preguntará ni se le avisará.}}\n* {{{$count} personas más perderán el acceso a sus equipos cuando esto se ejecute. No se les preguntará ni se les avisará.}}",
+					checksStop:
+						"Su suscripción paga las comprobaciones de los equipos de los que es propietario. En un equipo que comparte, las comprobaciones programadas se detienen hasta que el nuevo propietario se suscriba.",
 
 					retained: {
 						intro: "Hay cosas que no se pueden eliminar, y preferimos decirlo:",

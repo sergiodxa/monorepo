@@ -327,8 +327,8 @@ describe("account page — Delete Account", () => {
 	});
 
 	/**
-	 * A personal team is most accounts, so a warning that fires even with no one to lose
-	 * access would train viewers to ignore it.
+	 * A personal team is most accounts, so a warning that fires even with no one left
+	 * behind would train viewers to ignore it.
 	 */
 	test("warns about no one when the owned team has no other members", async () => {
 		let { db, team, membership } = await createFixture();
@@ -336,13 +336,14 @@ describe("account page — Delete Account", () => {
 		let body = await (await renderAccount(db, team, membership)).text();
 
 		expect(body).toContain(team.name);
-		expect(body).not.toContain("will lose access");
+		expect(body).toContain("deleted, nobody else is in it");
+		expect(body).not.toContain(en.page.account.deleteAccount.card.checksStop);
 	});
 
 	/**
 	 * The warning reports a count so a viewer never sees who else uses the product.
 	 */
-	test("names the owned team and counts exactly the other members who lose access", async () => {
+	test("says a shared team goes to one of its other members, and that its checks stop", async () => {
 		let { db, team, membership } = await createFixture();
 		for (let subjectId of ["colleague-1", "colleague-2"]) {
 			await db.create(
@@ -354,22 +355,9 @@ describe("account page — Delete Account", () => {
 
 		let body = await (await renderAccount(db, team, membership)).text();
 
-		expect(body).toContain(`${team.name} — 2 other members lose access.`);
-		expect(body).toContain("2 other people will lose access");
+		expect(body).toContain(`${team.name} — goes to one of its 2 other members.`);
+		expect(body).toContain(en.page.account.deleteAccount.card.checksStop);
 		expect(body).not.toContain("colleague-1");
-	});
-
-	/**
-	 * `teams.owner_id` is fixed at creation, so the copy states that directly instead of
-	 * pointing anywhere else to change it.
-	 */
-	test("does not suggest handing the team over first", async () => {
-		let { db, team, membership } = await createFixture();
-
-		let body = await (await renderAccount(db, team, membership)).text();
-
-		expect(body).toContain("no way to hand a team over");
-		expect(body).not.toContain("change the owner");
 	});
 
 	/**

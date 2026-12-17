@@ -10,7 +10,7 @@ next: ["/docs/team/invites", "/docs/team/domains"]
 keywords: ["permissions", "roles", "admin", "owner", "access", "rbac"]
 ---
 
-Every team member holds one of three roles. The **Owner** is the person who created the team, and there is one per team. Everyone else is an **Admin** or a **Member**; people who join through an invite or a verified domain start as Members.
+Every team member holds one of three roles. The **Owner** is the person who created the team or took it over, and there is one per team. Everyone else is an **Admin** or a **Member**; people who join through an invite or a verified domain start as Members.
 
 ## Role Permissions
 
@@ -47,7 +47,9 @@ The change takes effect immediately.
 
 ## Transferring Ownership
 
-Ownership can't be handed to someone else yet. The <ui>Transfer Ownership</ui> item in the menu is shown but disabled.
+You can't hand a team to someone else while you keep your account. The <ui>Transfer Ownership</ui> item in the menu is shown but disabled.
+
+When the Owner deletes their account, the team goes to the Admin who has been in it the longest, or to the Member who has been in it the longest when there is no other Admin. The new Owner gets an email. Monitors, history, alerts and status pages stay. Scheduled checks stop until the new Owner subscribes, and keep running when they already do, billed to them. A team with nobody else in it is deleted.
 
 ## Removing Team Members
 

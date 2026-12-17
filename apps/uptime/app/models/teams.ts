@@ -12,6 +12,7 @@ import type { ModelContext, ModelRow } from "@sdxc/data-model";
 
 import { createModel } from "@sdxc/data-model";
 import { systemRandom } from "@sdxc/random";
+import { unwrap } from "@sdxc/result";
 import { isUUID } from "@sdxc/uuid";
 import { generateUUID } from "@sdxc/uuid/v7";
 import { inList } from "remix/data-table";
@@ -183,6 +184,23 @@ export const Teams = createModel(teams, {
 				slug: `${username.toLowerCase()}-team`,
 				logo: idToken.picture || null,
 			});
+		},
+
+		/**
+		 * Makes another member the team's owner, and the previous owner leaves it. What the team
+		 * has stays, and the monitors the previous owner made now name the new one. The owner
+		 * changes last, so a run cut short is finished by running it again.
+		 */
+		async handOver(team: SelectTeam, newOwnerId: string): Promise<void> {
+			let { memberships: members, monitors } = this.context.models;
+
+			unwrap(await members.setRole(team.id, newOwnerId, "admin"));
+			await monitors
+				.query()
+				.where({ team_id: team.id, author_id: team.owner_id })
+				.update({ author_id: newOwnerId });
+			unwrap(await this.update(team.id, { owner_id: newOwnerId }));
+			await members.remove(team.id, team.owner_id);
 		},
 
 		/** Creates an additional team owned by `ownerId`, deriving a unique slug from `name`. */

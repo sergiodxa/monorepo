@@ -14,15 +14,17 @@ import type { Result } from "@sdxc/result";
 import { createJobHandler } from "@sdxc/jobs";
 import { isFailure, success } from "@sdxc/result";
 
-import type { DeletedTeamNotice } from "~/app/services/account-erasure";
+import type { HandedOverTeam } from "~/app/services/account-erasure";
 import type { SelectAccountDeletion } from "~/database/schema";
 
 import emails from "~/app/emails";
 import { polar } from "~/app/initializers/billing";
 import jobs from "~/app/jobs";
-import { eraseAccount, planAccountErasure } from "~/app/services/account-erasure";
+import { eraseAccount } from "~/app/services/account-erasure";
 import { recordCost } from "~/app/services/cost";
 import { resolveSubjects } from "~/app/services/subjects";
+import { APP_ORIGIN } from "~/config/origin";
+import routes from "~/routes/web";
 
 export default createJobHandler(jobs.deleteAccounts, async (ctx) => {
 	let pending = await ctx.models.accountDeletions.listPending();
@@ -62,14 +64,6 @@ async function erase(
 	admin: ManagementClient,
 	request: SelectAccountDeletion,
 ): Promise<boolean> {
-	if (request.purged_at !== null && (await ownsSharedTeam(ctx, request.subject_id))) {
-		ctx.log.warn("accounts.purge_held", {
-			"subject.id": request.subject_id,
-			reason: "owns_shared_team",
-		});
-		return false;
-	}
-
 	let erased = await eraseAccount(ctx.models, polar, request.subject_id, request.email);
 
 	if (isFailure(erased)) {
@@ -86,14 +80,13 @@ async function erase(
 	}
 
 	/**
-	 * Runs before the account holder's own confirmation, since this is the only run that can
-	 * still reach these people: the erasure above already deleted the rows naming them, so a
-	 * later retry would find nobody to notify. Its own `try` isolates the deletion request.
+	 * Runs before the account holder's own confirmation, since only this run knows which teams
+	 * changed hands. Its own `try` isolates the deletion request.
 	 */
 	try {
-		await notifyFormerMembers(ctx, mailer, admin, erased.data.deletedTeams);
+		await notifyNewOwners(ctx, mailer, admin, erased.data.handedOverTeams);
 	} catch (error) {
-		ctx.log.warn("accounts.notify_members_failed", {
+		ctx.log.warn("accounts.notify_new_owners_failed", {
 			"subject.id": request.subject_id,
 			error: error instanceof Error ? error.message : String(error),
 		});
@@ -120,20 +113,12 @@ async function erase(
 	ctx.log.note("accounts.deleted", {
 		"subject.id": request.subject_id,
 		teams_deleted: erased.data.teamsDeleted,
+		teams_handed_over: erased.data.handedOverTeams.length,
 		memberships_removed: erased.data.membershipsRemoved,
 		subscriptions_revoked: erased.data.subscriptionsRevoked,
 	});
 
 	return true;
-}
-
-/**
- * Whether other people would lose a team to this erasure. The person asking here reads that
- * warning before confirming; the identity provider's notice comes from someone who never saw
- * it, so such an account waits, with everything in place, for someone to decide about the team.
- */
-async function ownsSharedTeam(ctx: CurrentJobContext, subjectId: string): Promise<boolean> {
-	return (await planAccountErasure(ctx.models, subjectId)).othersLosingAccess > 0;
 }
 
 /**
@@ -149,64 +134,55 @@ async function confirm(mailer: Mailer, email: string | null): Promise<Result<nul
 }
 
 /**
- * Mails everybody who lost a team to this erasure, one message per team they were in,
- * in each recipient's own language where they set one. An unresolvable subject is
- * skipped and a refused send only logged, since the deletion completes either way.
- *
- * @param teams - The destroyed teams that had other members, as captured before the delete.
+ * Mails each new owner that a team is now theirs, in their own language where they set one.
+ * An unresolvable subject is skipped and a refused send only logged, since the team has
+ * already changed hands either way.
  */
-async function notifyFormerMembers(
+async function notifyNewOwners(
 	ctx: CurrentJobContext,
 	mailer: Mailer,
 	admin: ManagementClient,
-	teams: DeletedTeamNotice[],
+	teams: HandedOverTeam[],
 ): Promise<void> {
 	if (teams.length === 0) return;
 
-	let subjectIds = teams.flatMap((team) => team.memberIds);
+	let subjectIds = teams.map((team) => team.newOwnerId);
 	let [profiles, preferences] = await Promise.all([
 		resolveSubjects(admin, subjectIds),
 		ctx.models.userPreferences.findBySubjectIds(subjectIds),
 	]);
 
 	let notified = 0;
-	let skipped = 0;
 
 	for (let team of teams) {
-		for (let subjectId of team.memberIds) {
-			let profile = profiles.get(subjectId);
-
-			/**
-			 * The identity provider holds the only copy of a member's address, so a profile that
-			 * did not resolve is a notice this run cannot send — and there is no later run that
-			 * could, so it is simply recorded and the rest go out.
-			 */
-			if (!profile) {
-				skipped++;
-				ctx.log.warn("accounts.member_profile_missing", { "subject.id": subjectId });
-				continue;
-			}
-
-			/** Counted before the send, because a rejected send is still a billed one. */
-			recordCost("emailSent");
-			let sent = await mailer.send(emails.teams.deleted, {
-				to: profile.emailAddress,
-				locale: preferences.get(subjectId)?.preferred_language ?? undefined,
-				props: { team: team.teamName },
-			});
-
-			if (isFailure(sent)) {
-				skipped++;
-				ctx.log.warn("accounts.member_email_failed", {
-					"subject.id": subjectId,
-					error: sent.error.message,
-				});
-				continue;
-			}
-
-			notified++;
+		let profile = profiles.get(team.newOwnerId);
+		if (!profile) {
+			ctx.log.warn("accounts.new_owner_profile_missing", { "subject.id": team.newOwnerId });
+			continue;
 		}
+
+		let path = team.subscribed
+			? routes.app.team.dashboard.index.href({ team: team.slug })
+			: routes.app.team.checkout.href({ team: team.slug });
+
+		/** Counted before the send, because a rejected send is still a billed one. */
+		recordCost("emailSent");
+		let sent = await mailer.send(emails.teams.handedOver, {
+			to: profile.emailAddress,
+			locale: preferences.get(team.newOwnerId)?.preferred_language ?? undefined,
+			props: { team: team.name, subscribed: team.subscribed, url: `${APP_ORIGIN}${path}` },
+		});
+
+		if (isFailure(sent)) {
+			ctx.log.warn("accounts.new_owner_email_failed", {
+				"subject.id": team.newOwnerId,
+				error: sent.error.message,
+			});
+			continue;
+		}
+
+		notified++;
 	}
 
-	ctx.log.note("accounts.members_notified", { teams: teams.length, notified, skipped });
+	ctx.log.note("accounts.new_owners_notified", { teams: teams.length, notified });
 }

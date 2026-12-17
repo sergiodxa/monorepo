@@ -1714,7 +1714,7 @@ export default {
 			subject: "Your Uptime account has been deleted",
 			preview: "Your account and its data have been deleted.",
 			heading: "Your account has been deleted",
-			body: "You asked us to delete your Uptime account, and we have. Your teams, monitors, alerts, status pages and preferences are gone, any team you owned was deleted along with them, and your subscription has been cancelled.",
+			body: "You asked us to delete your Uptime account, and we have. Your preferences and the teams only you were in are gone, with their monitors, alerts and status pages. Teams you owned with other people now belong to one of them. Your subscription has been cancelled.",
 			retained: {
 				intro: "A few things we could not delete, so you know exactly where you stand:",
 				billing:
@@ -1731,15 +1731,18 @@ export default {
 				"You received this email because you asked us to delete your Uptime account. No further email will be sent to this address.",
 		},
 
-		teamDeleted: {
-			subject: "{$team} has been deleted on Uptime",
-			preview: "{$team} and everything it was monitoring no longer exist.",
-			heading: "{$team} has been deleted",
-			body: "The owner of {$team} deleted their Uptime account, and the team was deleted along with it. You no longer have access to it.",
-			lost: "Everything that belonged to the team is gone: its monitors, alerts and status pages no longer exist, and none of it can be recovered.",
-			next: "If you still need this monitoring, you can create a team of your own on Uptime and set it up again.",
-			footer:
-				"You received this email because you were a member of {$team} on Uptime. There is nothing you need to do.",
+		teamHandedOver: {
+			subject: "{$team} on Uptime is now yours",
+			preview: "Its owner deleted their account, and you are the new owner.",
+			heading: "You now own {$team}",
+			body: "The owner of {$team} deleted their Uptime account, so the team is now yours. Its monitors, history, alerts, status pages and members are all still there.",
+			paused:
+				"Scheduled checks are paused, because the previous owner's subscription paid for them. They start again when you subscribe.",
+			running:
+				"Its checks keep running on your subscription, so they are now part of what you pay.",
+			subscribe: "Subscribe",
+			open: "Open the team",
+			footer: "You received this email because you are a member of {$team} on Uptime.",
 		},
 
 		teamInvite: {
@@ -5581,13 +5584,13 @@ export default {
 						"You own no teams, so only your own memberships and preferences will be removed. The teams you belong to carry on without you.",
 
 					ownedTeamsIntro:
-						"There is no way to hand a team over to somebody else in this app, so every team you own is deleted with your account, along with its monitors, alerts, status pages, API keys and members:",
+						"A team you share goes to its longest-standing admin, or to its longest-standing member when it has no other admin. We email them to say so. A team only you are in is deleted with your account, along with its monitors, alerts, status pages and API keys:",
 					ownedTeam:
-						".input {$count :number}\n.match $count\none {{{$name} — 1 other member loses access.}}\n* {{{$name} — {$count} other members lose access.}}",
-					ownedTeamAlone: "{$name} — no other members.",
+						".input {$count :number}\n.match $count\none {{{$name} — goes to the other member.}}\n* {{{$name} — goes to one of its {$count} other members.}}",
+					ownedTeamAlone: "{$name} — deleted, nobody else is in it.",
 
-					othersWarning:
-						".input {$count :number}\n.match $count\none {{1 other person will lose access to a team when this runs. They will not be asked and will not be warned.}}\n* {{{$count} other people will lose access to their teams when this runs. They will not be asked and will not be warned.}}",
+					checksStop:
+						"Your subscription pays for the checks in the teams you own. In a team you share, scheduled checks stop until its new owner subscribes.",
 
 					retained: {
 						intro: "Some things cannot be deleted, and we would rather say so:",

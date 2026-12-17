@@ -13,6 +13,7 @@ import type { ModelRow } from "@sdxc/data-model";
 import { createModel, NotFound } from "@sdxc/data-model";
 import { failure } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v7";
+import { ne } from "remix/data-table";
 
 import type { SelectTeam } from "~/database/schema";
 
@@ -33,6 +34,28 @@ export const Memberships = createModel(memberships, {
 		/** A subject's membership on a team, or `null` when they are not a member of it. */
 		findFor(teamId: string, subjectId: string) {
 			return this.inTeam(teamId).ofSubject(subjectId).first();
+		},
+
+		/**
+		 * Who takes a team over when its owner leaves for good: the longest-standing admin, or
+		 * the longest-standing member of a team with no other admin. Somebody whose own account
+		 * is queued for deletion comes last. `null` when the owner is alone in the team.
+		 */
+		async successorOf(team: Pick<SelectTeam, "id" | "owner_id">): Promise<string | null> {
+			let others = await this.inTeam(team.id)
+				.where(ne("subject_id", team.owner_id))
+				.orderBy("created_at", "asc")
+				.orderBy("id", "asc")
+				.all();
+
+			let leaving = new Set(
+				(await this.context.models.accountDeletions.listPending()).map((row) => row.subject_id),
+			);
+			let staying = others.filter((member) => !leaving.has(member.subject_id));
+			let candidates = staying.length > 0 ? staying : others;
+
+			let successor = candidates.find((member) => member.role === "admin") ?? candidates[0];
+			return successor?.subject_id ?? null;
 		},
 
 		/**

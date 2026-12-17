@@ -2,8 +2,8 @@
  * Tests the two halves of account erasure: the plan a person is shown before they confirm, and
  * the erasure itself.
  *
- * The cases that matter are the ones where the two ownership rules diverge — a non-owner's
- * deletion must leave the team standing for everybody else, an owner's must take it with them —
+ * The cases that matter are the ones about teams — a shared one must stay standing for everybody
+ * else, with a new owner when the old one leaves, and one the person has alone goes with them —
  * plus the ordering guarantee: a billing failure has to abort the whole thing with the data
  * still present, because the opposite leaves somebody billed for an account that no longer has
  * a billing page. Idempotence is asserted by running the erasure twice.
@@ -87,10 +87,34 @@ async function addMember(
 	teamId: string,
 	subjectId: string,
 	role: "member" | "admin" = "admin",
+	joinedAt: number = Date.now(),
 ) {
 	return await db.create(
 		memberships,
-		{ id: generateUUID(), team_id: teamId, subject_id: subjectId, role },
+		{
+			id: generateUUID(),
+			created_at: joinedAt,
+			updated_at: joinedAt,
+			team_id: teamId,
+			subject_id: subjectId,
+			role,
+		},
+		{ returnRow: true },
+	);
+}
+
+/** Adds an enabled monitor the subject made. */
+async function addMonitor(db: Database, teamId: string) {
+	return await db.create(
+		monitors,
+		{
+			id: generateUUID(),
+			team_id: teamId,
+			author_id: SUBJECT,
+			name: "Homepage",
+			url: "https://example.com",
+			enabled_at: Date.now(),
+		},
 		{ touch: true, returnRow: true },
 	);
 }
@@ -107,7 +131,6 @@ describe("planAccountErasure", () => {
 		expect(plan.ownedTeams).toHaveLength(0);
 		expect(plan.joinedTeams).toHaveLength(1);
 		expect(plan.joinedTeams[0]?.role).toBe("member");
-		expect(plan.othersLosingAccess).toBe(0);
 	});
 
 	/**
@@ -124,7 +147,6 @@ describe("planAccountErasure", () => {
 
 		expect(plan.ownedTeams).toHaveLength(1);
 		expect(plan.ownedTeams[0]?.otherMemberCount).toBe(0);
-		expect(plan.othersLosingAccess).toBe(0);
 	});
 
 	test("counts the other members of an owned team, excluding the subject, across every team", async () => {
@@ -142,7 +164,6 @@ describe("planAccountErasure", () => {
 		let byName = new Map(plan.ownedTeams.map((team) => [team.name, team.otherMemberCount]));
 		expect(byName.get("First")).toBe(2);
 		expect(byName.get("Second")).toBe(1);
-		expect(plan.othersLosingAccess).toBe(3);
 	});
 });
 
@@ -182,85 +203,101 @@ describe("eraseAccount", () => {
 		).toBeNull();
 	});
 
-	test("deletes an owned team, its monitors and every membership on it, so other members lose access", async () => {
+	test("deletes an owned team nobody else is in, with its monitors and memberships", async () => {
 		let { db } = createTestDatabase();
 		let team = await createTeamRow(db);
 		await addMember(db, team.id, SUBJECT);
-		await addMember(db, team.id, "colleague-1", "member");
-		await db.create(
-			monitors,
-			{
-				id: generateUUID(),
-				team_id: team.id,
-				author_id: SUBJECT,
-				name: "Homepage",
-				url: "https://example.com",
-			},
-			{ touch: true, returnRow: true },
-		);
+		await addMonitor(db, team.id);
 
 		let result = await eraseAccount(bindModels(db), await createBilling(), SUBJECT, EMAIL);
 
-		expect(isSuccess(result)).toBe(true);
-		if (isSuccess(result)) expect(result.data.teamsDeleted).toBe(1);
-
+		expect(unwrap(result)).toMatchObject({ teamsDeleted: 1, handedOverTeams: [] });
 		expect(await db.findOne(teams, { where: { id: team.id } })).toBeNull();
 		expect(await db.count(monitors, { where: { team_id: team.id } })).toBe(0);
 		expect(await db.count(memberships, { where: { team_id: team.id } })).toBe(0);
 	});
 
-	/**
-	 * The snapshot exists because the delete destroys the evidence: after `Team.deleteById` there
-	 * is no row left saying who was in the team, so anything that wants to tell them has to be
-	 * handed the ids by the erasure itself.
-	 */
-	test("reports the other members of each destroyed team, without the erased subject", async () => {
-		let { db } = createTestDatabase();
-		let first = await createTeamRow(db, { name: "First" });
-		let second = await createTeamRow(db, { name: "Second" });
-		await addMember(db, first.id, SUBJECT);
-		await addMember(db, first.id, "colleague-1", "member");
-		await addMember(db, first.id, "colleague-2", "admin");
-		await addMember(db, second.id, SUBJECT);
-		await addMember(db, second.id, "colleague-3", "member");
-
-		let result = await eraseAccount(bindModels(db), await createBilling(), SUBJECT, EMAIL);
-
-		expect(isSuccess(result)).toBe(true);
-		if (!isSuccess(result)) return;
-
-		let byName = new Map(
-			result.data.deletedTeams.map((team) => [team.teamName, [...team.memberIds].sort()]),
-		);
-		expect(byName.get("First")).toEqual(["colleague-1", "colleague-2"]);
-		expect(byName.get("Second")).toEqual(["colleague-3"]);
-		for (let ids of byName.values()) expect(ids).not.toContain(SUBJECT);
-	});
-
-	test("reports no destroyed team for an owned team nobody else joined", async () => {
+	test("hands a shared team to its longest-standing admin, with everything in it", async () => {
 		let { db } = createTestDatabase();
 		let team = await createTeamRow(db);
-		await addMember(db, team.id, SUBJECT);
+		await addMember(db, team.id, SUBJECT, "admin", 1);
+		await addMember(db, team.id, "member-old", "member", 2);
+		await addMember(db, team.id, "admin-new", "admin", 4);
+		await addMember(db, team.id, "admin-old", "admin", 3);
+		let monitor = await addMonitor(db, team.id);
 
 		let result = await eraseAccount(bindModels(db), await createBilling(), SUBJECT, EMAIL);
 
-		expect(isSuccess(result)).toBe(true);
-		if (isSuccess(result)) {
-			expect(result.data.teamsDeleted).toBe(1);
-			expect(result.data.deletedTeams).toEqual([]);
-		}
+		expect(unwrap(result)).toMatchObject({
+			teamsDeleted: 0,
+			handedOverTeams: [
+				{ name: team.name, slug: team.slug, newOwnerId: "admin-old", subscribed: false },
+			],
+		});
+		expect(await db.find(teams, team.id)).toMatchObject({ owner_id: "admin-old" });
+		expect(await db.find(monitors, monitor.id)).toMatchObject({ author_id: "admin-old" });
+		expect(await db.count(memberships, { where: { team_id: team.id } })).toBe(3);
+		expect(await db.count(memberships, { where: { subject_id: SUBJECT } })).toBe(0);
 	});
 
-	test("reports no destroyed team when the subject only belonged to one", async () => {
+	test("hands it to the longest-standing member, as an admin, when no admin is left", async () => {
 		let { db } = createTestDatabase();
-		let team = await createTeamRow(db, { owner_id: "owner-2" });
-		await addMember(db, team.id, "owner-2");
-		await addMember(db, team.id, SUBJECT, "member");
+		let team = await createTeamRow(db);
+		await addMember(db, team.id, SUBJECT, "admin", 1);
+		await addMember(db, team.id, "member-new", "member", 3);
+		await addMember(db, team.id, "member-old", "member", 2);
 
-		let result = await eraseAccount(bindModels(db), await createBilling(), SUBJECT, EMAIL);
+		unwrap(await eraseAccount(bindModels(db), await createBilling(), SUBJECT, EMAIL));
 
-		expect(isSuccess(result)).toBe(true);
-		if (isSuccess(result)) expect(result.data.deletedTeams).toEqual([]);
+		expect(await db.find(teams, team.id)).toMatchObject({ owner_id: "member-old" });
+		expect(
+			await db.findOne(memberships, { where: { team_id: team.id, subject_id: "member-old" } }),
+		).toMatchObject({ role: "admin" });
+	});
+
+	test("passes over somebody whose own account is about to be deleted", async () => {
+		let { db } = createTestDatabase();
+		let models = bindModels(db);
+		let team = await createTeamRow(db);
+		await addMember(db, team.id, SUBJECT, "admin", 1);
+		await addMember(db, team.id, "admin-leaving", "admin", 2);
+		await addMember(db, team.id, "member-staying", "member", 3);
+		await models.accountDeletions.enqueuePurged("admin-leaving");
+
+		unwrap(await eraseAccount(models, await createBilling(), SUBJECT, EMAIL));
+
+		expect(await db.find(teams, team.id)).toMatchObject({ owner_id: "member-staying" });
+	});
+
+	test("stops the scheduled checks of a team whose new owner does not subscribe", async () => {
+		let { db } = createTestDatabase();
+		let team = await createTeamRow(db);
+		await addMember(db, team.id, SUBJECT, "admin", 1);
+		await addMember(db, team.id, "colleague-1", "member", 2);
+		let monitor = await addMonitor(db, team.id);
+		await db.update(monitors, monitor.id, { next_due_at: 1 });
+
+		unwrap(await eraseAccount(bindModels(db), await createBilling(), SUBJECT, EMAIL));
+
+		expect(await db.find(monitors, monitor.id)).toMatchObject({
+			enabled_at: expect.any(Number),
+			next_due_at: null,
+		});
+	});
+
+	test("keeps the checks running on the plan of a new owner who subscribes", async () => {
+		let { db } = createTestDatabase();
+		let models = bindModels(db);
+		let team = await createTeamRow(db);
+		await addMember(db, team.id, SUBJECT, "admin", 1);
+		await addMember(db, team.id, "colleague-1", "member", 2);
+		await models.subscriptions.sync("colleague-1", entitlementState({ externalId: "colleague-1" }));
+		let monitor = await addMonitor(db, team.id);
+
+		let result = await eraseAccount(models, await createBilling(), SUBJECT, EMAIL);
+
+		expect(unwrap(result).handedOverTeams).toMatchObject([{ subscribed: true }]);
+		expect(await db.find(monitors, monitor.id)).toMatchObject({ next_due_at: expect.any(Number) });
 	});
 
 	test("ends the subject's live subscriptions and clears the local projection", async () => {
@@ -386,11 +423,11 @@ describe("eraseAccount", () => {
 			expect(second.data.teamsDeleted).toBe(0);
 			expect(second.data.membershipsRemoved).toBe(0);
 			expect(second.data.subscriptionsRevoked).toBe(0);
-			expect(second.data.deletedTeams).toEqual([]);
+			expect(second.data.handedOverTeams).toEqual([]);
 		}
 
-		expect(await db.findOne(teams, { where: { id: owned.id } })).toBeNull();
-		expect(await db.findOne(teams, { where: { id: joined.id } })).not.toBeNull();
+		expect(await db.find(teams, owned.id)).toMatchObject({ owner_id: "colleague-1" });
+		expect(await db.find(teams, joined.id)).toMatchObject({ owner_id: "owner-2" });
 	});
 });
 

@@ -30,9 +30,11 @@ limits that person chose, so both need the same list of what can be allowed.
    `account_deletions`. The daily sweep that already handles deletions asked for inside Uptime
    erases it, so a failed step is tried again the next day. A team the person has alone is deleted
    with them.
-5. **A team with other members is held.** When Auth deletes the owner of a team other people use,
-   the sweep leaves the whole account in place, logs `accounts.purge_held` and tries again daily.
-   Nobody in that team was warned, so what happens to it is still to be decided.
+5. **A shared team is handed over.** A team with other members goes to its longest-standing admin,
+   or to its longest-standing member when it has no other admin, wherever the owner deleted their
+   account. The new owner is made an admin and gets an email. The team keeps its monitors and
+   history. Its scheduled checks stop, because the old owner's plan paid for them, until the new
+   owner subscribes; when they already do, the checks go on and are billed to them.
 
 ## Consequences
 
@@ -42,4 +44,5 @@ limits that person chose, so both need the same list of what can be allowed.
 - The sweep needs billing to answer before it erases anything, since a subscription must be
   canceled first. With billing unreachable the account stays queued.
 - Polar keeps its own customer record. Uptime cancels the subscription and deletes its own data.
-- Held accounts need an owner's decision; until then the person's Uptime data remains stored.
+- Nobody is asked before they become an owner. One who already subscribes pays for the team's
+  checks from that day, and the email says so.

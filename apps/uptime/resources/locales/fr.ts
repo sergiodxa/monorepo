@@ -1754,7 +1754,7 @@ export default {
 			subject: "Votre compte Uptime a été supprimé",
 			preview: "Votre compte et ses données ont été supprimés.",
 			heading: "Votre compte a été supprimé",
-			body: "Vous nous avez demandé de supprimer votre compte Uptime, et c'est fait. Vos équipes, moniteurs, alertes, pages de statut et préférences ont disparu, toute équipe dont vous étiez propriétaire a été supprimée avec eux, et votre abonnement a été annulé.",
+			body: "Vous nous avez demandé de supprimer votre compte Uptime, et c'est fait. Vos préférences et les équipes où vous étiez seul ont disparu, avec leurs moniteurs, alertes et pages de statut. Les équipes dont vous étiez propriétaire et que vous partagiez appartiennent désormais à l'un de leurs membres. Votre abonnement a été annulé.",
 			retained: {
 				intro:
 					"Quelques éléments que nous n'avons pas pu supprimer, pour que vous sachiez exactement où vous en êtes :",
@@ -1772,15 +1772,18 @@ export default {
 				"Vous avez reçu cet e-mail parce que vous nous avez demandé de supprimer votre compte Uptime. Aucun autre e-mail ne sera envoyé à cette adresse.",
 		},
 
-		teamDeleted: {
-			subject: "{$team} a été supprimée sur Uptime",
-			preview: "{$team} et tout ce qu'elle surveillait n'existent plus.",
-			heading: "{$team} a été supprimée",
-			body: "Le propriétaire de {$team} a supprimé son compte Uptime, et l'équipe a été supprimée avec lui. Vous n'y avez plus accès.",
-			lost: "Tout ce qui appartenait à l'équipe a disparu : ses moniteurs, ses alertes et ses pages de statut n'existent plus, et rien de tout cela ne peut être récupéré.",
-			next: "Si vous avez toujours besoin de cette surveillance, vous pouvez créer votre propre équipe sur Uptime et la reconfigurer.",
-			footer:
-				"Vous avez reçu cet e-mail parce que vous étiez membre de {$team} sur Uptime. Vous n'avez rien à faire.",
+		teamHandedOver: {
+			subject: "{$team} est désormais à vous sur Uptime",
+			preview: "Son propriétaire a supprimé son compte, et vous le remplacez.",
+			heading: "Vous êtes maintenant propriétaire de {$team}",
+			body: "Le propriétaire de {$team} a supprimé son compte Uptime : l'équipe est donc à vous. Ses moniteurs, son historique, ses alertes, ses pages de statut et ses membres sont toujours là.",
+			paused:
+				"Les vérifications planifiées sont en pause, car l'abonnement de l'ancien propriétaire les payait. Elles reprennent dès que vous vous abonnez.",
+			running:
+				"Ses vérifications continuent avec votre abonnement et font donc désormais partie de ce que vous payez.",
+			subscribe: "S'abonner",
+			open: "Ouvrir l'équipe",
+			footer: "Vous avez reçu cet e-mail parce que vous êtes membre de {$team} sur Uptime.",
 		},
 
 		teamInvite: {
@@ -5662,13 +5665,13 @@ export default {
 						"Vous n'êtes propriétaire d'aucune équipe : seules vos propres adhésions et préférences seront supprimées. Les équipes dont vous êtes membre continuent sans vous.",
 
 					ownedTeamsIntro:
-						"Il n'existe aucun moyen de confier une équipe à quelqu'un d'autre dans cette application : chaque équipe dont vous êtes propriétaire est donc supprimée avec votre compte, ainsi que ses moniteurs, alertes, pages de statut, clés d'API et membres :",
+						"Une équipe que vous partagez revient à son administrateur le plus ancien, ou à son membre le plus ancien si elle n'a pas d'autre administrateur. Nous l'en informons par e-mail. Une équipe où vous êtes seul est supprimée avec votre compte, ainsi que ses moniteurs, alertes, pages de statut et clés d'API :",
 					ownedTeam:
-						".input {$count :number}\n.match $count\none {{{$name} — 1 autre membre perd son accès.}}\n* {{{$name} — {$count} autres membres perdent leur accès.}}",
-					ownedTeamAlone: "{$name} — aucun autre membre.",
+						".input {$count :number}\n.match $count\none {{{$name} — revient à l'autre membre.}}\n* {{{$name} — revient à l'un de ses {$count} autres membres.}}",
+					ownedTeamAlone: "{$name} — supprimée, personne d'autre n'en fait partie.",
 
-					othersWarning:
-						".input {$count :number}\n.match $count\none {{1 autre personne perdra l'accès à une équipe lors de l'exécution. Elle ne sera ni consultée ni avertie.}}\n* {{{$count} autres personnes perdront l'accès à leurs équipes lors de l'exécution. Elles ne seront ni consultées ni averties.}}",
+					checksStop:
+						"Votre abonnement paie les vérifications des équipes dont vous êtes propriétaire. Dans une équipe que vous partagez, les vérifications planifiées s'arrêtent jusqu'à ce que son nouveau propriétaire s'abonne.",
 
 					retained: {
 						intro: "Certains éléments ne peuvent pas être supprimés, et nous préférons le dire :",

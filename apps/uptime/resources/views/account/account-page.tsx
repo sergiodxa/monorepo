@@ -525,13 +525,11 @@ export default function AccountPage(handle: Handle<AccountPage.Props>) {
 												) : (
 													<p mix={[m(0)]}>{ownedTeamLines[0]}</p>
 												)}
-												{plan.othersLosingAccess > 0 ? (
-													<Alert color="danger">
+												{plan.ownedTeams.some((team) => team.otherMemberCount > 0) ? (
+													<Alert color="warning">
 														<Alert.Content>
 															<Alert.Description>
-																{t("page.account.deleteAccount.card.othersWarning", {
-																	count: plan.othersLosingAccess,
-																})}
+																{t("page.account.deleteAccount.card.checksStop")}
 															</Alert.Description>
 														</Alert.Content>
 													</Alert>

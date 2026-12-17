@@ -134,8 +134,13 @@ export default emails({
 	}),
 	teams: {
 		invite: email({ props: s.object({ team: s.string(), url: s.string() }) }),
-		/** Tells a former member that their team went with its owner's account. */
-		deleted: email({ props: s.object({ team: s.string() }) }),
+		/**
+		 * Tells a member that the team is theirs, its owner having deleted their account.
+		 * `subscribed` says whether their own subscription already covers its checks.
+		 */
+		handedOver: email({
+			props: s.object({ team: s.string(), subscribed: s.boolean(), url: s.string() }),
+		}),
 		dailyDigest: email({
 			props: s.object({
 				...TEAM_DIGEST,
