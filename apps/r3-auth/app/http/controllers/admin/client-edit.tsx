@@ -20,6 +20,7 @@ import type { AppContext } from "~/app/initializers/router";
 import defaultHandler from "~/app/http/controllers/default-handler";
 import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
 import requireClientAbility from "~/app/http/middleware/require-client-ability";
+import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
 import { UpdateClientSchema } from "~/app/http/validators/admin";
 import { toChrome, toClientDetail, toRevealChrome } from "~/app/http/view-models/admin";
@@ -104,6 +105,7 @@ export default createController(routes.admin.clientEdit, {
 		requireSubject,
 		subjectAccess,
 		requireAdminArea,
+		requireSecondStep,
 		requireClientAbility(abilities.admin.client.update),
 	],
 	actions: {

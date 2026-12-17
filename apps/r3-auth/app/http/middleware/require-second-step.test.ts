@@ -63,6 +63,23 @@ test("the admin area asks an admin for the second step, then opens the page they
 	expect(await follow(passed.headers.get("location")!.replace(ORIGIN, ""))).toBe(wanted);
 });
 
+test("every admin page and form asks for the second step", async () => {
+	unwrap(await app.models.subjects.update(fixtures.subjectId, { role: "admin" }));
+	await signIn(app, fixtures);
+	let params = { clientId: fixtures.clientId, subjectId: fixtures.subjectId };
+	let { dashboard, subjects, ...forms } = routes.admin;
+
+	for (let page of [dashboard, subjects, ...Object.values(forms).map((form) => form.index)]) {
+		let path = page.href(params);
+		expect([path, await target(path)]).toEqual([path, STEP_UP]);
+	}
+	for (let { action } of Object.values(forms)) {
+		let path = action.href(params);
+		let refused = await postForm(app, path, {});
+		expect([path, refused.headers.get("location")]).toEqual([path, STEP_UP]);
+	}
+});
+
 test("changing an app from one step alone changes nothing", async () => {
 	unwrap(await app.models.subjects.update(fixtures.subjectId, { role: "admin" }));
 	await signIn(app, fixtures);
