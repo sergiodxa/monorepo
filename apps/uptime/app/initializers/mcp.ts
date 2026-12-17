@@ -1,6 +1,6 @@
 /**
  * Assembles the Uptime MCP server: binds every declared tool to its handler and exposes
- * one `fetch` for the router to mount behind API-key auth and the `mcp` scope gate.
+ * one `fetch` for the router to mount behind `requireMcpCaller` and `mcpAccess`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,8 +15,8 @@ import toolset from "~/app/mcp/tools";
 
 /**
  * How long a client may cache the tool list. A minute, because the list varies by the
- * key's scopes — a monitors:read key never sees a write tool — so what is cached is this
- * caller's view of them.
+ * caller's permissions (`monitors:read` alone never sees a write tool), so what is cached is
+ * this caller's view of them.
  */
 const LIST_TTL_MS = 60_000;
 
@@ -40,6 +40,17 @@ function recordToolCall(): ToolMiddleware {
 }
 
 /**
+ * Answers a call that has no team to act on with the reason, so a model serving a person with
+ * several teams learns their names and calls again naming one.
+ */
+function requireCallTeam(): ToolMiddleware {
+	return (ctx, next) => {
+		if (ctx.mcpCaller.teamProblem === null) return next();
+		return { content: [{ type: "text", text: ctx.mcpCaller.teamProblem }], isError: true };
+	};
+}
+
+/**
  * The Uptime MCP server. Built once at module scope: mapping is pure object construction,
  * complete before any request arrives.
  */
@@ -48,9 +59,9 @@ const mcp = createHandler({
 	title: "Uptime",
 	version: "1.0.0",
 	instructions:
-		"Operate one team's uptime monitoring through the same capabilities as the REST API. Every tool needs the matching API scope on the key in addition to `mcp`. Prefer list_* before mutating; ids are typed prefixes such as mon_…, dns_…, tcp_…, flo_…, cron_…, alt_…, mtn_…, sp_…, key_…. To edit a status page's Liquid theme, call get_status_page_theme_reference, then get_status_page_theme, then update_status_page_theme, which checks the theme before saving it.",
+		"Operate one team's uptime monitoring through the same capabilities as the REST API. The tools you see are the ones the API key's scopes or the person's permissions allow. When the person belongs to several teams, pass `team` with the team's slug on every call; a call without it answers with the slugs. Prefer list_* before mutating; ids are typed prefixes such as mon_…, dns_…, tcp_…, flo_…, cron_…, alt_…, mtn_…, sp_…, key_…. To edit a status page's Liquid theme, call get_status_page_theme_reference, then get_status_page_theme, then update_status_page_theme, which checks the theme before saving it.",
 	listTtlMs: LIST_TTL_MS,
-	toolMiddleware: [recordToolCall()],
+	toolMiddleware: [recordToolCall(), requireCallTeam()],
 	onError: (error, context) => {
 		currentLog()?.warn("mcp.failed", {
 			method: context.method,

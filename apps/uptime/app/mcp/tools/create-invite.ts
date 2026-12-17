@@ -28,7 +28,7 @@ export default createTool(toolset.createInvite, {
 		let invite = unwrap(
 			await ctx.models.invites.create({
 				team_id: ctx.apiTeam.id,
-				sender_id: ctx.apiTeam.owner_id,
+				sender_id: ctx.mcpCaller.subjectId,
 				email: ctx.input.email,
 			}),
 		);

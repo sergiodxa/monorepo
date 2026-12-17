@@ -15,6 +15,7 @@ import type { SubscriptionState } from "~/app/models/subscriptions";
 import type { ApiKeyScope } from "~/database/schema";
 
 import abilities from "~/app/policies/abilities";
+import { PERMISSIONS, permissionRole, permissionsIn } from "~/app/policies/permissions";
 
 /** An ability's dotted name, as a grant spells it. */
 type UptimeAbility = AbilityName<typeof abilities>;
@@ -148,6 +149,12 @@ const policy = definePolicy(abilities, {
 			Object.entries(API_SCOPES).map(([scope, granted]) => [
 				scopeRole(scope as ApiKeyScope),
 				[allow(granted, { id: scopeRole(scope as ApiKeyScope) })],
+			]),
+		),
+		...Object.fromEntries(
+			permissionsIn(Object.keys(PERMISSIONS)).map((permission) => [
+				permissionRole(permission),
+				[allow(PERMISSIONS[permission], { id: permissionRole(permission) })],
 			]),
 		),
 	},

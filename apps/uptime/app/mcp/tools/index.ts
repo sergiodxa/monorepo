@@ -7,9 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Tool, ToolDefinition, ToolSchema } from "@sdxc/mcp/server";
+
 import * as s from "@sdxc/json-schema";
 import * as checks from "@sdxc/json-schema/checks";
-import { tool, tools } from "@sdxc/mcp/server";
+import { tool as declare, tools } from "@sdxc/mcp/server";
 
 import { ALERT_ID_PARAMS, UPDATE_ALERT_BODY } from "~/app/http/openapi/alerts";
 import { CREATE_API_KEY_BODY, API_KEY_ID_PARAMS } from "~/app/http/openapi/api-keys";
@@ -69,6 +71,36 @@ import { PAGE_INPUT } from "~/app/mcp/paging";
 import { DEFAULT_COOLDOWN_MINUTES } from "~/app/services/alerts/policy";
 import { DNS_RECORD_TYPES } from "~/app/services/dns/record-value";
 import { MONITOR_SCOPE_TYPES } from "~/app/services/monitor-scope";
+/**
+ * The `team` argument every tool accepts, which `requireMcpCaller` reads before the tool runs.
+ * Only the published schema carries it: each tool's own input stays free of it.
+ */
+const TEAM_ARGUMENT = {
+	type: "string",
+	description:
+		"The slug or id of the team to act on. Needed only when the person belongs to several teams.",
+} as const;
+
+/** Declares a tool whose published arguments include {@link TEAM_ARGUMENT}. */
+function tool<Schema extends ToolSchema>(
+	name: string,
+	definition: ToolDefinition<Schema>,
+): Tool<Schema> {
+	let declared = declare(name, definition);
+	let { inputSchema } = declared.descriptor;
+
+	return {
+		...declared,
+		descriptor: {
+			...declared.descriptor,
+			inputSchema: {
+				...inputSchema,
+				properties: { ...inputSchema.properties, team: TEAM_ARGUMENT },
+			},
+		},
+	};
+}
+
 /** Hints for a tool that only reads the caller's own team data. */
 const READ = { readOnlyHint: true, openWorldHint: false } as const;
 

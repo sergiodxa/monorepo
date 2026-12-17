@@ -129,6 +129,8 @@ export default route({
 	 * `POST` is the protocol endpoint behind an API key that carries the `mcp` scope.
 	 */
 	mcp: form("/mcp"),
+	/** The MCP address's RFC 9728 metadata, at the path §3.1 derives from `/mcp`. */
+	mcpMetadata: get("/.well-known/oauth-protected-resource/mcp"),
 
 	app: {
 		index: get("/app"),

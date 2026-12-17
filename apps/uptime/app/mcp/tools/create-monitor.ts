@@ -13,13 +13,13 @@ import { serializeMonitor } from "~/app/mcp/serialize";
 import toolset from "~/app/mcp/tools";
 import abilities from "~/app/policies/abilities";
 
-/** Creates an HTTP monitor for the calling key's team. */
+/** Creates an HTTP monitor for the caller's team. */
 export default createTool(toolset.createMonitor, {
 	...forAbility(abilities.monitors.write),
 	handler: async (ctx) => {
 		let created = await ctx.models.monitors.create({
 			team_id: ctx.apiTeam.id,
-			author_id: ctx.apiTeam.owner_id,
+			author_id: ctx.mcpCaller.subjectId,
 			name: ctx.input.name,
 			url: ctx.input.url,
 			method: ctx.input.method,

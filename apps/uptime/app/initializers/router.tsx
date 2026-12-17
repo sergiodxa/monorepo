@@ -53,9 +53,8 @@ import i18n from "~/app/http/middleware/i18n";
 import mcpAccess from "~/app/http/middleware/mcp-access";
 import models from "~/app/http/middleware/models";
 import publicPageCache from "~/app/http/middleware/public-page-cache";
-import requireApiKey from "~/app/http/middleware/require-api-key";
 import { requireDevLogin } from "~/app/http/middleware/require-dev-login";
-import requireMcpScope from "~/app/http/middleware/require-mcp-scope";
+import requireMcpCaller from "~/app/http/middleware/require-mcp-caller";
 import requireTeam from "~/app/http/middleware/require-team";
 import requireUser from "~/app/http/middleware/require-user";
 import { createSessionMiddleware } from "~/app/http/middleware/session";
@@ -309,7 +308,7 @@ export function createWebRouter(options: WebRouterOptions) {
 			cop({
 				/**
 				 * `/mcp` is named beside the machine prefixes: agents authenticate with a Bearer
-				 * API key and send no browser `Origin`, so COP would refuse every call.
+				 * credential and send no browser `Origin`, so COP would refuse every call.
 				 */
 				insecureBypassPatterns: [
 					...MACHINE_PATH_PREFIXES.map((prefix) => `${prefix}{path...}`),
@@ -482,13 +481,17 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/mcp"), PUBLIC_PAGE_GUARDS),
 	);
 	router.map(routes.mcp.action, {
-		middleware: [requireApiKey, requireMcpScope, mcpAccess],
+		middleware: [requireMcpCaller, mcpAccess],
 		/**
-		 * Imported here rather than through `lazy()`, because `requireApiKey` publishes the
-		 * key the tools read, so this stays an action object whose `handler` is a function.
+		 * Imported here rather than through `lazy()`, because `requireMcpCaller` publishes the
+		 * caller the tools read, so this stays an action object whose `handler` is a function.
 		 */
 		handler: async (ctx) => (await import("~/app/initializers/mcp")).default.fetch(ctx),
 	});
+	router.map(
+		routes.mcpMetadata,
+		lazy(() => import("~/app/http/controllers/mcp-metadata")),
+	);
 	router.map(
 		routes.legal.privacy,
 		lazy(() => import("~/app/http/controllers/privacy"), PUBLIC_PAGE_GUARDS),

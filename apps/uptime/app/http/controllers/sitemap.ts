@@ -60,6 +60,7 @@ export default createAction(routes.sitemap, async ({ request }) => {
 		mcp: {
 			index: { priority: 0.8, frequency: "monthly", updatedAt },
 		},
+		mcpMetadata: false,
 		legal: {
 			privacy: { priority: 0.3, frequency: "yearly", updatedAt },
 			terms: { priority: 0.3, frequency: "yearly", updatedAt },

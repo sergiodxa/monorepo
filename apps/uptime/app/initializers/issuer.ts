@@ -22,6 +22,20 @@ const AUTH_ORIGIN = "https://auth.sergiodxa.com";
 const AUTH_IDENTIFIER = "auth.sergiodxa.com";
 
 /**
+ * The same provider as the server AI tools sign a person in with, which names itself by its full
+ * origin and publishes its endpoints as OAuth metadata (RFC 8414). Only the access tokens
+ * presented at the MCP address are measured against it.
+ *
+ * @example new ResourceServer(agentIssuer(), { resource: "https://uptime.example.com/mcp" });
+ */
+export function agentIssuer(): Issuer {
+	return Issuer.for(AUTH_ORIGIN, {
+		discovery: "oauth",
+		cache: new WorkerKVCache(env.KV, { waitUntil }),
+	});
+}
+
+/**
  * The shared issuer, backed by the KV namespace so a cold isolate reuses the discovery
  * document and key set another one already paid for.
  *

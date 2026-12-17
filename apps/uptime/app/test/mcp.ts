@@ -1,6 +1,6 @@
 /**
  * Calls the Uptime MCP endpoint the way a client does, through a router that mounts the same
- * API-key, scope and ability chain as production, so a tool test asserts what an agent sees:
+ * caller and ability chain as production, so a tool test asserts what an agent sees:
  * the answer's JSON, or the error text a refused call carries.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -22,8 +22,7 @@ import type { ApiKeyScope, SelectTeam } from "~/database/schema";
 
 import { mcpAccess } from "~/app/http/middleware/mcp-access";
 import models from "~/app/http/middleware/models";
-import requireApiKey from "~/app/http/middleware/require-api-key";
-import requireMcpScope from "~/app/http/middleware/require-mcp-scope";
+import requireMcpCaller from "~/app/http/middleware/require-mcp-caller";
 import { flags } from "~/app/initializers/flags";
 import mcp from "~/app/initializers/mcp";
 import { bindModels } from "~/app/test/models";
@@ -91,33 +90,35 @@ export async function seedKey(
 }
 
 /**
- * Sends one JSON-RPC request to `/mcp` with `key` and returns the decoded body.
+ * Sends one JSON-RPC request to `/mcp` and returns the HTTP response, for a test about the
+ * request being accepted at all.
  *
+ * @param credential - An API key or an access token, `null` to send none
  * @param method - `tools/list`, `tools/call` and the like
  * @param params - The request's params; `_meta` is added
  */
-export async function sendMcp(
+export async function postMcp(
 	db: Database,
-	key: string,
+	credential: string | null,
 	method: string,
 	params: Record<string, unknown> = {},
-): Promise<McpBody> {
+): Promise<Response> {
 	let headers: Record<string, string> = {
 		"Content-Type": "application/json",
 		"MCP-Protocol-Version": LATEST_PROTOCOL_VERSION,
 		"Mcp-Method": method,
-		Authorization: `Bearer ${key}`,
 	};
+	if (credential !== null) headers.Authorization = `Bearer ${credential}`;
 	if (typeof params.name === "string") headers["Mcp-Name"] = params.name;
 
 	let router = createRouter({
 		middleware: [asyncContext(), database(db), models(), featureFlags(flags)],
 	});
 	router.map(routes.mcp.action, {
-		middleware: [requireApiKey, requireMcpScope, mcpAccess],
+		middleware: [requireMcpCaller, mcpAccess],
 		handler: (ctx) => mcp.fetch(ctx),
 	});
-	let response = await router.fetch(
+	return router.fetch(
 		new Request(`https://uptime.test${routes.mcp.action.href()}`, {
 			method: "POST",
 			headers,
@@ -135,6 +136,21 @@ export async function sendMcp(
 			}),
 		}),
 	);
+}
+
+/**
+ * Sends one JSON-RPC request to `/mcp` with `credential` and returns the decoded body.
+ *
+ * @param method - `tools/list`, `tools/call` and the like
+ * @param params - The request's params; `_meta` is added
+ */
+export async function sendMcp(
+	db: Database,
+	credential: string,
+	method: string,
+	params: Record<string, unknown> = {},
+): Promise<McpBody> {
+	let response = await postMcp(db, credential, method, params);
 	return (await response.json()) as McpBody;
 }
 

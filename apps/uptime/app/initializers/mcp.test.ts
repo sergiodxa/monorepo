@@ -7,7 +7,7 @@
  */
 
 import { parse as parseChallenge } from "@sdxc/auth/bearer-challenge";
-import { createEnv } from "@sdxc/cloudflare-mocks";
+import { createEnv, createKVNamespace } from "@sdxc/cloudflare-mocks";
 import { database } from "@sdxc/database-middleware";
 import featureFlags from "@sdxc/flags/middleware/router";
 import { LATEST_PROTOCOL_VERSION, MetaKey } from "@sdxc/mcp/server";
@@ -26,7 +26,7 @@ import routes from "~/routes/web";
 
 vi.doMock("cloudflare:workers", async (importOriginal) => {
 	let original = await importOriginal<typeof import("cloudflare:workers")>();
-	return { ...original, env: createEnv<Env>({}) };
+	return { ...original, env: createEnv<Env>({ KV: createKVNamespace() }) };
 });
 vi.doMock("cloudflare:sockets", () => ({
 	connect: () => {
@@ -35,8 +35,7 @@ vi.doMock("cloudflare:sockets", () => ({
 }));
 
 let { default: models } = await import("~/app/http/middleware/models");
-let { default: requireApiKey } = await import("~/app/http/middleware/require-api-key");
-let { default: requireMcpScope } = await import("~/app/http/middleware/require-mcp-scope");
+let { default: requireMcpCaller } = await import("~/app/http/middleware/require-mcp-caller");
 let { default: mcpAccess } = await import("~/app/http/middleware/mcp-access");
 let { default: mcp } = await import("~/app/initializers/mcp");
 let { bindModels } = await import("~/app/test/models");
@@ -110,7 +109,7 @@ async function dispatch(db: Db, request: Request): Promise<Response> {
 		middleware: [asyncContext(), database(db), models(), featureFlags(flags)],
 	});
 	router.map(routes.mcp.action, {
-		middleware: [requireApiKey, requireMcpScope, mcpAccess],
+		middleware: [requireMcpCaller, mcpAccess],
 		handler: (ctx) => mcp.fetch(ctx),
 	});
 	return router.fetch(request);

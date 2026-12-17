@@ -20,6 +20,16 @@ export interface GeneratedApiKey {
 	keyPrefix: string;
 }
 
+/**
+ * Whether a bearer credential is one of this app's API keys, so a surface accepting both keys and
+ * access tokens checks each against the right place.
+ *
+ * @param credential - What the request presented after `Bearer`
+ */
+export function isApiKey(credential: string): boolean {
+	return credential.startsWith(KEY_PREFIX);
+}
+
 /** Generates a new API key and its stored hash/prefix. */
 export async function generateApiKey(): Promise<GeneratedApiKey> {
 	let bytes = new Uint8Array(KEY_RANDOM_BYTES);
