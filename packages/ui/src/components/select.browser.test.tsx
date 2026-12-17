@@ -244,6 +244,40 @@ describe("Select keyboard", () => {
 	});
 });
 
+describe("Select arrow", () => {
+	/** Whether the browser draws its own arrow in a field. */
+	function nativeArrow(select: HTMLSelectElement): boolean {
+		return getComputedStyle(select, "::picker-icon").display !== "none";
+	}
+
+	test("is the trigger's own when the trigger draws one", () => {
+		let select = mount({ trigger: true });
+
+		expect(select.querySelectorAll("button svg")).toHaveLength(1);
+		expect(nativeArrow(select)).toBe(false);
+	});
+
+	test("is the browser's in a field with no trigger", () => {
+		expect(nativeArrow(mount())).toBe(true);
+	});
+
+	test("is the browser's when a trigger holds only the value", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		mounted = render(
+			<Select aria-label="City">
+				<Select.Trigger>
+					<Select.Value />
+				</Select.Trigger>
+				<Select.Option value="lima">Lima</Select.Option>
+			</Select>,
+			{ container: host },
+		);
+
+		expect(nativeArrow(host.querySelector("select")!)).toBe(true);
+	});
+});
+
 describe("Select.Group divider", () => {
 	test("separates a group only from rows above it", () => {
 		let host = document.createElement("div");

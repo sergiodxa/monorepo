@@ -30,6 +30,7 @@ import {
 	flex,
 	gap,
 	grow,
+	hidden,
 	inlineFlex,
 	inset,
 	items,
@@ -258,6 +259,8 @@ export function Select(handle: Handle<Select.Props>) {
 				]),
 				when("&:disabled", bg("neutral.bg-tint-hover")),
 				when("&::picker-icon", fg("neutral.muted")),
+				/** A trigger drawing its own arrow leaves the browser's as a second one beside it. */
+				when('&:has(> button [data-slot="icon"])::picker-icon', hidden()),
 			],
 			mix,
 		) as Select.Props["mix"];
