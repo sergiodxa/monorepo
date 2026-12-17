@@ -46,7 +46,7 @@ namespace OnboardingView {
 		picture: Omit<PictureFieldProps, "layout">;
 		fields: { displayName: Field; username: Field };
 		/** Where a username is checked while typed, and what each answer says. */
-		usernameCheck: { href: string; available: string; taken: string };
+		usernameCheck: { href: string; available: string; taken: string; invalid: string };
 		submit: string;
 	}
 }

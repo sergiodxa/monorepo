@@ -128,6 +128,9 @@ written inside the shared card in `app/emails/layout.tsx`.
   whatever their address, several of them if they like. Providers are listed in
   `config/providers.ts`. An account with an authenticator app connects only from there. An admin can
   disconnect one from the person's page in the admin area, and the person is told by email.
+- **Usernames** are lowercase letters, digits and single dashes, up to 80 characters. Capitals are
+  saved in lowercase, and a name is taken whatever the capitals its holder uses. A name made from a
+  GitHub account or an email address has its other characters turned into dashes.
 - **A dashboard for admins** lists what may need them (a waiting two-step reset, a passkey turned
   off, an authenticator locked by wrong codes, a secret its app no longer uses), new users,
   sign-ins and refusals over 30 days, and the apps most people use. Sign-ins are counted in

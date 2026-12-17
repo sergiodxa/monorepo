@@ -22,7 +22,7 @@ import type { SelectSubject } from "~/database/schema";
 
 import subjectAccess from "~/app/http/middleware/access";
 import requireSubject from "~/app/http/middleware/require-subject";
-import { UpdateProfileSchema } from "~/app/http/validators/account";
+import { updateProfileSchema } from "~/app/http/validators/account";
 import { submittedPicture } from "~/app/http/validators/picture";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
 import { pictureField, refusedPicture, unsavedPicture } from "~/app/http/view-models/picture-field";
@@ -161,6 +161,7 @@ async function editPage(
 					href: routes.usernameAvailability.href(),
 					available: ctx.intl.t("profile.usernameCheck.available"),
 					taken: ctx.intl.t("profile.edit.errors.usernameTaken"),
+					invalid: ctx.intl.t("profile.edit.errors.username"),
 				}}
 				labels={{
 					submit: ctx.intl.t("profile.edit.form.submit"),
@@ -206,7 +207,7 @@ export default createController(routes.account.profileEdit, {
 			let picture = submittedPicture(ctx.formData);
 			if (picture.type === "oversized") return refusePicture("size");
 
-			let result = await validate(ctx.formData, UpdateProfileSchema);
+			let result = await validate(ctx.formData, updateProfileSchema(subject.username));
 
 			if (isFailure(result)) {
 				ctx.log.note("profile.update_invalid");
@@ -222,6 +223,18 @@ export default createController(routes.account.profileEdit, {
 			let change = await readPictureChange(picture);
 			if (isFailure(change)) return refusePicture(change.error.problem);
 
+			/** Asks for another username, with the rest of the form as it was typed. */
+			let refuseUsername = () =>
+				editPage(ctx, typed, {
+					errors: { username: ctx.intl.t("profile.edit.errors.usernameTaken") },
+					picture: unsavedPicture(ctx),
+				});
+
+			if (await ctx.models.subjects.usernameTaken(result.data.username, subject.id)) {
+				ctx.log.note("profile.username_taken");
+				return refuseUsername();
+			}
+
 			try {
 				unwrap(
 					await ctx.models.subjects.update(subject.id, {
@@ -236,10 +249,7 @@ export default createController(routes.account.profileEdit, {
 					error: error instanceof Error ? error.message : "Unknown error",
 				});
 
-				return editPage(ctx, typed, {
-					errors: { username: ctx.intl.t("profile.edit.errors.usernameTaken") },
-					picture: unsavedPicture(ctx),
-				});
+				return refuseUsername();
 			}
 
 			await savePictureChange(ctx.models, subject.id, change.data);

@@ -83,6 +83,7 @@ async function onboardingPage(
 					href: routes.usernameAvailability.href(),
 					available: t("profile.usernameCheck.available"),
 					taken: t("onboarding.errors.usernameTaken"),
+					invalid: t("onboarding.errors.username"),
 				}}
 				submit={t("onboarding.submit")}
 			/>
@@ -126,7 +127,7 @@ export default createController(routes.onboarding, {
 				let tooLong = t("onboarding.errors.tooLong");
 				let issues = explainIssues(
 					form.error.issues,
-					{ displayName: tooLong, username: tooLong },
+					{ displayName: tooLong, username: t("onboarding.errors.username") },
 					tooLong,
 				);
 				return onboardingPage(ctx, held, subject, {
@@ -159,10 +160,8 @@ export default createController(routes.onboarding, {
 				timezone: form.data.timezone ?? subject.timezone,
 			};
 
-			try {
-				unwrap(await ctx.models.subjects.update(subject.id, changes));
-			} catch (error) {
-				if (!isTaken(error, "username")) throw error;
+			/** Asks for another username, with the rest of the form as it was typed. */
+			let refuseUsername = () => {
 				ctx.log.note("onboarding.username_taken");
 				let issues = [{ message: t("onboarding.errors.usernameTaken"), path: ["username"] }];
 				return onboardingPage(ctx, held, subject, {
@@ -170,6 +169,15 @@ export default createController(routes.onboarding, {
 					issues,
 					picture: unsavedPicture(ctx),
 				});
+			};
+
+			if (await ctx.models.subjects.usernameTaken(username, subject.id)) return refuseUsername();
+
+			try {
+				unwrap(await ctx.models.subjects.update(subject.id, changes));
+			} catch (error) {
+				if (!isTaken(error, "username")) throw error;
+				return refuseUsername();
 			}
 
 			await savePictureChange(ctx.models, subject.id, change.data);

@@ -21,7 +21,7 @@ import defaultHandler from "~/app/http/controllers/default-handler";
 import subjectAccess, { requireAdminArea } from "~/app/http/middleware/access";
 import requireSecondStep from "~/app/http/middleware/require-second-step";
 import requireSubject from "~/app/http/middleware/require-subject";
-import { UpdateSubjectSchema } from "~/app/http/validators/admin";
+import { updateSubjectSchema } from "~/app/http/validators/admin";
 import { REMOVE_PICTURE_FIELD } from "~/app/http/validators/picture";
 import { toChrome, toSubjectDetail } from "~/app/http/view-models/admin";
 import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
@@ -165,13 +165,26 @@ export default createController(routes.admin.subjectEdit, {
 					{ status: 400 },
 				);
 
-			let result = await validate(ctx.formData, UpdateSubjectSchema);
+			let result = await validate(ctx.formData, updateSubjectSchema(subject.username));
 			if (isFailure(result)) {
 				ctx.log.note("admin.subject.update_invalid");
 				return refuse(explain(ctx, result.error.issues));
 			}
 
 			let input = result.data;
+
+			/** Asks for another username, with the rest of the form as it was typed. */
+			let refuseUsername = () => {
+				ctx.log.note("admin.subject.username_taken");
+				return refuse([
+					{ message: ctx.intl.t("admin.subjects.form.errors.usernameTaken"), path: ["username"] },
+				]);
+			};
+
+			if (await ctx.models.subjects.usernameTaken(input.username, subjectId)) {
+				return refuseUsername();
+			}
+
 			let updated = await ctx.models.subjects.update(subjectId, {
 				display_name: input.displayName,
 				username: input.username,
@@ -179,12 +192,7 @@ export default createController(routes.admin.subjectEdit, {
 				email_verified_at: input.emailVerified ? (subject.email_verified_at ?? Date.now()) : null,
 			});
 
-			if (isFailure(updated) && isTaken(updated.error, "username")) {
-				ctx.log.note("admin.subject.username_taken");
-				return refuse([
-					{ message: ctx.intl.t("admin.subjects.form.errors.usernameTaken"), path: ["username"] },
-				]);
-			}
+			if (isFailure(updated) && isTaken(updated.error, "username")) return refuseUsername();
 			unwrap(updated);
 			if (ctx.formData.has(REMOVE_PICTURE_FIELD)) {
 				await savePictureChange(ctx.models, subjectId, { type: "remove" });

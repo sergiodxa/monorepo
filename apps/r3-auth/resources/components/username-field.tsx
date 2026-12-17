@@ -1,7 +1,7 @@
 /**
- * Client island: a username field that says whether the name is free once the person stops
- * typing. A check that gets no answer stays quiet, and the form still submits, since the
- * server decides again when the name is saved.
+ * Client island: a username field that says, once the person stops typing, whether the name can
+ * be used and is free. A check that gets no answer stays quiet, and the form still submits, since
+ * the server decides again when the name is saved.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,6 +15,7 @@ import { fg } from "@sdxc/u/color";
 import { TextField } from "@sdxc/ui";
 import { clientEntry, on } from "remix/component";
 
+import { isUsername, normalizeUsername } from "~/app/services/username";
 import { splitField } from "~/resources/components/split-field";
 
 /** How long typing must pause before a name is checked, in milliseconds. */
@@ -38,7 +39,7 @@ type UsernameFieldProps = {
 	/** Whether the form needs a name, or a blank field keeps the current one. */
 	required: boolean;
 	autoComplete: string;
-	labels: { available: string; taken: string };
+	labels: { available: string; taken: string; invalid: string };
 	/** Why the server refused the last name, shown until the person types again. */
 	error: string | null;
 	/** Whether the field takes focus on load, as the form's first refused one. */
@@ -70,6 +71,7 @@ export const UsernameField = clientEntry(
 	function UsernameField(handle: Handle<UsernameFieldProps>) {
 		let availabilityId = `${handle.id}-available`;
 		let available: boolean | null = null;
+		let invalid = false;
 		let error = handle.props.error;
 
 		/**
@@ -78,14 +80,23 @@ export const UsernameField = clientEntry(
 		 */
 		async function check(event: Event, signal: AbortSignal) {
 			if (!(event.target instanceof HTMLInputElement)) return;
-			let username = event.target.value.trim();
+			let typed = event.target.value.trim();
+			let username = normalizeUsername(typed);
+			let unchecked = typed === "" || typed === handle.props.current;
 			available = null;
 			error = null;
+			invalid = false;
 			void handle.update();
 
-			if (username === "" || username === handle.props.current) return;
+			if (unchecked) return;
 			await new Promise((resolve) => setTimeout(resolve, CHECK_DELAY_MS));
 			if (signal.aborted) return;
+
+			if (!isUsername(username)) {
+				invalid = true;
+				void handle.update();
+				return;
+			}
 
 			let answer = await checkAvailability(handle.props.checkHref, username, signal);
 			if (signal.aborted) return;
@@ -96,8 +107,10 @@ export const UsernameField = clientEntry(
 		return () => {
 			let { label, description, placeholder, value, required, autoComplete, labels, focusOnLoad } =
 				handle.props;
-			let refusal: RemixNode = error ?? (available === false ? labels.taken : null);
-			let answer = available ? labels.available : available === false && labels.taken;
+			let taken = available === false ? labels.taken : null;
+			let problem = invalid ? labels.invalid : taken;
+			let refusal: RemixNode = error ?? problem;
+			let answer = available ? labels.available : problem;
 
 			return (
 				<TextField

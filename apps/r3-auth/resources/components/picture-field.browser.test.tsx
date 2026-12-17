@@ -194,7 +194,7 @@ describe("PictureField", () => {
 						checkHref="/usernames/availability"
 						required
 						autoComplete="off"
-						labels={{ available: "Available.", taken: "Taken." }}
+						labels={{ available: "Available.", taken: "Taken.", invalid: "Invalid." }}
 						error={null}
 						focusOnLoad={false}
 					/>

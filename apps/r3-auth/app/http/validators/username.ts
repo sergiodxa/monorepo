@@ -1,24 +1,34 @@
 /**
- * Schema for the username check's query string: the name someone is typing, trimmed the way
- * the form that saves it trims, so both look up the same one.
+ * Schemas for a username, shared by the check of the one someone is typing and by every form that
+ * saves one, so a name that is said to be free is a name that can be saved.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import * as s from "remix/data-schema";
-import * as checks from "remix/data-schema/checks";
 
-/** Most characters a name or username may have, so neither breaks the pages that show it. */
+import { isUsername, normalizeUsername } from "~/app/services/username";
+
+/** Most characters a display name may have, so it fits the pages that show it. */
 export const NAME_MAX_LENGTH = 80;
 
-/** A username to look up. */
-export const UsernameQuerySchema = s.object({
-	username: s
+/**
+ * A username as it is saved, in lowercase and only of characters an address can carry.
+ *
+ * @param current - The account's own username, accepted as it is so a name older than the rule stays until it changes.
+ */
+export function usernameSchema(current?: string) {
+	return s
 		.string()
-		.transform((value) => value.trim())
-		.pipe(checks.minLength(1), checks.maxLength(NAME_MAX_LENGTH)),
-});
+		.transform((value) => (value.trim() === current ? current : normalizeUsername(value)))
+		.refine((value) => value === current || isUsername(value), "Invalid username");
+}
+
+/** A username to look up, where a name that could not be saved is refused. */
+export function usernameQuerySchema(current: string) {
+	return s.object({ username: usernameSchema(current) });
+}
 
 /** The username a path names, exactly as stored. */
 export const UsernameParamsSchema = s.object({ username: s.string() });

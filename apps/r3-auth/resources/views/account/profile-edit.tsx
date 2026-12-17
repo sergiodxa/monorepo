@@ -44,7 +44,13 @@ namespace ProfileEditView {
 			timezone: Omit<ChoiceField.Props, "name">;
 		};
 		/** The stored username, where another is checked while typed, and what each answer says. */
-		usernameCheck: { current: string; href: string; available: string; taken: string };
+		usernameCheck: {
+			current: string;
+			href: string;
+			available: string;
+			taken: string;
+			invalid: string;
+		};
 		/** Submit and cancel labels. */
 		labels: { submit: string; cancel: string };
 	}

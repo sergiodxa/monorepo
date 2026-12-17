@@ -83,9 +83,17 @@ export const Subjects = createModel(subjects, {
 			return result.affectedRows === 1;
 		},
 
-		/** Whether a username is already taken, compared exactly as the unique index does. */
-		async usernameTaken(username: string): Promise<boolean> {
-			return (await this.findBy({ username })) !== null;
+		/**
+		 * Whether somebody else holds a username in any letter case, since a name saved before all
+		 * were lowercase would pass for its lowercase twin.
+		 *
+		 * @param exceptId - The account asking, whose own name is free to it.
+		 */
+		async usernameTaken(username: string, exceptId?: string): Promise<boolean> {
+			let rows = await this.query().where(ilike("username", username)).all();
+			return rows.some(
+				(row) => row.id !== exceptId && row.username.toLowerCase() === username.toLowerCase(),
+			);
 		},
 
 		/**

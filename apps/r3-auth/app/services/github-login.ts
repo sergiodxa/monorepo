@@ -28,7 +28,9 @@ import emails from "~/app/emails";
 import { setLinking } from "~/app/http/middleware/session";
 import { queueAvatarImport } from "~/app/services/avatar-import";
 import Customer from "~/app/services/customer";
+import { USERNAME_FALLBACK } from "~/app/services/email-code-sign-in";
 import { guessPreferences } from "~/app/services/regional-preferences";
+import { toUsername } from "~/app/services/username";
 import { providerName } from "~/config/providers";
 import routes from "~/routes/web";
 
@@ -344,7 +346,8 @@ async function createSubject(
 ): Promise<Result<ResolvedSubject, ProviderLoginError>> {
 	let { models, billing, log } = ctx;
 
-	let username = await models.subjects.freeUsername(identity.accountName);
+	let wanted = toUsername(identity.accountName);
+	let username = await models.subjects.freeUsername(wanted || USERNAME_FALLBACK);
 	let subject = unwrap(
 		await models.subjects.create({
 			email_address: address,
@@ -376,7 +379,7 @@ async function createSubject(
 	log.set({ subject: { id: subject.id } });
 	log.note("auth.provider.subject_created");
 
-	return success({ id: subject.id, unnamed: username !== identity.accountName });
+	return success({ id: subject.id, unnamed: username !== wanted });
 }
 
 /**

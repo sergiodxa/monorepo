@@ -16,7 +16,7 @@ import type { AppContext } from "~/app/initializers/router";
 
 import { getAccessToken } from "~/app/http/middleware/session";
 import { getHeldSignIn } from "~/app/http/responses/held-sign-in";
-import { UsernameQuerySchema } from "~/app/http/validators/username";
+import { usernameQuerySchema } from "~/app/http/validators/username";
 import { getSubjectFromAccessToken } from "~/app/services/access-token-claims";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import routes from "~/routes/web";
@@ -43,11 +43,10 @@ export default createAction(routes.usernameAvailability, async (ctx) => {
 	let limited = await spendRateLimit(ctx.limiters.username, subject.id);
 	if (limited) return limited;
 
-	let query = await validate(ctx.url.searchParams, UsernameQuerySchema);
+	let query = await validate(ctx.url.searchParams, usernameQuerySchema(subject.username));
 	if (isFailure(query)) return badRequest({ message: "Invalid username" }, { headers: NO_STORE });
 
 	let { username } = query.data;
-	let available =
-		username === subject.username || !(await ctx.models.subjects.usernameTaken(username));
+	let available = !(await ctx.models.subjects.usernameTaken(username, subject.id));
 	return ok({ available }, { headers: NO_STORE });
 });

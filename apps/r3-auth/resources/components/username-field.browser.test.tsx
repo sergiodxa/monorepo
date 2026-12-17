@@ -47,7 +47,11 @@ function mount(error: string | null = null, description?: string) {
 			checkHref={CHECK_HREF}
 			required={false}
 			autoComplete="off"
-			labels={{ available: "That username is available.", taken: "Already taken." }}
+			labels={{
+				available: "That username is available.",
+				taken: "Already taken.",
+				invalid: "Letters only.",
+			}}
 			error={error}
 			focusOnLoad={false}
 		/>,
@@ -125,5 +129,18 @@ describe("UsernameField", () => {
 
 		expect(announced(container)).toBe("");
 		expect(input.getAttribute("aria-invalid")).not.toBe("true");
+	});
+
+	test("says a name cannot be used without asking the server, and checks it in lowercase", async () => {
+		let { container, input } = mount();
+
+		await userEvent.fill(input, "ada/lovelace");
+		await expect.poll(() => announced(container)).toBe("Letters only.");
+		expect(input.getAttribute("aria-invalid")).toBe("true");
+		expect(asked).toEqual([]);
+
+		await userEvent.fill(input, "Ada");
+		await expect.poll(() => announced(container)).toBe("That username is available.");
+		expect(asked).toEqual(["ada"]);
 	});
 });

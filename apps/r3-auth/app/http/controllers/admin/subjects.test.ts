@@ -618,7 +618,7 @@ describe("/admin/subjects/:subjectId/edit", () => {
 
 		expect(response.status).toBe(400);
 		expect(html).toContain("Enter a display name.");
-		expect(html).toContain("Enter a username.");
+		expect(html).toContain("Use only letters, numbers and dashes");
 		expect(html).not.toContain("Expected");
 	});
 

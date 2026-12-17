@@ -10,6 +10,7 @@
 import * as s from "remix/data-schema";
 import * as checks from "remix/data-schema/checks";
 
+import { usernameSchema } from "~/app/http/validators/username";
 import { CLIENT_SECRET_NAME_MAX_LENGTH } from "~/app/models/client-secrets";
 
 /** Longest description a client may carry, matching what the detail page can show. */
@@ -96,16 +97,20 @@ export type UpdateClientForm = s.InferOutput<typeof UpdateClientSchema>;
  * A subject edit, as the edit form posts it. The email address is the identity
  * provider's link between a social identity and this account, so this form leaves it
  * untouched.
+ *
+ * @param currentUsername - The name the account has, accepted unchanged.
  */
-export const UpdateSubjectSchema = s.object({
-	displayName: s.string().pipe(checks.minLength(1)),
-	username: s.string().pipe(checks.minLength(1)),
-	role: s.enum_(["user", "admin"] as const),
-	emailVerified: checkbox(),
-});
+export function updateSubjectSchema(currentUsername: string) {
+	return s.object({
+		displayName: s.string().pipe(checks.minLength(1)),
+		username: usernameSchema(currentUsername),
+		role: s.enum_(["user", "admin"] as const),
+		emailVerified: checkbox(),
+	});
+}
 
 /** A validated subject edit. */
-export type UpdateSubjectForm = s.InferOutput<typeof UpdateSubjectSchema>;
+export type UpdateSubjectForm = s.InferOutput<ReturnType<typeof updateSubjectSchema>>;
 
 /**
  * The client list's only intent, declared as a variant: a post naming any other

@@ -23,6 +23,7 @@ import emails from "~/app/emails";
 import { getEmailCode, setEmailCode } from "~/app/http/middleware/session";
 import { EMAIL_CODE_ATTEMPTS, EMAIL_CODE_TTL } from "~/app/models/email-codes";
 import Customer from "~/app/services/customer";
+import { toUsername } from "~/app/services/username";
 
 /** Digits in a code: short enough to type from a phone, with the attempt cap doing the rest. */
 export const EMAIL_CODE_LENGTH = 6;
@@ -34,7 +35,7 @@ const UNBIASED_CEILING = Math.floor(0x1_00_00_00_00 / 1_000_000) * 1_000_000;
 const USERNAME_BASE_LENGTH = 24;
 
 /** Username used when nothing usable is left of the address's local part. */
-const USERNAME_FALLBACK = "user";
+export const USERNAME_FALLBACK = "user";
 
 /** Derived usernames tried before giving up, each with a fresh random suffix after the first. */
 const USERNAME_ATTEMPTS = 5;
@@ -201,8 +202,8 @@ export async function verifyEmailCode(
 }
 
 /**
- * A username derived from an address's local part: lowercased, anything outside
- * `a-z`, `0-9`, `_` and `-` folded to `-`, and trimmed to a short base.
+ * A username derived from an address's local part, cut to a short base so a suffix reads well
+ * after it.
  *
  * @param suffix - Appended after a dash to step around a name already taken.
  * @example
@@ -210,14 +211,7 @@ export async function verifyEmailCode(
  */
 export function usernameFromEmail(address: string, suffix?: string): string {
 	let local = address.split("@")[0] ?? "";
-	let base =
-		local
-			.toLowerCase()
-			.replace(/[^a-z0-9_-]+/g, "-")
-			.replace(/-{2,}/g, "-")
-			.replace(/^-+|-+$/g, "")
-			.slice(0, USERNAME_BASE_LENGTH)
-			.replace(/-+$/, "") || USERNAME_FALLBACK;
+	let base = toUsername(local.slice(0, USERNAME_BASE_LENGTH)) || USERNAME_FALLBACK;
 
 	return suffix ? `${base}-${suffix}` : base;
 }

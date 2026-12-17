@@ -182,7 +182,7 @@ describe("POST /account/profile/edit", () => {
 
 		expect(response.status).toBe(400);
 		expect(html).toContain("Enter your display name.");
-		expect(html).toContain("Enter a username.");
+		expect(html).toContain(">Use only letters, numbers and dashes");
 		expect(html).not.toContain("Expected");
 	});
 
@@ -196,8 +196,51 @@ describe("POST /account/profile/edit", () => {
 
 		expect(response.status).toBe(400);
 		expect(html).toContain("Enter your display name.");
-		expect(html).not.toContain("Enter a username.");
+		expect(html).not.toContain(">Use only letters, numbers and dashes");
 		expect(html).not.toContain("Expected");
+	});
+
+	test("saves a username in lowercase, and refuses one an address could not carry", async () => {
+		await signIn(app, fixtures);
+		let username = async () => (await app.models.subjects.find(fixtures.subjectId))?.username;
+
+		for (let refused of ["jane/doe", "jane doe", "jane_doe", "..", "-jane"]) {
+			let response = await submitEdit({ displayName: "Jane Doe", username: refused });
+			expect(response.status).toBe(400);
+			expect(await response.text()).toContain(">Use only letters, numbers and dashes");
+		}
+		expect(await username()).toBe("jane");
+
+		expect((await submitEdit({ displayName: "Jane", username: " JaneDoe " })).status).toBe(303);
+		expect(await username()).toBe("janedoe");
+	});
+
+	test("keeps a username from before the rule until it changes", async () => {
+		unwrap(await app.models.subjects.update(fixtures.subjectId, { username: "Jane.Doe" }));
+		await signIn(app, fixtures);
+
+		expect((await submitEdit({ displayName: "J", username: "Jane.Doe" })).status).toBe(303);
+
+		let subject = await app.models.subjects.find(fixtures.subjectId);
+		expect(subject?.display_name).toBe("J");
+		expect(subject?.username).toBe("Jane.Doe");
+	});
+
+	test("refuses a username somebody else holds in other capitals", async () => {
+		unwrap(
+			await app.models.subjects.create({
+				email_address: "ada@example.com",
+				display_name: "Ada",
+				username: "AdaLovelace",
+				avatar: "",
+			}),
+		);
+		await signIn(app, fixtures);
+
+		let response = await submitEdit({ displayName: "Jane Doe", username: "adalovelace" });
+
+		expect(response.status).toBe(400);
+		expect(await response.text()).toContain("already taken");
 	});
 
 	test("reports a username somebody else already holds instead of failing", async () => {

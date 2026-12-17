@@ -786,7 +786,7 @@ export default {
 				username: {
 					label: "Username",
 					placeholder: "ada",
-					help: "A name only they have. Changing it changes their picture's address too.",
+					help: "A name only they have, of letters, numbers and dashes. Changing it changes their picture's address too.",
 				},
 				email: {
 					label: "Email address",
@@ -800,7 +800,8 @@ export default {
 				invalid: "Not saved. Check the fields in red.",
 				errors: {
 					displayName: "Enter a display name.",
-					username: "Enter a username.",
+					username:
+						"Use only letters, numbers and dashes, starting and ending with a letter or number.",
 					usernameTaken: "That username is already taken.",
 				},
 			},
@@ -927,7 +928,8 @@ export default {
 				username: {
 					label: "Username",
 					placeholder: "johndoe",
-					description: "A name only you have. Changing it changes your picture's address too.",
+					description:
+						"A name only you have, of letters, numbers and dashes. Changing it changes your picture's address too.",
 				},
 				locale: {
 					label: "Language",
@@ -948,7 +950,8 @@ export default {
 				locale: "Choose a language from the list.",
 				timezone: "Choose a time zone from the list.",
 				displayName: "Enter your display name.",
-				username: "Enter a username.",
+				username:
+					"Use only letters, numbers and dashes, starting and ending with a letter or number.",
 				usernameTaken: "That username is already taken.",
 			},
 		},
@@ -1088,6 +1091,8 @@ export default {
 		returnsTo: "Next, you will go back to {$host}.",
 		errors: {
 			tooLong: "Use 80 characters or fewer.",
+			username:
+				"Use only letters, numbers and dashes, starting and ending with a letter or number.",
 			usernameTaken: "That username is already taken. Try another.",
 		},
 	},

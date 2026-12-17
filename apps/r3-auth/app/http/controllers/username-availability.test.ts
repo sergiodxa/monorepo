@@ -52,6 +52,7 @@ describe("a signed-in person", () => {
 		["free", true],
 		["taken", false],
 		[" taken ", false],
+		["Taken", false],
 		["jane", true],
 	])("learns whether %j is available: %s", async (username, available) => {
 		let response = await ask(username);
@@ -61,7 +62,7 @@ describe("a signed-in person", () => {
 		expect(response.headers.get("cache-control")).toContain("no-store");
 	});
 
-	test.each([" ", "a".repeat(81)])(
+	test.each([" ", "a".repeat(81), "a/b", "a_b", ".."])(
 		"is refused for a name that cannot be saved",
 		async (username) => {
 			expect((await ask(username)).status).toBe(400);

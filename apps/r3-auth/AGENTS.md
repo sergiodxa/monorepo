@@ -69,6 +69,9 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   cookies: `workersCache` marks an answer with no `Cache-Control` as `private, no-store`, and
   `cache-policy.test.ts` asks every GET route. A write that changes a picture, a logo, a username
   or a display name MUST call `forgetPicture` or `forgetLogo` after it is stored
+- MUST take a username through `usernameSchema`, and one made from a name elsewhere through
+  `toUsername`: lowercase letters, digits and single dashes, so it can sit in an address. A name
+  saved before the rule stays valid for its owner until it changes
 - MUST count every way to sign in through `countSignIn` and `countRefusal`, which keep daily totals
   and never stop a sign-in. A total MUST NOT say who signed in, and a day before counting began is
   shown as unknown, never as zero
