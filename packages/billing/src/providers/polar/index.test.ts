@@ -542,6 +542,15 @@ describe("PolarBilling", () => {
 
 		expect(page.items.map((subscription) => subscription.id)).toEqual(["019subscription"]);
 		expect(warned.mock.calls.at(0)?.at(0)).toContain("019unconfigured");
+		warned.mockClear();
+
+		let every = await unwrap(polar().subscriptions.list({ anyProduct: true }));
+
+		expect(every.items.map(({ id, productSlug }) => [id, productSlug === null])).toEqual([
+			["019elsewhere", true],
+			["019subscription", false],
+		]);
+		expect(warned).not.toHaveBeenCalled();
 
 		warned.mockRestore();
 	});

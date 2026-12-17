@@ -228,6 +228,13 @@ export interface ListSubscriptionsQuery {
 	product?: string;
 	/** Statuses to keep; omitted keeps every one. */
 	status?: SubscriptionStatus[];
+	/**
+	 * Keeps subscriptions to products this connection was configured without, each with a `null`
+	 * `productSlug`, for a caller asking whether someone pays for anything at all.
+	 *
+	 * @default false
+	 */
+	anyProduct?: boolean;
 	limit?: number;
 	cursor?: string;
 }

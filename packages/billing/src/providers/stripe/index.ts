@@ -548,8 +548,11 @@ export class StripeBilling extends APIClient implements Billing {
 		return product === undefined ? null : this.#resolver.slugForProduct(idOf(product));
 	}
 
-	#mapSubscription(payload: StripeSubscription): Result<Subscription, BillingError> {
-		let mapped = toSubscription(payload, this.#resolver);
+	#mapSubscription(
+		payload: StripeSubscription,
+		options?: { anyProduct?: boolean },
+	): Result<Subscription, BillingError> {
+		let mapped = toSubscription(payload, this.#resolver, options);
 
 		if (mapped === null) {
 			return this.#fail(
@@ -917,7 +920,7 @@ export class StripeBilling extends APIClient implements Billing {
 				for (let payload of found.data.data) {
 					if (narrowLocally && statuses?.includes(payload.status) !== true) continue;
 
-					let mapped = this.#mapSubscription(payload);
+					let mapped = this.#mapSubscription(payload, { anyProduct: query?.anyProduct });
 
 					if (isFailure(mapped)) {
 						reportSkipped(this.connection, mapped.error.message);

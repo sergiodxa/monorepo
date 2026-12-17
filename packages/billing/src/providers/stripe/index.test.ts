@@ -661,6 +661,15 @@ describe("StripeBilling subscriptions", () => {
 		expect(result.data.items.map((subscription) => subscription.id)).toEqual(["sub_1"]);
 		expect(warned.mock.calls.at(0)?.at(0)).toContain("sub_9");
 
+		let every = await create().subscriptions.list({ anyProduct: true });
+
+		if (isFailure(every)) throw every.error;
+
+		expect(every.data.items.map(({ id, productSlug }) => [id, productSlug === null])).toEqual([
+			["sub_9", true],
+			["sub_1", false],
+		]);
+
 		warned.mockRestore();
 	});
 

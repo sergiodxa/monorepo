@@ -529,6 +529,16 @@ describe("MercadoPagoBilling", () => {
 		expect(page.data.items.map((subscription) => subscription.id)).toEqual(["2c938084"]);
 		expect(warned.mock.calls.at(0)?.at(0)).toContain("plan_unknown");
 
+		let every = await billing().subscriptions.list({ anyProduct: true });
+
+		expect(isSuccess(every)).toBe(true);
+		if (!isSuccess(every)) return;
+
+		expect(every.data.items.map(({ id, productSlug }) => [id, productSlug === null])).toEqual([
+			["2c938085", true],
+			["2c938084", false],
+		]);
+
 		warned.mockRestore();
 	});
 

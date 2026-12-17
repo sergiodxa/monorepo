@@ -483,6 +483,7 @@ export function checkoutFromPreapproval(
  * @param raw - The payload as received, kept for `providerData`.
  * @param catalog - The configured catalog, which names the plan behind it.
  * @param connection - The credential set the read was made against.
+ * @param options - `anyProduct` maps a plan outside the catalog too, with no slug.
  * @returns The subscription, or a failure when the platform reported a status
  * or a plan this provider has no mapping for.
  */
@@ -491,6 +492,7 @@ export function subscriptionFrom(
 	raw: ProviderData,
 	catalog: MercadoPagoCatalog,
 	connection: string,
+	{ anyProduct = false }: { anyProduct?: boolean } = {},
 ): Result<Subscription, BillingError> {
 	let status = SUBSCRIPTION_STATUSES[payload.status];
 	if (status === undefined) {
@@ -504,7 +506,7 @@ export function subscriptionFrom(
 	}
 
 	let slug = catalog.slugForPlan(payload.preapproval_plan_id);
-	if (slug === null) {
+	if (slug === null && !anyProduct) {
 		return failure(
 			new BillingError(`no configured slug for plan ${payload.preapproval_plan_id ?? "none"}`, {
 				code: "invalid_response",

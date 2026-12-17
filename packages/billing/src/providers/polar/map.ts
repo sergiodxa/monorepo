@@ -337,11 +337,13 @@ export function mapCheckout(raw: unknown, mapping: PolarMapping): Result<Checkou
  *
  * @param raw - The payload as Polar answered with it.
  * @param mapping - The connection and its configured slugs.
+ * @param options - `anyProduct` maps a product outside the catalog too, with no slug.
  * @returns Our subscription, or the mapping failure the payload produced.
  */
 export function mapSubscription(
 	raw: unknown,
 	mapping: PolarMapping,
+	{ anyProduct = false }: { anyProduct?: boolean } = {},
 ): Result<Subscription, BillingError> {
 	let parsed = read(SUBSCRIPTION_SCHEMA, raw, mapping, "subscription");
 	if (isFailure(parsed)) return parsed;
@@ -349,7 +351,7 @@ export function mapSubscription(
 	let subscription = parsed.data;
 
 	let slug = slugOf(subscription.product_id, mapping);
-	if (isFailure(slug)) return slug;
+	if (isFailure(slug) && !anyProduct) return slug;
 
 	let status = statusOf(subscription.status, mapping);
 	if (isFailure(status)) return status;
@@ -357,7 +359,7 @@ export function mapSubscription(
 	return success({
 		id: subscription.id,
 		customerId: subscription.customer_id,
-		productSlug: slug.data,
+		productSlug: isFailure(slug) ? null : slug.data,
 		priceId: subscription.prices?.at(0)?.id ?? null,
 		status: status.data,
 		providerStatus: subscription.status,

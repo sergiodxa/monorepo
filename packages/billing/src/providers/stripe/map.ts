@@ -458,14 +458,16 @@ export function toPortalSession(payload: StripePortalSession): PortalSession {
 
 /**
  * Maps a subscription, reporting `null` when it bills a price outside the
- * configured catalog, which is the one case our own slug cannot be named.
+ * configured catalog, unless the caller takes those too and reads them without a slug.
  *
  * @param payload - The subscription as Stripe reported it.
  * @param resolver - Translates the subscribed price back into our own slug.
+ * @param options - `anyProduct` maps a price outside the catalog too.
  */
 export function toSubscription(
 	payload: StripeSubscription,
 	resolver: SlugResolver,
+	{ anyProduct = false }: { anyProduct?: boolean } = {},
 ): Subscription | null {
 	let item = payload.items.data.at(0);
 	if (item === undefined) return null;
@@ -476,7 +478,7 @@ export function toSubscription(
 		resolver.slugForPrice(item.price.id) ??
 		(productId === undefined ? null : resolver.slugForProduct(idOf(productId)));
 
-	if (slug === null) return null;
+	if (slug === null && !anyProduct) return null;
 
 	let kind = priceKind(item.price);
 	let quantity = item.quantity ?? DEFAULT_QUANTITY;

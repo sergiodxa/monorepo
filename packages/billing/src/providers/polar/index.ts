@@ -810,7 +810,7 @@ export class PolarBilling extends APIClient implements Billing {
 				let mapped = this.#pageOf(
 					listed.data,
 					page.data,
-					(item) => mapSubscription(item, this.#mapping),
+					(item) => mapSubscription(item, this.#mapping, { anyProduct: query?.anyProduct }),
 					{ skipUnmappable: true },
 				);
 

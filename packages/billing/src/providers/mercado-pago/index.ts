@@ -859,7 +859,7 @@ export class MercadoPagoBilling extends APIClient implements Billing {
 					{ ...filter.data, preapproval_plan_id: this.#catalog.planFor(query?.product) },
 					query,
 					(payload) => {
-						let mapped = this.#mapSearchedSubscription(payload);
+						let mapped = this.#mapSearchedSubscription(payload, { anyProduct: query?.anyProduct });
 						if (isFailure(mapped)) return mapped;
 						if (mapped.data === null) return success(null);
 						if (query?.status !== undefined && !query.status.includes(mapped.data.status)) {
@@ -918,8 +918,13 @@ export class MercadoPagoBilling extends APIClient implements Billing {
 	 * Maps one authorization a search returned, answering `null` for a row this
 	 * connection cannot express and logging it, so a plan configured elsewhere in
 	 * the account costs the row it authorized rather than the whole page.
+	 *
+	 * @param options - `anyProduct` keeps a row whose only problem is an unconfigured plan.
 	 */
-	#mapSearchedSubscription(payload: ProviderData): Result<Subscription | null, BillingError> {
+	#mapSearchedSubscription(
+		payload: ProviderData,
+		options?: { anyProduct?: boolean },
+	): Result<Subscription | null, BillingError> {
 		let parsed = this.#parse(PreapprovalBody, payload);
 		if (isFailure(parsed)) return parsed;
 
@@ -928,6 +933,7 @@ export class MercadoPagoBilling extends APIClient implements Billing {
 			parsed.data.raw,
 			this.#catalog,
 			this.connection,
+			options,
 		);
 
 		if (isFailure(mapped)) {
