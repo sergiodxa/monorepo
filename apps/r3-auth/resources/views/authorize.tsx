@@ -19,6 +19,7 @@ import type { PasskeySignalMessage } from "~/resources/components/passkey-signal
 
 import CodeField from "~/resources/components/code-field";
 import { FlowCard } from "~/resources/components/flow-card";
+import PasskeyNotice from "~/resources/components/passkey-notice";
 import PasskeySignIn from "~/resources/components/passkey-sign-in";
 import PasskeySignal from "~/resources/components/passkey-signal";
 import PasswordField from "~/resources/components/password-field";
@@ -87,7 +88,7 @@ namespace AuthorizeView {
 		step: SignInStep;
 		/** Why what was typed was refused, shown under its field, or `null`. */
 		error: string | null;
-		/** Why the passkey was refused, shown under its button, or `null`. */
+		/** Why the passkey was refused, shown at the top of the card, or `null`. */
 		passkeyError: string | null;
 	}
 }
@@ -234,6 +235,8 @@ function EmailStep(
 
 		return (
 			<>
+				<PasskeyNotice error={passkeyError} />
+
 				<Form
 					method="post"
 					action={routes.emailCode.request.href()}
@@ -266,7 +269,6 @@ function EmailStep(
 							options={passkeyOptions}
 							label={labels.passkey.cta}
 							failed={labels.passkey.failed}
-							error={passkeyError}
 						/>
 					)}
 

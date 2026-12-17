@@ -13,12 +13,11 @@ import type { Handle } from "remix/component";
 import { KeyRoundIcon } from "@sdxc/icons";
 import { CancelledError, Passkey } from "@sdxc/passkey/client";
 import { isFailure, isSuccess } from "@sdxc/result";
-import { fg } from "@sdxc/u/color";
-import { flex, flexCol, gap } from "@sdxc/u/layout";
 import { is } from "@sdxc/u/size";
-import { text } from "@sdxc/u/typography";
-import { Button, Text } from "@sdxc/ui";
+import { Button } from "@sdxc/ui";
 import { clientEntry, on } from "remix/component";
+
+import { PasskeyFailedEvent } from "~/resources/components/passkey-notice";
 
 /**
  * Declared as a `type` to satisfy the serializable-props constraint a client entry's
@@ -31,10 +30,8 @@ type PasskeySignInProps = {
 	options: string;
 	/** Button label. */
 	label: string;
-	/** Shown when the prompt ends without a passkey for a reason other than dismissal. */
+	/** Reported when the prompt ends without a passkey for a reason other than dismissal. */
 	failed: string;
-	/** Why the server refused the last passkey, or `null`. */
-	error: string | null;
 };
 
 /**
@@ -44,7 +41,6 @@ type PasskeySignInProps = {
 export const PasskeySignIn = clientEntry(
 	import.meta.url,
 	function PasskeySignIn(handle: Handle<PasskeySignInProps>) {
-		let message = handle.props.error;
 		let options = JSON.parse(handle.props.options) as PublicKeyCredentialRequestOptionsJSON;
 		let formId = `${handle.id}-form`;
 
@@ -70,18 +66,11 @@ export const PasskeySignIn = clientEntry(
 			let result = await Passkey.authenticate(options);
 			if (isSuccess(result)) return submit(result.data);
 			if (isFailure(result) && result.error instanceof CancelledError) return;
-			message = handle.props.failed;
-			void handle.update();
+			document.getElementById(formId)?.dispatchEvent(new PasskeyFailedEvent(handle.props.failed));
 		}
 
 		return () => (
-			<form
-				method="post"
-				action={handle.props.action}
-				id={formId}
-				data-rmx-document=""
-				mix={[flex(), flexCol(), gap(2)]}
-			>
+			<form method="post" action={handle.props.action} id={formId} data-rmx-document="">
 				<input type="hidden" name="assertion" value="" />
 				<Button
 					type="button"
@@ -92,11 +81,6 @@ export const PasskeySignIn = clientEntry(
 					<KeyRoundIcon size={16} aria-hidden="true" />
 					{handle.props.label}
 				</Button>
-				{message && (
-					<Text role="alert" mix={[text("sm"), fg("danger.emphasis")]}>
-						{message}
-					</Text>
-				)}
 			</form>
 		);
 	},

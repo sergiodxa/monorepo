@@ -146,6 +146,7 @@ describe("signing in with a passkey", () => {
 
 		let form = new RegExp(`<form(?=[^>]*action="${routes.passkeySignIn.href()}")[^>]*>`).exec(html);
 		expect(form?.[0]).toContain("data-rmx-document");
+		expect(islandProps(html, "PasskeyNotice")["error"]).toBe(en.authorize.errors.passkeyRefused);
 
 		authenticator.userHandle = null;
 		let options = issuedOptions<PublicKeyCredentialRequestOptionsJSON>(html, "PasskeySignIn");

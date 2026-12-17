@@ -28,7 +28,7 @@ export interface SignInPageOptions {
 	step?: SignInStep;
 	/** Why what was typed was refused, already translated; it shows under its field. */
 	error?: string;
-	/** Why the passkey was refused, already translated; it shows under its button. */
+	/** Why the passkey was refused, already translated; it shows at the top of the card. */
 	passkeyError?: string;
 	/** A passkey this server does not hold, for the browser to stop offering. */
 	unknownPasskey?: string | null;
