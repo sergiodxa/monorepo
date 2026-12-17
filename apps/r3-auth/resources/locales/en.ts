@@ -719,7 +719,7 @@ export default {
 				app: "App",
 				addresses: "Addresses",
 				signIn: "Sign-in",
-				notifications: "Sign-out notifications",
+				notifications: "Account events",
 				support: "Support access",
 				agents: "AI tools",
 			},
@@ -907,7 +907,7 @@ export default {
 				securityEventsUri: {
 					label: "Account deletion URI",
 					placeholder: "https://example.com/security-events",
-					help: "This server sends a signed event here when a person’s account is deleted, so the app deletes what it has about them.",
+					help: "This server sends a signed event here when a person’s account is deleted, so the app deletes what it has about them. It is the account-purged event of OpenID RISC.",
 				},
 				frontchannelLogoutSessionRequired: {
 					label: "Send the session ID with front-channel logout requests",
