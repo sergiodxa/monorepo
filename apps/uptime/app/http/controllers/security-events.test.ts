@@ -89,6 +89,7 @@ describe("an account-purged notice", () => {
 			),
 		);
 
+		expect((await push("")).status).toBe(400);
 		expect((await notify()).status).toBe(503);
 		expect(await models.accountDeletions.listPending()).toEqual([]);
 	});
@@ -102,6 +103,21 @@ describe("an account-purged notice", () => {
 		expect(await models.accountDeletions.listPending()).toMatchObject([
 			{ subject_id: PERSON, email: null, purged_at: expect.any(Number) },
 		]);
+	});
+
+	test("is read whatever origin its sender names", async () => {
+		let response = await router.fetch(
+			new Request(`https://uptime.test${routes.securityEvents.href()}`, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/secevent+jwt",
+					Origin: PROVIDER_ORIGIN,
+					"Sec-Fetch-Site": "cross-site",
+				},
+				body: await provider.sign(claims(), "secevent+jwt"),
+			}),
+		);
+		expect(response.status).toBe(202);
 	});
 
 	test("makes a deletion the person asked for here one they cannot cancel", async () => {

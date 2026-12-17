@@ -25,6 +25,12 @@ const NO_STORE = { "Cache-Control": "no-store" };
  */
 export default createAction(routes.securityEvents, async (ctx) => {
 	let raw = await ctx.request.text();
+	if (raw.trim() === "") {
+		return json(
+			{ err: "invalid_request", description: "The request carries no notice" },
+			{ status: 400, headers: NO_STORE },
+		);
+	}
 
 	let read = await wrap(() => readAccountPurge(raw, issuer(), env.CLIENT_ID));
 	if (isFailure(read)) {

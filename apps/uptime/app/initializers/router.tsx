@@ -123,7 +123,7 @@ const WEBHOOK_PATH_PREFIX = "/webhooks/";
  * them the same exemption from cross-origin protection, language resolution,
  * and translated 404s, so adding a surface takes a single edit.
  */
-const MACHINE_PATH_PREFIXES = [API_PATH_PREFIX, WEBHOOK_PATH_PREFIX];
+const MACHINE_PATH_PREFIXES = [API_PATH_PREFIX, WEBHOOK_PATH_PREFIX, routes.securityEvents.href()];
 
 /**
  * The chain every team-scoped action runs behind: a signed-in viewer who belongs to the
@@ -312,6 +312,7 @@ export function createWebRouter(options: WebRouterOptions) {
 				 */
 				insecureBypassPatterns: [
 					...MACHINE_PATH_PREFIXES.map((prefix) => `${prefix}{path...}`),
+					routes.securityEvents.href(),
 					"/mcp",
 				],
 			}),
