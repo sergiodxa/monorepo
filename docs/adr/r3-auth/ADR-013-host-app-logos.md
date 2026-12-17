@@ -24,7 +24,7 @@ hosted here ([ADR-012](./ADR-012-host-profile-pictures.md)).
 5. **A client has an upload or an address, never both.** An upload clears `clients.logo_url`, and a
    typed address clears `clients.logo_uploaded_at` and deletes the file. One function turns the two
    columns into the address every page shows.
-6. **`/client/:clientId/logo` is public** and cached for five minutes, as a person's picture is. An
+6. **`/client/:clientId/logo` is public** and cached as a person's picture is. An
    app without a logo answers `404`, and this server's pages show its initial.
 
 ## Alternatives

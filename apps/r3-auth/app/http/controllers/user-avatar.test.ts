@@ -70,6 +70,20 @@ describe("GET /user/:username/avatar", () => {
 		expect((await picture("jane", { "if-none-match": etag })).status).toBe(200);
 	});
 
+	test("lets a browser keep the version it asks for, until another one is uploaded", async () => {
+		await host();
+		let path = routes.userAvatar.href({ username: "jane" });
+		let ask = (v: string) => app.fetch(new Request(`${ORIGIN}${path}?v=${v}`));
+
+		let kept = "public, max-age=31536000, immutable";
+		expect((await ask("1")).headers.get("cache-control")).toBe(kept);
+		expectPublic(await ask("2"));
+
+		await app.models.subjects.setAvatar(fixtures.subjectId, { uploadedAt: 2 });
+		expectPublic(await ask("1"));
+		expect((await ask("2")).headers.get("cache-control")).toBe(kept);
+	});
+
 	test("redirects to a picture hosted elsewhere", async () => {
 		let response = await picture("jane");
 

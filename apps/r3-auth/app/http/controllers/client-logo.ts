@@ -10,20 +10,11 @@
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
+import { IMAGE_HEADERS, uploadedImageHeaders } from "~/app/http/responses/hosted-image";
 import { LOGO_CONTENT_TYPE, readLogo } from "~/app/models/logos";
 import routes from "~/routes/web";
 
 const ClientIdParamsSchema = s.object({ clientId: s.string() });
-
-/**
- * Five minutes at most before a changed logo is seen at the plain address; this server's own
- * pages see it at once, since their address changes with it.
- */
-const LOGO_HEADERS = {
-	"Cache-Control": "public, max-age=300",
-	"Cross-Origin-Resource-Policy": "cross-origin",
-	"X-Content-Type-Options": "nosniff",
-};
 
 /** Answers with the logo, or where it is. */
 export default createAction(routes.clientLogo, async (ctx) => {
@@ -35,7 +26,11 @@ export default createAction(routes.clientLogo, async (ctx) => {
 		if (stored) {
 			return new Response(stored.body, {
 				status: stored.body ? 200 : 304,
-				headers: { ...LOGO_HEADERS, "Content-Type": LOGO_CONTENT_TYPE, ETag: stored.etag },
+				headers: {
+					...uploadedImageHeaders(ctx.url, client.logo_uploaded_at),
+					"Content-Type": LOGO_CONTENT_TYPE,
+					ETag: stored.etag,
+				},
 			});
 		}
 		ctx.log.warn("client.logo.object_missing", { client_id: client.id });
@@ -45,8 +40,8 @@ export default createAction(routes.clientLogo, async (ctx) => {
 	if (external?.protocol === "https:") {
 		return new Response(null, {
 			status: 302,
-			headers: { ...LOGO_HEADERS, Location: external.href },
+			headers: { ...IMAGE_HEADERS, Location: external.href },
 		});
 	}
-	return new Response(null, { status: 404, headers: LOGO_HEADERS });
+	return new Response(null, { status: 404, headers: IMAGE_HEADERS });
 });

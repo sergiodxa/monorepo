@@ -12,24 +12,15 @@ import { unwrap } from "@sdxc/result";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
+import { IMAGE_HEADERS, uploadedImageHeaders } from "~/app/http/responses/hosted-image";
 import { UsernameParamsSchema } from "~/app/http/validators/username";
 import { AVATAR_CONTENT_TYPE, readAvatar } from "~/app/models/avatars";
 import { drawDefaultPicture } from "~/app/services/default-picture";
 import routes from "~/routes/web";
 
-/**
- * Other sites may show the picture, its type is only what is declared, and a copy lasts five
- * minutes, so a replacement shows up everywhere soon.
- */
-const PICTURE_HEADERS = {
-	"Cache-Control": "public, max-age=300",
-	"Cross-Origin-Resource-Policy": "cross-origin",
-	"X-Content-Type-Options": "nosniff",
-};
-
 /** An SVG opened on its own is a document, so it is allowed to load and run nothing. */
 const DRAWING_HEADERS = {
-	...PICTURE_HEADERS,
+	...IMAGE_HEADERS,
 	"Content-Type": "image/svg+xml",
 	"Content-Security-Policy": "default-src 'none'",
 };
@@ -38,14 +29,18 @@ const DRAWING_HEADERS = {
 export default createAction(routes.userAvatar, async (ctx) => {
 	let { username } = s.parse(UsernameParamsSchema, ctx.params);
 	let subject = await ctx.models.subjects.findByUsername(username);
-	if (!subject) return new Response(null, { status: 404, headers: PICTURE_HEADERS });
+	if (!subject) return new Response(null, { status: 404, headers: IMAGE_HEADERS });
 
 	if (subject.avatar_uploaded_at !== null) {
 		let stored = await readAvatar(subject.id, ctx.request.headers.get("If-None-Match"));
 		if (stored) {
 			return new Response(stored.body, {
 				status: stored.body ? 200 : 304,
-				headers: { ...PICTURE_HEADERS, "Content-Type": AVATAR_CONTENT_TYPE, ETag: stored.etag },
+				headers: {
+					...uploadedImageHeaders(ctx.url, subject.avatar_uploaded_at),
+					"Content-Type": AVATAR_CONTENT_TYPE,
+					ETag: stored.etag,
+				},
 			});
 		}
 		ctx.log.warn("user.avatar.object_missing", { subject_id: subject.id });
@@ -55,7 +50,7 @@ export default createAction(routes.userAvatar, async (ctx) => {
 	if (external?.protocol === "https:") {
 		return new Response(null, {
 			status: 302,
-			headers: { ...PICTURE_HEADERS, Location: external.href },
+			headers: { ...IMAGE_HEADERS, Location: external.href },
 		});
 	}
 

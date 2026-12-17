@@ -140,7 +140,8 @@ written inside the shared card in `app/emails/layout.tsx`.
   camera where there is one. `/user/:username/avatar` serves the
   picture, redirects to one hosted elsewhere, or draws a gradient unique to the person, with
   the first letter of their name if they gave one, so every account has
-  a `picture` claim. The `avatars.import` job copies a new GitHub account's picture here.
+  a `picture` claim. That address ends in `?v=` and the upload time, which a browser keeps for good;
+  without it, or with an old one, the current picture is kept for five minutes. The `avatars.import` job copies a new GitHub account's picture here.
 - **App logos**: uploaded on the client forms in the same formats, up to 5 MB, and kept whole with
   their transparency, at most 512 pixels on the longest side. A logo hosted elsewhere is given by
   its URL instead. `/client/:clientId/logo` serves either one.

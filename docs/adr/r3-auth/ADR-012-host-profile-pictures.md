@@ -16,7 +16,8 @@ app that showed it sent its readers to that other site. Accounts without one sen
    keys. Each account has one object under a key that never changes, so a replacement overwrites it.
 2. **`subjects.avatar_uploaded_at` says the picture is hosted here.** `subjects.avatar` keeps only
    the address of a picture hosted elsewhere, which works until the person uploads or removes one.
-3. **The address is `/user/:username/avatar`**, public and cached for five minutes. One function
+3. **The address is `/user/:username/avatar`**, public and cached for five minutes, or
+   for good when its `v` is the upload time of the picture being sent. One function
    decides every account's address, and adds the time it last changed to it, so a new
    picture is seen at once.
 4. **Everyone has a picture.** An account without one gets an SVG gradient drawn from a digest
