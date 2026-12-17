@@ -27,10 +27,12 @@ command seed_admin() {
 # clears any client a previous create-client run left on that URI; the delete
 # cascades to its grants and sessions. `created_at`/`updated_at` are the epoch-ms
 # integers the schema requires.
+# Nobody has opened it yet, whatever an earlier test did, so the first visit asks to continue.
 command seed_code_client() {
 	db.query "DELETE FROM clients WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' OR redirect_uri = 'http://localhost:3002/.well-known/openid-configuration'"
 	db.query "INSERT INTO clients (id, created_at, updated_at, name, secret, redirect_uri, logout_uri) VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 1786300000000, 1786300000000, 'Spec Code Client', 'spec-secret', 'http://localhost:3002/.well-known/openid-configuration', 'http://localhost:3002/.well-known/openid-configuration')"
 	db.query "INSERT OR REPLACE INTO client_secrets (id, created_at, updated_at, client_id, name, secret) SELECT id, created_at, updated_at, id, 'Default', secret FROM clients WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'"
+	db.query "DELETE FROM grants WHERE client_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'"
 }
 
 # A second relying party, registered beside `seed_code_client`'s, that holds no token of
