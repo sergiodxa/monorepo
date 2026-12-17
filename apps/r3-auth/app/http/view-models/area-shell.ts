@@ -35,5 +35,10 @@ export function areaShell(ctx: AppContext): AreaLayout.Shell {
 		collapse: ctx.intl.t("shell.collapse"),
 		menu: ctx.intl.t("shell.menu", { name: ctx.subject.display_name }),
 		logout: ctx.intl.t("shell.logout"),
+		legal: {
+			label: ctx.intl.t("legal.label"),
+			privacy: ctx.intl.t("legal.privacy"),
+			terms: ctx.intl.t("legal.terms"),
+		},
 	};
 }

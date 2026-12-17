@@ -21,6 +21,11 @@ export default route({
 	home: get("/"),
 	/** The dependency health report uptime monitors poll, in `application/health+json`. */
 	health: get("/health"),
+	/** What every person agrees to; discovery names both addresses. */
+	legal: {
+		privacy: get("/legal/privacy"),
+		terms: get("/legal/terms"),
+	},
 	userinfo: get("/userinfo"),
 	/** Renders the sign-in UI, or answers straight away for someone already signed in (SSO). */
 	authorize: get("/authorize"),

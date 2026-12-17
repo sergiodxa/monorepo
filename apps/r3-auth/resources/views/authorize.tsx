@@ -7,8 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { I18n } from "@sdxc/i18n";
 import type { Handle } from "remix/component";
 
+import { Trans } from "@sdxc/i18n/ui";
 import { fg } from "@sdxc/u/color";
 import { flex, flexCol, flexWrap, gap, grow, items, justify } from "@sdxc/u/layout";
 import { is, m } from "@sdxc/u/size";
@@ -66,6 +68,8 @@ namespace AuthorizeView {
 		 * stands out. `null` when they stay on this one.
 		 */
 		returnsTo: string | null;
+		/** Writes the sentence whose words link to the legal documents. */
+		intl: I18n;
 		/** Copy for every form on the page. */
 		labels: {
 			github: string;
@@ -334,6 +338,18 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 						<Link href={routes.recover.index.href()} color="neutral">
 							{labels.recover}
 						</Link>
+					)}
+					{step.kind === "email" && (
+						<Text mix={[m(0), text("sm"), fg("neutral.muted"), balance()]}>
+							<Trans
+								intl={handle.props.intl}
+								i18nKey="authorize.forms.agreement"
+								components={{
+									terms: <Link href={routes.legal.terms.href()} color="neutral" />,
+									privacy: <Link href={routes.legal.privacy.href()} color="neutral" />,
+								}}
+							/>
+						</Text>
 					)}
 					{returnsTo && (
 						<Text mix={[m(0), text("sm"), fg("neutral.muted"), balance()]}>{returnsTo}</Text>

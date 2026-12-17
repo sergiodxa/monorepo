@@ -1,0 +1,66 @@
+/**
+ * Covers the legal pages and the places that lead to them, since every account is created under
+ * their text and an app's directory reads their addresses from discovery.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { beforeEach, describe, expect, test } from "vitest";
+
+import type { TestApp } from "~/app/test/http";
+
+import { createTestApp } from "~/app/test/http";
+import { ORIGIN, seed, signIn } from "~/app/test/seed";
+import routes from "~/routes/web";
+
+let app: TestApp;
+
+beforeEach(async () => {
+	app = await createTestApp();
+});
+
+/** Requests one of this server's pages. */
+async function get(path: string): Promise<Response> {
+	return await app.fetch(new Request(ORIGIN + path));
+}
+
+describe("legal pages", () => {
+	test("says who checks the pictures, to someone signed out", async () => {
+		let response = await get(routes.legal.privacy.href());
+		let html = await response.text();
+
+		expect(response.status).toBe(200);
+		expect(html).toContain("Privacy policy</h1>");
+		expect(html).toContain("Arachnid Shield");
+		expect(html).toContain("Canadian Centre for Child Protection");
+		expect(html).toContain(`href="${routes.legal.terms.href()}"`);
+	});
+
+	test("shows the terms, which lead to the policy", async () => {
+		let response = await get(routes.legal.terms.href());
+		let html = await response.text();
+
+		expect(response.status).toBe(200);
+		expect(html).toContain("Terms of service</h1>");
+		expect(html).toContain(`href="${routes.legal.privacy.href()}"`);
+	});
+
+	test("are named by discovery", async () => {
+		let response = await get(routes.wellKnown.openidConfiguration.href());
+
+		expect(await response.json()).toMatchObject({
+			op_policy_uri: "https://auth.sergiodxa.com/legal/privacy",
+			op_tos_uri: "https://auth.sergiodxa.com/legal/terms",
+		});
+	});
+
+	test("are linked from every signed-in page", async () => {
+		await signIn(app, await seed(app));
+
+		let html = await (await get(routes.account.profile.href())).text();
+
+		expect(html).toContain(`href="${routes.legal.privacy.href()}"`);
+		expect(html).toContain(`href="${routes.legal.terms.href()}"`);
+	});
+});

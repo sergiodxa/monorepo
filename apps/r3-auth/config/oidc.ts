@@ -69,6 +69,8 @@ export const MFA_CONTEXT = "mfa";
  */
 export const WELL_KNOWN = {
 	issuer: ISSUER,
+	op_policy_uri: new URL("/legal/privacy", ISSUER_HOST),
+	op_tos_uri: new URL("/legal/terms", ISSUER_HOST),
 	authorization_endpoint: new URL("/authorize", ISSUER_HOST),
 	claims_supported: [
 		"aud",

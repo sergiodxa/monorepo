@@ -143,6 +143,7 @@ export function signInPage(
 				error={options.error ?? null}
 				passkeyError={options.passkeyError ?? null}
 				step={step}
+				intl={ctx.intl}
 				passkeyOptions={passkeyOptions}
 				passkeySignal={options.unknownPasskey ? unknownPasskey(ctx, options.unknownPasskey) : null}
 				labels={{

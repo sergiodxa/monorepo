@@ -421,6 +421,13 @@ export default {
 		offline_access: "Keep you signed in when you're not actively using the app",
 	},
 
+	/** Links to the legal documents, whose own text is in `resources/content/legal`. */
+	legal: {
+		privacy: "Privacy policy",
+		terms: "Terms of service",
+		label: "Legal",
+	},
+
 	authorize: {
 		header: {
 			title: "Continue to {$client}",
@@ -462,6 +469,8 @@ export default {
 			separator: "or",
 			next: "Continue",
 			changeEmail: "Use a different email",
+			agreement:
+				"By continuing, you agree to the {#terms}terms of service{/terms} and the {#privacy}privacy policy{/privacy}.",
 
 			/** The address everyone starts with, and the code mailed to one with no password. */
 			emailCode: {

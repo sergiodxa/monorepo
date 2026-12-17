@@ -387,6 +387,8 @@ control, and a request to change it returns to its detail page unchanged.
 | Route                      | Methods | Description                                                               |
 | -------------------------- | ------- | ------------------------------------------------------------------------- |
 | `/`                        | GET     | Redirects to `/authorize`                                                 |
+| `/legal/privacy`           | GET     | What is stored about people, from `resources/content/legal/privacy.md`    |
+| `/legal/terms`             | GET     | The rules for using an account, from `resources/content/legal/terms.md`   |
 | `/health`                  | GET     | `application/health+json` report: 200 pass/warn, 503 when D1/KV/R2 fails  |
 | `/user/:username/avatar`   | GET     | A person's picture or gradient, for any site; 404 for an unknown username |
 | `/client/:clientId/logo`   | GET     | An app's logo, for any site; 404 for an app without one                   |
@@ -657,8 +659,9 @@ Uploads, and the pictures copied from GitHub, are checked with
 2. Set `ARACHNID_SHIELD_USERNAME` and `ARACHNID_SHIELD_PASSWORD` with `cf workers secrets update`.
 3. Set `PICTURE_CHECK` to `true` in `cloudflare.config.ts`.
 4. Upload a PNG, a JPEG and a WebP locally, with both values in `.dev.vars`, to see each one accepted.
-5. Say in the privacy policy that pictures are sent to the Canadian Centre for Child Protection.
-6. Deploy.
+5. Deploy.
+
+The privacy policy already says that pictures are sent to this service.
 
 A match is refused, and the log records `picture.matched` with the file's SHA-256 and its category.
 The picture is not kept. Many countries require a report of a match, which is made by hand. When the

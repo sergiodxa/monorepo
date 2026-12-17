@@ -13,11 +13,11 @@ import type { Handle, RemixNode } from "remix/component";
 import { KeyRoundIcon, LogOutIcon } from "@sdxc/icons";
 import { bg, fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
-import { shrink, vstack } from "@sdxc/u/layout";
+import { flexWrap, hstack, shrink, vstack } from "@sdxc/u/layout";
 import { overflow } from "@sdxc/u/overflow";
 import { maxIs, mbs, mi, minIs, pb, pbs } from "@sdxc/u/size";
-import { truncate } from "@sdxc/u/typography";
-import { Avatar, Breadcrumbs, Form, HeadingScope, Menu } from "@sdxc/ui";
+import { text, truncate } from "@sdxc/u/typography";
+import { Avatar, Breadcrumbs, Form, HeadingScope, Link, Menu } from "@sdxc/ui";
 import { AppShell, PageHeader } from "@sdxc/ui/app";
 
 import DocumentLayout from "~/resources/layouts/document";
@@ -87,6 +87,8 @@ export namespace AreaLayout {
 		/** Names the person's menu and the row that opens it. */
 		menu: string;
 		logout: string;
+		/** The legal documents, named and linked under every page. */
+		legal: { label: string; privacy: string; terms: string };
 	}
 
 	export interface Props {
@@ -236,6 +238,18 @@ export default function AreaLayout(handle: Handle<AreaLayout.Props>) {
 								<div mix={[vstack({ gap: 8, align: "stretch" }), pbs(2)]}>
 									<HeadingScope level={2}>{children}</HeadingScope>
 								</div>
+
+								<nav
+									aria-label={shell.legal.label}
+									mix={[hstack({ gap: 4 }), flexWrap("wrap"), pbs(12), text("sm")]}
+								>
+									<Link href={routes.legal.privacy.href()} color="neutral">
+										{shell.legal.privacy}
+									</Link>
+									<Link href={routes.legal.terms.href()} color="neutral">
+										{shell.legal.terms}
+									</Link>
+								</nav>
 							</div>
 						</AppShell.Main>
 					</AppShell.Content>

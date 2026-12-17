@@ -164,6 +164,14 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/health")),
 	);
 	router.map(
+		routes.legal.privacy,
+		lazy(() => import("~/app/http/controllers/legal/privacy")),
+	);
+	router.map(
+		routes.legal.terms,
+		lazy(() => import("~/app/http/controllers/legal/terms")),
+	);
+	router.map(
 		routes.userinfo,
 		lazy(() => import("~/app/http/controllers/userinfo")),
 	);
