@@ -1326,6 +1326,8 @@ describe("overrides", () => {
 			emailVerified: true,
 			username: null,
 			picture: null,
+			locale: null,
+			timezone: null,
 		});
 	});
 

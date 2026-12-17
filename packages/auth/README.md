@@ -375,7 +375,8 @@ Each takes a `tenantId` first and answers a `Result` failing with `ManagementErr
 
 A [`@sdxc/jwt`](https://www.npmjs.com/package/@sdxc/jwt) `JWT` with OpenID Connect claims:
 `subject` (always a string), `nonce`, `authTime`, `sessionId`, `atHash`, `amr` (a list),
-`acr`, `name`, `email`, `emailVerified`, `username`, and `picture`. Key records on `subject`;
+`acr`, `name`, `email`, `emailVerified`, `username`, `picture`, `locale`, and
+`timezone` (the `zoneinfo` claim). Key records on `subject`;
 the profile claims can change at the provider.
 
 #### `AUTHENTICATION_METHODS`

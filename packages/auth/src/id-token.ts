@@ -163,6 +163,21 @@ export class IdToken extends JWT {
 		if (this.parser.has("picture")) return this.parser.string("picture");
 		return null;
 	}
+
+	/** The language the person prefers (`locale`), as a BCP 47 tag such as `es-AR`. */
+	get locale(): string | null {
+		if (this.parser.has("locale")) return this.parser.string("locale");
+		return null;
+	}
+
+	/**
+	 * The time zone the person keeps (`zoneinfo`), as an IANA name such as `Asia/Tokyo`. It can
+	 * differ from the one their device is set to.
+	 */
+	get timezone(): string | null {
+		if (this.parser.has("zoneinfo")) return this.parser.string("zoneinfo");
+		return null;
+	}
 }
 
 export namespace IdToken {

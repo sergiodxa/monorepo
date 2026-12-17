@@ -287,6 +287,8 @@ function defaultProfile(claims: JWT.Payload): RelyingParty.Profile {
 		emailVerified: token.emailVerified,
 		username: token.username,
 		picture: token.picture,
+		locale: token.locale,
+		timezone: token.timezone,
 	};
 }
 
@@ -1191,6 +1193,10 @@ export namespace RelyingParty {
 		username: string | null;
 		/** The avatar the provider publishes, as the string it publishes it as. */
 		picture: string | null;
+		/** The language they prefer (`locale`), when the provider says. */
+		locale: string | null;
+		/** The time zone they keep (`zoneinfo`), when the provider says. */
+		timezone: string | null;
 	}
 
 	/** The tokens a `mapProfile` override is handed alongside the claims. */

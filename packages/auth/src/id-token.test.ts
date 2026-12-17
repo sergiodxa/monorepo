@@ -129,6 +129,14 @@ describe("profile claims", () => {
 		expect(token.picture).toBeNull();
 	});
 
+	test("reads the language and time zone, and `null` when they are absent", () => {
+		let token = new IdToken({ locale: "es-AR", zoneinfo: "Asia/Tokyo" });
+		expect(token.locale).toBe("es-AR");
+		expect(token.timezone).toBe("Asia/Tokyo");
+		expect(new IdToken({}).locale).toBeNull();
+		expect(new IdToken({}).timezone).toBeNull();
+	});
+
 	test("leaves `picture` a string, so a value that is no URL reaches the caller intact", () => {
 		expect(new IdToken({ picture: "not a url" }).picture).toBe("not a url");
 	});
