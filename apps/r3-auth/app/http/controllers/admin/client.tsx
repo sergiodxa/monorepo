@@ -83,6 +83,7 @@ async function clientPage(
 			editHref={routes.admin.clientEdit.index.href({ clientId: client.id })}
 			actions={ctx.access.decide(abilities.admin.client, { client })}
 			secrets={secrets.map((secret) => toClientSecretRow(ctx, secret))}
+			intl={ctx.intl}
 			secretNameMaxLength={CLIENT_SECRET_NAME_MAX_LENGTH}
 			refusedSecret={refusedSecret}
 			labels={{

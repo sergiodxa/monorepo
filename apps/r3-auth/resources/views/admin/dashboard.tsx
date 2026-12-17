@@ -246,7 +246,7 @@ export default function DashboardView(handle: Handle<DashboardView.Props>) {
 												</div>
 												<div
 													aria-hidden="true"
-													mix={[bs("0.375rem"), bg("neutral.bg-tint"), rounded("full")]}
+													mix={[bs("0.375rem"), bg("neutral.bg-tint-hover"), rounded("full")]}
 												>
 													<div
 														mix={[

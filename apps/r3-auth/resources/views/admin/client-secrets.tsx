@@ -8,6 +8,7 @@
 
 import type { Handle } from "remix/component";
 
+import { Trans } from "@sdxc/i18n/ui";
 import { KeyRoundIcon } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
 import { vstack } from "@sdxc/u/layout";
@@ -15,7 +16,9 @@ import { Button, Dialog, Logo, TextField } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
+import type { AppContext } from "~/app/initializers/router";
 
+import { InlineCode } from "~/resources/components/inline-code";
 import ReopenDialog from "~/resources/components/reopen-dialog";
 import { ConfirmDialog } from "~/resources/views/admin/confirm-dialog";
 
@@ -48,6 +51,8 @@ export namespace ClientSecretsSection {
 	export interface Props {
 		labels: Labels;
 		secrets: AdminView.ClientSecretRow[];
+		/** Words how each secret ends around its characters. */
+		intl: AppContext["intl"];
 		actions: AdminView.ClientActions;
 		/** Longest name the field takes. */
 		nameMaxLength: number;
@@ -108,10 +113,15 @@ function NewSecretDialog(
 
 /** One secret; revoking is offered only while the client would keep another. */
 function SecretItem(
-	handle: Handle<{ secret: AdminView.ClientSecretRow; revocable: boolean; revoke: string }>,
+	handle: Handle<{
+		secret: AdminView.ClientSecretRow;
+		intl: ClientSecretsSection.Props["intl"];
+		revocable: boolean;
+		revoke: string;
+	}>,
 ) {
 	return () => {
-		let { secret, revocable, revoke } = handle.props;
+		let { secret, intl, revocable, revoke } = handle.props;
 		let dialogId = `revoke-secret-${secret.id}`;
 
 		return (
@@ -126,7 +136,15 @@ function SecretItem(
 				<SettingsSection.Label mix={[raw({ overflowWrap: "anywhere" })]}>
 					{secret.name}
 				</SettingsSection.Label>
-				<SettingsSection.Help>{secret.facts.join(" · ")}</SettingsSection.Help>
+				<SettingsSection.Help>
+					<Trans
+						intl={intl}
+						i18nKey="admin.clients.secrets.endsIn"
+						values={{ ending: secret.ending }}
+						components={{ code: <InlineCode>{""}</InlineCode> }}
+					/>
+					{["", ...secret.facts].join(" · ")}
+				</SettingsSection.Help>
 				{revocable && (
 					<SettingsSection.Control>
 						<Button
@@ -153,7 +171,7 @@ function SecretItem(
 /** Renders the section, with only the controls the viewer may use. */
 export function ClientSecretsSection(handle: Handle<ClientSecretsSection.Props>) {
 	return () => {
-		let { labels, secrets, actions, nameMaxLength, refused } = handle.props;
+		let { labels, secrets, intl, actions, nameMaxLength, refused } = handle.props;
 
 		return (
 			<SettingsSection save="none">
@@ -180,6 +198,7 @@ export function ClientSecretsSection(handle: Handle<ClientSecretsSection.Props>)
 				<SettingsSection.Card role="list">
 					{secrets.map((secret) => (
 						<SecretItem
+							intl={intl}
 							key={secret.id}
 							secret={secret}
 							revocable={actions.delete && secrets.length > 1}

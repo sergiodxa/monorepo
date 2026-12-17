@@ -399,7 +399,7 @@ describe("the secrets on /admin/clients/:clientId", () => {
 		let html = await (await get(detail)).text();
 
 		expect(html).toContain("Staging");
-		expect(html).toContain(`Ends in ${unused.secret.slice(-4)}`);
+		expect(html).toMatch(new RegExp(`Ends in <code[^>]*>${unused.secret.slice(-4)}</code>`));
 		expect(html).toContain("Never used");
 		expect(html).toContain("Last used on");
 		expect(html).not.toContain(unused.secret);

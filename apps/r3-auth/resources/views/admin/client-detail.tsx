@@ -52,6 +52,8 @@ namespace ClientDetailView {
 		editHref: string;
 		actions: AdminView.ClientActions;
 		secrets: AdminView.ClientSecretRow[];
+		/** Words how each secret ends around its characters. */
+		intl: ClientSecretsSection.Props["intl"];
 		/** Longest name a new secret takes. */
 		secretNameMaxLength: number;
 		/** The new secret's name just refused, or `null`. */
@@ -63,7 +65,7 @@ namespace ClientDetailView {
 export default function ClientDetailView(handle: Handle<ClientDetailView.Props>) {
 	return () => {
 		let { chrome, assets, labels, client, authorizedUsers, editHref, actions } = handle.props;
-		let { secrets, secretNameMaxLength, refusedSecret } = handle.props;
+		let { secrets, intl, secretNameMaxLength, refusedSecret } = handle.props;
 		let { sections, danger } = labels;
 		let dialogId = `delete-client-${client.id}`;
 
@@ -103,6 +105,7 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 				<ClientSecretsSection
 					labels={labels.secrets}
 					secrets={secrets}
+					intl={intl}
 					actions={actions}
 					nameMaxLength={secretNameMaxLength}
 					refused={refusedSecret}

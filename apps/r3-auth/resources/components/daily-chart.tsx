@@ -68,7 +68,9 @@ export default function DailyChart(handle: Handle<DailyChartProps>) {
 							>
 								{total}
 							</Text>
-							<Text mix={[m(0), text("sm"), fg("neutral.muted")]}>{description}</Text>
+							<Text mix={[m(0), text("sm"), fg("neutral.muted"), raw({ textWrap: "wrap" })]}>
+								{description}
+							</Text>
 						</div>
 						<div>
 							<Chart.Bar

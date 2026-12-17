@@ -519,16 +519,16 @@ export default {
 				},
 			},
 			charts: {
-				people: { title: "New users", description: "Accounts created in the last {$days} days" },
+				people: { title: "New users", description: "In the last {$days} days" },
 				signIns: {
 					title: "Sign-ins",
 					description: "In the last {$days} days",
-					since: "Since {$day}, when counting began",
+					since: "Since counting began, {$day}",
 				},
 				refused: {
 					title: "Refused sign-ins",
-					description: "Wrong passwords and codes in the last {$days} days",
-					since: "Wrong passwords and codes since {$day}",
+					description: "In the last {$days} days",
+					since: "Since counting began, {$day}",
 				},
 				day: "{$day}: {$total}",
 				unknown: "{$day}: not counted yet",
@@ -538,7 +538,7 @@ export default {
 			methods: {
 				title: "How people sign in",
 				description: "In the last {$days} days",
-				since: "Since {$day}, when counting began",
+				since: "Since counting began, {$day}",
 				empty: "Nobody signed in since this started being counted.",
 				columns: { method: "Method", accepted: "Sign-ins", refused: "Refused" },
 				names: {
@@ -620,7 +620,7 @@ export default {
 				title: "Secrets",
 				description:
 					"Use one for each place the app runs. To change one, add a new secret, give it to the app, then revoke the old one. An app always keeps at least one.",
-				endsIn: "Ends in {$ending}",
+				endsIn: "Ends in {#code}{$ending}{/code}",
 				createdOn: "Created on {$date}",
 				lastUsedOn: "Last used on {$date}",
 				neverUsed: "Never used",

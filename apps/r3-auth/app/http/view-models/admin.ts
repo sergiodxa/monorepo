@@ -131,7 +131,9 @@ export namespace AdminView {
 	export interface ClientSecretRow {
 		id: string;
 		name: string;
-		/** How it ends, when it was created and when it was last used, in the order shown. */
+		/** The characters it ends with. */
+		ending: string;
+		/** When it was created and when it was last used, in the order shown. */
 		facts: string[];
 		/** The confirmation that revokes it, naming it. */
 		confirmation: { title: string; description: string; confirm: string; cancel: string };
@@ -379,8 +381,8 @@ export function toClientSecretRow(
 	return {
 		id: secret.id,
 		name: secret.name,
+		ending: secret.secret.slice(-SECRET_HINT_LENGTH),
 		facts: [
-			t("admin.clients.secrets.endsIn", { ending: secret.secret.slice(-SECRET_HINT_LENGTH) }),
 			t("admin.clients.secrets.createdOn", { date: toDate(secret.created_at, ctx.locale) }),
 			secret.last_used_at === null
 				? t("admin.clients.secrets.neverUsed")
