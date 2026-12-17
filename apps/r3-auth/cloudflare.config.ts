@@ -9,6 +9,13 @@
 
 import { bindings, defineConfig, triggers } from "cf/config";
 
+/**
+ * The production site key of the Turnstile widget on the forms that mail a typed address. It is
+ * public. Blank keeps the check off and deploys without its secret; filling it in declares
+ * `TURNSTILE_SECRET_KEY` too, which must be set before that deploy.
+ */
+const TURNSTILE_SITE_KEY: string = "";
+
 export default defineConfig(({ mode }) => ({
 	worker: {
 		/**
@@ -143,15 +150,24 @@ export default defineConfig(({ mode }) => ({
 			 * Declared outside production builds only, since a deploy requires every secret it
 			 * declares. The Polar token stands in for the Secrets Store binding, which has no local
 			 * value. The Arachnid Shield pair turns the picture check on, which production has off:
-			 * moving the pair above, next to the others, and setting both turns it on there.
+			 * moving the pair above, next to the others, and setting both turns it on there. The
+			 * Turnstile pair comes from `.dev.vars` here, so a local build takes Cloudflare's test keys.
 			 */
 			...(mode === "production"
 				? {}
 				: {
+						TURNSTILE_SITE_KEY: bindings.secret(),
+						TURNSTILE_SECRET_KEY: bindings.secret(),
 						POLAR_ACCESS_TOKEN_LOCAL: bindings.secret(),
 						ARACHNID_SHIELD_USERNAME: bindings.secret(),
 						ARACHNID_SHIELD_PASSWORD: bindings.secret(),
 					}),
+			...(mode === "production" && TURNSTILE_SITE_KEY !== ""
+				? {
+						TURNSTILE_SITE_KEY: bindings.text(TURNSTILE_SITE_KEY),
+						TURNSTILE_SECRET_KEY: bindings.secret(),
+					}
+				: {}),
 		},
 	},
 }));

@@ -16,10 +16,15 @@ import { createAction } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
 
-import { setPasswordAddress } from "~/app/http/middleware/session";
+import {
+	getEmailCode,
+	getPasswordAddress,
+	setPasswordAddress,
+} from "~/app/http/middleware/session";
 import { getParkedSignIn, signInPage } from "~/app/http/responses/sign-in-page";
 import { EmailCodeRequestSchema } from "~/app/http/validators/email-code";
 import { typedValue } from "~/app/http/view-models/typed-value";
+import { checkForBot } from "~/app/services/bot-check";
 import { requestEmailCode } from "~/app/services/email-code-sign-in";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import routes from "~/routes/web";
@@ -36,9 +41,18 @@ async function hasPassword(ctx: AppContext, address: string): Promise<boolean> {
 }
 
 /**
+ * Whether this browser already got past the check for bots with an address: it is waiting on a
+ * code there, or giving its password. The address's own budget bounds what it can send after.
+ */
+function wasChecked(address: string): boolean {
+	return getEmailCode()?.address === address || getPasswordAddress() === address;
+}
+
+/**
  * Moves to the next step and redirects to it, so reloading that page never mails another
  * code. The per-IP budget bounds one caller across many addresses; the address's own budget,
- * kept with its code, bounds mail to one inbox.
+ * kept with its code, bounds mail to one inbox. The check for bots comes before the address is
+ * looked up, so a refusal is the same for everyone.
  */
 export default createAction(routes.emailCode.request, async (ctx) => {
 	let limited = await spendRateLimit(ctx.limiters.login, addressKey(ctx.ip));
@@ -56,6 +70,15 @@ export default createAction(routes.emailCode.request, async (ctx) => {
 		return signInPage(ctx, parked.client, parked.authz, {
 			step: { kind: "email", address: typedValue(ctx.formData, "email") },
 			error: ctx.intl.t("authorize.errors.emailInvalid"),
+			status: 400,
+		});
+	}
+
+	let botRefusal = wasChecked(result.data.email) ? null : await checkForBot(ctx);
+	if (botRefusal) {
+		return signInPage(ctx, parked.client, parked.authz, {
+			step: { kind: "email", address: typedValue(ctx.formData, "email") },
+			botRefusal,
 			status: 400,
 		});
 	}

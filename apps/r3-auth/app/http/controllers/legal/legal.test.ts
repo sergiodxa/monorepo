@@ -55,6 +55,16 @@ describe("legal pages", () => {
 		expect(checked).toContain("Arachnid Shield");
 	});
 
+	test("say that Turnstile checks people only while it does", async () => {
+		let unchecked = await (await get(routes.legal.privacy.href())).text();
+		app = await createTestApp({ botCheck: true });
+		let checked = await (await get(routes.legal.privacy.href())).text();
+
+		expect(unchecked).not.toContain("Turnstile");
+		expect(unchecked).not.toContain("{bot check}");
+		expect(checked).toContain("Cloudflare Turnstile");
+	});
+
 	test("are named by discovery", async () => {
 		let response = await get(routes.wellKnown.openidConfiguration.href());
 

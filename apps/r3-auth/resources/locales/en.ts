@@ -1600,6 +1600,22 @@ export default {
 	},
 
 	/** Getting back into an account with its backup address, from the sign-in page. */
+	/** The check that keeps bots off the forms that email an address somebody typed. */
+	botCheck: {
+		errors: {
+			missing:
+				"We could not tell that you are a person. Finish the check below, then try again. If you do not see it, something in your browser is blocking it.",
+			refused: "That check did not work. Do it once more, then try again.",
+		},
+		/** Shown while a form that was sent early waits for the check. */
+		waiting: "Checking that you are a person. This takes a moment.",
+		noscript: {
+			signIn:
+				"Signing in with your email needs JavaScript. Turn it on, or continue with GitHub below.",
+			form: "This form needs JavaScript. Turn it on and reload the page.",
+		},
+	},
+
 	recover: {
 		link: "Cannot read that email anymore?",
 		title: "Get back into your account",

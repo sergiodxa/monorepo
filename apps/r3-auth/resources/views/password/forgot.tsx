@@ -13,6 +13,9 @@ import type { Handle } from "remix/component";
 import { is } from "@sdxc/u/size";
 import { Button, Card, Form, Link, TextField } from "@sdxc/ui";
 
+import type { BotCheck as BotCheckTypes } from "~/resources/components/bot-check";
+
+import { BotCheck } from "~/resources/components/bot-check";
 import { FlowCard } from "~/resources/components/flow-card";
 import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
 import routes from "~/routes/web";
@@ -27,6 +30,8 @@ namespace ForgotPasswordView {
 		email: { label: string; placeholder: string };
 		/** What the address field starts with, so a refused submission keeps the typing. */
 		value: string;
+		/** The check for bots, or `null` while it is off. */
+		botCheck: BotCheckTypes.Props | null;
 		/** Submit label. */
 		submit: string;
 		/** The way back for a person who remembers another way in. */
@@ -39,13 +44,18 @@ namespace ForgotPasswordView {
 /** Renders the reset-request form. */
 export default function ForgotPasswordView(handle: Handle<ForgotPasswordView.Props>) {
 	return () => {
-		let { title, description, email, value, submit, back, issues } = handle.props;
+		let { title, description, email, value, botCheck, submit, back, issues } = handle.props;
 
 		return (
 			<FlowLayout title={title} description={description}>
 				<FlowCard>
 					<Card.Content>
-						<Form method="post" action={routes.password.forgot.action.href()} issues={issues}>
+						<Form
+							method="post"
+							action={routes.password.forgot.action.href()}
+							issues={issues}
+							data-rmx-document=""
+						>
 							<TextField
 								type="email"
 								name="email"
@@ -57,6 +67,8 @@ export default function ForgotPasswordView(handle: Handle<ForgotPasswordView.Pro
 								<TextField.Label>{email.label}</TextField.Label>
 							</TextField>
 
+							{botCheck && <BotCheck {...botCheck} />}
+
 							<Button type="submit" color="brand" mix={[is("100%")]}>
 								{submit}
 							</Button>
@@ -65,7 +77,7 @@ export default function ForgotPasswordView(handle: Handle<ForgotPasswordView.Pro
 				</FlowCard>
 
 				<FlowFooter>
-					<Link href={back.href} color="neutral">
+					<Link href={back.href} color="neutral" data-rmx-document="">
 						{back.label}
 					</Link>
 				</FlowFooter>

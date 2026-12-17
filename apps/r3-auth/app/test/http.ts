@@ -60,6 +60,11 @@ export interface TestAppOptions {
 	/** What pictures are checked with. The check is off by default, as it is without credentials. */
 	mediaSafety?: MediaSafety;
 	/**
+	 * Whether the Turnstile keys are set, which turns the bot check on. It is off by default, as
+	 * it is without keys; a test that turns it on answers for Cloudflare with `app/test/turnstile`.
+	 */
+	botCheck?: boolean;
+	/**
 	 * Transport every mailer in this instance delivers through. Defaults to a recording
 	 * one, so a test reads what the app actually sent; pass a transport that fails to
 	 * exercise a send path's behaviour when delivery is refused.
@@ -83,6 +88,12 @@ const TEST_ENV = {
 	POLAR_ACCESS_TOKEN_LOCAL: "test-polar-access-token",
 	TWO_STEP_SECRET: "test-two-step-secret-of-enough-length",
 	CF_VERSION_METADATA: { id: "test-version-id", tag: "", timestamp: "" },
+};
+
+/** The two Turnstile keys an instance with the bot check on has. */
+const TURNSTILE_ENV = {
+	TURNSTILE_SITE_KEY: "test-site-key",
+	TURNSTILE_SECRET_KEY: "test-secret-key",
 };
 
 /**
@@ -245,6 +256,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
 	bindings.KV = appKv;
 	bindings.R2 = appR2;
 	bindings.AVATARS = avatars;
+	for (let [name, value] of Object.entries(TURNSTILE_ENV)) {
+		bindings[name] = options.botCheck ? value : "";
+	}
 
 	let { db, models } = createTestModels();
 

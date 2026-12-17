@@ -9,6 +9,8 @@
 
 import { run } from "remix/component";
 
+import { needsDocumentLoad } from "~/app/services/document-load";
+
 /**
  * Islands that ship inside a package, keyed by the specifier the server writes for them,
  * which a browser can only resolve through the bundler.
@@ -38,7 +40,8 @@ run({
 	/**
 	 * Sends a urlencoded submission as `URLSearchParams`, with file values given
 	 * as their name — the one thing this encoding carries for a file — and
-	 * returns the raw response so the frame can read a redirect's URL from it.
+	 * returns the raw response so the frame can read a redirect's URL from it. A page that has to
+	 * be loaded whole is loaded again as one, and the frame waits while the browser leaves.
 	 */
 	async resolveFrame(src, options) {
 		let { target, signal, method, formData, encType } = options ?? {};
@@ -56,6 +59,10 @@ run({
 					)
 				: formData;
 
-		return await fetch(src, { credentials: "same-origin", headers, signal, method, body });
+		let response = await fetch(src, { credentials: "same-origin", headers, signal, method, body });
+		if (target || !needsDocumentLoad(response)) return response;
+
+		location.replace(response.url);
+		return await new Promise<never>(() => {});
 	},
 });

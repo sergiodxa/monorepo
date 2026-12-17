@@ -8,19 +8,21 @@
  */
 
 import { HealthCheck } from "@sdxc/health";
+import { isFailure } from "@sdxc/result";
 import { env } from "cloudflare:workers";
 
 import type { AppContext } from "~/app/initializers/router";
 
 import { readPolarAccessToken } from "~/app/initializers/billing";
+import { openTurnstile } from "~/app/initializers/turnstile";
 
 /** The prefix every signing key file is stored under in the bucket. */
 const SIGNING_KEY_PREFIX = "signing:key";
 
 /**
- * GitHub, Polar and the breach lookup each serve one feature with a fallback (the other
- * sign-in methods, the best-effort billing mirror, an advisory check), so their outages
- * warn; the database, KV and the signing keys fail the report, since no token issues without them.
+ * GitHub, Polar, Turnstile and the breach lookup each serve one feature with a fallback (the
+ * other sign-in methods, the best-effort billing mirror, the rate limits, an advisory check), so
+ * their outages warn; the database, KV and the signing keys fail the report, since no token issues without them.
  */
 export const health = new HealthCheck<AppContext>({
 	serviceId: "auth",
@@ -64,4 +66,23 @@ health
 		"pwned-passwords",
 		(_, signal) => fetch("https://api.pwnedpasswords.com/range/00000", { signal }),
 		{ critical: false, componentType: "system" },
+	)
+	.probe(
+		"turnstile",
+		/**
+		 * Cloudflare refuses a made-up token when it is up and the secret is right. Anything else
+		 * means forms go on unchecked, which nobody would notice; with the check off this passes.
+		 */
+		async () => {
+			let checked = await openTurnstile()?.service.verify("health-check");
+			if (checked && isFailure(checked) && checked.error.code === "unavailable") {
+				throw new Error(`Turnstile cannot check: ${checked.error.providerCodes.join(" ")}`);
+			}
+		},
+		{
+			critical: false,
+			componentType: "system",
+			links: { about: "https://www.cloudflarestatus.com" },
+			affectedEndpoints: ["/authorize/email", "/recover", "/password/forgot"],
+		},
 	);

@@ -51,6 +51,8 @@ Anyone who knows your username can open your profile picture, because apps show 
 - [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), only if you use it to sign in.
 - [Have I Been Pwned](https://haveibeenpwned.com/Privacy) tells me if a new password is in a known leak. It receives the first 5 characters of the password's hash, never the password.
 
+{bot check}
+
 They may process data outside your country. I also share information when the law requires it.
 
 ## Cookies

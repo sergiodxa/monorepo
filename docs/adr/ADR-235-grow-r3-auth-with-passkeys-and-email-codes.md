@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted** - 2026-12-17 (built and deployed; Turnstile and the sign-in checks below are open)
+**Accepted** - 2026-12-17 (built and deployed; turning Turnstile on and the sign-in checks below are open)
 
 ## Background
 
@@ -79,7 +79,8 @@ GitHub, and Google later, is connected once, in the provider, and every app gets
   that asked for it, and burnt after 5 wrong attempts. Requesting a new code replaces the old
   one.
 - Rate limits apply per email and per IP (IPv6 grouped by `/64`). Sends go through the existing
-  mail queue. Turnstile on the email step follows once its site key and secret exist in Cloudflare.
+  mail queue. Turnstile guards the email step once its keys exist in Cloudflare
+  ([r3-auth ADR-027](./r3-auth/ADR-027-bot-check-on-forms-that-mail-a-typed-address.md)).
 - The first verified code for an unknown email creates the subject with `email_verified_at` set.
   It gets a username derived from the email's local part (made unique with a short suffix), which
   the person can change on the profile page. Display name defaults to the username.
@@ -193,7 +194,10 @@ proving their address
 - [x] The `email_codes` table and migration, the `/authorize` email step (`POST /authorize/email`)
       and code step (`/authorize/code`, `POST /authorize/code/cancel`), the email template, the
       username derivation, and the daily sweep of stale code rows.
-- [ ] Turnstile on the email step, once its site key and secret are created in Cloudflare.
+- [x] Turnstile on the email step, `/recover` and `/password/forgot`, off while its keys are unset
+      (r3-auth ADR-027).
+- [ ] Create the Turnstile widget, set its site key and secret, and deploy, as the app's README lays
+      out under "Bot check". Blog comments open after this.
 - [ ] Exit: a new person signs up by code through the blog's sign-in, and the blog receives a valid
       `preferred_username`. This needs the deploy in Phase 5.
 

@@ -241,6 +241,7 @@
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/authz": "workspace:*",
         "@sdxc/billing": "workspace:*",
+        "@sdxc/captcha": "workspace:*",
         "@sdxc/cli": "workspace:*",
         "@sdxc/color": "workspace:*",
         "@sdxc/crypto": "workspace:*",

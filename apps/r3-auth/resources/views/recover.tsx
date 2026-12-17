@@ -13,6 +13,9 @@ import { flex, flexCol, gap } from "@sdxc/u/layout";
 import { is } from "@sdxc/u/size";
 import { Button, Card, Form, Link, LinkButton, TextField } from "@sdxc/ui";
 
+import type { BotCheck as BotCheckTypes } from "~/resources/components/bot-check";
+
+import { BotCheck } from "~/resources/components/bot-check";
 import CodeField from "~/resources/components/code-field";
 import { FlowCard } from "~/resources/components/flow-card";
 import StepList, { Step } from "~/resources/components/step-list";
@@ -28,6 +31,8 @@ export namespace RecoverView {
 				placeholder: string;
 				value: string;
 				error: string | null;
+				/** The check for bots, or `null` while it is off. */
+				botCheck: BotCheckTypes.Props | null;
 				submit: string;
 		  }
 		| {
@@ -59,7 +64,7 @@ export namespace RecoverView {
 /** The form for the backup address. */
 function AddressForm(handle: Handle<{ state: Extract<RecoverView.State, { kind: "address" }> }>) {
 	return () => {
-		let { label, placeholder, value, error, submit } = handle.props.state;
+		let { label, placeholder, value, error, botCheck, submit } = handle.props.state;
 
 		return (
 			<Form
@@ -80,6 +85,7 @@ function AddressForm(handle: Handle<{ state: Extract<RecoverView.State, { kind: 
 				>
 					<TextField.Label>{label}</TextField.Label>
 				</TextField>
+				{botCheck && <BotCheck {...botCheck} />}
 				<Button type="submit" color="brand" mix={[is("100%")]}>
 					{submit}
 				</Button>
@@ -135,7 +141,13 @@ function Waiting(
 						<span mix={[fg("neutral.muted")]}>{state.confirm}</span>
 					</Step>
 				</StepList>
-				<LinkButton href={back.href} color="neutral" variant="surface" mix={[is("100%")]}>
+				<LinkButton
+					href={back.href}
+					color="neutral"
+					variant="surface"
+					data-rmx-document=""
+					mix={[is("100%")]}
+				>
 					{back.label}
 				</LinkButton>
 			</>
@@ -160,7 +172,7 @@ export default function RecoverView(handle: Handle<RecoverView.Props>) {
 
 				{state.kind !== "waiting" && (
 					<FlowFooter>
-						<Link href={back.href} color="neutral">
+						<Link href={back.href} color="neutral" data-rmx-document="">
 							{back.label}
 						</Link>
 					</FlowFooter>

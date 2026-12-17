@@ -18,8 +18,10 @@ import { balance, text, whiteSpace } from "@sdxc/u/typography";
 import { Button, Card, Form, Link, Separator, Text, TextField } from "@sdxc/ui";
 
 import type { SignInWay } from "~/app/http/responses/last-sign-in";
+import type { BotCheck as BotCheckTypes } from "~/resources/components/bot-check";
 import type { PasskeySignalMessage } from "~/resources/components/passkey-signal";
 
+import { BotCheck } from "~/resources/components/bot-check";
 import CodeField from "~/resources/components/code-field";
 import { FlowCard } from "~/resources/components/flow-card";
 import LastUsedBadge from "~/resources/components/last-used-badge";
@@ -93,6 +95,8 @@ namespace AuthorizeView {
 		 * challenge; `null` past the first step, which is the one offering a passkey.
 		 */
 		passkeyOptions: string | null;
+		/** The check for bots on the first step, or `null` while it is off or past that step. */
+		botCheck: BotCheckTypes.Props | null;
 		/** What to tell the browser about the passkey just refused, or `null`. */
 		passkeySignal: PasskeySignalMessage | null;
 		step: SignInStep;
@@ -239,7 +243,7 @@ function EmailStep(
 	handle: Handle<
 		Pick<
 			AuthorizeView.Setup,
-			"labels" | "lastUsed" | "passkeyOptions" | "passkeyError" | "error"
+			"labels" | "lastUsed" | "passkeyOptions" | "passkeyError" | "botCheck" | "error"
 		> & {
 			address: string;
 		}
@@ -247,6 +251,7 @@ function EmailStep(
 ) {
 	return () => {
 		let { labels, lastUsed, address, passkeyOptions, passkeyError, error } = handle.props;
+		let { botCheck } = handle.props;
 
 		return (
 			<>
@@ -269,6 +274,8 @@ function EmailStep(
 					>
 						<TextField.Label>{labels.emailCode.email.label}</TextField.Label>
 					</TextField>
+
+					{botCheck && <BotCheck {...botCheck} />}
 
 					<Button type="submit" color="brand" mix={[relative(), is("100%")]}>
 						{labels.next}
@@ -340,6 +347,7 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 								address={step.address ?? ""}
 								passkeyOptions={handle.props.passkeyOptions}
 								passkeyError={handle.props.passkeyError}
+								botCheck={handle.props.botCheck}
 								error={error}
 							/>
 						)}
@@ -355,12 +363,12 @@ export default function AuthorizeView(handle: Handle<AuthorizeView.Setup>) {
 
 				<FlowFooter>
 					{step.kind === "password" && (
-						<Link href={routes.password.forgot.index.href()} color="neutral">
+						<Link href={routes.password.forgot.index.href()} color="neutral" data-rmx-document="">
 							{labels.password.forgot}
 						</Link>
 					)}
 					{step.kind === "code" && (
-						<Link href={routes.recover.index.href()} color="neutral">
+						<Link href={routes.recover.index.href()} color="neutral" data-rmx-document="">
 							{labels.recover}
 						</Link>
 					)}

@@ -14,9 +14,14 @@ import { getContext } from "remix/middleware/async-context";
 import { createController } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
+import type { BotCheckRefusal } from "~/app/services/bot-check";
 
+import { botCheckField } from "~/app/http/responses/bot-check";
 import { getSignInHref } from "~/app/http/responses/sign-in-page";
 import { ForgotPasswordSchema } from "~/app/http/validators/password";
+import { checkForBot } from "~/app/services/bot-check";
+import { getBrowserSession } from "~/app/services/browser-session";
+import { DOCUMENT_LOAD } from "~/app/services/document-load";
 import { requestPasswordReset } from "~/app/services/password-reset";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import DocumentLayout from "~/resources/layouts/document";
@@ -29,17 +34,20 @@ import routes from "~/routes/web";
  *
  * @param value - What the address field starts with, so a refused submission keeps typing.
  * @param error - Why the previous submission was refused, already translated.
+ * @param botRefusal - Why the check for bots held it back, when it did.
  */
 function requestPage(
 	ctx: AppContext,
 	value: string,
 	error: string | null,
+	botRefusal: BotCheckRefusal | null = null,
 ): Response | Promise<Response> {
+	let botCheck = botCheckField(ctx, "form", botRefusal);
 	return ctx.render(
 		<DocumentLayout
 			assets={ctx.assets}
 			title={ctx.intl.t("password.forgot.documentTitle")}
-			clientRuntime={false}
+			clientRuntime={botCheck !== null}
 		>
 			<ForgotPasswordView
 				title={ctx.intl.t("password.forgot.title")}
@@ -49,12 +57,13 @@ function requestPage(
 					placeholder: ctx.intl.t("password.forgot.email.placeholder"),
 				}}
 				value={value}
+				botCheck={botCheck}
 				submit={ctx.intl.t("password.forgot.submit")}
 				back={{ label: ctx.intl.t("password.forgot.back"), href: getSignInHref() }}
 				issues={error ? [{ message: error, path: ["email"] }] : []}
 			/>
 		</DocumentLayout>,
-		{ status: error ? 400 : 200 },
+		{ status: error || botRefusal ? 400 : 200, headers: DOCUMENT_LOAD },
 	);
 }
 
@@ -84,6 +93,17 @@ function sentPage(ctx: AppContext): Response | Promise<Response> {
 			/>
 		</DocumentLayout>,
 	);
+}
+
+/**
+ * Whether the address is the one of the person signed in here, who gets the link from their
+ * account with a button and no check: they proved it, and it is the only inbox they can reach.
+ */
+async function isOwnAddress(ctx: AppContext, address: string): Promise<boolean> {
+	let session = await getBrowserSession(ctx);
+	if (!session) return false;
+	let subject = await ctx.models.subjects.findByEmailIgnoringCase(address);
+	return subject?.id === session.subjectId;
 }
 
 /** The submitted address, so a refused submission re-renders with it rather than empty. */
@@ -116,6 +136,11 @@ export default createController(routes.password.forgot, {
 					submittedAddress(ctx.formData),
 					ctx.intl.t("password.forgot.errors.invalid"),
 				);
+			}
+
+			let botRefusal = (await isOwnAddress(ctx, result.data.email)) ? null : await checkForBot(ctx);
+			if (botRefusal) {
+				return requestPage(ctx, submittedAddress(ctx.formData), null, botRefusal);
 			}
 
 			await requestPasswordReset(ctx, result.data.email);

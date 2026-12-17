@@ -55,6 +55,14 @@ export function admitSignIn(
 	patchCsp(ctx, { policy: { formAction } });
 }
 
+/**
+ * Lets a page frame the Turnstile widget. Its script needs nothing here, since the page's nonce
+ * admits it, and everything it loads or sends happens inside the frame.
+ */
+export function admitBotCheck(ctx: AppContext): void {
+	patchCsp(ctx, { policy: { frameSrc: ["https://challenges.cloudflare.com"] } });
+}
+
 /** Lets an account page send a person to GitHub, which a form on it starts. */
 export function admitGitHubForm(ctx: AppContext): void {
 	patchCsp(ctx, { policy: { formAction: ["self", GITHUB_ORIGIN] } });

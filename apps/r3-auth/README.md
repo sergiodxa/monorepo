@@ -179,6 +179,8 @@ written inside the shared card in `app/emails/layout.tsx`.
   never run the worker. The `avatars.import` job copies a new GitHub account's picture here.
 - **Picture check**: every picture and logo can be compared with known child abuse material before
   others see it. It is off until there is an account for it; see [Picture check](#picture-check).
+- **Bot check**: the signed-out forms that email an address somebody typed can ask Cloudflare Turnstile
+  whether a person is there. It is off in production until its keys exist; see [Bot check](#bot-check).
 - **Language and time zone**: chosen from fixed lists on the profile. A new account starts with the language its browser asks for and the time zone of its
   device. Both stay as they are while the person travels, and reach apps as the standard `locale`
   and `zoneinfo` claims, so an app that notices a difference can offer to change them.
@@ -216,7 +218,8 @@ written inside the shared card in `app/emails/layout.tsx`.
   app, then revoke the old one; the last one cannot be revoked.
 - **Content Security Policy**, enforced on every page and starting from `default-src 'none'`.
   Inline scripts and styles need the response's nonce. A sign-in step may only submit to this
-  server, the app it returns to and GitHub, and load only that app's logo; what a page adds is in
+  server, the app it returns to and GitHub, and load only that app's logo; with the bot check on, its
+  page may also frame Turnstile. What a page adds is in
   `app/http/responses/page-policy.ts`. Blocked attempts are logged as `csp.violation`.
 - **Authorization** through `@sdxc/authz`: the catalog in `app/policies/abilities.ts` and the
   policy in `app/policies/policy.ts`, whose roles are the subject's `role` column (`user`,
@@ -235,18 +238,20 @@ written inside the shared card in `app/emails/layout.tsx`.
 - **Rate limiting** on every token, authorization and login endpoint (see below).
 - **Server-rendered HTML.** First-party JavaScript is a few islands: passkeys, copy buttons, the
   address lists of a client, the strength of a new password, whether a username is free, the
-  preview of a new picture or logo, and what the browser is told about passkeys.
+  preview of a new picture or logo, what the browser is told about passkeys, and holding a form sent
+  before the bot check finished.
   Dialogs are native `<dialog>` elements driven by command invokers.
 - **Localized copy** through `@sdxc/i18n`; English is the only catalog today
   (`resources/locales/en.ts`), written as MessageFormat 2 messages.
 
 ## Integrations
 
-| Service | Purpose                                                                                            |
-| ------- | -------------------------------------------------------------------------------------------------- |
-| GitHub  | Social sign-in (OAuth app; `read:user user:email`)                                                 |
-| Polar   | A subject is mirrored as a billing customer when it is first created, and Billing opens its portal |
-| Uptime  | The session-sweep job pings its cron monitor with `UPTIME_CRON_API_KEY`                            |
+| Service              | Purpose                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------- |
+| GitHub               | Social sign-in (OAuth app; `read:user user:email`)                                                 |
+| Polar                | A subject is mirrored as a billing customer when it is first created, and Billing opens its portal |
+| Cloudflare Turnstile | The [bot check](#bot-check) on the forms that email a typed address                                |
+| Uptime               | The session-sweep job pings its cron monitor with `UPTIME_CRON_API_KEY`                            |
 
 ## Routes
 
@@ -593,6 +598,8 @@ An IP key is the client's IPv4 address, or the `/64` its IPv6 address belongs to
 client rotating addresses inside its prefix spends one budget. Requests whose
 `CF-Connecting-IP` is absent or malformed share a single budget.
 
+The [bot check](#bot-check) comes after these limits and changes none of them, on or off.
+
 A development server (`bun dev`) allows ten times the two IP budgets, 300 authorization
 requests and 100 logins a minute, so the executable spec suite in `spec/` can sign in a
 dozen times a minute from one address. Production builds carry the limits in the table.
@@ -679,6 +686,46 @@ The `auth-avatars` R2 bucket must exist before the first deploy that binds it.
 
 Secrets are set with `cf workers secrets update`.
 
+## Bot check
+
+Three signed-out forms email whatever address somebody types, so each shows a
+[Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) widget once it is on: the first
+step of sign-in, `/recover` and `/password/forgot`. Most people see it pass on its own.
+
+Asking for another code needs no second check, since it goes to the address this browser already
+passed one for and counts against that address's own limit. Passkey and GitHub sign-in have no check,
+and neither do the forms that write to an address the account already has.
+
+| When                                         | What happens                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| The check is refused, expired or missing     | The form comes back with the address and a message, the same for everyone |
+| Turnstile does not answer, or a key is wrong | The form goes on and the log gets `bot_check.unavailable`                 |
+| Either key is unset                          | No widget and no check                                                    |
+| The browser runs no JavaScript               | The form cannot be sent; sign-in points to GitHub instead                 |
+
+The rate limits apply in every case. `/health` has a `turnstile` probe while the check is on, which
+warns when Turnstile does not answer or refuses the secret.
+
+Production has the check off, so its secret is not needed to deploy. To turn it on:
+
+1. In the Cloudflare dashboard, open **Turnstile** and choose **Add widget**. Use the **Managed** mode,
+   leave pre-clearance off, and allow the hostname `auth.sergiodxa.com` only.
+2. Set the secret key, typing it when the command asks:
+
+   ```bash
+   cf workers secrets update TURNSTILE_SECRET_KEY --worker auth --type secret_text
+   ```
+
+3. Put the site key, which is public, in `TURNSTILE_SITE_KEY` at the top of `cloudflare.config.ts`. From
+   then on a deploy requires the secret.
+4. Deploy, and check that `/health` shows `turnstile` passing. The privacy policy adds the paragraph in
+   `resources/content/legal/bot-check.md` on its own.
+
+Blanking the constant and deploying turns it off again, and removes the secret.
+
+Locally, `.env.example` has Cloudflare's test keys, which always pass. Set the secret to
+`2x0000000000000000000000000000000AA` to see a refusal.
+
 ## Picture check
 
 Uploads, and the pictures copied from GitHub, are checked with
@@ -713,7 +760,8 @@ is a constant in `app/emails/sender.ts` and delivery is the `EMAIL` binding, so 
 API key, host or `From` to configure per environment.
 
 `COOKIE_SESSION_SECRET`, `TWO_STEP_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and
-`UPTIME_CRON_API_KEY` are plain worker secrets: `.dev.vars` locally,
+`UPTIME_CRON_API_KEY` are plain worker secrets, and so is `TURNSTILE_SECRET_KEY` once the
+[bot check](#bot-check) is on: `.dev.vars` locally,
 `cf workers secrets update` in production. Each one is declared in `cloudflare.config.ts`
 with `bindings.secret()`, which is what gives it a type on `env`; `.dev.vars` only supplies
 values, and a key it holds that the config does not declare never reaches the worker.

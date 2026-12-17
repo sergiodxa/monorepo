@@ -9,14 +9,17 @@
 
 import type { AuthzState } from "~/app/http/middleware/session";
 import type { AppContext } from "~/app/initializers/router";
+import type { BotCheckRefusal } from "~/app/services/bot-check";
 import type { SelectClient } from "~/database/schema";
 import type { SignInStep } from "~/resources/views/authorize";
 
 import { getAuthz } from "~/app/http/middleware/session";
+import { botCheckField } from "~/app/http/responses/bot-check";
 import { readLastSignIn } from "~/app/http/responses/last-sign-in";
 import { admitSignIn } from "~/app/http/responses/page-policy";
 import { codeDigits } from "~/app/http/view-models/email-code";
 import { unknownPasskey } from "~/app/http/view-models/passkey-signal";
+import { DOCUMENT_LOAD } from "~/app/services/document-load";
 import { logoSrc } from "~/app/services/logo-url";
 import { issuePasskeySignIn } from "~/app/services/passkeys";
 import DocumentLayout from "~/resources/layouts/document";
@@ -29,6 +32,8 @@ export interface SignInPageOptions {
 	step?: SignInStep;
 	/** Why what was typed was refused, already translated; it shows under its field. */
 	error?: string;
+	/** Why the check for bots held the address back; it shows with the check. */
+	botRefusal?: BotCheckRefusal | null;
 	/** Why the passkey was refused, already translated; it shows at the top of the card. */
 	passkeyError?: string;
 	/** A passkey this server does not hold, for the browser to stop offering. */
@@ -146,6 +151,7 @@ export async function signInPage(
 				step={step}
 				lastUsed={step.kind === "email" ? await readLastSignIn(ctx.request) : null}
 				intl={ctx.intl}
+				botCheck={step.kind === "email" ? botCheckField(ctx, "signIn", options.botRefusal) : null}
 				passkeyOptions={passkeyOptions}
 				passkeySignal={options.unknownPasskey ? unknownPasskey(ctx, options.unknownPasskey) : null}
 				labels={{
@@ -179,6 +185,6 @@ export async function signInPage(
 				}}
 			/>
 		</DocumentLayout>,
-		{ status: options.status ?? 200 },
+		{ status: options.status ?? 200, headers: DOCUMENT_LOAD },
 	);
 }

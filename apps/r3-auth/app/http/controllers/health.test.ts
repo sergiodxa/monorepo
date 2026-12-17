@@ -15,6 +15,7 @@ import type { TestApp } from "~/app/test/http";
 
 import { createTestApp } from "~/app/test/http";
 import { ORIGIN } from "~/app/test/seed";
+import { turnstile, turnstileRefusesSecret } from "~/app/test/turnstile";
 import routes from "~/routes/web";
 
 /**
@@ -81,6 +82,7 @@ describe("GET /health", () => {
 				"polar:responseTime",
 				"pwned-passwords:responseTime",
 				"signing-keys:responseTime",
+				"turnstile:responseTime",
 			]),
 		);
 	});
@@ -107,5 +109,18 @@ describe("GET /health", () => {
 			status: "warn",
 			output: "HTTP 503",
 		});
+	});
+
+	test("warns when Turnstile refuses the secret, since its forms then go on unchecked", async () => {
+		app = await createTestApp({ botCheck: true });
+		await app.fetch(new Request(`${ORIGIN}${routes.wellKnown.jwks.href()}`));
+
+		server.use(turnstile());
+		expect((await report()).body.status).toBe("pass");
+
+		server.use(turnstileRefusesSecret());
+		let { response, body } = await report();
+		expect(response.status).toBe(200);
+		expect(body.checks["turnstile:responseTime"]?.[0]?.status).toBe("warn");
 	});
 });

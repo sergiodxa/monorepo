@@ -92,7 +92,9 @@ test "the sign-in page asks for the password of an account that has one" {
 		browser.click button "Continue"
 	}
 	then {
-		expect browser.heading "Enter your password"
+		eventually within 10s {
+			expect browser.heading "Enter your password"
+		}
 		expect browser.button "Email me a code instead"
 		expect browser.button "Use a different email"
 		expect browser.link "Forgot your password?"

@@ -68,7 +68,9 @@ test "the sign-in page mails a code and moves to the code step" {
 		browser.click button "Continue"
 	}
 	then {
-		expect browser.heading "Check your email"
+		eventually within 10s {
+			expect browser.heading "Check your email"
+		}
 		expect browser.element textbox "Digit 1 of 6"
 		expect browser.button "Continue"
 		expect browser.button "Use a different email"

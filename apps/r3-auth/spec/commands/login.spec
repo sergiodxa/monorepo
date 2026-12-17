@@ -17,8 +17,10 @@ command login(email, password) {
 	browser.navigate "http://localhost:3002/authorize?response_type=code&client_id=d12d3901-3cbe-468b-adf5-ac3d3e015728&redirect_uri=http://localhost:3002/auth/callback&state=spec-login&scope=openid+offline_access&prompt=login"
 	browser.fill textbox "Email address" with creds.email
 	browser.click button "Continue"
-	# One read between the two steps lets the password page finish loading.
-	browser.url
+	# The form waits for the bot check, when its keys are set, before it is sent.
+	eventually within 10s {
+		expect browser.heading "Enter your password"
+	}
 	browser.fill field "password" with creds.password
 	browser.click button "Continue"
 	# The POST answers with a redirect chain (…/auth/callback sets the session

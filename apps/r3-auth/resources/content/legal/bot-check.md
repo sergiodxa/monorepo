@@ -1,0 +1,1 @@
+When you type an email address while signed out, [Cloudflare Turnstile](https://www.cloudflare.com/turnstile-privacy-policy/) checks that you are a person before I send anything to it. It receives your IP address and details about your browser, and not the address you typed.

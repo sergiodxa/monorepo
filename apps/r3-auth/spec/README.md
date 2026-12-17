@@ -40,6 +40,9 @@ The suite talks to a live dev server on **`http://localhost:3002`**.
    server's own frozen OAuth client (`Client.ensureAuthServerClient`), which the
    `login` command relies on and which then persists in the local database.
 
+   With the Turnstile test keys from `.env.example` in `.dev.vars`, the sign-in forms wait for a widget
+   loaded from Cloudflare, so the suite needs a network connection. Blank keys turn the widget off.
+
 3. Point `DATABASE_URL` at the local Miniflare D1 SQLite file and run the suite
    from the repo root, opting into the config's declared grants. The file is the
    one `*.sqlite` under `.cloudflare/state/**/miniflare-D1DatabaseObject/` that is
@@ -211,6 +214,7 @@ Two success paths remain out of reach, both for the same root cause:
 | `authorize.spec`             | `form /authorize` (anonymous observables)                                    |
 | `verify-email.spec`          | `form /verify-email`                                                         |
 | `password.spec`              | `form /password/{forgot,reset}`, the change-password address                 |
+| `bot-check.spec`             | the three forms that mail a typed address, past the Turnstile check          |
 | `auth-providers.spec`        | `POST /auth/:provider`, both callbacks                                       |
 | `oauth.spec`                 | `POST /oauth/{token,revoke,introspect}` — credentialed success and failure   |
 | `oidc.spec`                  | `form /oidc/logout`                                                          |

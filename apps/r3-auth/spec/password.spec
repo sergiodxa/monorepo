@@ -26,7 +26,9 @@ test "POST /password/forgot confirms without revealing whether the address is re
 		browser.click button "Send reset link"
 	}
 	then {
-		expect browser.heading "Check your inbox"
+		eventually within 10s {
+			expect browser.heading "Check your inbox"
+		}
 	}
 }
 

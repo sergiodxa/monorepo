@@ -16,15 +16,19 @@ import { createController } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
 import type { RecoveryOutcome } from "~/app/services/account-recovery";
+import type { BotCheckRefusal } from "~/app/services/bot-check";
 import type { RecoverView as View } from "~/resources/views/recover";
 
 import { getEmailCode, unsetEmailCode } from "~/app/http/middleware/session";
+import { botCheckField } from "~/app/http/responses/bot-check";
 import { FROM_SIGN_IN_PARAM } from "~/app/http/responses/reserved-address";
 import { getSignInHref } from "~/app/http/responses/sign-in-page";
 import { EmailCodeVerifySchema, ProveAddressSchema } from "~/app/http/validators/email-code";
 import { codeDigits, emailCodeRefusal } from "~/app/http/view-models/email-code";
 import { formatDay, formatMoment } from "~/app/http/view-models/two-step";
 import { recoverAccount } from "~/app/services/account-recovery";
+import { checkForBot } from "~/app/services/bot-check";
+import { DOCUMENT_LOAD } from "~/app/services/document-load";
 import {
 	hasLiveEmailCode,
 	normalizeEmailAddress,
@@ -38,15 +42,20 @@ import RecoverView from "~/resources/views/recover";
 import routes from "~/routes/web";
 
 /** Nothing here is for a cache: each answer is about one browser's code. */
-const PAGE_HEADERS: HeadersInit = { "Cache-Control": "no-store" };
+const PAGE_HEADERS: Record<string, string> = { "Cache-Control": "no-store" };
 
 /** Whether a code sent to an address from this page still works. */
 async function codeWorks(ctx: AppContext, address: string): Promise<boolean> {
 	return await hasLiveEmailCode(ctx.models, address, "recover-account", Date.now());
 }
 
-/** The form for the backup address, with what was typed and why it was refused. */
-function addressStep(ctx: AppContext, value = "", error: string | null = null): View.Props {
+/** The form for the backup address, with what was typed and why it or its sender was refused. */
+function addressStep(
+	ctx: AppContext,
+	value = "",
+	error: string | null = null,
+	botRefusal: BotCheckRefusal | null = null,
+): View.Props {
 	let t = ctx.intl.t;
 	let fromSignIn = ctx.url.searchParams.has(FROM_SIGN_IN_PARAM);
 	return {
@@ -59,6 +68,7 @@ function addressStep(ctx: AppContext, value = "", error: string | null = null): 
 			placeholder: t("recover.address.placeholder"),
 			value,
 			error,
+			botCheck: botCheckField(ctx, "form", botRefusal),
 			submit: t("recover.send"),
 		},
 	};
@@ -102,12 +112,15 @@ function waitingStep(ctx: AppContext, opensAt: number): View.Props {
 
 /** Renders a step; one that carries a refusal answers a 400. */
 async function stepPage(ctx: AppContext, step: View.Props): Promise<Response> {
-	let refused = step.state.kind !== "waiting" && step.state.error !== null;
+	let { state } = step;
+	let refused =
+		(state.kind !== "waiting" && state.error !== null) ||
+		(state.kind === "address" && Boolean(state.botCheck?.error));
 	return await ctx.render(
 		<DocumentLayout assets={ctx.assets} title={ctx.intl.t("recover.title")}>
 			<RecoverView {...step} />
 		</DocumentLayout>,
-		{ status: refused ? 400 : 200, headers: PAGE_HEADERS },
+		{ status: refused ? 400 : 200, headers: { ...PAGE_HEADERS, ...DOCUMENT_LOAD } },
 	);
 }
 
@@ -149,6 +162,9 @@ async function sendCode(ctx: AppContext, typed: string): Promise<Response> {
 	if (isFailure(parseEmailAddress(typed.trim()))) {
 		return await stepPage(ctx, addressStep(ctx, typed, t("changeEmail.errors.invalid")));
 	}
+
+	let botRefusal = await checkForBot(ctx);
+	if (botRefusal) return await stepPage(ctx, addressStep(ctx, typed, null, botRefusal));
 
 	let address = normalizeEmailAddress(typed);
 	await requestEmailCode(ctx, address, "recover-account");
