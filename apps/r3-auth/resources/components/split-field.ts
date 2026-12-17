@@ -11,10 +11,9 @@ import { css } from "remix/component";
 const WIDE_CARD = "@container ui-settings-card (min-width: 40rem)";
 
 /**
- * Lays out a field's own element. Its `<label>` and every `data-caption` child go on the left;
- * the control and its messages go on the right, starting on the label's line.
- *
- * Give a plain `<div>` no other layout, whose gap would win over the columns' own.
+ * Lays out a field's own element: its `<label>` and `data-caption` children on the left, the
+ * control and its messages on the right. Mark a message that is neither an error nor a status
+ * `data-message`, and declare any other layout the element has before this one.
  *
  * @example
  * <TextField name="name" mix={[splitField()]}>…</TextField>
@@ -24,15 +23,26 @@ export function splitField() {
 		[WIDE_CARD]: {
 			display: "grid",
 			gridTemplateColumns: "minmax(0, 2fr) minmax(0, 3fr)",
-			gridTemplateRows: "auto 1fr",
+			gridTemplateRows: "auto auto auto 1fr",
 			columnGap: "2rem",
-			rowGap: "0.25rem",
+			rowGap: "0",
 			alignItems: "start",
 			"& > *": { gridColumn: "2" },
-			"& > :is(label, [data-caption])": { gridColumn: "1", gridRow: "2" },
-			"& > :is(label, [data-caption]):first-child": { gridRow: "1", paddingBlockStart: "0.625rem" },
-			"& > :not(label, [data-caption], [role=status], [id$=-error])": { gridRow: "1 / span 2" },
-			"& > [id$=-error]": { marginBlockStart: "0.25rem" },
+			"& > :is(label, [data-caption])": {
+				gridColumn: "1",
+				gridRow: "2 / span 3",
+				marginBlockStart: "0.25rem",
+			},
+			"& > :is(label, [data-caption]):first-child": {
+				gridRow: "1",
+				marginBlockStart: "0",
+				paddingBlockStart: "0.625rem",
+			},
+			"& > :not(label, [data-caption], [data-message], [role=status], [id$=-error])": {
+				gridRow: "1 / span 2",
+			},
+			"& > :is([data-message], [role=status])": { marginBlockStart: "0.25rem" },
+			"& > [id$=-error]": { marginBlockStart: "0.5rem" },
 		},
 	});
 }

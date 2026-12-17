@@ -633,7 +633,7 @@ export default {
 				},
 				submit: "Save",
 				cancel: "Cancel",
-				invalid: "Some fields need attention. Check the highlighted ones and try again.",
+				invalid: "Not saved. Check the fields in red.",
 				errors: {
 					name: "Enter a name.",
 					description: "Use at most 280 characters.",
@@ -694,7 +694,7 @@ export default {
 				emailVerified: { label: "The email address is verified" },
 				submit: "Save",
 				cancel: "Cancel",
-				invalid: "Some fields need attention. Check the highlighted ones and try again.",
+				invalid: "Not saved. Check the fields in red.",
 				errors: {
 					displayName: "Enter a display name.",
 					username: "Enter a username.",

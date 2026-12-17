@@ -1,7 +1,7 @@
 /**
- * The frame of every admin form: the refusal notice, the sections the page puts inside, and
- * one Save for all of them beside the way out. Sections save together, since a record is
- * edited as a whole.
+ * The frame of every admin form: the sections the page puts inside, and one Save for all of
+ * them beside the way out. A refusal is said there too, since the field that caused it may be
+ * off the screen.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,18 +9,18 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
-import { hstack, vstack } from "@sdxc/u/layout";
+import { fg } from "@sdxc/u/color";
+import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
+import { m } from "@sdxc/u/size";
 import { text } from "@sdxc/u/typography";
-import { Alert, Button, Checkbox, Form, LinkButton } from "@sdxc/ui";
+import { Button, Checkbox, Form, LinkButton, Text } from "@sdxc/ui";
 import { SaveShortcut, SettingsSection } from "@sdxc/ui/app";
-
-import { PageNotice } from "~/resources/components/page-notice";
 
 export namespace AdminForm {
 	export interface Labels {
 		submit: string;
 		cancel: string;
-		/** Says the submission was refused, above the fields that say why. */
+		/** Says the submission was refused, beside the button that was pressed. */
 		invalid: string;
 	}
 
@@ -49,23 +49,20 @@ export function AdminForm(handle: Handle<AdminForm.Props>) {
 				data-rmx-document=""
 				mix={[vstack({ gap: 8, align: "stretch" })]}
 			>
-				{issues && issues.length > 0 && (
-					<PageNotice color="danger" role="alert">
-						<Alert.Content>
-							<Alert.Description>{labels.invalid}</Alert.Description>
-						</Alert.Content>
-					</PageNotice>
-				)}
-
 				{children}
 
-				<div mix={[hstack({ gap: 3, align: "center" })]}>
+				<div mix={[hstack({ gap: 3, align: "center" }), flexWrap("wrap")]}>
 					<Button type="submit" color="brand">
 						{labels.submit}
 					</Button>
 					<LinkButton href={cancelHref} color="neutral" variant="ghost">
 						{labels.cancel}
 					</LinkButton>
+					{issues && issues.length > 0 && (
+						<Text role="alert" mix={[m(0), fg("danger"), text("sm")]}>
+							{labels.invalid}
+						</Text>
+					)}
 				</div>
 				<SaveShortcut />
 			</Form>
