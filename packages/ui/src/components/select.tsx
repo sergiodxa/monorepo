@@ -36,11 +36,11 @@ import {
 	justify,
 	shrink,
 } from "@sdxc/u/layout";
-import { overflow } from "@sdxc/u/overflow";
+import { overflow, overscrollBehavior } from "@sdxc/u/overflow";
 import { media, startingStyle } from "@sdxc/u/responsive";
-import { bs, is, m, maxBs, p, pb, pi } from "@sdxc/u/size";
+import { bs, is, m, maxBs, maxIs, mb, p, pb, pi } from "@sdxc/u/size";
 import { data, hover, when } from "@sdxc/u/state";
-import { text, textAlign, truncate } from "@sdxc/u/typography";
+import { text, textAlign, truncate, whiteSpace } from "@sdxc/u/typography";
 
 import { durations } from "../animations/tokens.js";
 import { mirrorSelectedOption } from "../mixins/mirror-selected-option.js";
@@ -76,6 +76,15 @@ const DEFAULT_TRIGGER_TYPE: NonNullable<Select.TriggerProps["type"]> = "button";
  * decorative icon out of the accessibility tree.
  */
 const DEFAULT_ICON_ARIA_HIDDEN = "true";
+
+/** Space between the field and the list it opens, on whichever side the list opens. */
+const PICKER_GAP = "0.25rem";
+
+/**
+ * Matches a group with a visible entry above it. The trigger and a hidden placeholder option come
+ * first in the markup but take no row in the list, so a group right after either one leads it.
+ */
+const FOLLOWING_GROUP = "&:not(:first-child, button + *, option[hidden] + *)";
 
 /**
  * Prop types for {@link Select} and its compound parts.
@@ -187,13 +196,24 @@ export function Select(handle: Handle<Select.Props>) {
 				]),
 				when("&:disabled", [cursor("not-allowed"), opacity(50)]),
 
+				/**
+				 * The picker opts in on its own: without this the browser shows the operating system's menu
+				 * and ignores every rule here. Its height stays within the side of the field it opens on, and
+				 * asking for its widest option's width makes it turn toward the side with room for it.
+				 */
 				when("&::picker(select)", [
+					appearance("base-select"),
 					floatingSurface(),
 					surfaceInset(),
+					fg("neutral.emphasis"),
 					m(0),
+					mb(PICKER_GAP),
 					inset("auto"),
-					maxBs("15rem"),
+					maxBs(`min(20rem, 100% - 2 * ${PICKER_GAP})`),
+					is("max-content"),
+					maxIs("calc(100vw - 1rem)"),
 					overflow("auto"),
+					overscrollBehavior("contain"),
 					outline("none"),
 					opacity(0),
 					transition("opacity, display, overlay", { duration: durations.fast }),
@@ -237,18 +257,7 @@ export function Select(handle: Handle<Select.Props>) {
 					outline({ color: "danger.ring", offset: 2 }),
 				]),
 				when("&:disabled", bg("neutral.bg-tint-hover")),
-				raw({
-					"&::picker(select)": {
-						borderRadius: "var(--ui-radius-lg, 0.5rem)",
-						borderWidth: "1px",
-						borderStyle: "solid",
-						borderColor: "var(--ui-neutral-border)",
-						backgroundColor: "var(--ui-neutral-bg-tint)",
-					},
-					"&::picker-icon": {
-						color: "var(--ui-neutral-fg-muted)",
-					},
-				}),
+				when("&::picker-icon", fg("neutral.muted")),
 			],
 			mix,
 		) as Select.Props["mix"];
@@ -378,6 +387,7 @@ Select.Option = function SelectOption(handle: Handle<Select.OptionProps>) {
 						pi("0.75rem"),
 						pb("0.5rem"),
 						text("sm"),
+						whiteSpace("normal"),
 						outline("none"),
 						when("&:disabled", opacity(50)),
 						when("&::checkmark", fg("currentColor")),
@@ -426,9 +436,9 @@ Select.Group = function SelectGroup(handle: Handle<Select.GroupProps>) {
 				{...rest}
 				mix={mergeMix(
 					[
-						when("&:not(:first-child)", borderEdge("block-start", { width: 1 })),
+						when(FOLLOWING_GROUP, borderEdge("block-start", { width: 1 })),
 						pb("0.25rem"),
-						when("&:not(:first-child)", border("neutral")),
+						when(FOLLOWING_GROUP, border("neutral")),
 					],
 					mix,
 				)}
