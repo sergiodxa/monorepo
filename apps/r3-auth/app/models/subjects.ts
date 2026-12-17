@@ -12,7 +12,7 @@ import type { ModelRow } from "@sdxc/data-model";
 import { Hex, randomBytes } from "@sdxc/crypto";
 import { createModel } from "@sdxc/data-model";
 import { generateUUID } from "@sdxc/uuid/v7";
-import { ilike } from "remix/data-table";
+import { eq, ilike, or } from "remix/data-table";
 
 import { subjects } from "~/database/schema";
 
@@ -28,6 +28,22 @@ export interface PageWindow {
 export const Subjects = createModel(subjects, {
 	generateId: generateUUID,
 	optional: ["role"],
+
+	scopes: {
+		/**
+		 * The people whose name, username or email contains a term in any letter case, or whose id
+		 * is the term. `_` and `%` stay wildcards, so a term with one may also match a near miss.
+		 */
+		matching: (query, term: string) =>
+			query.where(
+				or(
+					ilike("display_name", `%${term}%`),
+					ilike("username", `%${term}%`),
+					ilike("email_address", `%${term}%`),
+					eq("id", term),
+				),
+			),
+	},
 
 	methods: {
 		/** The subject registered under an address, or `null` when nobody registered it. */
@@ -108,13 +124,22 @@ export const Subjects = createModel(subjects, {
 			return username;
 		},
 
-		/** One page of subjects oldest first, so a page number keeps pointing at the same people. */
-		page(window: PageWindow) {
-			return this.query()
+		/**
+		 * One page of subjects oldest first, so a page number keeps pointing at the same people.
+		 *
+		 * @param term - Keeps only the people it matches; empty keeps everyone.
+		 */
+		page(window: PageWindow, term = "") {
+			return (term ? this.matching(term) : this.query())
 				.orderBy("created_at", "asc")
 				.limit(window.limit)
 				.offset(window.offset)
 				.all();
+		},
+
+		/** How many subjects a term matches, or how many there are when it is empty. */
+		async countMatching(term: string): Promise<number> {
+			return await (term ? this.matching(term) : this.query()).count();
 		},
 	},
 });

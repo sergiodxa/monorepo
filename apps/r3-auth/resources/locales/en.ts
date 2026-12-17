@@ -753,6 +753,17 @@ export default {
 				title: "No users here",
 				description: "People appear here once they sign in for the first time.",
 			},
+			search: {
+				label: "Search users",
+				placeholder: "Name, username or email",
+				found:
+					".input {$count :number}\n.match $count\none {{{$count} user found}}\n* {{{$count} users found}}",
+				clear: "Show everyone",
+				empty: {
+					title: "Nobody matches “{$search}”",
+					description: "Try part of a name, a username or an email address.",
+				},
+			},
 			sections: {
 				profile: "Profile",
 				access: "Access",

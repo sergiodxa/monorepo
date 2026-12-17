@@ -110,6 +110,48 @@ describe("GET /admin/subjects", () => {
 		expect(html).toContain("Page 4 of 7");
 	});
 
+	test.each(["person 1", "OTHER-1@", "@other-1", "  Person 1 "])(
+		"finds people by name, username or email: %s",
+		async (search) => {
+			for (let index = 0; index < 3; index++) await createOtherSubject(String(index));
+
+			let query = new URLSearchParams({ q: search });
+			let html = await (await get(`${routes.admin.subjects.href()}?${query}`)).text();
+
+			expect(html).toContain("Other Person 1");
+			expect(html).not.toContain("Other Person 2");
+			expect(html).toContain("1 user found");
+		},
+	);
+
+	test("finds one person by their id", async () => {
+		await createOtherSubject("1");
+
+		let query = new URLSearchParams({ q: fixtures.subjectId });
+		let html = await (await get(`${routes.admin.subjects.href()}?${query}`)).text();
+
+		expect(html).toContain("1 user found");
+		expect(html).not.toContain("Other Person 1");
+	});
+
+	test("keeps the search while paging, and starts a new one on its first page", async () => {
+		for (let index = 0; index < 12; index++) await createOtherSubject(String(index));
+
+		let html = await (await get(`${routes.admin.subjects.href()}?q=other&page=2`)).text();
+
+		expect(html).toContain("12 users found");
+		expect(html).toMatch(/href="[^"]*[?]q=other&amp;page=1"/);
+		expect(html).not.toMatch(/<input[^>]*type="hidden"[^>]*name="page"/);
+	});
+
+	test("says when nobody matches and links back to everyone", async () => {
+		let html = await (await get(`${routes.admin.subjects.href()}?q=%3Cb%3Ezzz`)).text();
+
+		expect(html).toContain("Nobody matches");
+		expect(html).not.toContain("<b>zzz");
+		expect(html).toContain("Show everyone");
+	});
+
 	test("renders an empty state when the page holds nothing", async () => {
 		let html = await (await get(`${routes.admin.subjects.href()}?page=99`)).text();
 

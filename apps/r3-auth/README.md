@@ -323,7 +323,7 @@ control, and a request to change it returns to its detail page unchanged.
 | `/admin/clients/:clientId`        | POST    | `intent=delete`, `create-secret` or `revoke-secret`                      |
 | `/admin/clients/:clientId/edit`   | GET     | Edit form, including the logout URIs                                     |
 | `/admin/clients/:clientId/edit`   | POST    | Updates the client and its logo                                          |
-| `/admin/subjects`                 | GET     | Paginated subject list                                                   |
+| `/admin/subjects`                 | GET     | Paginated subject list; `?q=` searches name, username, email and id      |
 | `/admin/subjects/:subjectId`      | GET     | Subject detail with sessions and connections                             |
 | `/admin/subjects/:subjectId`      | POST    | `intent=delete`, `revoke-session`, `revoke-all-sessions` or `disconnect` |
 | `/admin/subjects/:subjectId/edit` | GET     | Edit form                                                                |

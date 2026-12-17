@@ -11,8 +11,11 @@ import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle } from "remix/component";
 
 import { UsersIcon } from "@sdxc/icons";
-import { Avatar, Badge } from "@sdxc/ui";
-import { Empty, SettingsSection, Table } from "@sdxc/ui/app";
+import { fg } from "@sdxc/u/color";
+import { m } from "@sdxc/u/size";
+import { text } from "@sdxc/u/typography";
+import { Avatar, Badge, LinkButton, Text } from "@sdxc/ui";
+import { Empty, FilterBar, SettingsSection, Table } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
 
@@ -31,11 +34,25 @@ namespace SubjectsView {
 		admin: string;
 	}
 
+	/** The search above the list, filled from the page's address. */
+	export interface Search {
+		url: URL;
+		locale: string;
+		label: string;
+		placeholder: string;
+		clear: string;
+		/** Where everyone is listed again, or `null` while nothing is searched. */
+		clearHref: string | null;
+		/** How many people were found, or `null` while nothing is searched. */
+		status: string | null;
+	}
+
 	export interface Props {
 		chrome: AdminView.Chrome;
 		/** The request's document assets. */
 		assets: DocumentAssets;
 		labels: Labels;
+		search: Search;
 		subjects: AdminView.SubjectRow[];
 		pagination: AdminView.Pagination;
 	}
@@ -44,10 +61,18 @@ namespace SubjectsView {
 /** Renders the paginated account list, badging only the admins among it. */
 export default function SubjectsView(handle: Handle<SubjectsView.Props>) {
 	return () => {
-		let { chrome, assets, labels, subjects, pagination } = handle.props;
+		let { chrome, assets, labels, search, subjects, pagination } = handle.props;
 
 		return (
 			<AdminLayout chrome={chrome} assets={assets}>
+				<FilterBar id="users" url={search.url} locale={search.locale}>
+					<FilterBar.Toolbar aria-label={search.label}>
+						<FilterBar.Search aria-label={search.label} placeholder={search.placeholder} />
+						{search.status && (
+							<Text mix={[m(0), text("sm"), fg("neutral.muted")]}>{search.status}</Text>
+						)}
+					</FilterBar.Toolbar>
+				</FilterBar>
 				{subjects.length === 0 ? (
 					<Empty>
 						<Empty.Icon>
@@ -55,6 +80,13 @@ export default function SubjectsView(handle: Handle<SubjectsView.Props>) {
 						</Empty.Icon>
 						<Empty.Title>{labels.empty.title}</Empty.Title>
 						<Empty.Description>{labels.empty.description}</Empty.Description>
+						{search.clearHref && (
+							<Empty.Action>
+								<LinkButton href={search.clearHref} color="neutral" variant="surface" size="sm">
+									{search.clear}
+								</LinkButton>
+							</Empty.Action>
+						)}
 					</Empty>
 				) : (
 					<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>

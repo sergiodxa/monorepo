@@ -98,7 +98,7 @@ export function CheckboxRow(
 					<span mix={[text("sm")]}>{children}</span>
 				</Checkbox>
 				{description && (
-					<Description id={helpId} mix={[mis(6)]}>
+					<Description id={helpId} mix={[mis(7)]}>
 						{description}
 					</Description>
 				)}
