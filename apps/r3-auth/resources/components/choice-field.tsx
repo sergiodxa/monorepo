@@ -93,7 +93,7 @@ export function ChoiceField(handle: Handle<ChoiceField.Props>) {
 						aria-describedby={describedBy}
 						mix={
 							[
-								error !== null && attrs({ "aria-invalid": true }),
+								error !== null && attrs({ "aria-invalid": "true" }),
 								css({
 									"&::picker(select)": {
 										appearance: "base-select",

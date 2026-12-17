@@ -256,11 +256,11 @@ describe("GET /auth/:provider/callback", () => {
 	});
 
 	describe("when GitHub does not verify the address", () => {
-		const CONFIRM = routes.connectConfirm.index.href();
-		const UNVERIFIED = [{ email: GITHUB_PROFILE.email, primary: true, verified: false }];
+		let confirm = routes.connectConfirm.index.href();
+		let unverified = [{ email: GITHUB_PROFILE.email, primary: true, verified: false }];
 
 		/** Comes back from GitHub with an address it did not verify. */
-		async function reachConfirm(emails: GitHubEmailEntry[] | null = UNVERIFIED): Promise<Response> {
+		async function reachConfirm(emails: GitHubEmailEntry[] | null = unverified): Promise<Response> {
 			respondWithProfile(GITHUB_PROFILE, emails);
 			return await finishFlow({
 				code: "gh-code",
@@ -276,20 +276,20 @@ describe("GET /auth/:provider/callback", () => {
 		}
 
 		async function typeCode(code: string): Promise<Response> {
-			return await skipHeldSteps(app, await postForm(app, CONFIRM, { intent: "verify", code }));
+			return await skipHeldSteps(app, await postForm(app, confirmHref, { intent: "verify", code }));
 		}
 
 		afterEach(() => vi.useRealTimers());
 
 		/** GitHub releases unverified addresses too, and anyone can type one there. */
 		test.each([
-			["reports it unverified", UNVERIFIED],
+			["reports it unverified", unverified],
 			["does not list it", [{ email: "someone-else@example.com", primary: true, verified: true }]],
 			["cannot be asked", null],
 		])("asks for a code from the inbox first when GitHub %s", async (_case, emails) => {
 			let response = await reachConfirm(emails);
 
-			expect(response.headers.get("location")).toBe(CONFIRM);
+			expect(response.headers.get("location")).toBe(confirmHref);
 			expect(mailedCodes()).toHaveLength(1);
 			expect(app.mail.messages.at(-1)?.to).toEqual([{ email: GITHUB_PROFILE.email }]);
 			expect(await app.models.subjects.findByEmail(GITHUB_PROFILE.email)).toBeNull();
@@ -356,10 +356,10 @@ describe("GET /auth/:provider/callback", () => {
 		test("sends no second code while the first still works", async () => {
 			await reachConfirm();
 			await reachConfirm();
-			await postForm(app, CONFIRM, { intent: "send" });
+			await postForm(app, confirmHref, { intent: "send" });
 
 			expect(mailedCodes()).toHaveLength(1);
-			let page = await (await app.fetch(new Request(`${ORIGIN}${CONFIRM}`))).text();
+			let page = await (await app.fetch(new Request(`${ORIGIN}${confirmHref}`))).text();
 			expect(page).toContain("Type the 6-digit code we sent to");
 			expect(page).not.toContain("Send a new code");
 		});
@@ -369,9 +369,9 @@ describe("GET /auth/:provider/callback", () => {
 			await reachConfirm();
 			vi.setSystemTime(Date.now() + 11 * 60_000);
 
-			let page = await (await app.fetch(new Request(`${ORIGIN}${CONFIRM}`))).text();
+			let page = await (await app.fetch(new Request(`${ORIGIN}${confirmHref}`))).text();
 			expect(page).toContain("Send a new code");
-			await postForm(app, CONFIRM, { intent: "send" });
+			await postForm(app, confirmHref, { intent: "send" });
 
 			expect(mailedCodes()).toHaveLength(2);
 			expect((await typeCode(mailedCodes()[1]!)).headers.get("location")).toContain(REDIRECT_URI);
@@ -608,8 +608,8 @@ describe("GET /auth/:provider/callback", () => {
 	});
 
 	describe("adding a password after it", () => {
-		const CONFIRM = routes.passwordConfirm.index.href();
-		const PASSWORD = { password: "a-brand-new-password" };
+		let confirmHref = routes.passwordConfirm.index.href();
+		let newPassword = { password: "a-brand-new-password" };
 
 		/** Signs a new person in through GitHub, stopping at the offer. */
 		async function reachOffer(): Promise<void> {
@@ -623,7 +623,7 @@ describe("GET /auth/:provider/callback", () => {
 		}
 
 		async function savePassword(): Promise<Response> {
-			return await postForm(app, routes.passwordOffer.action.href(), PASSWORD);
+			return await postForm(app, routes.passwordOffer.action.href(), newPassword);
 		}
 
 		/** The password stored for the person who signed in, or `null`. */
@@ -638,19 +638,19 @@ describe("GET /auth/:provider/callback", () => {
 			let page = await app.fetch(
 				new Request(`${ORIGIN}${routes.passwordOffer.index.href()}`, { redirect: "manual" }),
 			);
-			expect(page.headers.get("location")).toBe(CONFIRM);
-			expect((await savePassword()).headers.get("location")).toBe(CONFIRM);
+			expect(page.headers.get("location")).toBe(confirmHref);
+			expect((await savePassword()).headers.get("location")).toBe(confirmHref);
 			expect(await storedPassword()).toBeNull();
 		});
 
 		test("saves it once the mailed code is typed back", async () => {
 			await reachOffer();
 
-			await postForm(app, CONFIRM, { intent: "send" });
+			await postForm(app, confirmHref, { intent: "send" });
 			let message = app.mail.messages.at(-1)!;
 			expect(message.to).toEqual([{ email: GITHUB_PROFILE.email }]);
 			let code = message.subject.match(/[0-9]{6}/)![0];
-			let confirmed = await postForm(app, CONFIRM, { intent: "verify", code });
+			let confirmed = await postForm(app, confirmHref, { intent: "verify", code });
 
 			expect(confirmed.headers.get("location")).toBe(routes.passwordOffer.index.href());
 			await savePassword();
@@ -659,14 +659,14 @@ describe("GET /auth/:provider/callback", () => {
 
 		test("stays on the code when it is wrong", async () => {
 			await reachOffer();
-			await postForm(app, CONFIRM, { intent: "send" });
+			await postForm(app, confirmHref, { intent: "send" });
 			let code = app.mail.messages.at(-1)!.subject.match(/[0-9]{6}/)![0];
 			let wrong = code === "000000" ? "000001" : "000000";
 
-			let refused = await postForm(app, CONFIRM, { intent: "verify", code: wrong });
+			let refused = await postForm(app, confirmHref, { intent: "verify", code: wrong });
 
 			expect(refused.status).toBe(400);
-			expect((await savePassword()).headers.get("location")).toBe(CONFIRM);
+			expect((await savePassword()).headers.get("location")).toBe(confirmHref);
 			expect(await storedPassword()).toBeNull();
 		});
 
@@ -675,9 +675,9 @@ describe("GET /auth/:provider/callback", () => {
 			await postForm(app, routes.emailCode.request.href(), { email: GITHUB_PROFILE.email });
 			let code = app.mail.messages.at(-1)!.subject.match(/[0-9]{6}/)![0];
 
-			await postForm(app, CONFIRM, { intent: "verify", code });
+			await postForm(app, confirmHref, { intent: "verify", code });
 
-			expect((await savePassword()).headers.get("location")).toBe(CONFIRM);
+			expect((await savePassword()).headers.get("location")).toBe(confirmHref);
 		});
 	});
 
