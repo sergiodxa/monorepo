@@ -234,6 +234,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/onboarding")),
 	);
 	router.map(
+		routes.keepAccount,
+		lazy(() => import("~/app/http/controllers/keep-account")),
+	);
+	router.map(
 		routes.usernameAvailability,
 		lazy(() => import("~/app/http/controllers/username-availability")),
 	);
@@ -300,6 +304,10 @@ export function createWebRouter(options: WebRouterOptions) {
 	router.map(
 		routes.account.email,
 		lazy(() => import("~/app/http/controllers/account/email")),
+	);
+	router.map(
+		routes.account.delete,
+		lazy(() => import("~/app/http/controllers/account/delete")),
 	);
 	router.map(
 		routes.account.sessions,

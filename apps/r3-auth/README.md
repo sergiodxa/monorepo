@@ -49,28 +49,28 @@ this app only.
 
 ## Cloudflare Services
 
-| Service      | Binding                   | Purpose                                                                                                    |
-| ------------ | ------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| D1 Database  | `DB`                      | Subjects, credentials, connections, sessions, clients and grants                                           |
-| KV           | `KV`                      | Browser sessions, authorization codes, and the API's client/subject caches                                 |
-| R2           | `R2`                      | The ES256 signing key pair behind every issued token and the JWKS                                          |
-| R2           | `AVATARS`                 | Profile pictures and app logos uploaded here, one object per owner                                         |
-| Queue        | `QUEUE`                   | Enqueues the expired-session sweep and every email this worker consumes                                    |
-| Queue        | `DLQ`                     | Dead-letter queue for jobs that spent their three deliveries                                               |
-| Secrets      | `POLAR_ACCESS_TOKEN`      | Secrets Store token for mirroring a new subject into Polar                                                 |
-| Email        | `EMAIL`                   | Every transactional message, including the new-sign-in notice                                              |
-| Rate limiter | `TOKEN_RATE_LIMITER`      | `/oauth/token`, 20 requests / 60s                                                                          |
-| Rate limiter | `INTROSPECT_RATE_LIMITER` | `/oauth/introspect`, 100 requests / 60s                                                                    |
-| Rate limiter | `REVOKE_RATE_LIMITER`     | `/oauth/revoke`, 50 requests / 60s                                                                         |
-| Rate limiter | `AUTHORIZE_RATE_LIMITER`  | `GET /authorize`, 30 requests / 60s                                                                        |
-| Rate limiter | `USERNAME_RATE_LIMITER`   | `/usernames/availability`, 60 requests / 60s                                                               |
-| Rate limiter | `LOGIN_RATE_LIMITER`      | `POST /authorize/*`, `/auth/*`, `/account/password`, `/account/email` and `/email/undo`, 10 requests / 60s |
+| Service      | Binding                   | Purpose                                                                                                                       |
+| ------------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| D1 Database  | `DB`                      | Subjects, credentials, connections, sessions, clients and grants                                                              |
+| KV           | `KV`                      | Browser sessions, authorization codes, and the API's client/subject caches                                                    |
+| R2           | `R2`                      | The ES256 signing key pair behind every issued token and the JWKS                                                             |
+| R2           | `AVATARS`                 | Profile pictures and app logos uploaded here, one object per owner                                                            |
+| Queue        | `QUEUE`                   | Enqueues the expired-session sweep and every email this worker consumes                                                       |
+| Queue        | `DLQ`                     | Dead-letter queue for jobs that spent their three deliveries                                                                  |
+| Secrets      | `POLAR_ACCESS_TOKEN`      | Secrets Store token for mirroring a new subject into Polar                                                                    |
+| Email        | `EMAIL`                   | Every transactional message, including the new-sign-in notice                                                                 |
+| Rate limiter | `TOKEN_RATE_LIMITER`      | `/oauth/token`, 20 requests / 60s                                                                                             |
+| Rate limiter | `INTROSPECT_RATE_LIMITER` | `/oauth/introspect`, 100 requests / 60s                                                                                       |
+| Rate limiter | `REVOKE_RATE_LIMITER`     | `/oauth/revoke`, 50 requests / 60s                                                                                            |
+| Rate limiter | `AUTHORIZE_RATE_LIMITER`  | `GET /authorize`, 30 requests / 60s                                                                                           |
+| Rate limiter | `USERNAME_RATE_LIMITER`   | `/usernames/availability`, 60 requests / 60s                                                                                  |
+| Rate limiter | `LOGIN_RATE_LIMITER`      | `POST /authorize/*`, `/auth/*`, `/account/password`, `/account/email`, `/account/delete` and `/email/undo`, 10 requests / 60s |
 
 Observability is enabled. `nodejs_compat` is on, because the JWT and billing dependencies
 reach for Node built-ins.
 
 The worker owns the `auth` queue's single consumer slot and the daily cron that feeds it:
-the cron enqueues the expired-session sweep and the two-step reset reminders at midnight UTC, `ctx.email.queue()` enqueues
+the cron enqueues the expired-session sweep, the two-step reset reminders and the deletion of accounts whose wait is over at midnight UTC, `ctx.email.queue()` enqueues
 each email, `QUEUE` publishes both, and the `queue` handler in `bootstrap/worker.ts` answers
 them. A message that spends its three deliveries lands in `auth-dlq`, which this worker also consumes so the body is recorded and
 acked; `DLQ` writes an unreadable body there directly.
@@ -153,6 +153,11 @@ written inside the shared card in `app/emails/layout.tsx`.
 - **Changing the email address** takes a sign-in made minutes ago and a code sent to the new address.
   The old one gets a link that undoes it for 7 days, signs everyone out and removes every way in
   added since. Nobody else signs up with the old address until then.
+- **Deleting the account** lists the apps the person loses, takes a sign-in made minutes ago, signs
+  out everywhere and waits 7 days. Signing in before then asks whether to keep it. Someone whose plan
+  renews cancels it first. After that the daily `accounts.erase` job deletes everything here and
+  each app with an **Account deletion URI** gets a signed event (see
+  [Account Deletion Events](#account-deletion-events)).
 - **Passkeys stay in step with password managers.** `/.well-known/passkey-endpoints` says where
   passkeys are added and managed. In browsers with the
   [WebAuthn signal methods](https://www.w3.org/TR/webauthn-3/#sctn-signal-methods), the passkeys
@@ -295,6 +300,8 @@ discovery.
 | `/two-step/reset/cancel`             | POST    | Stops it                                                                 |
 | `/authorize/onboarding`              | GET     | Asks a new account for an optional picture, name and username            |
 | `/authorize/onboarding`              | POST    | Saves what was filled in, then issues a code                             |
+| `/authorize/keep-account`            | GET     | Asks someone signing in to an account about to be deleted to keep it     |
+| `/authorize/keep-account`            | POST    | `intent=keep` continues the sign-in, `leave` changes nothing             |
 | `/email/undo`                        | GET     | The button that brings an earlier address back, from its warning         |
 | `/email/undo`                        | POST    | Brings it back and signs everyone out                                    |
 | `/password/forgot`                   | GET     | Asks for the address to send a reset link to                             |
@@ -325,6 +332,8 @@ discovery.
 | `/account/billing`             | GET     | Opens the Polar page with the subject's cards, invoices and plans                                    |
 | `/account/email`               | GET     | The form for another address, or the field for the code sent to it                                   |
 | `/account/email`               | POST    | `intent=send` mails the code, `verify` checks it and moves the account, `restart` starts over        |
+| `/account/delete`              | GET     | What deleting the account takes with it, or the plan to cancel first                                 |
+| `/account/delete`              | POST    | Starts the 7-day wait and signs out everywhere                                                       |
 | `/account/password`            | GET     | The form that changes the password, or a button that mails the link to create one                    |
 | `/account/password`            | POST    | Checks the current password, stores the new one and ends every other session                         |
 | `/account/passkeys`            | GET     | The subject's passkeys, with a fresh enrolment challenge                                             |
@@ -488,6 +497,34 @@ makes changes: those are given only when ticked. List the same names in `scopesS
 
 An app's two-step and sign-in age rules apply when a person connects a tool. A tool disconnected here
 keeps working until its access token runs out.
+
+## Account Deletion Events
+
+When an account is deleted, each app its person used gets a POST at the client's **Account deletion
+URI**. The body is a signed token (`Content-Type: application/secevent+jwt`), the account-purged event
+of the [RISC profile](https://openid.net/specs/openid-risc-1_0-final.html):
+
+```json
+{
+	"iss": "auth.sergiodxa.com",
+	"aud": "<client id>",
+	"iat": 1797000000,
+	"jti": "<the same each time it is sent>",
+	"sub_id": { "format": "iss_sub", "iss": "auth.sergiodxa.com", "sub": "<person's id>" },
+	"events": { "https://schemas.openid.net/secevent/risc/event-type/account-purged": {} }
+}
+```
+
+To take it:
+
+1. Verify the signature with the JWKS, then `iss`, `aud`, the `typ` header (`secevent+jwt`) and the
+   event's name. There is no `exp`, so do not require one.
+2. Delete what the app has about `sub_id.sub`. Getting the same event again has to be harmless.
+3. Answer `202` once the deletion is done or safely queued.
+
+Any answer outside `2xx`, or none in 10 seconds, is tried again: three times in the first half hour and
+then once a day for 30 days. An app without the address is listed to the person as one that may keep
+their data.
 
 ## Rate Limiting
 

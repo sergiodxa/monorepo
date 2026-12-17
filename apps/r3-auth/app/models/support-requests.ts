@@ -72,6 +72,15 @@ export const SupportRequests = createModel(supportRequests, {
 				.all();
 		},
 
+		/** Ends every request about a person that could still be answered or opened. */
+		async endBySubjectId(subjectId: string, now: number): Promise<void> {
+			await this.query()
+				.where({ subject_id: subjectId })
+				.where(isNull("declined_at"))
+				.where(isNull("ended_at"))
+				.update({ ended_at: now });
+		},
+
 		/** One request with its app and both people. */
 		async findDetail(id: string): Promise<SupportRequestDetail | null> {
 			return await this.query()

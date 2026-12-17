@@ -118,12 +118,14 @@ export async function getHeldPassword(ctx: AppContext): Promise<HeldPassword | n
 /**
  * Whether this sign-in should pause on the offer: never for `prompt=none`, never in a
  * browser that declined, and only while the subject has neither a passkey nor an authenticator,
- * since a sign-in that has yet to pass the second step may not add a way in.
+ * since a sign-in that has yet to pass the second step may not add a way in. An account waiting to
+ * be deleted is asked about that instead.
  */
 async function shouldOffer(ctx: AppContext, authz: AuthzState, subjectId: string) {
 	if (authz.prompt?.includes("none")) return false;
 	if ((await passkeyOfferDeclined.parse(ctx.request.headers.get("Cookie"))) === "1") return false;
 	if (await ctx.models.authenticators.findBySubject(subjectId)) return false;
+	if ((await ctx.models.subjects.find(subjectId))?.deletes_at != null) return false;
 	return (await ctx.models.passkeys.listBySubject(subjectId)).length === 0;
 }
 

@@ -78,6 +78,12 @@ dispatcher.map(jobs.email, () => import("~/app/jobs/email"));
 /** Loaded only after somebody signs up with GitHub, since it brings the image decoders. */
 dispatcher.map(jobs.avatars.import, () => import("~/app/jobs/avatars/import"));
 
+/** Loaded on its own daily run, to erase the accounts whose wait is over. */
+dispatcher.map(jobs.accounts.erase, () => import("~/app/jobs/accounts/erase"));
+
+/** Loaded once an app has to be told that an account was deleted. */
+dispatcher.map(jobs.securityEvents.deliver, () => import("~/app/jobs/security-events/deliver"));
+
 declare module "@sdxc/jobs" {
 	/** Types every job handler's `ctx` with what the dispatcher's middleware publishes: `ctx.db`, `ctx.models` and `ctx.email`. */
 	interface JobTypes {

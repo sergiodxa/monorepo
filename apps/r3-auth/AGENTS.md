@@ -48,6 +48,9 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
 - MUST change an account's address through `changeEmail()`, which keeps the old one for its undo link,
   and MUST check `emailChanges.findHolding()` before creating an account with an address
   ([ADR-021](../../docs/adr/r3-auth/ADR-021-change-address-with-an-undo.md)).
+- MUST delete an account through `eraseAccount()`, which stores the notice each app gets before it
+  deletes the grants that say whom to tell
+  ([ADR-022](../../docs/adr/r3-auth/ADR-022-delete-an-account-after-a-week.md)).
 - MUST put a page that can take an account from its owner behind `requireRecentSignIn`.
 - MUST call `agentConnections.deleteBySubjectId()` wherever every session of a person ends.
 - MUST store a language only from `config/locales.ts` and a time zone only from

@@ -7,13 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { redirect } from "@sdxc/http/response";
 import { isFailure } from "@sdxc/result";
 
 import type { AuthzState, SignInProof } from "~/app/http/middleware/session";
 import type { AppContext } from "~/app/initializers/router";
 import type { OIDC } from "~/app/services/oidc-provider";
 
-import { unsetAuthz } from "~/app/http/middleware/session";
+import { setHeldSignIn, unsetAuthz } from "~/app/http/middleware/session";
 import { authorizationResponse } from "~/app/http/responses/authorization-response";
 import { askForSecondFactor, awaitsSecondFactor } from "~/app/http/responses/second-factor";
 import { createOidcProvider } from "~/app/models/oidc-storage";
@@ -22,6 +23,7 @@ import { sendVerificationEmail } from "~/app/services/email-verification";
 import { notifyNewSignIn } from "~/app/services/sign-in-alert";
 import { countSignIn } from "~/app/services/sign-in-count";
 import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
+import routes from "~/routes/web";
 
 /**
  * Sends a failed sign-in back to the relying party as an OAuth error, in the response
@@ -56,7 +58,7 @@ export function toAuthentication(
 
 /**
  * Issues the authorization code for a subject already proved and answers the relying
- * party, unless it still waits for a second step. The parked request is cleared once
+ * party, unless it waits for a second step or for its person to keep the account. The parked request is cleared once
  * answered, unless this server's own client still needs it downstream.
  */
 export async function completeSubjectSignIn(
@@ -69,6 +71,13 @@ export async function completeSubjectSignIn(
 	}
 
 	let { subjectId } = proof;
+	let subject = await ctx.models.subjects.find(subjectId);
+	if (subject && subject.deletes_at !== null) {
+		setHeldSignIn({ ...proof, unnamed: false, issuedAt: Date.now(), step: "keep-account" });
+		ctx.log.note("account.keep_asked");
+		return redirect(routes.keepAccount.index.href(), { status: redirect.Status.SeeOther });
+	}
+
 	let oidc = createOidcProvider(ctx.models);
 
 	let result = await oidc.loginWithProvider({

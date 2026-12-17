@@ -147,7 +147,7 @@ async function removeWaysInSince(models: AuthModels, subjectId: string, since: n
 
 /**
  * Brings an earlier address back, and puts out whoever changed it: every session ends, and every
- * way in added since they signed in goes. The change is forgotten last, so a failure on the way
+ * way in added since they signed in goes. An account they asked to delete is kept. The change is forgotten last, so a failure on the way
  * leaves the link working.
  */
 export async function undoEmailChange(ctx: AppContext, change: SelectEmailChange): Promise<void> {
@@ -159,6 +159,7 @@ export async function undoEmailChange(ctx: AppContext, change: SelectEmailChange
 		throw new Error("The address an undo brings back belongs to another account");
 	}
 	await removeWaysInSince(models, subjectId, change.proved_at);
+	await models.subjects.setDeletion(subjectId, null);
 	let revoked = await signOutEverywhere(models, subjectId);
 	await models.emailChanges.forgetFrom(change);
 	if (replaced) await updateCustomer(ctx, subjectId, replaced.email_address);

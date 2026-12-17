@@ -433,12 +433,13 @@ export function takePasskeyChallenge(ceremony: PasskeyCeremony): PasskeyChalleng
 
 /**
  * What a proved sign-in waits on: an answer to the passkey and password offer, the second
- * step, a person saving their recovery codes, or a new person's name.
+ * step, a person saving their recovery codes, a new person's name, or whether to keep an account
+ * that waits to be deleted.
  */
 export type HeldSignInStep = (typeof HELD_STEPS)[number];
 
 /** Every step a stored sign-in may name; one naming anything else reads as none held. */
-const HELD_STEPS = ["offer", "two-step", "recovery-codes", "onboarding"] as const;
+const HELD_STEPS = ["offer", "two-step", "recovery-codes", "onboarding", "keep-account"] as const;
 
 /**
  * How a person proved who they are, in this sign-in or in the one their browser already had.

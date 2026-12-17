@@ -37,6 +37,8 @@ export const subjects = table({
 		timezone: c.text().nullable(),
 		/** When sessions were last revoked: a sign-in left unfinished since before then is over. */
 		sign_ins_ended_at: c.integer().nullable(),
+		/** When an account its person asked to delete can be erased, or `null` while nobody asked. */
+		deletes_at: c.integer().nullable(),
 	},
 });
 
@@ -140,6 +142,8 @@ export const clients = table({
 		logout_uri: c.text(),
 		additional_redirect_uris: c.json() as ColumnBuilder<string[]>,
 		additional_logout_uris: c.json() as ColumnBuilder<string[]>,
+		/** Where the app is told that a person's account was deleted, or `null` when it cannot be. */
+		security_events_uri: c.text().nullable(),
 		backchannel_logout_uri: c.text().nullable(),
 		backchannel_logout_session_required: c.enum(["true", "false"]).default("false"),
 		frontchannel_logout_uri: c.text().nullable(),
@@ -359,6 +363,25 @@ export const emailChanges = table({
 });
 
 export type SelectEmailChange = TableRow<typeof emailChanges>;
+
+/**
+ * A notice that an account was deleted, kept until its app confirms it, unique on (`client_id`,
+ * `subject_id`). `subject_id` names an account that is gone, so it references nothing.
+ */
+export const securityEvents = table({
+	name: "security_events",
+	timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+	columns: {
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		updated_at: c.integer(),
+		client_id: c.text(),
+		subject_id: c.text(),
+		attempts: c.integer().default(0),
+	},
+});
+
+export type SelectSecurityEvent = TableRow<typeof securityEvents>;
 
 /**
  * How many sign-ins one way in accepted and refused on one UTC day, unique on (`day`, `method`).

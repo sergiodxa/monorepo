@@ -137,6 +137,24 @@ export default {
 			expected: "If it was you, there is nothing to do.",
 		},
 
+		deletionRequested: {
+			subject: "Your Auth account will be deleted",
+			preview: "Sign in before {$date} to keep it.",
+			heading: "Your account will be deleted",
+			body: "You asked us to delete your Auth account, and you were signed out everywhere. We delete it after {$date}.",
+			keep: "If you change your mind, or it was not you, sign in before then and choose to keep it.",
+			action: "Keep my account",
+			expected: "If you still want to delete it, there is nothing else to do.",
+		},
+
+		accountDeleted: {
+			subject: "Your Auth account was deleted",
+			preview: "It cannot be brought back.",
+			heading: "Your account was deleted",
+			body: "We deleted your Auth account and what we had about you. It cannot be brought back.",
+			again: "You can create a new account with this address whenever you want.",
+		},
+
 		twoStepChanged: {
 			on: {
 				subject: "Two-step sign-in is on",
@@ -821,7 +839,8 @@ export default {
 				},
 				addAddress: "Add another",
 				removeAddress: "Remove",
-				notifications: "How this app learns that someone signed out. Both are optional.",
+				notifications:
+					"How this app learns that someone signed out or deleted their account. All of it is optional.",
 				backchannelLogoutUri: {
 					label: "Back-channel logout URI",
 					placeholder: "https://example.com/backchannel-logout",
@@ -834,6 +853,11 @@ export default {
 					label: "Front-channel logout URI",
 					placeholder: "https://example.com/frontchannel-logout",
 					help: "The person's browser loads it while they sign out.",
+				},
+				securityEventsUri: {
+					label: "Account deletion URI",
+					placeholder: "https://example.com/security-events",
+					help: "This server sends a signed event here when a person’s account is deleted, so the app deletes what it has about them.",
 				},
 				frontchannelLogoutSessionRequired: {
 					label: "Send the session ID with front-channel logout requests",
@@ -865,6 +889,7 @@ export default {
 					redirectUri: "Enter a full address, like https://example.com/callback.",
 					redirectUriTaken: "Another client already uses this redirect URI.",
 					logoutUri: "Enter a full address, like https://example.com/logout.",
+					securityEventsUri: "Enter a full web address, or leave this empty.",
 					backchannelLogoutUri: "Enter a full web address, or leave this empty.",
 					frontchannelLogoutUri: "Enter a full web address, or leave this empty.",
 				},
@@ -959,6 +984,8 @@ export default {
 				title: "Delete {$name}?",
 				description:
 					"This signs them out everywhere and removes their account and the access they gave to apps. This cannot be undone.",
+				asked:
+					"They asked to delete it, and it goes after {$date}. Signing in before then keeps it.",
 			},
 			form: {
 				displayName: {
@@ -1091,6 +1118,12 @@ export default {
 			notSet: "Not set",
 			/** What identifies the account to whoever helps its person. */
 			id: { label: "Account ID", copy: "Copy account ID", copied: "Copied" },
+			/** The way to deleting the account, at the end of the page. */
+			delete: {
+				title: "Delete your account",
+				description: "You can change your mind for 7 days.",
+				action: "Delete account",
+			},
 			/** Badge beside an admin's own name. */
 			admin: "Admin",
 			actions: {
@@ -1451,6 +1484,56 @@ export default {
 		over: {
 			title: "There is nothing to undo",
 			description: "The change was already undone, its 7 days are over, or the link is incomplete.",
+		},
+	},
+
+	deleteAccount: {
+		title: "Delete your account",
+		description:
+			"You are signed out everywhere, and we delete the account after 7 days. Sign in before then if you want to keep it.",
+		apps: {
+			title: "What you lose",
+			description: "You can no longer sign in to these apps with this account.",
+			told: "We ask it to delete what it has about you.",
+			untold: "It may keep what it has about you. Ask it to delete that.",
+			none: "You have not used this account in any app.",
+		},
+		own: {
+			title: "Deleted from here",
+			details: "Your name, picture, email address and username",
+			access: "Your passkeys, password, connected accounts and two-step sign-in",
+			tools: "The access of every AI tool you connected",
+			invoices: "Past invoices stay with our payment provider.",
+		},
+		plan: {
+			title: "You have a paid plan",
+			description: "Cancel it first, so you are not charged for something you can no longer open.",
+			action: "Open Billing",
+		},
+		unknownPlan: {
+			title: "We cannot check your plan right now",
+			description: "We make sure nothing keeps charging you first. Try again in a few minutes.",
+			action: "Try again",
+		},
+		submit: "Delete my account",
+		cancel: "Cancel",
+		requested: {
+			title: "Your account will be deleted",
+			description:
+				"You were signed out everywhere. We delete the account after {$date}. To keep it, sign in before then.",
+			action: "Sign in to keep it",
+		},
+	},
+
+	/** Asked on signing in to an account that waits to be deleted. */
+	keepAccount: {
+		title: "Keep your account?",
+		description: "You asked us to delete it, and we will after {$date}. Keep it to sign in.",
+		keep: "Keep my account",
+		leave: "Delete it as planned",
+		left: {
+			title: "Your account will be deleted",
+			description: "Nothing changed. We delete it after {$date}.",
 		},
 	},
 

@@ -25,9 +25,9 @@ import {
 } from "~/app/http/view-models/account-session";
 import { toChrome, toSubjectDetail } from "~/app/http/view-models/admin";
 import { describeConnection } from "~/app/http/view-models/connection";
-import { deleteAvatar } from "~/app/models/avatars";
+import { formatMoment } from "~/app/http/view-models/two-step";
+import { eraseAccount } from "~/app/services/account-deletion";
 import { removeConnection } from "~/app/services/connection-removal";
-import { forgetPicture } from "~/app/services/image-cache";
 import SubjectDetailView from "~/resources/views/admin/subject-detail";
 import routes from "~/routes/web";
 
@@ -156,7 +156,12 @@ export default createController(routes.admin.subject, {
 						danger: {
 							title: t("admin.danger"),
 							action: t("admin.subjects.delete.action"),
-							description: t("admin.subjects.delete.description"),
+							description:
+								subject.deletes_at === null
+									? t("admin.subjects.delete.description")
+									: t("admin.subjects.delete.asked", {
+											date: formatMoment(subject.deletes_at, ctx.locale),
+										}),
 						},
 						confirm: {
 							title: t("admin.subjects.delete.title", { name: subject.display_name }),
@@ -210,12 +215,7 @@ export default createController(routes.admin.subject, {
 				return redirect(here, { status: redirect.Status.SeeOther });
 			}
 
-			await ctx.models.agentConnections.deleteBySubjectId(subjectId);
-			await ctx.models.sessions.deleteBySubjectId(subjectId);
-			await ctx.models.grants.deleteBySubjectId(subjectId);
-			await deleteAvatar(subjectId);
-			await ctx.models.subjects.delete(subjectId);
-			await forgetPicture(subjectId);
+			await eraseAccount(ctx, subjectId);
 
 			ctx.log.note("admin.subject.deleted");
 

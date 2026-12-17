@@ -23,6 +23,7 @@ import type { EmailCodes } from "./email-codes";
 import type { Grants } from "./grants";
 import type { Passkeys } from "./passkeys";
 import type { RecoveryCodes } from "./recovery-codes";
+import type { SecurityEvents } from "./security-events";
 import type { Sessions } from "./sessions";
 import type { SignInDays } from "./sign-in-days";
 import type { Subjects } from "./subjects";
@@ -48,6 +49,7 @@ export default createModels({
 	supportRequests: () => import("./support-requests"),
 	agentConnections: () => import("./agent-connections"),
 	clientScopes: () => import("./client-scopes"),
+	securityEvents: () => import("./security-events"),
 });
 
 /**
@@ -73,6 +75,7 @@ export interface AuthModelEntries {
 	supportRequests: typeof SupportRequests;
 	agentConnections: typeof AgentConnections;
 	clientScopes: typeof ClientScopes;
+	securityEvents: typeof SecurityEvents;
 }
 
 /** The registry bound to one request or job, for code handed `ctx.models`. */

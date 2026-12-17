@@ -55,6 +55,12 @@ export default emails({
 	/** The warning to the address an account moved away from, with the `url` that brings it back until `undoUntil`. */
 	emailChanged: email({ props: s.object({ url: s.string(), undoUntil: s.number() }) }),
 
+	/** The notice that the account will be deleted unless its person signs in at `url` before `until`. */
+	deletionRequested: email({ props: s.object({ until: s.number(), url: s.string() }) }),
+
+	/** The notice that the account is gone. */
+	accountDeleted: email({ props: s.object({}) }),
+
 	/** The notice that `provider` no longer signs in to the account. */
 	connectionRemoved: email({
 		props: s.object({ provider: s.string(), removedBy: s.enum_(["owner", "admin"]) }),

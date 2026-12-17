@@ -28,6 +28,7 @@ namespace ClientDetailView {
 		redirectUri: string;
 		logoutUri: string;
 		backchannelLogoutUri: string;
+		securityEventsUri: string;
 		frontchannelLogoutUri: string;
 		supportUri: string;
 		resourceUri: string;
@@ -175,6 +176,12 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 									</Badge>
 								)}
 							</Fact>
+							<Fact
+								label={labels.securityEventsUri}
+								value={client.securityEventsUri}
+								empty={labels.notSet}
+								mono
+							/>
 						</Facts>
 					</SettingsSection.Card>
 				</SettingsSection>

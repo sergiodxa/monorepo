@@ -37,6 +37,16 @@ export default jobs({
 	 */
 	email: job({ input: EMAIL_DELIVERY }),
 
+	accounts: {
+		/** Erases the accounts whose wait is over, and sends again what no app confirmed, once a day. */
+		erase: job({ cron: "0 0 * * *" }),
+	},
+
+	securityEvents: {
+		/** Sends one app the notice that an account was deleted. */
+		deliver: job({ input: s.object({ eventId: s.string() }) }),
+	},
+
 	avatars: {
 		/** Copies the picture GitHub gave a new account into this server's own bucket. */
 		import: job({ input: s.object({ subjectId: s.string() }) }),

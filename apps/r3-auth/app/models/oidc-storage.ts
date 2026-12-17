@@ -8,11 +8,11 @@
  */
 
 import { toUnixSeconds } from "@sdxc/dates";
+import { currentLog } from "@sdxc/logger";
 import { isFailure, unwrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { env } from "cloudflare:workers";
 import * as s from "remix/data-schema";
-import { getContext } from "remix/middleware/async-context";
 
 import type { AuthModels } from "~/app/models";
 import type { Delegation } from "~/app/services/tokens/delegation";
@@ -355,12 +355,13 @@ export function createOidcRepository(models: AuthModels): OIDC.Repository {
 }
 
 /**
- * Builds the OIDC engine bound to the given models and to the current request's log,
- * so a failure the engine recovers from lands in that request's record; call it from
- * inside a request. The issuer is fixed to {@link ISSUER}, the value relying parties pin.
+ * Builds the OIDC engine bound to the given models and to the log of the request or job it is
+ * called in, so a failure the engine recovers from lands in that record. The issuer is fixed to {@link ISSUER}, the value relying parties pin.
  *
  * @param models - The models the engine's storage reads and writes through.
  */
 export function createOidcProvider(models: AuthModels): OIDC {
-	return new OIDC(ISSUER, createOidcRepository(models), getContext().log);
+	let log = currentLog();
+	if (!log) throw new Error("The OIDC engine needs the log of a request or a job");
+	return new OIDC(ISSUER, createOidcRepository(models), log);
 }

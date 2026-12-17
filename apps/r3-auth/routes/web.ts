@@ -115,6 +115,12 @@ export default route({
 	 */
 	onboarding: form("/authorize/onboarding"),
 
+	/**
+	 * Asks someone who signs in to an account waiting to be deleted whether to keep it: GET shows
+	 * when it goes, and POST keeps it and continues, or leaves it as it is, by `intent`.
+	 */
+	keepAccount: form("/authorize/keep-account"),
+
 	/** Whether `?username=` is free, for the person typing it on onboarding or their profile. */
 	usernameAvailability: get("/usernames/availability"),
 
@@ -169,6 +175,8 @@ export default route({
 		 * starts over with a different address, by `intent`.
 		 */
 		email: form("/account/email"),
+		/** Says what deleting the account takes with it; POST starts the wait and signs out. */
+		delete: form("/account/delete"),
 		sessions: form("/account/sessions"),
 		grants: form("/account/grants"),
 		/** Changes the subject's password, or mails someone without one the link that creates it. */

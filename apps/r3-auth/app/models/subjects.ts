@@ -12,7 +12,7 @@ import type { ModelRow } from "@sdxc/data-model";
 import { Hex, randomBytes } from "@sdxc/crypto";
 import { createModel } from "@sdxc/data-model";
 import { generateUUID } from "@sdxc/uuid/v7";
-import { eq, ilike, or } from "remix/data-table";
+import { eq, ilike, lte, or } from "remix/data-table";
 
 import { subjects } from "~/database/schema";
 
@@ -69,6 +69,16 @@ export const Subjects = createModel(subjects, {
 		 */
 		async endHeldSignIns(id: string, now: number): Promise<void> {
 			await this.query().where({ id }).update({ sign_ins_ended_at: now });
+		},
+
+		/** Sets when an account can be erased, or with `null` keeps it. */
+		async setDeletion(id: string, deletesAt: number | null): Promise<void> {
+			await this.query().where({ id }).update({ deletes_at: deletesAt });
+		},
+
+		/** The accounts whose time to change their mind is over. */
+		dueForDeletion(now: number) {
+			return this.query().where(lte("deletes_at", now)).orderBy("deletes_at", "asc").all();
 		},
 
 		/** The subject with a username, or `null`, compared exactly as the unique index does. */

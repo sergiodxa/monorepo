@@ -33,6 +33,7 @@ namespace ClientEditView {
 			backchannelSessionRequired: string;
 			frontchannelLogoutUri: ClientFields.Field;
 			frontchannelSessionRequired: string;
+			securityEventsUri: ClientFields.Field;
 		};
 		support: Section & { supportUri: ClientFields.Field };
 		agents: Section & { resourceUri: ClientFields.Field };
@@ -97,6 +98,11 @@ export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 							>
 								{notifications.frontchannelSessionRequired}
 							</CheckboxRow>
+							<UrlRow
+								name="securityEventsUri"
+								field={notifications.securityEventsUri}
+								value={client.securityEventsUri}
+							/>
 						</SettingsSection.Card>
 					</SettingsSection>
 

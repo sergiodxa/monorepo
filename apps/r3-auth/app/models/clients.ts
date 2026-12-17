@@ -33,6 +33,7 @@ export interface ClientEdit {
 	logout_uri?: string;
 	additional_redirect_uris?: string[];
 	additional_logout_uris?: string[];
+	security_events_uri?: string | null;
 	backchannel_logout_uri?: string | null;
 	backchannel_logout_session_required?: "true" | "false";
 	frontchannel_logout_uri?: string | null;

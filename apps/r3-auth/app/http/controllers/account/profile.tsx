@@ -77,6 +77,11 @@ export default createAction(routes.account.profile, {
 						locale: ctx.intl.t("profile.view.locale"),
 						timezone: ctx.intl.t("profile.view.timezone"),
 						notSet: ctx.intl.t("profile.view.notSet"),
+						delete: {
+							title: ctx.intl.t("profile.view.delete.title"),
+							description: ctx.intl.t("profile.view.delete.description"),
+							action: ctx.intl.t("profile.view.delete.action"),
+						},
 						id: {
 							label: ctx.intl.t("profile.view.id.label"),
 							copy: ctx.intl.t("profile.view.id.copy"),

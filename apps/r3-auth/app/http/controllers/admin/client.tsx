@@ -120,6 +120,7 @@ async function clientPage(
 				redirectUri: t("admin.clients.form.redirectUri.label"),
 				logoutUri: t("admin.clients.form.logoutUri.label"),
 				backchannelLogoutUri: t("admin.clients.form.backchannelLogoutUri.label"),
+				securityEventsUri: t("admin.clients.form.securityEventsUri.label"),
 				supportUri: t("admin.clients.form.supportUri.label"),
 				resourceUri: t("admin.clients.form.resourceUri.label"),
 				frontchannelLogoutUri: t("admin.clients.form.frontchannelLogoutUri.label"),

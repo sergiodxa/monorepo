@@ -68,6 +68,14 @@ mail.map(
 	lazy(() => import("~/app/emails/email-changed")),
 );
 mail.map(
+	emails.deletionRequested,
+	lazy(() => import("~/app/emails/deletion-requested")),
+);
+mail.map(
+	emails.accountDeleted,
+	lazy(() => import("~/app/emails/account-deleted")),
+);
+mail.map(
 	emails.connectionRemoved,
 	lazy(() => import("~/app/emails/connection-removed")),
 );

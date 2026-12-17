@@ -73,6 +73,40 @@ export default class Customer {
 	}
 
 	/**
+	 * Whether a subject pays for something that will renew, whichever app sold it, and whether
+	 * they ever bought anything. A plan already set to end counts as none.
+	 */
+	static async findPlan(
+		billing: Billing,
+		subject: BillableSubject & Pick<SelectSubject, "email_verified_at">,
+	): Promise<Result<{ customer: boolean; renews: boolean }, BillingError>> {
+		let customer = await billing.customers.find({ externalId: subject.id });
+		if (
+			isFailure(customer) &&
+			customer.error.code === "not_found" &&
+			subject.email_verified_at !== null
+		) {
+			customer = await billing.customers.findByEmail(subject.email_address);
+		}
+		if (isFailure(customer)) {
+			if (customer.error.code !== "not_found") return customer;
+			return success({ customer: false, renews: false });
+		}
+
+		let found = await billing.subscriptions.list({
+			customer: { id: customer.data.id },
+			status: ["trialing", "active", "past_due"],
+			anyProduct: true,
+			limit: 100,
+		});
+		if (isFailure(found)) return found;
+		return success({
+			customer: true,
+			renews: found.data.items.some((subscription) => !subscription.cancelAtPeriodEnd),
+		});
+	}
+
+	/**
 	 * Opens the page where a subject manages what they pay for, whichever app sold it, and creates
 	 * their customer when sign-up could not. A customer known only by its address opens for nobody
 	 * but someone who proved that address, since the page lists its invoices.

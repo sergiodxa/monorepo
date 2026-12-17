@@ -99,6 +99,7 @@ export type CreateClientForm = s.InferOutput<typeof CreateClientSchema>;
 /** A client edit, as the edit form posts it. */
 export const UpdateClientSchema = s.object({
 	...CLIENT_FIELDS,
+	securityEventsUri: optionalUrl(),
 	backchannelLogoutUri: optionalUrl(),
 	backchannelLogoutSessionRequired: textBooleanCheckbox(),
 	frontchannelLogoutUri: optionalUrl(),

@@ -56,6 +56,8 @@ namespace ProfileView {
 			timezone: string;
 			notSet: string;
 			id: { label: string; copy: string; copied: string };
+			/** The way to deleting the account. */
+			delete: { title: string; description: string; action: string };
 		};
 	}
 }
@@ -188,6 +190,25 @@ export default function ProfileView(handle: Handle<ProfileView.Props>) {
 							</SettingsSection.Help>
 							<SettingsSection.Control>
 								<CopyButton value={id} label={labels.id.copy} copiedLabel={labels.id.copied} />
+							</SettingsSection.Control>
+						</SettingsSection.Row>
+					</SettingsSection.Card>
+				</SettingsSection>
+
+				<SettingsSection save="none" aria-label={labels.delete.title}>
+					<SettingsSection.Card>
+						<SettingsSection.Row layout="action">
+							<SettingsSection.Label>{labels.delete.title}</SettingsSection.Label>
+							<SettingsSection.Help>{labels.delete.description}</SettingsSection.Help>
+							<SettingsSection.Control>
+								<LinkButton
+									href={routes.account.delete.index.href()}
+									color="danger"
+									variant="surface"
+									size="sm"
+								>
+									{labels.delete.action}
+								</LinkButton>
 							</SettingsSection.Control>
 						</SettingsSection.Row>
 					</SettingsSection.Card>
