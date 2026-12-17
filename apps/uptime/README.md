@@ -115,6 +115,27 @@ The login answers only when `DEV_LOGIN=true` and the request's host is `localhos
 gone. Set the flag only in `.dev.vars`, never in `.env.example`, `wrangler.jsonc` or a deployed
 secret.
 
+## Try Auth's features locally
+
+AI tool sign-in, support visits and account deletion need Auth itself. Run the Auth app beside
+this one, register a client for `http://localhost:3000` in its admin, and point Uptime at it in
+`.dev.vars` with that client's `CLIENT_ID` and `CLIENT_SECRET`:
+
+```sh
+LOCAL_AUTH_ORIGIN=http://localhost:3002
+```
+
+Only `bun dev` reads `LOCAL_AUTH_ORIGIN`; a deployed build always uses auth.sergiodxa.com.
+
+| Field in Auth's admin   | Path in Uptime                                         |
+| ----------------------- | ------------------------------------------------------ |
+| Redirect URI            | `/auth/callback`                                       |
+| Back-channel logout URI | `/webhooks/auth/logout`                                |
+| Support URI             | `/auth/support`                                        |
+| MCP address             | `/mcp`                                                 |
+| Account deletion URI    | `/.well-known/security-events`, needed only when local |
+| Permissions             | the names in `app/policies/permissions.ts`             |
+
 ## Everyday commands
 
 ```sh
