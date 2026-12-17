@@ -213,8 +213,9 @@ proving their address
 
 ### Phase 4 — linking rules
 
-- Enforce the one-account-per-verified-email rule on the GitHub path, with regression tests for a
-  GitHub account whose email is unverified, and for one whose email belongs to another subject.
+- [x] Enforce the one-account-per-verified-email rule on the GitHub path, with regression tests for a
+      GitHub account whose email is unverified, and for one whose email belongs to another subject.
+      r3-auth ADR-009 records the rules, and the code asked for before adding a password.
 
 ### Phase 5 — security review and deploy
 

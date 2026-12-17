@@ -47,7 +47,7 @@ export default createAction(routes.auth.providerCallback, async (ctx) => {
 		return await authorizationError(ctx, authz, identity.error);
 	}
 
-	let subject = await resolveGitHubSubject(ctx.models, ctx.billing, identity.data);
+	let subject = await resolveGitHubSubject(ctx, identity.data);
 	if (isFailure(subject)) {
 		ctx.log.note("auth.provider.subject_unresolved", { code: subject.error.code });
 		return await authorizationError(ctx, authz, subject.error);

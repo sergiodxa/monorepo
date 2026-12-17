@@ -62,6 +62,12 @@ export default route({
 	passwordOffer: form("/authorize/password/new"),
 
 	/**
+	 * Proves the inbox before a password is added after a GitHub sign-in: GET asks for the code
+	 * once one was sent, and POST mails or checks it.
+	 */
+	passwordConfirm: form("/authorize/password/confirm"),
+
+	/**
 	 * The second step, for an app that requires it: GET asks for the code of the authenticator
 	 * app, or for a recovery code with `?method=recovery`, and POST checks it and continues.
 	 */

@@ -38,6 +38,13 @@ const USERNAME_FALLBACK = "user";
 /** Derived usernames tried before giving up, each with a fresh random suffix after the first. */
 const USERNAME_ATTEMPTS = 5;
 
+/** The message each purpose mails its code in, so a code always says what it is for. */
+const MESSAGES = {
+	"sign-in": emails.signInCode,
+	"two-step-reset": emails.twoStepResetCode,
+	"add-password": emails.passwordCode,
+} satisfies Record<EmailCodePurpose, unknown>;
+
 /**
  * Why a typed code did not sign anyone in: `invalid` is a wrong code with attempts left,
  * `exhausted` the wrong code that burnt it, `expired` a code past its lifetime, and
@@ -126,8 +133,7 @@ export async function requestEmailCode(
 
 	setEmailCode({ address, nonce, purpose });
 
-	let message = purpose === "sign-in" ? emails.signInCode : emails.twoStepResetCode;
-	let queued = await ctx.email.queue(message, {
+	let queued = await ctx.email.queue(MESSAGES[purpose], {
 		to: address,
 		props: { code, minutes: EMAIL_CODE_TTL / 60_000 },
 	});

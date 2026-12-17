@@ -220,7 +220,7 @@ export interface EmailCodeState {
 }
 
 /** What an emailed code proves the inbox for. */
-export type EmailCodePurpose = "sign-in" | "two-step-reset";
+export type EmailCodePurpose = "sign-in" | "two-step-reset" | "add-password";
 
 /**
  * The email code this browser is waiting on for a purpose, or `null` when it asked for none.
@@ -348,6 +348,8 @@ export interface HeldSignInState extends SignInProof {
 	unnamed: boolean;
 	/** New passwords refused while this sign-in waits, absent until the first one. */
 	refusedPasswords?: number;
+	/** Whether a code mailed while this sign-in waits proved its inbox, absent until one does. */
+	inboxProved?: boolean;
 }
 
 /** The sign-in this browser is holding, or `null` when there is none. */

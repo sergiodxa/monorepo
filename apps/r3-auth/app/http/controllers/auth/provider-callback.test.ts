@@ -22,6 +22,7 @@ import type { Fixtures } from "~/app/test/seed";
 import { createTestApp } from "~/app/test/http";
 import { withLog } from "~/app/test/logs";
 import { postForm, skipHeldSteps } from "~/app/test/passkeys";
+import { pwnedPasswords } from "~/app/test/pwned-passwords";
 import { authorizeUrl, ORIGIN, REDIRECT_URI, seed } from "~/app/test/seed";
 import { requireTwoStep } from "~/app/test/two-step";
 import { connections, subjects } from "~/database/schema";
@@ -239,50 +240,23 @@ describe("GET /auth/:provider/callback", () => {
 	});
 
 	/**
-	 * GitHub releases unverified addresses too, and the column is published to every
-	 * relying party as `email_verified`, so the stamp follows GitHub's own report. An
-	 * unproven address still completes the sign-in.
+	 * GitHub releases unverified addresses too, and anyone can type one there. Each of these
+	 * would open an account under an address nobody proved.
 	 */
-	test("leaves the address unverified when GitHub reports it unverified", async () => {
-		respondWithProfile(GITHUB_PROFILE, [
-			{ email: GITHUB_PROFILE.email, primary: true, verified: false },
-		]);
+	test.each([
+		["reports it unverified", [{ email: GITHUB_PROFILE.email, primary: true, verified: false }]],
+		["does not list it", [{ email: "someone-else@example.com", primary: true, verified: true }]],
+		["cannot be asked", null],
+	])("creates nothing for an address when GitHub %s", async (_case, emails) => {
+		respondWithProfile(GITHUB_PROFILE, emails);
 
 		let response = await finishFlow({ code: "gh-code", state: await startFlow() });
 
-		expect(response.status).toBe(303);
-		expect(new URL(response.headers.get("location")!).searchParams.get("code")).toBeTruthy();
-
-		let subject = await app.db.findOne(subjects, {
-			where: { email_address: GITHUB_PROFILE.email },
-		});
-		expect(subject).not.toBeNull();
-		expect(subject?.email_verified_at).toBeNull();
-	});
-
-	test("leaves the address unverified when GitHub's address list does not contain it", async () => {
-		respondWithProfile(GITHUB_PROFILE, [
-			{ email: "someone-else@example.com", primary: true, verified: true },
-		]);
-
-		await finishFlow({ code: "gh-code", state: await startFlow() });
-
-		let subject = await app.db.findOne(subjects, {
-			where: { email_address: GITHUB_PROFILE.email },
-		});
-		expect(subject?.email_verified_at).toBeNull();
-	});
-
-	/** Fails closed: the stamp requires a positive answer from GitHub's address list. */
-	test("leaves the address unverified when the address list cannot be read", async () => {
-		respondWithProfile(GITHUB_PROFILE, null);
-
-		await finishFlow({ code: "gh-code", state: await startFlow() });
-
-		let subject = await app.db.findOne(subjects, {
-			where: { email_address: GITHUB_PROFILE.email },
-		});
-		expect(subject?.email_verified_at).toBeNull();
+		let location = new URL(response.headers.get("location")!);
+		expect(location.searchParams.get("error")).toBe("access_denied");
+		expect(location.searchParams.get("error_description")).toContain("Sign in with your email");
+		expect(await app.models.subjects.findByEmail(GITHUB_PROFILE.email)).toBeNull();
+		expect(await app.db.count(connections)).toBe(0);
 	});
 
 	test("verifies an address GitHub reports under a different case", async () => {
@@ -378,15 +352,165 @@ describe("GET /auth/:provider/callback", () => {
 		);
 	});
 
-	test("refuses an email that already belongs to a password account", async () => {
-		respondWithProfile({ ...GITHUB_PROFILE, email: "jane@example.com" });
-		let state = await startFlow();
+	describe("for an address that already has an account", () => {
+		/** Signs in at GitHub as someone whose address is the seeded account's. */
+		async function signInAsJane(verified = true): Promise<URL> {
+			respondWithProfile({ ...GITHUB_PROFILE, email: "Jane@example.com" }, [
+				{ email: "jane@example.com", primary: true, verified },
+			]);
+			let response = await finishFlow({
+				code: "gh-code",
+				state: await startFlow({ prompt: "login" }),
+			});
+			return new URL(response.headers.get("location")!);
+		}
 
-		let response = await finishFlow({ code: "gh-code", state });
+		async function unproveJane(): Promise<void> {
+			unwrap(await app.models.subjects.update(fixtures.subjectId, { email_verified_at: null }));
+		}
 
-		let location = new URL(response.headers.get("location")!);
-		expect(location.searchParams.get("error")).toBe("access_denied");
-		expect(await app.db.count(connections)).toBe(0);
+		test("connects GitHub to it when GitHub verified the address, and says so by email", async () => {
+			let location = await signInAsJane();
+
+			expect(location.searchParams.get("code")).toBeTruthy();
+			let connected = await app.models.connections.findBySubjectId(fixtures.subjectId);
+			expect(connected.map((row) => row.provider)).toEqual(["github"]);
+			expect(await app.db.count(subjects)).toBe(1);
+			expect(app.mail.messages.map((message) => message.subject)).toContain(
+				"GitHub is connected to your account",
+			);
+		});
+
+		test("connects it once, so a returning sign-in sends no second notice", async () => {
+			await signInAsJane();
+			app.mail.clear();
+
+			expect((await signInAsJane()).searchParams.get("code")).toBeTruthy();
+
+			expect(await app.db.count(connections)).toBe(1);
+			expect(app.mail.messages.map((message) => message.subject)).not.toContain(
+				"GitHub is connected to your account",
+			);
+		});
+
+		test("refuses when GitHub has not verified the address", async () => {
+			let location = await signInAsJane(false);
+
+			expect(location.searchParams.get("error")).toBe("access_denied");
+			expect(await app.db.count(connections)).toBe(0);
+		});
+
+		test("marks an address nothing had proved before as verified", async () => {
+			await unproveJane();
+
+			expect((await signInAsJane()).searchParams.get("code")).toBeTruthy();
+
+			let jane = await app.models.subjects.find(fixtures.subjectId);
+			expect(jane?.email_verified_at).not.toBeNull();
+		});
+
+		test("marks it on a later sign-in, for an account connected before GitHub verified it", async () => {
+			await signInAsJane();
+			await unproveJane();
+
+			await signInAsJane();
+
+			let jane = await app.models.subjects.find(fixtures.subjectId);
+			expect(jane?.email_verified_at).not.toBeNull();
+		});
+
+		/** Whoever connected the first one never proved the address, and would stay signed in. */
+		test("keeps out of an unproved account someone else can already sign in to", async () => {
+			await unproveJane();
+			unwrap(
+				await app.models.connections.create({
+					provider: "github",
+					external_id: "someone-else",
+					subject_id: fixtures.subjectId,
+				}),
+			);
+
+			let location = await signInAsJane();
+
+			expect(location.searchParams.get("error")).toBe("access_denied");
+			expect(await app.db.count(connections)).toBe(1);
+			let jane = await app.models.subjects.find(fixtures.subjectId);
+			expect(jane?.email_verified_at).toBeNull();
+		});
+	});
+
+	describe("adding a password after it", () => {
+		const CONFIRM = routes.passwordConfirm.index.href();
+		const PASSWORD = { password: "a-brand-new-password" };
+
+		/** Signs a new person in through GitHub, stopping at the offer. */
+		async function reachOffer(): Promise<void> {
+			server.use(pwnedPasswords());
+			respondWithProfile();
+			let url = new URL(routes.auth.providerCallback.href({ provider: "github" }), ORIGIN);
+			url.searchParams.set("code", "gh-code");
+			url.searchParams.set("state", await startFlow());
+			let response = await app.fetch(new Request(url, { redirect: "manual" }));
+			expect(response.headers.get("location")).toBe(routes.passkeyOffer.index.href());
+		}
+
+		async function savePassword(): Promise<Response> {
+			return await postForm(app, routes.passwordOffer.action.href(), PASSWORD);
+		}
+
+		/** The password stored for the person who signed in, or `null`. */
+		async function storedPassword() {
+			let subject = await app.models.subjects.findByEmail(GITHUB_PROFILE.email);
+			return await app.models.credentials.findBySubjectId(subject!.id);
+		}
+
+		test("asks for a code from the inbox first, and saves nothing without it", async () => {
+			await reachOffer();
+
+			let page = await app.fetch(
+				new Request(`${ORIGIN}${routes.passwordOffer.index.href()}`, { redirect: "manual" }),
+			);
+			expect(page.headers.get("location")).toBe(CONFIRM);
+			expect((await savePassword()).headers.get("location")).toBe(CONFIRM);
+			expect(await storedPassword()).toBeNull();
+		});
+
+		test("saves it once the mailed code is typed back", async () => {
+			await reachOffer();
+
+			await postForm(app, CONFIRM, { intent: "send" });
+			let message = app.mail.messages.at(-1)!;
+			expect(message.to).toEqual([{ email: GITHUB_PROFILE.email }]);
+			let code = message.subject.match(/[0-9]{6}/)![0];
+			let confirmed = await postForm(app, CONFIRM, { intent: "verify", code });
+
+			expect(confirmed.headers.get("location")).toBe(routes.passwordOffer.index.href());
+			await savePassword();
+			expect(await storedPassword()).not.toBeNull();
+		});
+
+		test("stays on the code when it is wrong", async () => {
+			await reachOffer();
+			await postForm(app, CONFIRM, { intent: "send" });
+			let code = app.mail.messages.at(-1)!.subject.match(/[0-9]{6}/)![0];
+			let wrong = code === "000000" ? "000001" : "000000";
+
+			let refused = await postForm(app, CONFIRM, { intent: "verify", code: wrong });
+
+			expect(refused.status).toBe(400);
+			expect((await savePassword()).headers.get("location")).toBe(CONFIRM);
+			expect(await storedPassword()).toBeNull();
+		});
+
+		test("does not take a code mailed for signing in", async () => {
+			await reachOffer();
+			await postForm(app, routes.emailCode.request.href(), { email: GITHUB_PROFILE.email });
+			let code = app.mail.messages.at(-1)!.subject.match(/[0-9]{6}/)![0];
+
+			await postForm(app, CONFIRM, { intent: "verify", code });
+
+			expect((await savePassword()).headers.get("location")).toBe(CONFIRM);
+		});
 	});
 
 	test("creates the billing customer and links it to the subject on a first sign-in", async () => {

@@ -18,11 +18,13 @@ import type {
 } from "~/app/http/middleware/session";
 import type { ParkedSignIn } from "~/app/http/responses/sign-in-page";
 import type { AppContext } from "~/app/initializers/router";
+import type { Subject } from "~/app/models/subjects";
 
 import { getHeldSignInState, setHeldSignIn, unsetHeldSignIn } from "~/app/http/middleware/session";
 import { askForSecondFactor, awaitsSecondFactor } from "~/app/http/responses/second-factor";
 import { getParkedSignIn, getSignInHref } from "~/app/http/responses/sign-in-page";
 import { completeSubjectSignIn } from "~/app/http/responses/subject-sign-in";
+import { canCreatePassword } from "~/app/services/password-policy";
 import routes from "~/routes/web";
 
 /** How long a held sign-in waits for an answer before it must be proved again. */
@@ -98,6 +100,21 @@ export async function getHeldSignIn(
 	return parked ? { ...held, parked } : null;
 }
 
+/** A held sign-in whose subject may create a password, with that subject's row. */
+export interface HeldPassword {
+	held: HeldSignIn;
+	subject: Subject;
+}
+
+/** The sign-in held at the offer, or `null` when there is none or its subject cannot create a password. */
+export async function getHeldPassword(ctx: AppContext): Promise<HeldPassword | null> {
+	let held = await getHeldSignIn(ctx, "offer");
+	if (!held) return null;
+	let subject = await ctx.models.subjects.find(held.subjectId);
+	if (!subject || !(await canCreatePassword(ctx, subject))) return null;
+	return { held, subject };
+}
+
 /**
  * Whether this sign-in should pause on the offer: never for `prompt=none`, never in a
  * browser that declined, and only while the subject has neither a passkey nor an authenticator,
@@ -120,6 +137,20 @@ export function countRefusedPassword({ parked: _parked, ...held }: HeldSignIn): 
 	let refusedPasswords = (held.refusedPasswords ?? 0) + 1;
 	setHeldSignIn({ ...held, refusedPasswords });
 	return refusedPasswords;
+}
+
+/**
+ * Whether whoever holds this sign-in showed that they read the account's email: by signing in
+ * with a code, or by typing one since. Another provider's word signs a person in, and adding
+ * a password takes this as well.
+ */
+export function provedInbox(held: HeldSignIn): boolean {
+	return held.methods.includes("email") || held.inboxProved === true;
+}
+
+/** Records that a code mailed while this sign-in waits was typed back. */
+export function markInboxProved({ parked: _parked, ...held }: HeldSignIn): void {
+	setHeldSignIn({ ...held, inboxProved: true });
 }
 
 /**

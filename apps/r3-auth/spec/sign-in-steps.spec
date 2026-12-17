@@ -1,4 +1,5 @@
-# form /authorize/password, form /authorize/password/new and form /authorize/onboarding —
+# form /authorize/password, form /authorize/password/new,
+# form /authorize/password/confirm and form /authorize/onboarding —
 # the steps of a sign-in past the first one. Each needs what an earlier step proved, so a
 # browser arriving without it starts again on the sign-in page. Creating an account needs
 # a mailed code, so the steps after one are covered by the router tests.
@@ -34,6 +35,25 @@ test "GET /authorize/password/new starts over without a proved sign-in" {
 test "POST /authorize/password/new stores nothing without a proved sign-in" {
 	when {
 		let result = http.post "http://localhost:3002/authorize/password/new"
+	}
+	then {
+		expect result.status 200
+		expect html.button result.text "Continue with GitHub"
+	}
+}
+
+test "GET /authorize/password/confirm starts over without a proved sign-in" {
+	when {
+		browser.open "http://localhost:3002/authorize/password/confirm"
+	}
+	then {
+		assert_on_sign_in_page
+	}
+}
+
+test "POST /authorize/password/confirm mails nothing without a proved sign-in" {
+	when {
+		let result = http.post "http://localhost:3002/authorize/password/confirm"
 	}
 	then {
 		expect result.status 200

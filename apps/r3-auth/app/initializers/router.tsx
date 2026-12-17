@@ -184,6 +184,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/password-offer")),
 	);
 	router.map(
+		routes.passwordConfirm,
+		lazy(() => import("~/app/http/controllers/password-confirm")),
+	);
+	router.map(
 		routes.twoStep,
 		lazy(() => import("~/app/http/controllers/two-step/verify")),
 	);

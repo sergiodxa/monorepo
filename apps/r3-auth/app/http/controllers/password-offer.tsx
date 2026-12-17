@@ -8,26 +8,26 @@
  */
 
 import { password } from "@sdxc/crypto";
+import { redirect } from "@sdxc/http/response";
 import { addressKey } from "@sdxc/rate-limit";
 import { isFailure, unwrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
-import type { HeldSignIn } from "~/app/http/responses/held-sign-in";
+import type { HeldPassword } from "~/app/http/responses/held-sign-in";
 import type { AppContext } from "~/app/initializers/router";
-import type { Subject } from "~/app/models/subjects";
 
 import emails from "~/app/emails";
 import {
 	continueSignIn,
 	countRefusedPassword,
-	getHeldSignIn,
+	getHeldPassword,
+	provedInbox,
 	startOver,
 } from "~/app/http/responses/held-sign-in";
 import { admitSignIn } from "~/app/http/responses/page-policy";
 import { PasswordOfferSchema } from "~/app/http/validators/password";
 import {
-	canCreatePassword,
 	checkNewPassword,
 	PASSWORD_MIN_LENGTH,
 	passwordRefusalMessage,
@@ -40,21 +40,6 @@ import routes from "~/routes/web";
 /** Refusals after which the page says that signing in needs no password. */
 const REFUSALS_BEFORE_CODES = 3;
 
-/** A held sign-in whose subject may create a password, with that subject's row. */
-interface Held {
-	held: HeldSignIn;
-	subject: Subject;
-}
-
-/** The held sign-in this page works on, or `null` when its subject cannot create a password. */
-async function getHeld(ctx: AppContext): Promise<Held | null> {
-	let held = await getHeldSignIn(ctx, "offer");
-	if (!held) return null;
-	let subject = await ctx.models.subjects.find(held.subjectId);
-	if (!subject || !(await canCreatePassword(ctx, subject))) return null;
-	return { held, subject };
-}
-
 /**
  * Renders the form, with why the last password was refused when there is a reason.
  *
@@ -62,7 +47,7 @@ async function getHeld(ctx: AppContext): Promise<Held | null> {
  */
 function passwordPage(
 	ctx: AppContext,
-	{ held, subject }: Held,
+	{ held, subject }: HeldPassword,
 	refused = held.refusedPasswords ?? 0,
 	refusal?: string,
 ) {
@@ -110,12 +95,18 @@ function passwordPage(
 	);
 }
 
+/** Sends a sign-in another provider proved to confirm the inbox before it sets a password. */
+function confirmInbox(): Response {
+	return redirect(routes.passwordConfirm.index.href(), { status: redirect.Status.SeeOther });
+}
+
 export default createController(routes.passwordOffer, {
 	actions: {
 		/** Shows the new-password form for the held sign-in. */
 		index: async (ctx) => {
-			let current = await getHeld(ctx);
-			return current ? passwordPage(ctx, current) : startOver(ctx);
+			let current = await getHeldPassword(ctx);
+			if (!current) return startOver(ctx);
+			return provedInbox(current.held) ? passwordPage(ctx, current) : confirmInbox();
 		},
 
 		/** Stores the password once it passes the policy, then continues the held sign-in. */
@@ -123,9 +114,10 @@ export default createController(routes.passwordOffer, {
 			let limited = await spendRateLimit(ctx.limiters.login, addressKey(ctx.ip));
 			if (limited) return limited;
 
-			let current = await getHeld(ctx);
+			let current = await getHeldPassword(ctx);
 			if (!current) return startOver(ctx);
 			let { held, subject } = current;
+			if (!provedInbox(held)) return confirmInbox();
 
 			let form = await validate(ctx.formData, PasswordOfferSchema);
 			let chosen = isFailure(form) ? "" : form.data.password;

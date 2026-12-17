@@ -19,7 +19,9 @@ never asked an existing account for its password.
    can always ask for a code instead. Any other address is mailed a code.
 3. **A password is created only after the address is proved.** The step after a code or a provider
    offers a passkey or a password. An account whose address is unproved is offered only the
-   passkey, and an existing password changes only through a reset.
+   passkey, and an existing password changes only through a reset. After a provider's sign-in, an
+   emailed code comes before the password
+   ([ADR-009](./ADR-009-trust-an-address-github-verified.md)).
 4. **A new account is then asked for a name and username**, both optional. The username taken from
    the address is the field's placeholder, and a blank field keeps it. A provider that supplies both
    skips this step, unless its username is already taken and the account was created under another.
@@ -30,8 +32,8 @@ never asked an existing account for its password.
 
 - Giving an address shows whether its account has a password. The per-IP sign-in budget limits how
   many addresses one caller can try. An address with no password reads the same as an unknown one.
-- Every new account has a proved address, except one created from a GitHub address GitHub has not
-  verified.
+- Every new account has a proved address, by an emailed code or on GitHub's word
+  ([ADR-009](./ADR-009-trust-an-address-github-verified.md)).
 - An account exists once its code is accepted, so a person who closes the tab during the optional
   steps signs in normally next time.
 - Two-step verification can be added as one more held step, before the name.

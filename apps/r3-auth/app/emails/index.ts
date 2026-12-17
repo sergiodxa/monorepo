@@ -43,6 +43,12 @@ export default emails({
 	/** The notice that the account now has a password. */
 	passwordAdded: email({ props: s.object({}) }),
 
+	/** The one-time code asked for before adding a password after a provider's sign-in, valid for `minutes`. */
+	passwordCode: email({ props: s.object({ code: s.string(), minutes: s.number() }) }),
+
+	/** The notice that `provider` can now sign in to the account. */
+	connectionAdded: email({ props: s.object({ provider: s.string() }) }),
+
 	/** The notice that two-step sign-in was turned on or off, reset, passed with a recovery code, or given new ones. */
 	twoStepChanged: email({
 		props: s.object({

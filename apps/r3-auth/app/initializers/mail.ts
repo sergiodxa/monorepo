@@ -48,6 +48,14 @@ mail.map(
 	lazy(() => import("~/app/emails/password-added")),
 );
 mail.map(
+	emails.passwordCode,
+	lazy(() => import("~/app/emails/password-code")),
+);
+mail.map(
+	emails.connectionAdded,
+	lazy(() => import("~/app/emails/connection-added")),
+);
+mail.map(
 	emails.twoStepChanged,
 	lazy(() => import("~/app/emails/two-step-changed")),
 );

@@ -122,11 +122,13 @@ written inside the shared card in `app/emails/layout.tsx`.
   continues with GitHub (`remix/auth`). An address whose account has a password is asked for it,
   with a code by email one click away; any other address gets a 6-digit code, and the first code an
   unknown address enters creates its account. `/auth/:provider` accepts `github` and redirects
-  anything else back to `/authorize`.
+  anything else back to `/authorize`. A GitHub address that GitHub verified signs in to the account
+  with that address and connects to it, with a notice by email; an unverified one is refused.
 - **Optional steps after signing in.** Someone with no passkey is offered one, or a password
   (hashed with scrypt through `@sdxc/crypto`), and a new account is then asked for a name and
   username. GitHub supplies both, so a sign-up from there is asked only when its username is
-  already taken here. Every step can be passed over. The password form can suggest random words,
+  already taken here. After a GitHub sign-in, a password takes a code from the inbox first. Every
+  step can be passed over. The password form can suggest random words,
   generated in the browser, and after three refused passwords it offers emailed codes instead.
 - **Two-step sign-in** for the apps that need it: a code from an authenticator app after any
   first step. An admin requires it per client, an app can ask for it at any moment (see
@@ -203,34 +205,36 @@ discovery.
 
 ### Authentication
 
-| Route                                | Methods | Description                                                             |
-| ------------------------------------ | ------- | ----------------------------------------------------------------------- |
-| `/auth/:provider`                    | POST    | Starts GitHub sign-in; any other provider redirects to `/authorize`     |
-| `/auth/:provider/callback`           | GET     | GitHub callback: resolves or provisions the subject, then issues a code |
-| `/auth/callback`                     | GET     | This server's own client callback, for signing in to the account area   |
-| `/authorize/email`                   | POST    | Takes the address: on to its password, or mails a code                  |
-| `/authorize/code`                    | GET     | The code form for the address this browser asked a code for             |
-| `/authorize/code`                    | POST    | Checks the code, creating the subject on first use, then issues a code  |
-| `/authorize/code/cancel`             | POST    | Abandons the address and returns to the first sign-in step              |
-| `/authorize/passkey`                 | POST    | Signs in with a passkey assertion, then issues a code                   |
-| `/authorize/password`                | GET     | The password form for the address this browser gave                     |
-| `/authorize/password`                | POST    | Checks the password, then issues a code                                 |
-| `/authorize/passkey/offer`           | GET     | Offers a passkey or a password after a code or GitHub sign-in           |
-| `/authorize/passkey/offer`           | POST    | `intent=enrol` or `skip` — either continues the held sign-in            |
-| `/authorize/password/new`            | GET     | The form for a first password, for the held sign-in                     |
-| `/authorize/password/new`            | POST    | Stores the password and continues the held sign-in                      |
-| `/authorize/two-step`                | GET     | The code form, or the recovery code form with `?method=recovery`        |
-| `/authorize/two-step`                | POST    | Checks either code and continues the held sign-in                       |
-| `/authorize/two-step/setup`          | GET     | The QR code for a held sign-in whose person has no authenticator        |
-| `/authorize/two-step/setup`          | POST    | Turns two-step sign-in on once a code matches                           |
-| `/authorize/two-step/recovery-codes` | GET     | The codes that setup issued                                             |
-| `/authorize/two-step/recovery-codes` | POST    | Forgets them and continues the held sign-in                             |
-| `/authorize/two-step/reset`          | GET     | Explains the reset, takes the emailed code, or says when it opens       |
-| `/authorize/two-step/reset`          | POST    | `intent=send` or `verify`                                               |
-| `/two-step/reset/cancel`             | GET     | The button that stops a waiting reset, from the link in its emails      |
-| `/two-step/reset/cancel`             | POST    | Stops it                                                                |
-| `/authorize/onboarding`              | GET     | Asks an account with no chosen name for an optional one                 |
-| `/authorize/onboarding`              | POST    | Saves what was filled in, then issues a code                            |
+| Route                                | Methods | Description                                                              |
+| ------------------------------------ | ------- | ------------------------------------------------------------------------ |
+| `/auth/:provider`                    | POST    | Starts GitHub sign-in; any other provider redirects to `/authorize`      |
+| `/auth/:provider/callback`           | GET     | GitHub callback: resolves or provisions the subject, then issues a code  |
+| `/auth/callback`                     | GET     | This server's own client callback, for signing in to the account area    |
+| `/authorize/email`                   | POST    | Takes the address: on to its password, or mails a code                   |
+| `/authorize/code`                    | GET     | The code form for the address this browser asked a code for              |
+| `/authorize/code`                    | POST    | Checks the code, creating the subject on first use, then issues a code   |
+| `/authorize/code/cancel`             | POST    | Abandons the address and returns to the first sign-in step               |
+| `/authorize/passkey`                 | POST    | Signs in with a passkey assertion, then issues a code                    |
+| `/authorize/password`                | GET     | The password form for the address this browser gave                      |
+| `/authorize/password`                | POST    | Checks the password, then issues a code                                  |
+| `/authorize/passkey/offer`           | GET     | Offers a passkey or a password after a code or GitHub sign-in            |
+| `/authorize/passkey/offer`           | POST    | `intent=enrol` or `skip` — either continues the held sign-in             |
+| `/authorize/password/new`            | GET     | The form for a first password, for the held sign-in                      |
+| `/authorize/password/new`            | POST    | Stores the password and continues the held sign-in                       |
+| `/authorize/password/confirm`        | GET     | Asks for a code from the inbox before a password, after a GitHub sign-in |
+| `/authorize/password/confirm`        | POST    | `intent=send` mails the code, `verify` checks it                         |
+| `/authorize/two-step`                | GET     | The code form, or the recovery code form with `?method=recovery`         |
+| `/authorize/two-step`                | POST    | Checks either code and continues the held sign-in                        |
+| `/authorize/two-step/setup`          | GET     | The QR code for a held sign-in whose person has no authenticator         |
+| `/authorize/two-step/setup`          | POST    | Turns two-step sign-in on once a code matches                            |
+| `/authorize/two-step/recovery-codes` | GET     | The codes that setup issued                                              |
+| `/authorize/two-step/recovery-codes` | POST    | Forgets them and continues the held sign-in                              |
+| `/authorize/two-step/reset`          | GET     | Explains the reset, takes the emailed code, or says when it opens        |
+| `/authorize/two-step/reset`          | POST    | `intent=send` or `verify`                                                |
+| `/two-step/reset/cancel`             | GET     | The button that stops a waiting reset, from the link in its emails       |
+| `/two-step/reset/cancel`             | POST    | Stops it                                                                 |
+| `/authorize/onboarding`              | GET     | Asks an account with no chosen name for an optional one                  |
+| `/authorize/onboarding`              | POST    | Saves what was filled in, then issues a code                             |
 
 ### Account
 

@@ -74,6 +74,25 @@ export default {
 				"If this was not you, choose another password now. That also signs out everything that is signed in to your account.",
 		},
 
+		passwordCode: {
+			subject: "{$code} is your code to add a password",
+			preview: "Type this code in the browser where you asked for it.",
+			heading: "Add a password",
+			body: "Type this code in the browser where you asked for it. Never read it out to anyone: we will not ask you for it.",
+			expiry: "The code works for {$minutes} minutes and can be used once.",
+			ignore:
+				"If you did not ask for this, someone else may be signed in to your account. Do not share the code, and review where you are signed in.",
+		},
+
+		connectionAdded: {
+			subject: "{$provider} is connected to your account",
+			body: "You can sign in to your Auth account with {$provider} from now on. It was connected because {$provider} confirmed the same email address.",
+			expected: "If you just signed in with {$provider}, there is nothing to do.",
+			action: "Review where you are signed in",
+			unexpected:
+				"If this was not you, someone may be in your {$provider} account. Change its password, then sign out every other device here.",
+		},
+
 		twoStepChanged: {
 			on: {
 				subject: "Two-step sign-in is on",
@@ -829,6 +848,18 @@ export default {
 			description: "You don't need a password. We can email you a code each time you sign in.",
 			submit: "Use emailed codes",
 		},
+	},
+
+	/** Asked before adding a password after signing in with another provider. */
+	passwordConfirm: {
+		title: "Confirm your email first",
+		description:
+			"A password signs in with {$address}, so we will email you a code to check it is yours.",
+		sent: "Type the 6-digit code we sent to {$address}.",
+		send: "Email me a code",
+		code: "6-digit code",
+		submit: "Continue",
+		back: "Back",
 	},
 
 	/** The last step for a new account. Both fields are optional. */

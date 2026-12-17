@@ -236,12 +236,12 @@ describe("sending the verification email", () => {
 		expect(lastVerification()).toBeUndefined();
 	});
 
-	test("mails a GitHub sign-in whose address GitHub did not report verified", async () => {
+	test("mails nothing for a GitHub sign-in refused over an unverified address", async () => {
 		respondWithProfile(false);
 
 		await githubSignIn();
 
-		expect(lastVerification()?.to).toEqual([{ email: GITHUB_PROFILE.email }]);
+		expect(lastVerification()).toBeUndefined();
 	});
 
 	test("mails nothing for a GitHub sign-in whose address GitHub reported verified", async () => {
