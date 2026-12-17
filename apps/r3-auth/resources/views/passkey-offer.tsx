@@ -16,6 +16,7 @@ import { balance, text } from "@sdxc/u/typography";
 import { Button, Form, LinkButton, Text } from "@sdxc/ui";
 
 import PasskeyEnrol from "~/resources/components/passkey-enrol";
+import PasskeyNotice from "~/resources/components/passkey-notice";
 import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
 
 namespace PasskeyOfferView {
@@ -52,6 +53,8 @@ export default function PasskeyOfferView(handle: Handle<PasskeyOfferView.Props>)
 
 		return (
 			<FlowLayout app={app} title={title} description={description}>
+				<PasskeyNotice error={error} />
+
 				<div mix={[flex(), flexCol(), gap(2)]}>
 					<PasskeyEnrol
 						action={action}
@@ -59,7 +62,6 @@ export default function PasskeyOfferView(handle: Handle<PasskeyOfferView.Props>)
 						label={labels.enrol}
 						unsupported={labels.unsupported}
 						failed={labels.failed}
-						error={error}
 						fill
 					/>
 					{passwordHref && (

@@ -14,6 +14,7 @@ import type { TestApp } from "~/app/test/http";
 import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
+import { islandProps } from "~/app/test/islands";
 import { enrolThroughPage, issuedOptions, postForm } from "~/app/test/passkeys";
 import {
 	authorizeUrl,
@@ -126,7 +127,9 @@ describe("the passkey offer", () => {
 		let refused = await postForm(app, OFFER, { intent: "enrol", credential: "{}" });
 
 		expect(refused.status).toBe(400);
-		expect(await refused.text()).toContain(en.passkeys.errors.rejected);
+		expect(islandProps(await refused.text(), "PasskeyNotice")["error"]).toBe(
+			en.passkeys.errors.rejected,
+		);
 		expect(authorizationCode(await postForm(app, OFFER, { intent: "skip" }))).not.toBeNull();
 	});
 });

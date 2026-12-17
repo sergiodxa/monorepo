@@ -1,7 +1,7 @@
 /**
- * Client island: says at the top of the sign-in card why a passkey did not sign the person in.
- * The server's refusal arrives with the page, and a prompt that fails in the browser reports
- * itself, so both read the same and neither sits between two buttons.
+ * Client island: says at the top of a sign-in step why a passkey was not used or added. The
+ * server's refusal arrives with the page, and a prompt that fails in the browser reports itself,
+ * so both read the same and neither sits between two buttons.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

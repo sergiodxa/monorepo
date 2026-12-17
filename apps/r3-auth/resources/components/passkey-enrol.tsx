@@ -17,6 +17,8 @@ import { text, textAlign } from "@sdxc/u/typography";
 import { Button, Text } from "@sdxc/ui";
 import { clientEntry, on } from "remix/component";
 
+import { PasskeyFailedEvent } from "~/resources/components/passkey-notice";
+
 /**
  * Declared as a `type` to satisfy the serializable-props constraint a client entry's
  * props are checked against.
@@ -32,9 +34,12 @@ type PasskeyEnrolProps = {
 	unsupported: string;
 	/** Shown when the ceremony ends without a passkey, such as the person dismissing it. */
 	failed: string;
-	/** Why the server refused the last passkey, or `null`. */
-	error: string | null;
-	/** Stretches the button across its column, for a page whose one task is this. */
+	/** Why the server refused the last passkey, shown under the button. */
+	error?: string | null;
+	/**
+	 * Stretches the button across its column, for a page whose one task is this. Such a page shows
+	 * why there is no passkey in a `PasskeyNotice` above it.
+	 */
 	fill?: boolean;
 };
 
@@ -45,15 +50,21 @@ type PasskeyEnrolProps = {
 export const PasskeyEnrol = clientEntry(
 	import.meta.url,
 	function PasskeyEnrol(handle: Handle<PasskeyEnrolProps>) {
-		let message = handle.props.error;
+		let message = handle.props.error ?? null;
 		let pending = false;
+
+		/** Says why there is no passkey, in the page's notice or under the button. */
+		function explain(form: HTMLFormElement, reason: string) {
+			if (handle.props.fill) form.dispatchEvent(new PasskeyFailedEvent(reason));
+			else message = reason;
+			void handle.update();
+		}
 
 		/** Runs the ceremony and submits the response, or explains why there is none. */
 		async function enrol(form: HTMLFormElement | null) {
 			if (!form || pending) return;
 			if (!Passkey.isSupported()) {
-				message = handle.props.unsupported;
-				void handle.update();
+				explain(form, handle.props.unsupported);
 				return;
 			}
 
@@ -67,8 +78,7 @@ export const PasskeyEnrol = clientEntry(
 			pending = false;
 
 			if (isFailure(result)) {
-				message = handle.props.failed;
-				void handle.update();
+				explain(form, handle.props.failed);
 				return;
 			}
 
