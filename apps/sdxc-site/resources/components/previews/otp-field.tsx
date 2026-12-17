@@ -54,7 +54,8 @@ const CODE = `let code: string | null = null;
 			{SLOTS.map((position) => (
 				<OtpField
 					key={position}
-					length={1}
+					length={position === 1 ? LENGTH : 1}
+					pattern="[0-9]"
 					data-otp-slot
 					aria-label={"Digit " + position}
 					autoComplete={position === 1 ? "one-time-code" : "off"}
@@ -117,7 +118,8 @@ export const OtpFieldPreview = clientEntry(
 						{SLOTS.map((position) => (
 							<OtpField
 								key={position}
-								length={1}
+								length={position === 1 ? LENGTH : 1}
+								pattern="[0-9]"
 								data-otp-slot
 								aria-label={`Digit ${position}`}
 								autoComplete={position === 1 ? "one-time-code" : "off"}
