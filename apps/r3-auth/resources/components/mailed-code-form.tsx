@@ -23,7 +23,14 @@ export namespace MailedCodeForm {
 		sent: boolean;
 		/** Why the last code was refused, or `null`. */
 		error: string | null;
-		labels: { send: string; resend: string; code: string; digits: string[]; submit: string };
+		labels: {
+			send: string;
+			/** The button for another code, or `null` while the one sent is the only one to use. */
+			resend: string | null;
+			code: string;
+			digits: string[];
+			submit: string;
+		};
 	}
 }
 
@@ -74,9 +81,11 @@ export function MailedCodeForm(handle: Handle<MailedCodeForm.Props>) {
 							{labels.submit}
 						</Button>
 					</Form>
-					<SendCode action={action} again>
-						{labels.resend}
-					</SendCode>
+					{labels.resend && (
+						<SendCode action={action} again>
+							{labels.resend}
+						</SendCode>
+					)}
 				</Card.Content>
 			</FlowCard>
 		);

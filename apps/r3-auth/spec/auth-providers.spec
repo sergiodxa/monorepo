@@ -50,3 +50,15 @@ test "GET /auth/callback rejects a request missing code and state" {
 		expect result.json.message "Missing code or state parameter"
 	}
 }
+
+# GET /authorize/provider/confirm — the code a GitHub address nobody proved takes. A
+# browser that did not come from a provider has nothing to confirm, so it lands on the
+# sign-in page. The flow through GitHub is covered by the app's tests.
+test "GET /authorize/provider/confirm sends a visitor with nothing to confirm to sign in" {
+	when {
+		let result = http.get "http://localhost:3002/authorize/provider/confirm"
+	}
+	then {
+		expect result.status 200
+	}
+}

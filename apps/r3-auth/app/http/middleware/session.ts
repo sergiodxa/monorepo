@@ -13,6 +13,8 @@ import { getContext } from "remix/middleware/async-context";
 import { session } from "remix/middleware/session";
 import { Session } from "remix/session";
 
+import type { ProviderId } from "~/config/providers";
+
 /**
  * Name of the signed cookie carrying the session id.
  *
@@ -47,6 +49,8 @@ enum SESSION_KEYS {
 	TWO_STEP_SETUP = "twoStepSetup",
 	RECOVERY_CODES = "recoveryCodes",
 	RETURN_TO = "returnTo",
+	PENDING_CONNECTION = "pendingConnection",
+	LINKING = "linking",
 }
 
 /** Response modes an authorization request may ask its answer to be delivered in. */
@@ -200,6 +204,7 @@ export function setAuthz(authz: AuthzState): void {
 	readSession().set(SESSION_KEYS.AUTHZ, authz);
 	readSession().unset(SESSION_KEYS.HELD_SIGN_IN);
 	readSession().unset(SESSION_KEYS.PASSWORD_ADDRESS);
+	readSession().unset(SESSION_KEYS.PENDING_CONNECTION);
 }
 
 /** Clears the parked authorization request once it has been answered. */
@@ -220,7 +225,7 @@ export interface EmailCodeState {
 }
 
 /** What an emailed code proves the inbox for. */
-export type EmailCodePurpose = "sign-in" | "two-step-reset" | "add-password";
+export type EmailCodePurpose = "sign-in" | "two-step-reset" | "add-password" | "connect-provider";
 
 /**
  * The email code this browser is waiting on for a purpose, or `null` when it asked for none.
@@ -246,6 +251,82 @@ export function setEmailCode(state: EmailCodeState): void {
 /** Forgets the email code this browser was waiting on, once it is spent or abandoned. */
 export function unsetEmailCode(): void {
 	readSession().unset(SESSION_KEYS.EMAIL_CODE);
+}
+
+/** Who another provider says a person is, as this server reads it. */
+export interface ProviderIdentity {
+	provider: ProviderId;
+	/** The provider's own permanent id for the account. */
+	externalId: string;
+	/** The account's name at the provider, which tells two of them apart. */
+	accountName: string;
+	displayName: string;
+	/** The account's picture at the provider, or an empty string. */
+	avatar: string;
+}
+
+/**
+ * A provider sign-in that waits for the person to prove the address it gave. Only this browser's
+ * server-side session carries it, so the code typed back connects the account that signed in here.
+ */
+export interface PendingConnection extends ProviderIdentity {
+	address: string;
+	issuedAt: number;
+}
+
+/** The provider sign-in waiting for its address to be proved, or `null` when there is none. */
+export function getPendingConnection(): PendingConnection | null {
+	let value: unknown = readSession().get(SESSION_KEYS.PENDING_CONNECTION);
+	if (typeof value !== "object" || value === null) return null;
+	let candidate = value as Partial<PendingConnection>;
+	if (typeof candidate.address !== "string" || typeof candidate.issuedAt !== "number") return null;
+	if (typeof candidate.externalId !== "string") return null;
+	return candidate as PendingConnection;
+}
+
+/** Holds a provider sign-in until its address is proved. */
+export function setPendingConnection(state: PendingConnection): void {
+	readSession().set(SESSION_KEYS.PENDING_CONNECTION, state);
+}
+
+/** Forgets the waiting provider sign-in, once it is connected or left behind. */
+export function unsetPendingConnection(): void {
+	readSession().unset(SESSION_KEYS.PENDING_CONNECTION);
+}
+
+/** A provider account being connected from the account area. */
+export interface LinkingState {
+	/** Who asked to connect it, which must still be who is signed in when it comes back. */
+	subjectId: string;
+	/** The OAuth `state` sent to the provider, which tells its answer from a sign-in's. */
+	state: string;
+	issuedAt: number;
+}
+
+/** Remembers that the provider's next answer connects an account, for whoever is signed in. */
+export function setLinking(state: LinkingState): void {
+	readSession().set(SESSION_KEYS.LINKING, state);
+}
+
+/** The connection a provider answer with this `state` finishes, or `null` when it is a sign-in's. */
+function getLinking(state: string | null): LinkingState | null {
+	let value: unknown = readSession().get(SESSION_KEYS.LINKING);
+	if (typeof value !== "object" || value === null || state === null) return null;
+	let candidate = value as Partial<LinkingState>;
+	if (candidate.state !== state || typeof candidate.issuedAt !== "number") return null;
+	return candidate as LinkingState;
+}
+
+/** Whether a provider answer with this `state` connects an account instead of signing in. */
+export function isLinking(state: string | null): boolean {
+	return getLinking(state) !== null;
+}
+
+/** Takes the connection this provider answer finishes out of the session, so it is used once. */
+export function takeLinking(state: string | null): LinkingState | null {
+	let linking = getLinking(state);
+	if (linking) readSession().unset(SESSION_KEYS.LINKING);
+	return linking;
 }
 
 /** The address this browser is giving a password for, or `null` when it is at another step. */

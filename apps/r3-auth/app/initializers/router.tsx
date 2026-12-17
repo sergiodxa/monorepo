@@ -188,6 +188,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/password-confirm")),
 	);
 	router.map(
+		routes.connectConfirm,
+		lazy(() => import("~/app/http/controllers/connect-confirm")),
+	);
+	router.map(
 		routes.twoStep,
 		lazy(() => import("~/app/http/controllers/two-step/verify")),
 	);
@@ -274,6 +278,14 @@ export function createWebRouter(options: WebRouterOptions) {
 	router.map(
 		routes.account.grants,
 		lazy(() => import("~/app/http/controllers/account/grants")),
+	);
+	router.map(
+		routes.account.connections,
+		lazy(() => import("~/app/http/controllers/account/connections")),
+	);
+	router.map(
+		routes.account.connectionFinish,
+		lazy(() => import("~/app/http/controllers/account/connection-finish")),
 	);
 	router.map(
 		routes.account.passkeys,

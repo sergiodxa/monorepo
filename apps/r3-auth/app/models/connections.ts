@@ -16,6 +16,7 @@ import { connections } from "~/database/schema";
 
 export const Connections = createModel(connections, {
 	generateId: generateUUID,
+	optional: ["account_name", "last_used_at"],
 
 	methods: {
 		/**
@@ -33,6 +34,17 @@ export const Connections = createModel(connections, {
 		 */
 		findBySubjectId(subjectId: string) {
 			return this.query().where({ subject_id: subjectId }).orderBy("created_at", "asc").all();
+		},
+
+		/** Records a sign-in with a connection, and the name its account goes by now. */
+		async recordUse(id: string, accountName: string, now: number): Promise<void> {
+			await this.query().where({ id }).update({ account_name: accountName, last_used_at: now });
+		},
+
+		/** Disconnects one of a subject's accounts; another subject's id removes nothing. */
+		async disconnect(subjectId: string, id: string): Promise<boolean> {
+			let result = await this.query().where({ id, subject_id: subjectId }).delete();
+			return result.affectedRows === 1;
 		},
 	},
 });

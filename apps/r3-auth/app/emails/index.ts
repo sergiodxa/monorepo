@@ -46,6 +46,12 @@ export default emails({
 	/** The one-time code asked for before adding a password after a provider's sign-in, valid for `minutes`. */
 	passwordCode: email({ props: s.object({ code: s.string(), minutes: s.number() }) }),
 
+	/** The one-time code that proves an address before another provider's account signs in with it, valid for `minutes`. */
+	connectCode: email({ props: s.object({ code: s.string(), minutes: s.number() }) }),
+
+	/** The notice that `provider` no longer signs in to the account. */
+	connectionRemoved: email({ props: s.object({ provider: s.string() }) }),
+
 	/** The notice that `provider` can now sign in to the account. */
 	connectionAdded: email({ props: s.object({ provider: s.string() }) }),
 

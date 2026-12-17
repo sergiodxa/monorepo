@@ -12,6 +12,7 @@ import type { Handle, RemixNode } from "remix/component";
 import {
 	KeyRoundIcon,
 	LayoutGridIcon,
+	LinkIcon,
 	MonitorSmartphoneIcon,
 	ShieldCheckIcon,
 	UserCogIcon,
@@ -25,7 +26,7 @@ import routes from "~/routes/web";
 
 export namespace AccountLayout {
 	/** Which sidebar page is being rendered. */
-	export type Page = "profile" | "sessions" | "grants" | "passkeys" | "twoStep";
+	export type Page = "profile" | "sessions" | "grants" | "passkeys" | "connections" | "twoStep";
 
 	/** The page a nested page returns to. */
 	export interface Parent {
@@ -45,6 +46,7 @@ export namespace AccountLayout {
 		sessions: string;
 		grants: string;
 		passkeys: string;
+		connections: string;
 		twoStep: string;
 		/** Label of the link to the admin area, offered only to an admin. */
 		admin: string;
@@ -114,6 +116,12 @@ export default function AccountLayout(handle: Handle<AccountLayout.Props>) {
 							href: routes.account.passkeys.index.href(),
 							icon: <KeyRoundIcon size={16} />,
 							current: current === "passkeys",
+						},
+						{
+							label: nav.connections,
+							href: routes.account.connections.index.href(),
+							icon: <LinkIcon size={16} />,
+							current: current === "connections",
 						},
 						{
 							label: nav.twoStep,

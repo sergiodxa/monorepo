@@ -68,6 +68,12 @@ export default route({
 	passwordConfirm: form("/authorize/password/confirm"),
 
 	/**
+	 * Proves the address another provider gave before its account signs in: GET asks for the
+	 * code, and POST checks it and continues, or sends another once the last one stopped working.
+	 */
+	connectConfirm: form("/authorize/provider/confirm"),
+
+	/**
 	 * The second step, for an app that requires it: GET asks for the code of the authenticator
 	 * app, or for a recovery code with `?method=recovery`, and POST checks it and continues.
 	 */
@@ -137,6 +143,13 @@ export default route({
 		 * `POST` enrols, renames or removes one, by `intent`.
 		 */
 		passkeys: form("/account/passkeys"),
+		/**
+		 * The other services' accounts the subject signs in with: `GET` lists them, and `POST`
+		 * starts connecting one or disconnects one, by `intent`.
+		 */
+		connections: form("/account/connections"),
+		/** Where a provider's answer about connecting an account lands, through the sign-in callback. */
+		connectionFinish: get("/account/connections/finish"),
 		/** Two-step sign-in: GET shows its state, and POST changes it by `intent`. */
 		twoStep: form("/account/two-step"),
 		/** Sets an authenticator app up, or replaces the current one once it was proved. */

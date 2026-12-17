@@ -22,6 +22,7 @@ import type { AreaLayout } from "~/resources/layouts/area";
 import { admitPictures } from "~/app/http/responses/page-policy";
 import { areaShell } from "~/app/http/view-models/area-shell";
 import { logoutUrisOf, redirectUrisOf } from "~/app/models/clients";
+import { providerName } from "~/config/providers";
 import routes from "~/routes/web";
 
 /** How many rows each admin listing shows on a page. */
@@ -440,9 +441,6 @@ export function toSubjectDetail(subject: SelectSubject, locale: string): AdminVi
 	};
 }
 
-/** Each sign-in provider's own spelling of its name, keyed by how connections store it. */
-const PROVIDER_NAMES: Record<string, string> = { github: "GitHub" };
-
 /** Shapes a provider connection for the subject detail page. */
 export function toConnectionRow(
 	connection: SelectConnection,
@@ -450,7 +448,7 @@ export function toConnectionRow(
 ): AdminView.ConnectionRow {
 	return {
 		id: connection.id,
-		provider: PROVIDER_NAMES[connection.provider] ?? connection.provider,
+		provider: providerName(connection.provider),
 		externalId: connection.external_id,
 		createdAt: toDate(connection.created_at, locale),
 	};

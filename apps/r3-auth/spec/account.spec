@@ -20,6 +20,16 @@ test "GET /account/profile redirects an anonymous visitor to sign-in" {
 	}
 }
 
+# GET /account/connections
+test "GET /account/connections redirects an anonymous visitor to sign-in" {
+	when {
+		browser.open "http://localhost:3002/account/connections"
+	}
+	then {
+		assert_on_sign_in_page
+	}
+}
+
 # GET /account/profile/edit
 test "GET /account/profile/edit redirects an anonymous visitor to sign-in" {
 	when {

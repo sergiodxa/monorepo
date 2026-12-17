@@ -56,6 +56,14 @@ mail.map(
 	lazy(() => import("~/app/emails/connection-added")),
 );
 mail.map(
+	emails.connectCode,
+	lazy(() => import("~/app/emails/connect-code")),
+);
+mail.map(
+	emails.connectionRemoved,
+	lazy(() => import("~/app/emails/connection-removed")),
+);
+mail.map(
 	emails.twoStepChanged,
 	lazy(() => import("~/app/emails/two-step-changed")),
 );

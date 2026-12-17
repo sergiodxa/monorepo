@@ -70,6 +70,9 @@ export const connections = table({
 		subject_id: c.text(),
 		external_id: c.text(),
 		provider: c.text(),
+		/** The account's name at the provider when it was last used, which tells two of them apart. */
+		account_name: c.text().nullable(),
+		last_used_at: c.integer().nullable(),
 	},
 });
 

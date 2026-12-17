@@ -10,6 +10,7 @@ import * as s from "remix/data-schema";
 import * as checks from "remix/data-schema/checks";
 
 import { PASSKEY_NAME_MAX_LENGTH } from "~/app/services/passkeys";
+import { isProviderId } from "~/config/providers";
 
 /**
  * An avatar's address, blank for an account with no picture. Anything else must be an
@@ -46,6 +47,21 @@ export const SessionsIntentSchema = s.variant("intent", {
 
 /** A validated sessions-page submission. */
 export type SessionsIntent = s.InferOutput<typeof SessionsIntentSchema>;
+
+/** What the connections page's single `POST` route was asked to do. */
+export const ConnectionsIntentSchema = s.variant("intent", {
+	connect: s.object({
+		intent: s.literal<"connect">("connect"),
+		provider: s.string().refine(isProviderId, "Unknown provider"),
+	}),
+	disconnect: s.object({
+		intent: s.literal<"disconnect">("disconnect"),
+		connectionId: s.string().pipe(checks.minLength(1)),
+	}),
+});
+
+/** A validated connections-page submission. */
+export type ConnectionsIntent = s.InferOutput<typeof ConnectionsIntentSchema>;
 
 /** What the grants page's single `POST` route was asked to do. */
 export const GrantsIntentSchema = s.variant("intent", {

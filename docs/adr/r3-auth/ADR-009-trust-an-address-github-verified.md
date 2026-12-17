@@ -2,7 +2,8 @@
 
 ## Status
 
-**Accepted** - 2026-12-16
+**Accepted** - 2026-12-16. [ADR-011](./ADR-011-prove-an-address-then-connect-providers.md) replaces the
+two refusals below with an emailed code, and adds connecting a provider from the account.
 
 ## Background
 

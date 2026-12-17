@@ -43,6 +43,7 @@ const MESSAGES = {
 	"sign-in": emails.signInCode,
 	"two-step-reset": emails.twoStepResetCode,
 	"add-password": emails.passwordCode,
+	"connect-provider": emails.connectCode,
 } satisfies Record<EmailCodePurpose, unknown>;
 
 /**
@@ -144,6 +145,23 @@ export async function requestEmailCode(
 	}
 
 	ctx.log.note("auth.email_code.sent");
+}
+
+/**
+ * Whether the code this browser asked for can still be typed: it was sent, nothing has used it
+ * up, and it has not expired. A page that checks first never mails a second code over a good one.
+ */
+export async function hasLiveEmailCode(
+	models: AuthModels,
+	address: string,
+	purpose: EmailCodePurpose,
+	now: number,
+): Promise<boolean> {
+	let state = getEmailCode(purpose);
+	if (state?.address !== address) return false;
+	let row = await models.emailCodes.findByAddress(address);
+	if (!row?.code_hash || row.expires_at <= now) return false;
+	return timingSafeEqual(await hashNonce(state.nonce), row.nonce_hash);
 }
 
 /**

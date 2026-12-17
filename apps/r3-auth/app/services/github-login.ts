@@ -1,6 +1,6 @@
 /**
- * GitHub sign-in: starts the redirect, completes the callback, and resolves the identity to
- * a subject, provisioning its connection and billing customer on first sign-in.
+ * GitHub sign-in: starts the redirect, completes the callback, and resolves the identity to a
+ * subject, connecting it to an account or creating one once the address is proved.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,16 +16,22 @@ import { env } from "cloudflare:workers";
 import { createGitHubAuthProvider, finishExternalAuth, startExternalAuth } from "remix/auth";
 import * as s from "remix/data-schema";
 
+import type { ProviderIdentity } from "~/app/http/middleware/session";
 import type { AppContext } from "~/app/initializers/router";
 import type { AuthModels } from "~/app/models";
+import type { Connection } from "~/app/models/connections";
 import type { Subject } from "~/app/models/subjects";
+import type { ProviderId } from "~/config/providers";
+import type { SelectSubject } from "~/database/schema";
 
 import emails from "~/app/emails";
+import { setLinking } from "~/app/http/middleware/session";
 import Customer from "~/app/services/customer";
+import { providerName } from "~/config/providers";
 import routes from "~/routes/web";
 
 /** Value stored in `connections.provider` for a GitHub identity. */
-const PROVIDER = "github";
+const PROVIDER: ProviderId = "github";
 
 /** GitHub's address list, the only place the per-address verification flag is published. */
 const GITHUB_USER_EMAILS_ENDPOINT = "https://api.github.com/user/emails";
@@ -113,6 +119,23 @@ export async function startGitHubLogin(ctx: AppContext): Promise<Response> {
 }
 
 /**
+ * Starts the GitHub flow to connect an account to the signed-in subject. GitHub shows its
+ * account picker, so a person with two accounts there can connect either.
+ */
+export async function startGitHubLink(ctx: AppContext, subjectId: string): Promise<Response> {
+	let response = await startExternalAuth(createProvider(ctx.url.origin), ctx);
+	let location = new URL(response.headers.get("Location") ?? "");
+	location.searchParams.set("prompt", "select_account");
+
+	let state = location.searchParams.get("state");
+	if (state) setLinking({ subjectId, state, issuedAt: Date.now() });
+
+	let headers = new Headers(response.headers);
+	headers.set("Location", location.toString());
+	return new Response(null, { status: response.status, headers });
+}
+
+/**
  * Asks GitHub whether it has verified one address on the account that just
  * authorized this server; the profile carries no such flag. Fails closed on
  * any refused or unreadable response, logging only the status since the body can quote the address.
@@ -184,6 +207,17 @@ export async function finishGitHubLogin(
 	}
 }
 
+/** A GitHub profile as the rest of this server reads a provider's account. */
+function toProviderIdentity(profile: GitHubProfile): ProviderIdentity {
+	return {
+		provider: PROVIDER,
+		externalId: externalIdOf(profile),
+		accountName: profile.login,
+		displayName: profile.name || profile.login,
+		avatar: profile.avatar_url ?? "",
+	};
+}
+
 /**
  * The identifier a GitHub identity is recorded under: `node_id`, matching
  * every existing connection in this database. Falls back to the numeric id
@@ -193,138 +227,133 @@ function externalIdOf(profile: GitHubProfile): string {
 	return typeof profile.node_id === "string" ? profile.node_id : String(profile.id);
 }
 
-/** The refusal for an address that has to be proved by an emailed code before GitHub can be used. */
-function emailFirst(description: string) {
-	return failure(new ProviderLoginError("access_denied", description));
+/** Who a GitHub sign-in signs in, or the address to prove first. */
+export type GitHubOutcome =
+	| { kind: "subject"; id: string; unnamed: boolean }
+	| { kind: "confirm"; identity: ProviderIdentity; address: string };
+
+/** A subject an identity signs in as, and whether its username was made up here. */
+interface ResolvedSubject {
+	id: string;
+	unnamed: boolean;
 }
 
 /**
- * Whether a verified GitHub address may sign in to the subject holding the same one. An
- * unproved subject someone can already get into is left alone: whoever opened it never
- * showed that the address is theirs, and would keep their way in.
+ * Whether a subject's address still has to be proved here before a provider's word connects
+ * anything to it: nobody proved it, and someone can already get in, so whoever opened the
+ * account may be someone else.
  */
-async function canConnect(models: AuthModels, subject: Subject): Promise<boolean> {
-	if (subject.email_verified_at !== null) return true;
+async function needsProof(models: AuthModels, subject: Subject): Promise<boolean> {
+	if (subject.email_verified_at !== null) return false;
 	let [connections, passkeys] = await Promise.all([
 		models.connections.findBySubjectId(subject.id),
 		models.passkeys.listBySubject(subject.id),
 	]);
-	return connections.length === 0 && passkeys.length === 0;
+	return connections.length > 0 || passkeys.length > 0;
 }
 
-/** Records the address as proved, on GitHub's word, when nothing had proved it before. */
+/** Records the address as proved when nothing had proved it before. */
 async function trustAddress(models: AuthModels, subject: Subject): Promise<void> {
 	if (subject.email_verified_at !== null) return;
 	unwrap(await models.subjects.update(subject.id, { email_verified_at: Date.now() }));
 	currentLog()?.note("auth.provider.address_verified");
 }
 
+/** The connection a GitHub profile already has, under its node id or the older numeric one. */
+async function findConnection(models: AuthModels, profile: GitHubProfile) {
+	return (
+		(await models.connections.findByIdentity(PROVIDER, externalIdOf(profile))) ??
+		(await models.connections.findByIdentity(PROVIDER, String(profile.id)))
+	);
+}
+
+/** Tells a subject by email that a provider's account can sign in to theirs from now on. */
+async function notifyConnected(ctx: AppContext, subject: SelectSubject, provider: string) {
+	let queued = await ctx.email.queue(emails.connectionAdded, {
+		to: subject.email_address,
+		props: { provider: providerName(provider) },
+	});
+	if (isFailure(queued)) {
+		ctx.log.warn("auth.provider.notice_not_queued", { error: queued.error.message });
+	}
+}
+
 /**
- * Connects a GitHub identity to the subject its verified address belongs to, and tells the
- * person by email, since the account has one more way in from now on.
+ * Stores the connection between a provider's account and a subject, used as of now. A refused
+ * write is a failure whatever the database threw, so the caller can undo what came before.
+ */
+async function storeConnection(
+	models: AuthModels,
+	subjectId: string,
+	identity: ProviderIdentity,
+): Promise<Result<Connection, Error>> {
+	try {
+		return await models.connections.create({
+			provider: identity.provider,
+			external_id: identity.externalId,
+			subject_id: subjectId,
+			account_name: identity.accountName,
+			last_used_at: Date.now(),
+		});
+	} catch (error) {
+		return failure(error instanceof Error ? error : new Error("The connection was not written"));
+	}
+}
+
+/**
+ * Signs an identity in to the existing subject whose address it proved. It also connects the
+ * two, unless the subject uses an authenticator: a new way in then takes the second step, so
+ * the person connects it from their account.
  */
 async function connectSubject(
 	ctx: AppContext,
 	subject: Subject,
-	externalId: string,
-): Promise<Result<{ id: string; unnamed: boolean }, ProviderLoginError>> {
-	let created = await ctx.models.connections.create({
-		provider: PROVIDER,
-		external_id: externalId,
-		subject_id: subject.id,
-	});
+	identity: ProviderIdentity,
+): Promise<Result<ResolvedSubject, ProviderLoginError>> {
+	ctx.log.set({ subject: { id: subject.id } });
+
+	if (await ctx.models.authenticators.findBySubject(subject.id)) {
+		await trustAddress(ctx.models, subject);
+		ctx.log.note("auth.provider.not_connected", { reason: "two_step" });
+		return success({ id: subject.id, unnamed: false });
+	}
+
+	let created = await storeConnection(ctx.models, subject.id, identity);
 	if (isFailure(created)) {
 		ctx.log.warn("auth.provider.connection_create_failed", { subject_id: subject.id });
 		return failure(new ProviderLoginError("server_error", PROVISIONING_FAILED));
 	}
 
 	await trustAddress(ctx.models, subject);
-
-	let queued = await ctx.email.queue(emails.connectionAdded, {
-		to: subject.email_address,
-		props: { provider: "GitHub" },
-	});
-	if (isFailure(queued)) {
-		ctx.log.warn("auth.provider.notice_not_queued", { error: queued.error.message });
-	}
-
-	ctx.log.set({ subject: { id: subject.id } });
+	await notifyConnected(ctx, subject, identity.provider);
 	ctx.log.note("auth.provider.connected");
 	return success({ id: subject.id, unnamed: false });
 }
 
 /**
- * Resolves a GitHub identity to the subject it signs in as: the one it is connected to, the
- * one its address belongs to, or a new one. Only an address GitHub verified can reach the
- * last two, so nobody gets into, or squats on, an account by typing its address at GitHub.
- *
- * @param identity - The profile GitHub authenticated and its verification verdict.
- * @returns The subject to sign in, and whether it was created under another username because its GitHub one was taken.
+ * Creates the subject an identity signs in as, with its proved address, its connection and its
+ * billing customer, and asks for its picture to be copied here. A connection that cannot be written takes the subject back with it, which
+ * leaves the address free for another try.
  */
-export async function resolveGitHubSubject(
+async function createSubject(
 	ctx: AppContext,
-	identity: GitHubIdentity,
-): Promise<Result<{ id: string; unnamed: boolean }, ProviderLoginError>> {
+	identity: ProviderIdentity,
+	address: string,
+): Promise<Result<ResolvedSubject, ProviderLoginError>> {
 	let { models, billing, log } = ctx;
-	let { profile, emailVerified } = identity;
-	let externalId = externalIdOf(profile);
-	let email = profile.email;
 
-	let connection =
-		(await models.connections.findByIdentity(PROVIDER, externalId)) ??
-		(await models.connections.findByIdentity(PROVIDER, String(profile.id)));
-
-	if (connection) {
-		log.set({ subject: { id: connection.subject_id } });
-		log.note("auth.provider.connection_found");
-		if (email && emailVerified) {
-			let subject = await models.subjects.findByEmailIgnoringCase(email);
-			if (subject?.id === connection.subject_id) await trustAddress(models, subject);
-		}
-		return success({ id: connection.subject_id, unnamed: false });
-	}
-
-	if (!email) {
-		log.note("auth.provider.email_missing");
-		return emailFirst("GitHub did not provide an email address");
-	}
-
-	if (!emailVerified) {
-		log.note("auth.provider.email_unverified");
-		return emailFirst(
-			"GitHub has not verified this email address. Sign in with your email instead.",
-		);
-	}
-
-	let existing = await models.subjects.findByEmailIgnoringCase(email);
-	if (existing) {
-		if (await canConnect(models, existing)) return await connectSubject(ctx, existing, externalId);
-		log.note("auth.provider.email_unproved");
-		return emailFirst(
-			"An account already exists for this email address. Sign in with your email first.",
-		);
-	}
-
-	let username = await models.subjects.freeUsername(profile.login);
+	let username = await models.subjects.freeUsername(identity.accountName);
 	let subject = unwrap(
 		await models.subjects.create({
-			email_address: email,
-			display_name: profile.name || profile.login,
+			email_address: address,
+			display_name: identity.displayName,
 			username,
-			avatar: profile.avatar_url ?? "",
+			avatar: identity.avatar,
 			email_verified_at: Date.now(),
 		}),
 	);
 
-	try {
-		unwrap(
-			await models.connections.create({
-				provider: PROVIDER,
-				external_id: externalId,
-				subject_id: subject.id,
-			}),
-		);
-	} catch {
+	if (isFailure(await storeConnection(models, subject.id, identity))) {
 		await models.subjects.delete(subject.id);
 		log.warn("auth.provider.connection_create_failed", { subject_id: subject.id });
 		return failure(new ProviderLoginError("server_error", PROVISIONING_FAILED));
@@ -343,5 +372,107 @@ export async function resolveGitHubSubject(
 	log.set({ subject: { id: subject.id } });
 	log.note("auth.provider.subject_created");
 
-	return success({ id: subject.id, unnamed: username !== profile.login });
+	return success({ id: subject.id, unnamed: username !== identity.accountName });
+}
+
+/**
+ * Resolves a GitHub identity to the subject it signs in as: the one it is connected to, the
+ * one its address belongs to, or a new one. An address GitHub did not verify, or one whose
+ * account nobody proved, has to be proved by an emailed code first.
+ *
+ * @param identity - The profile GitHub authenticated and its verification verdict.
+ */
+export async function resolveGitHubSubject(
+	ctx: AppContext,
+	identity: GitHubIdentity,
+): Promise<Result<GitHubOutcome, ProviderLoginError>> {
+	let { models, log } = ctx;
+	let { profile, emailVerified } = identity;
+	let email = profile.email;
+	let account = toProviderIdentity(profile);
+
+	let connection = await findConnection(models, profile);
+	if (connection) {
+		log.set({ subject: { id: connection.subject_id } });
+		log.note("auth.provider.connection_found");
+		await models.connections.recordUse(connection.id, account.accountName, Date.now());
+		if (email && emailVerified) {
+			let subject = await models.subjects.findByEmailIgnoringCase(email);
+			if (subject?.id === connection.subject_id) await trustAddress(models, subject);
+		}
+		return success({ kind: "subject", id: connection.subject_id, unnamed: false });
+	}
+
+	if (!email) {
+		log.note("auth.provider.email_missing");
+		return failure(
+			new ProviderLoginError("access_denied", "GitHub did not provide an email address"),
+		);
+	}
+
+	let existing = await models.subjects.findByEmailIgnoringCase(email);
+	if (!emailVerified || (existing && (await needsProof(models, existing)))) {
+		log.note("auth.provider.email_unproved", { verified: emailVerified });
+		return success({ kind: "confirm", identity: account, address: email });
+	}
+
+	let resolved = existing
+		? await connectSubject(ctx, existing, account)
+		: await createSubject(ctx, account, email);
+	if (isFailure(resolved)) return resolved;
+	return success({ kind: "subject", ...resolved.data });
+}
+
+/**
+ * Finishes a provider sign-in whose address was just proved by an emailed code, as
+ * {@link resolveGitHubSubject} would have for an address GitHub verified.
+ */
+export async function resolveConfirmedIdentity(
+	ctx: AppContext,
+	{ address, ...identity }: ProviderIdentity & { address: string },
+): Promise<Result<ResolvedSubject, ProviderLoginError>> {
+	let { models } = ctx;
+	let connection = await models.connections.findByIdentity(identity.provider, identity.externalId);
+	if (connection) return success({ id: connection.subject_id, unnamed: false });
+
+	let existing = await models.subjects.findByEmailIgnoringCase(address);
+	return existing
+		? await connectSubject(ctx, existing, identity)
+		: await createSubject(ctx, identity, address);
+}
+
+/** How connecting an account from the account area ended, as the page reports it. */
+export type LinkOutcome = "connected" | "already" | "taken" | "failed";
+
+/**
+ * Connects the GitHub account that just authorized this server to the signed-in subject,
+ * whatever its address is: the person proved both here. One already connected to someone else
+ * stays theirs.
+ */
+export async function linkGitHub(ctx: AppContext): Promise<LinkOutcome> {
+	let subject = ctx.subject;
+	let identity = await finishGitHubLogin(ctx);
+	if (isFailure(identity)) {
+		ctx.log.note("auth.provider.link_failed", { code: identity.error.code });
+		return "failed";
+	}
+
+	let { profile } = identity.data;
+	let connection = await findConnection(ctx.models, profile);
+	if (connection) {
+		let own = connection.subject_id === subject.id;
+		ctx.log.note("auth.provider.link_exists", { own });
+		return own ? "already" : "taken";
+	}
+
+	let account = toProviderIdentity(profile);
+	let created = await storeConnection(ctx.models, subject.id, account);
+	if (isFailure(created)) {
+		ctx.log.warn("auth.provider.connection_create_failed", { subject_id: subject.id });
+		return "failed";
+	}
+
+	await notifyConnected(ctx, subject, account.provider);
+	ctx.log.note("auth.provider.linked");
+	return "connected";
 }

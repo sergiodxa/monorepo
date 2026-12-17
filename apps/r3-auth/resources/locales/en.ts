@@ -86,11 +86,28 @@ export default {
 
 		connectionAdded: {
 			subject: "{$provider} is connected to your account",
-			body: "You can sign in to your Auth account with {$provider} from now on. It was connected because {$provider} confirmed the same email address.",
-			expected: "If you just signed in with {$provider}, there is nothing to do.",
-			action: "Review where you are signed in",
+			body: "You can sign in to your Auth account with {$provider} from now on.",
+			expected: "If you just connected it or signed in with it, there is nothing to do.",
+			action: "Review connected accounts",
+			unexpected: "If this was not you, disconnect it, then sign out every other device.",
+		},
+
+		connectionRemoved: {
+			subject: "{$provider} is no longer connected to your account",
+			body: "It no longer signs in to your Auth account.",
+			expected: "If you disconnected it, there is nothing to do.",
+			action: "Review connected accounts",
 			unexpected:
-				"If this was not you, someone may be in your {$provider} account. Change its password, then sign out every other device here.",
+				"If this was not you, someone may be signed in to your account. Sign out every other device.",
+		},
+
+		connectCode: {
+			subject: "{$code} is your code to continue signing in",
+			preview: "Type this code in the browser where you asked for it.",
+			heading: "Confirm your email",
+			body: "Someone signed in with another service, such as GitHub, using this address. If it was you, type this code in the browser where you did. Never read it out to anyone: we will not ask you for it.",
+			expiry: "The code works for {$minutes} minutes and can be used once.",
+			ignore: "If it was not you, ignore this message. Nothing is connected without the code.",
 		},
 
 		twoStepChanged: {
@@ -737,6 +754,7 @@ export default {
 				sessions: "Sessions",
 				grants: "Apps",
 				passkeys: "Passkeys",
+				connections: "Connected accounts",
 				twoStep: "Two-step",
 				admin: "Admin",
 			},
@@ -882,7 +900,36 @@ export default {
 		back: "Back",
 	},
 
-	/** The last step for a new account. Both fields are optional. */
+	/** Asked before another provider's account signs in with an address nobody proved yet. */
+	connectConfirm: {
+		title: "Confirm your email",
+		sent: "Type the 6-digit code we sent to {$address} to continue with {$provider}.",
+		ask: "We will send a 6-digit code to {$address} so you can continue with {$provider}.",
+		help: "Not there yet? Check your spam folder. You can ask for another code 10 minutes after we sent this one.",
+		limited: "We already sent several codes to this address. Wait 15 minutes and try again.",
+		send: "Send a new code",
+		code: "6-digit code",
+		submit: "Continue",
+		back: "Sign in another way",
+	},
+
+	/** The picture control, on the onboarding and profile forms. */
+	picture: {
+		label: "Picture",
+		hint: "Apps show it beside your name.",
+		add: "Add a photo",
+		change: "Change photo",
+		remove: "Remove photo",
+		keep: "Keep photo",
+		errors: {
+			type: "Choose a PNG, JPEG or WebP image.",
+			size: "That picture is too large. Choose one of up to 1 MB and 6 megapixels.",
+			damaged: "That picture could not be read. Choose another one.",
+			again: "Choose your picture again. It was not saved.",
+		},
+	},
+
+	/** The last step for a new account. Every field is optional. */
 	onboarding: {
 		title: "What should we call you?",
 		description: "Both are optional, and you can change them later.",
@@ -894,6 +941,34 @@ export default {
 			tooLong: "Use 80 characters or fewer.",
 			usernameTaken: "That username is already taken. Try another.",
 		},
+	},
+
+	connections: {
+		title: "Connected accounts",
+		description:
+			"Accounts at other services that sign you in here. Their email can be different from yours.",
+		count: ".input {$count :number}\n.match $count\n0 {{Not connected}}\n* {{{$count} connected}}",
+		connect: "Connect",
+		another: "Connect another",
+		unnamed: "Your {$provider} account",
+		connectedOn: "Connected on {$date}",
+		lastUsedOn: "Last used on {$date}",
+		neverUsed: "Not used since",
+		results: {
+			connected: "Your {$provider} account is connected. You can sign in with it from now on.",
+			already: "That {$provider} account was already connected.",
+			taken:
+				"That {$provider} account is connected to another account here. Disconnect it there first, or choose a different one.",
+			failed: "Your {$provider} account was not connected. Try again when you are ready.",
+		},
+		disconnect: {
+			action: "Disconnect",
+			title: "Disconnect this account?",
+			description:
+				"{$name} will no longer sign you in. You can still sign in with a code sent to your email.",
+			submit: "Disconnect",
+		},
+		cancel: "Cancel",
 	},
 
 	passkeys: {

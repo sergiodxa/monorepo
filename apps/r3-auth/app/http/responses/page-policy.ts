@@ -50,6 +50,11 @@ export function admitSignIn(
 	patchCsp(ctx, { policy: { formAction } });
 }
 
+/** Lets an account page send a person to GitHub, which a form on it starts. */
+export function admitGitHubForm(ctx: AppContext): void {
+	patchCsp(ctx, { policy: { formAction: ["self", GITHUB_ORIGIN] } });
+}
+
 /** Lets a self-submitting authorization response post to its app, and nowhere else. */
 export function admitFormPost(ctx: Parameters<typeof patchCsp>[0], redirectUri: string): void {
 	patchCsp(ctx, { policy: { formAction: sourceOf(redirectUri) } });

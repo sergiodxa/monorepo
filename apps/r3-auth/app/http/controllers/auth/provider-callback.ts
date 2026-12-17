@@ -1,18 +1,20 @@
 /**
- * The external sign-in callback. Resolves the provider identity to a subject, issues
- * the authorization code for the request parked in the session, and answers the
- * relying party in the response mode it asked for.
+ * The external sign-in callback. Resolves the provider identity to a subject and continues the
+ * sign-in parked in the session, or asks for the address to be proved first. The same address
+ * also answers for an account being connected from the account area.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import { redirect } from "@sdxc/http/response";
 import { badRequest } from "@sdxc/http/response/json";
 import { addressKey } from "@sdxc/rate-limit";
 import { isFailure } from "@sdxc/result";
 import { createAction } from "remix/router";
 
-import { getAuthz } from "~/app/http/middleware/session";
+import { getAuthz, isLinking } from "~/app/http/middleware/session";
+import { askToConfirm } from "~/app/http/responses/connect-confirm";
 import { completeProvedSignIn, proveFirstStep } from "~/app/http/responses/held-sign-in";
 import { authorizationError } from "~/app/http/responses/subject-sign-in";
 import { finishGitHubLogin, resolveGitHubSubject } from "~/app/services/github-login";
@@ -35,6 +37,12 @@ export default createAction(routes.auth.providerCallback, async (ctx) => {
 		return badRequest({ message: "Invalid provider" });
 	}
 
+	if (isLinking(ctx.url.searchParams.get("state"))) {
+		return redirect(`${routes.account.connectionFinish.href()}${ctx.url.search}`, {
+			status: redirect.Status.SeeOther,
+		});
+	}
+
 	let authz = getAuthz();
 	if (!authz) {
 		ctx.log.note("auth.provider.authz_missing");
@@ -51,6 +59,10 @@ export default createAction(routes.auth.providerCallback, async (ctx) => {
 	if (isFailure(subject)) {
 		ctx.log.note("auth.provider.subject_unresolved", { code: subject.error.code });
 		return await authorizationError(ctx, authz, subject.error);
+	}
+
+	if (subject.data.kind === "confirm") {
+		return await askToConfirm(ctx, subject.data.identity, subject.data.address);
 	}
 
 	return await completeProvedSignIn(ctx, authz, {

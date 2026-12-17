@@ -123,7 +123,12 @@ written inside the shared card in `app/emails/layout.tsx`.
   with a code by email one click away; any other address gets a 6-digit code, and the first code an
   unknown address enters creates its account. `/auth/:provider` accepts `github` and redirects
   anything else back to `/authorize`. A GitHub address that GitHub verified signs in to the account
-  with that address and connects to it, with a notice by email; an unverified one is refused.
+  with that address and connects to it, with a notice by email. One GitHub did not verify, or one
+  whose account nobody proved yet, takes a code sent to it first; another code is sent only after
+  that one stops working.
+- **Connected accounts**: from their account, a person connects and disconnects GitHub accounts
+  whatever their address, several of them if they like. Providers are listed in
+  `config/providers.ts`. An account with an authenticator app connects only from there.
 - **Optional steps after signing in.** Someone with no passkey is offered one, or a password
   (hashed with scrypt through `@sdxc/crypto`), and a new account is then asked for a name and
   username. GitHub supplies both, so a sign-up from there is asked only when its username is
@@ -224,6 +229,8 @@ discovery.
 | `/authorize/passkey/offer`           | POST    | `intent=enrol` or `skip` — either continues the held sign-in             |
 | `/authorize/password/new`            | GET     | The form for a first password, for the held sign-in                      |
 | `/authorize/password/new`            | POST    | Stores the password and continues the held sign-in                       |
+| `/authorize/provider/confirm`        | GET     | Asks for a code before a GitHub address nobody proved signs in           |
+| `/authorize/provider/confirm`        | POST    | `verify` checks the code, `send` mails another once the last is over     |
 | `/authorize/password/confirm`        | GET     | Asks for a code from the inbox before a password, after a GitHub sign-in |
 | `/authorize/password/confirm`        | POST    | `intent=send` mails the code, `verify` checks it                         |
 | `/authorize/two-step`                | GET     | The code form, or the recovery code form with `?method=recovery`         |
@@ -241,22 +248,25 @@ discovery.
 
 ### Account
 
-| Route                     | Methods | Description                                                                       |
-| ------------------------- | ------- | --------------------------------------------------------------------------------- |
-| `/usernames/availability` | GET     | `{ "available": boolean }` for `?username=`, for a signed-in or onboarding person |
-| `/account/profile`        | GET     | Profile overview                                                                  |
-| `/account/profile/edit`   | GET     | Edit form                                                                         |
-| `/account/profile/edit`   | POST    | Updates display name, username and avatar                                         |
-| `/account/sessions`       | GET     | Active sessions with device, IP and last use                                      |
-| `/account/sessions`       | POST    | `intent=revoke` or `intent=revoke-all`                                            |
-| `/account/grants`         | GET     | Clients this subject has authorized                                               |
-| `/account/grants`         | POST    | `intent=revoke` — drops the grant and that client's sessions                      |
-| `/account/passkeys`       | GET     | The subject's passkeys, with a fresh enrolment challenge                          |
-| `/account/passkeys`       | POST    | `intent=enrol`, `rename` or `remove` — one of their passkeys                      |
-| `/account/two-step`       | GET     | Whether two-step sign-in is on, and any waiting reset                             |
-| `/account/two-step`       | POST    | `intent=turn-off`, `replace`, `new-codes`, `codes-saved` or `cancel-reset`        |
-| `/account/two-step/setup` | GET     | The QR code for a first authenticator or a proved replacement                     |
-| `/account/two-step/setup` | POST    | Turns that authenticator on once a code matches                                   |
+| Route                         | Methods | Description                                                                       |
+| ----------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `/usernames/availability`     | GET     | `{ "available": boolean }` for `?username=`, for a signed-in or onboarding person |
+| `/account/profile`            | GET     | Profile overview                                                                  |
+| `/account/profile/edit`       | GET     | Edit form                                                                         |
+| `/account/profile/edit`       | POST    | Updates display name, username and picture                                        |
+| `/account/sessions`           | GET     | Active sessions with device, IP and last use                                      |
+| `/account/sessions`           | POST    | `intent=revoke` or `intent=revoke-all`                                            |
+| `/account/grants`             | GET     | Clients this subject has authorized                                               |
+| `/account/grants`             | POST    | `intent=revoke` — drops the grant and that client's sessions                      |
+| `/account/connections`        | GET     | Accounts at other services that sign the subject in                               |
+| `/account/connections`        | POST    | `intent=connect` goes to the provider, `disconnect` removes one                   |
+| `/account/connections/finish` | GET     | Where the provider's answer about connecting lands, through its callback          |
+| `/account/passkeys`           | GET     | The subject's passkeys, with a fresh enrolment challenge                          |
+| `/account/passkeys`           | POST    | `intent=enrol`, `rename` or `remove` — one of their passkeys                      |
+| `/account/two-step`           | GET     | Whether two-step sign-in is on, and any waiting reset                             |
+| `/account/two-step`           | POST    | `intent=turn-off`, `replace`, `new-codes`, `codes-saved` or `cancel-reset`        |
+| `/account/two-step/setup`     | GET     | The QR code for a first authenticator or a proved replacement                     |
+| `/account/two-step/setup`     | POST    | Turns that authenticator on once a code matches                                   |
 
 ### Admin
 

@@ -20,7 +20,7 @@ export default createEmail(emails.connectionAdded, {
 		let { t, locale, provider } = handle.props;
 		let subject = t("emails.connectionAdded.subject", { provider });
 		let body = t("emails.connectionAdded.body", { provider });
-		let href = new URL(routes.account.sessions.index.href(), ISSUER_HOST).toString();
+		let href = new URL(routes.account.connections.index.href(), ISSUER_HOST).toString();
 
 		return (
 			<EmailLayout lang={locale} t={t} title={subject} preview={body}>
