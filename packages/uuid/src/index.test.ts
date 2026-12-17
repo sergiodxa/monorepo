@@ -28,10 +28,10 @@ describe(isUUID.name, () => {
 	});
 });
 
-describe("the canonical form", () => {
-	/** The pattern the validators have always matched, kept as the reference they must agree with. */
-	const CANONICAL = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** The pattern the validators have always matched, kept as the reference they must agree with. */
+const CANONICAL = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+describe("the canonical form", () => {
 	/** A valid UUID with every character position replaced by each character in `alphabet`. */
 	function mutations(alphabet: string): string[] {
 		let base = "0123abcd-ef45-6789-abcd-ef0123456789";
