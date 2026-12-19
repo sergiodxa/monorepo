@@ -53,4 +53,11 @@ describe("TurnstileWidget", () => {
 		expect(html).not.toContain("data-response-field-name");
 		expect(html).not.toContain("nonce");
 	});
+
+	test("keeps the nonce on the script and out of the container's hydration data", async () => {
+		let html = await renderToString(<TurnstileWidget siteKey="key" nonce="secret-nonce" />);
+
+		expect(html.match(/secret-nonce/g)).toHaveLength(1);
+		expect(html).toContain('nonce="secret-nonce"');
+	});
 });

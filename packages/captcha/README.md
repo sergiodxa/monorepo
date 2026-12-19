@@ -184,7 +184,16 @@ rule, then the default: pass with `verification`, or `rejected` under
 ### Widgets
 
 Each renders the provider's container followed by its loader script; `nonce` sets the script's
-CSP nonce.
+CSP nonce. A full page load needs no app script. A form swapped in by a `Frame` leaves the
+loader inert, so the container is a client entry (`TurnstileMount`, `HCaptchaMount`,
+`ReCaptchaMount`) that draws the widget itself; an app that swaps forms in registers the
+module in its browser entry:
+
+```ts
+const PACKAGE_MODULES: Record<string, () => Promise<unknown>> = {
+	"@sdxc/captcha/turnstile/ui": () => import("@sdxc/captcha/turnstile/ui"),
+};
+```
 
 - `<TurnstileWidget siteKey />` from `./turnstile/ui`: `action`, `cData`, `theme` (`auto` |
   `light` | `dark`), `size` (`normal` | `flexible` | `compact`), `appearance` (`always` |
