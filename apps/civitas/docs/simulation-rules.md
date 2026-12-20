@@ -53,23 +53,24 @@ the building's status to `operating`.
 
 Who writes each piece of state. Every other reader only reads it.
 
-| State                                      | Written by                                                                           |
-| ------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `building.network`, `connected`, `service` | `utilities`                                                                          |
-| `building.residents`, `workers`            | `census`                                                                             |
-| `building.status`, `completesAt`           | `startConstruction`, then the `construction-complete` event                          |
-| new buildings                              | commands (`place-building`) and `development`, both through `startConstruction`      |
-| `stats.electricity`, `stats.water`         | `utilities`                                                                          |
-| `stats.demand`                             | `development`                                                                        |
-| every other `stats` field                  | `census`                                                                             |
-| `meter`                                    | `utilities` adds to it; `economy` resets it after billing                            |
-| cohorts                                    | `demographics`, `migration`, and `demolish` (evicting residents who lost their home) |
-| account balances, `ledger.current`         | `world.transfer`, called by commands, `development`, `migration` and `economy`       |
-| `ledger.previous`                          | `economy`                                                                            |
-| `populationFlows.current`                  | `world.recordPopulation`, called by `demographics`, `migration` and `demolish`       |
-| `populationFlows.previous`                 | `demographics`, when it closes the month                                             |
-| tile layers                                | commands, and `addBuilding` (clearing vegetation)                                    |
-| `taxRates`                                 | `set-tax-rate`                                                                       |
+| State                                       | Written by                                                                           |
+| ------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `building.network`, `connected`, `service`  | `utilities`                                                                          |
+| `building.residents`, `workers`             | `census`                                                                             |
+| `building.status`, `completesAt`            | `startConstruction`, then the `construction-complete` event                          |
+| new buildings                               | commands (`place-building`) and `development`, both through `startConstruction`      |
+| `stats.electricity`, `stats.water`          | `utilities`                                                                          |
+| `stats.demand`                              | `development`                                                                        |
+| every other `stats` field                   | `census`                                                                             |
+| `meter`                                     | `utilities` adds to it; `economy` resets it after billing                            |
+| cohorts                                     | `demographics`, `migration`, and `demolish` (evicting residents who lost their home) |
+| account balances, `ledger.current`          | `world.transfer`, called by commands, `development`, `migration` and `economy`       |
+| `ledger.previous`                           | `economy`                                                                            |
+| `stats.commuters`, `stats.inboundCommuters` | `census`                                                                             |
+| `populationFlows.current`                   | `world.recordPopulation`, called by `demographics`, `migration` and `demolish`       |
+| `populationFlows.previous`                  | `demographics`, when it closes the month                                             |
+| tile layers                                 | commands, and `addBuilding` (clearing vegetation)                                    |
+| `taxRates`                                  | `set-tax-rate`                                                                       |
 
 ### Systems at different frequencies
 
@@ -127,13 +128,16 @@ capacity), demand, production, imports and satisfaction (met over total demand).
    shop floor stands empty, and vacant shop space counts as no jobs.
 4. **Employed** = `min(labour force, jobs)`, spread over buildings in proportion to their open
    positions into `workers`.
-5. **Commuters** = `min(labour force − employed, regionalJobs)` (120 by default).
-   **Unemployed** = the rest.
+5. **Commuters** = `min(labour force − employed, regionalJobs)` (120 by default), residents
+   working outside the city. **Inbound commuters** = `min(regionalLabor, jobs − employed)` (40
+   by default), regional workers filling the jobs residents leave open; residents are hired
+   first, and both are spread over buildings as `workers`. **Unemployed** = the rest.
 6. **Students** = everyone aged 5–14 plus 30% of 15–24, against the schools' effective seats.
 7. **Healthcare demand** = Σ cohort × weight (1.5, 0.7, 0.7, 0.9, 1.2, 2.5, 4 from youngest to
    oldest band), against the clinics' effective capacity.
 
-Education and healthcare figures are reported; no other system reads them yet.
+Education and healthcare figures are reported, and migration measures their shortfalls in the
+household budget.
 
 ## Development (daily)
 
@@ -146,13 +150,14 @@ openJobs     = (jobs − employed) + (regionalJobs − commuters)
 residential  = floor(openJobs × 1.5 − vacantHomes − housingUnderConstruction)
 commercial   = floor(population × 0.12 − retailJobs − retailJobsUnderConstruction)
 industrial   = min(industrialMarket − industrialJobs − industrialJobsUnderConstruction,
-                   unemployed + commuters + 10 − jobsUnderConstruction)
+                   unemployed + commuters + regionalLabor − inboundCommuters
+                   − jobsUnderConstruction)
 ```
 
 Retail jobs are those of commercial and mixed buildings, counted at full capacity. The
 mixed-use zone answers residential demand, shared with the residential zone: a mixed-use
-building adds homes, and its shops open as the census lets them. The 10 is a founding labour pool, so
-the first workshop can open before anyone lives in the city.
+building adds homes, and its shops open as the census lets them. The regional labour pool
+(`connections.regionalLabor`, 40) lets the first workshop open before anyone lives in the city.
 
 **Headroom** on the regional component = import capacity + production of operating plants −
 the full demand of every building, operating or under construction. Developers never commit
@@ -176,23 +181,54 @@ Draws come from the `development` stream, so a seed picks the same types and sit
 
 ## Migration (weekly)
 
-```text
-quality     = housing-weighted average efficiency of operating, connected homes
-taxAppeal   = max(0, 1 − 2 × incomeTaxRate)
-expected    = max(0, openJobs) × 1.5 × 0.35 × quality × taxAppeal
-arrivals    = min(vacant homes, stochasticRound(expected))
-```
-
-Arrivals join the cohorts by the migrant profile (mostly 25–44, some children) and bring 900
-each in savings, paid by the external market to households.
+Households move by weighing a monthly budget. `households.ts` builds it: `arrivingHousehold`
+for a newcomer and `residentHousehold` for a household already here, each a `HouseholdBudget`
+of `size`, `workers`, `dwellings`, `wages`, `rent`, `incomeTax`, `bills`, `schooling`,
+`healthcare` and `recreation`, monthly and in currency units:
 
 ```text
-jobless     = unemployed × 0.15 × 1.5, when unemployed / labour force > 8%
-unserved    = residents × max(0, 0.5 − quality) × 0.1
-departures  = stochasticRound(jobless + unserved)
+value      = wages − rent − incomeTax − bills − schooling − healthcare + recreation
+schooling  = pupils × unserved seat share × schoolShortfall        (250)
+healthcare = need × unserved share × healthcareShortfall           (40)
+recreation = size × park coverage × recreationValue                (15)
 ```
 
-Departures leave by the emigrant profile.
+- **Park coverage** is the parks' `recreation` capability over residents, at most 1; a park
+  serves 45 residents (400 m² at about 9 m² each).
+- **Bills** count only the electricity and water billed to the households account. Every home
+  is owned by a landlord today, who pays its bills, so they come to 0.
+- **A newcomer's** own children and patients join the queue before the shortfalls are measured.
+- **The resident budget** is a working household's, with the migrant age mix, at the city's
+  employment rate. The city's own age mix would make an ageing city look poor and start a
+  spiral of departures.
+
+**Arrivals**:
+
+```text
+potential  = min(vacant dwellings, openJobs ÷ workers per household)
+openJobs   = (jobs − employed) + (regionalJobs − commuters)
+cityShare  = r^e ÷ (1 + r^e),  r = value ÷ referenceIncome,  e = elasticity
+arrivals   = min(room, stochasticRound(potential × arrivalShare × cityShare × size))
+```
+
+At parity half of the potential households choose the city, and none come when its value is
+0 or less. Arrivals join the cohorts by the migrant profile (mostly 25–44, some children) and
+bring `migrantSavings` (900) each, paid by the external market to households.
+
+**Departures**: every household has a reason to leave when
+`(referenceIncome − value) × paybackMonths > movingCost`, that is, when the income lost over two
+years exceeds the cost of moving. Otherwise unemployed households have one when savings per
+household fall below a month of rent, bills, schooling and healthcare.
+
+```text
+departures = stochasticRound(households with a reason × departureShare × size)
+```
+
+Leavers go by the emigrant profile and take their share of household savings, paid to the
+external market as `emigrant-savings`.
+
+`config.migration`: `referenceIncome` 900, `elasticity` 2, `arrivalShare` 0.35,
+`departureShare` 0.15, `movingCost` 3,000, `paybackMonths` 24.
 
 ## Demographics (monthly)
 
@@ -218,7 +254,8 @@ even, where it is charged. A charge that rounds to 0 moves nothing.
 
 | #   | Flow                  | From → to                    | Amount                                                                 |
 | --- | --------------------- | ---------------------------- | ---------------------------------------------------------------------- |
-| 1   | `wages`               | building owner → households  | workers × wage, per building                                           |
+| 1   | `wages`               | building owner → households  | workers × wage, per building, less the inbound commuters' share        |
+| 1b  | `commuter-wages`      | building owner → external    | the inbound commuters' share of each payroll                           |
 | 2   | `exports`             | external → businesses        | workers × `exportsPerWorker`, per industrial building                  |
 | 3   | `regional-wages`      | external → households        | commuters × wage                                                       |
 | 4   | `rent`                | households → businesses      | households × dwelling area × rent per m², per developer-owned building |
@@ -237,7 +274,7 @@ The tax rates are the player government's. The ledger then rolls: this month's e
 Other transfers happen outside the monthly cycle: `founding-grant` (national treasury →
 municipality) and `investment` (external → developers) at the founding, `construction`
 (builder → external) when a building or road starts, `earthworks` (grader → external) when
-land is graded, and `migrant-savings` with each arrival. Each converts its price in units with
+land is graded, `migrant-savings` with each arrival and `emigrant-savings` with each departure. Each converts its price in units with
 `toCentavos` at the point it is charged.
 
 A building's **households** are `ceil(residents × dwellings / housing)`, at most `dwellings`,
