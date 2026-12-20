@@ -103,7 +103,7 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
   aggregate cities, links and flows across borders, and simulated governments acting by
   explained rules —
   [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md).
-- **Proposed**: schools and hospitals as providers spanning buildings with their own accounts,
+- **Accepted**: schools and hospitals as providers spanning buildings with their own accounts,
   and a population and labour market by qualification —
   [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md); education as cohorts by grade,
   score band and track, with seats from rooms and teachers and funding, progression and
@@ -175,6 +175,14 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
   [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md).
 - **Scenario editor**: a player feature; players make scenarios and share them as files once
   content packs import — [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md).
+- **Education and healthcare**: new Buenos Aires games start with the preferred models
+  (private providers, per-student payments, strict progression, national exams, merit
+  scholarships, universal public insurance with private insurance paying first, recoverable
+  advances), with every alternative kept as a policy. The player governs provision through
+  policy, contracts and subsidies; the government holding the power pays; skills reach the
+  economy through jobs and wages; untreated urgent care adds deaths; and advances are
+  interest-free, capped at 10% of disposable income and written off after ten years —
+  [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md#settled-defaults).
 
 ## Open design questions
 
@@ -201,12 +209,7 @@ Undecided, and each needs the user's answer before it becomes a decision record.
 7. Which aggregate units does the province hold with no partidos, and may simulated governments
    act on the player's map with the powers they hold there —
    [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md#notes)?
-8. Do new Buenos Aires games start with the preferred private-provider models for schools
-   and healthcare or with public provision, what does the player place, who pays, how do
-   skills and untreated care reach the economy and mortality, and on what terms are
-   advances repaid —
-   [ADR-035](../../../docs/adr/civitas/ADR-035-healthcare-demand-capacity-and-claims.md#notes)?
-9. Is weather drawn monthly around the normals, and is each aquifer one bucket; do farms
+8. Is weather drawn monthly around the normals, and is each aquifer one bucket; do farms
    appear on the city map and are deposits hidden until surveyed; are floods seeded events
    ponding in basins, on by default; do pollution and noise reach health and homes or are they
    reported only; and are sewers gravity networks under a building code by density —

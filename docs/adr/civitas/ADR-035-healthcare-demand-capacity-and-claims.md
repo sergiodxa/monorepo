@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -339,25 +339,11 @@ Collisions: steps 4–8 add transfers after integer money lands; step 6 changes 
 migration on civitas-tests' queue; diagnostics emit through civitas-tests' format; access waits
 on the mobility record's travel times and ambulances; hospitals' backup power belongs to the
 reliability record; modules may require technologies (ADR-016); campuses lease parcels
-(ADR-015); which government pays depends on the providers and regions record.
+(ADR-015); how the paying government is funded depends on the fiscal federalism record (ADR-031).
 
-Open questions for the user, shared by ADR-033, ADR-034 and this record:
-
-1. **Default configuration of the Buenos Aires scenario**: the user's preferred models
-   (private providers, per-student payments, private-primary insurance, strict progression)
-   from the start (recommended), Argentina's present public provision with the preferred model
-   as a policy to enact, or the preferred model only for providers founded after the start.
-2. **The player's role in provision**: set policy, contracts and subsidies while operators
-   choose where to open, and found public providers only where the policy allows public
-   provision (recommended); or keep placing schools and clinics directly in every model.
-3. **Who pays**: the government holding the power over the territory, so the player's treasury
-   bears education and health costs in Buenos Aires (recommended); or the nation for insurance
-   and per-student payments, with the city running only contracts.
-4. **How skills reach the economy**: skilled positions in business types plus wages by
-   qualification (recommended); or also an output per worker that rises with qualification.
-5. **Health consequences**: excess mortality from untreated urgent care plus service access in
-   migration (recommended); add lower labour participation from untreated chronic care; or
-   migration only at first.
-6. **Advance terms by default**: interest-free, instalments capped at 10% of disposable
-   income, written off after ten years (recommended); or interest at the government's
-   borrowing rate; or no advances, leaving balances with households.
+The user answered the open questions on 2026-12-20 with every recommendation: the preferred
+models from the start in Buenos Aires, the player governing provision through policy and
+contracts, the government holding the power paying, skills reaching the economy through jobs
+and wages, untreated urgent care adding deaths, and interest-free advances capped at 10% of
+disposable income and written off after ten years. They are recorded in
+[ADR-033's settled defaults](./ADR-033-providers-across-buildings-and-qualified-workforce.md#settled-defaults).

@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -348,6 +348,5 @@ the scenario's default policy, with the alternatives selectable as data.
 
 ## Notes
 
-Open questions for the user are listed in
-[ADR-035's notes](./ADR-035-healthcare-demand-capacity-and-claims.md#notes), shared by both
-services.
+The user's answers to the open questions are recorded in
+[ADR-033's settled defaults](./ADR-033-providers-across-buildings-and-qualified-workforce.md#settled-defaults).

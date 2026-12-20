@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -206,6 +206,33 @@ interface ServiceAccess {
   turns service levels into a bonus.
 - **Diagnostics read `unmet` by cause**, and each provider's binding constraint, through the
   diagnostics format civitas-tests is adding; history keeps the monthly series.
+
+### Settled defaults
+
+The user chose these defaults on 2026-12-20:
+
+- **New Buenos Aires games start with the preferred models**: the scenario enacts
+  `school-funding/per-student-payment`, `school-progression/strict`, `school-exams/national-1-100`,
+  `secondary-tracks/strategic-funded`, `scholarships/merit-tiers`,
+  `health-provision/private-providers`, `health-coverage/universal-public-insurance`,
+  `health-coordination/private-primary` and `health-advances/recoverable-advances` at the
+  founding. Every alternative stays in the catalog for experiments and for the player to enact.
+- **The player governs provision rather than placing it**: policy, contracts and subsidies,
+  while private operators choose where to open. The player founds public providers only where
+  the enacted provision policy allows public provision.
+- **The government holding the power pays**: the one holding `education` or `healthcare` over
+  the student's or patient's territory, so in Buenos Aires the player's treasury bears
+  per-student payments, public insurance benefits and advances.
+- **Skills reach the economy through jobs and wages only**: business types demand qualified
+  positions, and wages follow the qualification. A worker's output belongs to the position, not
+  to the qualification.
+- **Untreated urgent care adds deaths**, and served care over needed care enters migration's
+  service access; nothing else reads healthcare.
+- **Advances are interest-free** by default, with instalments capped at 10% of disposable
+  income and the remainder written off after ten years.
+
+Saves from before these records keep their world: their schools and clinics become public
+providers and no policy is enacted, so every key reads its catalog default.
 
 ### Save migration
 
