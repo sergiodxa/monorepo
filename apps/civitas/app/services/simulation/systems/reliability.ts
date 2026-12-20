@@ -8,10 +8,9 @@
  */
 
 import type { BuildingCategory } from "../catalog";
-import type { Condition, Durability, FailureProfile } from "../reliability";
-import type { System } from "../system";
+import type { Durability, FailureProfile } from "../reliability";
+import type { System, SystemContext } from "../system";
 import type { Building } from "../types";
-import type { World } from "../world";
 
 import { DAY, MONTH } from "../calendar";
 import { toCentavos } from "../money";
@@ -21,7 +20,6 @@ import {
 	failureDraw,
 	FULL_CONDITION,
 	hazardPerYear,
-	rebase,
 	repairCost,
 	wearRate,
 } from "../reliability";
@@ -67,16 +65,14 @@ const REPAIR_RESTORES = 250;
 /** A repair's cost as a share of replacing the condition it restores. */
 const REPAIR_SHARE = 0.5;
 
-/** A change in rate smaller than this keeps the stored condition, so steady assets send nothing. */
-const RATE_TOLERANCE = 1e-6;
-
 /** Runs monthly, as the month's money settles, after the networks have carried the month's load. */
 export const reliability: System = {
 	name: "reliability",
 	interval: MONTH,
-	owns: ["buildings.*.condition", "buildings.*.outage", "roads.segments.*.condition"],
+	owns: ["buildings.*.outage"],
 	phases: {
-		settle({ world }) {
+		settle(ctx) {
+			let { world } = ctx;
 			let wear = world.data.config.settings.wear !== "off";
 			for (let building of world.buildings()) {
 				if (building.status !== "operating") continue;
@@ -90,12 +86,13 @@ export const reliability: System = {
 							preventiveEffect: PREVENTIVE_EFFECT,
 						})
 					: 0;
-				let condition = updated(world, building.condition, rate);
-				if (condition === building.condition) continue;
-				building.condition = condition;
-				world.touchBuilding(building);
+				ctx.request("condition", {
+					kind: "wear",
+					asset: { type: "building", id: building.id },
+					rate,
+				});
 			}
-			for (let building of world.buildings()) checkFailure(world, building);
+			for (let building of world.buildings()) checkFailure(ctx, building);
 			for (let segment of Object.values(world.data.roads.segments)) {
 				let design = ROAD_DESIGNS[segment.design];
 				let capacity = design === undefined ? 0 : directionCapacity(design);
@@ -107,25 +104,15 @@ export const reliability: System = {
 							preventiveEffect: PREVENTIVE_EFFECT,
 						})
 					: 0;
-				let condition = updated(world, segment.condition, rate);
-				if (condition === segment.condition) continue;
-				segment.condition = condition;
-				world.touchRoadSegment(segment);
+				ctx.request("condition", {
+					kind: "wear",
+					asset: { type: "road-segment", id: segment.id },
+					rate,
+				});
 			}
 		},
 	},
 };
-
-/**
- * The condition with `rate` from now: a new asset's full condition when it has none, the same
- * object when its rate already matches, so callers send a change only for a real one.
- */
-function updated(world: World, condition: Condition | undefined, rate: number): Condition {
-	let now = world.data.time;
-	if (condition === undefined) return { value: FULL_CONDITION, at: now, rate };
-	if (Math.abs(condition.rate - rate) < RATE_TOLERANCE) return condition;
-	return rebase(condition, now, rate);
-}
 
 /**
  * Ends an outage whose repair is done, then draws this month's failure for a plant in service:
@@ -133,7 +120,8 @@ function updated(world: World, condition: Condition | undefined, rate: number): 
  * another's. A failure is repaired at once at the owner's cost, and takes the plant out of
  * service for the repair's days unless the game's repairs are instant.
  */
-function checkFailure(world: World, building: Building) {
+function checkFailure(ctx: SystemContext, building: Building) {
+	let { world } = ctx;
 	let now = world.data.time;
 	let settings = world.data.config.settings;
 	let type = world.content.buildings[building.type];
@@ -152,7 +140,12 @@ function checkFailure(world: World, building: Building) {
 	let replacement = figuresOf(building, world.content).constructionCost;
 	let cost = toCentavos(repairCost(condition, restored, replacement, REPAIR_SHARE));
 	world.transfer(building.owner, world.data.city.external, cost, "repair");
-	building.condition = { ...building.condition, value: restored, at: now };
-	if (settings.repairs !== "instant") building.outage = { until: now + REPAIR_DAYS * DAY };
+	ctx.request("condition", {
+		kind: "restore",
+		asset: { type: "building", id: building.id },
+		value: restored,
+	});
+	if (settings.repairs === "instant") return;
+	building.outage = { until: now + REPAIR_DAYS * DAY };
 	world.touchBuilding(building);
 }
