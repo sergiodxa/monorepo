@@ -68,6 +68,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Utility bills follow the tariff policy in force; governments borrow from the external market
   at a rate priced by their debt service, with arrears instead of created money —
   [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md) (step 1).
+- Residents with qualifications; schools and clinics staffed by qualified residents, graduates
+  each month and deaths from untreated urgent care —
+  [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md) to ADR-035 (first slice).
 - Monthly history of the city in the save, trimmed past `historyMonths` —
   [ADR-041](../../../docs/adr/civitas/ADR-041-monthly-history-in-the-world-state.md).
 - Diagnostics each system reports about why it acted, kept at runtime only —

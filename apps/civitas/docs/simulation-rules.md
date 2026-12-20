@@ -38,13 +38,13 @@ interval divides the clock and that takes part in the phase runs, in `SYSTEMS` o
 gives its work per phase, `phases: { allocate({ world }) { … } }`
 ([ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md)).
 
-| Phase    | Work                             | Systems                 |
-| -------- | -------------------------------- | ----------------------- |
-| declare  | post requests to owners          | migration, demographics |
-| allocate | owners allocate supply to demand | utilities, census       |
-| settle   | money moves                      | public-finance, economy |
-| respond  | react to what was allocated      | development             |
-| publish  | record and emit                  | history                 |
+| Phase    | Work                             | Systems                                                  |
+| -------- | -------------------------------- | -------------------------------------------------------- |
+| declare  | post requests to owners          | migration, demographics, healthcare (urgent-care deaths) |
+| allocate | owners allocate supply to demand | utilities, census, education, healthcare                 |
+| settle   | money moves                      | public-finance, economy                                  |
+| respond  | react to what was allocated      | development                                              |
+| publish  | record and emit                  | history                                                  |
 
 A system reaches another part of the state through `ctx.request(owner, request)`, which the
 owner resolves at once, in posting order, and answers. Two owners exist (`OWNERS` in
@@ -54,16 +54,18 @@ Commands outside a tick call `owner.resolve(world, …)` directly.
 
 Systems in `SYSTEMS` order:
 
-| #   | System           | Interval | Reads                                                        | Writes                                       |
-| --- | ---------------- | -------- | ------------------------------------------------------------ | -------------------------------------------- |
-| 1   | `utilities`      | hour     | buildings, roads, capacities                                 | building network and service, meter, stats   |
-| 2   | `migration`      | week     | stats, housing, home quality, income tax                     | people through `population`, migrant savings |
-| 3   | `demographics`   | month    | cohorts, housing                                             | people through `population`                  |
-| 4   | `census`         | day      | cohorts, building efficiency                                 | residents and workers per building, stats    |
-| 5   | `development`    | day      | stats, zoning, roads, headroom                               | demand; buildings through `construction`     |
-| 6   | `public-finance` | month    | loans, account inflows                                       | interest and principal transfers, `debt`     |
-| 7   | `economy`        | month    | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger               |
-| 8   | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`              |
+| #   | System           | Interval | Reads                                                        | Writes                                                      |
+| --- | ---------------- | -------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
+| 1   | `utilities`      | hour     | buildings, roads, capacities                                 | building network and service, meter, stats                  |
+| 2   | `migration`      | week     | stats, housing, home quality, income tax                     | people through `population`, migrant savings                |
+| 3   | `demographics`   | month    | cohorts, housing                                             | people through `population`                                 |
+| 4   | `census`         | day      | cohorts, building efficiency                                 | residents and workers per building, stats                   |
+| 5   | `education`      | day      | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`      |
+| 6   | `healthcare`     | day      | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population` |
+| 7   | `development`    | day      | stats, zoning, roads, headroom                               | demand; buildings through `construction`                    |
+| 8   | `public-finance` | month    | loans, account inflows                                       | interest and principal transfers, `debt`                    |
+| 9   | `economy`        | month    | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                              |
+| 10  | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`                             |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -81,17 +83,19 @@ where `*` matches any record key. `ownership.test.ts` fails when a system writes
 not own; money moves only through `world.transfer`, and a handler may also write the state
 of an owner it requested. Building fields stay on `Building`, owned by path.
 
-| System                      | `owns`                                                                                                                                                                                                                                   |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `utilities`                 | `buildings.*.network`, `buildings.*.connected`, `buildings.*.service`, `stats.electricity`, `stats.water`, `meter`                                                                                                                       |
-| `census`                    | `buildings.*.residents`, `buildings.*.workers`, and the people and jobs figures in `stats` (`population`, `housingCapacity`, `laborForce`, `jobs`, `employed`, `commuters`, `inboundCommuters`, `unemployed`, `education`, `healthcare`) |
-| `development`               | `stats.demand`                                                                                                                                                                                                                           |
-| `public-finance`            | `debt`                                                                                                                                                                                                                                   |
-| `economy`                   | `ledger`                                                                                                                                                                                                                                 |
-| `history`                   | `history`                                                                                                                                                                                                                                |
-| `construction` (owner)      | `buildings`, `events`, `nextId`, `nextEventSeq`, `layers`                                                                                                                                                                                |
-| `population` (owner)        | `population`, `populationFlows`                                                                                                                                                                                                          |
-| `migration`, `demographics` | nothing: they request changes from `population`                                                                                                                                                                                          |
+| System                      | `owns`                                                                                                                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `utilities`                 | `buildings.*.network`, `buildings.*.connected`, `buildings.*.service`, `stats.electricity`, `stats.water`, `meter`                                                                                            |
+| `census`                    | `buildings.*.residents`, `buildings.*.workers`, and the people and jobs figures in `stats` (`population`, `housingCapacity`, `laborForce`, `jobs`, `employed`, `commuters`, `inboundCommuters`, `unemployed`) |
+| `education`                 | `stats.education`                                                                                                                                                                                             |
+| `healthcare`                | `stats.healthcare`                                                                                                                                                                                            |
+| `development`               | `stats.demand`                                                                                                                                                                                                |
+| `public-finance`            | `debt`                                                                                                                                                                                                        |
+| `economy`                   | `ledger`                                                                                                                                                                                                      |
+| `history`                   | `history`                                                                                                                                                                                                     |
+| `construction` (owner)      | `buildings`, `events`, `nextId`, `nextEventSeq`, `layers`                                                                                                                                                     |
+| `population` (owner)        | `population`, `populationFlows`                                                                                                                                                                               |
+| `migration`, `demographics` | nothing: they request changes from `population`                                                                                                                                                               |
 
 Who writes each piece of state, systems and the rest of the engine together. Every other
 reader only reads it.
@@ -173,12 +177,32 @@ capacity), demand, production, imports and satisfaction (met over total demand).
    working outside the city. **Inbound commuters** = `min(regionalLabor, jobs − employed)` (40
    by default), regional workers filling the jobs residents leave open; residents are hired
    first, and both are spread over buildings as `workers`. **Unemployed** = the rest.
-6. **Students** = everyone aged 5–14 plus 30% of 15–24, against the schools' effective seats.
-7. **Healthcare demand** = Σ cohort × weight (1.5, 0.7, 0.7, 0.9, 1.2, 2.5, 4 from youngest to
-   oldest band), against the clinics' effective capacity.
 
-Education and healthcare figures are reported, and migration measures their shortfalls in the
-household budget.
+## Education and healthcare (daily)
+
+Two systems run after the census ([ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md) to
+ADR-035, first slice). Migration reads their figures for the household budget's schooling and
+healthcare shortfalls, so understaffing shows up in who moves.
+
+**Education** owns `stats.education`:
+
+- **Students** = everyone aged 5–14 plus 30% of 15–24.
+- **Seats** = each school's seats × the share of its teaching positions (70% of its jobs) filled
+  by working-age residents holding `teacher`. `enrolled` = `min(students, seats)`.
+- **Graduates**, monthly: primary at 12 and secondary at 18 (60% reach the last year), times
+  the enrolled share and the pass share at mark 70 given staffing. Graduates gain their
+  qualification through the `population` owner.
+
+**Healthcare** owns `stats.healthcare`:
+
+- **Demand** = Σ cohort × weight (1.5, 0.7, 0.7, 0.9, 1.2, 2.5, 4 from youngest to oldest band).
+- **Capacity** = each clinic's capacity × the share of its clinical positions (60% of its jobs)
+  filled by residents holding `nurse` or `physician`. `treated` = `min(demand, capacity)`.
+- **Urgent care**: on the first day of each month, in the declare phase, untreated urgent care
+  causes deaths: monthly urgent episodes × the unmet share × 2%, booked as `deaths`.
+
+The setting `staffing` (group "Schools and clinics") is `qualified` in Realistic and Relaxed,
+and `any` in Sandbox, where any working-age resident staffs a school or clinic.
 
 ## Development (daily)
 

@@ -146,6 +146,16 @@ in a year and make technologies available or retire them: `present` (2015), `nea
 `AGE_BANDS` (`demography.ts`). Today the playable territory is the one with cohorts. People
 are counts, so a city of a million costs the same to simulate as a city of a hundred.
 
+### Qualifications
+
+`population[*].qualified[qualification][band]` counts residents holding each qualification, a
+subset of each age band, every person counted under the most advanced one they hold
+(`qualifications.ts`, 16 qualifications with what each implies and a wage factor). Qualified
+residents age, die, arrive and leave with their band; arrivals bring `QUALIFICATION_MIX` by
+age. The `population` owner moves people between qualifications with
+`{ kind: "qualify", band, from, to, count }`, and its `age` request takes per-band `deaths` and
+`ageing`.
+
 ## Layers and chunked storage
 
 Five tile layers cover the map, one byte per tile:
@@ -228,31 +238,32 @@ any key: **Realistic** (the default, each record's own defaults), **Relaxed** (e
 softer surprises) and **Sandbox** (every government under the player's control, surprises and
 wear off). A dash means the preset keeps Realistic's value.
 
-| Setting                                               | Realistic        | Relaxed  | Sandbox  | Record  | Notes                                                                  |
-| ----------------------------------------------------- | ---------------- | -------- | -------- | ------- | ---------------------------------------------------------------------- |
-| `mode`                                                | municipal        | —        | sandbox  | ADR-028 | the player governs only their government; sandbox lets them act as any |
-| `landTenure`                                          | leasehold        | —        | —        | ADR-015 |                                                                        |
-| `leaseYears…` (residential / commercial / industrial) | 99 / 60 / 30     | —        | —        | ADR-015 | years                                                                  |
-| `leaseRenewal`                                        | unless-planned   | —        | —        | ADR-015 | or always-revert                                                       |
-| `renewalPrice`                                        | premium          | free     | free     | ADR-015 |                                                                        |
-| `leaseResale`                                         | free             | —        | —        | ADR-015 | or transfer-duty, forbidden                                            |
-| `leaseTransferDuty`                                   | 0.02             | —        | —        | ADR-015 | share of the price                                                     |
-| `groundRent`                                          | none             | —        | —        | ADR-015 | or share-of-premium                                                    |
-| `landPricing`                                         | tender           | posted   | posted   | ADR-015 |                                                                        |
-| `reservePrice`                                        | 1                | —        | —        | ADR-015 | share of the assessed value                                            |
-| `startYear`                                           | 2025             | —        | —        | ADR-016 |                                                                        |
-| `retireTechnology`                                    | by-era           | never    | never    | ADR-016 |                                                                        |
-| `privateRenovation`                                   | when-it-pays     | —        | —        | ADR-016 | or on-order                                                            |
-| `failures`                                            | normal           | rare     | off      | ADR-018 | or frequent                                                            |
-| `wear`                                                | on               | —        | off      | ADR-018 |                                                                        |
-| `repairs`                                             | crews-and-depots | —        | instant  | ADR-018 |                                                                        |
-| `busOperation`                                        | public           | —        | —        | ADR-021 | or contracted                                                          |
-| `weather`                                             | normal           | steady   | steady   | ADR-036 |                                                                        |
-| `climateTrend`                                        | none             | —        | —        | ADR-036 | or warming                                                             |
-| `hazards`                                             | on               | —        | off      | ADR-038 |                                                                        |
-| `hazardFrequency`                                     | rare             | —        | —        | ADR-038 | or frequent                                                            |
-| `resourceDiscovery`                                   | survey           | revealed | revealed | ADR-037 |                                                                        |
-| `sewerRequirement`                                    | dense            | —        | nowhere  | ADR-040 | or everywhere                                                          |
+| Setting                                               | Realistic        | Relaxed  | Sandbox  | Record             | Notes                                                                  |
+| ----------------------------------------------------- | ---------------- | -------- | -------- | ------------------ | ---------------------------------------------------------------------- |
+| `mode`                                                | municipal        | —        | sandbox  | ADR-028            | the player governs only their government; sandbox lets them act as any |
+| `landTenure`                                          | leasehold        | —        | —        | ADR-015            |                                                                        |
+| `leaseYears…` (residential / commercial / industrial) | 99 / 60 / 30     | —        | —        | ADR-015            | years                                                                  |
+| `leaseRenewal`                                        | unless-planned   | —        | —        | ADR-015            | or always-revert                                                       |
+| `renewalPrice`                                        | premium          | free     | free     | ADR-015            |                                                                        |
+| `leaseResale`                                         | free             | —        | —        | ADR-015            | or transfer-duty, forbidden                                            |
+| `leaseTransferDuty`                                   | 0.02             | —        | —        | ADR-015            | share of the price                                                     |
+| `groundRent`                                          | none             | —        | —        | ADR-015            | or share-of-premium                                                    |
+| `landPricing`                                         | tender           | posted   | posted   | ADR-015            |                                                                        |
+| `reservePrice`                                        | 1                | —        | —        | ADR-015            | share of the assessed value                                            |
+| `startYear`                                           | 2025             | —        | —        | ADR-016            |                                                                        |
+| `retireTechnology`                                    | by-era           | never    | never    | ADR-016            |                                                                        |
+| `privateRenovation`                                   | when-it-pays     | —        | —        | ADR-016            | or on-order                                                            |
+| `failures`                                            | normal           | rare     | off      | ADR-018            | or frequent                                                            |
+| `wear`                                                | on               | —        | off      | ADR-018            |                                                                        |
+| `repairs`                                             | crews-and-depots | —        | instant  | ADR-018            |                                                                        |
+| `busOperation`                                        | public           | —        | —        | ADR-021            | or contracted                                                          |
+| `weather`                                             | normal           | steady   | steady   | ADR-036            |                                                                        |
+| `climateTrend`                                        | none             | —        | —        | ADR-036            | or warming                                                             |
+| `hazards`                                             | on               | —        | off      | ADR-038            |                                                                        |
+| `hazardFrequency`                                     | rare             | —        | —        | ADR-038            | or frequent                                                            |
+| `resourceDiscovery`                                   | survey           | revealed | revealed | ADR-037            |                                                                        |
+| `sewerRequirement`                                    | dense            | —        | nowhere  | ADR-040            | or everywhere                                                          |
+| `staffing`                                            | qualified        | —        | any      | ADR-033 to ADR-035 | who may staff schools and clinics                                      |
 
 Only `mode` acts today: in `municipal` the host refuses a page command for any government but
 the player's with `not-controlled`, and in `sandbox` the page may act as any government
@@ -267,8 +278,8 @@ anything reads it.
 
 - **Version 12 → 13**: governments could not borrow, so the save starts with no loans and no
   revenue record (`debt: { loans: {}, revenue: {} }`).
-- **Version 11 → 12**: residents gain qualifications; each age band takes the mix typical of its
-  ages.
+- **Version 11 → 12**: residents gain qualifications, each age band seeded with
+  `QUALIFICATION_MIX`.
 - **Version 10 → 11**: the meter keeps billing periods. A version 10 meter becomes
   `meter.current`, and `meter.closed` starts empty at month 0.
 - **Version 9 → 10**: every government starts with `policies: {}`.
