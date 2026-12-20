@@ -50,6 +50,10 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   start (`sdxc run experiment`) — [README](../README.md).
 - Money as whole centavos, rounded half to even where charged —
   [ADR-010](../../../docs/adr/civitas/ADR-010-integer-money-in-centavos.md).
+- Monthly history of the city in the save, trimmed past `historyMonths` —
+  [ADR-041](../../../docs/adr/civitas/ADR-041-monthly-history-in-the-world-state.md).
+- Diagnostics each system reports about why it acted, kept at runtime only —
+  [ADR-042](../../../docs/adr/civitas/ADR-042-runtime-diagnostics-reported-by-each-system.md).
 
 ## Temporary simplifications
 
