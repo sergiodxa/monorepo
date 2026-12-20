@@ -17,6 +17,7 @@ import type {
 	LayerName,
 	Ledger,
 	MonthlyRecord,
+	Provider,
 	Stats,
 } from "./types";
 
@@ -46,6 +47,9 @@ export type WorldChange =
 	| { type: "weather"; weather: Weather }
 	| { type: "loan"; loan: Loan }
 	| { type: "loan-repaid"; id: string }
+	/** A school or clinic provider was founded or changed operator. */
+	| { type: "provider"; provider: Provider }
+	| { type: "provider-removed"; id: string }
 	| { type: "debt-revenue"; government: string; revenue: number[] }
 	| DiagnosticsChange;
 

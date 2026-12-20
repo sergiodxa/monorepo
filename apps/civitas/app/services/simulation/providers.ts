@@ -53,11 +53,19 @@ export const providers: Owner<ProviderRequest, number> = {
 		let members = new Set<string>();
 		for (let provider of Object.values(state)) {
 			if (provider.kind !== service) continue;
-			provider.buildings = provider.buildings.filter((id) => {
+			let kept = provider.buildings.filter((id) => {
 				let building = world.data.buildings[id];
 				return building !== undefined && givesService(world, building, service);
 			});
-			if (provider.buildings.length === 0) delete state[provider.id];
+			if (kept.length === 0) {
+				delete state[provider.id];
+				world.changes.push({ type: "provider-removed", id: provider.id });
+				continue;
+			}
+			if (kept.length < provider.buildings.length) {
+				provider.buildings = kept;
+				world.changes.push({ type: "provider", provider: structuredClone(provider) });
+			}
 			for (let id of provider.buildings) members.add(id);
 		}
 		for (let building of world.buildings()) {
@@ -66,7 +74,7 @@ export const providers: Owner<ProviderRequest, number> = {
 				(candidate) => candidate.account === building.owner,
 			);
 			let id = `prov-${building.id}`;
-			state[id] = {
+			let founded: Provider = {
 				id,
 				kind: service,
 				account: building.owner,
@@ -75,6 +83,8 @@ export const providers: Owner<ProviderRequest, number> = {
 				buildings: [building.id],
 				founded: world.data.time,
 			};
+			state[id] = founded;
+			world.changes.push({ type: "provider", provider: structuredClone(founded) });
 		}
 		return Object.values(state).filter((provider) => provider.kind === service).length;
 	},

@@ -111,6 +111,10 @@ describe("providers", () => {
 		});
 
 		expect(isSuccess(contracted)).toBe(true);
+		expect(world.changes.flush()).toContainEqual({
+			type: "provider",
+			provider: { ...school, operator: "private", account: world.data.city.businesses },
+		});
 		expect(school.account).toBe(world.data.city.businesses);
 		expect(world.data.buildings[school.buildings[0] ?? ""]?.owner).toBe(world.data.city.businesses);
 	});

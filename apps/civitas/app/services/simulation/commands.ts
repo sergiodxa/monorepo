@@ -547,6 +547,7 @@ function planContract(
 				building.owner = account;
 				world.touchBuilding(building);
 			}
+			world.changes.push({ type: "provider", provider: structuredClone(provider) });
 		},
 	});
 }
