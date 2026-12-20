@@ -8,6 +8,7 @@
  */
 
 import type { WorldChange } from "~/app/services/simulation/changes";
+import type { Diagnostics } from "~/app/services/simulation/diagnostics";
 import type { Point } from "~/app/services/simulation/geometry";
 import type {
 	Account,
@@ -19,6 +20,7 @@ import type {
 	WorldState,
 } from "~/app/services/simulation/types";
 
+import { emptyDiagnostics } from "~/app/services/simulation/diagnostics";
 import { rectContains } from "~/app/services/simulation/geometry";
 import { TileLayer } from "~/app/services/simulation/layer";
 import { toUnits } from "~/app/services/simulation/money";
@@ -41,6 +43,11 @@ export interface WorldView {
 	treasury: string;
 	/** Metres one step of the elevation layer stands for. */
 	elevationStep: number;
+	/**
+	 * Each system's latest record of why the city is as it is. They are never saved, so a
+	 * mirror starts empty and fills as the systems run or when the page asks the worker.
+	 */
+	diagnostics: Diagnostics;
 	/** Bumped by every applied change, so a renderer redraws only when something moved. */
 	revision: number;
 	/**
@@ -77,6 +84,7 @@ export function createView(state: WorldState): WorldView {
 		player: state.player.government,
 		treasury: state.city.municipality,
 		elevationStep: state.config.elevationStep,
+		diagnostics: emptyDiagnostics(),
 		revision: 0,
 		terrainRevision: 0,
 	};
@@ -117,6 +125,9 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "ledger":
 			view.ledger = change.ledger;
+			return;
+		case "diagnostics":
+			view.diagnostics = { ...view.diagnostics, [change.key]: change.value };
 	}
 }
 

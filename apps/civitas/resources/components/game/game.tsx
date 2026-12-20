@@ -13,6 +13,7 @@ import { Button, Callout, PropertyList, ToggleButton } from "@sdxc/ui";
 import { clientEntry, css, on, ref } from "remix/component";
 
 import type { Command, RejectionCode } from "~/app/services/simulation/commands";
+import type { LotBlock } from "~/app/services/simulation/diagnostics";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { ClientMessage, Speed, WorkerMessage } from "~/app/services/simulation/protocol";
 import type { SavedWorldState } from "~/app/services/simulation/types";
@@ -28,10 +29,10 @@ import type { Tool } from "./tools";
 import type { WorldView } from "./view";
 
 import { centerOn, pan, screenToTile, zoomAt } from "./camera";
+import { findStall } from "./growth";
 import { averageElevation, cssColor, elevationAt, isSea, legendStops } from "./relief";
 import { drawScene, groundOf, needsAttention } from "./renderer";
 import { Requests } from "./requests";
-import { findStall } from "./stall";
 import {
 	PLACEABLE_TYPES,
 	ZONE_TOOLS,
@@ -166,12 +167,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	function receive(message: WorkerMessage) {
 		if (message.type === "snapshot") {
 			view = createView(message.state);
+			send({ type: "diagnostics", id: requests.reserve() });
 			frame();
 			dirty = true;
 			return void handle.update();
 		}
 		if (message.type === "changes") {
 			if (view !== null) applyChanges(view, message.changes);
+			return refreshPanel();
+		}
+		if (message.type === "diagnostics") {
+			if (view !== null) view.diagnostics = message.diagnostics;
 			return refreshPanel();
 		}
 		if (message.type === "saved") {
@@ -183,7 +189,6 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			}
 			return void handle.update();
 		}
-		if (message.type === "diagnostics") return;
 		let settled = requests.settle(message.id);
 		if (settled.kind === "stale") return;
 		let { command } = settled;
@@ -755,35 +760,41 @@ function Panel(handle: Handle<{ heading: string; facts: Facts }>) {
 	);
 }
 
+/** What the player can do about each reason the engine gives for empty lots. */
+const STALL_ADVICE: Record<LotBlock, string> = {
+	"no-road":
+		"Developers only build on lots that touch a road connected to the highway: run new streets through your zones.",
+	site: "Some lots are too steep for the buildings they need: level them with the Grade tool.",
+	electricity:
+		"Electricity has no room for another building: place a diesel generator or a solar farm.",
+	water: "Water has no room for another building: place a water pump.",
+	funds: "Developers are saving for their next building; growth resumes once they can pay for it.",
+	"no-demand": "",
+};
+
 /**
- * Tells the player why the city stalled: demand is waiting but developers started nothing.
- * Developers build only on lots touching a road joined to the highway, and only while the
- * grid and the water supply have room for the new building's full load.
+ * Tells the player why the city stalled, in the engine's own words, followed by what to do
+ * about each reason it gives.
  */
 function GrowthHint(handle: Handle<{ view: WorldView }>) {
 	return () => {
-		let stall = findStall(handle.props.view);
+		let stall = findStall(handle.props.view.diagnostics);
 		if (stall === null) return null;
 		return (
 			<Callout kind="tip">
 				<Callout.Title>The city has stopped growing</Callout.Title>
-				{stall.zones.length === 0 ? (
-					<p>Zone land beside a road connected to the highway, and developers will build on it.</p>
-				) : (
-					<p>There is demand for {stall.zones.join(", ")} buildings, but none can start.</p>
+				{stall.sentences.map((sentence) => (
+					<p key={sentence}>{sentence}</p>
+				))}
+				{stall.unzoned.length === 0 ? null : (
+					<p>
+						There is demand for {stall.unzoned.join(", ")} buildings: zone land beside a road
+						connected to the highway.
+					</p>
 				)}
-				{stall.electricity ? (
-					<p>
-						Electricity has no room for another building: place a diesel generator or a solar farm.
-					</p>
-				) : null}
-				{stall.water ? <p>Water has no room for another building: place a water pump.</p> : null}
-				{stall.zones.length > 0 ? (
-					<p>
-						Developers only build on lots that touch a road connected to the highway: run new
-						streets through your zones, or zone more land along existing ones.
-					</p>
-				) : null}
+				{stall.blocks.map((block) => (
+					<p key={block}>{STALL_ADVICE[block]}</p>
+				))}
 			</Callout>
 		);
 	};
