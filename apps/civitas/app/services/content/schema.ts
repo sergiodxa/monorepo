@@ -17,6 +17,7 @@ import type {
 	BuildingCategory,
 	BuildingType,
 	Capabilities,
+	Zone,
 } from "~/app/services/simulation/catalog";
 import type { Scenario } from "~/app/services/simulation/scenario";
 import type { Power } from "~/app/services/simulation/types";
@@ -49,7 +50,7 @@ export interface BuildingTypeData extends Omit<
 	BuildingType,
 	"zones" | "requires" | "capabilities"
 > {
-	zones?: number[];
+	zones?: Zone[];
 	/** Technology ids new construction of the type needs available. */
 	requires?: string[];
 	capabilities: Capabilities;

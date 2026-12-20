@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 
 import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
 
-import { corePack } from "./core";
+import { coreContent, corePack } from "./core";
 import { parsePack } from "./schema";
 
 /** Every core building id a save may hold; ids are only ever added to this list. */
@@ -53,5 +53,10 @@ describe("the core pack", () => {
 				...(type.zones && { zones: [...type.zones] }),
 			});
 		}
+	});
+
+	test("loads alone, and every world shares the one frozen set", () => {
+		expect(coreContent()).toBe(coreContent());
+		expect(coreContent().buildings).toEqual(BUILDING_TYPES);
 	});
 });
