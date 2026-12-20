@@ -82,6 +82,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Content as JSON packs merged by requirement and embedded in each save —
   [ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md) (through step 5); openings that
   prepare a world from steps — [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md) (step 1).
+- Land leased from the nation per building site, with premiums, ground rent and renewal unless
+  the zoning changed — [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md) (first slice).
 - Monthly history of the city in the save, trimmed past `historyMonths` —
   [ADR-041](../../../docs/adr/civitas/ADR-041-monthly-history-in-the-world-state.md).
 - Diagnostics each system reports about why it acted, kept at runtime only —

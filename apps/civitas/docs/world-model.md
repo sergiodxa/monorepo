@@ -78,6 +78,24 @@ whole centavos; `toUnits` reads them in currency units for display.
 The founding moves 400,000 from the national treasury to the municipality and 600,000 from the
 external market to the developers.
 
+## Land and leases
+
+The nation owns the land and leases it ([ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md)).
+The `land` owner keeps `parcels`, each with its lease, and the owner of each building on one.
+
+- **Leasing a site**: a developer leases each site it builds on from the nation, which creates
+  a parcel for that site. The premium is the residual land value the type's rents support,
+  times the `reservePrice` setting.
+- **Paying the premium**: by default (`premiumPayment: monthly`) it is paid in instalments over
+  the lease at 8% a year; at `upfront` it is paid at once.
+- **Terms** follow the lease settings: years per use, renewal and its price, resale, ground rent
+  (about 5% of the premium a year under `share-of-premium`).
+- **At expiry** a lease renews unless the zoning no longer permits its use; otherwise the land
+  and the holder's buildings return to the government.
+
+Parcels are made one per leased site, with no block platting, and prices do not yet vary by
+location. Buildings from before leasing have no lease.
+
 ## Content packs
 
 Building types and scenarios are content: JSON packs loaded and merged into the `ContentSet` a
@@ -289,6 +307,7 @@ wear off). A dash means the preset keeps Realistic's value.
 | `sewerRequirement`                                    | dense            | —        | nowhere  | ADR-040            | or everywhere                                                          |
 | `staffing`                                            | qualified        | —        | any      | ADR-033 to ADR-035 | who may staff schools and clinics                                      |
 | `taxAssignment`                                       | shared           | local    | local    | ADR-031            | who levies each tax, and whether revenue is shared                     |
+| `premiumPayment`                                      | monthly          | —        | —        | ADR-015            | land premiums in instalments at 8% a year, or upfront                  |
 
 Only `mode` acts today: in `municipal` the host refuses a page command for any government but
 the player's with `not-controlled`, and in `sandbox` the page may act as any government

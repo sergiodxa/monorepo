@@ -42,7 +42,7 @@ gives its work per phase, `phases: { allocate({ world }) { … } }`
 | -------- | -------------------------------- | -------------------------------------------------------- |
 | declare  | post requests to owners          | migration, demographics, healthcare (urgent-care deaths) |
 | allocate | owners allocate supply to demand | climate, utilities, census, education, healthcare        |
-| settle   | money moves                      | public-finance, economy                                  |
+| settle   | money moves                      | public-finance, economy, leasing                         |
 | respond  | react to what was allocated      | development                                              |
 | publish  | record and emit                  | history                                                  |
 
@@ -54,19 +54,20 @@ Commands outside a tick call `owner.resolve(world, …)` directly.
 
 Systems in `SYSTEMS` order:
 
-| #   | System           | Interval | Reads                                                        | Writes                                                      |
-| --- | ---------------- | -------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
-| 1   | `climate`        | month    | the climate normals, the weather setting                     | `weather`                                                   |
-| 2   | `utilities`      | hour     | buildings, roads, capacities                                 | building network and service, meter, stats                  |
-| 3   | `migration`      | week     | stats, housing, home quality, income tax                     | people through `population`, migrant savings                |
-| 4   | `demographics`   | month    | cohorts, housing                                             | people through `population`                                 |
-| 5   | `census`         | day      | cohorts, building efficiency                                 | residents and workers per building, stats                   |
-| 6   | `education`      | day      | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`      |
-| 7   | `healthcare`     | day      | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population` |
-| 8   | `development`    | day      | stats, zoning, roads, headroom                               | demand; buildings through `construction`                    |
-| 9   | `public-finance` | month    | loans, account inflows                                       | interest and principal transfers, `debt`                    |
-| 10  | `economy`        | month    | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                              |
-| 11  | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`                             |
+| #   | System           | Interval | Reads                                                        | Writes                                                       |
+| --- | ---------------- | -------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| 1   | `climate`        | month    | the climate normals, the weather setting                     | `weather`                                                    |
+| 2   | `utilities`      | hour     | buildings, roads, capacities                                 | building network and service, meter, stats                   |
+| 3   | `migration`      | week     | stats, housing, home quality, income tax                     | people through `population`, migrant savings                 |
+| 4   | `demographics`   | month    | cohorts, housing                                             | people through `population`                                  |
+| 5   | `census`         | day      | cohorts, building efficiency                                 | residents and workers per building, stats                    |
+| 6   | `education`      | day      | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`       |
+| 7   | `healthcare`     | day      | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population`  |
+| 8   | `development`    | day      | stats, zoning, roads, headroom                               | demand; buildings through `construction`                     |
+| 9   | `public-finance` | month    | loans, account inflows                                       | interest and principal transfers, `debt`                     |
+| 10  | `economy`        | month    | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                               |
+| 11  | `leasing`        | month    | leases, settings                                             | ground rent, premium instalments and renewals through `land` |
+| 12  | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`                              |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -432,6 +433,14 @@ collector booked of the listed taxes in the month just closed:
 
 A sharing recipient may borrow against its share, `borrow { guarantee: "shared-revenue" }`:
 the spread is halved, and arrears are paid from the share under `debt-guarantee`.
+
+## Leasing (monthly)
+
+In the settle phase the `leasing` system asks the `land` owner to charge each lease its ground
+rent (`ground-rent`) and premium instalment (`lease-premium`), and to settle every lease past
+its term: a renewal (`lease-renewal` when paid upfront) or a return of the land and its
+buildings to the government. A developer pays an upfront premium under `lease-premium` when it
+leases a site ([world-model.md](./world-model.md#land-and-leases)).
 
 ## History (monthly)
 
