@@ -70,25 +70,36 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
 - Diagnostics, metric history, benchmarks, policy branching and pre-developed scenarios —
   [gaps](./roadmap.md#gaps-against-the-principles).
 
+## Settled design answers
+
+Questions the user has answered; each shapes the planned work in the [roadmap](./roadmap.md).
+
+- **Land**: parcels and zoning work together. A holder may own or lease a parcel, and zoning
+  limits what it may build. The government owns the land and sells or rents the right to use a
+  parcel or dwelling for a limited number of years, in the manner of Singapore's leasehold
+  system — [ADR-011](../../../docs/adr/civitas/ADR-011-government-owned-land-leased-on-parcels-under-zoning.md).
+- **Scale**: only the player's city is simulated in detail; other cities are aggregate units
+  shown as one marker on province- and country-level maps —
+  [ADR-012](../../../docs/adr/civitas/ADR-012-one-detailed-city-and-aggregate-neighbours.md).
+- **Joint authorities** decide by majority of their members, like a congress —
+  [ADR-013](../../../docs/adr/civitas/ADR-013-joint-authorities-decide-by-majority.md).
+- **Technology**: eras make technologies available or not, and building types require the
+  technologies they use.
+- **National play**: the player can act as the national government outside sandbox mode,
+  under the institutional rules of that mode.
+- **The external market** is a placeholder until a better simulation of foreign countries
+  replaces it.
+- **Migration** will combine a regional comparison of income and services with a household
+  choice model, replacing today's quality and tax multipliers.
+
 ## Open design questions
 
 Undecided, and each needs the user's answer before it becomes a decision record.
 
-1. Do land parcels and ownership replace zoning as the land model, or sit beside it, with
-   zoning as a regulation over parcels?
-2. How do technology eras gate the catalog: by scenario start date, by research, by imports, or
-   a mix, and does a building type exist per era or carry technology options?
-3. Can the player act as the national government outside sandbox mode, and with which
-   institutional constraints?
-4. How is cross-municipality simulation scoped: several detailed maps, one detailed city
-   among aggregate neighbours, or detail by distance from the player's territory?
-5. How do members of a joint authority decide: unanimity, weighted votes, or the funder's say?
-6. Who owns a developer's building once built: the developer, households who buy dwellings,
-   or a landlord class, and does rent flow to it?
-7. Should simulated governments act on their own (taxing, investing, regulating) in the first
-   multi-city stage, or stay inert funders until institutions exist?
-8. Is the external market the long-term model for the rest of the world, or a placeholder until
-   aggregate foreign countries replace it entirely?
-9. What replaces migration's quality and tax multipliers: a regional comparison of
-   disposable income and service access, a household choice model, or both?
-10. Is elevation's ceiling raised by a 16-bit layer or by a per-scenario step?
+1. Should simulated governments tax, invest and regulate on their own from the first
+   multi-city stage, or stay passive funders until institutions exist?
+2. Is elevation's 510 m ceiling raised by a 16-bit layer or by a per-scenario step size?
+3. How long are land leases, and how do renewal and resale work?
+4. How does a two-member joint authority break a tie: weighted votes, a casting member, or a
+   chair?
+5. How do eras arrive: by the scenario's start date, by research, by imports, or a mix?
