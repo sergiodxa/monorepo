@@ -220,6 +220,20 @@ Roads are saved as a graph, `world.data.roads: { nodes, segments }` (`road-graph
 changes of road class, connections and chunk borders; segments run between them, and a
 segment keeps its id through edits. The `transport` layer is rebuilt from the graph.
 
+Each segment has a design, an owning government and an optional toll. `ROAD_DESIGNS`
+(`roads.ts`):
+
+| Design       | Name          | Lanes each way | Speed    | Cost per metre |
+| ------------ | ------------- | -------------- | -------- | -------------- |
+| `street-2`   | Street        | 1              | 40 km/h  | 22             |
+| `avenue-4`   | Avenue        | 2              | 50 km/h  | 48             |
+| `arterial-6` | Arterial      | 3              | 60 km/h  | 75             |
+| `motorway-6` | Motorway      | 3              | 100 km/h | 140            |
+| `motorway-8` | Wide motorway | 4              | 100 km/h | 180            |
+
+The map is divided into districts, one per 32-tile chunk, and the road distance and free-flow
+travel time between every pair of districts are measured (`zones.ts`). Nothing reads them yet.
+
 ## Elevation
 
 The elevation layer measures metres above sea level in steps of `config.elevationStep` (2 m by
