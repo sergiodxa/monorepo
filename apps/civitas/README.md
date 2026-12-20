@@ -176,6 +176,8 @@ The app has no database, so there is no migration step.
   and layers
 - [`docs/roadmap.md`](./docs/roadmap.md) – the staged plan, per system, against the design
 - [`docs/design/`](./docs/design/) – the design specifications
+- [`docs/decisions.md`](./docs/decisions.md) – what is confirmed, implemented, simplified,
+  proposed or open, with the decision records in `docs/adr/civitas/`
 
 ## Environment Variables
 
