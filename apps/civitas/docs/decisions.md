@@ -93,6 +93,14 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
 - **Technology**: a game starts in the era of its starting year and advances with time, with no
   research; eras make technologies available or not, and building types require the
   technologies they use — [ADR-014](../../../docs/adr/civitas/ADR-014-eras-follow-the-calendar.md).
+- **Leases**: the nation sets lease terms as a configurable policy. A lease renews
+  automatically at expiry unless the government has plans for the land (a rezoning, a
+  reservation or a planned public work), and then the land returns to the government. A holder
+  may resell a lease freely for its remaining term —
+  [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md).
+- **Simulated governments** grow from passive funders to rule-based and then strategic actors,
+  and aggregate cities grow by their own conditions, unevenly —
+  [ADR-017](../../../docs/adr/civitas/ADR-017-simulated-governments-grow-from-passive-to-strategic.md).
 - **National play**: the player can act as the national government outside sandbox mode,
   under the institutional rules of that mode.
 - **The external market** is a placeholder until a better simulation of foreign countries
@@ -104,15 +112,10 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
 
 Undecided, and each needs the user's answer before it becomes a decision record.
 
-1. Should simulated governments tax, invest and regulate on their own from the first
-   multi-city stage, or stay passive funders until institutions exist?
-2. Is elevation's 510 m ceiling raised by a 16-bit layer or by a per-scenario step size?
-3. Is lease length set by the nation as a policy, and how do renewal and resale work when a
-   term ends or a holder sells before it does? Options and a recommendation are in
-   [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md#notes).
-4. Are parcels rectangles, any shape on a parcel-id layer, or polygons; and are land premiums
+1. Is elevation's 510 m ceiling raised by a 16-bit layer or by a per-scenario step size?
+2. Are parcels rectangles, any shape on a parcel-id layer, or polygons; and are land premiums
    set by tender against a reserve or by posted prices —
    [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md#notes)?
-5. Do technologies enable and improve building types and stay recorded on each building, and
+3. Do technologies enable and improve building types and stay recorded on each building, and
    may a new era retire old technology from new construction —
    [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md#notes)?
