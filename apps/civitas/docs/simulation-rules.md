@@ -342,7 +342,10 @@ removals, and so costs about 7% of a run.
 | `set-tax-rate`   | taxation                                                                                                                     | free                       | income or business rate, from 0 to 0.5                                                   |
 | `grade`          | urban-planning or infrastructure                                                                                             | earthworks and reclamation | cuts or fills every tile of an area to one height                                        |
 
-Every command also checks that each tile lies inside the actor's jurisdiction: its own
+A command the page sends for a government the player does not control is refused by the host
+with `not-controlled`: in the `municipal` mode the player controls only their own government,
+in `sandbox` every one. Every command also checks that each tile lies inside the actor's
+jurisdiction: its own
 territory's mapped tiles and those of every territory inside it.
 
 ### Site checks
