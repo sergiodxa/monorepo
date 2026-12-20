@@ -55,7 +55,7 @@ import { buildingName } from "./names";
 import { NewCityDialog } from "./new-city-dialog";
 import { readSettings, rulesLabel } from "./new-game";
 import { PoliciesPanel } from "./policies-panel";
-import { MECHANISM_NAMES, policyName, readPolicyCommand } from "./policy";
+import { mechanismName, policyName, readPolicyCommand } from "./policy";
 import { averageElevation, cssColor, elevationAt, isSea, legendStops } from "./relief";
 import { drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
@@ -966,7 +966,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							) : null}
 							<Trends view={view} />
 							<div mix={[css({ display: "contents" }), on("submit", (event) => decide(event))]}>
-								<PoliciesPanel policies={view.governments[view.player]?.policies ?? {}} />
+								<PoliciesPanel
+									policies={view.governments[view.player]?.policies ?? {}}
+									locale={locale}
+								/>
 							</div>
 							<div mix={[css({ display: "contents" }), on("submit", (event) => manageDebt(event))]}>
 								<DebtPanel view={view} locale={locale} />
@@ -1525,9 +1528,9 @@ function summarize(locale: Locale, command: Command): string {
 	if (command.type === "repay")
 		return t("summary.repaid", { amount: locale.money(command.amount) });
 	if (command.type === "enact-policy")
-		return t("summary.enacted", { policy: policyName(command.policy) });
+		return t("summary.enacted", { policy: policyName(locale, command.policy) });
 	if (command.type === "repeal-policy") {
-		return t("summary.repealed", { mechanism: MECHANISM_NAMES[command.key] });
+		return t("summary.repealed", { mechanism: mechanismName(locale, command.key) });
 	}
 	return t("summary.done");
 }

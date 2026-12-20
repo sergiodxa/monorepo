@@ -227,7 +227,6 @@ export default {
 		landPricing: "Venta de tierra",
 		reservePrice: "Precio mínimo",
 		premiumPayment: "Prima del terreno",
-		premiumPayment: "Prima del terreno",
 		startYear: "Año de inicio",
 		retireTechnology: "Tecnología vieja",
 		privateRenovation: "Renovación privada",
@@ -266,10 +265,6 @@ export default {
 			monthly: "En cuotas mensuales durante el arriendo",
 			upfront: "Al iniciar el arriendo",
 		},
-		premiumPayment: {
-			monthly: "En cuotas mensuales durante el arriendo",
-			upfront: "Al iniciar el arriendo",
-		},
 		retireTechnology: { "by-era": "Se retira con cada época", never: "Nunca se retira" },
 		privateRenovation: {
 			"when-it-pays": "Los dueños renuevan cuando les conviene",
@@ -293,6 +288,71 @@ export default {
 		taxAssignment: {
 			shared: "La Nación cobra el impuesto a las ganancias y coparticipa una parte",
 			local: "El municipio cobra todos los impuestos",
+		},
+	},
+	policies: {
+		title: "Políticas",
+		enact: "Aplicar",
+		enactChanges: "Aplicar cambios",
+		repeal: "Derogar",
+		noneInForce: "Ninguna vigente",
+		since: "desde {$date}",
+		inForce: "Vigente: {$policy}",
+		mechanisms: {
+			"utility-tariffs": "Tarifas de servicios",
+			"street-utilities": "Servicios en las calles",
+			"school-funding": "Financiamiento escolar",
+		},
+		catalog: {
+			"utility-tariffs": {
+				flat: {
+					name: "Tarifa plana",
+					description: "Todos pagan el mismo precio por kWh de electricidad y por m³ de agua.",
+				},
+				"cross-subsidy": {
+					name: "Subsidio cruzado",
+					description:
+						"Los hogares pagan una parte del precio y las empresas un múltiplo, así a las casas se les cobra menos.",
+				},
+			},
+			"street-utilities": {
+				"along-streets": {
+					name: "En cada calle",
+					description:
+						"Cada calle nueva tiende también una línea eléctrica y un caño de agua, con un costo adicional. Es la regla cuando no hay nada vigente. Rige cuando las calles lleven redes de servicios.",
+				},
+				"by-hand": {
+					name: "A mano",
+					description:
+						"Las calles se hacen sin servicios y vos tendés las líneas eléctricas y los caños de agua. Rige cuando las calles lleven redes de servicios.",
+				},
+			},
+			"school-funding": {
+				"per-student-payment": {
+					name: "Pagar a las escuelas privadas por alumno",
+					description:
+						"Cada mes el municipio paga a las escuelas privadas un monto fijo por cada alumno inscripto, una vez por alumno. Las escuelas públicas se siguen pagando con el presupuesto del municipio.",
+				},
+				"public-provision": {
+					name: "Solo escuelas públicas",
+					description:
+						"Las escuelas se pagan con el presupuesto de los gobiernos que las gestionan; las privadas no reciben nada. Es la regla cuando no hay nada vigente.",
+				},
+			},
+		},
+		parameters: {
+			electricityTariff: "Precio de la electricidad",
+			waterTariff: "Precio del agua",
+			householdShare: "Pagan los hogares",
+			businessMultiplier: "Pagan las empresas",
+			perStudent: "Por alumno cada mes",
+		},
+		units: {
+			share: "% del precio",
+			multiple: "× el precio",
+			"currency/kWh": "$ por kWh",
+			"currency/m³": "$ por m³",
+			"currency/month": "$ por mes",
 		},
 	},
 	debt: {

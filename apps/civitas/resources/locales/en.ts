@@ -220,7 +220,6 @@ export default {
 		landPricing: "Land sales",
 		reservePrice: "Minimum price",
 		premiumPayment: "Land premium",
-		premiumPayment: "Land premium",
 		startYear: "Start year",
 		retireTechnology: "Old technology",
 		privateRenovation: "Private renovation",
@@ -259,10 +258,6 @@ export default {
 			monthly: "Paid monthly over the lease",
 			upfront: "Paid when the lease starts",
 		},
-		premiumPayment: {
-			monthly: "Paid monthly over the lease",
-			upfront: "Paid when the lease starts",
-		},
 		retireTechnology: { "by-era": "Retires with each era", never: "Never retires" },
 		privateRenovation: {
 			"when-it-pays": "Owners renovate when it pays",
@@ -286,6 +281,71 @@ export default {
 		taxAssignment: {
 			shared: "The nation levies income tax and shares part back",
 			local: "The city levies every tax",
+		},
+	},
+	policies: {
+		title: "Policies",
+		enact: "Enact",
+		enactChanges: "Enact changes",
+		repeal: "Repeal",
+		noneInForce: "None in force",
+		since: "since {$date}",
+		inForce: "In force: {$policy}",
+		mechanisms: {
+			"utility-tariffs": "Utility tariffs",
+			"street-utilities": "Utilities along streets",
+			"school-funding": "School funding",
+		},
+		catalog: {
+			"utility-tariffs": {
+				flat: {
+					name: "Flat tariff",
+					description: "Everyone pays the same price per kWh of electricity and m³ of water.",
+				},
+				"cross-subsidy": {
+					name: "Cross-subsidy",
+					description:
+						"Households pay a share of the price and businesses a multiple of it, so homes are billed less.",
+				},
+			},
+			"street-utilities": {
+				"along-streets": {
+					name: "Along every street",
+					description:
+						"Every new street also lays a power line and a water main, at added cost. This is the rule when nothing is in force. Takes effect once streets carry utility networks.",
+				},
+				"by-hand": {
+					name: "Laid by hand",
+					description:
+						"Streets are laid bare, and you lay power lines and water pipes yourself. Takes effect once streets carry utility networks.",
+				},
+			},
+			"school-funding": {
+				"per-student-payment": {
+					name: "Pay private schools per student",
+					description:
+						"Each month the city pays private schools a set amount for every pupil they enrol, once per pupil. Public schools stay paid for through the city's budget.",
+				},
+				"public-provision": {
+					name: "Public schools only",
+					description:
+						"Schools are paid for through the budgets of the governments that run them; private schools receive nothing. This is the rule when nothing is in force.",
+				},
+			},
+		},
+		parameters: {
+			electricityTariff: "Electricity price",
+			waterTariff: "Water price",
+			householdShare: "Households pay",
+			businessMultiplier: "Businesses pay",
+			perStudent: "Per pupil each month",
+		},
+		units: {
+			share: "% of the price",
+			multiple: "× the price",
+			"currency/kWh": "$ per kWh",
+			"currency/m³": "$ per m³",
+			"currency/month": "$ a month",
 		},
 	},
 	debt: {

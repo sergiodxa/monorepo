@@ -11,7 +11,17 @@ import { describe, expect, test } from "vitest";
 import { Simulation } from "~/app/services/simulation/engine";
 import { POLICIES } from "~/app/services/simulation/policies";
 
-import { POLICY_COPY, inForceLine, mechanisms, readPolicyCommand } from "./policy";
+import { localeFor } from "./language";
+import {
+	inForceLine,
+	mechanismName,
+	mechanisms,
+	parameterLabel,
+	parameterUnit,
+	policyDescription,
+	policyName,
+	readPolicyCommand,
+} from "./policy";
 
 /** A form holding the given fields. */
 function form(fields: Record<string, string>): FormData {
@@ -21,14 +31,24 @@ function form(fields: Record<string, string>): FormData {
 }
 
 describe("mechanisms", () => {
-	test("offers opposing policies together and names each one", () => {
+	test("offers opposing policies together and names every one in both languages", () => {
 		let tariffs = mechanisms().find((mechanism) => mechanism.key === "utility-tariffs");
 
 		expect(tariffs?.policies.map((policy) => policy.id)).toEqual([
 			"utility-tariffs/flat",
 			"utility-tariffs/cross-subsidy",
 		]);
-		for (let id of Object.keys(POLICIES)) expect(POLICY_COPY[id], id).toBeDefined();
+		for (let locale of [localeFor("en"), localeFor("es")]) {
+			for (let policy of Object.values(POLICIES)) {
+				expect(policyName(locale, policy.id), policy.id).not.toBe(policy.id);
+				expect(policyDescription(locale, policy.id), policy.id).not.toBe("");
+				expect(mechanismName(locale, policy.key), policy.key).not.toBe(policy.key);
+				for (let [name, parameter] of Object.entries(policy.parameters)) {
+					expect(parameterLabel(locale, name), name).not.toBe(name);
+					expect(parameterUnit(locale, parameter), parameter.unit).not.toBe(parameter.unit);
+				}
+			}
+		}
 	});
 });
 
@@ -74,6 +94,7 @@ describe("readPolicyCommand", () => {
 		let enacted = simulation.snapshot().governments[actor]?.policies["utility-tariffs"];
 
 		expect(result.status).toBe("success");
-		expect(inForceLine(enacted)).toBe("In force: Flat tariff");
+		expect(inForceLine(localeFor("en"), enacted)).toBe("In force: Flat tariff");
+		expect(inForceLine(localeFor("es"), enacted)).toBe("Vigente: Tarifa plana");
 	});
 });

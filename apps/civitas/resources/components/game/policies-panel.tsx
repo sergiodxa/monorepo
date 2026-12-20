@@ -14,34 +14,36 @@ import { css, on } from "remix/component";
 
 import type { EnactedPolicy, PolicyDefinition } from "~/app/services/simulation/policies";
 
-import { formatCalendar } from "~/app/services/simulation/calendar";
-
+import type { Locale } from "./language";
 import type { Mechanism } from "./policy";
 
 import {
-	MECHANISM_NAMES,
-	PARAMETER_LABELS,
-	POLICY_COPY,
 	inForceLine,
+	mechanismName,
 	mechanisms,
+	parameterLabel,
 	parameterScale,
 	parameterUnit,
+	policyDescription,
 	policyName,
 } from "./policy";
 
 /** Every mechanism the player's government can set, with what it has in force for each. */
 export function PoliciesPanel(
-	handle: Handle<{ policies: Partial<Record<string, EnactedPolicy>> }>,
+	handle: Handle<{ policies: Partial<Record<string, EnactedPolicy>>; locale: Locale }>,
 ) {
 	return () => (
 		<section mix={css({ display: "grid", gap: "0.375rem" })}>
-			<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>Policies</h2>
+			<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>
+				{handle.props.locale.t("policies.title")}
+			</h2>
 			<Disclosure.Group>
 				{mechanisms().map((mechanism) => (
 					<MechanismForm
 						key={mechanism.key}
 						mechanism={mechanism}
 						enacted={handle.props.policies[mechanism.key]}
+						locale={handle.props.locale}
 					/>
 				))}
 			</Disclosure.Group>
@@ -54,7 +56,7 @@ export function PoliciesPanel(
  * buttons. The picked policy starts as the one in force.
  */
 function MechanismForm(
-	handle: Handle<{ mechanism: Mechanism; enacted: EnactedPolicy | undefined }>,
+	handle: Handle<{ mechanism: Mechanism; enacted: EnactedPolicy | undefined; locale: Locale }>,
 ) {
 	let picked: string | null = null;
 
@@ -67,16 +69,18 @@ function MechanismForm(
 	}
 
 	return () => {
-		let { mechanism, enacted } = handle.props;
+		let { mechanism, enacted, locale } = handle.props;
 		let chosen = picked ?? enacted?.policy ?? mechanism.policies[0]?.id;
 		return (
 			<Disclosure>
 				<Disclosure.Trigger>
 					<span mix={css({ display: "grid", gap: "0.125rem" })}>
-						<strong>{MECHANISM_NAMES[mechanism.key]}</strong>
+						<strong>{mechanismName(locale, mechanism.key)}</strong>
 						<span mix={css({ fontSize: "0.8125rem", opacity: "0.8" })}>
-							{inForceLine(enacted)}
-							{enacted === undefined ? "" : ` since ${formatCalendar(enacted.enactedAt)}`}
+							{inForceLine(locale, enacted)}
+							{enacted === undefined
+								? ""
+								: ` · ${locale.t("policies.since", { date: locale.month(enacted.enactedAt) })}`}
 						</span>
 					</span>
 				</Disclosure.Trigger>
@@ -85,7 +89,7 @@ function MechanismForm(
 						mix={[css({ display: "grid", gap: "0.75rem" }), on("change", (event) => pick(event))]}
 					>
 						<input type="hidden" name="mechanism" value={mechanism.key} />
-						<RadioGroup name="policy" aria-label={MECHANISM_NAMES[mechanism.key]}>
+						<RadioGroup name="policy" aria-label={mechanismName(locale, mechanism.key)}>
 							{mechanism.policies.map((policy) => (
 								<RadioGroup.Radio
 									key={policy.id}
@@ -93,9 +97,9 @@ function MechanismForm(
 									defaultChecked={policy.id === chosen}
 								>
 									<span mix={css({ display: "grid", gap: "0.125rem" })}>
-										<strong>{policyName(policy.id)}</strong>
+										<strong>{policyName(locale, policy.id)}</strong>
 										<span mix={css({ fontSize: "0.8125rem", opacity: "0.8" })}>
-											{POLICY_COPY[policy.id]?.description}
+											{policyDescription(locale, policy.id)}
 										</span>
 									</span>
 								</RadioGroup.Radio>
@@ -108,15 +112,18 @@ function MechanismForm(
 									key={policy.id}
 									policy={policy}
 									values={enacted?.policy === policy.id ? enacted.parameters : undefined}
+									locale={locale}
 								/>
 							))}
 						<div mix={css({ display: "flex", gap: "0.5rem" })}>
 							<Button type="submit" size="sm" name="intent" value="enact">
-								{enacted === undefined ? "Enact" : "Enact changes"}
+								{enacted === undefined
+									? locale.t("policies.enact")
+									: locale.t("policies.enactChanges")}
 							</Button>
 							{enacted === undefined ? null : (
 								<Button type="submit" size="sm" variant="ghost" name="intent" value="repeal">
-									Repeal
+									{locale.t("policies.repeal")}
 								</Button>
 							)}
 						</div>
@@ -132,10 +139,14 @@ function MechanismForm(
  * fields carry the policy's id, so only the chosen policy's values reach its command.
  */
 function Parameters(
-	handle: Handle<{ policy: PolicyDefinition; values: Record<string, number> | undefined }>,
+	handle: Handle<{
+		policy: PolicyDefinition;
+		values: Record<string, number> | undefined;
+		locale: Locale;
+	}>,
 ) {
 	return () => {
-		let { policy, values } = handle.props;
+		let { policy, values, locale } = handle.props;
 		let entries = Object.entries(policy.parameters);
 		if (entries.length === 0) return null;
 		return (
@@ -143,7 +154,7 @@ function Parameters(
 				mix={css({ display: "grid", gap: "0.5rem", border: "0", padding: "0", margin: "0" })}
 			>
 				<legend mix={css({ fontSize: "0.8125rem", marginBlockEnd: "0.25rem" })}>
-					{policyName(policy.id)}
+					{policyName(locale, policy.id)}
 				</legend>
 				{entries.map(([name, parameter]) => {
 					let id = `${policy.id}:${name}`;
@@ -158,7 +169,7 @@ function Parameters(
 								gap: "0.5rem",
 							})}
 						>
-							<Label htmlFor={id}>{PARAMETER_LABELS[name] ?? name}</Label>
+							<Label htmlFor={id}>{parameterLabel(locale, name)}</Label>
 							<NumberField.Group>
 								<NumberField.Input
 									id={id}
@@ -170,7 +181,7 @@ function Parameters(
 									defaultValue={(values?.[name] ?? parameter.default) * scale}
 								/>
 							</NumberField.Group>
-							<span mix={css({ fontSize: "0.8125rem" })}>{parameterUnit(parameter)}</span>
+							<span mix={css({ fontSize: "0.8125rem" })}>{parameterUnit(locale, parameter)}</span>
 						</div>
 					);
 				})}

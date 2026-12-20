@@ -107,7 +107,7 @@ const FORMATS: { [Kind in ParamKind]: (value: ParamKinds[Kind], context: Context
 	government: (value, { names }) => governmentName(names, value),
 	power: (value, { locale }) => messageOr(locale, `engine.powers.${value}`, value),
 	tax: (value, { locale }) => messageOr(locale, `engine.taxes.${value}`, value),
-	policy: (value) => policyName(value),
+	policy: (value, { locale }) => policyName(locale, value),
 	name: (value) => value,
 };
 

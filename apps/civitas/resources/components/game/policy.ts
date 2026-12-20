@@ -17,54 +17,9 @@ import type {
 
 import { POLICIES } from "~/app/services/simulation/policies";
 
-/** Each mechanism's name on the panel. */
-export const MECHANISM_NAMES: Readonly<Record<MechanismKey, string>> = {
-	"utility-tariffs": "Utility tariffs",
-	"street-utilities": "Utilities along streets",
-	"school-funding": "School funding",
-};
+import type { Locale } from "./language";
 
-/** Each policy as the panel offers it, by policy id. */
-export const POLICY_COPY: Readonly<Record<string, { name: string; description: string }>> = {
-	"utility-tariffs/flat": {
-		name: "Flat tariff",
-		description: "Everyone pays the same price per kWh of electricity and m³ of water.",
-	},
-	"utility-tariffs/cross-subsidy": {
-		name: "Cross-subsidy",
-		description:
-			"Households pay a share of the price and businesses a multiple of it, so homes are billed less.",
-	},
-	"street-utilities/along-streets": {
-		name: "Along every street",
-		description:
-			"Every new street also lays a power line and a water main, at added cost. This is the rule when nothing is in force. Takes effect once streets carry utility networks.",
-	},
-	"street-utilities/by-hand": {
-		name: "Laid by hand",
-		description:
-			"Streets are laid bare, and you lay power lines and water pipes yourself. Takes effect once streets carry utility networks.",
-	},
-	"school-funding/per-student-payment": {
-		name: "Pay private schools per student",
-		description:
-			"Each month the city pays private schools a set amount for every pupil they enrol, once per pupil. Public schools stay paid for through the city's budget.",
-	},
-	"school-funding/public-provision": {
-		name: "Public schools only",
-		description:
-			"Schools are paid for through the budgets of the governments that run them; private schools receive nothing. This is the rule when nothing is in force.",
-	},
-};
-
-/** Each parameter's label, by parameter name. */
-export const PARAMETER_LABELS: Readonly<Record<string, string>> = {
-	electricityTariff: "Electricity price",
-	waterTariff: "Water price",
-	householdShare: "Households pay",
-	businessMultiplier: "Businesses pay",
-	perStudent: "Per pupil each month",
-};
+import { messageOr } from "./names";
 
 /** A mechanism and the policies a government can choose for it, in catalog order. */
 export interface Mechanism {
@@ -87,23 +42,40 @@ export function parameterScale(parameter: ParameterDefinition): number {
 	return parameter.unit === "share" ? 100 : 1;
 }
 
-/** The unit after a parameter's field. */
-export function parameterUnit(parameter: ParameterDefinition): string {
-	if (parameter.unit === "share") return "% of the price";
-	if (parameter.unit === "multiple") return "× the price";
-	if (parameter.unit === "currency/kWh") return "$ per kWh";
-	if (parameter.unit === "currency/m³") return "$ per m³";
-	return parameter.unit;
+/** A mechanism's name, or its key until a bundle names it. */
+export function mechanismName(locale: Locale, key: string): string {
+	return messageOr(locale, `policies.mechanisms.${key}`, key);
 }
 
-/** A policy's name on the panel, or its id where none is written. */
-export function policyName(id: string): string {
-	return POLICY_COPY[id]?.name ?? id;
+/** Where a policy's copy sits in the bundles: under its mechanism, by its own name. */
+function policyKey(id: string): string {
+	return `policies.catalog.${id.replace("/", ".")}`;
+}
+
+/** A policy's name, or its id until a bundle names it. */
+export function policyName(locale: Locale, id: string): string {
+	return messageOr(locale, `${policyKey(id)}.name`, id);
+}
+
+/** What a policy does, or nothing until a bundle says so. */
+export function policyDescription(locale: Locale, id: string): string {
+	return messageOr(locale, `${policyKey(id)}.description`, "");
+}
+
+/** A parameter's label, or its name until a bundle names it. */
+export function parameterLabel(locale: Locale, name: string): string {
+	return messageOr(locale, `policies.parameters.${name}`, name);
+}
+
+/** The unit after a parameter's field, or the engine's unit until a bundle words it. */
+export function parameterUnit(locale: Locale, parameter: ParameterDefinition): string {
+	return messageOr(locale, `policies.units.${parameter.unit}`, parameter.unit);
 }
 
 /** The closed line of a mechanism: what is in force, or that none is. */
-export function inForceLine(enacted: EnactedPolicy | undefined): string {
-	return enacted === undefined ? "None in force" : `In force: ${policyName(enacted.policy)}`;
+export function inForceLine(locale: Locale, enacted: EnactedPolicy | undefined): string {
+	if (enacted === undefined) return locale.t("policies.noneInForce");
+	return locale.t("policies.inForce", { policy: policyName(locale, enacted.policy) });
 }
 
 /**
