@@ -18,6 +18,8 @@ import type { Owner } from "./system";
 import type { WorldState } from "./types";
 import type { World } from "./world";
 
+import { annuityFactor, monthlyRate } from "./appraisal";
+import { MONTH } from "./calendar";
 import { ZONE } from "./catalog";
 import { rectTiles } from "./geometry";
 import { groundRent, leasePolicyOf, leaseTerm, renewalDecision, renewalPremium } from "./leases";
@@ -28,8 +30,10 @@ export interface Lease {
 	startsAt: number;
 	/** The minute it ends, or null for land sold freehold, which never returns. */
 	expiresAt: number | null;
-	/** The premium paid for the current term, in centavos; renewals and ground rent follow it. */
+	/** The premium for the current term, in centavos; renewals and ground rent follow it. */
 	premium: number;
+	/** What the holder pays each month toward the premium, in centavos; 0 once paid up front. */
+	instalment: number;
 }
 
 /** A rectangle of land the nation leases out for one use. */
@@ -62,8 +66,9 @@ export interface LeaseOutcome {
 /** What the land owner is asked to do. */
 export type LandRequest =
 	/**
-	 * Leases `footprint` to `holder` for `use`, charging `premium` centavos to the nation, as a
-	 * new parcel. A footprint that overlaps a leased parcel is refused.
+	 * Leases `footprint` to `holder` for `use` as a new parcel, for a `premium` in centavos paid to
+	 * the nation as the game's settings say: up front, or in monthly instalments over the term.
+	 * A footprint that overlaps a leased parcel is refused.
 	 */
 	| { kind: "lease-site"; footprint: Rect; use: LeaseUse; holder: string; premium: number }
 	/** Collects the month's ground rent, then renews or ends every lease that has expired. */
@@ -71,6 +76,20 @@ export type LandRequest =
 
 /** The parcel a lease created, the outcomes of a month's close, or why a lease was refused. */
 export type LandAnswer = Result<Parcel | LeaseOutcome[], LandRejected>;
+
+/** The yearly rate land is valued and its premium spread at: what money earns elsewhere. */
+export const LAND_DISCOUNT_RATE = 0.08;
+
+/**
+ * The monthly instalment that pays `premium` over `months` at the land rate, or the perpetual
+ * interest on it when the land never returns.
+ */
+export function instalmentFor(premium: number, months: number | null): number {
+	let rate = monthlyRate(LAND_DISCOUNT_RATE);
+	if (premium <= 0) return 0;
+	if (months === null) return Math.round(premium * rate);
+	return Math.round(premium / annuityFactor(rate, months));
+}
 
 /** The zone each lease use is permitted on. */
 const ZONE_FOR_USE: Readonly<Record<LeaseUse, Zone>> = {
@@ -123,14 +142,16 @@ function leaseSite(
 		}
 	}
 	let premium = Math.max(0, Math.round(request.premium));
-	if (world.balance(request.holder) < premium) {
+	let upfront = paysUpfront(state);
+	if (upfront && world.balance(request.holder) < premium) {
 		return failure(
 			new LandRejected("insufficient-funds", `${request.holder} cannot pay the premium`),
 		);
 	}
-	world.transfer(request.holder, landAccount(state), premium, "lease-premium");
+	if (upfront) world.transfer(request.holder, landAccount(state), premium, "lease-premium");
 	let policy = leasePolicyOf(state.config.settings);
 	let freehold = state.config.settings.landTenure === "freehold";
+	let months = freehold ? null : leaseTerm(policy, request.use) / MONTH;
 	let parcel: Parcel = {
 		id: world.nextId("p"),
 		...pick(request.footprint),
@@ -140,6 +161,7 @@ function leaseSite(
 			startsAt: state.time,
 			expiresAt: freehold ? null : state.time + leaseTerm(policy, request.use),
 			premium,
+			instalment: upfront ? 0 : instalmentFor(premium, months),
 		},
 	};
 	state.parcels = { ...parcelsOf(state), [parcel.id]: parcel };
@@ -147,9 +169,9 @@ function leaseSite(
 }
 
 /**
- * Charges each lease its ground rent, then settles every lease past its term: renewed for the
- * premium the settings ask, which a holder short of funds pays as far as it can, or returned
- * to the government with the buildings on it.
+ * Charges each lease its ground rent and premium instalment, then settles every lease past its
+ * term: renewed for the premium the settings ask, which a holder short of funds pays as far as
+ * it can, or returned to the government with the buildings on it.
  */
 function closeMonth(world: World): LeaseOutcome[] {
 	let state = world.data;
@@ -161,6 +183,9 @@ function closeMonth(world: World): LeaseOutcome[] {
 		if (lease === null) continue;
 		let rent = Math.round(groundRent(policy, lease.premium));
 		if (rent > 0) world.transfer(lease.holder, lessor, rent, "ground-rent");
+		if (lease.instalment > 0) {
+			world.transfer(lease.holder, lessor, lease.instalment, "lease-premium");
+		}
 		if (lease.expiresAt === null || lease.expiresAt > state.time) continue;
 		let decision = renewalDecision(policy, {
 			usePermitted: zonedFor(world, parcel),
@@ -169,11 +194,14 @@ function closeMonth(world: World): LeaseOutcome[] {
 		});
 		if (decision.renew) {
 			let premium = Math.round(renewalPremium(policy, lease.premium));
-			world.transfer(lease.holder, lessor, premium, "lease-renewal");
+			let upfront = paysUpfront(state);
+			if (upfront) world.transfer(lease.holder, lessor, premium, "lease-renewal");
+			let term = leaseTerm(policy, parcel.use);
 			parcel.lease = {
 				...lease,
 				startsAt: lease.expiresAt,
-				expiresAt: lease.expiresAt + leaseTerm(policy, parcel.use),
+				expiresAt: lease.expiresAt + term,
+				instalment: upfront ? 0 : instalmentFor(premium, term / MONTH),
 			};
 			outcomes.push({ parcel: parcel.id, holder: lease.holder, result: "renewed" });
 			continue;
@@ -185,6 +213,11 @@ function closeMonth(world: World): LeaseOutcome[] {
 		outcomes.push({ parcel: parcel.id, holder: lease.holder, result: decision.cause });
 	}
 	return outcomes;
+}
+
+/** Whether premiums are paid in full when a lease starts; saves from before the setting pay monthly. */
+function paysUpfront(state: Pick<WorldState, "config">): boolean {
+	return state.config.settings.premiumPayment === "upfront";
 }
 
 /** Whether every tile of the parcel is still zoned for its use. */

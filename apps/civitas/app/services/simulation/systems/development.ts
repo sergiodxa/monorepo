@@ -1,7 +1,7 @@
 /**
  * Private development. Each day the system turns the city's conditions into demand for homes,
- * shops and industry, and developers raise buildings on zoned land where a road reaches the
- * region and the networks have room for the new load, paying for them from their own funds.
+ * shops and industry, and developers lease zoned land from the nation where a road reaches the
+ * region and the networks have room for the new load, then build on it from their own funds.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,16 +15,20 @@ import type { BuildingType, Zone, ZoneName } from "../catalog";
 import type { ConstructionAnswer } from "../construction";
 import type { DevelopmentReport, Load, LotBlock, LotSurvey } from "../diagnostics";
 import type { Rect } from "../geometry";
+import type { LeaseUse } from "../leases";
 import type { System, SystemContext } from "../system";
 import type { Stats } from "../types";
 import type { World } from "../world";
 
-import { DAY } from "../calendar";
+import { appraise, monthlyRate } from "../appraisal";
+import { DAY, MONTH } from "../calendar";
 import { typesForZone, ZONE } from "../catalog";
 import { rectTiles, tileKey } from "../geometry";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
+import { LAND_DISCOUNT_RATE } from "../land";
+import { leasePolicyOf, leaseTerm } from "../leases";
 import { toCentavos } from "../money";
-import { capabilitiesOf } from "../technology";
+import { capabilitiesOf, constructionFigures } from "../technology";
 
 /** Each zone code's name, as reports and commands write it. */
 const ZONE_NAMES = Object.fromEntries(
@@ -44,6 +48,21 @@ const PLANS: ReadonlyArray<{ zone: Zone; market: "housing" | "retail" | "industr
 	{ zone: ZONE.industrial, market: "industry" },
 	{ zone: ZONE.mixed, market: "housing" },
 ];
+
+/** The lease use each zone's land is let for. */
+const USE_FOR_ZONE: Readonly<Record<Zone, LeaseUse | null>> = {
+	[ZONE.none]: null,
+	[ZONE.residential]: "residential",
+	[ZONE.commercial]: "commercial",
+	[ZONE.industrial]: "industrial",
+	[ZONE.mixed]: "mixed",
+};
+
+/** The profit over cost a developer keeps, which the land premium leaves it. */
+const DEVELOPER_MARGIN = 0.15;
+
+/** The share of homes a developer expects to stand empty at any time. */
+const EXPECTED_VACANCY = 0.05;
 
 /** Load the region's networks have left for new buildings, in kW and m³ a day. */
 interface Headroom {
@@ -197,7 +216,7 @@ function surveyLots(
 	let electricity = type.capabilities.electricityDemand ?? 0;
 	let water = type.capabilities.waterDemand ?? 0;
 	let balance = world.balance(world.data.city.businesses);
-	let cost = toCentavos(type.constructionCost);
+	let cost = outlay(world, type);
 	let common = firstBlock([
 		["no-demand", demand < size / 2],
 		["electricity", electricity > headroom.electricity],
@@ -320,13 +339,14 @@ function develop(
 	if (eligible.length === 0 || demand < smallest / 2) return null;
 	let type = random.pick(eligible);
 	let { businesses } = world.data.city;
-	let cost = toCentavos(type.constructionCost);
-	if (world.balance(businesses) < cost) return null;
+	if (world.balance(businesses) < outlay(world, type)) return null;
 
 	let sites = findSites(world, builder, zone, type, regional);
 	if (sites.length === 0) return null;
 	let site = random.pick(sites);
 	if (isFailure(builder.place(type, site, businesses))) return null;
+	let use = USE_FOR_ZONE[zone];
+	if (use !== null) builder.lease(site, use, businesses, landPremium(world, type));
 	headroom.electricity -= type.capabilities.electricityDemand ?? 0;
 	headroom.water -= type.capabilities.waterDemand ?? 0;
 	return type;
@@ -362,6 +382,8 @@ interface Builder {
 	check(rect: Rect, type: BuildingType): ConstructionAnswer;
 	/** Pays for and starts `type` on `rect` from `account`. */
 	place(type: BuildingType, rect: Rect, account: string): ConstructionAnswer;
+	/** Leases `rect` to `account` for `use` at `premium` centavos. */
+	lease(rect: Rect, use: LeaseUse, account: string, premium: number): void;
 }
 
 /** Routes development's site checks and placements to the construction owner. */
@@ -377,6 +399,9 @@ function builderFor(ctx: SystemContext): Builder {
 				footprint: rect,
 				actor: account,
 			});
+		},
+		lease(rect, use, account, premium) {
+			ctx.request("land", { kind: "lease-site", footprint: rect, use, holder: account, premium });
 		},
 	};
 }
@@ -402,4 +427,60 @@ function fits(type: BuildingType, headroom: Headroom): boolean {
 /** What a type adds to the market it answers: homes for housing, otherwise jobs. */
 function capacityOf(type: BuildingType): number {
 	return type.capabilities.housing ?? type.capabilities.jobs ?? 0;
+}
+
+/**
+ * What a developer must hold to start `type`: its construction cost, plus the land premium when
+ * the game asks premiums up front. In centavos.
+ */
+function outlay(world: World, type: BuildingType): number {
+	let construction = constructionFigures(type, world.data.config.settings, world.data.time);
+	let cost = toCentavos(construction?.figures.constructionCost ?? type.constructionCost);
+	if (world.data.config.settings.premiumPayment !== "upfront") return cost;
+	return cost + landPremium(world, type);
+}
+
+/**
+ * The premium the nation asks for a site for `type`, in centavos: the game's reserve share of
+ * the residual land value the type's rents support, so a developer keeps its margin and the
+ * land's surplus goes to the nation. A type with no homes pays the per-tile value of the
+ * cheapest home its zone's land could hold instead.
+ */
+function landPremium(world: World, type: BuildingType): number {
+	let settings = world.data.config.settings;
+	let value = residualValue(world, type);
+	if ((capabilitiesOf({ type: type.id }, world.content).dwellings ?? 0) === 0) {
+		let homes = Object.values(world.content.buildings).filter(
+			(home) => home.developer === "zone" && home.category === "residential",
+		);
+		let perTile = Math.min(
+			...homes.map((home) => residualValue(world, home) / (home.width * home.height)),
+		);
+		value = Number.isFinite(perTile) ? perTile * type.width * type.height : 0;
+	}
+	return toCentavos(Math.max(0, value) * settings.reservePrice);
+}
+
+/** The most a developer could pay for land for `type` and still keep its margin, in units. */
+function residualValue(world: World, type: BuildingType): number {
+	let settings = world.data.config.settings;
+	let construction = constructionFigures(type, settings, world.data.time);
+	if (construction === null) return 0;
+	let capabilities = construction.figures.capabilities;
+	let policy = leasePolicyOf(settings);
+	let use: LeaseUse = type.category === "mixed" ? "mixed" : "residential";
+	return appraise({
+		rentableArea: (capabilities.dwellings ?? 0) * (capabilities.dwellingArea ?? 0),
+		rentPerSquareMeter: world.data.config.prices.rentPerSquareMeter,
+		vacancy: EXPECTED_VACANCY,
+		efficiency: 1,
+		monthlyCosts: construction.figures.monthlyUpkeep,
+		groundRent: 0,
+		leaseMonths: leaseTerm(policy, use) / MONTH,
+		monthlyDiscountRate: monthlyRate(LAND_DISCOUNT_RATE),
+		constructionCost: construction.figures.constructionCost,
+		earthworks: 0,
+		constructionMonths: type.constructionDays / (MONTH / DAY),
+		margin: DEVELOPER_MARGIN,
+	}).bid;
 }

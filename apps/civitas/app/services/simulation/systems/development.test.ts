@@ -17,6 +17,7 @@ import { BUILDING_TYPES } from "../catalog";
 import { elevationAt } from "../elevation";
 import { rectsOverlap, rectTiles } from "../geometry";
 import { households } from "../indicators";
+import { landAccount, parcelsOf } from "../land";
 
 /** Private buildings started so far, at any stage. */
 function privateBuildings(sim: ReturnType<typeof createSmallWorld>) {
@@ -26,6 +27,26 @@ function privateBuildings(sim: ReturnType<typeof createSmallWorld>) {
 }
 
 describe("development", () => {
+	test("developers lease each site from the nation and pay its premium monthly", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		layoutStarterCity(sim);
+		let nation = landAccount(sim.world.data);
+		let start = sim.world.balance(nation);
+
+		sim.advanceTo(3 * MONTH);
+
+		let built = privateBuildings(sim);
+		let parcels = Object.values(parcelsOf(sim.world.data));
+		expect(built.length).toBeGreaterThan(0);
+		for (let building of built) {
+			let parcel = parcels.find((each) => rectsOverlap(each, building));
+			expect(parcel).toMatchObject({ x: building.x, y: building.y });
+			expect(parcel?.lease?.holder).toBe(sim.world.data.city.businesses);
+			expect(parcel?.lease?.instalment).toBeGreaterThan(0);
+		}
+		expect(sim.world.balance(nation)).toBeGreaterThan(start);
+	});
+
 	test("nothing develops without electricity, however much demand there is", () => {
 		let sim = createSmallWorld({ connections: { electricityImport: 0 } }, { trackChanges: false });
 		layoutStarterCity(sim);

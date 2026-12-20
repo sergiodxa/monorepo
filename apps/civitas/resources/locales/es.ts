@@ -227,6 +227,7 @@ export default {
 		landPricing: "Venta de tierra",
 		reservePrice: "Precio mínimo",
 		premiumPayment: "Prima del terreno",
+		premiumPayment: "Prima del terreno",
 		startYear: "Año de inicio",
 		retireTechnology: "Tecnología vieja",
 		privateRenovation: "Renovación privada",
@@ -261,6 +262,10 @@ export default {
 		},
 		groundRent: { none: "Ninguno", "share-of-premium": "Una parte anual de la prima" },
 		landPricing: { tender: "Licitación al mejor postor", posted: "Precios fijos" },
+		premiumPayment: {
+			monthly: "En cuotas mensuales durante el arriendo",
+			upfront: "Al iniciar el arriendo",
+		},
 		premiumPayment: {
 			monthly: "En cuotas mensuales durante el arriendo",
 			upfront: "Al iniciar el arriendo",

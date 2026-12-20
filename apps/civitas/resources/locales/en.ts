@@ -220,6 +220,7 @@ export default {
 		landPricing: "Land sales",
 		reservePrice: "Minimum price",
 		premiumPayment: "Land premium",
+		premiumPayment: "Land premium",
 		startYear: "Start year",
 		retireTechnology: "Old technology",
 		privateRenovation: "Private renovation",
@@ -254,6 +255,10 @@ export default {
 		},
 		groundRent: { none: "None", "share-of-premium": "A yearly share of the premium" },
 		landPricing: { tender: "Tender to the highest bid", posted: "Posted prices" },
+		premiumPayment: {
+			monthly: "Paid monthly over the lease",
+			upfront: "Paid when the lease starts",
+		},
 		premiumPayment: {
 			monthly: "Paid monthly over the lease",
 			upfront: "Paid when the lease starts",

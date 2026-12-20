@@ -18,7 +18,7 @@ import type { World } from "./world";
 import { YEAR } from "./calendar";
 import { ZONE } from "./catalog";
 import { rectTiles } from "./geometry";
-import { land, landAccount, parcelsOf } from "./land";
+import { instalmentFor, land, landAccount, parcelsOf } from "./land";
 import { GROUND_RENT_SHARE } from "./leases";
 import { DEFAULT_SETTINGS } from "./settings";
 
@@ -38,9 +38,24 @@ function leased(world: World, premium = 10_000): Parcel {
 	return answer.data;
 }
 
+/** A world whose premiums are paid when a lease starts. */
+function upfront() {
+	return createSmallWorld({ settings: { ...DEFAULT_SETTINGS, premiumPayment: "upfront" } });
+}
+
 describe("lease-site", () => {
-	test("charges the premium to the nation and leases the site for the use's term", () => {
+	test("by default spreads the premium into monthly instalments over the term", () => {
 		let { world } = createSmallWorld();
+		let before = world.balance(world.data.city.businesses);
+		let parcel = leased(world, 1_000_000);
+		expect(world.balance(world.data.city.businesses)).toBe(before);
+		expect(parcel.lease?.instalment).toBe(instalmentFor(1_000_000, 99 * 12));
+		land.resolve(world, { kind: "close-month" });
+		expect(before - world.balance(world.data.city.businesses)).toBe(parcel.lease?.instalment);
+	});
+
+	test("charges an up-front premium to the nation and leases the site for the use's term", () => {
+		let { world } = upfront();
 		let nation = landAccount(world.data);
 		let before = world.balance(nation);
 		let parcel = leased(world);
@@ -71,7 +86,7 @@ describe("lease-site", () => {
 
 describe("close-month", () => {
 	test("renews an expired lease for its premium while the zoning still permits the use", () => {
-		let { world } = createSmallWorld();
+		let { world } = upfront();
 		let parcel = leased(world);
 		let expiry = parcel.lease?.expiresAt ?? 0;
 		world.data.time = expiry;
@@ -111,7 +126,7 @@ describe("close-month", () => {
 
 	test("charges ground rent each month under the share-of-premium setting", () => {
 		let sim = createSmallWorld({
-			settings: { ...DEFAULT_SETTINGS, groundRent: "share-of-premium" },
+			settings: { ...DEFAULT_SETTINGS, premiumPayment: "upfront", groundRent: "share-of-premium" },
 		});
 		leased(sim.world, 100_000);
 		let before = sim.world.balance(sim.world.data.city.businesses);

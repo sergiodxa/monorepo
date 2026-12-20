@@ -38,6 +38,8 @@ export interface GameSettings {
 	landPricing: "tender" | "posted";
 	/** A tender's reserve as a share of the lot's assessed value. */
 	reservePrice: number;
+	/** `monthly`: the premium is paid in instalments over the lease; `upfront`: all at its start. */
+	premiumPayment: "monthly" | "upfront";
 	startYear: number;
 	retireTechnology: "by-era" | "never";
 	privateRenovation: "when-it-pays" | "on-order";
@@ -131,6 +133,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("groundRent", "land", "ADR-015", ["none", "share-of-premium"]),
 	choice("landPricing", "land", "ADR-015", ["tender", "posted"]),
 	number("reservePrice", "land", "ADR-015", { min: 0, max: 1, step: 0.05, unit: "share" }),
+	choice("premiumPayment", "land", "ADR-015", ["monthly", "upfront"]),
 	number("startYear", "technology", "ADR-016", { min: 1850, max: 2100, step: 1, unit: "year" }),
 	choice("retireTechnology", "technology", "ADR-016", ["by-era", "never"]),
 	choice("privateRenovation", "technology", "ADR-016", ["when-it-pays", "on-order"]),
@@ -163,6 +166,7 @@ const REALISTIC: GameSettings = {
 	groundRent: "none",
 	landPricing: "tender",
 	reservePrice: 1,
+	premiumPayment: "monthly",
 	startYear: 2025,
 	retireTechnology: "by-era",
 	privateRenovation: "when-it-pays",
