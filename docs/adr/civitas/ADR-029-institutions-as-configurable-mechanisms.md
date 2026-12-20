@@ -1,0 +1,283 @@
+# ADR-029: Institutions as Configurable Mechanisms
+
+## Status
+
+**Proposed** - 2026-12-20
+
+## Background
+
+[ADR-028](./ADR-028-game-modes-switch-institutional-mechanisms-on.md) decides that a game mode
+switches institutional mechanisms on, and that each one enters the command path through
+`checkInstitutions`. This record designs the mechanisms that shape how governments decide:
+public approval, chambers and bills, elections and terms, constitutional reform, autonomy and
+administrative capacity. Money between governments (debt, revenue sharing and agreements) is in
+[ADR-031](./ADR-031-fiscal-federalism-transfers-and-public-debt.md).
+
+## Context
+
+- **No abstract happiness meter.** The principles forbid unexplained bonuses. Approval must
+  come from outcomes the engine already measures: income after rent, tax and bills; work;
+  housing; services; and later, commutes and outages.
+- **Responsibility follows powers.** A resident who lacks a school seat blames whoever holds
+  `education` over their territory, and a blackout falls on whoever holds `infrastructure`.
+  Powers are already data ([ADR-006](./ADR-006-territories-governments-and-powers.md)), so
+  blame can follow them.
+- **Votes already exist.** Joint authorities decide by majority, and a tie goes to the chamber's
+  leader ([ADR-013](./ADR-013-joint-authorities-decide-by-majority.md)). A legislature is the
+  same body with more seats.
+- **Determinism**: every outcome comes from state and named random streams, and every vote and
+  election is reproducible and explained.
+
+## Decision
+
+### Public approval
+
+**Owner**: a new `opinion` system, monthly, after `economy`. It reads stats, the ledger,
+history and the cohorts. It writes `opinion[governmentId]`.
+
+Approval is the share of residents whose experienced outcomes meet their expectations, computed
+per age band and weighted by the band's adults:
+
+1. **Components**, each a measured quantity in its unit: disposable income per household after
+   rent, tax and bills; the unemployment rate; rent as a share of income; the shortfall of each
+   service (electricity and water service share, school seats per student, clinic capacity per
+   weighted demand); and later, commute time and outage hours.
+2. **Expectations** are a trailing average of each component, adapting at a configurable rate
+   (`EXPECTATION_HALF_LIFE_MONTHS`). People judge change against what they are used to, which
+   keeps opposite policies comparable: a city with low taxes and few services is not penalised
+   for its choice, only for getting worse.
+3. **Satisfaction** for a component is a documented logistic of the gap between outcome and
+   expectation, scaled by the component's sensitivity. A scenario sets each band's weights,
+   so the young weigh schools and the old weigh clinics.
+4. **Attribution**: each component is assigned to the government holding its power over the
+   resident's territory. Income after tax is shared between the governments that tax it, in
+   proportion to what each takes. A government's approval combines only its own components.
+
+State: `opinion[g] = { approval, components: { [id]: { outcome, expectation, satisfaction } } }`.
+Expectations are authoritative. Approval and satisfaction are derived but saved for history and
+for votes. Every component reaches the page, so approval always comes with its breakdown.
+
+### Chambers and bills
+
+**Owner**: a new `legislature` system, weekly (a session). It writes `chambers[*].bills`.
+
+A `Chamber` is `{ id, government, seats: { bloc, count }[], chair, quorum, majority }`. A
+joint authority's board is a chamber whose seats are its member governments, weighted per
+ADR-013. A legislature's seats belong to blocs: the executive's bloc and opposition blocs.
+
+A `Bill` is `{ id, chamber, kind, command, submittedAt, status, votes? }`. Its kind fixes the
+majority it needs:
+
+| Kind             | Routed from                                        | Default majority       |
+| ---------------- | -------------------------------------------------- | ---------------------- |
+| `budget`         | the yearly budget: spending caps per power         | simple                 |
+| `tax`            | `set-tax-rate`                                     | simple                 |
+| `law`            | `enact-policy` for a policy whose enactment is law | simple                 |
+| `borrowing`      | `borrow` (ADR-031)                                 | simple or a scenario's |
+| `constitutional` | `reform` (below)                                   | two thirds             |
+
+**Voting rule**, deterministic and explained:
+
+- the executive's bloc votes yes;
+- an opposition bloc votes yes when the executive's approval is at or above its
+  `supportThreshold`, and on a budget also when rejecting it would leave last year's budget in
+  force below current spending commitments;
+- the chair breaks a tie.
+
+Each bloc's vote and its reason ("opposition: approval 41% below its threshold 50%") are saved
+on the bill and reach the page. A bill that fails returns a diagnostic. The player may amend
+and resubmit, but not the same bill in the same session.
+
+**Budget**: in a mode with `legislative-approval`, a government's spending powers draw from
+caps that its passed yearly budget sets per power. A command whose cost exceeds the remaining
+cap is refused with `over-budget`. Without the mechanism, there are no caps, as today.
+
+### Elections and terms
+
+**Owner**: the `election` scheduled event, handled in `handleEvent`, writes
+`terms[governmentId]` and the chamber's seats.
+
+`Term = { government, bloc, startsAt, endsAt, termsServed }`. A scenario sets each office's
+length, its limit on consecutive terms, the chamber's seats, the share renewed per election
+(Buenos Aires renews half its legislature every two years) and the allocation method
+(`dhondt` by default, as in Argentina).
+
+At each election:
+
+1. **Vote share** of the executive's bloc equals its approval among adult residents, the
+   modelled outcome above. A configurable `INCUMBENT_SHARE_FLOOR` is the core vote any bloc
+   keeps. Other blocs split the rest by their scenario weights.
+2. **Seats** up for renewal are allocated by the method.
+3. **The executive** is kept when the bloc's share is the largest, or above the scenario's
+   threshold for a first-round win. A term limit hands the office to a successor of the same
+   bloc, so the player governs the bloc rather than a person, and keeps playing while it wins.
+
+When the bloc loses, the outcome is the open question in the notes below. Simulated
+governments face elections too once they are strategic
+([ADR-017](./ADR-017-simulated-governments-grow-from-passive-to-strategic.md) step 3). Until
+then their terms renew unopposed, which leaves the passive and rule-based stages unchanged.
+
+### Constitutional reform
+
+**Owner**: the `reform` command, through a `constitutional` bill. It writes a government's
+`powers` and its constitutional settings.
+
+`reform { actor, change }` moves a power between governments, changes a term or limit, or
+changes a government's autonomy. It passes the actor's chamber by its supermajority. If the
+scenario says so, it also needs ratification by a majority of the subordinate governments'
+chambers, voting by the same rule, or a referendum: approval of the reforming government above
+50%. In sandbox, `reform` applies at once, so a player can test a unitary Argentina against a
+federal one under the same conditions.
+
+### Autonomy
+
+Autonomy is data on each government: the actions that need another government's consent.
+
+```ts
+interface Autonomy {
+	/** Actions that need the named government's consent, and which consent rule applies. */
+	needsConsent: { action: Command["type"] | BillKind; of: string }[];
+	/** Bounds the superior sets on rates this government may levy. */
+	taxBounds?: Partial<Record<TaxKind, { min: number; max: number }>>;
+}
+```
+
+The Ciudad Autónoma de Buenos Aires sets its own taxes within national bounds, and in a
+constrained mode it needs national authorisation to borrow abroad. A command needing consent is
+routed to the consenting government as a request. Its behaviour decides it: a passive
+government grants what its standing rules allow and refuses the rest, a rule-based government
+by its rules, and a strategic one by negotiation. Without the `superior-authorization`
+mechanism, consent is automatic.
+
+### Administrative capacity
+
+**Owner**: a new `administration` system, daily. It writes `administrations[g].cases`.
+
+Capacity comes from staff: residents employed in government office buildings, a building type
+with a `caseHours` capability (hours of processing a month per worker), so capacity costs wages,
+needs buildings and draws on the labour market. A technology may raise `caseHours`
+([ADR-016](./ADR-016-technologies-as-data-kept-by-each-building.md)).
+
+A routed command becomes a `Case { id, kind, command, hoursNeeded, hoursDone, submittedAt }`.
+Kinds and their hours are catalog data: a building permit, a public-work start, a lease
+transaction, a rezoning. Each day, the system spends the day's hours on cases in submission
+order, so a backlog's delay emerges from demand against staff. Each case shows its position and
+the expected wait. When it completes, its command is planned again and applied, or refused with
+the reason. Without the mechanism, cases complete at once.
+
+### Commands
+
+`reform`, `submit-budget`, `amend-bill`, `withdraw-bill`, `hire-staff` (sets the office
+building's staffing target), and the routed forms of existing commands. New rejection codes:
+`over-budget`, `needs-authorization`, `out-of-office`, `bill-pending`.
+
+### Save migration
+
+Each mechanism adds its state in the version that introduces it: `opinion` (expectations start
+at the first month's outcomes, so approval starts neutral), `chambers` and `terms` from the
+scenario's starting blocs, and `administrations` with empty queues. A save from before the
+mechanism existed loads in sandbox ([ADR-028](./ADR-028-game-modes-switch-institutional-mechanisms-on.md)),
+so none of this state alters it.
+
+### Performance
+
+`opinion` runs monthly over governments × components × age bands, a few thousand operations.
+The legislature votes weekly over a handful of blocs per bill. Administration spends hours daily
+over its queue, linear in open cases. Elections are events. None of it touches tiles.
+
+## Consequences
+
+### Positive
+
+- **Explained politics**: every approval figure has its components, every vote its reasons,
+  and every delay its queue position.
+- **Policy neutral**: approval measures change against expectations, not a preferred policy.
+- **Reuses what exists**: joint authorities, powers, buildings, workers and wages.
+
+### Negative
+
+- **Approval is an aggregate** over age bands until households differ by income.
+- **Bloc behaviour is a threshold rule**, simpler than real coalitions. Strategic governments
+  replace it later.
+- **Second planning** of bills and cases can refuse a command the player issued long ago.
+
+### Neutral
+
+- **Expectations adapt**, so a long-stable city has middling approval whatever its level.
+
+## Implementation Plan
+
+Spec first. The global order is in ADR-028. Steps of this record:
+
+1. **Opinion** as an indicator: `systems/opinion.ts`, components from stats and history.
+   Tests: approval falls when a clinic closes and recovers as expectations adapt; attribution
+   follows `healthcare`'s holder. _After history and cause-driven migration, whose disposable
+   income measure it shares._
+2. **Chambers and bills**: `institutions.ts` routing, `systems/legislature.ts`, bill and vote
+   types, the joint authority's board as a chamber (the first `commuter-rail` command once rail
+   exists). Tests: every voting rule, the chair's tie-break, a refused second planning.
+3. **Budget caps** per power under `legislative-approval`.
+4. **Elections and terms**: the `election` event, D'Hondt allocation, half renewal, term limits
+   and successors. Tests: seat counts against hand-computed D'Hondt tables, determinism across a
+   save restored before an election.
+5. **Administrative capacity**: the office building type, `caseHours`, `systems/administration.ts`.
+   Tests: delays grow with backlog and shrink with staff. _After ADR-015 step 7, when developers
+   issue construction commands, so permits have a path._
+6. **Constitutional reform and autonomy**: `reform`, ratification, consent requests.
+7. **Documentation**: `simulation-rules.md` and `world-model.md`, for civitas-docs. Bill,
+   election and queue panels, for civitas-ui.
+
+## Alternatives Considered
+
+### Approval as a satisfaction score with fixed targets
+
+Each component scored against a fixed ideal (unemployment 5%, rent 30% of income).
+
+- **For**: simple, and levels matter.
+- **Against**: fixed targets encode a preferred outcome and penalise poor regions whatever their
+  trajectory, against policy neutrality.
+
+### Approval per household income group
+
+- **For**: richer, with distributional politics.
+- **Against**: needs income distributions the engine does not model yet. It becomes possible
+  when households gain incomes, and fits this design by adding a dimension to the bands.
+
+### Probabilistic votes
+
+Each seat votes yes with a probability rising with approval, drawn from a `legislature` stream.
+
+- **For**: less predictable, closer to real defections.
+- **Against**: harder to explain, and a player cannot know what support a bill needs.
+
+### Administrative delay as a fixed number of days per kind
+
+- **For**: trivial.
+- **Against**: no mechanism. Delay would not respond to staffing, demand or technology.
+
+**Recommendation**: approval against adapting expectations per age band, threshold voting by
+blocs, and capacity from staff, as decided above.
+
+## References
+
+- [ADR-006](./ADR-006-territories-governments-and-powers.md),
+  [ADR-013](./ADR-013-joint-authorities-decide-by-majority.md),
+  [ADR-017](./ADR-017-simulated-governments-grow-from-passive-to-strategic.md),
+  [ADR-028](./ADR-028-game-modes-switch-institutional-mechanisms-on.md).
+- [ADR-016](./ADR-016-technologies-as-data-kept-by-each-building.md): technology raising office
+  productivity.
+- `apps/civitas/docs/design/simulation-principles.md`, "Political and Institutional
+  Constraints" and "Policy Neutrality".
+
+## Notes
+
+Open questions for the user:
+
+1. **Losing the executive**: when the player's bloc loses an election, (a) the game ends with a
+   term report; (b) the term report is shown and the save continues in sandbox, recorded in the
+   history (recommended); or (c) play continues as the opposition, whose commands become bills
+   in a hostile chamber.
+2. **Approval**: per age band against adapting expectations (recommended), against fixed targets,
+   or wait for household income groups.
+3. **Chamber votes**: opposition blocs support by an approval threshold (recommended),
+   probabilistic votes, or only the executive's own seats count.

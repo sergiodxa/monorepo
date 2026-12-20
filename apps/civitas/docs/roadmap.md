@@ -45,7 +45,9 @@ Two capabilities cut across the stages:
   institutional rules. Only the player's city is simulated in detail; other cities are aggregate
   units on the province or country map. A federally administered capital, such as the Ciudad
   Autónoma de Buenos Aires, is directly controlled while other municipalities develop
-  organically. _Planned._
+  organically. _Planned_; proposed in
+  [ADR-028](../../../docs/adr/civitas/ADR-028-game-modes-switch-institutional-mechanisms-on.md)
+  to [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md).
 
 ## Infrastructure and mobility
 

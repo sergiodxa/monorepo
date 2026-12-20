@@ -90,6 +90,19 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
   and backlogs, failures scheduled as seeded events, repair crews, backup power, reserve
   margins and emergency imports —
   [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md).
+- **Proposed**: game modes as switched institutional mechanisms, with sandbox unconstrained and
+  one institutional check in the command path —
+  [ADR-028](../../../docs/adr/civitas/ADR-028-game-modes-switch-institutional-mechanisms-on.md);
+  approval measured from outcomes residents experience, chambers and bills, elections and
+  terms, constitutional reform, autonomy and administrative capacity from staff —
+  [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md);
+  policies as catalog data over mechanism keys —
+  [ADR-030](../../../docs/adr/civitas/ADR-030-policies-and-laws-as-data.md); tax assignment
+  by kind, revenue sharing such as coparticipación, loans and agreements —
+  [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md);
+  aggregate cities, links and flows across borders, and simulated governments acting by
+  explained rules —
+  [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md).
 
 ## Settled design answers
 
@@ -147,3 +160,13 @@ Undecided, and each needs the user's answer before it becomes a decision record.
 7. Do developed starts come from openings in a founding mode plus stored states, and is a
    pre-built city paid by booked founding capital —
    [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md#notes)?
+8. When the player's bloc loses an election, does the game end, continue in sandbox, or continue
+   in opposition; is approval measured per age band against adapting expectations; and do
+   opposition blocs vote by an approval threshold —
+   [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md#notes)?
+9. Do new Buenos Aires games use Argentina's tax split, with the nation levying income tax and
+   sharing it through coparticipación —
+   [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md#notes)?
+10. Which aggregate units does the province hold with no partidos, and may simulated governments
+    act on the player's map with the powers they hold there —
+    [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md#notes)?
