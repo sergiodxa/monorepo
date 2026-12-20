@@ -15,12 +15,13 @@ import type { World } from "./world";
 import { capabilitiesOf } from "./technology";
 
 /**
- * The share of a building's function that works: 0 until it operates with a road to the region,
- * otherwise the lower of its electricity and water service, counting a utility it does not
+ * The share of a building's function that works: 0 until it operates with a road to the region
+ * and while floodwater stands in it, otherwise the lower of its electricity and water service, counting a utility it does not
  * use as fully served.
  */
 export function efficiency(building: Building, content: ContentSet): number {
 	if (building.status !== "operating" || !building.connected) return 0;
+	if (building.flooded !== undefined) return 0;
 	let capabilities = capabilitiesOf(building, content);
 	let electricity = (capabilities.electricityDemand ?? 0) > 0 ? building.service.electricity : 1;
 	let water = (capabilities.waterDemand ?? 0) > 0 ? building.service.water : 1;

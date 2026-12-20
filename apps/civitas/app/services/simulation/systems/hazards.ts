@@ -15,7 +15,7 @@ import type { System, SystemContext } from "../system";
 import type { World } from "../world";
 
 import { basinsOf, buildDrainage, pointOf, spillHeight } from "../basins";
-import { MONTH, toCalendar } from "../calendar";
+import { DAY, MONTH, toCalendar } from "../calendar";
 import { elevationAt, isSea, isWater } from "../elevation";
 import { pondBasin, spreadSurge } from "../flood";
 import { BUENOS_AIRES_HAZARDS, drawMonthHazards } from "../hazards";
@@ -33,6 +33,9 @@ export const STREET_DRAINAGE = 25;
 /** Condition, in thousandths, an asset loses for each metre of water it stands in. */
 export const DAMAGE_PER_METRE = 250;
 
+/** Days a building stays out of service for each metre of water it stood in. */
+export const DOWNTIME_DAYS_PER_METRE = 7;
+
 /** How many times as often hazards strike under the Frequent setting. */
 export const FREQUENT_HAZARD_SCALE = 3;
 
@@ -40,18 +43,20 @@ export const FREQUENT_HAZARD_SCALE = 3;
 const MM_PER_METRE = 1_000;
 
 /**
- * Runs monthly in `settle`. With hazards off it draws nothing; otherwise it draws every hazard
- * kind of the table, so the stream stays put whichever kinds the engine acts on yet.
+ * Runs daily in `settle`: it returns flooded buildings to service once their water has gone, and
+ * on a month's first day draws the month's hazards. With hazards off it draws nothing; otherwise
+ * it draws every hazard kind of the table, so the stream stays put whichever kinds it acts on.
  */
 export const hazards: System = {
 	name: "hazards",
-	interval: MONTH,
-	owns: [],
+	interval: DAY,
+	owns: ["buildings.*.flooded"],
 	phases: {
 		settle(context) {
 			let { world } = context;
 			let { settings } = world.data.config;
-			if (settings.hazards === "off") return;
+			drainBuildings(world);
+			if (settings.hazards === "off" || world.data.time % MONTH !== 0) return;
 			let scale = settings.hazardFrequency === "frequent" ? FREQUENT_HAZARD_SCALE : 1;
 			let month = toCalendar(world.data.time).month - 1;
 			let drawn = drawMonthHazards(
@@ -138,6 +143,7 @@ export function damageFlooded(
 		}
 	}
 	for (let [id, depth] of [...buildings].sort(byId)) {
+		closeFlooded(world, id, depth);
 		context.request("condition", {
 			kind: "damage",
 			asset: { type: "building", id },
@@ -152,6 +158,29 @@ export function damageFlooded(
 			amount: damageFor(depth),
 			cause,
 		});
+	}
+}
+
+/**
+ * Takes a flooded building out of service for days in proportion to the water's depth, at least
+ * one, keeping the later end when it is already out.
+ */
+function closeFlooded(world: World, id: string, depth: number) {
+	let building = world.data.buildings[id];
+	if (building === undefined) return;
+	let days = Math.max(1, Math.ceil(depth * DOWNTIME_DAYS_PER_METRE));
+	let until = world.data.time + days * DAY;
+	if (building.flooded !== undefined && building.flooded.until >= until) return;
+	building.flooded = { until };
+	world.touchBuilding(building);
+}
+
+/** Returns to service every building whose floodwater has gone by now. */
+function drainBuildings(world: World) {
+	for (let building of world.buildings()) {
+		if (building.flooded === undefined || building.flooded.until > world.data.time) continue;
+		delete building.flooded;
+		world.touchBuilding(building);
 	}
 }
 

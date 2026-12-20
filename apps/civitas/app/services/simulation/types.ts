@@ -236,6 +236,8 @@ export interface Building {
 	condition?: Condition;
 	/** Set while a failure keeps it out of service, until its repair completes. */
 	outage?: Outage;
+	/** Set while floodwater keeps it out of service: it works again from minute `until`. */
+	flooded?: { until: number };
 }
 
 /** A link at the map's edge to infrastructure outside the city. */

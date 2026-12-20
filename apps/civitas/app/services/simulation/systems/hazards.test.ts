@@ -14,9 +14,10 @@ import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/ap
 import type { SystemContext } from "../system";
 import type { World } from "../world";
 
-import { MONTH, YEAR } from "../calendar";
+import { DAY, HOUR, MONTH, YEAR } from "../calendar";
 import { condition } from "../condition";
 import { Simulation } from "../engine";
+import { efficiency } from "../indicators";
 import { starterLayout } from "../layouts";
 import { conditionAt, FULL_CONDITION } from "../reliability";
 import { PRESETS } from "../settings";
@@ -65,6 +66,25 @@ describe("hazards", () => {
 		if (plant?.condition === undefined) throw new Error("the plant kept a full condition");
 		expect(conditionAt(plant.condition, sim.world.data.time)).toBeLessThan(FULL_CONDITION);
 		expect(plant?.condition?.damage?.cause).toBe("flood");
+	});
+
+	test("a flooded building stops working until its water drains, longer for deeper water", () => {
+		let { sim, site } = cityWithPit();
+		let plant = sim.world.buildingAt(site);
+		if (plant === undefined) throw new Error("no plant in the pit");
+		let produced = () => sim.world.data.stats.electricity.produced;
+		sim.advanceTo(DAY);
+		expect(produced()).toBeGreaterThan(0);
+
+		damageFlooded(contextOf(sim.world), "storm", [{ ...site, depth: 0.5 }]);
+		expect(plant.flooded?.until).toBe(sim.world.data.time + 4 * DAY);
+		expect(efficiency(plant, sim.world.content)).toBe(0);
+		sim.advanceTo(DAY + HOUR);
+		expect(produced()).toBe(0);
+
+		sim.advanceTo(6 * DAY);
+		expect(plant.flooded).toBeUndefined();
+		expect(produced()).toBeGreaterThan(0);
 	});
 
 	test("a surge floods only ground below its level", () => {

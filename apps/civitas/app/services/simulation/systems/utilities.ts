@@ -178,10 +178,11 @@ function distribute(
 }
 
 /**
- * A producer's output share: what its condition and any outage leave of its rating, and for a
- * pump, only as much as its power supply runs it.
+ * A producer's output share: what its condition and any outage leave of its rating, none while
+ * floodwater stands in it, and for a pump, only as much as its power supply runs it.
  */
 function producerFactor(building: Building, utility: Utility, now: number): number {
+	if (building.flooded !== undefined) return 0;
 	let available = availability(building, now);
 	return utility.key === "water" ? available * building.service.electricity : available;
 }
