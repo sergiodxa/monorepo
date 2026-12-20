@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -114,8 +114,11 @@ Every flow is a transfer, booked under a reason a ledger reader understands:
   at the depot. A line with no workers runs no service.
 - **Operating cost is real**: an empty line still costs crews, energy and maintenance, so a
   transit deficit is visible and explained.
-- **The operator may be a government** (the default) or a private account under a contract that
-  sets fares and a subsidy formula: one more row in §17's operating models, later.
+- **Who operates buses is a per-game setting**, `busOperation`: `public` (the default), where
+  the city runs its lines and sets frequency and fares itself, or `contracted`, where a private
+  operator runs them under a contract that sets fares, minimum frequency and a subsidy
+  formula, and the city pays the subsidy. Rail is always run by the joint authority.
+- **The fare scheme is chosen per line**: flat (the default for a new line) or distance-based.
 
 ### Buses first, then rail through the joint authority
 
@@ -267,8 +270,6 @@ Stops serve everyone within a radius; ridership is a share of the covered popula
 
 ## Notes
 
-Open questions for the user:
-
-1. **Who runs buses by default**: the city government as operator (recommended), or a private
-   operator under a contract from the start.
-2. **Fare default**: flat fare (recommended), or distance-based.
+Settled (2026-12-20) under the user's rule that a gameplay choice in doubt becomes a per-game
+setting: bus operation is the `busOperation` setting, public by default, and fares are chosen
+per line, flat by default. This record has no open question.

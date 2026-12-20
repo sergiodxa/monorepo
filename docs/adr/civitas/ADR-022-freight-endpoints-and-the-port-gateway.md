@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -209,7 +209,6 @@ Each step is one `feat(civitas)` commit, spec first.
 
 ## Notes
 
-Open question for the user:
-
-1. **Export market**: a price that falls as the city sells more (recommended), or keep a
-   volume cap per endpoint.
+The user leaves engine structure to the recommendations (2026-12-20), so this record adopts a
+price that falls as the city sells more. The page shows that price and why expansion stopped.
+It has no player-facing question.

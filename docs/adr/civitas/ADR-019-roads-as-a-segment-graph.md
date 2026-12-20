@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -141,12 +141,11 @@ for a structure:
   [ADR-013](./ADR-013-joint-authorities-decide-by-majority.md).
 - **Condition is per segment**, as `{ value, at, rate }`, read the way ADR-018 reads buildings,
   with one failure check per segment. Because segments are cut at chunk borders, events grow
-  with segments rather than with tiles. When this record is accepted, ADR-018 drops its
+  with segments rather than with tiles. ADR-018 drops its
   `roadCondition` tile layer: its Condition and Performance sections, its road-closure step and
   its wear-from-use step move to segments, with wear driven by ADR-020's volume over capacity.
   Condition lowers free-flow speed and capacity through ADR-018's capacity curve, and a closed
   segment leaves the graph, so network splits and alternative routes behave as ADR-018 describes.
-  If segments are rejected, ADR-018's tile layer stands as written.
 - **Required maintenance** comes from the design, per metre and structure, paid by the owner
   through ADR-018's maintenance system.
 - **A toll** is charged per vehicle that crosses the segment. ADR-020's assignment counts those
@@ -328,13 +327,10 @@ kernel serves rail and utilities.
 
 ## Notes
 
-Open question for the user:
+The user leaves engine structure to the recommendations (2026-12-20), so this record adopts
+the saved segment graph with a derived surface layer. It has no player-facing question.
 
-1. **Source of truth**: a saved segment graph with a derived surface layer (recommended), or
-   tile layers with attribute layers and no grade separation.
-
-Agreed with the reliability design (ADR-018): road condition follows the answer. With
-segments it lives on each segment, and ADR-018 drops its tile layer; with tile layers,
-ADR-018's layer stands. A mix of the two, a layer at grade and segments for structures, is ruled
-out: it would need two wear paths, two failure schedulers and two migrations for one kind of
-asset.
+Agreed with the reliability design (ADR-018): road condition lives on each segment, and
+ADR-018 drops its tile layer. A mix of the two, a layer at grade and segments for structures,
+is ruled out: it would need two wear paths, two failure schedulers and two migrations for one
+kind of asset.

@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -260,8 +260,6 @@ decided above.
 
 ## Notes
 
-Open questions for the user:
-
-1. **Assignment method**: fixed-iteration MSA with cold starts (recommended), all-or-nothing
-   first, or Frank–Wolfe to a tolerance.
-2. **Time resolution**: one peak hour a week (recommended), or a morning and an evening peak.
+The user leaves engine structure to the recommendations (2026-12-20), so this record adopts
+fixed-iteration MSA with cold starts and one peak hour a week. A second peak can come later as
+more data in the same assignment. It has no player-facing question.
