@@ -261,10 +261,14 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 11. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 13. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 12 → 13**: governments could not borrow, so the save starts with no loans and no
+  revenue record (`debt: { loans: {}, revenue: {} }`).
+- **Version 11 → 12**: residents gain qualifications; each age band takes the mix typical of its
+  ages.
 - **Version 10 → 11**: the meter keeps billing periods. A version 10 meter becomes
   `meter.current`, and `meter.closed` starts empty at month 0.
 - **Version 9 → 10**: every government starts with `policies: {}`.

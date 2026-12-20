@@ -65,6 +65,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   [ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md).
 - Technologies recorded on each new building by era, scaling its figures for good; diesel retires
   in 2045 — [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md).
+- Utility bills follow the tariff policy in force; governments borrow from the external market
+  at a rate priced by their debt service, with arrears instead of created money —
+  [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md) (step 1).
 - Monthly history of the city in the save, trimmed past `historyMonths` —
   [ADR-041](../../../docs/adr/civitas/ADR-041-monthly-history-in-the-world-state.md).
 - Diagnostics each system reports about why it acted, kept at runtime only —
