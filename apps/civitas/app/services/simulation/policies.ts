@@ -10,7 +10,7 @@
 import type { Power, WorldState } from "./types";
 
 /** A decision a system makes that a government may set by policy. */
-export type MechanismKey = "utility-tariffs";
+export type MechanismKey = "utility-tariffs" | "street-utilities";
 
 /** How a policy becomes law once institutions apply; every kind takes effect at once today. */
 export type Enactment = "decree" | "law" | "constitutional";
@@ -85,6 +85,24 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 			householdShare: { unit: "share", default: 0.5, min: 0, max: 1, readBy: "economy" },
 			businessMultiplier: { unit: "multiple", default: 1.5, min: 1, max: 5, readBy: "economy" },
 		},
+	},
+	/**
+	 * Streets bring a distribution line and a water main along them, at added cost: the rule with
+	 * no policy in force. `by-hand` lays the street alone, leaving lines and pipes to the player.
+	 */
+	"street-utilities/along-streets": {
+		id: "street-utilities/along-streets",
+		key: "street-utilities",
+		power: "transportation",
+		enactment: "decree",
+		parameters: {},
+	},
+	"street-utilities/by-hand": {
+		id: "street-utilities/by-hand",
+		key: "street-utilities",
+		power: "transportation",
+		enactment: "decree",
+		parameters: {},
 	},
 };
 

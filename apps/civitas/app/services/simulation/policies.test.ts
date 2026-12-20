@@ -166,6 +166,19 @@ describe("policy commands", () => {
 	});
 });
 
+describe("street utilities", () => {
+	test("the city switches streets to bare roads and back, holding the transportation power", () => {
+		let sim = create();
+		let territory = sim.world.municipality;
+		sim.execute({ type: "enact-policy", actor: CITY, policy: "street-utilities/by-hand" });
+		expect(policyFor(sim.world.data, territory, "street-utilities")?.policy).toBe(
+			"street-utilities/by-hand",
+		);
+		sim.execute({ type: "repeal-policy", actor: CITY, key: "street-utilities" });
+		expect(policyFor(sim.world.data, territory, "street-utilities")).toBeNull();
+	});
+});
+
 describe("policyFor", () => {
 	test("is null until a government over the territory enacts one", () => {
 		let sim = create();
