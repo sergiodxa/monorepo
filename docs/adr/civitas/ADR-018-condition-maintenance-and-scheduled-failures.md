@@ -43,9 +43,9 @@ thousandths so it stays exact:
   rate it falls at since. The current condition is computed on read, as the value less the
   rate times the days since, so nothing updates it each tick; whoever changes the rate
   (maintenance, load) first writes the current value and the time.
-- **Roads** gain a `roadCondition` tile layer, one byte per road tile (255 is new), chunked
-  like every other layer and stored only where roads exist. A road tile's rate is recomputed
-  monthly per chunk, so the layer stores values and the chunk stores one timestamp.
+- **Road segments** of [ADR-019](./ADR-019-roads-as-a-segment-graph.md) carry the same `condition: { value, at, rate }`. Segments are
+  cut at junctions, design changes and chunk borders, so a segment is at most one chunk's run
+  and its condition stands for a stretch of road a crew repairs as one job.
 
 **The rate** comes from documented, configurable data:
 
@@ -56,12 +56,11 @@ rate = 1 / (designLifeYears × 360)
 ```
 
 - `designLifeYears`, `loadSensitivity` and `useSensitivity` are fields of each building type
-  (and of the road price list for road tiles); a technology from
+  (and of each road design for segments); a technology from
   [ADR-016](./ADR-016-technologies-as-data-kept-by-each-building.md) may change them.
 - **Utilisation** is a building's output over its capacity (a generator at full dispatch is 1,
-  overloaded above 1), and for a road tile its assigned trips over its capacity. Trips come
-  from the district-to-district routes of the commuting model in
-  [ADR-015](./ADR-015-parcels-leases-and-a-land-market.md), so road wear follows real use.
+  overloaded above 1), and for a road segment its assigned peak-hour volume over its capacity
+  from the weekly traffic assignment of [ADR-020](./ADR-020-accessibility-trip-demand-and-congested-assignment.md), so road wear follows real use.
 - `preventiveEffect` (default 0.6) is how much full preventive maintenance slows wear;
   `maintenanceCoverage` is the share of the asset's required maintenance its owner paid last
   month.
@@ -75,7 +74,8 @@ capacityFactor = 1                                   when condition ≥ wornThre
 ```
 
 A worn generator produces less, a worn pump pumps less, a worn clinic serves fewer people. A
-road tile below its `closeThreshold` closes, as if it were out of service. The factor composes
+road segment below its `closeThreshold` closes, as if it were out of service; above it, the
+capacity factor lowers both its capacity and its free-flow speed, as ADR-019 describes. The factor composes
 with ADR-016's effective capabilities through one helper every system reads:
 
 ```text
@@ -87,7 +87,7 @@ availableCapacity = capabilitiesOf(building) × capacityFactor × (out of servic
 Maintenance is spending, and every payment is a transfer:
 
 - **Required maintenance** per asset is data: a type's `maintenanceShare` of its construction
-  cost a year, and a road tile's share of the road price. Today's flat `monthlyUpkeep` splits
+  cost a year, and a segment's share of its design's construction cost per metre. Today's flat `monthlyUpkeep` splits
   into operating cost (staff, consumables), which the economy keeps paying, and required
   maintenance, which moves here.
 - **Each owner sets a preventive budget** as a share of its assets' required maintenance
@@ -121,8 +121,8 @@ Maintenance is spending, and every payment is a transfer:
   Exponential draws are memoryless, so re-drawing on a change is exact.
 - **Draws are counter-based**: each draw hashes the world seed, the asset id and the asset's
   draw counter, so the time one asset fails never depends on how many other assets drew first.
-  Roads draw per chunk: a chunk's hazard is the sum of its road tiles', one event per chunk,
-  and the failing tile is chosen in proportion to its hazard.
+  Road segments draw like buildings, one failure check per segment; since segments stop at
+  chunk borders, the number of queued checks grows with segments, never with tiles.
 - **An outage** puts the asset out of service, records `outage: { since, cause }` on it, and
   emits a diagnostics cause. Overload (utilisation above 1 for a run of days) is a second
   cause, beside wear.
@@ -143,13 +143,13 @@ structure:
   electricity shortfall it keeps serving from backup for those hours a month, buying fuel as
   `backup-fuel`, owner → external. Clinics and hospitals carry it in the default catalog;
   other types may add it.
-- **Road closures split networks.** The road graph is built from road tiles that are in
-  service, so a closed tile can split a component: buildings beyond it lose their connection to
+- **Road closures split networks.** The road graph holds only segments in service, so a closed
+  segment can split a component: buildings beyond it lose their connection to
   the regional highway, and with it their power, water and commuters. When another path
   exists, the component stays joined and nothing is lost: the alternative route comes from the
   graph itself.
-- **Commuters reroute.** District-to-district routes are recomputed when the graph changes, so a
-  closure lengthens commutes and raises commuting costs, which ADR-015's rents and migration
+- **Commuters reroute.** The traffic assignment routes around a closed segment at its next run,
+  so a closure lengthens commutes and raises commuting costs, which ADR-015's rents and migration
   read. Goods supply follows the same routes once freight exists.
 
 ### Redundancy and reserves
@@ -170,7 +170,7 @@ structure:
 | condition, outages, backlog, repair queues, crews    | `reliability` (new system and its event handlers) |
 | maintenance payments                                 | `reliability`, monthly                            |
 | service, dispatch, reserve, backup and emergency use | `utilities`                                       |
-| the road graph                                       | derived from the transport layer and closed tiles |
+| the road graph                                       | derived from the segments that are in service     |
 
 - `reliability` writes only its own state. `utilities` reads available capacity through the
   shared helper; `development` and `census` read the same helper. Nothing else writes
@@ -201,10 +201,11 @@ critical types carry their backup power built in.
 
 One save version, after ADR-015's and ADR-016's:
 
-- every building's condition starts at 1 with today's rate; road tiles start at 255;
+- every building's condition starts at 1 with today's rate, and so does every road segment
+  ADR-019's migration creates;
 - owners get a preventive budget of 1, no backlog and no crews (contracted repair only);
-- every asset's first failure check is drawn and queued in id and chunk order, so the migration
-  is deterministic;
+- every asset's first failure check is drawn and queued in id order, buildings then segments,
+  so the migration is deterministic;
 - `monthlyUpkeep` splits by each type's new `maintenanceShare`, so owners pay the same total as
   before while coverage is full.
 
@@ -216,11 +217,12 @@ rather than an unchanged snapshot.
 
 - **No per-tick work**: condition is evaluated on read; failures and threshold crossings are
   queued events.
-- **Monthly work is per asset or per chunk**: one pass over buildings and road chunks to pay
-  maintenance and update rates.
-- **Road events per chunk**, so a map's event count grows with its chunks, not its road tiles.
-- **The road graph rebuilds only when a tile closes or reopens**, as it already does when a
-  road is built. If outages become frequent on large maps, the queue's linear insert becomes a
+- **Monthly work is per asset**: one pass over buildings and road segments to pay maintenance
+  and update rates.
+- **Road events per segment**, and segments are bounded per chunk, so a map's event count grows
+  with its segments, not its road tiles.
+- **A closure updates the graph locally**: ADR-019's components recompute only the component
+  that lost or regained a segment. If outages become frequent on large maps, the queue's linear insert becomes a
   binary heap; the saved shape stays an ordered list.
 
 ## Consequences
@@ -239,7 +241,7 @@ rather than an unchanged snapshot.
   calibration with headless experiments.
 - **Randomness the player feels**: failures are seeded and reproducible, but a run can be
   unlucky.
-- **Road wear depends on the commuting routes** of ADR-015; until they land, roads wear by age
+- **Road wear depends on traffic assignment** (ADR-020); until it lands, roads wear by age
   alone.
 
 ### Neutral
@@ -254,15 +256,15 @@ Each step is one `feat(civitas)` commit, spec first: its tests land red, then th
    capacity curve, hazard, counter-based exponential draw) and `reliability.test.ts`, pure.
    _No collision; can start now._
 2. **Durability data.** `catalog.ts` gains design life, sensitivities, maintenance share,
-   failure rates, thresholds and `backupElectricity` / `backupHours` on clinics; road values in
-   `PriceList`. A catalog test checks every type carries them. _Small collision with any
+   failure rates, thresholds and `backupElectricity` / `backupHours` on clinics; road values on
+   each road design. A catalog test checks every type carries them. _Small collision with any
    catalog edit; after the site rules._
 3. **Available capacity helper.** `indicators.ts` exposes `availableCapacity(world, building)`;
    `systems/utilities.ts`, `systems/census.ts`, `systems/development.ts` read it. No behaviour
    change while condition is 1. _Same cross-cutting change as ADR-016's `capabilitiesOf`: land
    them as one step after integer money, cause-driven migration and diagnostics._
 4. **Condition in state and its migration.** `types.ts` (`Building.condition`, `outage`,
-   `roadCondition` layer, owner budgets, backlog, crews, new event types), `world.ts`
+   `RoadSegment.condition`, owner budgets, backlog, crews, new event types), `world.ts`
    (`migrateState`), `changes.ts`; `world.test.ts` for determinism, restore and the migration.
    _After ADR-016's state step, so save versions land in order; collides with history if it
    adds state._
@@ -273,14 +275,14 @@ Each step is one `feat(civitas)` commit, spec first: its tests land red, then th
    `handleEvent`, delegating to `systems/reliability.ts`; `repair` and `rehabilitate` in
    `commands.ts`; a depot type with `repairCrews`; tests for seeded reproducibility, queueing
    and that a draw for one asset is independent of the others.
-7. **Road closures.** `world.ts` builds the road graph from in-service tiles; tests that a
-   closed tile splits a component, a parallel road keeps it joined, and closure and reopening
-   restore the same component ids.
+7. **Road closures.** A closed segment leaves ADR-019's road graph; tests that a closed segment
+   splits a component, a parallel road keeps it joined, and closure and reopening restore the
+   same component ids. _After ADR-019's segment graph step._
 8. **Backup, reserve and emergency imports.** `systems/utilities.ts` and `WorldConfig`
    connections; tests for a clinic serving through an outage for its backup hours, the reserve
    held from development, and the emergency tranche's price and limit.
-9. **Road wear from use.** Utilisation from ADR-015's district routes. _After ADR-015's land
-   market step._
+9. **Road wear from use.** Segment utilisation from ADR-020's volume over capacity. _After
+   ADR-020's assignment step._
 10. **Documentation and renderer**: rules, world model and decisions for civitas-docs; a
     condition overlay, outage markers and the repair tools for civitas-ui.
 
@@ -288,7 +290,7 @@ Each step is one `feat(civitas)` commit, spec first: its tests land red, then th
 
 - **Causes with parents**: an outage is one cause, and each building that lost service because
   of it is a child cause naming it, so the page can walk from "no water here" to "pump failed,
-  because its power line's road tile closed".
+  because the road segment its power line runs along closed".
 - **Causes that end**: an outage has a start and an end, so the page shows current outages and
   history counts their duration.
 - **Monthly series**: average condition by asset kind and owner, maintenance paid and backlog,
@@ -346,5 +348,5 @@ recommendation and gameplay rules in doubt become per-game settings:
   per-game setting.
 - **Maintenance by default**: every owner starts fully funded, and the player lowers budgets.
 - **Backup power**: built into critical types such as clinics.
-- **Road condition**: per road segment if roads become a segment graph, as
-  [ADR-019](./ADR-019-roads-as-a-segment-graph.md) records; otherwise the tile layer above.
+- **Road condition**: per road segment, now that [ADR-019](./ADR-019-roads-as-a-segment-graph.md) makes roads a segment graph,
+  with wear from [ADR-020](./ADR-020-accessibility-trip-demand-and-congested-assignment.md)'s volume over capacity.
