@@ -31,6 +31,8 @@ export const DEFAULT_RENT_MARKET: RentMarket = {
 export interface CommuteCost {
 	/** Cost of travelling one kilometre once, in currency units. */
 	costPerKm: number;
+	/** What a minute spent commuting is worth to a household, in currency units. */
+	valuePerMinute: number;
 	/** Commuting trips a household makes in a month, both ways counted. */
 	tripsPerMonth: number;
 }
@@ -62,25 +64,33 @@ export function adjustRentIndex(index: number, vacancy: number, market: RentMark
 
 /**
  * Each district's expected monthly commuting cost: trips spread over the districts with jobs in
- * proportion to their jobs, at road distance in km. A district cut off from jobs pays an
- * infinite cost, which no rent premium can match; with no jobs anywhere, nobody commutes.
+ * proportion to their jobs, each costing its road kilometres and its minutes at the household's
+ * value of time. A district cut off from jobs pays an infinite cost, which no rent premium can
+ * match; with no jobs anywhere, nobody commutes.
  *
- * @param distances Road km between district centres, `distances[from][to]`.
+ * @param skims Road km and travel minutes between district centres, `[from][to]`.
  * @param jobs Jobs in each district.
  */
 export function commutingCosts(
-	distances: ReadonlyArray<ReadonlyArray<number>>,
+	skims: {
+		km: ReadonlyArray<ReadonlyArray<number>>;
+		minutes: ReadonlyArray<ReadonlyArray<number>>;
+	},
 	jobs: ReadonlyArray<number>,
 	cost: CommuteCost,
 ): number[] {
 	let total = jobs.reduce((sum, count) => sum + count, 0);
-	return distances.map((row) => {
+	return skims.km.map((row, from) => {
 		if (total <= 0) return 0;
-		let km = 0;
+		let trip = 0;
 		for (let [to, count] of jobs.entries()) {
-			if (count > 0) km += (count / total) * (row[to] ?? Infinity);
+			if (count <= 0) continue;
+			let km = row[to] ?? Infinity;
+			let minutes = skims.minutes[from]?.[to] ?? Infinity;
+			if (!Number.isFinite(km) || !Number.isFinite(minutes)) return Infinity;
+			trip += (count / total) * (km * cost.costPerKm + minutes * cost.valuePerMinute);
 		}
-		return km * cost.costPerKm * cost.tripsPerMonth;
+		return trip * cost.tripsPerMonth;
 	});
 }
 

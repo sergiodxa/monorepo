@@ -44,36 +44,68 @@ describe("adjustRentIndex", () => {
 
 describe("commutingCosts", () => {
 	/** Three districts in a line, 1 km apart, all jobs in the first. */
-	let distances = [
-		[0, 1, 2],
-		[1, 0, 1],
-		[2, 1, 0],
-	];
+	let distances = {
+		km: [
+			[0, 1, 2],
+			[1, 0, 1],
+			[2, 1, 0],
+		],
+		minutes: [
+			[0, 2, 4],
+			[2, 0, 2],
+			[4, 2, 0],
+		],
+	};
 
 	test("is the job-weighted distance times the cost of a trip-kilometre and trips a month", () => {
-		let costs = commutingCosts(distances, [100, 0, 0], { costPerKm: 0.3, tripsPerMonth: 44 });
+		let costs = commutingCosts(distances, [100, 0, 0], {
+			costPerKm: 0.3,
+			valuePerMinute: 0,
+			tripsPerMonth: 44,
+		});
 		expect(costs[0]).toBe(0);
 		expect(costs[1]).toBeCloseTo(1 * 0.3 * 44, 12);
 		expect(costs[2]).toBeCloseTo(2 * 0.3 * 44, 12);
 	});
 
+	test("adds each trip's minutes at the household's value of time", () => {
+		let costs = commutingCosts(distances, [100, 0, 0], {
+			costPerKm: 0.3,
+			valuePerMinute: 0.1,
+			tripsPerMonth: 44,
+		});
+		expect(costs[2]).toBeCloseTo((2 * 0.3 + 4 * 0.1) * 44, 12);
+	});
+
 	test("spreads trips over every district with jobs", () => {
-		let costs = commutingCosts(distances, [50, 0, 50], { costPerKm: 1, tripsPerMonth: 1 });
+		let costs = commutingCosts(distances, [50, 0, 50], {
+			costPerKm: 1,
+			valuePerMinute: 0,
+			tripsPerMonth: 1,
+		});
 		expect(costs).toEqual([1, 1, 1]);
 	});
 
 	test("a city with no jobs costs nobody a commute", () => {
-		expect(commutingCosts(distances, [0, 0, 0], { costPerKm: 1, tripsPerMonth: 40 })).toEqual([
-			0, 0, 0,
-		]);
+		expect(
+			commutingCosts(distances, [0, 0, 0], { costPerKm: 1, valuePerMinute: 0, tripsPerMonth: 40 }),
+		).toEqual([0, 0, 0]);
 	});
 
 	test("an unreachable district with jobs makes the commute from a cut-off one unaffordable", () => {
-		let cut = [
-			[0, Infinity],
-			[Infinity, 0],
-		];
-		expect(commutingCosts(cut, [10, 0], { costPerKm: 1, tripsPerMonth: 1 })[1]).toBe(Infinity);
+		let cut = {
+			km: [
+				[0, Infinity],
+				[Infinity, 0],
+			],
+			minutes: [
+				[0, Infinity],
+				[Infinity, 0],
+			],
+		};
+		expect(
+			commutingCosts(cut, [10, 0], { costPerKm: 1, valuePerMinute: 0, tripsPerMonth: 1 })[1],
+		).toBe(Infinity);
 	});
 });
 

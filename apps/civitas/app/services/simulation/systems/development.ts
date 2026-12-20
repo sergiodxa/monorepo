@@ -64,8 +64,17 @@ const USE_FOR_ZONE: Readonly<Record<Zone, LeaseUse | null>> = {
 /** The profit over cost a developer keeps, which the land premium leaves it. */
 const DEVELOPER_MARGIN = 0.15;
 
-/** What a household spends commuting: a car's running cost per km, two trips a working day. */
-const COMMUTE: CommuteCost = { costPerKm: 0.25, tripsPerMonth: 44 };
+/** A car's running cost per km, in currency units. */
+const COST_PER_KM = 0.25;
+
+/** Commuting trips a household makes a month: two a working day. */
+const TRIPS_PER_MONTH = 44;
+
+/** Minutes a full-time job takes a month, which turns the wage into a value of time. */
+const WORK_MINUTES_PER_MONTH = 22 * 8 * 60;
+
+/** The share of the wage a minute's commute costs a household, as travel studies value it. */
+const VALUE_OF_TIME_SHARE = 0.5;
 
 /** The share of homes a developer expects to stand empty at any time. */
 const EXPECTED_VACANCY = 0.05;
@@ -498,9 +507,9 @@ function residualValue(world: World, type: BuildingType, location: number): numb
 }
 
 /**
- * The monthly rent a home at `site` commands over one in the occupied district with the longest
- * road commute to the city's jobs: what its household saves in commuting. Free-flow road
- * distances between districts; none for a district no road joins to the jobs.
+ * The monthly rent a home at `site` commands over one in the occupied district with the costliest
+ * commute to the city's jobs: what its household saves in running costs and in time at last
+ * week's peak-hour traffic; none for a district no road joins to the jobs.
  */
 function locationRent(world: World, site: Rect): number {
 	let skims = travelSkims(world);
@@ -512,6 +521,11 @@ function locationRent(world: World, site: Rect): number {
 		jobs[district] = (jobs[district] ?? 0) + building.workers;
 		if (building.residents > 0) occupied[district] = true;
 	}
-	let premiums = commutingPremiums(commutingCosts(skims.km, jobs, COMMUTE), occupied);
+	let commute: CommuteCost = {
+		costPerKm: COST_PER_KM,
+		valuePerMinute: (world.data.config.prices.wage / WORK_MINUTES_PER_MONTH) * VALUE_OF_TIME_SHARE,
+		tripsPerMonth: TRIPS_PER_MONTH,
+	};
+	let premiums = commutingPremiums(commutingCosts(skims, jobs, commute), occupied);
 	return premiums[districtOf(world, site)] ?? 0;
 }
