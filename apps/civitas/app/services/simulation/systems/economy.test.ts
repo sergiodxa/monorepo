@@ -38,6 +38,40 @@ describe("rent", () => {
 	});
 });
 
+describe("utility bills", () => {
+	test("charge the tariff the policy in force sets, at the rate it sets for each account", () => {
+		let cases: Array<{
+			command: { policy: string; parameters: Record<string, number> } | null;
+			rate: number;
+		}> = [
+			{ command: null, rate: 0.18 },
+			{
+				command: { policy: "utility-tariffs/flat", parameters: { electricityTariff: 0.36 } },
+				rate: 0.36,
+			},
+			{
+				command: {
+					policy: "utility-tariffs/cross-subsidy",
+					parameters: { electricityTariff: 0.2, businessMultiplier: 3 },
+				},
+				rate: 0.6,
+			},
+		];
+		for (let { command, rate } of cases) {
+			let sim = createSmallWorld({}, { trackChanges: false });
+			buildStarterUtilities(sim, layoutStarterCity(sim));
+			let actor = sim.world.data.player.government;
+			if (command !== null) sim.execute({ type: "enact-policy", actor, ...command });
+			sim.advanceTo(MONTH);
+
+			let { businesses } = sim.world.data.city;
+			let kWh = sim.world.data.meter.closed.electricityByAccount[businesses] ?? 0;
+			expect(kWh).toBeGreaterThan(0);
+			expect(sim.world.data.ledger.previous[businesses]?.electricity).toBe(-toCentavos(kWh * rate));
+		}
+	});
+});
+
 describe("householdSpending", () => {
 	test("spends a share of disposable income plus a little of what is saved beyond it", () => {
 		expect(householdSpending(100_000, 0)).toBeCloseTo(CONSUMPTION_SHARE * 100_000);

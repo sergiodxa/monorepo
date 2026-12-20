@@ -16,6 +16,7 @@ import { MONTH } from "../calendar";
 import { BUILDING_TYPES } from "../catalog";
 import { monthlyRent } from "../indicators";
 import { roundCentavos, toCentavos } from "../money";
+import { utilityTariff } from "../policies";
 
 /**
  * Runs monthly, last, so it bills the month every other system shaped. Payments run in the order
@@ -109,20 +110,27 @@ export function householdSpending(disposable: number, savings: number): number {
 
 /**
  * Bills each consumer for the electricity and water metered in the month utilities just closed,
- * at the utility's tariff, and pays the external suppliers for what was imported. The utility's
- * own buildings are its own consumption and go unbilled.
+ * at the tariff the policy in force sets for that consumer, and pays the external suppliers for
+ * what was imported. The utility's own buildings are its own consumption and go unbilled.
  */
 function bill(world: World, utility: string) {
 	let meter = world.data.meter.closed;
 	let { prices } = world.data.config;
 	let { external } = world.data.city;
+	let tariff = (account: string, kind: "electricity" | "water") =>
+		utilityTariff(world.data, world.municipality, account, kind);
 	for (let [account, kWh] of Object.entries(meter.electricityByAccount)) {
 		if (account !== utility)
-			world.transfer(account, utility, toCentavos(kWh * prices.electricityTariff), "electricity");
+			world.transfer(
+				account,
+				utility,
+				toCentavos(kWh * tariff(account, "electricity")),
+				"electricity",
+			);
 	}
 	for (let [account, cubicMeters] of Object.entries(meter.waterByAccount)) {
 		if (account !== utility)
-			world.transfer(account, utility, toCentavos(cubicMeters * prices.waterTariff), "water");
+			world.transfer(account, utility, toCentavos(cubicMeters * tariff(account, "water")), "water");
 	}
 	world.transfer(
 		utility,
