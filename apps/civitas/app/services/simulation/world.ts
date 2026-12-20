@@ -34,6 +34,7 @@ import type {
 	WorldStateV6,
 	WorldStateV7,
 	WorldStateV8,
+	WorldStateV9,
 } from "./types";
 
 import { ROAD, TERRAIN } from "./catalog";
@@ -140,15 +141,27 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 5) return migrateState(migrateV5(state));
 	if (state.version === 6) return migrateState(migrateV6(state));
 	if (state.version === 7) return migrateState(migrateV7(state));
-	if (state.version === 8) return migrateV8(state);
+	if (state.version === 8) return migrateState(migrateV8(state));
+	if (state.version === 9) return migrateV9(state);
 	return state;
+}
+
+/** Version 9 governments had no policies, so each starts with none in force. */
+function migrateV9(state: WorldStateV9): WorldState {
+	let governments = Object.fromEntries(
+		Object.entries(state.governments).map(([id, government]) => [
+			id,
+			{ ...government, policies: {} },
+		]),
+	);
+	return { ...state, version: 10, governments };
 }
 
 /**
  * Version 8 had no settings and let nothing constrain the player, so the migrated world plays by
  * the Sandbox preset, the one whose rules match what it already did.
  */
-function migrateV8(state: WorldStateV8): WorldState {
+function migrateV8(state: WorldStateV8): WorldStateV9 {
 	return { ...state, version: 9, config: { ...state.config, settings: { ...PRESETS.sandbox } } };
 }
 
@@ -421,6 +434,7 @@ export class World {
 						powers: [...government.powers],
 						account,
 						taxRates: { ...government.taxRates },
+						policies: {},
 						...(government.members === undefined ? {} : { members: [...government.members] }),
 					},
 				];
@@ -430,7 +444,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 9,
+				version: 10,
 				config,
 				time: 0,
 				nextId: 1,

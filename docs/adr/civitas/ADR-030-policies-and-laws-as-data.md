@@ -185,3 +185,18 @@ Each policy multiplies named indicators.
 
 Accepted on 2026-12-20 under the user's rule that engine structure follows the records'
 recommendations. The record raises no product or player-experience question.
+
+Built on 2026-12-20 with these implementation choices:
+
+- **One command enacts and amends**: `enact-policy` replaces whatever the actor holds for the
+  mechanism, so enacting the same policy with new parameters amends it; `repeal-policy` takes it
+  out of force.
+- **Inheritance**: `policyFor` walks from the territory up its ancestors, and the first
+  government there that holds the power and has enacted a policy wins. A local policy therefore
+  overrides a national one, and with none in force the scenario's own rule applies.
+- **The first mechanism is `utility-tariffs`**, with `flat` and `cross-subsidy` (households pay a
+  share of the tariff, businesses a multiple). Its defaults equal the scenario's prices.
+  `utilityTariff` prices a unit for any account. The economy bills through it once the tick
+  phases of ADR-025 land in `economy.ts`.
+- **Coverage is behavioural**: each policy has a test that shows its parameters changing what
+  its reader computes, in place of a source scan for the parameter's name.

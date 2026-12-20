@@ -13,6 +13,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 
 import type { BuildingType, SiteRequirements, ZoneName } from "./catalog";
 import type { Point, Rect } from "./geometry";
+import type { MechanismKey } from "./policies";
 import type { Building, Government, Power, TaxRates } from "./types";
 import type { World } from "./world";
 
@@ -23,6 +24,7 @@ import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL }
 import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
 import { housingCapacity, population } from "./indicators";
 import { toCentavos, toUnits } from "./money";
+import { POLICIES, resolveParameters } from "./policies";
 
 /** A request to change the world, made by a government: the player's or a simulated one. */
 export type Command =
@@ -31,7 +33,9 @@ export type Command =
 	| { type: "zone"; actor: string; zone: ZoneName; area: Rect }
 	| { type: "grade"; actor: string; area: Rect; elevation: number }
 	| { type: "demolish"; actor: string; x: number; y: number }
-	| { type: "set-tax-rate"; actor: string; tax: keyof TaxRates; rate: number };
+	| { type: "set-tax-rate"; actor: string; tax: keyof TaxRates; rate: number }
+	| { type: "enact-policy"; actor: string; policy: string; parameters?: Record<string, number> }
+	| { type: "repeal-policy"; actor: string; key: MechanismKey };
 
 /** Why a command was refused. */
 export type RejectionCode =
@@ -51,7 +55,10 @@ export type RejectionCode =
 	| "elevation-out-of-range"
 	| "needs-coast"
 	| "needs-water"
-	| "not-controlled";
+	| "not-controlled"
+	| "unknown-policy"
+	| "invalid-parameter"
+	| "no-policy";
 
 /** The powers that let a government reshape the ground. */
 const GRADING_POWERS: ReadonlyArray<Power> = ["urban-planning", "infrastructure"];
@@ -123,6 +130,8 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "zone") return planZoning(world, government, command);
 	if (command.type === "grade") return planGrading(world, government, command);
 	if (command.type === "demolish") return planDemolition(world, government, command);
+	if (command.type === "enact-policy") return planEnactment(world, government, command);
+	if (command.type === "repeal-policy") return planRepeal(world, government, command);
 	return planTaxRate(world, government, command);
 }
 
@@ -302,6 +311,67 @@ function planTaxRate(
 		tiles: [],
 		apply: () => {
 			government.taxRates[command.tax] = command.rate;
+			world.changes.push({ type: "government", government: structuredClone(government) });
+		},
+	});
+}
+
+/**
+ * Puts a catalog policy in force for the actor, replacing whatever it held for the same
+ * mechanism; parameters left out take the catalog's defaults. Enacting the same policy again
+ * with new parameters amends it.
+ */
+function planEnactment(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "enact-policy" }>,
+): Result<CommandPlan, CommandRejected> {
+	let definition = ownEntry(POLICIES, command.policy);
+	if (definition === undefined || definition.retired === true) {
+		return reject("unknown-policy", `No policy ${command.policy} can be enacted`);
+	}
+	if (!government.powers.includes(definition.power)) {
+		return reject("unauthorized", `${government.name} lacks the ${definition.power} power`);
+	}
+	let resolved = resolveParameters(definition, command.parameters);
+	if (!("parameters" in resolved)) {
+		let range = definition.parameters[resolved.parameter];
+		return reject(
+			"invalid-parameter",
+			range === undefined
+				? `${definition.id} has no parameter ${resolved.parameter}`
+				: `${resolved.parameter} is between ${range.min} and ${range.max} ${range.unit}`,
+		);
+	}
+	let { parameters } = resolved;
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () => {
+			government.policies[definition.key] = {
+				policy: definition.id,
+				parameters,
+				enactedAt: world.data.time,
+			};
+			world.changes.push({ type: "government", government: structuredClone(government) });
+		},
+	});
+}
+
+/** Takes the actor's policy for a mechanism out of force, so any outer government's applies. */
+function planRepeal(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "repeal-policy" }>,
+): Result<CommandPlan, CommandRejected> {
+	if (!Object.hasOwn(government.policies, command.key)) {
+		return reject("no-policy", `${government.name} has no ${command.key} policy in force`);
+	}
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () => {
+			delete government.policies[command.key];
 			world.changes.push({ type: "government", government: structuredClone(government) });
 		},
 	});
@@ -582,7 +652,7 @@ function checkPositions(command: Command): Result<true, CommandRejected> {
 	}
 	let points: Point[] = [];
 	if (command.type === "build-road") points = [command.from, command.to];
-	else if (command.type !== "set-tax-rate") points = [{ x: command.x, y: command.y }];
+	else if ("x" in command) points = [{ x: command.x, y: command.y }];
 	for (let point of points) {
 		if (!Number.isInteger(point.x) || !Number.isInteger(point.y)) {
 			return reject("out-of-bounds", `${point.x},${point.y} is not a tile on the map`);

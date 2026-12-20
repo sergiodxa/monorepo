@@ -25,6 +25,7 @@ import type {
 	WorldStateV6,
 	WorldStateV7,
 	WorldStateV8,
+	WorldStateV9,
 } from "./types";
 
 import { MONTH } from "./calendar";
@@ -176,7 +177,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(JSON.parse(JSON.stringify(legacy)) as WorldStateV1);
 
-		expect(migrated.version).toBe(9);
+		expect(migrated.version).toBe(10);
 		expect(migrated.config.roadMaxClimb).toBe(2);
 		expect(migrated.config.reclaimedWaterDepth).toBe(4);
 		expect(migrated.config.prices).not.toHaveProperty("rent");
@@ -219,7 +220,7 @@ describe("migrateState", () => {
 		first.advanceTo(6 * MONTH);
 		second.advanceTo(6 * MONTH);
 
-		expect(first.snapshot().version).toBe(9);
+		expect(first.snapshot().version).toBe(10);
 		expect(JSON.stringify(first.snapshot())).toBe(JSON.stringify(second.snapshot()));
 	});
 
@@ -231,11 +232,27 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(9);
+		expect(migrated.version).toBe(10);
 		expect(migrated.populationFlows).toEqual({ current: {}, previous: {} });
 		expect(migrated.config).toEqual({ ...current.config, settings: PRESETS.sandbox });
 		expect(migrated.layers).toEqual(current.layers);
 		expect(migrated.accounts).toEqual(current.accounts);
+	});
+
+	test("a version 9 save gives every government no policies in force", () => {
+		let current = createSmallWorld().snapshot();
+		let governments = Object.fromEntries(
+			Object.entries(current.governments).map(([id, { policies: _policies, ...government }]) => [
+				id,
+				government,
+			]),
+		);
+		let save: WorldStateV9 = { ...current, version: 9, governments };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(10);
+		expect(migrated).toEqual(current);
 	});
 
 	test("a version 8 save plays by the Sandbox preset and keeps everything else", () => {
@@ -245,7 +262,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(9);
+		expect(migrated.version).toBe(10);
 		expect(migrated.config).toEqual({ ...current.config, settings: PRESETS.sandbox });
 		expect({ ...migrated, config: null }).toEqual({ ...current, config: null });
 	});
@@ -270,7 +287,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(9);
+		expect(migrated.version).toBe(10);
 		expect(migrated.config).toEqual({ ...current.config, settings: PRESETS.sandbox });
 		expect(migrated.history).toEqual([]);
 	});
@@ -295,7 +312,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(9);
+		expect(migrated.version).toBe(10);
 		expect(migrated.config).toEqual({ ...current.config, settings: PRESETS.sandbox });
 		expect(migrated.stats.inboundCommuters).toBe(0);
 	});
@@ -318,7 +335,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(9);
+		expect(migrated.version).toBe(10);
 		expect(migrated.accounts[treasury]?.balance).toBe(123_456);
 		expect(migrated.ledger.current[treasury]).toEqual({ rent: 1_012, wages: 0 });
 		for (let account of Object.values(migrated.accounts)) {

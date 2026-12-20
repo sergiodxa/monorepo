@@ -11,6 +11,7 @@ import type { RandomState, Seed } from "@sdxc/random";
 
 import type { Point, Rect } from "./geometry";
 import type { LayerData } from "./layer";
+import type { PolicySet } from "./policies";
 import type { GameSettings } from "./settings";
 
 /** The tile layers every world carries, each one byte per tile. */
@@ -166,6 +167,8 @@ export interface Government {
 	 * so no member holds them alone.
 	 */
 	members?: string[];
+	/** The policies it has in force, written only by the policy commands. */
+	policies: PolicySet;
 }
 
 /** A holder of money. Money only moves between accounts, never appears or disappears. */
@@ -290,7 +293,7 @@ export interface UtilityMeter {
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 9;
+	version: 10;
 	config: WorldConfig;
 	/** Minutes since the founding. */
 	time: number;
@@ -358,8 +361,14 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before governments held policies. */
+export interface WorldStateV9 extends Omit<WorldState, "version" | "governments"> {
+	version: 9;
+	governments: Record<string, Omit<Government, "policies">>;
+}
+
 /** A save from before games had settings chosen at the start. */
-export interface WorldStateV8 extends Omit<WorldState, "version" | "config"> {
+export interface WorldStateV8 extends Omit<WorldStateV9, "version" | "config"> {
 	version: 8;
 	config: Omit<WorldConfig, "settings">;
 }
@@ -430,6 +439,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV9
 	| WorldStateV8
 	| WorldStateV7
 	| WorldStateV6

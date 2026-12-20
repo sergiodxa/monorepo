@@ -1,0 +1,176 @@
+/**
+ * Policies and laws as catalog data: each policy configures one mechanism a system already runs,
+ * through named parameters in documented units, and never touches an outcome directly. Opposing
+ * policies share a mechanism key, so a game or an experiment switches between them in one step.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Power, WorldState } from "./types";
+
+/** A decision a system makes that a government may set by policy. */
+export type MechanismKey = "utility-tariffs";
+
+/** How a policy becomes law once institutions apply; every kind takes effect at once today. */
+export type Enactment = "decree" | "law" | "constitutional";
+
+/** One number a policy sets, read by the system named in `readBy`. */
+export interface ParameterDefinition {
+	unit: string;
+	default: number;
+	min: number;
+	max: number;
+	readBy: string;
+}
+
+/** A catalog entry. Its id never changes once a save references it; a retired one stays. */
+export interface PolicyDefinition {
+	id: string;
+	key: MechanismKey;
+	/** The power whose holder enacts it, over the holder's own territory. */
+	power: Power;
+	enactment: Enactment;
+	parameters: Readonly<Record<string, ParameterDefinition>>;
+	/** Kept so saves that hold it load; no government may enact it again. */
+	retired?: true;
+}
+
+/** A policy a government has in force, with every parameter filled. */
+export interface EnactedPolicy {
+	policy: string;
+	parameters: Record<string, number>;
+	/** Minutes since the founding. */
+	enactedAt: number;
+}
+
+/** Every policy a government has in force, at most one per mechanism. */
+export type PolicySet = Partial<Record<MechanismKey, EnactedPolicy>>;
+
+/** Currency units per kWh: the electricity tariff a flat or cross-subsidised scheme bills. */
+const ELECTRICITY_TARIFF: ParameterDefinition = {
+	unit: "currency/kWh",
+	default: 0.18,
+	min: 0,
+	max: 5,
+	readBy: "economy",
+};
+
+/** Currency units per m³: the water tariff a flat or cross-subsidised scheme bills. */
+const WATER_TARIFF: ParameterDefinition = {
+	unit: "currency/m³",
+	default: 1.4,
+	min: 0,
+	max: 20,
+	readBy: "economy",
+};
+
+/** The catalog, keyed by id. */
+export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
+	"utility-tariffs/flat": {
+		id: "utility-tariffs/flat",
+		key: "utility-tariffs",
+		power: "infrastructure",
+		enactment: "decree",
+		parameters: { electricityTariff: ELECTRICITY_TARIFF, waterTariff: WATER_TARIFF },
+	},
+	"utility-tariffs/cross-subsidy": {
+		id: "utility-tariffs/cross-subsidy",
+		key: "utility-tariffs",
+		power: "infrastructure",
+		enactment: "law",
+		parameters: {
+			electricityTariff: ELECTRICITY_TARIFF,
+			waterTariff: WATER_TARIFF,
+			householdShare: { unit: "share", default: 0.5, min: 0, max: 1, readBy: "economy" },
+			businessMultiplier: { unit: "multiple", default: 1.5, min: 1, max: 5, readBy: "economy" },
+		},
+	},
+};
+
+/** Why a policy's parameters were refused, for the command that named them to explain. */
+export interface ParameterProblem {
+	parameter: string;
+	problem: "unknown-parameter" | "out-of-range";
+}
+
+/**
+ * Fills a policy's parameters from its defaults and checks every given one against its range.
+ * A parameter the policy does not define, or a value that is no finite number in range, is a
+ * problem.
+ */
+export function resolveParameters(
+	definition: PolicyDefinition,
+	given: Readonly<Record<string, number>> = {},
+): { parameters: Record<string, number> } | ParameterProblem {
+	for (let parameter of Object.keys(given)) {
+		if (!Object.hasOwn(definition.parameters, parameter)) {
+			return { parameter, problem: "unknown-parameter" };
+		}
+	}
+	let parameters: Record<string, number> = {};
+	for (let [parameter, range] of Object.entries(definition.parameters)) {
+		let value = Object.hasOwn(given, parameter) ? given[parameter] : range.default;
+		if (typeof value !== "number" || !Number.isFinite(value)) {
+			return { parameter, problem: "out-of-range" };
+		}
+		if (value < range.min || value > range.max) return { parameter, problem: "out-of-range" };
+		parameters[parameter] = value;
+	}
+	return { parameters };
+}
+
+/** The parts of a world that say who governs a territory and what they enacted. */
+type GovernedState = Pick<WorldState, "governments" | "territories">;
+
+/**
+ * The policy in force for `key` over a territory: from the innermost government over it, or
+ * over one of its ancestors, that holds the policy's power and has enacted one. A local policy
+ * thereby overrides a national one, and null means none applies, so the caller uses the
+ * scenario's own rule.
+ */
+export function policyFor(
+	state: GovernedState,
+	territory: string,
+	key: MechanismKey,
+): (EnactedPolicy & { government: string; definition: PolicyDefinition }) | null {
+	let current: string | null = territory;
+	while (current !== null) {
+		for (let government of Object.values(state.governments)) {
+			if (government.jurisdiction !== current) continue;
+			let enacted = government.policies[key];
+			if (enacted === undefined) continue;
+			let definition = POLICIES[enacted.policy];
+			if (definition === undefined || !government.powers.includes(definition.power)) continue;
+			return { ...enacted, government: government.id, definition };
+		}
+		current = state.territories[current]?.parent ?? null;
+	}
+	return null;
+}
+
+/** The two metered utilities a tariff prices. */
+export type Utility = "electricity" | "water";
+
+/**
+ * What one unit of a utility costs `account` in a territory, in currency units: the scenario's
+ * tariff when no policy applies, the policy's tariff under a flat scheme, and under a
+ * cross-subsidy a share of it for households and a multiple of it for businesses.
+ */
+export function utilityTariff(
+	state: GovernedState & Pick<WorldState, "config" | "city">,
+	territory: string,
+	account: string,
+	utility: Utility,
+): number {
+	let prices = state.config.prices;
+	let scenario = utility === "electricity" ? prices.electricityTariff : prices.waterTariff;
+	let policy = policyFor(state, territory, "utility-tariffs");
+	if (policy === null) return scenario;
+	let tariff = policy.parameters[`${utility}Tariff`] ?? scenario;
+	if (policy.policy !== "utility-tariffs/cross-subsidy") return tariff;
+	if (account === state.city.households) return tariff * (policy.parameters.householdShare ?? 1);
+	if (account === state.city.businesses)
+		return tariff * (policy.parameters.businessMultiplier ?? 1);
+	return tariff;
+}
