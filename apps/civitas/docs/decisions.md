@@ -52,7 +52,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 
 Choices made to ship the first slice, each with a planned replacement.
 
-- Electricity and water flow along road components —
+- Electricity and water flow along road components, until the networks of
+  [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md) replace them —
   [ADR-005](../../../docs/adr/civitas/ADR-005-utilities-along-road-components.md).
 - Elevation in one byte at 2 m steps (0–510 m) —
   [ADR-009](../../../docs/adr/civitas/ADR-009-one-byte-elevation-in-two-metre-steps.md).
@@ -103,6 +104,21 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
   aggregate cities, links and flows across borders, and simulated governments acting by
   explained rules —
   [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md).
+- **Proposed**: transport and mobility. Roads as a saved segment graph with lanes,
+  speed, owner, tolls and per-segment condition, and bridges, ramps and tunnels as decks
+  off the ground — [ADR-019](../../../docs/adr/civitas/ADR-019-roads-as-a-segment-graph.md); weekly trip demand
+  by purpose, mode choice and congested assignment, with accessibility reaching land, firms
+  and migration only through travel cost —
+  [ADR-020](../../../docs/adr/civitas/ADR-020-accessibility-trip-demand-and-congested-assignment.md); bus
+  and commuter rail lines with frequency, fleets, fares and operating cost, rail through the
+  joint authority, and development near stations through the land market —
+  [ADR-021](../../../docs/adr/civitas/ADR-021-buses-and-commuter-rail-as-transit-lines.md); goods in
+  tonnes through market endpoints and the port as a gateway with capacity —
+  [ADR-022](../../../docs/adr/civitas/ADR-022-freight-endpoints-and-the-port-gateway.md); electricity and
+  water on networks of their own, laid along new streets by default —
+  [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md); and, for stage 6, vehicle
+  fleets, electrification and progressive inspection —
+  [ADR-024](../../../docs/adr/civitas/ADR-024-vehicle-fleets-electrification-and-progressive-inspection.md).
 - **Proposed**: schools and hospitals as providers spanning buildings with their own accounts,
   and a population and labour market by qualification —
   [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md); education as cohorts by grade,
@@ -112,6 +128,20 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
   episodes by age, capacity from modules and staff, referrals, claims with private insurance
   first and recoverable advances —
   [ADR-035](../../../docs/adr/civitas/ADR-035-healthcare-demand-capacity-and-claims.md).
+- **Proposed**: geography, climate and environment. A monthly climate drawn around each
+  scenario's normals that drives solar output, cooling and water demand, river flow and
+  recharge, with lumped aquifers that wells draw down —
+  [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md); a soil layer
+  for foundations, drainage and crops, and resource deposits as finite stocks found by survey —
+  [ADR-037](../../../docs/adr/civitas/ADR-037-soil-layer-and-finite-resource-deposits.md); storms,
+  sudestada surges, heat waves and windstorms as seeded events, with floods ponding in drainage
+  basins and damage through asset condition —
+  [ADR-038](../../../docs/adr/civitas/ADR-038-floods-and-hazards-as-seeded-events.md); emissions
+  as building and road data, spread as derived air and noise fields and reaching health, homes
+  and rents only through their owners' models —
+  [ADR-039](../../../docs/adr/civitas/ADR-039-emissions-spread-as-derived-fields.md); and sewers,
+  treatment, on-site sanitation and drains as a utility with capacity —
+  [ADR-040](../../../docs/adr/civitas/ADR-040-sanitation-and-stormwater-as-a-utility.md).
 
 ## Settled design answers
 
@@ -193,3 +223,19 @@ Undecided, and each needs the user's answer before it becomes a decision record.
     skills and untreated care reach the economy and mortality, and on what terms are
     advances repaid —
     [ADR-035](../../../docs/adr/civitas/ADR-035-healthcare-demand-capacity-and-claims.md#notes)?
+12. Are roads saved as a segment graph with condition per segment, does traffic use a fixed
+    number of averaging iterations, do new streets lay power and water by default, and do
+    export prices fall as the city sells more —
+    [ADR-019](../../../docs/adr/civitas/ADR-019-roads-as-a-segment-graph.md#notes),
+    [ADR-020](../../../docs/adr/civitas/ADR-020-accessibility-trip-demand-and-congested-assignment.md#notes),
+    [ADR-022](../../../docs/adr/civitas/ADR-022-freight-endpoints-and-the-port-gateway.md#notes),
+    [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md#notes)?
+13. Is weather drawn monthly around the normals, and is each aquifer one bucket; do farms
+    appear on the city map and are deposits hidden until surveyed; are floods seeded events
+    ponding in basins, on by default; do pollution and noise reach health and homes or are they
+    reported only; and are sewers gravity networks under a building code by density —
+    [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md#notes),
+    [ADR-037](../../../docs/adr/civitas/ADR-037-soil-layer-and-finite-resource-deposits.md#notes),
+    [ADR-038](../../../docs/adr/civitas/ADR-038-floods-and-hazards-as-seeded-events.md#notes),
+    [ADR-039](../../../docs/adr/civitas/ADR-039-emissions-spread-as-derived-fields.md#notes),
+    [ADR-040](../../../docs/adr/civitas/ADR-040-sanitation-and-stormwater-as-a-utility.md#notes)?

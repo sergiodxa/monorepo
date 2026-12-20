@@ -65,6 +65,12 @@ physical flows, as §18 asks.
   _Stage 1, planned._
 - Roads as graphs with capacity, lanes, condition, travel time and maintenance; trips between
   homes, jobs and services; logistics to external providers (§4). _Stage 2, planned._
+- **Proposed** design for transport and mobility: a saved road segment graph with
+  structures, weekly congested assignment, bus and commuter rail lines, freight through
+  market endpoints and the port, separate utility networks and, later, fleets —
+  [ADR-019](../../../docs/adr/civitas/ADR-019-roads-as-a-segment-graph.md) to
+  [ADR-024](../../../docs/adr/civitas/ADR-024-vehicle-fleets-electrification-and-progressive-inspection.md).
+  The smallest playable slice is roads with lanes and a congestion overlay.
 - Other municipalities as aggregate units beside the detailed player city, linked by roads
   and utility links with capacity, each with its own rules (§2–§3; [ADR-012](../../../docs/adr/civitas/ADR-012-one-detailed-city-and-aggregate-neighbours.md)).
   _Stage 3, planned._
@@ -211,6 +217,42 @@ prototype architecture-and-buildings.md §11 asks for.
 **Where the prototype differs:** a building is one rectangle with one type's capacities, mixed
 use is one fixed type, and zones carry no regulation beyond which types may rise on them.
 
+## Geography, climate and environment
+
+**The prototype has** terrain, elevation in 2 m steps with grading, a river and the estuary, and
+forest. Water comes from a regional import and waterside pumps of fixed output; nothing about
+weather, soil, hazards or emissions changes the simulation.
+
+**Next** (all _proposed_, none decided):
+
+- A monthly climate drawn around each scenario's normals, driving solar output, cooling and water
+  demand, river flow and recharge; aquifers as lumped stocks that wells draw down, and wells,
+  river intakes and estuary intakes as distinct sources —
+  [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md).
+- A soil layer of catalog classes for foundations, infiltration and crops, and resource deposits
+  as finite integer stocks found by survey and worked by extractors —
+  [ADR-037](../../../docs/adr/civitas/ADR-037-soil-layer-and-finite-resource-deposits.md).
+- Storms, sudestada surges, heat waves and windstorms as seeded monthly events; floods ponding in
+  drainage basins or spreading inland from the sea, with damage through asset condition and a
+  derived flood-risk map —
+  [ADR-038](../../../docs/adr/civitas/ADR-038-floods-and-hazards-as-seeded-events.md).
+- Emissions as building and road capabilities, spread as derived air and noise fields, water
+  pollution through outfalls into water bodies, and monthly environmental accounts of water,
+  land use, depletion and emissions; effects reach health, homes, rents and labour only through
+  the models that own them —
+  [ADR-039](../../../docs/adr/civitas/ADR-039-emissions-spread-as-derived-fields.md).
+- Sewers and drains as gravity networks on the utility kernel, treatment plants, outfalls,
+  on-site sanitation that fails on wet ground and leaches into the aquifer, drainage capacity per
+  basin, and a building code as policy (national-infrastructure.md §12) —
+  [ADR-040](../../../docs/adr/civitas/ADR-040-sanitation-and-stormwater-as-a-utility.md).
+
+**Preferred model:** every place differs by mechanism: low ground is cheap and floods, weak
+ground costs foundations, dense unsewered districts sicken, and a noisy or polluted lot rents
+for less because households bid less, never through a desirability score.
+
+**Where the prototype differs:** every tile is equally suitable apart from its height and
+whether it is water, and water supply never depends on weather or source.
+
 ## Gaps against the principles
 
 Where the engine departs from [`simulation-principles.md`](./design/simulation-principles.md)
@@ -238,4 +280,4 @@ today, checked against the code. Paths are under `app/services/simulation/`.
 | No technology layer: every catalog type is available from the founding, and nothing records a building's technology                                                                                                         | `catalog.ts`                                                                           | Technology and historical progression                                       | Technologies as data, made available by eras; building types require them, and an instance keeps the technology it was built with                                                                                                                     |
 | No degradation, maintenance backlog, failure or disruption; dependency propagation stops at water pumps needing power                                                                                                       | `systems/utilities.ts`, `catalog.ts`                                                   | Reliability and system resilience                                           | Asset condition that decays with use and age, maintenance spending that restores it, and failures that propagate through the network graph                                                                                                            |
 | No political or institutional rules: elections, approval, legislatures, debt authorisation or intergovernmental agreements                                                                                                  | `scenario.ts`, `commands.ts`                                                           | Political and institutional constraints                                     | Optional, per-mode institutional rules that gate commands; the sandbox keeps unrestricted authority                                                                                                                                                   |
-| Geography stops at terrain, elevation, water and forest: no groundwater, rainfall, soil, resources, floods, hazards, pollution or noise; elevation and grading are in progress                                              | `terrain.ts`, `types.ts` (`LayerName`)                                                 | Geography, climate and environment                                          | Add layers and their effects one at a time: groundwater and rainfall for water supply, soil for agriculture, hazards for siting, pollution and noise from buildings and roads                                                                         |
+| Geography stops at terrain, elevation, water and forest: no groundwater, rainfall, soil, resources, floods, hazards, pollution or noise; elevation and grading are in progress                                              | `terrain.ts`, `types.ts` (`LayerName`)                                                 | Geography, climate and environment                                          | Climate, aquifers and water sources (ADR-036), soil and deposits (ADR-037), floods and hazards (ADR-038), emissions and their channels (ADR-039), sanitation and drainage (ADR-040), one step at a time                                                                         |
