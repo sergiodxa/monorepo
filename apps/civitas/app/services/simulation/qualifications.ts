@@ -1,0 +1,294 @@
+/**
+ * Qualifications as content, and the integer arithmetic that keeps qualified residents a
+ * subset of their age cohorts as people die, leave, arrive, age and graduate. Schools and
+ * hospitals produce and employ them, so skills reach the economy through people who exist.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { splitByProfile } from "./demography";
+
+/** Something a resident is qualified to do, and what it pays relative to the base wage. */
+export interface Qualification {
+	id: string;
+	name: string;
+	/** Qualifications a holder also satisfies, so an engineer can fill a technician's job. */
+	implies: ReadonlyArray<string>;
+	/** A month's wage for a position needing it, as a multiple of the base wage. */
+	wageFactor: number;
+}
+
+/**
+ * Residents by qualification and age band, each person counted once under the most advanced
+ * qualification they hold. A band's holders across every qualification never exceed its
+ * cohort; the rest of the band is unqualified.
+ */
+export type QualifiedPopulation = Record<string, number[]>;
+
+/**
+ * Every qualification, keyed by a stable id. Wage factors are illustrative until calibrated by
+ * headless experiments; a scenario or content pack may add professions with the same shape.
+ */
+export const QUALIFICATIONS: Readonly<Record<string, Qualification>> = {
+	primary: { id: "primary", name: "Primary school", implies: [], wageFactor: 1 },
+	secondary: { id: "secondary", name: "Secondary school", implies: ["primary"], wageFactor: 1.1 },
+	"secondary-computing": {
+		id: "secondary-computing",
+		name: "Secondary, computing track",
+		implies: ["secondary"],
+		wageFactor: 1.3,
+	},
+	"secondary-electrical": {
+		id: "secondary-electrical",
+		name: "Secondary, electrical track",
+		implies: ["secondary"],
+		wageFactor: 1.25,
+	},
+	"secondary-mechanical": {
+		id: "secondary-mechanical",
+		name: "Secondary, mechanical track",
+		implies: ["secondary"],
+		wageFactor: 1.25,
+	},
+	"secondary-construction": {
+		id: "secondary-construction",
+		name: "Secondary, construction track",
+		implies: ["secondary"],
+		wageFactor: 1.2,
+	},
+	"secondary-sciences": {
+		id: "secondary-sciences",
+		name: "Secondary, mathematics and physical sciences track",
+		implies: ["secondary"],
+		wageFactor: 1.2,
+	},
+	"secondary-biology": {
+		id: "secondary-biology",
+		name: "Secondary, biology track",
+		implies: ["secondary"],
+		wageFactor: 1.15,
+	},
+	technician: {
+		id: "technician",
+		name: "Technical professional",
+		implies: ["secondary"],
+		wageFactor: 1.5,
+	},
+	teacher: { id: "teacher", name: "Teacher", implies: ["secondary"], wageFactor: 1.4 },
+	nurse: { id: "nurse", name: "Nurse", implies: ["secondary-biology"], wageFactor: 1.4 },
+	"medical-technician": {
+		id: "medical-technician",
+		name: "Medical technician",
+		implies: ["secondary-biology"],
+		wageFactor: 1.4,
+	},
+	pharmacist: {
+		id: "pharmacist",
+		name: "Pharmacist",
+		implies: ["secondary-biology"],
+		wageFactor: 1.8,
+	},
+	paramedic: { id: "paramedic", name: "Paramedic", implies: ["secondary"], wageFactor: 1.3 },
+	physician: {
+		id: "physician",
+		name: "Physician",
+		implies: ["secondary-biology"],
+		wageFactor: 2.5,
+	},
+	specialist: {
+		id: "specialist",
+		name: "Medical specialist",
+		implies: ["physician"],
+		wageFactor: 3.2,
+	},
+};
+
+/**
+ * The order every loop over qualifications follows, so splits and matches are deterministic.
+ * A qualification comes after everything it implies.
+ */
+export const QUALIFICATION_ORDER: ReadonlyArray<string> = Object.keys(QUALIFICATIONS);
+
+/** Qualifications without holders in any band, for a territory of `bands` age bands. */
+export function emptyQualified(bands: number): QualifiedPopulation {
+	let qualified: QualifiedPopulation = {};
+	for (let id of QUALIFICATION_ORDER) qualified[id] = Array.from({ length: bands }, () => 0);
+	return qualified;
+}
+
+/**
+ * Whether a holder of `held` can fill a position that needs `required`: their own
+ * qualification or anything it implies, transitively. A `null` requirement needs nothing; a
+ * `null` holder is unqualified.
+ */
+export function satisfies(held: string | null, required: string | null): boolean {
+	if (required === null) return true;
+	if (held === null) return false;
+	let pending = [held];
+	let seen = new Set<string>();
+	while (pending.length > 0) {
+		let current = pending.pop();
+		if (current === undefined || seen.has(current)) continue;
+		if (current === required) return true;
+		seen.add(current);
+		if (Object.hasOwn(QUALIFICATIONS, current)) {
+			pending.push(...(QUALIFICATIONS[current]?.implies ?? []));
+		}
+	}
+	return false;
+}
+
+/** Holders of any qualification in `band`. */
+export function qualifiedIn(qualified: QualifiedPopulation, band: number): number {
+	let total = 0;
+	for (let id of QUALIFICATION_ORDER) total += qualified[id]?.[band] ?? 0;
+	return total;
+}
+
+/** Residents of `band` who hold no qualification. */
+export function unqualifiedIn(
+	cohorts: ReadonlyArray<number>,
+	qualified: QualifiedPopulation,
+	band: number,
+): number {
+	return (cohorts[band] ?? 0) - qualifiedIn(qualified, band);
+}
+
+/**
+ * Whether `qualified` is a valid subset of `cohorts`: only catalog ids, one whole,
+ * non-negative count per band, and no band with more holders than residents.
+ */
+export function isConsistent(
+	cohorts: ReadonlyArray<number>,
+	qualified: QualifiedPopulation,
+): boolean {
+	for (let [id, counts] of Object.entries(qualified)) {
+		if (!Object.hasOwn(QUALIFICATIONS, id) || counts.length !== cohorts.length) return false;
+		if (counts.some((count) => !Number.isInteger(count) || count < 0)) return false;
+	}
+	return cohorts.every((_, band) => unqualifiedIn(cohorts, qualified, band) >= 0);
+}
+
+/**
+ * Takes up to `count` people out of `band`, split between the unqualified and each
+ * qualification in proportion to their numbers, and returns how many left. Deaths,
+ * departures and evictions all go through it, so the subset survives every removal.
+ */
+export function withdrawFromBand(
+	cohorts: number[],
+	qualified: QualifiedPopulation,
+	band: number,
+	count: number,
+): number {
+	let parts = splitBand(cohorts, qualified, band, Math.min(count, cohorts[band] ?? 0));
+	return applyToBand(cohorts, qualified, band, parts, -1);
+}
+
+/**
+ * Moves up to `count` people from band `from` to band `to`, each qualification carried along
+ * in proportion, and returns how many moved. Ageing uses it, so graduates stay graduates.
+ */
+export function moveBetweenBands(
+	cohorts: number[],
+	qualified: QualifiedPopulation,
+	from: number,
+	to: number,
+	count: number,
+): number {
+	let parts = splitBand(cohorts, qualified, from, Math.min(count, cohorts[from] ?? 0));
+	let moved = applyToBand(cohorts, qualified, from, parts, -1);
+	applyToBand(cohorts, qualified, to, parts, 1);
+	return moved;
+}
+
+/**
+ * Adds `count` people to `band` with a qualification mix of shares. Shares of unknown ids are
+ * ignored; whatever the known shares leave below one arrives unqualified, and shares summing
+ * above one are scaled down.
+ */
+export function addToBand(
+	cohorts: number[],
+	qualified: QualifiedPopulation,
+	band: number,
+	count: number,
+	mix: Readonly<Record<string, number>>,
+) {
+	let shares = QUALIFICATION_ORDER.map((id) => Math.max(0, mix[id] ?? 0));
+	let known = shares.reduce((sum, share) => sum + share, 0);
+	let parts = splitByProfile(count, [Math.max(0, 1 - known), ...shares]);
+	applyToBand(cohorts, qualified, band, parts, 1);
+}
+
+/**
+ * Moves up to `count` people of `band` from `from` (null for the unqualified) to `to`,
+ * leaving the band's size unchanged, and returns how many were awarded. Graduation, licensing
+ * and specialisation all use it; an unknown qualification awards nobody.
+ */
+export function awardQualification(
+	cohorts: ReadonlyArray<number>,
+	qualified: QualifiedPopulation,
+	band: number,
+	from: string | null,
+	to: string,
+	count: number,
+): number {
+	if (!Object.hasOwn(QUALIFICATIONS, to)) return 0;
+	if (from !== null && !Object.hasOwn(QUALIFICATIONS, from)) return 0;
+	let available =
+		from === null ? unqualifiedIn(cohorts, qualified, band) : (qualified[from]?.[band] ?? 0);
+	let awarded = Math.max(0, Math.min(count, available));
+	if (from !== null) countsOf(qualified, from, cohorts.length)[band] = available - awarded;
+	let target = countsOf(qualified, to, cohorts.length);
+	target[band] = (target[band] ?? 0) + awarded;
+	return awarded;
+}
+
+/**
+ * Splits `count` of `band`'s people over the unqualified (first) and each qualification in
+ * catalog order, in proportion to their numbers, by the largest remainder; no part exceeds the
+ * group it is taken from.
+ */
+function splitBand(
+	cohorts: ReadonlyArray<number>,
+	qualified: QualifiedPopulation,
+	band: number,
+	count: number,
+): number[] {
+	let groups = [
+		unqualifiedIn(cohorts, qualified, band),
+		...QUALIFICATION_ORDER.map((id) => qualified[id]?.[band] ?? 0),
+	];
+	return splitByProfile(Math.max(0, count), groups);
+}
+
+/**
+ * Adds (`sign` 1) or removes (`sign` -1) `parts`, laid out as `splitBand` returns them, to
+ * `band`'s cohort and holders; returns the people moved.
+ */
+function applyToBand(
+	cohorts: number[],
+	qualified: QualifiedPopulation,
+	band: number,
+	parts: ReadonlyArray<number>,
+	sign: 1 | -1,
+): number {
+	let total = parts.reduce((sum, part) => sum + part, 0);
+	cohorts[band] = (cohorts[band] ?? 0) + sign * total;
+	for (let [index, id] of QUALIFICATION_ORDER.entries()) {
+		let part = parts[index + 1] ?? 0;
+		if (part === 0) continue;
+		let counts = countsOf(qualified, id, cohorts.length);
+		counts[band] = (counts[band] ?? 0) + sign * part;
+	}
+	return total;
+}
+
+/** The band counts of `id`, created empty for a qualification no one held before. */
+function countsOf(qualified: QualifiedPopulation, id: string, bands: number): number[] {
+	let counts = qualified[id];
+	if (counts !== undefined) return counts;
+	let created = Array.from({ length: bands }, () => 0);
+	qualified[id] = created;
+	return created;
+}
