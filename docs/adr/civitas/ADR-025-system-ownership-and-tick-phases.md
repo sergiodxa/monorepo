@@ -267,3 +267,31 @@ Systems publish events and others subscribe, as in an entity–component–syste
 The user leaves engine structure to the recommendations (2026-12-20), so this record adopts
 owners, phases and same-tick requests, and a tick length that divides an hour. It has no
 player-facing question.
+
+### As built (2026-12-20)
+
+Steps 1 to 6 and 8 landed as planned, with these choices made while building:
+
+- **Requests resolve when posted.** `ctx.request(owner, request)` runs the owner's `resolve` at
+  once and returns its answer, which keeps the posting order the decision asks for. Migration
+  needs how many people actually left before it moves their savings, and a resolver called at
+  once can answer that.
+- **Owners are objects beside the systems.** `Owner<Request, Answer>` has a name, `owns` and
+  `resolve`. `Owners` in `system.ts` types each one's requests and answers, and `OWNERS` in
+  `engine.ts` routes them. Construction (`construction.ts`) takes `check-site` and
+  `place-building`. Population (`population.ts`) takes `add`, `remove`, `age` and
+  `close-month`.
+- **Observation goes through `around`.** `Simulation.create` and `restore` take
+  `around(actor, phase, run)`, which wraps every phase handler and every request. The bench
+  times systems through it, and the ownership test credits a resolver's writes to its owner.
+- **The tick length is a type.** `minutesPerTick` is a `TickLength`, one of the divisors of an
+  hour. A world can never be founded at any other length, so founding needs no refusal.
+- **Moving development to respond changed results**, as step 5 expected: on a month's last tick
+  developers now decide after the month settles.
+
+Step 7 was revised. Service shares, occupancy and road access stay on `Building`, and each
+field is owned by path (`buildings.*.service` by utilities, `buildings.*.residents` by census).
+Moving them would have needed a save version and edits to sixteen modules, the renderer among
+them, just as five sessions began building on those fields. The run-time ownership test already
+fails CI on any write outside a system's `owns`. A deep-readonly `read` view and a typed `own`
+can follow once the building records are next reshaped.
