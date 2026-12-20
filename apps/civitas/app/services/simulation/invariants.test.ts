@@ -95,8 +95,12 @@ function expectConsistent(sim: Simulation, initialMoney: number, where: string) 
 	let { world } = sim;
 	let accounts = Object.values(world.data.accounts);
 	let money = accounts.reduce((sum, account) => sum + account.balance, 0);
-	expect(money, `${where}: money is conserved`).toBeCloseTo(initialMoney, 2);
+	expect(money, `${where}: money is conserved to the centavo`).toBe(initialMoney);
 	for (let account of accounts) {
+		expect(
+			Number.isSafeInteger(account.balance),
+			`${where}: ${account.id} holds whole centavos`,
+		).toBe(true);
 		if (account.unbounded) continue;
 		expect(account.balance, `${where}: ${account.id} stays solvent`).toBeGreaterThanOrEqual(0);
 	}
@@ -108,7 +112,7 @@ function expectConsistent(sim: Simulation, initialMoney: number, where: string) 
 			}
 		}
 		for (let [reason, net] of byReason) {
-			expect(net, `${where}: ${reason} nets to zero across accounts`).toBeCloseTo(0, 2);
+			expect(net, `${where}: ${reason} nets to zero across accounts`).toBe(0);
 		}
 	}
 

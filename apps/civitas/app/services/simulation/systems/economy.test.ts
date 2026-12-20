@@ -13,6 +13,7 @@ import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/ap
 
 import { MONTH, YEAR } from "../calendar";
 import { monthlyRent } from "../indicators";
+import { toCentavos } from "../money";
 
 import { CONSUMPTION_SHARE, householdSpending, SAVINGS_DRAWDOWN } from "./economy";
 
@@ -30,8 +31,8 @@ describe("rent", () => {
 				.filter((building) => building.owner === businesses)
 				.reduce((sum, building) => sum + monthlyRent(building, price), 0);
 			let ledger = sim.world.data.ledger.previous;
-			expect(ledger[households]?.rent ?? 0).toBeCloseTo(-expected, 6);
-			expect(ledger[businesses]?.rent ?? 0).toBeCloseTo(expected, 6);
+			expect(ledger[households]?.rent ?? 0).toBe(-toCentavos(expected));
+			expect(ledger[businesses]?.rent ?? 0).toBe(toCentavos(expected));
 		}
 		expect(sim.world.data.ledger.previous[sim.world.data.city.businesses]?.rent).toBeGreaterThan(0);
 	});

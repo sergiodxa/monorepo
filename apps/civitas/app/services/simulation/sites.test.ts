@@ -19,6 +19,7 @@ import type { Rect } from "./geometry";
 import { BUILDING_TYPES, TERRAIN } from "./catalog";
 import { checkSite } from "./commands";
 import { rectTiles } from "./geometry";
+import { toCentavos } from "./money";
 
 /** The nation, which holds the ports power the city lacks. */
 const NATION = "g-ar";
@@ -47,7 +48,7 @@ function rejection(sim: Simulation, command: Command): RejectionCode | null {
 /** A small world whose nation has money to build with, since the scenario funds the city. */
 function fundedWorld(): Simulation {
 	let sim = createSmallWorld();
-	sim.world.transfer(sim.world.data.city.external, "a-g-ar", 10_000_000, "test-grant");
+	sim.world.transfer(sim.world.data.city.external, "a-g-ar", toCentavos(10_000_000), "test-grant");
 	return sim;
 }
 

@@ -22,6 +22,7 @@ import { EMIGRANT_PROFILE, removeByProfile } from "./demography";
 import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL } from "./elevation";
 import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
 import { housingCapacity, population } from "./indicators";
+import { toCentavos, toUnits } from "./money";
 
 /** A request to change the world, made by a government: the player's or a simulated one. */
 export type Command =
@@ -61,7 +62,7 @@ const GRADING_POWERS: ReadonlyArray<Power> = ["urban-planning", "infrastructure"
 export interface RejectionDetail {
 	measured: number;
 	allowed: number;
-	unit: "m" | "money";
+	unit: "m" | "centavos";
 	/** Where it was measured, when one tile decides it. */
 	at?: Point;
 }
@@ -84,6 +85,7 @@ export class CommandRejected extends Error {
 
 /** What an accepted command will do: its cost to the actor, and the step that does it. */
 export interface CommandPlan {
+	/** Whole centavos charged to the actor. */
 	cost: number;
 	/** The tiles the command touches, which a renderer highlights while previewing it. */
 	tiles: Point[];
@@ -153,19 +155,15 @@ function planPlacement(
 	let footprint = { x: command.x, y: command.y, width: type.width, height: type.height };
 	let site = checkSite(world, government, footprint, type.site);
 	if (isFailure(site)) return site;
-	let funds = checkFunds(world, government, type.constructionCost);
+	let cost = toCentavos(type.constructionCost);
+	let funds = checkFunds(world, government, cost);
 	if (isFailure(funds)) return funds;
 
 	return success({
-		cost: type.constructionCost,
+		cost,
 		tiles: [...rectTiles(footprint)],
 		apply: () => {
-			world.transfer(
-				government.account,
-				world.data.city.external,
-				type.constructionCost,
-				"construction",
-			);
+			world.transfer(government.account, world.data.city.external, cost, "construction");
 			startConstruction(world, type, footprint, government.account);
 		},
 	});
@@ -195,7 +193,7 @@ function planRoad(
 		tiles.push(tile);
 	}
 	if (isFailure(steep)) return steep;
-	let cost = tiles.length * world.data.config.prices.road;
+	let cost = toCentavos(tiles.length * world.data.config.prices.road);
 	let funds = checkFunds(world, government, cost);
 	if (isFailure(funds)) return funds;
 
@@ -348,7 +346,7 @@ function planGrading(
 	let inside = checkJurisdiction(world, government, command.area);
 	if (isFailure(inside)) return inside;
 	let tileArea = tileSizeMeters ** 2;
-	let cost = 0;
+	let price = 0;
 	let tiles: Point[] = [];
 	for (let tile of rectTiles(command.area)) {
 		if (world.layers.transport.get(tile) !== ROAD.none || world.buildingAt(tile) !== undefined) {
@@ -364,12 +362,13 @@ function planGrading(
 				);
 			}
 			let fill = world.data.config.reclaimedWaterDepth + height - current;
-			cost += fill * tileArea * prices.reclamation;
+			price += fill * tileArea * prices.reclamation;
 		} else if (current !== height) {
-			cost += Math.abs(height - current) * tileArea * prices.earthworks;
+			price += Math.abs(height - current) * tileArea * prices.earthworks;
 		} else continue;
 		tiles.push(tile);
 	}
+	let cost = toCentavos(price);
 	let funds = checkFunds(world, government, cost);
 	if (isFailure(funds)) return funds;
 
@@ -596,7 +595,7 @@ function ownEntry<Value>(record: Readonly<Record<string, Value>>, key: string): 
 	return Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
-/** Whether the government's account covers `cost`. */
+/** Whether the government's account covers `cost`, in whole centavos. */
 function checkFunds(
 	world: World,
 	government: Government,
@@ -606,8 +605,8 @@ function checkFunds(
 	if (balance < cost) {
 		return reject(
 			"insufficient-funds",
-			`${government.name} holds ${Math.floor(balance)} and the work costs ${Math.ceil(cost)}`,
-			{ measured: balance, allowed: cost, unit: "money" },
+			`${government.name} holds ${toUnits(balance).toFixed(2)} and the work costs ${toUnits(cost).toFixed(2)}`,
+			{ measured: balance, allowed: cost, unit: "centavos" },
 		);
 	}
 	return success(true);

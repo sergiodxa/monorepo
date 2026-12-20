@@ -21,6 +21,7 @@ import {
 	totalPopulation,
 } from "../demography";
 import { efficiency, housingCapacity } from "../indicators";
+import { toCentavos } from "../money";
 
 /** Share of the week's potential arrivals who actually come. */
 const ARRIVAL_RATE = 0.35;
@@ -62,7 +63,7 @@ export const migration: System = {
 			world.transfer(
 				external,
 				households,
-				arrivals * world.data.config.prices.migrantSavings,
+				toCentavos(arrivals * world.data.config.prices.migrantSavings),
 				"migrant-savings",
 			);
 		}

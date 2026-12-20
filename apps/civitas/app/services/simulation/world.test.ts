@@ -16,7 +16,7 @@ import {
 	moneySupply,
 } from "~/app/test/simulation";
 
-import type { WorldStateV1, WorldStateV2, WorldStateV3 } from "./types";
+import type { WorldState, WorldStateV1, WorldStateV2, WorldStateV3, WorldStateV5 } from "./types";
 
 import { MONTH } from "./calendar";
 import { TERRAIN } from "./catalog";
@@ -77,8 +77,8 @@ describe("money supply", () => {
 	test("founding funds the treasury and developers from their funders, so the sum starts at zero", () => {
 		let sim = createSmallWorld({ startingFunds: 123_000, startingInvestment: 45_000 });
 
-		expect(sim.world.balance("a-g-ar-caba")).toBe(123_000);
-		expect(sim.world.balance(sim.world.data.city.businesses)).toBe(45_000);
+		expect(sim.world.balance("a-g-ar-caba")).toBe(12_300_000);
+		expect(sim.world.balance(sim.world.data.city.businesses)).toBe(4_500_000);
 		expect(moneySupply(sim)).toBe(0);
 	});
 
@@ -113,12 +113,36 @@ describe("schedule", () => {
 });
 
 describe("migrateState", () => {
+	/** A save's money as versions before 6 held it, in currency units. */
+	function inUnits<State extends Pick<WorldState, "accounts" | "ledger">>(state: State): State {
+		let accounts = Object.fromEntries(
+			Object.entries(state.accounts).map(([id, account]) => [
+				id,
+				{ ...account, balance: account.balance / 100 },
+			]),
+		);
+		let side = (entries: WorldState["ledger"]["current"]) =>
+			Object.fromEntries(
+				Object.entries(entries).map(([account, reasons]) => [
+					account,
+					Object.fromEntries(
+						Object.entries(reasons).map(([reason, amount]) => [reason, amount / 100]),
+					),
+				]),
+			);
+		return {
+			...state,
+			accounts,
+			ledger: { current: side(state.ledger.current), previous: side(state.ledger.previous) },
+		};
+	}
+
 	/** The starter city two months in, saved as a version 2 save would hold it. */
 	function versionTwoSave(): WorldStateV2 {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 		sim.advanceTo(2 * MONTH);
-		let current = sim.snapshot();
+		let current = inUnits(sim.snapshot());
 		let {
 			elevationStep: _step,
 			roadMaxClimb: _climb,
@@ -142,7 +166,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(JSON.parse(JSON.stringify(legacy)) as WorldStateV1);
 
-		expect(migrated.version).toBe(5);
+		expect(migrated.version).toBe(6);
 		expect(migrated.config.roadMaxClimb).toBe(2);
 		expect(migrated.config.reclaimedWaterDepth).toBe(4);
 		expect(migrated.config.prices).not.toHaveProperty("rent");
@@ -185,22 +209,49 @@ describe("migrateState", () => {
 		first.advanceTo(6 * MONTH);
 		second.advanceTo(6 * MONTH);
 
-		expect(first.snapshot().version).toBe(5);
+		expect(first.snapshot().version).toBe(6);
 		expect(JSON.stringify(first.snapshot())).toBe(JSON.stringify(second.snapshot()));
 	});
 
 	test("a version 3 save takes the default road climb and reclaimed water depth", () => {
 		let current = createSmallWorld().snapshot();
 		let { roadMaxClimb: _climb, reclaimedWaterDepth: _depth, ...config } = current.config;
-		let { populationFlows: _flows, ...older } = current;
+		let { populationFlows: _flows, ...older } = inUnits(current);
 		let save: WorldStateV3 = { ...older, version: 3, config };
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(5);
+		expect(migrated.version).toBe(6);
 		expect(migrated.populationFlows).toEqual({ current: {}, previous: {} });
 		expect(migrated.config).toEqual(current.config);
 		expect(migrated.layers).toEqual(current.layers);
+		expect(migrated.accounts).toEqual(current.accounts);
+	});
+
+	test("a version 5 save keeps its money in whole centavos, each amount rounded half to even", () => {
+		let current = createSmallWorld().snapshot();
+		let treasury = "a-g-ar-caba";
+		let save: WorldStateV5 = {
+			...current,
+			version: 5,
+			accounts: {
+				...current.accounts,
+				[treasury]: {
+					...(current.accounts[treasury] ?? { id: treasury, name: "", unbounded: false }),
+					balance: 1_234.565,
+				},
+			},
+			ledger: { current: { [treasury]: { rent: 10.125, wages: -0.004 } }, previous: {} },
+		};
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(6);
+		expect(migrated.accounts[treasury]?.balance).toBe(123_456);
+		expect(migrated.ledger.current[treasury]).toEqual({ rent: 1_012, wages: 0 });
+		for (let account of Object.values(migrated.accounts)) {
+			expect(Number.isSafeInteger(account.balance)).toBe(true);
+		}
 	});
 
 	test("a current save is returned unchanged", () => {

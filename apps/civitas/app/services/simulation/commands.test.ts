@@ -19,6 +19,7 @@ import type { Point } from "./geometry";
 import { MONTH } from "./calendar";
 import { BUILDING_TYPES, ROAD, TERRAIN, ZONE } from "./catalog";
 import { rectEdgeNeighbors, rectTiles } from "./geometry";
+import { toCentavos } from "./money";
 
 /** A grass lot inside the highway corridor, which terrain generation always keeps clear. */
 const CORRIDOR_LOT: Point = { x: 2, y: 13 };
@@ -74,9 +75,9 @@ describe("place-building", () => {
 			...CORRIDOR_LOT,
 		});
 
-		expect(isSuccess(result) && result.data.cost).toBe(BUILDING_TYPES.park?.constructionCost);
-		expect(sim.world.balance(account)).toBe(treasury - 3_000);
-		expect(sim.world.balance(sim.world.data.city.external)).toBe(external + 3_000);
+		expect(isSuccess(result) && result.data.cost).toBe(300_000);
+		expect(sim.world.balance(account)).toBe(treasury - 300_000);
+		expect(sim.world.balance(sim.world.data.city.external)).toBe(external + 300_000);
 	});
 
 	test("refuses a building on another building's tiles", () => {
@@ -145,7 +146,7 @@ describe("place-building", () => {
 describe("jurisdiction", () => {
 	test("a nation governs the mapped city inside its country", () => {
 		let sim = createSmallWorld();
-		sim.world.transfer(sim.world.data.city.external, "a-g-ar", 1_000_000, "test-grant");
+		sim.world.transfer(sim.world.data.city.external, "a-g-ar", toCentavos(1_000_000), "test-grant");
 
 		expect(
 			rejection(sim, {
@@ -186,8 +187,8 @@ describe("funds", () => {
 		expect(isFailure(result) && result.error.code).toBe("insufficient-funds");
 		expect(isFailure(result) && result.error.detail).toEqual({
 			measured: treasury,
-			allowed: BUILDING_TYPES.school?.constructionCost,
-			unit: "money",
+			allowed: toCentavos(BUILDING_TYPES.school?.constructionCost ?? 0),
+			unit: "centavos",
 		});
 	});
 });
@@ -210,8 +211,9 @@ describe("build-road", () => {
 			to: { x: 15, y: 14 },
 		});
 
-		expect(isSuccess(result) && result.data.cost).toBe(6 * sim.world.data.config.prices.road);
-		expect(sim.world.balance("a-g-ar-caba")).toBe(treasury - 6 * sim.world.data.config.prices.road);
+		let road = toCentavos(sim.world.data.config.prices.road);
+		expect(isSuccess(result) && result.data.cost).toBe(6 * road);
+		expect(sim.world.balance("a-g-ar-caba")).toBe(treasury - 6 * road);
 		expect(sim.world.layers.zoning.get({ x: 13, y: 14 })).toBe(ZONE.none);
 		let again = sim.execute({
 			type: "build-road",
@@ -219,7 +221,7 @@ describe("build-road", () => {
 			from: { x: 10, y: 14 },
 			to: { x: 16, y: 14 },
 		});
-		expect(isSuccess(again) && again.data.cost).toBe(sim.world.data.config.prices.road);
+		expect(isSuccess(again) && again.data.cost).toBe(road);
 	});
 
 	test("climbs one elevation step a tile and refuses anything steeper", () => {

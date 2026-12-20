@@ -14,6 +14,7 @@ import { createRandom, restoreRandom } from "@sdxc/random";
 import type { Point, Rect } from "./geometry";
 import type { Scenario } from "./scenario";
 import type {
+	Ledger,
 	Account,
 	Building,
 	LayerName,
@@ -27,6 +28,7 @@ import type {
 	WorldStateV2,
 	WorldStateV3,
 	WorldStateV4,
+	WorldStateV5,
 } from "./types";
 
 import { ROAD, TERRAIN } from "./catalog";
@@ -35,6 +37,7 @@ import { emptyCohorts } from "./demography";
 import { levelFor } from "./elevation";
 import { neighbors, rectTiles, tileKey } from "./geometry";
 import { TileLayer } from "./layer";
+import { toCentavos } from "./money";
 import { RoadNetwork } from "./network";
 import { ARGENTINA } from "./scenario";
 import { generateTerrain } from "./terrain";
@@ -111,12 +114,48 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 1) return migrateState(migrateV1(state));
 	if (state.version === 2) return migrateState(migrateV2(state));
 	if (state.version === 3) return migrateState(migrateV3(state));
-	if (state.version === 4) return migrateV4(state);
+	if (state.version === 4) return migrateState(migrateV4(state));
+	if (state.version === 5) return migrateV5(state);
 	return state;
 }
 
+/**
+ * Version 5 kept balances and the ledger in currency units, with float remainders; each amount
+ * becomes whole centavos, rounded half to even, so the world's money moves by under a centavo
+ * per account and entry.
+ */
+function migrateV5(state: WorldStateV5): WorldState {
+	let accounts = Object.fromEntries(
+		Object.entries(state.accounts).map(([id, account]) => [
+			id,
+			{ ...account, balance: toCentavos(account.balance) },
+		]),
+	);
+	return {
+		...state,
+		version: 6,
+		accounts,
+		ledger: {
+			current: ledgerInCentavos(state.ledger.current),
+			previous: ledgerInCentavos(state.ledger.previous),
+		},
+	};
+}
+
+/** One side of a ledger with every entry in whole centavos. */
+function ledgerInCentavos(side: Ledger["current"]): Ledger["current"] {
+	return Object.fromEntries(
+		Object.entries(side).map(([account, entries]) => [
+			account,
+			Object.fromEntries(
+				Object.entries(entries).map(([reason, amount]) => [reason, toCentavos(amount)]),
+			),
+		]),
+	);
+}
+
 /** Version 4 booked no population flows; the migrated world starts booking from its next change. */
-function migrateV4(state: WorldStateV4): WorldState {
+function migrateV4(state: WorldStateV4): WorldStateV5 {
 	return { ...state, version: 5, populationFlows: { current: {}, previous: {} } };
 }
 
@@ -320,7 +359,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 5,
+				version: 6,
 				config,
 				time: 0,
 				nextId: 1,
@@ -356,11 +395,12 @@ export class World {
 		let highwayLength = Math.floor(config.width * 0.25);
 		for (let x = 0; x < highwayLength; x++)
 			world.setTile("transport", { x, y: highwayRow }, ROAD.highway);
-		world.transfer(`a-${funder.id}`, `a-${player.id}`, config.startingFunds, "founding-grant");
+		let grant = toCentavos(config.startingFunds);
+		world.transfer(`a-${funder.id}`, `a-${player.id}`, grant, "founding-grant");
 		world.transfer(
 			CITY_ACCOUNTS.external,
 			CITY_ACCOUNTS.businesses,
-			config.startingInvestment,
+			toCentavos(config.startingInvestment),
 			"investment",
 		);
 		world.changes.flush();
@@ -486,14 +526,15 @@ export class World {
 	}
 
 	/**
-	 * Moves money between accounts and books it on both sides of this month's ledger. A bounded
-	 * account pays at most its balance, so the amount moved can be less than asked; it is
-	 * returned, and money is never created or destroyed.
+	 * Moves `amount` whole centavos between accounts and books it on both sides of this month's
+	 * ledger. A bounded account pays at most its balance, so the amount moved, which is returned,
+	 * can be less; an amount that is no whole positive number of centavos moves nothing.
 	 */
 	transfer(from: string, to: string, amount: number, reason: string): number {
 		let payer = this.data.accounts[from];
 		let payee = this.data.accounts[to];
-		if (payer === undefined || payee === undefined || amount <= 0 || from === to) return 0;
+		if (payer === undefined || payee === undefined || from === to) return 0;
+		if (!Number.isSafeInteger(amount) || amount <= 0) return 0;
 		let moved = payer.unbounded ? amount : Math.max(0, Math.min(amount, payer.balance));
 		if (moved === 0) return 0;
 		payer.balance -= moved;

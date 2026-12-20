@@ -1,7 +1,8 @@
 /**
  * The monthly economy: wages, exports, rent, spending, taxes, utility bills, imports and upkeep,
  * each one a transfer between accounts. Nothing is paid out of thin air, so the money in the
- * world only changes where the external market buys from or sells to the city.
+ * world only changes where the external market buys from or sells to the city. Every amount is
+ * priced in currency units and charged in whole centavos, rounded once at its transfer.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,6 +14,7 @@ import type { World } from "../world";
 import { MONTH } from "../calendar";
 import { BUILDING_TYPES } from "../catalog";
 import { monthlyRent } from "../indicators";
+import { roundCentavos, toCentavos } from "../money";
 
 /**
  * Runs monthly, last, so it bills the month every other system shaped. Payments run in the order
@@ -32,24 +34,29 @@ export const economy: System = {
 		let wages = 0;
 		for (let building of world.buildings()) {
 			if (building.workers === 0) continue;
-			wages += world.transfer(building.owner, households, building.workers * prices.wage, "wages");
+			let pay = toCentavos(building.workers * prices.wage);
+			wages += world.transfer(building.owner, households, pay, "wages");
 			let perWorker = BUILDING_TYPES[building.type]?.capabilities.exportsPerWorker ?? 0;
-			revenue += world.transfer(external, businesses, building.workers * perWorker, "exports");
+			let exports = toCentavos(building.workers * perWorker);
+			revenue += world.transfer(external, businesses, exports, "exports");
 		}
 		wages += world.transfer(
 			external,
 			households,
-			world.data.stats.commuters * prices.wage,
+			toCentavos(world.data.stats.commuters * prices.wage),
 			"regional-wages",
 		);
 
-		let rent = world
-			.buildings()
-			.filter((building) => building.owner === businesses)
-			.reduce((sum, building) => sum + monthlyRent(building, prices.rentPerSquareMeter), 0);
+		let rent = toCentavos(
+			world
+				.buildings()
+				.filter((building) => building.owner === businesses)
+				.reduce((sum, building) => sum + monthlyRent(building, prices.rentPerSquareMeter), 0),
+		);
 		let rentPaid = world.transfer(households, businesses, rent, "rent");
 		revenue += rentPaid;
-		let taxPaid = world.transfer(households, municipality, wages * rates.income, "income-tax");
+		let incomeTax = roundCentavos(wages * rates.income);
+		let taxPaid = world.transfer(households, municipality, incomeTax, "income-tax");
 		let before = world.balance(households);
 		bill(world, municipality);
 		let billsPaid = before - world.balance(households);
@@ -57,14 +64,15 @@ export const economy: System = {
 		revenue += world.transfer(
 			households,
 			businesses,
-			householdSpending(disposable, world.balance(households)),
+			roundCentavos(householdSpending(disposable, world.balance(households))),
 			"consumption",
 		);
-		world.transfer(businesses, municipality, revenue * rates.business, "business-tax");
+		let businessTax = roundCentavos(revenue * rates.business);
+		world.transfer(businesses, municipality, businessTax, "business-tax");
 
 		for (let building of world.buildings()) {
 			let upkeep = BUILDING_TYPES[building.type]?.monthlyUpkeep ?? 0;
-			world.transfer(building.owner, external, upkeep, "upkeep");
+			world.transfer(building.owner, external, toCentavos(upkeep), "upkeep");
 		}
 
 		world.data.ledger.previous = world.data.ledger.current;
@@ -100,19 +108,20 @@ function bill(world: World, utility: string) {
 	let { external } = world.data.city;
 	for (let [account, kWh] of Object.entries(meter.electricityByAccount)) {
 		if (account !== utility)
-			world.transfer(account, utility, kWh * prices.electricityTariff, "electricity");
+			world.transfer(account, utility, toCentavos(kWh * prices.electricityTariff), "electricity");
 	}
 	for (let [account, cubicMeters] of Object.entries(meter.waterByAccount)) {
 		if (account !== utility)
-			world.transfer(account, utility, cubicMeters * prices.waterTariff, "water");
+			world.transfer(account, utility, toCentavos(cubicMeters * prices.waterTariff), "water");
 	}
 	world.transfer(
 		utility,
 		external,
-		meter.importedKWh * prices.electricityImport,
+		toCentavos(meter.importedKWh * prices.electricityImport),
 		"electricity-imports",
 	);
-	world.transfer(utility, external, meter.importedWater * prices.waterImport, "water-imports");
+	let waterImports = toCentavos(meter.importedWater * prices.waterImport);
+	world.transfer(utility, external, waterImports, "water-imports");
 	world.data.meter = {
 		importedKWh: 0,
 		importedWater: 0,

@@ -14,6 +14,7 @@ import commandset from "~/app/commands";
 import { YEAR } from "~/app/services/simulation/calendar";
 import { Simulation } from "~/app/services/simulation/engine";
 import { buildStarterUtilities, layoutStarterCity } from "~/app/services/simulation/layouts";
+import { toUnits } from "~/app/services/simulation/money";
 
 /** One simulated year's closing figures. */
 export interface YearReport {
@@ -24,7 +25,7 @@ export interface YearReport {
 	employed: number;
 	commuters: number;
 	unemployed: number;
-	/** The player government's balance. */
+	/** The player government's balance, in whole currency units. */
 	treasury: number;
 	households: number;
 	businesses: number;
@@ -84,9 +85,9 @@ function report(sim: Simulation, year: number): YearReport {
 		employed: stats.employed,
 		commuters: stats.commuters,
 		unemployed: stats.unemployed,
-		treasury: Math.round(sim.world.balance(treasury)),
-		households: Math.round(sim.world.balance(city.households)),
-		businesses: Math.round(sim.world.balance(city.businesses)),
+		treasury: Math.round(toUnits(sim.world.balance(treasury))),
+		households: Math.round(toUnits(sim.world.balance(city.households))),
+		businesses: Math.round(toUnits(sim.world.balance(city.businesses))),
 		electricity: {
 			use: Math.round(stats.electricity.demand),
 			supply: Math.round(stats.electricity.supply),

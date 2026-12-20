@@ -21,6 +21,7 @@ import { DAY } from "../calendar";
 import { BUILDING_TYPES, typesForZone, ZONE } from "../catalog";
 import { checkSite, startConstruction } from "../commands";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
+import { toCentavos } from "../money";
 
 /**
  * Workers an industrial investor counts on finding even before anyone lives in the city: the
@@ -152,12 +153,13 @@ function develop(
 	if (eligible.length === 0 || demand < smallest / 2) return null;
 	let type = random.pick(eligible);
 	let { businesses, external } = world.data.city;
-	if (world.balance(businesses) < type.constructionCost) return null;
+	let cost = toCentavos(type.constructionCost);
+	if (world.balance(businesses) < cost) return null;
 
 	let sites = findSites(world, zone, type, regional);
 	if (sites.length === 0) return null;
 	let site = random.pick(sites);
-	world.transfer(businesses, external, type.constructionCost, "construction");
+	world.transfer(businesses, external, cost, "construction");
 	startConstruction(world, type, site, businesses);
 	headroom.electricity -= type.capabilities.electricityDemand ?? 0;
 	headroom.water -= type.capabilities.waterDemand ?? 0;

@@ -30,9 +30,9 @@ export interface WorldConfig {
 	reclaimedWaterDepth: number;
 	/** Simulated minutes one tick advances the clock. */
 	minutesPerTick: number;
-	/** What the country grants the founding municipality's treasury. */
+	/** What the country grants the founding municipality's treasury, in currency units. */
 	startingFunds: number;
-	/** What outside investors place with the city's developers when it is founded. */
+	/** What outside investors place with the city's developers when founded, in currency units. */
 	startingInvestment: number;
 	/** Capacities and prices of the links to the rest of the world. */
 	connections: {
@@ -48,7 +48,10 @@ export interface WorldConfig {
 	prices: PriceList;
 }
 
-/** What things cost, in the single currency every account holds. */
+/**
+ * What things cost, in currency units of the single currency every account holds; a rate may be
+ * fractional, and what it prices rounds to whole centavos where it is charged.
+ */
 export interface PriceList {
 	/** Per kWh bought from the regional grid. */
 	electricityImport: number;
@@ -129,6 +132,7 @@ export interface Government {
 export interface Account {
 	id: string;
 	name: string;
+	/** Whole centavos. */
 	balance: number;
 	/**
 	 * Whether the account may go negative: the external market stands for the rest of the
@@ -212,7 +216,7 @@ export interface Stats {
 	healthcare: { capacity: number; demand: number };
 }
 
-/** Money moved last month and this month, per account and reason; positive is income. */
+/** Whole centavos moved last month and this month, per account and reason; positive is income. */
 export interface Ledger {
 	current: Record<string, Record<string, number>>;
 	previous: Record<string, Record<string, number>>;
@@ -242,7 +246,7 @@ export interface UtilityMeter {
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 5;
+	version: 6;
 	config: WorldConfig;
 	/** Minutes since the founding. */
 	time: number;
@@ -272,8 +276,13 @@ export interface WorldState {
 	stats: Stats;
 }
 
+/** A save from before money was kept in whole centavos: balances and ledger held currency units. */
+export interface WorldStateV5 extends Omit<WorldState, "version"> {
+	version: 5;
+}
+
 /** A save from before population changes were booked by cause. */
-export interface WorldStateV4 extends Omit<WorldState, "version" | "populationFlows"> {
+export interface WorldStateV4 extends Omit<WorldStateV5, "version" | "populationFlows"> {
 	version: 4;
 }
 
@@ -314,6 +323,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV5
 	| WorldStateV4
 	| WorldStateV3
 	| WorldStateV2

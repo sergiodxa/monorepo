@@ -19,6 +19,7 @@ import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION } from "./catalog";
 import { checkSite } from "./commands";
 import { elevationAt } from "./elevation";
 import { rectTiles } from "./geometry";
+import { toCentavos } from "./money";
 
 /** A 2 by 2 patch away from the highway and the generated water. */
 const AREA: Rect = { x: 3, y: 3, width: 2, height: 2 };
@@ -53,7 +54,7 @@ describe("grade", () => {
 		let sim = createSmallWorld();
 		paint(sim, AREA, TERRAIN.grass, 10);
 		let treasury = sim.world.balance("a-g-ar-caba");
-		let expected = 4 * 6 * tileArea(sim) * sim.world.data.config.prices.earthworks;
+		let expected = toCentavos(4 * 6 * tileArea(sim) * sim.world.data.config.prices.earthworks);
 
 		let result = sim.execute(grade(sim, 14));
 
@@ -66,7 +67,7 @@ describe("grade", () => {
 		let sim = createSmallWorld();
 		paint(sim, AREA, TERRAIN.grass, 5);
 		paint(sim, { x: 3, y: 3, width: 1, height: 1 }, TERRAIN.grass, 8);
-		let price = tileArea(sim) * sim.world.data.config.prices.earthworks;
+		let price = toCentavos(tileArea(sim) * sim.world.data.config.prices.earthworks);
 
 		let result = sim.preview(grade(sim, 16));
 
@@ -88,7 +89,7 @@ describe("grade", () => {
 		paint(sim, AREA, TERRAIN.water, 0);
 		let { reclamation } = sim.world.data.config.prices;
 		let depth = sim.world.data.config.reclaimedWaterDepth;
-		let expected = 4 * (depth + 4) * tileArea(sim) * reclamation;
+		let expected = toCentavos(4 * (depth + 4) * tileArea(sim) * reclamation);
 
 		let result = sim.execute(grade(sim, 4));
 
@@ -104,7 +105,7 @@ describe("grade", () => {
 		let deep = createSmallWorld({ reclaimedWaterDepth: 10 });
 		paint(shallow, AREA, TERRAIN.water, 0);
 		paint(deep, AREA, TERRAIN.water, 0);
-		let price = tileArea(deep) * deep.world.data.config.prices.reclamation;
+		let price = toCentavos(tileArea(deep) * deep.world.data.config.prices.reclamation);
 
 		let low = shallow.preview(grade(shallow, 2));
 		let high = deep.preview(grade(deep, 2));
