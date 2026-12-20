@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -45,7 +45,7 @@ only decides whether each mechanism applies.
 | Mechanism                 | What it does when on                                                               | Record                                                              |
 | ------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `legislative-approval`    | budgets, laws, tax changes and borrowing become bills a chamber votes on           | [ADR-029](./ADR-029-institutions-as-configurable-mechanisms.md)     |
-| `elections`               | executives and chambers serve terms and are re-elected by modelled approval        | ADR-029                                                             |
+| `elections`               | chambers and simulated executives serve terms renewed by modelled approval         | ADR-029                                                             |
 | `constitutional-reform`   | moving a power between governments needs a supermajority and, if set, ratification | ADR-029                                                             |
 | `superior-authorization`  | listed actions of an autonomous government need its superior's consent             | ADR-029                                                             |
 | `administrative-capacity` | permits, works and lease transactions wait for staff time                          | ADR-029                                                             |
@@ -87,8 +87,9 @@ interface Institutions {
 
 The `set-mode` command writes it and nothing else. It is the scenario's setup command at
 founding, and afterwards the page's mode switch. Moving into sandbox is allowed at any time.
-Moving from sandbox into a constrained mode starts every switched-on mechanism fresh: the first
-election falls one full term later, and the chambers seat from the scenario's starting blocs.
+Moving from sandbox into a constrained mode starts every switched-on mechanism fresh: the next
+chamber election falls one full term later, and the chambers seat from the scenario's starting
+blocs.
 `player.government` stays the government whose view the page shows.
 
 ### The command path
@@ -98,8 +99,7 @@ election falls one full term later, and the chambers seat from the scenario's st
 
 - **pass**: apply as today, which is the only outcome in sandbox;
 - **refuse** with a new code: `not-controlled` (the page sent a command for a government the
-  player does not command), `needs-authorization`, `over-debt-limit`, `out-of-office`
-  (between an election and the swearing-in, a lame-duck rule a scenario may set);
+  player does not command), `needs-authorization` or `over-debt-limit`;
 - **route** to a queue: the command becomes a `Bill` or an administrative `Case`, and
   `executeCommand` returns a receipt naming it. When the bill passes or the case is processed,
   the stored command is planned again against the world as it then stands, so it is refused if
@@ -138,7 +138,7 @@ is unchanged.
 - **Delayed commands need a second planning**: a bill that passes may then be refused, which
   the page must explain.
 - **Mode changes mid-game** reset mechanisms, so switching in and out of sandbox can be used to
-  skip a bad election. The page records each switch in the history, so it stays visible.
+  reseat a hostile chamber. The page records each switch in the history, so it stays visible.
 
 ### Neutral
 
@@ -210,5 +210,5 @@ The page refuses actions the mode forbids, and the engine stays unconstrained.
 
 ## Notes
 
-Open question for the user: what happens when the player's bloc loses the executive in an
-election. See [ADR-029](./ADR-029-institutions-as-configurable-mechanisms.md#notes).
+The user answered on 2026-12-20: the player's government never stands for election
+([ADR-029](./ADR-029-institutions-as-configurable-mechanisms.md#notes)).

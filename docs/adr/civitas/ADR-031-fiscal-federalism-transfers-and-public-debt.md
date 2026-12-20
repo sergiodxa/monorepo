@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -139,8 +139,7 @@ stays the only unbounded account.
 
 - **Tax assignment**: existing governments get `levies` matching what they collect today: the
   player's city levies `income` and `business`, and the others levy nothing. So an old save's
-  books stay identical. The Argentina scenario's new games use the Argentine assignment, if the
-  user agrees (notes).
+  books stay identical. The Argentina scenario's new games use the Argentine assignment.
 - **Loans, agreements, sharing rules**: empty in migrated saves.
 
 ### Performance
@@ -221,8 +220,6 @@ a lender, and proposed agreements, as decided above.
 
 ## Notes
 
-Open question for the user: **tax assignment in the Buenos Aires scenario**. Either (a) new games
-use Argentina's split, with the nation levying income tax and returning a coparticipación share
-and the city levying business tax (recommended; old saves keep their books); or (b) the city
-keeps levying every tax, with sharing available only to other scenarios; or (c) the Argentine
-split only in constrained modes.
+The user answered on 2026-12-20: new Buenos Aires games use Argentina's split. The nation
+levies income tax and returns a coparticipación share, and the city levies business tax. Old
+saves keep their books.

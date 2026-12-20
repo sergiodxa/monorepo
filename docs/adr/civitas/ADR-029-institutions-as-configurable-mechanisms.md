@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -94,13 +94,16 @@ cap is refused with `over-budget`. Without the mechanism, there are no caps, as 
 
 ### Elections and terms
 
-**Owner**: the `election` scheduled event, handled in `handleEvent`, writes
-`terms[governmentId]` and the chamber's seats.
+**Owner**: the `election` scheduled event, handled in `handleEvent`, writes `terms` and the
+chambers' seats.
 
-`Term = { government, bloc, startsAt, endsAt, termsServed }`. A scenario sets each office's
-length, its limit on consecutive terms, the chamber's seats, the share renewed per election
-(Buenos Aires renews half its legislature every two years) and the allocation method
-(`dhondt` by default, as in Argentina).
+The player's government never stands for election. It holds office for the whole game, so no
+vote ends a game or takes control away. Elections renew the chambers it answers to, which keeps
+approval consequential: a falling approval returns a chamber where bills pass less often.
+
+`Term = { office, bloc, startsAt, endsAt }`. A scenario sets each chamber's term, its seats,
+the share renewed per election (Buenos Aires renews half its legislature every two years) and
+the allocation method (`dhondt` by default, as in Argentina).
 
 At each election:
 
@@ -108,14 +111,11 @@ At each election:
    modelled outcome above. A configurable `INCUMBENT_SHARE_FLOOR` is the core vote any bloc
    keeps. Other blocs split the rest by their scenario weights.
 2. **Seats** up for renewal are allocated by the method.
-3. **The executive** is kept when the bloc's share is the largest, or above the scenario's
-   threshold for a first-round win. A term limit hands the office to a successor of the same
-   bloc, so the player governs the bloc rather than a person, and keeps playing while it wins.
 
-When the bloc loses, the outcome is the open question in the notes below. Simulated
-governments face elections too once they are strategic
-([ADR-017](./ADR-017-simulated-governments-grow-from-passive-to-strategic.md) step 3). Until
-then their terms renew unopposed, which leaves the passive and rule-based stages unchanged.
+Simulated governments' executives face elections once they are strategic
+([ADR-017](./ADR-017-simulated-governments-grow-from-passive-to-strategic.md) step 3), with
+the same vote share and a change of bloc when another bloc's share is largest. Until then their
+terms renew unopposed, which leaves the passive and rule-based stages unchanged.
 
 ### Constitutional reform
 
@@ -169,7 +169,7 @@ the reason. Without the mechanism, cases complete at once.
 
 `reform`, `submit-budget`, `amend-bill`, `withdraw-bill`, `hire-staff` (sets the office
 building's staffing target), and the routed forms of existing commands. New rejection codes:
-`over-budget`, `needs-authorization`, `out-of-office`, `bill-pending`.
+`over-budget`, `needs-authorization`, `bill-pending`.
 
 ### Save migration
 
@@ -217,8 +217,8 @@ Spec first. The global order is in ADR-028. Steps of this record:
    types, the joint authority's board as a chamber (the first `commuter-rail` command once rail
    exists). Tests: every voting rule, the chair's tie-break, a refused second planning.
 3. **Budget caps** per power under `legislative-approval`.
-4. **Elections and terms**: the `election` event, D'Hondt allocation, half renewal, term limits
-   and successors. Tests: seat counts against hand-computed D'Hondt tables, determinism across a
+4. **Elections and terms**: the `election` event, D'Hondt allocation and half renewal of
+   chambers, with the player's office never up for election. Tests: seat counts against hand-computed D'Hondt tables, determinism across a
    save restored before an election.
 5. **Administrative capacity**: the office building type, `caseHours`, `systems/administration.ts`.
    Tests: delays grow with backlog and shrink with staff. _After ADR-015 step 7, when developers
@@ -271,13 +271,10 @@ blocs, and capacity from staff, as decided above.
 
 ## Notes
 
-Open questions for the user:
+The user answered on 2026-12-20:
 
-1. **Losing the executive**: when the player's bloc loses an election, (a) the game ends with a
-   term report; (b) the term report is shown and the save continues in sandbox, recorded in the
-   history (recommended); or (c) play continues as the opposition, whose commands become bills
-   in a hostile chamber.
-2. **Approval**: per age band against adapting expectations (recommended), against fixed targets,
-   or wait for household income groups.
-3. **Chamber votes**: opposition blocs support by an approval threshold (recommended),
-   probabilistic votes, or only the executive's own seats count.
+1. **Elections**: the player's government never stands for election; elections renew chambers
+   and, once strategic, simulated executives.
+2. **Approval**: per age band against adapting expectations, as decided above.
+3. **Chamber votes**: opposition blocs support by an approval threshold, and the chair breaks
+   ties, as decided above.

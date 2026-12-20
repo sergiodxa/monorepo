@@ -81,19 +81,9 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
 - **Proposed**: scenarios that start developed, from scripted, generated or stored openings
   applied in a founding mode paid by booked founding capital —
   [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md).
-- **Proposed**: game modes as switched institutional mechanisms, with sandbox unconstrained and
-  one institutional check in the command path —
-  [ADR-028](../../../docs/adr/civitas/ADR-028-game-modes-switch-institutional-mechanisms-on.md);
-  approval measured from outcomes residents experience, chambers and bills, elections and
-  terms, constitutional reform, autonomy and administrative capacity from staff —
-  [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md);
-  policies as catalog data over mechanism keys —
-  [ADR-030](../../../docs/adr/civitas/ADR-030-policies-and-laws-as-data.md); tax assignment
-  by kind, revenue sharing such as coparticipación, loans and agreements —
-  [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md);
-  aggregate cities, links and flows across borders, and simulated governments acting by
-  explained rules —
-  [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md).
+- **Proposed**: policies and laws as catalog data over mechanism keys, changing only
+  parameters a system reads —
+  [ADR-030](../../../docs/adr/civitas/ADR-030-policies-and-laws-as-data.md).
 - **Proposed**: electricity and water on networks of their own, laid along new streets by
   default — [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md); and, for stage 6,
   vehicle fleets, electrification and progressive inspection —
@@ -133,6 +123,22 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
 - **Simulated governments** grow from passive funders to rule-based and then strategic actors,
   and aggregate cities grow by their own conditions, unevenly —
   [ADR-017](../../../docs/adr/civitas/ADR-017-simulated-governments-grow-from-passive-to-strategic.md).
+- **Game modes**: a mode switches institutional mechanisms on; sandbox switches none and keeps
+  unrestricted authority —
+  [ADR-028](../../../docs/adr/civitas/ADR-028-game-modes-switch-institutional-mechanisms-on.md).
+- **Institutions**: the player's government never stands for election; elections renew the
+  chambers it answers to and, once strategic, simulated executives. Approval is measured per age
+  band against adapting expectations, and opposition blocs support a bill when approval is
+  above their threshold, with the chair breaking ties —
+  [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md).
+- **Fiscal federalism**: new Buenos Aires games use Argentina's split. The nation levies income
+  tax and returns a coparticipación share, and the city levies business tax —
+  [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md).
+- **The province's units**: the conurbano's north, west and south corridors plus the main
+  provincial cities, governed by the province directly. Simulated governments act on the
+  player's map with the powers they hold there, on reserved sites or by a documented site rule,
+  with a notice to the player —
+  [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md).
 - **Land market**: parcels are rectangles; rents follow the market; land is leased by tender
   against a reserve by default. Lease lengths, renewal, resale, ground rent and pricing are
   per-game settings —
@@ -205,16 +211,6 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
 Undecided, and each needs the user's answer before it becomes a decision record.
 
 1. Is elevation's 510 m ceiling raised by a 16-bit layer or by a per-scenario step size?
-2. When the player's bloc loses an election, does the game end, continue in sandbox, or continue
-   in opposition; is approval measured per age band against adapting expectations; and do
-   opposition blocs vote by an approval threshold —
-   [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md#notes)?
-3. Do new Buenos Aires games use Argentina's tax split, with the nation levying income tax and
-   sharing it through coparticipación —
-   [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md#notes)?
-4. Which aggregate units does the province hold with no partidos, and may simulated governments
-   act on the player's map with the powers they hold there —
-   [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md#notes)?
-5. When the player lays a street, do power lines and water mains go in along it automatically
+2. When the player lays a street, do power lines and water mains go in along it automatically
    (a policy the player can switch off), or does the player always lay them by hand —
    [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md#notes)?

@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -117,7 +117,8 @@ link capacity, import prices), so the hourly and daily systems never wait on the
 
 A territory's government is its own, when the scenario gives it one. Otherwise its nearest
 ancestor holding each power governs it. With no partidos, the Provincia de Buenos Aires governs
-its aggregate cities directly. Which units the scenario defines is the open question below.
+its aggregate cities directly. They are the conurbano's corridors (north, west and south) and
+the main provincial cities.
 
 ### Simulated governments' behaviour
 
@@ -136,6 +137,12 @@ Every action is a `Command` through `planCommand`, with the same powers, jurisdi
 institutions as the player. Aggregate units take `add-capacity { actor, territory, capability,
 amount }`, priced from the catalog per unit. Each firing, refusal or skipped rule records a
 diagnostic `{ government, rule, measured, threshold, command, result }` that the page shows.
+
+A simulated government acts on the player's map with the powers it holds there, such as the
+nation's ports and policing. Its works take a site the city has reserved for that use, or the
+first valid site by a documented site rule, and each one reaches the page as a notice naming the
+rule that placed it.
+
 Strategic behaviour (third stage) waits for elections and legislatures
 ([ADR-029](./ADR-029-institutions-as-configurable-mechanisms.md)) and gets its own record.
 
@@ -235,14 +242,10 @@ settled monthly, and governments acting through commands with explained rules, a
 
 ## Notes
 
-Open questions for the user:
+The user answered on 2026-12-20:
 
-1. **The province's units, with no partidos**: (a) a few aggregate corridors of the conurbano
-   (north, west and south) plus the main provincial cities, all governed by the province
-   directly (recommended); (b) only named provincial cities, with the conurbano as one unit; or
-   (c) bring back partidos as aggregate municipalities with their own simulated governments.
-2. **Simulated governments inside the detailed city**: (a) they may act on the player's map
-   with the powers they hold there, such as the nation's ports and policing, placing works on
-   sites the city has reserved or by a documented site rule, with a notice to the player
-   (recommended); or (b) they act only in aggregate units, and the player's city receives their
-   works as agreements it accepts.
+1. **The province's units**: the conurbano's north, west and south corridors plus the main
+   provincial cities, all governed by the province directly.
+2. **Simulated governments on the player's map**: they act there with the powers they hold,
+   such as the nation's ports and policing. They place works on sites the city has reserved, or
+   by a documented site rule, and the player receives a notice.
