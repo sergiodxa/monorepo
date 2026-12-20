@@ -71,6 +71,11 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Residents with qualifications; schools and clinics staffed by qualified residents, graduates
   each month and deaths from untreated urgent care —
   [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md) to ADR-035 (first slice).
+- Monthly weather drawn around the scenario's climate normals —
+  [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md) (step 1).
+- Taxes collected by every levying government, and coparticipación sharing with debt guaranteed
+  by shared revenue — [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md)
+  (steps 2–3).
 - Monthly history of the city in the save, trimmed past `historyMonths` —
   [ADR-041](../../../docs/adr/civitas/ADR-041-monthly-history-in-the-world-state.md).
 - Diagnostics each system reports about why it acted, kept at runtime only —

@@ -41,7 +41,7 @@ gives its work per phase, `phases: { allocate({ world }) { … } }`
 | Phase    | Work                             | Systems                                                  |
 | -------- | -------------------------------- | -------------------------------------------------------- |
 | declare  | post requests to owners          | migration, demographics, healthcare (urgent-care deaths) |
-| allocate | owners allocate supply to demand | utilities, census, education, healthcare                 |
+| allocate | owners allocate supply to demand | climate, utilities, census, education, healthcare        |
 | settle   | money moves                      | public-finance, economy                                  |
 | respond  | react to what was allocated      | development                                              |
 | publish  | record and emit                  | history                                                  |
@@ -56,16 +56,17 @@ Systems in `SYSTEMS` order:
 
 | #   | System           | Interval | Reads                                                        | Writes                                                      |
 | --- | ---------------- | -------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
-| 1   | `utilities`      | hour     | buildings, roads, capacities                                 | building network and service, meter, stats                  |
-| 2   | `migration`      | week     | stats, housing, home quality, income tax                     | people through `population`, migrant savings                |
-| 3   | `demographics`   | month    | cohorts, housing                                             | people through `population`                                 |
-| 4   | `census`         | day      | cohorts, building efficiency                                 | residents and workers per building, stats                   |
-| 5   | `education`      | day      | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`      |
-| 6   | `healthcare`     | day      | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population` |
-| 7   | `development`    | day      | stats, zoning, roads, headroom                               | demand; buildings through `construction`                    |
-| 8   | `public-finance` | month    | loans, account inflows                                       | interest and principal transfers, `debt`                    |
-| 9   | `economy`        | month    | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                              |
-| 10  | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`                             |
+| 1   | `climate`        | month    | the climate normals, the weather setting                     | `weather`                                                   |
+| 2   | `utilities`      | hour     | buildings, roads, capacities                                 | building network and service, meter, stats                  |
+| 3   | `migration`      | week     | stats, housing, home quality, income tax                     | people through `population`, migrant savings                |
+| 4   | `demographics`   | month    | cohorts, housing                                             | people through `population`                                 |
+| 5   | `census`         | day      | cohorts, building efficiency                                 | residents and workers per building, stats                   |
+| 6   | `education`      | day      | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`      |
+| 7   | `healthcare`     | day      | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population` |
+| 8   | `development`    | day      | stats, zoning, roads, headroom                               | demand; buildings through `construction`                    |
+| 9   | `public-finance` | month    | loans, account inflows                                       | interest and principal transfers, `debt`                    |
+| 10  | `economy`        | month    | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                              |
+| 11  | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`                             |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -86,6 +87,7 @@ of an owner it requested. Building fields stay on `Building`, owned by path.
 | System                      | `owns`                                                                                                                                                                                                        |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `utilities`                 | `buildings.*.network`, `buildings.*.connected`, `buildings.*.service`, `stats.electricity`, `stats.water`, `meter`                                                                                            |
+| `climate`                   | `weather`                                                                                                                                                                                                     |
 | `census`                    | `buildings.*.residents`, `buildings.*.workers`, and the people and jobs figures in `stats` (`population`, `housingCapacity`, `laborForce`, `jobs`, `employed`, `commuters`, `inboundCommuters`, `unemployed`) |
 | `education`                 | `stats.education`                                                                                                                                                                                             |
 | `healthcare`                | `stats.healthcare`                                                                                                                                                                                            |
@@ -100,23 +102,23 @@ of an owner it requested. Building fields stay on `Building`, owned by path.
 Who writes each piece of state, systems and the rest of the engine together. Every other
 reader only reads it.
 
-| State                                                                     | Written by                                                                                              |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `building.network`, `connected`, `service`                                | `utilities`                                                                                             |
-| `building.residents`, `workers`                                           | `census`                                                                                                |
-| `building.status`, `completesAt`, new buildings, events, ids, tile layers | `construction`, for commands and `development`                                                          |
-| `stats.electricity`, `stats.water`                                        | `utilities`                                                                                             |
-| `stats.demand`                                                            | `development`                                                                                           |
-| every other `stats` field                                                 | `census`                                                                                                |
-| `meter.current`, `meter.closed`                                           | `utilities` accumulates into `current` and closes it on the tick a month ends; `economy` bills `closed` |
-| cohorts                                                                   | `population`, at the request of `migration`, `demographics` and `demolish`                              |
-| account balances, `ledger.current`                                        | `world.transfer`, called by commands, `development`, `migration` and `economy`                          |
-| `ledger.previous`                                                         | `economy`                                                                                               |
-| `history`                                                                 | `history`                                                                                               |
-| each diagnostics record (runtime only)                                    | the system it describes, through `world.report`                                                         |
-| `stats.commuters`, `stats.inboundCommuters`                               | `census`                                                                                                |
-| `populationFlows`                                                         | `population`, which also closes the month at `demographics`' request                                    |
-| `taxRates`                                                                | `set-tax-rate`                                                                                          |
+| State                                                                     | Written by                                                                                                                    |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `building.network`, `connected`, `service`                                | `utilities`                                                                                                                   |
+| `building.residents`, `workers`                                           | `census`                                                                                                                      |
+| `building.status`, `completesAt`, new buildings, events, ids, tile layers | `construction`, for commands and `development`                                                                                |
+| `stats.electricity`, `stats.water`                                        | `utilities`                                                                                                                   |
+| `stats.demand`                                                            | `development`                                                                                                                 |
+| every other `stats` field                                                 | `census`                                                                                                                      |
+| `meter.current`, `meter.closed`                                           | `utilities` accumulates into `current` and closes it on the tick a month ends; `economy` bills `closed`                       |
+| cohorts                                                                   | `population`, at the request of `migration`, `demographics` and `demolish`                                                    |
+| account balances, `ledger.current`                                        | `world.transfer`, called by commands, `development`, `migration` and `economy`                                                |
+| `ledger.previous`                                                         | `economy`                                                                                                                     |
+| `history`                                                                 | `history`                                                                                                                     |
+| each diagnostics record (runtime only)                                    | the system it describes, through `world.report`                                                                               |
+| `stats.commuters`, `stats.inboundCommuters`                               | `census`                                                                                                                      |
+| `populationFlows`                                                         | `population`, which also closes the month at `demographics`' request                                                          |
+| `taxRates`, `levies`                                                      | `set-tax-rate` sets a rate for a kind the government levies; `levies` comes from the scenario and the `taxAssignment` setting |
 
 ### Systems at different frequencies
 
@@ -135,6 +137,16 @@ its electricity and water service, counting a utility it does not use as 1. Effe
 `floor(jobs × efficiency)`; public service capacity is `capacity × efficiency`. Housing capacity
 counts every operating, connected home in full: an outage changes who wants to live there, not
 how many fit.
+
+## Climate (monthly)
+
+The `climate` system runs first as each month begins and draws that month's `weather` from
+the scenario's monthly normals on the `climate` stream: temperature, rainfall (lognormal),
+sunshine and wind around the Buenos Aires normals (about 1,260 mm of rain a year), with dry and
+warm spells that persist from month to month
+([ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md), step 1). With the `weather`
+setting at `steady` (Relaxed and Sandbox) every month is its normal. No other system reads the
+weather yet.
 
 ## Utilities (hourly)
 
@@ -317,23 +329,24 @@ each charge converts its price in units with `toCentavos`, or rounds an amount a
 centavos (a tax rate times wages paid, a share of income) with `roundCentavos`, once, half to
 even, where it is charged. A charge that rounds to 0 moves nothing.
 
-| #   | Flow                  | From → to                    | Amount                                                                                                          |
-| --- | --------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 1   | `wages`               | building owner → households  | workers × wage, per building, less the inbound commuters' share                                                 |
-| 1b  | `commuter-wages`      | building owner → external    | the inbound commuters' share of each payroll                                                                    |
-| 2   | `exports`             | external → businesses        | workers × `exportsPerWorker`, per industrial building                                                           |
-| 3   | `regional-wages`      | external → households        | commuters × wage                                                                                                |
-| 4   | `rent`                | households → businesses      | households × dwelling area × rent per m², per developer-owned building                                          |
-| 5   | `income-tax`          | households → municipality    | wages paid (local and regional) × income rate                                                                   |
-| 6   | `electricity`         | each consumer → municipality | metered kWh × the tariff that applies to the consumer, from `utilityTariff`; the municipality's own use is free |
-| 7   | `water`               | each consumer → municipality | metered m³ × the tariff that applies to the consumer, from `utilityTariff`                                      |
-| 8   | `electricity-imports` | municipality → external      | imported kWh × import price                                                                                     |
-| 9   | `water-imports`       | municipality → external      | imported m³ × import price                                                                                      |
-| 10  | `consumption`         | households → businesses      | household spending, from disposable income and savings                                                          |
-| 11  | `business-tax`        | businesses → municipality    | (exports + rent + consumption) × business rate                                                                  |
-| 12  | `upkeep`              | building owner → external    | `monthlyUpkeep`, per building                                                                                   |
+| #   | Flow                  | From → to                            | Amount                                                                                                          |
+| --- | --------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| 1   | `wages`               | building owner → households          | workers × wage, per building, less the inbound commuters' share                                                 |
+| 1b  | `commuter-wages`      | building owner → external            | the inbound commuters' share of each payroll                                                                    |
+| 2   | `exports`             | external → businesses                | workers × `exportsPerWorker`, per industrial building                                                           |
+| 3   | `regional-wages`      | external → households                | commuters × wage                                                                                                |
+| 4   | `rent`                | households → businesses              | households × dwelling area × rent per m², per developer-owned building                                          |
+| 5   | `income-tax`          | households → each levying government | wages paid (local and regional) × each levying government's income rate, innermost first                        |
+| 6   | `electricity`         | each consumer → municipality         | metered kWh × the tariff that applies to the consumer, from `utilityTariff`; the municipality's own use is free |
+| 7   | `water`               | each consumer → municipality         | metered m³ × the tariff that applies to the consumer, from `utilityTariff`                                      |
+| 8   | `electricity-imports` | municipality → external              | imported kWh × import price                                                                                     |
+| 9   | `water-imports`       | municipality → external              | imported m³ × import price                                                                                      |
+| 10  | `consumption`         | households → businesses              | household spending, from disposable income and savings                                                          |
+| 11  | `business-tax`        | businesses → each levying government | (exports + rent + consumption) × each levying government's business rate, innermost first                       |
+| 12  | `upkeep`              | building owner → external            | `monthlyUpkeep`, per building                                                                                   |
 
-The tax rates are the player government's. The ledger then rolls: this month's entries become
+Every government that levies a kind of tax over the city collects it at its own rate, so rates
+stack (`levyingGovernments`, `collectTax` in `taxes.ts`). The ledger then rolls: this month's entries become
 `previous`, and a `ledger` change is published.
 
 Other transfers happen outside the monthly cycle: `founding-grant` (national treasury →
@@ -384,6 +397,27 @@ instalment, interest before principal (ledger reasons `interest` and `principal`
 borrower cannot pay stays outstanding as `arrears`, owed with the next instalment, so no money
 is created; a loan with nothing owed is removed.
 
+## Revenue sharing (monthly)
+
+Taxes are assigned by kind ([ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md),
+steps 2–3). With the `taxAssignment` setting at `shared` (Realistic), the nation levies income
+tax and the city and the province levy business tax; at `local` (Relaxed and Sandbox) the city
+levies both and nothing is shared. `set-tax-rate` is refused with `not-levied` for a kind the
+actor does not levy.
+
+Under `shared`, the rules in `WorldState.revenueSharing` (the Argentine `COPARTICIPACION` in
+`scenario.ts`) apply. Each month, before loans are serviced, `public-finance` pools what the
+collector booked of the listed taxes in the month just closed:
+
+- **Primary shares** go to governments or to named pools: the city 2.95%, the provinces 54.66%
+  and the recovery fund 2%.
+- **Secondary coefficients** divide each pool: Buenos Aires takes 0.1993 of the provinces' pool
+  and 0.785 of the recovery fund.
+- **Shares for governments off the map** stay with the collector.
+
+A sharing recipient may borrow against its share, `borrow { guarantee: "shared-revenue" }`:
+the spread is halved, and arrears are paid from the share under `debt-guarantee`.
+
 ## History (monthly)
 
 The `history` system runs after the economy and appends a record of the month just closed to
@@ -414,18 +448,18 @@ removals, and so costs about 7% of a run.
 
 ## Commands
 
-| Command          | Needs power                                                                                                                  | Cost                       | Effect                                                                                                                                                                          |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `place-building` | by category: education, healthcare, infrastructure (power, water), urban-planning (park), ports (port), else public-spending | construction cost          | a public building on a free, dry, road-free site that meets the type's site requirements                                                                                        |
-| `build-road`     | transportation                                                                                                               | road price per new tile    | an L-shaped street climbing at most one elevation step a tile; clears zoning and trees                                                                                          |
-| `zone`           | urban-planning                                                                                                               | free                       | sets the zone on every dry, road-free tile                                                                                                                                      |
-| `demolish`       | urban-planning (or owning the building); transportation for a road                                                           | free                       | removes a building or a street; the regional highway stays                                                                                                                      |
-| `set-tax-rate`   | taxation                                                                                                                     | free                       | income or business rate, from 0 to 0.5                                                                                                                                          |
-| `enact-policy`   | the policy's power                                                                                                           | free                       | puts `{ policy, parameters? }` in force for its mechanism, amending one already enacted; refused with `unknown-policy` or `invalid-parameter`                                   |
-| `repeal-policy`  | the policy's power                                                                                                           | free                       | removes the policy enacted for mechanism `key`; refused with `no-policy` when none is                                                                                           |
-| `borrow`         | —                                                                                                                            | free                       | `{ amount, termMonths }`: a loan of `amount` currency units over 12–360 months, disbursed at once; refused with `invalid-loan`, or `in-arrears` while an instalment is past due |
-| `repay`          | —                                                                                                                            | the amount                 | `{ loan, amount }`: prepays a loan, arrears first; refused with `unknown-loan` or `insufficient-funds`                                                                          |
-| `grade`          | urban-planning or infrastructure                                                                                             | earthworks and reclamation | cuts or fills every tile of an area to one height                                                                                                                               |
+| Command          | Needs power                                                                                                                  | Cost                       | Effect                                                                                                                                                                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `place-building` | by category: education, healthcare, infrastructure (power, water), urban-planning (park), ports (port), else public-spending | construction cost          | a public building on a free, dry, road-free site that meets the type's site requirements                                                                                                                                 |
+| `build-road`     | transportation                                                                                                               | road price per new tile    | an L-shaped street climbing at most one elevation step a tile; clears zoning and trees                                                                                                                                   |
+| `zone`           | urban-planning                                                                                                               | free                       | sets the zone on every dry, road-free tile                                                                                                                                                                               |
+| `demolish`       | urban-planning (or owning the building); transportation for a road                                                           | free                       | removes a building or a street; the regional highway stays                                                                                                                                                               |
+| `set-tax-rate`   | taxation                                                                                                                     | free                       | income or business rate, from 0 to 0.5                                                                                                                                                                                   |
+| `enact-policy`   | the policy's power                                                                                                           | free                       | puts `{ policy, parameters? }` in force for its mechanism, amending one already enacted; refused with `unknown-policy` or `invalid-parameter`                                                                            |
+| `repeal-policy`  | the policy's power                                                                                                           | free                       | removes the policy enacted for mechanism `key`; refused with `no-policy` when none is                                                                                                                                    |
+| `borrow`         | —                                                                                                                            | free                       | `{ amount, termMonths }`: a loan of `amount` currency units over 12–360 months, disbursed at once, optionally guaranteed by shared revenue; refused with `invalid-loan`, or `in-arrears` while an instalment is past due |
+| `repay`          | —                                                                                                                            | the amount                 | `{ loan, amount }`: prepays a loan, arrears first; refused with `unknown-loan` or `insufficient-funds`                                                                                                                   |
+| `grade`          | urban-planning or infrastructure                                                                                             | earthworks and reclamation | cuts or fills every tile of an area to one height                                                                                                                                                                        |
 
 Every enactment, decree or law, takes effect at once until institutions land. The economy
 bills electricity and water through `utilityTariff`: a flat policy charges every account its

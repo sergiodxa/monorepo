@@ -12,7 +12,7 @@ Three separate ideas describe who rules what:
   `metropolitan-area`, `municipality`…), so each country defines its own levels. `bounds` marks
   the territory the map represents tile by tile.
 - **A government is an actor with authority over one territory.**
-  `Government { id, name, jurisdiction, powers, account, taxRates, policies, members? }`. The player's
+  `Government { id, name, jurisdiction, powers, account, taxRates, levies, policies, members? }`. The player's
   government and the simulated ones share this shape and issue the same commands.
 - **A power is a responsibility a command requires**: `taxation`, `urban-planning`,
   `transportation`, `infrastructure`, `education`, `healthcare`, `public-spending`,
@@ -264,6 +264,7 @@ wear off). A dash means the preset keeps Realistic's value.
 | `resourceDiscovery`                                   | survey           | revealed | revealed | ADR-037            |                                                                        |
 | `sewerRequirement`                                    | dense            | —        | nowhere  | ADR-040            | or everywhere                                                          |
 | `staffing`                                            | qualified        | —        | any      | ADR-033 to ADR-035 | who may staff schools and clinics                                      |
+| `taxAssignment`                                       | shared           | local    | local    | ADR-031            | who levies each tax, and whether revenue is shared                     |
 
 Only `mode` acts today: in `municipal` the host refuses a page command for any government but
 the player's with `not-controlled`, and in `sandbox` the page may act as any government
@@ -272,10 +273,14 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 13. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 15. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 14 → 15**: taxes gain an assignment. The save takes `taxAssignment: "local"`, the
+  player's government levies both kinds, the others none, and no sharing rules apply.
+- **Version 13 → 14**: the world gains `weather` and the default climate, and draws its current
+  month as a new game of the same seed would.
 - **Version 12 → 13**: governments could not borrow, so the save starts with no loans and no
   revenue record (`debt: { loans: {}, revenue: {} }`).
 - **Version 11 → 12**: residents gain qualifications, each age band seeded with
