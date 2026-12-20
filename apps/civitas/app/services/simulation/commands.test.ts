@@ -18,6 +18,7 @@ import type { Point } from "./geometry";
 
 import { MONTH } from "./calendar";
 import { BUILDING_TYPES, ROAD, TERRAIN, ZONE } from "./catalog";
+import { ROAD_MAX_STEP } from "./commands";
 import { rectEdgeNeighbors, rectTiles } from "./geometry";
 
 /** A grass lot inside the highway corridor, which terrain generation always keeps clear. */
@@ -170,6 +171,27 @@ describe("build-road", () => {
 			to: { x: 16, y: 14 },
 		});
 		expect(isSuccess(again) && again.data.cost).toBe(sim.world.data.config.prices.road);
+	});
+
+	test("climbs one elevation step a tile and refuses anything steeper", () => {
+		let sim = createSmallWorld();
+		let row = 2;
+		for (let x = 2; x <= 6; x++) {
+			sim.world.setTile("terrain", { x, y: row }, TERRAIN.grass);
+			sim.world.setTile("elevation", { x, y: row }, 10 + Math.min(x - 2, 2));
+		}
+		let gentle: Command = {
+			type: "build-road",
+			actor: sim.player,
+			from: { x: 2, y: row },
+			to: { x: 6, y: row },
+		};
+		expect(isSuccess(sim.preview(gentle))).toBe(true);
+
+		sim.world.setTile("elevation", { x: 5, y: row }, 10 + 2 + ROAD_MAX_STEP + 1);
+		let before = JSON.stringify(sim.snapshot());
+		expect(rejection(sim, gentle)).toBe("uneven-ground");
+		expect(JSON.stringify(sim.snapshot())).toBe(before);
 	});
 
 	test("refuses a road across water or through a building", () => {

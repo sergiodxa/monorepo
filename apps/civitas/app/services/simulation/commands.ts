@@ -43,7 +43,17 @@ export type RejectionCode =
 	| "insufficient-funds"
 	| "nothing-to-demolish"
 	| "invalid-rate"
-	| "invalid-area";
+	| "invalid-area"
+	| "uneven-ground"
+	| "elevation-out-of-range"
+	| "needs-coast"
+	| "needs-water";
+
+/**
+ * The most elevation steps a road climbs between one tile and the next, so a street stays a
+ * gradient vehicles can take: one step, 2 m over a 10 m tile at the default scale.
+ */
+export const ROAD_MAX_STEP = 1;
 
 /** A refused command, with a code a caller can branch on and a message a player can read. */
 export class CommandRejected extends Error {
@@ -151,8 +161,9 @@ function planRoad(
 	if (!government.powers.includes("transportation")) {
 		return reject("unauthorized", `${government.name} lacks the transportation power`);
 	}
-	let path = orthogonalPath(command.from, command.to);
+	let path = [...orthogonalPath(command.from, command.to)];
 	let tiles: Point[] = [];
+	let steep = checkRoadGradient(world, path);
 	for (let tile of path) {
 		let inside = checkJurisdiction(world, government, { ...tile, width: 1, height: 1 });
 		if (isFailure(inside)) return inside;
@@ -165,6 +176,7 @@ function planRoad(
 		}
 		tiles.push(tile);
 	}
+	if (isFailure(steep)) return steep;
 	let cost = tiles.length * world.data.config.prices.road;
 	let funds = checkFunds(world, government, cost);
 	if (isFailure(funds)) return funds;
@@ -352,6 +364,24 @@ export function checkSite(
 	}
 	if (!world.isFree(footprint))
 		return reject("occupied", "Another building stands on the footprint");
+	return success(true);
+}
+
+/**
+ * Whether the road climbs at most {@link ROAD_MAX_STEP} between every pair of consecutive tiles
+ * along `path`, the stretches it reuses included, since traffic drives the whole route.
+ */
+function checkRoadGradient(world: World, path: Point[]): Result<true, CommandRejected> {
+	for (let index = 1; index < path.length; index++) {
+		let from = path[index - 1];
+		let to = path[index];
+		if (from === undefined || to === undefined) continue;
+		if (!world.layers.elevation.inBounds(from) || !world.layers.elevation.inBounds(to)) continue;
+		let rise = Math.abs(world.layers.elevation.get(to) - world.layers.elevation.get(from));
+		if (rise > ROAD_MAX_STEP) {
+			return reject("uneven-ground", `The road climbs too steeply at ${to.x},${to.y}`);
+		}
+	}
 	return success(true);
 }
 
