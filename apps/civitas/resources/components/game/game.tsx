@@ -23,13 +23,12 @@ import type { GameSettings } from "~/app/services/simulation/settings";
 
 import { DEV_ENGINE, readSaveFile } from "~/app/services/engines/catalog";
 import { openEngine } from "~/app/services/engines/session";
-import { formatCalendar } from "~/app/services/simulation/calendar";
-import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
+import { ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
 import { rectFromCorners } from "~/app/services/simulation/geometry";
 import { toUnits } from "~/app/services/simulation/money";
 
 import type { Camera, Viewport } from "./camera";
-import type { Language } from "./language";
+import type { Language, Locale } from "./language";
 import type { Ghost, Overlays } from "./renderer";
 import type { Tool } from "./tools";
 import type { WorldView } from "./view";
@@ -82,12 +81,6 @@ function startWorker(path: string | null): Worker {
 
 /** The new-city dialog's id, which the toolbar's New city button opens. */
 const NEW_CITY_DIALOG = "new-city";
-
-/** Whole numbers with thousands separators. */
-const INTEGER_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-
-/** Percentages without decimals. */
-const PERCENT_FORMAT = new Intl.NumberFormat("en-US", { style: "percent" });
 
 /** The speeds the toolbar offers, after pause. */
 const SPEEDS: ReadonlyArray<Speed> = [1, 2, 3, 4];
@@ -265,9 +258,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			try {
 				if (session === null) throw new Error("No engine is running");
 				localStorage.setItem(SAVE_KEY, JSON.stringify(session.saveFile(message.state)));
-				notice = { ok: true, text: `Saved at ${formatCalendar(message.state.time)}` };
+				notice = {
+					ok: true,
+					text: locale.t("notice.saved", { date: locale.date(message.state.time) }),
+				};
 			} catch (error) {
-				notice = { ok: false, text: `Could not save: ${String(error)}` };
+				notice = { ok: false, text: locale.t("notice.saveFailed", { error: String(error) }) };
 			}
 			return void handle.update();
 		}
@@ -277,16 +273,26 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let cost = toUnits(message.cost ?? 0);
 		if (settled.kind === "preview") {
 			ghost = { ok: message.ok, tiles: message.ok ? (message.tiles ?? []) : plannedTiles(command) };
-			hint = previewHint(command, cost, message.error);
+			hint = previewHint(locale, command, cost, message.error);
 			dirty = true;
 			return void handle.update();
 		}
 		notice = message.ok
 			? {
 					ok: true,
-					text: cost === 0 ? summarize(command) : `${summarize(command)} · cost ${money(cost)}`,
+					text:
+						cost === 0
+							? summarize(locale, command)
+							: locale.t("notice.withCost", {
+									action: summarize(locale, command),
+									cost: signedMoney(locale, cost),
+								}),
 				}
-			: { ok: false, text: message.error === undefined ? "Refused" : rejectionText(message.error) };
+			: {
+					ok: false,
+					text:
+						message.error === undefined ? locale.t("notice.refused") : rejectionText(message.error),
+				};
 		previewKey = "";
 		ghost = null;
 		dirty = true;
@@ -434,7 +440,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		localStorage.removeItem(SAVE_KEY);
 		framed = false;
 		selection = null;
-		notice = { ok: true, text: `Founded a new city · ${rulesLabel(settings)}` };
+		notice = { ok: true, text: locale.t("notice.founded", { rules: rulesLabel(settings) }) };
 	}
 
 	/**
@@ -453,7 +459,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	async function load() {
 		let save = readSave();
 		if (save === null) {
-			notice = { ok: false, text: "There is no saved city yet" };
+			notice = { ok: false, text: locale.t("notice.noSave") };
 			return void handle.update();
 		}
 		let started = await begin(save, { type: "init", save: save.state });
@@ -461,7 +467,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		selection = null;
 		notice = {
 			ok: true,
-			text: `Loaded ${formatCalendar(save.state.time)} · ${engineLabel(save.engine)}`,
+			text: locale.t("notice.loaded", {
+				date: locale.date(save.state.time),
+				engine: engineLabel(save.engine),
+			}),
 		};
 	}
 
@@ -782,7 +791,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					{grading === null || view === null ? null : (
 						<div
 							role="group"
-							aria-label="Grade the picked area"
+							aria-label={locale.t("grade.group")}
 							mix={css({
 								position: "absolute",
 								insetBlockStart: "0.75rem",
@@ -797,7 +806,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							})}
 						>
 							<label mix={css({ display: "flex", alignItems: "center", gap: "0.375rem" })}>
-								Level {grading.area.width}×{grading.area.height} to
+								{locale.t("grade.levelTo", {
+									width: grading.area.width,
+									height: grading.area.height,
+								})}
 								<input
 									type="number"
 									step={view.elevationStep}
@@ -807,17 +819,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 										on("input", (event) => setGradeElevation(Number(event.currentTarget.value))),
 									]}
 								/>
-								m
+								{locale.t("grade.metres")}
 							</label>
 							<Button type="button" size="sm" mix={on("click", applyGrade)}>
-								Grade
+								{locale.t("grade.apply")}
 							</Button>
 							<Button type="button" size="sm" variant="ghost" mix={on("click", cancelGrade)}>
-								Cancel
+								{locale.t("grade.cancel")}
 							</Button>
 						</div>
 					)}
-					{view === null ? null : <Legend view={view} />}
+					{view === null ? null : <Legend view={view} locale={locale} />}
 				</div>
 				<aside
 					mix={css({
@@ -830,19 +842,19 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					})}
 				>
 					{view === null ? (
-						<StartingState refusal={refusal} />
+						<StartingState refusal={refusal} locale={locale} />
 					) : (
 						<>
 							<Panel
-								heading="City"
+								heading={locale.t("city.heading")}
 								facts={[
-									...indicators(view),
-									["Engine", engineLabel(session?.engine ?? DEV_ENGINE)],
+									...indicators(locale, view),
+									[locale.t("city.engine"), engineLabel(session?.engine ?? DEV_ENGINE)],
 								]}
 							>
 								<EngineNote engine={session?.engine ?? DEV_ENGINE} />
 							</Panel>
-							<GrowthHint view={view} />
+							<GrowthHint view={view} locale={locale} />
 							{session?.features.has("diagnostics") === true ? <WhyPanel view={view} /> : null}
 							<Trends view={view} />
 							<div mix={[css({ display: "contents" }), on("submit", (event) => decide(event))]}>
@@ -851,8 +863,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							<div mix={[css({ display: "contents" }), on("submit", (event) => manageDebt(event))]}>
 								<DebtPanel view={view} />
 							</div>
-							<Panel heading="Inspector" facts={inspect(view, selection)}>
-								<HeldBack view={view} tile={selection} />
+							<Panel
+								heading={locale.t("inspector.heading")}
+								facts={inspect(locale, view, selection)}
+							>
+								<HeldBack view={view} tile={selection} locale={locale} />
 							</Panel>
 						</>
 					)}
@@ -943,16 +958,16 @@ function Panel(handle: Handle<{ heading: string; facts: Facts; children?: RemixN
  * The side panel before a city is running: a line while the engine starts, or why it could not
  * start with a way to found a new city instead.
  */
-function StartingState(handle: Handle<{ refusal: string | null }>) {
+function StartingState(handle: Handle<{ refusal: string | null; locale: Locale }>) {
 	return () => {
-		let { refusal } = handle.props;
-		if (refusal === null) return <p>Founding the city…</p>;
+		let { refusal, locale } = handle.props;
+		if (refusal === null) return <p>{locale.t("start.founding")}</p>;
 		return (
 			<Callout kind="warning">
-				<Callout.Title>The city could not start</Callout.Title>
+				<Callout.Title>{locale.t("start.failed")}</Callout.Title>
 				<p>{refusal}</p>
 				<Button type="button" size="sm" commandfor={NEW_CITY_DIALOG} command="show-modal">
-					Found a new city
+					{locale.t("start.newCity")}
 				</Button>
 			</Callout>
 		);
@@ -972,16 +987,16 @@ function EngineNote(handle: Handle<{ engine: string }>) {
  * Under the inspector, why the selected building holds or employs fewer people than it could,
  * each reason with what to do about it; nothing for a building with every need met.
  */
-function HeldBack(handle: Handle<{ view: WorldView; tile: Point | null }>) {
+function HeldBack(handle: Handle<{ view: WorldView; tile: Point | null; locale: Locale }>) {
 	return () => {
-		let { view, tile } = handle.props;
+		let { view, tile, locale } = handle.props;
 		let building = tile === null ? undefined : buildingAt(view, tile);
 		if (building === undefined) return null;
 		let { reasons } = capacityOf(building);
 		if (reasons.length === 0) return null;
 		return (
 			<Callout kind="warning">
-				<Callout.Title>Why it is below capacity</Callout.Title>
+				<Callout.Title>{locale.t("inspector.belowCapacity")}</Callout.Title>
 				{reasons.map((reason) => (
 					<p key={reason}>{reason}</p>
 				))}
@@ -1080,41 +1095,42 @@ function Trends(handle: Handle<{ view: WorldView }>) {
 	);
 }
 
-/** What the player can do about each reason the engine gives for empty lots. */
-const STALL_ADVICE: Record<LotBlock, string> = {
-	"no-road":
-		"Developers only build on lots that touch a road connected to the highway: run new streets through your zones.",
-	site: "Some lots are too steep for the buildings they need: level them with the Grade tool.",
-	electricity:
-		"Electricity has no room for another building: place a diesel generator or a solar farm.",
-	water: "Water has no room for another building: place a water pump.",
-	funds: "Developers are saving for their next building; growth resumes once they can pay for it.",
-	"no-demand": "",
-};
+/** The message for what the player can do about each reason the engine gives for empty lots. */
+const STALL_ADVICE = {
+	"no-road": "stall.noRoad",
+	site: "stall.site",
+	electricity: "stall.electricity",
+	water: "stall.water",
+	funds: "stall.funds",
+	"no-demand": null,
+} as const satisfies Record<LotBlock, string | null>;
 
 /**
  * Tells the player why the city stalled, in the engine's own words, followed by what to do
  * about each reason it gives.
  */
-function GrowthHint(handle: Handle<{ view: WorldView }>) {
+function GrowthHint(handle: Handle<{ view: WorldView; locale: Locale }>) {
 	return () => {
+		let { locale } = handle.props;
 		let stall = findStall(handle.props.view.diagnostics);
 		if (stall === null) return null;
 		return (
 			<Callout kind="tip">
-				<Callout.Title>The city has stopped growing</Callout.Title>
+				<Callout.Title>{locale.t("stall.title")}</Callout.Title>
 				{stall.sentences.map((sentence) => (
 					<p key={sentence}>{sentence}</p>
 				))}
 				{stall.unzoned.length === 0 ? null : (
 					<p>
-						There is demand for {stall.unzoned.join(", ")} buildings: zone land beside a road
-						connected to the highway.
+						{locale.t("stall.unzoned", {
+							zones: stall.unzoned.map((zone) => locale.t(`zoneNames.${zone}`)).join(", "),
+						})}
 					</p>
 				)}
-				{stall.blocks.map((block) => (
-					<p key={block}>{STALL_ADVICE[block]}</p>
-				))}
+				{stall.blocks.map((block) => {
+					let advice = STALL_ADVICE[block];
+					return advice === null ? null : <p key={block}>{locale.t(advice)}</p>;
+				})}
 			</Callout>
 		);
 	};
@@ -1124,8 +1140,9 @@ function GrowthHint(handle: Handle<{ view: WorldView }>) {
  * The height key over the map: the tint's ramp from the lowest to the highest land, marked in
  * metres, with the contour spacing, so the colours read as real heights.
  */
-function Legend(handle: Handle<{ view: WorldView }>) {
+function Legend(handle: Handle<{ view: WorldView; locale: Locale }>) {
 	return () => {
+		let { locale } = handle.props;
 		let ground = groundOf(handle.props.view);
 		let stops = legendStops(ground.range);
 		let gradient = stops
@@ -1136,7 +1153,7 @@ function Legend(handle: Handle<{ view: WorldView }>) {
 			.join(", ");
 		return (
 			<figure
-				aria-label="Height key"
+				aria-label={locale.t("legend.label")}
 				mix={css({
 					position: "absolute",
 					insetBlockStart: "0.75rem",
@@ -1153,7 +1170,7 @@ function Legend(handle: Handle<{ view: WorldView }>) {
 					pointerEvents: "none",
 				})}
 			>
-				<figcaption>Height above sea level</figcaption>
+				<figcaption>{locale.t("legend.title")}</figcaption>
 				<div
 					mix={css({ blockSize: "0.625rem", borderRadius: "0.25rem" })}
 					style={{ background: `linear-gradient(to right, ${gradient})` }}
@@ -1165,8 +1182,8 @@ function Legend(handle: Handle<{ view: WorldView }>) {
 				</div>
 				<span>
 					{ground.interval === null
-						? "Flat ground"
-						: `Metres · contours every ${ground.interval} m`}
+						? locale.t("legend.flat")
+						: locale.t("legend.contours", { interval: ground.interval })}
 				</span>
 			</figure>
 		);
@@ -1174,10 +1191,14 @@ function Legend(handle: Handle<{ view: WorldView }>) {
 }
 
 /** A tile's height as the inspector writes it: metres for land, the surface for water. */
-function describeElevation(view: WorldView, tile: Point): string {
+function describeElevation(locale: Locale, view: WorldView, tile: Point): string {
 	let meters = elevationAt(view, tile.x, tile.y);
-	if (view.layers.terrain.get(tile) !== TERRAIN.water) return `${meters} m`;
-	return isSea(view, tile.x, tile.y) ? "sea, 0 m" : `water surface at ${meters} m`;
+	if (view.layers.terrain.get(tile) !== TERRAIN.water) {
+		return locale.t("inspector.metres", { meters: locale.integer(meters) });
+	}
+	return isSea(view, tile.x, tile.y)
+		? locale.t("inspector.sea")
+		: locale.t("inspector.waterSurface", { meters: locale.integer(meters) });
 }
 
 /**
@@ -1185,6 +1206,7 @@ function describeElevation(view: WorldView, tile: Point): string {
  * what to do about it when the engine refuses it.
  */
 function previewHint(
+	locale: Locale,
 	command: Command,
 	cost: number,
 	error: { code: RejectionCode; message: string } | undefined,
@@ -1194,116 +1216,179 @@ function previewHint(
 		let { area, elevation } = command;
 		return {
 			ok: true,
-			text: `Level ${area.width}×${area.height} to ${elevation} m · cost ${money(cost)}`,
+			text: locale.t("grade.preview", {
+				width: area.width,
+				height: area.height,
+				elevation,
+				cost: signedMoney(locale, cost),
+			}),
 		};
 	}
-	return cost > 0 ? { ok: true, text: `Cost ${money(cost)}` } : null;
+	return cost > 0
+		? { ok: true, text: locale.t("notice.cost", { cost: signedMoney(locale, cost) }) }
+		: null;
 }
 
-/** A number with thousands separators. */
-function count(value: number): string {
-	return INTEGER_FORMAT.format(value);
-}
-
-/** An amount of money, signed when negative. */
-function money(value: number): string {
-	return `${value < 0 ? "−" : ""}$${INTEGER_FORMAT.format(Math.abs(value))}`;
+/** An amount of money in the locale's format, with a minus sign when negative. */
+function signedMoney(locale: Locale, value: number): string {
+	return `${value < 0 ? "−" : ""}${locale.money(Math.abs(value))}`;
 }
 
 /** The city's indicators, in the order a mayor reads them. */
-function indicators(view: WorldView): Facts {
+function indicators(locale: Locale, view: WorldView): Facts {
 	let { stats } = view;
+	let { integer: count, percent, t } = locale;
 	return [
-		["Date", formatCalendar(view.time)],
-		["Rules", rulesLabel(view.settings)],
-		["Population", `${count(stats.population)} / ${count(stats.housingCapacity)} housing`],
-		["Jobs", `${count(stats.jobs)} (${count(stats.employed)} filled)`],
-		["Commuters", count(stats.commuters)],
-		["Unemployed", count(stats.unemployed)],
-		["Treasury", money(treasuryBalance(view))],
-		["Last month", money(lastMonthNet(view))],
+		[t("city.date"), locale.date(view.time)],
+		[t("city.rules"), rulesLabel(view.settings)],
 		[
-			"Electricity",
-			`${count(stats.electricity.demand)} / ${count(stats.electricity.supply)} kW (${PERCENT_FORMAT.format(stats.electricity.satisfaction)})`,
+			t("city.population"),
+			t("city.populationValue", {
+				population: count(stats.population),
+				housing: count(stats.housingCapacity),
+			}),
 		],
 		[
-			"Water",
-			`${count(stats.water.demand)} / ${count(stats.water.supply)} m³ (${PERCENT_FORMAT.format(stats.water.satisfaction)})`,
+			t("city.jobs"),
+			t("city.jobsValue", { jobs: count(stats.jobs), filled: count(stats.employed) }),
+		],
+		[t("city.commuters"), count(stats.commuters)],
+		[t("city.unemployed"), count(stats.unemployed)],
+		[t("city.treasury"), signedMoney(locale, treasuryBalance(view))],
+		[t("city.lastMonth"), signedMoney(locale, lastMonthNet(view))],
+		[
+			t("city.electricity"),
+			t("city.electricityValue", {
+				demand: count(stats.electricity.demand),
+				supply: count(stats.electricity.supply),
+				share: percent(stats.electricity.satisfaction),
+			}),
 		],
 		[
-			"Education",
-			`${count(stats.education.enrolled)} of ${count(stats.education.students)} pupils in school · ${count(stats.education.capacity)} staffed seats`,
+			t("city.water"),
+			t("city.waterValue", {
+				demand: count(stats.water.demand),
+				supply: count(stats.water.supply),
+				share: percent(stats.water.satisfaction),
+			}),
 		],
 		[
-			"Healthcare",
-			`${count(stats.healthcare.treated)} of ${count(stats.healthcare.demand)} care needed given · ${count(stats.healthcare.capacity)} staffed`,
+			t("city.education"),
+			t("city.educationValue", {
+				enrolled: count(stats.education.enrolled),
+				students: count(stats.education.students),
+				seats: count(stats.education.capacity),
+			}),
 		],
 		[
-			"Demand R/C/I",
+			t("city.healthcare"),
+			t("city.healthcareValue", {
+				treated: count(stats.healthcare.treated),
+				demand: count(stats.healthcare.demand),
+				capacity: count(stats.healthcare.capacity),
+			}),
+		],
+		[
+			t("city.demand"),
 			`${count(stats.demand.residential)} / ${count(stats.demand.commercial)} / ${count(stats.demand.industrial)}`,
 		],
 	];
 }
 
-/** The name a code has in one of the catalog's code tables. */
-function codeName(table: Readonly<Record<string, number>>, code: number): string {
-	return Object.entries(table).find(([, value]) => value === code)?.[0] ?? String(code);
+/** The key a code has in one of the catalog's code tables. */
+function codeKey<T extends string>(
+	table: Readonly<Record<T, number>>,
+	code: number,
+): T | undefined {
+	return (Object.entries(table) as Array<[T, number]>).find(([, value]) => value === code)?.[0];
 }
 
 /** What the inspector says about the selected tile and the building on it. */
-function inspect(view: WorldView, tile: Point | null): Facts {
-	if (tile === null) return [["Selection", "Pick a tile with the inspect tool"]];
+function inspect(locale: Locale, view: WorldView, tile: Point | null): Facts {
+	let { t } = locale;
+	if (tile === null) return [[t("inspector.selection"), t("inspector.pick")]];
+	let terrain = codeKey(TERRAIN, view.layers.terrain.get(tile));
+	let zone = codeKey(ZONE, view.layers.zoning.get(tile));
+	let road = codeKey(ROAD, view.layers.transport.get(tile));
 	let facts: Array<readonly [string, string]> = [
-		["Tile", `${tile.x}, ${tile.y}`],
-		["Terrain", codeName(TERRAIN, view.layers.terrain.get(tile))],
-		["Elevation", describeElevation(view, tile)],
-		["Zone", codeName(ZONE, view.layers.zoning.get(tile))],
-		["Road", codeName(ROAD, view.layers.transport.get(tile))],
-		["Trees", view.layers.vegetation.get(tile) === VEGETATION.trees ? "yes" : "no"],
+		[t("inspector.tile"), `${tile.x}, ${tile.y}`],
+		[t("inspector.terrain"), terrain === undefined ? "?" : t(`terrain.${terrain}`)],
+		[t("inspector.elevation"), describeElevation(locale, view, tile)],
+		[t("inspector.zone"), zone === undefined ? "?" : t(`zoneNames.${zone}`)],
+		[t("inspector.road"), road === undefined ? "?" : t(`roads.${road}`)],
+		[
+			t("inspector.trees"),
+			view.layers.vegetation.get(tile) === VEGETATION.trees
+				? t("inspector.yes")
+				: t("inspector.no"),
+		],
 	];
 	let building = buildingAt(view, tile);
 	if (building === undefined) return facts;
-	let type = BUILDING_TYPES[building.type];
+	let status = t(`statuses.${building.status}`);
 	facts.push(
-		["Building", `${type?.name ?? building.type} (${building.id})`],
+		[t("inspector.building"), `${buildingName(locale, building.type)} (${building.id})`],
 		[
-			"Status",
+			t("inspector.status"),
 			building.completesAt === undefined
-				? building.status
-				: `${building.status} until ${formatCalendar(building.completesAt)}`,
+				? status
+				: t("inspector.until", { status, date: locale.date(building.completesAt) }),
 		],
-		["Footprint", `${building.width}×${building.height} at ${building.x}, ${building.y}`],
-		["Road access", building.connected ? "connected" : "no route to the highway"],
-		["Electricity", PERCENT_FORMAT.format(building.service.electricity)],
-		["Water", PERCENT_FORMAT.format(building.service.water)],
+		[
+			t("inspector.footprint"),
+			t("inspector.footprintValue", {
+				width: building.width,
+				height: building.height,
+				x: building.x,
+				y: building.y,
+			}),
+		],
+		[
+			t("inspector.roadAccess"),
+			building.connected ? t("inspector.connected") : t("inspector.noRoute"),
+		],
+		[t("inspector.electricity"), locale.percent(building.service.electricity)],
+		[t("inspector.water"), locale.percent(building.service.water)],
 	);
 	let { use } = capacityOf(building);
 	if (use !== null) {
-		let label = use.noun === "residents" ? "Residents" : "Workers";
-		facts.push([label, `${count(use.filled)} / ${count(use.capacity)}`]);
+		facts.push([
+			t(use.noun === "residents" ? "inspector.residents" : "inspector.workers"),
+			`${locale.integer(use.filled)} / ${locale.integer(use.capacity)}`,
+		]);
 	}
 	return facts;
 }
 
 /** A short past-tense account of an accepted command. */
-function summarize(command: Command): string {
-	if (command.type === "build-road") return "Built road";
+function summarize(locale: Locale, command: Command): string {
+	let { t } = locale;
+	if (command.type === "build-road") return t("summary.road");
 	if (command.type === "zone") {
-		let { area } = command;
+		let { width, height } = command.area;
 		return command.zone === "none"
-			? `Dezoned ${area.width}×${area.height}`
-			: `Zoned ${area.width}×${area.height} ${command.zone}`;
+			? t("summary.dezoned", { width, height })
+			: t("summary.zoned", { width, height, zone: t(`zoneNames.${command.zone}`) });
 	}
-	if (command.type === "demolish") return "Demolished";
+	if (command.type === "demolish") return t("summary.demolished");
 	if (command.type === "grade") {
-		return `Graded ${command.area.width}×${command.area.height} to ${command.elevation} m`;
+		return t("summary.graded", {
+			width: command.area.width,
+			height: command.area.height,
+			elevation: command.elevation,
+		});
 	}
 	if (command.type === "place-building") {
-		return `Placed ${BUILDING_TYPES[command.building]?.name ?? command.building}`;
+		return t("summary.placed", { building: buildingName(locale, command.building) });
 	}
-	if (command.type === "borrow") return `Borrowed ${money(command.amount)}`;
-	if (command.type === "repay") return `Repaid ${money(command.amount)}`;
-	if (command.type === "enact-policy") return `Enacted ${policyName(command.policy)}`;
-	if (command.type === "repeal-policy") return `Repealed ${MECHANISM_NAMES[command.key]}`;
-	return "Done";
+	if (command.type === "borrow")
+		return t("summary.borrowed", { amount: locale.money(command.amount) });
+	if (command.type === "repay")
+		return t("summary.repaid", { amount: locale.money(command.amount) });
+	if (command.type === "enact-policy")
+		return t("summary.enacted", { policy: policyName(command.policy) });
+	if (command.type === "repeal-policy") {
+		return t("summary.repealed", { mechanism: MECHANISM_NAMES[command.key] });
+	}
+	return t("summary.done");
 }

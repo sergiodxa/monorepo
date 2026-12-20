@@ -43,12 +43,12 @@ export interface Locale {
 	/** The BCP 47 tag numbers and dates format in, which the document's `lang` carries. */
 	tag: string;
 	t: I18n["t"];
-	integer(value: number): string;
-	percent(share: number): string;
+	integer: (value: number) => string;
+	percent: (share: number) => string;
 	/** Whole currency units, with the currency sign. */
-	money(units: number): string;
+	money: (units: number) => string;
 	/** A minute of the game's clock as its calendar date and time. */
-	date(minutes: number): string;
+	date: (minutes: number) => string;
 }
 
 /** Whether `value` names one of the game's languages. */
@@ -89,7 +89,7 @@ export function localeFor(language: Language): Locale {
 		integer: (value) => integer.format(value),
 		percent: (share) => percent.format(share),
 		money: (units) => money.format(units),
-		date(minutes) {
+		date: (minutes) => {
 			let date = toCalendar(minutes);
 			return i18n.t("calendar.date", {
 				year: date.year,
