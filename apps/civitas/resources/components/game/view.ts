@@ -8,6 +8,7 @@
  */
 
 import type { WorldChange } from "~/app/services/simulation/changes";
+import type { MonthlyNormal, Weather } from "~/app/services/simulation/climate";
 import type { Debt } from "~/app/services/simulation/debt";
 import type { Diagnostics } from "~/app/services/simulation/diagnostics";
 import type { Point } from "~/app/services/simulation/geometry";
@@ -48,6 +49,10 @@ export interface WorldView {
 	treasury: string;
 	/** Metres one step of the elevation layer stands for. */
 	elevationStep: number;
+	/** The month now under way's weather, drawn by the engine as the month begins. */
+	weather: Weather;
+	/** The climate's twelve monthly normals, January first, which the weather is read against. */
+	normals: ReadonlyArray<MonthlyNormal>;
 	/** The rules the city was founded under. */
 	settings: GameSettings;
 	/**
@@ -96,6 +101,8 @@ export function createView(state: WorldState): WorldView {
 		treasury: state.city.municipality,
 		elevationStep: state.config.elevationStep,
 		settings: structuredClone(state.config.settings),
+		weather: structuredClone(state.weather),
+		normals: structuredClone(state.config.climate.months),
 		diagnostics: emptyDiagnostics(),
 		history: structuredClone(state.history),
 		historyMonths: state.config.historyMonths,
@@ -143,6 +150,9 @@ function applyChange(view: WorldView, change: WorldChange) {
 		case "history":
 			view.history.push(change.record);
 			if (view.history.length > view.historyMonths) view.history.shift();
+			return;
+		case "weather":
+			view.weather = change.weather;
 			return;
 		case "loan":
 			view.debt.loans[change.loan.id] = change.loan;

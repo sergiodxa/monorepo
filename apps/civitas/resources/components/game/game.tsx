@@ -1291,11 +1291,29 @@ function indicators(locale: Locale, view: WorldView): Facts {
 				capacity: count(stats.healthcare.capacity),
 			}),
 		],
+		[t("city.weather"), weatherLine(locale, view)],
 		[
 			t("city.demand"),
 			`${count(stats.demand.residential)} / ${count(stats.demand.commercial)} / ${count(stats.demand.industrial)}`,
 		],
 	];
+}
+
+/**
+ * This month's weather against the climate's normal for the month: the mean temperature, the
+ * rain so far as a share of the usual, and the sunshine, read from the engine's draw.
+ */
+function weatherLine(locale: Locale, view: WorldView): string {
+	let { weather } = view;
+	let normal = view.normals[weather.month];
+	let rain =
+		normal === undefined || normal.rainfall === 0 ? null : weather.rainfall / normal.rainfall;
+	return locale.t("city.weatherValue", {
+		temperature: locale.integer(weather.temperature),
+		rainfall: locale.integer(weather.rainfall),
+		normal: rain === null ? "—" : locale.percent(rain),
+		sun: weather.irradiance.toLocaleString(locale.tag, { maximumFractionDigits: 1 }),
+	});
 }
 
 /** The key a code has in one of the catalog's code tables. */

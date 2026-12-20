@@ -98,6 +98,9 @@ export default {
 		healthcare: "Healthcare",
 		healthcareValue: "{$treated} of {$demand} care needed given · {$capacity} staffed",
 		demand: "Demand R/C/I",
+		weather: "Weather",
+		weatherValue:
+			"{$temperature} °C · {$rainfall} mm rain ({$normal} of normal) · {$sun} kWh/m² sun",
 		engine: "Engine",
 	},
 	inspector: {
