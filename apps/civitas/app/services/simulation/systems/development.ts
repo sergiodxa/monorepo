@@ -15,6 +15,7 @@ import type { BuildingType, Zone, ZoneName } from "../catalog";
 import type { ConstructionAnswer } from "../construction";
 import type { DevelopmentReport, Load, LotBlock, LotSurvey } from "../diagnostics";
 import type { Rect } from "../geometry";
+import type { CommuteCost } from "../land-prices";
 import type { LeaseUse } from "../leases";
 import type { System, SystemContext } from "../system";
 import type { Stats } from "../types";
@@ -26,9 +27,11 @@ import { typesForZone, ZONE } from "../catalog";
 import { rectTiles, tileKey } from "../geometry";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { LAND_DISCOUNT_RATE } from "../land";
+import { commutingCosts, commutingPremiums } from "../land-prices";
 import { leasePolicyOf, leaseTerm } from "../leases";
 import { toCentavos } from "../money";
 import { capabilitiesOf, constructionFigures } from "../technology";
+import { districtOf, travelSkims } from "../zones";
 
 /** Each zone code's name, as reports and commands write it. */
 const ZONE_NAMES = Object.fromEntries(
@@ -60,6 +63,9 @@ const USE_FOR_ZONE: Readonly<Record<Zone, LeaseUse | null>> = {
 
 /** The profit over cost a developer keeps, which the land premium leaves it. */
 const DEVELOPER_MARGIN = 0.15;
+
+/** What a household spends commuting: a car's running cost per km, two trips a working day. */
+const COMMUTE: CommuteCost = { costPerKm: 0.25, tripsPerMonth: 44 };
 
 /** The share of homes a developer expects to stand empty at any time. */
 const EXPECTED_VACANCY = 0.05;
@@ -346,7 +352,8 @@ function develop(
 	let site = random.pick(sites);
 	if (isFailure(builder.place(type, site, businesses))) return null;
 	let use = USE_FOR_ZONE[zone];
-	if (use !== null) builder.lease(site, use, businesses, landPremium(world, type));
+	if (use !== null)
+		builder.lease(site, use, businesses, landPremium(world, type, locationRent(world, site)));
 	headroom.electricity -= type.capabilities.electricityDemand ?? 0;
 	headroom.water -= type.capabilities.waterDemand ?? 0;
 	return type;
@@ -437,7 +444,7 @@ function outlay(world: World, type: BuildingType): number {
 	let construction = constructionFigures(type, world.data.config.settings, world.data.time);
 	let cost = toCentavos(construction?.figures.constructionCost ?? type.constructionCost);
 	if (world.data.config.settings.premiumPayment !== "upfront") return cost;
-	return cost + landPremium(world, type);
+	return cost + landPremium(world, type, 0);
 }
 
 /**
@@ -446,32 +453,37 @@ function outlay(world: World, type: BuildingType): number {
  * land's surplus goes to the nation. A type with no homes pays the per-tile value of the
  * cheapest home its zone's land could hold instead.
  */
-function landPremium(world: World, type: BuildingType): number {
+function landPremium(world: World, type: BuildingType, location: number): number {
 	let settings = world.data.config.settings;
-	let value = residualValue(world, type);
+	let value = residualValue(world, type, location);
 	if ((capabilitiesOf({ type: type.id }, world.content).dwellings ?? 0) === 0) {
 		let homes = Object.values(world.content.buildings).filter(
 			(home) => home.developer === "zone" && home.category === "residential",
 		);
 		let perTile = Math.min(
-			...homes.map((home) => residualValue(world, home) / (home.width * home.height)),
+			...homes.map((home) => residualValue(world, home, location) / (home.width * home.height)),
 		);
 		value = Number.isFinite(perTile) ? perTile * type.width * type.height : 0;
 	}
 	return toCentavos(Math.max(0, value) * settings.reservePrice);
 }
 
-/** The most a developer could pay for land for `type` and still keep its margin, in units. */
-function residualValue(world: World, type: BuildingType): number {
+/**
+ * The most a developer could pay for land for `type` and still keep its margin, in units, with
+ * each home renting for `location` more a month for where it stands.
+ */
+function residualValue(world: World, type: BuildingType, location: number): number {
 	let settings = world.data.config.settings;
 	let construction = constructionFigures(type, settings, world.data.time);
 	if (construction === null) return 0;
 	let capabilities = construction.figures.capabilities;
+	let area = capabilities.dwellingArea ?? 0;
+	let rent = world.data.config.prices.rentPerSquareMeter + (area > 0 ? location / area : 0);
 	let policy = leasePolicyOf(settings);
 	let use: LeaseUse = type.category === "mixed" ? "mixed" : "residential";
 	return appraise({
 		rentableArea: (capabilities.dwellings ?? 0) * (capabilities.dwellingArea ?? 0),
-		rentPerSquareMeter: world.data.config.prices.rentPerSquareMeter,
+		rentPerSquareMeter: rent,
 		vacancy: EXPECTED_VACANCY,
 		efficiency: 1,
 		monthlyCosts: construction.figures.monthlyUpkeep,
@@ -483,4 +495,23 @@ function residualValue(world: World, type: BuildingType): number {
 		constructionMonths: type.constructionDays / (MONTH / DAY),
 		margin: DEVELOPER_MARGIN,
 	}).bid;
+}
+
+/**
+ * The monthly rent a home at `site` commands over one in the occupied district with the longest
+ * road commute to the city's jobs: what its household saves in commuting. Free-flow road
+ * distances between districts; none for a district no road joins to the jobs.
+ */
+function locationRent(world: World, site: Rect): number {
+	let skims = travelSkims(world);
+	let count = skims.km.length;
+	let jobs = Array.from({ length: count }, () => 0);
+	let occupied = Array.from({ length: count }, () => false);
+	for (let building of world.buildings()) {
+		let district = districtOf(world, building);
+		jobs[district] = (jobs[district] ?? 0) + building.workers;
+		if (building.residents > 0) occupied[district] = true;
+	}
+	let premiums = commutingPremiums(commutingCosts(skims.km, jobs, COMMUTE), occupied);
+	return premiums[districtOf(world, site)] ?? 0;
 }
