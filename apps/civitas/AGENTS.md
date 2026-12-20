@@ -89,7 +89,7 @@ The simulation principles are binding. A change to the engine passes review only
   it `owns` and its work per phase, `phases: { allocate({ world }) { … } }`. Register it in
   `SYSTEMS` in `engine.ts`, at the position its inputs require. A tick runs the phases declare,
   allocate, settle, respond and publish; within each, due systems run in `SYSTEMS` order. The
-  order is part of the rules (climate → hazards → utilities → migration → demographics → census → education → healthcare →
+  order is part of the rules (climate → hazards → utilities → migration → demographics → census → traffic → education → healthcare →
   development → public-finance → economy → governance → leasing → reliability → history): population changes before the census counts it, and the economy bills what the census counted.
 - **Write through `World`'s methods** (`setTile`, `addBuilding`, `touchBuilding`,
   `removeBuilding`, `transfer`, `schedule`), which keep the occupancy index and road graph in

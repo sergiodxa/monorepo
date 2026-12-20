@@ -232,7 +232,8 @@ Each segment has a design, an owning government and an optional toll. `ROAD_DESI
 | `motorway-8` | Wide motorway | 4              | 100 km/h | 180            |
 
 The map is divided into districts, one per 32-tile chunk, and the road distance and free-flow
-travel time between every pair of districts are measured (`zones.ts`). Nothing reads them yet.
+travel time between every pair of districts are measured (`zones.ts`), with travel times
+congested by the weekly morning peak. Land premiums read the road distances.
 
 ## Elevation
 

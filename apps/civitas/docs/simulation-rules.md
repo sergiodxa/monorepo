@@ -38,13 +38,13 @@ interval divides the clock and that takes part in the phase runs, in `SYSTEMS` o
 gives its work per phase, `phases: { allocate({ world }) { … } }`
 ([ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md)).
 
-| Phase    | Work                             | Systems                                                  |
-| -------- | -------------------------------- | -------------------------------------------------------- |
-| declare  | post requests to owners          | migration, demographics, healthcare (urgent-care deaths) |
-| allocate | owners allocate supply to demand | climate, utilities, census, education, healthcare        |
-| settle   | money moves                      | hazards, public-finance, economy, leasing, reliability   |
-| respond  | react to what was allocated      | development, governance                                  |
-| publish  | record and emit                  | history                                                  |
+| Phase    | Work                             | Systems                                                    |
+| -------- | -------------------------------- | ---------------------------------------------------------- |
+| declare  | post requests to owners          | migration, demographics, healthcare (urgent-care deaths)   |
+| allocate | owners allocate supply to demand | climate, utilities, census, traffic, education, healthcare |
+| settle   | money moves                      | hazards, public-finance, economy, leasing, reliability     |
+| respond  | react to what was allocated      | development, governance                                    |
+| publish  | record and emit                  | history                                                    |
 
 A system reaches another part of the state through `ctx.request(owner, request)`, which the
 owner resolves at once, in posting order, and answers. Two owners exist (`OWNERS` in
@@ -62,15 +62,16 @@ Systems in `SYSTEMS` order:
 | 4   | `migration`      | week     | stats, housing, home quality, income tax                     | people through `population`, migrant savings                                    |
 | 5   | `demographics`   | month    | cohorts, housing                                             | people through `population`                                                     |
 | 6   | `census`         | day      | cohorts, building efficiency                                 | residents and workers per building, stats                                       |
-| 7   | `education`      | day      | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`                          |
-| 8   | `healthcare`     | day      | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population`                     |
-| 9   | `development`    | day      | stats, zoning, roads, headroom                               | demand; buildings through `construction`                                        |
-| 10  | `public-finance` | month    | loans, account inflows                                       | interest and principal transfers, `debt`                                        |
-| 11  | `economy`        | month    | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                                                  |
-| 12  | `governance`     | month    | treasuries, ledger, utility bills, wages                     | tax rates and policies of simulated governments, `governance`                   |
-| 13  | `leasing`        | month    | leases, settings                                             | ground rent, premium instalments and renewals through `land`                    |
-| 14  | `reliability`    | month    | conditions, settings                                         | `outage` on buildings, repairs; wear and restored condition through `condition` |
-| 15  | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`                                                 |
+| 7   | `traffic`        | week     | commuters, district travel times, road designs               | `flow` on road segments                                                         |
+| 8   | `education`      | day      | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`                          |
+| 9   | `healthcare`     | day      | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population`                     |
+| 10  | `development`    | day      | stats, zoning, roads, headroom                               | demand; buildings through `construction`                                        |
+| 11  | `public-finance` | month    | loans, account inflows                                       | interest and principal transfers, `debt`                                        |
+| 12  | `economy`        | month    | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                                                  |
+| 13  | `governance`     | month    | treasuries, ledger, utility bills, wages                     | tax rates and policies of simulated governments, `governance`                   |
+| 14  | `leasing`        | month    | leases, settings                                             | ground rent, premium instalments and renewals through `land`                    |
+| 15  | `reliability`    | month    | conditions, settings                                         | `outage` on buildings, repairs; wear and restored condition through `condition` |
+| 16  | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`                                                 |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -93,6 +94,7 @@ of an owner it requested. Building fields stay on `Building`, owned by path.
 | `utilities`                                       | `buildings.*.network`, `buildings.*.connected`, `buildings.*.service`, `stats.electricity`, `stats.water`, `meter`                                                                                            |
 | `climate`                                         | `weather`                                                                                                                                                                                                     |
 | `census`                                          | `buildings.*.residents`, `buildings.*.workers`, and the people and jobs figures in `stats` (`population`, `housingCapacity`, `laborForce`, `jobs`, `employed`, `commuters`, `inboundCommuters`, `unemployed`) |
+| `traffic`                                         | `roads.segments.*.flow`                                                                                                                                                                                       |
 | `education`                                       | `stats.education`                                                                                                                                                                                             |
 | `healthcare`                                      | `stats.healthcare`                                                                                                                                                                                            |
 | `development`                                     | `stats.demand`                                                                                                                                                                                                |
@@ -222,6 +224,15 @@ capacity), demand, production, imports and satisfaction (met over total demand).
    working outside the city. **Inbound commuters** = `min(regionalLabor, jobs − employed)` (40
    by default), regional workers filling the jobs residents leave open; residents are hired
    first, and both are spread over buildings as `workers`. **Unemployed** = the rest.
+
+## Traffic (weekly)
+
+Once a week the `traffic` system loads the morning peak onto the roads
+([ADR-020](../../../docs/adr/civitas/ADR-020-accessibility-trip-demand-and-congested-assignment.md)). Commuters are spread over
+job districts by a gravity model; 60% of them drive, a quarter of those in the peak hour, and
+their cars are assigned to road segments (`flow`) with a volume-delay curve, so busy roads take
+longer to cross. District travel times use those congested minutes. Trips within one district
+and through traffic to the regional highway are not modelled yet.
 
 ## Education and healthcare (daily)
 

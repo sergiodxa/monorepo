@@ -91,7 +91,7 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Roads saved as a graph of segments with stable ids, built by design, owned, tolled and handed
   between governments —
   [ADR-019](../../../docs/adr/civitas/ADR-019-roads-as-a-segment-graph.md); districts with
-  measured travel times, read by land premiums (ADR-020).
+  travel times congested by a weekly morning peak, read by land premiums (ADR-020).
 - Wear on buildings and roads, worn plants delivering less, and seeded plant failures repaired
   at the owner's cost — [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md)
   (first slice).
