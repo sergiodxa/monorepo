@@ -157,8 +157,9 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
   under the institutional rules of that mode.
 - **The external market** is a placeholder until a better simulation of foreign countries
   replaces it.
-- **Migration** will combine a regional comparison of income and services with a household
-  choice model, replacing today's quality and tax multipliers.
+- **Migration** compares a household's budget, income less costs and service shortfalls, with a
+  regional reference income, and households choose by a logistic share; a fuller household
+  choice model can extend it.
 - **Engine structure** follows the recommendations of the records that propose it; the user
   decides product and player experience only. Systems own their state and run in phases, and
   the tick divides an hour
