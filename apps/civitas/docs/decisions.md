@@ -75,6 +75,10 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
 - **Proposed**: technologies as data that enable or improve building types, eras as a scenario
   table by year, and each building keeping its technology until renovated or replaced —
   [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md).
+- **Proposed**: condition that wears with age and load and lowers capacity, maintenance budgets
+  and backlogs, failures scheduled as seeded events, repair crews, backup power, reserve
+  margins and emergency imports —
+  [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md).
 
 ## Settled design answers
 
@@ -119,3 +123,7 @@ Undecided, and each needs the user's answer before it becomes a decision record.
 3. Do technologies enable and improve building types and stay recorded on each building, and
    may a new era retire old technology from new construction —
    [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md#notes)?
+4. Does wear lower capacity as well as raise the chance of failure, who repairs (built depots,
+   contracted crews or both), does preventive maintenance start fully funded, and is backup
+   power built into critical buildings or placed beside them —
+   [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md#notes)?
