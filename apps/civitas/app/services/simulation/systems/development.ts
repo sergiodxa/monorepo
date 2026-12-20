@@ -24,6 +24,7 @@ import { BUILDING_TYPES, typesForZone, ZONE } from "../catalog";
 import { rectTiles, tileKey } from "../geometry";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { toCentavos } from "../money";
+import { capabilitiesOf } from "../technology";
 
 /** Each zone code's name, as reports and commands write it. */
 const ZONE_NAMES = Object.fromEntries(
@@ -126,11 +127,12 @@ export function measureDemand(world: World): Stats["demand"] {
 	for (let building of world.buildings()) {
 		let type = BUILDING_TYPES[building.type];
 		if (type === undefined) continue;
-		let jobs = type.capabilities.jobs ?? 0;
+		let capabilities = capabilitiesOf(building);
+		let jobs = capabilities.jobs ?? 0;
 		let retail = type.category === "commercial" || type.category === "mixed" ? jobs : 0;
 		let industry = type.category === "industrial" ? jobs : 0;
 		if (building.status === "construction") {
-			pending.housing += type.capabilities.housing ?? 0;
+			pending.housing += capabilities.housing ?? 0;
 			pending.retail += retail;
 			pending.industry += industry;
 			pending.jobs += jobs;
@@ -164,7 +166,7 @@ function measureLoad(world: World, regional: number): { electricity: Load; water
 	let water = { committed: 0, available: connections.waterImport };
 	for (let building of world.buildings()) {
 		if (building.network !== regional) continue;
-		let capabilities = BUILDING_TYPES[building.type]?.capabilities ?? {};
+		let capabilities = capabilitiesOf(building);
 		if (building.status === "operating") {
 			electricity.available += capabilities.electricityProduction ?? 0;
 			water.available += capabilities.waterProduction ?? 0;

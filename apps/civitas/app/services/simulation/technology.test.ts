@@ -15,6 +15,7 @@ import type { EraTableEntry, Technology } from "./technology";
 import { BUILDING_TYPES } from "./catalog";
 import {
 	applyTechnologies,
+	capabilitiesOf,
 	availableTechnologies,
 	BUENOS_AIRES_ERA_TABLE,
 	catalogProblems,
@@ -203,5 +204,26 @@ describe("the shipped content", () => {
 			"type odd requires unknown technology missing-tech",
 			"type odd requires improving technology variable-speed-drives",
 		]);
+	});
+});
+
+describe("capabilitiesOf", () => {
+	test("a building with no technology record reads its type's capabilities", () => {
+		expect(capabilitiesOf({ type: "solar" })).toEqual(BUILDING_TYPES.solar?.capabilities);
+	});
+
+	test("a building reads the capabilities of the technologies it was built with", () => {
+		let tracked = capabilitiesOf({
+			type: "solar",
+			technology: ["crystalline-pv", "tracking-bifacial-pv"],
+		});
+		expect(tracked.electricityProduction).toBeCloseTo(
+			(BUILDING_TYPES.solar?.capabilities.electricityProduction ?? 0) * 1.2,
+			9,
+		);
+	});
+
+	test("an unknown type has no capabilities", () => {
+		expect(capabilitiesOf({ type: "missing" })).toEqual({});
 	});
 });

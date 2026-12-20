@@ -21,6 +21,7 @@ import { BUILDING_TYPES, ZONE } from "./catalog";
 import { SYSTEMS, Simulation } from "./engine";
 import { population } from "./indicators";
 import { buildStarterUtilities, layoutStarterCity } from "./layouts";
+import { capabilitiesOf } from "./technology";
 
 /**
  * A promise the engine keeps at every step. `watch` reads the world as a run starts and returns
@@ -144,7 +145,7 @@ export const ENGINE_INVARIANTS: ReadonlyArray<Invariant> = [
 		name: "buildings-within-capacity",
 		watch: () => (world) =>
 			world.buildings().flatMap((building) => {
-				let capabilities = BUILDING_TYPES[building.type]?.capabilities ?? {};
+				let capabilities = capabilitiesOf(building);
 				let found: string[] = [];
 				if (building.residents > (capabilities.housing ?? 0)) {
 					found.push(`${building.id} houses ${building.residents} of ${capabilities.housing ?? 0}`);
@@ -162,7 +163,7 @@ export const ENGINE_INVARIANTS: ReadonlyArray<Invariant> = [
 			let housing = world
 				.buildings()
 				.filter((building) => building.status === "operating")
-				.reduce((sum, b) => sum + (BUILDING_TYPES[b.type]?.capabilities.housing ?? 0), 0);
+				.reduce((sum, b) => sum + (capabilitiesOf(b).housing ?? 0), 0);
 			let housed = world.buildings().reduce((sum, building) => sum + building.residents, 0);
 			let found: string[] = [];
 			if (people > housing) found.push(`${people} residents for ${housing} homes`);

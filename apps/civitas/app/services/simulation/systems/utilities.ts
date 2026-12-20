@@ -13,7 +13,7 @@ import type { Building, UtilityStats } from "../types";
 import type { World } from "../world";
 
 import { HOUR, MONTH } from "../calendar";
-import { BUILDING_TYPES } from "../catalog";
+import { capabilitiesOf } from "../technology";
 import { emptyMeter } from "../world";
 
 /** Which capabilities describe one utility's production and demand. */
@@ -109,7 +109,7 @@ function distribute(
 	let produced = 0;
 	for (let building of world.buildings()) {
 		if (building.network === null || building.status !== "operating") continue;
-		let capabilities = BUILDING_TYPES[building.type]?.capabilities ?? {};
+		let capabilities = capabilitiesOf(building);
 		let output = (capabilities[utility.production] ?? 0) * producerFactor(building, utility);
 		produced += output;
 		add(supply, building.network, output);
@@ -127,7 +127,7 @@ function distribute(
 	let totalDemand = 0;
 	let met = 0;
 	for (let building of world.buildings()) {
-		let need = BUILDING_TYPES[building.type]?.capabilities[utility.demand] ?? 0;
+		let need = capabilitiesOf(building)[utility.demand] ?? 0;
 		let share = serviceShare(building, supply, demand);
 		if (building.service[utility.key] !== share) {
 			building.service[utility.key] = share;

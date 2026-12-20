@@ -10,7 +10,7 @@
 import type { Building } from "./types";
 import type { World } from "./world";
 
-import { BUILDING_TYPES } from "./catalog";
+import { capabilitiesOf } from "./technology";
 
 /**
  * The share of a building's function that works: 0 until it operates with a road to the region,
@@ -19,7 +19,7 @@ import { BUILDING_TYPES } from "./catalog";
  */
 export function efficiency(building: Building): number {
 	if (building.status !== "operating" || !building.connected) return 0;
-	let capabilities = BUILDING_TYPES[building.type]?.capabilities ?? {};
+	let capabilities = capabilitiesOf(building);
 	let electricity = (capabilities.electricityDemand ?? 0) > 0 ? building.service.electricity : 1;
 	let water = (capabilities.waterDemand ?? 0) > 0 ? building.service.water : 1;
 	return Math.min(electricity, water);
@@ -33,7 +33,7 @@ export const RETAIL_JOBS_PER_RESIDENT = 0.12;
  * household size, rounded up, since a partly filled dwelling is still one household's home.
  */
 export function households(building: Building): number {
-	let capabilities = BUILDING_TYPES[building.type]?.capabilities ?? {};
+	let capabilities = capabilitiesOf(building);
 	let housing = capabilities.housing ?? 0;
 	let dwellings = capabilities.dwellings ?? 0;
 	if (housing === 0 || dwellings === 0) return 0;
@@ -42,7 +42,7 @@ export function households(building: Building): number {
 
 /** A month's rent a building collects: each household pays for its dwelling's floor area. */
 export function monthlyRent(building: Building, rentPerSquareMeter: number): number {
-	let area = BUILDING_TYPES[building.type]?.capabilities.dwellingArea ?? 0;
+	let area = capabilitiesOf(building).dwellingArea ?? 0;
 	return households(building) * area * rentPerSquareMeter;
 }
 
@@ -54,14 +54,14 @@ export function housingCapacity(world: World): number {
 	let total = 0;
 	for (let building of world.buildings()) {
 		if (building.status !== "operating" || !building.connected) continue;
-		total += BUILDING_TYPES[building.type]?.capabilities.housing ?? 0;
+		total += capabilitiesOf(building).housing ?? 0;
 	}
 	return total;
 }
 
 /** A building's jobs that can be filled now: its positions times its efficiency, rounded down. */
 export function effectiveJobs(building: Building): number {
-	let jobs = BUILDING_TYPES[building.type]?.capabilities.jobs ?? 0;
+	let jobs = capabilitiesOf(building).jobs ?? 0;
 	return Math.floor(jobs * efficiency(building));
 }
 

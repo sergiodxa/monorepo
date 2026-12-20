@@ -11,9 +11,9 @@ import type { Building } from "./types";
 import type { World } from "./world";
 
 import { DAY, HOUR, MONTH } from "./calendar";
-import { BUILDING_TYPES } from "./catalog";
 import { healthcareNeed, MIGRANT_PROFILE, participation, students } from "./demography";
 import { efficiency, households } from "./indicators";
+import { capabilitiesOf } from "./technology";
 
 /** One household's month in currency units, with the figures it follows from. */
 export interface HouseholdBudget {
@@ -75,7 +75,7 @@ export function cityShare(city: number, region: number, elasticity: number): num
 /** Dwellings a building could let today: its homes not yet taken, once it operates connected. */
 export function vacantDwellings(building: Building): number {
 	if (building.status !== "operating" || !building.connected) return 0;
-	let dwellings = BUILDING_TYPES[building.type]?.capabilities.dwellings ?? 0;
+	let dwellings = capabilitiesOf(building).dwellings ?? 0;
 	return Math.max(0, dwellings - households(building));
 }
 
@@ -99,7 +99,7 @@ function budget(
 	for (let building of world.buildings()) {
 		let taken = count(building);
 		if (taken === 0) continue;
-		let capabilities = BUILDING_TYPES[building.type]?.capabilities ?? {};
+		let capabilities = capabilitiesOf(building);
 		dwellings += taken;
 		size += taken * ((capabilities.housing ?? 0) / (capabilities.dwellings ?? 1));
 		rent += taken * (capabilities.dwellingArea ?? 0) * prices.rentPerSquareMeter;
@@ -152,7 +152,7 @@ function unserved(capacity: number, demand: number): number {
 function recreationCapacity(world: World): number {
 	let total = 0;
 	for (let building of world.buildings()) {
-		total += (BUILDING_TYPES[building.type]?.capabilities.recreation ?? 0) * efficiency(building);
+		total += (capabilitiesOf(building).recreation ?? 0) * efficiency(building);
 	}
 	return total;
 }
@@ -164,7 +164,7 @@ function recreationCapacity(world: World): number {
  */
 function dwellingBills(world: World, building: Building): number {
 	if (building.owner !== world.data.city.households) return 0;
-	let capabilities = BUILDING_TYPES[building.type]?.capabilities ?? {};
+	let capabilities = capabilitiesOf(building);
 	let dwellings = capabilities.dwellings ?? 0;
 	if (dwellings === 0) return 0;
 	let { electricityTariff, waterTariff } = world.data.config.prices;

@@ -294,3 +294,35 @@ export function catalogProblems(
 	}
 	return problems;
 }
+
+/** Figures per type and technology set, computed once: content never changes during a run. */
+const FIGURES_BY_RECORD = new Map<string, TechnologyFigures>();
+
+/**
+ * A standing building's figures: its type's, scaled by the technologies it was built with, so
+ * every system reads the same generation's numbers for it. A building of an unknown type has
+ * no capabilities and costs nothing.
+ */
+export function figuresOf(building: {
+	type: string;
+	technology?: ReadonlyArray<string>;
+}): TechnologyFigures {
+	let key = `${building.type}|${(building.technology ?? []).join(",")}`;
+	let cached = FIGURES_BY_RECORD.get(key);
+	if (cached !== undefined) return cached;
+	let type = BUILDING_TYPES[building.type];
+	let figures =
+		type === undefined
+			? { capabilities: {}, constructionCost: 0, monthlyUpkeep: 0 }
+			: applyTechnologies(type, building.technology ?? []);
+	FIGURES_BY_RECORD.set(key, figures);
+	return figures;
+}
+
+/** A standing building's capabilities, as `figuresOf` gives them. */
+export function capabilitiesOf(building: {
+	type: string;
+	technology?: ReadonlyArray<string>;
+}): Capabilities {
+	return figuresOf(building).capabilities;
+}

@@ -26,6 +26,7 @@ import {
 	housingCapacity,
 	RETAIL_JOBS_PER_RESIDENT,
 } from "../indicators";
+import { capabilitiesOf } from "../technology";
 
 /** Runs daily, after utilities, so jobs reflect today's service levels. */
 export const census: System = {
@@ -112,7 +113,7 @@ function openPositions(world: World, residents: number): Map<string, number> {
 	for (let building of world.buildings()) {
 		let type = BUILDING_TYPES[building.type];
 		let jobs = effectiveJobs(building);
-		if ((type?.capabilities.housing ?? 0) > 0 && jobs > 0) {
+		if ((capabilitiesOf(building).housing ?? 0) > 0 && jobs > 0) {
 			ground.push(building);
 			continue;
 		}
@@ -129,7 +130,7 @@ function openPositions(world: World, residents: number): Map<string, number> {
 /** Residents a building houses: its homes, once it operates with a road to the region. */
 function homeCapacity(building: Building): number {
 	if (building.status !== "operating" || !building.connected) return 0;
-	return BUILDING_TYPES[building.type]?.capabilities.housing ?? 0;
+	return capabilitiesOf(building).housing ?? 0;
 }
 
 /**
@@ -158,7 +159,7 @@ function assign(
 function serviceCapacity(world: World, capability: "education" | "healthcare"): number {
 	let total = 0;
 	for (let building of world.buildings()) {
-		total += (BUILDING_TYPES[building.type]?.capabilities[capability] ?? 0) * efficiency(building);
+		total += (capabilitiesOf(building)[capability] ?? 0) * efficiency(building);
 	}
 	return Math.floor(total);
 }
