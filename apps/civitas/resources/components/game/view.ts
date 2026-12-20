@@ -10,6 +10,7 @@
 import type { WorldChange } from "~/app/services/simulation/changes";
 import type { Diagnostics } from "~/app/services/simulation/diagnostics";
 import type { Point } from "~/app/services/simulation/geometry";
+import type { GameSettings } from "~/app/services/simulation/settings";
 import type {
 	Account,
 	Building,
@@ -44,6 +45,8 @@ export interface WorldView {
 	treasury: string;
 	/** Metres one step of the elevation layer stands for. */
 	elevationStep: number;
+	/** The rules the city was founded under. */
+	settings: GameSettings;
 	/**
 	 * Each system's latest record of why the city is as it is. They are never saved, so a
 	 * mirror starts empty and fills as the systems run or when the page asks the worker.
@@ -88,6 +91,7 @@ export function createView(state: WorldState): WorldView {
 		player: state.player.government,
 		treasury: state.city.municipality,
 		elevationStep: state.config.elevationStep,
+		settings: structuredClone(state.config.settings),
 		diagnostics: emptyDiagnostics(),
 		history: structuredClone(state.history),
 		historyMonths: state.config.historyMonths,

@@ -17,6 +17,7 @@ import type { Command, RejectionCode } from "~/app/services/simulation/commands"
 import type { LotBlock } from "~/app/services/simulation/diagnostics";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { ClientMessage, Speed, WorkerMessage } from "~/app/services/simulation/protocol";
+import type { GameSettings } from "~/app/services/simulation/settings";
 import type { SavedWorldState } from "~/app/services/simulation/types";
 
 import { formatCalendar } from "~/app/services/simulation/calendar";
@@ -32,6 +33,8 @@ import type { WorldView } from "./view";
 import { centerOn, pan, screenToTile, zoomAt } from "./camera";
 import { capacityOf } from "./capacity";
 import { findStall } from "./growth";
+import { NewCityDialog } from "./new-city-dialog";
+import { readSettings, rulesLabel } from "./new-game";
 import { averageElevation, cssColor, elevationAt, isSea, legendStops } from "./relief";
 import { drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
@@ -52,6 +55,9 @@ const SAVE_KEY = "civitas:save";
 
 /** How often the indicators re-render while time runs, in milliseconds. */
 const PANEL_REFRESH_MS = 200;
+
+/** The new-city dialog's id, which the toolbar's New city button opens. */
+const NEW_CITY_DIALOG = "new-city";
 
 /** Whole numbers with thousands separators. */
 const INTEGER_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -324,13 +330,25 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		void handle.update();
 	}
 
-	/** Starts a new city, forgetting the save. */
-	function startOver() {
+	/** Starts a new city under `settings`, forgetting the save. */
+	function startOver(settings: GameSettings) {
 		localStorage.removeItem(SAVE_KEY);
 		framed = false;
 		selection = null;
-		notice = { ok: true, text: "Founded a new city" };
-		send({ type: "init" });
+		notice = { ok: true, text: `Founded a new city · ${rulesLabel(settings)}` };
+		send({ type: "init", config: { settings } });
+	}
+
+	/**
+	 * Founds a city from the new-city form once it submits. The browser has checked every
+	 * number's range by then; the engine's own check still has the last word.
+	 */
+	function foundCity(event: SubmitEvent) {
+		let form = event.target as HTMLFormElement;
+		let result = readSettings(new FormData(form));
+		if (result.status === "success") return startOver(result.data);
+		notice = { ok: false, text: result.error.message };
+		void handle.update();
 	}
 
 	/** Reloads the last save, discarding everything since. */
@@ -592,7 +610,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						<Button type="button" size="sm" variant="ghost" mix={on("click", load)}>
 							Load
 						</Button>
-						<Button type="button" size="sm" variant="ghost" mix={on("click", startOver)}>
+						<Button
+							type="button"
+							size="sm"
+							variant="ghost"
+							commandfor={NEW_CITY_DIALOG}
+							command="show-modal"
+						>
 							New city
 						</Button>
 					</ToolGroup>
@@ -690,6 +714,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						</>
 					)}
 				</aside>
+				<div mix={[css({ display: "contents" }), on("submit", (event) => foundCity(event))]}>
+					<NewCityDialog id={NEW_CITY_DIALOG} />
+				</div>
 			</div>
 		);
 	};
@@ -1016,6 +1043,7 @@ function indicators(view: WorldView): Facts {
 	let { stats } = view;
 	return [
 		["Date", formatCalendar(view.time)],
+		["Rules", rulesLabel(view.settings)],
 		["Population", `${count(stats.population)} / ${count(stats.housingCapacity)} housing`],
 		["Jobs", `${count(stats.jobs)} (${count(stats.employed)} filled)`],
 		["Commuters", count(stats.commuters)],
