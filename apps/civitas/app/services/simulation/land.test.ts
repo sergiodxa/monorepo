@@ -65,6 +65,12 @@ describe("lease-site", () => {
 		expect(parcelsOf(world.data)[parcel.id]).toEqual(parcel);
 	});
 
+	test("reaches the page as a parcel change", () => {
+		let { world } = createSmallWorld();
+		let parcel = leased(world);
+		expect(world.changes.flush()).toContainEqual({ type: "parcel", parcel });
+	});
+
 	test("land already leased is refused", () => {
 		let { world } = createSmallWorld();
 		leased(world);

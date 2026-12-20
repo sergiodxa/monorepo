@@ -10,6 +10,7 @@
 import type { Weather } from "./climate";
 import type { Loan } from "./debt";
 import type { Diagnostics } from "./diagnostics";
+import type { Parcel } from "./land";
 import type {
 	Account,
 	Building,
@@ -50,6 +51,8 @@ export type WorldChange =
 	/** A school or clinic provider was founded or changed operator. */
 	| { type: "provider"; provider: Provider }
 	| { type: "provider-removed"; id: string }
+	/** A parcel was leased, renewed or returned to the government. */
+	| { type: "parcel"; parcel: Parcel }
 	| { type: "debt-revenue"; government: string; revenue: number[] }
 	| DiagnosticsChange;
 

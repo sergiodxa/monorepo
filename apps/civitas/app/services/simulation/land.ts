@@ -165,6 +165,7 @@ function leaseSite(
 		},
 	};
 	state.parcels = { ...parcelsOf(state), [parcel.id]: parcel };
+	world.changes.push({ type: "parcel", parcel: structuredClone(parcel) });
 	return success(parcel);
 }
 
@@ -203,13 +204,17 @@ function closeMonth(world: World): LeaseOutcome[] {
 				expiresAt: lease.expiresAt + term,
 				instalment: upfront ? 0 : instalmentFor(premium, term / MONTH),
 			};
+			world.changes.push({ type: "parcel", parcel: structuredClone(parcel) });
 			outcomes.push({ parcel: parcel.id, holder: lease.holder, result: "renewed" });
 			continue;
 		}
 		parcel.lease = null;
 		for (let building of world.buildings()) {
-			if (building.owner === lease.holder && overlaps(parcel, building)) building.owner = lessor;
+			if (building.owner !== lease.holder || !overlaps(parcel, building)) continue;
+			building.owner = lessor;
+			world.touchBuilding(building);
 		}
+		world.changes.push({ type: "parcel", parcel: structuredClone(parcel) });
 		outcomes.push({ parcel: parcel.id, holder: lease.holder, result: decision.cause });
 	}
 	return outcomes;
