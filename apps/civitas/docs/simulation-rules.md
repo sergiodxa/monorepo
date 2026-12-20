@@ -43,7 +43,7 @@ gives its work per phase, `phases: { allocate({ world }) { … } }`
 | declare  | post requests to owners          | migration, demographics, healthcare (urgent-care deaths) |
 | allocate | owners allocate supply to demand | climate, utilities, census, education, healthcare        |
 | settle   | money moves                      | public-finance, economy, leasing, reliability            |
-| respond  | react to what was allocated      | development                                              |
+| respond  | react to what was allocated      | development, governance                                  |
 | publish  | record and emit                  | history                                                  |
 
 A system reaches another part of the state through `ctx.request(owner, request)`, which the
@@ -66,9 +66,10 @@ Systems in `SYSTEMS` order:
 | 8   | `development`    | day      | stats, zoning, roads, headroom                               | demand; buildings through `construction`                         |
 | 9   | `public-finance` | month    | loans, account inflows                                       | interest and principal transfers, `debt`                         |
 | 10  | `economy`        | month    | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                                   |
-| 11  | `leasing`        | month    | leases, settings                                             | ground rent, premium instalments and renewals through `land`     |
-| 12  | `reliability`    | month    | conditions, settings                                         | `condition` and `outage` on buildings and road segments, repairs |
-| 13  | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`                                  |
+| 11  | `governance`     | month    | treasuries, ledger, utility bills, wages                     | tax rates and policies of simulated governments, `governance`    |
+| 12  | `leasing`        | month    | leases, settings                                             | ground rent, premium instalments and renewals through `land`     |
+| 13  | `reliability`    | month    | conditions, settings                                         | `condition` and `outage` on buildings and road segments, repairs |
+| 14  | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`                                  |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -458,6 +459,24 @@ month's close. The `reliability` system runs in settle after leasing; the `wear`
 
 Only power and water plants fail. Owners pay full upkeep; maintenance budgets, road failures and
 backup power are not modelled yet.
+
+## Governance (monthly)
+
+Governments the player does not control follow explainable rules
+([ADR-017](../../../docs/adr/civitas/ADR-017-simulated-governments-grow-from-passive-to-strategic.md), rule-based
+step). The `governance` system runs monthly in the respond phase and acts for none of them in
+sandbox, where the player controls every government.
+
+- **Balance the budget** (bounded treasuries only, borrowing and principal excluded): after 3
+  deficit months in a row a government raises its first levied tax by 0.5 point; after 6
+  surplus months with reserves above 12 times last month's spending it lowers it by 0.5 point,
+  within `MAX_TAX_RATE` (0.5, `taxes.ts`).
+- **Tariff relief**: a holder of the infrastructure power over the city enacts the
+  cross-subsidy (`householdShare` 0.5) when utility bills exceed 10% of household wages, and
+  repeals its own below 5%; it never overrides a tariff another government enacted.
+
+`governance.decisions` keeps the last 24 decisions, each sent to the page as a `decision`
+change.
 
 ## History (monthly)
 

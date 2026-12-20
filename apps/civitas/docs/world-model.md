@@ -338,10 +338,11 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 18. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 19. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 18 → 19**: the save gains an empty `governance` record (no month streaks, no decisions).
 - **Version 17 → 18**: roads become a graph of nodes and segments traced from the saved
   `transport` layer, with road access unchanged; the layer is no longer saved.
 - **Version 16 → 17**: the save gains `providers`; existing schools and clinics get theirs on the
