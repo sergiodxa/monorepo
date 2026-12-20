@@ -12,13 +12,14 @@ import type { Handle, RemixNode } from "remix/component";
 import { Button, Callout, PropertyList, ToggleButton } from "@sdxc/ui";
 import { clientEntry, css, on, ref } from "remix/component";
 
-import type { Command } from "~/app/services/simulation/commands";
+import type { Command, RejectionCode } from "~/app/services/simulation/commands";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { ClientMessage, Speed, WorkerMessage } from "~/app/services/simulation/protocol";
 import type { SavedWorldState } from "~/app/services/simulation/types";
 
 import { formatCalendar } from "~/app/services/simulation/calendar";
 import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
+import { rectFromCorners } from "~/app/services/simulation/geometry";
 
 import type { Camera, Viewport } from "./camera";
 import type { Ghost, Overlays } from "./renderer";
@@ -26,10 +27,18 @@ import type { Tool } from "./tools";
 import type { WorldView } from "./view";
 
 import { centerOn, pan, screenToTile, zoomAt } from "./camera";
-import { cssColor, elevationAt, isSea, legendStops } from "./relief";
+import { averageElevation, cssColor, elevationAt, isSea, legendStops } from "./relief";
 import { drawScene, groundOf, needsAttention } from "./renderer";
+import { Requests } from "./requests";
 import { findStall } from "./stall";
-import { PLACEABLE_TYPES, ZONE_TOOLS, commandFor, isDragTool, plannedTiles } from "./tools";
+import {
+	PLACEABLE_TYPES,
+	ZONE_TOOLS,
+	commandFor,
+	isDragTool,
+	plannedTiles,
+	rejectionText,
+} from "./tools";
 import { applyChanges, buildingAt, createView, lastMonthNet, treasuryBalance } from "./view";
 
 /** Where the last saved city is kept between visits. */
@@ -56,6 +65,13 @@ type Drag =
 interface Notice {
 	ok: boolean;
 	text: string;
+}
+
+/** An area the grade tool picked, waiting for the player to confirm its target height. */
+interface Grading {
+	area: Rect;
+	/** Metres above sea level the area is levelled to. */
+	elevation: number;
 }
 
 /** A tile's or a building's facts, as the inspector lists them. */
@@ -85,14 +101,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let selection: Point | null = null;
 	let hover: Point | null = null;
 	let ghost: Ghost | null = null;
-	let hint: string | null = null;
+	let hint: Notice | null = null;
+	let grading: Grading | null = null;
 	let notice: Notice | null = null;
 	let drag: Drag | null = null;
 	let spaceHeld = false;
-	let nextId = 1;
-	let previewId = 0;
 	let previewKey = "";
-	let commands = new Map<number, Command>();
+	let requests = new Requests();
 	let dirty = true;
 	let drawnRevision = -1;
 	let panelTimer: ReturnType<typeof setTimeout> | undefined;
@@ -167,24 +182,21 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			}
 			return void handle.update();
 		}
-		if (message.id === previewId) {
-			let command = commands.get(message.id);
-			commands.delete(message.id);
-			if (command === undefined) return;
+		let settled = requests.settle(message.id);
+		if (settled.kind === "stale") return;
+		let { command } = settled;
+		if (settled.kind === "preview") {
 			ghost = { ok: message.ok, tiles: message.ok ? (message.tiles ?? []) : plannedTiles(command) };
-			hint = message.error?.message ?? null;
+			hint = previewHint(command, message.cost ?? 0, message.error);
 			dirty = true;
 			return void handle.update();
 		}
-		let command = commands.get(message.id);
-		commands.delete(message.id);
-		if (command === undefined) return;
 		notice = message.ok
 			? {
 					ok: true,
 					text: `${summarize(command)} · cost $${INTEGER_FORMAT.format(message.cost ?? 0)}`,
 				}
-			: { ok: false, text: message.error?.message ?? "Refused" };
+			: { ok: false, text: message.error === undefined ? "Refused" : rejectionText(message.error) };
 		previewKey = "";
 		ghost = null;
 		dirty = true;
@@ -216,28 +228,65 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 
 	/** Sends a command, remembering it so its result can be described. */
 	function execute(command: Command) {
-		let id = nextId++;
-		commands.set(id, command);
-		send({ type: "command", id, command });
+		send({ type: "command", id: requests.execute(command), command });
 	}
 
 	/** Asks the worker to validate the tool's command under the pointer, unless it already did. */
 	function preview() {
 		if (view === null || hover === null || tool === "inspect") return;
-		let anchor = drag?.kind === "tool" ? drag.anchor : hover;
-		let command = commandFor(tool, view.player, anchor, hover);
+		let command = plannedCommand(view, hover);
 		if (command === null) return;
 		let key = JSON.stringify(command);
 		if (key === previewKey) return;
 		previewKey = key;
-		previewId = nextId++;
-		commands.set(previewId, command);
-		send({ type: "preview", id: previewId, command });
+		send({ type: "preview", id: requests.preview(command), command });
+	}
+
+	/**
+	 * The command the active tool would make with the pointer at `hover`. Grading levels to the
+	 * picked area's height while the player edits it, and to the dragged area's mean before that.
+	 */
+	function plannedCommand(world: WorldView, hover: Point): Command | null {
+		if (tool === "grade" && grading !== null) {
+			return { type: "grade", actor: world.player, ...grading };
+		}
+		let anchor = drag?.kind === "tool" ? drag.anchor : hover;
+		let area = rectFromCorners(anchor, hover);
+		return commandFor(tool, world.player, anchor, hover, averageElevation(world, area));
+	}
+
+	/** Re-checks the pending grade at the height the player typed. */
+	function setGradeElevation(value: number) {
+		if (grading === null || !Number.isFinite(value)) return;
+		grading = { ...grading, elevation: value };
+		previewKey = "";
+		hover ??= { x: grading.area.x, y: grading.area.y };
+		preview();
+	}
+
+	/** Levels the picked area to the chosen height. */
+	function applyGrade() {
+		if (grading === null || view === null) return;
+		let command: Command = { type: "grade", actor: view.player, ...grading };
+		grading = null;
+		execute(command);
+		void handle.update();
+	}
+
+	/** Drops the picked area without grading it. */
+	function cancelGrade() {
+		grading = null;
+		ghost = null;
+		hint = null;
+		previewKey = "";
+		dirty = true;
+		void handle.update();
 	}
 
 	/** Picks a tool and drops the previous tool's ghost. */
 	function choose(next: Tool) {
 		tool = next;
+		grading = null;
 		ghost = null;
 		hint = null;
 		previewKey = "";
@@ -290,6 +339,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			event.preventDefault();
 			spaceHeld = event.type === "keydown";
 		}
+		if (event.type === "keydown" && event.key === "Escape" && grading !== null) cancelGrade();
 		if (event.type === "keydown" && event.key === "Escape" && drag !== null) {
 			drag = null;
 			previewKey = "";
@@ -320,6 +370,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			dirty = true;
 			return void handle.update();
 		}
+		grading = null;
 		drag = { kind: "tool", pointer: event.pointerId, anchor: tile, current: tile };
 		hover = tile;
 		preview();
@@ -348,13 +399,20 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		drag = null;
 		if (finished.kind !== "tool" || view === null) return;
 		let anchor = isDragTool(tool) ? finished.anchor : finished.current;
+		if (tool === "grade") {
+			let area = rectFromCorners(anchor, finished.current);
+			grading = { area, elevation: averageElevation(view, area) };
+			previewKey = "";
+			preview();
+			return void handle.update();
+		}
 		let command = commandFor(tool, view.player, anchor, finished.current);
 		if (command !== null) execute(command);
 	}
 
 	/** Clears the ghost once the pointer leaves the map. */
 	function onPointerLeave() {
-		if (drag !== null) return;
+		if (drag !== null || grading !== null) return;
 		hover = null;
 		ghost = null;
 		hint = null;
@@ -423,6 +481,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						</ToolButton>
 						<ToolButton tool="road" active={tool} choose={choose}>
 							Road
+						</ToolButton>
+						<ToolButton tool="grade" active={tool} choose={choose} title="Level an area">
+							Grade
 						</ToolButton>
 						<ToolButton tool="demolish" active={tool} choose={choose}>
 							Demolish
@@ -512,7 +573,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							type="button"
 							size="sm"
 							variant="outline"
-							mix={on("click", () => send({ type: "save", id: nextId++ }))}
+							mix={on("click", () => send({ type: "save", id: requests.reserve() }))}
 						>
 							Save
 						</Button>
@@ -550,9 +611,47 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							pointerEvents: "none",
 						})}
 					>
-						{hint === null ? null : <Line ok={false}>{hint}</Line>}
+						{hint === null ? null : <Line ok={hint.ok}>{hint.text}</Line>}
 						{notice === null ? null : <Line ok={notice.ok}>{notice.text}</Line>}
 					</div>
+					{grading === null || view === null ? null : (
+						<div
+							role="group"
+							aria-label="Grade the picked area"
+							mix={css({
+								position: "absolute",
+								insetBlockStart: "0.75rem",
+								insetInlineStart: "0.75rem",
+								display: "flex",
+								alignItems: "center",
+								gap: "0.5rem",
+								padding: "0.5rem 0.75rem",
+								borderRadius: "0.5rem",
+								background: "rgba(20, 28, 34, 0.9)",
+								color: "#fff",
+							})}
+						>
+							<label mix={css({ display: "flex", alignItems: "center", gap: "0.375rem" })}>
+								Level {grading.area.width}×{grading.area.height} to
+								<input
+									type="number"
+									step={view.elevationStep}
+									value={String(grading.elevation)}
+									mix={[
+										css({ inlineSize: "4.5rem", padding: "0.125rem 0.25rem" }),
+										on("input", (event) => setGradeElevation(Number(event.currentTarget.value))),
+									]}
+								/>
+								m
+							</label>
+							<Button type="button" size="sm" mix={on("click", applyGrade)}>
+								Grade
+							</Button>
+							<Button type="button" size="sm" variant="ghost" mix={on("click", cancelGrade)}>
+								Cancel
+							</Button>
+						</div>
+					)}
 					{view === null ? null : <Legend view={view} />}
 				</div>
 				<aside
@@ -706,7 +805,7 @@ function Legend(handle: Handle<{ view: WorldView }>) {
 				aria-label="Height key"
 				mix={css({
 					position: "absolute",
-					insetBlockEnd: "0.75rem",
+					insetBlockStart: "0.75rem",
 					insetInlineEnd: "0.75rem",
 					margin: "0",
 					padding: "0.5rem 0.625rem",
@@ -745,6 +844,26 @@ function describeElevation(view: WorldView, tile: Point): string {
 	let meters = elevationAt(view, tile.x, tile.y);
 	if (view.layers.terrain.get(tile) !== TERRAIN.water) return `${meters} m`;
 	return isSea(view, tile.x, tile.y) ? "sea, 0 m" : `water surface at ${meters} m`;
+}
+
+/**
+ * The line under the map for a previewed command: its cost when the engine accepts it, and
+ * what to do about it when the engine refuses it.
+ */
+function previewHint(
+	command: Command,
+	cost: number,
+	error: { code: RejectionCode; message: string } | undefined,
+): Notice | null {
+	if (error !== undefined) return { ok: false, text: rejectionText(error) };
+	if (command.type === "grade") {
+		let { area, elevation } = command;
+		return {
+			ok: true,
+			text: `Level ${area.width}×${area.height} to ${elevation} m · cost ${money(cost)}`,
+		};
+	}
+	return cost > 0 ? { ok: true, text: `Cost ${money(cost)}` } : null;
 }
 
 /** A number with thousands separators. */
@@ -836,6 +955,9 @@ function summarize(command: Command): string {
 			: `Zoned ${area.width}×${area.height} ${command.zone}`;
 	}
 	if (command.type === "demolish") return "Demolished";
+	if (command.type === "grade") {
+		return `Graded ${command.area.width}×${command.area.height} to ${command.elevation} m`;
+	}
 	if (command.type === "place-building") {
 		return `Placed ${BUILDING_TYPES[command.building]?.name ?? command.building}`;
 	}

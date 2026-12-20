@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { commandFor, isDragTool, plannedTiles } from "./tools";
+import { commandFor, isDragTool, plannedTiles, rejectionText } from "./tools";
 
 describe("commandFor", () => {
 	test("inspecting makes no command", () => {
@@ -42,6 +42,15 @@ describe("commandFor", () => {
 		});
 	});
 
+	test("grading levels the dragged rectangle to the given height", () => {
+		expect(commandFor("grade", "g", { x: 4, y: 4 }, { x: 2, y: 5 }, 14)).toEqual({
+			type: "grade",
+			actor: "g",
+			area: { x: 2, y: 4, width: 3, height: 2 },
+			elevation: 14,
+		});
+	});
+
 	test("an unknown building type makes no command", () => {
 		expect(commandFor("build:castle", "g", { x: 0, y: 0 }, { x: 1, y: 1 })).toBeNull();
 	});
@@ -72,8 +81,23 @@ describe("plannedTiles", () => {
 	});
 });
 
-test("roads and zones drag, buildings and demolition click", () => {
+describe("rejectionText", () => {
+	test("says what to do about uneven ground, keeping the engine's detail", () => {
+		expect(rejectionText({ code: "uneven-ground", message: "Slope of 6 m" })).toBe(
+			"The ground is too uneven here: grade it level first. (Slope of 6 m)",
+		);
+	});
+
+	test("passes other refusals through as the engine wrote them", () => {
+		expect(rejectionText({ code: "occupied", message: "A road runs through 4,4" })).toBe(
+			"A road runs through 4,4",
+		);
+	});
+});
+
+test("roads, grading and zones drag, buildings and demolition click", () => {
 	expect(isDragTool("road")).toBe(true);
+	expect(isDragTool("grade")).toBe(true);
 	expect(isDragTool("zone:none")).toBe(true);
 	expect(isDragTool("build:park")).toBe(false);
 	expect(isDragTool("demolish")).toBe(false);

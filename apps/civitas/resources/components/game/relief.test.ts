@@ -13,6 +13,7 @@ import { Simulation } from "~/app/services/simulation/engine";
 
 import {
 	INLAND_WATER_COLOR,
+	averageElevation,
 	SEA_COLOR,
 	contourInterval,
 	contourSegments,
@@ -126,6 +127,15 @@ describe("on a map", () => {
 
 		expect(segments).toHaveLength(view.height);
 		expect(segments[0]).toEqual([4, 0, 4, 1]);
+	});
+
+	test("averages an area's land height to a whole elevation step, skipping water", () => {
+		let view = flatView();
+		view.layers.elevation.set({ x: 1, y: 1 }, 8);
+		view.layers.terrain.set({ x: 2, y: 1 }, TERRAIN.water);
+		view.layers.elevation.set({ x: 2, y: 1 }, 0);
+
+		expect(averageElevation(view, { x: 0, y: 1, width: 3, height: 1 })).toBe(14);
 	});
 
 	test("marks the legend in whole metres across the range", () => {

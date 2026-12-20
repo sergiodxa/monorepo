@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Rect } from "~/app/services/simulation/geometry";
+
 import { TERRAIN } from "~/app/services/simulation/catalog";
 import { SEA_LEVEL } from "~/app/services/simulation/elevation";
 
@@ -56,6 +58,24 @@ export function elevationAt(view: WorldView, x: number, y: number): number {
 /** Whether a water tile is the sea, which sits at sea level; lakes and rivers keep their surface. */
 export function isSea(view: WorldView, x: number, y: number): boolean {
 	return elevationAt(view, x, y) === SEA_LEVEL;
+}
+
+/**
+ * The mean land height of `area` in metres, rounded to a whole elevation step: where the grade
+ * tool starts, so levelling an area moves as little earth as it can.
+ */
+export function averageElevation(view: WorldView, area: Rect): number {
+	let total = 0;
+	let count = 0;
+	for (let y = area.y; y < area.y + area.height; y++) {
+		for (let x = area.x; x < area.x + area.width; x++) {
+			if (view.layers.terrain.get({ x, y }) === TERRAIN.water) continue;
+			total += elevationAt(view, x, y);
+			count++;
+		}
+	}
+	if (count === 0) return 0;
+	return Math.round(total / count / view.elevationStep) * view.elevationStep;
 }
 
 /** The range of land heights on the map, `{ min: 0, max: 0 }` for a map without land. */
