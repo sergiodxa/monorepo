@@ -15,6 +15,27 @@ are the source of truth for where a system goes; keep them as their author wrote
 record the staging in `docs/roadmap.md`. Every engine change follows
 [`docs/design/simulation-principles.md`](./docs/design/simulation-principles.md).
 
+## Principles
+
+The simulation principles are binding. A change to the engine passes review only when:
+
+- **Every effect comes from a modelled mechanism.** No unexplained multiplier or bonus: a school
+  produces educated workers, a park provides recreational space, a road provides access and
+  capacity. When an outcome needs a factor, model what the factor stands for.
+- **Every coefficient is a named, documented, configurable constant**: an `UPPER_SNAKE_CASE`
+  constant with its unit and its reason in JSDoc, or a field of `WorldConfig`, listed in
+  `docs/simulation-rules.md`. A bare number inside a formula is a bug.
+- **Money and population are conserved, and tests prove it.** The sum of all balances changes
+  only at unbounded accounts, and residents change only through births, deaths and migration.
+  A new flow comes with a test asserting the invariant across a long run.
+- **Every refusal or shortfall carries a reason the UI can show**: a `RejectionCode` for a
+  command, and a structured cause for a service shortfall, a stalled development or a deficit.
+  The page reads reasons from the engine and never infers them.
+- **Nothing transfers the full state per frame.** The page receives one snapshot, then
+  incremental `WorldChange`s; a new piece of state reaches it as a change.
+- **A save holds authoritative state only**, versioned and migrated: derived values are rebuilt
+  on restore, and a change to the saved shape bumps `version` with a migration in `migrateState`.
+
 ## The engine stays portable
 
 - **No DOM, Remix or browser API in the engine.** Nothing under `app/services/simulation/`
