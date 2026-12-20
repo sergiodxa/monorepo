@@ -15,7 +15,7 @@ import { clientEntry, css, on, ref } from "remix/component";
 import type { Command } from "~/app/services/simulation/commands";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { ClientMessage, Speed, WorkerMessage } from "~/app/services/simulation/protocol";
-import type { WorldState } from "~/app/services/simulation/types";
+import type { SavedWorldState } from "~/app/services/simulation/types";
 
 import { formatCalendar } from "~/app/services/simulation/calendar";
 import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
@@ -132,11 +132,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		worker?.postMessage(message);
 	}
 
-	/** The last saved city, or nothing when there is none or it no longer parses. */
-	function readSave(): WorldState | undefined {
+	/**
+	 * The last saved city, or nothing when there is none or it no longer parses. It may be an
+	 * older save version; the worker migrates it on restore.
+	 */
+	function readSave(): SavedWorldState | undefined {
 		try {
 			let saved = localStorage.getItem(SAVE_KEY);
-			return saved === null ? undefined : (JSON.parse(saved) as WorldState);
+			return saved === null ? undefined : (JSON.parse(saved) as SavedWorldState);
 		} catch {
 			return undefined;
 		}

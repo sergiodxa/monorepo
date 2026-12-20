@@ -10,15 +10,15 @@
 import type { WorldChange } from "./changes";
 import type { Command, RejectionCode } from "./commands";
 import type { Point } from "./geometry";
-import type { WorldConfig, WorldState } from "./types";
+import type { SavedWorldState, WorldConfig, WorldState } from "./types";
 
 /** How fast time runs: 0 pauses, and each step up is four times faster than the last. */
 export type Speed = 0 | 1 | 2 | 3 | 4;
 
 /** A request from the page to the worker. */
 export type ClientMessage =
-	/** Founds a world from `config`, or resumes `save` when one is given. */
-	| { type: "init"; config?: Partial<WorldConfig>; save?: WorldState }
+	/** Founds a world from `config`, or resumes `save`, of any save version, when one is given. */
+	| { type: "init"; config?: Partial<WorldConfig>; save?: SavedWorldState }
 	/** Applies a command; the worker answers with a `result` carrying the same `id`. */
 	| { type: "command"; id: number; command: Command }
 	/** Validates a command without applying it, answered by a `result` with the same `id`. */
