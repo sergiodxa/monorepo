@@ -53,8 +53,14 @@ The simulation principles are binding. A change to the engine passes review only
   decommissioned; a newly available technology changes what gets built next, never what
   already stands.
 - **A consequential, hard-to-reverse design choice gets a decision record** in
-  `docs/adr/civitas/`, listing the alternatives, and the user is asked before it is adopted.
-  A speculative idea stays a proposal in `docs/roadmap.md` until then.
+  `docs/adr/civitas/`, listing the alternatives. A speculative idea stays a proposal in
+  `docs/roadmap.md` until it is decided.
+- **Who decides what:** an implementation choice (storage, algorithms, save internals,
+  ordering) is settled by the agent with its recommendation and recorded. A gameplay rule in
+  genuine doubt becomes a per-game setting with a default. Only questions about the game as a
+  product or its UX go to the user.
+- **Only the coordinating session talks to the user.** Other sessions send their questions to
+  the coordinator, which relays them, and never ask the user directly.
 
 ## The engine stays portable
 

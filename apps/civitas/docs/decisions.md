@@ -226,6 +226,7 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
 
 ## Open design questions
 
-Undecided, and each needs the user's answer before it becomes a decision record.
+Product and UX questions waiting for the user's answer. None are open.
 
-1. Is elevation's 510 m ceiling raised by a 16-bit layer or by a per-scenario step size?
+Elevation's 510 m ceiling is settled as an implementation choice: a scenario that needs more
+relief raises its `elevationStep`, keeping the one-byte layer and its save format.
