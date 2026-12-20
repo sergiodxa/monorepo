@@ -402,3 +402,22 @@ function bandWeight(range: MixRange, band: AgeBand): number {
 	if (!Number.isFinite(years)) return band.from >= range.from && band.from < range.to ? 1 : 0;
 	return Math.max(0, Math.min(range.to, band.to) - Math.max(range.from, band.from)) / years;
 }
+
+/**
+ * Residents in work who hold `required` or a qualification that implies it: each band's holders
+ * times its participation, so a staffing rule counts people available to work, not graduates.
+ */
+export function qualifiedWorkers(
+	qualified: QualifiedPopulation,
+	bands: ReadonlyArray<AgeBand>,
+	required: string,
+): number {
+	let total = 0;
+	for (let id of QUALIFICATION_ORDER) {
+		if (!satisfies(id, required)) continue;
+		for (let [index, band] of bands.entries()) {
+			total += (qualified[id]?.[index] ?? 0) * band.participation;
+		}
+	}
+	return total;
+}

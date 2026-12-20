@@ -13,6 +13,7 @@ import type { PopulationFlow } from "./types";
 import { AGE_BANDS, removeByProfile, splitByProfile } from "./demography";
 import {
 	addToBand,
+	awardQualification,
 	emptyQualified,
 	moveBetweenBands,
 	qualificationMix,
@@ -38,6 +39,11 @@ export type PopulationRequest =
 			ageing: ReadonlyArray<number>;
 			births: number;
 	  }
+	/**
+	 * Awards `to` to up to `count` residents of `band` who hold `from` (null for none), leaving
+	 * the band's size unchanged; answers how many were awarded.
+	 */
+	| { kind: "qualify"; band: number; from: string | null; to: string; count: number }
 	/** Closes the month's population ledger, so this month's flows become last month's. */
 	| { kind: "close-month" };
 
@@ -60,6 +66,10 @@ export const population: Owner<PopulationRequest, number> = {
 		let { cohorts } = residents;
 		residents.qualified ??= emptyQualified(cohorts.length);
 		let { qualified } = residents;
+		if (request.kind === "qualify") {
+			let { band, from, to, count } = request;
+			return awardQualification(cohorts, qualified, band, from, to, count);
+		}
 		if (request.kind === "add") {
 			for (let [index, count] of splitByProfile(request.count, request.profile).entries()) {
 				let band = AGE_BANDS[index];

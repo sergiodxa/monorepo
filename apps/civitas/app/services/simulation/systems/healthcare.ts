@@ -1,0 +1,107 @@
+/**
+ * Clinics: the care a city's clinics can give given the nurses and physicians it has, the care
+ * its residents need, and the deaths that follow when urgent care goes untreated. Rooms without
+ * clinical staff treat nobody, so a city grows its care by growing its health workforce.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { System } from "../system";
+import type { World } from "../world";
+
+import { DAY, MONTH } from "../calendar";
+import { careNeedByBand, totalNeed, urgentNeed } from "../care";
+import { AGE_BANDS, healthcareNeed, stochasticRound } from "../demography";
+import { efficiency } from "../indicators";
+import { emptyQualified, qualifiedWorkers } from "../qualifications";
+import { capabilitiesOf } from "../technology";
+
+/** Share of a clinic's positions that are clinical; the rest run the building. */
+export const CLINICAL_SHARE = 0.6;
+
+/**
+ * Share of untreated urgent episodes that end in death: emergencies, deliveries and intensive
+ * care with no clinic to reach. Illustrative, to be calibrated by experiments.
+ */
+export const UNTREATED_URGENT_FATALITY = 0.02;
+
+/** What the city's clinics can treat today. */
+export interface Care {
+	capacity: number;
+	staffNeeded: number;
+	staff: number;
+	/** Share of clinical positions filled, 1 when no clinic needs staff. */
+	staffed: number;
+}
+
+/**
+ * Care clinics can give: every operating clinic's capacity, scaled by the share of its clinical
+ * positions that nurses and physicians fill. A game played with `staffing: "any"` staffs every
+ * clinic.
+ */
+export function clinicCare(world: World): Care {
+	let capacity = 0;
+	let staffNeeded = 0;
+	for (let building of world.buildings()) {
+		let capabilities = capabilitiesOf(building);
+		let care = capabilities.healthcare ?? 0;
+		if (care === 0) continue;
+		let running = efficiency(building);
+		capacity += care * running;
+		staffNeeded += (capabilities.jobs ?? 0) * CLINICAL_SHARE * running;
+	}
+	let qualified = world.data.population[world.municipality]?.qualified ?? emptyQualified(0);
+	let staff =
+		qualifiedWorkers(qualified, AGE_BANDS, "nurse") +
+		qualifiedWorkers(qualified, AGE_BANDS, "physician");
+	let staffed =
+		world.data.config.settings.staffing === "any" || staffNeeded === 0
+			? 1
+			: Math.min(1, staff / staffNeeded);
+	return { capacity: Math.floor(capacity * staffed), staffNeeded, staff, staffed };
+}
+
+/** Runs daily, after census; untreated urgent care takes its toll on the first day of a month. */
+export const healthcare: System = {
+	name: "healthcare",
+	interval: DAY,
+	owns: ["stats.healthcare"],
+	phases: {
+		/**
+		 * On the first day of a month, before residents are housed, takes the deaths of the
+		 * urgent care that went untreated, at the share yesterday's clinics left untreated.
+		 */
+		declare({ world, request }) {
+			if (world.data.time % MONTH !== 0) return;
+			let { capacity, demand } = world.data.stats.healthcare;
+			if (demand === 0) return;
+			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
+			let urgent = urgentNeed(careNeedByBand(cohorts));
+			let deaths = stochasticRound(
+				(totalNeed(urgent) / 12) *
+					(1 - Math.min(capacity, demand) / demand) *
+					UNTREATED_URGENT_FATALITY,
+				world.random("healthcare"),
+			);
+			if (deaths === 0) return;
+			request("population", { kind: "remove", count: deaths, profile: urgent, flow: "deaths" });
+		},
+		allocate({ world }) {
+			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
+			let demand = Math.round(healthcareNeed(cohorts));
+			let { capacity } = clinicCare(world);
+			world.data.stats.healthcare = { capacity, demand, treated: Math.min(capacity, demand) };
+		},
+	},
+	invariants: [
+		{
+			name: "treatment-within-capacity",
+			watch: () => (world) => {
+				let { capacity, demand, treated } = world.data.stats.healthcare;
+				if (treated <= capacity && treated <= demand) return [];
+				return [`${treated} treated with capacity ${capacity} for a need of ${demand}`];
+			},
+		},
+	],
+};

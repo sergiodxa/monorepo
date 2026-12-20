@@ -9,7 +9,6 @@
 
 import type { RandomState, Seed } from "@sdxc/random";
 
-import type { Debt } from "./debt";
 import type { Point, Rect } from "./geometry";
 import type { LayerData } from "./layer";
 import type { PolicySet } from "./policies";
@@ -270,8 +269,10 @@ export interface Stats {
 	water: UtilityStats;
 	/** How many residents (residential) or jobs (commercial, industrial) the market would absorb. */
 	demand: { residential: number; commercial: number; industrial: number };
-	education: { capacity: number; students: number };
-	healthcare: { capacity: number; demand: number };
+	/** Seats staffed schools teach, pupils of school age, and the pupils those seats hold. */
+	education: { capacity: number; students: number; enrolled: number };
+	/** Care staffed clinics can give, the care residents need, and the care they received. */
+	healthcare: { capacity: number; demand: number; treated: number };
 }
 
 /** Whole centavos moved last month and this month, per account and reason; positive is income. */
@@ -323,7 +324,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 13;
+	version: 12;
 	config: WorldConfig;
 	/** Minutes since the founding. */
 	time: number;
@@ -353,8 +354,6 @@ export interface WorldState {
 	stats: Stats;
 	/** One record per closed month, oldest first, at most `config.historyMonths` of them. */
 	history: MonthlyRecord[];
-	/** Every government's loans and the revenue record that prices new ones. */
-	debt: Debt;
 }
 
 /** A month's money in and out of one account, in whole centavos, both as positive amounts. */
@@ -393,13 +392,8 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
-/** A save from before governments could borrow. */
-export interface WorldStateV12 extends Omit<WorldState, "version" | "debt"> {
-	version: 12;
-}
-
 /** A save from before residents held qualifications. */
-export interface WorldStateV11 extends Omit<WorldStateV12, "version" | "population"> {
+export interface WorldStateV11 extends Omit<WorldState, "version" | "population"> {
 	version: 11;
 	population: Record<string, Omit<Demographics, "qualified">>;
 }
@@ -488,7 +482,6 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
-	| WorldStateV12
 	| WorldStateV11
 	| WorldStateV10
 	| WorldStateV9

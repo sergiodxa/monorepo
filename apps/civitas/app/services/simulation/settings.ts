@@ -49,6 +49,8 @@ export interface GameSettings {
 	hazardFrequency: "rare" | "frequent";
 	resourceDiscovery: "survey" | "revealed";
 	sewerRequirement: "dense" | "everywhere" | "nowhere";
+	/** Whether schools and clinics need qualified teachers and clinical staff to serve anyone. */
+	staffing: "qualified" | "any";
 }
 
 /** The settings a player chooses, with the preset's name kept apart. */
@@ -61,7 +63,8 @@ export type SettingGroup =
 	| "technology"
 	| "infrastructure"
 	| "transport"
-	| "environment";
+	| "environment"
+	| "services";
 
 /** A setting picked from a fixed list of values. */
 export interface ChoiceSetting {
@@ -138,6 +141,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("hazardFrequency", "environment", "ADR-038", ["rare", "frequent"]),
 	choice("resourceDiscovery", "environment", "ADR-037", ["survey", "revealed"]),
 	choice("sewerRequirement", "environment", "ADR-040", ["dense", "everywhere", "nowhere"]),
+	choice("staffing", "services", "ADR-033", ["qualified", "any"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -168,6 +172,7 @@ const REALISTIC: GameSettings = {
 	hazardFrequency: "rare",
 	resourceDiscovery: "survey",
 	sewerRequirement: "dense",
+	staffing: "qualified",
 };
 
 /**
@@ -201,6 +206,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		hazards: "off",
 		resourceDiscovery: "revealed",
 		sewerRequirement: "nowhere",
+		staffing: "any",
 	},
 };
 

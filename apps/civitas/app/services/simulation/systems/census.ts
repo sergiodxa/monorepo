@@ -1,7 +1,7 @@
 /**
  * The daily census: places residents in homes and workers in jobs, sends the workers local jobs
  * cannot absorb to regional jobs outside, fills the jobs residents leave open with workers from
- * the region, and counts students and patients against the schools and clinics that serve them.
+ * the region, so every resident has a home and every filled job a worker.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,19 +13,8 @@ import type { World } from "../world";
 
 import { DAY } from "../calendar";
 import { BUILDING_TYPES } from "../catalog";
-import {
-	healthcareNeed,
-	laborForce,
-	splitByProfile,
-	students,
-	totalPopulation,
-} from "../demography";
-import {
-	effectiveJobs,
-	efficiency,
-	housingCapacity,
-	RETAIL_JOBS_PER_RESIDENT,
-} from "../indicators";
+import { laborForce, splitByProfile, totalPopulation } from "../demography";
+import { effectiveJobs, housingCapacity, RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { capabilitiesOf } from "../technology";
 
 /** Runs daily, after utilities, so jobs reflect today's service levels. */
@@ -43,8 +32,6 @@ export const census: System = {
 		"stats.commuters",
 		"stats.inboundCommuters",
 		"stats.unemployed",
-		"stats.education",
-		"stats.healthcare",
 	],
 	phases: {
 		allocate({ world }) {
@@ -70,14 +57,6 @@ export const census: System = {
 			stats.commuters = commuters;
 			stats.inboundCommuters = inbound;
 			stats.unemployed = labor - employed - commuters;
-			stats.education = {
-				capacity: serviceCapacity(world, "education"),
-				students: Math.floor(students(cohorts)),
-			};
-			stats.healthcare = {
-				capacity: serviceCapacity(world, "healthcare"),
-				demand: Math.round(healthcareNeed(cohorts)),
-			};
 		},
 	},
 	invariants: [
@@ -153,13 +132,4 @@ function assign(
 		building[field] = count;
 		world.touchBuilding(building);
 	}
-}
-
-/** People a public service can serve: each building's capacity times its efficiency. */
-function serviceCapacity(world: World, capability: "education" | "healthcare"): number {
-	let total = 0;
-	for (let building of world.buildings()) {
-		total += (capabilitiesOf(building)[capability] ?? 0) * efficiency(building);
-	}
-	return Math.floor(total);
 }

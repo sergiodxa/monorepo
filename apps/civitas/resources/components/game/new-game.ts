@@ -48,6 +48,7 @@ export const GROUP_NAMES: Readonly<Record<SettingGroup, string>> = {
 	infrastructure: "Infrastructure",
 	transport: "Transport",
 	environment: "Environment",
+	services: "Schools and clinics",
 };
 
 /** What each setting is called on the screen. */
@@ -77,6 +78,7 @@ export const SETTING_LABELS: Readonly<Record<SettingKey, string>> = {
 	hazardFrequency: "Hazard frequency",
 	resourceDiscovery: "Natural resources",
 	sewerRequirement: "Sewers needed",
+	staffing: "Staff schools and clinics with",
 };
 
 /** What each choice's options are called, by setting and option value. */
@@ -123,6 +125,8 @@ export const OPTION_LABELS: Readonly<Record<string, string>> = {
 	"sewerRequirement.dense": "Above 150 residents per hectare",
 	"sewerRequirement.everywhere": "Everywhere",
 	"sewerRequirement.nowhere": "Nowhere",
+	"staffing.qualified": "Qualified residents",
+	"staffing.any": "Anyone",
 };
 
 /** The settings of each group, in the engine's display order. */
