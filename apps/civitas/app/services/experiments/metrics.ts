@@ -10,6 +10,7 @@
 import type { Simulation } from "~/app/services/simulation/engine";
 
 import { households } from "~/app/services/simulation/indicators";
+import { toUnits } from "~/app/services/simulation/money";
 
 /** One moment's figures, keyed by metric name. */
 export type Metrics = Record<string, number>;
@@ -62,9 +63,9 @@ export function collectMetrics(sim: Simulation): Metrics {
 	return metrics;
 }
 
-/** An amount of the engine's money in whole currency units, rounded to the cent. */
-function money(amount: number): number {
-	return round(amount);
+/** An amount of the engine's whole centavos in currency units. */
+function money(centavos: number): number {
+	return toUnits(centavos);
 }
 
 /** `value` to two decimals, so recorded series stay readable and compare exactly. */
