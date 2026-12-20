@@ -107,4 +107,40 @@ export default commands({
 			"experiment ./my-experiment.json --csv",
 		],
 	}),
+	invariants: command({
+		description:
+			"Hunt for broken engine invariants: seeded runs of random commands, every invariant checked after every step, each run replayed from founding and from a mid-run save",
+		flags: {
+			seeds: flag.number("seeds", {
+				description: "How many seeded runs to make",
+				default: 8,
+				schema: s
+					.number()
+					.refine(
+						(count) => Number.isInteger(count) && count >= 1 && count <= 1_000,
+						"A whole number of runs from 1 to 1000",
+					),
+			}),
+			months: flag.number("months", {
+				description: "Simulated months each run lasts",
+				default: 60,
+				schema: s
+					.number()
+					.refine(
+						(months) => Number.isInteger(months) && months >= 1 && months <= 1_200,
+						"A whole number of months from 1 to 1200",
+					),
+			}),
+			prefix: flag.string("prefix", {
+				description: "The seeds' common prefix; run n uses <prefix>-<n>",
+				default: "long",
+			}),
+			json: flag.boolean("json", { description: "Print every run's report as JSON" }),
+		},
+		examples: [
+			"invariants",
+			"invariants --seeds 50 --months 120",
+			"invariants --prefix nightly --json",
+		],
+	}),
 });

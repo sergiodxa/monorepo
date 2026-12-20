@@ -31,6 +31,20 @@ import {
 export const census: System = {
 	name: "census",
 	interval: DAY,
+	owns: [
+		"buildings.*.residents",
+		"buildings.*.workers",
+		"stats.population",
+		"stats.housingCapacity",
+		"stats.laborForce",
+		"stats.jobs",
+		"stats.employed",
+		"stats.commuters",
+		"stats.inboundCommuters",
+		"stats.unemployed",
+		"stats.education",
+		"stats.healthcare",
+	],
 	run(world) {
 		let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 		let residents = totalPopulation(cohorts);
@@ -63,6 +77,25 @@ export const census: System = {
 			demand: Math.round(healthcareNeed(cohorts)),
 		};
 	},
+	invariants: [
+		{
+			name: "workers-accounted",
+			watch: () => (world) => {
+				let { employed, inboundCommuters, laborForce } = world.data.stats;
+				let regionalLabor = world.data.config.connections.regionalLabor;
+				let workers = world.buildings().reduce((sum, building) => sum + building.workers, 0);
+				let found: string[] = [];
+				if (employed > laborForce) found.push(`${employed} employed of ${laborForce} in work`);
+				if (inboundCommuters > regionalLabor) {
+					found.push(`${inboundCommuters} commute in from a pool of ${regionalLabor}`);
+				}
+				if (workers > employed + inboundCommuters) {
+					found.push(`${workers} at work, ${employed + inboundCommuters} counted`);
+				}
+				return found;
+			},
+		},
+	],
 };
 
 /**

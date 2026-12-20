@@ -1,0 +1,363 @@
+/**
+ * The engine's promises as checks, and a harness that hunts for a breach: seeded runs of random
+ * commands and waits, every invariant checked after every step, then the run replayed from
+ * scratch and from a mid-run save, which must both end exactly where it did.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Random } from "@sdxc/random";
+
+import { createRandom } from "@sdxc/random";
+import { isFailure } from "@sdxc/result";
+
+import type { Command } from "./commands";
+import type { PopulationLedger, WorldConfig, WorldState } from "./types";
+import type { World } from "./world";
+
+import { MONTH } from "./calendar";
+import { BUILDING_TYPES, ZONE } from "./catalog";
+import { SYSTEMS, Simulation } from "./engine";
+import { population } from "./indicators";
+import { buildStarterUtilities, layoutStarterCity } from "./layouts";
+
+/**
+ * A promise the engine keeps at every step. `watch` reads the world as a run starts and returns
+ * the check run after every step, so an invariant about change (money conserved, people
+ * reconciled with their flows) keeps its own running baseline. A check lists what it found wrong.
+ */
+export interface Invariant {
+	/** Short, unique, and how a violation names it. */
+	name: string;
+	watch(world: World): (world: World) => string[];
+}
+
+/** An invariant the run broke, and where. */
+export interface Violation {
+	invariant: string;
+	/** The seed, the command count or minute, and what was being done. */
+	at: string;
+	message: string;
+}
+
+/** A seeded property run. */
+export interface PropertyRun {
+	seed: string;
+	/** Simulated months the run lasts. */
+	months: number;
+	/** World settings beside the small default map. */
+	config?: Partial<WorldConfig>;
+	/** Most ticks waited between two commands. */
+	longestWait?: number;
+	/** Violations kept before the run stops looking. */
+	maxViolations?: number;
+	/** Checks beside every registered one, for trying out an invariant before a system owns it. */
+	invariants?: ReadonlyArray<Invariant>;
+}
+
+/** What a property run did and found. */
+export interface PropertyReport {
+	seed: string;
+	commands: number;
+	ticks: number;
+	violations: Violation[];
+}
+
+/** Default most ticks waited between two commands: three days of hourly ticks. */
+const LONGEST_WAIT = 72;
+
+/** Violations a run keeps by default; one breach usually repeats on every later step. */
+const MAX_VIOLATIONS = 20;
+
+/** The map a property run founds: small enough to run years in a test, large enough for a city. */
+const PROPERTY_WORLD: Partial<WorldConfig> = { width: 48, height: 32 };
+
+/** People added to the city by a month's flows, less people removed. */
+export function netFlow(flows: PopulationLedger["current"]): number {
+	return (
+		(flows.births ?? 0) +
+		(flows.arrivals ?? 0) -
+		(flows.deaths ?? 0) -
+		(flows.departures ?? 0) -
+		(flows.evictions ?? 0)
+	);
+}
+
+/** The sum of every account's balance, constant because money only moves between accounts. */
+function moneySupply(world: World): number {
+	return Object.values(world.data.accounts).reduce((sum, account) => sum + account.balance, 0);
+}
+
+/**
+ * The promises no single system owns: money conserved to the centavo, every balance whole and
+ * every bounded one solvent, the ledger netting to zero per reason, buildings within capacity,
+ * and residents reconciling with the month's births, deaths and moves.
+ */
+export const ENGINE_INVARIANTS: ReadonlyArray<Invariant> = [
+	{
+		name: "money-conserved",
+		watch(world) {
+			let initial = moneySupply(world);
+			return (now) => {
+				let money = moneySupply(now);
+				return money === initial ? [] : [`money supply is ${money}, founded with ${initial}`];
+			};
+		},
+	},
+	{
+		name: "balances-solvent",
+		watch: () => (world) =>
+			Object.values(world.data.accounts).flatMap((account) => {
+				if (!Number.isSafeInteger(account.balance)) {
+					return [`${account.id} holds ${account.balance}, not whole centavos`];
+				}
+				if (!account.unbounded && account.balance < 0) {
+					return [`${account.id} is overdrawn at ${account.balance}`];
+				}
+				return [];
+			}),
+	},
+	{
+		name: "ledger-balanced",
+		watch: () => (world) => {
+			let found: string[] = [];
+			let { current, previous } = world.data.ledger;
+			for (let [side, book] of [
+				["current", current],
+				["previous", previous],
+			] as const) {
+				let byReason = new Map<string, number>();
+				for (let entries of Object.values(book)) {
+					for (let [reason, amount] of Object.entries(entries)) {
+						byReason.set(reason, (byReason.get(reason) ?? 0) + amount);
+					}
+				}
+				for (let [reason, net] of byReason) {
+					if (net !== 0) found.push(`${side} ${reason} nets to ${net}`);
+				}
+			}
+			return found;
+		},
+	},
+	{
+		name: "buildings-within-capacity",
+		watch: () => (world) =>
+			world.buildings().flatMap((building) => {
+				let capabilities = BUILDING_TYPES[building.type]?.capabilities ?? {};
+				let found: string[] = [];
+				if (building.residents > (capabilities.housing ?? 0)) {
+					found.push(`${building.id} houses ${building.residents} of ${capabilities.housing ?? 0}`);
+				}
+				if (building.workers > (capabilities.jobs ?? 0)) {
+					found.push(`${building.id} staffs ${building.workers} of ${capabilities.jobs ?? 0}`);
+				}
+				return found;
+			}),
+	},
+	{
+		name: "population-housed",
+		watch: () => (world) => {
+			let people = population(world);
+			let housing = world
+				.buildings()
+				.filter((building) => building.status === "operating")
+				.reduce((sum, b) => sum + (BUILDING_TYPES[b.type]?.capabilities.housing ?? 0), 0);
+			let housed = world.buildings().reduce((sum, building) => sum + building.residents, 0);
+			let found: string[] = [];
+			if (people > housing) found.push(`${people} residents for ${housing} homes`);
+			if (housed > people) found.push(`${housed} housed of ${people} residents`);
+			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
+			if (cohorts.some((count) => !Number.isInteger(count) || count < 0)) {
+				found.push(`cohorts hold ${cohorts.join(", ")}`);
+			}
+			return found;
+		},
+	},
+	{
+		name: "population-reconciled",
+		watch(world) {
+			let anchor = population(world) - netFlow(world.data.populationFlows.current);
+			let closed = world.data.populationFlows.previous;
+			return (now) => {
+				let flows = now.data.populationFlows;
+				let found: string[] = [];
+				if (flows.previous !== closed) {
+					let expected = anchor + netFlow(flows.previous) + netFlow(flows.current);
+					if (expected !== population(now)) {
+						found.push(`the closed month expects ${expected}, the city holds ${population(now)}`);
+					}
+					anchor += netFlow(flows.previous);
+					closed = flows.previous;
+				}
+				let expected = anchor + netFlow(flows.current);
+				if (expected !== population(now)) {
+					found.push(`flows give ${expected}, the city holds ${population(now)}`);
+				}
+				return found;
+			};
+		},
+	},
+];
+
+/** Every invariant: the engine's own, then each system's, in system order. */
+export function allInvariants(): Invariant[] {
+	return [...ENGINE_INVARIANTS, ...SYSTEMS.flatMap((system) => system.invariants ?? [])];
+}
+
+/** Every building type a government may place. */
+const PLACEABLE = Object.values(BUILDING_TYPES)
+	.filter((type) => type.developer === "government")
+	.map((type) => type.id);
+
+/** Every zone name a command may give. */
+const ZONES = Object.keys(ZONE) as Array<keyof typeof ZONE>;
+
+/**
+ * One random command, from every kind the player issues and some no interface would send:
+ * another actor, rates out of range, areas past the map's edge.
+ */
+export function randomCommand(world: World, random: Random): Command {
+	let actor = random.next() < 0.85 ? world.data.player.government : "g-ar";
+	let { width, height } = world.data.config;
+	let at = { x: random.int(0, width - 1), y: random.int(Math.floor(height / 4), height - 1) };
+	let kind = random.int(0, 5);
+	if (kind === 0) {
+		let building = PLACEABLE[random.int(0, PLACEABLE.length - 1)] ?? "park";
+		return { type: "place-building", actor, building, ...at };
+	}
+	if (kind === 1) {
+		let to = { x: at.x + random.int(-8, 8), y: at.y + random.int(-8, 8) };
+		return { type: "build-road", actor, from: at, to };
+	}
+	if (kind === 2) {
+		let zone = ZONES[random.int(0, ZONES.length - 1)] ?? "residential";
+		let area = { ...at, width: random.int(1, 8), height: random.int(1, 8) };
+		return { type: "zone", actor, zone, area };
+	}
+	if (kind === 3) return { type: "demolish", actor, ...at };
+	if (kind === 4) {
+		let tax = random.next() < 0.5 ? "income" : "property";
+		return { type: "set-tax-rate", actor, tax, rate: random.float(-0.1, 0.6) } as Command;
+	}
+	let area = { ...at, width: random.int(1, 4), height: random.int(1, 4) };
+	return { type: "grade", actor, area, elevation: random.int(-4, 60) };
+}
+
+/** A command and the minute it was issued, so a run can be replayed exactly. */
+interface LoggedCommand {
+	time: number;
+	command: Command;
+}
+
+/**
+ * Founds the starter city for `run`, then alternates random commands with random waits until the
+ * run's months pass, checking every invariant after each command and each tick. Afterwards it
+ * replays the commands on a fresh world and from the save taken halfway, and reports any
+ * difference from the first run's end as a `determinism` or `save-restore` violation.
+ */
+export function runProperty(run: PropertyRun): PropertyReport {
+	let config = { ...PROPERTY_WORLD, ...run.config, seed: run.seed };
+	let limit = run.maxViolations ?? MAX_VIOLATIONS;
+	let longest = run.longestWait ?? LONGEST_WAIT;
+	let end = run.months * MONTH;
+	let random = createRandom(`property:${run.seed}`);
+	let sim = found(config);
+	let checks = [...allInvariants(), ...(run.invariants ?? [])].map((invariant) => ({
+		name: invariant.name,
+		check: invariant.watch(sim.world),
+	}));
+	let report: PropertyReport = { seed: run.seed, commands: 0, ticks: 0, violations: [] };
+	let inspect = (at: string) => {
+		for (let { name, check } of checks) {
+			if (report.violations.length >= limit) return;
+			for (let message of check(sim.world)) {
+				report.violations.push({ invariant: name, at: `${run.seed} ${at}`, message });
+			}
+		}
+	};
+
+	let log: LoggedCommand[] = [];
+	let midpoint: { state: WorldState; commands: number } | null = null;
+	while (sim.world.data.time < end && report.violations.length < limit) {
+		if (midpoint === null && sim.world.data.time >= end / 2) {
+			midpoint = { state: sim.snapshot(), commands: log.length };
+		}
+		let command = randomCommand(sim.world, random);
+		log.push({ time: sim.world.data.time, command });
+		sim.execute(command);
+		report.commands += 1;
+		inspect(`after command ${report.commands} (${command.type})`);
+		for (let wait = random.int(1, longest); wait > 0 && sim.world.data.time < end; wait--) {
+			sim.step();
+			report.ticks += 1;
+			inspect(`at minute ${sim.world.data.time}`);
+		}
+	}
+	if (report.violations.length > 0) return report;
+
+	let final = sim.snapshot();
+	let replayed = replay(found(config), log, final.time);
+	let difference = firstDifference(final, replayed.snapshot());
+	if (difference !== null) {
+		report.violations.push({
+			invariant: "determinism",
+			at: `${run.seed} replayed from founding`,
+			message: `the replay differs at ${difference}`,
+		});
+	}
+	if (midpoint !== null) {
+		let restored = Simulation.restore(midpoint.state, { trackChanges: false });
+		let resumed = replay(restored, log.slice(midpoint.commands), final.time);
+		let differs = firstDifference(final, resumed.snapshot());
+		if (differs !== null) {
+			report.violations.push({
+				invariant: "save-restore",
+				at: `${run.seed} restored at minute ${midpoint.state.time}`,
+				message: `the restored run differs at ${differs}`,
+			});
+		}
+	}
+	return report;
+}
+
+/** The starter city on a world founded from `config`, with its generator and water pump. */
+function found(config: Partial<WorldConfig>): Simulation {
+	let sim = Simulation.create(config, { trackChanges: false });
+	let layout = layoutStarterCity(sim);
+	if (isFailure(layout)) return sim;
+	buildStarterUtilities(sim, layout.data);
+	return sim;
+}
+
+/** Issues each logged command at its minute, then runs on to `end`. */
+function replay(sim: Simulation, log: ReadonlyArray<LoggedCommand>, end: number): Simulation {
+	for (let entry of log) {
+		sim.advanceTo(entry.time);
+		sim.execute(entry.command);
+	}
+	sim.advanceTo(end);
+	return sim;
+}
+
+/**
+ * The path of the first value that differs between two plain JSON values, depth first in key
+ * order, or null when they are equal.
+ */
+export function firstDifference(a: unknown, b: unknown, path = "state"): string | null {
+	if (Object.is(a, b)) return null;
+	if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) {
+		return `${path} (${JSON.stringify(a)} against ${JSON.stringify(b)})`;
+	}
+	if (Array.isArray(a) !== Array.isArray(b)) return `${path} (array against object)`;
+	let keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort();
+	for (let key of keys) {
+		let found = firstDifference(
+			(a as Record<string, unknown>)[key],
+			(b as Record<string, unknown>)[key],
+			`${path}.${key}`,
+		);
+		if (found !== null) return found;
+	}
+	return null;
+}

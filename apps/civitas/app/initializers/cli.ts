@@ -60,3 +60,7 @@ cli.map(
 	commandset.experiment,
 	lazy(() => import("~/app/commands/experiment")),
 );
+cli.map(
+	commandset.invariants,
+	lazy(() => import("~/app/commands/invariants")),
+);
