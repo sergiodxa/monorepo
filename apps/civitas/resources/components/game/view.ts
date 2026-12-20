@@ -8,6 +8,7 @@
  */
 
 import type { WorldChange } from "~/app/services/simulation/changes";
+import type { Debt } from "~/app/services/simulation/debt";
 import type { Diagnostics } from "~/app/services/simulation/diagnostics";
 import type { Point } from "~/app/services/simulation/geometry";
 import type { GameSettings } from "~/app/services/simulation/settings";
@@ -39,6 +40,8 @@ export interface WorldView {
 	accounts: Record<string, Account>;
 	governments: Record<string, Government>;
 	ledger: Ledger;
+	/** Every government's loans, and the revenue the market prices new ones from. */
+	debt: Debt;
 	/** The government the player acts as. */
 	player: string;
 	/** The account of the player's treasury. */
@@ -88,6 +91,7 @@ export function createView(state: WorldState): WorldView {
 		accounts: structuredClone(state.accounts),
 		governments: structuredClone(state.governments),
 		ledger: structuredClone(state.ledger),
+		debt: structuredClone(state.debt),
 		player: state.player.government,
 		treasury: state.city.municipality,
 		elevationStep: state.config.elevationStep,
@@ -139,6 +143,12 @@ function applyChange(view: WorldView, change: WorldChange) {
 		case "history":
 			view.history.push(change.record);
 			if (view.history.length > view.historyMonths) view.history.shift();
+			return;
+		case "loan":
+			view.debt.loans[change.loan.id] = change.loan;
+			return;
+		case "loan-repaid":
+			delete view.debt.loans[change.id];
 			return;
 		case "diagnostics":
 			view.diagnostics = { ...view.diagnostics, [change.key]: change.value };

@@ -33,8 +33,10 @@ import type { Ghost, Overlays } from "./renderer";
 import type { Tool } from "./tools";
 import type { WorldView } from "./view";
 
+import { readBorrow, readRepay } from "./borrowing";
 import { centerOn, pan, screenToTile, zoomAt } from "./camera";
 import { capacityOf } from "./capacity";
+import { DebtPanel } from "./debt-panel";
 import { engineFailureText, engineLabel, engineNote } from "./engine-version";
 import { findStall } from "./growth";
 import { NewCityDialog } from "./new-city-dialog";
@@ -394,6 +396,18 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let form = event.target as HTMLFormElement;
 		let command = readPolicyCommand(new FormData(form), submitter?.value ?? null, view.player);
 		if (command !== null) execute(command);
+	}
+
+	/** Sends the borrow or repay command a debt form chose. */
+	function manageDebt(event: SubmitEvent) {
+		event.preventDefault();
+		if (view === null) return;
+		let data = new FormData(event.target as HTMLFormElement);
+		let command =
+			data.get("action") === "borrow"
+				? readBorrow(data, view.player)
+				: readRepay(data, view.player);
+		execute(command);
 	}
 
 	/**
@@ -792,6 +806,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							<Trends view={view} />
 							<div mix={[css({ display: "contents" }), on("submit", (event) => decide(event))]}>
 								<PoliciesPanel policies={view.governments[view.player]?.policies ?? {}} />
+							</div>
+							<div mix={[css({ display: "contents" }), on("submit", (event) => manageDebt(event))]}>
+								<DebtPanel view={view} />
 							</div>
 							<Panel heading="Inspector" facts={inspect(view, selection)}>
 								<HeldBack view={view} tile={selection} />
@@ -1235,6 +1252,8 @@ function summarize(command: Command): string {
 	if (command.type === "place-building") {
 		return `Placed ${BUILDING_TYPES[command.building]?.name ?? command.building}`;
 	}
+	if (command.type === "borrow") return `Borrowed ${money(command.amount)}`;
+	if (command.type === "repay") return `Repaid ${money(command.amount)}`;
 	if (command.type === "enact-policy") return `Enacted ${policyName(command.policy)}`;
 	if (command.type === "repeal-policy") return `Repealed ${MECHANISM_NAMES[command.key]}`;
 	return "Done";
