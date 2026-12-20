@@ -223,7 +223,7 @@ use is one fixed type, and zones carry no regulation beyond which types may rise
 forest. Water comes from a regional import and waterside pumps of fixed output; nothing about
 weather, soil, hazards or emissions changes the simulation.
 
-**Next** (all _proposed_, none decided):
+**Next** (accepted, not yet built):
 
 - A monthly climate drawn around each scenario's normals, driving solar output, cooling and water
   demand, river flow and recharge; aquifers as lumped stocks that wells draw down, and wells,
@@ -252,6 +252,9 @@ for less because households bid less, never through a desirability score.
 
 **Where the prototype differs:** every tile is equally suitable apart from its height and
 whether it is water, and water supply never depends on weather or source.
+
+Per-game settings let a player choose weather variability, a climate trend, natural hazards
+and their frequency, how resources are discovered and where sewers are required.
 
 ## Gaps against the principles
 

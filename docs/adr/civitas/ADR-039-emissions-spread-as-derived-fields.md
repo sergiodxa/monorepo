@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -256,9 +256,7 @@ through health, household choice, rents and labour.
 The exposure–response values are of the order the epidemiological literature reports; the game
 uses them as configurable assumptions, not as validated predictions.
 
-Open questions for the user, each needing an answer before this record is accepted:
-
-1. Do pollution and noise reach health through exposure–response functions and homes through
-   households' willingness to pay (recommended), or are they reported only?
-2. Until ADR-020 measures traffic, may roads emit at an assumed volume per class (recommended),
-   or do road emissions wait for it?
+The user accepted the recommendations (2026-12-20): pollution and noise reach health through
+exposure–response functions and homes through households' willingness to pay, each through the
+model that owns it, and roads emit at an assumed volume per class until ADR-020 measures traffic.
+No player-facing setting.

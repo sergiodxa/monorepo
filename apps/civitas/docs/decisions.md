@@ -128,20 +128,6 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
   episodes by age, capacity from modules and staff, referrals, claims with private insurance
   first and recoverable advances —
   [ADR-035](../../../docs/adr/civitas/ADR-035-healthcare-demand-capacity-and-claims.md).
-- **Proposed**: geography, climate and environment. A monthly climate drawn around each
-  scenario's normals that drives solar output, cooling and water demand, river flow and
-  recharge, with lumped aquifers that wells draw down —
-  [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md); a soil layer
-  for foundations, drainage and crops, and resource deposits as finite stocks found by survey —
-  [ADR-037](../../../docs/adr/civitas/ADR-037-soil-layer-and-finite-resource-deposits.md); storms,
-  sudestada surges, heat waves and windstorms as seeded events, with floods ponding in drainage
-  basins and damage through asset condition —
-  [ADR-038](../../../docs/adr/civitas/ADR-038-floods-and-hazards-as-seeded-events.md); emissions
-  as building and road data, spread as derived air and noise fields and reaching health, homes
-  and rents only through their owners' models —
-  [ADR-039](../../../docs/adr/civitas/ADR-039-emissions-spread-as-derived-fields.md); and sewers,
-  treatment, on-site sanitation and drains as a utility with capacity —
-  [ADR-040](../../../docs/adr/civitas/ADR-040-sanitation-and-stormwater-as-a-utility.md).
 
 ## Settled design answers
 
@@ -199,6 +185,16 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
   economy through jobs and wages; untreated urgent care adds deaths; and advances are
   interest-free, capped at 10% of disposable income and written off after ten years —
   [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md#settled-defaults).
+- **Geography, climate and environment** follow the recommendations: weather drawn monthly
+  around the scenario's normals, lumped aquifers, a soil layer with farms only in aggregate
+  regions, deposits found by survey, floods as seeded events, pollution and noise reaching
+  health and homes through their owners' models, and sewers and drains as gravity networks.
+  Doubtful gameplay rules are per-game settings: weather variability (normal or steady),
+  climate trend (none or warming), natural hazards (on or off) and their frequency, resource
+  discovery (survey or revealed) and the sewer requirement (above 150 residents a hectare,
+  everywhere or nowhere) —
+  [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md) to
+  [ADR-040](../../../docs/adr/civitas/ADR-040-sanitation-and-stormwater-as-a-utility.md).
 
 ## Open design questions
 
@@ -232,12 +228,3 @@ Undecided, and each needs the user's answer before it becomes a decision record.
    [ADR-020](../../../docs/adr/civitas/ADR-020-accessibility-trip-demand-and-congested-assignment.md#notes),
    [ADR-022](../../../docs/adr/civitas/ADR-022-freight-endpoints-and-the-port-gateway.md#notes),
    [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md#notes)?
-9. Is weather drawn monthly around the normals, and is each aquifer one bucket; do farms
-   appear on the city map and are deposits hidden until surveyed; are floods seeded events
-   ponding in basins, on by default; do pollution and noise reach health and homes or are they
-   reported only; and are sewers gravity networks under a building code by density —
-   [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md#notes),
-   [ADR-037](../../../docs/adr/civitas/ADR-037-soil-layer-and-finite-resource-deposits.md#notes),
-   [ADR-038](../../../docs/adr/civitas/ADR-038-floods-and-hazards-as-seeded-events.md#notes),
-   [ADR-039](../../../docs/adr/civitas/ADR-039-emissions-spread-as-derived-fields.md#notes),
-   [ADR-040](../../../docs/adr/civitas/ADR-040-sanitation-and-stormwater-as-a-utility.md#notes)?

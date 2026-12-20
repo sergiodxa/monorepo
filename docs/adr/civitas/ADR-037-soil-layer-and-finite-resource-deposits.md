@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -217,9 +217,8 @@ stocks revealed by survey.
 
 ## Notes
 
-Open questions for the user, each needing an answer before this record is accepted:
+The user accepted the recommendations (2026-12-20): the soil layer lands on the city map now for
+foundations and drainage, farms appear only in aggregate regions until a rural map exists, and
+deposits stay hidden until a paid survey. One per-game setting:
 
-1. Do farms appear on the detailed city map under `rural` zoning, or only in aggregate regions
-   until a rural map exists (recommended: soil on the map now for foundations and drainage,
-   farms in aggregate regions)?
-2. Are deposits hidden until a paid survey (recommended), or always visible?
+- **Resource discovery**: by survey (default) or all deposits revealed from the start.

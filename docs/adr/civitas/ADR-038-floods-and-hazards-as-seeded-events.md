@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -261,9 +261,10 @@ a derived risk map, as decided above.
 Return levels are approximate magnitudes for the Río de la Plata at Buenos Aires and its storm
 rainfall, chosen for plausible behaviour; each is configurable scenario data.
 
-Open questions for the user, each needing an answer before this record is accepted:
+The user accepted the recommendations (2026-12-20): floods are seeded events that pond in drainage
+basins or spread inland from the sea, and hazards are on by default in new Buenos Aires games.
+Per-game settings, chosen when a game starts:
 
-1. Are floods seeded events with basin ponding and a surge flood-fill (recommended), static
-   flood zones, or a per-tick shallow-water model?
-2. Are hazards on by default in new Buenos Aires games (recommended, with a scenario switch and
-   the sandbox `trigger-hazard`), or opt-in?
+- **Natural hazards**: on (default) or off; the sandbox `trigger-hazard` works either way.
+- **Hazard frequency**: rare, as the scenario's records (default), or frequent, a multiplier on
+  every hazard's yearly frequency.

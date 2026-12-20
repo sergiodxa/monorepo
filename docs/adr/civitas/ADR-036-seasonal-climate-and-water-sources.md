@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -301,10 +301,10 @@ one lumped bucket per aquifer, splitting into chunk cells when a country-scale m
 The Buenos Aires values are approximate normals and literature magnitudes chosen to give the
 right behaviour, not a calibrated hydrogeological model; each is a named, configurable value.
 
-Open questions for the user, each needing an answer before this record is accepted:
+The user accepted the recommendations (2026-12-20): weather is drawn each month around the
+scenario's normals, and each aquifer is one lumped stock, split into cells only when a
+country-scale map needs it. Two per-game settings, chosen when a game starts:
 
-1. Is weather drawn each month around the scenario's normals (recommended), fixed at the normals,
-   or drawn daily; and does the default Buenos Aires scenario carry a warming trend or none
-   (recommended: none, with the trend as an experiment setting)?
-2. Is each aquifer one lumped bucket (recommended), a grid of chunk-sized cells, or a per-tile
-   water table?
+- **Weather variability**: normal (default, drawn around the normals) or steady (every year at
+  the normals).
+- **Climate trend**: none (default) or warming, at the scenario's trend per decade.

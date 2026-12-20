@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -260,9 +260,9 @@ basin, and a building code as policy data.
 Waste collection, sorting and disposal, also in §12, are left for a later record: they share the
 service-with-capacity shape but need a materials and logistics model.
 
-Open questions for the user, each needing an answer before this record is accepted:
+The user accepted the recommendations (2026-12-20): sewers and drains are gravity networks on
+ADR-023's kernel, with the interim `pipes` layer only if sanitation lands first. The building code
+is a per-game setting:
 
-1. Are sewers and drains gravity networks on ADR-023's kernel (recommended), or an interim
-   `pipes` layer on road tiles?
-2. Does a new Buenos Aires game enforce a building code that requires sewers above a density
-   (recommended: above 150 residents a hectare, off in migrated saves), everywhere, or nowhere?
+- **Sewer requirement**: above 150 residents a hectare (default for new games), everywhere, or
+  nowhere (the value a migrated save gets).
