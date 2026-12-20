@@ -17,9 +17,13 @@ import {
 	DEFAULT_CLIMATE_SETTINGS,
 	annualMeanIrradiance,
 	coolingDegreeDays,
+	coolingLoad,
 	drawWeather,
 	irradianceFor,
+	normalWeather,
 	solarCapacityFactor,
+	sunlightFactor,
+	warmWeatherWater,
 } from "./climate";
 
 /** Draws `years` of consecutive months from one seed with the given settings. */
@@ -148,5 +152,26 @@ describe("weather channels", () => {
 		if (summer === undefined || winter === undefined) throw new Error("missing months");
 		expect(coolingDegreeDays(summer, 30)).toBeGreaterThan(0);
 		expect(coolingDegreeDays(winter, 30)).toBe(0);
+	});
+
+	test("a normal year's sunlight averages to the farm's rated output", () => {
+		let total = 0;
+		for (let month = 0; month < 12; month++) {
+			total += sunlightFactor(normalWeather(BUENOS_AIRES_CLIMATE, month), BUENOS_AIRES_CLIMATE);
+		}
+		expect(total / 12).toBeCloseTo(1);
+		let summer = sunlightFactor(normalWeather(BUENOS_AIRES_CLIMATE, 0), BUENOS_AIRES_CLIMATE);
+		let winter = sunlightFactor(normalWeather(BUENOS_AIRES_CLIMATE, 6), BUENOS_AIRES_CLIMATE);
+		expect(summer).toBeGreaterThan(1);
+		expect(winter).toBeLessThan(1);
+	});
+
+	test("a warm month draws cooling power and outdoor water, a cold one neither", () => {
+		let summer = normalWeather(BUENOS_AIRES_CLIMATE, 0);
+		let winter = normalWeather(BUENOS_AIRES_CLIMATE, 6);
+		expect(coolingLoad(10, summer)).toBeGreaterThan(0);
+		expect(coolingLoad(10, winter)).toBe(0);
+		expect(warmWeatherWater(100, summer)).toBeGreaterThan(0);
+		expect(warmWeatherWater(100, winter)).toBe(0);
 	});
 });

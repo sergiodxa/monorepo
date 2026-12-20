@@ -117,6 +117,12 @@ export const IRRADIANCE_BOUNDS = { min: 0.6, max: 1.15 };
 /** Mean daily temperature above which buildings with cooling draw extra power, °C. */
 export const COOLING_BASE_TEMPERATURE = 24;
 
+/** Mean daily temperature above which households use more water outdoors and for cooling, °C. */
+export const WATER_DEMAND_BASE_TEMPERATURE = 18;
+
+/** Extra m³ a day each resident uses for each °C the month's mean is above the water base. */
+export const WATER_PER_RESIDENT_PER_DEGREE = 0.005;
+
 /** Irradiance at which a solar panel produces its rated peak power, kW/m². */
 export const SOLAR_REFERENCE_IRRADIANCE = 1;
 
@@ -245,4 +251,43 @@ export function annualMeanIrradiance(profile: ClimateProfile): number {
 	let total = 0;
 	for (let month of profile.months) total += month.irradiance;
 	return profile.months.length > 0 ? total / profile.months.length : 0;
+}
+
+/**
+ * A month's weather exactly at its normal, with no anomaly to persist: what a save from before
+ * weather starts from, so its first drawn month follows a neutral one.
+ */
+export function normalWeather(profile: ClimateProfile, month: number): Weather {
+	let normalMonth = profile.months[month] ?? profile.months[0];
+	if (normalMonth === undefined) throw new RangeError("A climate profile needs twelve months.");
+	return {
+		month,
+		temperature: normalMonth.temperature,
+		rainfall: normalMonth.rainfall,
+		irradiance: normalMonth.irradiance,
+		windSpeed: normalMonth.windSpeed,
+		windFrom: normalMonth.windFrom,
+		rainfallAnomaly: 0,
+		temperatureAnomaly: 0,
+	};
+}
+
+/**
+ * How this month's sun compares with a normal year's mean: a solar farm's rated output is its
+ * mean over a normal year, so it produces that output times this factor.
+ */
+export function sunlightFactor(weather: Weather, profile: ClimateProfile): number {
+	let mean = annualMeanIrradiance(profile);
+	return mean > 0 ? weather.irradiance / mean : 1;
+}
+
+/** Extra kW a building with `cooling` kW per °C draws in a month this warm. */
+export function coolingLoad(cooling: number, weather: Weather): number {
+	return cooling * Math.max(0, weather.temperature - COOLING_BASE_TEMPERATURE);
+}
+
+/** Extra m³ a day `residents` use for outdoor and cooling water in a month this warm. */
+export function warmWeatherWater(residents: number, weather: Weather): number {
+	let warmth = Math.max(0, weather.temperature - WATER_DEMAND_BASE_TEMPERATURE);
+	return residents * WATER_PER_RESIDENT_PER_DEGREE * warmth;
 }
