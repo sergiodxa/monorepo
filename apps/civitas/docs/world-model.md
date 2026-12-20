@@ -150,8 +150,8 @@ answers a tile's height in metres, `levelFor(metres, step)` converts back to a l
 at `SEA_LEVEL` (0 m), and a river's surface falls toward it. No land lies below the water beside
 it.
 
-Height shapes building: a road climbs at most `ROAD_MAX_STEP` (one step, 2 m over a 10 m tile)
-between consecutive tiles of its route, including stretches it reuses, and a steeper route is
+Height shapes building: a road climbs at most `config.roadMaxClimb` (2 m, one step over a 10 m
+tile) between consecutive tiles of its route, including stretches it reuses, and a steeper route is
 refused as `uneven-ground`. A building's site requirements read the heights under and beside
 its footprint. The `grade` command reshapes the ground, priced by `earthworks` (12 per m³ cut or
 filled) and `reclamation` (30 per m³ of fill that turns water into land); see
@@ -179,10 +179,15 @@ the west. A scenario passes `elevationStep` and `relief` to raise mountains:
 
 ## Saves and versions
 
-`WorldState.version` is 3. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 5. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 4 → 5**: the save gains `populationFlows`, a ledger of births, deaths, arrivals,
+  departures and evictions for the current and previous month, both empty; the world books
+  flows from its next change.
+- **Version 3 → 4**: the config gains `roadMaxClimb` (2 m) and `reclaimedWaterDepth` (4 m), at
+  their defaults.
 - **Version 2 → 3**: elevation gains units. The save's unitless 0–255 noise is rescaled to a
   4–35 m relief at the default 2 m step, water stays water, and every body of water that
   reaches the map's edge becomes sea at 0 m. The config gains `elevationStep` and the prices
@@ -190,10 +195,11 @@ anything reads it.
 - **Version 1 → 2**: a version 1 save charged every resident a flat rent (`prices.rent`) and a flat consumption
   (`prices.consumption`). The migration takes the default `rentPerSquareMeter`, since a
   per-resident rent has no per-m² equivalent, drops the consumption price, since households now
-  spend from their income, and keeps every other price. It then continues to version 3.
+  spend from their income, and keeps every other price. It then continues through each later
+  version.
 
 ## Default world
 
 `DEFAULT_CONFIG` (`world.ts`): seed `civitas`, a 128 × 96 map of 10 m tiles (1.28 km × 0.96 km),
-one-hour ticks, 2 m elevation steps, 600 kW and 200 m³ a day of regional imports, 120 regional jobs and an export
+one-hour ticks, 2 m elevation steps, a 2 m road climb limit, 600 kW and 200 m³ a day of regional imports, 120 regional jobs and an export
 market for 400 industrial jobs.

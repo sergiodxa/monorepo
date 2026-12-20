@@ -26,8 +26,9 @@ The simulation principles are binding. A change to the engine passes review only
   constant with its unit and its reason in JSDoc, or a field of `WorldConfig`, listed in
   `docs/simulation-rules.md`. A bare number inside a formula is a bug.
 - **Money and population are conserved, and tests prove it.** The sum of all balances changes
-  only at unbounded accounts, and residents change only through births, deaths and migration.
-  A new flow comes with a test asserting the invariant across a long run.
+  only at unbounded accounts, and residents change only through births, deaths, migration and
+  evictions, each booked with `world.recordPopulation`. A new flow comes with a test asserting
+  the invariant across a long run, and joins the checks in `invariants.test.ts`.
 - **Every refusal or shortfall carries a reason the UI can show**: a `RejectionCode` for a
   command, and a structured cause for a service shortfall, a stalled development or a deficit.
   The page reads reasons from the engine and never infers them.
@@ -78,7 +79,8 @@ The simulation principles are binding. A change to the engine passes review only
 - **Time-driven change is a `System`** in `systems/`: a name, an interval in minutes and a
   `run(world)`. Register it in `SYSTEMS` in `engine.ts`, at the position its inputs require.
   Systems run in that fixed order, each when the clock is a multiple of its interval; the order
-  is part of the rules (utilities → census → development → migration → demographics → economy).
+  is part of the rules (utilities → migration → demographics → census → development → economy):
+  population changes before the census counts it, and the economy bills what the census counted.
 - **Write through `World`'s methods** (`setTile`, `addBuilding`, `touchBuilding`,
   `removeBuilding`, `transfer`, `schedule`), which keep the occupancy index and road graph in
   step and record the change for the renderer. After mutating a building in place, call
@@ -170,6 +172,10 @@ The same seed and the same commands at the same minutes yield the same `WorldSta
 - Assert determinism directly: two runs from one seed and one command list produce equal
   snapshots, and a save restored mid-run continues to the same end state as the run it was
   taken from.
+- `invariants.test.ts` runs seeded sequences of random commands and waits for a simulated year
+  and checks, after every tick: money is conserved, bounded accounts stay solvent, the ledger
+  nets per reason, no home or job is overfilled, and the population reconciles with its flows.
+  Keep it green; extend it when a change adds a flow or a capacity.
 - The host takes a fake `Clock` and a `post` spy, so pacing and protocol tests run without a
   Worker.
 - Canvas drawing that needs a real canvas goes in a `*.browser.test.ts` file.

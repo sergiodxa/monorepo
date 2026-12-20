@@ -36,11 +36,15 @@ Each tick runs due events, then each system whose interval divides the clock, in
 | #   | System         | Interval | Reads                                    | Writes                                        |
 | --- | -------------- | -------- | ---------------------------------------- | --------------------------------------------- |
 | 1   | `utilities`    | hour     | buildings, roads, capacities             | building network and service, meter, stats    |
-| 2   | `census`       | day      | cohorts, building efficiency             | residents and workers per building, stats     |
-| 3   | `development`  | day      | stats, zoning, roads, headroom           | new buildings, construction transfers, demand |
-| 4   | `migration`    | week     | stats, housing, home quality, income tax | cohorts, migrant savings                      |
-| 5   | `demographics` | month    | cohorts, housing                         | cohorts                                       |
+| 2   | `migration`    | week     | stats, housing, home quality, income tax | cohorts, migrant savings, population flows    |
+| 3   | `demographics` | month    | cohorts, housing                         | cohorts, population flows                     |
+| 4   | `census`       | day      | cohorts, building efficiency             | residents and workers per building, stats     |
+| 5   | `development`  | day      | stats, zoning, roads, headroom           | new buildings, construction transfers, demand |
 | 6   | `economy`      | month    | workers, residents, meter, tax rates     | every monthly transfer, ledger                |
+
+Births, deaths and moves run before the census, so the census counts the people of the tick it
+runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
+Migration reads the previous day's census.
 
 One event type exists: `construction-complete`, scheduled when construction starts, which turns
 the building's status to `operating`.
@@ -62,6 +66,8 @@ Who writes each piece of state. Every other reader only reads it.
 | cohorts                                    | `demographics`, `migration`, and `demolish` (evicting residents who lost their home) |
 | account balances, `ledger.current`         | `world.transfer`, called by commands, `development`, `migration` and `economy`       |
 | `ledger.previous`                          | `economy`                                                                            |
+| `populationFlows.current`                  | `world.recordPopulation`, called by `demographics`, `migration` and `demolish`       |
+| `populationFlows.previous`                 | `demographics`, when it closes the month                                             |
 | tile layers                                | commands, and `addBuilding` (clearing vegetation)                                    |
 | `taxRates`                                 | `set-tax-rate`                                                                       |
 
@@ -70,7 +76,8 @@ Who writes each piece of state. Every other reader only reads it.
 Dependencies between systems resolve deterministically by order and alignment: every system
 runs at the first tick on or after a multiple of its interval, in the fixed `SYSTEMS` order, and
 reads whatever the systems before it wrote most recently. A daily census therefore reads the
-service levels the hourly utilities wrote that same tick, and the monthly economy bills the
+service levels the hourly utilities wrote and the cohorts that migration and demographics
+changed that same tick, and the monthly economy bills the
 meter accumulated since its previous run. A slower system's output stays in place until its
 next run, so a faster system reads a value up to one interval old.
 
@@ -272,12 +279,17 @@ territory's mapped tiles and those of every territory inside it.
 developers, who build on zoned land), on land, off roads, clear of buildings, then the ground
 the type's `site` names. A failure names its cause:
 
-| Code                     | Cause                                                                                                                 |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `uneven-ground`          | the footprint's heights differ by more than `maxSlope`, or a road climbs more than one step between consecutive tiles |
-| `elevation-out-of-range` | a footprint tile lies below `minElevation` or above `maxElevation`                                                    |
-| `needs-coast`            | no tile beside a `coastal` footprint is sea                                                                           |
-| `needs-water`            | no tile beside a `waterside` footprint is water                                                                       |
+| Code                     | Cause                                                                                                                             |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `uneven-ground`          | the footprint's heights differ by more than `maxSlope`, or a road climbs more than `roadMaxClimb` (2 m) between consecutive tiles |
+| `elevation-out-of-range` | a footprint tile lies below `minElevation` or above `maxElevation`                                                                |
+| `needs-coast`            | no tile beside a `coastal` footprint is sea                                                                                       |
+| `needs-water`            | no tile beside a `waterside` footprint is water                                                                                   |
+
+A refusal that measures something also carries `detail`: `{ measured, allowed, unit, at? }`,
+with `unit` `"m"` or `"money"` and `at` the tile that decided it. Slope, road climb, site height,
+grade range, fill under water and insufficient funds all attach one, so the UI can show, for
+example, that the ground falls 4 m where 2 m is allowed.
 
 ### Grading
 
@@ -286,11 +298,11 @@ rounded to the nearest elevation step. For each tile:
 
 ```text
 land:   cost = |newHeight − height| × tileArea × earthworks
-water:  cost = (4 + newHeight − surface) × tileArea × reclamation
+water:  cost = (reclaimedWaterDepth + newHeight − surface) × tileArea × reclamation
 ```
 
 `tileArea` is `tileSizeMeters²` (100 m²). Water is reclaimed only when the fill rises above its
-surface, counted from a bed `RECLAIMED_WATER_DEPTH` (4 m) below it, and becomes grass. Tiles
+surface, counted from a bed `config.reclaimedWaterDepth` (4 m) below it, and becomes grass. Tiles
 already at the height cost nothing, and graded tiles lose their trees. The actor pays the
 external market under `earthworks`.
 
