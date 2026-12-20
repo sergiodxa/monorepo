@@ -12,10 +12,13 @@ import { describe, expect, test } from "vitest";
 import type { BuildingType } from "./catalog";
 import type { EraTableEntry, Technology } from "./technology";
 
+import { YEAR } from "./calendar";
 import { BUILDING_TYPES } from "./catalog";
 import {
 	applyTechnologies,
 	capabilitiesOf,
+	constructionFigures,
+	yearAt,
 	availableTechnologies,
 	BUENOS_AIRES_ERA_TABLE,
 	catalogProblems,
@@ -225,5 +228,38 @@ describe("capabilitiesOf", () => {
 
 	test("an unknown type has no capabilities", () => {
 		expect(capabilitiesOf({ type: "missing" })).toEqual({});
+	});
+});
+
+describe("constructionFigures", () => {
+	let settings = { startYear: 2025, retireTechnology: "by-era" } as const;
+
+	test("the year advances with the game from its start year", () => {
+		expect(yearAt(2025, 0)).toBe(2025);
+		expect(yearAt(2025, 5 * YEAR + 1)).toBe(2030);
+	});
+
+	test("records the type's requirements and the improvements its era offers", () => {
+		expect(constructionFigures(typeOf("waterPump"), settings, 0)?.technology).toEqual([
+			"fixed-speed-pumping",
+			"variable-speed-drives",
+		]);
+	});
+
+	test("prices construction with the recorded technologies", () => {
+		let solar = constructionFigures(typeOf("solar"), settings, 5 * YEAR);
+		expect(solar?.technology).toEqual(["crystalline-pv", "tracking-bifacial-pv"]);
+		expect(solar?.figures.constructionCost).toBeCloseTo(typeOf("solar").constructionCost * 1.1, 6);
+	});
+
+	test("refuses a type once its era retires a technology it requires", () => {
+		expect(constructionFigures(typeOf("generator"), settings, 20 * YEAR)).toBeNull();
+		expect(
+			constructionFigures(
+				typeOf("generator"),
+				{ ...settings, retireTechnology: "never" },
+				20 * YEAR,
+			),
+		).not.toBeNull();
 	});
 });

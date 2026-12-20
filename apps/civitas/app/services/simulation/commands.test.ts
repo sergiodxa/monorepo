@@ -20,6 +20,7 @@ import { MONTH } from "./calendar";
 import { BUILDING_TYPES, ROAD, TERRAIN, ZONE } from "./catalog";
 import { rectEdgeNeighbors, rectTiles } from "./geometry";
 import { toCentavos } from "./money";
+import { DEFAULT_SETTINGS } from "./settings";
 
 /** A grass lot inside the highway corridor, which terrain generation always keeps clear. */
 const CORRIDOR_LOT: Point = { x: 2, y: 13 };
@@ -42,6 +43,18 @@ function firstWaterTile(sim: Simulation): Point {
 }
 
 describe("place-building", () => {
+	test("a type whose required technology its era retired is refused", () => {
+		let sim = createSmallWorld({ settings: { ...DEFAULT_SETTINGS, startYear: 2050 } });
+		let command = { type: "place-building", actor: sim.player, building: "generator" } as const;
+		expect(rejection(sim, { ...command, ...CORRIDOR_LOT })).toBe("technology-unavailable");
+	});
+
+	test("a new building records the technologies its era offers its type", () => {
+		let sim = createSmallWorld();
+		sim.execute({ type: "place-building", actor: sim.player, building: "school", ...CORRIDOR_LOT });
+		expect(sim.world.buildings()[0]?.technology).toEqual([]);
+	});
+
 	test("maps every footprint tile to the building and leaves its neighbours free", () => {
 		let sim = createSmallWorld();
 		let result = sim.execute({

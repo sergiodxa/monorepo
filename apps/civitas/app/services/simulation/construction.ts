@@ -19,6 +19,7 @@ import type { Building } from "./types";
 import { BUILDING_TYPES } from "./catalog";
 import { CommandRejected, checkSite, startConstruction } from "./commands";
 import { toCentavos } from "./money";
+import { constructionFigures } from "./technology";
 
 /** What construction is asked to do. */
 export type ConstructionRequest =
@@ -53,14 +54,20 @@ export const construction: Owner<ConstructionRequest, ConstructionAnswer> = {
 		if (world.data.accounts[request.actor] === undefined) {
 			return refuse("unknown-actor", `No account ${request.actor} exists`);
 		}
-		let cost = toCentavos(type.constructionCost);
+		let construction = constructionFigures(type, world.data.config.settings, world.data.time);
+		if (construction === null) {
+			return refuse("technology-unavailable", `${type.name} needs a technology no longer built`);
+		}
+		let cost = toCentavos(construction.figures.constructionCost);
 		if (world.balance(request.actor) < cost) {
 			return refuse("insufficient-funds", `${request.actor} cannot pay for a ${type.name}`);
 		}
 		let site = checkSite(world, null, request.footprint, type.site);
 		if (isFailure(site)) return site;
 		world.transfer(request.actor, world.data.city.external, cost, "construction");
-		return success(startConstruction(world, type, request.footprint, request.actor));
+		return success(
+			startConstruction(world, type, request.footprint, request.actor, construction.technology),
+		);
 	},
 };
 

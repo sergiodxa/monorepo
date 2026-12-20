@@ -8,7 +8,9 @@
  */
 
 import type { BuildingCategory, BuildingType, Capabilities } from "./catalog";
+import type { GameSettings } from "./settings";
 
+import { YEAR } from "./calendar";
 import { BUILDING_TYPES } from "./catalog";
 
 /** The figures of a building type a technology may scale. */
@@ -325,4 +327,34 @@ export function capabilitiesOf(building: {
 	technology?: ReadonlyArray<string>;
 }): Capabilities {
 	return figuresOf(building).capabilities;
+}
+
+/** The calendar year at minute `minutes` of a game that started in `startYear`. */
+export function yearAt(startYear: number, minutes: number): number {
+	return startYear + Math.floor(minutes / YEAR);
+}
+
+/** What new construction of a type records and costs when it starts. */
+export interface ConstructionFigures {
+	technology: string[];
+	figures: TechnologyFigures;
+}
+
+/**
+ * The technologies and figures new construction of `type` starts with at minute `minutes`
+ * under the game's settings, or null when a technology it requires is no longer available.
+ */
+export function constructionFigures(
+	type: BuildingType,
+	settings: Pick<GameSettings, "startYear" | "retireTechnology">,
+	minutes: number,
+): ConstructionFigures | null {
+	let available = availableTechnologies(
+		BUENOS_AIRES_ERA_TABLE,
+		yearAt(settings.startYear, minutes),
+		{ retire: settings.retireTechnology === "by-era" },
+	);
+	if (!isBuildable(type, available)) return null;
+	let technology = technologiesFor(type, available);
+	return { technology, figures: applyTechnologies(type, technology) };
 }

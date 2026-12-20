@@ -25,6 +25,7 @@ import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geom
 import { housingCapacity, population } from "./indicators";
 import { toCentavos, toUnits } from "./money";
 import { POLICIES, resolveParameters } from "./policies";
+import { constructionFigures } from "./technology";
 import { population as populationOwner } from "./population";
 
 /** A request to change the world, made by a government: the player's or a simulated one. */
@@ -59,7 +60,8 @@ export type RejectionCode =
 	| "not-controlled"
 	| "unknown-policy"
 	| "invalid-parameter"
-	| "no-policy";
+	| "no-policy"
+	| "technology-unavailable";
 
 /** The powers that let a government reshape the ground. */
 const GRADING_POWERS: ReadonlyArray<Power> = ["urban-planning", "infrastructure"];
@@ -164,18 +166,23 @@ function planPlacement(
 		return reject("unauthorized", `${government.name} lacks the ${power} power`);
 	}
 	let footprint = { x: command.x, y: command.y, width: type.width, height: type.height };
+	let construction = constructionFigures(type, world.data.config.settings, world.data.time);
+	if (construction === null) {
+		return reject("technology-unavailable", `${type.name} needs a technology no longer built`);
+	}
 	let site = checkSite(world, government, footprint, type.site);
 	if (isFailure(site)) return site;
-	let cost = toCentavos(type.constructionCost);
+	let cost = toCentavos(construction.figures.constructionCost);
 	let funds = checkFunds(world, government, cost);
 	if (isFailure(funds)) return funds;
+	let technology = construction.technology;
 
 	return success({
 		cost,
 		tiles: [...rectTiles(footprint)],
 		apply: () => {
 			world.transfer(government.account, world.data.city.external, cost, "construction");
-			startConstruction(world, type, footprint, government.account);
+			startConstruction(world, type, footprint, government.account, technology);
 		},
 	});
 }
@@ -468,6 +475,7 @@ export function startConstruction(
 	type: BuildingType,
 	footprint: Rect,
 	owner: string,
+	technology: ReadonlyArray<string>,
 ) {
 	let immediate = type.constructionDays === 0;
 	let building: Building = {
@@ -481,6 +489,7 @@ export function startConstruction(
 		service: { electricity: 0, water: 0 },
 		residents: 0,
 		workers: 0,
+		technology: [...technology],
 	};
 	let regional = world.regionalComponent();
 	building.connected = building.network !== null && building.network === regional;

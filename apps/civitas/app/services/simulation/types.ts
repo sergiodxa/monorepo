@@ -208,6 +208,11 @@ export interface Building {
 	service: { electricity: number; water: number };
 	residents: number;
 	workers: number;
+	/**
+	 * The technologies it was built with, which scale its type's figures for good. A building
+	 * from before technologies were recorded has none and reads its type's figures unchanged.
+	 */
+	technology?: string[];
 }
 
 /** A link at the map's edge to infrastructure outside the city. */
