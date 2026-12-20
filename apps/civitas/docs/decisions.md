@@ -63,6 +63,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   [ADR-043](../../../docs/adr/civitas/ADR-043-archived-engines-chosen-by-results-fingerprint.md).
 - Systems own their state, run in five tick phases, and reach other state through owners —
   [ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md).
+- Technologies recorded on each new building by era, scaling its figures for good; diesel retires
+  in 2045 — [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md).
 - Monthly history of the city in the save, trimmed past `historyMonths` —
   [ADR-041](../../../docs/adr/civitas/ADR-041-monthly-history-in-the-world-state.md).
 - Diagnostics each system reports about why it acted, kept at runtime only —

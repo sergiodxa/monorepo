@@ -389,6 +389,10 @@ in `sandbox` every one. Every command also checks that each tile lies inside the
 jurisdiction: its own
 territory's mapped tiles and those of every territory inside it.
 
+A building type whose required technology the current era has retired is refused as
+`technology-unavailable` when `retireTechnology` is `by-era`
+([world-model.md](./world-model.md#technology)).
+
 ### Site checks
 
 `checkSite` validates a footprint in order: on the map, inside the jurisdiction (skipped for

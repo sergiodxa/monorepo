@@ -119,6 +119,27 @@ costs 6,000 a month in upkeep, and offers 40 jobs.
 `ExternalConnection`s mark where the city meets outside infrastructure: the regional highway's
 first tile carries the road, electricity and water links.
 
+## Technology
+
+Technologies and eras are catalog data in `technology.ts`
+([ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md)). A technology is
+`enabling` (a type needs it to be built) or `improving` (it scales a type's figures). Eras start
+in a year and make technologies available or retire them: `present` (2015), `near` (2030) and
+`late` (2045, which retires diesel generation).
+
+- **Requirements**: a type lists the enabling technologies it needs in `BuildingType.requires`:
+  the generator needs `diesel-generation`, the solar farm `crystalline-pv` and the water pump
+  `fixed-speed-pumping`.
+- **The game year** is the setting `startYear` plus the years played.
+- **New construction records** the technologies its era offers in `building.technologies`, and
+  its cost and figures follow that record for good. Every system reads a building's figures
+  through `capabilitiesOf(building)`, which applies them. A present-era pump draws 30% less
+  electricity; from 2030 a solar farm gives 20% more output at 10% more cost.
+- **Retirement**: with `retireTechnology` set to `by-era`, a type whose required technology is
+  retired is refused as `technology-unavailable`, for governments and developers alike, so
+  diesel generators stop being built in 2045.
+- **Older buildings** carry no record and read their type's figures unchanged.
+
 ## Population
 
 `population` maps a territory id to its `Demographics { cohorts }`: one count per age band in

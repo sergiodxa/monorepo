@@ -89,7 +89,6 @@ yet, so play is unchanged. Each is documented in the rules when a system wires i
 | Design                                        | Modules                                                                  |
 | --------------------------------------------- | ------------------------------------------------------------------------ |
 | Land and leases (ADR-015)                     | `parcels.ts`, `appraisal.ts`, `leases.ts`, `land-prices.ts`, `bids.ts`   |
-| Technology (ADR-016)                          | `technology.ts`                                                          |
 | Reliability (ADR-018)                         | `reliability.ts`                                                         |
 | Education and healthcare (ADR-033 to ADR-035) | `qualifications.ts`, `access.ts`, `care.ts`, `claims.ts`, `schooling.ts` |
 | Transport (ADR-019 to ADR-023)                | `graph.ts`, `roads.ts`, `traffic.ts`, `transit.ts`, `logistics.ts`       |
