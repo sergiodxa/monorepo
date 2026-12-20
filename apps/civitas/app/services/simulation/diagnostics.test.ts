@@ -12,6 +12,7 @@ import { describe, expect, test } from "vitest";
 
 import type { WorldOverrides } from "~/app/test/simulation";
 
+import { nonconformities } from "~/app/test/messages";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { DevelopmentReport, LotBlock } from "./diagnostics";
@@ -19,6 +20,7 @@ import type { Simulation } from "./engine";
 import type { WorkerMessage } from "./protocol";
 
 import { DAY, HOUR, MONTH, WEEK } from "./calendar";
+import { explain } from "./diagnostics";
 import { rectTiles } from "./geometry";
 import { SimulationHost } from "./host";
 
@@ -284,5 +286,51 @@ describe("diagnostics as observers", () => {
 		expect(answer.id).toBe(7);
 		expect(answer.diagnostics.development.length).toBeGreaterThan(0);
 		expect(answer.diagnostics.sentences).toContain("No arrivals: no dwelling is vacant.");
+	});
+});
+
+describe("explain", () => {
+	test("tells why nothing started as the survey's counts and loads", () => {
+		let sim = laidOut({ connections: { electricityImport: 0 } });
+		zoneAwayFromRoads(sim);
+		sim.advanceTo(DAY);
+		let survey = zoneReport(sim, "residential").survey;
+
+		let stalled = explain(sim.diagnostics()).find(
+			(each) => each.id === "development.stalled" && each.params.zone === "residential",
+		);
+
+		expect(stalled?.params).toMatchObject({
+			lots: survey?.lots,
+			noRoad: survey?.blocked["no-road"],
+			open: survey?.open,
+			powerAvailable: survey?.electricity.available,
+		});
+	});
+
+	test("tells that nobody arrived because no dwelling is vacant", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		sim.advanceTo(WEEK);
+
+		expect(explain(sim.diagnostics())).toContainEqual({
+			id: "migration.no-arrivals.no-vacant-dwelling",
+			params: {},
+		});
+	});
+
+	test("every message over two years of a growing city conforms to the catalogue", () => {
+		let sim = laidOut({}, true);
+		let seen = new Set<string>();
+		for (let month = 1; month <= 24; month++) {
+			sim.advanceTo(month * MONTH);
+			for (let each of explain(sim.diagnostics())) {
+				seen.add(each.id);
+				expect(nonconformities(each)).toEqual([]);
+			}
+		}
+
+		expect(seen).toContain("migration.arrived");
+		expect(seen).toContain("utility.regional");
+		expect(seen).toContain("economy.largest-outflow");
 	});
 });

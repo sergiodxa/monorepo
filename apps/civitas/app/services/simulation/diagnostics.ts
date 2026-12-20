@@ -9,7 +9,9 @@
 
 import type { ZoneName } from "./catalog";
 import type { HouseholdBudget } from "./households";
+import type { Message } from "./messages";
 
+import { message } from "./messages";
 import { toUnits } from "./money";
 
 /** Why a zoned lot stays empty, checked in this order: the first that applies is its reason. */
@@ -259,6 +261,123 @@ function describeEconomy(report: EconomyReport): string[] {
 		);
 	}
 	return sentences;
+}
+
+/**
+ * What the records tell a player, as catalogue messages: why each zone did or did not develop,
+ * who moved in or out and why, how well each network serves its load, and the month's largest
+ * money flows. The page writes each in the player's language.
+ */
+export function explain(diagnostics: Diagnostics): Message[] {
+	let messages: Message[] = [];
+	for (let report of diagnostics.development) {
+		let explained = explainDevelopment(report);
+		if (explained !== null) messages.push(explained);
+	}
+	if (diagnostics.migration !== null) messages.push(...explainMigration(diagnostics.migration));
+	for (let report of diagnostics.utilities) messages.push(...explainUtility(report));
+	if (diagnostics.economy !== null) messages.push(...explainEconomy(diagnostics.economy));
+	return messages;
+}
+
+/** A zone's day: what started, or how many lots each block holds back; null with no lots. */
+function explainDevelopment(report: DevelopmentReport): Message | null {
+	if (Object.keys(report.started).length > 0) {
+		return message("development.started", {
+			zone: report.zone,
+			started: { ...report.started },
+			demand: round(report.demand),
+		});
+	}
+	let survey = report.survey;
+	if (survey === null || survey.lots === 0) return null;
+	let { blocked } = survey;
+	return message("development.stalled", {
+		zone: report.zone,
+		lots: survey.lots,
+		noRoad: blocked["no-road"] ?? 0,
+		site: blocked.site ?? 0,
+		noDemand: blocked["no-demand"] ?? 0,
+		electricity: blocked.electricity ?? 0,
+		water: blocked.water ?? 0,
+		funds: blocked.funds ?? 0,
+		open: survey.open,
+		powerCommitted: round(survey.electricity.committed),
+		powerAvailable: round(survey.electricity.available),
+		waterCommitted: round(survey.water.committed),
+		waterAvailable: round(survey.water.available),
+		fundsBalance: survey.funds.balance,
+		fundsCost: survey.funds.cost,
+	});
+}
+
+/** The week's arrivals and departures, with the numbers behind each. */
+function explainMigration(report: MigrationReport): Message[] {
+	let { arrival, departure } = report;
+	let messages: Message[] = [];
+	let kept = Math.round(arrival.budget?.value ?? 0);
+	let region = Math.round(arrival.referenceIncome);
+	if (report.arrivals > 0) {
+		messages.push(message("migration.arrived", { people: report.arrivals, kept, region }));
+	} else if (arrival.cause === "region-pays-better") {
+		messages.push(message("migration.no-arrivals.region-pays-better", { kept, region }));
+	} else if (arrival.cause !== "chosen") {
+		messages.push(message(`migration.no-arrivals.${arrival.cause}`, {}));
+	}
+	if (report.departures > 0 && departure.cause === "region-pays-better") {
+		messages.push(
+			message("migration.left.region-pays-better", {
+				people: report.departures,
+				lead: Math.round(departure.regionLead),
+				gain: Math.round(departure.regionLead * departure.paybackMonths),
+				months: departure.paybackMonths,
+				movingCost: Math.round(departure.movingCost),
+			}),
+		);
+	}
+	if (report.departures > 0 && departure.cause === "savings-exhausted") {
+		messages.push(
+			message("migration.left.savings-exhausted", {
+				people: report.departures,
+				unemployed: departure.unemployed,
+				savings: Math.round(departure.savings),
+				livingCost: Math.round(departure.livingCost),
+			}),
+		);
+	}
+	return messages;
+}
+
+/** Each component with load that is not fully served, and the regional one whenever it has load. */
+function explainUtility(report: UtilityReport): Message[] {
+	return report.components
+		.filter((component) => component.demand > 0 && (component.regional || component.served < 1))
+		.map((component) => {
+			let shared = {
+				utility: report.utility,
+				demand: round(component.demand),
+				available: round(component.produced + component.importCapacity),
+				served: Math.round(component.served * 100) / 100,
+			};
+			if (!component.regional) {
+				return message("utility.isolated", { ...shared, network: component.network });
+			}
+			return message("utility.regional", {
+				...shared,
+				imported: round(component.imported),
+				importCapacity: round(component.importCapacity),
+			});
+		});
+}
+
+/** The month's largest outflow and inflow. */
+function explainEconomy(report: EconomyReport): Message[] {
+	let messages: Message[] = [];
+	let [outflow] = report.outflows;
+	let [inflow] = report.inflows;
+	if (outflow !== undefined) messages.push(message("economy.largest-outflow", { ...outflow }));
+	if (inflow !== undefined) messages.push(message("economy.largest-inflow", { ...inflow }));
+	return messages;
 }
 
 /** Whole centavos as whole currency units with thousands separators. */
