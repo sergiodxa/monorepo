@@ -72,7 +72,8 @@ the playable city adds three economic actors:
 
 `world.data.city` names these four. Unbounded accounts (the external market and the funder's
 treasury) may go negative; every other balance stays at or above zero. Money moves only through
-`world.transfer`, so the sum of all balances changes only at unbounded accounts.
+`world.transfer`, so the sum of all balances changes only at unbounded accounts. Balances are
+whole centavos; `toUnits` reads them in currency units for display.
 
 The founding moves 400,000 from the national treasury to the municipality and 600,000 from the
 external market to the developers.
@@ -179,10 +180,13 @@ the west. A scenario passes `elevationStep` and `relief` to raise mountains:
 
 ## Saves and versions
 
-`WorldState.version` is 5. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 6. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 5 → 6**: money becomes whole centavos. Every balance and ledger entry is converted
+  with `toCentavos`, rounded half to even, so the world's money moves by under a centavo per
+  account.
 - **Version 4 → 5**: the save gains `populationFlows`, a ledger of births, deaths, arrivals,
   departures and evictions for the current and previous month, both empty; the world books
   flows from its next change.

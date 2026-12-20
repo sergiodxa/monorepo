@@ -106,7 +106,12 @@ The same seed and the same commands at the same minutes yield the same `WorldSta
 
 ## Money
 
-- **Money only moves through `world.transfer(from, to, amount, reason)`.** A transfer books both
+- **Money is whole centavos.** Balances, transfers, ledger entries and command costs are
+  integers of centavos; prices, catalog costs and starting funds stay in currency units. Convert
+  once, where a charge is made, with `toCentavos(units)` or `roundCentavos(centavos)` from
+  `money.ts`, and never add a price in units to an amount in centavos.
+- **Money only moves through `world.transfer(from, to, amount, reason)`.** It moves nothing for an
+  amount that is no positive safe integer. A transfer books both
   sides of the monthly ledger under `reason`, and a bounded account pays at most what it holds,
   so use the returned amount when a later figure depends on what was actually paid.
 - **Unbounded accounts are the edges of the economy**: the external market and the funder

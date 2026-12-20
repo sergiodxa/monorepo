@@ -43,6 +43,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Commands with plan and apply; private development from measured demand; cohort
   demographics; weekly migration; monthly economy of transfers; rent per dwelling area;
   spending from disposable income — [simulation-rules.md](./simulation-rules.md).
+- Money as whole centavos, rounded half to even where charged —
+  [ADR-010](../../../docs/adr/civitas/ADR-010-integer-money-in-centavos.md).
 
 ## Temporary simplifications
 
@@ -52,8 +54,6 @@ Choices made to ship the first slice, each with a planned replacement.
   [ADR-005](../../../docs/adr/civitas/ADR-005-utilities-along-road-components.md).
 - Elevation in one byte at 2 m steps (0–510 m) —
   [ADR-009](../../../docs/adr/civitas/ADR-009-one-byte-elevation-in-two-metre-steps.md).
-- Money as floats until integer centavos land —
-  [ADR-010](../../../docs/adr/civitas/ADR-010-integer-money-in-centavos.md).
 - Schools and clinics as government-placed buildings with flat capacities — [roadmap](./roadmap.md).
 - The external market as one unbounded account; one mapped municipality; no partidos —
   [roadmap](./roadmap.md).

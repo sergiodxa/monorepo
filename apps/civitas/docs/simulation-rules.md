@@ -6,17 +6,17 @@ here live beside the system that uses them; prices and connection capacities liv
 
 ## Units
 
-| Quantity        | Unit                                                      | Example                                  |
-| --------------- | --------------------------------------------------------- | ---------------------------------------- |
-| Time            | minutes since the founding                                | `world.data.time`                        |
-| Distance        | tiles, each `tileSizeMeters` (10 m) wide                  | a 3 × 3 apartment block is 30 m × 30 m   |
-| Elevation       | metres above sea level, in steps of `elevationStep` (2 m) | the pampa plateau lies at 20–35 m        |
-| Electricity     | kW of average load; metered in kWh                        | a house draws 4 kW                       |
-| Water           | m³ a day; metered in m³                                   | a house draws 1.2 m³ a day               |
-| Housing         | residents, in dwellings of a floor area                   | a house holds 6 in 2 dwellings of 110 m² |
-| Jobs            | positions                                                 | a factory offers 60                      |
-| Public services | people served                                             | a school seats 300, a clinic serves 600  |
-| Money           | one currency for every account                            | a month's wage is 1,500                  |
+| Quantity        | Unit                                                                                  | Example                                    |
+| --------------- | ------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Time            | minutes since the founding                                                            | `world.data.time`                          |
+| Distance        | tiles, each `tileSizeMeters` (10 m) wide                                              | a 3 × 3 apartment block is 30 m × 30 m     |
+| Elevation       | metres above sea level, in steps of `elevationStep` (2 m)                             | the pampa plateau lies at 20–35 m          |
+| Electricity     | kW of average load; metered in kWh                                                    | a house draws 4 kW                         |
+| Water           | m³ a day; metered in m³                                                               | a house draws 1.2 m³ a day                 |
+| Housing         | residents, in dwellings of a floor area                                               | a house holds 6 in 2 dwellings of 110 m²   |
+| Jobs            | positions                                                                             | a factory offers 60                        |
+| Public services | people served                                                                         | a school seats 300, a clinic serves 600    |
+| Money           | balances, transfers and ledgers in whole centavos; prices and costs in currency units | a month's wage is 1,500 (150,000 centavos) |
 
 ## Calendar
 
@@ -211,7 +211,10 @@ at the start of the month:
 ## Economy (monthly)
 
 Every flow is `world.transfer`, in the order money reaches each party. A bounded payer pays
-at most its balance, and later figures use what actually moved.
+at most its balance, and later figures use what actually moved. Amounts are whole centavos:
+each charge converts its price in units with `toCentavos`, or rounds an amount already in
+centavos (a tax rate times wages paid, a share of income) with `roundCentavos`, once, half to
+even, where it is charged. A charge that rounds to 0 moves nothing.
 
 | #   | Flow                  | From → to                    | Amount                                                                 |
 | --- | --------------------- | ---------------------------- | ---------------------------------------------------------------------- |
@@ -234,7 +237,8 @@ The tax rates are the player government's. The ledger then rolls: this month's e
 Other transfers happen outside the monthly cycle: `founding-grant` (national treasury →
 municipality) and `investment` (external → developers) at the founding, `construction`
 (builder → external) when a building or road starts, `earthworks` (grader → external) when
-land is graded, and `migrant-savings` with each arrival.
+land is graded, and `migrant-savings` with each arrival. Each converts its price in units with
+`toCentavos` at the point it is charged.
 
 A building's **households** are `ceil(residents × dwellings / housing)`, at most `dwellings`,
 so a partly filled dwelling is one household paying its full rent. Housing types carry
@@ -254,7 +258,7 @@ spending   = fromIncome + 0.03 × max(0, savings − fromIncome)
 stays within what households hold, so they never go into debt, and their savings level off as
 income and drawdown balance.
 
-Default prices: wage 1,500 a month; rent 9 per m² of an occupied dwelling a month; electricity
+Default prices, in currency units: wage 1,500 a month; rent 9 per m² of an occupied dwelling a month; electricity
 imported at
 0.14 and sold at 0.18 per kWh; water imported at 1.1 and sold at 1.4 per m³; a road tile costs 220; earthworks cost 12 per m³ cut
 or filled and reclamation 30 per m³ of fill that turns water into land.
@@ -287,7 +291,7 @@ the type's `site` names. A failure names its cause:
 | `needs-water`            | no tile beside a `waterside` footprint is water                                                                                   |
 
 A refusal that measures something also carries `detail`: `{ measured, allowed, unit, at? }`,
-with `unit` `"m"` or `"money"` and `at` the tile that decided it. Slope, road climb, site height,
+with `unit` `"m"` or `"centavos"` and `at` the tile that decided it. Slope, road climb, site height,
 grade range, fill under water and insufficient funds all attach one, so the UI can show, for
 example, that the ground falls 4 m where 2 m is allowed.
 
