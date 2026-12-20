@@ -9,7 +9,7 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
-import { Button, Callout, PropertyList, ToggleButton } from "@sdxc/ui";
+import { Button, Callout, Disclosure, PropertyList, ToggleButton } from "@sdxc/ui";
 import { clientEntry, css, on, ref } from "remix/component";
 
 import type { Command, RejectionCode } from "~/app/services/simulation/commands";
@@ -42,6 +42,7 @@ import {
 	rejectionText,
 } from "./tools";
 import { applyChanges, buildingAt, createView, lastMonthNet, treasuryBalance } from "./view";
+import { whyTopics } from "./why";
 
 /** Where the last saved city is kept between visits. */
 const SAVE_KEY = "civitas:save";
@@ -678,6 +679,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						<>
 							<Panel heading="City" facts={indicators(view)} />
 							<GrowthHint view={view} />
+							<WhyPanel view={view} />
 							<Panel heading="Inspector" facts={inspect(view, selection)} />
 						</>
 					)}
@@ -756,6 +758,49 @@ function Panel(handle: Handle<{ heading: string; facts: Facts }>) {
 					</PropertyList.Item>
 				))}
 			</PropertyList>
+		</section>
+	);
+}
+
+/**
+ * Why the city is as it is: one line per topic from the engine, each opening onto every
+ * sentence the engine wrote about it and the figures behind them.
+ */
+function WhyPanel(handle: Handle<{ view: WorldView }>) {
+	return () => (
+		<section mix={css({ display: "grid", gap: "0.375rem" })}>
+			<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>Why?</h2>
+			<Disclosure.Group>
+				{whyTopics(handle.props.view.diagnostics).map((topic) => (
+					<Disclosure key={topic.id}>
+						<Disclosure.Trigger>
+							<span mix={css({ display: "grid", gap: "0.125rem" })}>
+								<strong>{topic.title}</strong>
+								<span mix={css({ fontSize: "0.8125rem", opacity: "0.8" })}>{topic.summary}</span>
+							</span>
+						</Disclosure.Trigger>
+						<Disclosure.Panel>
+							{topic.sentences.slice(1).map((sentence) => (
+								<p key={sentence} mix={css({ margin: "0 0 0.5rem", fontSize: "0.8125rem" })}>
+									{sentence}
+								</p>
+							))}
+							{topic.facts.length === 0 ? (
+								<p mix={css({ margin: "0", fontSize: "0.8125rem" })}>No figures yet.</p>
+							) : (
+								<PropertyList>
+									{topic.facts.map(([label, value]) => (
+										<PropertyList.Item key={label}>
+											<PropertyList.Label>{label}</PropertyList.Label>
+											<PropertyList.Value>{value}</PropertyList.Value>
+										</PropertyList.Item>
+									))}
+								</PropertyList>
+							)}
+						</Disclosure.Panel>
+					</Disclosure>
+				))}
+			</Disclosure.Group>
 		</section>
 	);
 }
