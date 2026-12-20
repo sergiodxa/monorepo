@@ -90,9 +90,6 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
 - The preferred models for healthcare, education and buildings.
 - Diagnostics, metric history and pre-developed scenarios —
   [gaps](./roadmap.md#gaps-against-the-principles).
-- **Proposed**: every piece of state has one owner, a tick runs in phases (declare, allocate,
-  settle, respond) with same-tick requests, and tests fail on import cycles and cross-writes —
-  [ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md).
 - **Proposed**: content as JSON packs with stable ids, versioned schemas, deterministic load
   order and explicit overrides, recorded in each save, and no code from a pack —
   [ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md).
