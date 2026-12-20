@@ -12,6 +12,7 @@ import type { MonthlyNormal, Weather } from "~/app/services/simulation/climate";
 import type { Debt } from "~/app/services/simulation/debt";
 import type { Diagnostics } from "~/app/services/simulation/diagnostics";
 import type { Point } from "~/app/services/simulation/geometry";
+import type { Decision } from "~/app/services/simulation/governance";
 import type { Parcel } from "~/app/services/simulation/land";
 import type { RoadSegment, Roads } from "~/app/services/simulation/road-graph";
 import type { GameSettings } from "~/app/services/simulation/settings";
@@ -30,6 +31,7 @@ import type {
 
 import { emptyDiagnostics } from "~/app/services/simulation/diagnostics";
 import { rectContains } from "~/app/services/simulation/geometry";
+import { DECISIONS_KEPT } from "~/app/services/simulation/governance";
 import { TileLayer } from "~/app/services/simulation/layer";
 import { toUnits } from "~/app/services/simulation/money";
 import { paintRoads, segmentTiles } from "~/app/services/simulation/road-graph";
@@ -56,6 +58,8 @@ export interface WorldView {
 	parcels: Record<string, Parcel>;
 	/** The road graph: junctions and the segments between them, with owner, design and toll. */
 	roads: Roads;
+	/** What simulated governments decided on their own, oldest first, as many as the engine keeps. */
+	decisions: Decision[];
 	/** The government the player acts as. */
 	player: string;
 	/** The account of the player's treasury. */
@@ -119,6 +123,7 @@ export function createView(state: WorldState): WorldView {
 		providers: structuredClone(state.providers),
 		parcels: structuredClone(state.parcels ?? {}),
 		roads: structuredClone(state.roads),
+		decisions: structuredClone(state.governance.decisions),
 		player: state.player.government,
 		treasury: state.city.municipality,
 		elevationStep: state.config.elevationStep,
@@ -196,6 +201,9 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "road-node-removed":
 			delete view.roads.nodes[change.id];
+			return;
+		case "decision":
+			view.decisions = [...view.decisions, change.decision].slice(-DECISIONS_KEPT);
 			return;
 		case "parcel":
 			view.parcels[change.parcel.id] = change.parcel;

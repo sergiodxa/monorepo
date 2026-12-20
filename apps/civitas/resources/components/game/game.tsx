@@ -57,6 +57,7 @@ import { readBorrow, readRepay } from "./borrowing";
 import { centerOn, pan, screenToTile, zoomAt } from "./camera";
 import { capacityOf } from "./capacity";
 import { DebtPanel } from "./debt-panel";
+import { decisionText } from "./decision";
 import { accountName, say } from "./engine-messages";
 import { engineFailureText, engineLabel, engineNote } from "./engine-version";
 import { findStall } from "./growth";
@@ -341,6 +342,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				let before = view.time;
 				applyChanges(view, message.changes);
 				if (monthTurned(before, view.time)) autosave();
+				for (let change of message.changes) {
+					if (change.type !== "decision") continue;
+					notice = { ok: true, text: decisionText(locale, namesOf(view), change.decision) };
+				}
 			}
 			return refreshPanel();
 		}
@@ -1052,6 +1057,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							{session?.features.has("diagnostics") === true ? (
 								<WhyPanel view={view} locale={locale} />
 							) : null}
+							<Decisions view={view} locale={locale} />
 							<Trends view={view} locale={locale} />
 							<div mix={[css({ display: "contents" }), on("submit", (event) => decide(event))]}>
 								<PoliciesPanel
@@ -1420,6 +1426,45 @@ function HeldBack(handle: Handle<{ view: WorldView; tile: Point | null; locale: 
  * Why the city is as it is: one line per topic from the engine, each opening onto every
  * sentence the engine wrote about it and the figures behind them.
  */
+/** How many of the latest decisions the history list shows, newest first. */
+const DECISIONS_SHOWN = 5;
+
+/**
+ * The latest decisions simulated governments took on their own, newest first, each with the
+ * month it happened. Nothing until one happens, so sandbox games never show it.
+ */
+function Decisions(handle: Handle<{ view: WorldView; locale: Locale }>) {
+	return () => {
+		let { view, locale } = handle.props;
+		if (view.decisions.length === 0) return null;
+		let latest = view.decisions.slice(-DECISIONS_SHOWN).reverse();
+		return (
+			<section mix={css({ display: "grid", gap: "0.375rem" })}>
+				<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>{locale.t("decisions.title")}</h2>
+				<ol
+					mix={css({
+						display: "grid",
+						gap: "0.375rem",
+						margin: "0",
+						paddingInlineStart: "0",
+						listStyle: "none",
+					})}
+				>
+					{latest.map((decision) => (
+						<li
+							key={`${decision.at}-${decision.government}-${decision.rule}`}
+							mix={css({ fontSize: "0.8125rem" })}
+						>
+							<span mix={css({ opacity: "0.7" })}>{locale.month(decision.at)}</span> ·{" "}
+							{decisionText(locale, namesOf(view), decision)}
+						</li>
+					))}
+				</ol>
+			</section>
+		);
+	};
+}
+
 function WhyPanel(handle: Handle<{ view: WorldView; locale: Locale }>) {
 	return () => {
 		let { view, locale } = handle.props;

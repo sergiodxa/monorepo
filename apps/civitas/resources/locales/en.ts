@@ -325,6 +325,18 @@ export default {
 		failed: "The engine failed to load. Reload the page to try again.",
 		cancelled: "Starting the engine was cancelled.",
 	},
+	decisions: {
+		title: "Other governments' decisions",
+		raised: "{$government} raised {$tax} from {$from} to {$to} {$reason}.",
+		lowered: "{$government} lowered {$tax} from {$from} to {$to} {$reason}.",
+		enacted: "{$government} enacted {$policy}: {$reason}.",
+		repealed: "{$government} repealed {$policy}: {$reason}.",
+		deficit:
+			".input {$months :number} .match $months one {{after {$months} month of deficit}} * {{after {$months} months of deficit}}",
+		surplus:
+			".input {$months :number} .match $months one {{after {$months} month of surplus}} * {{after {$months} months of surplus}}",
+		bills: "utility bills took {$share} of household wages (limit {$limit})",
+	},
 	road: {
 		title: "Road",
 		design: "Design",

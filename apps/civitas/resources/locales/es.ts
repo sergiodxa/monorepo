@@ -332,6 +332,18 @@ export default {
 		failed: "El motor no se pudo cargar. Recargá la página para volver a intentar.",
 		cancelled: "Se canceló el arranque del motor.",
 	},
+	decisions: {
+		title: "Decisiones de otros gobiernos",
+		raised: "{$government} subió {$tax} de {$from} a {$to} {$reason}.",
+		lowered: "{$government} bajó {$tax} de {$from} a {$to} {$reason}.",
+		enacted: "{$government} puso en vigencia {$policy}: {$reason}.",
+		repealed: "{$government} derogó {$policy}: {$reason}.",
+		deficit:
+			".input {$months :number} .match $months one {{tras {$months} mes de déficit}} * {{tras {$months} meses de déficit}}",
+		surplus:
+			".input {$months :number} .match $months one {{tras {$months} mes de superávit}} * {{tras {$months} meses de superávit}}",
+		bills: "las tarifas se llevaban {$share} del salario de los hogares (límite {$limit})",
+	},
 	road: {
 		title: "Calle",
 		design: "Diseño",
