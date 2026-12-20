@@ -72,12 +72,6 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
 - The preferred models for healthcare, education and buildings.
 - Diagnostics, metric history and pre-developed scenarios —
   [gaps](./roadmap.md#gaps-against-the-principles).
-- **Proposed**: parcels as rectangles, leases with premiums and ground rent, market rents and
-  developers who bid a parcel's residual value —
-  [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md).
-- **Proposed**: technologies as data that enable or improve building types, eras as a scenario
-  table by year, and each building keeping its technology until renovated or replaced —
-  [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md).
 - **Proposed**: every piece of state has one owner, a tick runs in phases (declare, allocate,
   settle, respond) with same-tick requests, and tests fail on import cycles and cross-writes —
   [ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md).
@@ -87,10 +81,6 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
 - **Proposed**: scenarios that start developed, from scripted, generated or stored openings
   applied in a founding mode paid by booked founding capital —
   [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md).
-- **Proposed**: condition that wears with age and load and lowers capacity, maintenance budgets
-  and backlogs, failures scheduled as seeded events, repair crews, backup power, reserve
-  margins and emergency imports —
-  [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md).
 - **Proposed**: game modes as switched institutional mechanisms, with sandbox unconstrained and
   one institutional check in the command path —
   [ADR-028](../../../docs/adr/civitas/ADR-028-game-modes-switch-institutional-mechanisms-on.md);
@@ -104,20 +94,9 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
   aggregate cities, links and flows across borders, and simulated governments acting by
   explained rules —
   [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md).
-- **Proposed**: transport and mobility. Roads as a saved segment graph with lanes,
-  speed, owner, tolls and per-segment condition, and bridges, ramps and tunnels as decks
-  off the ground — [ADR-019](../../../docs/adr/civitas/ADR-019-roads-as-a-segment-graph.md); weekly trip demand
-  by purpose, mode choice and congested assignment, with accessibility reaching land, firms
-  and migration only through travel cost —
-  [ADR-020](../../../docs/adr/civitas/ADR-020-accessibility-trip-demand-and-congested-assignment.md); bus
-  and commuter rail lines with frequency, fleets, fares and operating cost, rail through the
-  joint authority, and development near stations through the land market —
-  [ADR-021](../../../docs/adr/civitas/ADR-021-buses-and-commuter-rail-as-transit-lines.md); goods in
-  tonnes through market endpoints and the port as a gateway with capacity —
-  [ADR-022](../../../docs/adr/civitas/ADR-022-freight-endpoints-and-the-port-gateway.md); electricity and
-  water on networks of their own, laid along new streets by default —
-  [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md); and, for stage 6, vehicle
-  fleets, electrification and progressive inspection —
+- **Proposed**: electricity and water on networks of their own, laid along new streets by
+  default — [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md); and, for stage 6,
+  vehicle fleets, electrification and progressive inspection —
   [ADR-024](../../../docs/adr/civitas/ADR-024-vehicle-fleets-electrification-and-progressive-inspection.md).
 - **Accepted**: schools and hospitals as providers spanning buildings with their own accounts,
   and a population and labour market by qualification —
@@ -154,6 +133,19 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
 - **Simulated governments** grow from passive funders to rule-based and then strategic actors,
   and aggregate cities grow by their own conditions, unevenly —
   [ADR-017](../../../docs/adr/civitas/ADR-017-simulated-governments-grow-from-passive-to-strategic.md).
+- **Land market**: parcels are rectangles; rents follow the market; land is leased by tender
+  against a reserve by default. Lease lengths, renewal, resale, ground rent and pricing are
+  per-game settings —
+  [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md).
+- **Technologies** enable or improve building types and stay recorded on each building until it
+  is renovated or replaced; the start year and whether eras retire old technology are per-game
+  settings, 2025 and yes by default —
+  [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md).
+- **Reliability**: wear lowers capacity and raises the chance of failure; contracted repair
+  crews are always available and depots optional; maintenance starts fully funded; critical
+  buildings carry backup power. How often failures happen, wear and instant repair are
+  per-game settings —
+  [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md).
 - **National play**: the player can act as the national government outside sandbox mode,
   under the institutional rules of that mode.
 - **The external market** is a placeholder until a better simulation of foreign countries
@@ -195,36 +187,34 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
   everywhere or nowhere) —
   [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md) to
   [ADR-040](../../../docs/adr/civitas/ADR-040-sanitation-and-stormwater-as-a-utility.md).
+- **Transport** follows the recommendations: roads as a saved segment graph with condition
+  per segment, and bridges, ramps and tunnels as decks off the ground —
+  [ADR-019](../../../docs/adr/civitas/ADR-019-roads-as-a-segment-graph.md); a weekly traffic model with one peak
+  hour and a fixed number of averaging iterations, with accessibility reaching land, firms and
+  migration only through travel cost —
+  [ADR-020](../../../docs/adr/civitas/ADR-020-accessibility-trip-demand-and-congested-assignment.md); bus and
+  commuter rail lines, rail through the joint authority —
+  [ADR-021](../../../docs/adr/civitas/ADR-021-buses-and-commuter-rail-as-transit-lines.md); and an export price
+  that falls as the city sells more —
+  [ADR-022](../../../docs/adr/civitas/ADR-022-freight-endpoints-and-the-port-gateway.md). Doubtful gameplay rules
+  are per-game settings: who operates buses (the city, by default, or a contracted operator).
+  Each line chooses a flat or distance fare, flat by default.
 
 ## Open design questions
 
 Undecided, and each needs the user's answer before it becomes a decision record.
 
 1. Is elevation's 510 m ceiling raised by a 16-bit layer or by a per-scenario step size?
-2. Are parcels rectangles, any shape on a parcel-id layer, or polygons; and are land premiums
-   set by tender against a reserve or by posted prices —
-   [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md#notes)?
-3. Do technologies enable and improve building types and stay recorded on each building, and
-   may a new era retire old technology from new construction —
-   [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md#notes)?
-4. Does wear lower capacity as well as raise the chance of failure, who repairs (built depots,
-   contracted crews or both), does preventive maintenance start fully funded, and is backup
-   power built into critical buildings or placed beside them —
-   [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md#notes)?
-5. When the player's bloc loses an election, does the game end, continue in sandbox, or continue
+2. When the player's bloc loses an election, does the game end, continue in sandbox, or continue
    in opposition; is approval measured per age band against adapting expectations; and do
    opposition blocs vote by an approval threshold —
    [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md#notes)?
-6. Do new Buenos Aires games use Argentina's tax split, with the nation levying income tax and
+3. Do new Buenos Aires games use Argentina's tax split, with the nation levying income tax and
    sharing it through coparticipación —
    [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md#notes)?
-7. Which aggregate units does the province hold with no partidos, and may simulated governments
+4. Which aggregate units does the province hold with no partidos, and may simulated governments
    act on the player's map with the powers they hold there —
    [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md#notes)?
-8. Are roads saved as a segment graph with condition per segment, does traffic use a fixed
-   number of averaging iterations, do new streets lay power and water by default, and do
-   export prices fall as the city sells more —
-   [ADR-019](../../../docs/adr/civitas/ADR-019-roads-as-a-segment-graph.md#notes),
-   [ADR-020](../../../docs/adr/civitas/ADR-020-accessibility-trip-demand-and-congested-assignment.md#notes),
-   [ADR-022](../../../docs/adr/civitas/ADR-022-freight-endpoints-and-the-port-gateway.md#notes),
+5. When the player lays a street, do power lines and water mains go in along it automatically
+   (a policy the player can switch off), or does the player always lay them by hand —
    [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md#notes)?
