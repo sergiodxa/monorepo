@@ -76,6 +76,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Taxes collected by every levying government, and coparticipación sharing with debt guaranteed
   by shared revenue — [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md)
   (steps 2–3).
+- Content as JSON packs merged by requirement and embedded in each save —
+  [ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md) (through step 5); openings that
+  prepare a world from steps — [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md) (step 1).
 - Monthly history of the city in the save, trimmed past `historyMonths` —
   [ADR-041](../../../docs/adr/civitas/ADR-041-monthly-history-in-the-world-state.md).
 - Diagnostics each system reports about why it acted, kept at runtime only —

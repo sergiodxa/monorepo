@@ -78,6 +78,27 @@ whole centavos; `toUnits` reads them in currency units for display.
 The founding moves 400,000 from the national treasury to the municipality and 600,000 from the
 external market to the developers.
 
+## Content packs
+
+Building types and scenarios are content: JSON packs loaded and merged into the `ContentSet` a
+world reads through `world.content`
+([ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md), through step 5). The code lives in
+`app/services/content/`: `schema.ts`, `load.ts` and `core.ts`.
+
+- **Parsing**: `parsePack` refuses unknown fields, unknown capabilities, kinds no mechanic reads
+  yet, and ids outside the pack's `<pack>/<name>` prefix.
+- **Merging**: `loadContent` loads the core pack first, then the rest by their requirements,
+  ties broken by id.
+- **Overrides** apply only to entries of a pack the overriding pack requires. Capabilities merge
+  key by key, and `null` removes a field. Two packs changing one field conflict unless one
+  requires the other.
+- **Renames** keep old ids working through `aliases`.
+- **The core pack** is assembled from the catalog and holds to the same schema.
+
+A save embeds the content its world was founded with, so a game keeps its rules for good.
+Building helpers (`efficiency`, `households`, `effectiveJobs`, `vacantDwellings`,
+`monthlyRent`) take `world.content` as an argument.
+
 ## Buildings
 
 A `Building` is one physical structure:
@@ -273,10 +294,12 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 15. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 16. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 15 → 16**: the save embeds its content; an older save takes the core content the
+  first time it is opened.
 - **Version 14 → 15**: taxes gain an assignment. The save takes `taxAssignment: "local"`, the
   player's government levies both kinds, the others none, and no sharing rules apply.
 - **Version 13 → 14**: the world gains `weather` and the default climate, and draws its current

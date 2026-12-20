@@ -149,6 +149,14 @@ Worker → page (`WorkerMessage`): `snapshot { state }`, `changes { changes }`,
 The page holds no rule. A ghost highlight is the `tiles` of a `preview` result; a price shown
 before building is its `cost`.
 
+## Openings
+
+`applyOpening(sim, steps)` (`simulation/opening.ts`) prepares a world by running a list of
+steps: any command, the starter or grid layout, the starter utilities, or a waterside pump. It
+reports every refusal, and a refused step stops none of the others. Experiments and the
+benchmark start from openings ([ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md),
+step 1).
+
 ## Engine versions
 
 A save keeps playing on the engine it started with
