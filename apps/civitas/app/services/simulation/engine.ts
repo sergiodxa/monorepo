@@ -43,6 +43,7 @@ import { development } from "./systems/development";
 import { economy } from "./systems/economy";
 import { education } from "./systems/education";
 import { governance } from "./systems/governance";
+import { hazards } from "./systems/hazards";
 import { healthcare } from "./systems/healthcare";
 import { history } from "./systems/history";
 import { leasing } from "./systems/leasing";
@@ -60,6 +61,7 @@ import { DEFAULT_CONFIG, World } from "./world";
  */
 export const SYSTEMS: ReadonlyArray<System> = [
 	climate,
+	hazards,
 	utilities,
 	migration,
 	demographics,

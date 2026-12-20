@@ -1,0 +1,186 @@
+/**
+ * The hazards system: as each month begins it draws the month's storms and surges from the
+ * scenario's hazard table on its own stream, floods the low ground each one reaches, and asks the
+ * condition owner to damage every building and road segment under water by the depth it stood in.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { DrainageReader } from "../basins";
+import type { FloodedTile } from "../flood";
+import type { Point } from "../geometry";
+import type { DrawnHazard, HazardKind, HazardProfile } from "../hazards";
+import type { System, SystemContext } from "../system";
+import type { World } from "../world";
+
+import { basinsOf, buildDrainage, pointOf, spillHeight } from "../basins";
+import { MONTH, toCalendar } from "../calendar";
+import { elevationAt, isSea, isWater } from "../elevation";
+import { pondBasin, spreadSurge } from "../flood";
+import { BUENOS_AIRES_HAZARDS, drawMonthHazards } from "../hazards";
+import { FULL_CONDITION } from "../reliability";
+
+/** Share of the rain on paved or built ground that runs off. */
+export const SEALED_RUNOFF = 0.9;
+
+/** Share of the rain on open ground that runs off rather than soaking in. */
+export const OPEN_RUNOFF = 0.3;
+
+/** Rain in mm an hour that street gutters and ditches carry away before water ponds. */
+export const STREET_DRAINAGE = 25;
+
+/** Condition, in thousandths, an asset loses for each metre of water it stands in. */
+export const DAMAGE_PER_METRE = 250;
+
+/** How many times as often hazards strike under the Frequent setting. */
+export const FREQUENT_HAZARD_SCALE = 3;
+
+/** Millimetres in a metre, for turning rain depths into volumes. */
+const MM_PER_METRE = 1_000;
+
+/**
+ * Runs monthly in `settle`. With hazards off it draws nothing; otherwise it draws every hazard
+ * kind of the table, so the stream stays put whichever kinds the engine acts on yet.
+ */
+export const hazards: System = {
+	name: "hazards",
+	interval: MONTH,
+	owns: [],
+	phases: {
+		settle(context) {
+			let { world } = context;
+			let { settings } = world.data.config;
+			if (settings.hazards === "off") return;
+			let scale = settings.hazardFrequency === "frequent" ? FREQUENT_HAZARD_SCALE : 1;
+			let month = toCalendar(world.data.time).month - 1;
+			let drawn = drawMonthHazards(
+				scaledProfiles(BUENOS_AIRES_HAZARDS, scale),
+				month,
+				world.random("hazards"),
+				MONTH,
+			);
+			for (let hazard of drawn) damageFlooded(context, hazard.kind, floodOf(world, hazard));
+		},
+	},
+};
+
+/** The profiles with every month's frequency multiplied by `scale`. */
+function scaledProfiles(profiles: ReadonlyArray<HazardProfile>, scale: number): HazardProfile[] {
+	return profiles.map((profile) => ({
+		...profile,
+		frequency: profile.frequency.map((rate) => rate * scale),
+	}));
+}
+
+/** The tiles a hazard floods: a storm ponds over the land pits, a surge spreads from the sea. */
+export function floodOf(world: World, hazard: DrawnHazard): FloodedTile[] {
+	if (hazard.kind === "storm") return stormFlood(world, hazard.magnitude, hazard.duration);
+	if (hazard.kind === "surge") {
+		return spreadSurge(
+			{ ...readerOf(world), isSea: (point) => isSea(world, point) },
+			hazard.magnitude,
+		);
+	}
+	return [];
+}
+
+/**
+ * A storm of `intensity` mm an hour for `hours`: each land pit collects the runoff of its basin,
+ * paved and built ground shedding more than open ground, less what the streets carry away, and
+ * ponds the rest from its lowest tiles up to where it would spill.
+ */
+export function stormFlood(world: World, intensity: number, hours: number): FloodedTile[] {
+	let reader = readerOf(world);
+	let drainage = buildDrainage(reader);
+	let tileArea = world.data.config.tileSizeMeters ** 2;
+	let rain = (intensity * hours) / MM_PER_METRE;
+	let drained = (STREET_DRAINAGE * hours) / MM_PER_METRE;
+	let flooded: FloodedTile[] = [];
+	for (let basin of basinsOf(drainage, reader)) {
+		if (!basin.pit) continue;
+		let tiles = basin.tiles.map((index) => pointOf(drainage, index));
+		let runoff = 0;
+		for (let point of tiles) {
+			let share = isSealed(world, point) ? SEALED_RUNOFF : OPEN_RUNOFF;
+			runoff += Math.max(0, rain * share - drained) * tileArea;
+		}
+		let elevation = (point: Point) => elevationAt(world, point);
+		let pond = pondBasin(tiles, elevation, runoff, tileArea, spillHeight(basin, drainage, reader));
+		flooded.push(...pond.tiles);
+	}
+	return flooded.sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+/**
+ * Damages every building and road segment on a flooded tile by the deepest water it stood in,
+ * one request per asset, buildings then segments, each in id order so the run replays exactly.
+ */
+export function damageFlooded(
+	context: SystemContext,
+	kind: HazardKind,
+	flooded: ReadonlyArray<FloodedTile>,
+) {
+	if (flooded.length === 0) return;
+	let { world } = context;
+	let cause = kind === "surge" ? ("surge" as const) : ("flood" as const);
+	let depths = new Map(flooded.map((tile) => [`${tile.x},${tile.y}`, tile.depth]));
+	let buildings = new Map<string, number>();
+	for (let tile of flooded) {
+		let building = world.buildingAt(tile);
+		if (building !== undefined) deepest(buildings, building.id, tile.depth);
+	}
+	let segments = new Map<string, number>();
+	for (let segment of Object.values(world.data.roads.segments)) {
+		for (let point of segment.via) {
+			let depth = depths.get(`${point.x},${point.y}`);
+			if (depth !== undefined) deepest(segments, segment.id, depth);
+		}
+	}
+	for (let [id, depth] of [...buildings].sort(byId)) {
+		context.request("condition", {
+			kind: "damage",
+			asset: { type: "building", id },
+			amount: damageFor(depth),
+			cause,
+		});
+	}
+	for (let [id, depth] of [...segments].sort(byId)) {
+		context.request("condition", {
+			kind: "damage",
+			asset: { type: "road-segment", id },
+			amount: damageFor(depth),
+			cause,
+		});
+	}
+}
+
+/** Condition lost to `depth` metres of water, never more than a full condition. */
+export function damageFor(depth: number): number {
+	return Math.min(FULL_CONDITION, Math.round(depth * DAMAGE_PER_METRE));
+}
+
+/** Keeps the greater of the recorded and the new depth for `id`. */
+function deepest(depths: Map<string, number>, id: string, depth: number) {
+	depths.set(id, Math.max(depths.get(id) ?? 0, depth));
+}
+
+/** Orders map entries by their key, which is unique within a map. */
+function byId(a: [string, number], b: [string, number]): number {
+	return a[0] < b[0] ? -1 : 1;
+}
+
+/** Whether rain on the tile runs off a road or a building rather than soaking in. */
+function isSealed(world: World, point: Point): boolean {
+	return world.layers.transport.get(point) !== 0 || world.buildingAt(point) !== undefined;
+}
+
+/** What drainage and surges read of the live world. */
+function readerOf(world: World): DrainageReader {
+	return {
+		width: world.data.config.width,
+		height: world.data.config.height,
+		elevation: (point) => elevationAt(world, point),
+		isWater: (point) => isWater(world, point),
+	};
+}
