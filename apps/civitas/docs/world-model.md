@@ -93,8 +93,8 @@ The `land` owner keeps `parcels`, each with its lease, and the owner of each bui
 - **At expiry** a lease renews unless the zoning no longer permits its use; otherwise the land
   and the holder's buildings return to the government.
 
-Parcels are made one per leased site, with no block platting, and prices do not yet vary by
-location. Buildings from before leasing have no lease.
+Premiums vary with each district's road commute to the jobs, from the measured district travel
+distances. Parcels are made one per leased site, with no block platting. Buildings from before leasing have no lease.
 
 ## Content packs
 
