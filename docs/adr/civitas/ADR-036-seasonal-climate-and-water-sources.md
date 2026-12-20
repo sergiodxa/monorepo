@@ -56,7 +56,7 @@ reads (intensity–duration–frequency of rain, surge levels).
 ### Weather is drawn monthly from a `climate` stream
 
 A new `climate` system runs on the first minute of each month. It draws the month's **weather**
-from the `climate` random stream: total rainfall from a gamma distribution with the normal's
+from the `climate` random stream: total rainfall from a lognormal distribution with the normal's
 mean and variation, temperature as the normal plus a drawn anomaly (with a documented month-to-
 month persistence, so warm or dry spells last), and irradiance scaled down by the share of rain
 days above normal. It stores the month's weather in `WorldState.weather` and pushes a `weather`
