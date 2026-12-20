@@ -283,6 +283,38 @@ export default {
 			local: "The city levies every tax",
 		},
 	},
+	trends: {
+		title: "Trends",
+		noMonth: "No month has closed yet",
+		population: "Population",
+		jobs: "Jobs",
+		treasury: "Treasury",
+		electricity: "Electricity use",
+		water: "Water use",
+		people: "{$count} people",
+		jobCount: "{$count} jobs",
+		usage: "{$demand} of {$supply}",
+	},
+	capacity: {
+		noRoad:
+			"No road touches it, so neither people nor electricity and water, which run along roads, can reach it: build a road along its edge.",
+		unconnected:
+			"Its road does not reach the highway, so nobody from outside can get to it: connect the street.",
+		electricity:
+			"It gets {$share} of the electricity it needs: add a generator or a solar farm to its grid.",
+		water: "It gets {$share} of the water it needs: add a water pump to its network.",
+	},
+	engineVersion: {
+		dev: "Development build",
+		newer:
+			"New cities use {$engine}. This city keeps the rules it was founded with; newer rules apply to new cities only.",
+		unknown:
+			"This save needs engine {$engine}, which isn't available here. Found a new city to keep playing.",
+		mismatch: "The engine that loaded is not {$engine}, so the city did not start.",
+		protocol: "Engine {$engine} speaks a protocol this page no longer reads.",
+		failed: "The engine failed to load. Reload the page to try again.",
+		cancelled: "Starting the engine was cancelled.",
+	},
 	policies: {
 		title: "Policies",
 		enact: "Enact",

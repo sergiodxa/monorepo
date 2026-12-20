@@ -11,6 +11,10 @@ import type { MonthlyRecord } from "~/app/services/simulation/types";
 
 import { toUnits } from "~/app/services/simulation/money";
 
+import type { Locale } from "./language";
+
+import { measure } from "./engine-messages";
+
 /** One trend: its samples, and for a utility the supply drawn behind it on the same scale. */
 export interface Trend {
 	id: "population" | "jobs" | "treasury" | "electricity" | "water";
@@ -26,36 +30,32 @@ export interface Trend {
 	short: boolean;
 }
 
-/** Whole numbers with thousands separators. */
-const COUNT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-
-/** The line a trend shows before its first closed month. */
-const NO_MONTH = "No month has closed yet";
-
 /** The trends, in panel order, from the history's records oldest first. */
-export function trends(history: ReadonlyArray<MonthlyRecord>): Trend[] {
+export function trends(locale: Locale, history: ReadonlyArray<MonthlyRecord>): Trend[] {
+	let { t, integer, money } = locale;
 	let last = history.at(-1);
+	let noMonth = t("trends.noMonth");
 	return [
 		single(
 			"population",
-			"Population",
+			t("trends.population"),
 			history.map((record) => record.population),
-			last === undefined ? NO_MONTH : `${COUNT.format(last.population)} people`,
+			last === undefined ? noMonth : t("trends.people", { count: integer(last.population) }),
 		),
 		single(
 			"jobs",
-			"Jobs",
+			t("trends.jobs"),
 			history.map((record) => record.jobs),
-			last === undefined ? NO_MONTH : `${COUNT.format(last.jobs)} jobs`,
+			last === undefined ? noMonth : t("trends.jobCount", { count: integer(last.jobs) }),
 		),
 		single(
 			"treasury",
-			"Treasury",
+			t("trends.treasury"),
 			history.map((record) => toUnits(record.treasury)),
-			last === undefined ? NO_MONTH : money(toUnits(last.treasury)),
+			last === undefined ? noMonth : money(toUnits(last.treasury)),
 		),
-		utility(history, "electricity", "Electricity use", "kW"),
-		utility(history, "water", "Water use", "m³ a day"),
+		utility(locale, history, "electricity", t("trends.electricity")),
+		utility(locale, history, "water", t("trends.water")),
 	];
 }
 
@@ -66,24 +66,23 @@ function single(id: Trend["id"], label: string, values: number[], latest: string
 
 /** A utility's demand against its supply, on one scale from zero. */
 function utility(
+	locale: Locale,
 	history: ReadonlyArray<MonthlyRecord>,
 	id: "electricity" | "water",
 	label: string,
-	unit: string,
 ): Trend {
 	let values = history.map((record) => record[id].demand);
 	let supply = history.map((record) => record[id].supply);
 	let top = Math.max(1, ...values, ...supply);
 	let last = history.at(-1)?.[id];
+	let unit: "kW" | "water" = id === "electricity" ? "kW" : "water";
 	let latest =
 		last === undefined
-			? NO_MONTH
-			: `${COUNT.format(last.demand)} of ${COUNT.format(last.supply)} ${unit}`;
+			? locale.t("trends.noMonth")
+			: locale.t("trends.usage", {
+					demand: locale.integer(last.demand),
+					supply: measure(locale, unit, Math.round(last.supply)),
+				});
 	let short = last !== undefined && last.demand > last.supply;
 	return { id, label, values, supply, domain: [0, top], latest, short };
-}
-
-/** Currency units, signed, with thousands separators. */
-function money(value: number): string {
-	return `${value < 0 ? "−" : ""}$${COUNT.format(Math.abs(value))}`;
 }

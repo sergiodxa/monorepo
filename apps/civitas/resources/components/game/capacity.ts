@@ -11,6 +11,8 @@ import type { Building } from "~/app/services/simulation/types";
 
 import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
 
+import type { Locale } from "./language";
+
 /** How full a building is and what is holding it back. */
 export interface Capacity {
 	/** Residents or workers against what the building takes, or null for a building with neither. */
@@ -19,14 +21,11 @@ export interface Capacity {
 	reasons: string[];
 }
 
-/** Shares are shown in whole percent. */
-const PERCENT = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 0 });
-
 /**
  * How full `building` is and why it is not fuller. A building with no road gets that one
  * reason, since utilities reach buildings along roads; one under construction gets none yet.
  */
-export function capacityOf(building: Building): Capacity {
+export function capacityOf(locale: Locale, building: Building): Capacity {
 	let type = BUILDING_TYPES[building.type];
 	let capabilities = type?.capabilities ?? {};
 	let use = useOf(building, capabilities.housing, capabilities.jobs);
@@ -35,25 +34,19 @@ export function capacityOf(building: Building): Capacity {
 	if (building.network === null) {
 		return {
 			use,
-			reasons: [
-				"No road touches it, so neither people nor electricity and water, which run along roads, can reach it: build a road along its edge.",
-			],
+			reasons: [locale.t("capacity.noRoad")],
 		};
 	}
 	if (!building.connected) {
-		reasons.push(
-			"Its road does not reach the highway, so nobody from outside can get to it: connect the street.",
-		);
+		reasons.push(locale.t("capacity.unconnected"));
 	}
 	if ((capabilities.electricityDemand ?? 0) > 0 && building.service.electricity < 1) {
 		reasons.push(
-			`It gets ${PERCENT.format(building.service.electricity)} of the electricity it needs: add a generator or a solar farm to its grid.`,
+			locale.t("capacity.electricity", { share: locale.percent(building.service.electricity) }),
 		);
 	}
 	if ((capabilities.waterDemand ?? 0) > 0 && building.service.water < 1) {
-		reasons.push(
-			`It gets ${PERCENT.format(building.service.water)} of the water it needs: add a water pump to its network.`,
-		);
+		reasons.push(locale.t("capacity.water", { share: locale.percent(building.service.water) }));
 	}
 	return { use, reasons };
 }

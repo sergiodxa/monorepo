@@ -290,6 +290,38 @@ export default {
 			local: "El municipio cobra todos los impuestos",
 		},
 	},
+	trends: {
+		title: "Tendencias",
+		noMonth: "Todavía no cerró ningún mes",
+		population: "Población",
+		jobs: "Empleos",
+		treasury: "Tesoro",
+		electricity: "Consumo eléctrico",
+		water: "Consumo de agua",
+		people: "{$count} personas",
+		jobCount: "{$count} empleos",
+		usage: "{$demand} de {$supply}",
+	},
+	capacity: {
+		noRoad:
+			"Ninguna calle lo toca, así que no le llegan ni personas ni electricidad ni agua, que van por las calles: hacé una calle junto a su borde.",
+		unconnected:
+			"Su calle no llega a la autopista, así que nadie de afuera puede llegar: conectá la calle.",
+		electricity:
+			"Recibe {$share} de la electricidad que necesita: sumá un generador o un parque solar a su red.",
+		water: "Recibe {$share} del agua que necesita: sumá una bomba de agua a su red.",
+	},
+	engineVersion: {
+		dev: "Versión de desarrollo",
+		newer:
+			"Las ciudades nuevas usan {$engine}. Esta ciudad mantiene las reglas con las que se fundó; las reglas nuevas rigen solo para ciudades nuevas.",
+		unknown:
+			"Esta partida necesita el motor {$engine}, que no está disponible acá. Fundá una ciudad nueva para seguir jugando.",
+		mismatch: "El motor que se cargó no es {$engine}, así que la ciudad no arrancó.",
+		protocol: "El motor {$engine} usa un protocolo que esta página ya no lee.",
+		failed: "El motor no se pudo cargar. Recargá la página para volver a intentar.",
+		cancelled: "Se canceló el arranque del motor.",
+	},
 	policies: {
 		title: "Políticas",
 		enact: "Aplicar",

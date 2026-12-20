@@ -11,6 +11,9 @@ import { describe, expect, test } from "vitest";
 import type { Building } from "~/app/services/simulation/types";
 
 import { capacityOf } from "./capacity";
+import { localeFor } from "./language";
+
+const ENGLISH = localeFor("en");
 
 /** An operating house on a connected road with full service, for a test to break. */
 function house(changes: Partial<Building> = {}): Building {
@@ -34,7 +37,7 @@ function house(changes: Partial<Building> = {}): Building {
 
 describe("capacityOf", () => {
 	test("finds nothing holding back a served, connected building", () => {
-		let capacity = capacityOf(house());
+		let capacity = capacityOf(ENGLISH, house());
 
 		expect(capacity.reasons).toEqual([]);
 		expect(capacity.use?.noun).toBe("residents");
@@ -43,6 +46,7 @@ describe("capacityOf", () => {
 
 	test("blames a missing road alone, since utilities arrive along roads", () => {
 		let reasons = capacityOf(
+			ENGLISH,
 			house({ network: null, connected: false, service: { electricity: 0, water: 0 } }),
 		).reasons;
 
@@ -51,22 +55,30 @@ describe("capacityOf", () => {
 	});
 
 	test("names a road that stops short of the highway", () => {
-		expect(capacityOf(house({ connected: false })).reasons[0]).toMatch(
+		expect(capacityOf(ENGLISH, house({ connected: false })).reasons[0]).toMatch(
 			/does not reach the highway/,
 		);
 	});
 
 	test("gives the share of electricity and water it gets", () => {
-		let reasons = capacityOf(house({ service: { electricity: 0.4, water: 0 } })).reasons;
+		let reasons = capacityOf(ENGLISH, house({ service: { electricity: 0.4, water: 0 } })).reasons;
 
 		expect(reasons).toEqual([
 			"It gets 40% of the electricity it needs: add a generator or a solar farm to its grid.",
 			"It gets 0% of the water it needs: add a water pump to its network.",
 		]);
+		expect(
+			capacityOf(localeFor("es"), house({ service: { electricity: 0.4, water: 1 } })).reasons,
+		).toEqual([
+			"Recibe 40% de la electricidad que necesita: sumá un generador o un parque solar a su red.",
+		]);
 	});
 
 	test("waits until construction ends before giving reasons", () => {
-		let capacity = capacityOf(house({ status: "construction", network: null, residents: 0 }));
+		let capacity = capacityOf(
+			ENGLISH,
+			house({ status: "construction", network: null, residents: 0 }),
+		);
 
 		expect(capacity.reasons).toEqual([]);
 	});

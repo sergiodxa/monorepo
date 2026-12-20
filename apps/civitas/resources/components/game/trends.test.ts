@@ -12,8 +12,11 @@ import { MONTH } from "~/app/services/simulation/calendar";
 import { Simulation } from "~/app/services/simulation/engine";
 import { toUnits } from "~/app/services/simulation/money";
 
+import { localeFor } from "./language";
 import { trends } from "./trends";
 import { applyChanges, createView } from "./view";
+
+const ENGLISH = localeFor("en");
 
 /** Minutes in an hour, since the simulation advances in hours. */
 const HOUR = 60;
@@ -29,7 +32,7 @@ function runCity(months: number) {
 
 describe("trends", () => {
 	test("say no month has closed before the first record", () => {
-		let lines = trends([]);
+		let lines = trends(ENGLISH, []);
 
 		expect(lines.map((line) => line.id)).toEqual([
 			"population",
@@ -46,7 +49,7 @@ describe("trends", () => {
 		let { simulation } = runCity(2);
 		let history = simulation.snapshot().history;
 
-		let lines = trends(history);
+		let lines = trends(ENGLISH, history);
 		let treasury = lines.find((line) => line.id === "treasury");
 
 		expect(treasury?.values).toEqual(history.map((record) => toUnits(record.treasury)));
@@ -55,7 +58,7 @@ describe("trends", () => {
 
 	test("draw a utility's use and supply on one scale from zero", () => {
 		let { simulation } = runCity(1);
-		let electricity = trends(simulation.snapshot().history).find(
+		let electricity = trends(ENGLISH, simulation.snapshot().history).find(
 			(line) => line.id === "electricity",
 		);
 

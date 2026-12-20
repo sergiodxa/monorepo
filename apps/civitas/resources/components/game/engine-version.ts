@@ -11,9 +11,11 @@ import type { ArchivedEngine, EngineError } from "~/app/services/engines/catalog
 
 import { chooseEngine, DEV_ENGINE } from "~/app/services/engines/catalog";
 
+import type { Locale } from "./language";
+
 /** A version as the player reads it; the page's own build is the development build. */
-export function engineLabel(version: string): string {
-	return version === DEV_ENGINE ? "Development build" : version;
+export function engineLabel(locale: Locale, version: string): string {
+	return version === DEV_ENGINE ? locale.t("engineVersion.dev") : version;
 }
 
 /**
@@ -21,26 +23,23 @@ export function engineLabel(version: string): string {
  * rules it was founded with, and newer rules apply to new cities only. Null when they match.
  */
 export function engineNote(
+	locale: Locale,
 	running: string,
 	options: { dev: boolean; archive?: ReadonlyArray<ArchivedEngine> },
 ): string | null {
 	let newest = chooseEngine(null, options);
 	if (newest.status !== "success" || newest.data.version === running) return null;
-	return `New cities use ${engineLabel(newest.data.version)}. This city keeps the rules it was founded with; newer rules apply to new cities only.`;
+	return locale.t("engineVersion.newer", { engine: engineLabel(locale, newest.data.version) });
 }
 
 /** Why an engine did not start, said to the player, naming the engine where the code allows. */
-export function engineFailureText(error: EngineError, engine: string): string {
-	if (error.code === "unknown-engine") {
-		return `This save needs engine ${engineLabel(engine)}, which isn't available here. Found a new city to keep playing.`;
-	}
-	if (error.code === "engine-mismatch") {
-		return `The engine that loaded is not ${engineLabel(engine)}, so the city did not start.`;
-	}
+export function engineFailureText(locale: Locale, error: EngineError, engine: string): string {
+	let name = engineLabel(locale, engine);
+	if (error.code === "unknown-engine") return locale.t("engineVersion.unknown", { engine: name });
+	if (error.code === "engine-mismatch") return locale.t("engineVersion.mismatch", { engine: name });
 	if (error.code === "unsupported-protocol") {
-		return `Engine ${engineLabel(engine)} speaks a protocol this page no longer reads.`;
+		return locale.t("engineVersion.protocol", { engine: name });
 	}
-	if (error.code === "worker-failed")
-		return "The engine failed to load. Reload the page to try again.";
-	return "Starting the engine was cancelled.";
+	if (error.code === "worker-failed") return locale.t("engineVersion.failed");
+	return locale.t("engineVersion.cancelled");
 }

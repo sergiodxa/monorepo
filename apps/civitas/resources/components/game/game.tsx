@@ -262,7 +262,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			return false;
 		}
 		if (opened.status !== "success") {
-			refusal = engineFailureText(opened.error, save?.engine ?? DEV_ENGINE);
+			refusal = engineFailureText(locale, opened.error, save?.engine ?? DEV_ENGINE);
 			notice = { ok: false, text: refusal };
 			void handle.update();
 			return false;
@@ -570,7 +570,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			ok: true,
 			text: locale.t("notice.loaded", {
 				date: locale.date(save.state.time),
-				engine: engineLabel(save.engine),
+				engine: engineLabel(locale, save.engine),
 			}),
 		};
 	}
@@ -950,10 +950,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								heading={locale.t("city.heading")}
 								facts={[
 									...indicators(locale, view),
-									[locale.t("city.engine"), engineLabel(session?.engine ?? DEV_ENGINE)],
+									[locale.t("city.engine"), engineLabel(locale, session?.engine ?? DEV_ENGINE)],
 								]}
 							>
-								<EngineNote engine={session?.engine ?? DEV_ENGINE} />
+								<EngineNote engine={session?.engine ?? DEV_ENGINE} locale={locale} />
 								{autosavedAt === null ? null : (
 									<p mix={css({ margin: "0", fontSize: "0.75rem", opacity: "0.7" })}>
 										{locale.t("autosave.saved", { date: locale.month(autosavedAt) })}
@@ -964,7 +964,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							{session?.features.has("diagnostics") === true ? (
 								<WhyPanel view={view} locale={locale} />
 							) : null}
-							<Trends view={view} />
+							<Trends view={view} locale={locale} />
 							<div mix={[css({ display: "contents" }), on("submit", (event) => decide(event))]}>
 								<PoliciesPanel
 									policies={view.governments[view.player]?.policies ?? {}}
@@ -1086,9 +1086,10 @@ function StartingState(handle: Handle<{ refusal: string | null; locale: Locale }
 }
 
 /** Under the City panel, that newer rules apply to new cities only, when a new city would differ. */
-function EngineNote(handle: Handle<{ engine: string }>) {
+function EngineNote(handle: Handle<{ engine: string; locale: Locale }>) {
 	return () => {
-		let note = engineNote(handle.props.engine, { dev: import.meta.env.DEV });
+		let { engine, locale } = handle.props;
+		let note = engineNote(locale, engine, { dev: import.meta.env.DEV });
 		if (note === null) return null;
 		return <p mix={css({ margin: "0", fontSize: "0.8125rem", opacity: "0.8" })}>{note}</p>;
 	};
@@ -1103,7 +1104,7 @@ function HeldBack(handle: Handle<{ view: WorldView; tile: Point | null; locale: 
 		let { view, tile, locale } = handle.props;
 		let building = tile === null ? undefined : buildingAt(view, tile);
 		if (building === undefined) return null;
-		let { reasons } = capacityOf(building);
+		let { reasons } = capacityOf(locale, building);
 		if (reasons.length === 0) return null;
 		return (
 			<Callout kind="warning">
@@ -1168,11 +1169,13 @@ function WhyPanel(handle: Handle<{ view: WorldView; locale: Locale }>) {
  * The city's months as small trend lines, each beside its latest reading in words. A utility
  * draws its supply in grey behind its use, on one scale, and turns red in a month of shortage.
  */
-function Trends(handle: Handle<{ view: WorldView }>) {
+function Trends(handle: Handle<{ view: WorldView; locale: Locale }>) {
 	return () => (
 		<section mix={css({ display: "grid", gap: "0.5rem" })}>
-			<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>Trends</h2>
-			{trends(handle.props.view.history).map((trend) => (
+			<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>
+				{handle.props.locale.t("trends.title")}
+			</h2>
+			{trends(handle.props.locale, handle.props.view.history).map((trend) => (
 				<div key={trend.id} mix={css({ display: "grid", gap: "0.125rem" })}>
 					<div
 						mix={css({
@@ -1492,7 +1495,7 @@ function inspect(locale: Locale, view: WorldView, tile: Point | null): Facts {
 		[t("inspector.electricity"), locale.percent(building.service.electricity)],
 		[t("inspector.water"), locale.percent(building.service.water)],
 	);
-	let { use } = capacityOf(building);
+	let { use } = capacityOf(locale, building);
 	if (use !== null) {
 		facts.push([
 			t(use.noun === "residents" ? "inspector.residents" : "inspector.workers"),
