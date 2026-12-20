@@ -17,7 +17,7 @@ import type { Point, Rect } from "./geometry";
 import type { Parcel } from "./land";
 import type { LayerData } from "./layer";
 import type { PolicySet } from "./policies";
-import type { Condition } from "./reliability";
+import type { Condition, Outage } from "./reliability";
 import type { Roads } from "./road-graph";
 import type { GameSettings } from "./settings";
 import type { RevenueSharingRule } from "./sharing";
@@ -233,6 +233,8 @@ export interface Building {
 	technology?: string[];
 	/** Its wear, read with `conditionAt`; none until it first operates through a month's close. */
 	condition?: Condition;
+	/** Set while a failure keeps it out of service, until its repair completes. */
+	outage?: Outage;
 }
 
 /** A link at the map's edge to infrastructure outside the city. */

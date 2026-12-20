@@ -1,6 +1,7 @@
 /**
  * Tests for the reliability system's wear: standing buildings and road segments start new and
- * wear month by month, and a game with wear off keeps everything as built.
+ * wear month by month, a game with wear off keeps everything as built, and plants fail into
+ * repairs as often as the game's breakdown setting says.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,7 +9,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
+import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import { MONTH } from "../calendar";
 import { conditionAt, FULL_CONDITION } from "../reliability";
@@ -43,5 +44,23 @@ describe("reliability", () => {
 			if (building.condition === undefined) continue;
 			expect(conditionAt(building.condition, sim.world.data.time)).toBe(FULL_CONDITION);
 		}
+	});
+
+	test("plants fail and go out of service for repairs, more with frequent breakdowns", () => {
+		let outages = (failures: "off" | "frequent") => {
+			let sim = createSmallWorld(
+				{ settings: { ...DEFAULT_SETTINGS, failures } },
+				{ trackChanges: false },
+			);
+			buildStarterUtilities(sim, layoutStarterCity(sim));
+			let seen = 0;
+			for (let month = 1; month <= 60; month++) {
+				sim.advanceTo(month * MONTH);
+				seen += sim.world.buildings().filter((building) => building.outage !== undefined).length;
+			}
+			return seen;
+		};
+		expect(outages("frequent")).toBeGreaterThan(0);
+		expect(outages("off")).toBe(0);
 	});
 });

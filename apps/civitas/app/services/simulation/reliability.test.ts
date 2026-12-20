@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 
 import { DAY, YEAR } from "./calendar";
 import {
+	availability,
 	capacityFactor,
 	conditionAt,
 	failureDelay,
@@ -168,5 +169,17 @@ describe("repairCost", () => {
 
 	test("restoring nothing costs nothing", () => {
 		expect(repairCost(900, 800, 100_000, 0.6)).toBe(0);
+	});
+});
+
+describe("availability", () => {
+	test("a plant out of service delivers nothing until its repair completes", () => {
+		expect(availability({ outage: { until: 10 } }, 5)).toBe(0);
+		expect(availability({ outage: { until: 10 } }, 10)).toBe(1);
+	});
+
+	test("a worn plant delivers what its condition allows, and a new one all of it", () => {
+		expect(availability({}, 0)).toBe(1);
+		expect(availability({ condition: { value: 0, at: 0, rate: 0 } }, 0)).toBe(0.5);
 	});
 });

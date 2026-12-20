@@ -146,3 +146,25 @@ export function repairCost(
 ): number {
 	return (Math.max(0, target - condition) / FULL_CONDITION) * replacementCost * share;
 }
+
+/** An asset out of service until a repair completes. */
+export interface Outage {
+	/** The minute the repair completes and service resumes. */
+	until: number;
+}
+
+/** How condition limits a plant's output: full down to 600, half of it at 0. */
+export const PRODUCER_CURVE: CapacityCurve = { wornThreshold: 600, minCapacity: 0.5 };
+
+/**
+ * The share of its rated output a plant delivers at minute `now`: none while out of service,
+ * otherwise what its condition allows. A plant with no condition yet is new.
+ */
+export function availability(
+	asset: { condition?: Condition; outage?: Outage },
+	now: number,
+): number {
+	if (asset.outage !== undefined && asset.outage.until > now) return 0;
+	if (asset.condition === undefined) return 1;
+	return capacityFactor(conditionAt(asset.condition, now), PRODUCER_CURVE);
+}

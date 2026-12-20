@@ -13,6 +13,7 @@ import type { Building, UtilityStats } from "../types";
 import type { World } from "../world";
 
 import { HOUR, MONTH } from "../calendar";
+import { availability } from "../reliability";
 import { capabilitiesOf } from "../technology";
 import { emptyMeter } from "../world";
 
@@ -110,7 +111,8 @@ function distribute(
 	for (let building of world.buildings()) {
 		if (building.network === null || building.status !== "operating") continue;
 		let capabilities = capabilitiesOf(building, world.content);
-		let output = (capabilities[utility.production] ?? 0) * producerFactor(building, utility);
+		let output =
+			(capabilities[utility.production] ?? 0) * producerFactor(building, utility, world.data.time);
 		produced += output;
 		add(supply, building.network, output);
 		add(demand, building.network, capabilities[utility.demand] ?? 0);
@@ -171,9 +173,13 @@ function distribute(
 	return { stats, components };
 }
 
-/** A producer's output share: a pump runs only as well as its power supply. */
-function producerFactor(building: Building, utility: Utility): number {
-	return utility.key === "water" ? building.service.electricity : 1;
+/**
+ * A producer's output share: what its condition and any outage leave of its rating, and for a
+ * pump, only as much as its power supply runs it.
+ */
+function producerFactor(building: Building, utility: Utility, now: number): number {
+	let available = availability(building, now);
+	return utility.key === "water" ? available * building.service.electricity : available;
 }
 
 /** The share of demand its component can meet, 0 without a road and before it operates. */
