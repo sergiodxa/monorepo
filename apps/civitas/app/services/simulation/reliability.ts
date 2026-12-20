@@ -33,6 +33,8 @@ export interface Condition {
 	value: number;
 	at: number;
 	rate: number;
+	/** The last damage from outside wear, and when; a later repair or rebase keeps it. */
+	damage?: { cause: "flood" | "surge"; at: number };
 }
 
 /** How a type or road design wears, from its catalog data. */
@@ -80,7 +82,7 @@ export function conditionAt(condition: Condition, now: number): number {
  * asset's rate rebases first, so its condition reads continuously across the change.
  */
 export function rebase(condition: Condition, now: number, rate: number): Condition {
-	return { value: Math.round(conditionAt(condition, now)), at: now, rate };
+	return { ...condition, value: Math.round(conditionAt(condition, now)), at: now, rate };
 }
 
 /** Thousandths of condition an asset loses a day, from its durability and last month's use. */

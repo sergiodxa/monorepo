@@ -152,7 +152,7 @@ function checkFailure(world: World, building: Building) {
 	let replacement = figuresOf(building, world.content).constructionCost;
 	let cost = toCentavos(repairCost(condition, restored, replacement, REPAIR_SHARE));
 	world.transfer(building.owner, world.data.city.external, cost, "repair");
-	building.condition = { value: restored, at: now, rate: building.condition.rate };
+	building.condition = { ...building.condition, value: restored, at: now };
 	if (settings.repairs !== "instant") building.outage = { until: now + REPAIR_DAYS * DAY };
 	world.touchBuilding(building);
 }

@@ -29,6 +29,7 @@ import type {
 import type { SavedWorldState, ScheduledEvent, WorldConfig, WorldState } from "./types";
 
 import { executeCommand, planCommand } from "./commands";
+import { condition } from "./condition";
 import { construction } from "./construction";
 import { explain } from "./diagnostics";
 import { land } from "./land";
@@ -76,7 +77,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 type AnyOwner = Owner<unknown, unknown>;
 
 /** Every owner systems post requests to. */
-export const OWNERS: Owners = { construction, land, population, providers };
+export const OWNERS: Owners = { condition, construction, land, population, providers };
 
 /** What an accepted command did. */
 export interface CommandReceipt {

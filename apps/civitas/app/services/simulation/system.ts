@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { condition } from "./condition";
 import type { construction } from "./construction";
 import type { Invariant } from "./invariants";
 import type { land } from "./land";
@@ -38,6 +39,7 @@ export interface Owner<Request, Answer> {
 
 /** Every owner a system can post to, by name; the engine routes each request to its owner. */
 export interface Owners {
+	condition: typeof condition;
 	construction: typeof construction;
 	land: typeof land;
 	population: typeof population;
