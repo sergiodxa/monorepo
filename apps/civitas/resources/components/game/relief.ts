@@ -8,6 +8,7 @@
  */
 
 import { TERRAIN } from "~/app/services/simulation/catalog";
+import { SEA_LEVEL } from "~/app/services/simulation/elevation";
 
 import type { WorldView } from "./view";
 
@@ -52,9 +53,9 @@ export function elevationAt(view: WorldView, x: number, y: number): number {
 	return view.layers.elevation.get({ x, y }) * view.elevationStep;
 }
 
-/** Whether a water tile is the sea, which sits at 0 m; lakes and rivers keep their surface. */
+/** Whether a water tile is the sea, which sits at sea level; lakes and rivers keep their surface. */
 export function isSea(view: WorldView, x: number, y: number): boolean {
-	return view.layers.elevation.get({ x, y }) === 0;
+	return elevationAt(view, x, y) === SEA_LEVEL;
 }
 
 /** The range of land heights on the map, `{ min: 0, max: 0 }` for a map without land. */

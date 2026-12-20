@@ -56,9 +56,6 @@ const GROUND_LAYERS: ReadonlySet<LayerName> = new Set<LayerName>([
 	"vegetation",
 ]);
 
-/** Metres one step of the elevation layer stands for. */
-const DEFAULT_ELEVATION_STEP = 2;
-
 /** A mirror of `state`, sharing nothing with it, so the snapshot can be dropped afterwards. */
 export function createView(state: WorldState): WorldView {
 	let layers = Object.fromEntries(
@@ -78,7 +75,7 @@ export function createView(state: WorldState): WorldView {
 		ledger: structuredClone(state.ledger),
 		player: state.player.government,
 		treasury: state.city.municipality,
-		elevationStep: DEFAULT_ELEVATION_STEP,
+		elevationStep: state.config.elevationStep,
 		revision: 0,
 		terrainRevision: 0,
 	};
