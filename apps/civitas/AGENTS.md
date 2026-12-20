@@ -35,6 +35,25 @@ The simulation principles are binding. A change to the engine passes review only
   incremental `WorldChange`s; a new piece of state reaches it as a change.
 - **A save holds authoritative state only**, versioned and migrated: derived values are rebuilt
   on restore, and a change to the saved shape bumps `version` with a migration in `migrateState`.
+- **Every system declares its boundary**: the state it owns, its inputs, its outputs and the
+  phase it runs in, in its module JSDoc and in the ownership table of
+  `docs/simulation-rules.md`. It writes only the state it owns; it reads anything else, and
+  changes another system's state only through a command, a resource request or a scheduled
+  event.
+- **No circular imports between systems.** A system imports shared helpers (`indicators.ts`,
+  `demography.ts`, `commands.ts`), never another system; a value two systems need moves into a
+  helper.
+- **Content is data with stable ids**: buildings, technologies, policies and resources are
+  catalog entries keyed by an id that never changes once saves reference it. Rename the
+  display name, keep the id.
+- **No third-party code runs in the engine.** Content packs and scenarios are data; there is
+  no plugin runtime, `eval` or dynamic import of user code.
+- **A building or vehicle keeps its technology** until it is renovated, replaced or
+  decommissioned; a newly available technology changes what gets built next, never what
+  already stands.
+- **A consequential, hard-to-reverse design choice gets a decision record** in
+  `docs/adr/civitas/`, listing the alternatives, and the user is asked before it is adopted.
+  A speculative idea stays a proposal in `docs/roadmap.md` until then.
 
 ## The engine stays portable
 
