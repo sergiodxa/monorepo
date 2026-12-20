@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -180,3 +180,8 @@ Each policy multiplies named indicators.
   [ADR-029](./ADR-029-institutions-as-configurable-mechanisms.md).
 - `apps/civitas/docs/design/simulation-principles.md`, "Policy Neutrality" and "Content
   Extensibility".
+
+## Notes
+
+Accepted on 2026-12-20 under the user's rule that engine structure follows the records'
+recommendations. The record raises no product or player-experience question.

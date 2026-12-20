@@ -81,9 +81,6 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
 - **Proposed**: scenarios that start developed, from scripted, generated or stored openings
   applied in a founding mode paid by booked founding capital —
   [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md).
-- **Proposed**: policies and laws as catalog data over mechanism keys, changing only
-  parameters a system reads —
-  [ADR-030](../../../docs/adr/civitas/ADR-030-policies-and-laws-as-data.md).
 - **Proposed**: electricity and water on networks of their own, laid along new streets by
   default — [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md); and, for stage 6,
   vehicle fleets, electrification and progressive inspection —
@@ -139,6 +136,9 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
   player's map with the powers they hold there, on reserved sites or by a documented site rule,
   with a notice to the player —
   [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md).
+- **Policies and laws** are catalog data with stable ids over mechanism keys, changing only
+  parameters a system reads, so opposing policies compare on one seed —
+  [ADR-030](../../../docs/adr/civitas/ADR-030-policies-and-laws-as-data.md).
 - **Land market**: parcels are rectangles; rents follow the market; land is leased by tender
   against a reserve by default. Lease lengths, renewal, resale, ground rent and pricing are
   per-game settings —
