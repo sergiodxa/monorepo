@@ -21,6 +21,7 @@ import type {
 
 import { rectContains } from "~/app/services/simulation/geometry";
 import { TileLayer } from "~/app/services/simulation/layer";
+import { toUnits } from "~/app/services/simulation/money";
 
 /** What the page knows of the world, enough to draw it and fill the indicators. */
 export interface WorldView {
@@ -127,13 +128,16 @@ export function buildingAt(view: WorldView, tile: Point): Building | undefined {
 	return undefined;
 }
 
-/** The player treasury's balance. */
+/** The player treasury's balance in currency units, ready to show; the engine books centavos. */
 export function treasuryBalance(view: WorldView): number {
-	return view.accounts[view.treasury]?.balance ?? 0;
+	return toUnits(view.accounts[view.treasury]?.balance ?? 0);
 }
 
-/** The treasury's net over the last complete month: everything booked in, minus everything out. */
+/**
+ * The treasury's net over the last complete month in currency units: everything booked in,
+ * minus everything out.
+ */
 export function lastMonthNet(view: WorldView): number {
 	let entries = view.ledger.previous[view.treasury] ?? {};
-	return Object.values(entries).reduce((sum, amount) => sum + amount, 0);
+	return toUnits(Object.values(entries).reduce((sum, amount) => sum + amount, 0));
 }

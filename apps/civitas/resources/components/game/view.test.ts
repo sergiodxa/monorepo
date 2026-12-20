@@ -12,6 +12,7 @@ import type { WorldState } from "~/app/services/simulation/types";
 
 import { MONTH } from "~/app/services/simulation/calendar";
 import { Simulation } from "~/app/services/simulation/engine";
+import { toUnits } from "~/app/services/simulation/money";
 
 import { applyChanges, buildingAt, createView, lastMonthNet, treasuryBalance } from "./view";
 
@@ -44,7 +45,10 @@ describe("WorldView", () => {
 
 		expectViewToMatch(view, state);
 		expect(view.player).toBe(simulation.player);
-		expect(treasuryBalance(view)).toBe(state.accounts[state.city.municipality]?.balance);
+		expect(treasuryBalance(view)).toBe(
+			toUnits(state.accounts[state.city.municipality]?.balance ?? 0),
+		);
+		expect(treasuryBalance(view)).toBe(400_000);
 	});
 
 	test("tracks commands and a month of ticks through changes alone", () => {

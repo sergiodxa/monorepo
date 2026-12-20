@@ -20,6 +20,7 @@ import type { SavedWorldState } from "~/app/services/simulation/types";
 import { formatCalendar } from "~/app/services/simulation/calendar";
 import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
 import { rectFromCorners } from "~/app/services/simulation/geometry";
+import { toUnits } from "~/app/services/simulation/money";
 
 import type { Camera, Viewport } from "./camera";
 import type { Ghost, Overlays } from "./renderer";
@@ -185,16 +186,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let settled = requests.settle(message.id);
 		if (settled.kind === "stale") return;
 		let { command } = settled;
+		let cost = toUnits(message.cost ?? 0);
 		if (settled.kind === "preview") {
 			ghost = { ok: message.ok, tiles: message.ok ? (message.tiles ?? []) : plannedTiles(command) };
-			hint = previewHint(command, message.cost ?? 0, message.error);
+			hint = previewHint(command, cost, message.error);
 			dirty = true;
 			return void handle.update();
 		}
 		notice = message.ok
 			? {
 					ok: true,
-					text: `${summarize(command)} · cost $${INTEGER_FORMAT.format(message.cost ?? 0)}`,
+					text: `${summarize(command)} · cost ${money(cost)}`,
 				}
 			: { ok: false, text: message.error === undefined ? "Refused" : rejectionText(message.error) };
 		previewKey = "";
