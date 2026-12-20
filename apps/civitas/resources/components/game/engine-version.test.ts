@@ -1,0 +1,59 @@
+/**
+ * The engine wording: labels, the note that newer rules apply to new cities only, and the
+ * notice for each refusal to start an engine.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import type { ArchivedEngine } from "~/app/services/engines/catalog";
+
+import { EngineError } from "~/app/services/engines/catalog";
+
+import { engineFailureText, engineLabel, engineNote } from "./engine-version";
+
+/** An archived engine with the given version. */
+function archived(version: string): ArchivedEngine {
+	return {
+		version,
+		protocol: 1,
+		fingerprint: "f",
+		features: [],
+		worker: `/engines/${version}/worker.js`,
+		frozen: "2026-12-20",
+	};
+}
+
+const ARCHIVE = [archived("2026.12.1"), archived("2026.12.20")];
+
+describe("engineLabel", () => {
+	test("names the page's own build the development build", () => {
+		expect(engineLabel("dev")).toBe("Development build");
+		expect(engineLabel("2026.12.20")).toBe("2026.12.20");
+	});
+});
+
+describe("engineNote", () => {
+	test("says nothing when a new city would run on the same engine", () => {
+		expect(engineNote("2026.12.20", { dev: false, archive: ARCHIVE })).toBeNull();
+		expect(engineNote("dev", { dev: true, archive: ARCHIVE })).toBeNull();
+	});
+
+	test("says newer rules apply to new cities only when the city runs an older engine", () => {
+		expect(engineNote("2026.12.1", { dev: false, archive: ARCHIVE })).toContain(
+			"newer rules apply to new cities only",
+		);
+	});
+});
+
+describe("engineFailureText", () => {
+	test("names the engine a save needs when it is no longer served", () => {
+		let error = new EngineError("unknown-engine", "not served");
+
+		expect(engineFailureText(error, "2025.1.1")).toBe(
+			"This save needs engine 2025.1.1, which isn't available here. Found a new city to keep playing.",
+		);
+	});
+});

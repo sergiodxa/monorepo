@@ -13,13 +13,16 @@ import { Button, Callout, Disclosure, PropertyList, ToggleButton } from "@sdxc/u
 import { Sparkline } from "@sdxc/ui/app";
 import { clientEntry, css, on, ref } from "remix/component";
 
+import type { SaveFile } from "~/app/services/engines/catalog";
+import type { EngineSession } from "~/app/services/engines/session";
 import type { Command, RejectionCode } from "~/app/services/simulation/commands";
 import type { LotBlock } from "~/app/services/simulation/diagnostics";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { ClientMessage, Speed, WorkerMessage } from "~/app/services/simulation/protocol";
 import type { GameSettings } from "~/app/services/simulation/settings";
-import type { SavedWorldState } from "~/app/services/simulation/types";
 
+import { DEV_ENGINE, readSaveFile } from "~/app/services/engines/catalog";
+import { openEngine } from "~/app/services/engines/session";
 import { formatCalendar } from "~/app/services/simulation/calendar";
 import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
 import { rectFromCorners } from "~/app/services/simulation/geometry";
@@ -32,6 +35,7 @@ import type { WorldView } from "./view";
 
 import { centerOn, pan, screenToTile, zoomAt } from "./camera";
 import { capacityOf } from "./capacity";
+import { engineFailureText, engineLabel, engineNote } from "./engine-version";
 import { findStall } from "./growth";
 import { NewCityDialog } from "./new-city-dialog";
 import { readSettings, rulesLabel } from "./new-game";
@@ -57,6 +61,19 @@ const SAVE_KEY = "civitas:save";
 
 /** How often the indicators re-render while time runs, in milliseconds. */
 const PANEL_REFRESH_MS = 200;
+
+/**
+ * Starts an engine's worker: an archived bundle at its served path, or the page's own build for
+ * null, which the bundler finds through the literal URL.
+ */
+function startWorker(path: string | null): Worker {
+	if (path === null) {
+		return new Worker(new URL("../../../app/services/simulation/worker.ts", import.meta.url), {
+			type: "module",
+		});
+	}
+	return new Worker(path, { type: "module" });
+}
 
 /** The new-city dialog's id, which the toolbar's New city button opens. */
 const NEW_CITY_DIALOG = "new-city";
@@ -103,7 +120,10 @@ export interface GameProps {
  * or the camera changed.
  */
 export const Game = clientEntry(import.meta.url, function Game(handle: Handle<GameProps>) {
-	let worker: Worker | null = null;
+	let session: EngineSession | null = null;
+	let sessionScope: AbortController | null = null;
+	let opening = 0;
+	let refusal: string | null = null;
 	let view: WorldView | null = null;
 	let canvas: HTMLCanvasElement | null = null;
 	let camera: Camera = { x: 0, y: 0, zoom: 10 };
@@ -128,18 +148,15 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 
 	handle.queueTask(() => {
 		if (handle.signal.aborted) return;
-		worker = new Worker(new URL("../../../app/services/simulation/worker.ts", import.meta.url), {
-			type: "module",
-		});
-		worker.addEventListener("message", (event: MessageEvent<WorkerMessage>) => receive(event.data));
-		send({ type: "init", save: readSave() });
+		let save = readSave();
+		void begin(save, { type: "init", save: save?.state });
 		window.addEventListener("keydown", onKey, { signal: handle.signal });
 		window.addEventListener("keyup", onKey, { signal: handle.signal });
 		let frame = requestAnimationFrame(draw);
 		handle.signal.addEventListener("abort", () => {
 			cancelAnimationFrame(frame);
 			clearTimeout(panelTimer);
-			worker?.terminate();
+			session?.terminate();
 		});
 
 		/** Redraws when the world, the camera or the overlays changed since the last frame. */
@@ -157,21 +174,55 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 	});
 
-	/** Posts a message to the worker once it exists. */
+	/** Posts a message to the running engine once there is one. */
 	function send(message: ClientMessage) {
-		worker?.postMessage(message);
+		session?.send(message);
 	}
 
 	/**
-	 * The last saved city, or nothing when there is none or it no longer parses. It may be an
-	 * older save version; the worker migrates it on restore.
+	 * Opens the engine `save` names, or the one a new city takes, and sends it `init`. The running
+	 * engine keeps going until the new one is ready, so a refused save leaves the current city
+	 * playing; only the latest call wins when several overlap.
 	 */
-	function readSave(): SavedWorldState | undefined {
+	async function begin(save: SaveFile | null, init: ClientMessage): Promise<boolean> {
+		let attempt = ++opening;
+		let opened = await openEngine({
+			save,
+			dev: import.meta.env.DEV,
+			signal: handle.signal,
+			start: startWorker,
+		});
+		if (attempt !== opening || handle.signal.aborted) {
+			if (opened.status === "success") opened.data.terminate();
+			return false;
+		}
+		if (opened.status !== "success") {
+			refusal = engineFailureText(opened.error, save?.engine ?? DEV_ENGINE);
+			notice = { ok: false, text: refusal };
+			void handle.update();
+			return false;
+		}
+		sessionScope?.abort();
+		session?.terminate();
+		session = opened.data;
+		sessionScope = new AbortController();
+		refusal = null;
+		requests = new Requests();
+		session.listen(receive, AbortSignal.any([handle.signal, sessionScope.signal]));
+		session.send(init);
+		return true;
+	}
+
+	/**
+	 * The last saved city as a save file naming its engine, or null when there is none or it no
+	 * longer parses. Its state may be an older save version; the engine migrates it on restore.
+	 */
+	function readSave(): SaveFile | null {
 		try {
 			let saved = localStorage.getItem(SAVE_KEY);
-			return saved === null ? undefined : (JSON.parse(saved) as SavedWorldState);
+			return saved === null ? null : readSaveFile(JSON.parse(saved));
 		} catch {
-			return undefined;
+			return null;
 		}
 	}
 
@@ -179,7 +230,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	function receive(message: WorkerMessage) {
 		if (message.type === "snapshot") {
 			view = createView(message.state);
-			send({ type: "diagnostics", id: requests.reserve() });
+			if (session?.features.has("diagnostics") === true) {
+				send({ type: "diagnostics", id: requests.reserve() });
+			}
 			frame();
 			dirty = true;
 			return void handle.update();
@@ -194,7 +247,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		if (message.type === "saved") {
 			try {
-				localStorage.setItem(SAVE_KEY, JSON.stringify(message.state));
+				if (session === null) throw new Error("No engine is running");
+				localStorage.setItem(SAVE_KEY, JSON.stringify(session.saveFile(message.state)));
 				notice = { ok: true, text: `Saved at ${formatCalendar(message.state.time)}` };
 			} catch (error) {
 				notice = { ok: false, text: `Could not save: ${String(error)}` };
@@ -342,13 +396,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (command !== null) execute(command);
 	}
 
-	/** Starts a new city under `settings`, forgetting the save. */
-	function startOver(settings: GameSettings) {
+	/**
+	 * Starts a new city under `settings` on the engine new cities take, forgetting the save once
+	 * that engine is running.
+	 */
+	async function startOver(settings: GameSettings) {
+		let started = await begin(null, { type: "init", config: { settings } });
+		if (!started) return;
 		localStorage.removeItem(SAVE_KEY);
 		framed = false;
 		selection = null;
 		notice = { ok: true, text: `Founded a new city · ${rulesLabel(settings)}` };
-		send({ type: "init", config: { settings } });
 	}
 
 	/**
@@ -358,21 +416,25 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	function foundCity(event: SubmitEvent) {
 		let form = event.target as HTMLFormElement;
 		let result = readSettings(new FormData(form));
-		if (result.status === "success") return startOver(result.data);
+		if (result.status === "success") return void startOver(result.data);
 		notice = { ok: false, text: result.error.message };
 		void handle.update();
 	}
 
-	/** Reloads the last save, discarding everything since. */
-	function load() {
+	/** Reloads the last save on the engine it names, discarding everything since. */
+	async function load() {
 		let save = readSave();
-		if (save === undefined) {
+		if (save === null) {
 			notice = { ok: false, text: "There is no saved city yet" };
 			return void handle.update();
 		}
+		let started = await begin(save, { type: "init", save: save.state });
+		if (!started) return;
 		selection = null;
-		notice = { ok: true, text: `Loaded ${formatCalendar(save.time)}` };
-		send({ type: "init", save });
+		notice = {
+			ok: true,
+			text: `Loaded ${formatCalendar(save.state.time)} · ${engineLabel(save.engine)}`,
+		};
 	}
 
 	/** Tracks the space bar, which turns a left drag into a pan. */
@@ -619,7 +681,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						>
 							Save
 						</Button>
-						<Button type="button" size="sm" variant="ghost" mix={on("click", load)}>
+						<Button type="button" size="sm" variant="ghost" mix={on("click", () => void load())}>
 							Load
 						</Button>
 						<Button
@@ -713,12 +775,20 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					})}
 				>
 					{view === null ? (
-						<p>Founding the city…</p>
+						<StartingState refusal={refusal} />
 					) : (
 						<>
-							<Panel heading="City" facts={indicators(view)} />
+							<Panel
+								heading="City"
+								facts={[
+									...indicators(view),
+									["Engine", engineLabel(session?.engine ?? DEV_ENGINE)],
+								]}
+							>
+								<EngineNote engine={session?.engine ?? DEV_ENGINE} />
+							</Panel>
 							<GrowthHint view={view} />
-							<WhyPanel view={view} />
+							{session?.features.has("diagnostics") === true ? <WhyPanel view={view} /> : null}
 							<Trends view={view} />
 							<div mix={[css({ display: "contents" }), on("submit", (event) => decide(event))]}>
 								<PoliciesPanel policies={view.governments[view.player]?.policies ?? {}} />
@@ -809,6 +879,35 @@ function Panel(handle: Handle<{ heading: string; facts: Facts; children?: RemixN
 			{handle.props.children}
 		</section>
 	);
+}
+
+/**
+ * The side panel before a city is running: a line while the engine starts, or why it could not
+ * start with a way to found a new city instead.
+ */
+function StartingState(handle: Handle<{ refusal: string | null }>) {
+	return () => {
+		let { refusal } = handle.props;
+		if (refusal === null) return <p>Founding the city…</p>;
+		return (
+			<Callout kind="warning">
+				<Callout.Title>The city could not start</Callout.Title>
+				<p>{refusal}</p>
+				<Button type="button" size="sm" commandfor={NEW_CITY_DIALOG} command="show-modal">
+					Found a new city
+				</Button>
+			</Callout>
+		);
+	};
+}
+
+/** Under the City panel, that newer rules apply to new cities only, when a new city would differ. */
+function EngineNote(handle: Handle<{ engine: string }>) {
+	return () => {
+		let note = engineNote(handle.props.engine, { dev: import.meta.env.DEV });
+		if (note === null) return null;
+		return <p mix={css({ margin: "0", fontSize: "0.8125rem", opacity: "0.8" })}>{note}</p>;
+	};
 }
 
 /**
