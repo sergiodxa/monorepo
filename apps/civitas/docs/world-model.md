@@ -88,7 +88,8 @@ A `Building` is one physical structure:
 - **`network`**, **`connected`**: the road component beside it, and whether that component
   reaches the regional highway.
 - **`service`**: the share of its electricity and water demand being met.
-- **`residents`**, **`workers`**: set daily by the census.
+- **`residents`**, **`workers`**: set daily by the census. A home's residents fill its
+  dwellings, and each occupied dwelling is one household that pays rent by its floor area.
 
 Building types come in two kinds. `zone` types (houses, apartments, shops, offices, mixed-use,
 workshops, factories) are raised by private developers on matching zoned land. `government`
@@ -128,6 +129,13 @@ noise for elevation, a 2–4 tile river meandering north to south in the east, l
 lowest land east of the first third (at most 4% of the map), sand banks beside water, and
 forest on 15% of the land. A corridor along the highway row, across the west 40%, stays open
 grass for the first town. The regional highway then runs 25% of the width in from the west.
+
+## Saves and versions
+
+`WorldState.version` is 2. `World.fromJSON` passes every save through `migrateState`
+(`world.ts`), which brings an older shape up to the current one before anything reads it. A
+version 1 save priced rent per resident (`prices.rent`); with no per-m² equivalent, it takes
+the default `rentPerSquareMeter` and keeps every other price.
 
 ## Default world
 

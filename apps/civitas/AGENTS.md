@@ -140,7 +140,8 @@ The same seed and the same commands at the same minutes yield the same `WorldSta
 - **A building works only when connected**: operating and on the road component the regional
   highway enters through. An isolated neighbourhood with its own generator houses nobody and
   fills no job.
-- **`minutesPerTick` must divide every system interval** (one hour by default), or systems skip
-  runs and the utility meter undercounts.
+- **A system runs only on minutes that are multiples of its interval.** When `minutesPerTick`
+  leaves that interval out of step, the system runs less often; the utility meter bills the whole
+  stretch since its last run, so consumption stays complete.
 - **The ledger is published once a month**, when the economy rolls `current` into `previous`;
   the page shows last month's books.

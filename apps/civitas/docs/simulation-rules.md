@@ -6,16 +6,16 @@ here live beside the system that uses them; prices and connection capacities liv
 
 ## Units
 
-| Quantity        | Unit                                     | Example                                 |
-| --------------- | ---------------------------------------- | --------------------------------------- |
-| Time            | minutes since the founding               | `world.data.time`                       |
-| Distance        | tiles, each `tileSizeMeters` (10 m) wide | a 3 × 3 apartment block is 30 m × 30 m  |
-| Electricity     | kW of average load; metered in kWh       | a house draws 4 kW                      |
-| Water           | m³ a day; metered in m³                  | a house draws 1.2 m³ a day              |
-| Housing         | residents                                | a house holds 6                         |
-| Jobs            | positions                                | a factory offers 60                     |
-| Public services | people served                            | a school seats 300, a clinic serves 600 |
-| Money           | one currency for every account           | a month's wage is 1,500                 |
+| Quantity        | Unit                                     | Example                                  |
+| --------------- | ---------------------------------------- | ---------------------------------------- |
+| Time            | minutes since the founding               | `world.data.time`                        |
+| Distance        | tiles, each `tileSizeMeters` (10 m) wide | a 3 × 3 apartment block is 30 m × 30 m   |
+| Electricity     | kW of average load; metered in kWh       | a house draws 4 kW                       |
+| Water           | m³ a day; metered in m³                  | a house draws 1.2 m³ a day               |
+| Housing         | residents, in dwellings of a floor area  | a house holds 6 in 2 dwellings of 110 m² |
+| Jobs            | positions                                | a factory offers 60                      |
+| Public services | people served                            | a school seats 300, a clinic serves 600  |
+| Money           | one currency for every account           | a month's wage is 1,500                  |
 
 ## Calendar
 
@@ -70,6 +70,8 @@ touching its footprint's edges.
    - `imported` = `min(capacity, max(0, demand[regional] − local production[regional]))`.
 3. The meter adds, per owning account, `need × service × hours` kWh and
    `need × service × hours / 24` m³, plus the imported volumes, for the economy to bill.
+   `hours` covers the whole stretch since the previous run, the least common multiple of an
+   hour and `minutesPerTick`, so the meter bills every minute at any tick length.
 
 `stats.electricity` and `stats.water` report supply (production plus reachable import
 capacity), demand, production, imports and satisfaction (met over total demand).
@@ -80,12 +82,18 @@ capacity), demand, production, imports and satisfaction (met over total demand).
    their housing, by largest remainder, so each building's `residents` sum exactly to the total.
 2. **Labour force** = Σ cohort × participation (0.45 for 15–24, 0.82 for 25–44, 0.72 for 45–64,
    0.08 for 65–79), rounded down.
-3. **Jobs** = Σ effective jobs. **Employed** = `min(labour force, jobs)`, spread over buildings
-   the same way into `workers`.
-4. **Commuters** = `min(labour force − employed, regionalJobs)` (120 by default).
+3. **Jobs** = Σ open positions. A building's open positions are its effective jobs, except for
+   shops in a building that also holds homes (mixed use): those open only as far as spending
+   supports them. Spending supports `floor(residents × 0.12)` retail jobs; the jobs at dedicated
+   commercial buildings take their share first, and the rest is spread over those shops in
+   proportion to their effective jobs. A new mixed-use block can be fully lived in while its
+   shop floor stands empty, and vacant shop space counts as no jobs.
+4. **Employed** = `min(labour force, jobs)`, spread over buildings in proportion to their open
+   positions into `workers`.
+5. **Commuters** = `min(labour force − employed, regionalJobs)` (120 by default).
    **Unemployed** = the rest.
-5. **Students** = everyone aged 5–14 plus 30% of 15–24, against the schools' effective seats.
-6. **Healthcare demand** = Σ cohort × weight (1.5, 0.7, 0.7, 0.9, 1.2, 2.5, 4 from youngest to
+6. **Students** = everyone aged 5–14 plus 30% of 15–24, against the schools' effective seats.
+7. **Healthcare demand** = Σ cohort × weight (1.5, 0.7, 0.7, 0.9, 1.2, 2.5, 4 from youngest to
    oldest band), against the clinics' effective capacity.
 
 Education and healthcare figures are reported; no other system reads them yet.
@@ -102,18 +110,20 @@ residential  = floor(openJobs × 1.5 − vacantHomes − housingUnderConstructio
 commercial   = floor(population × 0.12 − retailJobs − retailJobsUnderConstruction)
 industrial   = min(industrialMarket − industrialJobs − industrialJobsUnderConstruction,
                    unemployed + commuters + 10 − jobsUnderConstruction)
-mixed        = min(residential, 2 × commercial)
 ```
 
-Retail jobs are those of commercial and mixed buildings. The 10 is a founding labour pool, so
+Retail jobs are those of commercial and mixed buildings, counted at full capacity. The
+mixed-use zone answers residential demand, shared with the residential zone: a mixed-use
+building adds homes, and its shops open as the census lets them. The 10 is a founding labour pool, so
 the first workshop can open before anyone lives in the city.
 
 **Headroom** on the regional component = import capacity + production of operating plants −
 the full demand of every building, operating or under construction. Developers never commit
 load the network cannot carry.
 
-**Building**, for each zone (residential, commercial, industrial, mixed), up to two starts a
-day while demand remains:
+**Building**, for each zone in the order residential, commercial, industrial, mixed, up to two
+starts a day while its market's demand remains (housing for residential and mixed, retail for
+commercial, industry for industrial):
 
 1. Candidate types are the zone's types whose load fits the headroom. A type qualifies when
    its capacity (housing, or jobs for non-residential types) is at most
@@ -166,20 +176,20 @@ at the start of the month:
 Every flow is `world.transfer`, in the order money reaches each party. A bounded payer pays
 at most its balance, and later figures use what actually moved.
 
-| #   | Flow                  | From → to                    | Amount                                                   |
-| --- | --------------------- | ---------------------------- | -------------------------------------------------------- |
-| 1   | `wages`               | building owner → households  | workers × wage, per building                             |
-| 2   | `exports`             | external → businesses        | workers × `exportsPerWorker`, per industrial building    |
-| 3   | `regional-wages`      | external → households        | commuters × wage                                         |
-| 4   | `rent`                | households → businesses      | residents of developer-owned homes × rent                |
-| 5   | `income-tax`          | households → municipality    | wages paid (local and regional) × income rate            |
-| 6   | `electricity`         | each consumer → municipality | metered kWh × tariff; the municipality's own use is free |
-| 7   | `water`               | each consumer → municipality | metered m³ × tariff                                      |
-| 8   | `electricity-imports` | municipality → external      | imported kWh × import price                              |
-| 9   | `water-imports`       | municipality → external      | imported m³ × import price                               |
-| 10  | `consumption`         | households → businesses      | population × consumption                                 |
-| 11  | `business-tax`        | businesses → municipality    | (exports + rent + consumption) × business rate           |
-| 12  | `upkeep`              | building owner → external    | `monthlyUpkeep`, per building                            |
+| #   | Flow                  | From → to                    | Amount                                                                 |
+| --- | --------------------- | ---------------------------- | ---------------------------------------------------------------------- |
+| 1   | `wages`               | building owner → households  | workers × wage, per building                                           |
+| 2   | `exports`             | external → businesses        | workers × `exportsPerWorker`, per industrial building                  |
+| 3   | `regional-wages`      | external → households        | commuters × wage                                                       |
+| 4   | `rent`                | households → businesses      | households × dwelling area × rent per m², per developer-owned building |
+| 5   | `income-tax`          | households → municipality    | wages paid (local and regional) × income rate                          |
+| 6   | `electricity`         | each consumer → municipality | metered kWh × tariff; the municipality's own use is free               |
+| 7   | `water`               | each consumer → municipality | metered m³ × tariff                                                    |
+| 8   | `electricity-imports` | municipality → external      | imported kWh × import price                                            |
+| 9   | `water-imports`       | municipality → external      | imported m³ × import price                                             |
+| 10  | `consumption`         | households → businesses      | population × consumption                                               |
+| 11  | `business-tax`        | businesses → municipality    | (exports + rent + consumption) × business rate                         |
+| 12  | `upkeep`              | building owner → external    | `monthlyUpkeep`, per building                                          |
 
 The tax rates are the player government's. The ledger then rolls: this month's entries become
 `previous`, and a `ledger` change is published.
@@ -188,7 +198,13 @@ Other transfers happen outside the monthly cycle: `founding-grant` (national tre
 municipality) and `investment` (external → developers) at the founding, `construction`
 (builder → external) when a building or road starts, and `migrant-savings` with each arrival.
 
-Default prices: wage 1,500, rent 260, consumption 420 per resident; electricity imported at
+A building's **households** are `ceil(residents × dwellings / housing)`, at most `dwellings`,
+so a partly filled dwelling is one household paying its full rent. Housing types carry
+`dwellings` and `dwellingArea`: a house has 2 of 110 m², an apartment block 24 of 62 m², a
+mixed-use building 12 of 65 m².
+
+Default prices: wage 1,500 and consumption 420 per resident; rent 9 per m² of an occupied
+dwelling a month; electricity imported at
 0.14 and sold at 0.18 per kWh; water imported at 1.1 and sold at 1.4 per m³; a road tile costs 220.
 
 ## Commands
