@@ -28,15 +28,16 @@ import { utilities } from "./systems/utilities";
 import { DEFAULT_CONFIG, World } from "./world";
 
 /**
- * Every system, in execution order. Networks are solved before the census reads service levels,
- * development reads the census, migration reads development, and the economy bills last.
+ * Every system, in execution order. Networks are solved first, the cohorts change before the
+ * census counts them, so homes and jobs always hold the people who exist; development reads that
+ * census, and the economy bills last on the same occupancy.
  */
 export const SYSTEMS: ReadonlyArray<System> = [
 	utilities,
-	census,
-	development,
 	migration,
 	demographics,
+	census,
+	development,
 	economy,
 ];
 

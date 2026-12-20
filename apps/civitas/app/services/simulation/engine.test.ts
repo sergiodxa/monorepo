@@ -68,10 +68,10 @@ describe("time", () => {
 		}
 		expect(calls.filter((call) => call.time === lcm).map((call) => call.name)).toEqual([
 			"utilities",
-			"census",
-			"development",
 			"migration",
 			"demographics",
+			"census",
+			"development",
 			"economy",
 		]);
 	});
