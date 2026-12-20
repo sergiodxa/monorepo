@@ -7,6 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ContentSet } from "~/app/services/content/load";
+
+import { coreContent } from "~/app/services/content/core";
+
 import type { BuildingCategory, BuildingType, Capabilities } from "./catalog";
 import type { GameSettings } from "./settings";
 
@@ -297,36 +301,44 @@ export function catalogProblems(
 	return problems;
 }
 
-/** Figures per type and technology set, computed once: content never changes during a run. */
-const FIGURES_BY_RECORD = new Map<string, TechnologyFigures>();
+/**
+ * Figures per content set, then per type and technology set, computed once: a content set is
+ * frozen, so a world's figures never change during a run.
+ */
+const FIGURES_BY_CONTENT = new WeakMap<ContentSet, Map<string, TechnologyFigures>>();
 
 /**
  * A standing building's figures: its type's, scaled by the technologies it was built with, so
  * every system reads the same generation's numbers for it. A building of an unknown type has
  * no capabilities and costs nothing.
  */
-export function figuresOf(building: {
-	type: string;
-	technology?: ReadonlyArray<string>;
-}): TechnologyFigures {
+export function figuresOf(
+	building: { type: string; technology?: ReadonlyArray<string> },
+	content: ContentSet = coreContent(),
+): TechnologyFigures {
+	let byRecord = FIGURES_BY_CONTENT.get(content);
+	if (byRecord === undefined) {
+		byRecord = new Map();
+		FIGURES_BY_CONTENT.set(content, byRecord);
+	}
 	let key = `${building.type}|${(building.technology ?? []).join(",")}`;
-	let cached = FIGURES_BY_RECORD.get(key);
+	let cached = byRecord.get(key);
 	if (cached !== undefined) return cached;
-	let type = BUILDING_TYPES[building.type];
+	let type = content.buildings[building.type];
 	let figures =
 		type === undefined
 			? { capabilities: {}, constructionCost: 0, monthlyUpkeep: 0 }
 			: applyTechnologies(type, building.technology ?? []);
-	FIGURES_BY_RECORD.set(key, figures);
+	byRecord.set(key, figures);
 	return figures;
 }
 
 /** A standing building's capabilities, as `figuresOf` gives them. */
-export function capabilitiesOf(building: {
-	type: string;
-	technology?: ReadonlyArray<string>;
-}): Capabilities {
-	return figuresOf(building).capabilities;
+export function capabilitiesOf(
+	building: { type: string; technology?: ReadonlyArray<string> },
+	content: ContentSet = coreContent(),
+): Capabilities {
+	return figuresOf(building, content).capabilities;
 }
 
 /** The calendar year at minute `minutes` of a game that started in `startYear`. */

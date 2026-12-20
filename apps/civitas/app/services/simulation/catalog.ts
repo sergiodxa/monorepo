@@ -341,7 +341,10 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 	},
 };
 
-/** The building types a private developer may raise on a tile of `zone`, in catalog order. */
-export function typesForZone(zone: Zone): BuildingType[] {
-	return Object.values(BUILDING_TYPES).filter((type) => type.zones?.includes(zone) === true);
+/** The building types of `types` a private developer may raise on a tile of `zone`, in order. */
+export function typesForZone(
+	zone: Zone,
+	types: Readonly<Record<string, BuildingType>> = BUILDING_TYPES,
+): BuildingType[] {
+	return Object.values(types).filter((type) => type.zones?.includes(zone) === true);
 }
