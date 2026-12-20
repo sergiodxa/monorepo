@@ -30,9 +30,10 @@ import type { Tool } from "./tools";
 import type { WorldView } from "./view";
 
 import { centerOn, pan, screenToTile, zoomAt } from "./camera";
+import { capacityOf } from "./capacity";
 import { findStall } from "./growth";
 import { averageElevation, cssColor, elevationAt, isSea, legendStops } from "./relief";
-import { drawScene, groundOf, needsAttention } from "./renderer";
+import { drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
 import {
 	PLACEABLE_TYPES,
@@ -683,7 +684,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							<GrowthHint view={view} />
 							<WhyPanel view={view} />
 							<Trends view={view} />
-							<Panel heading="Inspector" facts={inspect(view, selection)} />
+							<Panel heading="Inspector" facts={inspect(view, selection)}>
+								<HeldBack view={view} tile={selection} />
+							</Panel>
 						</>
 					)}
 				</aside>
@@ -749,7 +752,7 @@ function Line(handle: Handle<{ ok: boolean; children: string }>) {
 }
 
 /** A heading over a list of facts. */
-function Panel(handle: Handle<{ heading: string; facts: Facts }>) {
+function Panel(handle: Handle<{ heading: string; facts: Facts; children?: RemixNode }>) {
 	return () => (
 		<section mix={css({ display: "grid", gap: "0.375rem" })}>
 			<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>{handle.props.heading}</h2>
@@ -761,8 +764,31 @@ function Panel(handle: Handle<{ heading: string; facts: Facts }>) {
 					</PropertyList.Item>
 				))}
 			</PropertyList>
+			{handle.props.children}
 		</section>
 	);
+}
+
+/**
+ * Under the inspector, why the selected building holds or employs fewer people than it could,
+ * each reason with what to do about it; nothing for a building with every need met.
+ */
+function HeldBack(handle: Handle<{ view: WorldView; tile: Point | null }>) {
+	return () => {
+		let { view, tile } = handle.props;
+		let building = tile === null ? undefined : buildingAt(view, tile);
+		if (building === undefined) return null;
+		let { reasons } = capacityOf(building);
+		if (reasons.length === 0) return null;
+		return (
+			<Callout kind="warning">
+				<Callout.Title>Why it is below capacity</Callout.Title>
+				{reasons.map((reason) => (
+					<p key={reason}>{reason}</p>
+				))}
+			</Callout>
+		);
+	};
 }
 
 /**
@@ -1030,7 +1056,6 @@ function inspect(view: WorldView, tile: Point | null): Facts {
 	let building = buildingAt(view, tile);
 	if (building === undefined) return facts;
 	let type = BUILDING_TYPES[building.type];
-	let capabilities = type?.capabilities ?? {};
 	facts.push(
 		["Building", `${type?.name ?? building.type} (${building.id})`],
 		[
@@ -1044,13 +1069,11 @@ function inspect(view: WorldView, tile: Point | null): Facts {
 		["Electricity", PERCENT_FORMAT.format(building.service.electricity)],
 		["Water", PERCENT_FORMAT.format(building.service.water)],
 	);
-	if (capabilities.housing !== undefined) {
-		facts.push(["Residents", `${count(building.residents)} / ${count(capabilities.housing)}`]);
+	let { use } = capacityOf(building);
+	if (use !== null) {
+		let label = use.noun === "residents" ? "Residents" : "Workers";
+		facts.push([label, `${count(use.filled)} / ${count(use.capacity)}`]);
 	}
-	if (capabilities.jobs !== undefined) {
-		facts.push(["Workers", `${count(building.workers)} / ${count(capabilities.jobs)}`]);
-	}
-	if (needsAttention(building)) facts.push(["Attention", "needs road access or power"]);
 	return facts;
 }
 
