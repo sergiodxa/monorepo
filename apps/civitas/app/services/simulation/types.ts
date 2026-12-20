@@ -22,6 +22,8 @@ export interface WorldConfig {
 	height: number;
 	/** Meters along each side of a tile; rules read it instead of assuming one scale. */
 	tileSizeMeters: number;
+	/** Metres above sea level each step of the elevation layer stands for. */
+	elevationStep: number;
 	/** Simulated minutes one tick advances the clock. */
 	minutesPerTick: number;
 	/** What the country grants the founding municipality's treasury. */
@@ -61,6 +63,10 @@ export interface PriceList {
 	rentPerSquareMeter: number;
 	/** What a migrant household brings in savings, per person. */
 	migrantSavings: number;
+	/** Per m³ of earth cut or filled when the ground is graded. */
+	earthworks: number;
+	/** Per m³ of fill that turns water into land. */
+	reclamation: number;
 	/** Per road tile. */
 	road: number;
 }
@@ -220,7 +226,7 @@ export interface UtilityMeter {
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 2;
+	version: 3;
 	config: WorldConfig;
 	/** Minutes since the founding. */
 	time: number;
@@ -250,15 +256,29 @@ export interface WorldState {
 }
 
 /**
+ * A save from before land had a height in metres: its elevation layer held unitless noise from
+ * 0 to 255, and grading had no prices.
+ */
+export interface WorldStateV2 extends Omit<WorldState, "version" | "config"> {
+	version: 2;
+	config: Omit<WorldConfig, "elevationStep" | "prices"> & {
+		prices: Omit<PriceList, "earthworks" | "reclamation">;
+	};
+}
+
+/**
  * A save from before rent was priced per dwelling and spending followed income: `prices.rent`
  * and `prices.consumption` each charged every resident a flat amount.
  */
-export interface WorldStateV1 extends Omit<WorldState, "version" | "config"> {
+export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 	version: 1;
-	config: Omit<WorldConfig, "prices"> & {
-		prices: Omit<PriceList, "rentPerSquareMeter"> & { rent: number; consumption: number };
+	config: Omit<WorldStateV2["config"], "prices"> & {
+		prices: Omit<WorldStateV2["config"]["prices"], "rentPerSquareMeter"> & {
+			rent: number;
+			consumption: number;
+		};
 	};
 }
 
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
-export type SavedWorldState = WorldState | WorldStateV1;
+export type SavedWorldState = WorldState | WorldStateV2 | WorldStateV1;

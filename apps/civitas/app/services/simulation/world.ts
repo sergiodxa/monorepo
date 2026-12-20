@@ -22,12 +22,15 @@ import type {
 	Stats,
 	WorldConfig,
 	WorldState,
+	WorldStateV1,
+	WorldStateV2,
 } from "./types";
 
-import { ROAD } from "./catalog";
+import { ROAD, TERRAIN } from "./catalog";
 import { ChangeLog } from "./changes";
 import { emptyCohorts } from "./demography";
-import { rectTiles, tileKey } from "./geometry";
+import { levelFor } from "./elevation";
+import { neighbors, rectTiles, tileKey } from "./geometry";
 import { TileLayer } from "./layer";
 import { RoadNetwork } from "./network";
 import { ARGENTINA } from "./scenario";
@@ -48,6 +51,7 @@ export const DEFAULT_CONFIG: WorldConfig = {
 	width: 128,
 	height: 96,
 	tileSizeMeters: 10,
+	elevationStep: 2,
 	minutesPerTick: 60,
 	startingFunds: 400_000,
 	startingInvestment: 600_000,
@@ -65,6 +69,8 @@ export const DEFAULT_CONFIG: WorldConfig = {
 		wage: 1_500,
 		rentPerSquareMeter: 9,
 		migrantSavings: 900,
+		earthworks: 12,
+		reclamation: 30,
 		road: 220,
 	},
 };
@@ -95,13 +101,18 @@ export function emptyStats(): Stats {
 	};
 }
 
-/**
- * A save in the current shape. A version 1 save priced rent per resident, which has no
- * equivalent per m² of dwelling, so its rent takes the default price; its flat per-resident
- * spending gives way to spending from income, and every other price stays.
- */
+/** A save in the current shape, migrated forward one version at a time. */
 export function migrateState(state: SavedWorldState): WorldState {
-	if (state.version === 2) return state;
+	if (state.version === 1) return migrateState(migrateV1(state));
+	if (state.version === 2) return migrateV2(state);
+	return state;
+}
+
+/**
+ * Version 1 priced rent per resident, which has no equivalent per m² of dwelling, so rent takes
+ * the default price; flat per-resident spending gives way to spending from income.
+ */
+function migrateV1(state: WorldStateV1): WorldStateV2 {
 	let { rent: _rent, consumption: _consumption, ...prices } = state.config.prices;
 	return {
 		...state,
@@ -111,6 +122,66 @@ export function migrateState(state: SavedWorldState): WorldState {
 			prices: { ...prices, rentPerSquareMeter: DEFAULT_CONFIG.prices.rentPerSquareMeter },
 		},
 	};
+}
+
+/**
+ * Version 2's elevation was unitless noise. It becomes gently rolling land of
+ * {@link LEGACY_RELIEF} metres at the default step; water stays water at its rescaled surface,
+ * except a body that reaches the map's edge, which becomes sea at sea level.
+ */
+function migrateV2(state: WorldStateV2): WorldState {
+	let step = DEFAULT_CONFIG.elevationStep;
+	let terrain = TileLayer.fromJSON(state.layers.terrain);
+	let elevation = TileLayer.fromJSON(state.layers.elevation);
+	let sea = edgeWater(terrain);
+	for (let y = 0; y < elevation.height; y++) {
+		for (let x = 0; x < elevation.width; x++) {
+			let point = { x, y };
+			let metres = LEGACY_RELIEF.from + (elevation.get(point) / 255) * LEGACY_RELIEF.span;
+			elevation.set(point, sea.has(tileKey(point)) ? 0 : levelFor(metres, step));
+		}
+	}
+	return {
+		...state,
+		version: 3,
+		layers: { ...state.layers, elevation: elevation.toJSON() },
+		config: {
+			...state.config,
+			elevationStep: step,
+			prices: {
+				...state.config.prices,
+				earthworks: DEFAULT_CONFIG.prices.earthworks,
+				reclamation: DEFAULT_CONFIG.prices.reclamation,
+			},
+		},
+	};
+}
+
+/** The metres a version 2 save's 0–255 elevation spans once it has units. */
+const LEGACY_RELIEF = { from: 4, span: 31 } as const;
+
+/** Every water tile joined, through other water, to a water tile on the map's edge. */
+function edgeWater(terrain: TileLayer): Set<string> {
+	let found = new Set<string>();
+	let queue: Point[] = [];
+	for (let y = 0; y < terrain.height; y++) {
+		for (let x = 0; x < terrain.width; x++) {
+			let edge = x === 0 || y === 0 || x === terrain.width - 1 || y === terrain.height - 1;
+			if (edge && terrain.get({ x, y }) === TERRAIN.water) queue.push({ x, y });
+		}
+	}
+	for (let point of queue) found.add(tileKey(point));
+	for (let head = 0; head < queue.length; head++) {
+		let current = queue[head];
+		if (current === undefined) break;
+		for (let next of neighbors(current)) {
+			if (!terrain.inBounds(next) || terrain.get(next) !== TERRAIN.water) continue;
+			if (found.has(tileKey(next))) continue;
+			found.add(tileKey(next));
+			queue.push(next);
+		}
+	}
+	return found;
 }
 
 /** The world's live state; serialize with `toJSON`, rebuild with `World.fromJSON`. */
@@ -221,7 +292,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 2,
+				version: 3,
 				config,
 				time: 0,
 				nextId: 1,

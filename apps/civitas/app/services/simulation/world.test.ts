@@ -16,10 +16,12 @@ import {
 	moneySupply,
 } from "~/app/test/simulation";
 
-import type { WorldStateV1 } from "./types";
+import type { WorldStateV1, WorldStateV2 } from "./types";
 
 import { MONTH } from "./calendar";
+import { TERRAIN } from "./catalog";
 import { Simulation } from "./engine";
+import { TileLayer } from "./layer";
 import { migrateState } from "./world";
 
 describe("transfer", () => {
@@ -111,24 +113,71 @@ describe("schedule", () => {
 });
 
 describe("migrateState", () => {
-	test("a version 1 save resumes with rent priced per m² of dwelling", () => {
+	/** The starter city two months in, saved as a version 2 save would hold it. */
+	function versionTwoSave(): WorldStateV2 {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 		sim.advanceTo(2 * MONTH);
 		let current = sim.snapshot();
-		let { rentPerSquareMeter: _price, ...prices } = current.config.prices;
+		let { elevationStep: _step, prices, ...config } = current.config;
+		let { earthworks: _earthworks, reclamation: _reclamation, ...older } = prices;
+		return { ...current, version: 2, config: { ...config, prices: older } };
+	}
+
+	test("a version 1 save resumes with rent per m², spending from income and heights in metres", () => {
+		let v2 = versionTwoSave();
+		let { rentPerSquareMeter: _price, ...prices } = v2.config.prices;
 		let legacy: WorldStateV1 = {
-			...current,
+			...v2,
 			version: 1,
-			config: { ...current.config, prices: { ...prices, rent: 260, consumption: 420 } },
+			config: { ...v2.config, prices: { ...prices, rent: 260, consumption: 420 } },
 		};
 
-		let restored = Simulation.restore(JSON.parse(JSON.stringify(legacy)) as WorldStateV1);
+		let migrated = migrateState(JSON.parse(JSON.stringify(legacy)) as WorldStateV1);
 
-		expect(restored.snapshot()).toEqual(current);
-		restored.advanceTo(4 * MONTH);
-		sim.advanceTo(4 * MONTH);
-		expect(restored.snapshot()).toEqual(sim.snapshot());
+		expect(migrated.version).toBe(3);
+		expect(migrated.config.prices).not.toHaveProperty("rent");
+		expect(migrated.config.prices).not.toHaveProperty("consumption");
+		expect(migrated.config.prices.rentPerSquareMeter).toBe(9);
+		expect(migrated.config.elevationStep).toBe(2);
+		expect(migrated.config.prices.earthworks).toBeGreaterThan(0);
+	});
+
+	test("a version 2 save rescales elevation into metres and turns edge water into sea", () => {
+		let save = versionTwoSave();
+		let terrain = new TileLayer(6, 4);
+		let elevation = new TileLayer(6, 4);
+		for (let y = 0; y < 4; y++) {
+			terrain.set({ x: 5, y }, TERRAIN.water);
+			elevation.set({ x: 5, y }, 40);
+			elevation.set({ x: 0, y }, 255);
+		}
+		terrain.set({ x: 4, y: 1 }, TERRAIN.water);
+		terrain.set({ x: 2, y: 2 }, TERRAIN.water);
+		elevation.set({ x: 2, y: 2 }, 51);
+		save = {
+			...save,
+			layers: { ...save.layers, terrain: terrain.toJSON(), elevation: elevation.toJSON() },
+		};
+
+		let migrated = TileLayer.fromJSON(migrateState(save).layers.elevation);
+
+		expect(migrated.get({ x: 5, y: 0 })).toBe(0);
+		expect(migrated.get({ x: 4, y: 1 })).toBe(0);
+		expect(migrated.get({ x: 0, y: 0 }) * 2).toBe(36);
+		expect(migrated.get({ x: 1, y: 0 }) * 2).toBe(4);
+		expect(migrated.get({ x: 2, y: 2 }) * 2).toBe(10);
+	});
+
+	test("a migrated save resumes and runs like any other", () => {
+		let first = Simulation.restore(versionTwoSave(), { trackChanges: false });
+		let second = Simulation.restore(versionTwoSave(), { trackChanges: false });
+
+		first.advanceTo(6 * MONTH);
+		second.advanceTo(6 * MONTH);
+
+		expect(first.snapshot().version).toBe(3);
+		expect(JSON.stringify(first.snapshot())).toBe(JSON.stringify(second.snapshot()));
 	});
 
 	test("a current save is returned unchanged", () => {
