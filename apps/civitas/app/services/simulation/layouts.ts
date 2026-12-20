@@ -17,7 +17,8 @@ import type { CommandReceipt, Simulation } from "./engine";
 import type { Point, Rect } from "./geometry";
 
 import { BUILDING_TYPES, ROAD, TERRAIN } from "./catalog";
-import { CommandRejected, ROAD_MAX_STEP } from "./commands";
+import { CommandRejected } from "./commands";
+import { elevationAt } from "./elevation";
 import { neighbors, rectTiles, tileKey } from "./geometry";
 
 /** The layouts a headless run can found its city with. */
@@ -150,7 +151,8 @@ interface WatersideLot {
 function findWatersideLot(sim: Simulation): WatersideLot | null {
 	let type = BUILDING_TYPES.waterPump;
 	if (type === undefined) return null;
-	let { terrain, transport, elevation } = sim.world.layers;
+	let { terrain, transport } = sim.world.layers;
+	let maxClimb = sim.world.data.config.roadMaxClimb;
 	let previous = new Map<string, Point | null>();
 	let queue: Point[] = [];
 	for (let y = 0; y < transport.height; y++) {
@@ -181,7 +183,8 @@ function findWatersideLot(sim: Simulation): WatersideLot | null {
 			if (!terrain.inBounds(next) || previous.has(tileKey(next))) continue;
 			if (terrain.get(next) === TERRAIN.water || transport.get(next) !== ROAD.none) continue;
 			if (sim.world.buildingAt(next) !== undefined) continue;
-			if (Math.abs(elevation.get(next) - elevation.get(tile)) > ROAD_MAX_STEP) continue;
+			if (Math.abs(elevationAt(sim.world, next) - elevationAt(sim.world, tile)) > maxClimb)
+				continue;
 			previous.set(tileKey(next), tile);
 			queue.push(next);
 		}
@@ -245,11 +248,16 @@ export function buildRoad(
 	let dx = Math.sign(to.x - from.x);
 	let dy = Math.sign(to.y - from.y);
 	let end: Point | null = null;
-	let { terrain, transport, elevation } = sim.world.layers;
+	let { terrain, transport } = sim.world.layers;
+	let maxClimb = sim.world.data.config.roadMaxClimb;
 	for (let tile = from; ; tile = { x: tile.x + dx, y: tile.y + dy }) {
 		if (!terrain.inBounds(tile) || terrain.get(tile) === TERRAIN.water) break;
 		if (transport.get(tile) === ROAD.none && sim.world.buildingAt(tile) !== undefined) break;
-		if (end !== null && Math.abs(elevation.get(tile) - elevation.get(end)) > ROAD_MAX_STEP) break;
+		if (
+			end !== null &&
+			Math.abs(elevationAt(sim.world, tile) - elevationAt(sim.world, end)) > maxClimb
+		)
+			break;
 		end = tile;
 		if (tile.x === to.x && tile.y === to.y) break;
 	}

@@ -18,7 +18,6 @@ import type { Point } from "./geometry";
 
 import { MONTH } from "./calendar";
 import { BUILDING_TYPES, ROAD, TERRAIN, ZONE } from "./catalog";
-import { ROAD_MAX_STEP } from "./commands";
 import { rectEdgeNeighbors, rectTiles } from "./geometry";
 
 /** A grass lot inside the highway corridor, which terrain generation always keeps clear. */
@@ -172,6 +171,27 @@ describe("jurisdiction", () => {
 	});
 });
 
+describe("funds", () => {
+	test("a treasury short of the cost is refused with what it holds and what the work costs", () => {
+		let sim = createSmallWorld({ startingFunds: 1_000 });
+		let treasury = sim.world.balance("a-g-ar-caba");
+
+		let result = sim.execute({
+			type: "place-building",
+			actor: sim.player,
+			building: "school",
+			...CORRIDOR_LOT,
+		});
+
+		expect(isFailure(result) && result.error.code).toBe("insufficient-funds");
+		expect(isFailure(result) && result.error.detail).toEqual({
+			measured: treasury,
+			allowed: BUILDING_TYPES.school?.constructionCost,
+			unit: "money",
+		});
+	});
+});
+
 describe("build-road", () => {
 	test("charges only the new tiles and clears their zoning", () => {
 		let sim = createSmallWorld();
@@ -217,10 +237,34 @@ describe("build-road", () => {
 		};
 		expect(isSuccess(sim.preview(gentle))).toBe(true);
 
-		sim.world.setTile("elevation", { x: 5, y: row }, 10 + 2 + ROAD_MAX_STEP + 1);
+		sim.world.setTile("elevation", { x: 5, y: row }, 14);
 		let before = JSON.stringify(sim.snapshot());
-		expect(rejection(sim, gentle)).toBe("uneven-ground");
+		let steep = sim.execute(gentle);
+		expect(isFailure(steep) && steep.error.code).toBe("uneven-ground");
+		expect(isFailure(steep) && steep.error.detail).toEqual({
+			measured: 4,
+			allowed: 2,
+			unit: "m",
+			at: { x: 5, y: row },
+		});
 		expect(JSON.stringify(sim.snapshot())).toBe(before);
+	});
+
+	test("the steepest climb a street takes is the world's own setting", () => {
+		let sim = createSmallWorld({ roadMaxClimb: 4 });
+		for (let x = 2; x <= 6; x++) {
+			sim.world.setTile("terrain", { x, y: 2 }, TERRAIN.grass);
+			sim.world.setTile("elevation", { x, y: 2 }, 10 + 2 * (x - 2));
+		}
+
+		expect(
+			rejection(sim, {
+				type: "build-road",
+				actor: sim.player,
+				from: { x: 2, y: 2 },
+				to: { x: 6, y: 2 },
+			}),
+		).toBeNull();
 	});
 
 	test("refuses a road across water or through a building", () => {

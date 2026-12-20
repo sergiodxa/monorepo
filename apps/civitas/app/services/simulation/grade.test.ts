@@ -16,7 +16,7 @@ import type { Simulation } from "./engine";
 import type { Rect } from "./geometry";
 
 import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION } from "./catalog";
-import { checkSite, RECLAIMED_WATER_DEPTH } from "./commands";
+import { checkSite } from "./commands";
 import { elevationAt } from "./elevation";
 import { rectTiles } from "./geometry";
 
@@ -87,7 +87,8 @@ describe("grade", () => {
 		let sim = createSmallWorld();
 		paint(sim, AREA, TERRAIN.water, 0);
 		let { reclamation } = sim.world.data.config.prices;
-		let expected = 4 * (RECLAIMED_WATER_DEPTH + 4) * tileArea(sim) * reclamation;
+		let depth = sim.world.data.config.reclaimedWaterDepth;
+		let expected = 4 * (depth + 4) * tileArea(sim) * reclamation;
 
 		let result = sim.execute(grade(sim, 4));
 
@@ -98,10 +99,31 @@ describe("grade", () => {
 		}
 	});
 
+	test("deeper water costs more to reclaim, at the world's own bed depth", () => {
+		let shallow = createSmallWorld({ reclaimedWaterDepth: 2 });
+		let deep = createSmallWorld({ reclaimedWaterDepth: 10 });
+		paint(shallow, AREA, TERRAIN.water, 0);
+		paint(deep, AREA, TERRAIN.water, 0);
+		let price = tileArea(deep) * deep.world.data.config.prices.reclamation;
+
+		let low = shallow.preview(grade(shallow, 2));
+		let high = deep.preview(grade(deep, 2));
+
+		expect(isSuccess(low) && low.data.cost).toBe(4 * 4 * price);
+		expect(isSuccess(high) && high.data.cost).toBe(4 * 12 * price);
+	});
+
 	test("water stays water unless the fill rises above its surface", () => {
 		let sim = createSmallWorld();
 		paint(sim, AREA, TERRAIN.water, 3);
 
+		let under = sim.preview(grade(sim, 6));
+		expect(isFailure(under) && under.error.detail).toEqual({
+			measured: 6,
+			allowed: 8,
+			unit: "m",
+			at: { x: 3, y: 3 },
+		});
 		expect(rejection(sim, grade(sim, 6))).toBe("elevation-out-of-range");
 		expect(rejection(sim, grade(sim, 8))).toBeNull();
 	});
@@ -112,6 +134,12 @@ describe("grade", () => {
 
 		expect(rejection(sim, grade(sim, -2))).toBe("elevation-out-of-range");
 		expect(rejection(sim, grade(sim, 600))).toBe("elevation-out-of-range");
+		let high = sim.preview(grade(sim, 600));
+		expect(isFailure(high) && high.error.detail).toEqual({
+			measured: 600,
+			allowed: 510,
+			unit: "m",
+		});
 		expect(rejection(sim, grade(sim, Number.NaN))).toBe("elevation-out-of-range");
 	});
 

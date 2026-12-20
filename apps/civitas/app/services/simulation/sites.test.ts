@@ -83,6 +83,8 @@ describe("ports", () => {
 		paint(sim, { x: 8, y: 2, width: 6, height: 8 }, TERRAIN.water, 0);
 
 		expect(rejection(sim, port(2, 3))).toBe("elevation-out-of-range");
+		let high = sim.preview(port(2, 3));
+		expect(isFailure(high) && high.error.detail).toEqual({ measured: 500, allowed: 6, unit: "m" });
 	});
 
 	test("refuses an inland site, and one that meets only a river", () => {
@@ -107,6 +109,11 @@ describe("site requirements", () => {
 		let result = checkSite(sim.world, null, footprint, site);
 
 		expect(isFailure(result) && result.error.code).toBe("uneven-ground");
+		expect(isFailure(result) && result.error.detail).toEqual({
+			measured: 4,
+			allowed: 1,
+			unit: "m",
+		});
 		paint(sim, footprint, TERRAIN.grass, 10);
 		expect(isSuccess(checkSite(sim.world, null, footprint, site))).toBe(true);
 	});

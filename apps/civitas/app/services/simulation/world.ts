@@ -24,6 +24,7 @@ import type {
 	WorldState,
 	WorldStateV1,
 	WorldStateV2,
+	WorldStateV3,
 } from "./types";
 
 import { ROAD, TERRAIN } from "./catalog";
@@ -52,6 +53,8 @@ export const DEFAULT_CONFIG: WorldConfig = {
 	height: 96,
 	tileSizeMeters: 10,
 	elevationStep: 2,
+	roadMaxClimb: 2,
+	reclaimedWaterDepth: 4,
 	minutesPerTick: 60,
 	startingFunds: 400_000,
 	startingInvestment: 600_000,
@@ -104,8 +107,22 @@ export function emptyStats(): Stats {
 /** A save in the current shape, migrated forward one version at a time. */
 export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 1) return migrateState(migrateV1(state));
-	if (state.version === 2) return migrateV2(state);
+	if (state.version === 2) return migrateState(migrateV2(state));
+	if (state.version === 3) return migrateV3(state);
 	return state;
+}
+
+/** Version 3 kept the road climb limit and the reclaimed water depth fixed; they take the defaults. */
+function migrateV3(state: WorldStateV3): WorldState {
+	return {
+		...state,
+		version: 4,
+		config: {
+			...state.config,
+			roadMaxClimb: DEFAULT_CONFIG.roadMaxClimb,
+			reclaimedWaterDepth: DEFAULT_CONFIG.reclaimedWaterDepth,
+		},
+	};
 }
 
 /**
@@ -129,7 +146,7 @@ function migrateV1(state: WorldStateV1): WorldStateV2 {
  * {@link LEGACY_RELIEF} metres at the default step; water stays water at its rescaled surface,
  * except a body that reaches the map's edge, which becomes sea at sea level.
  */
-function migrateV2(state: WorldStateV2): WorldState {
+function migrateV2(state: WorldStateV2): WorldStateV3 {
 	let step = DEFAULT_CONFIG.elevationStep;
 	let terrain = TileLayer.fromJSON(state.layers.terrain);
 	let elevation = TileLayer.fromJSON(state.layers.elevation);
@@ -295,7 +312,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 3,
+				version: 4,
 				config,
 				time: 0,
 				nextId: 1,

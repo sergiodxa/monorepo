@@ -24,6 +24,10 @@ export interface WorldConfig {
 	tileSizeMeters: number;
 	/** Metres above sea level each step of the elevation layer stands for. */
 	elevationStep: number;
+	/** Most metres a road climbs from one tile to the next, the steepest street traffic takes. */
+	roadMaxClimb: number;
+	/** Metres below a water surface its bed lies, which reclaiming the tile must fill from. */
+	reclaimedWaterDepth: number;
 	/** Simulated minutes one tick advances the clock. */
 	minutesPerTick: number;
 	/** What the country grants the founding municipality's treasury. */
@@ -226,7 +230,7 @@ export interface UtilityMeter {
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 3;
+	version: 4;
 	config: WorldConfig;
 	/** Minutes since the founding. */
 	time: number;
@@ -256,12 +260,21 @@ export interface WorldState {
 }
 
 /**
+ * A save from before the road climb limit and the reclaimed water depth were part of the world's
+ * configuration.
+ */
+export interface WorldStateV3 extends Omit<WorldState, "version" | "config"> {
+	version: 3;
+	config: Omit<WorldConfig, "roadMaxClimb" | "reclaimedWaterDepth">;
+}
+
+/**
  * A save from before land had a height in metres: its elevation layer held unitless noise from
  * 0 to 255, and grading had no prices.
  */
 export interface WorldStateV2 extends Omit<WorldState, "version" | "config"> {
 	version: 2;
-	config: Omit<WorldConfig, "elevationStep" | "prices"> & {
+	config: Omit<WorldStateV3["config"], "elevationStep" | "prices"> & {
 		prices: Omit<PriceList, "earthworks" | "reclamation">;
 	};
 }
@@ -281,4 +294,4 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 }
 
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
-export type SavedWorldState = WorldState | WorldStateV2 | WorldStateV1;
+export type SavedWorldState = WorldState | WorldStateV3 | WorldStateV2 | WorldStateV1;

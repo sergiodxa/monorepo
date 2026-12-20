@@ -51,29 +51,34 @@ export type RejectionCode =
 	| "needs-coast"
 	| "needs-water";
 
-/**
- * The most elevation steps a road climbs between one tile and the next, so a street stays a
- * gradient vehicles can take: one step, 2 m over a 10 m tile at the default scale.
- */
-export const ROAD_MAX_STEP = 1;
-
-/**
- * Metres of fill below the surface that reclaiming a water tile pays for, on top of the height
- * the new land rises above it: the bed lies this deep under every surface.
- */
-export const RECLAIMED_WATER_DEPTH = 4;
-
 /** The powers that let a government reshape the ground. */
 const GRADING_POWERS: ReadonlyArray<Power> = ["urban-planning", "infrastructure"];
 
-/** A refused command, with a code a caller can branch on and a message a player can read. */
+/**
+ * The numbers behind a refusal that measures something, so an interface can show what the ground,
+ * the treasury or the map offered against what the rule allows, in the unit named.
+ */
+export interface RejectionDetail {
+	measured: number;
+	allowed: number;
+	unit: "m" | "money";
+	/** Where it was measured, when one tile decides it. */
+	at?: Point;
+}
+
+/**
+ * A refused command, with a code a caller can branch on, a message a player can read and, for
+ * a rule that measures something, the measured and allowed values.
+ */
 export class CommandRejected extends Error {
 	readonly code: RejectionCode;
+	readonly detail?: RejectionDetail;
 
-	constructor(code: RejectionCode, message: string) {
+	constructor(code: RejectionCode, message: string, detail?: RejectionDetail) {
 		super(message);
 		this.name = "CommandRejected";
 		this.code = code;
+		if (detail !== undefined) this.detail = detail;
 	}
 }
 
@@ -319,11 +324,23 @@ function planGrading(
 	let { elevationStep, tileSizeMeters, prices } = world.data.config;
 	let level = levelFor(command.elevation, elevationStep);
 	let height = level * elevationStep;
-	if (!Number.isFinite(command.elevation) || command.elevation < SEA_LEVEL) {
-		return reject("elevation-out-of-range", "Ground cannot be graded below sea level");
+	let highest = MAX_ELEVATION_LEVEL * elevationStep;
+	if (!Number.isFinite(command.elevation)) {
+		return reject("elevation-out-of-range", "A graded height is a number of metres");
 	}
-	if (command.elevation > MAX_ELEVATION_LEVEL * elevationStep) {
-		return reject("elevation-out-of-range", `Ground cannot rise above ${height} m`);
+	if (command.elevation < SEA_LEVEL) {
+		return reject(
+			"elevation-out-of-range",
+			`${command.elevation} m lies below sea level, the lowest ground can be graded`,
+			{ measured: command.elevation, allowed: SEA_LEVEL, unit: "m" },
+		);
+	}
+	if (command.elevation > highest) {
+		return reject(
+			"elevation-out-of-range",
+			`${command.elevation} m is above ${highest} m, the highest ground the map holds`,
+			{ measured: command.elevation, allowed: highest, unit: "m" },
+		);
 	}
 	if (command.area.width < 1 || command.area.height < 1) {
 		return reject("invalid-area", "A graded area covers at least one tile");
@@ -340,9 +357,14 @@ function planGrading(
 		let current = elevationAt(world, tile);
 		if (isWater(world, tile)) {
 			if (height <= current) {
-				return reject("elevation-out-of-range", `Fill must rise above the water at ${current} m`);
+				return reject(
+					"elevation-out-of-range",
+					`Fill to ${height} m stays under the water at ${tile.x},${tile.y}, whose surface is ${current} m`,
+					{ measured: height, allowed: current + elevationStep, unit: "m", at: tile },
+				);
 			}
-			cost += (RECLAIMED_WATER_DEPTH + height - current) * tileArea * prices.reclamation;
+			let fill = world.data.config.reclaimedWaterDepth + height - current;
+			cost += fill * tileArea * prices.reclamation;
 		} else if (current !== height) {
 			cost += Math.abs(height - current) * tileArea * prices.earthworks;
 		} else continue;
@@ -455,13 +477,25 @@ function checkGround(
 	let low = Math.min(...heights);
 	let high = Math.max(...heights);
 	if (site.minElevation !== undefined && low < site.minElevation) {
-		return reject("elevation-out-of-range", `The ground lies below ${site.minElevation} m`);
+		return reject(
+			"elevation-out-of-range",
+			`The ground lies at ${low} m, below the ${site.minElevation} m this building needs`,
+			{ measured: low, allowed: site.minElevation, unit: "m" },
+		);
 	}
 	if (site.maxElevation !== undefined && high > site.maxElevation) {
-		return reject("elevation-out-of-range", `The ground rises above ${site.maxElevation} m`);
+		return reject(
+			"elevation-out-of-range",
+			`The ground rises to ${high} m, above the ${site.maxElevation} m this building allows`,
+			{ measured: high, allowed: site.maxElevation, unit: "m" },
+		);
 	}
 	if (site.maxSlope !== undefined && high - low > site.maxSlope) {
-		return reject("uneven-ground", `The ground falls ${high - low} m across the footprint`);
+		return reject(
+			"uneven-ground",
+			`The ground falls ${high - low} m across the footprint, more than the ${site.maxSlope} m this building takes`,
+			{ measured: high - low, allowed: site.maxSlope, unit: "m" },
+		);
 	}
 	let beside = rectEdgeNeighbors(footprint);
 	if (site.coastal === true && !beside.some((tile) => isSea(world, tile))) {
@@ -474,8 +508,8 @@ function checkGround(
 }
 
 /**
- * Whether the road climbs at most {@link ROAD_MAX_STEP} between every pair of consecutive tiles
- * along `path`, the stretches it reuses included, since traffic drives the whole route.
+ * Whether the road climbs at most `config.roadMaxClimb` metres between every pair of consecutive
+ * tiles along `path`, the stretches it reuses included, since traffic drives the whole route.
  */
 function checkRoadGradient(world: World, path: Point[]): Result<true, CommandRejected> {
 	for (let index = 1; index < path.length; index++) {
@@ -483,9 +517,14 @@ function checkRoadGradient(world: World, path: Point[]): Result<true, CommandRej
 		let to = path[index];
 		if (from === undefined || to === undefined) continue;
 		if (!world.layers.elevation.inBounds(from) || !world.layers.elevation.inBounds(to)) continue;
-		let rise = Math.abs(world.layers.elevation.get(to) - world.layers.elevation.get(from));
-		if (rise > ROAD_MAX_STEP) {
-			return reject("uneven-ground", `The road climbs too steeply at ${to.x},${to.y}`);
+		let rise = Math.abs(elevationAt(world, to) - elevationAt(world, from));
+		let allowed = world.data.config.roadMaxClimb;
+		if (rise > allowed) {
+			return reject(
+				"uneven-ground",
+				`The road climbs ${rise} m into ${to.x},${to.y}, more than the ${allowed} m a street takes`,
+				{ measured: rise, allowed, unit: "m", at: to },
+			);
 		}
 	}
 	return success(true);
@@ -561,13 +600,18 @@ function checkFunds(
 	government: Government,
 	cost: number,
 ): Result<true, CommandRejected> {
-	if (world.balance(government.account) < cost) {
-		return reject("insufficient-funds", `${government.name} cannot afford ${Math.round(cost)}`);
+	let balance = world.balance(government.account);
+	if (balance < cost) {
+		return reject(
+			"insufficient-funds",
+			`${government.name} holds ${Math.floor(balance)} and the work costs ${Math.ceil(cost)}`,
+			{ measured: balance, allowed: cost, unit: "money" },
+		);
 	}
 	return success(true);
 }
 
 /** A rejection as a failed result. */
-function reject(code: RejectionCode, message: string) {
-	return failure(new CommandRejected(code, message));
+function reject(code: RejectionCode, message: string, detail?: RejectionDetail) {
+	return failure(new CommandRejected(code, message, detail));
 }

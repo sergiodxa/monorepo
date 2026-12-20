@@ -16,7 +16,7 @@ import {
 	moneySupply,
 } from "~/app/test/simulation";
 
-import type { WorldStateV1, WorldStateV2 } from "./types";
+import type { WorldStateV1, WorldStateV2, WorldStateV3 } from "./types";
 
 import { MONTH } from "./calendar";
 import { TERRAIN } from "./catalog";
@@ -119,7 +119,13 @@ describe("migrateState", () => {
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 		sim.advanceTo(2 * MONTH);
 		let current = sim.snapshot();
-		let { elevationStep: _step, prices, ...config } = current.config;
+		let {
+			elevationStep: _step,
+			roadMaxClimb: _climb,
+			reclaimedWaterDepth: _depth,
+			prices,
+			...config
+		} = current.config;
 		let { earthworks: _earthworks, reclamation: _reclamation, ...older } = prices;
 		return { ...current, version: 2, config: { ...config, prices: older } };
 	}
@@ -135,7 +141,9 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(JSON.parse(JSON.stringify(legacy)) as WorldStateV1);
 
-		expect(migrated.version).toBe(3);
+		expect(migrated.version).toBe(4);
+		expect(migrated.config.roadMaxClimb).toBe(2);
+		expect(migrated.config.reclaimedWaterDepth).toBe(4);
 		expect(migrated.config.prices).not.toHaveProperty("rent");
 		expect(migrated.config.prices).not.toHaveProperty("consumption");
 		expect(migrated.config.prices.rentPerSquareMeter).toBe(9);
@@ -176,8 +184,20 @@ describe("migrateState", () => {
 		first.advanceTo(6 * MONTH);
 		second.advanceTo(6 * MONTH);
 
-		expect(first.snapshot().version).toBe(3);
+		expect(first.snapshot().version).toBe(4);
 		expect(JSON.stringify(first.snapshot())).toBe(JSON.stringify(second.snapshot()));
+	});
+
+	test("a version 3 save takes the default road climb and reclaimed water depth", () => {
+		let current = createSmallWorld().snapshot();
+		let { roadMaxClimb: _climb, reclaimedWaterDepth: _depth, ...config } = current.config;
+		let save: WorldStateV3 = { ...current, version: 3, config };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(4);
+		expect(migrated.config).toEqual(current.config);
+		expect(migrated.layers).toEqual(current.layers);
 	});
 
 	test("a current save is returned unchanged", () => {
