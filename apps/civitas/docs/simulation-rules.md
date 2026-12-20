@@ -42,7 +42,7 @@ gives its work per phase, `phases: { allocate({ world }) { … } }`
 | -------- | -------------------------------- | -------------------------------------------------------- |
 | declare  | post requests to owners          | migration, demographics, healthcare (urgent-care deaths) |
 | allocate | owners allocate supply to demand | climate, utilities, census, education, healthcare        |
-| settle   | money moves                      | public-finance, economy, leasing, reliability            |
+| settle   | money moves                      | hazards, public-finance, economy, leasing, reliability   |
 | respond  | react to what was allocated      | development, governance                                  |
 | publish  | record and emit                  | history                                                  |
 
@@ -57,19 +57,20 @@ Systems in `SYSTEMS` order:
 | #   | System           | Interval | Reads                                                        | Writes                                                           |
 | --- | ---------------- | -------- | ------------------------------------------------------------ | ---------------------------------------------------------------- |
 | 1   | `climate`        | month    | the climate normals, the weather setting                     | `weather`                                                        |
-| 2   | `utilities`      | hour     | buildings, roads, capacities                                 | building network and service, meter, stats                       |
-| 3   | `migration`      | week     | stats, housing, home quality, income tax                     | people through `population`, migrant savings                     |
-| 4   | `demographics`   | month    | cohorts, housing                                             | people through `population`                                      |
-| 5   | `census`         | day      | cohorts, building efficiency                                 | residents and workers per building, stats                        |
-| 6   | `education`      | day      | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`           |
-| 7   | `healthcare`     | day      | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population`      |
-| 8   | `development`    | day      | stats, zoning, roads, headroom                               | demand; buildings through `construction`                         |
-| 9   | `public-finance` | month    | loans, account inflows                                       | interest and principal transfers, `debt`                         |
-| 10  | `economy`        | month    | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                                   |
-| 11  | `governance`     | month    | treasuries, ledger, utility bills, wages                     | tax rates and policies of simulated governments, `governance`    |
-| 12  | `leasing`        | month    | leases, settings                                             | ground rent, premium instalments and renewals through `land`     |
-| 13  | `reliability`    | month    | conditions, settings                                         | `condition` and `outage` on buildings and road segments, repairs |
-| 14  | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`                                  |
+| 2   | `hazards`        | month    | weather, elevation, terrain, the hazard settings             | flood damage through `condition`                                 |
+| 3   | `utilities`      | hour     | buildings, roads, capacities                                 | building network and service, meter, stats                       |
+| 4   | `migration`      | week     | stats, housing, home quality, income tax                     | people through `population`, migrant savings                     |
+| 5   | `demographics`   | month    | cohorts, housing                                             | people through `population`                                      |
+| 6   | `census`         | day      | cohorts, building efficiency                                 | residents and workers per building, stats                        |
+| 7   | `education`      | day      | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`           |
+| 8   | `healthcare`     | day      | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population`      |
+| 9   | `development`    | day      | stats, zoning, roads, headroom                               | demand; buildings through `construction`                         |
+| 10  | `public-finance` | month    | loans, account inflows                                       | interest and principal transfers, `debt`                         |
+| 11  | `economy`        | month    | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                                   |
+| 12  | `governance`     | month    | treasuries, ledger, utility bills, wages                     | tax rates and policies of simulated governments, `governance`    |
+| 13  | `leasing`        | month    | leases, settings                                             | ground rent, premium instalments and renewals through `land`     |
+| 14  | `reliability`    | month    | conditions, settings                                         | `condition` and `outage` on buildings and road segments, repairs |
+| 15  | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`                                  |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -149,8 +150,31 @@ the scenario's monthly normals on the `climate` stream: temperature, rainfall (l
 sunshine and wind around the Buenos Aires normals (about 1,260 mm of rain a year), with dry and
 warm spells that persist from month to month
 ([ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md), step 1). With the `weather`
-setting at `steady` (Relaxed and Sandbox) every month is its normal. No other system reads the
-weather yet.
+setting at `steady` (Relaxed and Sandbox) every month is its normal.
+
+The weather acts on play:
+
+- **Solar farms** (capability `sunlight`) produce with the month's sunshine against its yearly
+  normal, so their rated output is the yearly average: more in summer, less in winter.
+- **Cooling**: houses, apartments, shops, offices, mixed-use buildings and clinics (capability
+  `cooling`) draw extra power for each °C the month's mean temperature is above 24 °C.
+- **Water**: residents use 5 L more a day for each °C above 18 °C.
+
+## Hazards (monthly)
+
+The `hazards` system draws each month's storms and surges in the settle phase
+([ADR-038](../../../docs/adr/civitas/ADR-038-floods-and-hazards-as-seeded-events.md)):
+
+- **Storms**: rain collects in low ground with no outlet. Paved and built ground sheds 90% of the
+  rain, open ground 30%, and streets carry away 25 mm an hour.
+- **Surges** flood all ground the sea reaches below the surge level; raised ground holds it
+  back.
+- **Damage**: anything under water loses 250 thousandths of condition per metre of depth,
+  applied through the `condition` owner with `flood` or `surge` as the cause.
+
+The `hazards` setting at `off` (Sandbox) stops them, and `hazardFrequency: frequent` makes them
+three times as common. Flood history, the risk overlay and storm rain in the month's weather are
+not modelled yet.
 
 ## Utilities (hourly)
 

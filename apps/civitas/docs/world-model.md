@@ -323,8 +323,8 @@ wear off). A dash means the preset keeps Realistic's value.
 | `busOperation`                                        | public           | —        | —        | ADR-021            | or contracted                                                          |
 | `weather`                                             | normal           | steady   | steady   | ADR-036            |                                                                        |
 | `climateTrend`                                        | none             | —        | —        | ADR-036            | or warming                                                             |
-| `hazards`                                             | on               | —        | off      | ADR-038            |                                                                        |
-| `hazardFrequency`                                     | rare             | —        | —        | ADR-038            | or frequent                                                            |
+| `hazards`                                             | on               | —        | off      | ADR-038            | storms and surges                                                      |
+| `hazardFrequency`                                     | rare             | —        | —        | ADR-038            | or frequent: three times as common                                     |
 | `resourceDiscovery`                                   | survey           | revealed | revealed | ADR-037            |                                                                        |
 | `sewerRequirement`                                    | dense            | —        | nowhere  | ADR-040            | or everywhere                                                          |
 | `staffing`                                            | qualified        | —        | any      | ADR-033 to ADR-035 | who may staff schools and clinics                                      |

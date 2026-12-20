@@ -74,8 +74,12 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - School and clinic providers, contracting them out, and per-student funding of private
   schools —
   [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md).
-- Monthly weather drawn around the scenario's climate normals —
-  [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md) (step 1).
+- Monthly weather drawn around the scenario's climate normals, driving solar output, cooling
+  power and household water —
+  [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md).
+- Storm flooding of low ground and sea surges that damage what stands there —
+  [ADR-038](../../../docs/adr/civitas/ADR-038-floods-and-hazards-as-seeded-events.md) (first
+  slice).
 - Taxes collected by every levying government, and coparticipación sharing with debt guaranteed
   by shared revenue — [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md)
   (steps 2–3).
