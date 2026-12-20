@@ -133,7 +133,6 @@ describe("SimulationHost", () => {
 				error: {
 					code: "nothing-to-demolish",
 					reason: { id: "command.nothing-to-demolish", params: { x: 100, y: 5 } },
-					message: "command.nothing-to-demolish",
 				},
 			},
 		]);
@@ -155,7 +154,6 @@ describe("SimulationHost", () => {
 				error: {
 					code: "not-controlled",
 					reason: { id: "command.not-controlled", params: { government: "g-ar-caba" } },
-					message: "command.not-controlled",
 				},
 			})),
 		);

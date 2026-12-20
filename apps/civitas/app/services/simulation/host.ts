@@ -179,7 +179,6 @@ function toResult(id: number, outcome: ReturnType<Simulation["preview"]>): Resul
 			error: {
 				code: outcome.error.code,
 				reason: outcome.error.reason,
-				message: outcome.error.message,
 				...(outcome.error.detail === undefined ? {} : { detail: outcome.error.detail }),
 			},
 		};

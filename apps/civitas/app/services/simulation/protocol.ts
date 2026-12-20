@@ -51,8 +51,6 @@ export interface ResultMessage {
 	error?: {
 		code: RejectionCode;
 		reason: Message;
-		/** The reason's id, kept while the page moves to writing `reason` itself. */
-		message: string;
 		detail?: RejectionDetail;
 	};
 }
