@@ -78,7 +78,6 @@ untouched. The road graph is rebuilt lazily on the first read after any transpor
 | `diagnostics`         | `world.report`, one per record key           |
 | `loan`, `loan-repaid` | borrowing, instalments and repayments        |
 | `decision`            | a simulated government's rule-based decision |
-| `decision`            | a simulated government's rule-based decision |
 
 Repeated changes to one building or account keep only the latest copy, and tile changes are
 emitted first, so a busy frame stays one compact message. A headless run passes
