@@ -43,6 +43,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Commands with plan and apply; private development from measured demand; cohort
   demographics; weekly migration; monthly economy of transfers; rent per dwelling area;
   spending from disposable income — [simulation-rules.md](./simulation-rules.md).
+- Headless benchmarks (`sdxc run bench`) and experiments that compare variants from one cloned
+  start (`sdxc run experiment`) — [README](../README.md).
 - Money as whole centavos, rounded half to even where charged —
   [ADR-010](../../../docs/adr/civitas/ADR-010-integer-money-in-centavos.md).
 
@@ -67,7 +69,7 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
 - The stages of national-infrastructure.md §19, from utility networks to aggregate foreign
   countries.
 - The preferred models for healthcare, education and buildings.
-- Diagnostics, metric history, benchmarks, policy branching and pre-developed scenarios —
+- Diagnostics, metric history and pre-developed scenarios —
   [gaps](./roadmap.md#gaps-against-the-principles).
 - **Proposed**: parcels as rectangles, leases with premiums and ground rent, market rents and
   developers who bid a parcel's residual value —
@@ -75,6 +77,15 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
 - **Proposed**: technologies as data that enable or improve building types, eras as a scenario
   table by year, and each building keeping its technology until renovated or replaced —
   [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md).
+- **Proposed**: every piece of state has one owner, a tick runs in phases (declare, allocate,
+  settle, respond) with same-tick requests, and tests fail on import cycles and cross-writes —
+  [ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md).
+- **Proposed**: content as JSON packs with stable ids, versioned schemas, deterministic load
+  order and explicit overrides, recorded in each save, and no code from a pack —
+  [ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md).
+- **Proposed**: scenarios that start developed, from scripted, generated or stored openings
+  applied in a founding mode paid by booked founding capital —
+  [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md).
 - **Proposed**: condition that wears with age and load and lowers capacity, maintenance budgets
   and backlogs, failures scheduled as seeded events, repair crews, backup power, reserve
   margins and emergency imports —
@@ -127,3 +138,12 @@ Undecided, and each needs the user's answer before it becomes a decision record.
    contracted crews or both), does preventive maintenance start fully funded, and is backup
    power built into critical buildings or placed beside them —
    [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md#notes)?
+5. Do systems own their state and run in phases with same-tick requests, and must the tick
+   length divide an hour —
+   [ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md#notes)?
+6. Does a save record its content packs by version and hash and ask on a mismatch, and may a
+   pack override only the packs it requires —
+   [ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md#notes)?
+7. Do developed starts come from openings in a founding mode plus stored states, and is a
+   pre-built city paid by booked founding capital —
+   [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md#notes)?
