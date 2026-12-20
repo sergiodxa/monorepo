@@ -50,6 +50,7 @@ import { leasing } from "./systems/leasing";
 import { migration } from "./systems/migration";
 import { publicFinance } from "./systems/public-finance";
 import { reliability } from "./systems/reliability";
+import { traffic } from "./systems/traffic";
 import { utilities } from "./systems/utilities";
 import { DEFAULT_CONFIG, World } from "./world";
 
@@ -66,6 +67,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	migration,
 	demographics,
 	census,
+	traffic,
 	education,
 	healthcare,
 	development,

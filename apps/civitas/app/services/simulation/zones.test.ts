@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 
 import { ROAD } from "./catalog";
 import { World } from "./world";
-import { districtOf, districts, travelSkims } from "./zones";
+import { districtOf, districts, freeFlowSkims, travelSkims } from "./zones";
 
 /** The default world with its highway continued east as a street to x = 90. */
 function extendedWorld(): World {
@@ -81,5 +81,22 @@ describe("travelSkims", () => {
 		let pace = (skims: typeof before) =>
 			(skims.minutes[west]?.[east] ?? 0) / (skims.km[west]?.[east] ?? 1);
 		expect(pace(after)).toBeLessThan(pace(before));
+	});
+});
+
+describe("congested travel", () => {
+	test("a segment's peak flow slows the minutes through it but leaves the km", () => {
+		let world = extendedWorld();
+		let west = districtOf(world, { x: 10, y: 48 });
+		let east = districtOf(world, { x: 80, y: 48 });
+		let free = freeFlowSkims(world);
+		expect(travelSkims(world).minutes[west]?.[east]).toBe(free.minutes[west]?.[east]);
+
+		for (let segment of Object.values(world.data.roads.segments)) segment.flow = 1_600;
+		let congested = travelSkims(world);
+
+		expect(congested.km[west]?.[east]).toBe(free.km[west]?.[east]);
+		expect(congested.minutes[west]?.[east]).toBeGreaterThan(free.minutes[west]?.[east] ?? 0);
+		expect(freeFlowSkims(world)).toBe(free);
 	});
 });

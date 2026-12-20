@@ -84,6 +84,7 @@ describe("time", () => {
 			"climate",
 			"utilities",
 			"census",
+			"traffic",
 			"education",
 			"healthcare",
 			"hazards",

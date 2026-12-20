@@ -1,7 +1,7 @@
 /**
  * Districts and the travel between them: the map divides into one district per chunk, each
- * reached through the road node nearest its centre, and the fastest free-flow route over the
- * road graph gives the road distance and minutes between every pair, for land and travel models.
+ * reached through the road node nearest its centre, and the fastest route over the road graph,
+ * slowed by each segment's last peak-hour flow, gives the distance and minutes between them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,7 +12,8 @@ import type { RoadGraph, RoadSegment } from "./road-graph";
 import type { World } from "./world";
 
 import { compareIds } from "./graph";
-import { freeFlowMinutes, ROAD_DESIGNS } from "./roads";
+import { directionCapacity, freeFlowMinutes, ROAD_DESIGNS } from "./roads";
+import { bprMinutes } from "./traffic";
 
 /** One district: a chunk of the map and the road node trips enter and leave it through. */
 export interface District {
@@ -25,17 +26,20 @@ export interface District {
 	node: string | null;
 }
 
-/** Free-flow travel between districts along the fastest road route, `km[from][to]`. */
+/** Travel between districts along the fastest road route, `km[from][to]`. */
 export interface TravelSkims {
 	districts: District[];
 	/** Road kilometres; Infinity where no road joins the two, 0 within one district. */
 	km: number[][];
-	/** Minutes at free flow, with the same Infinity and 0 rules. */
+	/** Minutes at the last peak hour's flows, or at free flow, with the same Infinity and 0 rules. */
 	minutes: number[][];
 }
 
-/** Skims already measured, per road graph, which the world replaces whenever a road changes. */
-const SKIMS = new WeakMap<RoadGraph, TravelSkims>();
+/**
+ * Skims already measured, per road graph (which the world replaces whenever a road changes) and
+ * per kind, with the flows they were measured at.
+ */
+const SKIMS = new WeakMap<RoadGraph, Map<string, { flows: string; skims: TravelSkims }>>();
 
 /** The district a tile lies in, as its row-major index over the chunk grid. */
 export function districtOf(world: World, point: Point): number {
@@ -71,27 +75,57 @@ export function districts(world: World): District[] {
 }
 
 /**
- * Road km and free-flow minutes between every pair of districts, following the fastest route.
- * Measured once per road network and reused until a road changes, so callers may ask every tick.
+ * Road km and minutes between every pair of districts along the fastest route, each segment
+ * slowed by its last peak-hour flow against its capacity. Measured once per road network and set
+ * of flows, so callers may ask every tick.
  */
 export function travelSkims(world: World): TravelSkims {
-	let network = world.network();
-	let cached = SKIMS.get(network);
-	if (cached !== undefined) return cached;
+	return measure(world, true);
+}
 
-	let tileMeters = world.data.config.tileSizeMeters;
+/** The same skims at free flow, as an empty network would give. */
+export function freeFlowSkims(world: World): TravelSkims {
+	return measure(world, false);
+}
+
+/** Free-flow minutes to cross a segment; Infinity for a design the catalog lacks. */
+export function segmentMinutes(world: World, segment: RoadSegment): number {
+	let design = ROAD_DESIGNS[segment.design];
+	if (design === undefined) return Infinity;
+	return freeFlowMinutes(design, segmentMeters(world, segment));
+}
+
+/** A segment's length in metres along its tiles. */
+export function segmentMeters(world: World, segment: RoadSegment): number {
+	let tiles = world.network().tilesOf(segment.id).length;
+	return Math.max(0, tiles - 1) * world.data.config.tileSizeMeters;
+}
+
+/** Measures skims, congested or at free flow, or returns the ones measured at the same flows. */
+function measure(world: World, congested: boolean): TravelSkims {
+	let network = world.network();
+	let segments = Object.values(world.data.roads.segments);
+	let flows = congested ? segments.map((segment) => segment.flow).join(",") : "";
+	let kind = congested ? "congested" : "free";
+	let cache = SKIMS.get(network) ?? new Map<string, { flows: string; skims: TravelSkims }>();
+	SKIMS.set(network, cache);
+	let cached = cache.get(kind);
+	if (cached !== undefined && cached.flows === flows) return cached.skims;
+
 	let lengths = new Map<string, number>();
 	let lengthOf = (segment: RoadSegment) => {
 		let length = lengths.get(segment.id);
 		if (length === undefined) {
-			length = Math.max(0, network.tilesOf(segment.id).length - 1) * tileMeters;
+			length = segmentMeters(world, segment);
 			lengths.set(segment.id, length);
 		}
 		return length;
 	};
 	let minutesOf = (segment: RoadSegment) => {
 		let design = ROAD_DESIGNS[segment.design];
-		return design === undefined ? Infinity : freeFlowMinutes(design, lengthOf(segment));
+		if (design === undefined) return Infinity;
+		let free = freeFlowMinutes(design, lengthOf(segment));
+		return congested ? bprMinutes(free, segment.flow, directionCapacity(design)) : free;
 	};
 
 	let all = districts(world);
@@ -113,7 +147,7 @@ export function travelSkims(world: World): TravelSkims {
 		}
 	}
 	let skims = { districts: all, km, minutes };
-	SKIMS.set(network, skims);
+	cache.set(kind, { flows, skims });
 	return skims;
 }
 
