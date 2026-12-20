@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { commandFor, isDragTool, plannedTiles, rejectionText } from "./tools";
+import { commandFor, isDragTool, plannedTiles } from "./tools";
 
 describe("commandFor", () => {
 	test("inspecting makes no command", () => {
@@ -78,20 +78,6 @@ describe("plannedTiles", () => {
 			{ x: 2, y: 0 },
 			{ x: 2, y: 1 },
 		]);
-	});
-});
-
-describe("rejectionText", () => {
-	test("says what to do about uneven ground, keeping the engine's detail", () => {
-		expect(rejectionText({ code: "uneven-ground", message: "Slope of 6 m" })).toBe(
-			"The ground is too uneven here: grade it level first. (Slope of 6 m)",
-		);
-	});
-
-	test("passes other refusals through as the engine wrote them", () => {
-		expect(rejectionText({ code: "occupied", message: "A road runs through 4,4" })).toBe(
-			"A road runs through 4,4",
-		);
 	});
 });
 

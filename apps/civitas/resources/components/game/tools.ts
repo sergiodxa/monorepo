@@ -8,7 +8,7 @@
  */
 
 import type { ZoneName } from "~/app/services/simulation/catalog";
-import type { Command, RejectionCode } from "~/app/services/simulation/commands";
+import type { Command } from "~/app/services/simulation/commands";
 import type { Point } from "~/app/services/simulation/geometry";
 
 import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
@@ -91,18 +91,4 @@ export function plannedTiles(command: Command): Point[] {
 		return [...rectTiles({ x: command.x, y: command.y, width, height })];
 	}
 	return [];
-}
-
-/** What each refusal means for the player, in words that say what to do about it. */
-const REJECTION_TEXT: Partial<Record<RejectionCode, string>> = {
-	"uneven-ground": "The ground is too uneven here: grade it level first.",
-	"elevation-out-of-range": "Pick a height from sea level up, and fill water above its surface.",
-	"needs-coast": "This needs a site on the coast.",
-	"needs-water": "This needs a site beside water.",
-};
-
-/** A refusal as the player reads it, falling back to the engine's own message. */
-export function rejectionText(error: { code: RejectionCode; message: string }): string {
-	let text = REJECTION_TEXT[error.code];
-	return text === undefined ? error.message : `${text} (${error.message})`;
 }

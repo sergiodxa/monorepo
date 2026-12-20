@@ -22,10 +22,10 @@ function isNamedBuilding(id: string): id is NamedBuilding {
 }
 
 /**
- * Whether the English bundle holds a message at the dotted path `key`. Keys built from engine
- * data reach only messages that read no values: setting, option and group names.
+ * Whether the English bundle holds a message at the dotted path `key`; the Spanish bundle has the
+ * same keys, which a test holds. For keys built from engine data, such as ids and option values.
  */
-function hasMessage(key: string): boolean {
+export function hasMessage(key: string): boolean {
 	let node: unknown = en;
 	for (let segment of key.split(".")) {
 		if (typeof node !== "object" || node === null || !Object.hasOwn(node, segment)) return false;

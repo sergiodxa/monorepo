@@ -11,7 +11,17 @@ import { describe, expect, test } from "vitest";
 import { emptyDiagnostics } from "~/app/services/simulation/diagnostics";
 import { Simulation } from "~/app/services/simulation/engine";
 
-import { whyTopics } from "./why";
+import { localeFor } from "./language";
+import { whyTopics as topicsIn } from "./why";
+
+const ENGLISH = localeFor("en");
+
+const NAMES = { governments: {}, accounts: {} };
+
+/** The topics in English, for a city whose ids carry no names. */
+function whyTopics(diagnostics: Parameters<typeof topicsIn>[2]) {
+	return topicsIn(ENGLISH, NAMES, diagnostics);
+}
 
 describe("whyTopics", () => {
 	test("lists growth, construction, utilities and budget with quiet lines before any record", () => {
@@ -55,11 +65,20 @@ describe("whyTopics", () => {
 		});
 		let budget = topics.find((topic) => topic.id === "budget");
 
-		expect(budget?.summary).toBe("Largest outflow: treasury paid 400 in maintenance.");
+		expect(budget?.summary).toBe("Largest outflow: The treasury paid $400 in maintenance.");
 		expect(budget?.facts).toEqual([
-			["treasury: grants", "+$12,500"],
-			["treasury: maintenance", "−$400"],
+			["The treasury: grants", "+$12,500"],
+			["The treasury: maintenance", "−$400"],
 		]);
+		expect(
+			topicsIn(localeFor("es"), NAMES, {
+				...emptyDiagnostics(),
+				economy: {
+					inflows: [],
+					outflows: [{ account: "households", reason: "revenue-sharing", amount: 40_000 }],
+				},
+			})[3]?.summary,
+		).toBe("Mayor egreso: $\u00a0400 en coparticipación, pagados por los hogares.");
 	});
 
 	test("shapes every topic from a running city", () => {

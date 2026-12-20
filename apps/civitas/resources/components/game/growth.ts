@@ -1,6 +1,6 @@
 /**
  * Why the city stopped growing, read from the engine's development records: the zones with
- * demand where nothing started, the engine's own sentences about them, and the reasons that
+ * demand where nothing started, the engine's own messages about them, and the reasons that
  * kept developers off their lots. The page turns the reasons into advice and judges no rule.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -13,13 +13,14 @@ import type {
 	Diagnostics,
 	LotBlock,
 } from "~/app/services/simulation/diagnostics";
+import type { Message } from "~/app/services/simulation/messages";
 
-import { describe, emptyDiagnostics } from "~/app/services/simulation/diagnostics";
+import { emptyDiagnostics, explain } from "~/app/services/simulation/diagnostics";
 
 /** A stalled city: what the engine says about it and what is holding each zone back. */
 export interface Stall {
-	/** The engine's sentence for each zone whose lots something blocks. */
-	sentences: string[];
+	/** The engine's message for each zone whose lots something blocks. */
+	messages: Message[];
 	/** Every reason that kept a developer off a lot, in the engine's checking order. */
 	blocks: LotBlock[];
 	/** Zones with demand and no free zoned land at all. */
@@ -50,7 +51,7 @@ export function findStall(diagnostics: Diagnostics): Stall | null {
 	if (blocked.length === 0 && unzoned.length === 0) return null;
 	let present = new Set(blocked.flatMap(blocksOf));
 	return {
-		sentences: describe({ ...emptyDiagnostics(), development: blocked }),
+		messages: explain({ ...emptyDiagnostics(), development: blocked }),
 		blocks: STALLING_BLOCKS.filter((block) => present.has(block)),
 		unzoned,
 	};

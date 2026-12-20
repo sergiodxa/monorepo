@@ -15,9 +15,10 @@ import { clientEntry, css, on, ref } from "remix/component";
 
 import type { SaveFile } from "~/app/services/engines/catalog";
 import type { EngineSession } from "~/app/services/engines/session";
-import type { Command, RejectionCode } from "~/app/services/simulation/commands";
+import type { Command } from "~/app/services/simulation/commands";
 import type { LotBlock } from "~/app/services/simulation/diagnostics";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
+import type { Message } from "~/app/services/simulation/messages";
 import type { ClientMessage, Speed, WorkerMessage } from "~/app/services/simulation/protocol";
 import type { GameSettings } from "~/app/services/simulation/settings";
 
@@ -29,6 +30,7 @@ import { toUnits } from "~/app/services/simulation/money";
 
 import type { ViewState } from "./autosave";
 import type { Camera, Viewport } from "./camera";
+import type { Names } from "./engine-messages";
 import type { Language, Locale } from "./language";
 import type { Ghost, Overlays } from "./renderer";
 import type { Tool } from "./tools";
@@ -45,6 +47,7 @@ import { readBorrow, readRepay } from "./borrowing";
 import { centerOn, pan, screenToTile, zoomAt } from "./camera";
 import { capacityOf } from "./capacity";
 import { DebtPanel } from "./debt-panel";
+import { say } from "./engine-messages";
 import { engineFailureText, engineLabel, engineNote } from "./engine-version";
 import { findStall } from "./growth";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
@@ -56,14 +59,7 @@ import { MECHANISM_NAMES, policyName, readPolicyCommand } from "./policy";
 import { averageElevation, cssColor, elevationAt, isSea, legendStops } from "./relief";
 import { drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
-import {
-	PLACEABLE_TYPES,
-	ZONE_TOOLS,
-	commandFor,
-	isDragTool,
-	plannedTiles,
-	rejectionText,
-} from "./tools";
+import { PLACEABLE_TYPES, ZONE_TOOLS, commandFor, isDragTool, plannedTiles } from "./tools";
 import { trends } from "./trends";
 import { applyChanges, buildingAt, createView, lastMonthNet, treasuryBalance } from "./view";
 import { whyTopics } from "./why";
@@ -360,7 +356,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let cost = toUnits(message.cost ?? 0);
 		if (settled.kind === "preview") {
 			ghost = { ok: message.ok, tiles: message.ok ? (message.tiles ?? []) : plannedTiles(command) };
-			hint = previewHint(locale, command, cost, message.error);
+			hint = previewHint(locale, command, cost, message.error, namesOf(view));
 			dirty = true;
 			return void handle.update();
 		}
@@ -378,7 +374,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			: {
 					ok: false,
 					text:
-						message.error === undefined ? locale.t("notice.refused") : rejectionText(message.error),
+						message.error === undefined
+							? locale.t("notice.refused")
+							: say(locale, namesOf(view), message.error.reason),
 				};
 		if (message.ok) {
 			playing = true;
@@ -963,7 +961,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								)}
 							</Panel>
 							<GrowthHint view={view} locale={locale} />
-							{session?.features.has("diagnostics") === true ? <WhyPanel view={view} /> : null}
+							{session?.features.has("diagnostics") === true ? (
+								<WhyPanel view={view} locale={locale} />
+							) : null}
 							<Trends view={view} />
 							<div mix={[css({ display: "contents" }), on("submit", (event) => decide(event))]}>
 								<PoliciesPanel policies={view.governments[view.player]?.policies ?? {}} />
@@ -1117,43 +1117,48 @@ function HeldBack(handle: Handle<{ view: WorldView; tile: Point | null; locale: 
  * Why the city is as it is: one line per topic from the engine, each opening onto every
  * sentence the engine wrote about it and the figures behind them.
  */
-function WhyPanel(handle: Handle<{ view: WorldView }>) {
-	return () => (
-		<section mix={css({ display: "grid", gap: "0.375rem" })}>
-			<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>Why?</h2>
-			<Disclosure.Group>
-				{whyTopics(handle.props.view.diagnostics).map((topic) => (
-					<Disclosure key={topic.id}>
-						<Disclosure.Trigger>
-							<span mix={css({ display: "grid", gap: "0.125rem" })}>
-								<strong>{topic.title}</strong>
-								<span mix={css({ fontSize: "0.8125rem", opacity: "0.8" })}>{topic.summary}</span>
-							</span>
-						</Disclosure.Trigger>
-						<Disclosure.Panel>
-							{topic.sentences.slice(1).map((sentence) => (
-								<p key={sentence} mix={css({ margin: "0 0 0.5rem", fontSize: "0.8125rem" })}>
-									{sentence}
-								</p>
-							))}
-							{topic.facts.length === 0 ? (
-								<p mix={css({ margin: "0", fontSize: "0.8125rem" })}>No figures yet.</p>
-							) : (
-								<PropertyList>
-									{topic.facts.map(([label, value]) => (
-										<PropertyList.Item key={label}>
-											<PropertyList.Label>{label}</PropertyList.Label>
-											<PropertyList.Value>{value}</PropertyList.Value>
-										</PropertyList.Item>
-									))}
-								</PropertyList>
-							)}
-						</Disclosure.Panel>
-					</Disclosure>
-				))}
-			</Disclosure.Group>
-		</section>
-	);
+function WhyPanel(handle: Handle<{ view: WorldView; locale: Locale }>) {
+	return () => {
+		let { view, locale } = handle.props;
+		return (
+			<section mix={css({ display: "grid", gap: "0.375rem" })}>
+				<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>{locale.t("why.title")}</h2>
+				<Disclosure.Group>
+					{whyTopics(locale, namesOf(view), view.diagnostics).map((topic) => (
+						<Disclosure key={topic.id}>
+							<Disclosure.Trigger>
+								<span mix={css({ display: "grid", gap: "0.125rem" })}>
+									<strong>{topic.title}</strong>
+									<span mix={css({ fontSize: "0.8125rem", opacity: "0.8" })}>{topic.summary}</span>
+								</span>
+							</Disclosure.Trigger>
+							<Disclosure.Panel>
+								{topic.sentences.slice(1).map((sentence) => (
+									<p key={sentence} mix={css({ margin: "0 0 0.5rem", fontSize: "0.8125rem" })}>
+										{sentence}
+									</p>
+								))}
+								{topic.facts.length === 0 ? (
+									<p mix={css({ margin: "0", fontSize: "0.8125rem" })}>
+										{locale.t("why.noFigures")}
+									</p>
+								) : (
+									<PropertyList>
+										{topic.facts.map(([label, value]) => (
+											<PropertyList.Item key={label}>
+												<PropertyList.Label>{label}</PropertyList.Label>
+												<PropertyList.Value>{value}</PropertyList.Value>
+											</PropertyList.Item>
+										))}
+									</PropertyList>
+								)}
+							</Disclosure.Panel>
+						</Disclosure>
+					))}
+				</Disclosure.Group>
+			</section>
+		);
+	};
 }
 
 /**
@@ -1225,9 +1230,11 @@ function GrowthHint(handle: Handle<{ view: WorldView; locale: Locale }>) {
 		return (
 			<Callout kind="tip">
 				<Callout.Title>{locale.t("stall.title")}</Callout.Title>
-				{stall.sentences.map((sentence) => (
-					<p key={sentence}>{sentence}</p>
-				))}
+				{stall.messages
+					.map((message) => say(locale, namesOf(handle.props.view), message))
+					.map((sentence) => (
+						<p key={sentence}>{sentence}</p>
+					))}
 				{stall.unzoned.length === 0 ? null : (
 					<p>
 						{locale.t("stall.unzoned", {
@@ -1309,6 +1316,11 @@ function describeElevation(locale: Locale, view: WorldView, tile: Point): string
 		: locale.t("inspector.waterSurface", { meters: locale.integer(meters) });
 }
 
+/** The governments and accounts a message names by id, from the mirrored city when there is one. */
+function namesOf(view: WorldView | null): Names {
+	return { governments: view?.governments ?? {}, accounts: view?.accounts ?? {} };
+}
+
 /**
  * The line under the map for a previewed command: its cost when the engine accepts it, and
  * what to do about it when the engine refuses it.
@@ -1317,9 +1329,10 @@ function previewHint(
 	locale: Locale,
 	command: Command,
 	cost: number,
-	error: { code: RejectionCode; message: string } | undefined,
+	error: { reason: Message } | undefined,
+	names: Names,
 ): Notice | null {
-	if (error !== undefined) return { ok: false, text: rejectionText(error) };
+	if (error !== undefined) return { ok: false, text: say(locale, names, error.reason) };
 	if (command.type === "grade") {
 		let { area, elevation } = command;
 		return {
