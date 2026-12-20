@@ -1,0 +1,192 @@
+# Roadmap
+
+Civitas grows from one playable city into a world simulation: countries, provinces and
+municipalities governed by autonomous actors, with cohort demographics, migration, one
+accounting model, infrastructure networks with capacity, and legislation as rules.
+
+The design comes from four specifications in [`design/`](./design/), which are the source of
+truth for where the game goes:
+
+- [National infrastructure, regional development and mobility](./design/national-infrastructure.md)
+- [Healthcare system and healthcare infrastructure](./design/healthcare-system.md)
+- [Education system and educational infrastructure](./design/education-system.md)
+- [Architecture, buildings and urban development](./design/architecture-and-buildings.md)
+
+This page orders that design into stages and records, for each system, what the prototype has,
+what comes next, and the policy model the specifications prefer. Everything beyond the built
+base stage is **planned**. Every preferred policy is one configuration among several, so the
+game can compare it against alternatives rather than assume it wins.
+
+## Stages
+
+The stages follow the staged implementation in national-infrastructure.md §19. Each stage stays
+usable with the simple top-down renderer: data, graphs, labels and diagnostic overlays come
+before detailed graphics.
+
+| Stage | Scope                                                                                                                                       | Status  |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Base  | One city with external road, electricity, water and market links; zones, buildings, population, employment, simple capacity, public finance | Built   |
+| 1     | Connected utility networks and demand-driven service expansion                                                                              | Planned |
+| 2     | Roads, basic accessibility, logistics and external service providers                                                                        | Planned |
+| 3     | Multiple municipalities and different jurisdictional rules                                                                                  | Planned |
+| 4     | Intercity transport, regional markets and regional generation                                                                               | Planned |
+| 5     | National infrastructure, autonomous governments and long-term capital planning                                                              | Planned |
+| 6     | Detailed vehicle, charging, rail, telecommunications and institutional simulation                                                           | Planned |
+| 7     | Aggregated foreign nations, cross-border trade, migration and infrastructure agreements                                                     | Planned |
+
+Two capabilities cut across the stages:
+
+- **Policy comparison by branching** (§18): duplicate a save, apply different policies, run
+  several years headlessly and compare the indicators. The engine's determinism makes the
+  branches differ only by policy. _Planned._
+- **Game modes** (§2): municipal, provincial, national and sandbox, where the player governs one
+  level and autonomous governments use the same commands under their own laws, budgets and
+  powers. A federally administered capital, such as the Ciudad Autónoma de Buenos Aires, is
+  directly controlled while other municipalities develop organically. _Planned._
+
+## Infrastructure and mobility
+
+**The prototype has** a regional highway entering from the map's west edge; streets the player
+lays; electricity and water distributed along road components with local plants and capped
+regional imports; aggregate external endpoints for jobs, industrial exports and investment; and
+developers that only commit load the network can carry. Jurisdiction gates commands, never
+physical flows, as §18 asks.
+
+**Next:**
+
+- Utility networks of their own (lines, pipes, substations) with losses, separate from roads.
+  _Stage 1, planned._
+- Wastewater, stormwater and waste collection that affect habitability and health (§12).
+  _Stage 1, planned._
+- Roads as graphs with capacity, lanes, condition, travel time and maintenance; trips between
+  homes, jobs and services; logistics to external providers (§4). _Stage 2, planned._
+- Several municipalities on one map, linked by roads and utility links with capacity, each with
+  its own rules (§2–§3). _Stage 3, planned._
+- Intercity rail and bus, regional markets and central plants serving several cities (§7, §10).
+  _Stage 4, planned._
+- A national motorway standard with tolls, concessions and roadside services; national master
+  plans with phases and budgets (§1, §4–§5, §17). _Stage 5, planned._
+- Electric vehicles and charging as load on the grid, and the **progressive vehicle-inspection
+  policy**: inspections that grow more frequent with a vehicle's age, so households renew
+  fleets voluntarily instead of facing an age ban (§11). _Stage 6, planned._
+- Telecoms (shared backbone, mobile, last mile) and data centres with real compute demand,
+  power, cooling and workforce (§13–§14). _Stage 6, planned._
+- Airports and ports as trade, travel and migration gateways; aggregate foreign countries
+  replacing the external market (§9, §16). _Stage 7, planned._
+
+**Preferred model:** separate who owns and operates a network from who regulates and funds it;
+support public, concession, public-private and private operation, with revenue recorded against
+actual use (§2, §17).
+
+**Where the prototype differs:** utilities ride the road graph instead of networks of their own,
+and the external market is one unbounded account instead of priced, finite suppliers with
+transport costs.
+
+## Healthcare
+
+**The prototype has** one government-placed building type, the clinic, with a flat capacity of
+600 people served, scaled by its electricity and water service. The census reports demand
+weighted by age (the very young and the old need more care) against that capacity.
+
+**Next:**
+
+- Demand by age, facility capacity, accessibility, provider operating costs and simple public
+  coverage, read by migration and mortality (§11's first implementation). _Planned._
+- Provider levels 1–6 with referrals between them (§5). _Planned._
+- Composable hospitals assembled from modules (wards, theatres, emergency, imaging,
+  laboratories, teaching) under one institution id (§7). _Planned._
+- Insurance claims, recoverable advances and workforce training (§3–§4, §9). _Planned._
+- Teaching hospitals that produce care and trained staff (§8). _Planned._
+
+**Preferred model:**
+
+- Providers are privately owned or operated; the government is the universal public insurer,
+  regulator, purchaser and planner, and every licensed provider accepts public insurance.
+- Coverage starts at conception, through prenatal care, simulated at cohort level.
+- Private insurance is the **primary payer** when both apply; the public plan pays the eligible
+  remainder up to its benefit limit, never above the charge.
+- The state can settle a patient's remaining balance with the provider as a **recoverable
+  advance**, booked as a receivable and repaid in instalments, separate from the ordinary
+  benefit.
+- Providers range across six levels: independent practice, medical post, medical centre,
+  general hospital, regional referral hospital and major medical complex. Capabilities, not the
+  level's name, decide which patients a facility treats.
+- **Teaching hospitals** carry medical education: fundamentals, simulation, supervised
+  rotations, internship, national licensing and residency.
+
+**Where the prototype differs:** the clinic is placed by the government (it needs the
+`healthcare` power), its capacity is a flat number, care has no price or payer, and capacity
+affects nothing beyond the reported indicator.
+
+## Education
+
+**The prototype has** one government-placed building type, the school, with a flat 300 seats,
+scaled by its service. The census counts students (everyone aged 5–14 plus 30% of 15–24)
+against seats.
+
+**Next:**
+
+- Aggregate school demand by age, capacity, staffing, accessibility and simple public funding
+  (§11's first implementation). _Planned._
+- Student cohorts by stage, grade, score band and track, progressing each academic cycle (§9).
+  _Planned._
+- Campuses composed of classrooms, laboratories and workshops, limited by teachers (§9).
+  _Planned._
+- National exams, scholarships, specialisation and post-compulsory pathways (§4–§8).
+  _Planned._
+
+**Preferred model:**
+
+- Schools are privately operated; the state pays each school a **per-student public payment**
+  for every enrolled, eligible student, once per period.
+- **Merit scholarships** raise that payment for high achievers, so they can move to a more
+  expensive school without the family paying more.
+- The national government funds **strategic secondary tracks** (science, mathematics,
+  engineering, computing, technical trades), reviewed every few years; other specialisations
+  may be privately funded, while the common curriculum stays universal.
+- **National exams** score every student on a 1–100 scale: 70 passes, above 90 may earn a
+  scholarship, 95 is excellence.
+- **Strict progression**: each required subject is passed on its own; after remediation, a
+  failed subject means repeating the year.
+- Universities focus on research; professional training happens in institutes, firms and
+  teaching hospitals.
+
+**Where the prototype differs:** the school is placed by the government (it needs the
+`education` power), its seats are a flat number, there is no payment per student or operator,
+and enrolment affects nothing beyond the reported indicator.
+
+## Buildings and urban development
+
+**The prototype has** rectangular multi-tile footprints, four zone types, a data catalog of
+building types with housing and job capacities, placement validation, construction times and
+developer funding, drawn as coloured footprints with functional labels. This is the first
+prototype architecture-and-buildings.md §11 asks for.
+
+**Next:**
+
+- Construction as a lifecycle with permits, workers, materials and phases (national §17).
+  _Planned._
+- Parcels with frontage and depth, subdivision and assembly, owned by actors (§2). _Planned._
+- Building regulations per district: envelopes, heights, setbacks, coverage and floor area,
+  read by developers (§2). _Planned._
+- Unit mixes, floor area by use and amenities as capacities with costs (§4–§5). _Planned._
+- Institutions spanning several buildings under one id (§9). _Planned._
+- A pattern book and certification (§10). _Planned._
+
+**Preferred model:**
+
+- Medium and tall buildings compose a **base, body and crown**; houses express it through
+  plinth, openings and roofline.
+- Narrow plots build to **party walls**, and streets mix heights as parcels redevelop one at a
+  time.
+- **Courtyard houses** arrange rooms around a usable private garden, with performance that
+  depends on its geometry.
+- Apartment buildings offer **unit mixes** (around 40, 80 and 120 m² for one to three bedrooms)
+  and optional amenities that cost area, money and upkeep.
+- A **pattern book** documents recurring solutions with conditions and outcomes, and a
+  **certification** reports which rules a building satisfies, partly satisfies or fails.
+- Desirability emerges from measured effects (light, privacy, outdoor area) and household
+  preferences, never from fixed bonuses.
+
+**Where the prototype differs:** a building is one rectangle with one type's capacities, mixed
+use is one fixed type, and zones carry no regulation beyond which types may rise on them.

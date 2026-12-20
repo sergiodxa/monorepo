@@ -1,0 +1,204 @@
+# Simulation rules
+
+Every rule the engine applies, with its schedule, inputs, outputs and formulas. Constants named
+here live beside the system that uses them; prices and connection capacities live in
+`DEFAULT_CONFIG` (`world.ts`) and can be overridden per world.
+
+## Units
+
+| Quantity        | Unit                                     | Example                                 |
+| --------------- | ---------------------------------------- | --------------------------------------- |
+| Time            | minutes since the founding               | `world.data.time`                       |
+| Distance        | tiles, each `tileSizeMeters` (10 m) wide | a 3 × 3 apartment block is 30 m × 30 m  |
+| Electricity     | kW of average load; metered in kWh       | a house draws 4 kW                      |
+| Water           | m³ a day; metered in m³                  | a house draws 1.2 m³ a day              |
+| Housing         | residents                                | a house holds 6                         |
+| Jobs            | positions                                | a factory offers 60                     |
+| Public services | people served                            | a school seats 300, a clinic serves 600 |
+| Money           | one currency for every account           | a month's wage is 1,500                 |
+
+## Calendar
+
+`calendar.ts`: a 60-minute hour, 24-hour day, 7-day week, 30-day month and 12-month year
+(360 days). Every month has the same length, so monthly systems land on exact multiples of the
+daily ones. The founding is year 1, month 1, day 1, 00:00; `formatCalendar` writes
+`Y3 M04 D12 08:00`.
+
+A tick advances `minutesPerTick` (60 by default). The host runs one simulated hour per 250 ms at
+speed 1, so a month takes three minutes and a year 36 minutes; speed 4 runs a year in about 34
+seconds.
+
+## Order and intervals
+
+Each tick runs due events, then each system whose interval divides the clock, in this order:
+
+| #   | System         | Interval | Reads                                    | Writes                                        |
+| --- | -------------- | -------- | ---------------------------------------- | --------------------------------------------- |
+| 1   | `utilities`    | hour     | buildings, roads, capacities             | building network and service, meter, stats    |
+| 2   | `census`       | day      | cohorts, building efficiency             | residents and workers per building, stats     |
+| 3   | `development`  | day      | stats, zoning, roads, headroom           | new buildings, construction transfers, demand |
+| 4   | `migration`    | week     | stats, housing, home quality, income tax | cohorts, migrant savings                      |
+| 5   | `demographics` | month    | cohorts, housing                         | cohorts                                       |
+| 6   | `economy`      | month    | workers, residents, meter, tax rates     | every monthly transfer, ledger                |
+
+One event type exists: `construction-complete`, scheduled when construction starts, which turns
+the building's status to `operating`.
+
+## Efficiency
+
+`indicators.ts`. A building's **efficiency** is 0 unless it is operating and **connected**
+(beside the road component the regional highway enters through). Otherwise it is the lower of
+its electricity and water service, counting a utility it does not use as 1. Effective jobs are
+`floor(jobs × efficiency)`; public service capacity is `capacity × efficiency`. Housing capacity
+counts every operating, connected home in full: an outage changes who wants to live there, not
+how many fit.
+
+## Utilities (hourly)
+
+Electricity and water travel along roads. Each **road component** (4-connected road tiles,
+labelled by `RoadNetwork`) is one grid; a building belongs to the lowest-numbered component
+touching its footprint's edges.
+
+1. Each building's `network` and `connected` are refreshed from the current road graph.
+2. For each utility, in the order electricity then water:
+   - `supply[c]` = Σ production of operating buildings on component `c`. A water pump's output
+     is scaled by its own electricity service, which is why electricity is solved first.
+   - The regional component adds the full import capacity (600 kW, 200 m³ a day).
+   - `demand[c]` = Σ demand of operating buildings on `c`.
+   - Each building's service = `min(1, supply[c] / demand[c])`; 1 when `c` demands nothing; 0
+     without a road or before it operates.
+   - `imported` = `min(capacity, max(0, demand[regional] − local production[regional]))`.
+3. The meter adds, per owning account, `need × service × hours` kWh and
+   `need × service × hours / 24` m³, plus the imported volumes, for the economy to bill.
+
+`stats.electricity` and `stats.water` report supply (production plus reachable import
+capacity), demand, production, imports and satisfaction (met over total demand).
+
+## Census (daily)
+
+1. Residents (the cohorts' total) are spread over operating, connected homes in proportion to
+   their housing, by largest remainder, so each building's `residents` sum exactly to the total.
+2. **Labour force** = Σ cohort × participation (0.45 for 15–24, 0.82 for 25–44, 0.72 for 45–64,
+   0.08 for 65–79), rounded down.
+3. **Jobs** = Σ effective jobs. **Employed** = `min(labour force, jobs)`, spread over buildings
+   the same way into `workers`.
+4. **Commuters** = `min(labour force − employed, regionalJobs)` (120 by default).
+   **Unemployed** = the rest.
+5. **Students** = everyone aged 5–14 plus 30% of 15–24, against the schools' effective seats.
+6. **Healthcare demand** = Σ cohort × weight (1.5, 0.7, 0.7, 0.9, 1.2, 2.5, 4 from youngest to
+   oldest band), against the clinics' effective capacity.
+
+Education and healthcare figures are reported; no other system reads them yet.
+
+## Development (daily)
+
+Private developers answer demand on zoned land.
+
+**Demand**, net of what is built or under construction:
+
+```text
+openJobs     = (jobs − employed) + (regionalJobs − commuters)
+residential  = floor(openJobs × 1.5 − vacantHomes − housingUnderConstruction)
+commercial   = floor(population × 0.12 − retailJobs − retailJobsUnderConstruction)
+industrial   = min(industrialMarket − industrialJobs − industrialJobsUnderConstruction,
+                   unemployed + commuters + 10 − jobsUnderConstruction)
+mixed        = min(residential, 2 × commercial)
+```
+
+Retail jobs are those of commercial and mixed buildings. The 10 is a founding labour pool, so
+the first workshop can open before anyone lives in the city.
+
+**Headroom** on the regional component = import capacity + production of operating plants −
+the full demand of every building, operating or under construction. Developers never commit
+load the network cannot carry.
+
+**Building**, for each zone (residential, commercial, industrial, mixed), up to two starts a
+day while demand remains:
+
+1. Candidate types are the zone's types whose load fits the headroom. A type qualifies when
+   its capacity (housing, or jobs for non-residential types) is at most
+   `max(demand, smallest candidate)`; nothing is built when demand is under half the smallest.
+2. A type is drawn from the qualifying ones, if the developers' account can pay its
+   construction cost.
+3. A site is drawn among every footprint wholly inside the zone, buildable, and beside the
+   regional component, scanned in row order.
+4. The developers pay the external market, the building starts construction for
+   `constructionDays`, and its load is subtracted from the headroom.
+
+Draws come from the `development` stream, so a seed picks the same types and sites.
+
+## Migration (weekly)
+
+```text
+quality     = housing-weighted average efficiency of operating, connected homes
+taxAppeal   = max(0, 1 − 2 × incomeTaxRate)
+expected    = max(0, openJobs) × 1.5 × 0.35 × quality × taxAppeal
+arrivals    = min(vacant homes, stochasticRound(expected))
+```
+
+Arrivals join the cohorts by the migrant profile (mostly 25–44, some children) and bring 900
+each in savings, paid by the external market to households.
+
+```text
+jobless     = unemployed × 0.15 × 1.5, when unemployed / labour force > 8%
+unserved    = residents × max(0, 0.5 − quality) × 0.1
+departures  = stochasticRound(jobless + unserved)
+```
+
+Departures leave by the emigrant profile.
+
+## Demographics (monthly)
+
+Seven age bands: 0–4, 5–14, 15–24, 25–44, 45–64, 65–79, 80+. Every rate applies to the counts
+at the start of the month:
+
+- **Deaths** per band = `stochasticRound(count × mortality / 12)`; yearly mortality runs from
+  0.03% (5–14) to 11% (80+).
+- **Ageing** per band = `stochasticRound(count / (bandYears × 12))`, moved to the next band;
+  80+ is the last.
+- **Births** = `stochasticRound(Σ count × fertility / 12)` into 0–4; yearly fertility is 0.035
+  per person aged 15–24 and 0.055 aged 25–44.
+- Residents over housing capacity leave by the emigrant profile. Demolishing a home applies
+  the same rule at once.
+
+## Economy (monthly)
+
+Every flow is `world.transfer`, in the order money reaches each party. A bounded payer pays
+at most its balance, and later figures use what actually moved.
+
+| #   | Flow                  | From → to                    | Amount                                                   |
+| --- | --------------------- | ---------------------------- | -------------------------------------------------------- |
+| 1   | `wages`               | building owner → households  | workers × wage, per building                             |
+| 2   | `exports`             | external → businesses        | workers × `exportsPerWorker`, per industrial building    |
+| 3   | `regional-wages`      | external → households        | commuters × wage                                         |
+| 4   | `rent`                | households → businesses      | residents of developer-owned homes × rent                |
+| 5   | `income-tax`          | households → municipality    | wages paid (local and regional) × income rate            |
+| 6   | `electricity`         | each consumer → municipality | metered kWh × tariff; the municipality's own use is free |
+| 7   | `water`               | each consumer → municipality | metered m³ × tariff                                      |
+| 8   | `electricity-imports` | municipality → external      | imported kWh × import price                              |
+| 9   | `water-imports`       | municipality → external      | imported m³ × import price                               |
+| 10  | `consumption`         | households → businesses      | population × consumption                                 |
+| 11  | `business-tax`        | businesses → municipality    | (exports + rent + consumption) × business rate           |
+| 12  | `upkeep`              | building owner → external    | `monthlyUpkeep`, per building                            |
+
+The tax rates are the player government's. The ledger then rolls: this month's entries become
+`previous`, and a `ledger` change is published.
+
+Other transfers happen outside the monthly cycle: `founding-grant` (national treasury →
+municipality) and `investment` (external → developers) at the founding, `construction`
+(builder → external) when a building or road starts, and `migrant-savings` with each arrival.
+
+Default prices: wage 1,500, rent 260, consumption 420 per resident; electricity imported at
+0.14 and sold at 0.18 per kWh; water imported at 1.1 and sold at 1.4 per m³; a road tile costs 220.
+
+## Commands
+
+| Command          | Needs power                                                                                                    | Cost                    | Effect                                                     |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------- |
+| `place-building` | by category: education, healthcare, infrastructure (power, water), urban-planning (park), else public-spending | construction cost       | a public building on a free, dry, road-free site           |
+| `build-road`     | transportation                                                                                                 | road price per new tile | an L-shaped street; clears zoning and trees                |
+| `zone`           | urban-planning                                                                                                 | free                    | sets the zone on every dry, road-free tile                 |
+| `demolish`       | urban-planning (or owning the building); transportation for a road                                             | free                    | removes a building or a street; the regional highway stays |
+| `set-tax-rate`   | taxation                                                                                                       | free                    | income or business rate, from 0 to 0.5                     |
+
+Every command also checks that each tile lies inside the actor's jurisdiction.

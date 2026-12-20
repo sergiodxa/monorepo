@@ -1,0 +1,146 @@
+# AGENTS.md — civitas
+
+Instructions for working in this app. The root `AGENTS.md` still applies; this file covers
+what is specific to a deterministic simulation that runs in the visitor's browser.
+
+## What this app is
+
+A city and country simulation game. A TypeScript engine in `app/services/simulation/` owns
+every rule and every piece of state; it runs in a Web Worker in the browser and headless in Bun
+and Vitest. A Canvas 2D renderer in `resources/components/game/` draws a read-only mirror of
+the world, and one Remix route (`/`) serves the page. The Worker on Cloudflare serves HTML and
+assets only. Read `docs/architecture.md` before changing how the pieces talk, and
+`docs/simulation-rules.md` before changing a rule. The design specifications in `docs/design/`
+are the source of truth for where a system goes; keep them as their author wrote them, and
+record the staging in `docs/roadmap.md`.
+
+## The engine stays portable
+
+- **No DOM, Remix or browser API in the engine.** Nothing under `app/services/simulation/`
+  imports `remix/*`, `~/resources/*`, `document`, `window`, `localStorage`,
+  `requestAnimationFrame` or `OffscreenCanvas`. `host.ts` may use `setTimeout` and
+  `performance.now()` behind its `Clock`; `worker.ts` is the one file that touches the worker
+  global `self`.
+- **The engine depends on plain data and `@sdxc/*` packages** (`@sdxc/random`, `@sdxc/result`),
+  so `Simulation.create()` works in a test with no setup.
+
+## Every change goes through a command or a system
+
+- **A player or a simulated government changes the world with a `Command`.** `planCommand`
+  validates against the world and returns a `CommandPlan` (cost, touched tiles, `apply`);
+  `executeCommand` plans and then applies. A plan never mutates; `apply` never validates. A new
+  action is a new `Command` variant, a `plan…` function and, when it can fail, a new
+  `RejectionCode`.
+- **Every command names its `actor`**, and the plan checks that government's `Power`, its
+  jurisdiction's `bounds` and its account's balance. The player is a government like any other,
+  with no special case.
+- **Time-driven change is a `System`** in `systems/`: a name, an interval in minutes and a
+  `run(world)`. Register it in `SYSTEMS` in `engine.ts`, at the position its inputs require.
+  Systems run in that fixed order, each when the clock is a multiple of its interval; the order
+  is part of the rules (utilities → census → development → migration → demographics → economy).
+- **Write through `World`'s methods** (`setTile`, `addBuilding`, `touchBuilding`,
+  `removeBuilding`, `transfer`, `schedule`), which keep the occupancy index and road graph in
+  step and record the change for the renderer. After mutating a building in place, call
+  `touchBuilding`.
+- **A delayed outcome is a `ScheduledEvent`**, queued with `world.schedule` and handled in
+  `engine.ts`'s `handleEvent`.
+
+## Determinism
+
+The same seed and the same commands at the same minutes yield the same `WorldState`.
+
+- **Randomness comes from `world.random(name)`**, one stream per system named after it
+  (`world.random("migration")`). A stream is seeded from the world seed and its name, so extra
+  draws in one system leave every other system unchanged, and its state is saved.
+- **Ids come from `world.nextId(prefix)`**, a counter in the state.
+- **The clock is `world.data.time`**, in minutes since the founding. `Math.random`, `Date.now`,
+  `new Date()`, `performance.now()` and `crypto` stay out of the engine.
+- **Iterate in a stable order**: buildings in insertion order (`world.buildings()`), tiles row by
+  row (`rectTiles`), neighbours north, east, south, west (`neighbors`). Sort map keys before
+  serialising them.
+- **Round whole people with `stochasticRound`** from the system's stream, and split them with
+  `splitByProfile`, so counts stay integers that always add up.
+
+## Money
+
+- **Money only moves through `world.transfer(from, to, amount, reason)`.** A transfer books both
+  sides of the monthly ledger under `reason`, and a bounded account pays at most what it holds,
+  so use the returned amount when a later figure depends on what was actually paid.
+- **Unbounded accounts are the edges of the economy**: the external market and the funder
+  government's treasury. Every other balance stays at or above zero.
+- **Pick a `reason` a ledger reader understands** (`wages`, `rent`, `income-tax`,
+  `construction`…) and reuse an existing one when the flow is the same.
+
+## Catalog and scenario are data
+
+- **A new building type is an entry in `BUILDING_TYPES`** in `catalog.ts`: footprint, cost,
+  construction days, upkeep, who builds it (`zone` or `government`, with its `zones`) and its
+  `capabilities`. Systems read capabilities generically, whatever the type id.
+- **A capability is a physical quantity in the documented unit** (kW, m³ a day, residents,
+  jobs, people served). A new effect is a new capability in `Capabilities` taught to the system
+  that owns it, never a per-type bonus.
+- **A new country or starting setup is a `Scenario`** in `scenario.ts`: territories, governments,
+  their powers and tax rates, with exactly one `playable` territory, one `player` and one
+  `funder`.
+- **Tile codes live in `catalog.ts`** (`TERRAIN`, `VEGETATION`, `ZONE`, `ROAD`); a layer holds one
+  byte per tile, so a code stays below 256.
+
+## State and saves
+
+- **A save is exactly a `WorldState`**: plain JSON, with no class instances, functions, `Map`s or
+  typed arrays. `Simulation.snapshot()` writes one and `Simulation.restore()` resumes it at the
+  same minute with the same random streams. Anything a rule reads next tick lives in it.
+- **Runtime-only structures are derived** (`World`'s occupancy index, `RoadNetwork`, live
+  `SeededRandom` streams) and rebuilt from the state on restore.
+- **Changing `WorldState`'s shape** bumps `version` and adds a migration from the previous shape
+  in the same change, so existing saves keep loading.
+
+## The renderer owns no state
+
+- **The page's `WorldView` is a mirror**, built from one `snapshot` and kept current by applying
+  `changes` in order. Rules, prices and command validity stay in the worker; the page asks with
+  a `preview` message and draws the tiles and cost the result returns.
+- **A new piece of state the page needs** reaches it as a `WorldChange` variant pushed by the
+  `World` method that writes it, then applied in `view.ts`.
+- **Colours, labels and sprites live in `resources/components/game/`**, keyed by catalog ids and
+  tile codes; the engine carries data only.
+
+## Where code goes
+
+| If the code…                                                   | It goes in                                               |
+| -------------------------------------------------------------- | -------------------------------------------------------- |
+| is a rule that runs on a schedule                              | `app/services/simulation/systems/<name>.ts`              |
+| validates or applies a player or government action             | `app/services/simulation/commands.ts`                    |
+| is a building type, tile code or capability                    | `app/services/simulation/catalog.ts`                     |
+| is a country's territories and governments                     | `app/services/simulation/scenario.ts`                    |
+| is part of the saved shape                                     | `app/services/simulation/types.ts`                       |
+| is a pure helper over cohorts, geometry, layers or road graphs | `demography.ts`, `geometry.ts`, `layer.ts`, `network.ts` |
+| is a figure several systems derive from buildings              | `app/services/simulation/indicators.ts`                  |
+| is a message between page and worker                           | `app/services/simulation/protocol.ts`                    |
+| paces the clock or answers messages                            | `app/services/simulation/host.ts`                        |
+| draws, handles input or mirrors the world on the page          | `resources/components/game/`                             |
+| is a `sdxc run` command (headless runs, reports)               | `app/commands/`, via `sdxc make command`                 |
+
+## Testing
+
+- Engine tests run headless on the threads pool: `vp test run "$PWD/apps/civitas/"` from the
+  repo root. Found a world with `Simulation.create({ seed }, { trackChanges: false })`, drive it
+  with commands and `advanceTo`, and assert on `snapshot()`.
+- Assert determinism directly: two runs from one seed and one command list produce equal
+  snapshots, and a save restored mid-run continues to the same end state as the run it was
+  taken from.
+- The host takes a fake `Clock` and a `post` spy, so pacing and protocol tests run without a
+  Worker.
+- Canvas drawing that needs a real canvas goes in a `*.browser.test.ts` file.
+
+## Gotchas
+
+- **`world.municipality` is a territory id; `world.data.city.municipality` is an account id.**
+  The first scopes population, the second receives taxes and utility bills.
+- **A building works only when connected**: operating and on the road component the regional
+  highway enters through. An isolated neighbourhood with its own generator houses nobody and
+  fills no job.
+- **`minutesPerTick` must divide every system interval** (one hour by default), or systems skip
+  runs and the utility meter undercounts.
+- **The ledger is published once a month**, when the economy rolls `current` into `previous`;
+  the page shows last month's books.
