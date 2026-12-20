@@ -9,8 +9,8 @@
 
 import type { construction } from "./construction";
 import type { Invariant } from "./invariants";
+import type { land } from "./land";
 import type { population } from "./population";
-import type { providers } from "./providers";
 import type { World } from "./world";
 
 /**
@@ -38,8 +38,8 @@ export interface Owner<Request, Answer> {
 /** Every owner a system can post to, by name; the engine routes each request to its owner. */
 export interface Owners {
 	construction: typeof construction;
+	land: typeof land;
 	population: typeof population;
-	providers: typeof providers;
 }
 
 /** The name of an owner a system can post to. */

@@ -30,15 +30,16 @@ import type { SavedWorldState, ScheduledEvent, WorldConfig, WorldState } from ".
 
 import { executeCommand, planCommand } from "./commands";
 import { construction } from "./construction";
+import { land } from "./land";
 import { describe } from "./diagnostics";
 import { population } from "./population";
-import { providers } from "./providers";
 import { PHASES } from "./system";
 import { census } from "./systems/census";
 import { climate } from "./systems/climate";
 import { demographics } from "./systems/demographics";
 import { development } from "./systems/development";
 import { economy } from "./systems/economy";
+import { leasing } from "./systems/leasing";
 import { education } from "./systems/education";
 import { healthcare } from "./systems/healthcare";
 import { history } from "./systems/history";
@@ -64,6 +65,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	development,
 	publicFinance,
 	economy,
+	leasing,
 	history,
 ];
 
@@ -71,7 +73,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 type AnyOwner = Owner<unknown, unknown>;
 
 /** Every owner systems post requests to. */
-export const OWNERS: Owners = { construction, population, providers };
+export const OWNERS: Owners = { construction, land, population };
 
 /** What an accepted command did. */
 export interface CommandReceipt {

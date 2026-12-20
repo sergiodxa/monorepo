@@ -1,0 +1,123 @@
+/**
+ * Tests for the land owner: leasing a site to a developer for the premium it pays the nation,
+ * refusing land already leased, and settling expired leases by renewal or by returning the
+ * land and its buildings to the government.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { isFailure, isSuccess } from "@sdxc/result";
+import { describe, expect, test } from "vitest";
+
+import { createSmallWorld } from "~/app/test/simulation";
+
+import type { Parcel } from "./land";
+import type { World } from "./world";
+
+import { YEAR } from "./calendar";
+import { ZONE } from "./catalog";
+import { rectTiles } from "./geometry";
+import { land, landAccount, parcelsOf } from "./land";
+import { GROUND_RENT_SHARE } from "./leases";
+import { DEFAULT_SETTINGS } from "./settings";
+
+const SITE = { x: 4, y: 4, width: 2, height: 2 };
+
+/** Zones the site residential and leases it to the businesses for `premium` centavos. */
+function leased(world: World, premium = 10_000): Parcel {
+	for (let tile of rectTiles(SITE)) world.layers.zoning.set(tile, ZONE.residential);
+	let answer = land.resolve(world, {
+		kind: "lease-site",
+		footprint: SITE,
+		use: "residential",
+		holder: world.data.city.businesses,
+		premium,
+	});
+	if (!isSuccess(answer) || Array.isArray(answer.data)) throw new Error("The lease failed");
+	return answer.data;
+}
+
+describe("lease-site", () => {
+	test("charges the premium to the nation and leases the site for the use's term", () => {
+		let { world } = createSmallWorld();
+		let nation = landAccount(world.data);
+		let before = world.balance(nation);
+		let parcel = leased(world);
+		expect(world.balance(nation) - before).toBe(10_000);
+		expect(parcel).toMatchObject({ ...SITE, use: "residential" });
+		expect(parcel.lease?.expiresAt).toBe(world.data.time + 99 * YEAR);
+		expect(parcelsOf(world.data)[parcel.id]).toEqual(parcel);
+	});
+
+	test("land already leased is refused", () => {
+		let { world } = createSmallWorld();
+		leased(world);
+		let again = land.resolve(world, {
+			kind: "lease-site",
+			footprint: { ...SITE, x: SITE.x + 1 },
+			use: "residential",
+			holder: world.data.city.businesses,
+			premium: 0,
+		});
+		expect(isFailure(again) && again.error.code).toBe("occupied-parcel");
+	});
+
+	test("freehold land never expires", () => {
+		let sim = createSmallWorld({ settings: { ...DEFAULT_SETTINGS, landTenure: "freehold" } });
+		expect(leased(sim.world).lease?.expiresAt).toBeNull();
+	});
+});
+
+describe("close-month", () => {
+	test("renews an expired lease for its premium while the zoning still permits the use", () => {
+		let { world } = createSmallWorld();
+		let parcel = leased(world);
+		let expiry = parcel.lease?.expiresAt ?? 0;
+		world.data.time = expiry;
+		let before = world.balance(world.data.city.businesses);
+		let answer = land.resolve(world, { kind: "close-month" });
+		expect(isSuccess(answer) && answer.data).toEqual([
+			{ parcel: parcel.id, holder: world.data.city.businesses, result: "renewed" },
+		]);
+		expect(before - world.balance(world.data.city.businesses)).toBe(10_000);
+		expect(parcelsOf(world.data)[parcel.id]?.lease?.expiresAt).toBe(expiry + 99 * YEAR);
+	});
+
+	test("returns the land and its buildings to the government once the use is no longer zoned", () => {
+		let { world } = createSmallWorld();
+		let parcel = leased(world);
+		world.data.buildings.b = {
+			id: "b",
+			type: "house",
+			...SITE,
+			owner: world.data.city.businesses,
+			status: "operating",
+			network: null,
+			connected: false,
+			service: { electricity: 0, water: 0 },
+			residents: 0,
+			workers: 0,
+		};
+		world.layers.zoning.set(SITE, ZONE.commercial);
+		world.data.time = parcel.lease?.expiresAt ?? 0;
+		let answer = land.resolve(world, { kind: "close-month" });
+		expect(isSuccess(answer) && answer.data).toEqual([
+			{ parcel: parcel.id, holder: world.data.city.businesses, result: "use-not-permitted" },
+		]);
+		expect(parcelsOf(world.data)[parcel.id]?.lease).toBeNull();
+		expect(world.data.buildings.b?.owner).toBe(landAccount(world.data));
+	});
+
+	test("charges ground rent each month under the share-of-premium setting", () => {
+		let sim = createSmallWorld({
+			settings: { ...DEFAULT_SETTINGS, groundRent: "share-of-premium" },
+		});
+		leased(sim.world, 100_000);
+		let before = sim.world.balance(sim.world.data.city.businesses);
+		land.resolve(sim.world, { kind: "close-month" });
+		expect(before - sim.world.balance(sim.world.data.city.businesses)).toBe(
+			Math.round(100_000 * GROUND_RENT_SHARE),
+		);
+	});
+});

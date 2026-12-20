@@ -11,6 +11,8 @@ import type { Result } from "@sdxc/result";
 
 import { failure, success } from "@sdxc/result";
 
+import type { GameSettings } from "./settings";
+
 import { MONTH, YEAR } from "./calendar";
 
 /** What a lease permits its holder to build. */
@@ -110,4 +112,36 @@ export function resaleCharge(policy: LeasePolicy, price: number): Result<number,
 /** The monthly ground rent a lease bought for `premium` carries. */
 export function groundRent(policy: LeasePolicy, premium: number): number {
 	return premium * policy.groundRentShare;
+}
+
+/** The monthly ground rent the `share-of-premium` setting charges: about 5% of the premium a year. */
+export const GROUND_RENT_SHARE = 0.004;
+
+/** The lease rules a game's settings choose. */
+export function leasePolicyOf(
+	settings: Pick<
+		GameSettings,
+		| "leaseYearsResidential"
+		| "leaseYearsCommercial"
+		| "leaseYearsIndustrial"
+		| "leaseRenewal"
+		| "renewalPrice"
+		| "leaseResale"
+		| "leaseTransferDuty"
+		| "groundRent"
+	>,
+): LeasePolicy {
+	return {
+		years: {
+			residential: settings.leaseYearsResidential,
+			commercial: settings.leaseYearsCommercial,
+			industrial: settings.leaseYearsIndustrial,
+			mixed: settings.leaseYearsResidential,
+		},
+		renewal: settings.leaseRenewal === "always-revert" ? "revert" : "automatic",
+		renewalPrice: settings.renewalPrice,
+		resale: settings.leaseResale === "transfer-duty" ? "duty" : settings.leaseResale,
+		transferDuty: settings.leaseTransferDuty,
+		groundRentShare: settings.groundRent === "share-of-premium" ? GROUND_RENT_SHARE : 0,
+	};
 }

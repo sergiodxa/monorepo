@@ -1,0 +1,205 @@
+/**
+ * The land owner: the one place parcels and their leases are created, renewed and ended. The
+ * nation holds the land and sets the terms from the game's settings, so a developer leases a
+ * site before it builds, and the land's premiums and ground rents reach the nation's treasury.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Result } from "@sdxc/result";
+
+import { failure, success } from "@sdxc/result";
+
+import type { Zone } from "./catalog";
+import type { Rect } from "./geometry";
+import type { LeaseUse } from "./leases";
+import type { Owner } from "./system";
+import type { WorldState } from "./types";
+import type { World } from "./world";
+
+import { ZONE } from "./catalog";
+import { rectTiles } from "./geometry";
+import { groundRent, leasePolicyOf, leaseTerm, renewalDecision, renewalPremium } from "./leases";
+
+/** A lease on a parcel: who holds it, from when, until when, and the premium it paid. */
+export interface Lease {
+	holder: string;
+	startsAt: number;
+	/** The minute it ends, or null for land sold freehold, which never returns. */
+	expiresAt: number | null;
+	/** The premium paid for the current term, in centavos; renewals and ground rent follow it. */
+	premium: number;
+}
+
+/** A rectangle of land the nation leases out for one use. */
+export interface Parcel extends Rect {
+	id: string;
+	use: LeaseUse;
+	/** The lease in force, or null when the land is back with the government. */
+	lease: Lease | null;
+}
+
+/** Why a lease could not be granted. */
+export class LandRejected extends Error {
+	override name = "LandRejected";
+	constructor(
+		public code: "occupied-parcel" | "insufficient-funds" | "unknown-account",
+		message: string,
+	) {
+		super(message);
+	}
+}
+
+/** What happened to an expired lease at its month's close. */
+export interface LeaseOutcome {
+	parcel: string;
+	holder: string;
+	/** Renewed for another term, or the cause it returned to the government. */
+	result: "renewed" | "policy-reverts" | "planned-work" | "reserved" | "use-not-permitted";
+}
+
+/** What the land owner is asked to do. */
+export type LandRequest =
+	/**
+	 * Leases `footprint` to `holder` for `use`, charging `premium` centavos to the nation, as a
+	 * new parcel. A footprint that overlaps a leased parcel is refused.
+	 */
+	| { kind: "lease-site"; footprint: Rect; use: LeaseUse; holder: string; premium: number }
+	/** Collects the month's ground rent, then renews or ends every lease that has expired. */
+	| { kind: "close-month" };
+
+/** The parcel a lease created, the outcomes of a month's close, or why a lease was refused. */
+export type LandAnswer = Result<Parcel | LeaseOutcome[], LandRejected>;
+
+/** The zone each lease use is permitted on. */
+const ZONE_FOR_USE: Readonly<Record<LeaseUse, Zone>> = {
+	residential: ZONE.residential,
+	commercial: ZONE.commercial,
+	industrial: ZONE.industrial,
+	mixed: ZONE.mixed,
+};
+
+/** Leases land to developers and closes the leases' months. */
+export const land: Owner<LandRequest, LandAnswer> = {
+	name: "land",
+	owns: ["parcels", "nextId", "buildings.*.owner"],
+	resolve(world, request) {
+		if (request.kind === "lease-site") return leaseSite(world, request);
+		return success(closeMonth(world));
+	},
+};
+
+/** The world's parcels, none in a save from before land was leased. */
+export function parcelsOf(state: Pick<WorldState, "parcels">): Record<string, Parcel> {
+	return state.parcels ?? {};
+}
+
+/**
+ * The account of the government that holds the land: the one whose jurisdiction has no parent,
+ * the nation, or the player's own when the world has no nation above it.
+ */
+export function landAccount(
+	state: Pick<WorldState, "governments" | "territories" | "player" | "city">,
+): string {
+	for (let government of Object.values(state.governments)) {
+		if (state.territories[government.jurisdiction]?.parent === null) return government.account;
+	}
+	return state.governments[state.player.government]?.account ?? state.city.external;
+}
+
+/** Grants a new parcel's lease once its premium is paid. */
+function leaseSite(
+	world: World,
+	request: Extract<LandRequest, { kind: "lease-site" }>,
+): LandAnswer {
+	let state = world.data;
+	if (state.accounts[request.holder] === undefined) {
+		return failure(new LandRejected("unknown-account", `No account ${request.holder} exists`));
+	}
+	for (let parcel of Object.values(parcelsOf(state))) {
+		if (parcel.lease !== null && overlaps(parcel, request.footprint)) {
+			return failure(new LandRejected("occupied-parcel", `${parcel.id} is already leased`));
+		}
+	}
+	let premium = Math.max(0, Math.round(request.premium));
+	if (world.balance(request.holder) < premium) {
+		return failure(
+			new LandRejected("insufficient-funds", `${request.holder} cannot pay the premium`),
+		);
+	}
+	world.transfer(request.holder, landAccount(state), premium, "lease-premium");
+	let policy = leasePolicyOf(state.config.settings);
+	let freehold = state.config.settings.landTenure === "freehold";
+	let parcel: Parcel = {
+		id: world.nextId("p"),
+		...pick(request.footprint),
+		use: request.use,
+		lease: {
+			holder: request.holder,
+			startsAt: state.time,
+			expiresAt: freehold ? null : state.time + leaseTerm(policy, request.use),
+			premium,
+		},
+	};
+	state.parcels = { ...parcelsOf(state), [parcel.id]: parcel };
+	return success(parcel);
+}
+
+/**
+ * Charges each lease its ground rent, then settles every lease past its term: renewed for the
+ * premium the settings ask, which a holder short of funds pays as far as it can, or returned
+ * to the government with the buildings on it.
+ */
+function closeMonth(world: World): LeaseOutcome[] {
+	let state = world.data;
+	let policy = leasePolicyOf(state.config.settings);
+	let lessor = landAccount(state);
+	let outcomes: LeaseOutcome[] = [];
+	for (let parcel of Object.values(parcelsOf(state))) {
+		let lease = parcel.lease;
+		if (lease === null) continue;
+		let rent = Math.round(groundRent(policy, lease.premium));
+		if (rent > 0) world.transfer(lease.holder, lessor, rent, "ground-rent");
+		if (lease.expiresAt === null || lease.expiresAt > state.time) continue;
+		let decision = renewalDecision(policy, {
+			usePermitted: zonedFor(world, parcel),
+			reserved: false,
+			plannedWork: false,
+		});
+		if (decision.renew) {
+			let premium = Math.round(renewalPremium(policy, lease.premium));
+			world.transfer(lease.holder, lessor, premium, "lease-renewal");
+			parcel.lease = {
+				...lease,
+				startsAt: lease.expiresAt,
+				expiresAt: lease.expiresAt + leaseTerm(policy, parcel.use),
+			};
+			outcomes.push({ parcel: parcel.id, holder: lease.holder, result: "renewed" });
+			continue;
+		}
+		parcel.lease = null;
+		for (let building of world.buildings()) {
+			if (building.owner === lease.holder && overlaps(parcel, building)) building.owner = lessor;
+		}
+		outcomes.push({ parcel: parcel.id, holder: lease.holder, result: decision.cause });
+	}
+	return outcomes;
+}
+
+/** Whether every tile of the parcel is still zoned for its use. */
+function zonedFor(world: World, parcel: Parcel): boolean {
+	let zone = ZONE_FOR_USE[parcel.use];
+	for (let tile of rectTiles(parcel)) if (world.layers.zoning.get(tile) !== zone) return false;
+	return true;
+}
+
+/** Whether two rectangles share a tile. */
+function overlaps(a: Rect, b: Rect): boolean {
+	return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+/** A rectangle's own fields, so a footprint carries nothing else into a parcel. */
+function pick(rect: Rect): Rect {
+	return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+}
