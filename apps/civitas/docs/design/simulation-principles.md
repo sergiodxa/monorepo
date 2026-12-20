@@ -216,3 +216,191 @@ needing to understand every aspect of national economics.
 
 More advanced players should be able to inspect, configure,
 and experiment with increasingly sophisticated systems.
+
+## Geography, Climate, and Environment
+
+Geography should meaningfully influence the simulation.
+
+Eventually support:
+
+- Elevation and terrain slope.
+- Rivers, lakes, oceans, and groundwater.
+- Rainfall and climate conditions.
+- Soil characteristics and agricultural potential.
+- Mineral and energy resources.
+- Forests and vegetation.
+- Flood-prone areas.
+- Natural hazards.
+
+Geographic conditions should affect construction costs,
+transportation routes, energy production, agriculture,
+water availability, and urban development.
+
+Infrastructure should have environmental consequences,
+including pollution, water consumption, land use,
+noise, and resource depletion.
+
+Avoid making all locations equally suitable for development.
+
+## Land Ownership and Real Estate
+
+Separate land ownership from zoning, jurisdiction, buildings,
+and development rights.
+
+Land may be owned by:
+
+- Governments.
+- Households.
+- Businesses.
+- Property developers.
+- Other institutions.
+
+Support land acquisition, sales, rentals, leasing, subdivision,
+and parcel consolidation.
+
+Property developers should evaluate construction opportunities
+based on land prices, regulations, construction costs, expected
+demand, financing, accessibility, and infrastructure availability.
+
+Governments may acquire land for public infrastructure,
+reserve corridors, develop publicly owned land, or lease land
+to private developers.
+
+Land and property prices should respond to market conditions
+rather than being determined exclusively by static tile values.
+
+## Technology and Historical Progression
+
+Separate technology availability from infrastructure and
+building definitions.
+
+Scenarios may start in different technological eras.
+
+Technologies may become available through:
+
+- Historical progression.
+- Research and development.
+- Technology imports.
+- International cooperation.
+- Investment and industrial capabilities.
+
+Existing infrastructure should not automatically upgrade
+when new technology becomes available.
+
+Older buildings, vehicles, utilities, and transportation
+systems should coexist with newer technologies until they
+are renovated, replaced, or decommissioned.
+
+Technology availability should influence costs, efficiency,
+capabilities, resource consumption, and development options.
+
+## Reliability and System Resilience
+
+Infrastructure should be subject to degradation, maintenance
+requirements, failures, capacity shortages, and disruptions.
+
+Disruptions may propagate between dependent systems.
+
+For example:
+
+- A power outage may reduce water pumping capacity.
+- A damaged road may disrupt supply chains.
+- A telecommunications failure may affect digital businesses.
+- A hospital may require backup power to maintain services.
+
+Support redundancy, reserve capacity, alternative routes,
+emergency resources, and preventive maintenance.
+
+Infrastructure resilience should emerge from the actual
+structure and dependencies of the networks.
+
+## Political and Institutional Constraints
+
+Separate player authority from the political and institutional
+rules of the simulated country.
+
+Eventually support configurable systems for:
+
+- Elections and government terms.
+- Public approval.
+- Legislative approval.
+- Constitutional reforms.
+- Government autonomy.
+- Public debt authorization.
+- Administrative efficiency.
+- Intergovernmental agreements.
+
+These mechanisms should be optional depending on the game mode.
+
+Sandbox mode may allow unrestricted authority, while other modes
+may constrain decisions through institutional rules.
+
+Do not require a detailed political simulation for the
+initial playable prototype.
+
+## System Boundaries and Dependencies
+
+Each simulation system should have clearly defined responsibilities,
+inputs, outputs, and ownership of its authoritative state.
+
+Avoid circular dependencies between simulation modules.
+
+Coordinate interactions through explicit simulation phases,
+domain queries, commands, resource requests, and events.
+
+For example:
+
+- Buildings declare electricity demand.
+- The electrical system determines available supply.
+- The economy records electricity transactions.
+- Building operations respond to their allocated supply.
+
+Do not allow unrelated systems to directly mutate each other's
+internal state.
+
+Define a deterministic strategy for resolving dependencies
+between systems operating at different simulation frequencies.
+
+## Content Extensibility
+
+Separate simulation mechanics from content definitions.
+
+Prefer data-driven definitions for:
+
+- Buildings.
+- Vehicles.
+- Infrastructure.
+- Resources.
+- Industries.
+- Technologies.
+- Architectural patterns.
+- Government policies.
+- Scenario configurations.
+
+Use stable identifiers and versioned data schemas.
+
+Eventually support user-created content packs and scenarios.
+
+Keep content extensions separate from executable simulation
+extensions. Do not introduce arbitrary third-party code execution
+or a complex plugin runtime in the first implementation.
+
+## Technical Decision Records
+
+Maintain concise documentation of important architectural decisions,
+simulation assumptions, limitations, and unresolved questions.
+
+Distinguish between:
+
+- Confirmed project requirements.
+- Implemented simulation mechanics.
+- Temporary simplifications.
+- Proposed future features.
+- Open design questions.
+
+Do not silently turn speculative ideas into permanent
+architectural requirements.
+
+When facing a consequential design decision that is difficult
+to reverse, document the alternatives and request clarification
+when necessary.
