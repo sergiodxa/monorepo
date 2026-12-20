@@ -9,6 +9,8 @@
 
 import type { Random } from "@sdxc/random";
 
+import type { GameSettings } from "./settings";
+
 /** One month's long-run averages. */
 export interface MonthlyNormal {
 	/** Mean daily temperature, °C. */
@@ -43,13 +45,12 @@ export interface ClimateProfile {
 	rainfallTrendPerDecade: number;
 }
 
-/** How a game draws its weather, chosen when the game starts. */
-export interface ClimateSettings {
-	/** `normal` draws each month around its normal; `steady` repeats the normals every year. */
-	variability: "normal" | "steady";
-	/** `warming` applies the profile's trend per decade; `none` keeps the climate stationary. */
-	trend: "none" | "warming";
-}
+/**
+ * The game settings that shape the weather: `weather` draws each month around its normal or
+ * repeats the normals, and `climateTrend` applies the profile's trend per decade or keeps the
+ * climate stationary.
+ */
+export type ClimateSettings = Pick<GameSettings, "weather" | "climateTrend">;
 
 /** One month's drawn weather, the authoritative record the climate system saves. */
 export interface Weather {
@@ -72,7 +73,10 @@ export interface Weather {
 }
 
 /** The settings a new game starts with: weather that varies, and no trend. */
-export const DEFAULT_CLIMATE_SETTINGS: ClimateSettings = { variability: "normal", trend: "none" };
+export const DEFAULT_CLIMATE_SETTINGS: ClimateSettings = {
+	weather: "normal",
+	climateTrend: "none",
+};
 
 /**
  * Approximate normals for central Buenos Aires: about 1,260 mm of rain a year, warm humid
@@ -182,14 +186,14 @@ export function drawWeather(
 	if (normalMonth === undefined) throw new RangeError("A climate profile needs twelve months.");
 	let freshRain = standardNormal(random);
 	let freshHeat = standardNormal(random);
-	let steady = settings.variability === "steady";
+	let steady = settings.weather === "steady";
 	let rainfallAnomaly = steady
 		? 0
 		: persistAnomaly(previous?.rainfallAnomaly ?? 0, profile.persistence, freshRain);
 	let temperatureAnomaly = steady
 		? 0
 		: persistAnomaly(previous?.temperatureAnomaly ?? 0, profile.persistence, freshHeat);
-	let decades = settings.trend === "warming" ? elapsedDays / DAYS_PER_DECADE : 0;
+	let decades = settings.climateTrend === "warming" ? elapsedDays / DAYS_PER_DECADE : 0;
 	let meanRainfall = normalMonth.rainfall * (1 + profile.rainfallTrendPerDecade * decades);
 	let rainfall = steady
 		? meanRainfall

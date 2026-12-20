@@ -84,7 +84,7 @@ describe("drawWeather", () => {
 	});
 
 	test("steady weather repeats the normals every year", () => {
-		let months = drawYears(2, { variability: "steady", trend: "none" });
+		let months = drawYears(2, { weather: "steady", climateTrend: "none" });
 		for (let month of months) {
 			let normalMonth = BUENOS_AIRES_CLIMATE.months[month.month];
 			expect(month.rainfall).toBe(normalMonth?.rainfall);
@@ -96,7 +96,7 @@ describe("drawWeather", () => {
 	test("steady and varying games consume the stream alike", () => {
 		let steady = createRandom("same");
 		let varying = createRandom("same");
-		drawWeather(BUENOS_AIRES_CLIMATE, { variability: "steady", trend: "none" }, 0, 0, steady);
+		drawWeather(BUENOS_AIRES_CLIMATE, { weather: "steady", climateTrend: "none" }, 0, 0, steady);
 		drawWeather(BUENOS_AIRES_CLIMATE, DEFAULT_CLIMATE_SETTINGS, 0, 0, varying);
 		expect(steady.next()).toBe(varying.next());
 	});
@@ -106,14 +106,14 @@ describe("drawWeather", () => {
 		let decadesLater = 3600 * 5;
 		let still = drawWeather(
 			BUENOS_AIRES_CLIMATE,
-			{ variability: "steady", trend: "none" },
+			{ weather: "steady", climateTrend: "none" },
 			0,
 			decadesLater,
 			random(),
 		);
 		let warming = drawWeather(
 			BUENOS_AIRES_CLIMATE,
-			{ variability: "steady", trend: "warming" },
+			{ weather: "steady", climateTrend: "warming" },
 			0,
 			decadesLater,
 			random(),
@@ -142,7 +142,7 @@ describe("weather channels", () => {
 	});
 
 	test("only months above the cooling base need cooling", () => {
-		let [summer, winter] = drawYears(1, { variability: "steady", trend: "none" }).filter(
+		let [summer, winter] = drawYears(1, { weather: "steady", climateTrend: "none" }).filter(
 			(month) => month.month === 0 || month.month === 6,
 		);
 		if (summer === undefined || winter === undefined) throw new Error("missing months");

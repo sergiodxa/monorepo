@@ -8,6 +8,7 @@
  */
 
 import type { Rect } from "./geometry";
+import type { GameSettings } from "./settings";
 
 import { rectsOverlap } from "./geometry";
 
@@ -42,8 +43,8 @@ export interface Deposit {
 	surveyed: boolean;
 }
 
-/** How a game reveals resources, chosen when the game starts. */
-export type ResourceDiscovery = "survey" | "revealed";
+/** How a game reveals resources, its `resourceDiscovery` setting. */
+export type ResourceDiscovery = GameSettings["resourceDiscovery"];
 
 /** The setting a new game starts with: deposits stay hidden until surveyed. */
 export const DEFAULT_RESOURCE_DISCOVERY: ResourceDiscovery = "survey";
