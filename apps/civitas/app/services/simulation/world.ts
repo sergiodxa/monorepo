@@ -24,6 +24,7 @@ import type {
 	PopulationFlow,
 	SavedWorldState,
 	Stats,
+	UtilityMeter,
 	WorldConfig,
 	WorldState,
 	WorldStateV1,
@@ -35,6 +36,7 @@ import type {
 	WorldStateV7,
 	WorldStateV8,
 	WorldStateV9,
+	WorldStateV10,
 } from "./types";
 
 import { ROAD, TERRAIN } from "./catalog";
@@ -142,12 +144,24 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 6) return migrateState(migrateV6(state));
 	if (state.version === 7) return migrateState(migrateV7(state));
 	if (state.version === 8) return migrateState(migrateV8(state));
-	if (state.version === 9) return migrateV9(state);
+	if (state.version === 9) return migrateState(migrateV9(state));
+	if (state.version === 10) return migrateV10(state);
 	return state;
 }
 
+/** Version 10 kept one meter that billing reset; its readings become the month being measured. */
+function migrateV10(state: WorldStateV10): WorldState {
+	let meter = { current: state.meter, closed: { ...emptyMeter(), month: 0 } };
+	return { ...state, version: 11, meter };
+}
+
+/** A meter with nothing measured. */
+export function emptyMeter(): UtilityMeter {
+	return { importedKWh: 0, importedWater: 0, electricityByAccount: {}, waterByAccount: {} };
+}
+
 /** Version 9 governments had no policies, so each starts with none in force. */
-function migrateV9(state: WorldStateV9): WorldState {
+function migrateV9(state: WorldStateV9): WorldStateV10 {
 	let governments = Object.fromEntries(
 		Object.entries(state.governments).map(([id, government]) => [
 			id,
@@ -444,7 +458,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 10,
+				version: 11,
 				config,
 				time: 0,
 				nextId: 1,
@@ -469,7 +483,7 @@ export class World {
 				events: [],
 				ledger: { current: {}, previous: {} },
 				populationFlows: { current: {}, previous: {} },
-				meter: { importedKWh: 0, importedWater: 0, electricityByAccount: {}, waterByAccount: {} },
+				meter: { current: emptyMeter(), closed: { ...emptyMeter(), month: 0 } },
 				stats: emptyStats(),
 				history: [],
 			},

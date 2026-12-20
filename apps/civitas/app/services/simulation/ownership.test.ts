@@ -27,7 +27,6 @@ const CROSS_WRITES: Readonly<Record<string, ReadonlyArray<string>>> = {
 	migration: ["population.*.cohorts", "populationFlows"],
 	demographics: ["population.*.cohorts", "populationFlows"],
 	development: ["buildings", "nextId", "events", "nextEventSeq", "layers"],
-	economy: ["meter"],
 };
 
 /** Record-valued fields of the saved world whose keys are ids, written as `*` in a path. */

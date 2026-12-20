@@ -26,14 +26,18 @@ import type {
 	WorldStateV7,
 	WorldStateV8,
 	WorldStateV9,
+	WorldStateV10,
 } from "./types";
 
-import { MONTH } from "./calendar";
+import { DAY, MONTH } from "./calendar";
 import { TERRAIN } from "./catalog";
 import { Simulation } from "./engine";
 import { TileLayer } from "./layer";
 import { PRESETS } from "./settings";
-import { migrateState } from "./world";
+import { emptyMeter, migrateState } from "./world";
+
+/** The version every save migrates to: the one a new world is founded at. */
+const CURRENT_VERSION = Simulation.create({ width: 8, height: 8 }).snapshot().version;
 
 describe("transfer", () => {
 	test("moves money between accounts and books it on both sides", () => {
@@ -124,6 +128,11 @@ describe("schedule", () => {
 });
 
 describe("migrateState", () => {
+	/** A current save in version 10's shape, the base each older version's save is cut from. */
+	function legacy(state: WorldState): WorldStateV10 {
+		return { ...state, version: 10, meter: state.meter.current };
+	}
+
 	/** A save's money as versions before 6 held it, in currency units. */
 	function inUnits<State extends Pick<WorldState, "accounts" | "ledger">>(state: State): State {
 		let accounts = Object.fromEntries(
@@ -153,7 +162,7 @@ describe("migrateState", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 		sim.advanceTo(2 * MONTH);
-		let current = inUnits(sim.snapshot());
+		let current = inUnits(legacy(sim.snapshot()));
 		let {
 			elevationStep: _step,
 			roadMaxClimb: _climb,
@@ -177,7 +186,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(JSON.parse(JSON.stringify(legacy)) as WorldStateV1);
 
-		expect(migrated.version).toBe(10);
+		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated.config.roadMaxClimb).toBe(2);
 		expect(migrated.config.reclaimedWaterDepth).toBe(4);
 		expect(migrated.config.prices).not.toHaveProperty("rent");
@@ -220,27 +229,29 @@ describe("migrateState", () => {
 		first.advanceTo(6 * MONTH);
 		second.advanceTo(6 * MONTH);
 
-		expect(first.snapshot().version).toBe(10);
+		expect(first.snapshot().version).toBe(CURRENT_VERSION);
 		expect(JSON.stringify(first.snapshot())).toBe(JSON.stringify(second.snapshot()));
 	});
 
 	test("a version 3 save takes the default road climb and reclaimed water depth", () => {
-		let current = createSmallWorld().snapshot();
+		let fresh = createSmallWorld().snapshot();
+		let current = legacy(fresh);
 		let { roadMaxClimb: _climb, reclaimedWaterDepth: _depth, ...config } = current.config;
 		let { populationFlows: _flows, ...older } = inUnits(current);
 		let save: WorldStateV3 = { ...older, version: 3, config };
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(10);
+		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated.populationFlows).toEqual({ current: {}, previous: {} });
-		expect(migrated.config).toEqual({ ...current.config, settings: PRESETS.sandbox });
+		expect(migrated.config).toEqual({ ...fresh.config, settings: PRESETS.sandbox });
 		expect(migrated.layers).toEqual(current.layers);
 		expect(migrated.accounts).toEqual(current.accounts);
 	});
 
 	test("a version 9 save gives every government no policies in force", () => {
-		let current = createSmallWorld().snapshot();
+		let fresh = createSmallWorld().snapshot();
+		let current = legacy(fresh);
 		let governments = Object.fromEntries(
 			Object.entries(current.governments).map(([id, { policies: _policies, ...government }]) => [
 				id,
@@ -251,20 +262,34 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(10);
-		expect(migrated).toEqual(current);
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		expect(migrated).toEqual(fresh);
+	});
+
+	test("a version 10 save's meter readings become the month being measured", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		layoutStarterCity(sim);
+		sim.advanceTo(10 * DAY);
+		let state = sim.snapshot();
+
+		let migrated = migrateState(legacy(state));
+
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		expect(migrated.meter.current).toEqual(state.meter.current);
+		expect(migrated.meter.closed).toEqual({ ...emptyMeter(), month: 0 });
 	});
 
 	test("a version 8 save plays by the Sandbox preset and keeps everything else", () => {
-		let current = createSmallWorld().snapshot();
+		let fresh = createSmallWorld().snapshot();
+		let current = legacy(fresh);
 		let { settings: _settings, ...config } = current.config;
 		let save: WorldStateV8 = { ...current, version: 8, config };
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(10);
-		expect(migrated.config).toEqual({ ...current.config, settings: PRESETS.sandbox });
-		expect({ ...migrated, config: null }).toEqual({ ...current, config: null });
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		expect(migrated.config).toEqual({ ...fresh.config, settings: PRESETS.sandbox });
+		expect({ ...migrated, config: null }).toEqual({ ...fresh, config: null });
 	});
 
 	test("a new world keeps the settings it was founded with", () => {
@@ -280,20 +305,22 @@ describe("migrateState", () => {
 	});
 
 	test("a version 7 save starts an empty history with the default length", () => {
-		let current = createSmallWorld().snapshot();
+		let fresh = createSmallWorld().snapshot();
+		let current = legacy(fresh);
 		let { historyMonths: _months, ...config } = current.config;
 		let { history: _history, ...older } = current;
 		let save: WorldStateV7 = { ...older, version: 7, config };
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(10);
-		expect(migrated.config).toEqual({ ...current.config, settings: PRESETS.sandbox });
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		expect(migrated.config).toEqual({ ...fresh.config, settings: PRESETS.sandbox });
 		expect(migrated.history).toEqual([]);
 	});
 
 	test("a version 6 save takes the default migration settings, regional labour and service prices", () => {
-		let current = createSmallWorld().snapshot();
+		let fresh = createSmallWorld().snapshot();
+		let current = legacy(fresh);
 		let { migration: _migration, connections, prices, ...config } = current.config;
 		let { regionalLabor: _labor, ...links } = connections;
 		let {
@@ -312,13 +339,14 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(10);
-		expect(migrated.config).toEqual({ ...current.config, settings: PRESETS.sandbox });
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		expect(migrated.config).toEqual({ ...fresh.config, settings: PRESETS.sandbox });
 		expect(migrated.stats.inboundCommuters).toBe(0);
 	});
 
 	test("a version 5 save keeps its money in whole centavos, each amount rounded half to even", () => {
-		let current = createSmallWorld().snapshot();
+		let fresh = createSmallWorld().snapshot();
+		let current = legacy(fresh);
 		let treasury = "a-g-ar-caba";
 		let save: WorldStateV5 = {
 			...current,
@@ -335,7 +363,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(10);
+		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated.accounts[treasury]?.balance).toBe(123_456);
 		expect(migrated.ledger.current[treasury]).toEqual({ rent: 1_012, wages: 0 });
 		for (let account of Object.values(migrated.accounts)) {

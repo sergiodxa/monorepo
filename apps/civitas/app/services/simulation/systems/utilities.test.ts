@@ -12,8 +12,9 @@ import { describe, expect, test } from "vitest";
 
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
-import { DAY, HOUR } from "../calendar";
+import { DAY, HOUR, MONTH } from "../calendar";
 import { buildWatersidePump } from "../layouts";
+import { emptyMeter } from "../world";
 
 import { minutesBetweenRuns } from "./utilities";
 
@@ -59,7 +60,20 @@ describe("utilities", () => {
 			return sim.world.data.meter;
 		});
 
-		expect(meters[0]?.importedKWh).toBeGreaterThan(0);
+		expect(meters[0]?.current.importedKWh).toBeGreaterThan(0);
 		expect(meters[1]).toEqual(meters[0]);
+	});
+
+	test("utilities closes each billing month for the economy and starts the next from zero", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		layoutStarterCity(sim);
+		sim.advanceTo(MONTH - HOUR);
+		let measured = structuredClone(sim.world.data.meter.current);
+		sim.advanceTo(MONTH);
+
+		let { closed, current } = sim.world.data.meter;
+		expect(closed.month).toBe(1);
+		expect(closed.importedKWh).toBeGreaterThan(measured.importedKWh);
+		expect(current).toEqual(emptyMeter());
 	});
 });

@@ -108,12 +108,12 @@ export function householdSpending(disposable: number, savings: number): number {
 }
 
 /**
- * Bills each consumer for the electricity and water it was metered for at the utility's tariff,
- * pays the external suppliers for what was imported, and resets the meter. The utility's own
- * buildings are its own consumption and go unbilled.
+ * Bills each consumer for the electricity and water metered in the month utilities just closed,
+ * at the utility's tariff, and pays the external suppliers for what was imported. The utility's
+ * own buildings are its own consumption and go unbilled.
  */
 function bill(world: World, utility: string) {
-	let { meter } = world.data;
+	let meter = world.data.meter.closed;
 	let { prices } = world.data.config;
 	let { external } = world.data.city;
 	for (let [account, kWh] of Object.entries(meter.electricityByAccount)) {
@@ -132,12 +132,6 @@ function bill(world: World, utility: string) {
 	);
 	let waterImports = toCentavos(meter.importedWater * prices.waterImport);
 	world.transfer(utility, external, waterImports, "water-imports");
-	world.data.meter = {
-		importedKWh: 0,
-		importedWater: 0,
-		electricityByAccount: {},
-		waterByAccount: {},
-	};
 }
 
 /** Flows the monthly economy record lists in each direction. */

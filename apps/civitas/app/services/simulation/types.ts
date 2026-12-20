@@ -281,7 +281,7 @@ export interface PopulationLedger {
 	previous: Partial<Record<PopulationFlow, number>>;
 }
 
-/** Utility volumes consumed and imported since the last monthly billing. */
+/** Utility volumes consumed and imported over one billing month. */
 export interface UtilityMeter {
 	importedKWh: number;
 	importedWater: number;
@@ -291,9 +291,19 @@ export interface UtilityMeter {
 	waterByAccount: Record<string, number>;
 }
 
+/**
+ * The utility meter by billing period. Utilities measures into `current` and closes it at each
+ * month's end, so the economy bills the month in `closed` and never clears what utilities owns.
+ */
+export interface MeterPeriods {
+	current: UtilityMeter;
+	/** The last month closed, numbered from the founding; month 0 is the empty period before it. */
+	closed: UtilityMeter & { month: number };
+}
+
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 10;
+	version: 11;
 	config: WorldConfig;
 	/** Minutes since the founding. */
 	time: number;
@@ -319,7 +329,7 @@ export interface WorldState {
 	events: ScheduledEvent[];
 	ledger: Ledger;
 	populationFlows: PopulationLedger;
-	meter: UtilityMeter;
+	meter: MeterPeriods;
 	stats: Stats;
 	/** One record per closed month, oldest first, at most `config.historyMonths` of them. */
 	history: MonthlyRecord[];
@@ -361,8 +371,14 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before the meter kept billing periods. */
+export interface WorldStateV10 extends Omit<WorldState, "version" | "meter"> {
+	version: 10;
+	meter: UtilityMeter;
+}
+
 /** A save from before governments held policies. */
-export interface WorldStateV9 extends Omit<WorldState, "version" | "governments"> {
+export interface WorldStateV9 extends Omit<WorldStateV10, "version" | "governments"> {
 	version: 9;
 	governments: Record<string, Omit<Government, "policies">>;
 }
@@ -439,6 +455,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV10
 	| WorldStateV9
 	| WorldStateV8
 	| WorldStateV7

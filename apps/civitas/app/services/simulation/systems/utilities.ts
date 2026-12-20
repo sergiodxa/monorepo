@@ -12,8 +12,9 @@ import type { System } from "../system";
 import type { Building, UtilityStats } from "../types";
 import type { World } from "../world";
 
-import { HOUR } from "../calendar";
+import { HOUR, MONTH } from "../calendar";
 import { BUILDING_TYPES } from "../catalog";
+import { emptyMeter } from "../world";
 
 /** Which capabilities describe one utility's production and demand. */
 interface Utility {
@@ -79,10 +80,21 @@ export const utilities: System = {
 				world.data.stats[utility.key] = stats;
 				reports.push({ utility: utility.key, components });
 			}
+			if (world.data.time % MONTH === 0) closeMonth(world);
 			world.report("utilities", reports);
 		},
 	},
 };
+
+/**
+ * Closes the billing month that ends now: its readings become the closed period the economy
+ * bills this tick, and a new month starts from zero.
+ */
+function closeMonth(world: World) {
+	let { meter } = world.data;
+	meter.closed = { ...meter.current, month: Math.round(world.data.time / MONTH) };
+	meter.current = emptyMeter();
+}
 
 /**
  * Minutes between two runs of an hourly system under ticks of `minutesPerTick`: it runs when
@@ -139,13 +151,13 @@ function distribute(
 		met += need * share;
 		let meter =
 			utility.key === "electricity"
-				? world.data.meter.electricityByAccount
-				: world.data.meter.waterByAccount;
+				? world.data.meter.current.electricityByAccount
+				: world.data.meter.current.waterByAccount;
 		meter[building.owner] = (meter[building.owner] ?? 0) + need * share * utility.perHour * hours;
 	}
 	if (utility.key === "electricity")
-		world.data.meter.importedKWh += imported * utility.perHour * hours;
-	else world.data.meter.importedWater += imported * utility.perHour * hours;
+		world.data.meter.current.importedKWh += imported * utility.perHour * hours;
+	else world.data.meter.current.importedWater += imported * utility.perHour * hours;
 
 	let networks = [...new Set([...production.keys(), ...demand.keys()])].sort((a, b) => a - b);
 	let components = networks.map((network): ComponentReport => {
