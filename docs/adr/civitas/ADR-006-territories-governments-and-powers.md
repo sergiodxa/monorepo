@@ -39,8 +39,8 @@ Every command checks its actor's power, jurisdiction bounds and funds.
 
 ### Negative
 
-- **Joint decision rules are open**: no command uses a joint authority yet, so how members
-  agree is undecided.
+- **Joint commands are unbuilt**: no command uses a joint authority yet; members will decide
+  by majority ([ADR-013](./ADR-013-joint-authorities-decide-by-majority.md)).
 
 ## Alternatives Considered
 
