@@ -1,0 +1,205 @@
+/**
+ * Tests for the technology catalog: which technologies an era table makes available in a year,
+ * which a new building records, how their effects change a type's figures, and that the
+ * shipped content refers only to ids it defines.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import type { BuildingType } from "./catalog";
+import type { EraTableEntry, Technology } from "./technology";
+
+import { BUILDING_TYPES } from "./catalog";
+import {
+	applyTechnologies,
+	availableTechnologies,
+	BUENOS_AIRES_ERA_TABLE,
+	catalogProblems,
+	ERAS,
+	isBuildable,
+	technologiesFor,
+	TECHNOLOGIES,
+	TYPE_REQUIREMENTS,
+} from "./technology";
+
+/** Looks up a shipped building type, failing the test when it is missing. */
+function typeOf(id: string): BuildingType {
+	let type = BUILDING_TYPES[id];
+	if (type === undefined) throw new Error(`no building type ${id}`);
+	return type;
+}
+
+describe("availableTechnologies", () => {
+	test("before the first era nothing is available", () => {
+		expect(availableTechnologies(BUENOS_AIRES_ERA_TABLE, 1990)).toEqual([]);
+	});
+
+	test("an era's technologies arrive in its first year, sorted by id", () => {
+		expect(availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2025)).toEqual([
+			"crystalline-pv",
+			"diesel-generation",
+			"fixed-speed-pumping",
+			"variable-speed-drives",
+		]);
+		expect(availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2030)).toContain("tracking-bifacial-pv");
+		expect(availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2029)).not.toContain(
+			"tracking-bifacial-pv",
+		);
+	});
+
+	test("a later era retires what it names", () => {
+		expect(availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2044)).toContain("diesel-generation");
+		expect(availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2045)).not.toContain("diesel-generation");
+	});
+
+	test("with retirement off, a retired technology stays available", () => {
+		expect(availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2050, { retire: false })).toContain(
+			"diesel-generation",
+		);
+	});
+
+	test("a technology a later era introduces again comes back", () => {
+		let table: EraTableEntry[] = [
+			{ era: "present", from: 2015 },
+			{ era: "late", from: 2045 },
+			{ era: "revival", from: 2060 },
+		];
+		let eras = {
+			...ERAS,
+			revival: { id: "revival", name: "Revival", introduces: ["diesel-generation"], retires: [] },
+		};
+		expect(availableTechnologies(table, 2050, { eras })).not.toContain("diesel-generation");
+		expect(availableTechnologies(table, 2060, { eras })).toContain("diesel-generation");
+	});
+});
+
+describe("isBuildable", () => {
+	test("a type is buildable when every technology it requires is available", () => {
+		let available = availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2025);
+		expect(isBuildable("generator", available)).toBe(true);
+		expect(isBuildable("solar", available)).toBe(true);
+	});
+
+	test("a type whose technology is retired is not", () => {
+		expect(isBuildable("generator", availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2045))).toBe(
+			false,
+		);
+	});
+
+	test("a type that requires nothing is always buildable", () => {
+		expect(isBuildable("house", [])).toBe(true);
+	});
+});
+
+describe("technologiesFor", () => {
+	test("records the type's required technologies and every matching improvement, sorted", () => {
+		let available = availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2025);
+		expect(technologiesFor(typeOf("waterPump"), available)).toEqual([
+			"fixed-speed-pumping",
+			"variable-speed-drives",
+		]);
+	});
+
+	test("an improvement for another type is not recorded", () => {
+		let available = availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2030);
+		expect(technologiesFor(typeOf("generator"), available)).toEqual(["diesel-generation"]);
+	});
+
+	test("an improvement targeting a category reaches every type in it", () => {
+		let available = availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2030);
+		expect(technologiesFor(typeOf("house"), available)).toEqual(["efficient-appliances"]);
+		expect(technologiesFor(typeOf("mixedUse"), available)).toEqual(["efficient-appliances"]);
+	});
+
+	test("an enabling technology of another type is never recorded", () => {
+		let available = availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2030);
+		expect(technologiesFor(typeOf("solar"), available)).not.toContain("diesel-generation");
+	});
+});
+
+describe("applyTechnologies", () => {
+	test("with no technology the figures are the type's own", () => {
+		let pump = typeOf("waterPump");
+		expect(applyTechnologies(pump, [])).toEqual({
+			capabilities: pump.capabilities,
+			constructionCost: pump.constructionCost,
+			monthlyUpkeep: pump.monthlyUpkeep,
+		});
+	});
+
+	test("an improvement multiplies the field it names", () => {
+		let pump = typeOf("waterPump");
+		let figures = applyTechnologies(pump, ["fixed-speed-pumping", "variable-speed-drives"]);
+		expect(figures.capabilities.electricityDemand).toBeCloseTo(
+			(pump.capabilities.electricityDemand ?? 0) * 0.7,
+			12,
+		);
+		expect(figures.capabilities.waterProduction).toBe(pump.capabilities.waterProduction);
+	});
+
+	test("effects on cost and on output apply together", () => {
+		let solar = typeOf("solar");
+		let figures = applyTechnologies(solar, ["crystalline-pv", "tracking-bifacial-pv"]);
+		expect(figures.constructionCost).toBeCloseTo(solar.constructionCost * 1.1, 6);
+		expect(figures.capabilities.electricityProduction).toBeCloseTo(
+			(solar.capabilities.electricityProduction ?? 0) * 1.2,
+			9,
+		);
+	});
+
+	test("counts of people and places stay whole", () => {
+		let custom: Record<string, Technology> = {
+			crowding: {
+				id: "crowding",
+				name: "Crowding",
+				kind: "improving",
+				effects: [{ target: { type: "house" }, field: "housing", factor: 1.3 }],
+				renovationShare: 0.2,
+			},
+		};
+		let figures = applyTechnologies(typeOf("house"), ["crowding"], custom);
+		expect(Number.isInteger(figures.capabilities.housing)).toBe(true);
+	});
+
+	test("the type's own figures are left untouched", () => {
+		let pump = typeOf("waterPump");
+		let before = structuredClone(pump);
+		applyTechnologies(pump, ["variable-speed-drives"]);
+		expect(pump).toEqual(before);
+	});
+});
+
+describe("the shipped content", () => {
+	test("refers only to technologies, eras and types it defines", () => {
+		expect(catalogProblems()).toEqual([]);
+	});
+
+	test("every technology's id is its key", () => {
+		for (let [key, technology] of Object.entries(TECHNOLOGIES)) expect(technology.id).toBe(key);
+	});
+
+	test("every era's id is its key", () => {
+		for (let [key, era] of Object.entries(ERAS)) expect(era.id).toBe(key);
+	});
+
+	test("only enabling technologies are required by a type", () => {
+		for (let requirements of Object.values(TYPE_REQUIREMENTS)) {
+			for (let id of requirements) expect(TECHNOLOGIES[id]?.kind).toBe("enabling");
+		}
+	});
+
+	test("reports an unknown technology, era or type", () => {
+		let problems = catalogProblems({
+			eraTable: [{ era: "missing-era", from: 2000 }],
+			typeRequirements: { nowhere: ["missing-tech"] },
+		});
+		expect(problems).toEqual([
+			"era table names unknown era missing-era",
+			"type nowhere is not in the building catalog",
+			"type nowhere requires unknown technology missing-tech",
+		]);
+	});
+});
