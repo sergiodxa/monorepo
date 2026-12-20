@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -141,6 +141,16 @@ producing it; until then their technologies arrive with no type that requires th
 historical scenario would add earlier eras (steam, coal, early electrification) with the same
 shape.
 
+### Per-game settings
+
+Chosen at setup and saved with the game; the scenario supplies the defaults.
+
+| Setting             | Options                                                   | Default                      |
+| ------------------- | --------------------------------------------------------- | ---------------------------- |
+| Start year          | any year the scenario's era table covers                  | 2025 for Buenos Aires        |
+| Retiring technology | eras retire old technology from new construction, never   | eras retire it               |
+| Private renovation  | owners renovate when it pays, only when the player orders | owners renovate when it pays |
+
 ### Migration of saves
 
 One save version (after ADR-015's):
@@ -257,10 +267,10 @@ The principles also list research, imports, international cooperation and indust
 capability as ways technology may arrive. ADR-014 chose the calendar alone; each of those can
 later move a technology's arrival year for one country without changing this data model.
 
-Open questions for the user, each needing an answer before this record is accepted:
+Decided on 2026-12-20, under the user's rule that internal design is settled by
+recommendation and gameplay rules in doubt become per-game settings:
 
-1. **Technology model**: enabling and improving technologies recorded on each building
-   (recommended), variants inside types, or one type per technology.
-2. **Buenos Aires start year and retirement**: start in 2025 in the `present` era
-   (recommended), or another year; and whether a new era may retire old technology from new
-   construction (recommended, set per era) or every technology stays buildable forever.
+- **Technology model**: enabling and improving technologies recorded on each building, as
+  recommended.
+- **Start year and retirement**: per-game settings, defaulting to 2025 and to eras retiring old
+  technology from new construction.
