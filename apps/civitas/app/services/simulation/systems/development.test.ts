@@ -98,4 +98,22 @@ describe("development", () => {
 		expect(withPlant.sim.world.data.stats.electricity.demand).toBeGreaterThan(60);
 		expect(withPlant.sim.world.data.stats.electricity.satisfaction).toBe(1);
 	});
+
+	test("mixed use develops on housing demand alone, its homes full while its shops stand empty", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let layout = layoutStarterCity(sim);
+		for (let block of layout.blocks.filter((block) => block.zone !== "mixed")) {
+			sim.execute({ type: "zone", actor: sim.player, zone: "none", area: block.area });
+		}
+
+		sim.advanceTo(3 * MONTH);
+
+		let mixed = privateBuildings(sim).filter((building) => building.type === "mixedUse");
+		expect(mixed.length).toBeGreaterThan(0);
+		let full = mixed.filter((building) => building.residents === 30);
+		expect(full.length).toBeGreaterThan(0);
+		let shopWorkers = mixed.reduce((sum, building) => sum + building.workers, 0);
+		let jobs = mixed.length * (BUILDING_TYPES.mixedUse?.capabilities.jobs ?? 0);
+		expect(shopWorkers).toBeLessThan(jobs);
+	});
 });

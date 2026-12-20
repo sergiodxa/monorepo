@@ -18,6 +18,7 @@ import type {
 	Building,
 	LayerName,
 	ScheduledEvent,
+	SavedWorldState,
 	Stats,
 	WorldConfig,
 	WorldState,
@@ -62,8 +63,7 @@ export const DEFAULT_CONFIG: WorldConfig = {
 		electricityTariff: 0.18,
 		waterTariff: 1.4,
 		wage: 1_500,
-		rent: 260,
-		consumption: 420,
+		rentPerSquareMeter: 9,
 		migrantSavings: 900,
 		road: 220,
 	},
@@ -92,6 +92,24 @@ export function emptyStats(): Stats {
 		demand: { residential: 0, commercial: 0, industrial: 0 },
 		education: { capacity: 0, students: 0 },
 		healthcare: { capacity: 0, demand: 0 },
+	};
+}
+
+/**
+ * A save in the current shape. A version 1 save priced rent per resident, which has no
+ * equivalent per m² of dwelling, so its rent takes the default price; its flat per-resident
+ * spending gives way to spending from income, and every other price stays.
+ */
+export function migrateState(state: SavedWorldState): WorldState {
+	if (state.version === 2) return state;
+	let { rent: _rent, consumption: _consumption, ...prices } = state.config.prices;
+	return {
+		...state,
+		version: 2,
+		config: {
+			...state.config,
+			prices: { ...prices, rentPerSquareMeter: DEFAULT_CONFIG.prices.rentPerSquareMeter },
+		},
 	};
 }
 
@@ -203,7 +221,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 1,
+				version: 2,
 				config,
 				time: 0,
 				nextId: 1,
@@ -249,9 +267,12 @@ export class World {
 		return world;
 	}
 
-	/** Rebuilds a live world from a saved state, positioned exactly where it was saved. */
-	static fromJSON(state: WorldState): World {
-		let copy = structuredClone(state);
+	/**
+	 * Rebuilds a live world from a saved state, positioned exactly where it was saved. An older
+	 * save is migrated to the current shape first.
+	 */
+	static fromJSON(state: SavedWorldState): World {
+		let copy = migrateState(structuredClone(state));
 		let layers = Object.fromEntries(
 			LAYER_NAMES.map((name) => [name, TileLayer.fromJSON(copy.layers[name])]),
 		) as Record<LayerName, TileLayer>;

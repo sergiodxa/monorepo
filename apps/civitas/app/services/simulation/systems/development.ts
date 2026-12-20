@@ -20,9 +20,7 @@ import type { World } from "../world";
 import { DAY } from "../calendar";
 import { BUILDING_TYPES, typesForZone, ZONE } from "../catalog";
 import { checkSite, startConstruction } from "../commands";
-
-/** Retail jobs one resident's spending supports. */
-const RETAIL_JOBS_PER_RESIDENT = 0.12;
+import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 
 /**
  * Workers an industrial investor counts on finding even before anyone lives in the city: the
@@ -32,6 +30,17 @@ const FOUNDING_LABOR = 10;
 
 /** Most buildings one zone kind can start in a day. */
 const DAILY_STARTS = 2;
+
+/**
+ * Which market each zone builds for, in the order developers act. Mixed use answers the demand
+ * for homes, which it shares with residential zones; its shops open as spending reaches them.
+ */
+const PLANS: ReadonlyArray<{ zone: Zone; market: "housing" | "retail" | "industry" }> = [
+	{ zone: ZONE.residential, market: "housing" },
+	{ zone: ZONE.commercial, market: "retail" },
+	{ zone: ZONE.industrial, market: "industry" },
+	{ zone: ZONE.mixed, market: "housing" },
+];
 
 /** Load the region's networks have left for new buildings, in kW and m³ a day. */
 interface Headroom {
@@ -51,18 +60,16 @@ export const development: System = {
 		let headroom = measureHeadroom(world, regional);
 		let random = world.random("development");
 
-		let plans: Array<{ zone: Zone; demand: number }> = [
-			{ zone: ZONE.residential, demand: demand.residential },
-			{ zone: ZONE.commercial, demand: demand.commercial },
-			{ zone: ZONE.industrial, demand: demand.industrial },
-			{ zone: ZONE.mixed, demand: Math.min(demand.residential, demand.commercial * 2) },
-		];
-		for (let plan of plans) {
-			let remaining = plan.demand;
-			for (let start = 0; start < DAILY_STARTS && remaining > 0; start++) {
-				let built = develop(world, plan.zone, remaining, headroom, regional, random);
+		let remaining = {
+			housing: demand.residential,
+			retail: demand.commercial,
+			industry: demand.industrial,
+		};
+		for (let plan of PLANS) {
+			for (let start = 0; start < DAILY_STARTS && remaining[plan.market] > 0; start++) {
+				let built = develop(world, plan.zone, remaining[plan.market], headroom, regional, random);
 				if (built === null) break;
-				remaining -= capacityOf(built);
+				remaining[plan.market] -= capacityOf(built);
 			}
 		}
 	},

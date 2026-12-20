@@ -14,7 +14,12 @@ import type { World } from "../world";
 import { DAY } from "../calendar";
 import { BUILDING_TYPES } from "../catalog";
 import { laborForce, splitByProfile, totalPopulation } from "../demography";
-import { effectiveJobs, efficiency, housingCapacity } from "../indicators";
+import {
+	effectiveJobs,
+	efficiency,
+	housingCapacity,
+	RETAIL_JOBS_PER_RESIDENT,
+} from "../indicators";
 
 /**
  * Healthcare need per resident of each age band: the very young and the old use more of it,
@@ -35,10 +40,11 @@ export const census: System = {
 		assign(world, residents, "residents", homeCapacity);
 
 		let labor = laborForce(cohorts);
-		let jobs = world.buildings().reduce((sum, building) => sum + effectiveJobs(building), 0);
+		let positions = openPositions(world, residents);
+		let jobs = [...positions.values()].reduce((sum, count) => sum + count, 0);
 		let employed = Math.min(labor, jobs);
 		let commuters = Math.min(labor - employed, world.data.config.connections.regionalJobs);
-		assign(world, employed, "workers", effectiveJobs);
+		assign(world, employed, "workers", (building) => positions.get(building.id) ?? 0);
 
 		let stats = world.data.stats;
 		stats.population = residents;
@@ -60,6 +66,32 @@ export const census: System = {
 		};
 	},
 };
+
+/**
+ * The positions each building can fill today. Shops in a building that also holds homes open
+ * only as residents' spending reaches them, after the city's dedicated shops and offices take
+ * their share, so a new mixed-use block can be fully lived in while its shop floor stands empty.
+ */
+function openPositions(world: World, residents: number): Map<string, number> {
+	let positions = new Map<string, number>();
+	let ground: Building[] = [];
+	let spending = Math.floor(residents * RETAIL_JOBS_PER_RESIDENT);
+	for (let building of world.buildings()) {
+		let type = BUILDING_TYPES[building.type];
+		let jobs = effectiveJobs(building);
+		if ((type?.capabilities.housing ?? 0) > 0 && jobs > 0) {
+			ground.push(building);
+			continue;
+		}
+		if (type?.category === "commercial") spending -= jobs;
+		positions.set(building.id, jobs);
+	}
+	let weights = ground.map(effectiveJobs);
+	let capacity = weights.reduce((sum, value) => sum + value, 0);
+	let parts = splitByProfile(Math.min(capacity, Math.max(0, spending)), weights);
+	for (let [index, building] of ground.entries()) positions.set(building.id, parts[index] ?? 0);
+	return positions;
+}
 
 /** Residents a building houses: its homes, once it operates with a road to the region. */
 function homeCapacity(building: Building): number {

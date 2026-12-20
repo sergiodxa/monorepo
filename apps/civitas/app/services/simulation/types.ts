@@ -54,10 +54,11 @@ export interface PriceList {
 	waterTariff: number;
 	/** A month's wage for one job, local or regional. */
 	wage: number;
-	/** A month's rent for one resident, paid to the businesses that own housing. */
-	rent: number;
-	/** What one resident spends at local businesses in a month, when they can afford it. */
-	consumption: number;
+	/**
+	 * A month's rent per m² of an occupied dwelling, paid by its household to the businesses that
+	 * own housing, so a larger home costs more whoever and however many live in it.
+	 */
+	rentPerSquareMeter: number;
 	/** What a migrant household brings in savings, per person. */
 	migrantSavings: number;
 	/** Per road tile. */
@@ -219,7 +220,7 @@ export interface UtilityMeter {
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 1;
+	version: 2;
 	config: WorldConfig;
 	/** Minutes since the founding. */
 	time: number;
@@ -247,3 +248,17 @@ export interface WorldState {
 	meter: UtilityMeter;
 	stats: Stats;
 }
+
+/**
+ * A save from before rent was priced per dwelling and spending followed income: `prices.rent`
+ * and `prices.consumption` each charged every resident a flat amount.
+ */
+export interface WorldStateV1 extends Omit<WorldState, "version" | "config"> {
+	version: 1;
+	config: Omit<WorldConfig, "prices"> & {
+		prices: Omit<PriceList, "rentPerSquareMeter"> & { rent: number; consumption: number };
+	};
+}
+
+/** Any save the engine can resume; older shapes are migrated forward on restore. */
+export type SavedWorldState = WorldState | WorldStateV1;

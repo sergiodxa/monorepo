@@ -12,6 +12,7 @@ import type { World } from "../world";
 
 import { MONTH } from "../calendar";
 import { BUILDING_TYPES } from "../catalog";
+import { monthlyRent } from "../indicators";
 
 /**
  * Runs monthly, last, so it bills the month every other system shaped. Payments run in the order
@@ -42,17 +43,21 @@ export const economy: System = {
 			"regional-wages",
 		);
 
-		let rented = world
+		let rent = world
 			.buildings()
 			.filter((building) => building.owner === businesses)
-			.reduce((sum, building) => sum + building.residents, 0);
-		revenue += world.transfer(households, businesses, rented * prices.rent, "rent");
-		world.transfer(households, municipality, wages * rates.income, "income-tax");
+			.reduce((sum, building) => sum + monthlyRent(building, prices.rentPerSquareMeter), 0);
+		let rentPaid = world.transfer(households, businesses, rent, "rent");
+		revenue += rentPaid;
+		let taxPaid = world.transfer(households, municipality, wages * rates.income, "income-tax");
+		let before = world.balance(households);
 		bill(world, municipality);
+		let billsPaid = before - world.balance(households);
+		let disposable = wages - rentPaid - taxPaid - billsPaid;
 		revenue += world.transfer(
 			households,
 			businesses,
-			world.data.stats.population * prices.consumption,
+			householdSpending(disposable, world.balance(households)),
 			"consumption",
 		);
 		world.transfer(businesses, municipality, revenue * rates.business, "business-tax");
@@ -67,6 +72,22 @@ export const economy: System = {
 		world.changes.push({ type: "ledger", ledger: structuredClone(world.data.ledger) });
 	},
 };
+
+/** Share of a month's disposable income households spend at local businesses. */
+export const CONSUMPTION_SHARE = 0.85;
+
+/** Share of their savings households spend each month on top of their income. */
+export const SAVINGS_DRAWDOWN = 0.03;
+
+/**
+ * What households spend locally in a month: most of what their wages leave after rent, income
+ * tax and bills, plus a little of their savings. Spending follows income, so households never
+ * spend themselves into debt, and savings settle where the drawdown matches what they put aside.
+ */
+export function householdSpending(disposable: number, savings: number): number {
+	let fromIncome = CONSUMPTION_SHARE * Math.max(0, disposable);
+	return fromIncome + SAVINGS_DRAWDOWN * Math.max(0, savings - fromIncome);
+}
 
 /**
  * Bills each consumer for the electricity and water it was metered for at the utility's tariff,

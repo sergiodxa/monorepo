@@ -47,6 +47,10 @@ export type BuildingCategory =
  */
 export interface Capabilities {
 	housing?: number;
+	/** Households the homes hold: each rents one dwelling, however many of its beds are filled. */
+	dwellings?: number;
+	/** Floor area of one dwelling in m², which its rent is priced by. */
+	dwellingArea?: number;
 	jobs?: number;
 	electricityProduction?: number;
 	waterProduction?: number;
@@ -97,7 +101,13 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 40,
 		developer: "zone",
 		zones: [ZONE.residential],
-		capabilities: { housing: 6, electricityDemand: 4, waterDemand: 1.2 },
+		capabilities: {
+			housing: 6,
+			dwellings: 2,
+			dwellingArea: 110,
+			electricityDemand: 4,
+			waterDemand: 1.2,
+		},
 	},
 	apartments: {
 		id: "apartments",
@@ -111,7 +121,13 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 300,
 		developer: "zone",
 		zones: [ZONE.residential],
-		capabilities: { housing: 60, electricityDemand: 32, waterDemand: 10 },
+		capabilities: {
+			housing: 60,
+			dwellings: 24,
+			dwellingArea: 62,
+			electricityDemand: 32,
+			waterDemand: 10,
+		},
 	},
 	shop: {
 		id: "shop",
@@ -153,7 +169,14 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 280,
 		developer: "zone",
 		zones: [ZONE.mixed],
-		capabilities: { housing: 30, jobs: 12, electricityDemand: 30, waterDemand: 7 },
+		capabilities: {
+			housing: 30,
+			dwellings: 12,
+			dwellingArea: 65,
+			jobs: 12,
+			electricityDemand: 30,
+			waterDemand: 7,
+		},
 	},
 	workshop: {
 		id: "workshop",

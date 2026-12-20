@@ -14,7 +14,7 @@ import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/ap
 import { DAY, MONTH, WEEK, YEAR } from "../calendar";
 import { BUILDING_TYPES } from "../catalog";
 import { totalPopulation } from "../demography";
-import { housingCapacity, population } from "../indicators";
+import { housingCapacity, population, RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 
 /** The starter city with its plants, run headless. */
 function starterCity() {
@@ -82,6 +82,25 @@ describe("census", () => {
 			expect(stats.employed).toBeLessThanOrEqual(Math.min(stats.laborForce, stats.jobs));
 			expect(stats.employed + stats.commuters + stats.unemployed).toBe(stats.laborForce);
 			expect(stats.commuters).toBeLessThanOrEqual(sim.world.data.config.connections.regionalJobs);
+		}
+	});
+
+	test("shops in homes open only as far as residents' spending reaches them", () => {
+		let sim = starterCity();
+
+		for (let month = 1; month <= 24; month++) {
+			sim.advanceTo(month * MONTH);
+			let shops = sim.world.buildings().filter((building) => {
+				let capabilities = BUILDING_TYPES[building.type]?.capabilities ?? {};
+				return (capabilities.housing ?? 0) > 0 && (capabilities.jobs ?? 0) > 0;
+			});
+			let retail = sim.world
+				.buildings()
+				.filter((building) => BUILDING_TYPES[building.type]?.category === "commercial")
+				.reduce((sum, building) => sum + building.workers, 0);
+			let support = Math.floor(sim.world.data.stats.population * RETAIL_JOBS_PER_RESIDENT);
+			let shopWorkers = shops.reduce((sum, building) => sum + building.workers, 0);
+			expect(shopWorkers).toBeLessThanOrEqual(Math.max(0, support - retail));
 		}
 	});
 });

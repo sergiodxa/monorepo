@@ -25,6 +25,27 @@ export function efficiency(building: Building): number {
 	return Math.min(electricity, water);
 }
 
+/** Retail jobs one resident's spending supports. */
+export const RETAIL_JOBS_PER_RESIDENT = 0.12;
+
+/**
+ * Households living in a building: its residents spread over its dwellings at the type's
+ * household size, rounded up, since a partly filled dwelling is still one household's home.
+ */
+export function households(building: Building): number {
+	let capabilities = BUILDING_TYPES[building.type]?.capabilities ?? {};
+	let housing = capabilities.housing ?? 0;
+	let dwellings = capabilities.dwellings ?? 0;
+	if (housing === 0 || dwellings === 0) return 0;
+	return Math.min(dwellings, Math.ceil((building.residents * dwellings) / housing));
+}
+
+/** A month's rent a building collects: each household pays for its dwelling's floor area. */
+export function monthlyRent(building: Building, rentPerSquareMeter: number): number {
+	let area = BUILDING_TYPES[building.type]?.capabilities.dwellingArea ?? 0;
+	return households(building) * area * rentPerSquareMeter;
+}
+
 /**
  * Residents the city can house: every operating home with a road to the region. Services
  * shape who wants to live there, not how many fit, so an outage never pushes the count over.

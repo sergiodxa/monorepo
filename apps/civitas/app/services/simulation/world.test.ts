@@ -16,7 +16,11 @@ import {
 	moneySupply,
 } from "~/app/test/simulation";
 
+import type { WorldStateV1 } from "./types";
+
 import { MONTH } from "./calendar";
+import { Simulation } from "./engine";
+import { migrateState } from "./world";
 
 describe("transfer", () => {
 	test("moves money between accounts and books it on both sides", () => {
@@ -103,5 +107,33 @@ describe("schedule", () => {
 
 		expect(due).toEqual(["b-first", "b-second", "b-middle"]);
 		expect(world.data.events.map((event) => event.building)).toEqual(["b-late"]);
+	});
+});
+
+describe("migrateState", () => {
+	test("a version 1 save resumes with rent priced per m² of dwelling", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(2 * MONTH);
+		let current = sim.snapshot();
+		let { rentPerSquareMeter: _price, ...prices } = current.config.prices;
+		let legacy: WorldStateV1 = {
+			...current,
+			version: 1,
+			config: { ...current.config, prices: { ...prices, rent: 260, consumption: 420 } },
+		};
+
+		let restored = Simulation.restore(JSON.parse(JSON.stringify(legacy)) as WorldStateV1);
+
+		expect(restored.snapshot()).toEqual(current);
+		restored.advanceTo(4 * MONTH);
+		sim.advanceTo(4 * MONTH);
+		expect(restored.snapshot()).toEqual(sim.snapshot());
+	});
+
+	test("a current save is returned unchanged", () => {
+		let state = createSmallWorld().snapshot();
+
+		expect(migrateState(state)).toBe(state);
 	});
 });

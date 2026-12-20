@@ -16,7 +16,7 @@ import type { Command, CommandRejected } from "./commands";
 import type { Point } from "./geometry";
 import type { Scenario } from "./scenario";
 import type { System } from "./system";
-import type { ScheduledEvent, WorldConfig, WorldState } from "./types";
+import type { SavedWorldState, ScheduledEvent, WorldConfig, WorldState } from "./types";
 
 import { executeCommand, planCommand } from "./commands";
 import { census } from "./systems/census";
@@ -78,7 +78,7 @@ export class Simulation {
 	}
 
 	/** Resumes a saved world exactly where it was saved. */
-	static restore(state: WorldState, options: SimulationOptions = {}): Simulation {
+	static restore(state: SavedWorldState, options: SimulationOptions = {}): Simulation {
 		return new Simulation(World.fromJSON(state), options);
 	}
 
