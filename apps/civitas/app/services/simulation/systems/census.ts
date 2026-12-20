@@ -1,7 +1,7 @@
 /**
  * The daily census: places residents in homes and workers in jobs, sends the workers local jobs
- * cannot absorb to regional jobs outside, and counts students and patients against the schools
- * and clinics that serve them. Every figure it publishes is derived from cohorts and buildings.
+ * cannot absorb to regional jobs outside, fills the jobs residents leave open with workers from
+ * the region, and counts students and patients against the schools and clinics that serve them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,22 +13,19 @@ import type { World } from "../world";
 
 import { DAY } from "../calendar";
 import { BUILDING_TYPES } from "../catalog";
-import { laborForce, splitByProfile, totalPopulation } from "../demography";
+import {
+	healthcareNeed,
+	laborForce,
+	splitByProfile,
+	students,
+	totalPopulation,
+} from "../demography";
 import {
 	effectiveJobs,
 	efficiency,
 	housingCapacity,
 	RETAIL_JOBS_PER_RESIDENT,
 } from "../indicators";
-
-/**
- * Healthcare need per resident of each age band: the very young and the old use more of it,
- * so an ageing city needs more clinics for the same population.
- */
-const HEALTHCARE_WEIGHT: ReadonlyArray<number> = [1.5, 0.7, 0.7, 0.9, 1.2, 2.5, 4];
-
-/** Share of 15–24 year olds still in school. */
-const STUDENT_SHARE_15_24 = 0.3;
 
 /** Runs daily, after utilities, so jobs reflect today's service levels. */
 export const census: System = {
@@ -43,8 +40,10 @@ export const census: System = {
 		let positions = openPositions(world, residents);
 		let jobs = [...positions.values()].reduce((sum, count) => sum + count, 0);
 		let employed = Math.min(labor, jobs);
-		let commuters = Math.min(labor - employed, world.data.config.connections.regionalJobs);
-		assign(world, employed, "workers", (building) => positions.get(building.id) ?? 0);
+		let { regionalJobs, regionalLabor } = world.data.config.connections;
+		let commuters = Math.min(labor - employed, regionalJobs);
+		let inbound = Math.min(regionalLabor, jobs - employed);
+		assign(world, employed + inbound, "workers", (building) => positions.get(building.id) ?? 0);
 
 		let stats = world.data.stats;
 		stats.population = residents;
@@ -53,16 +52,15 @@ export const census: System = {
 		stats.jobs = jobs;
 		stats.employed = employed;
 		stats.commuters = commuters;
+		stats.inboundCommuters = inbound;
 		stats.unemployed = labor - employed - commuters;
 		stats.education = {
 			capacity: serviceCapacity(world, "education"),
-			students: (cohorts[1] ?? 0) + Math.floor((cohorts[2] ?? 0) * STUDENT_SHARE_15_24),
+			students: Math.floor(students(cohorts)),
 		};
 		stats.healthcare = {
 			capacity: serviceCapacity(world, "healthcare"),
-			demand: Math.round(
-				cohorts.reduce((sum, count, index) => sum + count * (HEALTHCARE_WEIGHT[index] ?? 1), 0),
-			),
+			demand: Math.round(healthcareNeed(cohorts)),
 		};
 	},
 };

@@ -16,7 +16,14 @@ import {
 	moneySupply,
 } from "~/app/test/simulation";
 
-import type { WorldState, WorldStateV1, WorldStateV2, WorldStateV3, WorldStateV5 } from "./types";
+import type {
+	WorldState,
+	WorldStateV1,
+	WorldStateV2,
+	WorldStateV3,
+	WorldStateV5,
+	WorldStateV6,
+} from "./types";
 
 import { MONTH } from "./calendar";
 import { TERRAIN } from "./catalog";
@@ -166,7 +173,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(JSON.parse(JSON.stringify(legacy)) as WorldStateV1);
 
-		expect(migrated.version).toBe(6);
+		expect(migrated.version).toBe(7);
 		expect(migrated.config.roadMaxClimb).toBe(2);
 		expect(migrated.config.reclaimedWaterDepth).toBe(4);
 		expect(migrated.config.prices).not.toHaveProperty("rent");
@@ -209,7 +216,7 @@ describe("migrateState", () => {
 		first.advanceTo(6 * MONTH);
 		second.advanceTo(6 * MONTH);
 
-		expect(first.snapshot().version).toBe(6);
+		expect(first.snapshot().version).toBe(7);
 		expect(JSON.stringify(first.snapshot())).toBe(JSON.stringify(second.snapshot()));
 	});
 
@@ -221,11 +228,36 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(6);
+		expect(migrated.version).toBe(7);
 		expect(migrated.populationFlows).toEqual({ current: {}, previous: {} });
 		expect(migrated.config).toEqual(current.config);
 		expect(migrated.layers).toEqual(current.layers);
 		expect(migrated.accounts).toEqual(current.accounts);
+	});
+
+	test("a version 6 save takes the default migration settings, regional labour and service prices", () => {
+		let current = createSmallWorld().snapshot();
+		let { migration: _migration, connections, prices, ...config } = current.config;
+		let { regionalLabor: _labor, ...links } = connections;
+		let {
+			schoolShortfall: _school,
+			healthcareShortfall: _care,
+			recreationValue: _parks,
+			...older
+		} = prices;
+		let { inboundCommuters: _inbound, ...stats } = current.stats;
+		let save: WorldStateV6 = {
+			...current,
+			version: 6,
+			config: { ...config, connections: links, prices: older },
+			stats,
+		};
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(7);
+		expect(migrated.config).toEqual(current.config);
+		expect(migrated.stats.inboundCommuters).toBe(0);
 	});
 
 	test("a version 5 save keeps its money in whole centavos, each amount rounded half to even", () => {
@@ -246,7 +278,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(6);
+		expect(migrated.version).toBe(7);
 		expect(migrated.accounts[treasury]?.balance).toBe(123_456);
 		expect(migrated.ledger.current[treasury]).toEqual({ rent: 1_012, wages: 0 });
 		for (let account of Object.values(migrated.accounts)) {

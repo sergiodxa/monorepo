@@ -59,6 +59,8 @@ export interface Capabilities {
 	waterDemand?: number;
 	education?: number;
 	healthcare?: number;
+	/** Residents whose open space the building provides. */
+	recreation?: number;
 	/** Exported output per worker a month, paid by the external market to the businesses. */
 	exportsPerWorker?: number;
 }
@@ -313,7 +315,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionDays: 0,
 		monthlyUpkeep: 80,
 		developer: "government",
-		capabilities: {},
+		capabilities: { recreation: 45 },
 	},
 	port: {
 		id: "port",

@@ -45,6 +45,36 @@ export function emptyCohorts(): number[] {
 	return AGE_BANDS.map(() => 0);
 }
 
+/**
+ * Healthcare need per resident of each age band: the very young and the old use more of it,
+ * so an ageing city needs more clinics for the same population.
+ */
+export const HEALTHCARE_WEIGHT: ReadonlyArray<number> = [1.5, 0.7, 0.7, 0.9, 1.2, 2.5, 4];
+
+/** Share of 15–24 year olds still in school. */
+export const STUDENT_SHARE_15_24 = 0.3;
+
+/**
+ * Pupils among the cohorts: every 5–14 year old and the 15–24 year olds still in school. The
+ * count can be fractional for a profile of shares; the census rounds its own count down.
+ */
+export function students(cohorts: ReadonlyArray<number>): number {
+	return (cohorts[1] ?? 0) + (cohorts[2] ?? 0) * STUDENT_SHARE_15_24;
+}
+
+/** Units of healthcare need the cohorts bring, each band weighted by `HEALTHCARE_WEIGHT`. */
+export function healthcareNeed(cohorts: ReadonlyArray<number>): number {
+	return cohorts.reduce((sum, count, index) => sum + count * (HEALTHCARE_WEIGHT[index] ?? 1), 0);
+}
+
+/** Labour force participation of a profile of shares, before the census rounds people down. */
+export function participation(profile: ReadonlyArray<number>): number {
+	return profile.reduce(
+		(sum, share, index) => sum + share * (AGE_BANDS[index]?.participation ?? 0),
+		0,
+	);
+}
+
 /** Everyone in the cohorts. */
 export function totalPopulation(cohorts: ReadonlyArray<number>): number {
 	return cohorts.reduce((sum, count) => sum + count, 0);

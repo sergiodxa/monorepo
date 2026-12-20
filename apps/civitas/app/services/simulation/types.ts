@@ -34,6 +34,8 @@ export interface WorldConfig {
 	startingFunds: number;
 	/** What outside investors place with the city's developers when founded, in currency units. */
 	startingInvestment: number;
+	/** Who moves in from the region and who leaves for it, and what tips the choice. */
+	migration: MigrationConfig;
 	/** Capacities and prices of the links to the rest of the world. */
 	connections: {
 		/** kW the regional grid can deliver into the city. */
@@ -42,10 +44,34 @@ export interface WorldConfig {
 		waterImport: number;
 		/** Residents who can commute to jobs outside the city. */
 		regionalJobs: number;
+		/** Workers living in the region who take jobs in the city that its residents leave open. */
+		regionalLabor: number;
 		/** Jobs the external market will buy the output of from the city's industry. */
 		industrialMarket: number;
 	};
 	prices: PriceList;
+}
+
+/**
+ * How households weigh the city against the region. Incomes and costs are a household's month in
+ * currency units; shares are of the households able to move, each week.
+ */
+export interface MigrationConfig {
+	/** What a household keeps a month in the region after rent, tax and services. */
+	referenceIncome: number;
+	/**
+	 * How sharply households follow the income gap: the share choosing the city is a logistic in
+	 * the log of city over region income, so at parity half choose each and 2 doubles the pull.
+	 */
+	elasticity: number;
+	/** Share of the households the city has room and jobs for who decide each week. */
+	arrivalShare: number;
+	/** Share of households with a reason to leave who go each week. */
+	departureShare: number;
+	/** What a household spends to move away: the gap must repay it within `paybackMonths`. */
+	movingCost: number;
+	/** Months of a better regional income a household counts when weighing a move. */
+	paybackMonths: number;
 }
 
 /**
@@ -70,6 +96,15 @@ export interface PriceList {
 	rentPerSquareMeter: number;
 	/** What a migrant household brings in savings, per person. */
 	migrantSavings: number;
+	/**
+	 * A month's cost to a household of one child without a school seat (private school or a
+	 * long trip), which a household weighs before moving in.
+	 */
+	schoolShortfall: number;
+	/** A month's cost of one unit of healthcare need no clinic serves, paid out of pocket. */
+	healthcareShortfall: number;
+	/** What one resident would pay a month for open space within reach, when parks cover them. */
+	recreationValue: number;
 	/** Per m³ of earth cut or filled when the ground is graded. */
 	earthworks: number;
 	/** Per m³ of fill that turns water into land. */
@@ -205,8 +240,12 @@ export interface Stats {
 	housingCapacity: number;
 	laborForce: number;
 	jobs: number;
+	/** Residents working in the city. */
 	employed: number;
+	/** Residents working in the region. */
 	commuters: number;
+	/** Workers from the region filling city jobs no resident took. */
+	inboundCommuters: number;
 	unemployed: number;
 	electricity: UtilityStats;
 	water: UtilityStats;
@@ -246,7 +285,7 @@ export interface UtilityMeter {
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 6;
+	version: 7;
 	config: WorldConfig;
 	/** Minutes since the founding. */
 	time: number;
@@ -276,8 +315,21 @@ export interface WorldState {
 	stats: Stats;
 }
 
+/**
+ * A save from before migration followed household budgets: no migration settings, no regional
+ * labour pool, no service shortfall or recreation prices, and no inbound commuters.
+ */
+export interface WorldStateV6 extends Omit<WorldState, "version" | "config" | "stats"> {
+	version: 6;
+	config: Omit<WorldConfig, "migration" | "connections" | "prices"> & {
+		connections: Omit<WorldConfig["connections"], "regionalLabor">;
+		prices: Omit<PriceList, "schoolShortfall" | "healthcareShortfall" | "recreationValue">;
+	};
+	stats: Omit<Stats, "inboundCommuters">;
+}
+
 /** A save from before money was kept in whole centavos: balances and ledger held currency units. */
-export interface WorldStateV5 extends Omit<WorldState, "version"> {
+export interface WorldStateV5 extends Omit<WorldStateV6, "version"> {
 	version: 5;
 }
 
@@ -292,7 +344,7 @@ export interface WorldStateV4 extends Omit<WorldStateV5, "version" | "population
  */
 export interface WorldStateV3 extends Omit<WorldStateV4, "version" | "config"> {
 	version: 3;
-	config: Omit<WorldConfig, "roadMaxClimb" | "reclaimedWaterDepth">;
+	config: Omit<WorldStateV4["config"], "roadMaxClimb" | "reclaimedWaterDepth">;
 }
 
 /**
@@ -302,7 +354,7 @@ export interface WorldStateV3 extends Omit<WorldStateV4, "version" | "config"> {
 export interface WorldStateV2 extends Omit<WorldStateV3, "version" | "config"> {
 	version: 2;
 	config: Omit<WorldStateV3["config"], "elevationStep" | "prices"> & {
-		prices: Omit<PriceList, "earthworks" | "reclamation">;
+		prices: Omit<WorldStateV3["config"]["prices"], "earthworks" | "reclamation">;
 	};
 }
 
@@ -323,6 +375,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV6
 	| WorldStateV5
 	| WorldStateV4
 	| WorldStateV3

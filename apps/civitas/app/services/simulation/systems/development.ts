@@ -23,12 +23,6 @@ import { checkSite, startConstruction } from "../commands";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { toCentavos } from "../money";
 
-/**
- * Workers an industrial investor counts on finding even before anyone lives in the city: the
- * founding labour pool that lets the first workshop open and draw the first residents.
- */
-const FOUNDING_LABOR = 10;
-
 /** Most buildings one zone kind can start in a day. */
 const DAILY_STARTS = 2;
 
@@ -79,7 +73,8 @@ export const development: System = {
 /**
  * What the market would absorb, net of what is already built or under construction: homes for
  * people who have jobs to come to, shops for the spending residents bring, and industry for
- * the external market's orders while workers are available to staff it.
+ * the external market's orders while workers, resident or commuting in from the region, are
+ * available to staff it.
  */
 export function measureDemand(world: World): Stats["demand"] {
 	let stats = world.data.stats;
@@ -104,7 +99,8 @@ export function measureDemand(world: World): Stats["demand"] {
 	let config = world.data.config.connections;
 	let vacantHomes = stats.housingCapacity - stats.population;
 	let openJobs = stats.jobs - stats.employed + (config.regionalJobs - stats.commuters);
-	let laborPool = stats.unemployed + stats.commuters + FOUNDING_LABOR - pending.jobs;
+	let regionalLabor = config.regionalLabor - stats.inboundCommuters;
+	let laborPool = stats.unemployed + stats.commuters + regionalLabor - pending.jobs;
 	return {
 		residential: Math.floor(openJobs * 1.5 - vacantHomes - pending.housing),
 		commercial: Math.floor(

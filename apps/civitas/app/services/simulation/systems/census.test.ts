@@ -45,7 +45,7 @@ describe("housing capacity", () => {
 			.sort((a, b) => b.residents - a.residents)[0];
 		if (home === undefined) throw new Error("The starter city built no homes in a year");
 		let before = population(sim.world);
-		expect(before).toBe(housingCapacity(sim.world));
+		expect(home.residents).toBeGreaterThan(housingCapacity(sim.world) - before);
 
 		sim.execute({ type: "demolish", actor: sim.player, x: home.x, y: home.y });
 

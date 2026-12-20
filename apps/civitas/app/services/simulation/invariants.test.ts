@@ -135,9 +135,17 @@ function expectConsistent(sim: Simulation, initialMoney: number, where: string) 
 		.reduce((sum, building) => sum + (BUILDING_TYPES[building.type]?.capabilities.housing ?? 0), 0);
 	expect(population(world), `${where}: residents fit the housing`).toBeLessThanOrEqual(housing);
 	expect(residents, `${where}: housed residents exist`).toBeLessThanOrEqual(population(world));
-	expect(workers, `${where}: workers come from the labour force`).toBeLessThanOrEqual(
-		world.data.stats.laborForce,
+	let { employed, inboundCommuters, laborForce } = world.data.stats;
+	expect(employed, `${where}: resident workers come from the labour force`).toBeLessThanOrEqual(
+		laborForce,
 	);
+	expect(inboundCommuters, `${where}: inbound commuters fit the regional pool`).toBeLessThanOrEqual(
+		world.data.config.connections.regionalLabor,
+	);
+	expect(
+		workers,
+		`${where}: every worker is a resident or an inbound commuter`,
+	).toBeLessThanOrEqual(employed + inboundCommuters);
 	let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 	for (let count of cohorts) {
 		expect(Number.isInteger(count) && count >= 0, `${where}: cohorts are counts`).toBe(true);

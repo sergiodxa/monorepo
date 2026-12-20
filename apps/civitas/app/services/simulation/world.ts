@@ -29,6 +29,7 @@ import type {
 	WorldStateV3,
 	WorldStateV4,
 	WorldStateV5,
+	WorldStateV6,
 } from "./types";
 
 import { ROAD, TERRAIN } from "./catalog";
@@ -63,10 +64,19 @@ export const DEFAULT_CONFIG: WorldConfig = {
 	minutesPerTick: 60,
 	startingFunds: 400_000,
 	startingInvestment: 600_000,
+	migration: {
+		referenceIncome: 900,
+		elasticity: 2,
+		arrivalShare: 0.35,
+		departureShare: 0.15,
+		movingCost: 3_000,
+		paybackMonths: 24,
+	},
 	connections: {
 		electricityImport: 600,
 		waterImport: 200,
 		regionalJobs: 120,
+		regionalLabor: 40,
 		industrialMarket: 400,
 	},
 	prices: {
@@ -77,6 +87,9 @@ export const DEFAULT_CONFIG: WorldConfig = {
 		wage: 1_500,
 		rentPerSquareMeter: 9,
 		migrantSavings: 900,
+		schoolShortfall: 250,
+		healthcareShortfall: 40,
+		recreationValue: 15,
 		earthworks: 12,
 		reclamation: 30,
 		road: 220,
@@ -100,6 +113,7 @@ export function emptyStats(): Stats {
 		jobs: 0,
 		employed: 0,
 		commuters: 0,
+		inboundCommuters: 0,
 		unemployed: 0,
 		electricity: { ...utility },
 		water: { ...utility },
@@ -115,8 +129,34 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 2) return migrateState(migrateV2(state));
 	if (state.version === 3) return migrateState(migrateV3(state));
 	if (state.version === 4) return migrateState(migrateV4(state));
-	if (state.version === 5) return migrateV5(state);
+	if (state.version === 5) return migrateState(migrateV5(state));
+	if (state.version === 6) return migrateV6(state);
 	return state;
+}
+
+/**
+ * Version 6 drew migrants with fixed appeal factors and staffed the first businesses with a fixed
+ * founding crew; the migrated world takes the default migration settings, regional labour pool
+ * and service prices, and counts its inbound commuters from the next census.
+ */
+function migrateV6(state: WorldStateV6): WorldState {
+	let { connections, migration, prices } = DEFAULT_CONFIG;
+	return {
+		...state,
+		version: 7,
+		config: {
+			...state.config,
+			migration: { ...migration },
+			connections: { ...state.config.connections, regionalLabor: connections.regionalLabor },
+			prices: {
+				...state.config.prices,
+				schoolShortfall: prices.schoolShortfall,
+				healthcareShortfall: prices.healthcareShortfall,
+				recreationValue: prices.recreationValue,
+			},
+		},
+		stats: { ...state.stats, inboundCommuters: 0 },
+	};
 }
 
 /**
@@ -124,7 +164,7 @@ export function migrateState(state: SavedWorldState): WorldState {
  * becomes whole centavos, rounded half to even, so the world's money moves by under a centavo
  * per account and entry.
  */
-function migrateV5(state: WorldStateV5): WorldState {
+function migrateV5(state: WorldStateV5): WorldStateV6 {
 	let accounts = Object.fromEntries(
 		Object.entries(state.accounts).map(([id, account]) => [
 			id,
@@ -359,7 +399,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 6,
+				version: 7,
 				config,
 				time: 0,
 				nextId: 1,

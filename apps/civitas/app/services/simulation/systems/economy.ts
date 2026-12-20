@@ -32,10 +32,15 @@ export const economy: System = {
 		let revenue = 0;
 
 		let wages = 0;
+		let { employed, inboundCommuters } = world.data.stats;
+		let inboundShare =
+			inboundCommuters === 0 ? 0 : inboundCommuters / (employed + inboundCommuters);
 		for (let building of world.buildings()) {
 			if (building.workers === 0) continue;
 			let pay = toCentavos(building.workers * prices.wage);
-			wages += world.transfer(building.owner, households, pay, "wages");
+			let inbound = roundCentavos(pay * inboundShare);
+			world.transfer(building.owner, external, inbound, "commuter-wages");
+			wages += world.transfer(building.owner, households, pay - inbound, "wages");
 			let perWorker = BUILDING_TYPES[building.type]?.capabilities.exportsPerWorker ?? 0;
 			let exports = toCentavos(building.workers * perWorker);
 			revenue += world.transfer(external, businesses, exports, "exports");

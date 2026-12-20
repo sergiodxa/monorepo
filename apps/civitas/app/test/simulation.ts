@@ -20,9 +20,14 @@ import { DEFAULT_CONFIG } from "~/app/services/simulation/world";
 /** A 48 by 32 map: small enough to run years in a test, large enough for the starter city. */
 export const SMALL_WORLD: Partial<WorldConfig> = { seed: "civitas-tests", width: 48, height: 32 };
 
-/** Settings a test overrides; a regional link left out keeps its default. */
-export interface WorldOverrides extends Omit<Partial<WorldConfig>, "connections"> {
+/** Settings a test overrides; a regional link, price or migration rule left out keeps its default. */
+export interface WorldOverrides extends Omit<
+	Partial<WorldConfig>,
+	"connections" | "prices" | "migration"
+> {
 	connections?: Partial<WorldConfig["connections"]>;
+	prices?: Partial<WorldConfig["prices"]>;
+	migration?: Partial<WorldConfig["migration"]>;
 }
 
 /** A simulation on `SMALL_WORLD`, with any setting overridden. */
@@ -35,6 +40,8 @@ export function createSmallWorld(
 			...SMALL_WORLD,
 			...config,
 			connections: { ...DEFAULT_CONFIG.connections, ...config.connections },
+			prices: { ...DEFAULT_CONFIG.prices, ...config.prices },
+			migration: { ...DEFAULT_CONFIG.migration, ...config.migration },
 		},
 		options,
 	);

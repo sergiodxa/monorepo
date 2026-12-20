@@ -15,6 +15,7 @@ import { MONTH } from "../calendar";
 import { BUILDING_TYPES } from "../catalog";
 import { elevationAt } from "../elevation";
 import { rectsOverlap, rectTiles } from "../geometry";
+import { households } from "../indicators";
 
 /** Private buildings started so far, at any stage. */
 function privateBuildings(sim: ReturnType<typeof createSmallWorld>) {
@@ -122,18 +123,19 @@ describe("development", () => {
 		expect(withPlant.sim.world.data.stats.electricity.satisfaction).toBe(1);
 	});
 
-	test("mixed use develops on housing demand alone, its homes full while its shops stand empty", () => {
+	test("mixed use develops on housing demand alone, every dwelling let while its shops stand empty", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		let layout = layoutStarterCity(sim);
 		for (let block of layout.blocks.filter((block) => block.zone !== "mixed")) {
 			sim.execute({ type: "zone", actor: sim.player, zone: "none", area: block.area });
 		}
 
-		sim.advanceTo(3 * MONTH);
+		sim.advanceTo(6 * MONTH);
 
 		let mixed = privateBuildings(sim).filter((building) => building.type === "mixedUse");
 		expect(mixed.length).toBeGreaterThan(0);
-		let full = mixed.filter((building) => building.residents === 30);
+		let dwellings = BUILDING_TYPES.mixedUse?.capabilities.dwellings ?? 0;
+		let full = mixed.filter((building) => households(building) === dwellings);
 		expect(full.length).toBeGreaterThan(0);
 		let shopWorkers = mixed.reduce((sum, building) => sum + building.workers, 0);
 		let jobs = mixed.length * (BUILDING_TYPES.mixedUse?.capabilities.jobs ?? 0);
