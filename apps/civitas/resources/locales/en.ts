@@ -18,6 +18,7 @@ export default {
 		month: "Y{$year} M{$month}",
 	},
 	toolbar: {
+		roadDesign: "Road design",
 		tools: "Tools",
 		inspect: "Inspect",
 		road: "Road",
@@ -335,6 +336,13 @@ export default {
 		premium: "Premium",
 		instalment: "Paid in instalments",
 	},
+	roadDesigns: {
+		"street-2": "Street",
+		"avenue-4": "Avenue",
+		"arterial-6": "Arterial",
+		"motorway-6": "Motorway",
+		"motorway-8": "Wide motorway",
+	},
 	provider: {
 		public: "Run by the city",
 		private: "Run by a private contractor",
@@ -504,7 +512,6 @@ export default {
 			"unknown-road-design": "There is no road design called {$design}.",
 			"segment-not-found": "There is no road segment {$segment}.",
 			"invalid-toll": "Pick a toll of zero or more.",
-			"highway-is-national": "The highway belongs to the nation.",
 			"unknown-tax": "There is no tax called {$tax}.",
 			"tax-not-levied": "{$government} does not levy {$tax}.",
 			"tax-rate-out-of-range": "Pick a rate from 0 to {$max}.",

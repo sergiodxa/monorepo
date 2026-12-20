@@ -22,6 +22,7 @@ export default {
 		month: "A{$year} M{$month}",
 	},
 	toolbar: {
+		roadDesign: "Diseño de calle",
 		tools: "Herramientas",
 		inspect: "Inspeccionar",
 		road: "Calle",
@@ -342,6 +343,13 @@ export default {
 		premium: "Prima",
 		instalment: "Pagada en cuotas",
 	},
+	roadDesigns: {
+		"street-2": "Calle",
+		"avenue-4": "Avenida",
+		"arterial-6": "Arteria",
+		"motorway-6": "Autopista",
+		"motorway-8": "Autopista ancha",
+	},
 	provider: {
 		public: "Lo gestiona el municipio",
 		private: "Lo gestiona un contratista privado",
@@ -514,7 +522,6 @@ export default {
 			"unknown-road-design": "No hay ningún diseño de calle llamado {$design}.",
 			"segment-not-found": "No hay ningún tramo de calle {$segment}.",
 			"invalid-toll": "Elegí un peaje de cero o más.",
-			"highway-is-national": "La autopista es de la Nación.",
 			"unknown-tax": "No hay ningún impuesto llamado {$tax}.",
 			"tax-not-levied": "{$government} no cobra {$tax}.",
 			"tax-rate-out-of-range": "Elegí una alícuota entre 0 y {$max}.",

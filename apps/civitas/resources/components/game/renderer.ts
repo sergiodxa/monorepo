@@ -218,7 +218,29 @@ function drawZoning(context: CanvasRenderingContext2D, scene: Scene, area: Rect)
 	}
 }
 
-/** Streets in dark gray, the highway darker with a center line once there is room for one. */
+/** How one road kind is painted: its fill, and markings at fractions of the tile's height. */
+interface RoadStyle {
+	fill: string;
+	marking: string;
+	lines: number[];
+}
+
+/** Plain streets, and any road kind this page does not know yet. */
+const ROAD_STYLE_STREET: RoadStyle = { fill: "#5a6068", marking: "#ffffff", lines: [] };
+
+/** Every road kind's look, by its code in the transport layer. */
+const ROAD_STYLES: Readonly<Record<number, RoadStyle>> = {
+	[ROAD.street]: ROAD_STYLE_STREET,
+	[ROAD.avenue]: { fill: "#4b5159", marking: "#e8e8e8", lines: [0.5] },
+	[ROAD.arterial]: { fill: "#40464d", marking: "#e8e8e8", lines: [0.35, 0.65] },
+	[ROAD.highway]: { fill: "#2b2f33", marking: "#f2c94c", lines: [0.5] },
+	[ROAD.freeway]: { fill: "#24282c", marking: "#f2c94c", lines: [0.35, 0.65] },
+};
+
+/**
+ * Each road kind in its own fill and markings: streets plain, avenues with a white center line,
+ * arterials with two, and the highway and freeways darkest with a yellow line.
+ */
 function drawRoads(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
 	let { camera, view } = scene;
 	let size = camera.zoom;
@@ -227,12 +249,12 @@ function drawRoads(context: CanvasRenderingContext2D, scene: Scene, area: Rect) 
 			let road = view.layers.transport.get({ x, y });
 			if (road === ROAD.none) continue;
 			let at = worldToScreen(camera, { x, y });
-			context.fillStyle = road === ROAD.highway ? "#2b2f33" : "#5a6068";
+			let style = ROAD_STYLES[road] ?? ROAD_STYLE_STREET;
+			context.fillStyle = style.fill;
 			context.fillRect(at.x, at.y, size + 0.5, size + 0.5);
-			if (road === ROAD.highway && size >= 12) {
-				context.fillStyle = "#f2c94c";
-				context.fillRect(at.x, at.y + size / 2 - 1, size, 2);
-			}
+			if (style.lines.length === 0 || size < 12) continue;
+			context.fillStyle = style.marking;
+			for (let offset of style.lines) context.fillRect(at.x, at.y + size * offset - 1, size, 2);
 		}
 	}
 }

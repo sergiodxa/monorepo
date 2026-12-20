@@ -27,6 +27,7 @@ import { openEngine } from "~/app/services/engines/session";
 import { ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
 import { rectFromCorners } from "~/app/services/simulation/geometry";
 import { toUnits } from "~/app/services/simulation/money";
+import { ROAD_DESIGNS } from "~/app/services/simulation/roads";
 
 import type { ViewState } from "./autosave";
 import type { Camera, Viewport } from "./camera";
@@ -51,7 +52,7 @@ import { accountName, say } from "./engine-messages";
 import { engineFailureText, engineLabel, engineNote } from "./engine-version";
 import { findStall } from "./growth";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
-import { buildingName } from "./names";
+import { buildingName, messageOr } from "./names";
 import { NewCityDialog } from "./new-city-dialog";
 import { readSettings, rulesLabel, settingLabel } from "./new-game";
 import { PoliciesPanel } from "./policies-panel";
@@ -92,6 +93,9 @@ function startWorker(path: string | null): Worker {
 
 /** The new-city dialog's id, which the toolbar's New city button opens. */
 const NEW_CITY_DIALOG = "new-city";
+
+/** The design new roads take until the player picks another: a two-lane street. */
+const DEFAULT_ROAD_DESIGN = "street-2";
 
 /** The speeds the toolbar offers, after pause. */
 const SPEEDS: ReadonlyArray<Speed> = [1, 2, 3, 4];
@@ -161,6 +165,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let restoreView: ViewState | null = null;
 	let saveOnSnapshot = false;
 	let playing = false;
+	let roadDesign = DEFAULT_ROAD_DESIGN;
 
 	handle.queueTask(() => {
 		if (handle.signal.aborted) return;
@@ -444,7 +449,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		let anchor = drag?.kind === "tool" ? drag.anchor : hover;
 		let area = rectFromCorners(anchor, hover);
-		return commandFor(tool, world.player, anchor, hover, averageElevation(world, area));
+		return designed(commandFor(tool, world.player, anchor, hover, averageElevation(world, area)));
 	}
 
 	/** Re-checks the pending grade at the height the player typed. */
@@ -673,8 +678,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			preview();
 			return void handle.update();
 		}
-		let command = commandFor(tool, view.player, anchor, finished.current);
+		let command = designed(commandFor(tool, view.player, anchor, finished.current));
 		if (command !== null) execute(command);
+	}
+
+	/** A road command built to the design the picker holds; any other command as it is. */
+	function designed(command: Command | null): Command | null {
+		return command?.type === "build-road" ? { ...command, design: roadDesign } : command;
 	}
 
 	/** Clears the ghost once the pointer leaves the map. */
@@ -749,6 +759,35 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						<ToolButton tool="road" active={tool} choose={choose}>
 							{locale.t("toolbar.road")}
 						</ToolButton>
+						<label
+							mix={[
+								css({ display: "flex", alignItems: "center", gap: "0.375rem" }),
+								on("change", (event) => {
+									roadDesign = (event.target as HTMLSelectElement).value;
+									previewKey = "";
+									void handle.update();
+								}),
+							]}
+						>
+							<span
+								mix={css({
+									position: "absolute",
+									width: "1px",
+									height: "1px",
+									overflow: "hidden",
+									clipPath: "inset(50%)",
+								})}
+							>
+								{locale.t("toolbar.roadDesign")}
+							</span>
+							<Select name="roadDesign">
+								{Object.keys(ROAD_DESIGNS).map((id) => (
+									<Select.Option key={id} value={id} selected={id === roadDesign}>
+										{messageOr(locale, `roadDesigns.${id}`, ROAD_DESIGNS[id]?.name ?? id)}
+									</Select.Option>
+								))}
+							</Select>
+						</label>
 						<ToolButton
 							tool="grade"
 							active={tool}
