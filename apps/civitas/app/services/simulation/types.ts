@@ -31,7 +31,7 @@ export interface WorldConfig {
 	/** Metres below a water surface its bed lies, which reclaiming the tile must fill from. */
 	reclaimedWaterDepth: number;
 	/** Simulated minutes one tick advances the clock. */
-	minutesPerTick: number;
+	minutesPerTick: TickLength;
 	/** Closed months the history keeps; the oldest record goes when a new month would exceed it. */
 	historyMonths: number;
 	/** The gameplay rules chosen when the game started, kept for good. */
@@ -300,6 +300,15 @@ export interface MeterPeriods {
 	/** The last month closed, numbered from the founding; month 0 is the empty period before it. */
 	closed: UtilityMeter & { month: number };
 }
+
+/**
+ * The tick lengths a world can run at: the divisors of an hour, so every hourly system runs every
+ * hour and a slower system's interval is always a whole number of ticks.
+ */
+export const TICK_LENGTHS = [1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60] as const;
+
+/** Simulated minutes in one tick. */
+export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {

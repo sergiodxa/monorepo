@@ -20,10 +20,12 @@ import type {
 	MigrationConfig,
 	PriceList,
 	TaxRates,
+	TickLength,
 	WorldConfig,
 } from "~/app/services/simulation/types";
 
 import { DAY, HOUR, MONTH, YEAR } from "~/app/services/simulation/calendar";
+import { TICK_LENGTHS } from "~/app/services/simulation/types";
 
 /** A stretch of simulated time; the parts add up, so `{ years: 1, months: 6 }` is 18 months. */
 export interface Span {
@@ -47,7 +49,7 @@ export interface ConfigPatch {
 	prices?: Partial<PriceList>;
 	connections?: Partial<WorldConfig["connections"]>;
 	migration?: Partial<MigrationConfig>;
-	minutesPerTick?: number;
+	minutesPerTick?: TickLength;
 }
 
 /** Settings the base world is founded with; anything left out takes the engine's default. */
@@ -199,7 +201,7 @@ const CONFIG_PATCH = {
 	prices: s.optional(PRICES),
 	connections: s.optional(CONNECTIONS),
 	migration: s.optional(MIGRATION),
-	minutesPerTick: s.optional(s.number()),
+	minutesPerTick: s.optional(s.enum_(TICK_LENGTHS)),
 };
 
 /** The zone names a `zone` command accepts. */

@@ -73,10 +73,9 @@ export const utilities: System = {
 					world.touchBuilding(building);
 				}
 			}
-			let hours = minutesBetweenRuns(world.data.config.minutesPerTick) / HOUR;
 			let reports: UtilityReport[] = [];
 			for (let utility of UTILITIES) {
-				let { stats, components } = distribute(world, utility, regional, hours);
+				let { stats, components } = distribute(world, utility, regional);
 				world.data.stats[utility.key] = stats;
 				reports.push({ utility: utility.key, components });
 			}
@@ -97,17 +96,6 @@ function closeMonth(world: World) {
 }
 
 /**
- * Minutes between two runs of an hourly system under ticks of `minutesPerTick`: it runs when
- * the clock is a multiple of both, so each run meters the whole stretch since the last one.
- */
-export function minutesBetweenRuns(minutesPerTick: number): number {
-	let a = HOUR;
-	let b = minutesPerTick;
-	while (b !== 0) [a, b] = [b, a % b];
-	return (HOUR * minutesPerTick) / a;
-}
-
-/**
  * Solves one utility across every component, updating each building's service and the meter,
  * and reports each component's production, imports and demand in component order.
  */
@@ -115,7 +103,6 @@ function distribute(
 	world: World,
 	utility: Utility,
 	regional: number | null,
-	hours: number,
 ): { stats: UtilityStats; components: ComponentReport[] } {
 	let supply = new Map<number, number>();
 	let demand = new Map<number, number>();
@@ -153,11 +140,11 @@ function distribute(
 			utility.key === "electricity"
 				? world.data.meter.current.electricityByAccount
 				: world.data.meter.current.waterByAccount;
-		meter[building.owner] = (meter[building.owner] ?? 0) + need * share * utility.perHour * hours;
+		meter[building.owner] = (meter[building.owner] ?? 0) + need * share * utility.perHour;
 	}
 	if (utility.key === "electricity")
-		world.data.meter.current.importedKWh += imported * utility.perHour * hours;
-	else world.data.meter.current.importedWater += imported * utility.perHour * hours;
+		world.data.meter.current.importedKWh += imported * utility.perHour;
+	else world.data.meter.current.importedWater += imported * utility.perHour;
 
 	let networks = [...new Set([...production.keys(), ...demand.keys()])].sort((a, b) => a - b);
 	let components = networks.map((network): ComponentReport => {

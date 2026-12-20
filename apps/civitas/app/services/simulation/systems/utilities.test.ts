@@ -16,8 +16,6 @@ import { DAY, HOUR, MONTH } from "../calendar";
 import { buildWatersidePump } from "../layouts";
 import { emptyMeter } from "../world";
 
-import { minutesBetweenRuns } from "./utilities";
-
 describe("utilities", () => {
 	test("a generator on the regional road adds its output to the supply and cuts imports", () => {
 		let plain = createSmallWorld({}, { trackChanges: false });
@@ -45,15 +43,8 @@ describe("utilities", () => {
 		expect(sim.world.data.stats.water.produced).toBe(0);
 	});
 
-	test("an hourly run meters every minute since the last one, whatever the tick", () => {
-		expect(minutesBetweenRuns(60)).toBe(HOUR);
-		expect(minutesBetweenRuns(30)).toBe(HOUR);
-		expect(minutesBetweenRuns(120)).toBe(2 * HOUR);
-		expect(minutesBetweenRuns(90)).toBe(3 * HOUR);
-	});
-
 	test("half-hour ticks bill the same volumes as hourly ticks", () => {
-		let meters = [60, 30].map((minutesPerTick) => {
+		let meters = ([60, 30] as const).map((minutesPerTick) => {
 			let sim = createSmallWorld({ minutesPerTick }, { trackChanges: false });
 			layoutStarterCity(sim);
 			sim.advanceTo(20 * DAY);

@@ -237,6 +237,15 @@ describe("parseDefinition", () => {
 		expect(isSuccess(parsed)).toBe(true);
 	});
 
+	test("refuses a tick length that does not divide an hour", async () => {
+		let parsed = await parseDefinition({
+			...definition(),
+			base: { ...definition().base, config: { minutesPerTick: 45 } },
+		});
+
+		expect(isFailure(parsed)).toBe(true);
+	});
+
 	test("refuses a definition with one variant or an unknown step", async () => {
 		let single = await parseDefinition({ ...definition(), variants: [{ name: "only" }] });
 		let unknown = await parseDefinition({
