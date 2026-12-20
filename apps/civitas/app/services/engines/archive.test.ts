@@ -132,7 +132,7 @@ describe("freezeEngine", () => {
 				type: "ready",
 				engine: "2026.12.20",
 				protocol: PROTOCOL_VERSION,
-				features: ["diagnostics", "history"],
+				features: ["diagnostics", "history", "flood-risk"],
 			},
 		] satisfies ReadyMessage[]);
 	});
