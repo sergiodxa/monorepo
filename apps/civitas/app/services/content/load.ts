@@ -230,7 +230,7 @@ export function satisfies(version: string, range: string): boolean {
 }
 
 /** Freezes a value and everything it holds, so the content a world reads never changes. */
-function deepFreeze<Value>(value: Value): Value {
+export function deepFreeze<Value>(value: Value): Value {
 	if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
 		Object.freeze(value);
 		for (let child of Object.values(value)) deepFreeze(child);

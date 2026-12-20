@@ -32,6 +32,7 @@ import type {
 	WorldStateV12,
 	WorldStateV13,
 	WorldStateV14,
+	WorldStateV15,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -41,6 +42,7 @@ import { Simulation } from "./engine";
 import { TileLayer } from "./layer";
 import { isConsistent, seedQualified } from "./qualifications";
 import { DEFAULT_SETTINGS, PRESETS } from "./settings";
+import { capabilitiesOf } from "./technology";
 import { emptyMeter, migrateState } from "./world";
 
 /** The version every save migrates to: the one a new world is founded at. */
@@ -397,6 +399,31 @@ describe("migrateState", () => {
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated).toEqual(fresh);
+	});
+
+	test("a version 15 save plays by the core content", () => {
+		let fresh = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
+		let { content: _content, ...rest } = fresh;
+		let save: WorldStateV15 = { ...rest, version: 15 };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		expect(migrated).toEqual(fresh);
+	});
+
+	test("a save keeps the content it was founded with, whatever the core pack becomes", () => {
+		let save = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
+		let house = save.content.buildings.house;
+		if (house === undefined) throw new Error("The core content lost its house");
+		house.capabilities.housing = 99;
+
+		let restored = Simulation.restore(save);
+
+		expect(restored.world.content.buildings.house?.capabilities.housing).toBe(99);
+		expect(capabilitiesOf({ type: "house" }, restored.world.content).housing).toBe(99);
+		expect(Object.isFrozen(restored.world.content.buildings.house)).toBe(true);
+		expect(restored.snapshot().content).toEqual(save.content);
 	});
 
 	test("a version 14 save keeps the player collecting every tax and the others none", () => {

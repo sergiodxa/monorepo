@@ -9,6 +9,8 @@
 
 import type { RandomState, Seed } from "@sdxc/random";
 
+import type { ContentSet } from "~/app/services/content/load";
+
 import type { ClimateProfile, Weather } from "./climate";
 import type { Debt } from "./debt";
 import type { Point, Rect } from "./geometry";
@@ -334,8 +336,13 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 15;
+	version: 16;
 	config: WorldConfig;
+	/**
+	 * The merged content this world was founded with, kept in the save so a game plays by the
+	 * same rules for good, whatever packs are installed or updated later.
+	 */
+	content: ContentSet;
 	/** Minutes since the founding. */
 	time: number;
 	nextId: number;
@@ -408,9 +415,14 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before it embedded its content: it plays by the core pack. */
+export interface WorldStateV15 extends Omit<WorldState, "version" | "content"> {
+	version: 15;
+}
+
 /** A save from before taxes were assigned to the governments that levy them and shared. */
 export interface WorldStateV14 extends Omit<
-	WorldState,
+	WorldStateV15,
 	"version" | "config" | "governments" | "revenueSharing"
 > {
 	version: 14;
@@ -519,6 +531,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV15
 	| WorldStateV14
 	| WorldStateV13
 	| WorldStateV12

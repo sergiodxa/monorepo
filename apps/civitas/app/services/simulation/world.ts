@@ -14,6 +14,7 @@ import { createRandom, restoreRandom } from "@sdxc/random";
 import type { ContentSet } from "~/app/services/content/load";
 
 import { coreContent } from "~/app/services/content/core";
+import { deepFreeze } from "~/app/services/content/load";
 
 import type { DiagnosticsChange } from "./changes";
 import type { Diagnostics } from "./diagnostics";
@@ -46,6 +47,7 @@ import type {
 	WorldStateV12,
 	WorldStateV13,
 	WorldStateV14,
+	WorldStateV15,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -162,15 +164,24 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 11) return migrateState(migrateV11(state));
 	if (state.version === 12) return migrateState(migrateV12(state));
 	if (state.version === 13) return migrateState(migrateV13(state));
-	if (state.version === 14) return migrateV14(state);
+	if (state.version === 14) return migrateState(migrateV14(state));
+	if (state.version === 15) return migrateV15(state);
 	return state;
+}
+
+/**
+ * Version 15 kept no content: it was founded on the core pack, so it keeps the core content as
+ * it stands when the save is first opened, and plays by that copy from then on.
+ */
+function migrateV15(state: WorldStateV15): WorldState {
+	return { ...state, version: 16, content: structuredClone(coreContent()) };
 }
 
 /**
  * Version 14 had the player's government collect every tax: it keeps levying both kinds, the
  * others levy none and nothing is shared, so the save's books stay as they were.
  */
-function migrateV14(state: WorldStateV14): WorldState {
+function migrateV14(state: WorldStateV14): WorldStateV15 {
 	let governments = Object.fromEntries(
 		Object.entries(state.governments).map(([id, government]) => {
 			let levies: TaxKind[] = id === state.player.government ? ["income", "business"] : [];
@@ -417,8 +428,8 @@ export class World {
 	readonly changes = new ChangeLog();
 	/** Each system's latest record of what it measured and decided; runtime only, never saved. */
 	readonly diagnostics: Diagnostics = emptyDiagnostics();
-	/** The content this world plays by: building types and scenarios, frozen for the run. */
-	readonly content: ContentSet = coreContent();
+	/** The content this world plays by, as its save holds it, frozen for the run. */
+	readonly content: ContentSet;
 	#random = new Map<string, SeededRandom>();
 	#occupancy = new Map<string, string>();
 	#network: RoadNetwork | null = null;
@@ -430,6 +441,7 @@ export class World {
 		random: Map<string, SeededRandom>,
 	) {
 		this.data = data;
+		this.content = deepFreeze(data.content);
 		this.layers = layers;
 		this.#random = random;
 		for (let building of Object.values(data.buildings)) this.#index(building);
@@ -532,8 +544,9 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 15,
+				version: 16,
 				config,
+				content: coreContent(),
 				time: 0,
 				nextId: 1,
 				nextEventSeq: 1,
