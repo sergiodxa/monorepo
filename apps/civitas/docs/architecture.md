@@ -77,6 +77,23 @@ Repeated changes to one building or account keep only the latest copy, and tile 
 emitted first, so a busy frame stays one compact message. A headless run passes
 `trackChanges: false` and the log records nothing.
 
+## Modules waiting for their systems
+
+These pure modules in `app/services/simulation/` are built and tested, and no system calls them
+yet, so play is unchanged. Each is documented in the rules when a system wires it in.
+
+| Design                                        | Modules                                                                  |
+| --------------------------------------------- | ------------------------------------------------------------------------ |
+| Land and leases (ADR-015)                     | `parcels.ts`, `appraisal.ts`, `leases.ts`, `land-prices.ts`, `bids.ts`   |
+| Technology (ADR-016)                          | `technology.ts`                                                          |
+| Reliability (ADR-018)                         | `reliability.ts`                                                         |
+| Education and healthcare (ADR-033 to ADR-035) | `qualifications.ts`, `access.ts`, `care.ts`, `claims.ts`, `schooling.ts` |
+| Climate and water (ADR-036)                   | `climate.ts`, `hydrology.ts`                                             |
+| Soil and deposits (ADR-037)                   | `soil.ts`, `resources.ts`                                                |
+| Floods and hazards (ADR-038)                  | `hazards.ts`, `basins.ts`, `flood.ts`                                    |
+| Emissions (ADR-039)                           | `environment.ts`                                                         |
+| Sanitation (ADR-040)                          | `sanitation.ts`                                                          |
+
 ## Host
 
 `SimulationHost` (`host.ts`) runs one `Simulation` for one page. It reaches its runtime only
