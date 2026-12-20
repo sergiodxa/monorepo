@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -154,7 +154,8 @@ Every flow is a `world.transfer`, so money is conserved:
   the parcel and whatever stands on it return to the owner, which may demolish, lease the land
   again by tender, or use the building itself. What a renewal costs follows the tenure policy.
 - **Resale is free** (decided by the user): a holder may assign a lease to any buyer for its
-  remaining term, at a price the two agree, with no approval or duty.
+  remaining term, at a price the two agree, with no approval or duty by default (a per-game
+  setting may add a duty or forbid resale).
 - **Acquisition** (`acquire-lease`, urban-planning or infrastructure power) pays the holder the
   appraised value of the remaining term and the building, then ends the lease. Unleased
   government land needs no acquisition; land held by another government passes by a command
@@ -227,6 +228,24 @@ bid        = value / (1 + developer margin) − cost
   by, or reserved for, the acting government.
 
 This replaces the rule "any footprint wholly inside a zone that touches the regional road".
+
+### Per-game settings
+
+Gameplay rules with no single right answer are chosen per game, at setup, and saved with it.
+A scenario supplies the defaults; a player may change them for a new game.
+
+| Setting            | Options                                                  | Default                                      |
+| ------------------ | -------------------------------------------------------- | -------------------------------------------- |
+| Land tenure        | leasehold on government land, freehold                   | leasehold                                    |
+| Lease length       | years per use                                            | 99 residential, 60 commercial, 30 industrial |
+| Lease renewal      | automatic unless the government has plans, always revert | automatic unless the government has plans    |
+| Renewal price      | a premium for the added years, free                      | a premium for the added years                |
+| Lease resale       | free, with a transfer duty of a set rate, forbidden      | free                                         |
+| Ground rent        | none, a monthly share of the premium                     | none                                         |
+| How land is priced | tender against a reserve, prices the government posts    | tender against a reserve                     |
+| Reserve price      | a share of the assessed value, 0 to 1                    | 1                                            |
+
+Rents always come from the market index; a fixed rent would make the land market inert.
 
 ### Migration of saves
 
@@ -358,15 +377,12 @@ change unchanged.
 
 ## Notes
 
-Open questions for the user, each needing an answer before this record is accepted:
+Decided on 2026-12-20, under the user's rule that internal design is settled by
+recommendation and gameplay rules in doubt become per-game settings:
 
-1. **Parcel shape**: rectangles (recommended), a parcel-id layer for any shape, or polygons.
-2. **Lease terms**: answered. The nation sets the term as a configurable policy; a lease renews
-   automatically at expiry unless a rezoning, a reservation or a planned public work blocks it,
-   and then it reverts to the government; resale is free for the remaining term. Still open
-   within this item: the default length per use (99 years residential, 60 commercial and 30
-   industrial recommended), and whether a renewal costs a premium (recommended: the premium
-   for the added years, with 0 as a policy option).
-3. **Price mechanism**: tender with a reserve (recommended), posted prices set by the
-   government, or both with tender as the default; and whether rents become a market index
-   (recommended) or stay a fixed price.
+- **Parcel shape**: rectangles, as recommended.
+- **Lease terms**: as the user answered (the nation sets terms, automatic renewal unless the
+  government has plans for the land, free resale), with lengths, renewal price, resale and
+  ground rent as per-game settings.
+- **Prices**: market rents always; tender against a reserve by default, posted prices as a
+  per-game setting.
