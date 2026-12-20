@@ -10,7 +10,7 @@ import { expect, test } from "vitest";
 
 import { Simulation } from "~/app/services/simulation/engine";
 
-import { readRoadCommand } from "./road";
+import { loadColor, readRoadCommand, roadLoad } from "./road";
 import { applyChanges, createView } from "./view";
 
 /** A form holding the given fields. */
@@ -63,4 +63,16 @@ test("upgrades a street the player built and mirrors the new design", () => {
 
 	expect(upgraded.status).toBe("success");
 	expect(view.roads.segments[segment.id]?.design).toBe("avenue-4");
+});
+
+test("measures a segment's peak flow against its design's capacity", () => {
+	let street = { id: "s-1", from: "n-1", to: "n-2", via: [], design: "street-2", owner: "g-1" };
+	let half = { ...street, structure: "surface", flow: 400 } as never;
+	let jammed = { ...street, structure: "surface", flow: 1000 } as never;
+	let unknown = { ...street, design: "maglev", structure: "surface", flow: 1000 } as never;
+
+	expect(roadLoad(half)).toBe(0.5);
+	expect(loadColor(roadLoad(half))).toBe("#46a758");
+	expect(loadColor(roadLoad(jammed))).toBe("#e5484d");
+	expect(roadLoad(unknown)).toBe(0);
 });

@@ -22,6 +22,7 @@ export default {
 		month: "A{$year} M{$month}",
 	},
 	toolbar: {
+		traffic: "Tránsito",
 		roadDesign: "Diseño de calle",
 		tools: "Herramientas",
 		inspect: "Inspeccionar",
@@ -349,6 +350,8 @@ export default {
 		design: "Diseño",
 		owner: "Titular",
 		flow: "Flujo en hora pico",
+		load: "Carga",
+		loadValue: "{$share} de la capacidad",
 		flowValue: "{$flow} vehículos por hora",
 		toll: "Peaje",
 		noToll: "Ninguno",

@@ -12,6 +12,8 @@ import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { Building } from "~/app/services/simulation/types";
 
 import { BUILDING_TYPES, ROAD, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
+import { rectContains } from "~/app/services/simulation/geometry";
+import { segmentTiles } from "~/app/services/simulation/road-graph";
 
 import type { Camera, Viewport } from "./camera";
 import type { ElevationRange } from "./relief";
@@ -19,6 +21,7 @@ import type { WorldView } from "./view";
 
 import { visibleTiles, worldToScreen } from "./camera";
 import { contourInterval, contourSegments, landRange, terrainPixels } from "./relief";
+import { loadColor, roadLoad } from "./road";
 
 /** The layers drawn over the map, each toggled on its own. */
 export interface Overlays {
@@ -28,6 +31,8 @@ export interface Overlays {
 	water: boolean;
 	/** Tints zoned tiles by their zone. */
 	zoning: boolean;
+	/** Colors every road segment by how much of its capacity the morning peak uses. */
+	traffic?: boolean;
 }
 
 /** The planned command's footprint, green where the engine accepts it and red where it refuses. */
@@ -103,6 +108,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 	drawTerrain(context, scene, area);
 	if (scene.overlays.zoning) drawZoning(context, scene, area);
 	drawRoads(context, scene, area);
+	if (scene.overlays.traffic === true) drawTraffic(context, scene, area);
 	drawBuildings(context, scene, area);
 	if (scene.ghost !== null) drawGhost(context, scene, scene.ghost);
 	if (scene.selection !== null) outline(context, camera, scene.selection, "#ffffff", 2);
@@ -255,6 +261,21 @@ function drawRoads(context: CanvasRenderingContext2D, scene: Scene, area: Rect) 
 			if (style.lines.length === 0 || size < 12) continue;
 			context.fillStyle = style.marking;
 			for (let offset of style.lines) context.fillRect(at.x, at.y + size * offset - 1, size, 2);
+		}
+	}
+}
+
+/** Each segment's tiles in its load color, inset so the road's own fill frames it. */
+function drawTraffic(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
+	let { camera, view } = scene;
+	let size = camera.zoom;
+	let inset = size * 0.2;
+	for (let segment of Object.values(view.roads.segments)) {
+		context.fillStyle = loadColor(roadLoad(segment));
+		for (let tile of segmentTiles(view.roads, segment)) {
+			if (!rectContains(area, tile)) continue;
+			let at = worldToScreen(camera, tile);
+			context.fillRect(at.x + inset, at.y + inset, size - inset * 2, size - inset * 2);
 		}
 	}
 }

@@ -70,7 +70,7 @@ import { mechanismName, policyName, readPolicyCommand } from "./policy";
 import { averageElevation, cssColor, elevationAt, isSea, legendStops } from "./relief";
 import { drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
-import { readRoadCommand } from "./road";
+import { readRoadCommand, roadLoad } from "./road";
 import { PLACEABLE_TYPES, ZONE_TOOLS, commandFor, isDragTool, plannedTiles } from "./tools";
 import { trends } from "./trends";
 import {
@@ -910,6 +910,15 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						>
 							{locale.t("toolbar.water")}
 						</ToggleButton>
+						<ToggleButton
+							type="button"
+							size="sm"
+							variant="outline"
+							aria-pressed={overlays.traffic === true}
+							mix={on("click", () => toggle("traffic"))}
+						>
+							{locale.t("toolbar.traffic")}
+						</ToggleButton>
 					</ToolGroup>
 					<ToolGroup label={locale.t("toolbar.city")}>
 						<Button
@@ -1220,6 +1229,7 @@ function RoadSegmentPanel(handle: Handle<{ view: WorldView; tile: Point | null; 
 			[t("road.design"), designName(locale, segment.design)],
 			[t("road.owner"), accountName(locale, names, segment.owner)],
 			[t("road.flow"), t("road.flowValue", { flow: integer(segment.flow) })],
+			[t("road.load"), t("road.loadValue", { share: locale.percent(roadLoad(segment)) })],
 			[
 				t("road.toll"),
 				toll === undefined

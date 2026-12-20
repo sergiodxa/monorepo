@@ -8,8 +8,10 @@
  */
 
 import type { Command } from "~/app/services/simulation/commands";
+import type { RoadSegment } from "~/app/services/simulation/road-graph";
 
 import { toCentavos } from "~/app/services/simulation/money";
+import { ROAD_DESIGNS, directionCapacity } from "~/app/services/simulation/roads";
 
 /** A field's text, or an empty string when the form left it out. */
 function field(form: FormData, name: string): string {
@@ -41,4 +43,23 @@ export function readRoadCommand(
 	if (intent === "transfer")
 		return { type: "transfer-road", actor, segment, to: field(form, "to") };
 	return null;
+}
+
+/**
+ * The share of its busier direction's capacity a segment carries at the morning peak, from the
+ * engine's measured flow; above 1 when traffic exceeds what the design carries. Zero for a
+ * design this page does not know yet.
+ */
+export function roadLoad(segment: RoadSegment): number {
+	let design = ROAD_DESIGNS[segment.design];
+	if (design === undefined) return 0;
+	let capacity = directionCapacity(design);
+	return capacity > 0 ? segment.flow / capacity : 0;
+}
+
+/** Free-flowing roads in green, busy ones in amber from 60%, jammed ones in red from 90%. */
+export function loadColor(load: number): string {
+	if (load >= 0.9) return "#e5484d";
+	if (load >= 0.6) return "#f5a524";
+	return "#46a758";
 }
