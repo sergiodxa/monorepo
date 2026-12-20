@@ -1190,6 +1190,14 @@ function indicators(view: WorldView): Facts {
 			`${count(stats.water.demand)} / ${count(stats.water.supply)} m³ (${PERCENT_FORMAT.format(stats.water.satisfaction)})`,
 		],
 		[
+			"Education",
+			`${count(stats.education.enrolled)} of ${count(stats.education.students)} pupils in school · ${count(stats.education.capacity)} staffed seats`,
+		],
+		[
+			"Healthcare",
+			`${count(stats.healthcare.treated)} of ${count(stats.healthcare.demand)} care needed given · ${count(stats.healthcare.capacity)} staffed`,
+		],
+		[
 			"Demand R/C/I",
 			`${count(stats.demand.residential)} / ${count(stats.demand.commercial)} / ${count(stats.demand.industrial)}`,
 		],
