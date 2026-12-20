@@ -42,8 +42,11 @@ The simulation principles are binding. A change to the engine passes review only
   changes another system's state only through a command, a resource request or a scheduled
   event.
 - **No circular imports between systems.** A system imports shared helpers (`indicators.ts`,
-  `demography.ts`, `commands.ts`), never another system; a value two systems need moves into a
-  helper.
+  `demography.ts`), never another system or `commands.ts`; a value two systems need moves into a
+  helper. State another part of the engine owns is reached with `ctx.request(owner, request)`:
+  `construction` for sites and buildings, `population` for people. A new owner is an
+  `Owner<Request, Answer>` in its own module, typed in `Owners` (`system.ts`) and registered in
+  `OWNERS` (`engine.ts`). The ownership allowlist stays empty.
 - **Content is data with stable ids**: buildings, technologies, policies and resources are
   catalog entries keyed by an id that never changes once saves reference it. Rename the
   display name, keep the id.
@@ -205,8 +208,11 @@ watch(world) => check(world) => string[] }` for each promise about the state it 
 - **A building works only when connected**: operating and on the road component the regional
   highway enters through. An isolated neighbourhood with its own generator houses nobody and
   fills no job.
-- **A system runs only on minutes that are multiples of its interval.** When `minutesPerTick`
-  leaves that interval out of step, the system runs less often; the utility meter bills the whole
-  stretch since its last run, so consumption stays complete.
+- **`minutesPerTick` divides 60** (`TICK_LENGTHS`), so every hourly and longer interval lines
+  up with ticks; experiment files refuse any other value.
+- **Producers keep periods for their consumers**: utilities accumulates into `meter.current` and
+  closes it on the economy's calendar into `meter.closed`; a consumer reads closed periods and
+  never clears another owner's state. Observe systems through `around`, never by replacing a
+  handler.
 - **The ledger is published once a month**, when the economy rolls `current` into `previous`;
   the page shows last month's books.

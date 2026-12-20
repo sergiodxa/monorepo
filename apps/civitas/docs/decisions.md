@@ -61,6 +61,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   replaying for determinism and save-restore — [AGENTS.md](../AGENTS.md#testing).
 - Archived engines chosen by a results fingerprint, so a save plays on the engine it names —
   [ADR-043](../../../docs/adr/civitas/ADR-043-archived-engines-chosen-by-results-fingerprint.md).
+- Systems own their state, run in five tick phases, and reach other state through owners —
+  [ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md).
 - Monthly history of the city in the save, trimmed past `historyMonths` —
   [ADR-041](../../../docs/adr/civitas/ADR-041-monthly-history-in-the-world-state.md).
 - Diagnostics each system reports about why it acted, kept at runtime only —

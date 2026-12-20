@@ -28,7 +28,7 @@ trackChanges })`, `restore(state)`, `preview(command)`, `execute(command)`, `ste
   `advance(ticks)`, `advanceTo(minutes)`, `snapshot()` and `takeChanges()`. Time moves only when
   the caller steps it, so the caller owns pacing.
 - **`step()`** advances the clock by `minutesPerTick`, runs every scheduled event now due, then
-  every system in `SYSTEMS` whose interval divides the new minute, and records a `time` change
+  the five phases, each running the due systems that take part in it, and records a `time` change
   (plus a `stats` change when any system ran).
 - **Commands** (`commands.ts`) are split into plan and apply. `planCommand` checks the actor's
   powers, jurisdiction, site and funds and returns a `CommandPlan` with its cost, the tiles it
@@ -38,7 +38,7 @@ trackChanges })`, `restore(state)`, `preview(command)`, `execute(command)`, `ste
   `boundaries.test.ts` fails on a run-time import cycle, a system importing another system or
   importing `commands.ts`, and `ownership.test.ts` on a system writing state it does not own.
   `Simulation.create` and `restore` take an `around(system, phase, run)` hook, which the
-  benchmark uses to time each handler. See
+  benchmark uses to time each system and owner. See
   [`simulation-rules.md`](./simulation-rules.md).
 
 ## World: runtime versus saved state

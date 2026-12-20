@@ -25,7 +25,8 @@ here live beside the system that uses them; prices and connection capacities liv
 daily ones. The founding is year 1, month 1, day 1, 00:00; `formatCalendar` writes
 `Y3 M04 D12 08:00`.
 
-A tick advances `minutesPerTick` (60 by default). The host runs one simulated hour per 250 ms at
+A tick advances `minutesPerTick` (60 by default), which must divide 60 (`TICK_LENGTHS`):
+1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 or 60. The host runs one simulated hour per 250 ms at
 speed 1, so a month takes three minutes and a year 36 minutes; speed 4 runs a year in about 34
 seconds.
 
@@ -35,30 +36,38 @@ Each tick runs its due events, then five phases in order: **declare**, **allocat
 **respond** and **publish** (`PHASES` in `system.ts`). Within a phase, every system whose
 interval divides the clock and that takes part in the phase runs, in `SYSTEMS` order. A system
 gives its work per phase, `phases: { allocate({ world }) { … } }`
-([ADR-025]({A}ADR-025-system-ownership-and-tick-phases.md)).
+([ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md)).
 
-| Phase    | Systems                                    |
-| -------- | ------------------------------------------ |
-| declare  | none yet                                   |
-| allocate | utilities, migration, demographics, census |
-| settle   | development, economy                       |
-| respond  | none yet                                   |
-| publish  | history                                    |
+| Phase    | Work                             | Systems                 |
+| -------- | -------------------------------- | ----------------------- |
+| declare  | post requests to owners          | migration, demographics |
+| allocate | owners allocate supply to demand | utilities, census       |
+| settle   | money moves                      | economy                 |
+| respond  | react to what was allocated      | development             |
+| publish  | record and emit                  | history                 |
+
+A system reaches another part of the state through `ctx.request(owner, request)`, which the
+owner resolves at once, in posting order, and answers. Two owners exist (`OWNERS` in
+`engine.ts`): `construction` checks sites and places buildings, charging the actor, and
+`population` adds and removes people by profile, ages the cohorts and closes the month.
+Commands outside a tick call `owner.resolve(world, …)` directly.
 
 Systems in `SYSTEMS` order:
 
-| #   | System         | Interval | Reads                                     | Writes                                        |
-| --- | -------------- | -------- | ----------------------------------------- | --------------------------------------------- |
-| 1   | `utilities`    | hour     | buildings, roads, capacities              | building network and service, meter, stats    |
-| 2   | `migration`    | week     | stats, housing, home quality, income tax  | cohorts, migrant savings, population flows    |
-| 3   | `demographics` | month    | cohorts, housing                          | cohorts, population flows                     |
-| 4   | `census`       | day      | cohorts, building efficiency              | residents and workers per building, stats     |
-| 5   | `development`  | day      | stats, zoning, roads, headroom            | new buildings, construction transfers, demand |
-| 6   | `economy`      | month    | workers, residents, meter, tax rates      | every monthly transfer, ledger                |
-| 7   | `history`      | month    | stats, population flows, ledger, balances | one monthly record in `history`               |
+| #   | System         | Interval | Reads                                       | Writes                                       |
+| --- | -------------- | -------- | ------------------------------------------- | -------------------------------------------- |
+| 1   | `utilities`    | hour     | buildings, roads, capacities                | building network and service, meter, stats   |
+| 2   | `migration`    | week     | stats, housing, home quality, income tax    | people through `population`, migrant savings |
+| 3   | `demographics` | month    | cohorts, housing                            | people through `population`                  |
+| 4   | `census`       | day      | cohorts, building efficiency                | residents and workers per building, stats    |
+| 5   | `development`  | day      | stats, zoning, roads, headroom              | demand; buildings through `construction`     |
+| 6   | `economy`      | month    | workers, residents, closed meter, tax rates | every monthly transfer, ledger               |
+| 7   | `history`      | month    | stats, population flows, ledger, balances   | one monthly record in `history`              |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
+Development responds after the economy has settled, so it builds with the month's money
+already moved.
 Migration reads the previous day's census.
 
 One event type exists: `construction-complete`, scheduled when construction starts, which turns
@@ -68,7 +77,8 @@ the building's status to `operating`.
 
 Each `System` declares `owns`: the state it alone writes, as dotted paths into the saved world,
 where `*` matches any record key. `ownership.test.ts` fails when a system writes state it does
-not own; money moves only through `world.transfer`.
+not own; money moves only through `world.transfer`, and a handler may also write the state
+of an owner it requested. Building fields stay on `Building`, owned by path.
 
 | System                      | `owns`                                                                                                                                                                                                                                   |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -77,31 +87,30 @@ not own; money moves only through `world.transfer`.
 | `development`               | `stats.demand`                                                                                                                                                                                                                           |
 | `economy`                   | `ledger`                                                                                                                                                                                                                                 |
 | `history`                   | `history`                                                                                                                                                                                                                                |
-| `migration`, `demographics` | nothing yet: they write `population` and `populationFlows` through an allowlist in `ownership.test.ts` until a population owner lands                                                                                                    |
+| `construction` (owner)      | `buildings`, `events`, `nextId`, `nextEventSeq`, `layers`                                                                                                                                                                                |
+| `population` (owner)        | `population`, `populationFlows`                                                                                                                                                                                                          |
+| `migration`, `demographics` | nothing: they request changes from `population`                                                                                                                                                                                          |
 
 Who writes each piece of state, systems and the rest of the engine together. Every other
 reader only reads it.
 
-| State                                       | Written by                                                                           |
-| ------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `building.network`, `connected`, `service`  | `utilities`                                                                          |
-| `building.residents`, `workers`             | `census`                                                                             |
-| `building.status`, `completesAt`            | `startConstruction`, then the `construction-complete` event                          |
-| new buildings                               | commands (`place-building`) and `development`, both through `startConstruction`      |
-| `stats.electricity`, `stats.water`          | `utilities`                                                                          |
-| `stats.demand`                              | `development`                                                                        |
-| every other `stats` field                   | `census`                                                                             |
-| `meter`                                     | `utilities` adds to it; `economy` resets it after billing                            |
-| cohorts                                     | `demographics`, `migration`, and `demolish` (evicting residents who lost their home) |
-| account balances, `ledger.current`          | `world.transfer`, called by commands, `development`, `migration` and `economy`       |
-| `ledger.previous`                           | `economy`                                                                            |
-| `history`                                   | `history`                                                                            |
-| each diagnostics record (runtime only)      | the system it describes, through `world.report`                                      |
-| `stats.commuters`, `stats.inboundCommuters` | `census`                                                                             |
-| `populationFlows.current`                   | `world.recordPopulation`, called by `demographics`, `migration` and `demolish`       |
-| `populationFlows.previous`                  | `demographics`, when it closes the month                                             |
-| tile layers                                 | commands, and `addBuilding` (clearing vegetation)                                    |
-| `taxRates`                                  | `set-tax-rate`                                                                       |
+| State                                                                     | Written by                                                                                              |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `building.network`, `connected`, `service`                                | `utilities`                                                                                             |
+| `building.residents`, `workers`                                           | `census`                                                                                                |
+| `building.status`, `completesAt`, new buildings, events, ids, tile layers | `construction`, for commands and `development`                                                          |
+| `stats.electricity`, `stats.water`                                        | `utilities`                                                                                             |
+| `stats.demand`                                                            | `development`                                                                                           |
+| every other `stats` field                                                 | `census`                                                                                                |
+| `meter.current`, `meter.closed`                                           | `utilities` accumulates into `current` and closes it on the tick a month ends; `economy` bills `closed` |
+| cohorts                                                                   | `population`, at the request of `migration`, `demographics` and `demolish`                              |
+| account balances, `ledger.current`                                        | `world.transfer`, called by commands, `development`, `migration` and `economy`                          |
+| `ledger.previous`                                                         | `economy`                                                                                               |
+| `history`                                                                 | `history`                                                                                               |
+| each diagnostics record (runtime only)                                    | the system it describes, through `world.report`                                                         |
+| `stats.commuters`, `stats.inboundCommuters`                               | `census`                                                                                                |
+| `populationFlows`                                                         | `population`, which also closes the month at `demographics`' request                                    |
+| `taxRates`                                                                | `set-tax-rate`                                                                                          |
 
 ### Systems at different frequencies
 
@@ -109,8 +118,7 @@ Dependencies between systems resolve deterministically by order and alignment: e
 runs at the first tick on or after a multiple of its interval, in the fixed `SYSTEMS` order, and
 reads whatever the systems before it wrote most recently. A daily census therefore reads the
 service levels the hourly utilities wrote and the cohorts that migration and demographics
-changed that same tick, and the monthly economy bills the
-meter accumulated since its previous run. A slower system's output stays in place until its
+changed that same tick, and the monthly economy bills the meter period utilities closed. A slower system's output stays in place until its
 next run, so a faster system reads a value up to one interval old.
 
 ## Efficiency
@@ -137,10 +145,10 @@ touching its footprint's edges.
    - Each building's service = `min(1, supply[c] / demand[c])`; 1 when `c` demands nothing; 0
      without a road or before it operates.
    - `imported` = `min(capacity, max(0, demand[regional] − local production[regional]))`.
-3. The meter adds, per owning account, `need × service × hours` kWh and
-   `need × service × hours / 24` m³, plus the imported volumes, for the economy to bill.
-   `hours` covers the whole stretch since the previous run, the least common multiple of an
-   hour and `minutesPerTick`, so the meter bills every minute at any tick length.
+3. The meter's current period adds, per owning account, `need × service × hours` kWh and
+   `need × service × hours / 24` m³, plus the imported volumes. On the tick a month ends,
+   utilities closes the period into `meter.closed` with its month number, and the economy bills
+   that closed period.
 
 `stats.electricity` and `stats.water` report supply (production plus reachable import
 capacity), demand, production, imports and satisfaction (met over total demand).

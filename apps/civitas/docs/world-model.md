@@ -240,10 +240,12 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 10. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 11. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 10 → 11**: the meter keeps billing periods. A version 10 meter becomes
+  `meter.current`, and `meter.closed` starts empty at month 0.
 - **Version 9 → 10**: every government starts with `policies: {}`.
 - **Version 8 → 9**: the config gains `settings`. Older saves let nothing constrain the player,
   so they migrate to the Sandbox preset.
