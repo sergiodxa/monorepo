@@ -187,7 +187,7 @@ at most its balance, and later figures use what actually moved.
 | 7   | `water`               | each consumer → municipality | metered m³ × tariff                                                    |
 | 8   | `electricity-imports` | municipality → external      | imported kWh × import price                                            |
 | 9   | `water-imports`       | municipality → external      | imported m³ × import price                                             |
-| 10  | `consumption`         | households → businesses      | population × consumption                                               |
+| 10  | `consumption`         | households → businesses      | household spending, from disposable income and savings                 |
 | 11  | `business-tax`        | businesses → municipality    | (exports + rent + consumption) × business rate                         |
 | 12  | `upkeep`              | building owner → external    | `monthlyUpkeep`, per building                                          |
 
@@ -203,8 +203,21 @@ so a partly filled dwelling is one household paying its full rent. Housing types
 `dwellings` and `dwellingArea`: a house has 2 of 110 m², an apartment block 24 of 62 m², a
 mixed-use building 12 of 65 m².
 
-Default prices: wage 1,500 and consumption 420 per resident; rent 9 per m² of an occupied
-dwelling a month; electricity imported at
+**Household spending** follows income. Households' disposable income for the month is the
+wages and regional wages they received, minus the rent, income tax and utility bills they
+actually paid. They spend:
+
+```text
+fromIncome = 0.85 × max(0, disposable)
+spending   = fromIncome + 0.03 × max(0, savings − fromIncome)
+```
+
+`CONSUMPTION_SHARE` (0.85) and `SAVINGS_DRAWDOWN` (0.03) live in `systems/economy.ts`. Spending
+stays within what households hold, so they never go into debt, and their savings level off as
+income and drawdown balance.
+
+Default prices: wage 1,500 a month; rent 9 per m² of an occupied dwelling a month; electricity
+imported at
 0.14 and sold at 0.18 per kWh; water imported at 1.1 and sold at 1.4 per m³; a road tile costs 220.
 
 ## Commands

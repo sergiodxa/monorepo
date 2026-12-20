@@ -134,8 +134,10 @@ grass for the first town. The regional highway then runs 25% of the width in fro
 
 `WorldState.version` is 2. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one before anything reads it. A
-version 1 save priced rent per resident (`prices.rent`); with no per-m² equivalent, it takes
-the default `rentPerSquareMeter` and keeps every other price.
+version 1 save charged every resident a flat rent (`prices.rent`) and a flat consumption
+(`prices.consumption`). The migration takes the default `rentPerSquareMeter`, since a
+per-resident rent has no per-m² equivalent, drops the consumption price, since households now
+spend from their income, and keeps every other price.
 
 ## Default world
 
