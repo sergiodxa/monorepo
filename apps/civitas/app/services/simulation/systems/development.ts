@@ -54,6 +54,7 @@ interface Headroom {
 export const development: System = {
 	name: "development",
 	interval: DAY,
+	owns: ["stats.demand"],
 	run(world) {
 		let demand = measureDemand(world);
 		world.data.stats.demand = { ...demand };

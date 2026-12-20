@@ -21,6 +21,7 @@ import { households } from "../indicators";
 export const history: System = {
 	name: "history",
 	interval: MONTH,
+	owns: ["history"],
 	run(world) {
 		let record = monthlyRecord(world);
 		let series = world.data.history;

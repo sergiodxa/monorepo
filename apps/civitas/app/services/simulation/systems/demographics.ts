@@ -23,6 +23,7 @@ import { housingCapacity } from "../indicators";
 export const demographics: System = {
 	name: "demographics",
 	interval: MONTH,
+	owns: [],
 	run(world) {
 		let cohorts = world.data.population[world.municipality]?.cohorts;
 		if (cohorts === undefined) return;

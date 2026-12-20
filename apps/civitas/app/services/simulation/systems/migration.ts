@@ -30,6 +30,7 @@ import { roundCentavos, toCentavos, toUnits } from "../money";
 export const migration: System = {
 	name: "migration",
 	interval: WEEK,
+	owns: [],
 	run(world) {
 		let cohorts = world.data.population[world.municipality]?.cohorts;
 		if (cohorts === undefined) return;

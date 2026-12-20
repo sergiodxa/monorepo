@@ -51,6 +51,14 @@ const UTILITIES: ReadonlyArray<Utility> = [
 export const utilities: System = {
 	name: "utilities",
 	interval: HOUR,
+	owns: [
+		"buildings.*.network",
+		"buildings.*.connected",
+		"buildings.*.service",
+		"stats.electricity",
+		"stats.water",
+		"meter",
+	],
 	run(world) {
 		let network = world.network();
 		let regional = world.regionalComponent();

@@ -25,6 +25,7 @@ import { roundCentavos, toCentavos } from "../money";
 export const economy: System = {
 	name: "economy",
 	interval: MONTH,
+	owns: ["ledger"],
 	run(world) {
 		let { businesses, external, households, municipality } = world.data.city;
 		let { prices } = world.data.config;
