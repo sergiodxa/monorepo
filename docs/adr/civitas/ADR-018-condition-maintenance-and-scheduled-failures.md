@@ -197,6 +197,20 @@ Contracted crews are always available, so building a depot is a choice that make
 cheaper and faster, never a requirement. Every owner starts with full preventive funding, and
 critical types carry their backup power built in.
 
+A new game offers the presets "Realistic", "Relaxed" and "Sandbox", each a full set of these
+settings, with an advanced panel to change any one of them (the user's answer, 2026-12-20).
+
+### What the player sees
+
+The user chose how breakdowns reach the player:
+
+- **Map markers** always show every current outage, closed road and asset under repair.
+- **A monthly reliability report** always summarises condition, maintenance paid and backlog,
+  failures, outage-hours and the hours residents spent without power or water.
+- **A notification** appears only when a failure cuts power or water to people, one per cause:
+  a failed pump that leaves three districts without water is one notification, which lists
+  what it affects and offers to repair.
+
 ### Migration of saves
 
 One save version, after ADR-015's and ADR-016's:
