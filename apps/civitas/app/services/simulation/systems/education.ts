@@ -73,6 +73,10 @@ export const education: System = {
 	interval: DAY,
 	owns: ["stats.education"],
 	phases: {
+		/** Gives every new school a provider before seats are counted. */
+		declare({ request }) {
+			request("providers", { kind: "sync", service: "education" });
+		},
 		allocate({ world, request }) {
 			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 			let pupils = Math.floor(students(cohorts));

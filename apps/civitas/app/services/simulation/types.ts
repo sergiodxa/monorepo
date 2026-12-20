@@ -336,7 +336,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 16;
+	version: 17;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -373,6 +373,8 @@ export interface WorldState {
 	history: MonthlyRecord[];
 	/** Every government's loans and the revenue record that prices new ones. */
 	debt: Debt;
+	/** Schools and clinics as the operators that run them, keyed by id. */
+	providers: Record<string, Provider>;
 	/** How collected taxes are shared between governments, settled each month. */
 	revenueSharing: RevenueSharingRule[];
 	/** The month now under way's weather, which the climate system draws as the month begins. */
@@ -416,7 +418,12 @@ export interface MonthlyRecord {
 }
 
 /** A save from before it embedded its content: it plays by the core pack. */
-export interface WorldStateV15 extends Omit<WorldState, "version" | "content"> {
+/** A save from before schools and clinics belonged to providers. */
+export interface WorldStateV16 extends Omit<WorldState, "version" | "providers"> {
+	version: 16;
+}
+
+export interface WorldStateV15 extends Omit<WorldStateV16, "version" | "content"> {
 	version: 15;
 }
 
@@ -531,6 +538,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV16
 	| WorldStateV15
 	| WorldStateV14
 	| WorldStateV13
@@ -546,3 +554,23 @@ export type SavedWorldState =
 	| WorldStateV3
 	| WorldStateV2
 	| WorldStateV1;
+
+/**
+ * The operator of one or more schools or clinics. Capacity, staffing and enrolment are derived
+ * from its buildings each day; the record keeps who runs it, who pays its costs and who
+ * regulates it.
+ */
+export interface Provider {
+	id: string;
+	kind: "education" | "health";
+	/** The account that pays its buildings' wages and upkeep and receives its payments. */
+	account: string;
+	/** A public provider is paid for through its government's own budget; a private one by contract. */
+	operator: "public" | "private";
+	/** The government that licenses it and holds the service's power over its territory. */
+	regulator: string;
+	/** Its buildings, in the order they joined. */
+	buildings: string[];
+	/** Minutes since the founding at which it opened. */
+	founded: number;
+}

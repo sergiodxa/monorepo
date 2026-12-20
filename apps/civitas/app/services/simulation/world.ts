@@ -48,6 +48,7 @@ import type {
 	WorldStateV13,
 	WorldStateV14,
 	WorldStateV15,
+	WorldStateV16,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -165,15 +166,24 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 12) return migrateState(migrateV12(state));
 	if (state.version === 13) return migrateState(migrateV13(state));
 	if (state.version === 14) return migrateState(migrateV14(state));
-	if (state.version === 15) return migrateV15(state);
+	if (state.version === 15) return migrateState(migrateV15(state));
+	if (state.version === 16) return migrateV16(state);
 	return state;
+}
+
+/**
+ * Version 16 kept no providers; each school and clinic gets a public one at the next day's
+ * allocation, so the city keeps every seat and bed it had.
+ */
+function migrateV16(state: WorldStateV16): WorldState {
+	return { ...state, version: 17, providers: {} };
 }
 
 /**
  * Version 15 kept no content: it was founded on the core pack, so it keeps the core content as
  * it stands when the save is first opened, and plays by that copy from then on.
  */
-function migrateV15(state: WorldStateV15): WorldState {
+function migrateV15(state: WorldStateV15): WorldStateV16 {
 	return { ...state, version: 16, content: structuredClone(coreContent()) };
 }
 
@@ -544,7 +554,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 16,
+				version: 17,
 				config,
 				content: coreContent(),
 				time: 0,
@@ -576,6 +586,7 @@ export class World {
 				stats: emptyStats(),
 				history: [],
 				debt: { loans: {}, revenue: {} },
+				providers: {},
 				revenueSharing: shared ? structuredClone(scenario.revenueSharing) : [],
 				weather: normalWeather(config.climate, 0),
 			},

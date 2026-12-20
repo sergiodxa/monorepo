@@ -32,6 +32,7 @@ import { executeCommand, planCommand } from "./commands";
 import { construction } from "./construction";
 import { describe } from "./diagnostics";
 import { population } from "./population";
+import { providers } from "./providers";
 import { PHASES } from "./system";
 import { census } from "./systems/census";
 import { climate } from "./systems/climate";
@@ -70,7 +71,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 type AnyOwner = Owner<unknown, unknown>;
 
 /** Every owner systems post requests to. */
-export const OWNERS: Owners = { construction, population };
+export const OWNERS: Owners = { construction, population, providers };
 
 /** What an accepted command did. */
 export interface CommandReceipt {

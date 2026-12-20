@@ -69,10 +69,11 @@ export const healthcare: System = {
 	owns: ["stats.healthcare"],
 	phases: {
 		/**
-		 * On the first day of a month, before residents are housed, takes the deaths of the
-		 * urgent care that went untreated, at the share yesterday's clinics left untreated.
+		 * Gives every new clinic a provider, then on the first day of a month, before residents are
+		 * housed, takes the deaths of urgent care yesterday's clinics left untreated.
 		 */
 		declare({ world, request }) {
+			request("providers", { kind: "sync", service: "health" });
 			if (world.data.time % MONTH !== 0) return;
 			let { capacity, demand } = world.data.stats.healthcare;
 			if (demand === 0) return;

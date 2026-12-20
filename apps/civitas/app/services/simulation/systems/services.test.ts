@@ -7,18 +7,22 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { createSmallWorld } from "~/app/test/simulation";
 
 import type { PopulationRequest } from "../population";
+import type { ProviderRequest } from "../providers";
 import type { SystemContext } from "../system";
 import type { Building } from "../types";
 import type { World } from "../world";
 
 import { MONTH } from "../calendar";
+import { executeCommand } from "../commands";
 import { AGE_BANDS } from "../demography";
 import { population } from "../population";
+import { providers } from "../providers";
 import { emptyQualified, seedQualified } from "../qualifications";
 import { PRESETS } from "../settings";
 
@@ -34,7 +38,7 @@ function serviceBuilding(world: World, type: string, x: number): Building {
 		y: 0,
 		width: 1,
 		height: 1,
-		owner: world.data.player.government,
+		owner: world.data.governments[world.data.player.government]?.account ?? "",
 		status: "operating",
 		network: 0,
 		connected: true,
@@ -83,6 +87,35 @@ describe("staffing", () => {
 	});
 });
 
+describe("providers", () => {
+	test("each school and clinic gets one public provider, and a contract moves its costs", () => {
+		let world = cityWithServices(true);
+		let context = contextFor(world);
+		education.phases.declare?.(context);
+		healthcare.phases.declare?.(context);
+		education.phases.declare?.(context);
+
+		let all = Object.values(world.data.providers);
+		expect(all.map((provider) => [provider.kind, provider.operator])).toEqual([
+			["education", "public"],
+			["health", "public"],
+		]);
+		let school = all[0];
+		if (school === undefined) throw new Error("no school provider");
+
+		let contracted = executeCommand(world, {
+			type: "contract-provider",
+			actor: world.data.player.government,
+			provider: school.id,
+			operator: "private",
+		});
+
+		expect(isSuccess(contracted)).toBe(true);
+		expect(school.account).toBe(world.data.city.businesses);
+		expect(world.data.buildings[school.buildings[0] ?? ""]?.owner).toBe(world.data.city.businesses);
+	});
+});
+
 describe("education", () => {
 	test("enrols no more pupils than it has seats, and graduates primary each month", () => {
 		let world = cityWithServices(true);
@@ -118,9 +151,11 @@ describe("healthcare", () => {
 	});
 });
 
-/** A phase handler's context whose requests reach the population owner, as inside a tick. */
+/** A phase handler's context whose requests reach the real owners, as inside a tick. */
 function contextFor(world: World): SystemContext {
-	let request = (_owner: "population", asked: PopulationRequest) =>
-		population.resolve(world, asked);
+	let request = (owner: "population" | "providers", asked: PopulationRequest | ProviderRequest) =>
+		owner === "providers"
+			? providers.resolve(world, asked as ProviderRequest)
+			: population.resolve(world, asked as PopulationRequest);
 	return { world, request: request as unknown as SystemContext["request"] };
 }

@@ -10,6 +10,7 @@
 import type { construction } from "./construction";
 import type { Invariant } from "./invariants";
 import type { population } from "./population";
+import type { providers } from "./providers";
 import type { World } from "./world";
 
 /**
@@ -38,6 +39,7 @@ export interface Owner<Request, Answer> {
 export interface Owners {
 	construction: typeof construction;
 	population: typeof population;
+	providers: typeof providers;
 }
 
 /** The name of an owner a system can post to. */

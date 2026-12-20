@@ -132,6 +132,7 @@ export const MESSAGES = {
 		unit: "name",
 	},
 	"command.no-policy-in-force": { government: "government", key: "name" },
+	"command.unknown-provider": { government: "government", provider: "name" },
 	"command.invalid-loan-terms": { minMonths: "months", maxMonths: "months" },
 	"command.in-arrears": { government: "government" },
 	"command.no-shared-revenue": { government: "government" },

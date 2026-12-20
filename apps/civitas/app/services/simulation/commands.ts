@@ -49,7 +49,12 @@ export type Command =
 			termMonths: number;
 			guarantee?: "shared-revenue";
 	  }
-	| { type: "repay"; actor: string; loan: string; amount: number };
+	| { type: "repay"; actor: string; loan: string; amount: number }
+	/**
+	 * Hands a school or clinic provider to private operators, who then pay its costs and are
+	 * paid by contract, or takes it back into the regulator's own budget.
+	 */
+	| { type: "contract-provider"; actor: string; provider: string; operator: "public" | "private" };
 
 /** Why a command was refused. */
 export type RejectionCode =
@@ -76,6 +81,7 @@ export type RejectionCode =
 	| "invalid-loan"
 	| "in-arrears"
 	| "unknown-loan"
+	| "unknown-provider"
 	| "not-levied"
 	| "technology-unavailable";
 
@@ -156,6 +162,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "repeal-policy") return planRepeal(world, government, command);
 	if (command.type === "borrow") return planBorrowing(world, government, command);
 	if (command.type === "repay") return planRepayment(world, government, command);
+	if (command.type === "contract-provider") return planContract(world, government, command);
 	return planTaxRate(world, government, command);
 }
 
@@ -506,6 +513,42 @@ function planRepayment(
 		);
 	}
 	return success({ cost: 0, tiles: [], apply: () => void prepay(world, loan, amount) });
+}
+
+/**
+ * Moves a provider between public and private operation. Only its regulator may; the provider's
+ * buildings change owner with it, so wages and upkeep follow whoever runs it.
+ */
+function planContract(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "contract-provider" }>,
+): Result<CommandPlan, CommandRejected> {
+	let provider = ownEntry(world.data.providers, command.provider);
+	if (provider === undefined || provider.regulator !== government.id) {
+		return reject(
+			"unknown-provider",
+			message("command.unknown-provider", {
+				government: government.id,
+				provider: command.provider,
+			}),
+		);
+	}
+	let account = command.operator === "private" ? world.data.city.businesses : government.account;
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () => {
+			provider.operator = command.operator;
+			provider.account = account;
+			for (let id of provider.buildings) {
+				let building = world.data.buildings[id];
+				if (building === undefined) continue;
+				building.owner = account;
+				world.touchBuilding(building);
+			}
+		},
+	});
 }
 
 /** Takes the actor's policy for a mechanism out of force, so any outer government's applies. */

@@ -60,13 +60,14 @@ describe("time", () => {
 		expect(count("utilities")).toBe(lcm / HOUR);
 		expect(count("census")).toBe(lcm / DAY);
 		expect(count("development")).toBe(lcm / DAY);
-		expect(count("education")).toBe(lcm / DAY);
+		expect(count("education")).toBe((2 * lcm) / DAY);
 		expect(count("healthcare")).toBe((2 * lcm) / DAY);
 		expect(count("migration")).toBe(lcm / WEEK);
 		expect(count("climate")).toBe(lcm / MONTH);
 		expect(count("demographics")).toBe(lcm / MONTH);
 		expect(count("public-finance")).toBe(lcm / MONTH);
 		expect(count("economy")).toBe(lcm / MONTH);
+		expect(count("leasing")).toBe(lcm / MONTH);
 		expect(count("history")).toBe(lcm / MONTH);
 		for (let call of calls) {
 			let interval = SYSTEMS.find((system) => system.name === call.name)?.interval ?? 1;
@@ -75,6 +76,7 @@ describe("time", () => {
 		expect(calls.filter((call) => call.time === lcm).map((call) => call.name)).toEqual([
 			"migration",
 			"demographics",
+			"education",
 			"healthcare",
 			"climate",
 			"utilities",
@@ -83,6 +85,7 @@ describe("time", () => {
 			"healthcare",
 			"public-finance",
 			"economy",
+			"leasing",
 			"development",
 			"history",
 		]);
