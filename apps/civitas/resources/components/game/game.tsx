@@ -440,7 +440,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		localStorage.removeItem(SAVE_KEY);
 		framed = false;
 		selection = null;
-		notice = { ok: true, text: locale.t("notice.founded", { rules: rulesLabel(settings) }) };
+		notice = {
+			ok: true,
+			text: locale.t("notice.founded", { rules: rulesLabel(locale, settings) }),
+		};
 	}
 
 	/**
@@ -873,7 +876,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					)}
 				</aside>
 				<div mix={[css({ display: "contents" }), on("submit", (event) => foundCity(event))]}>
-					<NewCityDialog id={NEW_CITY_DIALOG} />
+					<NewCityDialog id={NEW_CITY_DIALOG} locale={locale} />
 				</div>
 			</div>
 		);
@@ -1240,7 +1243,7 @@ function indicators(locale: Locale, view: WorldView): Facts {
 	let { integer: count, percent, t } = locale;
 	return [
 		[t("city.date"), locale.date(view.time)],
-		[t("city.rules"), rulesLabel(view.settings)],
+		[t("city.rules"), rulesLabel(locale, view.settings)],
 		[
 			t("city.population"),
 			t("city.populationValue", {

@@ -21,6 +21,29 @@ function isNamedBuilding(id: string): id is NamedBuilding {
 	return Object.hasOwn(en.buildings, id);
 }
 
+/**
+ * Whether the English bundle holds a message at the dotted path `key`. Keys built from engine
+ * data reach only messages that read no values: setting, option and group names.
+ */
+function hasMessage(key: string): boolean {
+	let node: unknown = en;
+	for (let segment of key.split(".")) {
+		if (typeof node !== "object" || node === null || !Object.hasOwn(node, segment)) return false;
+		node = (node as Record<string, unknown>)[segment];
+	}
+	return typeof node === "string";
+}
+
+/**
+ * The message at `key`, for a key built from engine data such as a setting or option id, or
+ * `fallback` while no bundle writes it, so new engine content shows before it is translated.
+ */
+export function messageOr(locale: Locale, key: string, fallback: string): string {
+	if (!hasMessage(key)) return fallback;
+	let translate = locale.t as (key: string) => string;
+	return translate(key);
+}
+
 /** The name of building type `id` in `locale`'s language. */
 export function buildingName(locale: Locale, id: string): string {
 	if (isNamedBuilding(id)) return locale.t(`buildings.${id}`);

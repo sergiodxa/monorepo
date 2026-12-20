@@ -16,27 +16,26 @@ import type { GameSettings, PresetId, SettingDefinition } from "~/app/services/s
 
 import { PRESETS } from "~/app/services/simulation/settings";
 
+import type { Locale } from "./language";
+
 import {
-	GROUP_NAMES,
-	PRESET_COPY,
-	SETTING_LABELS,
+	PRESET_ORDER,
 	fieldScale,
 	fieldUnit,
+	groupName,
 	modifiedKeys,
 	optionLabel,
 	readSettings,
 	rulesLabel,
 	settingGroups,
+	settingLabel,
 } from "./new-game";
-
-/** The presets in the order the screen offers them. */
-const PRESET_ORDER: ReadonlyArray<PresetId> = ["realistic", "relaxed", "sandbox"];
 
 /**
  * The dialog with the id `id`, opened by any `command="show-modal"` button naming it. Picking a
  * preset resets the advanced fields to it; the line above the buttons says what will be used.
  */
-export function NewCityDialog(handle: Handle<{ id: string }>) {
+export function NewCityDialog(handle: Handle<{ id: string; locale: Locale }>) {
 	let draft: GameSettings = PRESETS.realistic;
 	let generation = 0;
 
@@ -55,7 +54,8 @@ export function NewCityDialog(handle: Handle<{ id: string }>) {
 	}
 
 	return () => {
-		let { id } = handle.props;
+		let { id, locale } = handle.props;
+		let { t } = locale;
 		let changed = modifiedKeys(draft).length;
 		return (
 			<Dialog id={id} aria-labelledby={`${id}-title`}>
@@ -64,12 +64,10 @@ export function NewCityDialog(handle: Handle<{ id: string }>) {
 					mix={[css({ display: "grid", gap: "1rem" }), on("change", (event) => follow(event))]}
 				>
 					<Dialog.Header>
-						<Dialog.Title id={`${id}-title`}>Found a new city</Dialog.Title>
-						<Dialog.Description>
-							Pick how the city plays. You can change single rules under Advanced settings.
-						</Dialog.Description>
+						<Dialog.Title id={`${id}-title`}>{t("newCity.title")}</Dialog.Title>
+						<Dialog.Description>{t("newCity.description")}</Dialog.Description>
 					</Dialog.Header>
-					<RadioGroup name="preset" aria-label="Rules">
+					<RadioGroup name="preset" aria-label={t("newCity.rulesGroup")}>
 						{PRESET_ORDER.map((preset) => (
 							<RadioGroup.Radio
 								key={preset}
@@ -77,16 +75,16 @@ export function NewCityDialog(handle: Handle<{ id: string }>) {
 								defaultChecked={preset === draft.preset}
 							>
 								<span mix={css({ display: "grid", gap: "0.125rem" })}>
-									<strong>{PRESET_COPY[preset].name}</strong>
+									<strong>{t(`presets.${preset}.name`)}</strong>
 									<span mix={css({ fontSize: "0.8125rem", opacity: "0.8" })}>
-										{PRESET_COPY[preset].description}
+										{t(`presets.${preset}.description`)}
 									</span>
 								</span>
 							</RadioGroup.Radio>
 						))}
 					</RadioGroup>
 					<Disclosure>
-						<Disclosure.Trigger>Advanced settings</Disclosure.Trigger>
+						<Disclosure.Trigger>{t("newCity.advanced")}</Disclosure.Trigger>
 						<Disclosure.Panel>
 							<div key={generation} mix={css({ display: "grid", gap: "1rem" })}>
 								{settingGroups().map(({ group, settings }) => (
@@ -101,10 +99,15 @@ export function NewCityDialog(handle: Handle<{ id: string }>) {
 										})}
 									>
 										<legend mix={css({ fontWeight: "600", marginBlockEnd: "0.25rem" })}>
-											{GROUP_NAMES[group]}
+											{groupName(locale, group)}
 										</legend>
 										{settings.map((setting) => (
-											<SettingField key={setting.key} setting={setting} settings={draft} />
+											<SettingField
+												key={setting.key}
+												setting={setting}
+												settings={draft}
+												locale={locale}
+											/>
 										))}
 									</fieldset>
 								))}
@@ -113,15 +116,15 @@ export function NewCityDialog(handle: Handle<{ id: string }>) {
 					</Disclosure>
 					<p role="status" mix={css({ margin: "0", fontSize: "0.875rem" })}>
 						{changed === 0
-							? `Rules: ${rulesLabel(draft)}`
-							: `Rules: ${rulesLabel(draft)} (${changed} ${changed === 1 ? "change" : "changes"})`}
+							? t("newCity.rules", { rules: rulesLabel(locale, draft) })
+							: t("newCity.rulesChanged", { rules: rulesLabel(locale, draft), count: changed })}
 					</p>
 					<Dialog.Footer>
 						<Button type="button" variant="ghost" commandfor={id} command="close">
-							Cancel
+							{t("newCity.cancel")}
 						</Button>
 						<Button type="submit" value="start">
-							Found the city
+							{t("newCity.found")}
 						</Button>
 					</Dialog.Footer>
 				</form>
@@ -131,9 +134,11 @@ export function NewCityDialog(handle: Handle<{ id: string }>) {
 }
 
 /** One setting's field, starting at the value `settings` holds for it. */
-function SettingField(handle: Handle<{ setting: SettingDefinition; settings: GameSettings }>) {
+function SettingField(
+	handle: Handle<{ setting: SettingDefinition; settings: GameSettings; locale: Locale }>,
+) {
 	return () => {
-		let { setting, settings } = handle.props;
+		let { setting, settings, locale } = handle.props;
 		let fieldId = `setting-${setting.key}`;
 		let value = settings[setting.key];
 		return (
@@ -145,12 +150,12 @@ function SettingField(handle: Handle<{ setting: SettingDefinition; settings: Gam
 					gap: "0.5rem",
 				})}
 			>
-				<Label htmlFor={fieldId}>{SETTING_LABELS[setting.key]}</Label>
+				<Label htmlFor={fieldId}>{settingLabel(locale, setting.key)}</Label>
 				{setting.kind === "choice" ? (
 					<Select id={fieldId} name={setting.key}>
 						{setting.options.map((option) => (
 							<Select.Option key={option} value={option} selected={option === value}>
-								{optionLabel(setting.key, option)}
+								{optionLabel(locale, setting.key, option)}
 							</Select.Option>
 						))}
 					</Select>
@@ -167,7 +172,7 @@ function SettingField(handle: Handle<{ setting: SettingDefinition; settings: Gam
 								defaultValue={Number(value) * fieldScale(setting)}
 							/>
 						</NumberField.Group>
-						<span>{fieldUnit(setting)}</span>
+						<span>{fieldUnit(locale, setting)}</span>
 					</span>
 				)}
 			</div>

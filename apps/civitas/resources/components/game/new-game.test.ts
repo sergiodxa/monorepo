@@ -10,7 +10,19 @@ import { describe, expect, test } from "vitest";
 
 import { PRESETS, SETTINGS } from "~/app/services/simulation/settings";
 
-import { OPTION_LABELS, SETTING_LABELS, readSettings, rulesLabel, settingGroups } from "./new-game";
+import { localeFor } from "./language";
+import {
+	groupName,
+	optionLabel,
+	readSettings,
+	rulesLabel,
+	settingGroups,
+	settingLabel,
+} from "./new-game";
+
+const ENGLISH = localeFor("en");
+
+const SPANISH = localeFor("es");
 
 /** A form holding the given fields. */
 function form(fields: Record<string, string>): FormData {
@@ -36,7 +48,8 @@ describe("readSettings", () => {
 		expect(result.data.failures).toBe("off");
 		expect(result.data.leaseTransferDuty).toBeCloseTo(0.035);
 		expect(result.data.startYear).toBe(1950);
-		expect(rulesLabel(result.data)).toBe("Realistic, modified");
+		expect(rulesLabel(ENGLISH, result.data)).toBe("Realistic, modified");
+		expect(rulesLabel(SPANISH, result.data)).toBe("Realista, con cambios");
 	});
 
 	test("returns the engine's issues for a value out of range", () => {
@@ -55,12 +68,17 @@ describe("readSettings", () => {
 });
 
 describe("copy", () => {
-	test("names every setting and every option the engine offers", () => {
-		for (let setting of SETTINGS) {
-			expect(SETTING_LABELS[setting.key]).toBeTruthy();
-			if (setting.kind !== "choice") continue;
-			for (let option of setting.options) {
-				expect(OPTION_LABELS[`${setting.key}.${option}`], `${setting.key}.${option}`).toBeTruthy();
+	test("names every group, setting and option the engine offers in both languages", () => {
+		for (let locale of [ENGLISH, SPANISH]) {
+			for (let setting of SETTINGS) {
+				expect(groupName(locale, setting.group), setting.group).not.toBe(setting.group);
+				expect(settingLabel(locale, setting.key), setting.key).not.toBe(setting.key);
+				if (setting.kind !== "choice") continue;
+				for (let option of setting.options) {
+					expect(optionLabel(locale, setting.key, option), `${setting.key}.${option}`).not.toBe(
+						option,
+					);
+				}
 			}
 		}
 	});
@@ -74,6 +92,6 @@ describe("copy", () => {
 	});
 
 	test("names an unchanged preset plainly", () => {
-		expect(rulesLabel(PRESETS.sandbox)).toBe("Sandbox");
+		expect(rulesLabel(ENGLISH, PRESETS.sandbox)).toBe("Sandbox");
 	});
 });

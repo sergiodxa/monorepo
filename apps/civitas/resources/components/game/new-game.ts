@@ -1,7 +1,7 @@
 /**
- * The new-city screen's words and form reading: what each preset, setting and option means to a
- * player, and how the submitted form becomes game settings the engine validates. The engine
- * owns the settings and their ranges; this module only names them and reads the form.
+ * The new-city screen's words and form reading: each preset, setting and option named in the
+ * player's language, and how the submitted form becomes game settings the engine validates. The
+ * engine owns the settings and their ranges; this module only names them and reads the form.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -21,116 +21,22 @@ import type {
 
 import { PRESETS, SETTINGS, settingsFor } from "~/app/services/simulation/settings";
 
-/** Each preset as the screen offers it. */
-export const PRESET_COPY: Readonly<Record<PresetId, { name: string; description: string }>> = {
-	realistic: {
-		name: "Realistic",
-		description:
-			"You run the city council. Land is leased by tender, old technology retires with each era, and infrastructure wears out and breaks.",
-	},
-	relaxed: {
-		name: "Relaxed",
-		description:
-			"The same city with fewer surprises: posted land prices, free lease renewals, rare breakdowns and steady weather.",
-	},
-	sandbox: {
-		name: "Sandbox",
-		description:
-			"Build without pressure: act as any government, nothing breaks or wears, repairs are instant and hazards are off.",
-	},
-};
+import type { Locale } from "./language";
 
-/** The advanced panel's sections, in order. */
-export const GROUP_NAMES: Readonly<Record<SettingGroup, string>> = {
-	government: "Government",
-	land: "Land",
-	technology: "Technology",
-	infrastructure: "Infrastructure",
-	transport: "Transport",
-	environment: "Environment",
-	services: "Schools and clinics",
-};
+import { messageOr } from "./names";
 
-/** What each setting is called on the screen. */
-export const SETTING_LABELS: Readonly<Record<SettingKey, string>> = {
-	mode: "Who you play",
-	landTenure: "Land tenure",
-	leaseYearsResidential: "Residential lease",
-	leaseYearsCommercial: "Commercial lease",
-	leaseYearsIndustrial: "Industrial lease",
-	leaseRenewal: "When a lease ends",
-	renewalPrice: "Renewing a lease",
-	leaseResale: "Selling a lease",
-	leaseTransferDuty: "Transfer duty",
-	groundRent: "Ground rent",
-	landPricing: "Land sales",
-	reservePrice: "Minimum price",
-	startYear: "Start year",
-	retireTechnology: "Old technology",
-	privateRenovation: "Private renovation",
-	failures: "Breakdowns",
-	wear: "Wear",
-	repairs: "Repairs",
-	busOperation: "Buses",
-	weather: "Weather",
-	climateTrend: "Climate",
-	hazards: "Natural hazards",
-	hazardFrequency: "Hazard frequency",
-	resourceDiscovery: "Natural resources",
-	sewerRequirement: "Sewers needed",
-	staffing: "Staff schools and clinics with",
-	taxAssignment: "Taxes",
-};
+/** The presets in the order the screen offers them. */
+export const PRESET_ORDER: ReadonlyArray<PresetId> = ["realistic", "relaxed", "sandbox"];
 
-/** What each choice's options are called, by setting and option value. */
-export const OPTION_LABELS: Readonly<Record<string, string>> = {
-	"mode.municipal": "The city council",
-	"mode.sandbox": "Any government",
-	"landTenure.leasehold": "Leasehold: the city owns the land",
-	"landTenure.freehold": "Freehold: owners hold land outright",
-	"leaseRenewal.unless-planned": "Renewed unless the city has plans for it",
-	"leaseRenewal.always-revert": "Always returns to the city",
-	"renewalPrice.premium": "Holder pays a new premium",
-	"renewalPrice.free": "Free",
-	"leaseResale.free": "Freely",
-	"leaseResale.transfer-duty": "With a transfer duty",
-	"leaseResale.forbidden": "Not allowed",
-	"groundRent.none": "None",
-	"groundRent.share-of-premium": "A yearly share of the premium",
-	"landPricing.tender": "Tender to the highest bid",
-	"landPricing.posted": "Posted prices",
-	"retireTechnology.by-era": "Retires with each era",
-	"retireTechnology.never": "Never retires",
-	"privateRenovation.when-it-pays": "Owners renovate when it pays",
-	"privateRenovation.on-order": "Only when the city orders it",
-	"failures.off": "Off",
-	"failures.rare": "Rare",
-	"failures.normal": "Normal",
-	"failures.frequent": "Frequent",
-	"wear.on": "On",
-	"wear.off": "Off",
-	"repairs.crews-and-depots": "Crews from depots",
-	"repairs.instant": "Instant",
-	"busOperation.public": "Run by the city",
-	"busOperation.contracted": "Contracted out",
-	"weather.normal": "Varies",
-	"weather.steady": "Steady",
-	"climateTrend.none": "Stable",
-	"climateTrend.warming": "Warming",
-	"hazards.on": "On",
-	"hazards.off": "Off",
-	"hazardFrequency.rare": "Rare",
-	"hazardFrequency.frequent": "Frequent",
-	"resourceDiscovery.survey": "Found by surveying",
-	"resourceDiscovery.revealed": "Shown on the map",
-	"sewerRequirement.dense": "Above 150 residents per hectare",
-	"sewerRequirement.everywhere": "Everywhere",
-	"sewerRequirement.nowhere": "Nowhere",
-	"staffing.qualified": "Qualified residents",
-	"staffing.any": "Anyone",
-	"taxAssignment.shared": "The nation levies income tax and shares part back",
-	"taxAssignment.local": "The city levies every tax",
-};
+/** A setting group's heading in the advanced panel. */
+export function groupName(locale: Locale, group: SettingGroup): string {
+	return messageOr(locale, `settingGroups.${group}`, group);
+}
+
+/** A setting's label, or its key until a bundle names it. */
+export function settingLabel(locale: Locale, key: SettingKey): string {
+	return messageOr(locale, `settings.${key}`, key);
+}
 
 /** The settings of each group, in the engine's display order. */
 export function settingGroups(): Array<{ group: SettingGroup; settings: SettingDefinition[] }> {
@@ -141,9 +47,9 @@ export function settingGroups(): Array<{ group: SettingGroup; settings: SettingD
 	return [...groups].map(([group, settings]) => ({ group, settings }));
 }
 
-/** An option's label, or its value where none is written. */
-export function optionLabel(key: SettingKey, value: string): string {
-	return OPTION_LABELS[`${key}.${value}`] ?? value;
+/** An option's label, or its value until a bundle names it. */
+export function optionLabel(locale: Locale, key: SettingKey, value: string): string {
+	return messageOr(locale, `options.${key}.${value}`, value);
 }
 
 /**
@@ -155,9 +61,9 @@ export function fieldScale(setting: NumberSetting): number {
 }
 
 /** The unit after a number field. */
-export function fieldUnit(setting: NumberSetting): string {
+export function fieldUnit(locale: Locale, setting: NumberSetting): string {
 	if (setting.unit === "share") return "%";
-	if (setting.unit === "years") return "years";
+	if (setting.unit === "years") return locale.t("newCity.years");
 	return "";
 }
 
@@ -183,9 +89,11 @@ export function modifiedKeys(settings: GameSettings): SettingKey[] {
 }
 
 /** The rules a city runs under, as the side panel names them: "Realistic, modified". */
-export function rulesLabel(settings: GameSettings): string {
-	let name = PRESET_COPY[settings.preset].name;
-	return modifiedKeys(settings).length === 0 ? name : `${name}, modified`;
+export function rulesLabel(locale: Locale, settings: GameSettings): string {
+	let name = locale.t(`presets.${settings.preset}.name`);
+	return modifiedKeys(settings).length === 0
+		? name
+		: locale.t("newCity.modified", { preset: name });
 }
 
 /** A submitted preset, falling back to the default for anything the form should not send. */
