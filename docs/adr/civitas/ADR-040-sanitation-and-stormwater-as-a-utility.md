@@ -55,10 +55,11 @@ and dirty-solve helpers take a network name. Sewer and drain designs are catalog
   uphill needs a **lift station**, a building whose footprint touches a sewer node, as a
   substation joins two electricity networks, and which draws electricity per m³ lifted, so sewering the barranca's foot from the plateau is cheap and
   the reverse costs power, and a power cut stops the lift.
-- **Streets bring pipes by policy.** A city policy of its own, `sewersFollowStreets`, beside
-  ADR-023's on/off `utilitiesFollowStreets` for power and water: a new street lays a sanitary
-  sewer and a storm drain (`separate`, the default), a combined sewer (`combined`), or neither
-  (`none`). `build-road` reads both policies, and `build-pipe` lays or upgrades pipes alone.
+- **Streets bring pipes by policy.** A mechanism of its own, `street-sewers`, beside the
+  `street-utilities` mechanism for power and water: under `street-sewers/separate` (in force
+  when no policy is) a new street lays a sanitary sewer and a storm drain, under
+  `street-sewers/combined` a combined sewer, and under `street-sewers/none` neither.
+  `build-road` reads both mechanisms, and `build-pipe` lays or upgrades pipes alone.
 - **A building is sewered** when a sewer segment runs along its footprint's edge, the same edge
   rule ADR-023 uses for water.
 
@@ -200,7 +201,7 @@ Each step is one `feat(civitas)` commit, spec first.
    needing a lift station uphill, and on septic failure near the water table. _New file; can
    start now._
 2. **Sewer and drain designs.** Designs in the catalog, `build-pipe` accepting them, the
-   `sewersFollowStreets` policy read by `build-road`, and lift stations. No save version: ADR-023
+   `street-sewers` policies read by `build-road`, and lift stations. No save version: ADR-023
    step 1 adds the empty networks. _After ADR-023 steps 1–2 (civitas-transport)._
 3. **Sanitation in utilities.** Treatment plants and outfalls, sanitation service, treatment
    energy, outfall loads; the economy billing sewer charges. _After integer money (billing) and
