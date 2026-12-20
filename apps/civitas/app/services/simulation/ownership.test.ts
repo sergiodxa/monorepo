@@ -26,9 +26,21 @@ const TRANSFER_PATHS = ["accounts.*.balance", "ledger.current"];
 const CROSS_WRITES: Readonly<Record<string, ReadonlyArray<string>>> = {};
 
 /** Record-valued fields of the saved world whose keys are ids, written as `*` in a path. */
-const RECORDS = new Set(["buildings", "accounts", "population", "governments", "territories"]);
+const RECORDS = new Set([
+	"buildings",
+	"accounts",
+	"population",
+	"governments",
+	"territories",
+	"parcels",
+	"roads.nodes",
+	"roads.segments",
+]);
 
-/** Every path whose value differs between `before` and `after`, with record ids as `*`. */
+/**
+ * Every path whose value differs between `before` and `after`, with record ids as `*`; a key
+ * added or removed is named itself, so an owner of `buildings.*.condition` may add `condition`.
+ */
 function changedPaths(before: unknown, after: unknown, path: string[] = []): string[] {
 	if (Object.is(before, after)) return [];
 	let isObject = (value: unknown) => typeof value === "object" && value !== null;
@@ -38,11 +50,11 @@ function changedPaths(before: unknown, after: unknown, path: string[] = []): str
 	let left = before as Record<string, unknown>;
 	let right = after as Record<string, unknown>;
 	let keys = new Set([...Object.keys(left), ...Object.keys(right)]);
-	let generic = RECORDS.has(path.at(-1) ?? "") && path.length === 1;
+	let generic = RECORDS.has(path.join("."));
 	let paths: string[] = [];
 	for (let key of keys) {
 		if (!(key in left) || !(key in right)) {
-			paths.push([...path].join(".") || key);
+			paths.push([...path, generic ? "*" : key].join("."));
 			continue;
 		}
 		paths.push(...changedPaths(left[key], right[key], [...path, generic ? "*" : key]));
@@ -119,9 +131,22 @@ describe("state ownership", () => {
 		let after = { stats: { jobs: 2 }, buildings: { b1: { workers: 3 }, b2: { workers: 0 } } };
 
 		expect(changedPaths(before, after).sort()).toEqual([
-			"buildings",
+			"buildings.*",
 			"buildings.*.workers",
 			"stats.jobs",
+		]);
+	});
+
+	test("a field added to a record is named, so its owner alone may add it", () => {
+		let before = { buildings: { b1: { workers: 0 } }, roads: { segments: { "rs-1": {} } } };
+		let after = {
+			buildings: { b1: { workers: 0, condition: 1 } },
+			roads: { segments: { "rs-1": { condition: 1 } } },
+		};
+
+		expect(changedPaths(before, after).sort()).toEqual([
+			"buildings.*.condition",
+			"roads.segments.*.condition",
 		]);
 	});
 });
