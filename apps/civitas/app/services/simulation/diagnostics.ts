@@ -1,6 +1,6 @@
 /**
  * Why the city is the way it is: each system's latest structured record of what it measured and
- * decided, and short sentences built from them. Records observe the simulation and are rebuilt as
+ * decided, and the catalogue messages built from them. Records observe the simulation and are rebuilt as
  * systems run, so a restored world reports again from its first ticks.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -12,7 +12,6 @@ import type { HouseholdBudget } from "./households";
 import type { Message } from "./messages";
 
 import { message } from "./messages";
-import { toUnits } from "./money";
 
 /** Why a zoned lot stays empty, checked in this order: the first that applies is its reason. */
 export type LotBlock = "no-road" | "site" | "no-demand" | "electricity" | "water" | "funds";
@@ -129,138 +128,14 @@ export interface Diagnostics {
 	economy: EconomyReport | null;
 }
 
-/** The records and what they say, for a reader. */
+/** The records and what they tell a player, as catalogue messages. */
 export interface DiagnosticsSummary extends Diagnostics {
-	sentences: string[];
+	messages: Message[];
 }
 
 /** Records before any system has run. */
 export function emptyDiagnostics(): Diagnostics {
 	return { development: [], migration: null, utilities: [], economy: null };
-}
-
-/** What each market builds, as a sentence names it. */
-const MARKET_NOUNS: Record<DevelopmentReport["zone"], string> = {
-	none: "nothing",
-	residential: "housing",
-	commercial: "shops",
-	industrial: "industry",
-	mixed: "mixed use",
-};
-
-/** How each lot block reads in a sentence, given the survey's figures. */
-const LOT_BLOCKS: Record<LotBlock, (survey: LotSurvey) => string> = {
-	"no-road": () => "without a road to the region",
-	site: () => "too steep or badly placed for the building",
-	"no-demand": () => "waiting for demand",
-	electricity: ({ electricity }) =>
-		`blocked by electricity (${round(electricity.committed)}/${round(electricity.available)} kW)`,
-	water: ({ water }) =>
-		`blocked by water (${round(water.committed)}/${round(water.available)} m³ a day)`,
-	funds: ({ funds }) =>
-		`waiting for developer funds (${centavos(funds.balance)} of ${centavos(funds.cost)})`,
-};
-
-/** Why newcomers stayed away, as a sentence ends. */
-const ARRIVAL_CAUSES: Record<Exclude<ArrivalCause, "chosen">, string> = {
-	"no-vacant-dwelling": "no dwelling is vacant",
-	"no-open-job": "no job is open, in the city or within commuting reach",
-	"region-pays-better": "households keep more in the region",
-};
-
-/**
- * Short sentences a player reads: why each zone did or did not develop, who moved in or out and
- * why, how well each network serves its load, and the month's largest money flows.
- */
-export function describe(diagnostics: Diagnostics): string[] {
-	let sentences: string[] = [];
-	for (let report of diagnostics.development) {
-		let sentence = describeDevelopment(report);
-		if (sentence !== null) sentences.push(sentence);
-	}
-	if (diagnostics.migration !== null) sentences.push(...describeMigration(diagnostics.migration));
-	for (let report of diagnostics.utilities) sentences.push(...describeUtility(report));
-	if (diagnostics.economy !== null) sentences.push(...describeEconomy(diagnostics.economy));
-	return sentences;
-}
-
-/** A zone's day: what started, or why its lots stay empty; null for a zone with no lots. */
-function describeDevelopment(report: DevelopmentReport): string | null {
-	let noun = MARKET_NOUNS[report.zone];
-	let started = Object.entries(report.started);
-	if (started.length > 0) {
-		let list = started.map(([type, count]) => `${count} ${type}`).join(", ");
-		return `Started ${list} for ${noun} demand of ${round(report.demand)}.`;
-	}
-	let survey = report.survey;
-	if (survey === null || survey.lots === 0) return null;
-	let reasons = (Object.entries(survey.blocked) as Array<[LotBlock, number]>)
-		.filter(([, count]) => count > 0)
-		.map(([block, count]) => `${count} ${LOT_BLOCKS[block](survey)}`);
-	if (survey.open > 0) reasons.push(`${survey.open} open`);
-	return `No ${noun} started: ${survey.lots} zoned lots, ${reasons.join(", ")}.`;
-}
-
-/** The week's arrivals and departures with the numbers behind them. */
-function describeMigration(report: MigrationReport): string[] {
-	let { arrival, departure } = report;
-	let sentences: string[] = [];
-	let kept = arrival.budget === null ? null : units(arrival.budget.value);
-	let region = units(arrival.referenceIncome);
-	if (report.arrivals > 0) {
-		sentences.push(
-			`${report.arrivals} people arrived: a newcomer household keeps ${kept} a month against ${region} in the region.`,
-		);
-	} else if (arrival.cause !== "chosen") {
-		let detail = arrival.cause === "region-pays-better" ? ` (${kept} against ${region})` : "";
-		sentences.push(`No arrivals: ${ARRIVAL_CAUSES[arrival.cause]}${detail}.`);
-	}
-	if (report.departures > 0 && departure.cause === "region-pays-better") {
-		let gain = units(departure.regionLead * departure.paybackMonths);
-		sentences.push(
-			`${report.departures} people left: the region pays ${units(departure.regionLead)} more a month, ${gain} over ${departure.paybackMonths} months against ${units(departure.movingCost)} to move.`,
-		);
-	}
-	if (report.departures > 0 && departure.cause === "savings-exhausted") {
-		sentences.push(
-			`${report.departures} people left: ${departure.unemployed} unemployed, with ${units(departure.savings)} saved per household against ${units(departure.livingCost)} a month to live.`,
-		);
-	}
-	return sentences;
-}
-
-/** Each component with load that is not fully served, or the regional one's state. */
-function describeUtility(report: UtilityReport): string[] {
-	let unit = report.utility === "electricity" ? "kW" : "m³ a day";
-	let name = report.utility === "electricity" ? "Electricity" : "Water";
-	return report.components
-		.filter((component) => component.demand > 0 && (component.regional || component.served < 1))
-		.map((component) => {
-			let supplied = component.produced + component.importCapacity;
-			let where = component.regional ? "" : ` on isolated network ${component.network}`;
-			let cap = component.regional
-				? `, imports ${round(component.imported)} of ${round(component.importCapacity)} ${unit}`
-				: "";
-			return `${name}${where}: ${round(component.demand)} ${unit} demanded, ${round(supplied)} available, ${Math.round(component.served * 100)}% served${cap}.`;
-		});
-}
-
-/** The month's largest outflow and inflow. */
-function describeEconomy(report: EconomyReport): string[] {
-	let sentences: string[] = [];
-	let [outflow] = report.outflows;
-	let [inflow] = report.inflows;
-	if (outflow !== undefined) {
-		sentences.push(
-			`Largest outflow: ${outflow.account} paid ${centavos(outflow.amount)} in ${outflow.reason}.`,
-		);
-	}
-	if (inflow !== undefined) {
-		sentences.push(
-			`Largest inflow: ${inflow.account} received ${centavos(inflow.amount)} in ${inflow.reason}.`,
-		);
-	}
-	return sentences;
 }
 
 /**
@@ -380,17 +255,7 @@ function explainEconomy(report: EconomyReport): Message[] {
 	return messages;
 }
 
-/** Whole centavos as whole currency units with thousands separators. */
-function centavos(amount: number): string {
-	return units(toUnits(amount));
-}
-
-/** Currency units as a whole amount with thousands separators. */
-function units(amount: number): string {
-	return Math.round(amount).toLocaleString("en-US");
-}
-
-/** A figure to one decimal at most, so sentences stay short. */
+/** A figure to one decimal at most, so a message carries no float noise. */
 function round(value: number): number {
 	return Math.round(value * 10) / 10;
 }

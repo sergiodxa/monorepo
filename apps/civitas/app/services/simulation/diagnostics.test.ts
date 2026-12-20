@@ -1,7 +1,7 @@
 /**
  * Tests for the engine's diagnostics: each reason a lot stays empty or a household moves fires in
  * a world built to cause it, the records reach the page through the change stream and the worker
- * host, the sentences name the numbers, and reading them never changes the simulation.
+ * host, the messages carry the numbers, and reading them never changes the simulation.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -92,11 +92,15 @@ describe("development diagnostics", () => {
 		expect(survey?.blocked.electricity).toBeGreaterThan(0);
 		expect(survey?.electricity).toMatchObject({ committed: 0, available: 0 });
 		expect(survey?.electricity.needed).toBeGreaterThan(0);
-		expect(sim.diagnostics().sentences).toContainEqual(
-			expect.stringMatching(
-				/^No housing started: \d+ zoned lots, .*\d+ blocked by electricity \(0\/0 kW\)/,
-			),
-		);
+		expect(sim.diagnostics().messages).toContainEqual({
+			id: "development.stalled",
+			params: expect.objectContaining({
+				zone: "residential",
+				electricity: survey?.blocked.electricity,
+				powerCommitted: 0,
+				powerAvailable: 0,
+			}),
+		});
 	});
 
 	test("counts lots the networks have no water for", () => {
@@ -159,7 +163,10 @@ describe("migration diagnostics", () => {
 		let report = sim.diagnostics().migration;
 		expect(report?.arrival.cause).toBe("no-vacant-dwelling");
 		expect(report?.arrival.budget).toBeNull();
-		expect(sim.diagnostics().sentences).toContain("No arrivals: no dwelling is vacant.");
+		expect(sim.diagnostics().messages).toContainEqual({
+			id: "migration.no-arrivals.no-vacant-dwelling",
+			params: {},
+		});
 	});
 
 	test("reports arrivals with the newcomer's budget against the region", () => {
@@ -173,11 +180,10 @@ describe("migration diagnostics", () => {
 			expect(report?.arrival.cause).toBe("chosen");
 			expect(report?.arrival.budget?.value).toBeGreaterThan(0);
 			expect(report?.arrival.share).toBeGreaterThan(0.5);
-			expect(sim.diagnostics().sentences).toContainEqual(
-				expect.stringMatching(
-					/people arrived: a newcomer household keeps [\d,]+ a month against 900/,
-				),
-			);
+			expect(sim.diagnostics().messages).toContainEqual({
+				id: "migration.arrived",
+				params: { people: report?.arrivals, kept: expect.any(Number), region: 900 },
+			});
 		}
 		expect(arrived).toBe(true);
 	});
@@ -285,7 +291,10 @@ describe("diagnostics as observers", () => {
 		if (answer?.type !== "diagnostics") return;
 		expect(answer.id).toBe(7);
 		expect(answer.diagnostics.development.length).toBeGreaterThan(0);
-		expect(answer.diagnostics.sentences).toContain("No arrivals: no dwelling is vacant.");
+		expect(answer.diagnostics.messages).toContainEqual({
+			id: "migration.no-arrivals.no-vacant-dwelling",
+			params: {},
+		});
 	});
 });
 

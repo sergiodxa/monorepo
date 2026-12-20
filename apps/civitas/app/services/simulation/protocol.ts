@@ -62,5 +62,5 @@ export type WorkerMessage =
 	| { type: "changes"; changes: WorldChange[] }
 	| ResultMessage
 	| { type: "saved"; id: number; state: WorldState }
-	/** Every system's latest record and the sentences built from them. */
+	/** Every system's latest record and the catalogue messages built from them. */
 	| { type: "diagnostics"; id: number; diagnostics: DiagnosticsSummary };

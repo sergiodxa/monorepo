@@ -26,7 +26,7 @@ import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL }
 import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
 import { housingCapacity, population } from "./indicators";
 import { message } from "./messages";
-import { toCentavos, toUnits } from "./money";
+import { toCentavos } from "./money";
 import { POLICIES, resolveParameters } from "./policies";
 import { population as populationOwner } from "./population";
 import { receivesSharing } from "./sharing";

@@ -30,7 +30,7 @@ import type { SavedWorldState, ScheduledEvent, WorldConfig, WorldState } from ".
 
 import { executeCommand, planCommand } from "./commands";
 import { construction } from "./construction";
-import { describe } from "./diagnostics";
+import { explain } from "./diagnostics";
 import { land } from "./land";
 import { population } from "./population";
 import { providers } from "./providers";
@@ -142,11 +142,11 @@ export class Simulation {
 
 	/**
 	 * Each system's latest record of what it measured and decided, deep-copied, with short
-	 * sentences a player reads. Reading them never changes the simulation.
+	 * catalogue messages a page writes for the player. Reading them never changes the simulation.
 	 */
 	diagnostics(): DiagnosticsSummary {
 		let records = structuredClone(this.#world.diagnostics);
-		return { ...records, sentences: describe(records) };
+		return { ...records, messages: explain(records) };
 	}
 
 	/** A deep copy of the whole state, safe to post to another thread or write to disk. */
