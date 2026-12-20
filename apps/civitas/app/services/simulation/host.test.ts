@@ -71,6 +71,18 @@ describe("SimulationHost", () => {
 		expect(messages[0]?.type).toBe("snapshot");
 	});
 
+	test("answers a flood-risk request with depths for every tile", () => {
+		let { messages, host } = setup();
+
+		host.handle({ type: "flood-risk", id: 7 });
+		let reply = messages.at(-1);
+
+		expect(reply?.type).toBe("flood-risk");
+		if (reply?.type !== "flood-risk") return;
+		expect(reply.id).toBe(7);
+		expect(reply.risk.tenYear).toHaveLength(reply.risk.width * reply.risk.height);
+	});
+
 	test("ignores messages before init", () => {
 		let messages: WorkerMessage[] = [];
 		let host = new SimulationHost((message) => messages.push(message), new FakeClock());

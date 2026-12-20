@@ -10,6 +10,7 @@
 import type { WorldChange } from "./changes";
 import type { Command, RejectionCode, RejectionDetail } from "./commands";
 import type { DiagnosticsSummary } from "./diagnostics";
+import type { FloodRisk } from "./flood-risk";
 import type { Point } from "./geometry";
 import type { Message } from "./messages";
 import type { SavedWorldState, WorldConfig, WorldState } from "./types";
@@ -37,7 +38,9 @@ export type ClientMessage =
 	/** Asks for the whole state, answered by `saved` with the same `id`. */
 	| { type: "save"; id: number }
 	/** Asks why the city is as it is, answered by `diagnostics` with the same `id`. */
-	| { type: "diagnostics"; id: number };
+	| { type: "diagnostics"; id: number }
+	/** Asks how deep storms would flood each tile, answered by `flood-risk` with the same `id`. */
+	| { type: "flood-risk"; id: number };
 
 /** The worker's answer to a `command` or `preview`. */
 export interface ResultMessage {
@@ -63,4 +66,6 @@ export type WorkerMessage =
 	| ResultMessage
 	| { type: "saved"; id: number; state: WorldState }
 	/** Every system's latest record and the catalogue messages built from them. */
-	| { type: "diagnostics"; id: number; diagnostics: DiagnosticsSummary };
+	| { type: "diagnostics"; id: number; diagnostics: DiagnosticsSummary }
+	/** The flood depths per tile for the 10-year and 100-year storms; zeros with hazards off. */
+	| { type: "flood-risk"; id: number; risk: FloodRisk };

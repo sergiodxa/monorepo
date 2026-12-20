@@ -33,7 +33,7 @@ export interface ReadyMessage {
 export const ENGINE_VERSION: string = import.meta.env.CIVITAS_ENGINE ?? "dev";
 
 /** Optional abilities; the page offers one only to games whose engine reports it. */
-export const ENGINE_FEATURES: ReadonlyArray<string> = ["diagnostics", "history"];
+export const ENGINE_FEATURES: ReadonlyArray<string> = ["diagnostics", "history", "flood-risk"];
 
 /** A dedicated worker's global scope, as the engine uses it. */
 export interface WorkerScope {

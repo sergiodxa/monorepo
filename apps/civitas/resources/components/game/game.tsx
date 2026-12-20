@@ -26,6 +26,7 @@ import type { SaveFile } from "~/app/services/engines/catalog";
 import type { EngineSession } from "~/app/services/engines/session";
 import type { Command } from "~/app/services/simulation/commands";
 import type { LotBlock } from "~/app/services/simulation/diagnostics";
+import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { Message } from "~/app/services/simulation/messages";
 import type { ClientMessage, Speed, WorkerMessage } from "~/app/services/simulation/protocol";
@@ -161,6 +162,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let selection: Point | null = null;
 	let hover: Point | null = null;
 	let ghost: Ghost | null = null;
+	let floodRisk: FloodRisk | null = null;
 	let hint: Notice | null = null;
 	let grading: Grading | null = null;
 	let notice: Notice | null = null;
@@ -221,7 +223,15 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			drawnRevision = view.revision;
 			let ratio = window.devicePixelRatio || 1;
 			context.setTransform(ratio, 0, 0, ratio, 0, 0);
-			drawScene(context, { view, camera, viewport, overlays, ghost, selection: selected() });
+			drawScene(context, {
+				view,
+				camera,
+				viewport,
+				overlays,
+				ghost,
+				floodRisk,
+				selection: selected(),
+			});
 		}
 	});
 
@@ -341,7 +351,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			if (view !== null) {
 				let before = view.time;
 				applyChanges(view, message.changes);
-				if (monthTurned(before, view.time)) autosave();
+				if (monthTurned(before, view.time)) {
+					autosave();
+					if (overlays.flood === true) askFloodRisk();
+				}
 				for (let change of message.changes) {
 					if (change.type !== "decision") continue;
 					notice = { ok: true, text: decisionText(locale, namesOf(view), change.decision) };
@@ -352,6 +365,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (message.type === "diagnostics") {
 			if (view !== null) view.diagnostics = message.diagnostics;
 			return refreshPanel();
+		}
+		if (message.type === "flood-risk") {
+			floodRisk = message.risk;
+			dirty = true;
+			return;
 		}
 		if (message.type === "saved" && autosaves.delete(message.id)) {
 			if (session === null) return;
@@ -515,10 +533,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		void handle.update();
 	}
 
+	/** Asks the engine for flood depths, when its version can answer. */
+	function askFloodRisk() {
+		if (session?.features.has("flood-risk") !== true) return;
+		send({ type: "flood-risk", id: requests.reserve() });
+	}
+
 	/** Toggles one overlay; the two service overlays are exclusive. */
 	function toggle(overlay: keyof Overlays) {
-		let shown = !overlays[overlay];
+		let shown = overlays[overlay] !== true;
 		overlays = { ...overlays, [overlay]: shown };
+		if (shown && overlay === "flood") askFloodRisk();
 		if (shown && overlay === "electricity") overlays.water = false;
 		if (shown && overlay === "water") overlays.electricity = false;
 		dirty = true;
@@ -919,6 +944,29 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						>
 							{locale.t("toolbar.traffic")}
 						</ToggleButton>
+						{session?.features.has("flood-risk") === true ? (
+							<ToggleButton
+								type="button"
+								size="sm"
+								variant="outline"
+								aria-pressed={overlays.flood === true}
+								mix={on("click", () => toggle("flood"))}
+							>
+								{locale.t("toolbar.flood")}
+							</ToggleButton>
+						) : null}
+						{overlays.flood === true ? (
+							<ToggleButton
+								type="button"
+								size="sm"
+								variant="outline"
+								aria-pressed={overlays.hundredYear === true}
+								title={locale.t("toolbar.hundredYearTitle")}
+								mix={on("click", () => toggle("hundredYear"))}
+							>
+								{locale.t("toolbar.hundredYear")}
+							</ToggleButton>
+						) : null}
 					</ToolGroup>
 					<ToolGroup label={locale.t("toolbar.city")}>
 						<Button
@@ -1849,6 +1897,12 @@ function inspect(locale: Locale, view: WorldView, tile: Point | null): Facts {
 		[t("inspector.electricity"), locale.percent(building.service.electricity)],
 		[t("inspector.water"), locale.percent(building.service.water)],
 	);
+	if (building.flooded !== undefined) {
+		facts.push([
+			t("inspector.flooded"),
+			t("inspector.reopens", { date: locale.date(building.flooded.until) }),
+		]);
+	}
 	let { use } = capacityOf(locale, building);
 	if (use !== null) {
 		facts.push([

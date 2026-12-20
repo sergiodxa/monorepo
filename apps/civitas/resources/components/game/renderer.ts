@@ -8,6 +8,7 @@
  */
 
 import type { BuildingCategory } from "~/app/services/simulation/catalog";
+import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { Building } from "~/app/services/simulation/types";
 
@@ -33,6 +34,10 @@ export interface Overlays {
 	zoning: boolean;
 	/** Colors every road segment by how much of its capacity the morning peak uses. */
 	traffic?: boolean;
+	/** Tints land by how deep a storm would flood it. */
+	flood?: boolean;
+	/** Shows the 100-year storm's flooding instead of the 10-year one's. */
+	hundredYear?: boolean;
 }
 
 /** The planned command's footprint, green where the engine accepts it and red where it refuses. */
@@ -50,6 +55,8 @@ export interface Scene {
 	/** The selected tile or building's footprint, outlined. */
 	selection: Rect | null;
 	ghost: Ghost | null;
+	/** The engine's flood depths in metres per tile, once asked for; drawn while `flood` is on. */
+	floodRisk?: FloodRisk | null;
 }
 
 /** Translucent zone tints, by zone code. */
@@ -107,6 +114,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 
 	drawTerrain(context, scene, area);
 	if (scene.overlays.zoning) drawZoning(context, scene, area);
+	if (scene.overlays.flood === true) drawFlood(context, scene, area);
 	drawRoads(context, scene, area);
 	if (scene.overlays.traffic === true) drawTraffic(context, scene, area);
 	drawBuildings(context, scene, area);
@@ -261,6 +269,38 @@ function drawRoads(context: CanvasRenderingContext2D, scene: Scene, area: Rect) 
 			if (style.lines.length === 0 || size < 12) continue;
 			context.fillStyle = style.marking;
 			for (let offset of style.lines) context.fillRect(at.x, at.y + size * offset - 1, size, 2);
+		}
+	}
+}
+
+/** Flood depth bands, shallowest first: the deepest band a depth reaches picks its blue. */
+const FLOOD_BANDS: ReadonlyArray<{ depth: number; color: string }> = [
+	{ depth: 0, color: "rgba(150, 205, 255, 0.5)" },
+	{ depth: 1, color: "rgba(80, 160, 240, 0.6)" },
+	{ depth: 3, color: "rgba(30, 100, 210, 0.7)" },
+	{ depth: 5, color: "rgba(15, 55, 150, 0.8)" },
+];
+
+/** The blue for water `depth` metres deep. */
+function floodColor(depth: number): string {
+	let color = FLOOD_BANDS[0]?.color ?? "";
+	for (let band of FLOOD_BANDS) if (depth > band.depth) color = band.color;
+	return color;
+}
+
+/** Every tile a storm would reach, in deeper blues where the water would stand deeper. */
+function drawFlood(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
+	let { camera, overlays, floodRisk } = scene;
+	if (floodRisk === undefined || floodRisk === null) return;
+	let depths = overlays.hundredYear === true ? floodRisk.hundredYear : floodRisk.tenYear;
+	let size = camera.zoom;
+	for (let y = area.y; y < area.y + area.height; y++) {
+		for (let x = area.x; x < area.x + area.width; x++) {
+			let depth = depths[y * floodRisk.width + x] ?? 0;
+			if (depth <= 0) continue;
+			let at = worldToScreen(camera, { x, y });
+			context.fillStyle = floodColor(depth);
+			context.fillRect(at.x, at.y, size + 0.5, size + 0.5);
 		}
 	}
 }

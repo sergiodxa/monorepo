@@ -18,6 +18,10 @@ export default {
 		month: "Y{$year} M{$month}",
 	},
 	toolbar: {
+		flood: "Flood risk",
+		hundredYear: "100-year storm",
+		hundredYearTitle:
+			"Show the flooding a storm seen once a century would leave, instead of once a decade",
 		traffic: "Traffic",
 		roadDesign: "Road design",
 		tools: "Tools",
@@ -111,6 +115,8 @@ export default {
 		engine: "Engine",
 	},
 	inspector: {
+		flooded: "Flooded",
+		reopens: "Closed, reopens {$date}",
 		heading: "Inspector",
 		selection: "Selection",
 		pick: "Pick a tile with the inspect tool",

@@ -13,6 +13,7 @@ import type { Command } from "./commands";
 import type { ClientMessage, ResultMessage, Speed, WorkerMessage } from "./protocol";
 
 import { Simulation } from "./engine";
+import { floodRisk } from "./flood-risk";
 import { refuseUncontrolled } from "./institutions";
 
 /** Where the host reads the time and schedules its next frame. */
@@ -106,6 +107,9 @@ export class SimulationHost {
 				id: message.id,
 				diagnostics: simulation.diagnostics(),
 			});
+		}
+		if (message.type === "flood-risk") {
+			return this.#post({ type: "flood-risk", id: message.id, risk: floodRisk(simulation.world) });
 		}
 		this.#post({ type: "saved", id: message.id, state: simulation.snapshot() });
 	}

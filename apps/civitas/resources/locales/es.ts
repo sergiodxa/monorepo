@@ -22,6 +22,10 @@ export default {
 		month: "A{$year} M{$month}",
 	},
 	toolbar: {
+		flood: "Inundación",
+		hundredYear: "Tormenta de 100 años",
+		hundredYearTitle:
+			"Mostrar lo que inundaría una tormenta de las que pasan una vez por siglo, en lugar de una por década",
 		traffic: "Tránsito",
 		roadDesign: "Diseño de calle",
 		tools: "Herramientas",
@@ -117,6 +121,8 @@ export default {
 		engine: "Motor",
 	},
 	inspector: {
+		flooded: "Inundado",
+		reopens: "Cerrado, reabre el {$date}",
 		heading: "Inspector",
 		selection: "Selección",
 		pick: "Elegí una parcela con la herramienta Inspeccionar",
