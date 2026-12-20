@@ -138,18 +138,23 @@ Every flow is a `world.transfer`, so money is conserved:
 | `land-premium`      | holder → owner        | a lease starts                                  |
 | `ground-rent`       | holder → owner        | monthly, in the economy, before `upkeep`        |
 | `lease-sale`        | buyer → seller        | a lease is assigned for its remaining term      |
-| `transfer-duty`     | buyer → owner         | on assignment, at the scenario's duty rate      |
 | `variation-premium` | holder → owner        | a leased parcel's permitted use changes         |
 | `compensation`      | government → holder   | the government acquires a lease before it ends  |
 | `rent`              | households → landlord | today's per-dwelling rent, now at a market rent |
 
-- **Terms are policy.** The lease term per use, and whether ground rent is charged, come from a
-  tenure policy held by the government the scenario names (the national government in
-  `ARGENTINA`, under its `regulation` power); a land owner leases within it. Changing the
-  policy changes new leases only.
-- **Expiry** is a scheduled `lease-expiry` event. The parcel and whatever stands on it revert to
-  the owner, which may demolish, lease it again by tender, or use the building itself. Renewal
-  before expiry costs a fresh premium for the added years.
+- **The nation sets the terms** (decided by the user). The lease term per use, and whether ground
+  rent is charged, come from a tenure policy held by the national government (in `ARGENTINA`,
+  under its `regulation` power); a land owner leases within it. Changing the policy changes new
+  leases and renewals only.
+- **Expiry renews automatically unless the government has plans for the land** (decided by the
+  user). A scheduled `lease-expiry` event renews the lease for the policy's term when nothing
+  blocks it. Three things block renewal, each a cause the page can show: the parcel's zoning no
+  longer permits the lease's use (a house in what is now a commercial zone), the parcel is
+  reserved, or a planned public work covers it (a highway on its route). A blocked lease reverts:
+  the parcel and whatever stands on it return to the owner, which may demolish, lease the land
+  again by tender, or use the building itself. What a renewal costs follows the tenure policy.
+- **Resale is free** (decided by the user): a holder may assign a lease to any buyer for its
+  remaining term, at a price the two agree, with no approval or duty.
 - **Acquisition** (`acquire-lease`, urban-planning or infrastructure power) pays the holder the
   appraised value of the remaining term and the building, then ends the lease. Unleased
   government land needs no acquisition; land held by another government passes by a command
@@ -356,12 +361,12 @@ change unchanged.
 Open questions for the user, each needing an answer before this record is accepted:
 
 1. **Parcel shape**: rectangles (recommended), a parcel-id layer for any shape, or polygons.
-2. **Lease terms**: who sets the term (the nation as a tenure policy, recommended, or each land
-   owner), its length per use, an upfront premium or annual ground rent or both, what happens
-   at expiry, and whether a lease may be resold. Recommended: a national policy of 99 years
-   residential, 60 commercial and 30 industrial; an upfront premium, with ground rent available
-   and 0 by default; reversion at expiry, with renewal before it for a fresh premium; resale
-   for the remaining term, with a transfer duty.
+2. **Lease terms**: answered. The nation sets the term as a configurable policy; a lease renews
+   automatically at expiry unless a rezoning, a reservation or a planned public work blocks it,
+   and then it reverts to the government; resale is free for the remaining term. Still open
+   within this item: the default length per use (99 years residential, 60 commercial and 30
+   industrial recommended), and whether a renewal costs a premium (recommended: the premium
+   for the added years, with 0 as a policy option).
 3. **Price mechanism**: tender with a reserve (recommended), posted prices set by the
    government, or both with tender as the default; and whether rents become a market index
    (recommended) or stay a fixed price.
