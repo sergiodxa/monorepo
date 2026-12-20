@@ -54,6 +54,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   the mode deciding which governments the player controls —
   [world-model.md](./world-model.md#game-settings),
   [ADR-028](../../../docs/adr/civitas/ADR-028-game-modes-switch-institutional-mechanisms-on.md).
+- Policies as catalog data, enacted and repealed by command; utility tariffs are the first
+  mechanism, applied once the economy reads them —
+  [ADR-030](../../../docs/adr/civitas/ADR-030-policies-and-laws-as-data.md).
 - Monthly history of the city in the save, trimmed past `historyMonths` —
   [ADR-041](../../../docs/adr/civitas/ADR-041-monthly-history-in-the-world-state.md).
 - Diagnostics each system reports about why it acted, kept at runtime only —

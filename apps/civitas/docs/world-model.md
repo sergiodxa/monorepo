@@ -12,7 +12,7 @@ Three separate ideas describe who rules what:
   `metropolitan-area`, `municipality`…), so each country defines its own levels. `bounds` marks
   the territory the map represents tile by tile.
 - **A government is an actor with authority over one territory.**
-  `Government { id, name, jurisdiction, powers, account, taxRates, members? }`. The player's
+  `Government { id, name, jurisdiction, powers, account, taxRates, policies, members? }`. The player's
   government and the simulated ones share this shape and issue the same commands.
 - **A power is a responsibility a command requires**: `taxation`, `urban-planning`,
   `transportation`, `infrastructure`, `education`, `healthcare`, `public-spending`,
@@ -178,6 +178,27 @@ into the land around it over four tiles. The regional highway then runs 25% of t
 the west. A scenario passes `elevationStep` and `relief` to raise mountains:
 `generateTerrain(layers, random, { highwayRow, elevationStep, relief: 500 })`.
 
+## Policies
+
+A policy is catalog data over a mechanism a system runs ([ADR-030](../../../docs/adr/civitas/ADR-030-policies-and-laws-as-data.md)).
+`POLICIES` (`policies.ts`) lists each under a stable id `<mechanism>/<name>`, with the mechanism
+`key` it sets, the `power` it needs, its `enactment` (decree or law) and its parameters, each
+with a unit, default, minimum, maximum and the system that reads it (`readBy`). A government
+holds at most one policy per mechanism in `Government.policies`, saved and sent to the page
+with the `government` change.
+
+The first mechanism is `utility-tariffs`, under the `infrastructure` power:
+
+| Policy                          | Enactment | Parameters                                                                                            |
+| ------------------------------- | --------- | ----------------------------------------------------------------------------------------------------- |
+| `utility-tariffs/flat`          | decree    | `electricityTariff` (0.18 a kWh), `waterTariff` (1.4 a m³), the scenario's prices by default          |
+| `utility-tariffs/cross-subsidy` | law       | the two tariffs, plus `householdShare` (0–1, default 0.5) and `businessMultiplier` (1–5, default 1.5) |
+
+Under the cross-subsidy, households pay `householdShare × tariff`, businesses
+`businessMultiplier × tariff` and governments the tariff. `policyFor` decides which policy
+applies over a territory: the innermost government over it or its ancestors that holds the
+power and has a policy enacted for the mechanism; with none, the scenario's prices apply.
+
 ## Game settings
 
 `config.settings` (`GameSettings`, `settings.ts`) holds the gameplay rules chosen when a game
@@ -219,10 +240,11 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 9. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 10. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 9 → 10**: every government starts with `policies: {}`.
 - **Version 8 → 9**: the config gains `settings`. Older saves let nothing constrain the player,
   so they migrate to the Sandbox preset.
 - **Version 7 → 8**: the save gains an empty `history` and the config `historyMonths` (240).
