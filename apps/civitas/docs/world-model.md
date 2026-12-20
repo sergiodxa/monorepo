@@ -239,12 +239,15 @@ with a unit, default, minimum, maximum and the system that reads it (`readBy`). 
 holds at most one policy per mechanism in `Government.policies`, saved and sent to the page
 with the `government` change.
 
-The first mechanism is `utility-tariffs`, under the `infrastructure` power:
+Two mechanisms exist: `utility-tariffs`, under the `infrastructure` power, and `school-funding`
+([simulation-rules.md](./simulation-rules.md#education-and-healthcare-daily)):
 
-| Policy                          | Enactment | Parameters                                                                                            |
-| ------------------------------- | --------- | ----------------------------------------------------------------------------------------------------- |
-| `utility-tariffs/flat`          | decree    | `electricityTariff` (0.18 a kWh), `waterTariff` (1.4 a m³), the scenario's prices by default          |
-| `utility-tariffs/cross-subsidy` | law       | the two tariffs, plus `householdShare` (0–1, default 0.5) and `businessMultiplier` (1–5, default 1.5) |
+| Policy                               | Enactment | Parameters                                                                                            |
+| ------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------- |
+| `utility-tariffs/flat`               | decree    | `electricityTariff` (0.18 a kWh), `waterTariff` (1.4 a m³), the scenario's prices by default          |
+| `utility-tariffs/cross-subsidy`      | law       | the two tariffs, plus `householdShare` (0–1, default 0.5) and `businessMultiplier` (1–5, default 1.5) |
+| `school-funding/public-provision`    | —         | none; public schools funded by their owner, the rule when no policy is in force                       |
+| `school-funding/per-student-payment` | —         | `perStudent` (180 a month): the education government pays private schools per enrolled pupil          |
 
 Under the cross-subsidy, households pay `householdShare × tariff`, businesses
 `businessMultiplier × tariff` and governments the tariff. `policyFor` decides which policy
@@ -294,10 +297,12 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 16. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 17. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 16 → 17**: the save gains `providers`; existing schools and clinics get theirs on the
+  next day's sync.
 - **Version 15 → 16**: the save embeds its content; an older save takes the core content the
   first time it is opened.
 - **Version 14 → 15**: taxes gain an assignment. The save takes `taxAssignment: "local"`, the

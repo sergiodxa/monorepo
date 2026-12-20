@@ -71,6 +71,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Residents with qualifications; schools and clinics staffed by qualified residents, graduates
   each month and deaths from untreated urgent care —
   [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md) to ADR-035 (first slice).
+- School and clinic providers, contracting them out, and per-student funding of private
+  schools —
+  [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md).
 - Monthly weather drawn around the scenario's climate normals —
   [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md) (step 1).
 - Taxes collected by every levying government, and coparticipación sharing with debt guaranteed

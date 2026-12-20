@@ -165,19 +165,20 @@ The same seed and the same commands at the same minutes yield the same `WorldSta
 
 ## Where code goes
 
-| If the code…                                                   | It goes in                                               |
-| -------------------------------------------------------------- | -------------------------------------------------------- |
-| is a rule that runs on a schedule                              | `app/services/simulation/systems/<name>.ts`              |
-| validates or applies a player or government action             | `app/services/simulation/commands.ts`                    |
-| is a building type, tile code or capability                    | `app/services/simulation/catalog.ts`                     |
-| is a country's territories and governments                     | `app/services/simulation/scenario.ts`                    |
-| is part of the saved shape                                     | `app/services/simulation/types.ts`                       |
-| is a pure helper over cohorts, geometry, layers or road graphs | `demography.ts`, `geometry.ts`, `layer.ts`, `network.ts` |
-| is a figure several systems derive from buildings              | `app/services/simulation/indicators.ts`                  |
-| is a message between page and worker                           | `app/services/simulation/protocol.ts`                    |
-| paces the clock or answers messages                            | `app/services/simulation/host.ts`                        |
-| draws, handles input or mirrors the world on the page          | `resources/components/game/`                             |
-| is a `sdxc run` command (headless runs, reports)               | `app/commands/`, via `sdxc make command`                 |
+| If the code…                                                   | It goes in                                                                  |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| is a rule that runs on a schedule                              | `app/services/simulation/systems/<name>.ts`                                 |
+| validates or applies a player or government action             | `app/services/simulation/commands.ts`                                       |
+| is a building type, tile code or capability                    | `app/services/simulation/catalog.ts`, which assembles the core content pack |
+| loads, validates or merges content packs                       | `app/services/content/`                                                     |
+| is a country's territories and governments                     | `app/services/simulation/scenario.ts`                                       |
+| is part of the saved shape                                     | `app/services/simulation/types.ts`                                          |
+| is a pure helper over cohorts, geometry, layers or road graphs | `demography.ts`, `geometry.ts`, `layer.ts`, `network.ts`                    |
+| is a figure several systems derive from buildings              | `app/services/simulation/indicators.ts`                                     |
+| is a message between page and worker                           | `app/services/simulation/protocol.ts`                                       |
+| paces the clock or answers messages                            | `app/services/simulation/host.ts`                                           |
+| draws, handles input or mirrors the world on the page          | `resources/components/game/`                                                |
+| is a `sdxc run` command (headless runs, reports)               | `app/commands/`, via `sdxc make command`                                    |
 
 ## Testing
 
