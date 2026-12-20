@@ -71,8 +71,14 @@ const RIVER_MOUTH_SHARE = 0.8;
 /** The river's surface where it rises, in metres; it falls evenly to sea level at its mouth. */
 const RIVER_HEAD = 12;
 
-/** Metres the valley sides climb per tile away from the river, so a road can still cross. */
-const VALLEY_SLOPE = 2;
+/**
+ * The most elevation steps the default relief climbs from one tile to the next off the bluff, so
+ * a street can follow the pampa anywhere and the river runs in a valley; higher relief scales it.
+ */
+const MAX_LAND_STEP = 1;
+
+/** Metres the plateau rolls when a scenario names no relief. */
+const DEFAULT_RELIEF = 15;
 
 /** The share of land (every tile that is not water) that becomes forest. */
 const FOREST_SHARE = 0.15;
@@ -93,7 +99,8 @@ const NOISE_OCTAVES = 3;
 export function generateTerrain(layers: TerrainLayers, random: Random, options: TerrainOptions) {
 	let { width, height } = layers.terrain;
 	let step = options.elevationStep ?? 2;
-	let relief = options.relief ?? 15;
+	let relief = options.relief ?? DEFAULT_RELIEF;
+	let maxStep = Math.max(MAX_LAND_STEP, Math.round((MAX_LAND_STEP * relief) / DEFAULT_RELIEF));
 	let corridor = corridorTest(width, options.highwayRow);
 	let rolling = valueNoise(width, height, random, 2, Math.min(width, height) / 2);
 	let ground = new Float64Array(width * height);
@@ -104,8 +111,8 @@ export function generateTerrain(layers: TerrainLayers, random: Random, options: 
 	let water = new Uint8Array(width * height);
 	let surface = new Float64Array(width * height);
 	let coast = traceCoast(width, height, random);
-	shapeCoast(ground, water, coast, width, height);
-	carveRiver(ground, water, surface, coast, width, height, options.highwayRow, step, random);
+	let bluff = shapeCoast(ground, water, coast, width, height);
+	carveRiver(water, surface, coast, width, height, options.highwayRow, random);
 	levelCorridor(ground, width, height, options.highwayRow);
 
 	let terrain = new Uint8Array(width * height);
@@ -125,6 +132,8 @@ export function generateTerrain(layers: TerrainLayers, random: Random, options: 
 					: TERRAIN.grass;
 		}
 	}
+	keepLandAboveWater(levels, water, width, height);
+	easeSlopes(levels, water, bluff, { width, height, corridor, maxStep });
 	keepLandAboveWater(levels, water, width, height);
 
 	let forest = plantForests(terrain, width, height, random, corridor);
@@ -160,6 +169,8 @@ function traceCoast(width: number, height: number, random: Random): number[] {
 /**
  * Floods every tile from the coastline east as sea at 0 m, lowers the strip beside it to rise
  * evenly to {@link COASTAL_STRIP} metres, and blends the bluff up to the plateau behind it.
+ *
+ * @returns A mask of the strip and the bluff below its top, whose slopes stay as shaped here.
  */
 function shapeCoast(
 	ground: Float64Array,
@@ -167,7 +178,8 @@ function shapeCoast(
 	coast: number[],
 	width: number,
 	height: number,
-) {
+): Uint8Array {
+	let bluff = new Uint8Array(width * height);
 	let strip = Math.max(2, Math.round(width * COASTAL_STRIP.share));
 	for (let y = 0; y < height; y++) {
 		let shore = coast[y] ?? width - 1;
@@ -179,28 +191,29 @@ function shapeCoast(
 				ground[index] = SEA_LEVEL;
 			} else if (inland <= strip) {
 				ground[index] = (COASTAL_STRIP.top * inland) / strip;
+				bluff[index] = 1;
 			} else if (inland <= strip + BLUFF_WIDTH) {
 				let t = (inland - strip) / BLUFF_WIDTH;
 				ground[index] = lerp(COASTAL_STRIP.top, ground[index] ?? PLATEAU_BASE, t);
+				if (t < 1) bluff[index] = 1;
 			}
 		}
 	}
+	return bluff;
 }
 
 /**
  * Carves a 2–3 tile wide river that rises on the south edge and meanders north-east to the sea,
  * staying south of the highway corridor. Its surface falls evenly from {@link RIVER_HEAD} metres
- * to sea level, and the land beside it slopes down into a valley no steeper than a road climbs.
+ * to sea level where it meets the coast.
  */
 function carveRiver(
-	ground: Float64Array,
 	water: Uint8Array,
 	surface: Float64Array,
 	coast: number[],
 	width: number,
 	height: number,
 	highwayRow: number,
-	step: number,
 	random: Random,
 ) {
 	let north = Math.min(height - 2, highwayRow + CORRIDOR_HALF_HEIGHT + CORRIDOR_BLEND + 2);
@@ -228,14 +241,78 @@ function carveRiver(
 			water[index] = 1;
 			surface[index] = level;
 		}
-		for (let row = 0; row < height; row++) {
-			let distance = Math.max(0, top - row, row - bottom);
-			let index = row * width + x;
-			if (distance === 0 || water[index] === 1) continue;
-			let bank = level + step + VALLEY_SLOPE * (distance - 1);
-			ground[index] = Math.min(ground[index] ?? bank, bank);
+	}
+}
+
+/** The map's size, its highway corridor, and the most steps land climbs between two tiles. */
+interface SlopeLimits {
+	width: number;
+	height: number;
+	corridor: CorridorTest;
+	maxStep: number;
+}
+
+/**
+ * Lowers land until no tile off the bluff stands more than `maxStep` above a neighbour, with the
+ * river's surface as a floor the land falls to, and keeps the highway corridor at one level by
+ * lowering it whole. Lowering only, so the loop always settles.
+ */
+function easeSlopes(levels: Uint8Array, water: Uint8Array, bluff: Uint8Array, limits: SlopeLimits) {
+	let { width, height, corridor } = limits;
+	let corridorTiles: number[] = [];
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) if (corridor(x, y, 0)) corridorTiles.push(y * width + x);
+	}
+	let changed = true;
+	while (changed) {
+		changed = sweepSlopes(levels, water, bluff, limits, 1);
+		changed = sweepSlopes(levels, water, bluff, limits, -1) || changed;
+		let floor = Math.min(...corridorTiles.map((index) => levels[index] ?? 0));
+		for (let index of corridorTiles) {
+			if ((levels[index] ?? 0) === floor) continue;
+			levels[index] = floor;
+			changed = true;
 		}
 	}
+}
+
+/**
+ * One pass over the map, forward (`1`) or backward (`-1`), lowering each land tile off the bluff
+ * to `maxStep` above its lowest neighbour that is water or land off the bluff.
+ *
+ * @returns Whether any tile changed.
+ */
+function sweepSlopes(
+	levels: Uint8Array,
+	water: Uint8Array,
+	bluff: Uint8Array,
+	limits: SlopeLimits,
+	direction: 1 | -1,
+): boolean {
+	let { width, height, maxStep } = limits;
+	let changed = false;
+	let total = width * height;
+	for (let visit = 0; visit < total; visit++) {
+		let index = direction === 1 ? visit : total - 1 - visit;
+		if (water[index] === 1 || bluff[index] === 1) continue;
+		let x = index % width;
+		let y = (index - x) / width;
+		for (let [nx, ny] of [
+			[x, y - 1],
+			[x + 1, y],
+			[x, y + 1],
+			[x - 1, y],
+		] as const) {
+			if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+			let next = ny * width + nx;
+			if (bluff[next] === 1 && water[next] !== 1) continue;
+			let limit = (levels[next] ?? 0) + maxStep;
+			if ((levels[index] ?? 0) <= limit) continue;
+			levels[index] = limit;
+			changed = true;
+		}
+	}
+	return changed;
 }
 
 /**
