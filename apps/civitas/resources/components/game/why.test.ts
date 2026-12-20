@@ -39,6 +39,12 @@ describe("whyTopics", () => {
 		expect(construction?.summary).toBe("Demand for residential is waiting for free zoned land.");
 	});
 
+	test("says a closed month moved no money instead of calling the books open", () => {
+		let budget = whyTopics({ ...emptyDiagnostics(), economy: { inflows: [], outflows: [] } })[3];
+
+		expect(budget?.summary).toBe("No money moved in or out last month.");
+	});
+
 	test("leads with the engine's sentence and shows money in currency units", () => {
 		let topics = whyTopics({
 			...emptyDiagnostics(),

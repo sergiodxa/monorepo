@@ -10,6 +10,7 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { Button, Callout, Disclosure, PropertyList, ToggleButton } from "@sdxc/ui";
+import { Sparkline } from "@sdxc/ui/app";
 import { clientEntry, css, on, ref } from "remix/component";
 
 import type { Command, RejectionCode } from "~/app/services/simulation/commands";
@@ -41,6 +42,7 @@ import {
 	plannedTiles,
 	rejectionText,
 } from "./tools";
+import { trends } from "./trends";
 import { applyChanges, buildingAt, createView, lastMonthNet, treasuryBalance } from "./view";
 import { whyTopics } from "./why";
 
@@ -680,6 +682,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							<Panel heading="City" facts={indicators(view)} />
 							<GrowthHint view={view} />
 							<WhyPanel view={view} />
+							<Trends view={view} />
 							<Panel heading="Inspector" facts={inspect(view, selection)} />
 						</>
 					)}
@@ -801,6 +804,53 @@ function WhyPanel(handle: Handle<{ view: WorldView }>) {
 					</Disclosure>
 				))}
 			</Disclosure.Group>
+		</section>
+	);
+}
+
+/**
+ * The city's months as small trend lines, each beside its latest reading in words. A utility
+ * draws its supply in grey behind its use, on one scale, and turns red in a month of shortage.
+ */
+function Trends(handle: Handle<{ view: WorldView }>) {
+	return () => (
+		<section mix={css({ display: "grid", gap: "0.5rem" })}>
+			<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>Trends</h2>
+			{trends(handle.props.view.history).map((trend) => (
+				<div key={trend.id} mix={css({ display: "grid", gap: "0.125rem" })}>
+					<div
+						mix={css({
+							display: "flex",
+							justifyContent: "space-between",
+							gap: "0.5rem",
+							fontSize: "0.8125rem",
+						})}
+					>
+						<span>{trend.label}</span>
+						<span mix={css({ opacity: "0.8" })}>{trend.latest}</span>
+					</div>
+					{trend.values.length === 0 ? null : (
+						<div mix={css({ position: "relative" })}>
+							{trend.supply === null ? null : (
+								<Sparkline
+									values={trend.supply}
+									domain={trend.domain ?? undefined}
+									label={`${trend.label}: supply`}
+									tone="neutral"
+									dot={false}
+								/>
+							)}
+							<Sparkline
+								values={trend.values}
+								domain={trend.domain ?? undefined}
+								label={trend.label}
+								tone={trend.short ? "danger" : "brand"}
+								mix={trend.supply === null ? undefined : css({ position: "absolute", inset: "0" })}
+							/>
+						</div>
+					)}
+				</div>
+			))}
 		</section>
 	);
 }

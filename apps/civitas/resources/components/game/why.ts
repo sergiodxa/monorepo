@@ -135,7 +135,11 @@ function budget({ economy }: Diagnostics): Topic {
 	return {
 		id: "budget",
 		title: "Budget",
-		summary: sentences[0] ?? "The first month's books are still open.",
+		summary:
+			sentences[0] ??
+			(economy === null
+				? "The first month's books are still open."
+				: "No money moved in or out last month."),
 		sentences,
 		facts,
 	};

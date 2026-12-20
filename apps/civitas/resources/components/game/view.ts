@@ -16,6 +16,7 @@ import type {
 	Government,
 	LayerName,
 	Ledger,
+	MonthlyRecord,
 	Stats,
 	WorldState,
 } from "~/app/services/simulation/types";
@@ -48,6 +49,9 @@ export interface WorldView {
 	 * mirror starts empty and fills as the systems run or when the page asks the worker.
 	 */
 	diagnostics: Diagnostics;
+	/** One record per closed month, oldest first, as long as the world's configured history. */
+	history: MonthlyRecord[];
+	historyMonths: number;
 	/** Bumped by every applied change, so a renderer redraws only when something moved. */
 	revision: number;
 	/**
@@ -85,6 +89,8 @@ export function createView(state: WorldState): WorldView {
 		treasury: state.city.municipality,
 		elevationStep: state.config.elevationStep,
 		diagnostics: emptyDiagnostics(),
+		history: structuredClone(state.history),
+		historyMonths: state.config.historyMonths,
 		revision: 0,
 		terrainRevision: 0,
 	};
@@ -125,6 +131,10 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "ledger":
 			view.ledger = change.ledger;
+			return;
+		case "history":
+			view.history.push(change.record);
+			if (view.history.length > view.historyMonths) view.history.shift();
 			return;
 		case "diagnostics":
 			view.diagnostics = { ...view.diagnostics, [change.key]: change.value };
