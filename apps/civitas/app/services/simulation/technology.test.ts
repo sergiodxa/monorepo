@@ -22,7 +22,6 @@ import {
 	isBuildable,
 	technologiesFor,
 	TECHNOLOGIES,
-	TYPE_REQUIREMENTS,
 } from "./technology";
 
 /** Looks up a shipped building type, failing the test when it is missing. */
@@ -79,18 +78,18 @@ describe("availableTechnologies", () => {
 describe("isBuildable", () => {
 	test("a type is buildable when every technology it requires is available", () => {
 		let available = availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2025);
-		expect(isBuildable("generator", available)).toBe(true);
-		expect(isBuildable("solar", available)).toBe(true);
+		expect(isBuildable(typeOf("generator"), available)).toBe(true);
+		expect(isBuildable(typeOf("solar"), available)).toBe(true);
 	});
 
 	test("a type whose technology is retired is not", () => {
-		expect(isBuildable("generator", availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2045))).toBe(
-			false,
-		);
+		expect(
+			isBuildable(typeOf("generator"), availableTechnologies(BUENOS_AIRES_ERA_TABLE, 2045)),
+		).toBe(false);
 	});
 
 	test("a type that requires nothing is always buildable", () => {
-		expect(isBuildable("house", [])).toBe(true);
+		expect(isBuildable(typeOf("house"), [])).toBe(true);
 	});
 });
 
@@ -185,21 +184,24 @@ describe("the shipped content", () => {
 		for (let [key, era] of Object.entries(ERAS)) expect(era.id).toBe(key);
 	});
 
-	test("only enabling technologies are required by a type", () => {
-		for (let requirements of Object.values(TYPE_REQUIREMENTS)) {
-			for (let id of requirements) expect(TECHNOLOGIES[id]?.kind).toBe("enabling");
-		}
+	test("the utility types require their generation's technology", () => {
+		expect(typeOf("generator").requires).toEqual(["diesel-generation"]);
+		expect(typeOf("solar").requires).toEqual(["crystalline-pv"]);
+		expect(typeOf("waterPump").requires).toEqual(["fixed-speed-pumping"]);
 	});
 
-	test("reports an unknown technology, era or type", () => {
+	test("reports an unknown era or technology, and a type requiring an improvement", () => {
 		let problems = catalogProblems({
 			eraTable: [{ era: "missing-era", from: 2000 }],
-			typeRequirements: { nowhere: ["missing-tech"] },
+			types: {
+				...BUILDING_TYPES,
+				odd: { ...typeOf("house"), id: "odd", requires: ["missing-tech", "variable-speed-drives"] },
+			},
 		});
 		expect(problems).toEqual([
 			"era table names unknown era missing-era",
-			"type nowhere is not in the building catalog",
-			"type nowhere requires unknown technology missing-tech",
+			"type odd requires unknown technology missing-tech",
+			"type odd requires improving technology variable-speed-drives",
 		]);
 	});
 });

@@ -171,16 +171,6 @@ export const BUENOS_AIRES_ERA_TABLE: ReadonlyArray<EraTableEntry> = [
 ];
 
 /**
- * The enabling technologies each building type requires, by type id; a type not listed
- * requires none. Storage technologies have no type yet: they wait for time-of-day dispatch.
- */
-export const TYPE_REQUIREMENTS: Readonly<Record<string, ReadonlyArray<string>>> = {
-	generator: ["diesel-generation"],
-	solar: ["crystalline-pv"],
-	waterPump: ["fixed-speed-pumping"],
-};
-
-/**
  * The technologies available for new construction in `year`: each begun era, in table order,
  * adds what it introduces and removes what it retires. With `retire` off, nothing is removed.
  * Sorted by id, so callers record and compare them in one order.
@@ -202,13 +192,9 @@ export function availableTechnologies(
 	return [...available].sort();
 }
 
-/** Whether new construction of `typeId` may start with `available` technologies. */
-export function isBuildable(
-	typeId: string,
-	available: ReadonlyArray<string>,
-	requirements: Readonly<Record<string, ReadonlyArray<string>>> = TYPE_REQUIREMENTS,
-): boolean {
-	return (requirements[typeId] ?? []).every((id) => available.includes(id));
+/** Whether new construction of `type` may start with `available` technologies. */
+export function isBuildable(type: BuildingType, available: ReadonlyArray<string>): boolean {
+	return (type.requires ?? []).every((id) => available.includes(id));
 }
 
 /** Whether an effect's target names this type or its category. */
@@ -224,9 +210,8 @@ export function technologiesFor(
 	type: BuildingType,
 	available: ReadonlyArray<string>,
 	technologies: Readonly<Record<string, Technology>> = TECHNOLOGIES,
-	requirements: Readonly<Record<string, ReadonlyArray<string>>> = TYPE_REQUIREMENTS,
 ): string[] {
-	let recorded = new Set(requirements[type.id] ?? []);
+	let recorded = new Set(type.requires ?? []);
 	for (let id of available) {
 		let technology = technologies[id];
 		if (technology?.kind !== "improving") continue;
@@ -267,20 +252,20 @@ export function applyTechnologies(
 
 /**
  * Every reference in the content that names nothing: unknown eras in the table, technologies
- * eras or types name, and types missing from the building catalog. Empty for valid content.
+ * eras or types name, and types that require an improving technology. Empty for valid content.
  */
 export function catalogProblems(
 	content: {
 		eraTable?: ReadonlyArray<EraTableEntry>;
 		eras?: Readonly<Record<string, Era>>;
 		technologies?: Readonly<Record<string, Technology>>;
-		typeRequirements?: Readonly<Record<string, ReadonlyArray<string>>>;
+		types?: Readonly<Record<string, BuildingType>>;
 	} = {},
 ): string[] {
 	let eraTable = content.eraTable ?? BUENOS_AIRES_ERA_TABLE;
 	let eras = content.eras ?? ERAS;
 	let technologies = content.technologies ?? TECHNOLOGIES;
-	let typeRequirements = content.typeRequirements ?? TYPE_REQUIREMENTS;
+	let types = content.types ?? BUILDING_TYPES;
 	let problems: string[] = [];
 	for (let entry of eraTable) {
 		if (eras[entry.era] === undefined) problems.push(`era table names unknown era ${entry.era}`);
@@ -293,17 +278,18 @@ export function catalogProblems(
 	}
 	for (let technology of Object.values(technologies)) {
 		for (let effect of technology.effects) {
-			if (effect.target.type !== undefined && BUILDING_TYPES[effect.target.type] === undefined) {
+			if (effect.target.type !== undefined && types[effect.target.type] === undefined) {
 				problems.push(`technology ${technology.id} targets unknown type ${effect.target.type}`);
 			}
 		}
 	}
-	for (let [typeId, requirements] of Object.entries(typeRequirements)) {
-		if (BUILDING_TYPES[typeId] === undefined)
-			problems.push(`type ${typeId} is not in the building catalog`);
-		for (let id of requirements) {
-			if (technologies[id] === undefined)
-				problems.push(`type ${typeId} requires unknown technology ${id}`);
+	for (let type of Object.values(types)) {
+		for (let id of type.requires ?? []) {
+			if (technologies[id] === undefined) {
+				problems.push(`type ${type.id} requires unknown technology ${id}`);
+			} else if (technologies[id]?.kind !== "enabling") {
+				problems.push(`type ${type.id} requires improving technology ${id}`);
+			}
 		}
 	}
 	return problems;

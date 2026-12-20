@@ -105,6 +105,11 @@ export interface BuildingType {
 	/** The zones a private developer may raise this type on. */
 	zones?: ReadonlyArray<Zone>;
 	site?: SiteRequirements;
+	/**
+	 * Technology ids new construction of this type needs available; a type that names none can
+	 * always be built.
+	 */
+	requires?: ReadonlyArray<string>;
 	capabilities: Capabilities;
 }
 
@@ -273,6 +278,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionDays: 0,
 		monthlyUpkeep: 1_800,
 		developer: "government",
+		requires: ["diesel-generation"],
 		site: { maxSlope: 2 },
 		capabilities: { jobs: 2, electricityProduction: 400 },
 	},
@@ -287,6 +293,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionDays: 0,
 		monthlyUpkeep: 250,
 		developer: "government",
+		requires: ["crystalline-pv"],
 		site: { maxSlope: 2 },
 		capabilities: { jobs: 1, electricityProduction: 300 },
 	},
@@ -301,6 +308,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionDays: 0,
 		monthlyUpkeep: 600,
 		developer: "government",
+		requires: ["fixed-speed-pumping"],
 		site: { maxSlope: 4, waterside: true },
 		capabilities: { jobs: 2, waterProduction: 150, electricityDemand: 15 },
 	},
