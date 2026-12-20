@@ -10,7 +10,14 @@
 import type { Owner } from "./system";
 import type { PopulationFlow } from "./types";
 
-import { removeByProfile, splitByProfile } from "./demography";
+import { AGE_BANDS, removeByProfile, splitByProfile } from "./demography";
+import {
+	addToBand,
+	emptyQualified,
+	moveBetweenBands,
+	qualificationMix,
+	withdrawFromBand,
+} from "./qualifications";
 
 /** What the population owner is asked to do, always to the player's city's cohorts. */
 export type PopulationRequest =
@@ -22,10 +29,15 @@ export type PopulationRequest =
 	 */
 	| { kind: "remove"; count: number; profile: ReadonlyArray<number>; flow: PopulationFlow }
 	/**
-	 * Applies a month of births, deaths and ageing: `deltas` changes each band by a signed count,
-	 * and the births and deaths it includes are booked.
+	 * Applies a month of births, deaths and ageing: `deaths` leave each band, `ageing` moves from
+	 * each band to the next with their qualifications, and `births` join the youngest band.
 	 */
-	| { kind: "age"; deltas: ReadonlyArray<number>; births: number; deaths: number }
+	| {
+			kind: "age";
+			deaths: ReadonlyArray<number>;
+			ageing: ReadonlyArray<number>;
+			births: number;
+	  }
 	/** Closes the month's population ledger, so this month's flows become last month's. */
 	| { kind: "close-month" };
 
@@ -43,25 +55,47 @@ export const population: Owner<PopulationRequest, number> = {
 			flows.current = {};
 			return 0;
 		}
-		let cohorts = world.data.population[world.municipality]?.cohorts;
-		if (cohorts === undefined) return 0;
+		let residents = world.data.population[world.municipality];
+		if (residents === undefined) return 0;
+		let { cohorts } = residents;
+		residents.qualified ??= emptyQualified(cohorts.length);
+		let { qualified } = residents;
 		if (request.kind === "add") {
 			for (let [index, count] of splitByProfile(request.count, request.profile).entries()) {
-				cohorts[index] = (cohorts[index] ?? 0) + count;
+				let band = AGE_BANDS[index];
+				addToBand(
+					cohorts,
+					qualified,
+					index,
+					count,
+					band === undefined ? {} : qualificationMix(band),
+				);
 			}
 			world.recordPopulation(request.flow, request.count);
 			return request.count;
 		}
 		if (request.kind === "remove") {
+			let before = [...cohorts];
 			let removed = removeByProfile(cohorts, request.count, request.profile);
+			for (let [index, count] of before.entries()) {
+				let left = count - (cohorts[index] ?? 0);
+				if (left === 0) continue;
+				cohorts[index] = count;
+				withdrawFromBand(cohorts, qualified, index, left);
+			}
 			world.recordPopulation(request.flow, removed);
 			return removed;
 		}
-		for (let [index, delta] of request.deltas.entries()) {
-			cohorts[index] = (cohorts[index] ?? 0) + delta;
+		let died = 0;
+		for (let [index, deaths] of request.deaths.entries()) {
+			died += withdrawFromBand(cohorts, qualified, index, deaths);
 		}
+		for (let index = cohorts.length - 2; index >= 0; index--) {
+			moveBetweenBands(cohorts, qualified, index, index + 1, request.ageing[index] ?? 0);
+		}
+		addToBand(cohorts, qualified, 0, request.births, {});
 		world.recordPopulation("births", request.births);
-		world.recordPopulation("deaths", request.deaths);
+		world.recordPopulation("deaths", died);
 		return 0;
 	},
 };

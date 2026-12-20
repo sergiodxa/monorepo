@@ -221,6 +221,11 @@ export interface ExternalConnection {
 /** Residents of one territory, counted by the age bands in `AGE_BANDS`. */
 export interface Demographics {
 	cohorts: number[];
+	/**
+	 * Residents by qualification id, then by age band: a subset of each band, every person counted
+	 * under the most advanced qualification they hold. The rest of a band is unqualified.
+	 */
+	qualified: Record<string, number[]>;
 }
 
 /** An event the scheduler runs at a set minute, ordered by `at` then `seq`. */
@@ -312,7 +317,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 11;
+	version: 12;
 	config: WorldConfig;
 	/** Minutes since the founding. */
 	time: number;
@@ -380,8 +385,14 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before residents held qualifications. */
+export interface WorldStateV11 extends Omit<WorldState, "version" | "population"> {
+	version: 11;
+	population: Record<string, Omit<Demographics, "qualified">>;
+}
+
 /** A save from before the meter kept billing periods. */
-export interface WorldStateV10 extends Omit<WorldState, "version" | "meter"> {
+export interface WorldStateV10 extends Omit<WorldStateV11, "version" | "meter"> {
 	version: 10;
 	meter: UtilityMeter;
 }
@@ -464,6 +475,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV11
 	| WorldStateV10
 	| WorldStateV9
 	| WorldStateV8

@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { AgeBand } from "./demography";
+
 import { splitByProfile } from "./demography";
 
 /** Something a resident is qualified to do, and what it pays relative to the base wage. */
@@ -291,4 +293,112 @@ function countsOf(qualified: QualifiedPopulation, id: string, bands: number): nu
 	let created = Array.from({ length: bands }, () => 0);
 	qualified[id] = created;
 	return created;
+}
+
+/** The qualifications typical of residents aged `from` up to, not including, `to`. */
+interface MixRange {
+	from: number;
+	to: number;
+	shares: Readonly<Record<string, number>>;
+}
+
+/**
+ * Shares of residents holding each qualification by age, for arrivals and for residents a save
+ * already had: nobody before finishing primary at 12, school leavers from 12, and a working-age
+ * mix with the teachers, nurses and physicians a city of today draws on. Illustrative, shaped
+ * like Argentina's census attainment, and scenario data once scenarios carry their own.
+ */
+export const QUALIFICATION_MIX: ReadonlyArray<MixRange> = [
+	{ from: 0, to: 12, shares: {} },
+	{ from: 12, to: 18, shares: { primary: 1 } },
+	{
+		from: 18,
+		to: 25,
+		shares: {
+			primary: 0.35,
+			secondary: 0.45,
+			"secondary-computing": 0.03,
+			"secondary-electrical": 0.02,
+			"secondary-biology": 0.03,
+			technician: 0.02,
+			teacher: 0.01,
+			nurse: 0.01,
+		},
+	},
+	{
+		from: 25,
+		to: 65,
+		shares: {
+			primary: 0.3,
+			secondary: 0.32,
+			"secondary-computing": 0.02,
+			"secondary-electrical": 0.02,
+			"secondary-mechanical": 0.02,
+			"secondary-construction": 0.02,
+			"secondary-sciences": 0.01,
+			"secondary-biology": 0.01,
+			technician: 0.06,
+			teacher: 0.04,
+			nurse: 0.025,
+			"medical-technician": 0.006,
+			pharmacist: 0.002,
+			paramedic: 0.003,
+			physician: 0.01,
+			specialist: 0.006,
+		},
+	},
+	{
+		from: 65,
+		to: Infinity,
+		shares: { primary: 0.5, secondary: 0.25, teacher: 0.02, nurse: 0.01, physician: 0.008 },
+	},
+];
+
+/**
+ * The qualification shares of `band`'s residents: `QUALIFICATION_MIX` averaged year by year
+ * over the band's ages, so any band layout reads one table; an open-ended band takes the mix at
+ * its lower age.
+ */
+export function qualificationMix(band: AgeBand): Record<string, number> {
+	let mix: Record<string, number> = {};
+	for (let range of QUALIFICATION_MIX) {
+		let weight = bandWeight(range, band);
+		if (weight === 0) continue;
+		for (let [id, share] of Object.entries(range.shares)) mix[id] = (mix[id] ?? 0) + share * weight;
+	}
+	return mix;
+}
+
+/**
+ * Qualified residents for `cohorts` that held none on record, each band split by its
+ * `qualificationMix`; the cohorts themselves stay as they are.
+ */
+export function seedQualified(
+	cohorts: ReadonlyArray<number>,
+	bands: ReadonlyArray<AgeBand>,
+): QualifiedPopulation {
+	let qualified = emptyQualified(cohorts.length);
+	for (let [index, count] of cohorts.entries()) {
+		let band = bands[index];
+		if (band === undefined) continue;
+		let mix = qualificationMix(band);
+		let shares = QUALIFICATION_ORDER.map((id) => mix[id] ?? 0);
+		let known = shares.reduce((sum, share) => sum + share, 0);
+		let parts = splitByProfile(count, [Math.max(0, 1 - known), ...shares]);
+		for (let [position, id] of QUALIFICATION_ORDER.entries()) {
+			let counts = qualified[id];
+			if (counts !== undefined) counts[index] = parts[position + 1] ?? 0;
+		}
+	}
+	return qualified;
+}
+
+/**
+ * Share of `band`'s years that fall in `range`; an open-ended band counts wholly in the range
+ * holding its lower age.
+ */
+function bandWeight(range: MixRange, band: AgeBand): number {
+	let years = band.to - band.from;
+	if (!Number.isFinite(years)) return band.from >= range.from && band.from < range.to ? 1 : 0;
+	return Math.max(0, Math.min(range.to, band.to) - Math.max(range.from, band.from)) / years;
 }

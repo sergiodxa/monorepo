@@ -12,6 +12,7 @@ import { describe, expect, test } from "vitest";
 
 import type { QualifiedPopulation } from "./qualifications";
 
+import { AGE_BANDS } from "./demography";
 import {
 	addToBand,
 	awardQualification,
@@ -20,8 +21,10 @@ import {
 	moveBetweenBands,
 	QUALIFICATION_ORDER,
 	QUALIFICATIONS,
+	qualificationMix,
 	qualifiedIn,
 	satisfies,
+	seedQualified,
 	unqualifiedIn,
 	withdrawFromBand,
 } from "./qualifications";
@@ -223,5 +226,46 @@ describe("awardQualification", () => {
 		let { cohorts, qualified } = samplePopulation();
 		expect(awardQualification(cohorts, qualified, 2, null, "astronaut", 5)).toBe(0);
 		expect(qualified.astronaut).toBeUndefined();
+	});
+});
+
+describe("qualificationMix", () => {
+	test("children hold nothing, and adults hold a mix that leaves some unqualified", () => {
+		let [infants, children, youths, adults] = AGE_BANDS;
+		if (
+			infants === undefined ||
+			children === undefined ||
+			youths === undefined ||
+			adults === undefined
+		) {
+			throw new Error("missing bands");
+		}
+
+		expect(qualificationMix(infants)).toEqual({});
+		expect(qualificationMix(children).primary).toBeCloseTo(0.3);
+		let shares = Object.values(qualificationMix(adults));
+		expect(shares.reduce((sum, share) => sum + share, 0)).toBeLessThan(1);
+		expect(qualificationMix(adults).teacher).toBeGreaterThan(0);
+		expect(qualificationMix(adults).nurse).toBeGreaterThan(0);
+	});
+
+	test("every mix names known qualifications", () => {
+		for (let band of AGE_BANDS) {
+			for (let id of Object.keys(qualificationMix(band))) {
+				expect(Object.hasOwn(QUALIFICATIONS, id)).toBe(true);
+			}
+		}
+	});
+});
+
+describe("seedQualified", () => {
+	test("gives existing residents the typical mix without changing the cohorts", () => {
+		let cohorts = [100, 200, 300, 500, 400, 150, 50];
+		let qualified = seedQualified(cohorts, AGE_BANDS);
+
+		expect(cohorts).toEqual([100, 200, 300, 500, 400, 150, 50]);
+		expect(isConsistent(cohorts, qualified)).toBe(true);
+		expect(qualified.primary?.[1]).toBe(60);
+		expect(qualified.teacher?.[3]).toBeGreaterThan(0);
 	});
 });

@@ -27,12 +27,15 @@ import type {
 	WorldStateV8,
 	WorldStateV9,
 	WorldStateV10,
+	WorldStateV11,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
 import { TERRAIN } from "./catalog";
+import { AGE_BANDS } from "./demography";
 import { Simulation } from "./engine";
 import { TileLayer } from "./layer";
+import { isConsistent, seedQualified } from "./qualifications";
 import { PRESETS } from "./settings";
 import { emptyMeter, migrateState } from "./world";
 
@@ -368,6 +371,26 @@ describe("migrateState", () => {
 		expect(migrated.ledger.current[treasury]).toEqual({ rent: 1_012, wages: 0 });
 		for (let account of Object.values(migrated.accounts)) {
 			expect(Number.isSafeInteger(account.balance)).toBe(true);
+		}
+	});
+
+	test("a version 11 save gives its residents the qualification mix of their ages", () => {
+		let current = createSmallWorld().snapshot();
+		let population = Object.fromEntries(
+			Object.entries(current.population).map(([id, { cohorts }]) => [
+				id,
+				{ cohorts: cohorts.map((_, index) => 100 * (index + 1)) },
+			]),
+		);
+		let save: WorldStateV11 = { ...current, version: 11, population };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		for (let [id, { cohorts, qualified }] of Object.entries(migrated.population)) {
+			expect(cohorts).toEqual(population[id]?.cohorts);
+			expect(qualified).toEqual(seedQualified(cohorts, AGE_BANDS));
+			expect(isConsistent(cohorts, qualified)).toBe(true);
 		}
 	});
 

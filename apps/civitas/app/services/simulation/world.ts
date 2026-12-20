@@ -37,17 +37,19 @@ import type {
 	WorldStateV8,
 	WorldStateV9,
 	WorldStateV10,
+	WorldStateV11,
 } from "./types";
 
 import { ROAD, TERRAIN } from "./catalog";
 import { ChangeLog } from "./changes";
-import { emptyCohorts } from "./demography";
+import { AGE_BANDS, emptyCohorts } from "./demography";
 import { emptyDiagnostics } from "./diagnostics";
 import { levelFor } from "./elevation";
 import { neighbors, rectTiles, tileKey } from "./geometry";
 import { TileLayer } from "./layer";
 import { toCentavos } from "./money";
 import { RoadNetwork } from "./network";
+import { emptyQualified, seedQualified } from "./qualifications";
 import { ARGENTINA } from "./scenario";
 import { DEFAULT_SETTINGS, PRESETS } from "./settings";
 import { generateTerrain } from "./terrain";
@@ -145,12 +147,27 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 7) return migrateState(migrateV7(state));
 	if (state.version === 8) return migrateState(migrateV8(state));
 	if (state.version === 9) return migrateState(migrateV9(state));
-	if (state.version === 10) return migrateV10(state);
+	if (state.version === 10) return migrateState(migrateV10(state));
+	if (state.version === 11) return migrateV11(state);
 	return state;
 }
 
+/**
+ * Version 11 residents held no qualifications, so each band takes the mix typical of its ages:
+ * the city keeps its people and gains the teachers, nurses and graduates such a city has.
+ */
+function migrateV11(state: WorldStateV11): WorldState {
+	let population = Object.fromEntries(
+		Object.entries(state.population).map(([id, { cohorts }]) => [
+			id,
+			{ cohorts, qualified: seedQualified(cohorts, AGE_BANDS) },
+		]),
+	);
+	return { ...state, version: 12, population };
+}
+
 /** Version 10 kept one meter that billing reset; its readings become the month being measured. */
-function migrateV10(state: WorldStateV10): WorldState {
+function migrateV10(state: WorldStateV10): WorldStateV11 {
 	let meter = { current: state.meter, closed: { ...emptyMeter(), month: 0 } };
 	return { ...state, version: 11, meter };
 }
@@ -458,7 +475,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 11,
+				version: 12,
 				config,
 				time: 0,
 				nextId: 1,
@@ -479,7 +496,9 @@ export class World {
 					{ id: "x-electricity", kind: "electricity", tile: roadTile },
 					{ id: "x-water", kind: "water", tile: roadTile },
 				],
-				population: { [playable.id]: { cohorts: emptyCohorts() } },
+				population: {
+					[playable.id]: { cohorts: emptyCohorts(), qualified: emptyQualified(AGE_BANDS.length) },
+				},
 				events: [],
 				ledger: { current: {}, previous: {} },
 				populationFlows: { current: {}, previous: {} },
