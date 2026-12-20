@@ -21,6 +21,7 @@ import { POLICIES } from "~/app/services/simulation/policies";
 export const MECHANISM_NAMES: Readonly<Record<MechanismKey, string>> = {
 	"utility-tariffs": "Utility tariffs",
 	"street-utilities": "Utilities along streets",
+	"school-funding": "School funding",
 };
 
 /** Each policy as the panel offers it, by policy id. */
@@ -44,6 +45,16 @@ export const POLICY_COPY: Readonly<Record<string, { name: string; description: s
 		description:
 			"Streets are laid bare, and you lay power lines and water pipes yourself. Takes effect once streets carry utility networks.",
 	},
+	"school-funding/per-student-payment": {
+		name: "Pay private schools per student",
+		description:
+			"Each month the city pays private schools a set amount for every pupil they enrol, once per pupil. Public schools stay paid for through the city's budget.",
+	},
+	"school-funding/public-provision": {
+		name: "Public schools only",
+		description:
+			"Schools are paid for through the budgets of the governments that run them; private schools receive nothing. This is the rule when nothing is in force.",
+	},
 };
 
 /** Each parameter's label, by parameter name. */
@@ -52,6 +63,7 @@ export const PARAMETER_LABELS: Readonly<Record<string, string>> = {
 	waterTariff: "Water price",
 	householdShare: "Households pay",
 	businessMultiplier: "Businesses pay",
+	perStudent: "Per pupil each month",
 };
 
 /** A mechanism and the policies a government can choose for it, in catalog order. */

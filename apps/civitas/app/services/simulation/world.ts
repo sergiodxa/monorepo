@@ -145,7 +145,7 @@ export function emptyStats(): Stats {
 		electricity: { ...utility },
 		water: { ...utility },
 		demand: { residential: 0, commercial: 0, industrial: 0 },
-		education: { capacity: 0, students: 0, enrolled: 0 },
+		education: { capacity: 0, students: 0, enrolled: 0, funding: { enrolled: 0, funded: 0 } },
 		healthcare: { capacity: 0, demand: 0, treated: 0 },
 	};
 }

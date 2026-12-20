@@ -8,11 +8,14 @@
  */
 
 import type { System } from "../system";
+import type { Provider } from "../types";
 import type { World } from "../world";
 
 import { DAY, MONTH } from "../calendar";
-import { AGE_BANDS, stochasticRound, students } from "../demography";
+import { AGE_BANDS, splitByProfile, stochasticRound, students } from "../demography";
 import { efficiency } from "../indicators";
+import { toCentavos } from "../money";
+import { policyFor } from "../policies";
 import { emptyQualified, qualifiedWorkers } from "../qualifications";
 import { bandShares, scoreBands } from "../schooling";
 import { capabilitiesOf } from "../technology";
@@ -67,6 +70,48 @@ export function schooling(world: World): Schooling {
 	return { seats: Math.floor(seats * staffed), teachersNeeded, teachers, staffed };
 }
 
+/** Each school provider and the seats its buildings teach, before staffing. */
+function providerSeats(world: World): Array<{ provider: Provider; seats: number }> {
+	return Object.values(world.data.providers)
+		.filter((provider) => provider.kind === "education")
+		.map((provider) => {
+			let seats = 0;
+			for (let id of provider.buildings) {
+				let building = world.data.buildings[id];
+				if (building === undefined) continue;
+				let capacity = capabilitiesOf(building, world.content).education ?? 0;
+				seats += capacity * efficiency(building, world.content);
+			}
+			return { provider, seats };
+		});
+}
+
+/**
+ * Pays private schools for the month's pupils under the per-student policy in force. Pupils
+ * enrolled as the month begins are split across providers by their seats, so each is paid for
+ * once; public schools are already paid for through their government's budget.
+ */
+function payPerStudent(world: World): { enrolled: number; funded: number } {
+	let enrolled = world.data.stats.education.enrolled;
+	let policy = policyFor(world.data, world.municipality, "school-funding");
+	let payer = policy === null ? undefined : world.data.governments[policy.government];
+	if (policy === null || payer === undefined || enrolled === 0) return { enrolled, funded: 0 };
+	let schools = providerSeats(world);
+	let shares = splitByProfile(
+		enrolled,
+		schools.map((school) => school.seats),
+	);
+	let funded = 0;
+	let rate = toCentavos(policy.parameters.perStudent ?? 0);
+	for (let [index, school] of schools.entries()) {
+		let pupils = shares[index] ?? 0;
+		if (pupils === 0 || school.provider.account === payer.account) continue;
+		world.transfer(payer.account, school.provider.account, pupils * rate, "education-payment");
+		funded += pupils;
+	}
+	return { enrolled, funded };
+}
+
 /** Runs daily, after census; graduates leave on the first day of each month. */
 export const education: System = {
 	name: "education",
@@ -82,7 +127,8 @@ export const education: System = {
 			let pupils = Math.floor(students(cohorts));
 			let { seats, staffed } = schooling(world);
 			let enrolled = Math.min(seats, pupils);
-			world.data.stats.education = { capacity: seats, students: pupils, enrolled };
+			let { funding } = world.data.stats.education;
+			world.data.stats.education = { capacity: seats, students: pupils, enrolled, funding };
 			if (world.data.time % MONTH !== 0 || pupils === 0) return;
 
 			let share = enrolled / pupils;
@@ -107,8 +153,20 @@ export const education: System = {
 				),
 			});
 		},
+		/** On the first day of a month, pays private schools for the pupils they enrol. */
+		settle({ world }) {
+			if (world.data.time % MONTH !== 0) return;
+			world.data.stats.education.funding = payPerStudent(world);
+		},
 	},
 	invariants: [
+		{
+			name: "single-funding",
+			watch: () => (world) => {
+				let { enrolled, funded } = world.data.stats.education.funding;
+				return funded <= enrolled ? [] : [`${funded} pupils paid for of ${enrolled} enrolled`];
+			},
+		},
 		{
 			name: "enrollment-within-seats",
 			watch: () => (world) => {

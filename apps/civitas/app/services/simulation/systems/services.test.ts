@@ -116,6 +116,39 @@ describe("providers", () => {
 	});
 });
 
+describe("per-student funding", () => {
+	test("pays private schools once per enrolled pupil, and public ones nothing", () => {
+		let world = cityWithServices(true);
+		let context = contextFor(world);
+		let actor = world.data.player.government;
+		education.phases.declare?.(context);
+		executeCommand(world, {
+			type: "enact-policy",
+			actor,
+			policy: "school-funding/per-student-payment",
+		});
+		world.data.time = MONTH;
+		education.phases.allocate?.(context);
+
+		education.phases.settle?.(context);
+		expect(world.data.stats.education.funding).toEqual({ enrolled: 300, funded: 0 });
+
+		let school = Object.values(world.data.providers)[0];
+		if (school === undefined) throw new Error("no school provider");
+		executeCommand(world, {
+			type: "contract-provider",
+			actor,
+			provider: school.id,
+			operator: "private",
+		});
+		let before = world.balance(world.data.city.businesses);
+		education.phases.settle?.(context);
+
+		expect(world.data.stats.education.funding).toEqual({ enrolled: 300, funded: 300 });
+		expect(world.balance(world.data.city.businesses) - before).toBe(300 * 18_000);
+	});
+});
+
 describe("education", () => {
 	test("enrols no more pupils than it has seats, and graduates primary each month", () => {
 		let world = cityWithServices(true);

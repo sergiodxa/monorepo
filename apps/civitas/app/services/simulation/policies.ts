@@ -10,7 +10,7 @@
 import type { Power, WorldState } from "./types";
 
 /** A decision a system makes that a government may set by policy. */
-export type MechanismKey = "utility-tariffs" | "street-utilities";
+export type MechanismKey = "utility-tariffs" | "street-utilities" | "school-funding";
 
 /** How a policy becomes law once institutions apply; every kind takes effect at once today. */
 export type Enactment = "decree" | "law" | "constitutional";
@@ -102,6 +102,28 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 		key: "street-utilities",
 		power: "transportation",
 		enactment: "decree",
+		parameters: {},
+	},
+	/**
+	 * Private schools are paid per enrolled student each month, once per student, by the government
+	 * holding education over the student's territory. With no policy in force public schools are
+	 * paid for through their governments' own budgets and private ones receive nothing.
+	 */
+	"school-funding/per-student-payment": {
+		id: "school-funding/per-student-payment",
+		key: "school-funding",
+		power: "education",
+		enactment: "law",
+		parameters: {
+			perStudent: { unit: "currency/month", default: 180, min: 0, max: 5000, readBy: "education" },
+		},
+	},
+	/** Schools are paid for only through the budgets of the governments that run them. */
+	"school-funding/public-provision": {
+		id: "school-funding/public-provision",
+		key: "school-funding",
+		power: "education",
+		enactment: "law",
 		parameters: {},
 	},
 };

@@ -283,7 +283,16 @@ export interface Stats {
 	/** How many residents (residential) or jobs (commercial, industrial) the market would absorb. */
 	demand: { residential: number; commercial: number; industrial: number };
 	/** Seats staffed schools teach, pupils of school age, and the pupils those seats hold. */
-	education: { capacity: number; students: number; enrolled: number };
+	education: {
+		capacity: number;
+		students: number;
+		enrolled: number;
+		/**
+		 * The month's per-student payments: the pupils enrolled when the month began, and how many
+		 * of them a government paid a private school for.
+		 */
+		funding: { enrolled: number; funded: number };
+	};
 	/** Care staffed clinics can give, the care residents need, and the care they received. */
 	healthcare: { capacity: number; demand: number; treated: number };
 }
