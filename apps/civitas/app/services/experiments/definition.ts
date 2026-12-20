@@ -14,8 +14,7 @@ import { validate } from "@sdxc/validate";
 import * as s from "remix/data-schema";
 
 import type { ZoneName } from "~/app/services/simulation/catalog";
-import type { Command } from "~/app/services/simulation/commands";
-import type { Simulation } from "~/app/services/simulation/engine";
+import type { Step } from "~/app/services/simulation/opening";
 import type {
 	MigrationConfig,
 	PriceList,
@@ -61,24 +60,6 @@ export interface BaseConfig extends ConfigPatch {
 	startingFunds?: number;
 	startingInvestment?: number;
 }
-
-/** `T` without `K`, for each member of a union in turn. */
-type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
-
-/** A command as a definition writes it: the actor defaults to the player's government. */
-export type CommandStep = DistributiveOmit<Command, "actor"> & { actor?: string };
-
-/**
- * One step of a script. Besides any command, a step can lay out a ready-made city (`starter`,
- * the four-block town, or `grid`, a larger zoned street grid), place the starter town's
- * generator and pump, or a pump alone on the nearest water with a street to it. A TypeScript definition may compute a command from the live world.
- */
-export type Step =
-	| CommandStep
-	| { type: "layout"; layout: "starter" | "grid" }
-	| { type: "starter-utilities" }
-	| { type: "water-pump" }
-	| { type: "custom"; label: string; command: (sim: Simulation) => Command };
 
 /** What a variant does at one moment, measured from the start every variant shares. */
 export interface TimedChange {

@@ -7,14 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { StepRejection } from "~/app/services/simulation/opening";
 import type { WorldConfig } from "~/app/services/simulation/types";
 
 import { DAY, YEAR } from "~/app/services/simulation/calendar";
 import { SYSTEMS, Simulation } from "~/app/services/simulation/engine";
-
-import type { StepRejection } from "./city";
-
-import { layoutGridCity } from "./city";
+import { layoutGridCity } from "~/app/services/simulation/opening";
 
 /** Every workload `runBench` knows, in the order it runs them. */
 export const BENCH_WORKLOADS = [

@@ -11,30 +11,18 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
-import type { Command } from "~/app/services/simulation/commands";
+import type { StepRejection } from "~/app/services/simulation/opening";
 import type { Scenario } from "~/app/services/simulation/scenario";
 import type { SavedWorldState, WorldState } from "~/app/services/simulation/types";
 
 import { Simulation } from "~/app/services/simulation/engine";
-import {
-	buildStarterUtilities,
-	buildWatersidePump,
-	layoutStarterCity,
-} from "~/app/services/simulation/layouts";
+import { applyOpening, runStep } from "~/app/services/simulation/opening";
 import { ARGENTINA } from "~/app/services/simulation/scenario";
 import { DEFAULT_CONFIG } from "~/app/services/simulation/world";
 
-import type { StepRejection } from "./city";
-import type {
-	ConfigPatch,
-	ExperimentDefinition,
-	ScenarioName,
-	Step,
-	TimedChange,
-} from "./definition";
+import type { ConfigPatch, ExperimentDefinition, ScenarioName, TimedChange } from "./definition";
 import type { Metrics } from "./metrics";
 
-import { layoutGridCity } from "./city";
 import { elapsed, minutes } from "./definition";
 import { collectMetrics, metricOrder } from "./metrics";
 
@@ -202,8 +190,7 @@ export function foundStart(definition: ExperimentDefinition, seed: string): Resu
 		},
 		{ scenario: SCENARIO_BY_NAME[scenario], trackChanges: false },
 	);
-	let rejections: StepRejection[] = [];
-	for (let step of script) runStep(sim, step, (rejection) => rejections.push(rejection));
+	let rejections = applyOpening(sim, script);
 	let [refused] = rejections;
 	if (refused !== undefined) {
 		return failure(
@@ -247,54 +234,6 @@ function patchConfig(sim: Simulation, patch: ConfigPatch): Simulation {
 		migration: { ...config.migration, ...patch.migration },
 	};
 	return Simulation.restore(state, { trackChanges: false });
-}
-
-/** Runs one script step as the player, reporting each refusal. */
-function runStep(sim: Simulation, step: Step, reject: (rejection: StepRejection) => void) {
-	switch (step.type) {
-		case "layout": {
-			if (step.layout === "grid") {
-				for (let rejection of layoutGridCity(sim)) reject(rejection);
-				return;
-			}
-			let laid = layoutStarterCity(sim);
-			if (isFailure(laid)) reject(refusal("starter layout", laid.error));
-			return;
-		}
-		case "starter-utilities": {
-			let built = buildStarterUtilities(sim);
-			if (isFailure(built)) reject(refusal("starter utilities", built.error));
-			return;
-		}
-		case "water-pump": {
-			let built = buildWatersidePump(sim);
-			if (isFailure(built)) reject(refusal("water pump", built.error));
-			return;
-		}
-		case "custom": {
-			let executed = sim.execute(step.command(sim));
-			if (isFailure(executed)) reject(refusal(step.label, executed.error));
-			return;
-		}
-		default: {
-			let command = { ...step, actor: step.actor ?? sim.player } as Command;
-			let executed = sim.execute(command);
-			if (isFailure(executed)) reject(refusal(describeCommand({ ...command }), executed.error));
-		}
-	}
-}
-
-/** A refusal as plain data. */
-function refusal(step: string, error: { code: string; message: string }): StepRejection {
-	return { step, code: error.code, message: error.message };
-}
-
-/** A command as a short line, such as `set-tax-rate income 0.25`. */
-function describeCommand(command: Record<string, unknown>): string {
-	let fields = Object.entries(command)
-		.filter(([key]) => key !== "type" && key !== "actor")
-		.map(([, value]) => (typeof value === "string" ? value : JSON.stringify(value)));
-	return [String(command.type), ...fields].join(" ");
 }
 
 /** When a definition samples, compares and ends, in minutes from the start. */

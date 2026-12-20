@@ -1,7 +1,7 @@
 /**
- * A developed city laid out through the player's commands: a street grid off the regional
- * highway, every block zoned, power plants beside the highway and a pump on the nearest water. Benchmarks and
- * experiments found the same town from the same seed, and every refused step is reported.
+ * A city's opening: the steps that found a developed start, from any command to a ready-made
+ * town. Scenarios, experiments and benchmarks all build their starting cities from these steps,
+ * so a start is the same city from the same seed wherever it is founded.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,12 +9,94 @@
 
 import { isFailure } from "@sdxc/result";
 
-import type { ZoneName } from "~/app/services/simulation/catalog";
-import type { Command } from "~/app/services/simulation/commands";
-import type { Simulation } from "~/app/services/simulation/engine";
-import type { Point } from "~/app/services/simulation/geometry";
+import type { ZoneName } from "./catalog";
+import type { Command } from "./commands";
+import type { Simulation } from "./engine";
+import type { Point } from "./geometry";
 
-import { buildRoad, buildStarterUtilities, starterLayout } from "~/app/services/simulation/layouts";
+import {
+	buildRoad,
+	buildStarterUtilities,
+	buildWatersidePump,
+	layoutStarterCity,
+	starterLayout,
+} from "./layouts";
+
+/** `T` without `K`, for each member of a union in turn. */
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+/** A command as an opening writes it: the actor defaults to the player's government. */
+export type CommandStep = DistributiveOmit<Command, "actor"> & { actor?: string };
+
+/**
+ * One step of an opening. Besides any command, a step can lay out a ready-made city (`starter`,
+ * the four-block town, or `grid`, a larger zoned street grid), place the starter town's
+ * generator and pump, or a pump alone on the nearest water with a street to it. A TypeScript
+ * opening may compute a command from the live world.
+ */
+export type Step =
+	| CommandStep
+	| { type: "layout"; layout: "starter" | "grid" }
+	| { type: "starter-utilities" }
+	| { type: "water-pump" }
+	| { type: "custom"; label: string; command: (sim: Simulation) => Command };
+
+/** A step the engine refused, with the code and message it gave. */
+export interface StepRejection {
+	step: string;
+	code: string;
+	message: string;
+}
+
+/** Runs every step in order as the player, and returns the refusals; a refused step stops none. */
+export function applyOpening(sim: Simulation, steps: ReadonlyArray<Step>): StepRejection[] {
+	let rejections: StepRejection[] = [];
+	for (let step of steps) runStep(sim, step, (rejection) => rejections.push(rejection));
+	return rejections;
+}
+
+/** Runs one step as the player, reporting each refusal; the steps after it still run. */
+export function runStep(sim: Simulation, step: Step, reject: (rejection: StepRejection) => void) {
+	switch (step.type) {
+		case "layout": {
+			if (step.layout === "grid") {
+				for (let rejection of layoutGridCity(sim)) reject(rejection);
+				return;
+			}
+			let laid = layoutStarterCity(sim);
+			if (isFailure(laid)) reject(rejection("starter layout", laid.error));
+			return;
+		}
+		case "starter-utilities": {
+			let built = buildStarterUtilities(sim);
+			if (isFailure(built)) reject(rejection("starter utilities", built.error));
+			return;
+		}
+		case "water-pump": {
+			let built = buildWatersidePump(sim);
+			if (isFailure(built)) reject(rejection("water pump", built.error));
+			return;
+		}
+		case "custom": {
+			let executed = sim.execute(step.command(sim));
+			if (isFailure(executed)) reject(rejection(step.label, executed.error));
+			return;
+		}
+		default: {
+			let command = { ...step, actor: step.actor ?? sim.player } as Command;
+			let executed = sim.execute(command);
+			if (isFailure(executed)) reject(rejection(describeCommand({ ...command }), executed.error));
+		}
+	}
+}
+
+/** A command as a short line, such as `set-tax-rate income 0.25`. */
+function describeCommand(command: Record<string, unknown>): string {
+	let fields = Object.entries(command)
+		.filter(([key]) => key !== "type" && key !== "actor")
+		.map(([, value]) => (typeof value === "string" ? value : JSON.stringify(value)));
+	return [String(command.type), ...fields].join(" ");
+}
 
 /** Tiles from one street to the next: a six-tile block and its street. */
 const BLOCK_PITCH = 7;
@@ -28,13 +110,6 @@ const ZONE_CYCLE: ReadonlyArray<ZoneName> = [
 	"residential",
 	"industrial",
 ];
-
-/** A step of a layout the engine refused, with the code and message it gave. */
-export interface StepRejection {
-	step: string;
-	code: string;
-	message: string;
-}
 
 /** How large a grid to lay out: blocks east of the highway, and block rows each side of it. */
 export interface GridCityOptions {
