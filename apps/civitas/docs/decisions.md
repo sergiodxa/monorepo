@@ -69,6 +69,12 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
 - The preferred models for healthcare, education and buildings.
 - Diagnostics, metric history, benchmarks, policy branching and pre-developed scenarios —
   [gaps](./roadmap.md#gaps-against-the-principles).
+- **Proposed**: parcels as rectangles, leases with premiums and ground rent, market rents and
+  developers who bid a parcel's residual value —
+  [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md).
+- **Proposed**: technologies as data that enable or improve building types, eras as a scenario
+  table by year, and each building keeping its technology until renovated or replaced —
+  [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md).
 
 ## Settled design answers
 
@@ -102,4 +108,11 @@ Undecided, and each needs the user's answer before it becomes a decision record.
    multi-city stage, or stay passive funders until institutions exist?
 2. Is elevation's 510 m ceiling raised by a 16-bit layer or by a per-scenario step size?
 3. Is lease length set by the nation as a policy, and how do renewal and resale work when a
-   term ends or a holder sells before it does?
+   term ends or a holder sells before it does? Options and a recommendation are in
+   [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md#notes).
+4. Are parcels rectangles, any shape on a parcel-id layer, or polygons; and are land premiums
+   set by tender against a reserve or by posted prices —
+   [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md#notes)?
+5. Do technologies enable and improve building types and stay recorded on each building, and
+   may a new era retire old technology from new construction —
+   [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md#notes)?
