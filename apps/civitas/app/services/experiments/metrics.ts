@@ -8,12 +8,26 @@
  */
 
 import type { Simulation } from "~/app/services/simulation/engine";
+import type { HouseholdBudget } from "~/app/services/simulation/households";
 
+import { arrivingHousehold } from "~/app/services/simulation/households";
 import { households } from "~/app/services/simulation/indicators";
 import { toUnits } from "~/app/services/simulation/money";
 
 /** One moment's figures, keyed by metric name. */
 export type Metrics = Record<string, number>;
+
+/** The terms of a newcomer's monthly budget an experiment records, which explain arrivals. */
+const NEWCOMER_TERMS = [
+	"value",
+	"wages",
+	"rent",
+	"incomeTax",
+	"bills",
+	"schooling",
+	"healthcare",
+	"recreation",
+] as const satisfies ReadonlyArray<keyof HouseholdBudget>;
 
 /** The headline metrics, in the order a comparison lists them before balances and the ledger. */
 export const HEADLINE_METRICS = [
@@ -23,6 +37,7 @@ export const HEADLINE_METRICS = [
 	"employed",
 	"unemployed",
 	"commuters",
+	"inboundCommuters",
 	"treasury",
 	"electricity.supply",
 	"electricity.demand",
@@ -31,9 +46,9 @@ export const HEADLINE_METRICS = [
 ] as const;
 
 /**
- * The world's figures now: people and jobs from the census, the player's treasury, every
- * account's balance as `balance.<account>`, kW and m³ a day of supply and demand, and last
- * month's published ledger as `ledger.<account>.<reason>`, positive for income.
+ * The world's figures now: people and jobs from the census, the player's treasury, a newcomer
+ * household's monthly budget as `newcomer.<term>` (absent with no vacant home), every account's
+ * balance as `balance.<account>`, kW and m³ a day, and last month's ledger by account and reason.
  */
 export function collectMetrics(sim: Simulation): Metrics {
 	let { stats, accounts, governments, player, ledger } = sim.world.data;
@@ -45,12 +60,17 @@ export function collectMetrics(sim: Simulation): Metrics {
 		employed: stats.employed,
 		unemployed: stats.unemployed,
 		commuters: stats.commuters,
+		inboundCommuters: stats.inboundCommuters,
 		treasury: money(sim.world.balance(treasury)),
 		"electricity.supply": round(stats.electricity.supply),
 		"electricity.demand": round(stats.electricity.demand),
 		"water.supply": round(stats.water.supply),
 		"water.demand": round(stats.water.demand),
 	};
+	let newcomer = arrivingHousehold(sim.world);
+	if (newcomer !== null) {
+		for (let term of NEWCOMER_TERMS) metrics[`newcomer.${term}`] = round(newcomer[term]);
+	}
 	for (let id of Object.keys(accounts).sort()) {
 		metrics[`balance.${id}`] = money(sim.world.balance(id));
 	}
@@ -78,7 +98,8 @@ export function metricOrder(a: string, b: string): number {
 	let rank = (name: string) => {
 		let headline = (HEADLINE_METRICS as ReadonlyArray<string>).indexOf(name);
 		if (headline !== -1) return headline;
-		return name.startsWith("balance.") ? HEADLINE_METRICS.length : HEADLINE_METRICS.length + 1;
+		if (name.startsWith("newcomer.")) return HEADLINE_METRICS.length;
+		return name.startsWith("balance.") ? HEADLINE_METRICS.length + 1 : HEADLINE_METRICS.length + 2;
 	};
 	let byRank = rank(a) - rank(b);
 	if (byRank !== 0 || a === b) return byRank;

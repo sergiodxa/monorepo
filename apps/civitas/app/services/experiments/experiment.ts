@@ -191,15 +191,14 @@ export function runExperiment(
  */
 export function foundStart(definition: ExperimentDefinition, seed: string): Result<Start, Error> {
 	let { scenario = "argentina", config = {}, script = [], warmup } = definition.base;
-	let { prices, connections, ...rest } = config;
+	let { prices, connections, migration, ...rest } = config;
 	let sim = Simulation.create(
 		{
 			...rest,
 			seed,
-			...(prices === undefined ? {} : { prices: { ...DEFAULT_CONFIG.prices, ...prices } }),
-			...(connections === undefined
-				? {}
-				: { connections: { ...DEFAULT_CONFIG.connections, ...connections } }),
+			prices: { ...DEFAULT_CONFIG.prices, ...prices },
+			connections: { ...DEFAULT_CONFIG.connections, ...connections },
+			migration: { ...DEFAULT_CONFIG.migration, ...migration },
 		},
 		{ scenario: SCENARIO_BY_NAME[scenario], trackChanges: false },
 	);
@@ -245,6 +244,7 @@ function patchConfig(sim: Simulation, patch: ConfigPatch): Simulation {
 		...(patch.minutesPerTick === undefined ? {} : { minutesPerTick: patch.minutesPerTick }),
 		prices: { ...config.prices, ...patch.prices },
 		connections: { ...config.connections, ...patch.connections },
+		migration: { ...config.migration, ...patch.migration },
 	};
 	return Simulation.restore(state, { trackChanges: false });
 }

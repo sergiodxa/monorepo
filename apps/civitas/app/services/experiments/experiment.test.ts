@@ -123,6 +123,22 @@ describe("runExperiment", () => {
 		expect(population?.variants[0]?.sd).toBeGreaterThanOrEqual(0);
 	});
 
+	test("a migration change applies to its variant alone, from its moment on", () => {
+		let run = runExperiment(
+			definition({
+				variants: [
+					{ name: "control" },
+					{ name: "costly-move", changes: [{ config: { migration: { movingCost: 50_000 } } }] },
+				],
+			}),
+		);
+		if (isFailure(run)) throw run.error;
+
+		expect(run.data.rejections).toEqual([]);
+		let start = run.data.samples.filter((sample) => sample.minute === 0);
+		expect(start[1]?.metrics).toEqual(start[0]?.metrics);
+	});
+
 	test("reports a refused command with its variant, minute and code, and keeps running", async () => {
 		let run = runExperiment(
 			definition({
@@ -205,6 +221,18 @@ describe("output", () => {
 describe("parseDefinition", () => {
 	test("accepts a JSON definition with two variants", async () => {
 		let parsed = await parseDefinition(JSON.parse(JSON.stringify(definition())));
+
+		expect(isSuccess(parsed)).toBe(true);
+	});
+
+	test("accepts a variant that changes how households weigh a move", async () => {
+		let parsed = await parseDefinition({
+			...definition(),
+			variants: [
+				{ name: "control" },
+				{ name: "costly-move", changes: [{ config: { migration: { movingCost: 5_000 } } }] },
+			],
+		});
 
 		expect(isSuccess(parsed)).toBe(true);
 	});

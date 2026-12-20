@@ -16,7 +16,12 @@ import * as s from "remix/data-schema";
 import type { ZoneName } from "~/app/services/simulation/catalog";
 import type { Command } from "~/app/services/simulation/commands";
 import type { Simulation } from "~/app/services/simulation/engine";
-import type { PriceList, TaxRates, WorldConfig } from "~/app/services/simulation/types";
+import type {
+	MigrationConfig,
+	PriceList,
+	TaxRates,
+	WorldConfig,
+} from "~/app/services/simulation/types";
 
 import { DAY, HOUR, MONTH, YEAR } from "~/app/services/simulation/calendar";
 
@@ -35,12 +40,13 @@ export const SCENARIOS = ["argentina"] as const;
 export type ScenarioName = (typeof SCENARIOS)[number];
 
 /**
- * Settings a variant may change on a running world: prices, the links to the region and the
- * tick length. The map's size, seed and scale were fixed when the world was generated.
+ * Settings a variant may change on a running world: prices, the links to the region, how
+ * households weigh a move, and the tick length. The map's size, seed and scale were fixed when the world was generated.
  */
 export interface ConfigPatch {
 	prices?: Partial<PriceList>;
 	connections?: Partial<WorldConfig["connections"]>;
+	migration?: Partial<MigrationConfig>;
 	minutesPerTick?: number;
 }
 
@@ -164,6 +170,9 @@ const PRICES = s.object({
 	earthworks: s.optional(s.number()),
 	reclamation: s.optional(s.number()),
 	road: s.optional(s.number()),
+	schoolShortfall: s.optional(s.number()),
+	healthcareShortfall: s.optional(s.number()),
+	recreationValue: s.optional(s.number()),
 });
 
 /** Regional links a JSON definition may set, each a number. */
@@ -172,12 +181,24 @@ const CONNECTIONS = s.object({
 	waterImport: s.optional(s.number()),
 	regionalJobs: s.optional(s.number()),
 	industrialMarket: s.optional(s.number()),
+	regionalLabor: s.optional(s.number()),
+});
+
+/** How households weigh a move, in JSON, each a number. */
+const MIGRATION = s.object({
+	referenceIncome: s.optional(s.number()),
+	elasticity: s.optional(s.number()),
+	arrivalShare: s.optional(s.number()),
+	departureShare: s.optional(s.number()),
+	movingCost: s.optional(s.number()),
+	paybackMonths: s.optional(s.number()),
 });
 
 /** The settings a variant may patch, in JSON. */
 const CONFIG_PATCH = {
 	prices: s.optional(PRICES),
 	connections: s.optional(CONNECTIONS),
+	migration: s.optional(MIGRATION),
 	minutesPerTick: s.optional(s.number()),
 };
 
