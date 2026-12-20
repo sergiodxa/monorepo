@@ -1,0 +1,158 @@
+/**
+ * Tests the stories CMS through the real router, D1 and R2, signed in as the author: a story
+ * cannot be published before it has a cover, the uploaded cover is served from the bucket and
+ * shown on the story page, a chapter scheduled later stays off the page until its time, and a
+ * character the import found awaits review until the author saves their profile.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Database } from "remix/data-table";
+
+import { unwrap } from "@sdxc/result";
+import { generateUUID } from "@sdxc/uuid/v4";
+import { env } from "cloudflare:test";
+import { beforeAll, describe, expect, test } from "vitest";
+
+import { createWebRouter } from "~/app/initializers/router";
+import { importManuscript } from "~/app/services/stories/import";
+import { readManuscript } from "~/app/services/stories/manuscript";
+import { migratedDatabase } from "~/app/test/d1";
+import { bindModels } from "~/app/test/models";
+import { seedAdmin, signedInCookie } from "~/app/test/session";
+import routes from "~/routes/web";
+
+/** A slug only this file's story uses. */
+const SLUG = `story-${generateUUID().slice(0, 8)}`;
+
+/** A one-pixel PNG, the smallest real image the upload accepts. */
+const PIXEL = Uint8Array.from(
+	atob(
+		"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+	),
+	(char) => char.charCodeAt(0),
+);
+
+/** A full `App.Env` over the real bindings, with the secrets a local run cannot read. */
+function environment(): App.Env {
+	return {
+		IS_PROD: false,
+		CLIENT_ID: "test",
+		CLIENT_SECRET: "test",
+		COOKIE_SESSION_SECRET: "test",
+		AUTH: env.AUTH,
+		REDIRECTS: env.REDIRECTS,
+		CACHE: env.CACHE,
+		MCP_RATE_LIMITER: undefined,
+		waitUntil: () => {},
+	};
+}
+
+/** Sends one request through the router, the way the Worker entrypoint does. */
+function fetchPath(path: string, init?: RequestInit) {
+	return createWebRouter(environment()).fetch(
+		new Request(new URL(path, "https://blog.test"), init),
+	);
+}
+
+/** Submits a CMS form as the signed-in author's browser would. */
+function submit(path: string, fields: Record<string, string | File>) {
+	let body = new FormData();
+	for (let [name, value] of Object.entries(fields)) body.set(name, value);
+	return fetchPath(path, {
+		method: "POST",
+		body,
+		headers: { cookie, "sec-fetch-site": "same-origin" },
+	});
+}
+
+let db: Database;
+let cookie = "";
+let storyId = "";
+
+beforeAll(async () => {
+	db = await migratedDatabase();
+	cookie = await signedInCookie(await seedAdmin(db), environment().COOKIE_SESSION_SECRET);
+	let models = bindModels(db);
+	let story = unwrap(await models.stories.create({ slug: SLUG, title: "A Test Story" }));
+	storyId = story.id;
+	let manuscript = unwrap(
+		readManuscript(
+			'# Chapter One - Part: Opening\n\nFirst.\n\n{% .pansy %}\n"Hello."\n\n# Chapter Two - Part: Later\n\nSecond.\n',
+		),
+	);
+	unwrap(await importManuscript(models, story, manuscript));
+});
+
+describe("the stories CMS", () => {
+	test("refuses to publish a story without a cover", async () => {
+		let refused = await submit(routes.cms.storyPublish.href({ id: storyId }), { through: "1" });
+		expect(refused.status).toBe(422);
+		expect(await refused.text()).toContain("Upload a cover before publishing");
+		expect((await fetchPath(routes.story.href({ story: SLUG }))).status).toBe(404);
+	});
+
+	test("serves an uploaded cover and shows it on the published story", async () => {
+		let uploaded = await submit(routes.cms.storyCover.href({ id: storyId }), {
+			image: new File([PIXEL], "cover.png", { type: "image/png" }),
+			alt: "A green cover",
+			credit: "",
+		});
+		expect(uploaded.status).toBe(303);
+		let story = await bindModels(db).stories.find(storyId);
+		let cover = await bindModels(db).storyImages.find(story!.cover_id!);
+		expect(cover).toMatchObject({ width: 1, height: 1, alt: "A green cover" });
+
+		let media = await fetchPath(`/media/${cover!.key}`);
+		expect(media.headers.get("content-type")).toBe("image/png");
+		expect(new Uint8Array(await media.arrayBuffer())).toEqual(PIXEL);
+
+		let published = await submit(routes.cms.storyPublish.href({ id: storyId }), { through: "1" });
+		expect(published.status).toBe(303);
+		let page = await (await fetchPath(routes.story.href({ story: SLUG }))).text();
+		expect(page).toContain(`src="/media/${cover!.key}"`);
+		expect(page).toContain("Opening");
+	});
+
+	test("refuses a file that is not an image", async () => {
+		let refused = await submit(routes.cms.storyCover.href({ id: storyId }), {
+			image: new File(["not an image"], "cover.png", { type: "image/png" }),
+			alt: "Text",
+		});
+		expect(refused.status).toBe(422);
+		expect(await refused.text()).toContain("not a JPEG, PNG or WebP");
+	});
+
+	test("lists a character the import found as awaiting review until their profile is saved", async () => {
+		let cast = routes.cms.characters.index.href({ storyId });
+		let before = await (await fetchPath(cast, { headers: { cookie } })).text();
+		expect(before).toContain("Pansy");
+		expect(before).toContain("To review");
+
+		let pansy = await bindModels(db).storyCharacters.findBy({ story_id: storyId, slug: "pansy" });
+		expect(pansy).not.toBeNull();
+		let saved = await submit(routes.cms.characters.update.href({ storyId, id: pansy?.id ?? "" }), {
+			_method: "PUT",
+			name: "Pansy Parkinson",
+			tagline: "Slytherin",
+			bio: "Dracaena's roommate.",
+		});
+		expect(saved.status).toBe(303);
+
+		let after = await (await fetchPath(cast, { headers: { cookie } })).text();
+		expect(after).toContain("Pansy Parkinson");
+		expect(after).not.toContain("To review");
+	});
+
+	test("keeps a scheduled chapter off the story page until its time", async () => {
+		let scheduled = await submit(routes.cms.storyPublish.href({ id: storyId }), {
+			through: "2",
+			at: "2999-01-01T09:00",
+			offset: "0",
+		});
+		expect(scheduled.status).toBe(303);
+		let response = await fetchPath(routes.story.href({ story: SLUG }));
+		expect(await response.text()).not.toContain("Later");
+	});
+});

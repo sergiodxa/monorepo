@@ -60,7 +60,7 @@ run({
 	async resolveFrame(src, options) {
 		let { target, signal, method, formData, encType } = options ?? {};
 
-		let headers = new Headers({ accept: "text/html" });
+		let headers = new Headers({ accept: "text/html", "x-remix-frame": "true" });
 		if (target) headers.set("x-remix-target", target);
 
 		let body =

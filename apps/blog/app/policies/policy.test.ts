@@ -30,6 +30,18 @@ describe("the blog's policy", () => {
 		expect(reader.can(abilities.search.linkTopics)).toBe(false);
 	});
 
+	test("lets a signed-in guest comment, and nobody but an admin moderate", () => {
+		let anonymous = testAccess(policy, { roles: [] });
+		let guest = testAccess(policy, { roles: ["guest"] });
+		let admin = testAccess(policy, { roles: ["admin"] });
+
+		expect(anonymous.can(abilities.comments.create)).toBe(false);
+		expect(guest.can(abilities.comments.create)).toBe(true);
+		expect(guest.can(abilities.comments.moderate)).toBe(false);
+		expect(admin.can(abilities.comments.create)).toBe(true);
+		expect(admin.can(abilities.comments.moderate)).toBe(true);
+	});
+
 	test("lets an admin open the CMS, read drafts and link searches", () => {
 		let admin = testAccess(policy, { roles: ["admin"] });
 

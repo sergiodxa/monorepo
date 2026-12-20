@@ -1,7 +1,8 @@
 /**
  * HTTP action for the XML sitemap. It decides every route the blog declares, listing the section
- * pages, the topic index, every author's topic and every published article and tutorial, with
- * `lastmod` hints from the freshest post per section, so crawlers get the site's public pages.
+ * pages, the topic index, every author's topic, every published article and tutorial and every
+ * story and readable chapter, with `lastmod` hints from the freshest post per section, so
+ * crawlers get the site's public pages.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,6 +13,7 @@ import { fromRoutes } from "@sdxc/sitemap/remix";
 import { createAction } from "remix/router";
 
 import { isBuiltInTopic } from "~/app/models/topics";
+import { storySitemap } from "~/app/services/stories/reading";
 import routes from "~/routes/web";
 
 /** The newest of `dates`, or `undefined` when no section has a post yet. */
@@ -36,6 +38,7 @@ export default createAction(
 			ctx.models.likes.findAll(),
 			ctx.models.topics.findAll(),
 		]);
+		let stories = await storySitemap(ctx.models, new Date().toISOString());
 
 		let lastArticleDate = articles.at(0)?.created_at;
 		let lastTutorialDate = tutorials.at(0)?.created_at;
@@ -87,6 +90,24 @@ export default createAction(
 				.map((topic) => ({ params: { slug: topic.slug } })),
 			search: false,
 			searchFrame: false,
+			storyMedia: false,
+			storyComments: { index: false },
+			chapterComments: { index: false },
+			chapterCommentCounts: false,
+			storyFeed: false,
+			storyEbook: false,
+			partEbook: false,
+			stories: stories.length > 0,
+			story: stories.map((entry) => ({
+				params: { story: entry.slug },
+				updatedAt: new Date(entry.updatedAt),
+			})),
+			chapter: stories.flatMap((entry) =>
+				entry.chapters.map((chapter) => ({
+					params: { story: entry.slug, chapter: `${chapter.number}-${chapter.slug}` },
+					updatedAt: new Date(chapter.updated_at),
+				})),
+			),
 			post: [
 				...articles.map((article) => ({
 					params: { postType: "articles", postSlug: article.meta.slug },

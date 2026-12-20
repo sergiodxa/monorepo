@@ -25,6 +25,10 @@ declare global {
 			WEBMENTION_RATE_LIMITER?: RateLimit;
 			/** The ActivityPub inbox's budget; absent from a deployment predating the binding. */
 			ACTIVITYPUB_RATE_LIMITER?: RateLimit;
+			/** A story commenter's budget; absent from a deployment predating the binding. */
+			COMMENTER_RATE_LIMITER?: RateLimit;
+			/** A client network's story comment budget; absent from a deployment predating the binding. */
+			COMMENT_NETWORK_RATE_LIMITER?: RateLimit;
 			/** Delivers support requests; absent from a deployment without the `send_email` binding. */
 			EMAIL?: SendEmailBinding;
 			/** Where Encore support requests are delivered, set as a Worker secret. */

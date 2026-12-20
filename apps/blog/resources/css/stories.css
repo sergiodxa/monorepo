@@ -1,0 +1,1552 @@
+/*
+ * Serialized fiction: the story page and the chapter page, applied when the document renders
+ * with the `stories` scope on <html>. The reading styles hang off data attributes the reader's
+ * "Aa" choices write on <html> (speakers, letters, papers), so each choice is one selector and
+ * the page is fully set before any script runs. Speech colors come from a `--v` per character,
+ * written by the page for its story's cast, each above 5:1 on both grounds.
+ */
+
+@font-face {
+	font-family: "Dancing Script";
+	font-weight: 400 700;
+	src: url("/fonts/stories/dancing-script.woff2") format("woff2");
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Caveat";
+	font-weight: 400 700;
+	src: url("/fonts/stories/caveat.woff2") format("woff2");
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Merienda";
+	font-weight: 300 900;
+	src: url("/fonts/stories/merienda.woff2") format("woff2");
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Atkinson Hyperlegible Next";
+	font-weight: 200 800;
+	src: url("/fonts/stories/atkinson-hyperlegible-next.woff2") format("woff2");
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Atkinson Hyperlegible Next";
+	font-style: italic;
+	font-weight: 200 800;
+	src: url("/fonts/stories/atkinson-hyperlegible-next-italic.woff2") format("woff2");
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "IM Fell English";
+	font-style: italic;
+	src: url("/fonts/stories/im-fell-english-italic.woff2") format("woff2");
+	font-display: swap;
+}
+
+:root.stories {
+	--st-bg: light-dark(#f3f2ef, #151614);
+	--st-ink: light-dark(#20211e, #e4e2da);
+	--st-soft: light-dark(#62635c, #a3a398);
+	--st-line: light-dark(#d9d7cf, #33352f);
+	--st-accent: light-dark(#2f5d43, #9cc9ab);
+	--st-button: light-dark(#244b36, #b7dcc2);
+	--st-on-button: light-dark(#fff, #13251a);
+	--st-hover: light-dark(#e8ebe3, #202620);
+	--st-paper: light-dark(#f4e9cc, #c9b993);
+	--st-paper-edge: light-dark(#8a6a3a, #5c4524);
+	--st-corner: light-dark(#8a6a3a38, #5c452448);
+	--st-pen: light-dark(#3b2a18, #2a1d0f);
+	/* Paper grain: fine fibres over a few faint stains, drawn as noise and tinted brown. */
+	--st-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.3 0 0 0 0 0.14 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+	--st-stains: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.38 0 0 0 0 0.16 0 0 0 0.7 -0.33'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+	--st-news: light-dark(#efeadd, #22211c);
+	--st-news-ink: light-dark(#1f1d18, #dedad0);
+	--st-text-size: 18px;
+	--st-measure: 40rem;
+	--st-leading: 1.6;
+	--st-serif: Charter, "Iowan Old Style", "Source Serif 4", Georgia, serif;
+
+	background: var(--st-bg);
+	color: var(--st-ink);
+}
+
+:root.stories body {
+	margin: 0;
+	background: var(--st-bg);
+	color: var(--st-ink);
+	font: var(--st-text-size) / var(--st-leading) var(--st-serif);
+}
+
+.stories a {
+	color: inherit;
+}
+
+/* Story index */
+
+.story-index {
+	max-inline-size: 1080px;
+	margin: auto;
+	padding: 56px 32px 96px;
+}
+
+.story-index h1 {
+	font-size: clamp(30px, 4.6vw, 46px);
+	line-height: 1.1;
+	margin: 0 0 32px;
+}
+
+.story-index ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 40px;
+}
+
+.story-index li {
+	display: grid;
+	grid-template-columns: 140px minmax(0, 1fr);
+	gap: 28px;
+	align-items: start;
+}
+
+.story-index h2 {
+	margin: 0;
+	font-size: 26px;
+	line-height: 1.2;
+}
+
+.story-index h2 a {
+	text-decoration: none;
+}
+
+.story-index p {
+	margin: 8px 0 0;
+}
+
+/* Story page */
+
+/*
+ * The reader's text size from the "Aa" menu. Letters, papers and decrees scale with it, and the
+ * column widens with it, so a line keeps about the same number of words at every size.
+ */
+:root.stories[data-size="s"] {
+	--st-text-size: 16px;
+	--st-measure: 36rem;
+}
+
+:root.stories[data-size="l"] {
+	--st-text-size: 20px;
+	--st-measure: 44rem;
+}
+
+:root.stories[data-size="xl"] {
+	--st-text-size: 23px;
+	--st-measure: 50rem;
+}
+
+/* The reader's line spacing from the "Aa" menu. */
+:root.stories[data-spacing="tight"] {
+	--st-leading: 1.45;
+}
+
+:root.stories[data-spacing="loose"] {
+	--st-leading: 1.85;
+}
+
+/*
+ * The Hyperlegible typeface from the "Aa" menu, drawn for readers with low vision or dyslexia:
+ * it sets the whole chapter, letters, notes, newspapers and decrees in it, in place of every
+ * handwriting and print face.
+ */
+:root.stories[data-face="legible"] {
+	--st-serif: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+}
+
+:root[data-face="legible"]
+	.chapter
+	:is([class*="hand-"], .paper, .paper *, .decree, .decree *, .sign) {
+	font-family: var(--st-serif);
+	font-style: normal;
+	font-size-adjust: none;
+}
+
+/* An author's note, folded so the story starts at once; opening it costs one tap. */
+.author-note {
+	margin: 0 0 40px;
+	padding: 12px 16px;
+	border: 1px solid var(--st-line);
+	border-radius: 10px;
+	color: var(--st-soft);
+	font:
+		15px/1.55 system-ui,
+		sans-serif;
+}
+
+.author-note.after {
+	margin: 56px 0 0;
+}
+
+.author-note summary {
+	cursor: pointer;
+	font-weight: 600;
+	color: var(--st-ink);
+}
+
+.author-note p {
+	margin: 10px 0 0;
+}
+
+/* The trail back out of the stories, quiet enough to sit above any story page. */
+.story-nav {
+	display: flex;
+	gap: 8px;
+	max-inline-size: 1080px;
+	margin: auto;
+	padding: 20px 32px 0;
+	color: var(--st-soft);
+	font:
+		14px/1.4 system-ui,
+		sans-serif;
+}
+
+.story-nav a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.story-nav a:hover {
+	color: var(--st-ink);
+	text-decoration: underline;
+}
+
+@media (max-width: 760px) {
+	.story-nav {
+		padding: 16px 20px 0;
+	}
+}
+
+.story-page {
+	max-inline-size: 1080px;
+	margin: auto;
+	padding: 56px 32px 96px;
+	display: grid;
+	grid-template-columns: 300px minmax(0, 1fr);
+	column-gap: 72px;
+	align-items: start;
+}
+
+.story-page > aside {
+	position: sticky;
+	top: 32px;
+}
+
+.story-cover {
+	display: grid;
+	place-items: center;
+	inline-size: 100%;
+	aspect-ratio: 2 / 3;
+	border-radius: 4px 7px 7px 4px;
+	box-shadow:
+		0 1px 2px #0004,
+		0 18px 36px -14px #0007;
+	object-fit: cover;
+}
+
+.story-cover.blank {
+	padding: 24px;
+	background: linear-gradient(160deg, #1d3a2b, #0f1f17);
+	color: #e9e3cf;
+	text-align: center;
+	font-size: 24px;
+	line-height: 1.2;
+	font-weight: 600;
+}
+
+.story-go {
+	display: block;
+	margin-top: 24px;
+	padding: 13px 18px;
+	background: var(--st-button);
+	color: var(--st-on-button) !important;
+	border-radius: 8px;
+	text-align: center;
+	font-weight: 600;
+	line-height: 1.3;
+	text-decoration: none;
+}
+
+.story-go small {
+	display: block;
+	font-weight: 400;
+	font-size: 14px;
+	opacity: 0.85;
+}
+
+.story-page h1 {
+	font-size: clamp(30px, 4.6vw, 50px);
+	line-height: 1.08;
+	letter-spacing: -0.015em;
+	margin: 0;
+	font-weight: 600;
+	text-wrap: balance;
+}
+
+.story-facts {
+	margin: 12px 0 0;
+	color: var(--st-soft);
+	font-variant-numeric: tabular-nums;
+}
+
+.story-summary {
+	margin-top: 28px;
+	max-inline-size: 60ch;
+}
+
+.story-summary p {
+	margin: 0 0 14px;
+}
+
+.story-summary p:first-child {
+	font-size: 21px;
+	line-height: 1.4;
+}
+
+.story-toc {
+	margin-top: 48px;
+}
+
+.story-toc > h2 {
+	font-size: 22px;
+	margin: 0;
+	padding-bottom: 10px;
+	border-bottom: 1px solid var(--st-ink);
+}
+
+.story-part {
+	position: relative;
+	border-bottom: 1px solid var(--st-line);
+}
+
+.story-toc summary {
+	display: flex;
+	align-items: baseline;
+	gap: 14px;
+	padding: 17px 0;
+	padding-inline-end: 64px;
+	cursor: pointer;
+	list-style: none;
+}
+
+.story-toc summary::-webkit-details-marker {
+	display: none;
+}
+
+.story-toc summary::before {
+	content: "";
+	inline-size: 7px;
+	block-size: 7px;
+	border: solid var(--st-soft);
+	border-width: 0 1.5px 1.5px 0;
+	transform: rotate(-45deg) translateY(-2px);
+	flex: none;
+}
+
+.story-toc details[open] > summary::before {
+	transform: rotate(45deg) translate(-2px, -2px);
+}
+
+.story-toc h3 {
+	font-size: 19px;
+	margin: 0;
+}
+
+.story-toc .meta {
+	color: var(--st-soft);
+	font-size: 15px;
+}
+
+.story-toc ol {
+	list-style: none;
+	margin: 0 0 16px;
+	padding: 0;
+}
+
+.story-toc li a {
+	display: grid;
+	grid-template-columns: 34px 1fr auto;
+	gap: 10px;
+	padding: 9px 12px;
+	margin: 0 -12px;
+	border-radius: 8px;
+	align-items: baseline;
+	text-decoration: none;
+}
+
+.story-toc li a:hover {
+	background: var(--st-hover);
+}
+
+.story-toc .number,
+.story-toc .time {
+	color: var(--st-soft);
+	font-size: 15px;
+	font-variant-numeric: tabular-nums;
+}
+
+.story-toc .time {
+	text-align: right;
+	white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+	/* One column read top to bottom: what the story is, how to follow it, then the button. */
+	.story-page {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		padding: 24px 20px 64px;
+	}
+
+	.story-page > aside,
+	.story-page > div {
+		display: contents;
+	}
+
+	.story-page .story-cover {
+		display: none;
+	}
+
+	.story-page > div > * {
+		order: 5;
+	}
+
+	.story-page h1 {
+		order: 1;
+	}
+
+	.story-page .story-facts {
+		order: 2;
+	}
+
+	.story-page .story-follow {
+		order: 3;
+	}
+
+	.story-go {
+		order: 4;
+		margin-top: 28px;
+	}
+
+	.story-index li {
+		grid-template-columns: 96px minmax(0, 1fr);
+		gap: 18px;
+	}
+}
+
+/* Chapter page */
+
+.chapter {
+	max-inline-size: var(--st-measure);
+	margin: auto;
+	padding: 40px 24px 160px;
+}
+
+.chapter-head {
+	text-align: center;
+	margin-bottom: 48px;
+}
+
+.chapter-head .story-link {
+	color: var(--st-soft);
+	font-size: 15px;
+	text-decoration: none;
+}
+
+.chapter-head .eyebrow {
+	margin: 28px 0 6px;
+	color: var(--st-accent);
+	font:
+		600 13px/1 system-ui,
+		sans-serif;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.chapter-head h1 {
+	margin: 0;
+	font-size: clamp(28px, 5vw, 40px);
+	line-height: 1.15;
+	text-wrap: balance;
+}
+
+.chapter-head .chapter-image {
+	display: block;
+	inline-size: 100%;
+	block-size: auto;
+	margin-top: 32px;
+	border-radius: 6px;
+}
+
+.chapter-body .scene > p {
+	margin: 0 0 0.9em;
+}
+
+/* Speech: only the quoted words take the speaker's color. */
+.chapter .say .q {
+	color: var(--v, inherit);
+}
+
+:root[data-speakers="off"] .chapter .say .q {
+	color: inherit;
+}
+
+/*
+ * The speaker's name before their words: in the margin on wide pages and inline in small caps
+ * on narrow ones, in names mode. In colors mode a name with a card appears in the margin while
+ * the pointer rests on the line, so the card stays one click away.
+ */
+.chapter .say {
+	position: relative;
+}
+
+.chapter .say .who {
+	display: none;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--v);
+	font:
+		600 11px / calc(var(--st-text-size) * var(--st-leading)) system-ui,
+		sans-serif;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.chapter .say button.who {
+	cursor: pointer;
+	text-decoration: underline dotted 1px;
+	text-underline-offset: 3px;
+}
+
+.chapter .say button.who:focus-visible {
+	outline: 2px solid var(--v);
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+
+:root[data-speakers="names"] .chapter .say .who {
+	display: block;
+	position: absolute;
+	inset-inline-end: calc(100% + 16px);
+	inset-block-start: 0;
+}
+
+/*
+ * Outside names mode a name with a card waits invisible in the margin, where the keyboard still
+ * reaches it, and shows on focus or while the pointer rests on the line.
+ */
+:root:not([data-speakers="names"]) .chapter .say button.who {
+	display: block;
+	position: absolute;
+	inset-inline-end: calc(100% + 16px);
+	inset-block-start: 0;
+	opacity: 0;
+	pointer-events: none;
+}
+
+:root:not([data-speakers="names"]) .chapter .say button.who:focus-visible {
+	opacity: 0.75;
+	pointer-events: auto;
+}
+
+@media (hover: hover) and (min-width: 861px) {
+	:root:not([data-speakers="names"], [data-speakers="off"]) .chapter .say:hover button.who {
+		opacity: 0.75;
+		pointer-events: auto;
+	}
+}
+
+/* A speaker's colored words open their card too, which is how a phone reaches it. */
+:root:not([data-speakers="off"]) .chapter .say:has(button.who) .q {
+	cursor: pointer;
+}
+
+@media (max-width: 860px) {
+	:root[data-speakers="names"] .chapter .say .who {
+		display: inline;
+		position: static;
+		margin-inline-end: 0.45em;
+		line-height: 1;
+		vertical-align: 0.12em;
+	}
+}
+
+/* A character's card, opened from their name; the reading script places it under the name. */
+.who-card {
+	inline-size: min(300px, calc(100vw - 32px));
+	padding: 16px 18px;
+	margin: auto;
+	background: var(--st-bg);
+	color: var(--st-ink);
+	border: 1px solid var(--st-line);
+	border-top: 3px solid var(--v);
+	border-radius: 10px;
+	box-shadow: 0 20px 40px -20px #0007;
+	font:
+		15px/1.45 system-ui,
+		sans-serif;
+}
+
+.who-card p {
+	margin: 0;
+}
+
+.who-card .who-name {
+	color: var(--v);
+	font: 600 19px/1.2 var(--st-serif);
+}
+
+.who-card .who-tagline {
+	margin-top: 2px;
+	color: var(--st-soft);
+	font-size: 13px;
+}
+
+.who-card .who-bio {
+	margin-top: 10px;
+}
+
+.chapter .thought {
+	margin: 0 0 0.9em;
+	padding-inline-start: 1.6em;
+	color: var(--st-soft);
+}
+
+.chapter .scene {
+	scroll-margin-top: 24px;
+}
+
+.chapter .scene-break {
+	user-select: none;
+	-webkit-user-select: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	margin: 2.6em 0;
+	color: var(--st-accent);
+	scroll-margin-top: 24px;
+}
+
+.chapter .scene-break::before,
+.chapter .scene-break::after {
+	content: "";
+	inline-size: 56px;
+	border-top: 1px solid currentColor;
+	opacity: 0.6;
+}
+
+.chapter .sign {
+	margin: 1.6em 0;
+	padding: 14px 0;
+	border-block: 1px solid var(--st-line);
+	text-align: center;
+	font:
+		700 15px/1.4 system-ui,
+		sans-serif;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+/*
+ * An educational decree: a proclamation on parchment inside a black double frame, set in heavy
+ * slab capitals with its number printed large in red, as notices pinned up by the Ministry are.
+ */
+.chapter .decree {
+	max-inline-size: 24rem;
+	margin: 2.4em auto;
+	padding: 24px 28px 22px;
+	background: var(--st-grain), var(--st-paper);
+	background-size:
+		240px 240px,
+		auto;
+	color: #1d1a16;
+	border: 3px solid #1d1a16;
+	outline: 1px solid #1d1a16;
+	outline-offset: -9px;
+	box-shadow: 0 14px 28px -16px #0009;
+	rotate: -0.5deg;
+	text-align: center;
+}
+
+.chapter .decree :is(.decree-by, .decree-title, .decree-number) {
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.chapter .decree p {
+	margin: 0;
+}
+
+.chapter .decree-by {
+	padding-bottom: 8px;
+	border-bottom: 1px solid currentColor;
+	font:
+		600 11px/1.2 Georgia,
+		serif;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+}
+
+.chapter .decree-title {
+	margin-top: 10px !important;
+	padding-block: 14px 12px;
+	border-block: 3px double currentColor;
+	font:
+		800 30px/1 Rockwell,
+		"Roboto Slab",
+		"Courier New",
+		Georgia,
+		serif;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+}
+
+.chapter .decree-number {
+	display: flex;
+	justify-content: center;
+	align-items: baseline;
+	gap: 10px;
+	margin-top: 8px !important;
+}
+
+.chapter .decree-number .hand {
+	font:
+		38px/1 "Apple Symbols",
+		"Segoe UI Symbol",
+		serif;
+	align-self: center;
+}
+
+.chapter .decree-number .no {
+	font:
+		700 20px/1 Rockwell,
+		Georgia,
+		serif;
+	text-decoration: underline 2px;
+	text-underline-offset: 3px;
+}
+
+.chapter .decree-text {
+	margin-top: 14px !important;
+	padding-top: 12px;
+	border-top: 1px solid currentColor;
+	font:
+		calc(var(--st-text-size) * 0.95) / 1.5 Georgia,
+		"Times New Roman",
+		serif;
+	text-wrap: balance;
+}
+
+.chapter .decree-text + .decree-text {
+	margin-top: 8px !important;
+	padding-top: 0;
+	border-top: 0;
+}
+
+.chapter .decree-number .numeral {
+	color: #a3262e;
+	font:
+		900 72px/1 "Bodoni 72",
+		Didot,
+		"Bodoni MT",
+		Georgia,
+		serif;
+	font-variant-numeric: lining-nums;
+}
+
+:root[data-papers="plain"] .chapter .decree {
+	max-inline-size: none;
+	padding: 14px 0;
+	background: none;
+	border: 0;
+	border-block: 1px solid var(--st-line);
+	outline: 0;
+	box-shadow: none;
+	rotate: none;
+	color: inherit;
+}
+
+:root[data-papers="plain"] .chapter .decree :is(.decree-by, .decree-title, .decree-number, span) {
+	display: inline;
+	padding: 0;
+	border: 0;
+	margin: 0 !important;
+	color: inherit;
+	font:
+		700 15px/1.4 system-ui,
+		sans-serif;
+	letter-spacing: 0.08em;
+	text-decoration: none;
+	text-transform: uppercase;
+}
+
+:root[data-papers="plain"] .chapter .decree :is(.decree-by, .hand) {
+	display: none;
+}
+
+:root[data-papers="plain"] .chapter .decree .decree-text {
+	margin: 10px 0 0 !important;
+	padding: 0;
+	border: 0;
+	font: inherit;
+	text-align: start;
+}
+
+:root[data-papers="plain"] .chapter .decree .decree-title::after {
+	content: " ";
+}
+
+/* Letters and notes: paper in the writer's hand, or the book's face on request. */
+/*
+ * Letters and notes on parchment: grain and stains over a warm sheet, edges browned with age,
+ * uneven corners, a slight tilt and a soft shadow lifting it off the page. The ink is sepia;
+ * on dark pages the sheet is dimmed, as if read by lamplight.
+ */
+.chapter .letter,
+.chapter .note {
+	position: relative;
+	isolation: isolate;
+	margin: 2.2em 0;
+	padding: 36px 40px;
+	rotate: 0.25deg;
+	color: var(--st-pen);
+	font-size: calc(var(--st-text-size) * 1.22);
+	line-height: 1.6;
+	font-size-adjust: 0.48;
+}
+
+/*
+ * The sheet itself, behind the writing: the `#deckle` filter the chapter page defines tears its
+ * outline and casts the shadow from that torn outline, so the two always match; the corners are
+ * worn darker where hands held it. A 40px transparent border gives the shadow the same room on
+ * every sheet, short or tall. The text stays crisp, outside the filter.
+ */
+.chapter :is(.letter, .note)::before {
+	content: "";
+	position: absolute;
+	inset: -40px;
+	z-index: -1;
+	border: 40px solid transparent;
+	background:
+		var(--st-grain), var(--st-stains),
+		radial-gradient(circle at 0 0, var(--st-corner) 0, transparent 70px),
+		radial-gradient(circle at 100% 0, var(--st-corner) 0, transparent 55px),
+		radial-gradient(circle at 100% 100%, var(--st-corner) 0, transparent 80px),
+		radial-gradient(circle at 0 100%, var(--st-corner) 0, transparent 60px),
+		radial-gradient(
+			ellipse at 50% 45%,
+			transparent 55%,
+			color-mix(in srgb, var(--st-paper-edge) 24%, transparent) 100%
+		),
+		var(--st-paper);
+	background-size:
+		240px 240px,
+		cover,
+		auto,
+		auto,
+		auto,
+		auto,
+		100% 100%,
+		auto;
+	box-shadow:
+		inset 0 0 0 1px color-mix(in srgb, var(--st-paper-edge) 30%, transparent),
+		inset 0 0 26px color-mix(in srgb, var(--st-paper-edge) 32%, transparent);
+	background-clip: padding-box;
+	filter: url("#deckle");
+}
+
+.chapter .letter:nth-of-type(even) {
+	rotate: -0.3deg;
+}
+
+.chapter .note {
+	max-inline-size: 26rem;
+	padding: 22px 28px;
+	rotate: -0.9deg;
+}
+
+.story-filters {
+	position: absolute;
+	inline-size: 0;
+	block-size: 0;
+}
+
+.chapter .letter p,
+.chapter .note p {
+	margin: 0 0 0.75em;
+}
+
+.chapter .letter p:last-child,
+.chapter .note p:last-child {
+	margin-bottom: 0;
+}
+
+.chapter .hand-dancing-script {
+	font-family: "Dancing Script", cursive;
+}
+
+.chapter .hand-caveat {
+	font-family: Caveat, cursive;
+}
+
+.chapter .hand-merienda {
+	font-family: Merienda, cursive;
+}
+
+.chapter .hand-im-fell {
+	font-family: "IM Fell English", serif;
+	font-style: italic;
+}
+
+:root[data-letters="plain"] .chapter :is(.letter, .note)::before {
+	display: none;
+}
+
+:root[data-letters="plain"] .chapter :is(.letter, .note) {
+	padding: 0 0 0 1.4em;
+	background: none;
+	border: 0;
+	border-inline-start: 2px solid var(--st-line);
+	box-shadow: none;
+	rotate: none;
+	color: inherit;
+	font: italic var(--st-text-size) / 1.6 var(--st-serif);
+	font-size-adjust: none;
+}
+
+/* Newspapers: the paper's name, a headline and columns, or the book's face on request. */
+.chapter .paper {
+	margin: 2em -32px;
+	padding: 28px 32px 32px;
+	background: var(--st-news);
+	color: var(--st-news-ink);
+	border-block: 3px double light-dark(#3b372d, #8a8573);
+	font-family: "Times New Roman", Times, serif;
+}
+
+.chapter .paper header {
+	text-align: center;
+}
+
+.chapter .paper.long header {
+	border-bottom: 1px solid currentColor;
+	padding-bottom: 16px;
+	margin-bottom: 18px;
+}
+
+.chapter .paper .mast {
+	margin: 0 0 14px;
+	padding-bottom: 10px;
+	border-bottom: 1px solid currentColor;
+	font:
+		italic 600 15px/1 Georgia,
+		serif;
+	letter-spacing: 0.3em;
+	text-transform: uppercase;
+}
+
+.chapter .paper h2 {
+	margin: 0;
+	font:
+		900 32px/1.05 "Times New Roman",
+		serif;
+	text-transform: uppercase;
+}
+
+.chapter .paper .stand {
+	margin: 10px 0 6px;
+	font-style: italic;
+	font-size: calc(var(--st-text-size) * 1.1);
+}
+
+.chapter .paper .byline {
+	margin: 0;
+	font:
+		12px/1.3 system-ui,
+		sans-serif;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.chapter .paper .cols {
+	font-size: calc(var(--st-text-size) * 0.95);
+	line-height: 1.5;
+	hyphens: auto;
+	text-wrap: pretty;
+}
+
+.chapter .paper .cols p {
+	margin: 0 0 0.7em;
+}
+
+/* Only a full article earns columns and a drop cap; a short clipping runs as one block. */
+.chapter .paper.set .cols {
+	columns: 2 15em;
+	column-gap: 28px;
+	column-rule: 1px solid light-dark(#cfc8b4, #3d3b32);
+}
+
+.chapter .paper.set .cols p:first-child::first-letter {
+	float: left;
+	font:
+		700 3.3em/0.8 "Times New Roman",
+		serif;
+	margin: 0.06em 0.08em 0 0;
+}
+
+:root[data-papers="plain"] .chapter .paper {
+	margin: 1.5em 0;
+	padding: 0 0 0 1.4em;
+	background: none;
+	border: 0;
+	border-inline-start: 2px solid var(--st-line);
+	color: inherit;
+	font-family: inherit;
+}
+
+:root[data-papers="plain"] .chapter .paper :is(header, .mast, h2, .stand, .byline, .cols) {
+	all: unset;
+	display: block;
+	margin: 0 0 0.6em;
+}
+
+:root[data-papers="plain"] .chapter .paper h2 {
+	font-weight: 700;
+}
+
+:root[data-papers="plain"] .chapter .paper .stand,
+:root[data-papers="plain"] .chapter .paper .byline {
+	font-style: italic;
+}
+
+@media (max-width: 700px) {
+	.chapter .paper {
+		margin: 2em -20px;
+		padding: 22px 20px;
+	}
+
+	.chapter .paper h2 {
+		font-size: 25px;
+	}
+}
+
+/* The chapter's close: an ornament, its number, and a part's end set larger. */
+.chapter-end {
+	margin-top: 72px;
+	text-align: center;
+	color: var(--st-soft);
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.chapter-end p {
+	margin: 0;
+	font-variant: small-caps;
+	letter-spacing: 0.08em;
+}
+
+.chapter-end .ornament {
+	display: block;
+	margin-bottom: 14px;
+	color: var(--st-accent);
+	letter-spacing: 0.6em;
+	font-size: 13px;
+}
+
+.chapter-end .part-end {
+	margin-top: 10px;
+	color: var(--st-ink);
+	font-size: calc(var(--st-text-size) * 1.35);
+	font-variant: normal;
+	font-style: italic;
+	letter-spacing: 0;
+}
+
+.chapter-end .caught-up {
+	margin-top: 14px;
+	font:
+		15px/1.5 system-ui,
+		sans-serif;
+	font-variant: normal;
+	letter-spacing: 0;
+}
+
+/* The way back to the paragraph a reader left this chapter at, floating over the bar. */
+.chapter-page .resume {
+	position: fixed;
+	inset-block-end: calc(var(--bar-menu-bottom) + 16px);
+	inset-inline-start: 50%;
+	z-index: 5;
+	translate: -50% 0;
+	padding: 8px 16px;
+	background: var(--st-ink);
+	color: var(--st-bg);
+	border-radius: 999px;
+	box-shadow: 0 12px 28px -14px #000a;
+	font:
+		500 14px/1.2 system-ui,
+		sans-serif;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.chapter-page .share-quote {
+	position: fixed;
+	inset-block-end: calc(var(--bar-menu-bottom) + 16px);
+	inset-inline-start: 50%;
+	z-index: 6;
+	translate: -50% 0;
+	padding: 8px 16px;
+	border: 0;
+	background: var(--st-accent);
+	color: var(--st-bg);
+	border-radius: 999px;
+	box-shadow: 0 12px 28px -14px #000a;
+	font:
+		600 14px/1.2 system-ui,
+		sans-serif;
+	cursor: pointer;
+}
+
+.chapter-page :is(.resume, .share-quote)[hidden] {
+	display: none;
+}
+
+.chapter-nav {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
+	margin-top: 64px;
+	padding-top: 24px;
+	border-top: 1px solid var(--st-line);
+	font-size: 16px;
+}
+
+.chapter-nav a {
+	text-decoration: none;
+	color: var(--st-accent);
+}
+
+.chapter-nav .next {
+	margin-inline-start: auto;
+	text-align: right;
+}
+
+/* The bar along the bottom: one segment per scene, and the reading settings. */
+/*
+ * The bar's menus open 8px above it, lined up with the edge of the reading column their buttons
+ * sit in; the percentages are of the viewport, so a scrollbar never pushes them off their button.
+ */
+:root.stories {
+	--bar-menu-bottom: 75px;
+	--bar-menu-edge: max(24px, calc((100% - var(--st-measure)) / 2 + 24px));
+}
+
+.chapter-bar {
+	position: fixed;
+	inset: auto 0 0;
+	background: color-mix(in srgb, var(--st-bg) 92%, transparent);
+	backdrop-filter: blur(8px);
+	border-top: 1px solid var(--st-line);
+}
+
+.chapter-bar > div {
+	max-inline-size: var(--st-measure);
+	margin: auto;
+	padding: 10px 24px 14px;
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	gap: 8px 12px;
+}
+
+.chapter-bar .scenes {
+	grid-column: 1 / -1;
+	display: flex;
+	gap: 6px;
+}
+
+.chapter-bar .scenes a {
+	flex: 1 1 0;
+	min-inline-size: 6px;
+	block-size: 4px;
+	border-radius: 2px;
+	background: var(--st-line);
+	overflow: hidden;
+}
+
+.chapter-bar .scenes a:hover {
+	background: color-mix(in srgb, var(--st-accent) 45%, var(--st-line));
+}
+
+.chapter-bar .scenes .fill {
+	display: block;
+	block-size: 100%;
+	background: var(--st-accent);
+	transform: scaleX(0);
+	transform-origin: left;
+}
+
+/*
+ * Each segment fills as its scene passes a reading line 40% down the window: empty while the
+ * scene is below it, full once the scene has gone above it. Where a browser lacks scroll-driven
+ * animations, `/js/story-reading.js` sets the same fill from the scroll position.
+ */
+@supports (animation-timeline: view()) and (timeline-scope: none) {
+	.chapter .scene {
+		view-timeline-inset: 40% 60%;
+	}
+
+	.chapter-bar .scenes .fill {
+		animation: scene-read linear both;
+		animation-timeline: var(--scene);
+		animation-range: cover 0% cover 100%;
+	}
+}
+
+@keyframes scene-read {
+	from {
+		transform: scaleX(0);
+	}
+
+	to {
+		transform: scaleX(1);
+	}
+}
+
+.chapter-bar .where {
+	color: var(--st-soft);
+	font-size: 15px;
+}
+
+.chapter-list .bar-button {
+	display: grid;
+	place-items: center;
+	block-size: 30px;
+	inline-size: 34px;
+	background: none;
+	border: 1px solid var(--st-line);
+	border-radius: 6px;
+	color: var(--st-ink);
+	cursor: pointer;
+}
+
+/* The chapter list: a panel over the bottom-left of the page, a fold per part, scrolling inside. */
+.chapter-list-panel {
+	position: fixed;
+	inset: auto auto var(--bar-menu-bottom) var(--bar-menu-edge);
+	margin: 0;
+	inline-size: min(340px, calc(100vw - 48px));
+	max-block-size: min(70vh, 560px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 14px 8px 10px;
+	background: var(--st-bg);
+	color: var(--st-ink);
+	border: 1px solid var(--st-line);
+	border-radius: 12px;
+	box-shadow: 0 20px 40px -20px #0006;
+	font:
+		15px/1.4 system-ui,
+		sans-serif;
+}
+
+.chapter-list-panel .story-link {
+	display: block;
+	padding: 0 12px 10px;
+	color: var(--st-soft);
+	font-size: 13px;
+	text-decoration: none;
+}
+
+.chapter-list-panel summary {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 8px 12px;
+	border-radius: 8px;
+	font-weight: 600;
+	cursor: pointer;
+	list-style: none;
+}
+
+.chapter-list-panel summary::-webkit-details-marker {
+	display: none;
+}
+
+.chapter-list-panel summary::before {
+	content: "›";
+	display: inline-block;
+	inline-size: 1ch;
+	margin-inline-end: 8px;
+	color: var(--st-soft);
+	transition: rotate 0.15s;
+}
+
+.chapter-list-panel details[open] > summary::before {
+	rotate: 90deg;
+}
+
+.chapter-list-panel summary > span:first-of-type {
+	flex: 1;
+}
+
+.chapter-list-panel summary .count {
+	color: var(--st-soft);
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+
+.chapter-list-panel summary:hover,
+.chapter-list-panel ol a:hover {
+	background: color-mix(in srgb, var(--st-ink) 6%, transparent);
+}
+
+.chapter-list-panel ol {
+	list-style: none;
+	margin: 0 0 6px;
+	padding: 0;
+}
+
+.chapter-list-panel ol a {
+	display: grid;
+	grid-template-columns: 4.5ch 1fr;
+	gap: 8px;
+	padding: 6px 12px 6px 16px;
+	border-radius: 8px;
+	color: inherit;
+	text-decoration: none;
+}
+
+.chapter-list-panel ol .number {
+	color: var(--st-soft);
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Read chapters fade and take a tick; new ones take a label, and so does the part holding them. */
+:is(.chapter-list-panel, .story-toc) a[data-state="read"] {
+	color: var(--st-soft);
+}
+
+/*
+ * Every number keeps a gutter for the tick, which sits in it, so read and unread numbers line
+ * up in one column.
+ */
+:is(.chapter-list-panel, .story-toc) .number {
+	position: relative;
+	padding-inline-start: 1.1em;
+}
+
+:is(.chapter-list-panel, .story-toc) a[data-state="read"] .number::before {
+	content: "✓";
+	position: absolute;
+	inset-inline-start: 0;
+	color: var(--st-accent);
+	font-weight: 600;
+}
+
+:is(.chapter-list-panel, .story-toc) a[data-state="new"] > :nth-child(2)::after,
+:is(.chapter-list-panel, .story-toc)
+	details:has(a[data-state="new"])
+	> summary
+	> :first-child::after {
+	content: "New";
+	margin-inline-start: 8px;
+	padding: 1px 6px;
+	border-radius: 999px;
+	background: var(--st-accent);
+	color: var(--st-bg);
+	font:
+		600 10px / 1.5 system-ui,
+		sans-serif;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	vertical-align: 2px;
+	white-space: nowrap;
+}
+
+.chapter-list-panel ol a[aria-current="page"] {
+	background: color-mix(in srgb, var(--st-accent) 14%, transparent);
+	font-weight: 600;
+}
+
+.chapter-list-panel ol a[aria-current="page"] .number {
+	color: var(--st-accent);
+}
+
+.reader-settings .aa {
+	font: inherit;
+	font-size: 15px;
+	background: none;
+	border: 1px solid var(--st-line);
+	border-radius: 6px;
+	color: var(--st-ink);
+	padding: 2px 10px;
+	cursor: pointer;
+}
+
+.settings-panel {
+	position: fixed;
+	inset: auto var(--bar-menu-edge) var(--bar-menu-bottom) auto;
+	margin: 0;
+	inline-size: min(320px, calc(100vw - 48px));
+	padding: 16px;
+	background: var(--st-bg);
+	color: var(--st-ink);
+	border: 1px solid var(--st-line);
+	border-radius: 12px;
+	box-shadow: 0 20px 40px -20px #0006;
+	font:
+		15px/1.4 system-ui,
+		sans-serif;
+}
+
+/*
+ * Each setting is a segmented control: the radios stay real inputs for keyboards and screen
+ * readers, drawn as segments on a shared track with the chosen one raised.
+ */
+.settings-panel .setting {
+	border: 0;
+	padding: 0;
+	margin: 0 0 14px;
+	min-inline-size: 0;
+}
+
+.settings-panel legend {
+	padding: 0;
+	margin-bottom: 6px;
+	color: var(--st-soft);
+	font-size: 13px;
+}
+
+.settings-panel .segments {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	gap: 2px;
+	padding: 3px;
+	border-radius: 9px;
+	background: color-mix(in srgb, var(--st-ink) 7%, transparent);
+}
+
+.settings-panel .segments label {
+	position: relative;
+	display: grid;
+}
+
+.settings-panel .segments input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.settings-panel .segments span {
+	display: grid;
+	place-items: center;
+	min-block-size: 30px;
+	padding: 4px 6px;
+	border-radius: 7px;
+	color: var(--st-soft);
+	font-size: 14px;
+	line-height: 1.1;
+	text-align: center;
+	transition:
+		background 0.15s,
+		color 0.15s;
+}
+
+.settings-panel .segments input:checked + span {
+	background: light-dark(#fff, #34352f);
+	box-shadow: 0 1px 3px #0000002e;
+	color: var(--st-ink);
+	font-weight: 600;
+}
+
+.settings-panel .segments input:focus-visible + span {
+	outline: 2px solid var(--st-accent);
+	outline-offset: 1px;
+}
+
+.settings-panel .sizes span {
+	font-family: var(--st-serif);
+	font-weight: 600;
+}
+
+/* Plain reading: one switch under a rule, for a page set like any book. */
+.settings-panel .plain {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-top: 4px;
+	padding-top: 14px;
+	border-top: 1px solid var(--st-line);
+	cursor: pointer;
+}
+
+.settings-panel .plain small {
+	display: block;
+	color: var(--st-soft);
+	font-size: 13px;
+}
+
+.settings-panel .plain input {
+	appearance: none;
+	flex: none;
+	position: relative;
+	inline-size: 40px;
+	block-size: 24px;
+	margin: 0;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--st-ink) 18%, transparent);
+	cursor: pointer;
+	transition: background 0.15s;
+}
+
+.settings-panel .plain input::before {
+	content: "";
+	position: absolute;
+	inset: 3px auto 3px 3px;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background: light-dark(#fff, #e8e6df);
+	box-shadow: 0 1px 2px #0004;
+	transition: translate 0.15s;
+}
+
+.settings-panel .plain input:checked {
+	background: var(--st-accent);
+}
+
+.settings-panel .plain input:checked::before {
+	translate: 16px 0;
+}
+
+.settings-panel .plain input:focus-visible {
+	outline: 2px solid var(--st-accent);
+	outline-offset: 2px;
+}

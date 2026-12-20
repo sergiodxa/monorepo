@@ -1,0 +1,687 @@
+/*
+ * Readers' comments on the story pages: the section at the end of a story or chapter, the
+ * thread loaded into it, each paragraph's comment button in the margin, and the dialog a
+ * paragraph's thread opens in, a side panel on wide screens and a sheet on phones. Everything
+ * draws from the story pages' own palette, so comments read as part of the page.
+ */
+
+.story-comments,
+.comment-page {
+	margin-top: 56px;
+	padding-top: 24px;
+	border-top: 1px solid var(--st-line);
+	font:
+		15px/1.55 system-ui,
+		sans-serif;
+}
+
+.comment-page {
+	max-inline-size: var(--st-measure);
+	margin: 40px auto 96px;
+	padding: 0 24px;
+	border: 0;
+}
+
+.comment-page > p a {
+	color: var(--st-soft);
+}
+
+.story-comments h2,
+.comment-thread h2 {
+	margin: 0 0 16px;
+	font: 600 20px/1.3 var(--st-serif);
+}
+
+.comment-placeholder {
+	min-block-size: 160px;
+}
+
+.comment-placeholder a {
+	color: var(--st-accent);
+}
+
+.comment-count {
+	color: var(--st-soft);
+	font-weight: 400;
+}
+
+.comment-list,
+.comment-replies {
+	display: grid;
+	gap: 20px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.comment-replies {
+	margin-top: 16px;
+	padding-inline-start: 20px;
+	border-inline-start: 2px solid var(--st-line);
+}
+
+.comment article header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+}
+
+.comment-avatar {
+	inline-size: 28px;
+	block-size: 28px;
+	border-radius: 50%;
+	object-fit: cover;
+	background: var(--st-line);
+}
+
+.comment-username,
+.comment-date,
+.comment-deleted,
+.comment-hint,
+.comment-empty,
+.comment-closed,
+.comment-as {
+	color: var(--st-soft);
+}
+
+.comment-username,
+.comment-date,
+.comment-hint {
+	font-size: 13px;
+}
+
+.comment article {
+	position: relative;
+}
+
+/* Delete sits at the end of the comment's heading line, wherever the page moves its actions. */
+.comment article:has(> footer .comment-delete) > header {
+	padding-inline-end: 40px;
+}
+
+.comment article:has(> footer .comment-action) > header {
+	padding-inline-end: 72px;
+}
+
+.comment-delete,
+.comment-action > summary {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-end: 0;
+	display: grid;
+	place-items: center;
+	inline-size: 28px;
+	block-size: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: var(--st-soft);
+	cursor: pointer;
+}
+
+.comment-action > summary {
+	inset-inline-end: 32px;
+}
+
+.comment-action[open] > summary {
+	background: var(--st-hover);
+	color: var(--st-ink);
+}
+
+.comment-action > summary::before {
+	content: "";
+	inline-size: 16px;
+	block-size: 16px;
+	background: currentColor;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E")
+		center / contain no-repeat;
+}
+
+.comment-action > summary:hover {
+	background: var(--st-hover);
+	color: var(--st-ink);
+}
+
+.comment-delete::before {
+	content: "";
+	inline-size: 16px;
+	block-size: 16px;
+	background: currentColor;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6'/%3E%3C/svg%3E")
+		center / contain no-repeat;
+}
+
+.comment-delete:hover {
+	background: var(--st-hover);
+	color: light-dark(#a3302a, #f0a39e);
+}
+
+.comment-action > summary:focus-visible,
+.comment-delete:focus-visible {
+	outline: 2px solid var(--st-accent);
+	outline-offset: 1px;
+}
+
+.comment-dialog {
+	inline-size: min(400px, calc(100vw - 40px));
+	padding: 24px;
+	border: 1px solid var(--st-line);
+	border-radius: 12px;
+	background: var(--st-bg);
+	color: var(--st-ink);
+	box-shadow: 0 24px 48px -16px #0006;
+}
+
+.comment-dialog::backdrop {
+	background: #0006;
+}
+
+.comment-dialog form {
+	display: grid;
+	gap: 12px;
+}
+
+.comment-dialog h3 {
+	margin: 0;
+	font-size: 18px;
+}
+
+.comment-dialog p {
+	margin: 0;
+	color: var(--st-soft);
+}
+
+.comment-buttons {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	flex-wrap: wrap;
+}
+
+.comment-cancel {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--st-soft);
+	font: inherit;
+	font-size: 14px;
+	cursor: pointer;
+}
+
+/* An empty comment box is invalid, since it is required: Clear shows once there is text. */
+.comment-form:has(textarea:invalid) .comment-clear {
+	display: none;
+}
+
+.comment-cancel:hover {
+	color: var(--st-ink);
+}
+
+.comment-badge {
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: var(--st-accent);
+	color: var(--st-bg);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.comment-badge.waiting {
+	background: var(--st-line);
+	color: var(--st-ink);
+}
+
+.comment.waiting > article {
+	padding-inline-start: 12px;
+	border-inline-start: 2px dashed var(--st-line);
+}
+
+.comment-waiting-note {
+	margin: 4px 0 0;
+	color: var(--st-soft);
+	font-size: 13px;
+}
+
+/* Editing swaps the comment's text for its box, in the same place. */
+.comment article:has(> footer > .comment-action[open]) > .comment-body {
+	display: none;
+}
+
+.comment-action[open] > form {
+	margin-top: 4px;
+}
+
+.comment-sr {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.comment-counter {
+	margin: -4px 0 0;
+	color: var(--st-soft);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+}
+
+.comment-counter.low {
+	color: light-dark(#a3302a, #f0a39e);
+}
+
+/* While a thread loads, the shape of two comments holds its place. */
+.comment-skeleton {
+	display: grid;
+	gap: 28px;
+	margin-top: 8px;
+}
+
+.comment-skeleton > span {
+	display: grid;
+	grid-template-columns: 28px 1fr;
+	gap: 6px 10px;
+}
+
+.comment-skeleton > span::before,
+.comment-skeleton > span::after,
+.comment-skeleton i {
+	content: "";
+	border-radius: 6px;
+	background: var(--st-hover);
+	animation: comment-pulse 1.4s ease-in-out infinite alternate;
+}
+
+.comment-skeleton > span::before {
+	grid-row: span 2;
+	block-size: 28px;
+	border-radius: 50%;
+}
+
+.comment-skeleton > span::after {
+	block-size: 12px;
+	inline-size: 40%;
+}
+
+.comment-skeleton i {
+	grid-column: 2;
+	block-size: 14px;
+}
+
+@keyframes comment-pulse {
+	to {
+		opacity: 0.45;
+	}
+}
+
+.comment-body p {
+	margin: 6px 0 0;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+
+.comment-quote {
+	margin: 8px 0 24px;
+	padding: 4px 0 4px 12px;
+	border-inline-start: 3px solid var(--st-accent);
+	color: var(--st-soft);
+	font: italic 15px/1.5 var(--st-serif);
+	white-space: pre-line;
+}
+
+/* A spoiler reads as a bar until the reader hovers, focuses or taps it. */
+.spoiler {
+	padding: 0.05em 0.3em;
+	border: 0;
+	font: inherit;
+	border-radius: 4px;
+	box-decoration-break: clone;
+	background: var(--st-soft);
+	color: transparent;
+	cursor: pointer;
+	transition: color 0.15s;
+}
+
+.spoiler:is(:hover, :focus) {
+	background: var(--st-line);
+	color: inherit;
+}
+
+/* Edit and Reply share one line; an open one takes the line and the other steps aside. */
+.comment footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 16px;
+	margin-top: 6px;
+	line-height: 1.3;
+}
+
+/* A closed Edit is only its icon at the heading's end, so it takes no room in the row. */
+.comment footer > .comment-action:not([open]) {
+	margin-inline-end: -16px;
+}
+
+.comment footer:has(.comment-reply[open]) .comment-action,
+.comment footer:has(.comment-action[open]) .comment-reply {
+	display: none;
+}
+
+.comment-action summary,
+.comment-reply summary,
+.comment-reply-open {
+	color: var(--st-soft);
+	font-size: 13px;
+	cursor: pointer;
+	list-style: none;
+}
+
+.comment-action summary::-webkit-details-marker,
+.comment-reply summary::-webkit-details-marker {
+	display: none;
+}
+
+.comment-action[open],
+.comment-reply[open] {
+	flex-basis: 100%;
+}
+
+.comment-notice {
+	margin: 0 0 16px;
+	padding: 10px 14px;
+	border-radius: 8px;
+	background: var(--st-hover);
+}
+
+.comment-form,
+.comment-action form,
+.comment-sign-in {
+	display: grid;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.comment-form label,
+.comment-edit > span {
+	font-weight: 600;
+}
+
+.comment-edit {
+	display: grid;
+	gap: 8px;
+}
+
+.comment-form textarea,
+.comment-action textarea {
+	inline-size: 100%;
+	box-sizing: border-box;
+	padding: 10px 12px;
+	border: 1px solid var(--st-line);
+	border-radius: 8px;
+	background: var(--st-bg);
+	color: var(--st-ink);
+	font: inherit;
+	resize: vertical;
+}
+
+/* The box starts at its rows and grows with what the reader writes, up to half the screen. */
+.comment-form textarea {
+	field-sizing: content;
+	min-block-size: calc(3lh + 22px);
+	max-block-size: 50vh;
+}
+
+.comment-reply .comment-form textarea {
+	min-block-size: calc(2lh + 22px);
+}
+
+.comment-form textarea::placeholder {
+	color: var(--st-soft);
+}
+
+.comment-form textarea:focus-visible,
+.comment-action textarea:focus-visible {
+	outline: 2px solid var(--st-accent);
+	outline-offset: 1px;
+}
+
+.comment-hint {
+	margin: 0;
+}
+
+.comment-reply-open {
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	font-size: 13px;
+}
+
+.comment-thread button[type="submit"],
+.comment-sign-in button,
+.comment-compose {
+	justify-self: start;
+	padding: 8px 16px;
+	border: 0;
+	border-radius: 999px;
+	background: var(--st-button);
+	color: var(--st-on-button);
+	font:
+		600 14px/1.2 system-ui,
+		sans-serif;
+	cursor: pointer;
+}
+
+.comment-thread button.danger {
+	background: light-dark(#a3302a, #f0a39e);
+	color: var(--st-on-button);
+}
+
+.comment-composer {
+	margin-block: 20px 32px;
+}
+
+.comment-loading {
+	color: var(--st-soft);
+}
+
+/* The comment a reader just sent or changed, marked for a moment as the thread brings it in. */
+.comment.new > article {
+	animation: comment-new 2.4s ease-out;
+	border-radius: 8px;
+}
+
+@keyframes comment-new {
+	from {
+		background: var(--st-hover);
+		box-shadow: 0 0 0 8px var(--st-hover);
+	}
+}
+
+.comment-as {
+	margin: 0 0 0 auto;
+	font-size: 13px;
+}
+
+.comment-as a {
+	color: inherit;
+}
+
+/*
+ * A paragraph's comment button sits in the right margin: always shown with its count once the
+ * paragraph has comments, and otherwise while the paragraph is hovered, focused or tapped.
+ * The button holds no text, so selecting the paragraph to share a quote never takes its count.
+ */
+.chapter-body [data-commentable] {
+	position: relative;
+}
+
+.block-comments {
+	position: absolute;
+	inset-inline-start: calc(100% + 12px);
+	inset-block-start: 0.2em;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 9px;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	background: none;
+	color: var(--st-soft);
+	font:
+		600 12px/1.2 system-ui,
+		sans-serif;
+	opacity: 0;
+	cursor: pointer;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.block-comments::before {
+	content: "";
+	inline-size: 14px;
+	block-size: 14px;
+	background: currentColor;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.9 20A9 9 0 1 0 4 16.1L2 22Z'/%3E%3C/svg%3E")
+		center / contain no-repeat;
+}
+
+.block-comments[data-count]::after {
+	content: attr(data-count);
+}
+
+.block-comments[data-count],
+[data-commentable][data-selected] > .block-comments,
+[data-commentable]:hover > .block-comments,
+[data-commentable]:focus-within > .block-comments,
+.block-comments:focus-visible {
+	opacity: 1;
+}
+
+.block-comments[data-count] {
+	border-color: var(--st-line);
+	color: var(--st-accent);
+}
+
+.block-comments:focus-visible {
+	outline: 2px solid var(--st-accent);
+	outline-offset: 2px;
+}
+
+@media (max-width: 860px) {
+	.block-comments {
+		position: static;
+		margin-inline-start: 6px;
+		vertical-align: 0.1em;
+	}
+
+	.block-comments:not([data-count]) {
+		display: none;
+	}
+
+	[data-commentable]:is(:hover, :focus-within, [data-selected]) > .block-comments {
+		display: inline-flex;
+	}
+}
+
+/* The paragraph whose thread is open stays marked in the page behind the panel. */
+[data-commentable][data-commenting] {
+	border-radius: 4px;
+	background: var(--st-hover);
+	box-shadow: 0 0 0 6px var(--st-hover);
+}
+
+/* The paragraph's thread: a side panel on wide screens, a sheet from the bottom on phones. */
+.paragraph-comments {
+	inset-block: 0;
+	inset-inline: auto 0;
+	box-sizing: border-box;
+	inline-size: min(440px, 100vw);
+	max-inline-size: 100vw;
+	block-size: 100dvh;
+	max-block-size: 100dvh;
+	margin: 0;
+	padding: 24px;
+	border: 0;
+	border-inline-start: 1px solid var(--st-line);
+	background: var(--st-bg);
+	color: var(--st-ink);
+	font:
+		15px/1.55 system-ui,
+		sans-serif;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+/* The writing part sits at the foot of the panel, under however few comments there are. */
+.paragraph-comments[open],
+.paragraph-comments-body,
+.paragraph-comments .comment-thread {
+	display: flex;
+	flex-direction: column;
+}
+
+.paragraph-comments-body,
+.paragraph-comments .comment-thread {
+	flex: 1 0 auto;
+}
+
+.paragraph-comments .comment-composer {
+	margin-block: auto 0;
+	padding-top: 24px;
+}
+
+.paragraph-comments::backdrop {
+	background: #0006;
+}
+
+.paragraph-comments-close {
+	position: sticky;
+	inset-block-start: 0;
+	display: flex;
+	justify-content: end;
+	margin: -8px -8px 0 0;
+}
+
+.paragraph-comments-close button {
+	inline-size: 36px;
+	block-size: 36px;
+	border: 0;
+	border-radius: 50%;
+	background: var(--st-hover);
+	color: var(--st-ink);
+	cursor: pointer;
+}
+
+/* The cross is drawn, so it sits in the circle's exact center whatever the font. */
+.paragraph-comments-close button::before {
+	content: "";
+	display: block;
+	inline-size: 18px;
+	block-size: 18px;
+	margin: auto;
+	background: currentColor;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")
+		center / contain no-repeat;
+}
+
+.paragraph-comments-body[aria-busy="true"]::before {
+	content: "Loading comments…";
+	color: var(--st-soft);
+}
+
+@media (max-width: 700px) {
+	.paragraph-comments {
+		inset-block: auto 0;
+		inset-inline: 0;
+		inline-size: 100vw;
+		block-size: auto;
+		max-block-size: 85dvh;
+		border-inline-start: 0;
+		border-block-start: 1px solid var(--st-line);
+		border-radius: 16px 16px 0 0;
+	}
+}

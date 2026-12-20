@@ -109,6 +109,21 @@ describe("card addresses", () => {
 		expect(pagePathFromCardPath("articles/x")).toBe("/articles/x");
 	});
 
+	test("a chapter page that publishes a quote gets a quote card", () => {
+		let html = `<!doctype html><html><head><title>The Accusation</title>
+<meta name="story:quote" content="Now, for the first time, Dracaena wished she had been right.">
+<meta name="story:source" content="Dracaena Malfoy and The Boy Who Lived">
+<meta name="story:chapter" content="Chapter 24 · The Accusation">
+</head><body><main>Chapter</main></body></html>`;
+		expect(readSocialCard(html, "/stories/dracaena/24-the-accusation")).toEqual({
+			kind: "quote",
+			quote: "Now, for the first time, Dracaena wished she had been right.",
+			source: "Dracaena Malfoy and The Boy Who Lived",
+			chapter: "Chapter 24 · The Accusation",
+			url: "sergiodxa.com/stories/dracaena/24-the-accusation",
+		});
+	});
+
 	test("the version follows its parts", () => {
 		expect(socialCardVersion("a", "b")).toBe(socialCardVersion("a", "b"));
 		expect(socialCardVersion("a", "b")).not.toBe(socialCardVersion("a", "c"));
@@ -117,7 +132,7 @@ describe("card addresses", () => {
 
 	test("the storage key is scoped to the template and follows the content", () => {
 		let card = readSocialCard(POST_PAGE, "/articles/the-remix-way");
-		if (!card) throw new Error("expected a card");
+		if (card?.kind !== "post") throw new Error("expected a post card");
 		expect(socialCardKey(card)).toMatch(
 			new RegExp(`^blog/${SOCIAL_CARD_TEMPLATE}/[0-9a-z]+\\.png$`),
 		);

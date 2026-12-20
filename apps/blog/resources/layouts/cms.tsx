@@ -12,6 +12,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import {
 	BookAIcon,
+	BookOpenIcon,
 	BookmarkIcon,
 	ExternalLinkIcon,
 	FileTextIcon,
@@ -20,6 +21,7 @@ import {
 	KeyboardIcon,
 	LayoutDashboardIcon,
 	LightbulbIcon,
+	MessageCircleIcon,
 	MessagesSquareIcon,
 	PackageIcon,
 	PlusIcon,
@@ -152,15 +154,26 @@ export const CMS_CREATE = [
 ] as const;
 
 /**
- * The screens that keep the library and the site in order, with the two moderation queues
- * counted from `cms-shell`.
+ * The stories screen and the ones that keep the library and the site in order, with each
+ * queue counted from `cms-shell`: characters to review, flagged bookmarks, waiting comments and
+ * mentions.
  */
-function libraryAndSite(): { library: Destination[]; site: Destination[] } {
+function libraryAndSite(): { stories: Destination; library: Destination[]; site: Destination[] } {
 	let shell = readCMSShell();
 	let flags = shell?.openBookmarkFlags ?? 0;
 	let mentions = shell?.pendingWebmentions ?? 0;
+	let characters = shell?.charactersToReview ?? 0;
+	let comments = shell?.pendingComments ?? 0;
 
 	return {
+		stories: {
+			href: routes.cms.stories.index.href(),
+			label: "Stories",
+			icon: <BookOpenIcon />,
+			shortcut: "g s",
+			count: characters || undefined,
+			countLabel: `${characters} ${characters === 1 ? "character" : "characters"} to review`,
+		},
 		library: [
 			{
 				href: routes.cms.bookmarks.index.href(),
@@ -190,6 +203,14 @@ function libraryAndSite(): { library: Destination[]; site: Destination[] } {
 			},
 		],
 		site: [
+			{
+				href: routes.cms.comments.index.href(),
+				label: "Comments",
+				icon: <MessageCircleIcon />,
+				shortcut: "g c",
+				count: comments || undefined,
+				countLabel: `${comments} waiting`,
+			},
 			{
 				href: routes.cms.webmentions.index.href(),
 				label: "Webmentions",
@@ -233,7 +254,8 @@ export function CMSLayout(handle: Handle<CMSLayout.Props>) {
 			icon: <LayoutDashboardIcon />,
 			shortcut: "g d",
 		};
-		let { library, site } = libraryAndSite();
+		let { stories, library, site } = libraryAndSite();
+		let write = [...WRITE, stories];
 
 		/** A row is current on its own list and on the forms under it. */
 		let isCurrent = (href: string) =>
@@ -279,7 +301,7 @@ export function CMSLayout(handle: Handle<CMSLayout.Props>) {
 						</AppShell.SidebarHeader>
 						<AppShell.Nav aria-label={SHELL_LABELS.nav}>
 							<AppShell.Group>{items([dashboard])}</AppShell.Group>
-							<AppShell.Group title="Write">{items(WRITE)}</AppShell.Group>
+							<AppShell.Group title="Write">{items(write)}</AppShell.Group>
 							<AppShell.Group title="Library">{items(library)}</AppShell.Group>
 							<AppShell.Group title="Site">{items(site)}</AppShell.Group>
 						</AppShell.Nav>
@@ -355,7 +377,7 @@ export function CMSLayout(handle: Handle<CMSLayout.Props>) {
 									<CommandPalette.Recent>Recent</CommandPalette.Recent>
 									<CommandPalette.Group>
 										<CommandPalette.GroupHeading>Go to</CommandPalette.GroupHeading>
-										{[dashboard, ...WRITE, ...library, ...site].map((item) => (
+										{[dashboard, ...write, ...library, ...site].map((item) => (
 											<CommandPalette.Item
 												key={item.href}
 												id={`go:${item.href}`}

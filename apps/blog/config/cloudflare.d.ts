@@ -57,6 +57,10 @@ declare global {
 			SUPPORT_RATE_LIMITER?: RateLimit;
 			/** Present only once a deploy's bindings include the `ACTIVITYPUB_RATE_LIMITER` entry. */
 			ACTIVITYPUB_RATE_LIMITER?: RateLimit;
+			/** Present only once a deploy's bindings include the `COMMENTER_RATE_LIMITER` entry. */
+			COMMENTER_RATE_LIMITER?: RateLimit;
+			/** Present only once a deploy's bindings include the `COMMENT_NETWORK_RATE_LIMITER` entry. */
+			COMMENT_NETWORK_RATE_LIMITER?: RateLimit;
 			/** The `send_email` binding support requests are delivered through. */
 			EMAIL?: SendEmail;
 			/** Set with `bunx wrangler secret put SUPPORT_INBOX`; unset keeps the form failing closed. */

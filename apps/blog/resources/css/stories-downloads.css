@@ -1,0 +1,37 @@
+/*
+ * The story page's ways to follow and keep a story: its RSS feed and its EPUB downloads, set
+ * as quiet links under the summary and beside each part's title, where they stay reachable
+ * while the part is folded and never compete with the button that starts reading.
+ */
+
+.story-follow {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+	margin: 20px 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 15px;
+}
+
+.story-follow a,
+.story-part-ebook a {
+	color: var(--st-soft);
+	text-decoration: underline;
+	text-decoration-color: var(--st-line);
+	text-underline-offset: 3px;
+}
+
+.story-follow a:hover,
+.story-part-ebook a:hover {
+	color: var(--st-accent);
+	text-decoration-color: currentColor;
+}
+
+.story-part-ebook {
+	position: absolute;
+	inset-block-start: 21px;
+	inset-inline-end: 0;
+	margin: 0;
+	font-size: 14px;
+}

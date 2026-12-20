@@ -77,3 +77,15 @@ cli.map(
 	commandset.apps["social-cards"],
 	lazy(() => import("~/app/commands/apps/social-cards")),
 );
+cli.map(
+	commandset.stories.import,
+	lazy(() => import("~/app/commands/stories/import")),
+);
+cli.map(
+	commandset.stories.publish,
+	lazy(() => import("~/app/commands/stories/publish")),
+);
+cli.map(
+	commandset.stories.recolor,
+	lazy(() => import("~/app/commands/stories/recolor")),
+);

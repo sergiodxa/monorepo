@@ -2,7 +2,7 @@
  * Draws the blog's social cards in its own reading style: a serif face on the dark radial
  * sheen the pages sit on, the tracked author line, and the emerald accent. A post card leads
  * with its title and byline; a listing card shows its heading over its newest entries; a
- * page card leads with a path pill and the page's title.
+ * page card leads with a path pill and the page's title; a quote card sets a story's words large.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -92,6 +92,7 @@ export async function renderSocialCard(
 	});
 	if (content.kind === "post") drawPost(canvas, content, fonts, sheen);
 	else if (content.kind === "listing") drawListing(canvas, content, fonts);
+	else if (content.kind === "quote") drawQuote(canvas, content, fonts, sheen);
 	else drawPage(canvas, content, fonts, sheen);
 	let image = await canvas.render();
 	if (isFailure(image)) return image;
@@ -253,6 +254,56 @@ function drawPage(
 	canvas.fillRect(MARGIN, 499, right - MARGIN, 2, PALETTE.border);
 	canvas.text(`By ${PROFILE.name}`, {
 		font: fonts.regular,
+		size: 26,
+		maxWidth: 760,
+		maxLines: 1,
+		x: MARGIN,
+		y: 560,
+		paint: PALETTE.byline,
+	});
+	canvas.text(new URL(PROFILE.canonical.origin).host, {
+		font: fonts.regular,
+		size: 26,
+		x: right,
+		y: 560,
+		align: "end",
+		paint: PALETTE.accent,
+	});
+}
+
+/**
+ * A story quote's card: the chapter in a pill, the quote set large under a hanging mark and
+ * shrinking to fit, and the story with the site under a rule, like a page of the book.
+ */
+function drawQuote(
+	canvas: Canvas,
+	content: SocialCard.Quote,
+	fonts: SocialCardImage.Fonts,
+	sheen: Raster.Paint,
+): void {
+	let right = canvas.width - MARGIN;
+	if (content.chapter) drawPill(canvas, content.chapter.toUpperCase(), right, fonts, sheen);
+	canvas.text("\u201C", {
+		font: fonts.semibold,
+		size: 120,
+		x: MARGIN - 6,
+		y: 230,
+		paint: PALETTE.accent,
+	});
+	canvas.text(content.quote, {
+		font: fonts.regular,
+		size: 46,
+		minSize: 30,
+		lineHeight: 1.28,
+		maxWidth: right - MARGIN,
+		maxLines: 4,
+		x: MARGIN,
+		y: 290,
+		paint: PALETTE.title,
+	});
+	canvas.fillRect(MARGIN, 499, right - MARGIN, 2, PALETTE.border);
+	canvas.text(content.source, {
+		font: fonts.semibold,
 		size: 26,
 		maxWidth: 760,
 		maxLines: 1,

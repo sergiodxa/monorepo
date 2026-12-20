@@ -24,6 +24,10 @@ export default abilities({
 	posts: {
 		read: ability({ context: context<{ post: PostVisibility }>("post") }),
 	},
+	comments: {
+		create: ability({ description: "Comment on stories and chapters while signed in" }),
+		moderate: ability({ description: "Approve, hide and delete any reader's comment" }),
+	},
 	search: {
 		linkTopics: ability({ description: "Link a search to a topic from the results page" }),
 	},

@@ -1,0 +1,90 @@
+/*
+ * The stylesheet inside a story's EPUB. Reading systems apply it beneath the reader's own font,
+ * size and theme, so it sets structure only, the way a printed novel does: chapter openings,
+ * scene breaks, quoted letters and articles, signs and decrees. It sets no colors and no faces.
+ */
+
+.chapter-number {
+	margin: 3em 0 0;
+	text-align: center;
+	text-indent: 0;
+	font-variant: small-caps;
+	letter-spacing: 0.08em;
+}
+
+.chapter-title {
+	margin: 0.4em 0 2em;
+	text-align: center;
+	font-weight: normal;
+	font-size: 1.6em;
+	line-height: 1.25;
+}
+
+p {
+	margin: 0;
+	text-indent: 1.5em;
+}
+
+.chapter-title + p,
+hr + p,
+.break + p,
+blockquote + p,
+.decree + p,
+.sign + p {
+	text-indent: 0;
+}
+
+.break {
+	margin: 1em 0;
+	text-align: center;
+	text-indent: 0;
+}
+
+blockquote {
+	margin: 1em 1.5em;
+	font-style: italic;
+}
+
+blockquote p,
+.decree p,
+.author-note p {
+	text-indent: 0;
+	margin: 0 0 0.6em;
+}
+
+blockquote.article {
+	font-style: normal;
+}
+
+.paper,
+.sign,
+.decree-title {
+	font-variant: small-caps;
+	letter-spacing: 0.05em;
+}
+
+.sign {
+	margin: 1em 0;
+	text-align: center;
+	text-indent: 0;
+}
+
+.decree {
+	margin: 1.5em 1em;
+	text-align: center;
+}
+
+.decree-title {
+	font-weight: bold;
+}
+
+.author-note {
+	font-size: 0.9em;
+	font-style: italic;
+}
+
+hr {
+	margin: 1.5em 30%;
+	border: 0;
+	border-top: 1px solid;
+}

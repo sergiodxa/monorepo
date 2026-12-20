@@ -29,6 +29,9 @@ import "~/resources/css/encore.css";
 import "~/resources/css/wakaba.css";
 import "~/resources/css/malfoid.css";
 import "~/resources/css/malfoid-puzzle.css";
+import "~/resources/css/stories.css";
+import "~/resources/css/stories-downloads.css";
+import "~/resources/css/story-comments.css";
 
 /**
  * The profiles `rel="me"` claims as the site owner's, which is how an IndieWeb reader
@@ -96,6 +99,12 @@ export namespace DocumentLayout {
 		href: string;
 	}
 
+	/** An RSS feed a reader's feed reader finds from the page's address. */
+	export interface Feed {
+		title: string;
+		href: string;
+	}
+
 	/** The colours the browser paints its chrome with, one per colour scheme. */
 	export interface ThemeColors {
 		light: string;
@@ -140,10 +149,17 @@ export namespace DocumentLayout {
 		icons?: Array<IconLink>;
 		/** The page's translations, advertised as `alternate` links with their language. */
 		alternates?: Array<Alternate>;
+		/** Feeds that follow what the page shows, advertised as RSS `alternate` links. */
+		feeds?: Array<Feed>;
 		/** The chrome colours, for a page whose ground is not the blog's. */
 		themeColors?: ThemeColors;
 		/** What the page is about as schema.org structured data, written as JSON-LD in `<head>`. */
 		schema?: SchemaOrg.Node | Array<SchemaOrg.Node>;
+		/**
+		 * Same-origin scripts that run in `<head>` before the page paints, for state the first
+		 * frame must already show; each blocks rendering, so a page lists only what it needs.
+		 */
+		blockingScripts?: Array<string>;
 	}
 }
 
@@ -157,10 +173,12 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 			activity,
 			alternates = [],
 			assets,
+			blockingScripts = [],
 			bodyMix,
 			canonical,
 			children,
 			description,
+			feeds = [],
 			icons = AVATAR_ICONS,
 			locale = "en",
 			meta = [],
@@ -237,6 +255,16 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 							data-rmx-key={`alternate:${alternate.hreflang}`}
 						/>
 					))}
+					{feeds.map((feed) => (
+						<link
+							key={feed.href}
+							rel="alternate"
+							type="application/rss+xml"
+							title={feed.title}
+							href={feed.href}
+							data-rmx-key={`feed:${feed.href}`}
+						/>
+					))}
 					{activity && (
 						<link
 							rel="alternate"
@@ -263,6 +291,9 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 						);
 					})}
 					{schema && <Seo.JsonLd schema={schema} />}
+					{blockingScripts.map((src) => (
+						<script key={src} src={src} data-rmx-key={`blocking:${src}`}></script>
+					))}
 				</head>
 				<body mix={bodyMix}>
 					{children}

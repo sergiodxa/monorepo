@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { form, get, post, route } from "remix/routes";
+import { del, form, get, post, put, route } from "remix/routes";
 
 import atom from "~/routes/atom";
 import auth from "~/routes/auth";
@@ -217,6 +217,40 @@ export default route({
 	 * search box and the top matches for `?q=`, re-requested as the visitor types.
 	 */
 	searchFrame: get("/frames/search"),
+
+	/** Every published story, with its cover and how far it has come. */
+	stories: get("/stories"),
+	/** A story's page: its cover, summary and chapters by part. */
+	story: get("/stories/:story"),
+	/**
+	 * One chapter at `/stories/:story/<number>-<slug>`. The number alone is a short link that
+	 * redirects there, short enough to type from an app that does not make links clickable.
+	 */
+	chapter: get("/stories/:story/:chapter"),
+	/** Counts one anonymous read of a chapter, sent once per browser when a reader reaches its end. */
+	chapterRead: post("/stories/:story/:chapter/read"),
+	/** A story's chapters as RSS, newest first, beside its page as `/articles.rss` is beside `/articles`. */
+	storyFeed: get("/stories/:story.rss"),
+	/** The whole story as an EPUB of every chapter out, in plain book typography. */
+	storyEbook: get("/stories/:story.epub"),
+	/** One part of a story, such as a school year, as an EPUB; the part by its 1-based position. */
+	partEbook: get("/stories/:story/parts/:part.epub"),
+	/** A story's cover or chapter image, by the file name the CMS stored it under. */
+	storyMedia: get("/media/stories/*file"),
+	/**
+	 * A story's own comments, or one chapter's: the thread on `GET`, personal and never cached,
+	 * which the reading page loads into itself (`?frame` answers the thread alone, `?block=` one
+	 * paragraph's), and a new comment on `POST`. Signing in is needed to write, never to read.
+	 */
+	storyComments: form("/stories/:story/comments"),
+	chapterComments: form("/stories/:story/:chapter/comments"),
+	/** Published comments per paragraph of a chapter, the same for every reader, as JSON. */
+	chapterCommentCounts: get("/stories/:story/:chapter/comments.json"),
+	/** The signed-in reader's own comment: `PUT` edits it within 15 minutes, `DELETE` removes it. */
+	storyComment: {
+		update: put("/stories/comments/:id"),
+		destroy: del("/stories/comments/:id"),
+	},
 
 	post: get("/:postType/:postSlug(.:ext)"),
 	postRelated: get("/frames/posts/:postType/:postSlug/related"),

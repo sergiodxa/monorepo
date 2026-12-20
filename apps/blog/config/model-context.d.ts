@@ -11,11 +11,20 @@ import type { BoundModels } from "@sdxc/data-model";
 import type { BlogModels } from "~/app/models";
 import type { Articles } from "~/app/models/articles";
 import type { Bookmarks } from "~/app/models/bookmarks";
+import type { ChapterBlocks } from "~/app/models/chapter-blocks";
+import type { Chapters } from "~/app/models/chapters";
 import type { Glossary } from "~/app/models/glossary";
 import type { Likes } from "~/app/models/likes";
 import type { Notes } from "~/app/models/notes";
 import type { Posts } from "~/app/models/posts";
 import type { Releases } from "~/app/models/releases";
+import type { Stories } from "~/app/models/stories";
+import type { StoryChapterReads } from "~/app/models/story-chapter-reads";
+import type { StoryCharacters } from "~/app/models/story-characters";
+import type { StoryCommenters } from "~/app/models/story-commenters";
+import type { StoryComments } from "~/app/models/story-comments";
+import type { StoryImages } from "~/app/models/story-images";
+import type { StoryParts } from "~/app/models/story-parts";
 import type { Tils } from "~/app/models/tils";
 import type { Topics } from "~/app/models/topics";
 import type { Tutorials } from "~/app/models/tutorials";
@@ -43,6 +52,15 @@ interface BlogModelEntries {
 	releases: typeof Releases;
 	notes: typeof Notes;
 	tils: typeof Tils;
+	stories: typeof Stories;
+	storyParts: typeof StoryParts;
+	chapters: typeof Chapters;
+	storyCharacters: typeof StoryCharacters;
+	chapterBlocks: typeof ChapterBlocks;
+	storyImages: typeof StoryImages;
+	storyChapterReads: typeof StoryChapterReads;
+	storyComments: typeof StoryComments;
+	storyCommenters: typeof StoryCommenters;
 }
 
 declare module "@sdxc/data-model" {

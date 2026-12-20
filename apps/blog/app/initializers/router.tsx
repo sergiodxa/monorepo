@@ -64,6 +64,7 @@ import { viewRenderer } from "~/app/http/middleware/view-renderer";
 import webmentionRateLimit from "~/app/http/middleware/webmention-rate-limit";
 import { loginFor } from "~/app/http/return-path";
 import { assetResolver } from "~/app/initializers/assets";
+import { commentHoneypot } from "~/app/initializers/comment-honeypot";
 import { createDatabase } from "~/app/initializers/database";
 import { logger } from "~/app/initializers/logger";
 import { mail } from "~/app/initializers/mail";
@@ -492,6 +493,65 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		routes.searchFrame,
 		lazy(() => import("~/app/http/controllers/search-frame")),
 	);
+	router.map(
+		routes.stories,
+		lazy(() => import("~/app/http/controllers/stories")),
+	);
+	router.map(
+		routes.story,
+		lazy(() => import("~/app/http/controllers/story")),
+	);
+	router.map(
+		routes.chapter,
+		lazy(() => import("~/app/http/controllers/chapter")),
+	);
+	router.map(
+		routes.chapterRead,
+		lazy(() => import("~/app/http/controllers/chapter-read")),
+	);
+	router.map(
+		routes.storyFeed,
+		lazy(() => import("~/app/http/controllers/story-feed")),
+	);
+	router.map(
+		routes.storyEbook,
+		lazy(() => import("~/app/http/controllers/story-ebook")),
+	);
+	router.map(
+		routes.partEbook,
+		lazy(() => import("~/app/http/controllers/story-ebook").then((it) => it.partAction)),
+	);
+	router.map(
+		routes.storyMedia,
+		lazy(() => import("~/app/http/controllers/story-media")),
+	);
+	/**
+	 * Comment threads take new comments behind a honeypot whose token also refuses a form sent
+	 * within seconds of opening or a day later; a refused one reaches the controller, which
+	 * drops it without saying why.
+	 */
+	let commentGuards = [
+		honeypot(commentHoneypot(env.COOKIE_SESSION_SECRET), { onFailure: () => null }),
+	];
+	router.map(
+		routes.storyComments,
+		lazy(() => import("~/app/http/controllers/story-comments"), commentGuards),
+	);
+	router.map(
+		routes.chapterComments,
+		lazy(
+			() => import("~/app/http/controllers/story-comments").then((it) => it.chapterController),
+			commentGuards,
+		),
+	);
+	router.map(
+		routes.chapterCommentCounts,
+		lazy(() => import("~/app/http/controllers/story-comments").then((it) => it.countsAction)),
+	);
+	router.map(
+		routes.storyComment,
+		lazy(() => import("~/app/http/controllers/story-comments").then((it) => it.commentController)),
+	);
 	/** A post page negotiates to its `Article`, which `ctx.activityPub` answers. */
 	router.map(
 		routes.post,
@@ -624,12 +684,56 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		lazy(() => import("~/app/http/controllers/cms/topics"), CMS_WRITE_GUARDS),
 	);
 	router.map(
+		routes.cms.stories,
+		lazy(() => import("~/app/http/controllers/cms/stories"), CMS_WRITE_GUARDS),
+	);
+	router.map(
+		routes.cms.storyCover,
+		lazy(
+			() => import("~/app/http/controllers/cms/stories").then((it) => it.coverAction),
+			CMS_WRITE_GUARDS,
+		),
+	);
+	router.map(
+		routes.cms.storyPublish,
+		lazy(
+			() => import("~/app/http/controllers/cms/stories").then((it) => it.publishAction),
+			CMS_WRITE_GUARDS,
+		),
+	);
+	router.map(
+		routes.cms.chapters,
+		lazy(() => import("~/app/http/controllers/cms/chapters"), CMS_WRITE_GUARDS),
+	);
+	router.map(
+		routes.cms.characters,
+		lazy(() => import("~/app/http/controllers/cms/characters"), CMS_WRITE_GUARDS),
+	);
+	router.map(
+		routes.cms.chapterPreview,
+		lazy(
+			() => import("~/app/http/controllers/cms/chapters").then((it) => it.previewAction),
+			CMS_WRITE_GUARDS,
+		),
+	);
+	router.map(
+		routes.cms.chapterImage,
+		lazy(
+			() => import("~/app/http/controllers/cms/chapters").then((it) => it.imageAction),
+			CMS_WRITE_GUARDS,
+		),
+	);
+	router.map(
 		routes.cms.redirects,
 		lazy(() => import("~/app/http/controllers/cms/redirects"), CMS_GUARDS),
 	);
 	router.map(
 		routes.cms.webmentions,
 		lazy(() => import("~/app/http/controllers/cms/webmentions"), CMS_GUARDS),
+	);
+	router.map(
+		routes.cms.comments,
+		lazy(() => import("~/app/http/controllers/cms/comments"), CMS_WRITE_GUARDS),
 	);
 	router.map(
 		routes.cms.users,

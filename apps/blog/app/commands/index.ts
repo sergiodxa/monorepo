@@ -87,4 +87,53 @@ export default commands({
 			examples: ["apps social-cards", "apps social-cards --app puzzle --out /tmp/cards"],
 		}),
 	}),
+	stories: commands({
+		import: command({
+			description:
+				"Read a Markdown manuscript into a story with no chapters yet, every chapter as a draft",
+			arguments: {
+				file: argument(s.string(), { description: "The manuscript, relative to the app" }),
+			},
+			flags: {
+				story: flag.string("story", {
+					description: "The story's slug; it is created when it does not exist",
+					required: true,
+				}),
+				title: flag.string("title", {
+					description: "The story's title, needed when the story does not exist yet",
+				}),
+				dryRun: flag.boolean("dry-run", {
+					description:
+						"Print the parts, cast and totals it found, and write nothing; with --remote, also write the SQL file and print its path",
+				}),
+				remote: flag.boolean("remote", {
+					description:
+						"Import into the production database through wrangler instead of the local copy",
+				}),
+			},
+			examples: [
+				"stories import ~/Desktop/fanfic-tagged.md --story dracaena --title 'Dracaena Malfoy and the Boy Who Lived'",
+				"stories import manuscript.md --story dracaena --dry-run",
+				"stories import manuscript.md --story dracaena --title 'Dracaena' --remote --dry-run",
+			],
+		}),
+		publish: command({
+			description: "Publish a story's drafts up to a chapter, announcing nothing",
+			flags: {
+				story: flag.string("story", { description: "The story's slug", required: true }),
+				through: flag.number("through", {
+					description: "The last chapter to publish, by number",
+					required: true,
+				}),
+			},
+			examples: ["stories publish --story dracaena --through 85"],
+		}),
+		recolor: command({
+			description: "Give a story's cast new speech colors from its hues, most present first",
+			flags: {
+				story: flag.string("story", { description: "The story's slug", required: true }),
+			},
+			examples: ["stories recolor --story dracaena"],
+		}),
+	}),
 });

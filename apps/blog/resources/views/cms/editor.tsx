@@ -12,9 +12,9 @@ import type { Handle, RemixNode } from "remix/component";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
-import { vstack } from "@sdxc/u/layout";
+import { fieldSizing, vstack } from "@sdxc/u/layout";
 import { m } from "@sdxc/u/size";
-import { text, weight } from "@sdxc/u/typography";
+import { font, text, weight } from "@sdxc/u/typography";
 import { Description, FieldError, Input, Label, TextArea } from "@sdxc/ui";
 import { SaveBar } from "@sdxc/ui/app/save-bar";
 import { StatusDot } from "@sdxc/ui/status-dot";
@@ -30,10 +30,24 @@ interface WritingColumnProps {
 	action: string;
 	/** Whether the form updates a saved record, which the router reads from `_method=PUT`. */
 	editing: boolean;
-	title: { name: string; value: string; placeholder: string; label?: string };
-	/** The one-line summary under the title, when the kind has one. */
-	summary?: { name: string; value: string; placeholder: string; label: string };
-	body: { name: string; value: string; placeholder: string; label: string };
+	/** The title; `optional` lets the form go without one, for a kind that reads it from the body. */
+	title: { name: string; value: string; placeholder: string; label?: string; optional?: boolean };
+	/**
+	 * The quiet line under the title, when the kind has one; `multiline` lets it grow over
+	 * several lines, for text such as an author's note.
+	 */
+	summary?: {
+		name: string;
+		value: string;
+		placeholder: string;
+		label: string;
+		multiline?: boolean;
+	};
+	/**
+	 * The body; `plain` edits it as Markdown text exactly as typed, for a kind whose Markdown
+	 * carries markers the rich-text editor would rewrite.
+	 */
+	body: { name: string; value: string; placeholder: string; label: string; plain?: boolean };
 	/** What the floating bar's Save says once the form is dirty. */
 	saveLabel: string;
 	/** Fields the column carries without showing, such as a hidden id. */
@@ -74,7 +88,7 @@ export function WritingColumn(handle: Handle<WritingColumnProps>) {
 					name={title.name}
 					defaultValue={title.value}
 					placeholder={title.placeholder}
-					required
+					required={!title.optional}
 					autoComplete="off"
 					mix={[
 						bare,
@@ -87,7 +101,22 @@ export function WritingColumn(handle: Handle<WritingColumnProps>) {
 						}),
 					]}
 				/>
-				{summary ? (
+				{summary?.multiline ? (
+					<textarea
+						name={summary.name}
+						aria-label={summary.label}
+						defaultValue={summary.value}
+						placeholder={summary.placeholder}
+						rows={1}
+						mix={[
+							bare,
+							fieldSizing(),
+							fg("neutral.muted"),
+							raw({ fontSize: "1.0625rem", lineHeight: "1.5", resize: "none" }),
+						]}
+					/>
+				) : null}
+				{summary && !summary.multiline ? (
 					<input
 						name={summary.name}
 						aria-label={summary.label}
@@ -108,21 +137,7 @@ export function WritingColumn(handle: Handle<WritingColumnProps>) {
 						}),
 					]}
 				/>
-				{document ? (
-					<CmsBodyEditor
-						name={`${body.name}_document`}
-						label={body.label}
-						placeholder={body.placeholder}
-						document={document}
-					/>
-				) : (
-					<EmojiBodyField
-						name={body.name}
-						label={body.label}
-						placeholder={body.placeholder}
-						value={body.value}
-					/>
-				)}
+				<BodyField body={body} document={document} />
 				<SaveBar labels={{ message: "Unsaved changes" }}>
 					<SaveBar.Discard>Discard</SaveBar.Discard>
 					<SaveBar.Save>
@@ -132,6 +147,94 @@ export function WritingColumn(handle: Handle<WritingColumnProps>) {
 			</form>
 		);
 	};
+}
+
+/**
+ * The body field the kind calls for: Markdown text exactly as typed, the rich-text editor on a
+ * parsed document, or Markdown text with emoji suggestions when the parser stopped on the body.
+ */
+function BodyField(
+	handle: Handle<{
+		body: WritingColumnProps["body"];
+		document: ReturnType<typeof editorDocument>;
+	}>,
+) {
+	return () => {
+		let { body, document } = handle.props;
+		if (body.plain) {
+			return (
+				<PlainBodyField
+					name={body.name}
+					label={body.label}
+					placeholder={body.placeholder}
+					value={body.value}
+				/>
+			);
+		}
+		if (document) {
+			return (
+				<CmsBodyEditor
+					name={`${body.name}_document`}
+					label={body.label}
+					placeholder={body.placeholder}
+					document={document}
+				/>
+			);
+		}
+		return (
+			<EmojiBodyField
+				name={body.name}
+				label={body.label}
+				placeholder={body.placeholder}
+				value={body.value}
+			/>
+		);
+	};
+}
+
+/** Props accepted by {@link PlainBodyField}. */
+interface PlainBodyFieldProps {
+	name: string;
+	label: string;
+	placeholder: string;
+	value: string;
+}
+
+/**
+ * The body as Markdown text in a monospace face, growing with its content, so every marker
+ * stays visible and saves exactly as typed.
+ */
+function PlainBodyField(handle: Handle<PlainBodyFieldProps>) {
+	return () => (
+		<>
+			<label htmlFor="body" mix={[visuallyHidden()]}>
+				{handle.props.label}
+			</label>
+			<textarea
+				id="body"
+				name={handle.props.name}
+				placeholder={handle.props.placeholder}
+				defaultValue={handle.props.value}
+				spellcheck
+				mix={[
+					fg("neutral.emphasis"),
+					fieldSizing(),
+					font("mono"),
+					raw({
+						border: "none",
+						background: "transparent",
+						padding: "0",
+						outline: "none",
+						inlineSize: "100%",
+						resize: "none",
+						minBlockSize: "60vh",
+						fontSize: "0.875rem",
+						lineHeight: "1.7",
+					}),
+				]}
+			/>
+		</>
+	);
 }
 
 /** Props accepted by {@link SidebarSection}. */

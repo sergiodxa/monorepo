@@ -47,8 +47,8 @@ const PAGE_CACHE_CONTROL = "public, max-age=3600, s-maxage=31536000";
 
 /**
  * Answers a `GET` for `<page>.png` with that page's card: the stored one, or one rendered,
- * stored after the response, and returned. A `.png` path naming no published page continues
- * to the router. The drawing code and fonts load on the first card drawn.
+ * stored after the response, and returned. The query reaches the page, so a chapter link's
+ * quote reaches its card. A `.png` path naming no published page continues to the router. The drawing code and fonts load on the first card drawn.
  *
  * @param fetchPage Answers a request through the router installing this middleware.
  */
@@ -59,10 +59,13 @@ export default function socialCards(
 		let { pathname } = context.url;
 		if (context.request.method !== "GET" || !pathname.endsWith(".png")) return next();
 		let pagePath = pagePathFromCardPath(pathname.slice(1, -".png".length));
+		let search = new URLSearchParams(context.url.search);
+		search.delete("v");
+		let pageAddress = search.size > 0 ? `${pagePath}?${search}` : pagePath;
 		let env = currentEnv();
 		if (pagePath.endsWith(".png") || !env) return next();
 
-		let html = await renderPage(fetchPage, pagePath);
+		let html = await renderPage(fetchPage, pageAddress);
 		let content = html === null ? null : readSocialCard(html, pagePath);
 		if (!content) return next();
 
@@ -117,8 +120,7 @@ async function renderPage(
 
 /**
  * The cache tag the card's page carries, so the purge that clears the page clears its card:
- * a post's own tag, purged when the post is edited, and the post list's for a listing,
- * purged by every write that adds or changes a post.
+ * a post's own tag, the post list's for a listing, and a story's for a quote from it.
  */
 function cardTag(content: SocialCard.Content, pagePath: string): CacheTag {
 	if (content.kind === "post") {
@@ -126,6 +128,7 @@ function cardTag(content: SocialCard.Content, pagePath: string): CacheTag {
 		return TAGS.post(postType, postSlug);
 	}
 	if (content.kind === "listing") return TAGS.postList();
+	if (content.kind === "quote") return TAGS.story(pagePath.split("/")[2] ?? "");
 	return TAGS.page(pagePath);
 }
 

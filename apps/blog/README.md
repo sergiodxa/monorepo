@@ -243,6 +243,36 @@ text/markdown`) writes the same list as Markdown.
   in `resources/content/malfoid/social-cards.ts`. After changing either, run
   `sdxc run apps social-cards` (`--app puzzle` or `--app stickers` for one app).
 
+## Stories
+
+Serialized fiction lives under `/stories`, written in the CMS (`/cms/stories`) one chapter at a time,
+or loaded from a manuscript with `sdxc run stories import <file> --story <slug>`. Rerun locally, the
+import syncs: existing chapters are updated in place and new ones come in as drafts.
+
+### Manuscript format
+
+Chapters are Markdown, and the CMS text box and the import read the same tagged form. A plain
+chapter becomes tagged on your own computer, by hand or with a local AI agent given this section.
+The tags only mark text, so the prose stays word for word as written.
+
+- A chapter starts with `# Chapter <number in words or digits> - <Part>: <Title>`, such as
+  `# Chapter Eighty-Six - Fifth Year: The Worst Memory`. The CMS reads it from a pasted first line.
+- Paragraphs are separated by one blank line. `---` alone on a line is a scene break, and a paragraph
+  that is all italics (`*…*`) is a thought.
+- `{% .slug %}` on the line directly above a paragraph names who speaks in it, such as
+  `{% .pansy %}`. A paragraph mixing speech and narration takes its speaker; narration takes none.
+- `{% .sign %}` above a paragraph marks the words of a sign, label or notice.
+- `<letter from="slug">` … `</letter>` and `<note from="slug">` … `</note>` wrap the paragraphs a
+  character wrote, `<article paper="Daily Prophet">` … `</article>` a newspaper excerpt, and
+  `<decree number="24">` … `</decree>` a decree. The opening tag sits on its own line directly above
+  the first paragraph and the closing tag directly below the last, with no blank line between a tag
+  and its text. Tags never nest, and paragraphs inside them carry no speaker.
+- A slug is the character's name in lowercase with hyphens (`sorting-hat`); reuse the slugs on the
+  story's Characters page in the CMS. A new slug creates a character marked "to review".
+
+Saving keeps the id of every paragraph left alone or only touched up, so comments and reading
+places stay on their paragraphs; a removed paragraph's comments move to the chapter.
+
 ## Routes
 
 | Route                          | Description                                            |

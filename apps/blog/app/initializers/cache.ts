@@ -19,6 +19,14 @@ import { createTags } from "@sdxc/workers-cache";
 export const TAGS = createTags({
 	post: (postType: string, postSlug: string) => `post:${postType}:${postSlug}`,
 	postList: () => "posts",
+	/** A story's pages: its index entry, its page, every chapter, its feed and its ebooks. */
+	story: (slug: string) => `story:${slug}`,
+	/** One chapter's page, which a save of its text alone retires without the others. */
+	chapter: (id: string) => `chapter:${id}`,
+	/** What gathers every chapter's text or length: the story page, its feed and its ebooks. */
+	storyIndex: (slug: string) => `story-index:${slug}`,
+	/** A story's or a chapter's published comments: its threads and its paragraph counts. */
+	comments: (subjectId: string) => `comments:${subjectId}`,
 	sponsors: () => "sponsors",
 	/** A standalone page's card, keyed by its path so a deploy replaces only that image. */
 	page: (path: string) => `page:${path === "/" ? "index" : path.replace(/^\//, "")}`,
@@ -30,6 +38,12 @@ export const TAGS = createTags({
  * keep it for the life of a deploy until a write purges its tag.
  */
 export const PUBLIC_PAGE = "public, max-age=0, s-maxage=31536000, must-revalidate";
+
+/**
+ * Lifetime for published comments, which a change to them purges by tag. The edge keeps them a
+ * day at most, so a commenter's new name or picture shows within a day without a comment.
+ */
+export const PUBLISHED_COMMENTS = "public, max-age=0, s-maxage=86400, must-revalidate";
 
 /**
  * Lifetime for a page built from code alone, which only a deploy or a manual purge

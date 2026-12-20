@@ -27,6 +27,15 @@ const registry = createModels({
 	releases: () => import("./releases"),
 	notes: () => import("./notes"),
 	tils: () => import("./tils"),
+	stories: () => import("./stories"),
+	storyParts: () => import("./story-parts"),
+	chapters: () => import("./chapters"),
+	storyCharacters: () => import("./story-characters"),
+	chapterBlocks: () => import("./chapter-blocks"),
+	storyImages: () => import("./story-images"),
+	storyChapterReads: () => import("./story-chapter-reads"),
+	storyComments: () => import("./story-comments"),
+	storyCommenters: () => import("./story-commenters"),
 });
 
 /** The registry bound to one request or job, for code handed `ctx.models`. */

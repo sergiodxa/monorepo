@@ -114,6 +114,19 @@
 			"namespace_id": "1004",
 			"simple": { "limit": 300, "period": 60 },
 		},
+		// Story comments: a commenter's budget, and one per client network shared by everyone on
+		// it (`app/services/stories/comment-moderation.ts`, which mirrors both limits). They stop
+		// a burst in a row; a reader commenting on every chapter they read never meets them.
+		{
+			"name": "COMMENTER_RATE_LIMITER",
+			"namespace_id": "1005",
+			"simple": { "limit": 3, "period": 60 },
+		},
+		{
+			"name": "COMMENT_NETWORK_RATE_LIMITER",
+			"namespace_id": "1006",
+			"simple": { "limit": 5, "period": 60 },
+		},
 	],
 
 	// Delivers Encore support requests to the inbox in the `SUPPORT_INBOX` secret, from the
@@ -158,6 +171,12 @@
 			"binding": "SOCIAL_CARDS",
 			"bucket_name": "social-cards",
 			"preview_bucket_name": "social-cards",
+		},
+		{
+			// Story covers and chapter images, under `stories/`, uploaded from the CMS.
+			"binding": "STORY_MEDIA",
+			"bucket_name": "story-media",
+			"preview_bucket_name": "story-media",
 		},
 	],
 }

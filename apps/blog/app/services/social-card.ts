@@ -63,7 +63,21 @@ export namespace SocialCard {
 		url: string;
 	}
 
-	export type Content = Post | Listing | Page;
+	/**
+	 * A story quote's card: the words a reader shared, which the chapter page publishes only
+	 * after finding them in the chapter, and where they come from.
+	 */
+	export interface Quote {
+		kind: "quote";
+		quote: string;
+		/** The story's title. */
+		source: string;
+		/** `Chapter 24 · The Accusation`. */
+		chapter: string;
+		url: string;
+	}
+
+	export type Content = Post | Listing | Page | Quote;
 }
 
 /** The size social platforms render a large card at. */
@@ -157,6 +171,17 @@ export function readSocialCard(html: string, path: string): SocialCard.Content |
 	if (isFailure(document)) return null;
 	let description = metaContent(html, "name", "description") ?? "";
 	let address = `${url.host}${path === "/" ? "" : path}`;
+
+	let quote = metaContent(html, "name", "story:quote");
+	if (quote) {
+		return {
+			kind: "quote",
+			quote,
+			source: metaContent(html, "name", "story:source") ?? "",
+			chapter: metaContent(html, "name", "story:chapter") ?? "",
+			url: address,
+		};
+	}
 
 	let feed = findItem(document.data, "h-feed");
 	if (feed) {

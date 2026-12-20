@@ -1,7 +1,7 @@
 /**
- * Publishes what the CMS sidebar counts on every CMS page: Webmentions waiting for moderation
- * and bookmarks whose moved or gone flag awaits review. It runs behind the admin guard, so an
- * anonymous request never pays for the two reads.
+ * Publishes what the CMS sidebar counts on every CMS page: Webmentions and readers' comments
+ * waiting for moderation, flagged bookmarks and story characters awaiting a profile. It
+ * runs behind the admin guard, so an anonymous request never pays for the reads.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -17,17 +17,28 @@ import { currentRequest } from "~/app/http/current-request";
 export interface CMSShellData {
 	pendingWebmentions: number;
 	openBookmarkFlags: number;
+	/** Characters the story import found whose profile the author has yet to write. */
+	charactersToReview: number;
+	/** Readers' comments held for review. */
+	pendingComments: number;
 }
 
 const CMS_SHELL_KEY = createContextKey<CMSShellData>();
 
-/** Reads both queue sizes before the page renders, in parallel. */
+/** Reads every queue size before the page renders, in parallel. */
 let cmsShell: Middleware = async (ctx, next) => {
-	let [pending, open] = await Promise.all([
+	let [pending, open, characters, comments] = await Promise.all([
 		ctx.models.webmentions.query().where({ status: "pending" }).count(),
 		ctx.models.bookmarks.findOpen(),
+		ctx.models.storyCharacters.query().where({ reviewed_at: null }).count(),
+		ctx.models.storyComments.query().where({ status: "pending" }).count(),
 	]);
-	ctx.set(CMS_SHELL_KEY, { pendingWebmentions: pending, openBookmarkFlags: open.size });
+	ctx.set(CMS_SHELL_KEY, {
+		pendingWebmentions: pending,
+		openBookmarkFlags: open.size,
+		charactersToReview: characters,
+		pendingComments: comments,
+	});
 	return next();
 };
 

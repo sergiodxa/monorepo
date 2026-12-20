@@ -1,7 +1,7 @@
 /**
  * Who may do what on the blog: anyone reads a published post, and an `admin` opens the CMS,
- * reads drafts and links searches to topics. A signed-in `guest` holds nothing more than an
- * anonymous reader.
+ * reads drafts, links searches to topics and moderates comments. A signed-in `guest` can also
+ * comment on stories and chapters.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -20,7 +20,7 @@ const policy = definePolicy(abilities, {
 		}),
 	],
 	roles: {
-		guest: [],
+		guest: [allow("comments.create", { id: "commenter" })],
 		admin: [allow("*", { id: "admin" })],
 	},
 });
