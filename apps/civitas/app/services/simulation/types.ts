@@ -9,6 +9,7 @@
 
 import type { RandomState, Seed } from "@sdxc/random";
 
+import type { ClimateProfile, Weather } from "./climate";
 import type { Debt } from "./debt";
 import type { Point, Rect } from "./geometry";
 import type { LayerData } from "./layer";
@@ -37,6 +38,8 @@ export interface WorldConfig {
 	historyMonths: number;
 	/** The gameplay rules chosen when the game started, kept for good. */
 	settings: GameSettings;
+	/** The scenario's monthly normals, which each month's weather is drawn around. */
+	climate: ClimateProfile;
 	/** What the country grants the founding municipality's treasury, in currency units. */
 	startingFunds: number;
 	/** What outside investors place with the city's developers when founded, in currency units. */
@@ -325,7 +328,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 13;
+	version: 14;
 	config: WorldConfig;
 	/** Minutes since the founding. */
 	time: number;
@@ -357,6 +360,8 @@ export interface WorldState {
 	history: MonthlyRecord[];
 	/** Every government's loans and the revenue record that prices new ones. */
 	debt: Debt;
+	/** The month now under way's weather, which the climate system draws as the month begins. */
+	weather: Weather;
 }
 
 /** A month's money in and out of one account, in whole centavos, both as positive amounts. */
@@ -395,8 +400,14 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before the climate drew each month's weather. */
+export interface WorldStateV13 extends Omit<WorldState, "version" | "config" | "weather"> {
+	version: 13;
+	config: Omit<WorldConfig, "climate">;
+}
+
 /** A save from before governments could borrow. */
-export interface WorldStateV12 extends Omit<WorldState, "version" | "debt"> {
+export interface WorldStateV12 extends Omit<WorldStateV13, "version" | "debt"> {
 	version: 12;
 }
 
@@ -421,7 +432,7 @@ export interface WorldStateV9 extends Omit<WorldStateV10, "version" | "governmen
 /** A save from before games had settings chosen at the start. */
 export interface WorldStateV8 extends Omit<WorldStateV9, "version" | "config"> {
 	version: 8;
-	config: Omit<WorldConfig, "settings">;
+	config: Omit<WorldStateV9["config"], "settings">;
 }
 
 /** A save from before the city kept a monthly history. */
@@ -490,6 +501,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV13
 	| WorldStateV12
 	| WorldStateV11
 	| WorldStateV10

@@ -29,6 +29,7 @@ import type {
 	WorldStateV10,
 	WorldStateV11,
 	WorldStateV12,
+	WorldStateV13,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -293,7 +294,12 @@ describe("migrateState", () => {
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated.config).toEqual({ ...fresh.config, settings: PRESETS.sandbox });
-		expect({ ...migrated, config: null }).toEqual({ ...fresh, config: null });
+		expect(migrated.weather.rainfallAnomaly).toBe(0);
+		expect({ ...migrated, config: null, weather: null }).toEqual({
+			...fresh,
+			config: null,
+			weather: null,
+		});
 	});
 
 	test("a new world keeps the settings it was founded with", () => {
@@ -373,6 +379,19 @@ describe("migrateState", () => {
 		for (let account of Object.values(migrated.accounts)) {
 			expect(Number.isSafeInteger(account.balance)).toBe(true);
 		}
+	});
+
+	test("a version 13 save draws the month under way as a founding does", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { weather: _weather, ...rest } = fresh;
+		let { climate: _climate, ...config } = fresh.config;
+		let { climate: _stream, ...random } = fresh.random;
+		let save: WorldStateV13 = { ...rest, version: 13, config, random };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		expect(migrated).toEqual(fresh);
 	});
 
 	test("a version 12 save starts with no loans and no revenue on record", () => {

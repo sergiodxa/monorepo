@@ -34,6 +34,7 @@ import { describe } from "./diagnostics";
 import { population } from "./population";
 import { PHASES } from "./system";
 import { census } from "./systems/census";
+import { climate } from "./systems/climate";
 import { demographics } from "./systems/demographics";
 import { development } from "./systems/development";
 import { economy } from "./systems/economy";
@@ -52,6 +53,7 @@ import { DEFAULT_CONFIG, World } from "./world";
  * settled month, and the history records it.
  */
 export const SYSTEMS: ReadonlyArray<System> = [
+	climate,
 	utilities,
 	migration,
 	demographics,

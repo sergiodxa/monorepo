@@ -63,6 +63,7 @@ describe("time", () => {
 		expect(count("education")).toBe(lcm / DAY);
 		expect(count("healthcare")).toBe((2 * lcm) / DAY);
 		expect(count("migration")).toBe(lcm / WEEK);
+		expect(count("climate")).toBe(lcm / MONTH);
 		expect(count("demographics")).toBe(lcm / MONTH);
 		expect(count("public-finance")).toBe(lcm / MONTH);
 		expect(count("economy")).toBe(lcm / MONTH);
@@ -75,6 +76,7 @@ describe("time", () => {
 			"migration",
 			"demographics",
 			"healthcare",
+			"climate",
 			"utilities",
 			"census",
 			"education",

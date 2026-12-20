@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Weather } from "./climate";
 import type { Loan } from "./debt";
 import type { Diagnostics } from "./diagnostics";
 import type {
@@ -42,6 +43,7 @@ export type WorldChange =
 	| { type: "government"; government: Government }
 	| { type: "ledger"; ledger: Ledger }
 	| { type: "history"; record: MonthlyRecord }
+	| { type: "weather"; weather: Weather }
 	| { type: "loan"; loan: Loan }
 	| { type: "loan-repaid"; id: string }
 	| DiagnosticsChange;

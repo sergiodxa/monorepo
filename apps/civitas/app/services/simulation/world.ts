@@ -39,10 +39,13 @@ import type {
 	WorldStateV10,
 	WorldStateV11,
 	WorldStateV12,
+	WorldStateV13,
 } from "./types";
 
+import { DAY, MONTH, YEAR } from "./calendar";
 import { ROAD, TERRAIN } from "./catalog";
 import { ChangeLog } from "./changes";
+import { BUENOS_AIRES_CLIMATE, drawWeather, normalWeather } from "./climate";
 import { AGE_BANDS, emptyCohorts } from "./demography";
 import { emptyDiagnostics } from "./diagnostics";
 import { levelFor } from "./elevation";
@@ -76,6 +79,7 @@ export const DEFAULT_CONFIG: WorldConfig = {
 	minutesPerTick: 60,
 	historyMonths: 240,
 	settings: DEFAULT_SETTINGS,
+	climate: BUENOS_AIRES_CLIMATE,
 	startingFunds: 400_000,
 	startingInvestment: 600_000,
 	migration: {
@@ -150,12 +154,27 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 9) return migrateState(migrateV9(state));
 	if (state.version === 10) return migrateState(migrateV10(state));
 	if (state.version === 11) return migrateState(migrateV11(state));
-	if (state.version === 12) return migrateV12(state);
+	if (state.version === 12) return migrateState(migrateV12(state));
+	if (state.version === 13) return migrateV13(state);
 	return state;
 }
 
+/**
+ * Version 13 had no weather: the world takes the default climate and draws the month under way on
+ * a fresh `climate` stream, exactly as a founding does, so a save from the first minute migrates
+ * to the world a new game of the same seed starts as.
+ */
+function migrateV13(state: WorldStateV13): WorldState {
+	let config = { ...state.config, climate: DEFAULT_CONFIG.climate };
+	let stream = createRandom(`${config.seed}:climate`);
+	let month = Math.floor((state.time % YEAR) / MONTH);
+	let weather = drawWeather(config.climate, config.settings, month, state.time / DAY, stream);
+	let random = { ...state.random, climate: stream.state() };
+	return { ...state, version: 14, config, weather, random };
+}
+
 /** Version 12 governments could not borrow, so every one starts with no loans. */
-function migrateV12(state: WorldStateV12): WorldState {
+function migrateV12(state: WorldStateV12): WorldStateV13 {
 	return { ...state, version: 13, debt: { loans: {}, revenue: {} } };
 }
 
@@ -482,7 +501,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 13,
+				version: 14,
 				config,
 				time: 0,
 				nextId: 1,
@@ -513,11 +532,19 @@ export class World {
 				stats: emptyStats(),
 				history: [],
 				debt: { loans: {}, revenue: {} },
+				weather: normalWeather(config.climate, 0),
 			},
 			layers,
 			random,
 		);
 		world.#random.set("root", root);
+		world.data.weather = drawWeather(
+			config.climate,
+			config.settings,
+			0,
+			0,
+			world.random("climate"),
+		);
 
 		let highwayLength = Math.floor(config.width * 0.25);
 		for (let x = 0; x < highwayLength; x++)
