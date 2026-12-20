@@ -30,6 +30,7 @@ import type {
 	WorldStateV4,
 	WorldStateV5,
 	WorldStateV6,
+	WorldStateV7,
 } from "./types";
 
 import { ROAD, TERRAIN } from "./catalog";
@@ -62,6 +63,7 @@ export const DEFAULT_CONFIG: WorldConfig = {
 	roadMaxClimb: 2,
 	reclaimedWaterDepth: 4,
 	minutesPerTick: 60,
+	historyMonths: 240,
 	startingFunds: 400_000,
 	startingInvestment: 600_000,
 	migration: {
@@ -130,8 +132,19 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 3) return migrateState(migrateV3(state));
 	if (state.version === 4) return migrateState(migrateV4(state));
 	if (state.version === 5) return migrateState(migrateV5(state));
-	if (state.version === 6) return migrateV6(state);
+	if (state.version === 6) return migrateState(migrateV6(state));
+	if (state.version === 7) return migrateV7(state);
 	return state;
+}
+
+/** Version 7 kept no history; the migrated world starts one with the next closed month. */
+function migrateV7(state: WorldStateV7): WorldState {
+	return {
+		...state,
+		version: 8,
+		config: { ...state.config, historyMonths: DEFAULT_CONFIG.historyMonths },
+		history: [],
+	};
 }
 
 /**
@@ -139,7 +152,7 @@ export function migrateState(state: SavedWorldState): WorldState {
  * founding crew; the migrated world takes the default migration settings, regional labour pool
  * and service prices, and counts its inbound commuters from the next census.
  */
-function migrateV6(state: WorldStateV6): WorldState {
+function migrateV6(state: WorldStateV6): WorldStateV7 {
 	let { connections, migration, prices } = DEFAULT_CONFIG;
 	return {
 		...state,
@@ -399,7 +412,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 7,
+				version: 8,
 				config,
 				time: 0,
 				nextId: 1,
@@ -426,6 +439,7 @@ export class World {
 				populationFlows: { current: {}, previous: {} },
 				meter: { importedKWh: 0, importedWater: 0, electricityByAccount: {}, waterByAccount: {} },
 				stats: emptyStats(),
+				history: [],
 			},
 			layers,
 			random,

@@ -23,6 +23,7 @@ import type {
 	WorldStateV3,
 	WorldStateV5,
 	WorldStateV6,
+	WorldStateV7,
 } from "./types";
 
 import { MONTH } from "./calendar";
@@ -173,7 +174,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(JSON.parse(JSON.stringify(legacy)) as WorldStateV1);
 
-		expect(migrated.version).toBe(7);
+		expect(migrated.version).toBe(8);
 		expect(migrated.config.roadMaxClimb).toBe(2);
 		expect(migrated.config.reclaimedWaterDepth).toBe(4);
 		expect(migrated.config.prices).not.toHaveProperty("rent");
@@ -216,7 +217,7 @@ describe("migrateState", () => {
 		first.advanceTo(6 * MONTH);
 		second.advanceTo(6 * MONTH);
 
-		expect(first.snapshot().version).toBe(7);
+		expect(first.snapshot().version).toBe(8);
 		expect(JSON.stringify(first.snapshot())).toBe(JSON.stringify(second.snapshot()));
 	});
 
@@ -228,11 +229,24 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(7);
+		expect(migrated.version).toBe(8);
 		expect(migrated.populationFlows).toEqual({ current: {}, previous: {} });
 		expect(migrated.config).toEqual(current.config);
 		expect(migrated.layers).toEqual(current.layers);
 		expect(migrated.accounts).toEqual(current.accounts);
+	});
+
+	test("a version 7 save starts an empty history with the default length", () => {
+		let current = createSmallWorld().snapshot();
+		let { historyMonths: _months, ...config } = current.config;
+		let { history: _history, ...older } = current;
+		let save: WorldStateV7 = { ...older, version: 7, config };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(8);
+		expect(migrated.config).toEqual(current.config);
+		expect(migrated.history).toEqual([]);
 	});
 
 	test("a version 6 save takes the default migration settings, regional labour and service prices", () => {
@@ -255,7 +269,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(7);
+		expect(migrated.version).toBe(8);
 		expect(migrated.config).toEqual(current.config);
 		expect(migrated.stats.inboundCommuters).toBe(0);
 	});
@@ -278,7 +292,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(7);
+		expect(migrated.version).toBe(8);
 		expect(migrated.accounts[treasury]?.balance).toBe(123_456);
 		expect(migrated.ledger.current[treasury]).toEqual({ rent: 1_012, wages: 0 });
 		for (let account of Object.values(migrated.accounts)) {

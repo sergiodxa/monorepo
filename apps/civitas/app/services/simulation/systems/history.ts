@@ -1,0 +1,73 @@
+/**
+ * The monthly history: when a month closes, one record of the city's counts, population flows,
+ * books and network load, kept up to the world's `historyMonths` so charts and diagnostics can
+ * show how the city got where it is. It owns `history` and reads every other system's output.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { System } from "../system";
+import type { AccountMonth, MonthlyRecord } from "../types";
+import type { World } from "../world";
+
+import { MONTH } from "../calendar";
+import { households } from "../indicators";
+
+/**
+ * Runs monthly, last, after demographics has closed the month's population flows and the economy
+ * its books, so the record reads the month just ended.
+ */
+export const history: System = {
+	name: "history",
+	interval: MONTH,
+	run(world) {
+		let record = monthlyRecord(world);
+		let series = world.data.history;
+		series.push(record);
+		let excess = series.length - world.data.config.historyMonths;
+		if (excess > 0) series.splice(0, excess);
+		world.changes.push({ type: "history", record: structuredClone(record) });
+	},
+};
+
+/** The record of the month that just closed. */
+export function monthlyRecord(world: World): MonthlyRecord {
+	let { stats, populationFlows, city } = world.data;
+	let flows = populationFlows.previous;
+	return {
+		month: Math.round(world.data.time / MONTH),
+		population: stats.population,
+		households: world.buildings().reduce((sum, building) => sum + households(building), 0),
+		housingCapacity: stats.housingCapacity,
+		jobs: stats.jobs,
+		employed: stats.employed,
+		commuters: stats.commuters,
+		inboundCommuters: stats.inboundCommuters,
+		unemployed: stats.unemployed,
+		births: flows.births ?? 0,
+		deaths: flows.deaths ?? 0,
+		arrivals: flows.arrivals ?? 0,
+		departures: flows.departures ?? 0,
+		evictions: flows.evictions ?? 0,
+		treasury: world.balance(city.municipality),
+		accounts: {
+			treasury: accountMonth(world, city.municipality),
+			households: accountMonth(world, city.households),
+			businesses: accountMonth(world, city.businesses),
+		},
+		electricity: { supply: stats.electricity.supply, demand: stats.electricity.demand },
+		water: { supply: stats.water.supply, demand: stats.water.demand },
+		demand: { ...stats.demand },
+	};
+}
+
+/** An account's income and expenses over the month the economy last closed. */
+function accountMonth(world: World, account: string): AccountMonth {
+	let month: AccountMonth = { income: 0, expenses: 0 };
+	for (let amount of Object.values(world.data.ledger.previous[account] ?? {})) {
+		if (amount > 0) month.income += amount;
+		else month.expenses -= amount;
+	}
+	return month;
+}

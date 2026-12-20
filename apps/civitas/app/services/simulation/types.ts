@@ -30,6 +30,8 @@ export interface WorldConfig {
 	reclaimedWaterDepth: number;
 	/** Simulated minutes one tick advances the clock. */
 	minutesPerTick: number;
+	/** Closed months the history keeps; the oldest record goes when a new month would exceed it. */
+	historyMonths: number;
 	/** What the country grants the founding municipality's treasury, in currency units. */
 	startingFunds: number;
 	/** What outside investors place with the city's developers when founded, in currency units. */
@@ -285,7 +287,7 @@ export interface UtilityMeter {
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 7;
+	version: 8;
 	config: WorldConfig;
 	/** Minutes since the founding. */
 	time: number;
@@ -313,15 +315,59 @@ export interface WorldState {
 	populationFlows: PopulationLedger;
 	meter: UtilityMeter;
 	stats: Stats;
+	/** One record per closed month, oldest first, at most `config.historyMonths` of them. */
+	history: MonthlyRecord[];
+}
+
+/** A month's money in and out of one account, in whole centavos, both as positive amounts. */
+export interface AccountMonth {
+	income: number;
+	expenses: number;
+}
+
+/**
+ * The city as one month closed: the census's counts, the month's population flows and books,
+ * balances in whole centavos, and the networks' and markets' load.
+ */
+export interface MonthlyRecord {
+	/** Months since the founding; the first closed month is 1. */
+	month: number;
+	population: number;
+	/** Dwellings let, one household each. */
+	households: number;
+	housingCapacity: number;
+	jobs: number;
+	employed: number;
+	commuters: number;
+	inboundCommuters: number;
+	unemployed: number;
+	births: number;
+	deaths: number;
+	arrivals: number;
+	departures: number;
+	evictions: number;
+	/** The player government's balance. */
+	treasury: number;
+	/** The month's books of the city's own accounts. */
+	accounts: { treasury: AccountMonth; households: AccountMonth; businesses: AccountMonth };
+	electricity: { supply: number; demand: number };
+	water: { supply: number; demand: number };
+	demand: Stats["demand"];
+}
+
+/** A save from before the city kept a monthly history. */
+export interface WorldStateV7 extends Omit<WorldState, "version" | "config" | "history"> {
+	version: 7;
+	config: Omit<WorldConfig, "historyMonths">;
 }
 
 /**
  * A save from before migration followed household budgets: no migration settings, no regional
  * labour pool, no service shortfall or recreation prices, and no inbound commuters.
  */
-export interface WorldStateV6 extends Omit<WorldState, "version" | "config" | "stats"> {
+export interface WorldStateV6 extends Omit<WorldStateV7, "version" | "config" | "stats"> {
 	version: 6;
-	config: Omit<WorldConfig, "migration" | "connections" | "prices"> & {
+	config: Omit<WorldStateV7["config"], "migration" | "connections" | "prices"> & {
 		connections: Omit<WorldConfig["connections"], "regionalLabor">;
 		prices: Omit<PriceList, "schoolShortfall" | "healthcareShortfall" | "recreationValue">;
 	};
@@ -375,6 +421,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV7
 	| WorldStateV6
 	| WorldStateV5
 	| WorldStateV4

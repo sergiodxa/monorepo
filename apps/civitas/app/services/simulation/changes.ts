@@ -7,7 +7,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Account, Building, Government, LayerName, Ledger, Stats } from "./types";
+import type {
+	Account,
+	Building,
+	Government,
+	LayerName,
+	Ledger,
+	MonthlyRecord,
+	Stats,
+} from "./types";
 
 /** One tile whose value changed in a layer. */
 export interface TileChange {
@@ -25,7 +33,8 @@ export type WorldChange =
 	| { type: "stats"; stats: Stats }
 	| { type: "account"; account: Account }
 	| { type: "government"; government: Government }
-	| { type: "ledger"; ledger: Ledger };
+	| { type: "ledger"; ledger: Ledger }
+	| { type: "history"; record: MonthlyRecord };
 
 /**
  * Collects changes between two flushes. Repeated updates to one building or account keep only

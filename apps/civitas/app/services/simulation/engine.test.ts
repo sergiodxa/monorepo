@@ -62,6 +62,7 @@ describe("time", () => {
 		expect(count("migration")).toBe(lcm / WEEK);
 		expect(count("demographics")).toBe(lcm / MONTH);
 		expect(count("economy")).toBe(lcm / MONTH);
+		expect(count("history")).toBe(lcm / MONTH);
 		for (let call of calls) {
 			let interval = SYSTEMS.find((system) => system.name === call.name)?.interval ?? 1;
 			expect(call.time % interval).toBe(0);
@@ -73,6 +74,7 @@ describe("time", () => {
 			"census",
 			"development",
 			"economy",
+			"history",
 		]);
 	});
 });
