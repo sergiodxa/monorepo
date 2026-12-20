@@ -57,6 +57,7 @@ export const migration: System = {
 			for (let [index, count] of splitByProfile(arrivals, MIGRANT_PROFILE).entries()) {
 				cohorts[index] = (cohorts[index] ?? 0) + count;
 			}
+			world.recordPopulation("arrivals", arrivals);
 			let { external, households } = world.data.city;
 			world.transfer(
 				external,
@@ -71,7 +72,9 @@ export const migration: System = {
 			rate > UNEMPLOYMENT_TOLERANCE ? stats.unemployed * DEPARTURE_RATE * PEOPLE_PER_JOB : 0;
 		let unserved = residents * Math.max(0, 0.5 - quality) * 0.1;
 		let departures = stochasticRound(jobless + unserved, random);
-		if (departures > 0) removeByProfile(cohorts, departures, EMIGRANT_PROFILE);
+		if (departures > 0) {
+			world.recordPopulation("departures", removeByProfile(cohorts, departures, EMIGRANT_PROFILE));
+		}
 	},
 };
 

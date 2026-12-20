@@ -18,6 +18,7 @@ import type {
 	Building,
 	LayerName,
 	ScheduledEvent,
+	PopulationFlow,
 	SavedWorldState,
 	Stats,
 	WorldConfig,
@@ -25,6 +26,7 @@ import type {
 	WorldStateV1,
 	WorldStateV2,
 	WorldStateV3,
+	WorldStateV4,
 } from "./types";
 
 import { ROAD, TERRAIN } from "./catalog";
@@ -108,12 +110,18 @@ export function emptyStats(): Stats {
 export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 1) return migrateState(migrateV1(state));
 	if (state.version === 2) return migrateState(migrateV2(state));
-	if (state.version === 3) return migrateV3(state);
+	if (state.version === 3) return migrateState(migrateV3(state));
+	if (state.version === 4) return migrateV4(state);
 	return state;
 }
 
+/** Version 4 booked no population flows; the migrated world starts booking from its next change. */
+function migrateV4(state: WorldStateV4): WorldState {
+	return { ...state, version: 5, populationFlows: { current: {}, previous: {} } };
+}
+
 /** Version 3 kept the road climb limit and the reclaimed water depth fixed; they take the defaults. */
-function migrateV3(state: WorldStateV3): WorldState {
+function migrateV3(state: WorldStateV3): WorldStateV4 {
 	return {
 		...state,
 		version: 4,
@@ -312,7 +320,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 4,
+				version: 5,
 				config,
 				time: 0,
 				nextId: 1,
@@ -336,6 +344,7 @@ export class World {
 				population: { [playable.id]: { cohorts: emptyCohorts() } },
 				events: [],
 				ledger: { current: {}, previous: {} },
+				populationFlows: { current: {}, previous: {} },
 				meter: { importedKWh: 0, importedWater: 0, electricityByAccount: {}, waterByAccount: {} },
 				stats: emptyStats(),
 			},
@@ -494,6 +503,16 @@ export class World {
 		this.changes.push({ type: "account", account: { ...payer } });
 		this.changes.push({ type: "account", account: { ...payee } });
 		return moved;
+	}
+
+	/**
+	 * Books people joining or leaving the city under `flow` in this month's population ledger;
+	 * every change to the cohorts is booked here, so the population always reconciles.
+	 */
+	recordPopulation(flow: PopulationFlow, count: number) {
+		if (count <= 0) return;
+		let current = this.data.populationFlows.current;
+		current[flow] = (current[flow] ?? 0) + count;
 	}
 
 	/** An account's balance, 0 for an unknown account. */

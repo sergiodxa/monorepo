@@ -127,7 +127,8 @@ describe("migrateState", () => {
 			...config
 		} = current.config;
 		let { earthworks: _earthworks, reclamation: _reclamation, ...older } = prices;
-		return { ...current, version: 2, config: { ...config, prices: older } };
+		let { populationFlows: _flows, ...state } = current;
+		return { ...state, version: 2, config: { ...config, prices: older } };
 	}
 
 	test("a version 1 save resumes with rent per m², spending from income and heights in metres", () => {
@@ -141,7 +142,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(JSON.parse(JSON.stringify(legacy)) as WorldStateV1);
 
-		expect(migrated.version).toBe(4);
+		expect(migrated.version).toBe(5);
 		expect(migrated.config.roadMaxClimb).toBe(2);
 		expect(migrated.config.reclaimedWaterDepth).toBe(4);
 		expect(migrated.config.prices).not.toHaveProperty("rent");
@@ -184,18 +185,20 @@ describe("migrateState", () => {
 		first.advanceTo(6 * MONTH);
 		second.advanceTo(6 * MONTH);
 
-		expect(first.snapshot().version).toBe(4);
+		expect(first.snapshot().version).toBe(5);
 		expect(JSON.stringify(first.snapshot())).toBe(JSON.stringify(second.snapshot()));
 	});
 
 	test("a version 3 save takes the default road climb and reclaimed water depth", () => {
 		let current = createSmallWorld().snapshot();
 		let { roadMaxClimb: _climb, reclaimedWaterDepth: _depth, ...config } = current.config;
-		let save: WorldStateV3 = { ...current, version: 3, config };
+		let { populationFlows: _flows, ...older } = current;
+		let save: WorldStateV3 = { ...older, version: 3, config };
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(4);
+		expect(migrated.version).toBe(5);
+		expect(migrated.populationFlows).toEqual({ current: {}, previous: {} });
 		expect(migrated.config).toEqual(current.config);
 		expect(migrated.layers).toEqual(current.layers);
 	});

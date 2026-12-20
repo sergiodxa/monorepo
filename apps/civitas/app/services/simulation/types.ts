@@ -218,6 +218,18 @@ export interface Ledger {
 	previous: Record<string, Record<string, number>>;
 }
 
+/** Why people joined or left the city: by birth or arrival, or by death, departure or eviction. */
+export type PopulationFlow = "births" | "deaths" | "arrivals" | "departures" | "evictions";
+
+/**
+ * People who joined or left the city this month and last, by cause, all as positive counts:
+ * last month's population plus births and arrivals, minus the rest, is this month's.
+ */
+export interface PopulationLedger {
+	current: Partial<Record<PopulationFlow, number>>;
+	previous: Partial<Record<PopulationFlow, number>>;
+}
+
 /** Utility volumes consumed and imported since the last monthly billing. */
 export interface UtilityMeter {
 	importedKWh: number;
@@ -230,7 +242,7 @@ export interface UtilityMeter {
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 4;
+	version: 5;
 	config: WorldConfig;
 	/** Minutes since the founding. */
 	time: number;
@@ -255,15 +267,21 @@ export interface WorldState {
 	population: Record<string, Demographics>;
 	events: ScheduledEvent[];
 	ledger: Ledger;
+	populationFlows: PopulationLedger;
 	meter: UtilityMeter;
 	stats: Stats;
+}
+
+/** A save from before population changes were booked by cause. */
+export interface WorldStateV4 extends Omit<WorldState, "version" | "populationFlows"> {
+	version: 4;
 }
 
 /**
  * A save from before the road climb limit and the reclaimed water depth were part of the world's
  * configuration.
  */
-export interface WorldStateV3 extends Omit<WorldState, "version" | "config"> {
+export interface WorldStateV3 extends Omit<WorldStateV4, "version" | "config"> {
 	version: 3;
 	config: Omit<WorldConfig, "roadMaxClimb" | "reclaimedWaterDepth">;
 }
@@ -272,7 +290,7 @@ export interface WorldStateV3 extends Omit<WorldState, "version" | "config"> {
  * A save from before land had a height in metres: its elevation layer held unitless noise from
  * 0 to 255, and grading had no prices.
  */
-export interface WorldStateV2 extends Omit<WorldState, "version" | "config"> {
+export interface WorldStateV2 extends Omit<WorldStateV3, "version" | "config"> {
 	version: 2;
 	config: Omit<WorldStateV3["config"], "elevationStep" | "prices"> & {
 		prices: Omit<PriceList, "earthworks" | "reclamation">;
@@ -294,4 +312,9 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 }
 
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
-export type SavedWorldState = WorldState | WorldStateV3 | WorldStateV2 | WorldStateV1;
+export type SavedWorldState =
+	| WorldState
+	| WorldStateV4
+	| WorldStateV3
+	| WorldStateV2
+	| WorldStateV1;

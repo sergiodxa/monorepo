@@ -433,7 +433,9 @@ export function demolishBuilding(world: World, building: Building) {
 	world.removeBuilding(building.id);
 	let excess = population(world) - housingCapacity(world);
 	let cohorts = world.data.population[world.municipality]?.cohorts;
-	if (excess > 0 && cohorts !== undefined) removeByProfile(cohorts, excess, EMIGRANT_PROFILE);
+	if (excess > 0 && cohorts !== undefined) {
+		world.recordPopulation("evictions", removeByProfile(cohorts, excess, EMIGRANT_PROFILE));
+	}
 }
 
 /**
