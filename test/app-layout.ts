@@ -19,7 +19,16 @@ import { isFailure, success } from "@sdxc/result";
  * Apps already moved onto the layout. An app joins this list in the commit that converts it,
  * and from then on the guard keeps it there.
  */
-export const CONVERTED_APPS = ["demo", "books", "sdxc-site", "blog", "r3-auth", "uptime", "reader"];
+export const CONVERTED_APPS = [
+	"demo",
+	"books",
+	"sdxc-site",
+	"blog",
+	"r3-auth",
+	"uptime",
+	"reader",
+	"civitas",
+];
 
 /**
  * Folders an app's root may hold, besides dot-folders, installed dependencies and build output.

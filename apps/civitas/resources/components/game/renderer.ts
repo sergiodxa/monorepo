@@ -1,0 +1,329 @@
+/**
+ * Draws the world from above with Canvas 2D: terrain, trees, zoning tints, roads, buildings
+ * over their footprints with their catalog labels, service overlays, the selection and the
+ * planned command's ghost. Only tiles the camera sees are drawn.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { BuildingCategory } from "~/app/services/simulation/catalog";
+import type { Point, Rect } from "~/app/services/simulation/geometry";
+import type { Building } from "~/app/services/simulation/types";
+
+import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
+
+import type { Camera, Viewport } from "./camera";
+import type { WorldView } from "./view";
+
+import { visibleTiles, worldToScreen } from "./camera";
+
+/** The layers drawn over the map, each toggled on its own. */
+export interface Overlays {
+	/** Tints every building by the share of its electricity demand being met. */
+	electricity: boolean;
+	/** Tints every building by the share of its water demand being met. */
+	water: boolean;
+	/** Tints zoned tiles by their zone. */
+	zoning: boolean;
+}
+
+/** The planned command's footprint, green where the engine accepts it and red where it refuses. */
+export interface Ghost {
+	tiles: ReadonlyArray<Point>;
+	ok: boolean;
+}
+
+/** Everything one frame draws. */
+export interface Scene {
+	view: WorldView;
+	camera: Camera;
+	viewport: Viewport;
+	overlays: Overlays;
+	/** The selected tile or building's footprint, outlined. */
+	selection: Rect | null;
+	ghost: Ghost | null;
+}
+
+/** Terrain fills, by terrain code. */
+const TERRAIN_COLORS: Readonly<Record<number, string>> = {
+	[TERRAIN.grass]: "#8fbf6a",
+	[TERRAIN.water]: "#4a8fd6",
+	[TERRAIN.sand]: "#e3d29a",
+};
+
+/** Translucent zone tints, by zone code. */
+const ZONE_TINTS: Readonly<Record<number, string>> = {
+	[ZONE.residential]: "rgba(40, 170, 70, 0.38)",
+	[ZONE.commercial]: "rgba(50, 110, 230, 0.38)",
+	[ZONE.industrial]: "rgba(235, 195, 40, 0.45)",
+	[ZONE.mixed]: "rgba(30, 170, 160, 0.42)",
+};
+
+/** Building fills, by category. */
+const BUILDING_COLORS: Readonly<Record<BuildingCategory, string>> = {
+	residential: "#2f9e44",
+	commercial: "#3b6fd8",
+	industrial: "#d9a514",
+	mixed: "#159e95",
+	education: "#9c5fd4",
+	health: "#e8f0f4",
+	power: "#e8590c",
+	water: "#1c7ed6",
+	park: "#5cb85c",
+};
+
+/** Label ink for each category, dark on light fills. */
+const LABEL_COLORS: Readonly<Record<BuildingCategory, string>> = {
+	residential: "#ffffff",
+	commercial: "#ffffff",
+	industrial: "#2b2100",
+	mixed: "#ffffff",
+	education: "#ffffff",
+	health: "#c92a2a",
+	power: "#ffffff",
+	water: "#ffffff",
+	park: "#123d12",
+};
+
+/** The share of demand below which a building counts as unpowered and gets a red marker. */
+const UNSERVED_THRESHOLD = 0.5;
+
+/** Draws one frame onto a context whose transform already maps CSS pixels. */
+export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
+	let { camera, view, viewport } = scene;
+	context.fillStyle = "#1d2a33";
+	context.fillRect(0, 0, viewport.width, viewport.height);
+	let area = visibleTiles(camera, viewport, view.width, view.height);
+	if (area.width === 0 || area.height === 0) return;
+
+	drawTerrain(context, scene, area);
+	if (scene.overlays.zoning) drawZoning(context, scene, area);
+	drawRoads(context, scene, area);
+	drawBuildings(context, scene, area);
+	if (scene.ghost !== null) drawGhost(context, scene, scene.ghost);
+	if (scene.selection !== null) outline(context, camera, scene.selection, "#ffffff", 2);
+}
+
+/** The screen rectangle a tile rectangle covers. */
+function screenRect(camera: Camera, rect: Rect) {
+	let corner = worldToScreen(camera, rect);
+	return {
+		x: corner.x,
+		y: corner.y,
+		width: rect.width * camera.zoom,
+		height: rect.height * camera.zoom,
+	};
+}
+
+/** Fills each tile of `area` with its terrain, then darkens wooded tiles. */
+function drawTerrain(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
+	let { camera, view } = scene;
+	let size = camera.zoom;
+	let grass = screenRect(camera, area);
+	context.fillStyle = TERRAIN_COLORS[TERRAIN.grass] ?? "#8fbf6a";
+	context.fillRect(grass.x, grass.y, grass.width, grass.height);
+	for (let y = area.y; y < area.y + area.height; y++) {
+		for (let x = area.x; x < area.x + area.width; x++) {
+			let tile = { x, y };
+			let terrain = view.layers.terrain.get(tile);
+			let wooded = view.layers.vegetation.get(tile) === VEGETATION.trees;
+			if (terrain === TERRAIN.grass && !wooded) continue;
+			let at = worldToScreen(camera, tile);
+			if (terrain !== TERRAIN.grass) {
+				context.fillStyle = TERRAIN_COLORS[terrain] ?? "#000000";
+				context.fillRect(at.x, at.y, size + 0.5, size + 0.5);
+			}
+			if (wooded) {
+				context.fillStyle = "#3f7a34";
+				if (size < 6) context.fillRect(at.x, at.y, size + 0.5, size + 0.5);
+				else {
+					context.beginPath();
+					context.arc(at.x + size / 2, at.y + size / 2, size * 0.38, 0, Math.PI * 2);
+					context.fill();
+				}
+			}
+		}
+	}
+}
+
+/** Tints every zoned tile with its zone's color. */
+function drawZoning(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
+	let { camera, view } = scene;
+	for (let y = area.y; y < area.y + area.height; y++) {
+		for (let x = area.x; x < area.x + area.width; x++) {
+			let tint = ZONE_TINTS[view.layers.zoning.get({ x, y })];
+			if (tint === undefined) continue;
+			let at = worldToScreen(camera, { x, y });
+			context.fillStyle = tint;
+			context.fillRect(at.x, at.y, camera.zoom + 0.5, camera.zoom + 0.5);
+		}
+	}
+}
+
+/** Streets in dark gray, the highway darker with a center line once there is room for one. */
+function drawRoads(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
+	let { camera, view } = scene;
+	let size = camera.zoom;
+	for (let y = area.y; y < area.y + area.height; y++) {
+		for (let x = area.x; x < area.x + area.width; x++) {
+			let road = view.layers.transport.get({ x, y });
+			if (road === ROAD.none) continue;
+			let at = worldToScreen(camera, { x, y });
+			context.fillStyle = road === ROAD.highway ? "#2b2f33" : "#5a6068";
+			context.fillRect(at.x, at.y, size + 0.5, size + 0.5);
+			if (road === ROAD.highway && size >= 12) {
+				context.fillStyle = "#f2c94c";
+				context.fillRect(at.x, at.y + size / 2 - 1, size, 2);
+			}
+		}
+	}
+}
+
+/** Every building overlapping `area`, under its overlay tint, with its label and markers. */
+function drawBuildings(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
+	let { camera, overlays, view } = scene;
+	let service = activeService(overlays);
+	for (let building of view.buildings.values()) {
+		if (!overlaps(building, area)) continue;
+		let type = BUILDING_TYPES[building.type];
+		let category = type?.category ?? "residential";
+		let box = screenRect(camera, building);
+		let inset = Math.min(2, camera.zoom * 0.1);
+		let x = box.x + inset;
+		let y = box.y + inset;
+		let width = box.width - inset * 2;
+		let height = box.height - inset * 2;
+		let fill = service === null ? BUILDING_COLORS[category] : serviceColor(building, service);
+
+		if (building.status === "construction") hatch(context, x, y, width, height, fill);
+		else {
+			context.fillStyle = fill;
+			context.fillRect(x, y, width, height);
+			context.strokeStyle = "rgba(0, 0, 0, 0.35)";
+			context.lineWidth = 1;
+			context.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
+		}
+
+		if (type !== undefined && camera.zoom >= 8) {
+			let fontSize = Math.min(18, Math.max(8, camera.zoom * 0.6));
+			context.font = `600 ${fontSize}px system-ui, sans-serif`;
+			context.textAlign = "center";
+			context.textBaseline = "middle";
+			context.fillStyle =
+				building.status === "construction" ? "#1d2a33" : (LABEL_COLORS[category] ?? "#fff");
+			context.fillText(type.label, x + width / 2, y + height / 2, width);
+		}
+
+		if (needsAttention(building)) {
+			let radius = Math.max(2.5, camera.zoom * 0.22);
+			context.fillStyle = "#e03131";
+			context.strokeStyle = "#ffffff";
+			context.lineWidth = 1.5;
+			context.beginPath();
+			context.arc(x + width - radius, y + radius, radius, 0, Math.PI * 2);
+			context.fill();
+			context.stroke();
+		}
+	}
+}
+
+/** The service a building overlay shows, electricity winning when both are on. */
+function activeService(overlays: Overlays): "electricity" | "water" | null {
+	if (overlays.electricity) return "electricity";
+	if (overlays.water) return "water";
+	return null;
+}
+
+/** Whether a building's tiles reach into `area`. */
+function overlaps(rect: Rect, area: Rect): boolean {
+	return (
+		rect.x < area.x + area.width &&
+		area.x < rect.x + rect.width &&
+		rect.y < area.y + area.height &&
+		area.y < rect.y + rect.height
+	);
+}
+
+/**
+ * Whether a building wants the player's attention: off the regional road network, or
+ * operating with less than half the electricity it needs.
+ */
+export function needsAttention(building: Building): boolean {
+	if (!building.connected) return true;
+	if (building.status !== "operating") return false;
+	let demand = BUILDING_TYPES[building.type]?.capabilities.electricityDemand ?? 0;
+	return demand > 0 && building.service.electricity < UNSERVED_THRESHOLD;
+}
+
+/** A building's color under a service overlay: green when served, red when not, gray if unneeded. */
+function serviceColor(building: Building, service: "electricity" | "water"): string {
+	let capabilities = BUILDING_TYPES[building.type]?.capabilities ?? {};
+	let demand =
+		service === "electricity" ? capabilities.electricityDemand : capabilities.waterDemand;
+	if (demand === undefined || demand === 0) return "#8a9399";
+	let share = Math.max(0, Math.min(1, building.service[service]));
+	let hue = Math.round(share * 120);
+	return `hsl(${hue}, 70%, 45%)`;
+}
+
+/** An outlined rectangle filled with diagonal stripes, for a building still being built. */
+function hatch(
+	context: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+	color: string,
+) {
+	context.save();
+	context.fillStyle = "rgba(255, 255, 255, 0.55)";
+	context.fillRect(x, y, width, height);
+	context.beginPath();
+	context.rect(x, y, width, height);
+	context.clip();
+	context.strokeStyle = color;
+	context.lineWidth = Math.max(1, Math.min(3, width / 12));
+	let step = Math.max(4, Math.min(10, width / 4));
+	context.beginPath();
+	for (let offset = -height; offset < width; offset += step) {
+		context.moveTo(x + offset, y + height);
+		context.lineTo(x + offset + height, y);
+	}
+	context.stroke();
+	context.restore();
+	context.strokeStyle = color;
+	context.lineWidth = 2;
+	context.strokeRect(x + 1, y + 1, width - 2, height - 2);
+}
+
+/** Fills the planned command's tiles in translucent green or red, outlining each one. */
+function drawGhost(context: CanvasRenderingContext2D, scene: Scene, ghost: Ghost) {
+	let { camera } = scene;
+	context.fillStyle = ghost.ok ? "rgba(64, 192, 87, 0.45)" : "rgba(240, 62, 62, 0.45)";
+	context.strokeStyle = ghost.ok ? "rgba(43, 138, 62, 0.9)" : "rgba(201, 42, 42, 0.9)";
+	context.lineWidth = 1;
+	for (let tile of ghost.tiles) {
+		let at = worldToScreen(camera, tile);
+		context.fillRect(at.x, at.y, camera.zoom, camera.zoom);
+		if (camera.zoom >= 6)
+			context.strokeRect(at.x + 0.5, at.y + 0.5, camera.zoom - 1, camera.zoom - 1);
+	}
+}
+
+/** Strokes a tile rectangle's border. */
+function outline(
+	context: CanvasRenderingContext2D,
+	camera: Camera,
+	rect: Rect,
+	color: string,
+	lineWidth: number,
+) {
+	let box = screenRect(camera, rect);
+	context.strokeStyle = "rgba(0, 0, 0, 0.6)";
+	context.lineWidth = lineWidth + 2;
+	context.strokeRect(box.x, box.y, box.width, box.height);
+	context.strokeStyle = color;
+	context.lineWidth = lineWidth;
+	context.strokeRect(box.x, box.y, box.width, box.height);
+}

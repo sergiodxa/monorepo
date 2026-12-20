@@ -1,0 +1,96 @@
+/**
+ * The page's mirror follows the engine: a view built from a snapshot and fed every change the
+ * engine reports ends up matching a fresh snapshot of the same world.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import type { WorldState } from "~/app/services/simulation/types";
+
+import { MONTH } from "~/app/services/simulation/calendar";
+import { Simulation } from "~/app/services/simulation/engine";
+
+import { applyChanges, buildingAt, createView, lastMonthNet, treasuryBalance } from "./view";
+
+/** The layer values, buildings and figures a view mirrors, read from a snapshot. */
+function expectViewToMatch(view: ReturnType<typeof createView>, state: WorldState) {
+	expect(view.time).toBe(state.time);
+	expect(Object.fromEntries(view.buildings)).toEqual(state.buildings);
+	expect(view.stats).toEqual(state.stats);
+	expect(view.accounts).toEqual(state.accounts);
+	expect(view.ledger.previous).toEqual(state.ledger.previous);
+	let fresh = createView(state);
+	for (let [name, layer] of Object.entries(view.layers)) {
+		let expected = fresh.layers[name as keyof WorldState["layers"]];
+		for (let y = 0; y < state.config.height; y++) {
+			for (let x = 0; x < state.config.width; x++) {
+				if (layer.get({ x, y }) !== expected.get({ x, y })) {
+					throw new Error(`${name} differs at ${x},${y}`);
+				}
+			}
+		}
+	}
+}
+
+describe("WorldView", () => {
+	test("starts as a copy of the snapshot", () => {
+		let simulation = Simulation.create({ seed: "view-test", width: 48, height: 32 });
+		let state = simulation.snapshot();
+
+		let view = createView(state);
+
+		expectViewToMatch(view, state);
+		expect(view.player).toBe(simulation.player);
+		expect(treasuryBalance(view)).toBe(state.accounts[state.city.municipality]?.balance);
+	});
+
+	test("tracks commands and a month of ticks through changes alone", () => {
+		let simulation = Simulation.create({ seed: "view-test", width: 48, height: 32 });
+		let view = createView(simulation.snapshot());
+		let actor = simulation.player;
+
+		simulation.execute({ type: "build-road", actor, from: { x: 11, y: 16 }, to: { x: 11, y: 4 } });
+		simulation.execute({
+			type: "zone",
+			actor,
+			zone: "residential",
+			area: { x: 12, y: 5, width: 4, height: 10 },
+		});
+		simulation.execute({ type: "place-building", actor, building: "park", x: 8, y: 6 });
+		applyChanges(view, simulation.takeChanges());
+		simulation.advance(MONTH / 60 + 24);
+		applyChanges(view, simulation.takeChanges());
+
+		expectViewToMatch(view, simulation.snapshot());
+		expect(buildingAt(view, { x: 9, y: 7 })?.type).toBe("park");
+		expect(lastMonthNet(view)).not.toBe(0);
+	});
+
+	test("drops a demolished building", () => {
+		let simulation = Simulation.create({ seed: "view-test", width: 48, height: 32 });
+		let actor = simulation.player;
+		simulation.execute({ type: "place-building", actor, building: "park", x: 8, y: 6 });
+		let view = createView(simulation.snapshot());
+		simulation.takeChanges();
+
+		simulation.execute({ type: "demolish", actor, x: 8, y: 6 });
+		applyChanges(view, simulation.takeChanges());
+
+		expect(view.buildings.size).toBe(0);
+		expect(buildingAt(view, { x: 8, y: 6 })).toBeUndefined();
+	});
+
+	test("bumps its revision only when a change arrives", () => {
+		let view = createView(
+			Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot(),
+		);
+
+		applyChanges(view, []);
+		applyChanges(view, [{ type: "time", time: 60 }]);
+
+		expect(view.revision).toBe(1);
+	});
+});

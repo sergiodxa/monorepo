@@ -1,0 +1,249 @@
+/**
+ * The shape of a simulated world as plain data: territories and the governments that hold
+ * authority over them, accounts, buildings, demographic cohorts and derived indicators. A save
+ * file is exactly a `WorldState`, so everything here is JSON with no class instances.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { RandomState, Seed } from "@sdxc/random";
+
+import type { Point, Rect } from "./geometry";
+import type { LayerData } from "./layer";
+
+/** The tile layers every world carries, each one byte per tile. */
+export type LayerName = "terrain" | "elevation" | "vegetation" | "zoning" | "transport";
+
+/** What a new world is generated from; the same config always generates the same world. */
+export interface WorldConfig {
+	seed: Seed;
+	width: number;
+	height: number;
+	/** Meters along each side of a tile; rules read it instead of assuming one scale. */
+	tileSizeMeters: number;
+	/** Simulated minutes one tick advances the clock. */
+	minutesPerTick: number;
+	/** What the country grants the founding municipality's treasury. */
+	startingFunds: number;
+	/** What outside investors place with the city's developers when it is founded. */
+	startingInvestment: number;
+	/** Capacities and prices of the links to the rest of the world. */
+	connections: {
+		/** kW the regional grid can deliver into the city. */
+		electricityImport: number;
+		/** m³ a day the regional water supplier can deliver. */
+		waterImport: number;
+		/** Residents who can commute to jobs outside the city. */
+		regionalJobs: number;
+		/** Jobs the external market will buy the output of from the city's industry. */
+		industrialMarket: number;
+	};
+	prices: PriceList;
+}
+
+/** What things cost, in the single currency every account holds. */
+export interface PriceList {
+	/** Per kWh bought from the regional grid. */
+	electricityImport: number;
+	/** Per m³ bought from the regional supplier. */
+	waterImport: number;
+	/** Per kWh the municipal utility bills its consumers. */
+	electricityTariff: number;
+	/** Per m³ the municipal utility bills its consumers. */
+	waterTariff: number;
+	/** A month's wage for one job, local or regional. */
+	wage: number;
+	/** A month's rent for one resident, paid to the businesses that own housing. */
+	rent: number;
+	/** What one resident spends at local businesses in a month, when they can afford it. */
+	consumption: number;
+	/** What a migrant household brings in savings, per person. */
+	migrantSavings: number;
+	/** Per road tile. */
+	road: number;
+}
+
+/** A place: the world, a country, a region, a municipality or any level a country defines. */
+export interface Territory {
+	id: string;
+	/** A free label (`country`, `province`, `municipality`…); countries define their own levels. */
+	kind: string;
+	name: string;
+	parent: string | null;
+	/** The tiles it covers on the map, for the territories the map represents in detail. */
+	bounds?: Rect;
+}
+
+/** A responsibility a government may hold, which commands require explicitly. */
+export type Power =
+	| "taxation"
+	| "urban-planning"
+	| "transportation"
+	| "infrastructure"
+	| "education"
+	| "healthcare"
+	| "public-spending"
+	| "foreign-policy"
+	| "regulation"
+	| "policing"
+	| "ports"
+	| "commuter-rail";
+
+/** The rates a government levies, as fractions of the base they apply to. */
+export interface TaxRates {
+	/** On wages, paid by households. */
+	income: number;
+	/** On revenue, paid by businesses. */
+	business: number;
+}
+
+/** An actor with authority over a territory, player-controlled or simulated alike. */
+export interface Government {
+	id: string;
+	name: string;
+	jurisdiction: string;
+	powers: Power[];
+	/** The account it spends from and collects into. */
+	account: string;
+	taxRates: TaxRates;
+	/**
+	 * For a joint authority, the governments that share it: its powers are exercised together,
+	 * so no member holds them alone.
+	 */
+	members?: string[];
+}
+
+/** A holder of money. Money only moves between accounts, never appears or disappears. */
+export interface Account {
+	id: string;
+	name: string;
+	balance: number;
+	/**
+	 * Whether the account may go negative: the external market stands for the rest of the
+	 * world's economy, which the city cannot exhaust.
+	 */
+	unbounded: boolean;
+}
+
+/** Where a building is in its lifecycle. */
+export type BuildingStatus = "construction" | "operating";
+
+/** One physical building, occupying its footprint's tiles. */
+export interface Building {
+	id: string;
+	type: string;
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+	/** The account that paid for it, pays its upkeep and its wages. */
+	owner: string;
+	status: BuildingStatus;
+	/** The minute construction ends, while it is under construction. */
+	completesAt?: number;
+	/** The road component it reaches, or null with no adjacent road. */
+	network: number | null;
+	/** Whether its road reaches the regional highway, and with it the rest of the world. */
+	connected: boolean;
+	/** The share of its electricity and water demand being met, each between 0 and 1. */
+	service: { electricity: number; water: number };
+	residents: number;
+	workers: number;
+}
+
+/** A link at the map's edge to infrastructure outside the city. */
+export interface ExternalConnection {
+	id: string;
+	kind: "road" | "electricity" | "water";
+	/** The road tile it enters through; utility links follow the regional highway. */
+	tile: Point;
+}
+
+/** Residents of one territory, counted by the age bands in `AGE_BANDS`. */
+export interface Demographics {
+	cohorts: number[];
+}
+
+/** An event the scheduler runs at a set minute, ordered by `at` then `seq`. */
+export interface ScheduledEvent {
+	at: number;
+	seq: number;
+	type: "construction-complete";
+	building: string;
+}
+
+/** Supply and demand of one network-distributed utility across the city. */
+export interface UtilityStats {
+	/** Local production plus the import capacity reachable through the network. */
+	supply: number;
+	demand: number;
+	produced: number;
+	imported: number;
+	/** Met demand over total demand, 1 when nothing is demanded. */
+	satisfaction: number;
+}
+
+/** The city's indicators, recomputed by the systems that own each figure. */
+export interface Stats {
+	population: number;
+	housingCapacity: number;
+	laborForce: number;
+	jobs: number;
+	employed: number;
+	commuters: number;
+	unemployed: number;
+	electricity: UtilityStats;
+	water: UtilityStats;
+	/** How many residents (residential) or jobs (commercial, industrial) the market would absorb. */
+	demand: { residential: number; commercial: number; industrial: number };
+	education: { capacity: number; students: number };
+	healthcare: { capacity: number; demand: number };
+}
+
+/** Money moved last month and this month, per account and reason; positive is income. */
+export interface Ledger {
+	current: Record<string, Record<string, number>>;
+	previous: Record<string, Record<string, number>>;
+}
+
+/** Utility volumes consumed and imported since the last monthly billing. */
+export interface UtilityMeter {
+	importedKWh: number;
+	importedWater: number;
+	/** kWh consumed, by the account billed for it. */
+	electricityByAccount: Record<string, number>;
+	/** m³ consumed, by the account billed for it. */
+	waterByAccount: Record<string, number>;
+}
+
+/** A complete world, as saved and restored. */
+export interface WorldState {
+	version: 1;
+	config: WorldConfig;
+	/** Minutes since the founding. */
+	time: number;
+	nextId: number;
+	nextEventSeq: number;
+	random: Record<string, RandomState>;
+	layers: Record<LayerName, LayerData>;
+	territories: Record<string, Territory>;
+	governments: Record<string, Government>;
+	/** The government the player acts as; others are simulated. */
+	player: { government: string };
+	/** The well-known accounts of the playable city. */
+	city: {
+		municipality: string;
+		households: string;
+		businesses: string;
+		external: string;
+	};
+	accounts: Record<string, Account>;
+	buildings: Record<string, Building>;
+	connections: ExternalConnection[];
+	population: Record<string, Demographics>;
+	events: ScheduledEvent[];
+	ledger: Ledger;
+	meter: UtilityMeter;
+	stats: Stats;
+}

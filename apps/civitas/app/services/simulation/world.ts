@@ -1,0 +1,423 @@
+/**
+ * The live world the engine mutates: the saved `WorldState` plus what is cheaper to keep as
+ * objects (tile layers, random streams, the tile-to-building index, the road graph). Every
+ * mutation goes through a method here, which records the change consumers will be sent.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { SeededRandom } from "@sdxc/random";
+
+import { createRandom, restoreRandom } from "@sdxc/random";
+
+import type { Point, Rect } from "./geometry";
+import type { Scenario } from "./scenario";
+import type {
+	Account,
+	Building,
+	LayerName,
+	ScheduledEvent,
+	Stats,
+	WorldConfig,
+	WorldState,
+} from "./types";
+
+import { ROAD } from "./catalog";
+import { ChangeLog } from "./changes";
+import { emptyCohorts } from "./demography";
+import { rectTiles, tileKey } from "./geometry";
+import { TileLayer } from "./layer";
+import { RoadNetwork } from "./network";
+import { ARGENTINA } from "./scenario";
+import { generateTerrain } from "./terrain";
+
+/** Every layer a world carries, in the order they are generated and saved. */
+export const LAYER_NAMES: ReadonlyArray<LayerName> = [
+	"terrain",
+	"elevation",
+	"vegetation",
+	"zoning",
+	"transport",
+];
+
+/** A 128 by 96 tile map of 10 m tiles, hour-long ticks, and modest regional links. */
+export const DEFAULT_CONFIG: WorldConfig = {
+	seed: "civitas",
+	width: 128,
+	height: 96,
+	tileSizeMeters: 10,
+	minutesPerTick: 60,
+	startingFunds: 400_000,
+	startingInvestment: 600_000,
+	connections: {
+		electricityImport: 600,
+		waterImport: 200,
+		regionalJobs: 120,
+		industrialMarket: 400,
+	},
+	prices: {
+		electricityImport: 0.14,
+		waterImport: 1.1,
+		electricityTariff: 0.18,
+		waterTariff: 1.4,
+		wage: 1_500,
+		rent: 260,
+		consumption: 420,
+		migrantSavings: 900,
+		road: 220,
+	},
+};
+
+/** Account ids of the playable city's economic actors and the rest of the world. */
+const CITY_ACCOUNTS = {
+	households: "a-households",
+	businesses: "a-businesses",
+	external: "a-external",
+} as const;
+
+/** A world's indicators before any system has run. */
+export function emptyStats(): Stats {
+	let utility = { supply: 0, demand: 0, produced: 0, imported: 0, satisfaction: 1 };
+	return {
+		population: 0,
+		housingCapacity: 0,
+		laborForce: 0,
+		jobs: 0,
+		employed: 0,
+		commuters: 0,
+		unemployed: 0,
+		electricity: { ...utility },
+		water: { ...utility },
+		demand: { residential: 0, commercial: 0, industrial: 0 },
+		education: { capacity: 0, students: 0 },
+		healthcare: { capacity: 0, demand: 0 },
+	};
+}
+
+/** The world's live state; serialize with `toJSON`, rebuild with `World.fromJSON`. */
+export class World {
+	/** The saved state, minus the layers and random streams this object keeps live. */
+	readonly data: Omit<WorldState, "layers" | "random">;
+	readonly layers: Record<LayerName, TileLayer>;
+	readonly changes = new ChangeLog();
+	#random = new Map<string, SeededRandom>();
+	#occupancy = new Map<string, string>();
+	#network: RoadNetwork | null = null;
+
+	private constructor(
+		data: Omit<WorldState, "layers" | "random">,
+		layers: Record<LayerName, TileLayer>,
+		random: Map<string, SeededRandom>,
+	) {
+		this.data = data;
+		this.layers = layers;
+		this.#random = random;
+		for (let building of Object.values(data.buildings)) this.#index(building);
+	}
+
+	/**
+	 * Founds a world: generates terrain from the seed, lays the regional highway in from the west
+	 * edge, builds the scenario's territories and governments, and funds the city's treasury and
+	 * developers by transfers from their funders, so the money supply is accounted from minute 0.
+	 */
+	static create(config: WorldConfig = DEFAULT_CONFIG, scenario: Scenario = ARGENTINA): World {
+		let layers = {
+			terrain: new TileLayer(config.width, config.height),
+			elevation: new TileLayer(config.width, config.height),
+			vegetation: new TileLayer(config.width, config.height),
+			zoning: new TileLayer(config.width, config.height),
+			transport: new TileLayer(config.width, config.height),
+		};
+		let random = new Map<string, SeededRandom>();
+		let root = createRandom(config.seed);
+		let highwayRow = Math.floor(config.height / 2);
+		generateTerrain(layers, root.derive("terrain"), { highwayRow });
+
+		let playable = scenario.territories.find((territory) => territory.playable === true);
+		let player = scenario.governments.find((government) => government.player === true);
+		let funder = scenario.governments.find((government) => government.funder === true);
+		if (playable === undefined || player === undefined || funder === undefined) {
+			throw new TypeError(
+				`Scenario ${scenario.name} needs a playable territory, player and funder`,
+			);
+		}
+
+		let bounds = { x: 0, y: 0, width: config.width, height: config.height };
+		let territories = Object.fromEntries(
+			scenario.territories.map((territory) => [
+				territory.id,
+				{
+					id: territory.id,
+					kind: territory.kind,
+					name: territory.name,
+					parent: territory.parent,
+					...(territory.playable === true ? { bounds } : {}),
+				},
+			]),
+		);
+		let accounts: Record<string, Account> = {
+			[CITY_ACCOUNTS.external]: {
+				id: CITY_ACCOUNTS.external,
+				name: "External market",
+				balance: 0,
+				unbounded: true,
+			},
+			[CITY_ACCOUNTS.households]: {
+				id: CITY_ACCOUNTS.households,
+				name: "Households",
+				balance: 0,
+				unbounded: false,
+			},
+			[CITY_ACCOUNTS.businesses]: {
+				id: CITY_ACCOUNTS.businesses,
+				name: "Businesses and developers",
+				balance: 0,
+				unbounded: false,
+			},
+		};
+		let governments = Object.fromEntries(
+			scenario.governments.map((government) => {
+				let account = `a-${government.id}`;
+				accounts[account] = {
+					id: account,
+					name: government.name,
+					balance: 0,
+					unbounded: government.funder === true,
+				};
+				return [
+					government.id,
+					{
+						id: government.id,
+						name: government.name,
+						jurisdiction: government.jurisdiction,
+						powers: [...government.powers],
+						account,
+						taxRates: { ...government.taxRates },
+						...(government.members === undefined ? {} : { members: [...government.members] }),
+					},
+				];
+			}),
+		);
+
+		let roadTile = { x: 0, y: highwayRow };
+		let world = new World(
+			{
+				version: 1,
+				config,
+				time: 0,
+				nextId: 1,
+				nextEventSeq: 1,
+				territories,
+				governments,
+				player: { government: player.id },
+				city: {
+					municipality: `a-${player.id}`,
+					households: CITY_ACCOUNTS.households,
+					businesses: CITY_ACCOUNTS.businesses,
+					external: CITY_ACCOUNTS.external,
+				},
+				accounts,
+				buildings: {},
+				connections: [
+					{ id: "x-road", kind: "road", tile: roadTile },
+					{ id: "x-electricity", kind: "electricity", tile: roadTile },
+					{ id: "x-water", kind: "water", tile: roadTile },
+				],
+				population: { [playable.id]: { cohorts: emptyCohorts() } },
+				events: [],
+				ledger: { current: {}, previous: {} },
+				meter: { importedKWh: 0, importedWater: 0, electricityByAccount: {}, waterByAccount: {} },
+				stats: emptyStats(),
+			},
+			layers,
+			random,
+		);
+		world.#random.set("root", root);
+
+		let highwayLength = Math.floor(config.width * 0.25);
+		for (let x = 0; x < highwayLength; x++)
+			world.setTile("transport", { x, y: highwayRow }, ROAD.highway);
+		world.transfer(`a-${funder.id}`, `a-${player.id}`, config.startingFunds, "founding-grant");
+		world.transfer(
+			CITY_ACCOUNTS.external,
+			CITY_ACCOUNTS.businesses,
+			config.startingInvestment,
+			"investment",
+		);
+		world.changes.flush();
+		return world;
+	}
+
+	/** Rebuilds a live world from a saved state, positioned exactly where it was saved. */
+	static fromJSON(state: WorldState): World {
+		let copy = structuredClone(state);
+		let layers = Object.fromEntries(
+			LAYER_NAMES.map((name) => [name, TileLayer.fromJSON(copy.layers[name])]),
+		) as Record<LayerName, TileLayer>;
+		let random = new Map(
+			Object.entries(copy.random).map(([name, saved]) => [name, restoreRandom(saved)]),
+		);
+		let { layers: _layers, random: _random, ...data } = copy;
+		return new World(data, layers, random);
+	}
+
+	/** The world as plain JSON, a deep copy that later mutations leave untouched. */
+	toJSON(): WorldState {
+		let random = Object.fromEntries(
+			[...this.#random.keys()].sort().map((name) => [name, this.random(name).state()]),
+		);
+		let layers = Object.fromEntries(
+			LAYER_NAMES.map((name) => [name, this.layers[name].toJSON()]),
+		) as Record<LayerName, WorldState["layers"][LayerName]>;
+		return structuredClone({ ...this.data, random, layers });
+	}
+
+	/**
+	 * The named random stream, created from the world seed and the name on first use. Each
+	 * system draws from its own stream, so extra draws in one leave every other unchanged.
+	 */
+	random(name: string): SeededRandom {
+		let stream = this.#random.get(name);
+		if (stream === undefined) {
+			stream = createRandom(`${this.data.config.seed}:${name}`);
+			this.#random.set(name, stream);
+		}
+		return stream;
+	}
+
+	/** A new id with `prefix`, from a counter in the state, so replays allocate the same ids. */
+	nextId(prefix: string): string {
+		let id = `${prefix}-${this.data.nextId}`;
+		this.data.nextId++;
+		return id;
+	}
+
+	/** The map's bounds. */
+	get bounds(): Rect {
+		return { x: 0, y: 0, width: this.data.config.width, height: this.data.config.height };
+	}
+
+	/** The territory the map covers in detail, which owns the city's population. */
+	get municipality(): string {
+		let government = this.data.governments[this.data.player.government];
+		return government?.jurisdiction ?? "";
+	}
+
+	/** The building standing on `point`, if any. */
+	buildingAt(point: Point): Building | undefined {
+		let id = this.#occupancy.get(tileKey(point));
+		return id === undefined ? undefined : this.data.buildings[id];
+	}
+
+	/** Whether no building stands on any tile of `rect`. */
+	isFree(rect: Rect): boolean {
+		for (let tile of rectTiles(rect)) if (this.#occupancy.has(tileKey(tile))) return false;
+		return true;
+	}
+
+	/** Places a building and clears the vegetation under it. */
+	addBuilding(building: Building) {
+		this.data.buildings[building.id] = building;
+		this.#index(building);
+		for (let tile of rectTiles(building)) this.setTile("vegetation", tile, 0);
+		this.changes.push({ type: "building", building: structuredClone(building) });
+	}
+
+	/** Reports a building's new state after a system or command changed it in place. */
+	touchBuilding(building: Building) {
+		this.changes.push({ type: "building", building: structuredClone(building) });
+	}
+
+	/** Removes a building and frees its tiles. */
+	removeBuilding(id: string) {
+		let building = this.data.buildings[id];
+		if (building === undefined) return;
+		for (let tile of rectTiles(building)) this.#occupancy.delete(tileKey(tile));
+		delete this.data.buildings[id];
+		this.changes.push({ type: "building-removed", id });
+	}
+
+	/** Every building, in the order they were built. */
+	buildings(): Building[] {
+		return Object.values(this.data.buildings);
+	}
+
+	/** Writes a tile and reports it; a write that changes nothing is skipped. */
+	setTile(layer: LayerName, point: Point, value: number) {
+		let target = this.layers[layer];
+		if (!target.inBounds(point) || target.get(point) === value) return;
+		target.set(point, value);
+		if (layer === "transport") this.#network = null;
+		this.changes.push({ type: "tiles", layer, tiles: [{ x: point.x, y: point.y, value }] });
+	}
+
+	/** The road graph, rebuilt on first use after any road changed. */
+	network(): RoadNetwork {
+		if (this.#network === null) this.#network = RoadNetwork.build(this.layers.transport);
+		return this.#network;
+	}
+
+	/** The road component the regional highway enters through: the city's link to the world. */
+	regionalComponent(): number | null {
+		let road = this.data.connections.find((connection) => connection.kind === "road");
+		return road === undefined ? null : this.network().componentOf(road.tile);
+	}
+
+	/**
+	 * Moves money between accounts and books it on both sides of this month's ledger. A bounded
+	 * account pays at most its balance, so the amount moved can be less than asked; it is
+	 * returned, and money is never created or destroyed.
+	 */
+	transfer(from: string, to: string, amount: number, reason: string): number {
+		let payer = this.data.accounts[from];
+		let payee = this.data.accounts[to];
+		if (payer === undefined || payee === undefined || amount <= 0 || from === to) return 0;
+		let moved = payer.unbounded ? amount : Math.max(0, Math.min(amount, payer.balance));
+		if (moved === 0) return 0;
+		payer.balance -= moved;
+		payee.balance += moved;
+		this.#book(from, reason, -moved);
+		this.#book(to, reason, moved);
+		this.changes.push({ type: "account", account: { ...payer } });
+		this.changes.push({ type: "account", account: { ...payee } });
+		return moved;
+	}
+
+	/** An account's balance, 0 for an unknown account. */
+	balance(account: string): number {
+		return this.data.accounts[account]?.balance ?? 0;
+	}
+
+	/** Queues an event, keeping the queue ordered by minute and then by when it was queued. */
+	schedule(event: Omit<ScheduledEvent, "seq">) {
+		let queued = { ...event, seq: this.data.nextEventSeq };
+		this.data.nextEventSeq++;
+		let events = this.data.events;
+		let index = events.findIndex(
+			(other) => other.at > queued.at || (other.at === queued.at && other.seq > queued.seq),
+		);
+		if (index === -1) events.push(queued);
+		else events.splice(index, 0, queued);
+	}
+
+	/** Removes and returns the events due at or before `time`, in order. */
+	takeDueEvents(time: number): ScheduledEvent[] {
+		let due: ScheduledEvent[] = [];
+		while (this.data.events[0] !== undefined && this.data.events[0].at <= time) {
+			let event = this.data.events.shift();
+			if (event !== undefined) due.push(event);
+		}
+		return due;
+	}
+
+	#index(building: Building) {
+		for (let tile of rectTiles(building)) this.#occupancy.set(tileKey(tile), building.id);
+	}
+
+	#book(account: string, reason: string, amount: number) {
+		let entries = this.data.ledger.current[account] ?? {};
+		entries[reason] = (entries[reason] ?? 0) + amount;
+		this.data.ledger.current[account] = entries;
+	}
+}

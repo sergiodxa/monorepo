@@ -1,0 +1,101 @@
+/**
+ * The monthly economy: wages, exports, rent, spending, taxes, utility bills, imports and upkeep,
+ * each one a transfer between accounts. Nothing is paid out of thin air, so the money in the
+ * world only changes where the external market buys from or sells to the city.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { System } from "../system";
+import type { World } from "../world";
+
+import { MONTH } from "../calendar";
+import { BUILDING_TYPES } from "../catalog";
+
+/**
+ * Runs monthly, last, so it bills the month every other system shaped. Payments run in the order
+ * money reaches each party: households are paid before they pay rent, taxes and bills, and
+ * businesses are taxed on what they earned this month.
+ */
+export const economy: System = {
+	name: "economy",
+	interval: MONTH,
+	run(world) {
+		let { businesses, external, households, municipality } = world.data.city;
+		let { prices } = world.data.config;
+		let government = world.data.governments[world.data.player.government];
+		let rates = government?.taxRates ?? { income: 0, business: 0 };
+		let revenue = 0;
+
+		let wages = 0;
+		for (let building of world.buildings()) {
+			if (building.workers === 0) continue;
+			wages += world.transfer(building.owner, households, building.workers * prices.wage, "wages");
+			let perWorker = BUILDING_TYPES[building.type]?.capabilities.exportsPerWorker ?? 0;
+			revenue += world.transfer(external, businesses, building.workers * perWorker, "exports");
+		}
+		wages += world.transfer(
+			external,
+			households,
+			world.data.stats.commuters * prices.wage,
+			"regional-wages",
+		);
+
+		let rented = world
+			.buildings()
+			.filter((building) => building.owner === businesses)
+			.reduce((sum, building) => sum + building.residents, 0);
+		revenue += world.transfer(households, businesses, rented * prices.rent, "rent");
+		world.transfer(households, municipality, wages * rates.income, "income-tax");
+		bill(world, municipality);
+		revenue += world.transfer(
+			households,
+			businesses,
+			world.data.stats.population * prices.consumption,
+			"consumption",
+		);
+		world.transfer(businesses, municipality, revenue * rates.business, "business-tax");
+
+		for (let building of world.buildings()) {
+			let upkeep = BUILDING_TYPES[building.type]?.monthlyUpkeep ?? 0;
+			world.transfer(building.owner, external, upkeep, "upkeep");
+		}
+
+		world.data.ledger.previous = world.data.ledger.current;
+		world.data.ledger.current = {};
+		world.changes.push({ type: "ledger", ledger: structuredClone(world.data.ledger) });
+	},
+};
+
+/**
+ * Bills each consumer for the electricity and water it was metered for at the utility's tariff,
+ * pays the external suppliers for what was imported, and resets the meter. The utility's own
+ * buildings are its own consumption and go unbilled.
+ */
+function bill(world: World, utility: string) {
+	let { meter } = world.data;
+	let { prices } = world.data.config;
+	let { external } = world.data.city;
+	for (let [account, kWh] of Object.entries(meter.electricityByAccount)) {
+		if (account !== utility)
+			world.transfer(account, utility, kWh * prices.electricityTariff, "electricity");
+	}
+	for (let [account, cubicMeters] of Object.entries(meter.waterByAccount)) {
+		if (account !== utility)
+			world.transfer(account, utility, cubicMeters * prices.waterTariff, "water");
+	}
+	world.transfer(
+		utility,
+		external,
+		meter.importedKWh * prices.electricityImport,
+		"electricity-imports",
+	);
+	world.transfer(utility, external, meter.importedWater * prices.waterImport, "water-imports");
+	world.data.meter = {
+		importedKWh: 0,
+		importedWater: 0,
+		electricityByAccount: {},
+		waterByAccount: {},
+	};
+}

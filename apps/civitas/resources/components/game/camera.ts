@@ -1,0 +1,108 @@
+/**
+ * The renderer's camera: a top-down orthographic view over the tile grid, with the math that
+ * converts between screen pixels and tile coordinates. Pure functions over plain values keep
+ * pointer handling, zooming and culling testable without a canvas.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+import type { Point, Rect } from "~/app/services/simulation/geometry";
+
+/**
+ * Where the view looks: `x`/`y` is the world position, in fractional tiles, drawn at the
+ * viewport's top-left corner, and `zoom` is how many screen pixels one tile spans.
+ */
+export interface Camera {
+	x: number;
+	y: number;
+	zoom: number;
+}
+
+/** The drawing surface's size in CSS pixels. */
+export interface Viewport {
+	width: number;
+	height: number;
+}
+
+/** The farthest zoom-out, in pixels per tile; below it tiles stop being distinguishable. */
+export const MIN_ZOOM = 2;
+
+/** The closest zoom-in, in pixels per tile. */
+export const MAX_ZOOM = 64;
+
+/** Bounds `zoom` to the supported range, so every camera this module returns is drawable. */
+function clampZoom(zoom: number): number {
+	return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+}
+
+/** The fractional world position under a screen point, such as the pointer. */
+export function screenToWorld(camera: Camera, point: Point): Point {
+	return { x: camera.x + point.x / camera.zoom, y: camera.y + point.y / camera.zoom };
+}
+
+/** The screen pixel where a world position is drawn; the inverse of `screenToWorld`. */
+export function worldToScreen(camera: Camera, point: Point): Point {
+	return { x: (point.x - camera.x) * camera.zoom, y: (point.y - camera.y) * camera.zoom };
+}
+
+/** The integer tile under a screen point, flooring so negative positions pick the tile west/north. */
+export function screenToTile(camera: Camera, point: Point): Point {
+	let world = screenToWorld(camera, point);
+	return { x: Math.floor(world.x), y: Math.floor(world.y) };
+}
+
+/**
+ * Moves the view by a drag of `dx`/`dy` screen pixels; the world follows the pointer, so
+ * dragging right moves the camera west.
+ */
+export function pan(camera: Camera, dx: number, dy: number): Camera {
+	return { x: camera.x - dx / camera.zoom, y: camera.y - dy / camera.zoom, zoom: camera.zoom };
+}
+
+/**
+ * Scales the zoom by `factor`, clamped to `MIN_ZOOM`..`MAX_ZOOM`, keeping the world point under
+ * `screenPoint` fixed on screen so zooming follows the cursor.
+ */
+export function zoomAt(camera: Camera, screenPoint: Point, factor: number): Camera {
+	let anchor = screenToWorld(camera, screenPoint);
+	let zoom = clampZoom(camera.zoom * factor);
+	return { x: anchor.x - screenPoint.x / zoom, y: anchor.y - screenPoint.y / zoom, zoom };
+}
+
+/** A camera at `zoom` (clamped) with `worldPoint` at the viewport's center. */
+export function centerOn(viewport: Viewport, worldPoint: Point, zoom: number): Camera {
+	let clamped = clampZoom(zoom);
+	return {
+		x: worldPoint.x - viewport.width / 2 / clamped,
+		y: worldPoint.y - viewport.height / 2 / clamped,
+		zoom: clamped,
+	};
+}
+
+/**
+ * A camera showing the whole `worldWidth` by `worldHeight` map centered in the viewport, at the
+ * largest zoom that fits; a map too large for `MIN_ZOOM` stays centered and overflows.
+ */
+export function fitToWorld(viewport: Viewport, worldWidth: number, worldHeight: number): Camera {
+	let zoom = Math.min(viewport.width / worldWidth, viewport.height / worldHeight);
+	return centerOn(viewport, { x: worldWidth / 2, y: worldHeight / 2 }, zoom);
+}
+
+/**
+ * The tiles at least partly on screen, clamped to the map, so the renderer draws only those;
+ * an empty rect (zero width or height) means the view is entirely off the map.
+ */
+export function visibleTiles(
+	camera: Camera,
+	viewport: Viewport,
+	worldWidth: number,
+	worldHeight: number,
+): Rect {
+	let left = Math.max(0, Math.floor(camera.x));
+	let top = Math.max(0, Math.floor(camera.y));
+	let right = Math.min(worldWidth, Math.ceil(camera.x + viewport.width / camera.zoom));
+	let bottom = Math.min(worldHeight, Math.ceil(camera.y + viewport.height / camera.zoom));
+	let x = Math.min(left, worldWidth);
+	let y = Math.min(top, worldHeight);
+	return { x, y, width: Math.max(0, right - x), height: Math.max(0, bottom - y) };
+}

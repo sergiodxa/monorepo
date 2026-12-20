@@ -1,0 +1,79 @@
+/**
+ * The incremental changes the engine reports after each command and tick. A consumer keeps a
+ * read-only mirror of the world by applying them in order to the snapshot it started from,
+ * which is how a renderer in another thread follows the simulation without owning it.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Account, Building, Government, LayerName, Ledger, Stats } from "./types";
+
+/** One tile whose value changed in a layer. */
+export interface TileChange {
+	x: number;
+	y: number;
+	value: number;
+}
+
+/** A change to the world, small enough to post between threads every frame. */
+export type WorldChange =
+	| { type: "time"; time: number }
+	| { type: "building"; building: Building }
+	| { type: "building-removed"; id: string }
+	| { type: "tiles"; layer: LayerName; tiles: TileChange[] }
+	| { type: "stats"; stats: Stats }
+	| { type: "account"; account: Account }
+	| { type: "government"; government: Government }
+	| { type: "ledger"; ledger: Ledger };
+
+/**
+ * Collects changes between two flushes. Repeated updates to one building or account keep only
+ * the latest copy, and tile changes are grouped per layer, so a busy tick stays one message.
+ */
+export class ChangeLog {
+	/** Whether changes are kept; a headless run turns it off, since nothing reads them. */
+	enabled = true;
+	#entries: WorldChange[] = [];
+	#tiles = new Map<LayerName, TileChange[]>();
+	#buildings = new Map<string, number>();
+	#accounts = new Map<string, number>();
+
+	/** Records a change, replacing an earlier copy of the same building or account. */
+	push(change: WorldChange) {
+		if (!this.enabled) return;
+		if (change.type === "tiles") {
+			let tiles = this.#tiles.get(change.layer);
+			if (tiles === undefined) this.#tiles.set(change.layer, [...change.tiles]);
+			else tiles.push(...change.tiles);
+			return;
+		}
+		if (change.type === "building")
+			return this.#replace(this.#buildings, change.building.id, change);
+		if (change.type === "account") return this.#replace(this.#accounts, change.account.id, change);
+		if (change.type === "building-removed") this.#buildings.delete(change.id);
+		this.#entries.push(change);
+	}
+
+	/** The changes since the last flush, tile changes first, and an empty log afterwards. */
+	flush(): WorldChange[] {
+		let changes: WorldChange[] = [];
+		for (let [layer, tiles] of this.#tiles) changes.push({ type: "tiles", layer, tiles });
+		changes.push(...this.#entries);
+		this.#entries = [];
+		this.#tiles.clear();
+		this.#buildings.clear();
+		this.#accounts.clear();
+		return changes;
+	}
+
+	#replace(index: Map<string, number>, id: string, change: WorldChange) {
+		let at = index.get(id);
+		if (at !== undefined) {
+			this.#entries[at] = change;
+			return;
+		}
+		index.set(id, this.#entries.length);
+		this.#entries.push(change);
+	}
+}

@@ -1,0 +1,171 @@
+/**
+ * Runs a simulation on behalf of a page: answers its protocol messages, paces the clock at the
+ * chosen speed and posts the changes each frame produced. It reaches its runtime only through a
+ * `post` function and a `Clock`, so a test drives it in Node with a fake clock and no Worker.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { isFailure } from "@sdxc/result";
+
+import type { Command } from "./commands";
+import type { ClientMessage, ResultMessage, Speed, WorkerMessage } from "./protocol";
+
+import { Simulation } from "./engine";
+
+/** Where the host reads the time and schedules its next frame. */
+export interface Clock {
+	/** Milliseconds from any fixed origin; only differences are read. */
+	now(): number;
+	/** Calls `callback` once, about a frame from now, and returns a function that cancels it. */
+	schedule(callback: () => void): () => void;
+}
+
+/** Real milliseconds one simulated hour takes at speed 1. */
+export const MS_PER_HOUR_AT_SPEED_1 = 250;
+
+/** How many times faster each speed runs than speed 1. */
+export const SPEED_MULTIPLIERS: Readonly<Record<Speed, number>> = {
+	0: 0,
+	1: 1,
+	2: 4,
+	3: 16,
+	4: 64,
+};
+
+/**
+ * The most ticks one frame runs. A frame that arrives late, after the tab slept, catches up at
+ * most this far, so the page never freezes on a backlog.
+ */
+export const MAX_TICKS_PER_FRAME = 64;
+
+/** A frame every ~16 ms through `setTimeout`, which every worker runtime provides. */
+export const TIMEOUT_CLOCK: Clock = {
+	now: () => performance.now(),
+	schedule(callback) {
+		let timer = setTimeout(callback, 16);
+		return () => clearTimeout(timer);
+	},
+};
+
+/**
+ * One simulation and the page it serves. Every message that changes the world is followed by
+ * a `changes` message, so the page's mirror stays exactly one flush behind at most.
+ */
+export class SimulationHost {
+	#post: (message: WorkerMessage) => void;
+	#clock: Clock;
+	#simulation: Simulation | null = null;
+	#speed: Speed = 0;
+	#cancel: (() => void) | null = null;
+	#last = 0;
+	/** Fractional ticks owed from earlier frames, so slow speeds keep their exact pace. */
+	#owed = 0;
+
+	/**
+	 * @param post Delivers a message to the page.
+	 * @param clock Paces time; the default schedules frames with `setTimeout`.
+	 */
+	constructor(post: (message: WorkerMessage) => void, clock: Clock = TIMEOUT_CLOCK) {
+		this.#post = post;
+		this.#clock = clock;
+	}
+
+	/** The running simulation, or null before `init`. */
+	get simulation(): Simulation | null {
+		return this.#simulation;
+	}
+
+	get speed(): Speed {
+		return this.#speed;
+	}
+
+	/** Answers one message from the page; anything before `init` other than `init` is ignored. */
+	handle(message: ClientMessage) {
+		if (message.type === "init") return this.#init(message);
+		let simulation = this.#simulation;
+		if (simulation === null) return;
+		if (message.type === "command") return this.#command(simulation, message.id, message.command);
+		if (message.type === "preview") {
+			return this.#post(toResult(message.id, simulation.preview(message.command)));
+		}
+		if (message.type === "set-speed") return this.#setSpeed(message.speed);
+		if (message.type === "step") {
+			simulation.advance(Math.max(0, Math.floor(message.ticks)));
+			return this.#flush();
+		}
+		this.#post({ type: "saved", id: message.id, state: simulation.snapshot() });
+	}
+
+	/** Stops the clock; the simulation stays as it is. */
+	dispose() {
+		this.#cancel?.();
+		this.#cancel = null;
+	}
+
+	#init(message: Extract<ClientMessage, { type: "init" }>) {
+		this.dispose();
+		this.#simulation =
+			message.save === undefined
+				? Simulation.create(message.config ?? {})
+				: Simulation.restore(message.save);
+		this.#simulation.takeChanges();
+		this.#post({ type: "snapshot", state: this.#simulation.snapshot() });
+		if (this.#speed > 0) this.#start();
+	}
+
+	#command(simulation: Simulation, id: number, command: Command) {
+		this.#post(toResult(id, simulation.execute(command)));
+		this.#flush();
+	}
+
+	#setSpeed(speed: Speed) {
+		if (!(speed in SPEED_MULTIPLIERS)) return;
+		this.#speed = speed;
+		this.dispose();
+		if (speed > 0) this.#start();
+	}
+
+	#start() {
+		this.#last = this.#clock.now();
+		this.#owed = 0;
+		this.#cancel = this.#clock.schedule(() => this.#frame());
+	}
+
+	/** Runs the ticks the elapsed time owes at the current speed, then posts their changes. */
+	#frame() {
+		let simulation = this.#simulation;
+		if (simulation === null || this.#speed === 0) return;
+		let now = this.#clock.now();
+		let minutesPerTick = simulation.world.data.config.minutesPerTick;
+		let msPerTick = (MS_PER_HOUR_AT_SPEED_1 * minutesPerTick) / 60;
+		this.#owed += ((now - this.#last) * SPEED_MULTIPLIERS[this.#speed]) / msPerTick;
+		this.#last = now;
+		let ticks = Math.min(MAX_TICKS_PER_FRAME, Math.floor(this.#owed));
+		this.#owed = ticks === MAX_TICKS_PER_FRAME ? 0 : this.#owed - ticks;
+		if (ticks > 0) {
+			simulation.advance(ticks);
+			this.#flush();
+		}
+		this.#cancel = this.#clock.schedule(() => this.#frame());
+	}
+
+	#flush() {
+		let changes = this.#simulation?.takeChanges() ?? [];
+		if (changes.length > 0) this.#post({ type: "changes", changes });
+	}
+}
+
+/** A command's outcome as the protocol carries it. */
+function toResult(id: number, outcome: ReturnType<Simulation["preview"]>): ResultMessage {
+	if (isFailure(outcome)) {
+		return {
+			type: "result",
+			id,
+			ok: false,
+			error: { code: outcome.error.code, message: outcome.error.message },
+		};
+	}
+	return { type: "result", id, ok: true, cost: outcome.data.cost, tiles: outcome.data.tiles };
+}

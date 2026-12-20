@@ -2,6 +2,12 @@
 	"version": "0.0.1",
 	"configurations": [
 		{
+			"name": "civitas",
+			"runtimeExecutable": "bun",
+			"runtimeArgs": ["run", "--cwd", "apps/civitas", "dev"],
+			"port": 3013
+		},
+		{
 			"name": "uptime",
 			"runtimeExecutable": "bun",
 			"runtimeArgs": ["run", "--cwd", "apps/uptime", "dev"],

@@ -1,0 +1,49 @@
+/**
+ * The messages the page and the simulation's Web Worker exchange. The page sends requests, the
+ * worker answers with a full snapshot once and then a stream of incremental changes, so the
+ * page keeps a mirror of the world without ever running a rule itself.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { WorldChange } from "./changes";
+import type { Command, RejectionCode } from "./commands";
+import type { Point } from "./geometry";
+import type { WorldConfig, WorldState } from "./types";
+
+/** How fast time runs: 0 pauses, and each step up is four times faster than the last. */
+export type Speed = 0 | 1 | 2 | 3 | 4;
+
+/** A request from the page to the worker. */
+export type ClientMessage =
+	/** Founds a world from `config`, or resumes `save` when one is given. */
+	| { type: "init"; config?: Partial<WorldConfig>; save?: WorldState }
+	/** Applies a command; the worker answers with a `result` carrying the same `id`. */
+	| { type: "command"; id: number; command: Command }
+	/** Validates a command without applying it, answered by a `result` with the same `id`. */
+	| { type: "preview"; id: number; command: Command }
+	| { type: "set-speed"; speed: Speed }
+	/** Advances `ticks` ticks at once, whatever the speed, for stepping while paused. */
+	| { type: "step"; ticks: number }
+	/** Asks for the whole state, answered by `saved` with the same `id`. */
+	| { type: "save"; id: number };
+
+/** The worker's answer to a `command` or `preview`. */
+export interface ResultMessage {
+	type: "result";
+	id: number;
+	ok: boolean;
+	cost?: number;
+	/** The tiles the command touches, which the page highlights as its ghost. */
+	tiles?: Point[];
+	error?: { code: RejectionCode; message: string };
+}
+
+/** A message from the worker to the page. */
+export type WorkerMessage =
+	/** The whole world, sent after `init`; changes apply on top of the latest one. */
+	| { type: "snapshot"; state: WorldState }
+	| { type: "changes"; changes: WorldChange[] }
+	| ResultMessage
+	| { type: "saved"; id: number; state: WorldState };

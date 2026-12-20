@@ -164,6 +164,30 @@
         "vite": "npm:@voidzero-dev/vite-plus-core@0.3.3",
       },
     },
+    "apps/civitas": {
+      "name": "@apps/civitas",
+      "dependencies": {
+        "@pitlane/assets": "0.1.0",
+        "@remix-run/fetch-router": "^1.1.0",
+        "@sdxc/assets-middleware": "workspace:*",
+        "@sdxc/cli": "workspace:*",
+        "@sdxc/health": "workspace:*",
+        "@sdxc/lazy-route": "workspace:*",
+        "@sdxc/logger": "workspace:*",
+        "@sdxc/random": "workspace:*",
+        "@sdxc/result": "workspace:*",
+        "@sdxc/security-headers": "workspace:*",
+        "@sdxc/trace-context": "workspace:*",
+        "@sdxc/ui": "workspace:*",
+        "remix": "3.4.0",
+      },
+      "devDependencies": {
+        "@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
+        "@pitlane/vite-plugin-remix": "0.8.0",
+        "cf": "1.0.0-beta.5",
+        "vite": "npm:@voidzero-dev/vite-plus-core@0.3.3",
+      },
+    },
     "apps/demo": {
       "name": "@apps/demo",
       "dependencies": {
@@ -3571,6 +3595,8 @@
 
     "@apps/books": ["@apps/books@workspace:apps/books"],
 
+    "@apps/civitas": ["@apps/civitas@workspace:apps/civitas"],
+
     "@apps/demo": ["@apps/demo@workspace:apps/demo"],
 
     "@apps/macos": ["@apps/macos@workspace:apps/macos"],
@@ -6234,6 +6260,8 @@
     "zwitch": ["zwitch@2.0.4", "", {}, "sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A=="],
 
     "@apps/books/@cloudflare/vite-plugin": ["@cloudflare/vite-plugin@2.0.0-beta.sha-ad79608dd", "", { "dependencies": { "@cloudflare/build-output-utils": "0.8.2", "@cloudflare/config": "0.20.0", "@cloudflare/runtime-types": "0.1.4", "@cloudflare/unenv-preset": "2.16.2", "miniflare": "5.20260926.0-alpha", "unenv": "2.0.0-rc.24", "ws": "8.21.0" }, "peerDependencies": { "vite": "^7.0.0 || ^8.0.0" }, "bin": { "cf-vite": "bin/cf-vite" } }, "sha512-o/R6T7S8V9SLe4pgq4G/G7Y+ey29/wyE7xc0B5+QoC05qfw/1Xl8qqBmVc/ccbkCnKwYUguxMsoV5aSYfnJMkA=="],
+
+    "@apps/civitas/@cloudflare/vite-plugin": ["@cloudflare/vite-plugin@2.0.0-beta.sha-ad79608dd", "", { "dependencies": { "@cloudflare/build-output-utils": "0.8.2", "@cloudflare/config": "0.20.0", "@cloudflare/runtime-types": "0.1.4", "@cloudflare/unenv-preset": "2.16.2", "miniflare": "5.20260926.0-alpha", "unenv": "2.0.0-rc.24", "ws": "8.21.0" }, "peerDependencies": { "vite": "^7.0.0 || ^8.0.0" }, "bin": { "cf-vite": "bin/cf-vite" } }, "sha512-o/R6T7S8V9SLe4pgq4G/G7Y+ey29/wyE7xc0B5+QoC05qfw/1Xl8qqBmVc/ccbkCnKwYUguxMsoV5aSYfnJMkA=="],
 
     "@apps/demo/@cloudflare/vite-plugin": ["@cloudflare/vite-plugin@2.0.0-beta.sha-ad79608dd", "", { "dependencies": { "@cloudflare/build-output-utils": "0.8.2", "@cloudflare/config": "0.20.0", "@cloudflare/runtime-types": "0.1.4", "@cloudflare/unenv-preset": "2.16.2", "miniflare": "5.20260926.0-alpha", "unenv": "2.0.0-rc.24", "ws": "8.21.0" }, "peerDependencies": { "vite": "^7.0.0 || ^8.0.0" }, "bin": { "cf-vite": "bin/cf-vite" } }, "sha512-o/R6T7S8V9SLe4pgq4G/G7Y+ey29/wyE7xc0B5+QoC05qfw/1Xl8qqBmVc/ccbkCnKwYUguxMsoV5aSYfnJMkA=="],
 

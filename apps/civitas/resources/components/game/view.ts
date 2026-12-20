@@ -1,0 +1,122 @@
+/**
+ * The page's read-only mirror of the world the Web Worker simulates: the tile layers, buildings,
+ * indicators, accounts and clock, built from one snapshot and kept current by applying the
+ * worker's changes in order. It holds data only; every rule stays in the worker.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { WorldChange } from "~/app/services/simulation/changes";
+import type { Point } from "~/app/services/simulation/geometry";
+import type {
+	Account,
+	Building,
+	Government,
+	LayerName,
+	Ledger,
+	Stats,
+	WorldState,
+} from "~/app/services/simulation/types";
+
+import { rectContains } from "~/app/services/simulation/geometry";
+import { TileLayer } from "~/app/services/simulation/layer";
+
+/** What the page knows of the world, enough to draw it and fill the indicators. */
+export interface WorldView {
+	width: number;
+	height: number;
+	/** Minutes since the founding. */
+	time: number;
+	layers: Record<LayerName, TileLayer>;
+	buildings: Map<string, Building>;
+	stats: Stats;
+	accounts: Record<string, Account>;
+	governments: Record<string, Government>;
+	ledger: Ledger;
+	/** The government the player acts as. */
+	player: string;
+	/** The account of the player's treasury. */
+	treasury: string;
+	/** Bumped by every applied change, so a renderer redraws only when something moved. */
+	revision: number;
+}
+
+/** A mirror of `state`, sharing nothing with it, so the snapshot can be dropped afterwards. */
+export function createView(state: WorldState): WorldView {
+	let layers = Object.fromEntries(
+		Object.entries(state.layers).map(([name, data]) => [name, TileLayer.fromJSON(data)]),
+	) as Record<LayerName, TileLayer>;
+	return {
+		width: state.config.width,
+		height: state.config.height,
+		time: state.time,
+		layers,
+		buildings: new Map(
+			Object.values(state.buildings).map((building) => [building.id, structuredClone(building)]),
+		),
+		stats: structuredClone(state.stats),
+		accounts: structuredClone(state.accounts),
+		governments: structuredClone(state.governments),
+		ledger: structuredClone(state.ledger),
+		player: state.player.government,
+		treasury: state.city.municipality,
+		revision: 0,
+	};
+}
+
+/** Applies the worker's changes in the order they were sent. */
+export function applyChanges(view: WorldView, changes: ReadonlyArray<WorldChange>) {
+	for (let change of changes) applyChange(view, change);
+	if (changes.length > 0) view.revision++;
+}
+
+/** Copies one change into the mirror, replacing whatever it held for the same thing. */
+function applyChange(view: WorldView, change: WorldChange) {
+	switch (change.type) {
+		case "time":
+			view.time = change.time;
+			return;
+		case "building":
+			view.buildings.set(change.building.id, change.building);
+			return;
+		case "building-removed":
+			view.buildings.delete(change.id);
+			return;
+		case "tiles": {
+			let layer = view.layers[change.layer];
+			for (let tile of change.tiles) layer.set(tile, tile.value);
+			return;
+		}
+		case "stats":
+			view.stats = change.stats;
+			return;
+		case "account":
+			view.accounts[change.account.id] = change.account;
+			return;
+		case "government":
+			view.governments[change.government.id] = change.government;
+			return;
+		case "ledger":
+			view.ledger = change.ledger;
+	}
+}
+
+/** The building standing on `tile`, if any, by scanning footprints. */
+export function buildingAt(view: WorldView, tile: Point): Building | undefined {
+	for (let building of view.buildings.values()) {
+		if (rectContains(building, tile)) return building;
+	}
+	return undefined;
+}
+
+/** The player treasury's balance. */
+export function treasuryBalance(view: WorldView): number {
+	return view.accounts[view.treasury]?.balance ?? 0;
+}
+
+/** The treasury's net over the last complete month: everything booked in, minus everything out. */
+export function lastMonthNet(view: WorldView): number {
+	let entries = view.ledger.previous[view.treasury] ?? {};
+	return Object.values(entries).reduce((sum, amount) => sum + amount, 0);
+}

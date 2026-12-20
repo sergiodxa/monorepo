@@ -1,0 +1,777 @@
+/**
+ * The playable game: a canvas map over the world a Web Worker simulates, a toolbar of tools and
+ * speeds, the city's indicators and an inspector. The page only mirrors and draws; every rule
+ * runs in the worker, which answers each command and streams the changes back.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Handle, RemixNode } from "remix/component";
+
+import { Button, Callout, PropertyList, ToggleButton } from "@sdxc/ui";
+import { clientEntry, css, on, ref } from "remix/component";
+
+import type { Command } from "~/app/services/simulation/commands";
+import type { Point, Rect } from "~/app/services/simulation/geometry";
+import type { ClientMessage, Speed, WorkerMessage } from "~/app/services/simulation/protocol";
+import type { WorldState } from "~/app/services/simulation/types";
+
+import { formatCalendar } from "~/app/services/simulation/calendar";
+import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
+
+import type { Camera, Viewport } from "./camera";
+import type { Ghost, Overlays } from "./renderer";
+import type { Tool } from "./tools";
+import type { WorldView } from "./view";
+
+import { centerOn, pan, screenToTile, zoomAt } from "./camera";
+import { drawScene, needsAttention } from "./renderer";
+import { findStall } from "./stall";
+import { PLACEABLE_TYPES, ZONE_TOOLS, commandFor, isDragTool, plannedTiles } from "./tools";
+import { applyChanges, buildingAt, createView, lastMonthNet, treasuryBalance } from "./view";
+
+/** Where the last saved city is kept between visits. */
+const SAVE_KEY = "civitas:save";
+
+/** How often the indicators re-render while time runs, in milliseconds. */
+const PANEL_REFRESH_MS = 200;
+
+/** Whole numbers with thousands separators. */
+const INTEGER_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+/** Percentages without decimals. */
+const PERCENT_FORMAT = new Intl.NumberFormat("en-US", { style: "percent" });
+
+/** The speeds the toolbar offers, after pause. */
+const SPEEDS: ReadonlyArray<Speed> = [1, 2, 3, 4];
+
+/** A pointer gesture in progress: panning the map, or dragging a tool from `anchor`. */
+type Drag =
+	| { kind: "pan"; pointer: number; last: Point }
+	| { kind: "tool"; pointer: number; anchor: Point; current: Point };
+
+/** A line under the map reporting the outcome of the player's last command. */
+interface Notice {
+	ok: boolean;
+	text: string;
+}
+
+/** A tile's or a building's facts, as the inspector lists them. */
+type Facts = ReadonlyArray<readonly [string, string]>;
+
+/** Props of the game island. */
+export interface GameProps {
+	/** The game's name, shown in the toolbar. */
+	title: string;
+}
+
+/**
+ * The island. On the server it renders the empty shell; in the browser it starts the worker,
+ * resumes the last save from `localStorage` when there is one, and draws every frame the world
+ * or the camera changed.
+ */
+export const Game = clientEntry(import.meta.url, function Game(handle: Handle<GameProps>) {
+	let worker: Worker | null = null;
+	let view: WorldView | null = null;
+	let canvas: HTMLCanvasElement | null = null;
+	let camera: Camera = { x: 0, y: 0, zoom: 10 };
+	let viewport: Viewport = { width: 0, height: 0 };
+	let framed = false;
+	let tool: Tool = "inspect";
+	let speed: Speed = 0;
+	let overlays: Overlays = { electricity: false, water: false, zoning: true };
+	let selection: Point | null = null;
+	let hover: Point | null = null;
+	let ghost: Ghost | null = null;
+	let hint: string | null = null;
+	let notice: Notice | null = null;
+	let drag: Drag | null = null;
+	let spaceHeld = false;
+	let nextId = 1;
+	let previewId = 0;
+	let previewKey = "";
+	let commands = new Map<number, Command>();
+	let dirty = true;
+	let drawnRevision = -1;
+	let panelTimer: ReturnType<typeof setTimeout> | undefined;
+
+	handle.queueTask(() => {
+		if (handle.signal.aborted) return;
+		worker = new Worker(new URL("../../../app/services/simulation/worker.ts", import.meta.url), {
+			type: "module",
+		});
+		worker.addEventListener("message", (event: MessageEvent<WorkerMessage>) => receive(event.data));
+		send({ type: "init", save: readSave() });
+		window.addEventListener("keydown", onKey, { signal: handle.signal });
+		window.addEventListener("keyup", onKey, { signal: handle.signal });
+		let frame = requestAnimationFrame(draw);
+		handle.signal.addEventListener("abort", () => {
+			cancelAnimationFrame(frame);
+			clearTimeout(panelTimer);
+			worker?.terminate();
+		});
+
+		/** Redraws when the world, the camera or the overlays changed since the last frame. */
+		function draw() {
+			if (handle.signal.aborted) return;
+			frame = requestAnimationFrame(draw);
+			let context = canvas?.getContext("2d");
+			if (view === null || context === undefined || context === null) return;
+			if (!dirty && drawnRevision === view.revision) return;
+			dirty = false;
+			drawnRevision = view.revision;
+			let ratio = window.devicePixelRatio || 1;
+			context.setTransform(ratio, 0, 0, ratio, 0, 0);
+			drawScene(context, { view, camera, viewport, overlays, ghost, selection: selected() });
+		}
+	});
+
+	/** Posts a message to the worker once it exists. */
+	function send(message: ClientMessage) {
+		worker?.postMessage(message);
+	}
+
+	/** The last saved city, or nothing when there is none or it no longer parses. */
+	function readSave(): WorldState | undefined {
+		try {
+			let saved = localStorage.getItem(SAVE_KEY);
+			return saved === null ? undefined : (JSON.parse(saved) as WorldState);
+		} catch {
+			return undefined;
+		}
+	}
+
+	/** Applies one message from the worker to the mirror and the interface. */
+	function receive(message: WorkerMessage) {
+		if (message.type === "snapshot") {
+			view = createView(message.state);
+			frame();
+			dirty = true;
+			return void handle.update();
+		}
+		if (message.type === "changes") {
+			if (view !== null) applyChanges(view, message.changes);
+			return refreshPanel();
+		}
+		if (message.type === "saved") {
+			try {
+				localStorage.setItem(SAVE_KEY, JSON.stringify(message.state));
+				notice = { ok: true, text: `Saved at ${formatCalendar(message.state.time)}` };
+			} catch (error) {
+				notice = { ok: false, text: `Could not save: ${String(error)}` };
+			}
+			return void handle.update();
+		}
+		if (message.id === previewId) {
+			let command = commands.get(message.id);
+			commands.delete(message.id);
+			if (command === undefined) return;
+			ghost = { ok: message.ok, tiles: message.ok ? (message.tiles ?? []) : plannedTiles(command) };
+			hint = message.error?.message ?? null;
+			dirty = true;
+			return void handle.update();
+		}
+		let command = commands.get(message.id);
+		commands.delete(message.id);
+		if (command === undefined) return;
+		notice = message.ok
+			? {
+					ok: true,
+					text: `${summarize(command)} · cost $${INTEGER_FORMAT.format(message.cost ?? 0)}`,
+				}
+			: { ok: false, text: message.error?.message ?? "Refused" };
+		previewKey = "";
+		ghost = null;
+		dirty = true;
+		void handle.update();
+	}
+
+	/** Schedules one indicator refresh, so a fast clock re-renders the panel a few times a second. */
+	function refreshPanel() {
+		if (panelTimer !== undefined) return;
+		panelTimer = setTimeout(() => {
+			panelTimer = undefined;
+			void handle.update();
+		}, PANEL_REFRESH_MS);
+	}
+
+	/** Frames the end of the highway the first time the world and the canvas size are both known. */
+	function frame() {
+		if (framed || view === null || viewport.width === 0) return;
+		framed = true;
+		camera = centerOn(viewport, { x: view.width * 0.3, y: view.height / 2 }, 12);
+	}
+
+	/** The selected building's footprint, or the selected tile. */
+	function selected(): Rect | null {
+		if (selection === null || view === null) return null;
+		let building = buildingAt(view, selection);
+		return building ?? { ...selection, width: 1, height: 1 };
+	}
+
+	/** Sends a command, remembering it so its result can be described. */
+	function execute(command: Command) {
+		let id = nextId++;
+		commands.set(id, command);
+		send({ type: "command", id, command });
+	}
+
+	/** Asks the worker to validate the tool's command under the pointer, unless it already did. */
+	function preview() {
+		if (view === null || hover === null || tool === "inspect") return;
+		let anchor = drag?.kind === "tool" ? drag.anchor : hover;
+		let command = commandFor(tool, view.player, anchor, hover);
+		if (command === null) return;
+		let key = JSON.stringify(command);
+		if (key === previewKey) return;
+		previewKey = key;
+		previewId = nextId++;
+		commands.set(previewId, command);
+		send({ type: "preview", id: previewId, command });
+	}
+
+	/** Picks a tool and drops the previous tool's ghost. */
+	function choose(next: Tool) {
+		tool = next;
+		ghost = null;
+		hint = null;
+		previewKey = "";
+		dirty = true;
+		preview();
+		void handle.update();
+	}
+
+	/** Sets how fast time runs. */
+	function setSpeed(next: Speed) {
+		speed = next;
+		send({ type: "set-speed", speed });
+		void handle.update();
+	}
+
+	/** Toggles one overlay; the two service overlays are exclusive. */
+	function toggle(overlay: keyof Overlays) {
+		let shown = !overlays[overlay];
+		overlays = { ...overlays, [overlay]: shown };
+		if (shown && overlay === "electricity") overlays.water = false;
+		if (shown && overlay === "water") overlays.electricity = false;
+		dirty = true;
+		void handle.update();
+	}
+
+	/** Starts a new city, forgetting the save. */
+	function startOver() {
+		localStorage.removeItem(SAVE_KEY);
+		framed = false;
+		selection = null;
+		notice = { ok: true, text: "Founded a new city" };
+		send({ type: "init" });
+	}
+
+	/** Reloads the last save, discarding everything since. */
+	function load() {
+		let save = readSave();
+		if (save === undefined) {
+			notice = { ok: false, text: "There is no saved city yet" };
+			return void handle.update();
+		}
+		selection = null;
+		notice = { ok: true, text: `Loaded ${formatCalendar(save.time)}` };
+		send({ type: "init", save });
+	}
+
+	/** Tracks the space bar, which turns a left drag into a pan. */
+	function onKey(event: KeyboardEvent) {
+		if (event.code === "Space" && event.target === document.body) {
+			event.preventDefault();
+			spaceHeld = event.type === "keydown";
+		}
+		if (event.type === "keydown" && event.key === "Escape" && drag !== null) {
+			drag = null;
+			previewKey = "";
+			preview();
+		}
+	}
+
+	/** The point under a pointer event, relative to the canvas. */
+	function local(event: MouseEvent): Point {
+		let box = canvas?.getBoundingClientRect();
+		return { x: event.clientX - (box?.left ?? 0), y: event.clientY - (box?.top ?? 0) };
+	}
+
+	/** Begins a pan or a tool gesture. */
+	function onPointerDown(event: PointerEvent) {
+		if (view === null || canvas === null) return;
+		canvas.setPointerCapture(event.pointerId);
+		let point = local(event);
+		if (event.button === 1 || event.button === 2 || (event.button === 0 && spaceHeld)) {
+			event.preventDefault();
+			drag = { kind: "pan", pointer: event.pointerId, last: point };
+			return;
+		}
+		if (event.button !== 0) return;
+		let tile = screenToTile(camera, point);
+		if (tool === "inspect") {
+			selection = tile;
+			dirty = true;
+			return void handle.update();
+		}
+		drag = { kind: "tool", pointer: event.pointerId, anchor: tile, current: tile };
+		hover = tile;
+		preview();
+	}
+
+	/** Pans, or follows the pointer with the tool's ghost. */
+	function onPointerMove(event: PointerEvent) {
+		let point = local(event);
+		if (drag?.kind === "pan" && drag.pointer === event.pointerId) {
+			camera = pan(camera, point.x - drag.last.x, point.y - drag.last.y);
+			drag.last = point;
+			dirty = true;
+			return;
+		}
+		let tile = screenToTile(camera, point);
+		if (hover !== null && hover.x === tile.x && hover.y === tile.y) return;
+		hover = tile;
+		if (drag?.kind === "tool") drag.current = tile;
+		preview();
+	}
+
+	/** Finishes a gesture: a tool drag or click executes its command. */
+	function onPointerUp(event: PointerEvent) {
+		let finished = drag;
+		if (finished === null || finished.pointer !== event.pointerId) return;
+		drag = null;
+		if (finished.kind !== "tool" || view === null) return;
+		let anchor = isDragTool(tool) ? finished.anchor : finished.current;
+		let command = commandFor(tool, view.player, anchor, finished.current);
+		if (command !== null) execute(command);
+	}
+
+	/** Clears the ghost once the pointer leaves the map. */
+	function onPointerLeave() {
+		if (drag !== null) return;
+		hover = null;
+		ghost = null;
+		hint = null;
+		previewKey = "";
+		dirty = true;
+		void handle.update();
+	}
+
+	/** Zooms around the cursor. */
+	function onWheel(event: WheelEvent) {
+		event.preventDefault();
+		camera = zoomAt(camera, local(event), Math.exp(-event.deltaY * 0.0015));
+		dirty = true;
+	}
+
+	/** Wires the canvas: its size follows its box, and its listeners stop with it. */
+	function attachCanvas(node: HTMLCanvasElement, signal: AbortSignal) {
+		canvas = node;
+		let observer = new ResizeObserver(() => {
+			let box = node.getBoundingClientRect();
+			let ratio = window.devicePixelRatio || 1;
+			viewport = { width: box.width, height: box.height };
+			node.width = Math.round(box.width * ratio);
+			node.height = Math.round(box.height * ratio);
+			frame();
+			dirty = true;
+		});
+		observer.observe(node);
+		signal.addEventListener("abort", () => observer.disconnect());
+		node.addEventListener("pointerdown", onPointerDown, { signal });
+		node.addEventListener("pointermove", onPointerMove, { signal });
+		node.addEventListener("pointerup", onPointerUp, { signal });
+		node.addEventListener("pointercancel", onPointerUp, { signal });
+		node.addEventListener("pointerleave", onPointerLeave, { signal });
+		node.addEventListener("wheel", onWheel, { signal, passive: false });
+		node.addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
+	}
+
+	return () => {
+		let { title } = handle.props;
+		return (
+			<div
+				mix={css({
+					display: "grid",
+					gridTemplateColumns: "minmax(0, 1fr) 24rem",
+					gridTemplateRows: "auto minmax(0, 1fr)",
+					blockSize: "100dvh",
+					fontSize: "0.8125rem",
+				})}
+			>
+				<header
+					mix={css({
+						gridColumn: "1 / -1",
+						display: "flex",
+						flexWrap: "wrap",
+						alignItems: "center",
+						gap: "0.75rem 1rem",
+						padding: "0.5rem 0.75rem",
+						borderBlockEnd: "1px solid var(--ui-border, #ccc)",
+					})}
+				>
+					<strong mix={css({ fontSize: "1rem" })}>{title}</strong>
+					<ToolGroup label="Tools">
+						<ToolButton tool="inspect" active={tool} choose={choose}>
+							Inspect
+						</ToolButton>
+						<ToolButton tool="road" active={tool} choose={choose}>
+							Road
+						</ToolButton>
+						<ToolButton tool="demolish" active={tool} choose={choose}>
+							Demolish
+						</ToolButton>
+					</ToolGroup>
+					<ToolGroup label="Zone">
+						{ZONE_TOOLS.map((zone) => (
+							<ToolButton
+								key={zone.zone}
+								tool={`zone:${zone.zone}`}
+								active={tool}
+								choose={choose}
+								title={zone.name}
+							>
+								{zone.label}
+							</ToolButton>
+						))}
+					</ToolGroup>
+					<ToolGroup label="Build">
+						{PLACEABLE_TYPES.map((type) => (
+							<ToolButton
+								key={type.id}
+								tool={`build:${type.id}`}
+								active={tool}
+								choose={choose}
+								title={`${type.name}, $${INTEGER_FORMAT.format(type.constructionCost)}`}
+							>
+								{type.name}
+							</ToolButton>
+						))}
+					</ToolGroup>
+					<ToolGroup label="Time">
+						<ToggleButton
+							type="button"
+							size="sm"
+							variant="outline"
+							aria-pressed={speed === 0}
+							mix={on("click", () => setSpeed(0))}
+						>
+							Pause
+						</ToggleButton>
+						{SPEEDS.map((value) => (
+							<ToggleButton
+								key={value}
+								type="button"
+								size="sm"
+								variant="outline"
+								aria-pressed={speed === value}
+								aria-label={`Speed ${value}`}
+								mix={on("click", () => setSpeed(value))}
+							>
+								{">".repeat(value)}
+							</ToggleButton>
+						))}
+					</ToolGroup>
+					<ToolGroup label="Overlays">
+						<ToggleButton
+							type="button"
+							size="sm"
+							variant="outline"
+							aria-pressed={overlays.zoning}
+							mix={on("click", () => toggle("zoning"))}
+						>
+							Zoning
+						</ToggleButton>
+						<ToggleButton
+							type="button"
+							size="sm"
+							variant="outline"
+							aria-pressed={overlays.electricity}
+							mix={on("click", () => toggle("electricity"))}
+						>
+							Electricity
+						</ToggleButton>
+						<ToggleButton
+							type="button"
+							size="sm"
+							variant="outline"
+							aria-pressed={overlays.water}
+							mix={on("click", () => toggle("water"))}
+						>
+							Water
+						</ToggleButton>
+					</ToolGroup>
+					<ToolGroup label="City">
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							mix={on("click", () => send({ type: "save", id: nextId++ }))}
+						>
+							Save
+						</Button>
+						<Button type="button" size="sm" variant="ghost" mix={on("click", load)}>
+							Load
+						</Button>
+						<Button type="button" size="sm" variant="ghost" mix={on("click", startOver)}>
+							New city
+						</Button>
+					</ToolGroup>
+				</header>
+				<div mix={css({ position: "relative", minBlockSize: "0", overflow: "hidden" })}>
+					<canvas
+						aria-label="City map"
+						mix={[
+							css({
+								display: "block",
+								inlineSize: "100%",
+								blockSize: "100%",
+								touchAction: "none",
+								cursor: tool === "inspect" ? "default" : "crosshair",
+							}),
+							ref(attachCanvas),
+						]}
+					/>
+					<div
+						role="status"
+						mix={css({
+							position: "absolute",
+							insetInline: "0.75rem",
+							insetBlockEnd: "0.75rem",
+							display: "grid",
+							gap: "0.25rem",
+							justifyItems: "start",
+							pointerEvents: "none",
+						})}
+					>
+						{hint === null ? null : <Line ok={false}>{hint}</Line>}
+						{notice === null ? null : <Line ok={notice.ok}>{notice.text}</Line>}
+					</div>
+				</div>
+				<aside
+					mix={css({
+						overflowY: "auto",
+						padding: "0.75rem",
+						display: "grid",
+						alignContent: "start",
+						gap: "1rem",
+						borderInlineStart: "1px solid var(--ui-border, #ccc)",
+					})}
+				>
+					{view === null ? (
+						<p>Founding the city…</p>
+					) : (
+						<>
+							<Panel heading="City" facts={indicators(view)} />
+							<GrowthHint view={view} />
+							<Panel heading="Inspector" facts={inspect(view, selection)} />
+						</>
+					)}
+				</aside>
+			</div>
+		);
+	};
+});
+
+/** A labelled row of toolbar controls. */
+function ToolGroup(handle: Handle<{ label: string; children: RemixNode }>) {
+	return () => (
+		<div
+			role="group"
+			aria-label={handle.props.label}
+			mix={css({ display: "flex", flexWrap: "wrap", gap: "0.25rem" })}
+		>
+			{handle.props.children}
+		</div>
+	);
+}
+
+/** A tool's button, pressed while it is the active tool. */
+function ToolButton(
+	handle: Handle<{
+		tool: Tool;
+		active: Tool;
+		choose: (tool: Tool) => void;
+		title?: string;
+		children: string;
+	}>,
+) {
+	return () => {
+		let { active, children, choose, title, tool } = handle.props;
+		return (
+			<ToggleButton
+				type="button"
+				size="sm"
+				variant="outline"
+				title={title}
+				aria-pressed={active === tool}
+				mix={on("click", () => choose(tool))}
+			>
+				{children}
+			</ToggleButton>
+		);
+	};
+}
+
+/** A one-line report over the map, red for a refusal. */
+function Line(handle: Handle<{ ok: boolean; children: string }>) {
+	return () => (
+		<span
+			mix={css({
+				padding: "0.25rem 0.5rem",
+				borderRadius: "0.375rem",
+				color: "#fff",
+				background: handle.props.ok ? "rgba(20, 60, 30, 0.85)" : "rgba(150, 20, 20, 0.9)",
+			})}
+		>
+			{handle.props.children}
+		</span>
+	);
+}
+
+/** A heading over a list of facts. */
+function Panel(handle: Handle<{ heading: string; facts: Facts }>) {
+	return () => (
+		<section mix={css({ display: "grid", gap: "0.375rem" })}>
+			<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>{handle.props.heading}</h2>
+			<PropertyList>
+				{handle.props.facts.map(([label, value]) => (
+					<PropertyList.Item key={label}>
+						<PropertyList.Label>{label}</PropertyList.Label>
+						<PropertyList.Value>{value}</PropertyList.Value>
+					</PropertyList.Item>
+				))}
+			</PropertyList>
+		</section>
+	);
+}
+
+/**
+ * Tells the player why the city stalled: demand is waiting but developers started nothing.
+ * Developers build only on lots touching a road joined to the highway, and only while the
+ * grid and the water supply have room for the new building's full load.
+ */
+function GrowthHint(handle: Handle<{ view: WorldView }>) {
+	return () => {
+		let stall = findStall(handle.props.view);
+		if (stall === null) return null;
+		return (
+			<Callout kind="tip">
+				<Callout.Title>The city has stopped growing</Callout.Title>
+				{stall.zones.length === 0 ? (
+					<p>Zone land beside a road connected to the highway, and developers will build on it.</p>
+				) : (
+					<p>There is demand for {stall.zones.join(", ")} buildings, but none can start.</p>
+				)}
+				{stall.electricity ? (
+					<p>
+						Electricity has no room for another building: place a diesel generator or a solar farm.
+					</p>
+				) : null}
+				{stall.water ? <p>Water has no room for another building: place a water pump.</p> : null}
+				{stall.zones.length > 0 ? (
+					<p>
+						Developers only build on lots that touch a road connected to the highway: run new
+						streets through your zones, or zone more land along existing ones.
+					</p>
+				) : null}
+			</Callout>
+		);
+	};
+}
+
+/** A number with thousands separators. */
+function count(value: number): string {
+	return INTEGER_FORMAT.format(value);
+}
+
+/** An amount of money, signed when negative. */
+function money(value: number): string {
+	return `${value < 0 ? "−" : ""}$${INTEGER_FORMAT.format(Math.abs(value))}`;
+}
+
+/** The city's indicators, in the order a mayor reads them. */
+function indicators(view: WorldView): Facts {
+	let { stats } = view;
+	return [
+		["Date", formatCalendar(view.time)],
+		["Population", `${count(stats.population)} / ${count(stats.housingCapacity)} housing`],
+		["Jobs", `${count(stats.jobs)} (${count(stats.employed)} filled)`],
+		["Commuters", count(stats.commuters)],
+		["Unemployed", count(stats.unemployed)],
+		["Treasury", money(treasuryBalance(view))],
+		["Last month", money(lastMonthNet(view))],
+		[
+			"Electricity",
+			`${count(stats.electricity.demand)} / ${count(stats.electricity.supply)} kW (${PERCENT_FORMAT.format(stats.electricity.satisfaction)})`,
+		],
+		[
+			"Water",
+			`${count(stats.water.demand)} / ${count(stats.water.supply)} m³ (${PERCENT_FORMAT.format(stats.water.satisfaction)})`,
+		],
+		[
+			"Demand R/C/I",
+			`${count(stats.demand.residential)} / ${count(stats.demand.commercial)} / ${count(stats.demand.industrial)}`,
+		],
+	];
+}
+
+/** The name a code has in one of the catalog's code tables. */
+function codeName(table: Readonly<Record<string, number>>, code: number): string {
+	return Object.entries(table).find(([, value]) => value === code)?.[0] ?? String(code);
+}
+
+/** What the inspector says about the selected tile and the building on it. */
+function inspect(view: WorldView, tile: Point | null): Facts {
+	if (tile === null) return [["Selection", "Pick a tile with the inspect tool"]];
+	let facts: Array<readonly [string, string]> = [
+		["Tile", `${tile.x}, ${tile.y}`],
+		["Terrain", codeName(TERRAIN, view.layers.terrain.get(tile))],
+		["Zone", codeName(ZONE, view.layers.zoning.get(tile))],
+		["Road", codeName(ROAD, view.layers.transport.get(tile))],
+		["Trees", view.layers.vegetation.get(tile) === VEGETATION.trees ? "yes" : "no"],
+	];
+	let building = buildingAt(view, tile);
+	if (building === undefined) return facts;
+	let type = BUILDING_TYPES[building.type];
+	let capabilities = type?.capabilities ?? {};
+	facts.push(
+		["Building", `${type?.name ?? building.type} (${building.id})`],
+		[
+			"Status",
+			building.completesAt === undefined
+				? building.status
+				: `${building.status} until ${formatCalendar(building.completesAt)}`,
+		],
+		["Footprint", `${building.width}×${building.height} at ${building.x}, ${building.y}`],
+		["Road access", building.connected ? "connected" : "no route to the highway"],
+		["Electricity", PERCENT_FORMAT.format(building.service.electricity)],
+		["Water", PERCENT_FORMAT.format(building.service.water)],
+	);
+	if (capabilities.housing !== undefined) {
+		facts.push(["Residents", `${count(building.residents)} / ${count(capabilities.housing)}`]);
+	}
+	if (capabilities.jobs !== undefined) {
+		facts.push(["Workers", `${count(building.workers)} / ${count(capabilities.jobs)}`]);
+	}
+	if (needsAttention(building)) facts.push(["Attention", "needs road access or power"]);
+	return facts;
+}
+
+/** A short past-tense account of an accepted command. */
+function summarize(command: Command): string {
+	if (command.type === "build-road") return "Built road";
+	if (command.type === "zone") {
+		let { area } = command;
+		return command.zone === "none"
+			? `Dezoned ${area.width}×${area.height}`
+			: `Zoned ${area.width}×${area.height} ${command.zone}`;
+	}
+	if (command.type === "demolish") return "Demolished";
+	if (command.type === "place-building") {
+		return `Placed ${BUILDING_TYPES[command.building]?.name ?? command.building}`;
+	}
+	return "Done";
+}

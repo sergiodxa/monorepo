@@ -1,0 +1,57 @@
+/**
+ * Every command the app's command line answers, declared in one contract: the words typed to
+ * reach it, its arguments and its flags. Each handler lives in its own file beside this one,
+ * and a folder of handlers is a `commands({ … })` group here.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { command, commands, flag } from "@sdxc/cli";
+import * as s from "remix/data-schema";
+
+import { LAYOUTS } from "~/app/services/simulation/layouts";
+
+/** The app's commands; `sdxc make command <name>` declares one here and maps its handler. */
+export default commands({
+	about: command({
+		description: "Print the app's name, its @sdxc/cli and remix versions, and the runtime",
+		flags: { json: flag.boolean("json", { description: "Print it as JSON" }) },
+	}),
+	deploy: command({
+		description: "Upload the build in .cloudflare/output to Cloudflare with cf deploy",
+		flags: {
+			dryRun: flag.boolean("dry-run", {
+				description: "Run cf's checks on the build and upload nothing",
+			}),
+		},
+		examples: ["deploy", "deploy --dry-run"],
+	}),
+	typegen: command({
+		description: "Write the Worker's env types from cloudflare.config.ts",
+	}),
+	simulate: command({
+		description:
+			"Found a world, lay out a city and run it headless, printing a yearly table of its figures",
+		flags: {
+			seed: flag.string("seed", { description: "The world's seed", default: "civitas" }),
+			years: flag.number("years", {
+				description: "Simulated years to run",
+				default: 20,
+				schema: s
+					.number()
+					.refine(
+						(years) => Number.isInteger(years) && years >= 1 && years <= 500,
+						"A whole number of years from 1 to 500",
+					),
+			}),
+			layout: flag.string("layout", {
+				description: "The city to lay out before the run",
+				default: "starter",
+				schema: s.enum_(LAYOUTS),
+			}),
+			json: flag.boolean("json", { description: "Print the yearly figures as JSON" }),
+		},
+		examples: ["simulate", "simulate --seed river-town --years 50", "simulate --json"],
+	}),
+});

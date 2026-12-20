@@ -1,0 +1,269 @@
+/**
+ * The data the rules read: terrain and zone codes, and every building type with its footprint,
+ * costs and capabilities. Systems ask a type what it provides instead of branching on its name,
+ * so a new building is a record here, never a new rule.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+/** Terrain codes stored in the terrain layer. */
+export const TERRAIN = { grass: 0, water: 1, sand: 2 } as const;
+
+/** One terrain code. */
+export type Terrain = (typeof TERRAIN)[keyof typeof TERRAIN];
+
+/** Vegetation codes stored in the vegetation layer, cleared by anything built on the tile. */
+export const VEGETATION = { none: 0, trees: 1 } as const;
+
+/** Zone codes stored in the zoning layer; `none` leaves a tile to the player alone. */
+export const ZONE = { none: 0, residential: 1, commercial: 2, industrial: 3, mixed: 4 } as const;
+
+/** One zone code. */
+export type Zone = (typeof ZONE)[keyof typeof ZONE];
+
+/** A zone's name, as commands and the interface write it. */
+export type ZoneName = keyof typeof ZONE;
+
+/** Road codes stored in the transport layer: a regional highway is a road the world starts with. */
+export const ROAD = { none: 0, street: 1, highway: 2 } as const;
+
+/** What a building does, which decides who may build it and how it is drawn. */
+export type BuildingCategory =
+	| "residential"
+	| "commercial"
+	| "industrial"
+	| "mixed"
+	| "education"
+	| "health"
+	| "power"
+	| "water"
+	| "park";
+
+/**
+ * What one operating building contributes or consumes at full service. Electricity is in kW of
+ * average load, water in m³ a day, housing in residents, jobs in positions, and education and
+ * healthcare in people served.
+ */
+export interface Capabilities {
+	housing?: number;
+	jobs?: number;
+	electricityProduction?: number;
+	waterProduction?: number;
+	electricityDemand?: number;
+	waterDemand?: number;
+	education?: number;
+	healthcare?: number;
+	/** Exported output per worker a month, paid by the external market to the businesses. */
+	exportsPerWorker?: number;
+}
+
+/** A building type: its look, its physical footprint, who builds it and what it can do. */
+export interface BuildingType {
+	id: string;
+	name: string;
+	/** The short text the top-down renderer writes on the footprint. */
+	label: string;
+	category: BuildingCategory;
+	width: number;
+	height: number;
+	/** Paid to the external market when construction starts. */
+	constructionCost: number;
+	/** Days from approval to operation. */
+	constructionDays: number;
+	/** Paid every month by the owner while the building stands. */
+	monthlyUpkeep: number;
+	/**
+	 * `zone` types are built by private developers on zoned land the zone allows; `government`
+	 * types are placed by a government with the power the category needs.
+	 */
+	developer: "zone" | "government";
+	/** The zones a private developer may raise this type on. */
+	zones?: ReadonlyArray<Zone>;
+	capabilities: Capabilities;
+}
+
+/** Every building type, keyed by id. */
+export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
+	house: {
+		id: "house",
+		name: "Detached house",
+		label: "R",
+		category: "residential",
+		width: 2,
+		height: 2,
+		constructionCost: 18_000,
+		constructionDays: 10,
+		monthlyUpkeep: 40,
+		developer: "zone",
+		zones: [ZONE.residential],
+		capabilities: { housing: 6, electricityDemand: 4, waterDemand: 1.2 },
+	},
+	apartments: {
+		id: "apartments",
+		name: "Apartment block",
+		label: "R",
+		category: "residential",
+		width: 3,
+		height: 3,
+		constructionCost: 140_000,
+		constructionDays: 40,
+		monthlyUpkeep: 300,
+		developer: "zone",
+		zones: [ZONE.residential],
+		capabilities: { housing: 60, electricityDemand: 32, waterDemand: 10 },
+	},
+	shop: {
+		id: "shop",
+		name: "Corner shop",
+		label: "C",
+		category: "commercial",
+		width: 2,
+		height: 2,
+		constructionCost: 22_000,
+		constructionDays: 12,
+		monthlyUpkeep: 120,
+		developer: "zone",
+		zones: [ZONE.commercial],
+		capabilities: { jobs: 8, electricityDemand: 10, waterDemand: 1 },
+	},
+	offices: {
+		id: "offices",
+		name: "Office block",
+		label: "C",
+		category: "commercial",
+		width: 3,
+		height: 3,
+		constructionCost: 120_000,
+		constructionDays: 35,
+		monthlyUpkeep: 500,
+		developer: "zone",
+		zones: [ZONE.commercial],
+		capabilities: { jobs: 45, electricityDemand: 45, waterDemand: 4 },
+	},
+	mixedUse: {
+		id: "mixedUse",
+		name: "Mixed-use building",
+		label: "R+C",
+		category: "mixed",
+		width: 3,
+		height: 3,
+		constructionCost: 110_000,
+		constructionDays: 35,
+		monthlyUpkeep: 280,
+		developer: "zone",
+		zones: [ZONE.mixed],
+		capabilities: { housing: 30, jobs: 12, electricityDemand: 30, waterDemand: 7 },
+	},
+	workshop: {
+		id: "workshop",
+		name: "Workshop",
+		label: "I",
+		category: "industrial",
+		width: 3,
+		height: 3,
+		constructionCost: 60_000,
+		constructionDays: 20,
+		monthlyUpkeep: 300,
+		developer: "zone",
+		zones: [ZONE.industrial],
+		capabilities: { jobs: 20, electricityDemand: 40, waterDemand: 6, exportsPerWorker: 1_900 },
+	},
+	factory: {
+		id: "factory",
+		name: "Factory",
+		label: "I",
+		category: "industrial",
+		width: 4,
+		height: 4,
+		constructionCost: 220_000,
+		constructionDays: 45,
+		monthlyUpkeep: 900,
+		developer: "zone",
+		zones: [ZONE.industrial],
+		capabilities: { jobs: 60, electricityDemand: 150, waterDemand: 20, exportsPerWorker: 2_100 },
+	},
+	school: {
+		id: "school",
+		name: "School",
+		label: "EDU",
+		category: "education",
+		width: 4,
+		height: 3,
+		constructionCost: 90_000,
+		constructionDays: 0,
+		monthlyUpkeep: 4_000,
+		developer: "government",
+		capabilities: { jobs: 18, education: 300, electricityDemand: 25, waterDemand: 4 },
+	},
+	clinic: {
+		id: "clinic",
+		name: "Clinic",
+		label: "H",
+		category: "health",
+		width: 3,
+		height: 3,
+		constructionCost: 70_000,
+		constructionDays: 0,
+		monthlyUpkeep: 5_000,
+		developer: "government",
+		capabilities: { jobs: 14, healthcare: 600, electricityDemand: 20, waterDemand: 3 },
+	},
+	generator: {
+		id: "generator",
+		name: "Diesel generator",
+		label: "PWR",
+		category: "power",
+		width: 2,
+		height: 2,
+		constructionCost: 15_000,
+		constructionDays: 0,
+		monthlyUpkeep: 1_800,
+		developer: "government",
+		capabilities: { jobs: 2, electricityProduction: 400 },
+	},
+	solar: {
+		id: "solar",
+		name: "Solar farm",
+		label: "PWR",
+		category: "power",
+		width: 4,
+		height: 4,
+		constructionCost: 60_000,
+		constructionDays: 0,
+		monthlyUpkeep: 250,
+		developer: "government",
+		capabilities: { jobs: 1, electricityProduction: 300 },
+	},
+	waterPump: {
+		id: "waterPump",
+		name: "Water pump",
+		label: "WTR",
+		category: "water",
+		width: 2,
+		height: 2,
+		constructionCost: 12_000,
+		constructionDays: 0,
+		monthlyUpkeep: 600,
+		developer: "government",
+		capabilities: { jobs: 2, waterProduction: 150, electricityDemand: 15 },
+	},
+	park: {
+		id: "park",
+		name: "Park",
+		label: "PARK",
+		category: "park",
+		width: 2,
+		height: 2,
+		constructionCost: 3_000,
+		constructionDays: 0,
+		monthlyUpkeep: 80,
+		developer: "government",
+		capabilities: {},
+	},
+};
+
+/** The building types a private developer may raise on a tile of `zone`, in catalog order. */
+export function typesForZone(zone: Zone): BuildingType[] {
+	return Object.values(BUILDING_TYPES).filter((type) => type.zones?.includes(zone) === true);
+}

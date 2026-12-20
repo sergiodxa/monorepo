@@ -1,0 +1,223 @@
+/**
+ * The simulation host answers protocol messages and paces time through an injected clock, so
+ * these tests drive it frame by frame in Node with no Worker.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import type { Clock } from "./host";
+import type { WorkerMessage } from "./protocol";
+
+import { HOUR } from "./calendar";
+import { MAX_TICKS_PER_FRAME, SimulationHost } from "./host";
+
+/** A clock whose time and frames the test moves by hand. */
+class FakeClock implements Clock {
+	time = 0;
+	#pending: Array<() => void> = [];
+
+	now() {
+		return this.time;
+	}
+
+	schedule(callback: () => void) {
+		this.#pending.push(callback);
+		return () => {
+			this.#pending = this.#pending.filter((pending) => pending !== callback);
+		};
+	}
+
+	/** Moves the time forward by `ms` and runs the frames that were waiting. */
+	tick(ms: number) {
+		this.time += ms;
+		let due = this.#pending;
+		this.#pending = [];
+		for (let callback of due) callback();
+	}
+
+	get scheduled() {
+		return this.#pending.length;
+	}
+}
+
+/** A host on a fake clock, with every message it posted. */
+function setup() {
+	let clock = new FakeClock();
+	let messages: WorkerMessage[] = [];
+	let host = new SimulationHost((message) => messages.push(message), clock);
+	host.handle({ type: "init", config: { seed: "host-test" } });
+	return { clock, messages, host };
+}
+
+/** The latest `time` change the host posted. */
+function lastTime(messages: WorkerMessage[]): number | undefined {
+	let time: number | undefined;
+	for (let message of messages) {
+		if (message.type !== "changes") continue;
+		for (let change of message.changes) if (change.type === "time") time = change.time;
+	}
+	return time;
+}
+
+describe("SimulationHost", () => {
+	test("answers init with a snapshot of a new world", () => {
+		let { messages } = setup();
+
+		expect(messages).toHaveLength(1);
+		expect(messages[0]?.type).toBe("snapshot");
+	});
+
+	test("ignores messages before init", () => {
+		let messages: WorkerMessage[] = [];
+		let host = new SimulationHost((message) => messages.push(message), new FakeClock());
+
+		host.handle({ type: "save", id: 1 });
+
+		expect(messages).toEqual([]);
+	});
+
+	test("resumes a save exactly where it was taken", () => {
+		let { host, messages } = setup();
+		host.handle({ type: "step", ticks: 5 });
+		host.handle({ type: "save", id: 7 });
+		let saved = messages.find((message) => message.type === "saved");
+		if (saved?.type !== "saved") throw new Error("no save");
+
+		let resumed: WorkerMessage[] = [];
+		let other = new SimulationHost((message) => resumed.push(message), new FakeClock());
+		other.handle({ type: "init", save: saved.state });
+
+		expect(saved.id).toBe(7);
+		expect(resumed[0]).toEqual({ type: "snapshot", state: saved.state });
+		expect(saved.state.time).toBe(5 * HOUR);
+	});
+
+	test("applies an accepted command and posts its result, then its changes", () => {
+		let { host, messages } = setup();
+		messages.length = 0;
+
+		host.handle({
+			type: "command",
+			id: 3,
+			command: {
+				type: "build-road",
+				actor: "g-ar-caba",
+				from: { x: 40, y: 48 },
+				to: { x: 40, y: 40 },
+			},
+		});
+
+		expect(messages[0]).toMatchObject({ type: "result", id: 3, ok: true });
+		expect(messages[1]?.type).toBe("changes");
+	});
+
+	test("reports a rejected command with its code and posts no changes", () => {
+		let { host, messages } = setup();
+		messages.length = 0;
+
+		host.handle({
+			type: "command",
+			id: 4,
+			command: { type: "demolish", actor: "g-ar-caba", x: 100, y: 5 },
+		});
+
+		expect(messages).toEqual([
+			{
+				type: "result",
+				id: 4,
+				ok: false,
+				error: { code: "nothing-to-demolish", message: expect.any(String) },
+			},
+		]);
+	});
+
+	test("previews a command with its tiles and leaves the world unchanged", () => {
+		let { host, messages } = setup();
+		messages.length = 0;
+
+		host.handle({
+			type: "preview",
+			id: 5,
+			command: {
+				type: "build-road",
+				actor: "g-ar-caba",
+				from: { x: 40, y: 47 },
+				to: { x: 42, y: 47 },
+			},
+		});
+
+		expect(messages).toEqual([
+			{ type: "result", id: 5, ok: true, cost: expect.any(Number), tiles: expect.any(Array) },
+		]);
+		let result = messages[0];
+		expect(result?.type === "result" && result.tiles).toHaveLength(3);
+	});
+
+	test("stays still at speed 0", () => {
+		let { clock, messages } = setup();
+
+		clock.tick(10_000);
+
+		expect(messages).toHaveLength(1);
+		expect(clock.scheduled).toBe(0);
+	});
+
+	test("runs one hour per 250 ms at speed 1", () => {
+		let { clock, host, messages } = setup();
+		host.handle({ type: "set-speed", speed: 1 });
+
+		clock.tick(1_000);
+
+		expect(lastTime(messages)).toBe(4 * HOUR);
+	});
+
+	test("runs 16 times faster at speed 3", () => {
+		let { clock, host, messages } = setup();
+		host.handle({ type: "set-speed", speed: 3 });
+
+		clock.tick(250);
+
+		expect(lastTime(messages)).toBe(16 * HOUR);
+	});
+
+	test("carries fractional ticks between frames", () => {
+		let { clock, host, messages } = setup();
+		host.handle({ type: "set-speed", speed: 1 });
+
+		for (let frame = 0; frame < 10; frame++) clock.tick(100);
+
+		expect(lastTime(messages)).toBe(4 * HOUR);
+	});
+
+	test("caps how far one late frame catches up", () => {
+		let { clock, host, messages } = setup();
+		host.handle({ type: "set-speed", speed: 4 });
+
+		clock.tick(60_000);
+
+		expect(lastTime(messages)).toBe(MAX_TICKS_PER_FRAME * HOUR);
+	});
+
+	test("stops the clock when paused", () => {
+		let { clock, host, messages } = setup();
+		host.handle({ type: "set-speed", speed: 2 });
+		clock.tick(250);
+		host.handle({ type: "set-speed", speed: 0 });
+
+		clock.tick(10_000);
+
+		expect(lastTime(messages)).toBe(4 * HOUR);
+		expect(host.speed).toBe(0);
+	});
+
+	test("steps while paused", () => {
+		let { host, messages } = setup();
+
+		host.handle({ type: "step", ticks: 3 });
+
+		expect(lastTime(messages)).toBe(3 * HOUR);
+	});
+});

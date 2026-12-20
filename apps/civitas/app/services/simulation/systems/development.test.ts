@@ -1,0 +1,101 @@
+/**
+ * Tests for private development against infrastructure capacity: developers build only where
+ * the networks have room for the new load, so a city with no power stays empty, imports let it
+ * start, and a generator beside the road lets it grow once the imports are spent.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
+
+import { MONTH } from "../calendar";
+import { BUILDING_TYPES } from "../catalog";
+
+/** Private buildings started so far, at any stage. */
+function privateBuildings(sim: ReturnType<typeof createSmallWorld>) {
+	return sim.world
+		.buildings()
+		.filter((building) => BUILDING_TYPES[building.type]?.developer === "zone");
+}
+
+describe("development", () => {
+	test("nothing develops without electricity, however much demand there is", () => {
+		let sim = createSmallWorld({ connections: { electricityImport: 0 } }, { trackChanges: false });
+		layoutStarterCity(sim);
+
+		sim.advanceTo(6 * MONTH);
+
+		expect(sim.world.data.stats.demand.residential).toBeGreaterThan(0);
+		expect(privateBuildings(sim)).toEqual([]);
+	});
+
+	test("nothing develops without water", () => {
+		let sim = createSmallWorld({ connections: { waterImport: 0 } }, { trackChanges: false });
+		layoutStarterCity(sim);
+
+		sim.advanceTo(6 * MONTH);
+
+		expect(privateBuildings(sim)).toEqual([]);
+	});
+
+	test("buildings appear once the networks have capacity", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		layoutStarterCity(sim);
+
+		sim.advanceTo(2 * MONTH);
+
+		let built = privateBuildings(sim);
+		expect(built.length).toBeGreaterThan(0);
+		for (let building of built) expect(building.connected).toBe(true);
+		expect(sim.world.data.stats.population).toBeGreaterThan(0);
+	});
+
+	test("development never commits more load than the networks supply", () => {
+		let sim = createSmallWorld({ connections: { electricityImport: 60 } }, { trackChanges: false });
+		layoutStarterCity(sim);
+
+		for (let month = 1; month <= 12; month++) {
+			sim.advanceTo(month * MONTH);
+			let load = privateBuildings(sim).reduce(
+				(sum, building) =>
+					sum + (BUILDING_TYPES[building.type]?.capabilities.electricityDemand ?? 0),
+				0,
+			);
+			expect(load).toBeLessThanOrEqual(60);
+			expect(sim.world.data.stats.electricity.satisfaction).toBe(1);
+		}
+	});
+
+	test("a generator beside the road raises growth once imports are saturated", () => {
+		let saturated = () => {
+			let sim = createSmallWorld(
+				{ connections: { electricityImport: 60 } },
+				{ trackChanges: false },
+			);
+			let layout = layoutStarterCity(sim);
+			sim.advanceTo(3 * MONTH);
+			return { sim, layout };
+		};
+		let without = saturated();
+		let withPlant = saturated();
+		let stalled = privateBuildings(without.sim).length;
+		expect(without.sim.world.data.stats.electricity.imported).toBeGreaterThan(50);
+
+		withPlant.sim.execute({
+			type: "place-building",
+			actor: withPlant.sim.player,
+			building: "generator",
+			...withPlant.layout.plantSite,
+		});
+		without.sim.advanceTo(9 * MONTH);
+		withPlant.sim.advanceTo(9 * MONTH);
+
+		expect(privateBuildings(without.sim)).toHaveLength(stalled);
+		expect(privateBuildings(withPlant.sim).length).toBeGreaterThan(stalled);
+		expect(withPlant.sim.world.data.stats.electricity.demand).toBeGreaterThan(60);
+		expect(withPlant.sim.world.data.stats.electricity.satisfaction).toBe(1);
+	});
+});

@@ -1,0 +1,160 @@
+/**
+ * The simulation engine: a world, the systems that evolve it in a fixed order, the event queue,
+ * and the command interface every government (the player's or a simulated one) changes it
+ * through. It touches no DOM, Remix or browser API, so it runs the same in a Web Worker and Bun.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Result } from "@sdxc/result";
+
+import { isFailure, success } from "@sdxc/result";
+
+import type { WorldChange } from "./changes";
+import type { Command, CommandRejected } from "./commands";
+import type { Point } from "./geometry";
+import type { Scenario } from "./scenario";
+import type { System } from "./system";
+import type { ScheduledEvent, WorldConfig, WorldState } from "./types";
+
+import { executeCommand, planCommand } from "./commands";
+import { census } from "./systems/census";
+import { demographics } from "./systems/demographics";
+import { development } from "./systems/development";
+import { economy } from "./systems/economy";
+import { migration } from "./systems/migration";
+import { utilities } from "./systems/utilities";
+import { DEFAULT_CONFIG, World } from "./world";
+
+/**
+ * Every system, in execution order. Networks are solved before the census reads service levels,
+ * development reads the census, migration reads development, and the economy bills last.
+ */
+export const SYSTEMS: ReadonlyArray<System> = [
+	utilities,
+	census,
+	development,
+	migration,
+	demographics,
+	economy,
+];
+
+/** What an accepted command did. */
+export interface CommandReceipt {
+	cost: number;
+	tiles: Point[];
+}
+
+/** Options for a new or restored simulation. */
+export interface SimulationOptions {
+	/**
+	 * Whether to keep incremental changes for `takeChanges`. A renderer needs them; a headless
+	 * run that only reads the state at the end leaves them off.
+	 * @default true
+	 */
+	trackChanges?: boolean;
+}
+
+/**
+ * A running simulation. Time moves only when `step` or `advance` is called, so the caller owns
+ * pacing: a Web Worker steps on a timer, a test or a policy comparison steps as fast as it can.
+ */
+export class Simulation {
+	#world: World;
+
+	private constructor(world: World, options: SimulationOptions) {
+		this.#world = world;
+		world.changes.enabled = options.trackChanges ?? true;
+	}
+
+	/** Founds a new world from `config`, filling every setting it leaves out with the defaults. */
+	static create(
+		config: Partial<WorldConfig> = {},
+		options: SimulationOptions & { scenario?: Scenario } = {},
+	): Simulation {
+		let merged = { ...DEFAULT_CONFIG, ...config };
+		return new Simulation(World.create(merged, options.scenario), options);
+	}
+
+	/** Resumes a saved world exactly where it was saved. */
+	static restore(state: WorldState, options: SimulationOptions = {}): Simulation {
+		return new Simulation(World.fromJSON(state), options);
+	}
+
+	/** Minutes since the founding. */
+	get time(): number {
+		return this.#world.data.time;
+	}
+
+	/** The government the player acts as. */
+	get player(): string {
+		return this.#world.data.player.government;
+	}
+
+	/** The live world, for reading; change it only through commands. */
+	get world(): World {
+		return this.#world;
+	}
+
+	/** A deep copy of the whole state, safe to post to another thread or write to disk. */
+	snapshot(): WorldState {
+		return this.#world.toJSON();
+	}
+
+	/** Validates a command without applying it, for previews and highlighting. */
+	preview(command: Command): Result<CommandReceipt, CommandRejected> {
+		let planned = planCommand(this.#world, command);
+		if (isFailure(planned)) return planned;
+		return success({ cost: planned.data.cost, tiles: planned.data.tiles });
+	}
+
+	/** Validates and applies a command at the current minute; a rejection changes nothing. */
+	execute(command: Command): Result<CommandReceipt, CommandRejected> {
+		let executed = executeCommand(this.#world, command);
+		if (isFailure(executed)) return executed;
+		return success({ cost: executed.data.cost, tiles: executed.data.tiles });
+	}
+
+	/**
+	 * Advances one tick: moves the clock, runs every event now due, then every system whose
+	 * interval divides the new minute, in `SYSTEMS` order.
+	 */
+	step() {
+		let world = this.#world;
+		world.data.time += world.data.config.minutesPerTick;
+		for (let event of world.takeDueEvents(world.data.time)) handleEvent(world, event);
+		let ran = false;
+		for (let system of SYSTEMS) {
+			if (world.data.time % system.interval !== 0) continue;
+			system.run(world);
+			ran = true;
+		}
+		world.changes.push({ type: "time", time: world.data.time });
+		if (ran) world.changes.push({ type: "stats", stats: structuredClone(world.data.stats) });
+	}
+
+	/** Advances `ticks` ticks. */
+	advance(ticks: number) {
+		for (let tick = 0; tick < ticks; tick++) this.step();
+	}
+
+	/** Advances until the clock reaches `minutes`, a no-op when it already has. */
+	advanceTo(minutes: number) {
+		while (this.#world.data.time < minutes) this.step();
+	}
+
+	/** The changes since the last call, in the order they happened. */
+	takeChanges(): WorldChange[] {
+		return this.#world.changes.flush();
+	}
+}
+
+/** Runs one scheduled event. */
+function handleEvent(world: World, event: ScheduledEvent) {
+	let building = world.data.buildings[event.building];
+	if (building === undefined || building.status !== "construction") return;
+	building.status = "operating";
+	delete building.completesAt;
+	world.touchBuilding(building);
+}

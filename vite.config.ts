@@ -658,6 +658,26 @@ export default defineConfig({
 					testTimeout: 20_000,
 				},
 			},
+			{
+				/**
+				 * The civitas game. Its simulation engine runs headless in Node; the router tests
+				 * resolve the asset manifest to a stand-in. Rooted at the app for its `~/*` aliases.
+				 */
+				root: "apps/civitas",
+				plugins: [cloudflareWorkersStub(), clientEntryIdentity()],
+				resolve: {
+					tsconfigPaths: true,
+					alias: {
+						"@pitlane/assets/manifest": `${import.meta.dirname}/apps/civitas/app/test/assets-manifest.ts`,
+					},
+				},
+				test: {
+					name: "civitas",
+					include: ["**/*.test.ts?(x)"],
+					pool: "threads",
+					testTimeout: 20_000,
+				},
+			},
 		],
 	},
 
