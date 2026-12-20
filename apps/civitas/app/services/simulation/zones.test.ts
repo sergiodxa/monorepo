@@ -1,0 +1,85 @@
+/**
+ * Tests for districts and the travel skims between them: one district per chunk entered at the
+ * node nearest its centre, road km and free-flow minutes along the fastest route, and districts
+ * no road joins left at Infinity.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import { ROAD } from "./catalog";
+import { World } from "./world";
+import { districtOf, districts, travelSkims } from "./zones";
+
+/** The default world with its highway continued east as a street to x = 90. */
+function extendedWorld(): World {
+	let world = World.create();
+	let row = Math.floor(world.data.config.height / 2);
+	let tiles = Array.from({ length: 60 }, (_, index) => ({ x: 31 + index, y: row }));
+	world.setRoads(tiles, ROAD.street);
+	return world;
+}
+
+describe("districts", () => {
+	test("divides the default map into 4 by 3 chunks, row by row", () => {
+		let world = World.create();
+		expect(districts(world)).toHaveLength(12);
+		expect(districtOf(world, { x: 40, y: 70 })).toBe(9);
+	});
+});
+
+describe("travelSkims", () => {
+	test("measures road km along the route and is symmetric on two-way roads", () => {
+		let world = extendedWorld();
+		let skims = travelSkims(world);
+		let west = districtOf(world, { x: 10, y: 48 });
+		let east = districtOf(world, { x: 80, y: 48 });
+		let [from, to] = [skims.districts[west]?.node ?? "", skims.districts[east]?.node ?? ""];
+		let a = world.data.roads.nodes[from];
+		let b = world.data.roads.nodes[to];
+
+		expect(skims.km[west]?.[east]).toBeCloseTo(Math.abs((a?.x ?? 0) - (b?.x ?? 0)) / 100);
+		expect(skims.km[east]?.[west]).toBe(skims.km[west]?.[east]);
+		expect(skims.km[west]?.[west]).toBe(0);
+		expect(skims.minutes[west]?.[east]).toBeGreaterThan(0);
+	});
+
+	test("leaves a district with no road joining it at Infinity", () => {
+		let world = extendedWorld();
+		world.setRoads(
+			[
+				{ x: 110, y: 10 },
+				{ x: 111, y: 10 },
+			],
+			ROAD.street,
+		);
+		let skims = travelSkims(world);
+		let island = districtOf(world, { x: 110, y: 10 });
+		let west = districtOf(world, { x: 10, y: 48 });
+		let empty = districtOf(world, { x: 10, y: 10 });
+
+		expect(skims.km[west]?.[island]).toBe(Infinity);
+		expect(skims.minutes[island]?.[west]).toBe(Infinity);
+		expect(skims.districts[empty]?.node).toBeNull();
+	});
+
+	test("a faster road takes fewer minutes per km, measured afresh after the change", () => {
+		let world = extendedWorld();
+		let west = districtOf(world, { x: 10, y: 48 });
+		let east = districtOf(world, { x: 80, y: 48 });
+		let before = travelSkims(world);
+		expect(travelSkims(world)).toBe(before);
+
+		let row = Math.floor(world.data.config.height / 2);
+		let tiles = Array.from({ length: 58 }, (_, index) => ({ x: 32 + index, y: row }));
+		world.setRoads(tiles, ROAD.avenue);
+		let after = travelSkims(world);
+
+		expect(after).not.toBe(before);
+		let pace = (skims: typeof before) =>
+			(skims.minutes[west]?.[east] ?? 0) / (skims.km[west]?.[east] ?? 1);
+		expect(pace(after)).toBeLessThan(pace(before));
+	});
+});
