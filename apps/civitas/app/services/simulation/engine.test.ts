@@ -42,15 +42,16 @@ describe("time", () => {
 	});
 
 	test("hourly, daily, weekly and monthly systems run on their intervals in a fixed order", () => {
-		let sim = createSmallWorld({ minutesPerTick: 30 });
 		let calls: Array<{ name: string; time: number }> = [];
-		for (let system of SYSTEMS) {
-			let run = system.run.bind(system);
-			vi.spyOn(system, "run").mockImplementation((world) => {
-				calls.push({ name: system.name, time: world.data.time });
-				run(world);
-			});
-		}
+		let sim = createSmallWorld(
+			{ minutesPerTick: 30 },
+			{
+				around(system, _phase, run) {
+					calls.push({ name: system.name, time: sim.time });
+					run();
+				},
+			},
+		);
 
 		let lcm = 210 * DAY;
 		sim.advanceTo(lcm);

@@ -45,37 +45,39 @@ export const census: System = {
 		"stats.education",
 		"stats.healthcare",
 	],
-	run(world) {
-		let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
-		let residents = totalPopulation(cohorts);
-		assign(world, residents, "residents", homeCapacity);
+	phases: {
+		allocate({ world }) {
+			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
+			let residents = totalPopulation(cohorts);
+			assign(world, residents, "residents", homeCapacity);
 
-		let labor = laborForce(cohorts);
-		let positions = openPositions(world, residents);
-		let jobs = [...positions.values()].reduce((sum, count) => sum + count, 0);
-		let employed = Math.min(labor, jobs);
-		let { regionalJobs, regionalLabor } = world.data.config.connections;
-		let commuters = Math.min(labor - employed, regionalJobs);
-		let inbound = Math.min(regionalLabor, jobs - employed);
-		assign(world, employed + inbound, "workers", (building) => positions.get(building.id) ?? 0);
+			let labor = laborForce(cohorts);
+			let positions = openPositions(world, residents);
+			let jobs = [...positions.values()].reduce((sum, count) => sum + count, 0);
+			let employed = Math.min(labor, jobs);
+			let { regionalJobs, regionalLabor } = world.data.config.connections;
+			let commuters = Math.min(labor - employed, regionalJobs);
+			let inbound = Math.min(regionalLabor, jobs - employed);
+			assign(world, employed + inbound, "workers", (building) => positions.get(building.id) ?? 0);
 
-		let stats = world.data.stats;
-		stats.population = residents;
-		stats.housingCapacity = housingCapacity(world);
-		stats.laborForce = labor;
-		stats.jobs = jobs;
-		stats.employed = employed;
-		stats.commuters = commuters;
-		stats.inboundCommuters = inbound;
-		stats.unemployed = labor - employed - commuters;
-		stats.education = {
-			capacity: serviceCapacity(world, "education"),
-			students: Math.floor(students(cohorts)),
-		};
-		stats.healthcare = {
-			capacity: serviceCapacity(world, "healthcare"),
-			demand: Math.round(healthcareNeed(cohorts)),
-		};
+			let stats = world.data.stats;
+			stats.population = residents;
+			stats.housingCapacity = housingCapacity(world);
+			stats.laborForce = labor;
+			stats.jobs = jobs;
+			stats.employed = employed;
+			stats.commuters = commuters;
+			stats.inboundCommuters = inbound;
+			stats.unemployed = labor - employed - commuters;
+			stats.education = {
+				capacity: serviceCapacity(world, "education"),
+				students: Math.floor(students(cohorts)),
+			};
+			stats.healthcare = {
+				capacity: serviceCapacity(world, "healthcare"),
+				demand: Math.round(healthcareNeed(cohorts)),
+			};
+		},
 	},
 	invariants: [
 		{

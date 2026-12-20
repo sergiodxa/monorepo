@@ -41,8 +41,8 @@ describe("runWorkload", () => {
 		expect(result.rejections).toEqual([]);
 	});
 
-	test("puts every system's own run back afterwards", () => {
-		let runs = SYSTEMS.map((system) => Object.getOwnPropertyDescriptor(system, "run"));
+	test("leaves every system's handlers as they were", () => {
+		let handlers = SYSTEMS.map((system) => ({ ...system.phases }));
 		runWorkload({
 			name: "empty",
 			description: "An empty world for a day",
@@ -52,7 +52,7 @@ describe("runWorkload", () => {
 			changeDays: 1,
 		});
 
-		expect(SYSTEMS.map((system) => Object.getOwnPropertyDescriptor(system, "run"))).toEqual(runs);
+		expect(SYSTEMS.map((system) => ({ ...system.phases }))).toEqual(handlers);
 	});
 });
 

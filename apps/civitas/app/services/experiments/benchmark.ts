@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { System } from "~/app/services/simulation/system";
 import type { WorldConfig } from "~/app/services/simulation/types";
 
 import { DAY, YEAR } from "~/app/services/simulation/calendar";
@@ -165,45 +164,40 @@ export function runBench(options: BenchOptions = {}): BenchReport {
 }
 
 /**
- * Times `workload`: founds its world, lays out its city, then steps tick by tick with every
- * system's `run` wrapped in a timer, which is put back when the run ends. After the timed run
- * it saves, restores and streams changes from the world it reached.
+ * Times `workload`: founds its world, lays out its city, then steps tick by tick timing every
+ * system's phase handlers through the engine's `around` hook. After the timed run it saves,
+ * restores and streams changes from the world it reached.
  */
 export function runWorkload(workload: Workload): WorkloadResult {
 	collectGarbage();
-	let sim = Simulation.create(workload.config, { trackChanges: false });
-	let rejections = workload.city ? layoutGridCity(sim) : [];
 	let timings = SYSTEMS.map((system) => ({ name: system.name, runs: 0, totalMs: 0 }));
-	let originals = SYSTEMS.map((system) => Object.getOwnPropertyDescriptor(system, "run"));
+	let timingOf = new Map(SYSTEMS.map((system, index) => [system, timings[index]]));
+	let timed = false;
+	let sim = Simulation.create(workload.config, {
+		trackChanges: false,
+		around(system, _phase, run) {
+			if (!timed) return run();
+			let before = performance.now();
+			run();
+			let timing = timingOf.get(system);
+			if (timing === undefined) return;
+			timing.totalMs += performance.now() - before;
+			timing.runs++;
+		},
+	});
+	let rejections = workload.city ? layoutGridCity(sim) : [];
 	let tickMs: number[] = [];
 	let peakHeapBytes = heapUsed();
 	let end = sim.time + workload.minutes;
 	let started = performance.now();
-	try {
-		SYSTEMS.forEach((system, index) => {
-			let run = originals[index]?.value as System["run"] | undefined;
-			let timing = timings[index];
-			if (run === undefined) return;
-			system.run = (world) => {
-				let before = performance.now();
-				run.call(system, world);
-				if (timing === undefined) return;
-				timing.totalMs += performance.now() - before;
-				timing.runs++;
-			};
-		});
-		while (sim.time < end) {
-			let before = performance.now();
-			sim.step();
-			tickMs.push(performance.now() - before);
-			if (sim.time % DAY === 0) peakHeapBytes = Math.max(peakHeapBytes, heapUsed());
-		}
-	} finally {
-		SYSTEMS.forEach((system, index) => {
-			let original = originals[index];
-			if (original !== undefined) Object.defineProperty(system, "run", original);
-		});
+	timed = true;
+	while (sim.time < end) {
+		let before = performance.now();
+		sim.step();
+		tickMs.push(performance.now() - before);
+		if (sim.time % DAY === 0) peakHeapBytes = Math.max(peakHeapBytes, heapUsed());
 	}
+	timed = false;
 	let wallMs = performance.now() - started;
 	let tickTotal = tickMs.reduce((sum, ms) => sum + ms, 0);
 	let simulatedDays = workload.minutes / DAY;

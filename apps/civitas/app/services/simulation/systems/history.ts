@@ -22,13 +22,15 @@ export const history: System = {
 	name: "history",
 	interval: MONTH,
 	owns: ["history"],
-	run(world) {
-		let record = monthlyRecord(world);
-		let series = world.data.history;
-		series.push(record);
-		let excess = series.length - world.data.config.historyMonths;
-		if (excess > 0) series.splice(0, excess);
-		world.changes.push({ type: "history", record: structuredClone(record) });
+	phases: {
+		publish({ world }) {
+			let record = monthlyRecord(world);
+			let series = world.data.history;
+			series.push(record);
+			let excess = series.length - world.data.config.historyMonths;
+			if (excess > 0) series.splice(0, excess);
+			world.changes.push({ type: "history", record: structuredClone(record) });
+		},
 	},
 };
 

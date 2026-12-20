@@ -26,66 +26,68 @@ export const economy: System = {
 	name: "economy",
 	interval: MONTH,
 	owns: ["ledger"],
-	run(world) {
-		let { businesses, external, households, municipality } = world.data.city;
-		let { prices } = world.data.config;
-		let government = world.data.governments[world.data.player.government];
-		let rates = government?.taxRates ?? { income: 0, business: 0 };
-		let revenue = 0;
+	phases: {
+		settle({ world }) {
+			let { businesses, external, households, municipality } = world.data.city;
+			let { prices } = world.data.config;
+			let government = world.data.governments[world.data.player.government];
+			let rates = government?.taxRates ?? { income: 0, business: 0 };
+			let revenue = 0;
 
-		let wages = 0;
-		let { employed, inboundCommuters } = world.data.stats;
-		let inboundShare =
-			inboundCommuters === 0 ? 0 : inboundCommuters / (employed + inboundCommuters);
-		for (let building of world.buildings()) {
-			if (building.workers === 0) continue;
-			let pay = toCentavos(building.workers * prices.wage);
-			let inbound = roundCentavos(pay * inboundShare);
-			world.transfer(building.owner, external, inbound, "commuter-wages");
-			wages += world.transfer(building.owner, households, pay - inbound, "wages");
-			let perWorker = BUILDING_TYPES[building.type]?.capabilities.exportsPerWorker ?? 0;
-			let exports = toCentavos(building.workers * perWorker);
-			revenue += world.transfer(external, businesses, exports, "exports");
-		}
-		wages += world.transfer(
-			external,
-			households,
-			toCentavos(world.data.stats.commuters * prices.wage),
-			"regional-wages",
-		);
+			let wages = 0;
+			let { employed, inboundCommuters } = world.data.stats;
+			let inboundShare =
+				inboundCommuters === 0 ? 0 : inboundCommuters / (employed + inboundCommuters);
+			for (let building of world.buildings()) {
+				if (building.workers === 0) continue;
+				let pay = toCentavos(building.workers * prices.wage);
+				let inbound = roundCentavos(pay * inboundShare);
+				world.transfer(building.owner, external, inbound, "commuter-wages");
+				wages += world.transfer(building.owner, households, pay - inbound, "wages");
+				let perWorker = BUILDING_TYPES[building.type]?.capabilities.exportsPerWorker ?? 0;
+				let exports = toCentavos(building.workers * perWorker);
+				revenue += world.transfer(external, businesses, exports, "exports");
+			}
+			wages += world.transfer(
+				external,
+				households,
+				toCentavos(world.data.stats.commuters * prices.wage),
+				"regional-wages",
+			);
 
-		let rent = toCentavos(
-			world
-				.buildings()
-				.filter((building) => building.owner === businesses)
-				.reduce((sum, building) => sum + monthlyRent(building, prices.rentPerSquareMeter), 0),
-		);
-		let rentPaid = world.transfer(households, businesses, rent, "rent");
-		revenue += rentPaid;
-		let incomeTax = roundCentavos(wages * rates.income);
-		let taxPaid = world.transfer(households, municipality, incomeTax, "income-tax");
-		let before = world.balance(households);
-		bill(world, municipality);
-		let billsPaid = before - world.balance(households);
-		let disposable = wages - rentPaid - taxPaid - billsPaid;
-		revenue += world.transfer(
-			households,
-			businesses,
-			roundCentavos(householdSpending(disposable, world.balance(households))),
-			"consumption",
-		);
-		let businessTax = roundCentavos(revenue * rates.business);
-		world.transfer(businesses, municipality, businessTax, "business-tax");
+			let rent = toCentavos(
+				world
+					.buildings()
+					.filter((building) => building.owner === businesses)
+					.reduce((sum, building) => sum + monthlyRent(building, prices.rentPerSquareMeter), 0),
+			);
+			let rentPaid = world.transfer(households, businesses, rent, "rent");
+			revenue += rentPaid;
+			let incomeTax = roundCentavos(wages * rates.income);
+			let taxPaid = world.transfer(households, municipality, incomeTax, "income-tax");
+			let before = world.balance(households);
+			bill(world, municipality);
+			let billsPaid = before - world.balance(households);
+			let disposable = wages - rentPaid - taxPaid - billsPaid;
+			revenue += world.transfer(
+				households,
+				businesses,
+				roundCentavos(householdSpending(disposable, world.balance(households))),
+				"consumption",
+			);
+			let businessTax = roundCentavos(revenue * rates.business);
+			world.transfer(businesses, municipality, businessTax, "business-tax");
 
-		for (let building of world.buildings()) {
-			let upkeep = BUILDING_TYPES[building.type]?.monthlyUpkeep ?? 0;
-			world.transfer(building.owner, external, toCentavos(upkeep), "upkeep");
-		}
+			for (let building of world.buildings()) {
+				let upkeep = BUILDING_TYPES[building.type]?.monthlyUpkeep ?? 0;
+				world.transfer(building.owner, external, toCentavos(upkeep), "upkeep");
+			}
 
-		world.data.ledger.previous = world.data.ledger.current;
-		world.data.ledger.current = {};
-		world.report("economy", largestFlows(world));
-		world.changes.push({ type: "ledger", ledger: structuredClone(world.data.ledger) });
+			world.data.ledger.previous = world.data.ledger.current;
+			world.data.ledger.current = {};
+			world.report("economy", largestFlows(world));
+			world.changes.push({ type: "ledger", ledger: structuredClone(world.data.ledger) });
+		},
 	},
 };
 

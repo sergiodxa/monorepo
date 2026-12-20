@@ -59,26 +59,28 @@ export const utilities: System = {
 		"stats.water",
 		"meter",
 	],
-	run(world) {
-		let network = world.network();
-		let regional = world.regionalComponent();
-		for (let building of world.buildings()) {
-			let access = network.accessOf(building);
-			let connected = access !== null && access === regional;
-			if (access !== building.network || connected !== building.connected) {
-				building.network = access;
-				building.connected = connected;
-				world.touchBuilding(building);
+	phases: {
+		allocate({ world }) {
+			let network = world.network();
+			let regional = world.regionalComponent();
+			for (let building of world.buildings()) {
+				let access = network.accessOf(building);
+				let connected = access !== null && access === regional;
+				if (access !== building.network || connected !== building.connected) {
+					building.network = access;
+					building.connected = connected;
+					world.touchBuilding(building);
+				}
 			}
-		}
-		let hours = minutesBetweenRuns(world.data.config.minutesPerTick) / HOUR;
-		let reports: UtilityReport[] = [];
-		for (let utility of UTILITIES) {
-			let { stats, components } = distribute(world, utility, regional, hours);
-			world.data.stats[utility.key] = stats;
-			reports.push({ utility: utility.key, components });
-		}
-		world.report("utilities", reports);
+			let hours = minutesBetweenRuns(world.data.config.minutesPerTick) / HOUR;
+			let reports: UtilityReport[] = [];
+			for (let utility of UTILITIES) {
+				let { stats, components } = distribute(world, utility, regional, hours);
+				world.data.stats[utility.key] = stats;
+				reports.push({ utility: utility.key, components });
+			}
+			world.report("utilities", reports);
+		},
 	},
 };
 

@@ -16,11 +16,12 @@ import type { Command, CommandRejected } from "./commands";
 import type { DiagnosticsSummary } from "./diagnostics";
 import type { Point } from "./geometry";
 import type { Scenario } from "./scenario";
-import type { System } from "./system";
+import type { Phase, System } from "./system";
 import type { SavedWorldState, ScheduledEvent, WorldConfig, WorldState } from "./types";
 
 import { executeCommand, planCommand } from "./commands";
 import { describe } from "./diagnostics";
+import { PHASES } from "./system";
 import { census } from "./systems/census";
 import { demographics } from "./systems/demographics";
 import { development } from "./systems/development";
@@ -31,9 +32,10 @@ import { utilities } from "./systems/utilities";
 import { DEFAULT_CONFIG, World } from "./world";
 
 /**
- * Every system, in execution order. Networks are solved first, the cohorts change before the
- * census counts them, so homes and jobs always hold the people who exist; development reads that
- * census, the economy bills on the same occupancy, and the history records the month it closed.
+ * Every system, in execution order within each phase. Networks are solved first, the cohorts
+ * change before the census counts them, so homes and jobs always hold the people who exist;
+ * development reads that census, the economy bills on the same occupancy, and the history
+ * records the month it closed.
  */
 export const SYSTEMS: ReadonlyArray<System> = [
 	utilities,
@@ -59,6 +61,11 @@ export interface SimulationOptions {
 	 * @default true
 	 */
 	trackChanges?: boolean;
+	/**
+	 * Called around every phase handler the engine runs, which `run` performs; a profiler or a
+	 * test that checks what a system wrote observes systems through it.
+	 */
+	around?: (system: System, phase: Phase, run: () => void) => void;
 }
 
 /**
@@ -67,9 +74,11 @@ export interface SimulationOptions {
  */
 export class Simulation {
 	#world: World;
+	#around: SimulationOptions["around"];
 
 	private constructor(world: World, options: SimulationOptions) {
 		this.#world = world;
+		this.#around = options.around;
 		world.changes.enabled = options.trackChanges ?? true;
 	}
 
@@ -131,19 +140,25 @@ export class Simulation {
 	}
 
 	/**
-	 * Advances one tick: moves the clock, runs every event now due, then every system whose
-	 * interval divides the new minute, in `SYSTEMS` order.
+	 * Advances one tick: moves the clock, runs every event now due, then each phase in turn, and
+	 * within a phase every system whose interval divides the new minute, in `SYSTEMS` order.
 	 */
 	step() {
 		let world = this.#world;
 		world.data.time += world.data.config.minutesPerTick;
 		for (let event of world.takeDueEvents(world.data.time)) handleEvent(world, event);
-		let ran = false;
-		for (let system of SYSTEMS) {
-			if (world.data.time % system.interval !== 0) continue;
-			system.run(world);
-			ran = true;
+		let due = SYSTEMS.filter((system) => world.data.time % system.interval === 0);
+		let context = { world };
+		for (let phase of PHASES) {
+			for (let system of due) {
+				let handler = system.phases[phase];
+				if (handler === undefined) continue;
+				let run = () => handler(context);
+				if (this.#around === undefined) run();
+				else this.#around(system, phase, run);
+			}
 		}
+		let ran = due.length > 0;
 		world.changes.push({ type: "time", time: world.data.time });
 		if (ran) world.changes.push({ type: "stats", stats: structuredClone(world.data.stats) });
 	}

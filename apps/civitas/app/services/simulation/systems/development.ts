@@ -55,47 +55,49 @@ export const development: System = {
 	name: "development",
 	interval: DAY,
 	owns: ["stats.demand"],
-	run(world) {
-		let demand = measureDemand(world);
-		world.data.stats.demand = { ...demand };
-		let regional = world.regionalComponent();
-		let load = regional === null ? null : measureLoad(world, regional);
-		let headroom = {
-			electricity: load === null ? 0 : load.electricity.available - load.electricity.committed,
-			water: load === null ? 0 : load.water.available - load.water.committed,
-		};
-		let random = world.random("development");
+	phases: {
+		settle({ world }) {
+			let demand = measureDemand(world);
+			world.data.stats.demand = { ...demand };
+			let regional = world.regionalComponent();
+			let load = regional === null ? null : measureLoad(world, regional);
+			let headroom = {
+				electricity: load === null ? 0 : load.electricity.available - load.electricity.committed,
+				water: load === null ? 0 : load.water.available - load.water.committed,
+			};
+			let random = world.random("development");
 
-		let remaining = {
-			housing: demand.residential,
-			retail: demand.commercial,
-			industry: demand.industrial,
-		};
-		let reports: DevelopmentReport[] = [];
-		for (let plan of PLANS) {
-			let seen = remaining[plan.market];
-			let started: Record<string, number> = {};
-			for (
-				let start = 0;
-				regional !== null && start < DAILY_STARTS && remaining[plan.market] > 0;
-				start++
-			) {
-				let built = develop(world, plan.zone, remaining[plan.market], headroom, regional, random);
-				if (built === null) break;
-				started[built.id] = (started[built.id] ?? 0) + 1;
-				remaining[plan.market] -= capacityOf(built);
+			let remaining = {
+				housing: demand.residential,
+				retail: demand.commercial,
+				industry: demand.industrial,
+			};
+			let reports: DevelopmentReport[] = [];
+			for (let plan of PLANS) {
+				let seen = remaining[plan.market];
+				let started: Record<string, number> = {};
+				for (
+					let start = 0;
+					regional !== null && start < DAILY_STARTS && remaining[plan.market] > 0;
+					start++
+				) {
+					let built = develop(world, plan.zone, remaining[plan.market], headroom, regional, random);
+					if (built === null) break;
+					started[built.id] = (started[built.id] ?? 0) + 1;
+					remaining[plan.market] -= capacityOf(built);
+				}
+				let idle = Object.keys(started).length === 0;
+				let survey = idle ? surveyLots(world, plan.zone, seen, headroom, regional, load) : null;
+				reports.push({
+					zone: ZONE_NAMES[plan.zone],
+					market: plan.market,
+					demand: seen,
+					started,
+					survey,
+				});
 			}
-			let idle = Object.keys(started).length === 0;
-			let survey = idle ? surveyLots(world, plan.zone, seen, headroom, regional, load) : null;
-			reports.push({
-				zone: ZONE_NAMES[plan.zone],
-				market: plan.market,
-				demand: seen,
-				started,
-				survey,
-			});
-		}
-		world.report("development", reports);
+			world.report("development", reports);
+		},
 	},
 };
 

@@ -11,7 +11,6 @@ import { describe, expect, test } from "vitest";
 
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
-import type { System } from "./system";
 import type { World } from "./world";
 
 import { YEAR } from "./calendar";
@@ -67,45 +66,35 @@ function state(world: World): unknown {
 }
 
 /**
- * Runs `months` of a starter city with every system wrapped, and returns each system's writes
+ * Runs `months` of a starter city watching every phase handler, and returns each system's writes
  * that it neither owns nor may make through a transfer or the allowlist.
  */
 function strayWrites(months: number): Record<string, string[]> {
-	let sim = createSmallWorld({ seed: "ownership" }, { trackChanges: false });
-	layoutStarterCity(sim);
-	buildStarterUtilities(sim);
 	let stray: Record<string, Set<string>> = {};
-	let originals = new Map<System, PropertyDescriptor | undefined>();
-	for (let system of SYSTEMS) {
-		let original = Object.getOwnPropertyDescriptor(system, "run");
-		originals.set(system, original);
-		let run = original?.value as System["run"];
-		let allowed = [
-			...system.owns,
-			`random.${system.name}`,
-			...TRANSFER_PATHS,
-			...(CROSS_WRITES[system.name] ?? []),
-		];
-		Object.defineProperty(system, "run", {
-			configurable: true,
-			value(world: World) {
-				let before = state(world);
-				run(world);
-				for (let path of changedPaths(before, state(world))) {
+	let sim = createSmallWorld(
+		{ seed: "ownership" },
+		{
+			trackChanges: false,
+			around(system, _phase, run) {
+				let before = state(sim.world);
+				run();
+				let allowed = [
+					...system.owns,
+					`random.${system.name}`,
+					...TRANSFER_PATHS,
+					...(CROSS_WRITES[system.name] ?? []),
+				];
+				for (let path of changedPaths(before, state(sim.world))) {
 					if (covered(path, allowed)) continue;
 					stray[system.name] ??= new Set();
 					stray[system.name]?.add(path);
 				}
 			},
-		});
-	}
-	try {
-		sim.advanceTo((months * YEAR) / 12);
-	} finally {
-		for (let [system, original] of originals) {
-			if (original !== undefined) Object.defineProperty(system, "run", original);
-		}
-	}
+		},
+	);
+	layoutStarterCity(sim);
+	buildStarterUtilities(sim);
+	sim.advanceTo((months * YEAR) / 12);
 	return Object.fromEntries(Object.entries(stray).map(([name, paths]) => [name, [...paths]]));
 }
 
