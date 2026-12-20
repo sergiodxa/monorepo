@@ -143,6 +143,35 @@ describe("place-building", () => {
 	});
 });
 
+describe("jurisdiction", () => {
+	test("a nation governs the mapped city inside its country", () => {
+		let sim = createSmallWorld();
+		sim.world.transfer(sim.world.data.city.external, "a-g-ar", 1_000_000, "test-grant");
+
+		expect(
+			rejection(sim, {
+				type: "place-building",
+				actor: "g-ar",
+				building: "generator",
+				...CORRIDOR_LOT,
+			}),
+		).toBeNull();
+	});
+
+	test("a province governs none of the city it does not contain", () => {
+		let sim = createSmallWorld();
+
+		expect(
+			rejection(sim, {
+				type: "place-building",
+				actor: "g-ar-ba",
+				building: "generator",
+				...CORRIDOR_LOT,
+			}),
+		).toBe("outside-jurisdiction");
+	});
+});
+
 describe("build-road", () => {
 	test("charges only the new tiles and clears their zoning", () => {
 		let sim = createSmallWorld();

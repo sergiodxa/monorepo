@@ -175,7 +175,7 @@ function findSites(world: World, zone: Zone, type: BuildingType, regional: numbe
 			let rect = { x, y, width: type.width, height: type.height };
 			if (!wholly(world, rect, zone)) continue;
 			if (network.accessOf(rect) !== regional) continue;
-			if (isFailure(checkSite(world, null, rect))) continue;
+			if (isFailure(checkSite(world, null, rect, type.site))) continue;
 			sites.push(rect);
 		}
 	}

@@ -13,6 +13,8 @@ import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import { MONTH } from "../calendar";
 import { BUILDING_TYPES } from "../catalog";
+import { elevationAt } from "../elevation";
+import { rectsOverlap, rectTiles } from "../geometry";
 
 /** Private buildings started so far, at any stage. */
 function privateBuildings(sim: ReturnType<typeof createSmallWorld>) {
@@ -39,6 +41,27 @@ describe("development", () => {
 		sim.advanceTo(6 * MONTH);
 
 		expect(privateBuildings(sim)).toEqual([]);
+	});
+
+	test("developers never build on a lot steeper than the type allows", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let layout = layoutStarterCity(sim);
+		let residential = layout.blocks.find((block) => block.zone === "residential")?.area;
+		if (residential === undefined) throw new Error("The starter layout has a residential block");
+		for (let tile of rectTiles(residential)) {
+			sim.world.setTile("elevation", tile, (tile.x + tile.y) % 2 === 0 ? 10 : 12);
+		}
+
+		sim.advanceTo(6 * MONTH);
+
+		let built = privateBuildings(sim);
+		expect(built.length).toBeGreaterThan(0);
+		for (let building of built) {
+			let heights = [...rectTiles(building)].map((tile) => elevationAt(sim.world, tile));
+			let slope = Math.max(...heights) - Math.min(...heights);
+			expect(slope).toBeLessThanOrEqual(BUILDING_TYPES[building.type]?.site?.maxSlope ?? Infinity);
+			expect(rectsOverlap(building, residential)).toBe(false);
+		}
 	});
 
 	test("buildings appear once the networks have capacity", () => {

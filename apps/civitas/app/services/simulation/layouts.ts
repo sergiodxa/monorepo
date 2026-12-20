@@ -1,7 +1,7 @@
 /**
  * Ready-made city layouts, applied through the same commands a player issues: a street grid off
- * the regional highway, zoned blocks and lots kept free for plants. Headless runs and tests
- * found the same town with one call, and every step is checked like any other command.
+ * the regional highway, zoned blocks, a power plant and a pump on the nearest water. Headless
+ * runs and tests found the same town with one call, and every step is checked like any command.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,14 +9,16 @@
 
 import type { Result } from "@sdxc/result";
 
-import { isFailure, success } from "@sdxc/result";
+import { failure, isFailure, success } from "@sdxc/result";
 
 import type { ZoneName } from "./catalog";
-import type { Command, CommandRejected } from "./commands";
+import type { Command } from "./commands";
 import type { CommandReceipt, Simulation } from "./engine";
 import type { Point, Rect } from "./geometry";
 
-import { ROAD, TERRAIN } from "./catalog";
+import { BUILDING_TYPES, ROAD, TERRAIN } from "./catalog";
+import { CommandRejected, ROAD_MAX_STEP } from "./commands";
+import { neighbors, rectTiles, tileKey } from "./geometry";
 
 /** The layouts a headless run can found its city with. */
 export const LAYOUTS = ["starter"] as const;
@@ -30,7 +32,7 @@ export interface StarterLayout {
 	origin: Point;
 	/** The 2 by 2 lot north of the highway, kept free for a power plant. */
 	plantSite: Point;
-	/** The 2 by 2 lot south of the highway, kept free for a water pump. */
+	/** The 2 by 2 lot south of the highway, kept free for a plant that needs no water. */
 	pumpSite: Point;
 	/** Each zoned block, inside the street grid. */
 	blocks: Array<{ zone: ZoneName; area: Rect }>;
@@ -104,19 +106,135 @@ export function layoutStarterCity(sim: Simulation): Result<StarterLayout, Comman
 	return success(layout);
 }
 
-/** Places a diesel generator and a water pump on the starter layout's plant lots. */
+/** Places a diesel generator on the plant lot and a water pump on the nearest water. */
 export function buildStarterUtilities(
 	sim: Simulation,
 	layout = starterLayout(sim),
 ): Result<CommandReceipt, CommandRejected> {
 	let plant = place(sim, "generator", layout.plantSite);
 	if (isFailure(plant)) return plant;
-	return place(sim, "waterPump", layout.pumpSite);
+	return buildWatersidePump(sim);
 }
 
 /**
- * Builds a straight street from `from` towards `to`, stopping before the first water tile or
- * building, so the part built always stays joined to where it started; a street whose first
+ * Lays a street from the existing roads to the nearest lot beside water a pump fits on, and
+ * places the pump there. The search walks only land a street can climb, nearest first in a fixed
+ * order, so one map always gets the same pump.
+ */
+export function buildWatersidePump(sim: Simulation): Result<CommandReceipt, CommandRejected> {
+	let found = findWatersideLot(sim);
+	if (found === null) {
+		return failure(new CommandRejected("needs-water", "No lot beside water is reachable"));
+	}
+	for (let run of straightRuns(found.path)) {
+		if (run.length < 2) continue;
+		let from = run[0];
+		let to = run[run.length - 1];
+		if (from === undefined || to === undefined) continue;
+		let road = sim.execute({ type: "build-road", actor: sim.player, from, to });
+		if (isFailure(road)) return road;
+	}
+	return place(sim, "waterPump", found.lot);
+}
+
+/** A pump lot and the street, from an existing road tile, that reaches it. */
+interface WatersideLot {
+	lot: Point;
+	path: Point[];
+}
+
+/**
+ * Breadth-first from every road tile over buildable land no steeper than a street climbs; the
+ * first tile with a pump lot beside it the player could build on wins.
+ */
+function findWatersideLot(sim: Simulation): WatersideLot | null {
+	let type = BUILDING_TYPES.waterPump;
+	if (type === undefined) return null;
+	let { terrain, transport, elevation } = sim.world.layers;
+	let previous = new Map<string, Point | null>();
+	let queue: Point[] = [];
+	for (let y = 0; y < transport.height; y++) {
+		for (let x = 0; x < transport.width; x++) {
+			if (transport.get({ x, y }) === ROAD.none) continue;
+			queue.push({ x, y });
+			previous.set(tileKey({ x, y }), null);
+		}
+	}
+	for (let head = 0; head < queue.length; head++) {
+		let tile = queue[head];
+		if (tile === undefined) break;
+		for (let lot of lotsBeside(tile, type.width, type.height)) {
+			let command: Command = {
+				type: "place-building",
+				actor: sim.player,
+				building: type.id,
+				...lot,
+			};
+			if (isFailure(sim.preview(command))) continue;
+			let path = pathTo(previous, tile);
+			let area = { ...lot, width: type.width, height: type.height };
+			let blocked = new Set([...rectTiles(area)].map(tileKey));
+			if (path.some((step) => blocked.has(tileKey(step)))) continue;
+			return { lot, path };
+		}
+		for (let next of neighbors(tile)) {
+			if (!terrain.inBounds(next) || previous.has(tileKey(next))) continue;
+			if (terrain.get(next) === TERRAIN.water || transport.get(next) !== ROAD.none) continue;
+			if (sim.world.buildingAt(next) !== undefined) continue;
+			if (Math.abs(elevation.get(next) - elevation.get(tile)) > ROAD_MAX_STEP) continue;
+			previous.set(tileKey(next), tile);
+			queue.push(next);
+		}
+	}
+	return null;
+}
+
+/** The corners of a `width` by `height` lot that would touch `tile` on one of its sides. */
+function lotsBeside(tile: Point, width: number, height: number): Point[] {
+	return [
+		{ x: tile.x + 1, y: tile.y },
+		{ x: tile.x + 1, y: tile.y - height + 1 },
+		{ x: tile.x - width, y: tile.y },
+		{ x: tile.x - width, y: tile.y - height + 1 },
+		{ x: tile.x, y: tile.y + 1 },
+		{ x: tile.x - width + 1, y: tile.y + 1 },
+		{ x: tile.x, y: tile.y - height },
+		{ x: tile.x - width + 1, y: tile.y - height },
+	];
+}
+
+/** The tiles from the search's starting road to `tile`, in order. */
+function pathTo(previous: Map<string, Point | null>, tile: Point): Point[] {
+	let path: Point[] = [];
+	for (let step: Point | null = tile; step !== null; step = previous.get(tileKey(step)) ?? null) {
+		path.unshift(step);
+	}
+	return path;
+}
+
+/** Splits a path of neighbouring tiles into straight runs that share their turning tiles. */
+function straightRuns(path: Point[]): Point[][] {
+	let runs: Point[][] = [];
+	let run: Point[] = [];
+	for (let step of path) {
+		let [first, second] = run;
+		let straight =
+			first === undefined ||
+			second === undefined ||
+			(first.x === second.x ? step.x === first.x : step.y === first.y);
+		if (!straight) {
+			runs.push(run);
+			run = [run[run.length - 1] ?? step];
+		}
+		run.push(step);
+	}
+	if (run.length > 0) runs.push(run);
+	return runs;
+}
+
+/**
+ * Builds a straight street from `from` towards `to`, stopping before the first water tile,
+ * building or climb too steep for a street, so the part built stays joined to where it started; a street whose first
  * tile is blocked builds nothing and costs nothing.
  */
 export function buildRoad(
@@ -127,10 +245,11 @@ export function buildRoad(
 	let dx = Math.sign(to.x - from.x);
 	let dy = Math.sign(to.y - from.y);
 	let end: Point | null = null;
-	let { terrain, transport } = sim.world.layers;
+	let { terrain, transport, elevation } = sim.world.layers;
 	for (let tile = from; ; tile = { x: tile.x + dx, y: tile.y + dy }) {
 		if (!terrain.inBounds(tile) || terrain.get(tile) === TERRAIN.water) break;
 		if (transport.get(tile) === ROAD.none && sim.world.buildingAt(tile) !== undefined) break;
+		if (end !== null && Math.abs(elevation.get(tile) - elevation.get(end)) > ROAD_MAX_STEP) break;
 		end = tile;
 		if (tile.x === to.x && tile.y === to.y) break;
 	}

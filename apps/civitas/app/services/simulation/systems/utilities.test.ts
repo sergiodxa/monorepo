@@ -7,11 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import { DAY, HOUR } from "../calendar";
+import { buildWatersidePump } from "../layouts";
 
 import { minutesBetweenRuns } from "./utilities";
 
@@ -34,13 +36,8 @@ describe("utilities", () => {
 
 	test("a pump without power pumps nothing", () => {
 		let sim = createSmallWorld({ connections: { electricityImport: 0 } }, { trackChanges: false });
-		let layout = layoutStarterCity(sim);
-		sim.execute({
-			type: "place-building",
-			actor: sim.player,
-			building: "waterPump",
-			...layout.pumpSite,
-		});
+		layoutStarterCity(sim);
+		expect(isSuccess(buildWatersidePump(sim))).toBe(true);
 
 		sim.advanceTo(DAY);
 

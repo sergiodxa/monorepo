@@ -38,7 +38,8 @@ export type BuildingCategory =
 	| "health"
 	| "power"
 	| "water"
-	| "park";
+	| "park"
+	| "port";
 
 /**
  * What one operating building contributes or consumes at full service. Electricity is in kW of
@@ -60,6 +61,23 @@ export interface Capabilities {
 	healthcare?: number;
 	/** Exported output per worker a month, paid by the external market to the businesses. */
 	exportsPerWorker?: number;
+}
+
+/**
+ * The ground a building needs under and beside its footprint, in metres above sea level. A type
+ * without a requirement takes any ground its footprint fits on.
+ */
+export interface SiteRequirements {
+	/** Most metres between the footprint's lowest and highest tile. */
+	maxSlope?: number;
+	/** Lowest height any footprint tile may stand at. */
+	minElevation?: number;
+	/** Highest height any footprint tile may stand at. */
+	maxElevation?: number;
+	/** A tile beside the footprint must be sea, for ships to berth. */
+	coastal?: boolean;
+	/** A tile beside the footprint must be water of any kind: sea, river or lake. */
+	waterside?: boolean;
 }
 
 /** A building type: its look, its physical footprint, who builds it and what it can do. */
@@ -84,6 +102,7 @@ export interface BuildingType {
 	developer: "zone" | "government";
 	/** The zones a private developer may raise this type on. */
 	zones?: ReadonlyArray<Zone>;
+	site?: SiteRequirements;
 	capabilities: Capabilities;
 }
 
@@ -101,6 +120,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 40,
 		developer: "zone",
 		zones: [ZONE.residential],
+		site: { maxSlope: 2 },
 		capabilities: {
 			housing: 6,
 			dwellings: 2,
@@ -121,6 +141,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 300,
 		developer: "zone",
 		zones: [ZONE.residential],
+		site: { maxSlope: 1 },
 		capabilities: {
 			housing: 60,
 			dwellings: 24,
@@ -141,6 +162,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 120,
 		developer: "zone",
 		zones: [ZONE.commercial],
+		site: { maxSlope: 2 },
 		capabilities: { jobs: 8, electricityDemand: 10, waterDemand: 1 },
 	},
 	offices: {
@@ -155,6 +177,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 500,
 		developer: "zone",
 		zones: [ZONE.commercial],
+		site: { maxSlope: 1 },
 		capabilities: { jobs: 45, electricityDemand: 45, waterDemand: 4 },
 	},
 	mixedUse: {
@@ -169,6 +192,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 280,
 		developer: "zone",
 		zones: [ZONE.mixed],
+		site: { maxSlope: 1 },
 		capabilities: {
 			housing: 30,
 			dwellings: 12,
@@ -190,6 +214,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 300,
 		developer: "zone",
 		zones: [ZONE.industrial],
+		site: { maxSlope: 2 },
 		capabilities: { jobs: 20, electricityDemand: 40, waterDemand: 6, exportsPerWorker: 1_900 },
 	},
 	factory: {
@@ -204,6 +229,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 900,
 		developer: "zone",
 		zones: [ZONE.industrial],
+		site: { maxSlope: 1 },
 		capabilities: { jobs: 60, electricityDemand: 150, waterDemand: 20, exportsPerWorker: 2_100 },
 	},
 	school: {
@@ -217,6 +243,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionDays: 0,
 		monthlyUpkeep: 4_000,
 		developer: "government",
+		site: { maxSlope: 2 },
 		capabilities: { jobs: 18, education: 300, electricityDemand: 25, waterDemand: 4 },
 	},
 	clinic: {
@@ -230,6 +257,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionDays: 0,
 		monthlyUpkeep: 5_000,
 		developer: "government",
+		site: { maxSlope: 2 },
 		capabilities: { jobs: 14, healthcare: 600, electricityDemand: 20, waterDemand: 3 },
 	},
 	generator: {
@@ -243,6 +271,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionDays: 0,
 		monthlyUpkeep: 1_800,
 		developer: "government",
+		site: { maxSlope: 2 },
 		capabilities: { jobs: 2, electricityProduction: 400 },
 	},
 	solar: {
@@ -256,6 +285,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionDays: 0,
 		monthlyUpkeep: 250,
 		developer: "government",
+		site: { maxSlope: 2 },
 		capabilities: { jobs: 1, electricityProduction: 300 },
 	},
 	waterPump: {
@@ -269,6 +299,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionDays: 0,
 		monthlyUpkeep: 600,
 		developer: "government",
+		site: { maxSlope: 4, waterside: true },
 		capabilities: { jobs: 2, waterProduction: 150, electricityDemand: 15 },
 	},
 	park: {
@@ -283,6 +314,20 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 80,
 		developer: "government",
 		capabilities: {},
+	},
+	port: {
+		id: "port",
+		name: "Port",
+		label: "PRT",
+		category: "port",
+		width: 6,
+		height: 4,
+		constructionCost: 400_000,
+		constructionDays: 90,
+		monthlyUpkeep: 6_000,
+		developer: "government",
+		site: { maxSlope: 2, maxElevation: 6, coastal: true },
+		capabilities: { jobs: 40, electricityDemand: 60, waterDemand: 6 },
 	},
 };
 

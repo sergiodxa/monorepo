@@ -11,7 +11,7 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
-import type { BuildingType, ZoneName } from "./catalog";
+import type { BuildingType, SiteRequirements, ZoneName } from "./catalog";
 import type { Point, Rect } from "./geometry";
 import type { Building, Government, Power, TaxRates } from "./types";
 import type { World } from "./world";
@@ -19,7 +19,8 @@ import type { World } from "./world";
 import { DAY } from "./calendar";
 import { BUILDING_TYPES, ROAD, TERRAIN, ZONE } from "./catalog";
 import { EMIGRANT_PROFILE, removeByProfile } from "./demography";
-import { orthogonalPath, rectInside, rectTiles } from "./geometry";
+import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL } from "./elevation";
+import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
 import { housingCapacity, population } from "./indicators";
 
 /** A request to change the world, made by a government: the player's or a simulated one. */
@@ -84,6 +85,7 @@ const POWER_FOR_CATEGORY: Readonly<Record<string, Power>> = {
 	power: "infrastructure",
 	water: "infrastructure",
 	park: "urban-planning",
+	port: "ports",
 };
 
 /**
@@ -133,7 +135,7 @@ function planPlacement(
 		return reject("unauthorized", `${government.name} lacks the ${power} power`);
 	}
 	let footprint = { x: command.x, y: command.y, width: type.width, height: type.height };
-	let site = checkSite(world, government, footprint);
+	let site = checkSite(world, government, footprint, type.site);
 	if (isFailure(site)) return site;
 	let funds = checkFunds(world, government, type.constructionCost);
 	if (isFailure(funds)) return funds;
@@ -340,12 +342,14 @@ export function demolishBuilding(world: World, building: Building) {
 
 /**
  * Whether `footprint` can hold a new building: on the map, inside the actor's jurisdiction, on
- * land, off any road and clear of every other building.
+ * land, off any road, clear of every other building, and on ground that meets `site`. A null
+ * government skips jurisdiction, as a developer building on zoned land does.
  */
 export function checkSite(
 	world: World,
 	government: Government | null,
 	footprint: Rect,
+	site?: SiteRequirements,
 ): Result<true, CommandRejected> {
 	if (!rectInside(world.bounds, footprint)) {
 		return reject("out-of-bounds", "The footprint extends past the edge of the map");
@@ -364,6 +368,34 @@ export function checkSite(
 	}
 	if (!world.isFree(footprint))
 		return reject("occupied", "Another building stands on the footprint");
+	return site === undefined ? success(true) : checkGround(world, footprint, site);
+}
+
+/** Whether the ground under and beside `footprint` meets every requirement `site` names. */
+function checkGround(
+	world: World,
+	footprint: Rect,
+	site: SiteRequirements,
+): Result<true, CommandRejected> {
+	let heights = [...rectTiles(footprint)].map((tile) => elevationAt(world, tile));
+	let low = Math.min(...heights);
+	let high = Math.max(...heights);
+	if (site.minElevation !== undefined && low < site.minElevation) {
+		return reject("elevation-out-of-range", `The ground lies below ${site.minElevation} m`);
+	}
+	if (site.maxElevation !== undefined && high > site.maxElevation) {
+		return reject("elevation-out-of-range", `The ground rises above ${site.maxElevation} m`);
+	}
+	if (site.maxSlope !== undefined && high - low > site.maxSlope) {
+		return reject("uneven-ground", `The ground falls ${high - low} m across the footprint`);
+	}
+	let beside = rectEdgeNeighbors(footprint);
+	if (site.coastal === true && !beside.some((tile) => isSea(world, tile))) {
+		return reject("needs-coast", "The site must touch the sea");
+	}
+	if (site.waterside === true && !beside.some((tile) => isWater(world, tile))) {
+		return reject("needs-water", "The site must touch water");
+	}
 	return success(true);
 }
 
@@ -385,7 +417,10 @@ function checkRoadGradient(world: World, path: Point[]): Result<true, CommandRej
 	return success(true);
 }
 
-/** Whether every tile of `area` lies within the government's jurisdiction on the map. */
+/**
+ * Whether every tile of `area` lies within the government's jurisdiction on the map: its own
+ * territory's tiles and those of every territory inside it, so a nation governs the mapped city.
+ */
 function checkJurisdiction(
 	world: World,
 	government: Government,
@@ -393,11 +428,31 @@ function checkJurisdiction(
 ): Result<true, CommandRejected> {
 	if (!rectInside(world.bounds, area))
 		return reject("out-of-bounds", "The area extends past the map");
-	let bounds = world.data.territories[government.jurisdiction]?.bounds;
-	if (bounds === undefined || !rectInside(bounds, area)) {
+	let mapped = mappedBounds(world, government.jurisdiction);
+	for (let tile of rectTiles(area)) {
+		let tileRect = { ...tile, width: 1, height: 1 };
+		if (mapped.some((bounds) => rectInside(bounds, tileRect))) continue;
 		return reject("outside-jurisdiction", `The area is outside ${government.name}'s jurisdiction`);
 	}
 	return success(true);
+}
+
+/** The map bounds of `territory` and of every territory whose chain of parents reaches it. */
+function mappedBounds(world: World, territory: string): Rect[] {
+	let bounds: Rect[] = [];
+	for (let candidate of Object.values(world.data.territories)) {
+		if (candidate.bounds === undefined) continue;
+		let seen = new Set<string>();
+		for (let id: string | null = candidate.id; id !== null && !seen.has(id);) {
+			if (id === territory) {
+				bounds.push(candidate.bounds);
+				break;
+			}
+			seen.add(id);
+			id = world.data.territories[id]?.parent ?? null;
+		}
+	}
+	return bounds;
 }
 
 /**
