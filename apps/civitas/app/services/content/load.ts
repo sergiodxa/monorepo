@@ -9,10 +9,11 @@
 
 import type { Result } from "@sdxc/result";
 
-import { failure, success } from "@sdxc/result";
+import { failure, isFailure, success } from "@sdxc/result";
 
 import type { BuildingTypeData, ContentKind, ContentPack, ScenarioData } from "./schema";
 
+import { validateScenario } from "./scenario";
 import { CONTENT_KINDS, ContentError } from "./schema";
 
 /** The merged content of a set of packs, frozen. */
@@ -73,6 +74,10 @@ export function loadContent(packs: ReadonlyArray<ContentPack>): Result<ContentSe
 	}
 	let overridden = applyOverrides(order, byId, merged, definedBy);
 	if (overridden !== null) return failure(overridden);
+	for (let [id, scenario] of Object.entries(merged.scenarios as Record<string, ScenarioData>)) {
+		let checked = validateScenario(id, scenario);
+		if (isFailure(checked)) return checked;
+	}
 
 	return success(
 		deepFreeze({

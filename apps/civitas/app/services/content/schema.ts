@@ -99,7 +99,12 @@ export type ContentErrorCode =
 	| "duplicate-entry"
 	| "override-without-requirement"
 	| "unknown-entry"
-	| "override-conflict";
+	| "override-conflict"
+	| "missing-playable"
+	| "missing-player"
+	| "missing-funder"
+	| "unknown-reference"
+	| "duplicate-id";
 
 /** A refused pack or set of packs, with the reason as a code and where it was found. */
 export class ContentError extends Error {
