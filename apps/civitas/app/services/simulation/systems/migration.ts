@@ -14,14 +14,7 @@ import type { ArrivalCause, DepartureCause } from "../diagnostics";
 import type { System } from "../system";
 
 import { WEEK } from "../calendar";
-import {
-	EMIGRANT_PROFILE,
-	MIGRANT_PROFILE,
-	removeByProfile,
-	splitByProfile,
-	stochasticRound,
-	totalPopulation,
-} from "../demography";
+import { EMIGRANT_PROFILE, MIGRANT_PROFILE, stochasticRound, totalPopulation } from "../demography";
 import { arrivingHousehold, cityShare, residentHousehold } from "../households";
 import { housingCapacity } from "../indicators";
 import { roundCentavos, toCentavos, toUnits } from "../money";
@@ -32,7 +25,7 @@ export const migration: System = {
 	interval: WEEK,
 	owns: [],
 	phases: {
-		allocate({ world }) {
+		declare({ world, request }) {
 			let cohorts = world.data.population[world.municipality]?.cohorts;
 			if (cohorts === undefined) return;
 			let random = world.random("migration");
@@ -52,10 +45,12 @@ export const migration: System = {
 			let expected = offer === null ? 0 : movers * rules.arrivalShare * choosing * offer.size;
 			let arrivals = Math.min(Math.max(0, room), stochasticRound(expected, random));
 			if (arrivals > 0) {
-				for (let [index, count] of splitByProfile(arrivals, MIGRANT_PROFILE).entries()) {
-					cohorts[index] = (cohorts[index] ?? 0) + count;
-				}
-				world.recordPopulation("arrivals", arrivals);
+				request("population", {
+					kind: "add",
+					count: arrivals,
+					profile: MIGRANT_PROFILE,
+					flow: "arrivals",
+				});
 				let savings = toCentavos(arrivals * prices.migrantSavings);
 				world.transfer(external, households, savings, "migrant-savings");
 			}
@@ -77,9 +72,13 @@ export const migration: System = {
 			let residents = totalPopulation(cohorts);
 			let departures = stochasticRound(leaving * rules.departureShare * (home?.size ?? 0), random);
 			if (departures > 0) {
-				let left = removeByProfile(cohorts, departures, EMIGRANT_PROFILE);
+				let left = request("population", {
+					kind: "remove",
+					count: departures,
+					profile: EMIGRANT_PROFILE,
+					flow: "departures",
+				});
 				departures = left;
-				world.recordPopulation("departures", left);
 				let share = roundCentavos((world.balance(households) * left) / residents);
 				world.transfer(households, external, share, "emigrant-savings");
 			}

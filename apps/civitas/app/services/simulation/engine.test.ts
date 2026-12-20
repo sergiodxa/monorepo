@@ -46,8 +46,8 @@ describe("time", () => {
 		let sim = createSmallWorld(
 			{ minutesPerTick: 30 },
 			{
-				around(system, _phase, run) {
-					calls.push({ name: system.name, time: sim.time });
+				around(system, phase, run) {
+					if (phase !== "request") calls.push({ name: system.name, time: sim.time });
 					run();
 				},
 			},
@@ -69,9 +69,9 @@ describe("time", () => {
 			expect(call.time % interval).toBe(0);
 		}
 		expect(calls.filter((call) => call.time === lcm).map((call) => call.name)).toEqual([
-			"utilities",
 			"migration",
 			"demographics",
+			"utilities",
 			"census",
 			"economy",
 			"development",

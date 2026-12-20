@@ -19,12 +19,13 @@ import type { World } from "./world";
 
 import { DAY } from "./calendar";
 import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
-import { EMIGRANT_PROFILE, removeByProfile } from "./demography";
+import { EMIGRANT_PROFILE } from "./demography";
 import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL } from "./elevation";
 import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
 import { housingCapacity, population } from "./indicators";
 import { toCentavos, toUnits } from "./money";
 import { POLICIES, resolveParameters } from "./policies";
+import { population as populationOwner } from "./population";
 
 /** A request to change the world, made by a government: the player's or a simulated one. */
 export type Command =
@@ -502,9 +503,9 @@ export function startConstruction(
 export function demolishBuilding(world: World, building: Building) {
 	world.removeBuilding(building.id);
 	let excess = population(world) - housingCapacity(world);
-	let cohorts = world.data.population[world.municipality]?.cohorts;
-	if (excess > 0 && cohorts !== undefined) {
-		world.recordPopulation("evictions", removeByProfile(cohorts, excess, EMIGRANT_PROFILE));
+	if (excess > 0) {
+		let request = { count: excess, profile: EMIGRANT_PROFILE, flow: "evictions" } as const;
+		populationOwner.resolve(world, { kind: "remove", ...request });
 	}
 }
 

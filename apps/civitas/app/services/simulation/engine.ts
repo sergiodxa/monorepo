@@ -31,6 +31,7 @@ import type { SavedWorldState, ScheduledEvent, WorldConfig, WorldState } from ".
 import { executeCommand, planCommand } from "./commands";
 import { construction } from "./construction";
 import { describe } from "./diagnostics";
+import { population } from "./population";
 import { PHASES } from "./system";
 import { census } from "./systems/census";
 import { demographics } from "./systems/demographics";
@@ -42,10 +43,10 @@ import { utilities } from "./systems/utilities";
 import { DEFAULT_CONFIG, World } from "./world";
 
 /**
- * Every system, in execution order within each phase. Networks are solved first, the cohorts
- * change before the census counts them, so homes and jobs always hold the people who exist;
- * development reads that census, the economy bills on the same occupancy, and the history
- * records the month it closed.
+ * Every system, in execution order within each phase. Migration and demographics declare
+ * population changes first; utilities solves the networks and the census counts homes and jobs
+ * for the people who exist; the economy settles on that occupancy, developers respond to the
+ * settled month, and the history records it.
  */
 export const SYSTEMS: ReadonlyArray<System> = [
 	utilities,
@@ -61,7 +62,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 type AnyOwner = Owner<unknown, unknown>;
 
 /** Every owner systems post requests to. */
-export const OWNERS: Owners = { construction };
+export const OWNERS: Owners = { construction, population };
 
 /** What an accepted command did. */
 export interface CommandReceipt {

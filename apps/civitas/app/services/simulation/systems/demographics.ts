@@ -10,13 +10,7 @@
 import type { System } from "../system";
 
 import { MONTH } from "../calendar";
-import {
-	AGE_BANDS,
-	EMIGRANT_PROFILE,
-	removeByProfile,
-	stochasticRound,
-	totalPopulation,
-} from "../demography";
+import { AGE_BANDS, EMIGRANT_PROFILE, stochasticRound, totalPopulation } from "../demography";
 import { housingCapacity } from "../indicators";
 
 /** Runs monthly. */
@@ -25,11 +19,12 @@ export const demographics: System = {
 	interval: MONTH,
 	owns: [],
 	phases: {
-		allocate({ world }) {
+		declare({ world, request }) {
 			let cohorts = world.data.population[world.municipality]?.cohorts;
 			if (cohorts === undefined) return;
 			let random = world.random("demographics");
 			let start = [...cohorts];
+			let deltas = start.map(() => 0);
 			let births = 0;
 			let died = 0;
 			for (let [index, band] of AGE_BANDS.entries()) {
@@ -41,20 +36,23 @@ export const demographics: System = {
 					? Math.min(count - deaths, stochasticRound(count / (years * 12), random))
 					: 0;
 				died += deaths;
-				cohorts[index] = (cohorts[index] ?? 0) - deaths - ageing;
-				if (index + 1 < cohorts.length) cohorts[index + 1] = (cohorts[index + 1] ?? 0) + ageing;
+				deltas[index] = (deltas[index] ?? 0) - deaths - ageing;
+				if (index + 1 < deltas.length) deltas[index + 1] = (deltas[index + 1] ?? 0) + ageing;
 			}
 			let born = stochasticRound(births, random);
-			cohorts[0] = (cohorts[0] ?? 0) + born;
-			world.recordPopulation("births", born);
-			world.recordPopulation("deaths", died);
+			deltas[0] = (deltas[0] ?? 0) + born;
+			request("population", { kind: "age", deltas, births: born, deaths: died });
 
 			let excess = totalPopulation(cohorts) - housingCapacity(world);
 			if (excess > 0) {
-				world.recordPopulation("evictions", removeByProfile(cohorts, excess, EMIGRANT_PROFILE));
+				request("population", {
+					kind: "remove",
+					count: excess,
+					profile: EMIGRANT_PROFILE,
+					flow: "evictions",
+				});
 			}
-			world.data.populationFlows.previous = world.data.populationFlows.current;
-			world.data.populationFlows.current = {};
+			request("population", { kind: "close-month" });
 		},
 	},
 };

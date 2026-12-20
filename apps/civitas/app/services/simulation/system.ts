@@ -9,6 +9,7 @@
 
 import type { construction } from "./construction";
 import type { Invariant } from "./invariants";
+import type { population } from "./population";
 import type { World } from "./world";
 
 /**
@@ -36,6 +37,7 @@ export interface Owner<Request, Answer> {
 /** Every owner a system can post to, by name; the engine routes each request to its owner. */
 export interface Owners {
 	construction: typeof construction;
+	population: typeof population;
 }
 
 /** The name of an owner a system can post to. */
@@ -51,7 +53,7 @@ export type AnswerFrom<Name extends OwnerName> = ReturnType<Owners[Name]["resolv
 export interface SystemContext {
 	world: World;
 	/** Asks `owner` to change state it owns, or to check whether it could, and returns its answer. */
-	request<Name extends OwnerName>(owner: Name, request: RequestTo<Name>): AnswerFrom<Name>;
+	request: <Name extends OwnerName>(owner: Name, request: RequestTo<Name>) => AnswerFrom<Name>;
 }
 
 /** One periodic rule of the simulation. */
