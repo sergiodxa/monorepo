@@ -64,3 +64,11 @@ cli.map(
 	commandset.invariants,
 	lazy(() => import("~/app/commands/invariants")),
 );
+cli.map(
+	commandset.engine.freeze,
+	lazy(() => import("~/app/commands/engine/freeze")),
+);
+cli.map(
+	commandset.engine.status,
+	lazy(() => import("~/app/commands/engine/status")),
+);

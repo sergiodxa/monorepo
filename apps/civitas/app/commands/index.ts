@@ -143,4 +143,25 @@ export default commands({
 			"invariants --prefix nightly --json",
 		],
 	}),
+	engine: commands({
+		status: command({
+			description:
+				"Compare the working tree's engine with the newest archived one: whether its results, protocol or features changed",
+			flags: {
+				json: flag.boolean("json", { description: "Print the identity and comparison as JSON" }),
+			},
+			examples: ["engine status", "engine status --json"],
+		}),
+		freeze: command({
+			description:
+				"Archive the working tree's engine as a new version: one immutable worker bundle under public/engines/, listed in config/engines.json",
+			flags: {
+				root: flag.string("root", {
+					description: "The directory holding config/engines.json and public/",
+					default: ".",
+				}),
+			},
+			examples: ["engine freeze"],
+		}),
+	}),
 });

@@ -13,6 +13,12 @@ import type { DiagnosticsSummary } from "./diagnostics";
 import type { Point } from "./geometry";
 import type { SavedWorldState, WorldConfig, WorldState } from "./types";
 
+/**
+ * The version of the messages below. It rises whenever a message changes shape, and the page
+ * keeps an adapter for every version an archived engine still speaks.
+ */
+export const PROTOCOL_VERSION = 1;
+
 /** How fast time runs: 0 pauses, and each step up is four times faster than the last. */
 export type Speed = 0 | 1 | 2 | 3 | 4;
 
