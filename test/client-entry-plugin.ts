@@ -33,11 +33,13 @@ export function clientEntryIdentity(): Plugin {
 		},
 
 		/**
-		 * Swaps `import.meta.url` for the module's `file:` identity in every island export.
+		 * Swaps `import.meta.url` for the module's `file:` identity in every island export. A
+		 * module imported with a query (`?raw`) is the file's text as a string, so it stays as is.
 		 * @param code Module source.
 		 * @param id Resolved module id.
 		 */
 		transform(code: string, id: string) {
+			if (id.includes("?")) return undefined;
 			if (!code.includes("clientEntry") || !code.includes("import.meta.url")) return undefined;
 
 			let key = relative(root, id.split("?", 1)[0] ?? id)
