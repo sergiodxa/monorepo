@@ -38,6 +38,7 @@ import type {
 	WorldStateV9,
 	WorldStateV10,
 	WorldStateV11,
+	WorldStateV12,
 } from "./types";
 
 import { ROAD, TERRAIN } from "./catalog";
@@ -148,15 +149,21 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 8) return migrateState(migrateV8(state));
 	if (state.version === 9) return migrateState(migrateV9(state));
 	if (state.version === 10) return migrateState(migrateV10(state));
-	if (state.version === 11) return migrateV11(state);
+	if (state.version === 11) return migrateState(migrateV11(state));
+	if (state.version === 12) return migrateV12(state);
 	return state;
+}
+
+/** Version 12 governments could not borrow, so every one starts with no loans. */
+function migrateV12(state: WorldStateV12): WorldState {
+	return { ...state, version: 13, debt: { loans: {}, revenue: {} } };
 }
 
 /**
  * Version 11 residents held no qualifications, so each band takes the mix typical of its ages:
  * the city keeps its people and gains the teachers, nurses and graduates such a city has.
  */
-function migrateV11(state: WorldStateV11): WorldState {
+function migrateV11(state: WorldStateV11): WorldStateV12 {
 	let population = Object.fromEntries(
 		Object.entries(state.population).map(([id, { cohorts }]) => [
 			id,
@@ -475,7 +482,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 12,
+				version: 13,
 				config,
 				time: 0,
 				nextId: 1,
@@ -505,6 +512,7 @@ export class World {
 				meter: { current: emptyMeter(), closed: { ...emptyMeter(), month: 0 } },
 				stats: emptyStats(),
 				history: [],
+				debt: { loans: {}, revenue: {} },
 			},
 			layers,
 			random,

@@ -41,6 +41,7 @@ import { education } from "./systems/education";
 import { healthcare } from "./systems/healthcare";
 import { history } from "./systems/history";
 import { migration } from "./systems/migration";
+import { publicFinance } from "./systems/public-finance";
 import { utilities } from "./systems/utilities";
 import { DEFAULT_CONFIG, World } from "./world";
 
@@ -58,6 +59,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	education,
 	healthcare,
 	development,
+	publicFinance,
 	economy,
 	history,
 ];
