@@ -23,7 +23,9 @@ Three separate ideas describe who rules what:
   powers together. It has its own territory, account and powers, and its members keep theirs.
 
 A command passes only when its actor holds the power, every tile lies inside the actor's
-jurisdiction's `bounds`, and its account covers the cost. Jurisdiction decides who may act and
+jurisdiction, and its account covers the cost. A government's jurisdiction on the map is the
+`bounds` of its own territory and of every territory inside it, so the nation can act on the
+mapped city while the city cannot act beyond its own tiles. Jurisdiction decides who may act and
 who pays; physical flows (roads, electricity, water) cross territory lines freely.
 
 ## The Argentina scenario
@@ -93,8 +95,25 @@ A `Building` is one physical structure:
 
 Building types come in two kinds. `zone` types (houses, apartments, shops, offices, mixed-use,
 workshops, factories) are raised by private developers on matching zoned land. `government`
-types (schools, clinics, generators, solar farms, water pumps, parks) are placed by a
-government holding the power their category needs, and open at once.
+types (schools, clinics, generators, solar farms, water pumps, parks, ports) are placed by a
+government holding the power their category needs. They open at once, except the port, which
+is built in 90 days.
+
+A type may name the ground it needs in `site` (`SiteRequirements`, heights in metres):
+`maxSlope` (the most the footprint's lowest and highest tiles may differ), `minElevation`,
+`maxElevation`, `coastal` (a tile beside the footprint is sea) and `waterside` (a tile beside it
+is any water).
+
+| Types                                                        | Site                                                |
+| ------------------------------------------------------------ | --------------------------------------------------- |
+| house, shop, workshop, school, clinic, generator, solar farm | slope at most 2 m                                   |
+| apartments, offices, mixed use, factory                      | slope at most 1 m: level ground at 2 m steps        |
+| water pump                                                   | slope at most 4 m, beside water                     |
+| port                                                         | slope at most 2 m, at most 6 m high, beside the sea |
+| park                                                         | any ground                                          |
+
+The **port** is 6 × 4 tiles, needs the `ports` power, costs 400,000, takes 90 days to build,
+costs 6,000 a month in upkeep, and offers 40 jobs.
 
 `ExternalConnection`s mark where the city meets outside infrastructure: the regional highway's
 first tile carries the road, electricity and water links.
@@ -133,8 +152,10 @@ it.
 
 Height shapes building: a road climbs at most `ROAD_MAX_STEP` (one step, 2 m over a 10 m tile)
 between consecutive tiles of its route, including stretches it reuses, and a steeper route is
-refused as `uneven-ground`. The price list carries `earthworks` (12 per m³ cut or filled) and
-`reclamation` (30 per m³ of fill that turns water into land) for grading land.
+refused as `uneven-ground`. A building's site requirements read the heights under and beside
+its footprint. The `grade` command reshapes the ground, priced by `earthworks` (12 per m³ cut or
+filled) and `reclamation` (30 per m³ of fill that turns water into land); see
+[simulation-rules.md](./simulation-rules.md#grading).
 
 ## Generated terrain
 

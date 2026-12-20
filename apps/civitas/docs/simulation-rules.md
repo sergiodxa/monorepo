@@ -160,8 +160,8 @@ commercial, industry for industrial):
    `max(demand, smallest candidate)`; nothing is built when demand is under half the smallest.
 2. A type is drawn from the qualifying ones, if the developers' account can pay its
    construction cost.
-3. A site is drawn among every footprint wholly inside the zone, buildable, and beside the
-   regional component, scanned in row order.
+3. A site is drawn among every footprint wholly inside the zone, buildable, on ground that meets
+   the type's site requirements, and beside the regional component, scanned in row order.
 4. The developers pay the external market, the building starts construction for
    `constructionDays`, and its load is subtracted from the headroom.
 
@@ -226,7 +226,8 @@ The tax rates are the player government's. The ledger then rolls: this month's e
 
 Other transfers happen outside the monthly cycle: `founding-grant` (national treasury →
 municipality) and `investment` (external → developers) at the founding, `construction`
-(builder → external) when a building or road starts, and `migrant-savings` with each arrival.
+(builder → external) when a building or road starts, `earthworks` (grader → external) when
+land is graded, and `migrant-savings` with each arrival.
 
 A building's **households** are `ceil(residents × dwellings / housing)`, at most `dwellings`,
 so a partly filled dwelling is one household paying its full rent. Housing types carry
@@ -253,12 +254,47 @@ or filled and reclamation 30 per m³ of fill that turns water into land.
 
 ## Commands
 
-| Command          | Needs power                                                                                                    | Cost                    | Effect                                                                                 |
-| ---------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------- |
-| `place-building` | by category: education, healthcare, infrastructure (power, water), urban-planning (park), else public-spending | construction cost       | a public building on a free, dry, road-free site                                       |
-| `build-road`     | transportation                                                                                                 | road price per new tile | an L-shaped street climbing at most one elevation step a tile; clears zoning and trees |
-| `zone`           | urban-planning                                                                                                 | free                    | sets the zone on every dry, road-free tile                                             |
-| `demolish`       | urban-planning (or owning the building); transportation for a road                                             | free                    | removes a building or a street; the regional highway stays                             |
-| `set-tax-rate`   | taxation                                                                                                       | free                    | income or business rate, from 0 to 0.5                                                 |
+| Command          | Needs power                                                                                                                  | Cost                       | Effect                                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| `place-building` | by category: education, healthcare, infrastructure (power, water), urban-planning (park), ports (port), else public-spending | construction cost          | a public building on a free, dry, road-free site that meets the type's site requirements |
+| `build-road`     | transportation                                                                                                               | road price per new tile    | an L-shaped street climbing at most one elevation step a tile; clears zoning and trees   |
+| `zone`           | urban-planning                                                                                                               | free                       | sets the zone on every dry, road-free tile                                               |
+| `demolish`       | urban-planning (or owning the building); transportation for a road                                                           | free                       | removes a building or a street; the regional highway stays                               |
+| `set-tax-rate`   | taxation                                                                                                                     | free                       | income or business rate, from 0 to 0.5                                                   |
+| `grade`          | urban-planning or infrastructure                                                                                             | earthworks and reclamation | cuts or fills every tile of an area to one height                                        |
 
-Every command also checks that each tile lies inside the actor's jurisdiction.
+Every command also checks that each tile lies inside the actor's jurisdiction: its own
+territory's mapped tiles and those of every territory inside it.
+
+### Site checks
+
+`checkSite` validates a footprint in order: on the map, inside the jurisdiction (skipped for
+developers, who build on zoned land), on land, off roads, clear of buildings, then the ground
+the type's `site` names. A failure names its cause:
+
+| Code                     | Cause                                                                                                                 |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `uneven-ground`          | the footprint's heights differ by more than `maxSlope`, or a road climbs more than one step between consecutive tiles |
+| `elevation-out-of-range` | a footprint tile lies below `minElevation` or above `maxElevation`                                                    |
+| `needs-coast`            | no tile beside a `coastal` footprint is sea                                                                           |
+| `needs-water`            | no tile beside a `waterside` footprint is water                                                                       |
+
+### Grading
+
+`{ type: "grade", actor, area, elevation }` sets every tile of `area` to `elevation` metres,
+rounded to the nearest elevation step. For each tile:
+
+```text
+land:   cost = |newHeight − height| × tileArea × earthworks
+water:  cost = (4 + newHeight − surface) × tileArea × reclamation
+```
+
+`tileArea` is `tileSizeMeters²` (100 m²). Water is reclaimed only when the fill rises above its
+surface, counted from a bed `RECLAIMED_WATER_DEPTH` (4 m) below it, and becomes grass. Tiles
+already at the height cost nothing, and graded tiles lose their trees. The actor pays the
+external market under `earthworks`.
+
+Grading is refused with `occupied` under any building or road, with `elevation-out-of-range`
+below sea level, above the layer's highest height (510 m at 2 m steps) or when the fill would
+not rise above the water, and with `insufficient-funds` when the actor cannot pay. A refused
+grade changes nothing.
