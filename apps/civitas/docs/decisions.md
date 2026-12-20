@@ -168,9 +168,8 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
   ([ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md)). Developed
   starts come from openings in a founding mode or stored states, paid by booked founding
   capital ([ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md)).
-- **Changed rules and saves**: when a game update or a content pack changes the rules a save
-  was played with, the player chooses on loading between continuing with the new rules and
-  keeping the old version —
+- **Saves keep their rules**: a save plays by the rules and content it started with for good,
+  and game updates and changed content packs reach new games only —
   [ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md).
 - **New-game settings**: a new game offers the presets "Realistic", "Relaxed" and "Sandbox",
   each a full set of per-game settings, with an advanced panel to change any single one —
@@ -186,8 +185,9 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
 - **Upgrading public buildings**: the game lists the ones worth upgrading for the player to
   approve, with an automatic policy as an option —
   [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md).
-- **Starts**: a new game offers the empty map and a developed Buenos Aires side by side, and a
-  developed start comes with the scenario's full budget and the city already standing —
+- **Starts**: a new game starts on the empty map for now; developed starts serve experiments and
+  benchmarks, and when they reach players they come with the scenario's full budget and the
+  city already standing —
   [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md).
 - **Scenario editor**: a player feature; players make scenarios and share them as files once
   content packs import — [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md).

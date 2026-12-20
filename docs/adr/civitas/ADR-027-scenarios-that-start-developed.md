@@ -192,8 +192,8 @@ Spec first, each step one commit.
    start.
 7. **Headless tools**: `scenario validate`, `scenario capture`, and `--scenario` on the three
    commands. Experiments and the bench switch to scenarios.
-8. **A developed Buenos Aires start**: a core scenario with a grid town, population and balances
-   beside the empty one, so a new game can pick either.
+8. **A developed Buenos Aires start**: a core scenario with a grid town, population and balances,
+   used by experiments and benchmarks. The New city flow offers the empty map only.
 9. **The editor** (civitas-ui), after content packs can be imported.
 
 ## Alternatives Considered
@@ -234,11 +234,12 @@ for the editor and large cities, as decided above.
 
 ## Notes
 
-The user leaves engine structure to the recommendations and chose the recommended answers to the
-player-facing questions (2026-12-20):
+The user leaves engine structure to the recommendations, and answered the player-facing
+questions (2026-12-20):
 
-- a new game offers the empty map and a developed Buenos Aires side by side;
-- a developed start comes with the scenario's full budget and the city already standing,
-  funded as booked founding capital;
-- the scenario editor is a player feature, with scenarios saved and shared as files once
-  content packs import.
+- a new game starts on the empty map only for now; developed starts serve experiments and
+  benchmarks, and come to the New city flow in a later decision;
+- when developed starts reach players, they come with the scenario's full budget and the city
+  already standing, funded as booked founding capital;
+- the scenario editor is a player feature, with scenarios saved and shared as files once content
+  packs import.

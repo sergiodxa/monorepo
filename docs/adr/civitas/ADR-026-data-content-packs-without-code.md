@@ -101,22 +101,32 @@ interface ContentPack {
   content the world reads (`world.content.buildings[type]`), and replaces the module imports in
   every system. This lands together with ADR-016's `capabilitiesOf`, which reads through it.
 
-### Saves record their content
+### Saves keep the rules they started with
 
-- `WorldState.content` lists `{ id, version, hash }` for every loaded pack, in load order. The
-  hash is SHA-256 of the pack's canonical JSON (keys sorted), taken from
-  `crypto.subtle.digest` in the host, never inside a system.
-- **On restore**, the host loads the listed packs and compares hashes:
-  - a missing pack refuses the restore with `missing-content-pack`;
-  - a pack whose hash differs refuses with `content-changed`.
+A save plays by the content and engine it started with, for good; updates reach new games only.
+Rules come from two places, and each is pinned its own way.
 
-  Both reasons are shown to the player. The player may choose **Continue with current
-  content**, which restores and records the switch in `WorldState.contentChanges` (minute, old
-  and new hashes). A game's rules never change without a record.
-
-- The core pack's version moves with the app, and a core change that alters results bumps it.
-  Existing saves then ask, as above. **A save migration that only renames or restructures
-  content is not a content change**, and keeps the old hash under an alias.
+- **Content is embedded**: `WorldState.content` holds the resolved `ContentSet` the game was
+  founded with, plus `{ id, version, hash }` for every pack in load order. The hash is SHA-256
+  of the pack's canonical JSON (keys sorted), taken from `crypto.subtle.digest` in the host,
+  never inside a system. On restore the world reads the embedded set, so a pack that is changed,
+  removed or never installed on this device does not affect the game. Browser storage keeps
+  each distinct set once, keyed by its hash, and saves refer to it, so many saves of one game
+  cost one copy.
+- **The engine is versioned and kept**: each release that can change results gets an engine
+  version, and its worker bundle is published at an immutable, versioned path that stays
+  served. A save records its engine version, and the page starts that version's worker to run
+  it. The current engine runs new games only, so a mechanic changes in place with no old code
+  path kept beside it.
+- **The page speaks every engine's protocol**: the worker protocol carries a version, and the
+  page keeps an adapter for each protocol version still in use by a served engine, while a new
+  feature appears only for engines that report it. A save never migrates to a newer engine.
+- **The player sees** the version a game runs on, in its save details and its settings, and a
+  note that newer rules apply to new games. No prompt appears when loading.
+- **Save migrations stay within a version**: a migration only restructures a save for the
+  engine it already names, and never changes its rules.
+- **Exported saves** carry their content set and engine version, so a shared save runs anywhere
+  that still serves that engine.
 
 ### Where packs come from
 
@@ -129,7 +139,8 @@ interface ContentPack {
 
 ### Positive
 
-- **Content is versioned with each game**: a balance change never silently alters a save.
+- **A game's rules never change**: content and engine are pinned when it starts, so a save
+  always plays as it did, on any device.
 - **New buildings, technologies, policies and scenarios** need no engine code, and no code runs
   from a pack.
 - **Experiments can compare content**: two variants differing by a pack is a content A/B test.
@@ -140,7 +151,9 @@ interface ContentPack {
   ADR-016's.
 - **Behaviour stays bounded by engine mechanics**: a pack cannot invent a capability. That is
   intended, but it means modding depth grows only as the engine does.
-- **A restore can be refused** when content is missing, which needs clear page copy.
+- **A fix never reaches an old game**: a balance or bug fix applies to new games only.
+- **Every engine stays served** with an adapter in the page for its protocol, and storage grows
+  with each distinct content set.
 
 ### Neutral
 
@@ -163,13 +176,17 @@ Each step is one commit, spec first.
 4. **The world reads `world.content`**: systems, `indicators.ts` and `commands.ts` stop
    importing the catalog. Results unchanged. _Touches every system: land with ADR-016 step 3,
    after civitas-tests' diagnostics, and before ADR-025 step 7._
-5. **Saves record content**: `WorldState.content` and the restore check with its two codes. One
-   save version after ADR-016's.
-6. **Headless `--content`** on `simulate`, `bench` and `experiment`, and `content` in an
+5. **Saves embed content**: `WorldState.content` with the resolved set and pack list, the
+   hash-keyed store in the browser, and a test that a save restores identically after its pack
+   changes or is removed. One save version after ADR-016's.
+6. **Engine versions**: an engine version recorded in saves, the worker built to a versioned,
+   immutable asset path, a versioned worker protocol, and a test that a save names the engine
+   that wrote it. Before the first release a player could keep saves from.
+7. **Headless `--content`** on `simulate`, `bench` and `experiment`, and `content` in an
    experiment's base.
-7. **Browser import** (civitas-ui): import, validate, list and remove packs, and the restore
-   prompt.
-8. **Policies as content**: ADR-020's policy catalog becomes a content kind, each lever as its
+8. **Browser import** (civitas-ui): import, validate, list and remove packs, and each save's
+   engine version in its details.
+9. **Policies as content**: ADR-020's policy catalog becomes a content kind, each lever as its
    mechanic lands.
 
 ## Alternatives Considered
@@ -182,11 +199,22 @@ A pack is a module exporting typed data, loaded with `import()`.
 - **Against**: importing a module runs its code. That is exactly the third-party execution the
   principles rule out.
 
-### Embed the resolved content in every save
+### Ask on loading when rules changed
 
-- **For**: a save is self-contained and always restores exactly, even with a pack gone.
-- **Against**: a balance fix never reaches an old game, and each save carries the whole catalog.
-  It remains a possible option for exported saves meant to be shared.
+The save records hashes, and a mismatch asks the player whether to continue with the current
+content or stop.
+
+- **For**: fixes reach old games, and saves stay small.
+- **Against**: a game's rules change under it. The user chose saves that keep their rules for
+  good.
+
+### Keep old rules as switches in one engine
+
+One engine runs every version, with each changed mechanic kept behind a rules version.
+
+- **For**: one worker bundle, and no old builds to serve.
+- **Against**: every system carries every past variant of its mechanics, forever, and a missed
+  switch silently changes old games.
 
 ### Last-loaded wins for overrides
 
@@ -194,8 +222,8 @@ A pack is a module exporting typed data, loaded with `import()`.
 - **Against**: the result depends on import order, which the player cannot see, so two players
   with the same packs could run different rules.
 
-**Recommendation**: JSON packs, a recorded content list with hashes, and explicit overrides of
-required packs, as decided above.
+**Recommendation**: JSON packs, content embedded in each save, archived engine versions, and
+explicit overrides of required packs, as decided above.
 
 ## References
 
@@ -208,10 +236,7 @@ required packs, as decided above.
 
 ## Notes
 
-The user leaves engine structure to the recommendations and chose the recommended answer to the
-player-facing question (2026-12-20):
-
-- saves record their packs by version and hash;
-- a pack overrides only the packs it requires, with conflicts refused;
-- when the rules a save was played with change, the player chooses on loading between continuing
-  with the new rules and keeping the old version.
+The user leaves engine structure to the recommendations, and answered the player-facing
+question (2026-12-20): a save keeps the rules and content it started with for good, and updates
+reach new games only. That answer moved this record from recorded hashes and a prompt on loading
+to embedded content and archived engine versions.
