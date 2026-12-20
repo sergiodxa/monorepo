@@ -12,6 +12,7 @@ import type { Loan } from "~/app/services/simulation/debt";
 
 import { loansOf, quoteLoan, TERM_LIMITS } from "~/app/services/simulation/debt";
 import { toCentavos, toUnits } from "~/app/services/simulation/money";
+import { receivesSharing } from "~/app/services/simulation/sharing";
 
 import type { WorldView } from "./view";
 
@@ -49,10 +50,23 @@ export interface QuoteFigures {
 	servicePercent: number | null;
 }
 
+/**
+ * Whether the player's government receives a share of another's revenue, which it may pledge
+ * to the lender for a lower rate. The engine refuses a pledge from any other government.
+ */
+export function canPledge(view: WorldView): boolean {
+	return receivesSharing(view.revenueSharing, view.player);
+}
+
 /** What the market would charge the player for `amount` currency units over `termMonths`. */
-export function quoteFor(view: WorldView, amount: number, termMonths: number): QuoteFigures | null {
+export function quoteFor(
+	view: WorldView,
+	amount: number,
+	termMonths: number,
+	guarantee?: Loan["guarantee"],
+): QuoteFigures | null {
 	if (!(amount > 0)) return null;
-	let quote = quoteLoan(view, view.player, toCentavos(amount), termMonths);
+	let quote = quoteLoan(view, view.player, toCentavos(amount), termMonths, guarantee);
 	return {
 		ratePercent: Math.round(quote.rate * 1000) / 10,
 		instalment: toUnits(quote.instalment),
@@ -69,6 +83,7 @@ export function readBorrow(form: FormData, actor: string): Command {
 		actor,
 		amount: Number(form.get("amount")),
 		termMonths: Number(form.get("termMonths")),
+		...(form.get("guarantee") === "shared-revenue" ? { guarantee: "shared-revenue" } : {}),
 	};
 }
 

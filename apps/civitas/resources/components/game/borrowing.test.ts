@@ -12,7 +12,7 @@ import type { Command } from "~/app/services/simulation/commands";
 
 import { Simulation } from "~/app/services/simulation/engine";
 
-import { debtOf, quoteFor, readBorrow, readRepay } from "./borrowing";
+import { canPledge, debtOf, quoteFor, readBorrow, readRepay } from "./borrowing";
 import { applyChanges, createView } from "./view";
 
 /** A form holding the given fields. */
@@ -28,6 +28,11 @@ function city() {
 	let view = createView(simulation.snapshot());
 	return {
 		view,
+		advance: (steps: number) => {
+			simulation.advance(steps);
+			applyChanges(view, simulation.takeChanges());
+			return simulation.snapshot();
+		},
 		run: (command: Command) => {
 			let result = simulation.execute(command);
 			applyChanges(view, simulation.takeChanges());
@@ -53,6 +58,34 @@ describe("borrowing", () => {
 		expect(debt.outstanding).toBe(100_000);
 		expect(debt.monthly).toBe(quote?.instalment);
 		expect(Math.round((debt.loans[0]?.rate ?? 0) * 1000) / 10).toBe(quote?.ratePercent);
+	});
+
+	test("pledging shared revenue quotes a lower rate and backs the loan with it", () => {
+		let { view, run } = city();
+		let plain = quoteFor(view, 100_000, 120);
+		let pledged = quoteFor(view, 100_000, 120, "shared-revenue");
+
+		let result = run(
+			readBorrow(
+				form({ amount: "100000", termMonths: "120", guarantee: "shared-revenue" }),
+				view.player,
+			),
+		);
+
+		expect(canPledge(view)).toBe(true);
+		expect(pledged?.ratePercent).toBeLessThan(plain?.ratePercent ?? 0);
+		expect(result.status).toBe("success");
+		expect(debtOf(view).loans[0]?.guarantee).toBe("shared-revenue");
+		expect(debtOf(view).monthly).toBe(pledged?.instalment);
+	});
+
+	test("keeps each government's revenue record as months close", () => {
+		let { view, advance } = city();
+
+		let state = advance(24 * 40);
+
+		expect(Object.keys(state.debt.revenue).length).toBeGreaterThan(0);
+		expect(view.debt.revenue).toEqual(state.debt.revenue);
 	});
 
 	test("repaying a loan in full takes it off the panel", () => {

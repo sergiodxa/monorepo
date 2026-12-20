@@ -13,6 +13,7 @@ import type { Debt } from "~/app/services/simulation/debt";
 import type { Diagnostics } from "~/app/services/simulation/diagnostics";
 import type { Point } from "~/app/services/simulation/geometry";
 import type { GameSettings } from "~/app/services/simulation/settings";
+import type { RevenueSharingRule } from "~/app/services/simulation/sharing";
 import type {
 	Account,
 	Building,
@@ -43,6 +44,8 @@ export interface WorldView {
 	ledger: Ledger;
 	/** Every government's loans, and the revenue the market prices new ones from. */
 	debt: Debt;
+	/** The rules sharing one government's revenue with others, fixed when the city is founded. */
+	revenueSharing: RevenueSharingRule[];
 	/** The government the player acts as. */
 	player: string;
 	/** The account of the player's treasury. */
@@ -97,6 +100,7 @@ export function createView(state: WorldState): WorldView {
 		governments: structuredClone(state.governments),
 		ledger: structuredClone(state.ledger),
 		debt: structuredClone(state.debt),
+		revenueSharing: structuredClone(state.revenueSharing),
 		player: state.player.government,
 		treasury: state.city.municipality,
 		elevationStep: state.config.elevationStep,
@@ -156,6 +160,9 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "loan":
 			view.debt.loans[change.loan.id] = change.loan;
+			return;
+		case "debt-revenue":
+			view.debt.revenue[change.government] = change.revenue;
 			return;
 		case "loan-repaid":
 			delete view.debt.loans[change.id];

@@ -969,7 +969,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								<PoliciesPanel policies={view.governments[view.player]?.policies ?? {}} />
 							</div>
 							<div mix={[css({ display: "contents" }), on("submit", (event) => manageDebt(event))]}>
-								<DebtPanel view={view} />
+								<DebtPanel view={view} locale={locale} />
 							</div>
 							<Panel
 								heading={locale.t("inspector.heading")}
