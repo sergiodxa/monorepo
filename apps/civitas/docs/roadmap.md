@@ -103,6 +103,11 @@ weighted by age (the very young and the old need more care) against that capacit
   laboratories, teaching) under one institution id (§7). _Planned._
 - Insurance claims, recoverable advances and workforce training (§3–§4, §9). _Planned._
 - Teaching hospitals that produce care and trained staff (§8). _Planned._
+- **Proposed** design: care episodes by service and age, capacity from modules and staff,
+  levels derived from capabilities, referrals by travel cost, claims with private insurance
+  first, recoverable advances as receivables, availability contracts and teaching hospitals —
+  [ADR-035](../../../docs/adr/civitas/ADR-035-healthcare-demand-capacity-and-claims.md), on the providers and qualified workforce of
+  [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md).
 
 **Preferred model:**
 
@@ -140,6 +145,12 @@ against seats.
   _Planned._
 - National exams, scholarships, specialisation and post-compulsory pathways (§4–§8).
   _Planned._
+- **Proposed** design: single-year ages, enrolment by grade, score band and track per
+  provider, seats from rooms and teachers, exams and progression as policies, per-student
+  funding to providers that open and close on their finances, scholarships, and graduates
+  entering a labour market by qualification —
+  [ADR-034](../../../docs/adr/civitas/ADR-034-education-cohorts-providers-and-skills.md), on
+  [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md).
 
 **Preferred model:**
 

@@ -103,6 +103,15 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
   aggregate cities, links and flows across borders, and simulated governments acting by
   explained rules —
   [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md).
+- **Proposed**: schools and hospitals as providers spanning buildings with their own accounts,
+  and a population and labour market by qualification —
+  [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md); education as cohorts by grade,
+  score band and track, with seats from rooms and teachers and funding, progression and
+  scholarships as policies —
+  [ADR-034](../../../docs/adr/civitas/ADR-034-education-cohorts-providers-and-skills.md); healthcare as care
+  episodes by age, capacity from modules and staff, referrals, claims with private insurance
+  first and recoverable advances —
+  [ADR-035](../../../docs/adr/civitas/ADR-035-healthcare-demand-capacity-and-claims.md).
 
 ## Settled design answers
 
@@ -179,3 +188,8 @@ Undecided, and each needs the user's answer before it becomes a decision record.
 10. Which aggregate units does the province hold with no partidos, and may simulated governments
     act on the player's map with the powers they hold there —
     [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md#notes)?
+11. Do new Buenos Aires games start with the preferred private-provider models for schools
+    and healthcare or with public provision, what does the player place, who pays, how do
+    skills and untreated care reach the economy and mortality, and on what terms are
+    advances repaid —
+    [ADR-035](../../../docs/adr/civitas/ADR-035-healthcare-demand-capacity-and-claims.md#notes)?

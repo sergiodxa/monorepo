@@ -1,0 +1,353 @@
+# ADR-034: Education as Cohorts, Providers and Skills
+
+## Status
+
+**Proposed** - 2026-12-20
+
+## Background
+
+Today a school is a government-placed building with 300 seats, scaled by its utility service,
+and the census counts everyone aged 5–14 plus 30% of 15–24 as students against those seats. The
+figure feeds `stats.education` and nothing else, which breaks the principle that "schools
+produce educated workers, not GDP bonuses".
+
+The user's specification, `docs/design/education-system.md`, describes how education should
+work: cohorts by stage, grade, score band and track; teachers as workers; national exams on a
+1–100 scale; strict progression; private operators paid per student; merit scholarships;
+strategic secondary tracks; and school transport. It records the user's preferred
+configuration, which policy neutrality requires the engine to implement as one setting among
+several and compare against alternatives.
+
+This record designs the education system on the provider entity, qualifications and access
+allocation of [ADR-033](./ADR-033-providers-across-buildings-and-qualified-workforce.md).
+
+## Context
+
+- **Population**: seven age bands, the 5–14 band ten years wide, so a grade has no cohort to
+  draw from.
+- **Labour**: one undifferentiated labour force; ADR-033 adds qualifications and job mixes.
+- **Money**: every flow is a `world.transfer` with a reason, in integer centavos
+  ([ADR-010](./ADR-010-integer-money-in-centavos.md)).
+- **Systems**: fixed order, each at an interval; delayed outcomes are scheduled events.
+- **The spec's first implementation** is "aggregate school demand by age group, school
+  capacity, staffing, accessibility, and simple public funding"; exams, progression,
+  scholarships, competition, specialisation and post-secondary come incrementally.
+
+## Decision
+
+### Single years of age through 24
+
+`AGE_BANDS` gains single-year bands from 0 to 24 (25 bands), then keeps today's adult bands:
+32 integers per territory instead of 7. Each band carries its mortality, fertility and
+participation as data, today's values copied into the narrower bands, so the population's
+totals stay as they are. A grade then has an exact cohort to enter from, and the age of majority
+is a band edge whatever a scenario sets it to.
+
+### Stages, grades and tracks are policy data
+
+```ts
+interface EducationStage {
+	id: string; // "primary", "lower-secondary", "upper-secondary"
+	entryAge: number;
+	grades: number;
+	/** The qualification a student holds after passing its final grade. */
+	awards: string;
+	/** Whether it offers tracks, each awarding its own qualification. */
+	tracked: boolean;
+}
+
+interface Track {
+	id: string; // "computing", "electrical", "construction", "biology", "humanities"…
+	stage: string;
+	awards: string; // "secondary-computing"
+	/** Module capabilities a campus needs to seat it: labs, workshops. */
+	needs: Partial<Record<"laboratory" | "computerLab" | "workshop", number>>;
+	/** The teacher qualification that teaches it. */
+	teacher: string;
+}
+```
+
+The catalog holds the tracks; the policy decides which are funded.
+
+### Enrollment is a cohort table per provider
+
+```ts
+interface Enrollment {
+	/** Students by grade, then by score band; upper-secondary grades also by track. */
+	grades: Record<string, number[][]>; // "primary-3" → [track][band]
+	/** Students repeating the grade they are in, a subset of the counts above. */
+	repeating: Record<string, number>;
+	/** Students by scholarship tier, a subset of the counts above. */
+	scholars: Record<string, number>;
+}
+```
+
+- **One table per provider**: about 13 grades × up to 8 tracks × 5 bands, at most a few
+  hundred integers per campus.
+- **Students are residents**: the students of a grade are counted against the single-year ages
+  that attend it (its nominal age plus repeaters a year older), and when people of school age
+  leave the city or die, education withdraws the same share from the grades they attend, by
+  reacting to the population ledger's removals by band.
+- **Not enrolled** is the remainder of each school-age band, split by cause: no reachable
+  school, no seat, or past compulsory age and not continuing.
+
+### Seats come from rooms, teachers and access
+
+A provider's seats for a stage and track are the minimum of:
+
+- **rooms**: classrooms × class size from its buildings (a new `classrooms` capability;
+  laboratories, computer labs and workshops limit their tracks);
+- **teachers**: filled teacher positions × students per teacher, both from the policy;
+- **utility service**: each building's efficiency.
+
+Allocation each academic year uses ADR-033's access module: each zone's entering and continuing
+students go to reachable providers by travel time, then by family preference (published
+exam results, fees net of public funding), until seats fill. Continuing students keep their
+school unless it closed or they move zones; the binding constraint becomes the shortfall cause.
+
+### Teachers are a labour pool
+
+`teacher` (general), and one teacher qualification per specialised track family, are ADR-033
+qualifications. A school's buildings demand them as positions; the census fills them from the
+city's qualified residents, competing with every other employer, at the qualification's wage.
+Teachers come from the scenario's starting profile, from migrants, and later from tertiary
+teacher-training programmes, the same provider model with a tertiary stage. Changing a
+funded track creates demand for teachers no one has trained yet, which is the lag the spec
+asks for.
+
+### Progression, exams, repetition and graduation
+
+Once a year, on the academic calendar's last month, the `academic-year-ends` event runs, per
+provider and grade:
+
+1. **Learning.** Each band moves up or down with probabilities from a configurable transition
+   table, shifted by the instruction a student actually received: delivered hours relative to
+   the curriculum's hours, from the teacher ratio, the share of teachers qualified for the
+   track, attendance (from travel time) and the policy's school hours. More hours or strictness
+   do not raise scores by themselves; the coefficients are documented and calibrated by
+   experiments.
+2. **Exams.** National exams in the grades the policy names score each student on 1–100.
+   Score bands are cut at the policy's thresholds (pass 70, scholarship 90, excellence 95 in the
+   preferred configuration), so each threshold is a band edge.
+3. **Progression rule** (policy):
+   - `strict`: a band records the student's lowest required subject; below pass goes to
+     remediation;
+   - `compensatory`: the average decides, modelled as the lowest subject plus a configured
+     subject spread;
+   - `automatic`: everyone promotes; the band still moves with learning.
+4. **Remediation** recovers a configured share of those below pass; the rest repeat the grade
+   (strict, compensatory) or leave school after compulsory age by a configured dropout rate.
+5. **Graduation.** Passing a stage's final grade issues an `award-qualification` request:
+   the student's age band moves from its previous qualification to the stage's or track's
+   qualification. Graduates past compulsory age enter the labour force as part of their age
+   band's participation.
+
+Suspension, expulsion and transfer between schools are separate policy parameters, and none
+removes a student of compulsory age from education altogether: an expelled student re-enters
+allocation.
+
+### Tracks feed skills, and skills reach the economy only through work
+
+- A student entering upper secondary picks a track by the qualification's expected wage
+  (its `wageFactor` × the share of its positions filled), the fee net of funding, the track's
+  minimum band, and seats.
+- Businesses demand qualifications through their job mixes (ADR-033). A firm that needs
+  `secondary-electrical` workers opens only where they exist, and operates only as far as its
+  positions fill. Graduates without matching demand take general work: the mismatch the spec
+  asks the game to show.
+- **Education changes nothing else**: no output, land value or migration bonus. Migration sees
+  education only as access for families' children (ADR-033's service access).
+
+### Providers, funding and finances
+
+Each school is an ADR-033 provider with its own account. The policy decides funding:
+
+| Rule                              | Transfer each month                                                                                                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `per-student-payment` (preferred) | `education-payment`: funding government → provider, enrolled eligible students × amount by stage, track and region, counted once at the period's start                  |
+| `block-grant`                     | `education-grant`: a fixed amount per provider by its seats, whatever it enrols                                                                                         |
+| `state-schools`                   | the government is the operator and covers the gap between its costs and its income, `education-budget`                                                                  |
+| `vouchers`                        | `education-voucher`: funding government → households, who pay `tuition` to the provider they choose; the spec prefers paying the school, so this is kept for comparison |
+| fees on any rule                  | `tuition`: households → provider, for non-covered tracks and optional services                                                                                          |
+| scholarships on any rule          | `scholarship-payment`: funding government → provider, the tier's increment per scholar                                                                                  |
+| school transport                  | `school-transport`: funding government or households → the transport operator, per student carried                                                                      |
+
+- **One payment per student-period**: the payment is computed from the enrollment table at the
+  start of the month; a transfer between schools takes effect at the next period, so funding is
+  never duplicated.
+- **Private operators open and close on their finances.** Monthly, an operator appraises each
+  zone with unmet demand: expected students × payment plus fees, less wages, upkeep, utilities
+  and ground rent ([ADR-015](./ADR-015-parcels-leases-and-a-land-market.md)), and opens a campus
+  through `found-provider` when the return clears its hurdle and the teachers exist.
+  A provider whose balance stays below its monthly costs for `CLOSURE_GRACE_MONTHS` closes;
+  its students are re-allocated.
+- **Underserved areas**: a government may offer a construction contribution or an availability
+  contract for seats in a named area (`offer-education-contract`), paid only for seats actually
+  staffed and open.
+
+### Scholarships
+
+- **Eligibility is a status of students, counted per provider and tier**, set at the exam
+  from the score band and the policy's tiers (preferred: above 90 merit, an upper tier for
+  excellence), renewed each year under the policy's conditions.
+- **The money goes to the school**: the tier's increment is paid in `scholarship-payment` with
+  the base payment.
+- **Eligibility is not a transfer**: scholars are allocated first to the schools they prefer,
+  but only to seats they can reach; the page reports eligible scholars and scholars who moved.
+
+### School transport
+
+- Until mobility lands, a school bus extends a zone's reach to schools within the policy's bus
+  travel time, at a cost per student and kilometre, paid by the policy's payer.
+- With the mobility record, school buses become a service on the road graph with capacity,
+  congestion and boarding areas, and travel time feeds attendance.
+
+### Commands and policies as data
+
+Every lever is a policy in the policies-as-data catalog, enacted by a government holding the
+`education` power with `enact-policy`, and read with `policyFor` for the provider's territory:
+
+| Key                  | Policies (preferred first)                                        | Parameters                                                         |
+| -------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `school-funding`     | `per-student-payment`, `vouchers`, `block-grant`, `state-schools` | amount by stage, track and region; fees allowed                    |
+| `school-progression` | `strict`, `compensatory`, `automatic`                             | remediation recovery, dropout after compulsory age, subject spread |
+| `school-exams`       | `national-1-100`, `none`                                          | exam grades, pass, scholarship and excellence thresholds           |
+| `secondary-tracks`   | `strategic-funded`, `all-funded`                                  | funded track list, review interval in years                        |
+| `scholarships`       | `merit-tiers`, `none`                                             | tier thresholds and increments, renewal conditions                 |
+| `school-transport`   | `public-buses`, `family-paid`, `none`                             | bus travel limit, cost per student-km, payer                       |
+| `school-staffing`    | `standard`                                                        | students per teacher, class size, school hours, compulsory age     |
+
+Stages and the track catalog are content; a policy chooses among them. Parameter ranges reject
+thresholds out of order. A track review is an `amend-policy` on `secondary-tracks`, and its
+review interval lets the page prompt every few years.
+
+### Systems and ownership
+
+- **`education`**, a new system, monthly after the census: attendance, payments, operator
+  appraisal, openings and closures. It owns every provider's `Enrollment`, scholarship
+  counts and `stats.education`.
+- **`academic-year-ends`**, a yearly scheduled event: learning, exams, progression,
+  graduation, allocation of the next year's students.
+- Qualification awards go through ADR-033's requests; teachers are filled by the census.
+
+### Performance
+
+Allocation runs once a year over zones and providers; the monthly step touches each
+provider's table once. The cost grows with campuses and zones, not residents.
+
+### Renderer and inspector
+
+- **Inspector, on a school building**: its provider, operator, seats by stage and the
+  binding constraint, enrolled students by grade, repeaters, scholars, teacher positions
+  filled and required, monthly income by payer and costs, months of reserve.
+- **Education panel**: enrollment and unmet demand by cause, exam band distribution, repetition
+  and completion rates, graduates by qualification against positions demanded, scholarship
+  eligibility and uptake, public cost by flow.
+- **Overlay**: each zone shaded by its unmet share, with the reason on hover.
+- New `WorldChange`s carry providers and a monthly education summary; enrollment tables stay
+  in the worker and reach the page only when a provider is inspected.
+
+### Save migration
+
+With ADR-033's version: the cohorts split into single years by spreading each young band evenly
+over its ages; each migrated school's provider gets an enrollment table seeded from today's
+`stats.education.students` spread over its grades in the default band distribution; the
+no policy is enacted, so every education key reads its catalog default.
+
+## Consequences
+
+### Positive
+
+- **Schools produce graduates**, by qualification, from students who exist, taught by teachers
+  who exist.
+- **Policies are comparable**: funding rule, progression rule and track list are data, so an
+  experiment can run strict and automatic progression, or per-student and public provision, on
+  the same seed.
+- **Every shortfall has a cause**: no reachable school, no room, no teacher, no track
+  equipment, a closed operator.
+
+### Negative
+
+- **Learning is a model with coefficients** that no real data calibrates yet; outcomes are
+  experimental, as the spec says.
+- **Twenty-five more age bands** change demographics for every system that reads cohorts.
+- **A strict policy with too few seats** creates repeaters who take seats from entrants; that
+  is the intended trade-off, and a long-run test must show it does not spiral without bound.
+
+### Neutral
+
+- **Tertiary education** reuses stages and providers; universities and institutes come
+  later as a tertiary stage and programme types.
+
+## Implementation Plan
+
+Each step is one `feat(civitas)` commit, test first. The first three make the smallest
+playable slice.
+
+1. **Single-year ages.** `demography.ts` (`AGE_BANDS`), save migration; a test that a long run
+   keeps total births, deaths and population within today's figures. _Collides with
+   civitas-tests (demographics, migration): after cause-driven migration._
+2. **Seats, teachers and graduates** (playable slice). After ADR-033 steps 1–4: stages as data,
+   `Enrollment` without bands or tracks (everyone promotes), seats from classrooms and teacher
+   positions, yearly progression and graduation awarding `primary` and `secondary`; tests that
+   graduates equal last-grade enrolment and that a school without teachers seats nobody.
+3. **Allocation by access and unmet causes.** Using ADR-033 step 5; the overlay and inspector
+   for civitas-ui.
+4. **Funding and provider finances.** Per-student payments, block grants and public provision,
+   operator accounts, openings and closures; a money-conservation test across a closure.
+   _After integer money._
+5. **Exams, score bands and progression rules.** Learning, thresholds, strict, compensatory
+   and automatic rules, remediation, repetition, dropout; an experiment comparing them.
+6. **Tracks and skilled demand.** Track catalog, track choice, skilled job mixes in business
+   types, modules that limit tracks.
+7. **Scholarships.** Tiers, payments, preference in allocation, uptake metrics.
+8. **School transport.** Bus reach and cost now; a service on the road graph with mobility.
+9. **Teacher training and tertiary stages.**
+10. **Documentation**: rules, world model and roadmap for civitas-docs.
+
+## Alternatives Considered
+
+### Keep flat capacity, add an education level per city
+
+A city-wide "share educated" figure raised by seats.
+
+- **For**: one number, cheap.
+- **Against**: an unexplained bonus; nobody is trained, nothing differs by qualification.
+
+### Individual students
+
+- **For**: exact careers and scores.
+- **Against**: the spec asks for cohorts, and millions of residents would not run.
+
+### Age-band enrollment without grades
+
+Students as a share of the 5–14 and 15–24 bands, with graduation as a yearly rate.
+
+- **For**: no change to demography.
+- **Against**: no repetition, no grade-level exams, no completion age: everything strict
+  progression is meant to show.
+
+### Funding rules
+
+Per-student payments to private operators (preferred), vouchers paid to families, block grants,
+and public provision are all kept; the engine does not pick one. The recommendation concerns
+the **default** configuration only, which is a question for the user.
+
+**Recommendation**: cohorts by single-year age, grade, band and track per provider; seats
+from rooms and teachers; strict progression, exams, scholarships and per-student funding as
+the scenario's default policy, with the alternatives selectable as data.
+
+## References
+
+- `apps/civitas/docs/design/education-system.md`.
+- [ADR-033](./ADR-033-providers-across-buildings-and-qualified-workforce.md): providers,
+  qualifications, access.
+- [ADR-015](./ADR-015-parcels-leases-and-a-land-market.md): campuses lease their parcels.
+- [ADR-016](./ADR-016-technologies-as-data-kept-by-each-building.md): equipment modules may
+  require technologies.
+
+## Notes
+
+Open questions for the user are listed in
+[ADR-035's notes](./ADR-035-healthcare-demand-capacity-and-claims.md#notes), shared by both
+services.
