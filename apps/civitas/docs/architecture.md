@@ -60,16 +60,18 @@ untouched. The road graph is rebuilt lazily on the first read after any transpor
 
 `ChangeLog` (`changes.ts`) collects `WorldChange`s between two flushes:
 
-| Change             | Pushed by                          |
-| ------------------ | ---------------------------------- |
-| `time`             | every `step()`                     |
-| `stats`            | a `step()` in which any system ran |
-| `tiles`            | `setTile`, grouped per layer       |
-| `building`         | `addBuilding`, `touchBuilding`     |
-| `building-removed` | `removeBuilding`                   |
-| `account`          | both sides of every `transfer`     |
-| `government`       | `set-tax-rate`                     |
-| `ledger`           | the economy's monthly roll-over    |
+| Change             | Pushed by                           |
+| ------------------ | ----------------------------------- |
+| `time`             | every `step()`                      |
+| `stats`            | a `step()` in which any system ran  |
+| `tiles`            | `setTile`, grouped per layer        |
+| `building`         | `addBuilding`, `touchBuilding`      |
+| `building-removed` | `removeBuilding`                    |
+| `account`          | both sides of every `transfer`      |
+| `government`       | `set-tax-rate`                      |
+| `ledger`           | the economy's monthly roll-over     |
+| `history`          | the history system's monthly record |
+| `diagnostics`      | `world.report`, one per record key  |
 
 Repeated changes to one building or account keep only the latest copy, and tile changes are
 emitted first, so a busy frame stays one compact message. A headless run passes
@@ -96,17 +98,19 @@ Defined in `protocol.ts`.
 
 Page → worker (`ClientMessage`):
 
-| Message     | Fields             | Answer                                              |
-| ----------- | ------------------ | --------------------------------------------------- |
-| `init`      | `config?`, `save?` | `snapshot`; founds a world, or resumes `save`       |
-| `command`   | `id`, `command`    | `result` with the same `id`, then `changes`         |
-| `preview`   | `id`, `command`    | `result` with the same `id`; the world is unchanged |
-| `set-speed` | `speed` (0–4)      | frames start or stop                                |
-| `step`      | `ticks`            | `changes`; advances while paused                    |
-| `save`      | `id`               | `saved` with the whole `WorldState`                 |
+| Message       | Fields             | Answer                                                              |
+| ------------- | ------------------ | ------------------------------------------------------------------- |
+| `init`        | `config?`, `save?` | `snapshot`; founds a world, or resumes `save`                       |
+| `command`     | `id`, `command`    | `result` with the same `id`, then `changes`                         |
+| `preview`     | `id`, `command`    | `result` with the same `id`; the world is unchanged                 |
+| `set-speed`   | `speed` (0–4)      | frames start or stop                                                |
+| `step`        | `ticks`            | `changes`; advances while paused                                    |
+| `save`        | `id`               | `saved` with the whole `WorldState`                                 |
+| `diagnostics` | `id`               | `diagnostics` with the same `id`: the current records and sentences |
 
 Worker → page (`WorkerMessage`): `snapshot { state }`, `changes { changes }`,
-`result { id, ok, cost?, tiles?, error? }` and `saved { id, state }`.
+`result { id, ok, cost?, tiles?, error? }`, `saved { id, state }` and
+`diagnostics { id, diagnostics }`.
 
 ## Renderer
 

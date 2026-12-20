@@ -33,14 +33,15 @@ seconds.
 
 Each tick runs due events, then each system whose interval divides the clock, in this order:
 
-| #   | System         | Interval | Reads                                    | Writes                                        |
-| --- | -------------- | -------- | ---------------------------------------- | --------------------------------------------- |
-| 1   | `utilities`    | hour     | buildings, roads, capacities             | building network and service, meter, stats    |
-| 2   | `migration`    | week     | stats, housing, home quality, income tax | cohorts, migrant savings, population flows    |
-| 3   | `demographics` | month    | cohorts, housing                         | cohorts, population flows                     |
-| 4   | `census`       | day      | cohorts, building efficiency             | residents and workers per building, stats     |
-| 5   | `development`  | day      | stats, zoning, roads, headroom           | new buildings, construction transfers, demand |
-| 6   | `economy`      | month    | workers, residents, meter, tax rates     | every monthly transfer, ledger                |
+| #   | System         | Interval | Reads                                     | Writes                                        |
+| --- | -------------- | -------- | ----------------------------------------- | --------------------------------------------- |
+| 1   | `utilities`    | hour     | buildings, roads, capacities              | building network and service, meter, stats    |
+| 2   | `migration`    | week     | stats, housing, home quality, income tax  | cohorts, migrant savings, population flows    |
+| 3   | `demographics` | month    | cohorts, housing                          | cohorts, population flows                     |
+| 4   | `census`       | day      | cohorts, building efficiency              | residents and workers per building, stats     |
+| 5   | `development`  | day      | stats, zoning, roads, headroom            | new buildings, construction transfers, demand |
+| 6   | `economy`      | month    | workers, residents, meter, tax rates      | every monthly transfer, ledger                |
+| 7   | `history`      | month    | stats, population flows, ledger, balances | one monthly record in `history`               |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -66,6 +67,8 @@ Who writes each piece of state. Every other reader only reads it.
 | cohorts                                     | `demographics`, `migration`, and `demolish` (evicting residents who lost their home) |
 | account balances, `ledger.current`          | `world.transfer`, called by commands, `development`, `migration` and `economy`       |
 | `ledger.previous`                           | `economy`                                                                            |
+| `history`                                   | `history`                                                                            |
+| each diagnostics record (runtime only)      | the system it describes, through `world.report`                                      |
 | `stats.commuters`, `stats.inboundCommuters` | `census`                                                                             |
 | `populationFlows.current`                   | `world.recordPopulation`, called by `demographics`, `migration` and `demolish`       |
 | `populationFlows.previous`                  | `demographics`, when it closes the month                                             |
@@ -299,6 +302,34 @@ Default prices, in currency units: wage 1,500 a month; rent 9 per m² of an occu
 imported at
 0.14 and sold at 0.18 per kWh; water imported at 1.1 and sold at 1.4 per m³; a road tile costs 220; earthworks cost 12 per m³ cut
 or filled and reclamation 30 per m³ of fill that turns water into land.
+
+## History (monthly)
+
+The `history` system runs after the economy and appends a record of the month just closed to
+`world.data.history`: census counts, the month's population flows, the treasury balance, the
+income and expenses of the treasury, households and businesses, utility supply and demand, and
+demand by zone. Records are kept oldest first and trimmed past `config.historyMonths` (240, a
+per-game setting) — [ADR-041](../../../docs/adr/civitas/ADR-041-monthly-history-in-the-world-state.md).
+
+## Diagnostics
+
+Each system reports why it did what it did through `world.report(key, value)`, read with
+`simulation.diagnostics()`, which adds sentences built from the records. Records only observe;
+no rule reads them, and they are rebuilt after a restore as systems run —
+[ADR-042](../../../docs/adr/civitas/ADR-042-runtime-diagnostics-reported-by-each-system.md).
+
+| Record        | When            | What it holds                                                                                                                                                            |
+| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `development` | daily, per zone | demand, starts by type and, on a day nothing started, a lot survey                                                                                                       |
+| `migration`   | weekly          | the arrival cause (chosen, no vacant dwelling, no open job, region pays better), the departure cause (region pays better, savings exhausted) and the numbers behind them |
+| `utilities`   | hourly          | supply, demand and imports per network component                                                                                                                         |
+| `economy`     | monthly         | the five largest inflows and outflows (`REPORTED_FLOWS`)                                                                                                                 |
+
+The **lot survey** cuts each zone into lots row by row, sized for the zone's smallest type, and
+counts each free lot under the first reason it cannot be built: `no-road`, `site`, `no-demand`,
+`electricity`, `water` or `funds`, with the load, availability and funds behind them. It caches
+its geometry against `world.revision`, which counts tile writes and building additions and
+removals, and so costs about 7% of a run.
 
 ## Commands
 

@@ -85,7 +85,8 @@ The simulation principles are binding. A change to the engine passes review only
 - **Time-driven change is a `System`** in `systems/`: a name, an interval in minutes and a
   `run(world)`. Register it in `SYSTEMS` in `engine.ts`, at the position its inputs require.
   Systems run in that fixed order, each when the clock is a multiple of its interval; the order
-  is part of the rules (utilities → migration → demographics → census → development → economy):
+  is part of the rules (utilities → migration → demographics → census → development → economy →
+  history):
   population changes before the census counts it, and the economy bills what the census counted.
 - **Write through `World`'s methods** (`setTile`, `addBuilding`, `touchBuilding`,
   `removeBuilding`, `transfer`, `schedule`), which keep the occupancy index and road graph in

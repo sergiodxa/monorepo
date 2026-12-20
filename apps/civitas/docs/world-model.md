@@ -180,10 +180,11 @@ the west. A scenario passes `elevationStep` and `relief` to raise mountains:
 
 ## Saves and versions
 
-`WorldState.version` is 7. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 8. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 7 → 8**: the save gains an empty `history` and the config `historyMonths` (240).
 - **Version 6 → 7**: migration weighs household budgets. The config gains `migration`, the
   regional labour pool `connections.regionalLabor` and the prices `schoolShortfall`,
   `healthcareShortfall` and `recreationValue`, and stats gain `inboundCommuters`, all at their
