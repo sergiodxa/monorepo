@@ -13,6 +13,7 @@ import type { Command } from "./commands";
 import type { ClientMessage, ResultMessage, Speed, WorkerMessage } from "./protocol";
 
 import { Simulation } from "./engine";
+import { refuseUncontrolled } from "./institutions";
 
 /** Where the host reads the time and schedules its next frame. */
 export interface Clock {
@@ -86,6 +87,10 @@ export class SimulationHost {
 		if (message.type === "init") return this.#init(message);
 		let simulation = this.#simulation;
 		if (simulation === null) return;
+		if (message.type === "command" || message.type === "preview") {
+			let refused = refuseUncontrolled(simulation.world.data, message.command);
+			if (refused !== null) return this.#post(toResult(message.id, refused));
+		}
 		if (message.type === "command") return this.#command(simulation, message.id, message.command);
 		if (message.type === "preview") {
 			return this.#post(toResult(message.id, simulation.preview(message.command)));

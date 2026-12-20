@@ -50,7 +50,8 @@ export type RejectionCode =
 	| "uneven-ground"
 	| "elevation-out-of-range"
 	| "needs-coast"
-	| "needs-water";
+	| "needs-water"
+	| "not-controlled";
 
 /** The powers that let a government reshape the ground. */
 const GRADING_POWERS: ReadonlyArray<Power> = ["urban-planning", "infrastructure"];

@@ -33,6 +33,7 @@ import type {
 	WorldStateV5,
 	WorldStateV6,
 	WorldStateV7,
+	WorldStateV8,
 } from "./types";
 
 import { ROAD, TERRAIN } from "./catalog";
@@ -45,6 +46,7 @@ import { TileLayer } from "./layer";
 import { toCentavos } from "./money";
 import { RoadNetwork } from "./network";
 import { ARGENTINA } from "./scenario";
+import { DEFAULT_SETTINGS, PRESETS } from "./settings";
 import { generateTerrain } from "./terrain";
 
 /** Every layer a world carries, in the order they are generated and saved. */
@@ -67,6 +69,7 @@ export const DEFAULT_CONFIG: WorldConfig = {
 	reclaimedWaterDepth: 4,
 	minutesPerTick: 60,
 	historyMonths: 240,
+	settings: DEFAULT_SETTINGS,
 	startingFunds: 400_000,
 	startingInvestment: 600_000,
 	migration: {
@@ -136,12 +139,21 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 4) return migrateState(migrateV4(state));
 	if (state.version === 5) return migrateState(migrateV5(state));
 	if (state.version === 6) return migrateState(migrateV6(state));
-	if (state.version === 7) return migrateV7(state);
+	if (state.version === 7) return migrateState(migrateV7(state));
+	if (state.version === 8) return migrateV8(state);
 	return state;
 }
 
+/**
+ * Version 8 had no settings and let nothing constrain the player, so the migrated world plays by
+ * the Sandbox preset, the one whose rules match what it already did.
+ */
+function migrateV8(state: WorldStateV8): WorldState {
+	return { ...state, version: 9, config: { ...state.config, settings: { ...PRESETS.sandbox } } };
+}
+
 /** Version 7 kept no history; the migrated world starts one with the next closed month. */
-function migrateV7(state: WorldStateV7): WorldState {
+function migrateV7(state: WorldStateV7): WorldStateV8 {
 	return {
 		...state,
 		version: 8,
@@ -418,7 +430,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 8,
+				version: 9,
 				config,
 				time: 0,
 				nextId: 1,

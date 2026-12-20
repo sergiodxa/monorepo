@@ -212,3 +212,8 @@ The page refuses actions the mode forbids, and the engine stays unconstrained.
 
 The user answered on 2026-12-20: the player's government never stands for election
 ([ADR-029](./ADR-029-institutions-as-configurable-mechanisms.md#notes)).
+
+The mode is built as one of the per-game settings (`config.settings.mode`, chosen with a preset
+when a game starts), with `sandbox` and `municipal` the modes the Buenos Aires scenario offers so
+far. The `institutions` record above arrives with the first institutional mechanism, and a
+save from before settings existed plays by the Sandbox preset.

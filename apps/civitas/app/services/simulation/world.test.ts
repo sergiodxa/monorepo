@@ -24,12 +24,14 @@ import type {
 	WorldStateV5,
 	WorldStateV6,
 	WorldStateV7,
+	WorldStateV8,
 } from "./types";
 
 import { MONTH } from "./calendar";
 import { TERRAIN } from "./catalog";
 import { Simulation } from "./engine";
 import { TileLayer } from "./layer";
+import { PRESETS } from "./settings";
 import { migrateState } from "./world";
 
 describe("transfer", () => {
@@ -174,7 +176,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(JSON.parse(JSON.stringify(legacy)) as WorldStateV1);
 
-		expect(migrated.version).toBe(8);
+		expect(migrated.version).toBe(9);
 		expect(migrated.config.roadMaxClimb).toBe(2);
 		expect(migrated.config.reclaimedWaterDepth).toBe(4);
 		expect(migrated.config.prices).not.toHaveProperty("rent");
@@ -217,7 +219,7 @@ describe("migrateState", () => {
 		first.advanceTo(6 * MONTH);
 		second.advanceTo(6 * MONTH);
 
-		expect(first.snapshot().version).toBe(8);
+		expect(first.snapshot().version).toBe(9);
 		expect(JSON.stringify(first.snapshot())).toBe(JSON.stringify(second.snapshot()));
 	});
 
@@ -229,11 +231,35 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(8);
+		expect(migrated.version).toBe(9);
 		expect(migrated.populationFlows).toEqual({ current: {}, previous: {} });
-		expect(migrated.config).toEqual(current.config);
+		expect(migrated.config).toEqual({ ...current.config, settings: PRESETS.sandbox });
 		expect(migrated.layers).toEqual(current.layers);
 		expect(migrated.accounts).toEqual(current.accounts);
+	});
+
+	test("a version 8 save plays by the Sandbox preset and keeps everything else", () => {
+		let current = createSmallWorld().snapshot();
+		let { settings: _settings, ...config } = current.config;
+		let save: WorldStateV8 = { ...current, version: 8, config };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(9);
+		expect(migrated.config).toEqual({ ...current.config, settings: PRESETS.sandbox });
+		expect({ ...migrated, config: null }).toEqual({ ...current, config: null });
+	});
+
+	test("a new world keeps the settings it was founded with", () => {
+		let settings = { ...PRESETS.relaxed, busOperation: "contracted" as const };
+		let simulation = Simulation.create({ seed: "settings", settings }, { trackChanges: false });
+		simulation.advance(24);
+
+		let restored = Simulation.restore(simulation.snapshot());
+
+		expect(simulation.snapshot().config.settings).toEqual(settings);
+		expect(restored.snapshot().config.settings).toEqual(settings);
+		expect(Simulation.create({}).snapshot().config.settings).toEqual(PRESETS.realistic);
 	});
 
 	test("a version 7 save starts an empty history with the default length", () => {
@@ -244,8 +270,8 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(8);
-		expect(migrated.config).toEqual(current.config);
+		expect(migrated.version).toBe(9);
+		expect(migrated.config).toEqual({ ...current.config, settings: PRESETS.sandbox });
 		expect(migrated.history).toEqual([]);
 	});
 
@@ -269,8 +295,8 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(8);
-		expect(migrated.config).toEqual(current.config);
+		expect(migrated.version).toBe(9);
+		expect(migrated.config).toEqual({ ...current.config, settings: PRESETS.sandbox });
 		expect(migrated.stats.inboundCommuters).toBe(0);
 	});
 
@@ -292,7 +318,7 @@ describe("migrateState", () => {
 
 		let migrated = migrateState(save);
 
-		expect(migrated.version).toBe(8);
+		expect(migrated.version).toBe(9);
 		expect(migrated.accounts[treasury]?.balance).toBe(123_456);
 		expect(migrated.ledger.current[treasury]).toEqual({ rent: 1_012, wages: 0 });
 		for (let account of Object.values(migrated.accounts)) {

@@ -1,0 +1,279 @@
+/**
+ * Per-game settings: the gameplay rules a player chooses when a game starts, saved with it in
+ * `config.settings` and kept for good. Three presets fill every setting; the catalog describes
+ * each one so a new-game screen can offer the presets and an advanced panel without its own rules.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Result } from "@sdxc/result";
+
+import { failure, success } from "@sdxc/result";
+
+/** The named starting points a new game offers. */
+export type PresetId = "realistic" | "relaxed" | "sandbox";
+
+/**
+ * Every per-game setting. Each key belongs to the system that reads it; a key nothing reads
+ * yet is saved anyway, so a game keeps the rule its player chose once that system lands.
+ */
+export interface GameSettings {
+	/** The preset the settings started from; changed keys keep its name. */
+	preset: PresetId;
+	/** `sandbox` lets the player act as every government; `municipal` as the city's only. */
+	mode: "sandbox" | "municipal";
+	landTenure: "leasehold" | "freehold";
+	leaseYearsResidential: number;
+	leaseYearsCommercial: number;
+	leaseYearsIndustrial: number;
+	leaseRenewal: "unless-planned" | "always-revert";
+	renewalPrice: "premium" | "free";
+	leaseResale: "free" | "transfer-duty" | "forbidden";
+	/** The duty's share of a resale price, charged when `leaseResale` is `transfer-duty`. */
+	leaseTransferDuty: number;
+	groundRent: "none" | "share-of-premium";
+	landPricing: "tender" | "posted";
+	/** A tender's reserve as a share of the lot's assessed value. */
+	reservePrice: number;
+	startYear: number;
+	retireTechnology: "by-era" | "never";
+	privateRenovation: "when-it-pays" | "on-order";
+	failures: "off" | "rare" | "normal" | "frequent";
+	wear: "on" | "off";
+	repairs: "crews-and-depots" | "instant";
+	busOperation: "public" | "contracted";
+	weather: "normal" | "steady";
+	climateTrend: "none" | "warming";
+	hazards: "on" | "off";
+	hazardFrequency: "rare" | "frequent";
+	resourceDiscovery: "survey" | "revealed";
+	sewerRequirement: "dense" | "everywhere" | "nowhere";
+}
+
+/** The settings a player chooses, with the preset's name kept apart. */
+export type SettingKey = Exclude<keyof GameSettings, "preset">;
+
+/** What a new-game screen groups its advanced panel by. */
+export type SettingGroup =
+	| "government"
+	| "land"
+	| "technology"
+	| "infrastructure"
+	| "transport"
+	| "environment";
+
+/** A setting picked from a fixed list of values. */
+export interface ChoiceSetting {
+	key: SettingKey;
+	group: SettingGroup;
+	kind: "choice";
+	options: readonly string[];
+	/** The decision record that defines the rule. */
+	record: string;
+}
+
+/** A setting set to a number in a range, in `step`s from `min`. */
+export interface NumberSetting {
+	key: SettingKey;
+	group: SettingGroup;
+	kind: "number";
+	min: number;
+	max: number;
+	step: number;
+	unit: "years" | "share" | "year";
+	record: string;
+}
+
+/** One setting's description, in the order an advanced panel shows them. */
+export type SettingDefinition = ChoiceSetting | NumberSetting;
+
+/** Builds a choice entry; the options read in the order a panel lists them. */
+function choice(
+	key: SettingKey,
+	group: SettingGroup,
+	record: string,
+	options: readonly string[],
+): ChoiceSetting {
+	return { key, group, kind: "choice", options, record };
+}
+
+/** Builds a number entry. */
+function number(
+	key: SettingKey,
+	group: SettingGroup,
+	record: string,
+	range: { min: number; max: number; step: number; unit: NumberSetting["unit"] },
+): NumberSetting {
+	return { key, group, kind: "number", ...range, record };
+}
+
+/**
+ * Every setting, in display order. A system that reads a new rule adds its key here, to
+ * `GameSettings` and to each preset; the catalog test fails until all three agree.
+ */
+export const SETTINGS: readonly SettingDefinition[] = [
+	choice("mode", "government", "ADR-028", ["municipal", "sandbox"]),
+	choice("landTenure", "land", "ADR-015", ["leasehold", "freehold"]),
+	number("leaseYearsResidential", "land", "ADR-015", { min: 1, max: 999, step: 1, unit: "years" }),
+	number("leaseYearsCommercial", "land", "ADR-015", { min: 1, max: 999, step: 1, unit: "years" }),
+	number("leaseYearsIndustrial", "land", "ADR-015", { min: 1, max: 999, step: 1, unit: "years" }),
+	choice("leaseRenewal", "land", "ADR-015", ["unless-planned", "always-revert"]),
+	choice("renewalPrice", "land", "ADR-015", ["premium", "free"]),
+	choice("leaseResale", "land", "ADR-015", ["free", "transfer-duty", "forbidden"]),
+	number("leaseTransferDuty", "land", "ADR-015", { min: 0, max: 0.5, step: 0.005, unit: "share" }),
+	choice("groundRent", "land", "ADR-015", ["none", "share-of-premium"]),
+	choice("landPricing", "land", "ADR-015", ["tender", "posted"]),
+	number("reservePrice", "land", "ADR-015", { min: 0, max: 1, step: 0.05, unit: "share" }),
+	number("startYear", "technology", "ADR-016", { min: 1850, max: 2100, step: 1, unit: "year" }),
+	choice("retireTechnology", "technology", "ADR-016", ["by-era", "never"]),
+	choice("privateRenovation", "technology", "ADR-016", ["when-it-pays", "on-order"]),
+	choice("failures", "infrastructure", "ADR-018", ["off", "rare", "normal", "frequent"]),
+	choice("wear", "infrastructure", "ADR-018", ["on", "off"]),
+	choice("repairs", "infrastructure", "ADR-018", ["crews-and-depots", "instant"]),
+	choice("busOperation", "transport", "ADR-021", ["public", "contracted"]),
+	choice("weather", "environment", "ADR-036", ["normal", "steady"]),
+	choice("climateTrend", "environment", "ADR-036", ["none", "warming"]),
+	choice("hazards", "environment", "ADR-038", ["on", "off"]),
+	choice("hazardFrequency", "environment", "ADR-038", ["rare", "frequent"]),
+	choice("resourceDiscovery", "environment", "ADR-037", ["survey", "revealed"]),
+	choice("sewerRequirement", "environment", "ADR-040", ["dense", "everywhere", "nowhere"]),
+];
+
+/** Each record's own defaults: the game as the decision records describe it. */
+const REALISTIC: GameSettings = {
+	preset: "realistic",
+	mode: "municipal",
+	landTenure: "leasehold",
+	leaseYearsResidential: 99,
+	leaseYearsCommercial: 60,
+	leaseYearsIndustrial: 30,
+	leaseRenewal: "unless-planned",
+	renewalPrice: "premium",
+	leaseResale: "free",
+	leaseTransferDuty: 0.02,
+	groundRent: "none",
+	landPricing: "tender",
+	reservePrice: 1,
+	startYear: 2025,
+	retireTechnology: "by-era",
+	privateRenovation: "when-it-pays",
+	failures: "normal",
+	wear: "on",
+	repairs: "crews-and-depots",
+	busOperation: "public",
+	weather: "normal",
+	climateTrend: "none",
+	hazards: "on",
+	hazardFrequency: "rare",
+	resourceDiscovery: "survey",
+	sewerRequirement: "dense",
+};
+
+/**
+ * The PRESETS a new game offers. Relaxed keeps every system but softens its surprises (rare
+ * failures, steady weather, free renewals, posted land prices, revealed deposits). Sandbox
+ * gives the player every government and switches surprises and wear off.
+ */
+export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
+	realistic: REALISTIC,
+	relaxed: {
+		...REALISTIC,
+		preset: "relaxed",
+		renewalPrice: "free",
+		landPricing: "posted",
+		retireTechnology: "never",
+		failures: "rare",
+		weather: "steady",
+		resourceDiscovery: "revealed",
+	},
+	sandbox: {
+		...REALISTIC,
+		preset: "sandbox",
+		mode: "sandbox",
+		renewalPrice: "free",
+		landPricing: "posted",
+		retireTechnology: "never",
+		failures: "off",
+		wear: "off",
+		repairs: "instant",
+		weather: "steady",
+		hazards: "off",
+		resourceDiscovery: "revealed",
+		sewerRequirement: "nowhere",
+	},
+};
+
+/** What a new game plays by unless its player picks otherwise. */
+export const DEFAULT_SETTINGS: GameSettings = PRESETS.realistic;
+
+/** Why one key of a settings object was refused. */
+export interface SettingIssue {
+	key: string;
+	problem: "missing" | "unknown-setting" | "unknown-option" | "out-of-range" | "wrong-type";
+}
+
+/** Settings a game cannot start with, listing every problem at once. */
+export class InvalidSettings extends Error {
+	readonly issues: SettingIssue[];
+
+	constructor(issues: SettingIssue[]) {
+		super(`Invalid game settings: ${issues.map((issue) => issue.key).join(", ")}`);
+		this.name = "InvalidSettings";
+		this.issues = issues;
+	}
+}
+
+/** Whether a value fits its setting: a listed option, or a number on the range's steps. */
+function checkValue(setting: SettingDefinition, value: unknown): SettingIssue["problem"] | null {
+	if (setting.kind === "choice") {
+		if (typeof value !== "string") return "wrong-type";
+		return setting.options.includes(value) ? null : "unknown-option";
+	}
+	if (typeof value !== "number" || !Number.isFinite(value)) return "wrong-type";
+	if (value < setting.min || value > setting.max) return "out-of-range";
+	let steps = (value - setting.min) / setting.step;
+	return Math.abs(steps - Math.round(steps)) < 1e-9 ? null : "out-of-range";
+}
+
+/**
+ * Checks settings read from outside the engine (a new-game form, a stored choice) against the
+ * catalog. Every key must be present and valid, and no other key may appear.
+ */
+export function parseSettings(input: unknown): Result<GameSettings, InvalidSettings> {
+	if (typeof input !== "object" || input === null || Array.isArray(input)) {
+		return failure(new InvalidSettings([{ key: "settings", problem: "wrong-type" }]));
+	}
+	let record = input as Record<string, unknown>;
+	let issues: SettingIssue[] = [];
+	if (!Object.hasOwn(record, "preset")) issues.push({ key: "preset", problem: "missing" });
+	else if (!Object.hasOwn(PRESETS, String(record["preset"]))) {
+		issues.push({ key: "preset", problem: "unknown-option" });
+	}
+	for (let setting of SETTINGS) {
+		if (!Object.hasOwn(record, setting.key)) {
+			issues.push({ key: setting.key, problem: "missing" });
+			continue;
+		}
+		let problem = checkValue(setting, record[setting.key]);
+		if (problem !== null) issues.push({ key: setting.key, problem });
+	}
+	let known = new Set<string>(["preset", ...SETTINGS.map((setting) => setting.key)]);
+	for (let key of Object.keys(record)) {
+		if (!known.has(key)) issues.push({ key, problem: "unknown-setting" });
+	}
+	if (issues.length > 0) return failure(new InvalidSettings(issues));
+	return success({ ...(record as unknown as GameSettings) });
+}
+
+/**
+ * A preset with the advanced panel's changes applied, checked as a whole.
+ *
+ * @example settingsFor("relaxed", { busOperation: "contracted" })
+ */
+export function settingsFor(
+	preset: PresetId,
+	overrides: Partial<Omit<GameSettings, "preset">> = {},
+): Result<GameSettings, InvalidSettings> {
+	return parseSettings({ ...PRESETS[preset], ...overrides, preset });
+}

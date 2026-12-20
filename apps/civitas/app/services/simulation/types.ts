@@ -11,6 +11,7 @@ import type { RandomState, Seed } from "@sdxc/random";
 
 import type { Point, Rect } from "./geometry";
 import type { LayerData } from "./layer";
+import type { GameSettings } from "./settings";
 
 /** The tile layers every world carries, each one byte per tile. */
 export type LayerName = "terrain" | "elevation" | "vegetation" | "zoning" | "transport";
@@ -32,6 +33,8 @@ export interface WorldConfig {
 	minutesPerTick: number;
 	/** Closed months the history keeps; the oldest record goes when a new month would exceed it. */
 	historyMonths: number;
+	/** The gameplay rules chosen when the game started, kept for good. */
+	settings: GameSettings;
 	/** What the country grants the founding municipality's treasury, in currency units. */
 	startingFunds: number;
 	/** What outside investors place with the city's developers when founded, in currency units. */
@@ -287,7 +290,7 @@ export interface UtilityMeter {
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 8;
+	version: 9;
 	config: WorldConfig;
 	/** Minutes since the founding. */
 	time: number;
@@ -355,10 +358,16 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before games had settings chosen at the start. */
+export interface WorldStateV8 extends Omit<WorldState, "version" | "config"> {
+	version: 8;
+	config: Omit<WorldConfig, "settings">;
+}
+
 /** A save from before the city kept a monthly history. */
-export interface WorldStateV7 extends Omit<WorldState, "version" | "config" | "history"> {
+export interface WorldStateV7 extends Omit<WorldStateV8, "version" | "config" | "history"> {
 	version: 7;
-	config: Omit<WorldConfig, "historyMonths">;
+	config: Omit<WorldStateV8["config"], "historyMonths">;
 }
 
 /**
@@ -421,6 +430,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV8
 	| WorldStateV7
 	| WorldStateV6
 	| WorldStateV5

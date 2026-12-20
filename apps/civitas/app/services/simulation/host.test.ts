@@ -13,6 +13,7 @@ import type { WorkerMessage } from "./protocol";
 
 import { HOUR } from "./calendar";
 import { MAX_TICKS_PER_FRAME, SimulationHost } from "./host";
+import { PRESETS } from "./settings";
 
 /** A clock whose time and frames the test moves by hand. */
 class FakeClock implements Clock {
@@ -132,6 +133,39 @@ describe("SimulationHost", () => {
 				error: { code: "nothing-to-demolish", message: expect.any(String) },
 			},
 		]);
+	});
+
+	test("refuses a command for a government the player does not control", () => {
+		let { host, messages } = setup();
+		messages.length = 0;
+		let command = { type: "set-tax-rate", actor: "g-ar", tax: "income", rate: 0.2 } as const;
+
+		host.handle({ type: "command", id: 5, command });
+		host.handle({ type: "preview", id: 6, command });
+
+		expect(messages).toEqual(
+			[5, 6].map((id) => ({
+				type: "result",
+				id,
+				ok: false,
+				error: { code: "not-controlled", message: expect.any(String) },
+			})),
+		);
+	});
+
+	test("lets a sandbox game act as any government", () => {
+		let messages: WorkerMessage[] = [];
+		let host = new SimulationHost((message) => messages.push(message), new FakeClock());
+		host.handle({ type: "init", config: { seed: "host-test", settings: PRESETS.sandbox } });
+		messages.length = 0;
+
+		host.handle({
+			type: "command",
+			id: 7,
+			command: { type: "set-tax-rate", actor: "g-ar", tax: "income", rate: 0.2 },
+		});
+
+		expect(messages[0]).toMatchObject({ type: "result", id: 7, ok: true });
 	});
 
 	test("previews a command with its tiles and leaves the world unchanged", () => {
