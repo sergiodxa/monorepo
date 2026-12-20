@@ -507,6 +507,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (command !== null) execute(command);
 	}
 
+	/** Contracts the selected school or clinic out, or brings it back in house, as its form says. */
+	function contract(event: SubmitEvent) {
+		event.preventDefault();
+		if (view === null) return;
+		let data = new FormData(event.target as HTMLFormElement);
+		let provider = data.get("provider");
+		if (typeof provider !== "string") return;
+		let operator: "public" | "private" = data.get("operator") === "private" ? "private" : "public";
+		execute({ type: "contract-provider", actor: view.player, provider, operator });
+	}
+
 	/** Sends the borrow or repay command a debt form chose. */
 	function manageDebt(event: SubmitEvent) {
 		event.preventDefault();
@@ -986,6 +997,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								facts={inspect(locale, view, selection)}
 							>
 								<HeldBack view={view} tile={selection} locale={locale} />
+								<div mix={[css({ display: "contents" }), on("submit", (event) => contract(event))]}>
+									<Operator view={view} tile={selection} locale={locale} />
+								</div>
 							</Panel>
 						</>
 					)}
@@ -1099,6 +1113,38 @@ function EngineNote(handle: Handle<{ engine: string; locale: Locale }>) {
 		let note = engineNote(locale, engine, { dev: import.meta.env.DEV });
 		if (note === null) return null;
 		return <p mix={css({ margin: "0", fontSize: "0.8125rem", opacity: "0.8" })}>{note}</p>;
+	};
+}
+
+/**
+ * Under the inspector, who runs the selected school or clinic, with a button to contract it out
+ * or bring it back in house when the player's government regulates it.
+ */
+function Operator(handle: Handle<{ view: WorldView; tile: Point | null; locale: Locale }>) {
+	return () => {
+		let { view, tile, locale } = handle.props;
+		let building = tile === null ? undefined : buildingAt(view, tile);
+		if (building === undefined) return null;
+		let id = building.id;
+		let provider = Object.values(view.providers).find((entry) => entry.buildings.includes(id));
+		if (provider === undefined) return null;
+		let next = provider.operator === "public" ? "private" : "public";
+		return (
+			<form mix={css({ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" })}>
+				<span mix={css({ fontSize: "0.8125rem" })}>
+					{locale.t(provider.operator === "public" ? "provider.public" : "provider.private")}
+				</span>
+				{provider.regulator === view.player ? (
+					<>
+						<input type="hidden" name="provider" value={provider.id} />
+						<input type="hidden" name="operator" value={next} />
+						<Button type="submit" size="sm" variant="ghost">
+							{locale.t(next === "private" ? "provider.contractOut" : "provider.bringIn")}
+						</Button>
+					</>
+				) : null}
+			</form>
+		);
 	};
 }
 

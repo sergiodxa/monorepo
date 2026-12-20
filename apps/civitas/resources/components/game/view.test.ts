@@ -37,6 +37,27 @@ function expectViewToMatch(view: ReturnType<typeof createView>, state: WorldStat
 }
 
 describe("WorldView", () => {
+	test("follows schools and clinics as they change operator and close", () => {
+		let view = createView(
+			Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot(),
+		);
+		let provider = {
+			id: "p-school",
+			kind: "education" as const,
+			account: "a-businesses",
+			operator: "private" as const,
+			regulator: view.player,
+			buildings: ["b-school"],
+			founded: 0,
+		};
+
+		applyChanges(view, [{ type: "provider", provider }]);
+		expect(view.providers["p-school"]?.operator).toBe("private");
+
+		applyChanges(view, [{ type: "provider-removed", id: "p-school" }]);
+		expect(view.providers["p-school"]).toBeUndefined();
+	});
+
 	test("starts as a copy of the snapshot", () => {
 		let simulation = Simulation.create({ seed: "view-test", width: 48, height: 32 });
 		let state = simulation.snapshot();

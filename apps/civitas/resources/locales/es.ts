@@ -324,6 +324,12 @@ export default {
 		failed: "El motor no se pudo cargar. Recargá la página para volver a intentar.",
 		cancelled: "Se canceló el arranque del motor.",
 	},
+	provider: {
+		public: "Lo gestiona el municipio",
+		private: "Lo gestiona un contratista privado",
+		contractOut: "Tercerizar",
+		bringIn: "Volver a gestionarlo el municipio",
+	},
 	policies: {
 		title: "Políticas",
 		enact: "Aplicar",

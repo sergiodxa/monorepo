@@ -21,6 +21,7 @@ import type {
 	LayerName,
 	Ledger,
 	MonthlyRecord,
+	Provider,
 	Stats,
 	WorldState,
 } from "~/app/services/simulation/types";
@@ -46,6 +47,8 @@ export interface WorldView {
 	debt: Debt;
 	/** The rules sharing one government's revenue with others, fixed when the city is founded. */
 	revenueSharing: RevenueSharingRule[];
+	/** Who runs each school and clinic, by provider id. */
+	providers: Record<string, Provider>;
 	/** The government the player acts as. */
 	player: string;
 	/** The account of the player's treasury. */
@@ -101,6 +104,7 @@ export function createView(state: WorldState): WorldView {
 		ledger: structuredClone(state.ledger),
 		debt: structuredClone(state.debt),
 		revenueSharing: structuredClone(state.revenueSharing),
+		providers: structuredClone(state.providers),
 		player: state.player.government,
 		treasury: state.city.municipality,
 		elevationStep: state.config.elevationStep,
@@ -163,6 +167,12 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "debt-revenue":
 			view.debt.revenue[change.government] = change.revenue;
+			return;
+		case "provider":
+			view.providers[change.provider.id] = change.provider;
+			return;
+		case "provider-removed":
+			delete view.providers[change.id];
 			return;
 		case "loan-repaid":
 			delete view.debt.loans[change.id];

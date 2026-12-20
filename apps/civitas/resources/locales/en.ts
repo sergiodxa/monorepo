@@ -317,6 +317,12 @@ export default {
 		failed: "The engine failed to load. Reload the page to try again.",
 		cancelled: "Starting the engine was cancelled.",
 	},
+	provider: {
+		public: "Run by the city",
+		private: "Run by a private contractor",
+		contractOut: "Contract out",
+		bringIn: "Bring back in house",
+	},
 	policies: {
 		title: "Policies",
 		enact: "Enact",
