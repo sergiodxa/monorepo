@@ -34,7 +34,7 @@ export function groupName(locale: Locale, group: SettingGroup): string {
 }
 
 /** A setting's label, or its key until a bundle names it. */
-export function settingLabel(locale: Locale, key: SettingKey): string {
+export function settingLabel(locale: Locale, key: string): string {
 	return messageOr(locale, `settings.${key}`, key);
 }
 

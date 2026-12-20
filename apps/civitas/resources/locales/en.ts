@@ -179,6 +179,7 @@ export default {
 			"Founding a new city replaces the one you are playing. Save it first to keep it for Load.",
 		modified: "{$preset}, modified",
 		years: "years",
+		invalid: "These settings are out of range: {$settings}.",
 	},
 	presets: {
 		realistic: {
@@ -294,6 +295,7 @@ export default {
 		people: "{$count} people",
 		jobCount: "{$count} jobs",
 		usage: "{$demand} of {$supply}",
+		supply: "{$label}: supply",
 	},
 	capacity: {
 		noRoad:

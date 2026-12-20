@@ -186,6 +186,7 @@ export default {
 			"Fundar una ciudad nueva reemplaza la que estás jugando. Guardala antes si querés volver a cargarla.",
 		modified: "{$preset}, con cambios",
 		years: "años",
+		invalid: "Estos ajustes están fuera de rango: {$settings}.",
 	},
 	presets: {
 		realistic: {
@@ -301,6 +302,7 @@ export default {
 		people: "{$count} personas",
 		jobCount: "{$count} empleos",
 		usage: "{$demand} de {$supply}",
+		supply: "{$label}: oferta",
 	},
 	capacity: {
 		noRoad:

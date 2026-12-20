@@ -53,7 +53,7 @@ import { findStall } from "./growth";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { buildingName } from "./names";
 import { NewCityDialog } from "./new-city-dialog";
-import { readSettings, rulesLabel } from "./new-game";
+import { readSettings, rulesLabel, settingLabel } from "./new-game";
 import { PoliciesPanel } from "./policies-panel";
 import { mechanismName, policyName, readPolicyCommand } from "./policy";
 import { averageElevation, cssColor, elevationAt, isSea, legendStops } from "./relief";
@@ -547,7 +547,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let form = event.target as HTMLFormElement;
 		let result = readSettings(new FormData(form));
 		if (result.status === "success") return void startOver(result.data);
-		notice = { ok: false, text: result.error.message };
+		notice = {
+			ok: false,
+			text: locale.t("newCity.invalid", {
+				settings: new Intl.ListFormat(locale.tag).format(
+					result.error.issues.map((issue) => settingLabel(locale, issue.key)),
+				),
+			}),
+		};
 		void handle.update();
 	}
 
@@ -1194,7 +1201,7 @@ function Trends(handle: Handle<{ view: WorldView; locale: Locale }>) {
 								<Sparkline
 									values={trend.supply}
 									domain={trend.domain ?? undefined}
-									label={`${trend.label}: supply`}
+									label={handle.props.locale.t("trends.supply", { label: trend.label })}
 									tone="neutral"
 									dot={false}
 								/>

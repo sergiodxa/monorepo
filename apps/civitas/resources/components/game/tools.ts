@@ -23,13 +23,13 @@ export type Tool =
 	| `zone:${ZoneName}`
 	| `build:${string}`;
 
-/** The zoning tools, in toolbar order, with their short labels. */
-export const ZONE_TOOLS: ReadonlyArray<{ zone: ZoneName; label: string; name: string }> = [
-	{ zone: "residential", label: "R", name: "Zone residential" },
-	{ zone: "commercial", label: "C", name: "Zone commercial" },
-	{ zone: "industrial", label: "I", name: "Zone industrial" },
-	{ zone: "mixed", label: "R+C", name: "Zone mixed use" },
-	{ zone: "none", label: "Dezone", name: "Remove zoning" },
+/** The zoning tools, in toolbar order; their labels live in the bundles under `zones`. */
+export const ZONE_TOOLS: ReadonlyArray<{ zone: ZoneName }> = [
+	{ zone: "residential" },
+	{ zone: "commercial" },
+	{ zone: "industrial" },
+	{ zone: "mixed" },
+	{ zone: "none" },
 ];
 
 /** The building types a government places by hand, in catalog order. */
