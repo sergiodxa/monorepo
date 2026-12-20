@@ -35,6 +35,8 @@ import { capacityOf } from "./capacity";
 import { findStall } from "./growth";
 import { NewCityDialog } from "./new-city-dialog";
 import { readSettings, rulesLabel } from "./new-game";
+import { PoliciesPanel } from "./policies-panel";
+import { MECHANISM_NAMES, policyName, readPolicyCommand } from "./policy";
 import { averageElevation, cssColor, elevationAt, isSea, legendStops } from "./relief";
 import { drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
@@ -212,7 +214,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		notice = message.ok
 			? {
 					ok: true,
-					text: `${summarize(command)} · cost ${money(cost)}`,
+					text: cost === 0 ? summarize(command) : `${summarize(command)} · cost ${money(cost)}`,
 				}
 			: { ok: false, text: message.error === undefined ? "Refused" : rejectionText(message.error) };
 		previewKey = "";
@@ -328,6 +330,16 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (shown && overlay === "water") overlays.electricity = false;
 		dirty = true;
 		void handle.update();
+	}
+
+	/** Sends the policy a policies form chose, enacting it or repealing what is in force. */
+	function decide(event: SubmitEvent) {
+		event.preventDefault();
+		if (view === null) return;
+		let submitter = event.submitter as HTMLButtonElement | null;
+		let form = event.target as HTMLFormElement;
+		let command = readPolicyCommand(new FormData(form), submitter?.value ?? null, view.player);
+		if (command !== null) execute(command);
 	}
 
 	/** Starts a new city under `settings`, forgetting the save. */
@@ -708,6 +720,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							<GrowthHint view={view} />
 							<WhyPanel view={view} />
 							<Trends view={view} />
+							<div mix={[css({ display: "contents" }), on("submit", (event) => decide(event))]}>
+								<PoliciesPanel policies={view.governments[view.player]?.policies ?? {}} />
+							</div>
 							<Panel heading="Inspector" facts={inspect(view, selection)}>
 								<HeldBack view={view} tile={selection} />
 							</Panel>
@@ -1121,5 +1136,7 @@ function summarize(command: Command): string {
 	if (command.type === "place-building") {
 		return `Placed ${BUILDING_TYPES[command.building]?.name ?? command.building}`;
 	}
+	if (command.type === "enact-policy") return `Enacted ${policyName(command.policy)}`;
+	if (command.type === "repeal-policy") return `Repealed ${MECHANISM_NAMES[command.key]}`;
 	return "Done";
 }
