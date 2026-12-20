@@ -151,6 +151,17 @@ Chosen at setup and saved with the game; the scenario supplies the defaults.
 | Retiring technology | eras retire old technology from new construction, never   | eras retire it               |
 | Private renovation  | owners renovate when it pays, only when the player orders | owners renovate when it pays |
 
+A new game offers the presets "Realistic", "Relaxed" and "Sandbox", each a full set of these
+settings, with an advanced panel to change any one of them (the user's answer, 2026-12-20).
+
+### What the player sees
+
+The user chose that public buildings upgrade with the player's approval. When an era makes a
+renovation worthwhile, the game lists the public buildings it would pay to upgrade, each with
+its cost, downtime and yearly saving, and the player approves them one by one or together. An
+automatic policy, off by default, renovates every listed building of a government without
+asking. Private owners decide for themselves, as the setting above allows.
+
 ### Migration of saves
 
 One save version (after ADR-015's):
