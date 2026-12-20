@@ -52,6 +52,7 @@ import type {
 	WorldStateV15,
 	WorldStateV16,
 	WorldStateV17,
+	WorldStateV18,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -170,8 +171,14 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 14) return migrateState(migrateV14(state));
 	if (state.version === 15) return migrateState(migrateV15(state));
 	if (state.version === 16) return migrateState(migrateV16(state));
-	if (state.version === 17) return migrateV17(state);
+	if (state.version === 17) return migrateState(migrateV17(state));
+	if (state.version === 18) return migrateV18(state);
 	return state;
+}
+
+/** Version 18 governments followed no rules, so none has a run of months or a decision yet. */
+function migrateV18(state: WorldStateV18): WorldState {
+	return { ...state, version: 19, governance: { streaks: {}, decisions: [] } };
 }
 
 /**
@@ -179,7 +186,7 @@ export function migrateState(state: SavedWorldState): WorldState {
  * segments, streets owned by the player and highways by the funding government, so every
  * component and building access stays as it was.
  */
-function migrateV17(state: WorldStateV17): WorldState {
+function migrateV17(state: WorldStateV17): WorldStateV18 {
 	let { transport, ...layers } = state.layers;
 	let elevation = TileLayer.fromJSON(state.layers.elevation);
 	let nextId = state.nextId;
@@ -589,7 +596,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 18,
+				version: 19,
 				config,
 				content: coreContent(),
 				time: 0,
@@ -607,6 +614,7 @@ export class World {
 				accounts,
 				buildings: {},
 				roads: emptyRoads(),
+				governance: { streaks: {}, decisions: [] },
 				connections: [
 					{ id: "x-road", kind: "road", tile: roadTile },
 					{ id: "x-electricity", kind: "electricity", tile: roadTile },

@@ -43,3 +43,23 @@ from its conditions, so some cities grow fast, some slowly and some not at all.
 
 - **Strategic governments from the start**: richest, but needs political rules first.
 - **Scripted growth curves per city**: predictable, but breaks emergence from mechanisms.
+
+## Notes
+
+The rule-based step was built on 2026-12-20 as a monthly `governance` system in the respond
+phase. It runs after the economy settles, so each rule reads the month just closed. It acts only
+for governments the player does not control, so in a sandbox game nothing decides by rule.
+
+- **balance-budget**, for a bounded treasury that levies a tax: after 3 deficit months in a row
+  it raises its first levied tax by half a point. After 6 surplus months, with reserves above 12
+  months of the last month's spending, it lowers it by half a point. Borrowing and principal are
+  financing and count in neither.
+- **tariff-relief**, for a government holding the infrastructure power over the city: when
+  utility bills take more than 10% of household wages, it enacts a cross-subsidy that halves the
+  households' tariff. It repeals its own relief below 5%, and leaves alone a tariff policy anyone
+  else enacted.
+- **Decisions** are saved in `governance.decisions` (the last 24), each with its rule, the
+  action, and the measurement against its threshold. They reach the page as `decision` changes.
+- **Rules write rates and policies directly**, through the same validation the commands use,
+  because systems may not import the command module. The system owns
+  `governments.*.taxRates` and `governments.*.policies` for this.

@@ -14,6 +14,7 @@ import type { ContentSet } from "~/app/services/content/load";
 import type { ClimateProfile, Weather } from "./climate";
 import type { Debt } from "./debt";
 import type { Point, Rect } from "./geometry";
+import type { Governance } from "./governance";
 import type { Parcel } from "./land";
 import type { LayerData } from "./layer";
 import type { PolicySet } from "./policies";
@@ -355,7 +356,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 18;
+	version: 19;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -370,6 +371,8 @@ export interface WorldState {
 	layers: Record<SavedLayerName, LayerData>;
 	roads: Roads;
 	territories: Record<string, Territory>;
+	/** What simulated governments decided, and the runs of months their rules count. */
+	governance: Governance;
 	governments: Record<string, Government>;
 	/** The government the player acts as; others are simulated. */
 	player: { government: string };
@@ -439,8 +442,13 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before simulated governments followed rules. */
+export interface WorldStateV18 extends Omit<WorldState, "version" | "governance"> {
+	version: 18;
+}
+
 /** A save from before roads were a graph of segments: it holds the transport layer instead. */
-export interface WorldStateV17 extends Omit<WorldState, "version" | "layers" | "roads"> {
+export interface WorldStateV17 extends Omit<WorldStateV18, "version" | "layers" | "roads"> {
 	version: 17;
 	layers: Record<LayerName, LayerData>;
 }
@@ -566,6 +574,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV18
 	| WorldStateV17
 	| WorldStateV16
 	| WorldStateV15

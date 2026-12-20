@@ -12,6 +12,9 @@ import type { World } from "./world";
 
 import { roundCentavos } from "./money";
 
+/** The highest tax rate any government may set, as a fraction. */
+export const MAX_TAX_RATE = 0.5;
+
 /** The ledger reason each kind of tax is booked under. */
 export const TAX_REASONS: Readonly<Record<TaxKind, string>> = {
 	income: "income-tax",

@@ -33,6 +33,7 @@ import { population as populationOwner } from "./population";
 import { roadOfDesign } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
 import { receivesSharing } from "./sharing";
+import { MAX_TAX_RATE } from "./taxes";
 import { constructionFigures } from "./technology";
 
 /** A request to change the world, made by a government: the player's or a simulated one. */
@@ -146,9 +147,6 @@ export interface CommandPlan {
 	tiles: Point[];
 	apply: () => void;
 }
-
-/** The highest tax rate any government may set, as a fraction. */
-const MAX_TAX_RATE = 0.5;
 
 /** The power a government needs to place each category of public building. */
 const POWER_FOR_CATEGORY: Readonly<Record<string, Power>> = {
