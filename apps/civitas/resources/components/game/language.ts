@@ -49,6 +49,8 @@ export interface Locale {
 	money: (units: number) => string;
 	/** A minute of the game's clock as its calendar date and time. */
 	date: (minutes: number) => string;
+	/** A minute of the game's clock as its year and month only. */
+	month: (minutes: number) => string;
 }
 
 /** Whether `value` names one of the game's languages. */
@@ -89,6 +91,10 @@ export function localeFor(language: Language): Locale {
 		integer: (value) => integer.format(value),
 		percent: (share) => percent.format(share),
 		money: (units) => money.format(units),
+		month: (minutes) => {
+			let date = toCalendar(minutes);
+			return i18n.t("calendar.month", { year: date.year, month: pad(date.month) });
+		},
 		date: (minutes) => {
 			let date = toCalendar(minutes);
 			return i18n.t("calendar.date", {

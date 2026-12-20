@@ -9,7 +9,16 @@
 
 import type { Handle } from "remix/component";
 
-import { Button, Dialog, Disclosure, Label, NumberField, RadioGroup, Select } from "@sdxc/ui";
+import {
+	Button,
+	Callout,
+	Dialog,
+	Disclosure,
+	Label,
+	NumberField,
+	RadioGroup,
+	Select,
+} from "@sdxc/ui";
 import { css, on } from "remix/component";
 
 import type { GameSettings, PresetId, SettingDefinition } from "~/app/services/simulation/settings";
@@ -35,7 +44,7 @@ import {
  * The dialog with the id `id`, opened by any `command="show-modal"` button naming it. Picking a
  * preset resets the advanced fields to it; the line above the buttons says what will be used.
  */
-export function NewCityDialog(handle: Handle<{ id: string; locale: Locale }>) {
+export function NewCityDialog(handle: Handle<{ id: string; locale: Locale; replacing: boolean }>) {
 	let draft: GameSettings = PRESETS.realistic;
 	let generation = 0;
 
@@ -54,7 +63,7 @@ export function NewCityDialog(handle: Handle<{ id: string; locale: Locale }>) {
 	}
 
 	return () => {
-		let { id, locale } = handle.props;
+		let { id, locale, replacing } = handle.props;
 		let { t } = locale;
 		let changed = modifiedKeys(draft).length;
 		return (
@@ -119,12 +128,17 @@ export function NewCityDialog(handle: Handle<{ id: string; locale: Locale }>) {
 							? t("newCity.rules", { rules: rulesLabel(locale, draft) })
 							: t("newCity.rulesChanged", { rules: rulesLabel(locale, draft), count: changed })}
 					</p>
+					{replacing ? (
+						<Callout kind="warning">
+							<p mix={css({ margin: "0" })}>{t("newCity.replacing")}</p>
+						</Callout>
+					) : null}
 					<Dialog.Footer>
 						<Button type="button" variant="ghost" commandfor={id} command="close">
 							{t("newCity.cancel")}
 						</Button>
 						<Button type="submit" value="start">
-							{t("newCity.found")}
+							{replacing ? t("newCity.replace") : t("newCity.found")}
 						</Button>
 					</Dialog.Footer>
 				</form>

@@ -19,6 +19,7 @@ export default {
 	},
 	calendar: {
 		date: "A{$year} M{$month} D{$day} {$time}",
+		month: "A{$year} M{$month}",
 	},
 	toolbar: {
 		tools: "Herramientas",
@@ -42,6 +43,10 @@ export default {
 		load: "Cargar",
 		newCity: "Nueva ciudad",
 		map: "Mapa de la ciudad",
+	},
+	autosave: {
+		saved: "Guardado · {$date}",
+		failed: "No se pudo guardar automáticamente, el juego sigue: {$error}",
 	},
 	notice: {
 		saved: "Guardada el {$date}",
@@ -176,6 +181,9 @@ export default {
 			".input {$count :number}\n.match $count\none {{Reglas: {$rules} ({$count} cambio)}}\n* {{Reglas: {$rules} ({$count} cambios)}}",
 		cancel: "Cancelar",
 		found: "Fundar la ciudad",
+		replace: "Reemplazar la ciudad",
+		replacing:
+			"Fundar una ciudad nueva reemplaza la que estás jugando. Guardala antes si querés volver a cargarla.",
 		modified: "{$preset}, con cambios",
 		years: "años",
 	},

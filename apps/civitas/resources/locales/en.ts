@@ -15,6 +15,7 @@ export default {
 	},
 	calendar: {
 		date: "Y{$year} M{$month} D{$day} {$time}",
+		month: "Y{$year} M{$month}",
 	},
 	toolbar: {
 		tools: "Tools",
@@ -38,6 +39,10 @@ export default {
 		load: "Load",
 		newCity: "New city",
 		map: "City map",
+	},
+	autosave: {
+		saved: "Saved · {$date}",
+		failed: "Could not autosave, play goes on: {$error}",
 	},
 	notice: {
 		saved: "Saved at {$date}",
@@ -169,6 +174,9 @@ export default {
 			".input {$count :number}\n.match $count\none {{Rules: {$rules} ({$count} change)}}\n* {{Rules: {$rules} ({$count} changes)}}",
 		cancel: "Cancel",
 		found: "Found the city",
+		replace: "Replace the city",
+		replacing:
+			"Founding a new city replaces the one you are playing. Save it first to keep it for Load.",
 		modified: "{$preset}, modified",
 		years: "years",
 	},

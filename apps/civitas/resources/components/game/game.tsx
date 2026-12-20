@@ -27,12 +27,20 @@ import { ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catal
 import { rectFromCorners } from "~/app/services/simulation/geometry";
 import { toUnits } from "~/app/services/simulation/money";
 
+import type { ViewState } from "./autosave";
 import type { Camera, Viewport } from "./camera";
 import type { Language, Locale } from "./language";
 import type { Ghost, Overlays } from "./renderer";
 import type { Tool } from "./tools";
 import type { WorldView } from "./view";
 
+import {
+	COMMAND_SAVE_DELAY_MS,
+	monthTurned,
+	readAutosave,
+	writeAutosave,
+	writeViewState,
+} from "./autosave";
 import { readBorrow, readRepay } from "./borrowing";
 import { centerOn, pan, screenToTile, zoomAt } from "./camera";
 import { capacityOf } from "./capacity";
@@ -144,18 +152,41 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let dirty = true;
 	let drawnRevision = -1;
 	let panelTimer: ReturnType<typeof setTimeout> | undefined;
+	let autosaves = new Set<number>();
+	let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
+	let autosavedAt: number | null = null;
+	let restoreView: ViewState | null = null;
+	let saveOnSnapshot = false;
+	let playing = false;
 
 	handle.queueTask(() => {
 		if (handle.signal.aborted) return;
 		speak(chooseLanguage(localStorage.getItem(LANGUAGE_KEY), navigator.languages));
-		let save = readSave();
-		void begin(save, { type: "init", save: save?.state });
+		let autosave = readAutosave(localStorage);
+		if (autosave === null) {
+			void begin(null, { type: "init" });
+			document.querySelector<HTMLDialogElement>(`#${NEW_CITY_DIALOG}`)?.showModal();
+		} else {
+			restoreView = autosave.view;
+			playing = true;
+			autosavedAt = autosave.file.state.time;
+			void begin(autosave.file, { type: "init", save: autosave.file.state });
+		}
+		window.addEventListener("pagehide", () => leave(), { signal: handle.signal });
+		document.addEventListener(
+			"visibilitychange",
+			() => {
+				if (document.visibilityState === "hidden") leave();
+			},
+			{ signal: handle.signal },
+		);
 		window.addEventListener("keydown", onKey, { signal: handle.signal });
 		window.addEventListener("keyup", onKey, { signal: handle.signal });
 		let frame = requestAnimationFrame(draw);
 		handle.signal.addEventListener("abort", () => {
 			cancelAnimationFrame(frame);
 			clearTimeout(panelTimer);
+			clearTimeout(autosaveTimer);
 			session?.terminate();
 		});
 
@@ -181,6 +212,35 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		localStorage.setItem(LANGUAGE_KEY, language);
 		dirty = true;
 		void handle.update();
+	}
+
+	/**
+	 * Asks the engine for the city's state to keep in the autosave slot, and writes how the player
+	 * is looking at it now. Play goes on while the engine answers.
+	 */
+	function autosave() {
+		clearTimeout(autosaveTimer);
+		autosaveTimer = undefined;
+		if (session === null || view === null) return;
+		let id = requests.reserve();
+		autosaves.add(id);
+		send({ type: "save", id });
+		writeViewState(localStorage, { camera, speed, overlays });
+	}
+
+	/** Autosaves a little after the player's last command, so a burst of edits saves once. */
+	function autosaveSoon() {
+		clearTimeout(autosaveTimer);
+		autosaveTimer = setTimeout(autosave, COMMAND_SAVE_DELAY_MS);
+	}
+
+	/**
+	 * Saves as the page goes away or out of sight. The view is written at once; the city's state
+	 * arrives from the engine only while the page lives, so the month and command saves keep the
+	 * slot recent when it does not.
+	 */
+	function leave() {
+		autosave();
 	}
 
 	/** Posts a message to the running engine once there is one. */
@@ -239,20 +299,47 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	function receive(message: WorkerMessage) {
 		if (message.type === "snapshot") {
 			view = createView(message.state);
+			if (restoreView !== null) {
+				camera = restoreView.camera;
+				overlays = restoreView.overlays;
+				framed = true;
+				setSpeed(restoreView.speed);
+				restoreView = null;
+			}
 			if (session?.features.has("diagnostics") === true) {
 				send({ type: "diagnostics", id: requests.reserve() });
 			}
 			frame();
+			if (saveOnSnapshot) {
+				saveOnSnapshot = false;
+				autosave();
+			}
 			dirty = true;
 			return void handle.update();
 		}
 		if (message.type === "changes") {
-			if (view !== null) applyChanges(view, message.changes);
+			if (view !== null) {
+				let before = view.time;
+				applyChanges(view, message.changes);
+				if (monthTurned(before, view.time)) autosave();
+			}
 			return refreshPanel();
 		}
 		if (message.type === "diagnostics") {
 			if (view !== null) view.diagnostics = message.diagnostics;
 			return refreshPanel();
+		}
+		if (message.type === "saved" && autosaves.delete(message.id)) {
+			if (session === null) return;
+			let written = writeAutosave(localStorage, session.saveFile(message.state));
+			if (written.status === "success") autosavedAt = message.state.time;
+			else {
+				notice = {
+					ok: false,
+					text: locale.t("autosave.failed", { error: written.error.message }),
+				};
+			}
+			return void handle.update();
 		}
 		if (message.type === "saved") {
 			try {
@@ -293,6 +380,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					text:
 						message.error === undefined ? locale.t("notice.refused") : rejectionText(message.error),
 				};
+		if (message.ok) {
+			playing = true;
+			autosaveSoon();
+		}
 		previewKey = "";
 		ghost = null;
 		dirty = true;
@@ -431,13 +522,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	}
 
 	/**
-	 * Starts a new city under `settings` on the engine new cities take, forgetting the save once
-	 * that engine is running.
+	 * Starts a new city under `settings` on the engine new cities take. It replaces the autosave
+	 * as soon as it is founded; the manual save stays for Load.
 	 */
 	async function startOver(settings: GameSettings) {
+		saveOnSnapshot = true;
 		let started = await begin(null, { type: "init", config: { settings } });
-		if (!started) return;
-		localStorage.removeItem(SAVE_KEY);
+		if (!started) {
+			saveOnSnapshot = false;
+			return;
+		}
+		playing = true;
 		framed = false;
 		selection = null;
 		notice = {
@@ -465,8 +560,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			notice = { ok: false, text: locale.t("notice.noSave") };
 			return void handle.update();
 		}
+		saveOnSnapshot = true;
 		let started = await begin(save, { type: "init", save: save.state });
-		if (!started) return;
+		if (!started) {
+			saveOnSnapshot = false;
+			return;
+		}
+		playing = true;
 		selection = null;
 		notice = {
 			ok: true,
@@ -856,6 +956,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								]}
 							>
 								<EngineNote engine={session?.engine ?? DEV_ENGINE} />
+								{autosavedAt === null ? null : (
+									<p mix={css({ margin: "0", fontSize: "0.75rem", opacity: "0.7" })}>
+										{locale.t("autosave.saved", { date: locale.month(autosavedAt) })}
+									</p>
+								)}
 							</Panel>
 							<GrowthHint view={view} locale={locale} />
 							{session?.features.has("diagnostics") === true ? <WhyPanel view={view} /> : null}
@@ -876,7 +981,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					)}
 				</aside>
 				<div mix={[css({ display: "contents" }), on("submit", (event) => foundCity(event))]}>
-					<NewCityDialog id={NEW_CITY_DIALOG} locale={locale} />
+					<NewCityDialog id={NEW_CITY_DIALOG} locale={locale} replacing={playing} />
 				</div>
 			</div>
 		);
