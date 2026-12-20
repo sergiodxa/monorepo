@@ -56,3 +56,7 @@ cli.map(
 	commandset.bench,
 	lazy(() => import("~/app/commands/bench")),
 );
+cli.map(
+	commandset.experiment,
+	lazy(() => import("~/app/commands/experiment")),
+);

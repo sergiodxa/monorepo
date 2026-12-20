@@ -7,10 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { command, commands, flag } from "@sdxc/cli";
+import { argument, command, commands, flag } from "@sdxc/cli";
 import * as s from "remix/data-schema";
 
 import { BENCH_WORKLOADS, isBenchWorkload } from "~/app/services/experiments/benchmark";
+import { EXPERIMENT_EXAMPLES } from "~/app/services/experiments/examples";
 import { LAYOUTS } from "~/app/services/simulation/layouts";
 
 /** The app's commands; `sdxc make command <name>` declares one here and maps its handler. */
@@ -74,5 +75,36 @@ export default commands({
 			json: flag.boolean("json", { description: "Print the results as JSON" }),
 		},
 		examples: ["bench", "bench --only city-20y", "bench --json"],
+	}),
+	experiment: command({
+		description:
+			"Run an experiment's variants from one cloned start and compare their metrics; the figures are model output, not a forecast",
+		arguments: {
+			definition: argument(s.string(), {
+				description: `An example (${EXPERIMENT_EXAMPLES.join(", ")}) or the path to a .ts or .json definition`,
+			}),
+		},
+		flags: {
+			replicates: flag.number("replicates", {
+				description: "Seeds to run every variant with, to separate seed noise from the effect",
+				default: 1,
+				schema: s
+					.number()
+					.refine(
+						(count) => Number.isInteger(count) && count >= 1 && count <= 100,
+						"A whole number of seeds from 1 to 100",
+					),
+			}),
+			seed: flag.string("seed", { description: "Replace the definition's base seed" }),
+			json: flag.boolean("json", { description: "Print every sample and comparison as JSON" }),
+			csv: flag.boolean("csv", {
+				description: "Print every sample as CSV rows: seed, variant, minute, metric, value",
+			}),
+		},
+		examples: [
+			"experiment income-tax",
+			"experiment solar-vs-diesel --replicates 5",
+			"experiment ./my-experiment.json --csv",
+		],
 	}),
 });

@@ -179,6 +179,7 @@
         "@sdxc/security-headers": "workspace:*",
         "@sdxc/trace-context": "workspace:*",
         "@sdxc/ui": "workspace:*",
+        "@sdxc/validate": "workspace:*",
         "remix": "3.4.0",
       },
       "devDependencies": {
