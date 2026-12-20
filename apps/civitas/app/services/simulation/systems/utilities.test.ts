@@ -13,6 +13,7 @@ import { describe, expect, test } from "vitest";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import { DAY, HOUR, MONTH } from "../calendar";
+import { BUENOS_AIRES_CLIMATE, normalWeather } from "../climate";
 import { buildWatersidePump } from "../layouts";
 import { emptyMeter } from "../world";
 
@@ -66,5 +67,41 @@ describe("utilities", () => {
 		expect(closed.month).toBe(1);
 		expect(closed.importedKWh).toBeGreaterThan(measured.importedKWh);
 		expect(current).toEqual(emptyMeter());
+	});
+
+	test("a solar farm makes more in summer and less in winter than its rated mean", () => {
+		let output = (month: number) => {
+			let sim = createSmallWorld(
+				{ connections: { electricityImport: 0 } },
+				{ trackChanges: false },
+			);
+			buildStarterUtilities(sim, layoutStarterCity(sim));
+			for (let building of sim.world.buildings()) {
+				if (building.type === "generator") building.type = "solar";
+			}
+			sim.world.data.weather = normalWeather(BUENOS_AIRES_CLIMATE, month);
+			sim.advanceTo(HOUR);
+			return sim.world.data.stats.electricity.produced;
+		};
+
+		expect(output(0)).toBeGreaterThan(300);
+		expect(output(6)).toBeLessThan(300);
+	});
+
+	test("a hot month raises power and water demand, a cold one leaves them at their rating", () => {
+		let demand = (temperature: number) => {
+			let sim = createSmallWorld({}, { trackChanges: false });
+			buildStarterUtilities(sim, layoutStarterCity(sim));
+			sim.advanceTo(3 * MONTH);
+			sim.world.data.weather = { ...normalWeather(BUENOS_AIRES_CLIMATE, 0), temperature };
+			sim.advanceTo(3 * MONTH + HOUR);
+			let { electricity, water } = sim.world.data.stats;
+			return { electricity: electricity.demand, water: water.demand };
+		};
+
+		let hot = demand(28);
+		let cold = demand(12);
+		expect(hot.electricity).toBeGreaterThan(cold.electricity);
+		expect(hot.water).toBeGreaterThan(cold.water);
 	});
 });

@@ -66,6 +66,13 @@ export interface Capabilities {
 	recreation?: number;
 	/** Exported output per worker a month, paid by the external market to the businesses. */
 	exportsPerWorker?: number;
+	/**
+	 * Share of its production that follows the sun: its rated output is its mean over a normal
+	 * year, and this share of it rises and falls with each month's irradiance.
+	 */
+	sunlight?: number;
+	/** Extra kW of load for each °C a month's mean temperature is above the cooling base. */
+	cooling?: number;
 }
 
 /**
@@ -137,6 +144,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			dwellingArea: 110,
 			electricityDemand: 4,
 			waterDemand: 1.2,
+			cooling: 0.4,
 		},
 	},
 	apartments: {
@@ -158,6 +166,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			dwellingArea: 62,
 			electricityDemand: 32,
 			waterDemand: 10,
+			cooling: 3,
 		},
 	},
 	shop: {
@@ -173,7 +182,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { maxSlope: 2 },
-		capabilities: { jobs: 8, electricityDemand: 10, waterDemand: 1 },
+		capabilities: { jobs: 8, electricityDemand: 10, waterDemand: 1, cooling: 1 },
 	},
 	offices: {
 		id: "offices",
@@ -188,7 +197,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { maxSlope: 1 },
-		capabilities: { jobs: 45, electricityDemand: 45, waterDemand: 4 },
+		capabilities: { jobs: 45, electricityDemand: 45, waterDemand: 4, cooling: 5 },
 	},
 	mixedUse: {
 		id: "mixedUse",
@@ -210,6 +219,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			jobs: 12,
 			electricityDemand: 30,
 			waterDemand: 7,
+			cooling: 3,
 		},
 	},
 	workshop: {
@@ -268,7 +278,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 5_000,
 		developer: "government",
 		site: { maxSlope: 2 },
-		capabilities: { jobs: 14, healthcare: 600, electricityDemand: 20, waterDemand: 3 },
+		capabilities: { jobs: 14, healthcare: 600, electricityDemand: 20, waterDemand: 3, cooling: 2 },
 	},
 	generator: {
 		id: "generator",
@@ -298,7 +308,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		requires: ["crystalline-pv"],
 		site: { maxSlope: 2 },
-		capabilities: { jobs: 1, electricityProduction: 300 },
+		capabilities: { jobs: 1, electricityProduction: 300, sunlight: 1 },
 	},
 	waterPump: {
 		id: "waterPump",

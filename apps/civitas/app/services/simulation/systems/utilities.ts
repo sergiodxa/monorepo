@@ -7,12 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Capabilities } from "../catalog";
 import type { ComponentReport, UtilityReport } from "../diagnostics";
 import type { System } from "../system";
 import type { Building, UtilityStats } from "../types";
 import type { World } from "../world";
 
 import { HOUR, MONTH } from "../calendar";
+import { coolingLoad, sunlightFactor, warmWeatherWater } from "../climate";
 import { availability } from "../reliability";
 import { capabilitiesOf } from "../technology";
 import { emptyMeter } from "../world";
@@ -112,10 +114,12 @@ function distribute(
 		if (building.network === null || building.status !== "operating") continue;
 		let capabilities = capabilitiesOf(building, world.content);
 		let output =
-			(capabilities[utility.production] ?? 0) * producerFactor(building, utility, world.data.time);
+			(capabilities[utility.production] ?? 0) *
+			producerFactor(building, utility, world.data.time) *
+			weatherFactor(world, capabilities);
 		produced += output;
 		add(supply, building.network, output);
-		add(demand, building.network, capabilities[utility.demand] ?? 0);
+		add(demand, building.network, demandOf(world, building, capabilities, utility));
 	}
 	let production = new Map(supply);
 	let importCapacity = utility.importCapacity(world);
@@ -129,7 +133,7 @@ function distribute(
 	let totalDemand = 0;
 	let met = 0;
 	for (let building of world.buildings()) {
-		let need = capabilitiesOf(building, world.content)[utility.demand] ?? 0;
+		let need = demandOf(world, building, capabilitiesOf(building, world.content), utility);
 		let share = serviceShare(building, supply, demand);
 		if (building.service[utility.key] !== share) {
 			building.service[utility.key] = share;
@@ -180,6 +184,33 @@ function distribute(
 function producerFactor(building: Building, utility: Utility, now: number): number {
 	let available = availability(building, now);
 	return utility.key === "water" ? available * building.service.electricity : available;
+}
+
+/**
+ * How this month's sun scales a producer's rated output: the sunlit share follows irradiance
+ * against a normal year, so a solar farm still averages its rated output over the year.
+ */
+function weatherFactor(world: World, capabilities: Capabilities): number {
+	let sunlit = capabilities.sunlight ?? 0;
+	if (sunlit === 0) return 1;
+	let { weather, config } = world.data;
+	return 1 - sunlit + sunlit * sunlightFactor(weather, config.climate);
+}
+
+/**
+ * What a building draws this month: its rated demand, plus cooling power in a warm month and
+ * the outdoor and cooling water its residents use when it is warm.
+ */
+function demandOf(
+	world: World,
+	building: Building,
+	capabilities: Capabilities,
+	utility: Utility,
+): number {
+	let base = capabilities[utility.demand] ?? 0;
+	let { weather } = world.data;
+	if (utility.key === "electricity") return base + coolingLoad(capabilities.cooling ?? 0, weather);
+	return base + warmWeatherWater(building.residents, weather);
 }
 
 /** The share of demand its component can meet, 0 without a road and before it operates. */

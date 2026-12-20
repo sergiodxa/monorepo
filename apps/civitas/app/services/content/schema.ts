@@ -143,6 +143,8 @@ const CAPABILITY_KEYS = [
 	"healthcare",
 	"recreation",
 	"exportsPerWorker",
+	"sunlight",
+	"cooling",
 ] as const satisfies ReadonlyArray<keyof Capabilities>;
 
 /** Every power a scenario's government may hold. */
