@@ -243,3 +243,14 @@ questions (2026-12-20):
   already standing, funded as booked founding capital;
 - the scenario editor is a player feature, with scenarios saved and shared as files once content
   packs import.
+
+## As built
+
+- **Step 1** (`simulation/opening.ts`): `Step`, `applyOpening(sim, steps)` and the grid town
+  moved into the engine, and experiments and the bench import them from there.
+- **Step 2** checks scenarios when content loads. `validateScenario` (in `content/scenario.ts`)
+  refuses a scenario with no single playable territory, no single player government, no funder,
+  a duplicate id, or a reference to a territory or government it lacks. `loadContent` runs it on
+  every merged scenario, so every scenario in a content set can found a city, and
+  `World.create` keeps its signature for the trusted content it is given. Founding mode
+  (step 3) calls the same check for a scenario file.
