@@ -82,9 +82,7 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
 - **Proposed**: scenarios that start developed, from scripted, generated or stored openings
   applied in a founding mode paid by booked founding capital —
   [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md).
-- **Proposed**: electricity and water on networks of their own, laid along new streets by
-  default — [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md); and, for stage 6,
-  vehicle fleets, electrification and progressive inspection —
+- **Proposed**, for stage 6: vehicle fleets, electrification and progressive inspection —
   [ADR-024](../../../docs/adr/civitas/ADR-024-vehicle-fleets-electrification-and-progressive-inspection.md).
 - **Accepted**: schools and hospitals as providers spanning buildings with their own accounts,
   and a population and labour market by qualification —
@@ -221,12 +219,13 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
   [ADR-022](../../../docs/adr/civitas/ADR-022-freight-endpoints-and-the-port-gateway.md). Doubtful gameplay rules
   are per-game settings: who operates buses (the city, by default, or a contracted operator).
   Each line chooses a flat or distance fare, flat by default.
+- **Utilities**: electricity and water run on networks of their own, and every new street lays
+  power lines and water mains along it automatically; a city policy switches that off so the
+  player lays lines and pipes by hand —
+  [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md).
 
 ## Open design questions
 
 Undecided, and each needs the user's answer before it becomes a decision record.
 
 1. Is elevation's 510 m ceiling raised by a 16-bit layer or by a per-scenario step size?
-2. When the player lays a street, do power lines and water mains go in along it automatically
-   (a policy the player can switch off), or does the player always lay them by hand —
-   [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md#notes)?

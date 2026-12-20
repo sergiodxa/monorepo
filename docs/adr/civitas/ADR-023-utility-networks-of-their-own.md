@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -230,7 +230,5 @@ default, pooling first and capacity-constrained flow second, as decided above.
 
 ## Notes
 
-Open question for the user:
-
-1. **Default connection**: new streets lay power and water along them unless the policy is
-   turned off (recommended), or every line and pipe is placed by hand.
+The user chose (2026-12-20): every new street lays power and water along it automatically,
+and a city policy switches that off so the player lays lines and pipes by hand.
