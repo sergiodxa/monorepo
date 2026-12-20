@@ -14,7 +14,14 @@ import { MONTH } from "~/app/services/simulation/calendar";
 import { Simulation } from "~/app/services/simulation/engine";
 import { toUnits } from "~/app/services/simulation/money";
 
-import { applyChanges, buildingAt, createView, lastMonthNet, treasuryBalance } from "./view";
+import {
+	applyChanges,
+	buildingAt,
+	createView,
+	lastMonthNet,
+	parcelAt,
+	treasuryBalance,
+} from "./view";
 
 /** The layer values, buildings and figures a view mirrors, read from a snapshot. */
 function expectViewToMatch(view: ReturnType<typeof createView>, state: WorldState) {
@@ -37,6 +44,27 @@ function expectViewToMatch(view: ReturnType<typeof createView>, state: WorldStat
 }
 
 describe("WorldView", () => {
+	test("finds the lot under a tile and follows its lease back to the city", () => {
+		let view = createView(
+			Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot(),
+		);
+		let lease = {
+			holder: "a-households",
+			startsAt: 0,
+			expiresAt: 1000,
+			premium: 500_00,
+			instalment: 0,
+		};
+		let parcel = { id: "l-1", x: 4, y: 4, width: 2, height: 2, use: "residential" as const, lease };
+
+		applyChanges(view, [{ type: "parcel", parcel }]);
+		expect(parcelAt(view, { x: 5, y: 5 })?.lease?.holder).toBe("a-households");
+
+		applyChanges(view, [{ type: "parcel", parcel: { ...parcel, lease: null } }]);
+		expect(parcelAt(view, { x: 5, y: 5 })?.lease).toBeNull();
+		expect(parcelAt(view, { x: 9, y: 9 })).toBeUndefined();
+	});
+
 	test("follows schools and clinics as they change operator and close", () => {
 		let view = createView(
 			Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot(),

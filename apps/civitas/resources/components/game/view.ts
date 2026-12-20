@@ -12,6 +12,7 @@ import type { MonthlyNormal, Weather } from "~/app/services/simulation/climate";
 import type { Debt } from "~/app/services/simulation/debt";
 import type { Diagnostics } from "~/app/services/simulation/diagnostics";
 import type { Point } from "~/app/services/simulation/geometry";
+import type { Parcel } from "~/app/services/simulation/land";
 import type { GameSettings } from "~/app/services/simulation/settings";
 import type { RevenueSharingRule } from "~/app/services/simulation/sharing";
 import type {
@@ -50,6 +51,8 @@ export interface WorldView {
 	revenueSharing: RevenueSharingRule[];
 	/** Who runs each school and clinic, by provider id. */
 	providers: Record<string, Provider>;
+	/** The city's lots and their leases, by parcel id; a parcel back with the city has no lease. */
+	parcels: Record<string, Parcel>;
 	/** The government the player acts as. */
 	player: string;
 	/** The account of the player's treasury. */
@@ -111,6 +114,7 @@ export function createView(state: WorldState): WorldView {
 		debt: structuredClone(state.debt),
 		revenueSharing: structuredClone(state.revenueSharing),
 		providers: structuredClone(state.providers),
+		parcels: structuredClone(state.parcels ?? {}),
 		player: state.player.government,
 		treasury: state.city.municipality,
 		elevationStep: state.config.elevationStep,
@@ -177,6 +181,9 @@ function applyChange(view: WorldView, change: WorldChange) {
 		case "provider":
 			view.providers[change.provider.id] = change.provider;
 			return;
+		case "parcel":
+			view.parcels[change.parcel.id] = change.parcel;
+			return;
 		case "provider-removed":
 			delete view.providers[change.id];
 			return;
@@ -186,6 +193,11 @@ function applyChange(view: WorldView, change: WorldChange) {
 		case "diagnostics":
 			view.diagnostics = { ...view.diagnostics, [change.key]: change.value };
 	}
+}
+
+/** The lot covering `tile`, or undefined on land never parcelled out. */
+export function parcelAt(view: WorldView, tile: Point): Parcel | undefined {
+	return Object.values(view.parcels).find((parcel) => rectContains(parcel, tile));
 }
 
 /** The building standing on `tile`, if any, by scanning footprints. */

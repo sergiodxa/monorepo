@@ -47,7 +47,7 @@ import { readBorrow, readRepay } from "./borrowing";
 import { centerOn, pan, screenToTile, zoomAt } from "./camera";
 import { capacityOf } from "./capacity";
 import { DebtPanel } from "./debt-panel";
-import { say } from "./engine-messages";
+import { accountName, say } from "./engine-messages";
 import { engineFailureText, engineLabel, engineNote } from "./engine-version";
 import { findStall } from "./growth";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
@@ -61,7 +61,14 @@ import { drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
 import { PLACEABLE_TYPES, ZONE_TOOLS, commandFor, isDragTool, plannedTiles } from "./tools";
 import { trends } from "./trends";
-import { applyChanges, buildingAt, createView, lastMonthNet, treasuryBalance } from "./view";
+import {
+	applyChanges,
+	buildingAt,
+	createView,
+	lastMonthNet,
+	parcelAt,
+	treasuryBalance,
+} from "./view";
 import { whyTopics } from "./why";
 
 /** Where the last saved city is kept between visits. */
@@ -997,6 +1004,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								facts={inspect(locale, view, selection)}
 							>
 								<HeldBack view={view} tile={selection} locale={locale} />
+								<Lot view={view} tile={selection} locale={locale} />
 								<div mix={[css({ display: "contents" }), on("submit", (event) => contract(event))]}>
 									<Operator view={view} tile={selection} locale={locale} />
 								</div>
@@ -1113,6 +1121,56 @@ function EngineNote(handle: Handle<{ engine: string; locale: Locale }>) {
 		let note = engineNote(locale, engine, { dev: import.meta.env.DEV });
 		if (note === null) return null;
 		return <p mix={css({ margin: "0", fontSize: "0.8125rem", opacity: "0.8" })}>{note}</p>;
+	};
+}
+
+/**
+ * Under the inspector, the lot under the selected tile: its use, who holds it and on what
+ * terms, as the engine's land owner recorded them. Nothing on land never parcelled out.
+ */
+function Lot(handle: Handle<{ view: WorldView; tile: Point | null; locale: Locale }>) {
+	return () => {
+		let { view, tile, locale } = handle.props;
+		let parcel = tile === null ? undefined : parcelAt(view, tile);
+		if (parcel === undefined) return null;
+		let { t, money } = locale;
+		let { lease } = parcel;
+		let rows: Array<[string, string]> = [[t("lot.use"), t(`zoneNames.${parcel.use}`)]];
+		if (lease === null) rows.push([t("lot.holder"), t("lot.withCity")]);
+		else {
+			rows.push(
+				[t("lot.holder"), accountName(locale, namesOf(view), lease.holder)],
+				[
+					t("lot.term"),
+					lease.expiresAt === null
+						? t("lot.freehold")
+						: t("lot.until", {
+								start: locale.month(lease.startsAt),
+								end: locale.month(lease.expiresAt),
+							}),
+				],
+				[t("lot.premium"), money(toUnits(lease.premium))],
+			);
+			if (lease.instalment > 0) {
+				rows.push([
+					t("lot.instalment"),
+					t("why.perMonth", { amount: money(toUnits(lease.instalment)) }),
+				]);
+			}
+		}
+		return (
+			<section mix={css({ display: "grid", gap: "0.25rem" })}>
+				<h3 mix={css({ fontSize: "0.8125rem", margin: "0" })}>{t("lot.title")}</h3>
+				<PropertyList>
+					{rows.map(([label, value]) => (
+						<PropertyList.Item key={label}>
+							<PropertyList.Label>{label}</PropertyList.Label>
+							<PropertyList.Value>{value}</PropertyList.Value>
+						</PropertyList.Item>
+					))}
+				</PropertyList>
+			</section>
+		);
 	};
 }
 
