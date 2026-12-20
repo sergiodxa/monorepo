@@ -50,6 +50,7 @@ From `apps/civitas`:
 ```sh
 bun dev                            # the game on http://localhost:3013
 sdxc run simulate                  # run the engine headless and print the outcome
+sdxc run bench                     # time the engine headless: days/s, ms per tick and per system
 sdxc run about                     # the app's name and the versions it runs on
 sdxc run typegen                   # the Worker's env types from cloudflare.config.ts
 ```

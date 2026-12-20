@@ -1,0 +1,87 @@
+/**
+ * The benchmark harness, run on a tiny workload: it proves the harness measures every tick and
+ * system and leaves the engine as it found it. It asserts the shape of a result, never a speed,
+ * since timings differ between machines.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import { DAY } from "~/app/services/simulation/calendar";
+import { SYSTEMS } from "~/app/services/simulation/engine";
+
+import { BENCH_WORKLOADS, formatBenchReport, percentile, runBench, runWorkload } from "./benchmark";
+
+describe("runWorkload", () => {
+	test("measures every tick, every system and the save of a tiny world", () => {
+		let result = runWorkload({
+			name: "tiny",
+			description: "A small city for two days",
+			config: { seed: "bench-test", width: 64, height: 48 },
+			city: true,
+			minutes: 2 * DAY,
+			changeDays: 1,
+		});
+
+		expect(result).toMatchObject({ name: "tiny", map: { width: 64, height: 48 } });
+		expect(result.simulatedDays).toBe(2);
+		expect(result.ticks).toBe(48);
+		expect(result.daysPerSecond).toBeGreaterThan(0);
+		expect(result.tickMs.p95).toBeGreaterThanOrEqual(result.tickMs.p50);
+		expect(result.systems.map((system) => system.name)).toEqual(
+			SYSTEMS.map((system) => system.name),
+		);
+		let census = result.systems.find((system) => system.name === "census");
+		expect(census?.runs).toBe(2);
+		expect(result.peakHeapBytes).toBeGreaterThan(0);
+		expect(result.persistence.saveBytes).toBeGreaterThan(0);
+		expect(result.persistence.changeBytesPerDay.mean).toBeGreaterThan(0);
+		expect(result.rejections).toEqual([]);
+	});
+
+	test("puts every system's own run back afterwards", () => {
+		let runs = SYSTEMS.map((system) => Object.getOwnPropertyDescriptor(system, "run"));
+		runWorkload({
+			name: "empty",
+			description: "An empty world for a day",
+			config: { seed: "bench-test", width: 32, height: 24 },
+			city: false,
+			minutes: DAY,
+			changeDays: 1,
+		});
+
+		expect(SYSTEMS.map((system) => Object.getOwnPropertyDescriptor(system, "run"))).toEqual(runs);
+	});
+});
+
+describe("runBench", () => {
+	test("runs only the named workloads, and the report lists each with its scaling table", () => {
+		let report = runBench({ quick: true, only: ["empty-year"] });
+
+		expect(report.workloads.map((workload) => workload.name)).toEqual(["empty-year"]);
+		expect(report.runtime).toMatch(/^(bun|node) /);
+		let text = formatBenchReport(report);
+		expect(text).toContain("empty-year");
+		expect(text).toContain("Days/s");
+	});
+
+	test("names every workload the task lists", () => {
+		expect(BENCH_WORKLOADS).toEqual([
+			"empty-year",
+			"city-20y",
+			"city-128x96",
+			"city-256x192",
+			"city-512x384",
+		]);
+	});
+});
+
+describe("percentile", () => {
+	test("takes the nearest rank of the sorted values", () => {
+		expect(percentile([5, 1, 3, 2, 4], 0.5)).toBe(3);
+		expect(percentile([5, 1, 3, 2, 4], 0.95)).toBe(5);
+		expect(percentile([], 0.5)).toBe(0);
+	});
+});

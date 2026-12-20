@@ -10,6 +10,7 @@
 import { command, commands, flag } from "@sdxc/cli";
 import * as s from "remix/data-schema";
 
+import { BENCH_WORKLOADS, isBenchWorkload } from "~/app/services/experiments/benchmark";
 import { LAYOUTS } from "~/app/services/simulation/layouts";
 
 /** The app's commands; `sdxc make command <name>` declares one here and maps its handler. */
@@ -53,5 +54,25 @@ export default commands({
 			json: flag.boolean("json", { description: "Print the yearly figures as JSON" }),
 		},
 		examples: ["simulate", "simulate --seed river-town --years 50", "simulate --json"],
+	}),
+	bench: command({
+		description:
+			"Time the engine headless on fixed, seeded workloads: days per second, ms per tick, time per system, heap, save size and the change stream",
+		flags: {
+			only: flag.string("only", {
+				description: `Run only these workloads, comma-separated: ${BENCH_WORKLOADS.join(", ")}`,
+				schema: s
+					.string()
+					.refine(
+						(names) => names.split(",").every((name) => isBenchWorkload(name.trim())),
+						`Workload names from ${BENCH_WORKLOADS.join(", ")}`,
+					),
+			}),
+			quick: flag.boolean("quick", {
+				description: "Run each workload for a few simulated days, to check the harness",
+			}),
+			json: flag.boolean("json", { description: "Print the results as JSON" }),
+		},
+		examples: ["bench", "bench --only city-20y", "bench --json"],
 	}),
 });
