@@ -54,23 +54,23 @@ Commands outside a tick call `owner.resolve(world, …)` directly.
 
 Systems in `SYSTEMS` order:
 
-| #   | System           | Interval | Reads                                                        | Writes                                                           |
-| --- | ---------------- | -------- | ------------------------------------------------------------ | ---------------------------------------------------------------- |
-| 1   | `climate`        | month    | the climate normals, the weather setting                     | `weather`                                                        |
-| 2   | `hazards`        | month    | weather, elevation, terrain, the hazard settings             | flood damage through `condition`                                 |
-| 3   | `utilities`      | hour     | buildings, roads, capacities                                 | building network and service, meter, stats                       |
-| 4   | `migration`      | week     | stats, housing, home quality, income tax                     | people through `population`, migrant savings                     |
-| 5   | `demographics`   | month    | cohorts, housing                                             | people through `population`                                      |
-| 6   | `census`         | day      | cohorts, building efficiency                                 | residents and workers per building, stats                        |
-| 7   | `education`      | day      | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`           |
-| 8   | `healthcare`     | day      | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population`      |
-| 9   | `development`    | day      | stats, zoning, roads, headroom                               | demand; buildings through `construction`                         |
-| 10  | `public-finance` | month    | loans, account inflows                                       | interest and principal transfers, `debt`                         |
-| 11  | `economy`        | month    | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                                   |
-| 12  | `governance`     | month    | treasuries, ledger, utility bills, wages                     | tax rates and policies of simulated governments, `governance`    |
-| 13  | `leasing`        | month    | leases, settings                                             | ground rent, premium instalments and renewals through `land`     |
-| 14  | `reliability`    | month    | conditions, settings                                         | `condition` and `outage` on buildings and road segments, repairs |
-| 15  | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`                                  |
+| #   | System           | Interval | Reads                                                        | Writes                                                                          |
+| --- | ---------------- | -------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| 1   | `climate`        | month    | the climate normals, the weather setting                     | `weather`                                                                       |
+| 2   | `hazards`        | month    | weather, elevation, terrain, the hazard settings             | flood damage through `condition`                                                |
+| 3   | `utilities`      | hour     | buildings, roads, capacities                                 | building network and service, meter, stats                                      |
+| 4   | `migration`      | week     | stats, housing, home quality, income tax                     | people through `population`, migrant savings                                    |
+| 5   | `demographics`   | month    | cohorts, housing                                             | people through `population`                                                     |
+| 6   | `census`         | day      | cohorts, building efficiency                                 | residents and workers per building, stats                                       |
+| 7   | `education`      | day      | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`                          |
+| 8   | `healthcare`     | day      | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population`                     |
+| 9   | `development`    | day      | stats, zoning, roads, headroom                               | demand; buildings through `construction`                                        |
+| 10  | `public-finance` | month    | loans, account inflows                                       | interest and principal transfers, `debt`                                        |
+| 11  | `economy`        | month    | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                                                  |
+| 12  | `governance`     | month    | treasuries, ledger, utility bills, wages                     | tax rates and policies of simulated governments, `governance`                   |
+| 13  | `leasing`        | month    | leases, settings                                             | ground rent, premium instalments and renewals through `land`                    |
+| 14  | `reliability`    | month    | conditions, settings                                         | `outage` on buildings, repairs; wear and restored condition through `condition` |
+| 15  | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`                                                 |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -473,7 +473,8 @@ leases a site ([world-model.md](./world-model.md#land-and-leases)).
 Buildings and road segments wear month by month
 ([ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md), first slice). A condition
 is `{ value, at, rate }`, read on demand; it starts when an asset first operates through a
-month's close. The `reliability` system runs in settle after leasing; the `wear` setting at
+month's close. The `condition` owner is its only writer. The `reliability` system runs in
+settle after leasing and posts `wear` and `restore` requests to it; the `wear` setting at
 `off` stops wear.
 
 - **Worn plants deliver less**: full output down to condition 600, falling to half at 0.
