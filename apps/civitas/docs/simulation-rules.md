@@ -44,6 +44,35 @@ Each tick runs due events, then each system whose interval divides the clock, in
 One event type exists: `construction-complete`, scheduled when construction starts, which turns
 the building's status to `operating`.
 
+### State ownership
+
+Who writes each piece of state. Every other reader only reads it.
+
+| State                                      | Written by                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `building.network`, `connected`, `service` | `utilities`                                                                          |
+| `building.residents`, `workers`            | `census`                                                                             |
+| `building.status`, `completesAt`           | `startConstruction`, then the `construction-complete` event                          |
+| new buildings                              | commands (`place-building`) and `development`, both through `startConstruction`      |
+| `stats.electricity`, `stats.water`         | `utilities`                                                                          |
+| `stats.demand`                             | `development`                                                                        |
+| every other `stats` field                  | `census`                                                                             |
+| `meter`                                    | `utilities` adds to it; `economy` resets it after billing                            |
+| cohorts                                    | `demographics`, `migration`, and `demolish` (evicting residents who lost their home) |
+| account balances, `ledger.current`         | `world.transfer`, called by commands, `development`, `migration` and `economy`       |
+| `ledger.previous`                          | `economy`                                                                            |
+| tile layers                                | commands, and `addBuilding` (clearing vegetation)                                    |
+| `taxRates`                                 | `set-tax-rate`                                                                       |
+
+### Systems at different frequencies
+
+Dependencies between systems resolve deterministically by order and alignment: every system
+runs at the first tick on or after a multiple of its interval, in the fixed `SYSTEMS` order, and
+reads whatever the systems before it wrote most recently. A daily census therefore reads the
+service levels the hourly utilities wrote that same tick, and the monthly economy bills the
+meter accumulated since its previous run. A slower system's output stays in place until its
+next run, so a faster system reads a value up to one interval old.
+
 ## Efficiency
 
 `indicators.ts`. A building's **efficiency** is 0 unless it is operating and **connected**
