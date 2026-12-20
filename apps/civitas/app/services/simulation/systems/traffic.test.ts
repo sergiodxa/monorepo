@@ -39,4 +39,16 @@ describe("traffic", () => {
 			expect(minutes).toBeGreaterThanOrEqual(free[index] ?? 0);
 		});
 	});
+
+	test("a one-district town's regional commuters load the road to the highway", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		layoutStarterCity(sim);
+		sim.advanceTo(2 * MONTH);
+		let { commuters, inboundCommuters } = sim.world.data.stats;
+		expect(commuters + inboundCommuters).toBeGreaterThan(0);
+
+		let row = sim.world.data.config.height / 2;
+		let [highway] = sim.world.network().segmentsAt({ x: 2, y: row });
+		expect(sim.world.data.roads.segments[highway ?? ""]?.flow).toBeGreaterThan(0);
+	});
 });

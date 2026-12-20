@@ -1,7 +1,7 @@
 /**
  * The weekly peak hour on the roads: residents' commutes are spread over the districts with jobs
- * by a gravity model, driven in cars, and assigned to the road graph with congestion, leaving
- * each segment's peak-hour flow for travel times, road wear and the congestion overlay.
+ * by a gravity model, regional commuters drive to and from the highway entry, and the cars are
+ * assigned to the road graph with congestion, leaving each segment's peak-hour flow.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -41,8 +41,9 @@ export const traffic: System = {
 
 /**
  * Sets every segment's flow to the passenger-car units an hour of its busier direction in the
- * morning peak. Residents produce commutes in proportion to where they live, matched to the jobs
- * filled in each district, so the city's trips equal its employed workers.
+ * morning peak. Residents who work in the city are matched to its jobs by district; residents who
+ * work in the region drive from home to the highway entry, and inbound commuters from it to the
+ * jobs they fill, each spread over districts by where people live and where jobs are.
  */
 export function assignPeakHour(world: World) {
 	let skims = freeFlowSkims(world);
@@ -55,17 +56,28 @@ export function assignPeakHour(world: World) {
 		jobs[district] = (jobs[district] ?? 0) + building.workers;
 	}
 	let residents = homes.reduce((sum, value) => sum + value, 0);
-	let commuters = jobs.reduce((sum, value) => sum + value, 0);
-	let productions = homes.map((value) => (residents > 0 ? (value / residents) * commuters : 0));
-	let trips = distribute(productions, jobs, skims.minutes, COMMUTE_DETERRENCE, true);
+	let filled = jobs.reduce((sum, value) => sum + value, 0);
+	let { commuters: outbound, inboundCommuters: inbound } = world.data.stats;
+	let local = Math.max(0, filled - inbound);
+	let homeShare = homes.map((value) => (residents > 0 ? value / residents : 0));
+	let jobShare = jobs.map((value) => (filled > 0 ? value / filled : 0));
+	let productions = homeShare.map((share) => share * local);
+	let attractions = jobShare.map((share) => share * local);
+	let trips = distribute(productions, attractions, skims.minutes, COMMUTE_DETERRENCE, true);
 
 	let demand: Demand[] = [];
+	let drive = (origin: string | null, destination: string | null, commutes: number) => {
+		let cars = commutes * CAR_SHARE * PEAK_HOUR_SHARE;
+		if (origin === null || destination === null || origin === destination || cars <= 0) return;
+		demand.push({ origin, destination, trips: cars });
+	};
 	for (let from of skims.districts) {
-		for (let to of skims.districts) {
-			let cars = (trips[from.index]?.[to.index] ?? 0) * CAR_SHARE * PEAK_HOUR_SHARE;
-			if (from.index === to.index || from.node === null || to.node === null || cars <= 0) continue;
-			demand.push({ origin: from.node, destination: to.node, trips: cars });
-		}
+		for (let to of skims.districts) drive(from.node, to.node, trips[from.index]?.[to.index] ?? 0);
+	}
+	let entry = regionalEntry(world);
+	for (let district of skims.districts) {
+		drive(district.node, entry, (homeShare[district.index] ?? 0) * outbound);
+		drive(entry, district.node, (jobShare[district.index] ?? 0) * inbound);
 	}
 
 	let segments = Object.values(world.data.roads.segments);
@@ -88,4 +100,13 @@ export function assignPeakHour(world: World) {
 		segment.flow = flow;
 		world.touchRoadSegment(segment);
 	}
+}
+
+/** The road node on the regional highway's connection tile, where commuters enter and leave. */
+function regionalEntry(world: World): string | null {
+	let connection = world.data.connections.find((candidate) => candidate.kind === "road");
+	if (connection === undefined) return null;
+	let { x, y } = connection.tile;
+	let node = Object.values(world.data.roads.nodes).find((road) => road.x === x && road.y === y);
+	return node?.id ?? null;
 }
