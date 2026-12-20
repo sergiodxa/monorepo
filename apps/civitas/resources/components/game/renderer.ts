@@ -1,7 +1,7 @@
 /**
- * Draws the world from above with Canvas 2D: terrain, trees, zoning tints, roads, buildings
- * over their footprints with their catalog labels, service overlays, the selection and the
- * planned command's ghost. Only tiles the camera sees are drawn.
+ * Draws the world from above with Canvas 2D: ground tinted by height with contours, trees,
+ * zoning tints, roads, buildings with their catalog labels, service overlays, the selection and
+ * the planned command's ghost. Only tiles the camera sees are drawn.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,12 +11,14 @@ import type { BuildingCategory } from "~/app/services/simulation/catalog";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { Building } from "~/app/services/simulation/types";
 
-import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
+import { BUILDING_TYPES, ROAD, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
 
 import type { Camera, Viewport } from "./camera";
+import type { ElevationRange } from "./relief";
 import type { WorldView } from "./view";
 
 import { visibleTiles, worldToScreen } from "./camera";
+import { contourInterval, contourSegments, landRange, terrainPixels } from "./relief";
 
 /** The layers drawn over the map, each toggled on its own. */
 export interface Overlays {
@@ -44,13 +46,6 @@ export interface Scene {
 	selection: Rect | null;
 	ghost: Ghost | null;
 }
-
-/** Terrain fills, by terrain code. */
-const TERRAIN_COLORS: Readonly<Record<number, string>> = {
-	[TERRAIN.grass]: "#8fbf6a",
-	[TERRAIN.water]: "#4a8fd6",
-	[TERRAIN.sand]: "#e3d29a",
-};
 
 /** Translucent zone tints, by zone code. */
 const ZONE_TINTS: Readonly<Record<number, string>> = {
@@ -116,32 +111,86 @@ function screenRect(camera: Camera, rect: Rect) {
 	};
 }
 
-/** Fills each tile of `area` with its terrain, then darkens wooded tiles. */
+/** The ground's tint, contours and the relief they were drawn for, painted once per change. */
+export interface Ground {
+	revision: number;
+	range: ElevationRange;
+	/** Metres between contour lines, or null on flat ground. */
+	interval: number | null;
+	/** One pixel per tile, scaled up by the camera when drawn. */
+	image: OffscreenCanvas;
+	/** The contour lines in tile coordinates. */
+	contours: Path2D;
+}
+
+/** Each view's painted ground, dropped along with the view. */
+const GROUNDS = new WeakMap<WorldView, Ground>();
+
+/** The smallest zoom, in pixels per tile, at which contour lines stay apart enough to read. */
+const CONTOUR_MIN_ZOOM = 4;
+
+/** The view's ground, repainted when its terrain, elevation or vegetation changed. */
+export function groundOf(view: WorldView): Ground {
+	let cached = GROUNDS.get(view);
+	if (cached !== undefined && cached.revision === view.terrainRevision) return cached;
+	let range = landRange(view);
+	let interval = contourInterval(range);
+	let image = new OffscreenCanvas(view.width, view.height);
+	let pixels = new ImageData(terrainPixels(view, range), view.width, view.height);
+	image.getContext("2d")?.putImageData(pixels, 0, 0);
+	let contours = new Path2D();
+	if (interval !== null) {
+		for (let [x1 = 0, y1 = 0, x2 = 0, y2 = 0] of contourSegments(view, interval)) {
+			contours.moveTo(x1, y1);
+			contours.lineTo(x2, y2);
+		}
+	}
+	let ground = { revision: view.terrainRevision, range, interval, image, contours };
+	GROUNDS.set(view, ground);
+	return ground;
+}
+
+/**
+ * Draws the ground's tint for `area`, its contour lines once the zoom leaves room for them,
+ * then the trees, translucent so the relief under a forest still reads.
+ */
 function drawTerrain(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
 	let { camera, view } = scene;
 	let size = camera.zoom;
-	let grass = screenRect(camera, area);
-	context.fillStyle = TERRAIN_COLORS[TERRAIN.grass] ?? "#8fbf6a";
-	context.fillRect(grass.x, grass.y, grass.width, grass.height);
+	let ground = groundOf(view);
+	let box = screenRect(camera, area);
+	context.imageSmoothingEnabled = false;
+	context.drawImage(
+		ground.image,
+		area.x,
+		area.y,
+		area.width,
+		area.height,
+		box.x,
+		box.y,
+		box.width,
+		box.height,
+	);
+
+	if (ground.interval !== null && size >= CONTOUR_MIN_ZOOM) {
+		context.save();
+		context.setTransform(context.getTransform().scale(size).translate(-camera.x, -camera.y));
+		context.strokeStyle = "rgba(70, 45, 20, 0.35)";
+		context.lineWidth = 1 / size;
+		context.stroke(ground.contours);
+		context.restore();
+	}
+
+	context.fillStyle = "rgba(28, 72, 36, 0.6)";
 	for (let y = area.y; y < area.y + area.height; y++) {
 		for (let x = area.x; x < area.x + area.width; x++) {
-			let tile = { x, y };
-			let terrain = view.layers.terrain.get(tile);
-			let wooded = view.layers.vegetation.get(tile) === VEGETATION.trees;
-			if (terrain === TERRAIN.grass && !wooded) continue;
-			let at = worldToScreen(camera, tile);
-			if (terrain !== TERRAIN.grass) {
-				context.fillStyle = TERRAIN_COLORS[terrain] ?? "#000000";
-				context.fillRect(at.x, at.y, size + 0.5, size + 0.5);
-			}
-			if (wooded) {
-				context.fillStyle = "#3f7a34";
-				if (size < 6) context.fillRect(at.x, at.y, size + 0.5, size + 0.5);
-				else {
-					context.beginPath();
-					context.arc(at.x + size / 2, at.y + size / 2, size * 0.38, 0, Math.PI * 2);
-					context.fill();
-				}
+			if (view.layers.vegetation.get({ x, y }) !== VEGETATION.trees) continue;
+			let at = worldToScreen(camera, { x, y });
+			if (size < 6) context.fillRect(at.x, at.y, size + 0.5, size + 0.5);
+			else {
+				context.beginPath();
+				context.arc(at.x + size / 2, at.y + size / 2, size * 0.36, 0, Math.PI * 2);
+				context.fill();
 			}
 		}
 	}

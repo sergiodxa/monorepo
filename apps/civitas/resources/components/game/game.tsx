@@ -26,7 +26,8 @@ import type { Tool } from "./tools";
 import type { WorldView } from "./view";
 
 import { centerOn, pan, screenToTile, zoomAt } from "./camera";
-import { drawScene, needsAttention } from "./renderer";
+import { cssColor, legendStops } from "./relief";
+import { drawScene, groundOf, needsAttention } from "./renderer";
 import { findStall } from "./stall";
 import { PLACEABLE_TYPES, ZONE_TOOLS, commandFor, isDragTool, plannedTiles } from "./tools";
 import { applyChanges, buildingAt, createView, lastMonthNet, treasuryBalance } from "./view";
@@ -552,6 +553,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						{hint === null ? null : <Line ok={false}>{hint}</Line>}
 						{notice === null ? null : <Line ok={notice.ok}>{notice.text}</Line>}
 					</div>
+					{view === null ? null : <Legend view={view} />}
 				</div>
 				<aside
 					mix={css({
@@ -681,6 +683,59 @@ function GrowthHint(handle: Handle<{ view: WorldView }>) {
 					</p>
 				) : null}
 			</Callout>
+		);
+	};
+}
+
+/**
+ * The height key over the map: the tint's ramp from the lowest to the highest land, marked in
+ * metres, with the contour spacing, so the colours read as real heights.
+ */
+function Legend(handle: Handle<{ view: WorldView }>) {
+	return () => {
+		let ground = groundOf(handle.props.view);
+		let stops = legendStops(ground.range);
+		let gradient = stops
+			.map(
+				(stop, index) =>
+					`${cssColor(stop.color)} ${(index / Math.max(1, stops.length - 1)) * 100}%`,
+			)
+			.join(", ");
+		return (
+			<figure
+				aria-label="Height key"
+				mix={css({
+					position: "absolute",
+					insetBlockEnd: "0.75rem",
+					insetInlineEnd: "0.75rem",
+					margin: "0",
+					padding: "0.5rem 0.625rem",
+					borderRadius: "0.5rem",
+					background: "rgba(20, 28, 34, 0.85)",
+					color: "#fff",
+					fontSize: "0.75rem",
+					display: "grid",
+					gap: "0.25rem",
+					inlineSize: "14rem",
+					pointerEvents: "none",
+				})}
+			>
+				<figcaption>Height above sea level</figcaption>
+				<div
+					mix={css({ blockSize: "0.625rem", borderRadius: "0.25rem" })}
+					style={{ background: `linear-gradient(to right, ${gradient})` }}
+				/>
+				<div mix={css({ display: "flex", justifyContent: "space-between" })}>
+					{stops.map((stop) => (
+						<span key={stop.meters}>{stop.meters}</span>
+					))}
+				</div>
+				<span>
+					{ground.interval === null
+						? "Flat ground"
+						: `Metres · contours every ${ground.interval} m`}
+				</span>
+			</figure>
 		);
 	};
 }

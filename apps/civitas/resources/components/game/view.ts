@@ -38,9 +38,26 @@ export interface WorldView {
 	player: string;
 	/** The account of the player's treasury. */
 	treasury: string;
+	/** Metres one step of the elevation layer stands for. */
+	elevationStep: number;
 	/** Bumped by every applied change, so a renderer redraws only when something moved. */
 	revision: number;
+	/**
+	 * Bumped when the terrain, elevation or vegetation layer changes, so the tint of the ground
+	 * is repainted only when the ground itself changed.
+	 */
+	terrainRevision: number;
 }
+
+/** The layers the ground's tint is painted from. */
+const GROUND_LAYERS: ReadonlySet<LayerName> = new Set<LayerName>([
+	"terrain",
+	"elevation",
+	"vegetation",
+]);
+
+/** Metres one step of the elevation layer stands for. */
+const DEFAULT_ELEVATION_STEP = 2;
 
 /** A mirror of `state`, sharing nothing with it, so the snapshot can be dropped afterwards. */
 export function createView(state: WorldState): WorldView {
@@ -61,7 +78,9 @@ export function createView(state: WorldState): WorldView {
 		ledger: structuredClone(state.ledger),
 		player: state.player.government,
 		treasury: state.city.municipality,
+		elevationStep: DEFAULT_ELEVATION_STEP,
 		revision: 0,
+		terrainRevision: 0,
 	};
 }
 
@@ -86,6 +105,7 @@ function applyChange(view: WorldView, change: WorldChange) {
 		case "tiles": {
 			let layer = view.layers[change.layer];
 			for (let tile of change.tiles) layer.set(tile, tile.value);
+			if (GROUND_LAYERS.has(change.layer)) view.terrainRevision++;
 			return;
 		}
 		case "stats":
