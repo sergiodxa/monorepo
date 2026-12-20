@@ -27,6 +27,7 @@ import { housingCapacity, population } from "./indicators";
 import { toCentavos, toUnits } from "./money";
 import { POLICIES, resolveParameters } from "./policies";
 import { population as populationOwner } from "./population";
+import { receivesSharing } from "./sharing";
 import { constructionFigures } from "./technology";
 
 /** A request to change the world, made by a government: the player's or a simulated one. */
@@ -39,7 +40,13 @@ export type Command =
 	| { type: "set-tax-rate"; actor: string; tax: keyof TaxRates; rate: number }
 	| { type: "enact-policy"; actor: string; policy: string; parameters?: Record<string, number> }
 	| { type: "repeal-policy"; actor: string; key: MechanismKey }
-	| { type: "borrow"; actor: string; amount: number; termMonths: number }
+	| {
+			type: "borrow";
+			actor: string;
+			amount: number;
+			termMonths: number;
+			guarantee?: "shared-revenue";
+	  }
 	| { type: "repay"; actor: string; loan: string; amount: number };
 
 /** Why a command was refused. */
@@ -67,6 +74,7 @@ export type RejectionCode =
 	| "invalid-loan"
 	| "in-arrears"
 	| "unknown-loan"
+	| "not-levied"
 	| "technology-unavailable";
 
 /** The powers that let a government reshape the ground. */
@@ -319,6 +327,9 @@ function planTaxRate(
 	if (!Object.hasOwn(government.taxRates, command.tax)) {
 		return reject("invalid-rate", `No ${command.tax} tax exists`);
 	}
+	if (!government.levies.includes(command.tax)) {
+		return reject("not-levied", `${government.name} does not levy the ${command.tax} tax`);
+	}
 	if (!Number.isFinite(command.rate) || command.rate < 0 || command.rate > MAX_TAX_RATE) {
 		return reject("invalid-rate", `A tax rate is between 0 and ${MAX_TAX_RATE}`);
 	}
@@ -376,7 +387,8 @@ function planEnactment(
 
 /**
  * Borrows from the external market at the rate it quotes the actor, paid out at once. A
- * government with an instalment past due borrows nothing until it catches up.
+ * government with an instalment past due borrows nothing until it catches up, and only one
+ * paid a share of revenue can pledge it.
  */
 function planBorrowing(
 	world: World,
@@ -399,10 +411,17 @@ function planBorrowing(
 	if (inArrears(world.data, government.id)) {
 		return reject("in-arrears", `${government.name} has an instalment past due`);
 	}
+	let { guarantee } = command;
+	if (
+		guarantee === "shared-revenue" &&
+		!receivesSharing(world.data.revenueSharing, government.id)
+	) {
+		return reject("invalid-loan", `${government.name} receives no shared revenue to pledge`);
+	}
 	return success({
 		cost: 0,
 		tiles: [],
-		apply: () => void takeLoan(world, government, amount, term),
+		apply: () => void takeLoan(world, government, amount, term, guarantee),
 	});
 }
 

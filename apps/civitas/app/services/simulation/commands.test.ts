@@ -403,7 +403,7 @@ describe("rejected commands", () => {
 		},
 		{
 			name: "a tax rate above the ceiling",
-			command: (actor) => ({ type: "set-tax-rate", actor, tax: "income", rate: 0.9 }),
+			command: (actor) => ({ type: "set-tax-rate", actor, tax: "business", rate: 0.9 }),
 			code: "invalid-rate",
 		},
 		{
@@ -413,7 +413,7 @@ describe("rejected commands", () => {
 		},
 		{
 			name: "a tax rate that is not a number",
-			command: (actor) => ({ type: "set-tax-rate", actor, tax: "income", rate: Number.NaN }),
+			command: (actor) => ({ type: "set-tax-rate", actor, tax: "business", rate: Number.NaN }),
 			code: "invalid-rate",
 		},
 		{

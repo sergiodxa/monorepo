@@ -162,7 +162,7 @@ describe("SimulationHost", () => {
 		host.handle({
 			type: "command",
 			id: 7,
-			command: { type: "set-tax-rate", actor: "g-ar", tax: "income", rate: 0.2 },
+			command: { type: "enact-policy", actor: "g-ar", policy: "utility-tariffs/flat" },
 		});
 
 		expect(messages[0]).toMatchObject({ type: "result", id: 7, ok: true });

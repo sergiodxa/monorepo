@@ -79,6 +79,7 @@ export const SETTING_LABELS: Readonly<Record<SettingKey, string>> = {
 	resourceDiscovery: "Natural resources",
 	sewerRequirement: "Sewers needed",
 	staffing: "Staff schools and clinics with",
+	taxAssignment: "Taxes",
 };
 
 /** What each choice's options are called, by setting and option value. */
@@ -127,6 +128,8 @@ export const OPTION_LABELS: Readonly<Record<string, string>> = {
 	"sewerRequirement.nowhere": "Nowhere",
 	"staffing.qualified": "Qualified residents",
 	"staffing.any": "Anyone",
+	"taxAssignment.shared": "The nation levies income tax and shares part back",
+	"taxAssignment.local": "The city levies every tax",
 };
 
 /** The settings of each group, in the engine's display order. */

@@ -181,6 +181,27 @@ describe("borrow and repay commands", () => {
 		]);
 	});
 
+	test("a loan guaranteed by shared revenue costs less, and only a recipient can pledge it", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let government = city(sim);
+		let amount = toCentavos(1_000_000);
+		let plain = quoteLoan(sim.world.data, government.id, amount, 120);
+		let pledged = quoteLoan(sim.world.data, government.id, amount, 120, "shared-revenue");
+		expect(pledged.rate).toBeLessThan(plain.rate);
+
+		let borrow = (actor: string) =>
+			sim.execute({
+				type: "borrow",
+				actor,
+				amount: 1000,
+				termMonths: 12,
+				guarantee: "shared-revenue",
+			});
+		expect(isSuccess(borrow(government.id))).toBe(true);
+		let refused = borrow("g-ar-amba-rail");
+		expect(isFailure(refused) && refused.error.code).toBe("invalid-loan");
+	});
+
 	test("repaying in full takes the loan off the books", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		let government = city(sim);

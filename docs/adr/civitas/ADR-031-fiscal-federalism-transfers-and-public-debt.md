@@ -241,3 +241,21 @@ Step 1, loans and debt service, was built on 2026-12-20 with these choices:
 - **Amounts in commands are currency units**, like every other amount the page sends.
 - **The shared-revenue guarantee** arrives with revenue sharing (step 3), the settlement it
   intercepts.
+
+Steps 2 and 3, tax assignment and revenue sharing, were built together on 2026-12-20, so a new
+game never runs with the city's income tax taken away and nothing shared back:
+
+- **A per-game setting decides the split**: `taxAssignment` is `shared` in Realistic (the
+  scenario's constitution and sharing rules) and `local` in Relaxed and Sandbox (the city levies
+  every tax and nothing is shared). Saves from before levies migrate to `local`.
+- **Buenos Aires under `shared`**: the nation levies income tax, and the city and the province
+  levy business tax. Coparticipación pools the nation's income tax collected in the city.
+  Primary shares are 2.95% to the city, 54.66% to the provinces and 2% to recovery. Secondary
+  coefficients give Buenos Aires province 19.93% of the provinces' share and 1.5701 of the 2
+  recovery points. The 1% fund and the shares of provinces off the map stay with the nation.
+- **Settlement** runs monthly in `public-finance`, before loans are serviced, on the taxes the
+  collector booked in the month just closed. Rules live in `WorldState.revenueSharing`; the
+  settlement period is the month.
+- **The guarantee** pays a pledged loan's arrears out of the share once it reaches the borrower,
+  booked as `debt-guarantee`. A pledged loan's spread is halved, and only a government paid a
+  share may pledge.

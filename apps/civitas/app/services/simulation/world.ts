@@ -7,13 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ContentSet } from "~/app/services/content/load";
-
-import { coreContent } from "~/app/services/content/core";
-
 import type { SeededRandom } from "@sdxc/random";
 
 import { createRandom, restoreRandom } from "@sdxc/random";
+
+import type { ContentSet } from "~/app/services/content/load";
+
+import { coreContent } from "~/app/services/content/core";
 
 import type { DiagnosticsChange } from "./changes";
 import type { Diagnostics } from "./diagnostics";
@@ -28,6 +28,7 @@ import type {
 	PopulationFlow,
 	SavedWorldState,
 	Stats,
+	TaxKind,
 	UtilityMeter,
 	WorldConfig,
 	WorldState,
@@ -44,6 +45,7 @@ import type {
 	WorldStateV11,
 	WorldStateV12,
 	WorldStateV13,
+	WorldStateV14,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -159,8 +161,25 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 10) return migrateState(migrateV10(state));
 	if (state.version === 11) return migrateState(migrateV11(state));
 	if (state.version === 12) return migrateState(migrateV12(state));
-	if (state.version === 13) return migrateV13(state);
+	if (state.version === 13) return migrateState(migrateV13(state));
+	if (state.version === 14) return migrateV14(state);
 	return state;
+}
+
+/**
+ * Version 14 had the player's government collect every tax: it keeps levying both kinds, the
+ * others levy none and nothing is shared, so the save's books stay as they were.
+ */
+function migrateV14(state: WorldStateV14): WorldState {
+	let governments = Object.fromEntries(
+		Object.entries(state.governments).map(([id, government]) => {
+			let levies: TaxKind[] = id === state.player.government ? ["income", "business"] : [];
+			return [id, { ...government, levies }];
+		}),
+	);
+	let settings = { ...state.config.settings, taxAssignment: "local" as const };
+	let config = { ...state.config, settings };
+	return { ...state, version: 15, config, governments, revenueSharing: [] };
 }
 
 /**
@@ -168,7 +187,7 @@ export function migrateState(state: SavedWorldState): WorldState {
  * a fresh `climate` stream, exactly as a founding does, so a save from the first minute migrates
  * to the world a new game of the same seed starts as.
  */
-function migrateV13(state: WorldStateV13): WorldState {
+function migrateV13(state: WorldStateV13): WorldStateV14 {
 	let config = { ...state.config, climate: DEFAULT_CONFIG.climate };
 	let stream = createRandom(`${config.seed}:climate`);
 	let month = Math.floor((state.time % YEAR) / MONTH);
@@ -479,6 +498,11 @@ export class World {
 				unbounded: false,
 			},
 		};
+		let shared = config.settings.taxAssignment === "shared";
+		let levies = (government: Scenario["governments"][number]): TaxKind[] => {
+			if (shared) return [...government.levies];
+			return government.player === true ? ["income", "business"] : [];
+		};
 		let governments = Object.fromEntries(
 			scenario.governments.map((government) => {
 				let account = `a-${government.id}`;
@@ -497,6 +521,7 @@ export class World {
 						powers: [...government.powers],
 						account,
 						taxRates: { ...government.taxRates },
+						levies: levies(government),
 						policies: {},
 						...(government.members === undefined ? {} : { members: [...government.members] }),
 					},
@@ -507,7 +532,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 14,
+				version: 15,
 				config,
 				time: 0,
 				nextId: 1,
@@ -538,6 +563,7 @@ export class World {
 				stats: emptyStats(),
 				history: [],
 				debt: { loans: {}, revenue: {} },
+				revenueSharing: shared ? structuredClone(scenario.revenueSharing) : [],
 				weather: normalWeather(config.climate, 0),
 			},
 			layers,

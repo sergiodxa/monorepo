@@ -7,7 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Power, TaxRates } from "./types";
+import type { RevenueSharingRule } from "./sharing";
+import type { Power, TaxKind, TaxRates } from "./types";
 
 /** A territory in the scenario; `playable` marks the one the map covers in detail. */
 export interface ScenarioTerritory {
@@ -25,6 +26,8 @@ export interface ScenarioGovernment {
 	jurisdiction: string;
 	powers: Power[];
 	taxRates: TaxRates;
+	/** The kinds of tax it collects. */
+	levies: TaxKind[];
 	/** For a joint authority, the governments that share it. */
 	members?: string[];
 	/** Whether it starts with the treasury that funds the founding grant. */
@@ -38,7 +41,31 @@ export interface Scenario {
 	name: string;
 	territories: ScenarioTerritory[];
 	governments: ScenarioGovernment[];
+	/** How taxes are shared when a game shares them; a game that does not keeps none. */
+	revenueSharing: RevenueSharingRule[];
 }
+
+/**
+ * Argentina's federal revenue sharing (Law 23.548), applied to the national income tax collected
+ * in the city: 42.34% to the nation, 54.66% to the provinces with Buenos Aires's 19.93%
+ * coefficient, a 2% recovery share of which Buenos Aires holds 1.5701 points, and 2.95% of the
+ * pool to the city from the nation's portion, the share the Supreme Court restored in 2022.
+ * The 1% discretionary fund and the other provinces' shares stay with the nation.
+ */
+export const COPARTICIPACION: RevenueSharingRule = {
+	id: "coparticipacion",
+	collector: "g-ar",
+	taxes: ["income"],
+	primary: [
+		{ to: "g-ar-caba", share: 0.0295 },
+		{ to: "provinces", share: 0.5466 },
+		{ to: "recovery", share: 0.02 },
+	],
+	secondary: [
+		{ from: "provinces", to: "g-ar-ba", coefficient: 0.1993 },
+		{ from: "recovery", to: "g-ar-ba", coefficient: 0.785 },
+	],
+};
 
 /**
  * Argentina's federal structure, reduced to what the first playable city needs. The nation keeps
@@ -80,6 +107,7 @@ export const ARGENTINA: Scenario = {
 				"ports",
 			],
 			taxRates: { income: 0.05, business: 0.05 },
+			levies: ["income"],
 			funder: true,
 		},
 		{
@@ -97,6 +125,7 @@ export const ARGENTINA: Scenario = {
 				"regulation",
 			],
 			taxRates: { income: 0.03, business: 0.04 },
+			levies: ["business"],
 		},
 		{
 			id: "g-ar-caba",
@@ -113,6 +142,7 @@ export const ARGENTINA: Scenario = {
 				"regulation",
 			],
 			taxRates: { income: 0.04, business: 0.05 },
+			levies: ["business"],
 			player: true,
 		},
 		{
@@ -121,7 +151,9 @@ export const ARGENTINA: Scenario = {
 			jurisdiction: "t-ar-amba",
 			powers: ["commuter-rail"],
 			taxRates: { income: 0, business: 0 },
+			levies: [],
 			members: ["g-ar-caba", "g-ar-ba"],
 		},
 	],
+	revenueSharing: [COPARTICIPACION],
 };

@@ -15,6 +15,7 @@ import type { Point, Rect } from "./geometry";
 import type { LayerData } from "./layer";
 import type { PolicySet } from "./policies";
 import type { GameSettings } from "./settings";
+import type { RevenueSharingRule } from "./sharing";
 
 /** The tile layers every world carries, each one byte per tile. */
 export type LayerName = "terrain" | "elevation" | "vegetation" | "zoning" | "transport";
@@ -157,6 +158,9 @@ export interface TaxRates {
 	business: number;
 }
 
+/** A kind of tax, named by the base it applies to. */
+export type TaxKind = keyof TaxRates;
+
 /** An actor with authority over a territory, player-controlled or simulated alike. */
 export interface Government {
 	id: string;
@@ -166,6 +170,8 @@ export interface Government {
 	/** The account it spends from and collects into. */
 	account: string;
 	taxRates: TaxRates;
+	/** The kinds of tax it collects, as its constitution assigns them; it sets rates only on these. */
+	levies: TaxKind[];
 	/**
 	 * For a joint authority, the governments that share it: its powers are exercised together,
 	 * so no member holds them alone.
@@ -328,7 +334,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 14;
+	version: 15;
 	config: WorldConfig;
 	/** Minutes since the founding. */
 	time: number;
@@ -360,6 +366,8 @@ export interface WorldState {
 	history: MonthlyRecord[];
 	/** Every government's loans and the revenue record that prices new ones. */
 	debt: Debt;
+	/** How collected taxes are shared between governments, settled each month. */
+	revenueSharing: RevenueSharingRule[];
 	/** The month now under way's weather, which the climate system draws as the month begins. */
 	weather: Weather;
 }
@@ -400,10 +408,20 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before taxes were assigned to the governments that levy them and shared. */
+export interface WorldStateV14 extends Omit<
+	WorldState,
+	"version" | "config" | "governments" | "revenueSharing"
+> {
+	version: 14;
+	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "taxAssignment"> };
+	governments: Record<string, Omit<Government, "levies">>;
+}
+
 /** A save from before the climate drew each month's weather. */
-export interface WorldStateV13 extends Omit<WorldState, "version" | "config" | "weather"> {
+export interface WorldStateV13 extends Omit<WorldStateV14, "version" | "config" | "weather"> {
 	version: 13;
-	config: Omit<WorldConfig, "climate">;
+	config: Omit<WorldStateV14["config"], "climate">;
 }
 
 /** A save from before governments could borrow. */
@@ -426,7 +444,7 @@ export interface WorldStateV10 extends Omit<WorldStateV11, "version" | "meter"> 
 /** A save from before governments held policies. */
 export interface WorldStateV9 extends Omit<WorldStateV10, "version" | "governments"> {
 	version: 9;
-	governments: Record<string, Omit<Government, "policies">>;
+	governments: Record<string, Omit<Government, "policies" | "levies">>;
 }
 
 /** A save from before games had settings chosen at the start. */
@@ -501,6 +519,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV14
 	| WorldStateV13
 	| WorldStateV12
 	| WorldStateV11

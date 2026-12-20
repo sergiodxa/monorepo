@@ -16,6 +16,7 @@ import { MONTH } from "../calendar";
 import { monthlyRent } from "../indicators";
 import { roundCentavos, toCentavos } from "../money";
 import { utilityTariff } from "../policies";
+import { collectTax } from "../taxes";
 
 /**
  * Runs monthly, last, so it bills the month every other system shaped. Payments run in the order
@@ -30,8 +31,6 @@ export const economy: System = {
 		settle({ world }) {
 			let { businesses, external, households, municipality } = world.data.city;
 			let { prices } = world.data.config;
-			let government = world.data.governments[world.data.player.government];
-			let rates = government?.taxRates ?? { income: 0, business: 0 };
 			let revenue = 0;
 
 			let wages = 0;
@@ -67,8 +66,7 @@ export const economy: System = {
 			);
 			let rentPaid = world.transfer(households, businesses, rent, "rent");
 			revenue += rentPaid;
-			let incomeTax = roundCentavos(wages * rates.income);
-			let taxPaid = world.transfer(households, municipality, incomeTax, "income-tax");
+			let taxPaid = collectTax(world, households, wages, "income");
 			let before = world.balance(households);
 			bill(world, municipality);
 			let billsPaid = before - world.balance(households);
@@ -79,8 +77,7 @@ export const economy: System = {
 				roundCentavos(householdSpending(disposable, world.balance(households))),
 				"consumption",
 			);
-			let businessTax = roundCentavos(revenue * rates.business);
-			world.transfer(businesses, municipality, businessTax, "business-tax");
+			collectTax(world, businesses, revenue, "business");
 
 			for (let building of world.buildings()) {
 				let upkeep = world.content.buildings[building.type]?.monthlyUpkeep ?? 0;

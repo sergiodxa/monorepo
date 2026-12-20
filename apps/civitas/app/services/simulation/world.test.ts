@@ -16,6 +16,7 @@ import {
 	moneySupply,
 } from "~/app/test/simulation";
 
+import type { GameSettings } from "./settings";
 import type {
 	WorldState,
 	WorldStateV1,
@@ -30,6 +31,7 @@ import type {
 	WorldStateV11,
 	WorldStateV12,
 	WorldStateV13,
+	WorldStateV14,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -38,7 +40,7 @@ import { AGE_BANDS } from "./demography";
 import { Simulation } from "./engine";
 import { TileLayer } from "./layer";
 import { isConsistent, seedQualified } from "./qualifications";
-import { PRESETS } from "./settings";
+import { DEFAULT_SETTINGS, PRESETS } from "./settings";
 import { emptyMeter, migrateState } from "./world";
 
 /** The version every save migrates to: the one a new world is founded at. */
@@ -132,6 +134,9 @@ describe("schedule", () => {
 	});
 });
 
+/** Settings under which the city levies every tax, as it did in every save before levies. */
+const LOCAL_TAXES: GameSettings = { ...DEFAULT_SETTINGS, taxAssignment: "local" };
+
 describe("migrateState", () => {
 	/** A current save in version 10's shape, the base each older version's save is cut from. */
 	function legacy(state: WorldState): WorldStateV10 {
@@ -164,7 +169,7 @@ describe("migrateState", () => {
 
 	/** The starter city two months in, saved as a version 2 save would hold it. */
 	function versionTwoSave(): WorldStateV2 {
-		let sim = createSmallWorld({}, { trackChanges: false });
+		let sim = createSmallWorld({ settings: LOCAL_TAXES }, { trackChanges: false });
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 		sim.advanceTo(2 * MONTH);
 		let current = inUnits(legacy(sim.snapshot()));
@@ -239,7 +244,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 3 save takes the default road climb and reclaimed water depth", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
 		let current = legacy(fresh);
 		let { roadMaxClimb: _climb, reclaimedWaterDepth: _depth, ...config } = current.config;
 		let { populationFlows: _flows, ...older } = inUnits(current);
@@ -255,7 +260,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 9 save gives every government no policies in force", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
 		let current = legacy(fresh);
 		let governments = Object.fromEntries(
 			Object.entries(current.governments).map(([id, { policies: _policies, ...government }]) => [
@@ -272,7 +277,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 10 save's meter readings become the month being measured", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
+		let sim = createSmallWorld({ settings: LOCAL_TAXES }, { trackChanges: false });
 		layoutStarterCity(sim);
 		sim.advanceTo(10 * DAY);
 		let state = sim.snapshot();
@@ -285,7 +290,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 8 save plays by the Sandbox preset and keeps everything else", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
 		let current = legacy(fresh);
 		let { settings: _settings, ...config } = current.config;
 		let save: WorldStateV8 = { ...current, version: 8, config };
@@ -315,7 +320,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 7 save starts an empty history with the default length", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
 		let current = legacy(fresh);
 		let { historyMonths: _months, ...config } = current.config;
 		let { history: _history, ...older } = current;
@@ -329,7 +334,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 6 save takes the default migration settings, regional labour and service prices", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
 		let current = legacy(fresh);
 		let { migration: _migration, connections, prices, ...config } = current.config;
 		let { regionalLabor: _labor, ...links } = connections;
@@ -355,7 +360,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 5 save keeps its money in whole centavos, each amount rounded half to even", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
 		let current = legacy(fresh);
 		let treasury = "a-g-ar-caba";
 		let save: WorldStateV5 = {
@@ -382,7 +387,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 13 save draws the month under way as a founding does", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
 		let { weather: _weather, ...rest } = fresh;
 		let { climate: _climate, ...config } = fresh.config;
 		let { climate: _stream, ...random } = fresh.random;
@@ -394,8 +399,27 @@ describe("migrateState", () => {
 		expect(migrated).toEqual(fresh);
 	});
 
+	test("a version 14 save keeps the player collecting every tax and the others none", () => {
+		let fresh = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
+		let governments = Object.fromEntries(
+			Object.entries(fresh.governments).map(([id, { levies: _levies, ...government }]) => [
+				id,
+				government,
+			]),
+		);
+		let save: WorldStateV14 = { ...fresh, version: 14, governments };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		for (let [id, government] of Object.entries(migrated.governments)) {
+			let player = id === fresh.player.government;
+			expect(government.levies).toEqual(player ? ["income", "business"] : []);
+		}
+	});
+
 	test("a version 12 save starts with no loans and no revenue on record", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
 		let { debt: _debt, ...rest } = fresh;
 		let save: WorldStateV12 = { ...rest, version: 12 };
 
@@ -406,7 +430,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 11 save gives its residents the qualification mix of their ages", () => {
-		let current = createSmallWorld().snapshot();
+		let current = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
 		let population = Object.fromEntries(
 			Object.entries(current.population).map(([id, { cohorts }]) => [
 				id,
@@ -426,7 +450,7 @@ describe("migrateState", () => {
 	});
 
 	test("a current save is returned unchanged", () => {
-		let state = createSmallWorld().snapshot();
+		let state = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
 
 		expect(migrateState(state)).toBe(state);
 	});

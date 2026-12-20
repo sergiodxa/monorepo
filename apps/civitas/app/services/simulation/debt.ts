@@ -28,6 +28,11 @@ export interface Loan {
 	/** What fell due and went unpaid, owed on top of the next instalment; part of `outstanding`. */
 	arrears: number;
 	takenAt: number;
+	/**
+	 * `shared-revenue` pledges the borrower's revenue-sharing settlements: arrears are paid from
+	 * them before the borrower can spend them.
+	 */
+	guarantee?: "shared-revenue";
 }
 
 /** Every government's debt, kept by the public-finance system. */
@@ -48,6 +53,9 @@ export const MAX_SPREAD = 0.25;
 
 /** Extra spread on any borrower with an instalment past due. */
 export const ARREARS_SPREAD = 0.05;
+
+/** Share of the spread a lender keeps on a loan guaranteed by shared revenue. */
+export const GUARANTEED_SPREAD_SHARE = 0.5;
 
 /** Shortest and longest terms the market lends for, in months. */
 export const TERM_LIMITS = { min: 12, max: 360 } as const;
@@ -97,19 +105,22 @@ export interface Quote {
 /**
  * Prices a loan of `amount` centavos over `termMonths` for `government`: the market's base rate
  * plus a spread that grows with the share of revenue its debt service would take, this loan
- * included, and a premium while any instalment is past due.
+ * included, halved for a loan guaranteed by shared revenue, and a premium while any instalment
+ * is past due.
  */
 export function quoteLoan(
 	state: Pick<WorldState, "debt">,
 	government: string,
 	amount: number,
 	termMonths: number,
+	guarantee?: Loan["guarantee"],
 ): Quote {
 	let existing = loansOf(state, government).reduce((sum, loan) => sum + loan.instalment, 0);
 	let service = 12 * (existing + instalmentFor(amount, MARKET_BASE_RATE, termMonths));
 	let revenue = annualRevenue(state, government);
 	let serviceShare = revenue > 0 ? service / revenue : Number.POSITIVE_INFINITY;
 	let spread = Math.min(MAX_SPREAD, SPREAD_PER_SERVICE_SHARE * serviceShare);
+	if (guarantee === "shared-revenue") spread *= GUARANTEED_SPREAD_SHARE;
 	if (inArrears(state, government)) spread += ARREARS_SPREAD;
 	let rate = MARKET_BASE_RATE + spread;
 	return { rate, instalment: instalmentFor(amount, rate, termMonths), serviceShare };
@@ -124,8 +135,9 @@ export function takeLoan(
 	government: Government,
 	amount: number,
 	termMonths: number,
+	guarantee?: Loan["guarantee"],
 ): Loan {
-	let { rate, instalment } = quoteLoan(world.data, government.id, amount, termMonths);
+	let { rate, instalment } = quoteLoan(world.data, government.id, amount, termMonths, guarantee);
 	let loan: Loan = {
 		id: world.nextId("l"),
 		borrower: government.id,
@@ -137,6 +149,7 @@ export function takeLoan(
 		instalment,
 		arrears: 0,
 		takenAt: world.data.time,
+		...(guarantee === undefined ? {} : { guarantee }),
 	};
 	world.data.debt.loans[loan.id] = loan;
 	world.transfer(loan.lender, government.account, amount, "loan-disbursement");
@@ -184,6 +197,30 @@ export function prepay(world: World, loan: Loan, amount: number): number {
 	loan.outstanding -= paid;
 	loan.arrears = Math.max(0, loan.arrears - paid);
 	settle(world, loan);
+	return paid;
+}
+
+/**
+ * Pays the arrears of `government`'s guaranteed loans, oldest first, out of `available`
+ * centavos of revenue-sharing it was just paid, and returns what went to its lenders.
+ */
+export function serviceArrears(world: World, government: string, available: number): number {
+	let account = world.data.governments[government]?.account;
+	if (account === undefined) return 0;
+	let paid = 0;
+	for (let loan of loansOf(world.data, government)) {
+		if (loan.guarantee !== "shared-revenue" || loan.arrears === 0 || paid >= available) continue;
+		let moved = world.transfer(
+			account,
+			loan.lender,
+			Math.min(loan.arrears, available - paid),
+			"debt-guarantee",
+		);
+		loan.outstanding -= moved;
+		loan.arrears -= moved;
+		paid += moved;
+		settle(world, loan);
+	}
 	return paid;
 }
 

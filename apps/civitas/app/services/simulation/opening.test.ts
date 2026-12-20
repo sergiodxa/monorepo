@@ -19,12 +19,12 @@ describe("applyOpening", () => {
 		let rejections = applyOpening(sim, [
 			{ type: "layout", layout: "starter" },
 			{ type: "place-building", building: "no-such-building", x: 1, y: 1 },
-			{ type: "set-tax-rate", tax: "income", rate: 0.2 },
+			{ type: "set-tax-rate", tax: "business", rate: 0.2 },
 		]);
 
 		expect(rejections).toHaveLength(1);
 		expect(rejections[0]?.step).toContain("place-building no-such-building");
-		expect(sim.world.data.governments[sim.player]?.taxRates.income).toBe(0.2);
+		expect(sim.world.data.governments[sim.player]?.taxRates.business).toBe(0.2);
 	});
 
 	test("founds the same grid town from the same seed", () => {

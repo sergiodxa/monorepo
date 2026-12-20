@@ -39,7 +39,7 @@ function definition(overrides: Partial<ExperimentDefinition> = {}): ExperimentDe
 			{
 				name: "high-tax",
 				changes: [
-					{ at: { months: 1 }, commands: [{ type: "set-tax-rate", tax: "income", rate: 0.45 }] },
+					{ at: { months: 1 }, commands: [{ type: "set-tax-rate", tax: "business", rate: 0.45 }] },
 				],
 			},
 		],
@@ -93,7 +93,7 @@ describe("runExperiment", () => {
 		if (isFailure(run)) throw run.error;
 
 		let end = run.data.comparisons.at(-1);
-		let taxes = end?.rows.filter((row) => row.metric.endsWith(".income-tax")) ?? [];
+		let taxes = end?.rows.filter((row) => row.metric.endsWith(".business-tax")) ?? [];
 		expect(taxes.some((row) => row.differences[0]?.mean !== 0)).toBe(true);
 		let start = run.data.samples.filter((sample) => sample.minute === 0);
 		expect(start.map((sample) => sample.variant)).toEqual(["control", "high-tax"]);
@@ -146,7 +146,7 @@ describe("runExperiment", () => {
 					{ name: "control" },
 					{
 						name: "bad",
-						changes: [{ commands: [{ type: "set-tax-rate", tax: "income", rate: 0.9 }] }],
+						changes: [{ commands: [{ type: "set-tax-rate", tax: "business", rate: 0.9 }] }],
 					},
 				],
 			}),
