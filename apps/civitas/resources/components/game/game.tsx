@@ -183,6 +183,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			}
 			return void handle.update();
 		}
+		if (message.type === "diagnostics") return;
 		let settled = requests.settle(message.id);
 		if (settled.kind === "stale") return;
 		let { command } = settled;

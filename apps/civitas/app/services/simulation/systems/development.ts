@@ -11,7 +11,8 @@ import type { Random } from "@sdxc/random";
 
 import { isFailure } from "@sdxc/result";
 
-import type { BuildingType, Zone } from "../catalog";
+import type { BuildingType, Zone, ZoneName } from "../catalog";
+import type { DevelopmentReport, Load, LotBlock, LotSurvey } from "../diagnostics";
 import type { Rect } from "../geometry";
 import type { System } from "../system";
 import type { Stats } from "../types";
@@ -20,8 +21,14 @@ import type { World } from "../world";
 import { DAY } from "../calendar";
 import { BUILDING_TYPES, typesForZone, ZONE } from "../catalog";
 import { checkSite, startConstruction } from "../commands";
+import { rectTiles, tileKey } from "../geometry";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { toCentavos } from "../money";
+
+/** Each zone code's name, as reports and commands write it. */
+const ZONE_NAMES = Object.fromEntries(
+	Object.entries(ZONE).map(([name, code]) => [code, name]),
+) as Record<Zone, ZoneName>;
 
 /** Most buildings one zone kind can start in a day. */
 const DAILY_STARTS = 2;
@@ -51,8 +58,11 @@ export const development: System = {
 		let demand = measureDemand(world);
 		world.data.stats.demand = { ...demand };
 		let regional = world.regionalComponent();
-		if (regional === null) return;
-		let headroom = measureHeadroom(world, regional);
+		let load = regional === null ? null : measureLoad(world, regional);
+		let headroom = {
+			electricity: load === null ? 0 : load.electricity.available - load.electricity.committed,
+			water: load === null ? 0 : load.water.available - load.water.committed,
+		};
 		let random = world.random("development");
 
 		let remaining = {
@@ -60,13 +70,31 @@ export const development: System = {
 			retail: demand.commercial,
 			industry: demand.industrial,
 		};
+		let reports: DevelopmentReport[] = [];
 		for (let plan of PLANS) {
-			for (let start = 0; start < DAILY_STARTS && remaining[plan.market] > 0; start++) {
+			let seen = remaining[plan.market];
+			let started: Record<string, number> = {};
+			for (
+				let start = 0;
+				regional !== null && start < DAILY_STARTS && remaining[plan.market] > 0;
+				start++
+			) {
 				let built = develop(world, plan.zone, remaining[plan.market], headroom, regional, random);
 				if (built === null) break;
+				started[built.id] = (started[built.id] ?? 0) + 1;
 				remaining[plan.market] -= capacityOf(built);
 			}
+			let idle = Object.keys(started).length === 0;
+			let survey = idle ? surveyLots(world, plan.zone, seen, headroom, regional, load) : null;
+			reports.push({
+				zone: ZONE_NAMES[plan.zone],
+				market: plan.market,
+				demand: seen,
+				started,
+				survey,
+			});
 		}
+		world.report("development", reports);
 	},
 };
 
@@ -111,23 +139,141 @@ export function measureDemand(world: World): Stats["demand"] {
 }
 
 /**
- * Supply left in the regional network after every operating building and every one under
- * construction draws its full demand, so developers never commit more load than exists.
+ * The regional network's supply, imports and operating production, against the full demand of
+ * every building on it, operating or under construction, so developers never commit more load
+ * than exists.
  */
-function measureHeadroom(world: World, regional: number): Headroom {
+function measureLoad(world: World, regional: number): { electricity: Load; water: Load } {
 	let connections = world.data.config.connections;
-	let headroom = { electricity: connections.electricityImport, water: connections.waterImport };
+	let electricity = { committed: 0, available: connections.electricityImport };
+	let water = { committed: 0, available: connections.waterImport };
 	for (let building of world.buildings()) {
 		if (building.network !== regional) continue;
 		let capabilities = BUILDING_TYPES[building.type]?.capabilities ?? {};
 		if (building.status === "operating") {
-			headroom.electricity += capabilities.electricityProduction ?? 0;
-			headroom.water += capabilities.waterProduction ?? 0;
+			electricity.available += capabilities.electricityProduction ?? 0;
+			water.available += capabilities.waterProduction ?? 0;
 		}
-		headroom.electricity -= capabilities.electricityDemand ?? 0;
-		headroom.water -= capabilities.waterDemand ?? 0;
+		electricity.committed += capabilities.electricityDemand ?? 0;
+		water.committed += capabilities.waterDemand ?? 0;
 	}
-	return headroom;
+	return { electricity, water };
+}
+
+/**
+ * Why a zone's lots stand empty: its land cut row by row into lots for its smallest type, each
+ * free lot counted under the first reason that keeps a developer off it. Null for a zone no type
+ * builds on. It reads the world only, so surveying leaves development unchanged.
+ */
+function surveyLots(
+	world: World,
+	zone: Zone,
+	demand: number,
+	headroom: Headroom,
+	regional: number | null,
+	load: { electricity: Load; water: Load } | null,
+): LotSurvey | null {
+	let type = smallestType(zone);
+	if (type === null) return null;
+	let size = capacityOf(type);
+	let electricity = type.capabilities.electricityDemand ?? 0;
+	let water = type.capabilities.waterDemand ?? 0;
+	let balance = world.balance(world.data.city.businesses);
+	let cost = toCentavos(type.constructionCost);
+	let common = firstBlock([
+		["no-demand", demand < size / 2],
+		["electricity", electricity > headroom.electricity],
+		["water", water > headroom.water],
+		["funds", balance < cost],
+	]);
+	let empty = { committed: 0, available: 0 };
+	let survey: LotSurvey = {
+		lots: 0,
+		blocked: {},
+		open: 0,
+		type: type.id,
+		electricity: { ...(load?.electricity ?? empty), needed: electricity },
+		water: { ...(load?.water ?? empty), needed: water },
+		funds: { balance, cost },
+	};
+	let lots = lotGeometry(world, zone, type, regional);
+	survey.lots = lots.lots;
+	if (lots.noRoad > 0) survey.blocked["no-road"] = lots.noRoad;
+	if (lots.site > 0) survey.blocked.site = lots.site;
+	let rest = lots.lots - lots.noRoad - lots.site;
+	if (common === null) survey.open = rest;
+	else if (rest > 0) survey.blocked[common] = rest;
+	return survey;
+}
+
+/** A zone's lots for one type, counted by what the ground and roads alone allow. */
+interface LotGeometry {
+	revision: number;
+	regional: number | null;
+	lots: number;
+	noRoad: number;
+	site: number;
+}
+
+/**
+ * The last geometry measured per world and zone. Lots change only when a tile or a building
+ * does, which bumps the world's revision, so a built-out city reuses its survey day after day.
+ */
+const LOT_GEOMETRY = new WeakMap<World, Map<Zone, LotGeometry>>();
+
+/**
+ * Cuts `zone` row by row into non-overlapping lots for `type` that are free of buildings and
+ * roads, and counts those without a road to the region and those the site rules refuse.
+ */
+function lotGeometry(world: World, zone: Zone, type: BuildingType, regional: number | null) {
+	let cache = LOT_GEOMETRY.get(world) ?? new Map<Zone, LotGeometry>();
+	LOT_GEOMETRY.set(world, cache);
+	let cached = cache.get(zone);
+	if (cached?.revision === world.revision && cached.regional === regional) return cached;
+	let geometry: LotGeometry = { revision: world.revision, regional, lots: 0, noRoad: 0, site: 0 };
+	let taken = new Set<string>();
+	let network = world.network();
+	for (let rect of zonedLots(world, zone, type)) {
+		let tiles = [...rectTiles(rect)].map(tileKey);
+		if (tiles.some((key) => taken.has(key))) continue;
+		let site = checkSite(world, null, rect, type.site);
+		if (isFailure(site) && site.error.code === "occupied") continue;
+		for (let key of tiles) taken.add(key);
+		geometry.lots += 1;
+		if (regional === null || network.accessOf(rect) !== regional) geometry.noRoad += 1;
+		else if (isFailure(site)) geometry.site += 1;
+	}
+	cache.set(zone, geometry);
+	return geometry;
+}
+
+/** The first reason whose condition holds, in the order given, or null when none does. */
+function firstBlock(checks: ReadonlyArray<[LotBlock, boolean]>): LotBlock | null {
+	return checks.find(([, holds]) => holds)?.[0] ?? null;
+}
+
+/** The zone's type that answers the least demand, the first a developer could raise. */
+function smallestType(zone: Zone): BuildingType | null {
+	let smallest: BuildingType | null = null;
+	for (let type of typesForZone(zone)) {
+		if (smallest === null || capacityOf(type) < capacityOf(smallest)) smallest = type;
+	}
+	return smallest;
+}
+
+/**
+ * Every footprint for `type` wholly inside `zone`, in row order.
+ * @yields Each footprint, overlapping ones included.
+ */
+function* zonedLots(world: World, zone: Zone, type: BuildingType): Generator<Rect> {
+	let { zoning } = world.layers;
+	for (let y = 0; y + type.height <= zoning.height; y++) {
+		for (let x = 0; x + type.width <= zoning.width; x++) {
+			if (zoning.get({ x, y }) !== zone) continue;
+			let rect = { x, y, width: type.width, height: type.height };
+			if (wholly(world, rect, zone)) yield rect;
+		}
+	}
 }
 
 /**

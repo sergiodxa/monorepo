@@ -10,6 +10,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ArrivalCause, DepartureCause } from "../diagnostics";
 import type { System } from "../system";
 
 import { WEEK } from "../calendar";
@@ -39,42 +40,80 @@ export const migration: System = {
 
 		let offer = arrivingHousehold(world);
 		let room = housingCapacity(world) - totalPopulation(cohorts);
-		if (offer !== null && offer.workers > 0 && room > 0) {
-			let openJobs = stats.jobs - stats.employed + (connections.regionalJobs - stats.commuters);
-			let movers = Math.min(offer.dwellings, Math.max(0, openJobs) / offer.workers);
-			let choosing = cityShare(offer.value, rules.referenceIncome, rules.elasticity);
-			let expected = movers * rules.arrivalShare * choosing * offer.size;
-			let arrivals = Math.min(room, stochasticRound(expected, random));
-			if (arrivals > 0) {
-				for (let [index, count] of splitByProfile(arrivals, MIGRANT_PROFILE).entries()) {
-					cohorts[index] = (cohorts[index] ?? 0) + count;
-				}
-				world.recordPopulation("arrivals", arrivals);
-				let savings = toCentavos(arrivals * prices.migrantSavings);
-				world.transfer(external, households, savings, "migrant-savings");
+		let openJobs = stats.jobs - stats.employed + (connections.regionalJobs - stats.commuters);
+		let movers =
+			offer === null || offer.workers === 0 || room <= 0
+				? 0
+				: Math.min(offer.dwellings, Math.max(0, openJobs) / offer.workers);
+		let choosing =
+			offer === null ? 0 : cityShare(offer.value, rules.referenceIncome, rules.elasticity);
+		let expected = offer === null ? 0 : movers * rules.arrivalShare * choosing * offer.size;
+		let arrivals = Math.min(Math.max(0, room), stochasticRound(expected, random));
+		if (arrivals > 0) {
+			for (let [index, count] of splitByProfile(arrivals, MIGRANT_PROFILE).entries()) {
+				cohorts[index] = (cohorts[index] ?? 0) + count;
 			}
+			world.recordPopulation("arrivals", arrivals);
+			let savings = toCentavos(arrivals * prices.migrantSavings);
+			world.transfer(external, households, savings, "migrant-savings");
 		}
 
 		let home = residentHousehold(world);
-		if (home === null || home.size === 0) return;
-		let homes = totalPopulation(cohorts) / home.size;
+		let homes = home === null || home.size === 0 ? 0 : totalPopulation(cohorts) / home.size;
+		let regionLead = home === null ? 0 : rules.referenceIncome - home.value;
+		let savings = homes === 0 ? 0 : toUnits(world.balance(households)) / homes;
+		let living = home === null ? 0 : home.rent + home.bills + home.schooling + home.healthcare;
+		let cause: DepartureCause = null;
 		let leaving = 0;
-		let gap = (rules.referenceIncome - home.value) * rules.paybackMonths;
-		if (gap > rules.movingCost) {
+		if (homes > 0 && regionLead * rules.paybackMonths > rules.movingCost) {
+			cause = "region-pays-better";
 			leaving = homes;
-		} else {
-			let savings = toUnits(world.balance(households)) / homes;
-			let living = home.rent + home.bills + home.schooling + home.healthcare;
-			let workersPerHome = stats.laborForce / homes;
-			if (savings < living && workersPerHome > 0) leaving = stats.unemployed / workersPerHome;
+		} else if (homes > 0 && savings < living && stats.laborForce > 0 && stats.unemployed > 0) {
+			cause = "savings-exhausted";
+			leaving = stats.unemployed / (stats.laborForce / homes);
 		}
 		let residents = totalPopulation(cohorts);
-		let departures = stochasticRound(leaving * rules.departureShare * home.size, random);
+		let departures = stochasticRound(leaving * rules.departureShare * (home?.size ?? 0), random);
 		if (departures > 0) {
 			let left = removeByProfile(cohorts, departures, EMIGRANT_PROFILE);
+			departures = left;
 			world.recordPopulation("departures", left);
 			let share = roundCentavos((world.balance(households) * left) / residents);
 			world.transfer(households, external, share, "emigrant-savings");
 		}
+
+		world.report("migration", {
+			arrivals,
+			departures,
+			arrival: {
+				cause: arrivalCause(offer === null || room <= 0, openJobs, choosing),
+				budget: offer,
+				referenceIncome: rules.referenceIncome,
+				share: choosing,
+				vacantDwellings: offer?.dwellings ?? 0,
+				openJobs,
+				movers,
+			},
+			departure: {
+				cause,
+				budget: home,
+				regionLead,
+				paybackMonths: rules.paybackMonths,
+				movingCost: rules.movingCost,
+				savings,
+				livingCost: living,
+				unemployed: stats.unemployed,
+			},
+		});
 	},
 };
+
+/**
+ * What decided the week's arrivals: no dwelling to move into, no job to come for, or the
+ * comparison of budgets, which the city wins when more than half of movers would choose it.
+ */
+function arrivalCause(noDwelling: boolean, openJobs: number, share: number): ArrivalCause {
+	if (noDwelling) return "no-vacant-dwelling";
+	if (openJobs <= 0) return "no-open-job";
+	return share < 0.5 ? "region-pays-better" : "chosen";
+}

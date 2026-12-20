@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ComponentReport, UtilityReport } from "../diagnostics";
 import type { System } from "../system";
 import type { Building, UtilityStats } from "../types";
 import type { World } from "../world";
@@ -63,9 +64,13 @@ export const utilities: System = {
 			}
 		}
 		let hours = minutesBetweenRuns(world.data.config.minutesPerTick) / HOUR;
+		let reports: UtilityReport[] = [];
 		for (let utility of UTILITIES) {
-			world.data.stats[utility.key] = distribute(world, utility, regional, hours);
+			let { stats, components } = distribute(world, utility, regional, hours);
+			world.data.stats[utility.key] = stats;
+			reports.push({ utility: utility.key, components });
 		}
+		world.report("utilities", reports);
 	},
 };
 
@@ -80,13 +85,16 @@ export function minutesBetweenRuns(minutesPerTick: number): number {
 	return (HOUR * minutesPerTick) / a;
 }
 
-/** Solves one utility across every component, updating each building's service and the meter. */
+/**
+ * Solves one utility across every component, updating each building's service and the meter,
+ * and reports each component's production, imports and demand in component order.
+ */
 function distribute(
 	world: World,
 	utility: Utility,
 	regional: number | null,
 	hours: number,
-): UtilityStats {
+): { stats: UtilityStats; components: ComponentReport[] } {
 	let supply = new Map<number, number>();
 	let demand = new Map<number, number>();
 	let produced = 0;
@@ -98,6 +106,7 @@ function distribute(
 		add(supply, building.network, output);
 		add(demand, building.network, capabilities[utility.demand] ?? 0);
 	}
+	let production = new Map(supply);
 	let importCapacity = utility.importCapacity(world);
 	let imported = 0;
 	if (regional !== null) {
@@ -128,13 +137,29 @@ function distribute(
 		world.data.meter.importedKWh += imported * utility.perHour * hours;
 	else world.data.meter.importedWater += imported * utility.perHour * hours;
 
-	return {
+	let networks = [...new Set([...production.keys(), ...demand.keys()])].sort((a, b) => a - b);
+	let components = networks.map((network): ComponentReport => {
+		let isRegional = network === regional;
+		let wanted = demand.get(network) ?? 0;
+		let available = supply.get(network) ?? 0;
+		return {
+			network,
+			regional: isRegional,
+			produced: production.get(network) ?? 0,
+			imported: isRegional ? imported : 0,
+			importCapacity: isRegional ? importCapacity : 0,
+			demand: wanted,
+			served: wanted === 0 ? 1 : Math.min(1, available / wanted),
+		};
+	});
+	let stats = {
 		supply: produced + (regional === null ? 0 : importCapacity),
 		demand: totalDemand,
 		produced,
 		imported,
 		satisfaction: totalDemand === 0 ? 1 : met / totalDemand,
 	};
+	return { stats, components };
 }
 
 /** A producer's output share: a pump runs only as well as its power supply. */

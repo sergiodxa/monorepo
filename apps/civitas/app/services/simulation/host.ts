@@ -95,6 +95,13 @@ export class SimulationHost {
 			simulation.advance(Math.max(0, Math.floor(message.ticks)));
 			return this.#flush();
 		}
+		if (message.type === "diagnostics") {
+			return this.#post({
+				type: "diagnostics",
+				id: message.id,
+				diagnostics: simulation.diagnostics(),
+			});
+		}
 		this.#post({ type: "saved", id: message.id, state: simulation.snapshot() });
 	}
 

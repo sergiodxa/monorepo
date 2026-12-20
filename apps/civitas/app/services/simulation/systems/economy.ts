@@ -8,6 +8,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { EconomyReport, Flow } from "../diagnostics";
 import type { System } from "../system";
 import type { World } from "../world";
 
@@ -82,6 +83,7 @@ export const economy: System = {
 
 		world.data.ledger.previous = world.data.ledger.current;
 		world.data.ledger.current = {};
+		world.report("economy", largestFlows(world));
 		world.changes.push({ type: "ledger", ledger: structuredClone(world.data.ledger) });
 	},
 };
@@ -133,4 +135,33 @@ function bill(world: World, utility: string) {
 		electricityByAccount: {},
 		waterByAccount: {},
 	};
+}
+
+/** Flows the monthly economy record lists in each direction. */
+export const REPORTED_FLOWS = 5;
+
+/**
+ * The month's largest inflows and outflows of the treasury, households and businesses, each a
+ * ledger line, largest first; ties keep the accounts' and reasons' order.
+ */
+function largestFlows(world: World): EconomyReport {
+	let { city, ledger } = world.data;
+	let accounts = [
+		["treasury", city.municipality],
+		["households", city.households],
+		["businesses", city.businesses],
+	] as const;
+	let lines: Flow[] = [];
+	for (let [account, id] of accounts) {
+		for (let [reason, amount] of Object.entries(ledger.previous[id] ?? {})) {
+			lines.push({ account, reason, amount });
+		}
+	}
+	let largest = (sign: 1 | -1) =>
+		lines
+			.filter((line) => line.amount * sign > 0)
+			.map((line) => ({ ...line, amount: Math.abs(line.amount) }))
+			.sort((a, b) => b.amount - a.amount)
+			.slice(0, REPORTED_FLOWS);
+	return { inflows: largest(1), outflows: largest(-1) };
 }

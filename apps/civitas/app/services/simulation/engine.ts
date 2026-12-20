@@ -13,12 +13,14 @@ import { isFailure, success } from "@sdxc/result";
 
 import type { WorldChange } from "./changes";
 import type { Command, CommandRejected } from "./commands";
+import type { DiagnosticsSummary } from "./diagnostics";
 import type { Point } from "./geometry";
 import type { Scenario } from "./scenario";
 import type { System } from "./system";
 import type { SavedWorldState, ScheduledEvent, WorldConfig, WorldState } from "./types";
 
 import { executeCommand, planCommand } from "./commands";
+import { describe } from "./diagnostics";
 import { census } from "./systems/census";
 import { demographics } from "./systems/demographics";
 import { development } from "./systems/development";
@@ -98,6 +100,15 @@ export class Simulation {
 	/** The live world, for reading; change it only through commands. */
 	get world(): World {
 		return this.#world;
+	}
+
+	/**
+	 * Each system's latest record of what it measured and decided, deep-copied, with short
+	 * sentences a player reads. Reading them never changes the simulation.
+	 */
+	diagnostics(): DiagnosticsSummary {
+		let records = structuredClone(this.#world.diagnostics);
+		return { ...records, sentences: describe(records) };
 	}
 
 	/** A deep copy of the whole state, safe to post to another thread or write to disk. */

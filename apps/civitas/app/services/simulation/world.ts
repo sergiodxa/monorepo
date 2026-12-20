@@ -11,6 +11,8 @@ import type { SeededRandom } from "@sdxc/random";
 
 import { createRandom, restoreRandom } from "@sdxc/random";
 
+import type { DiagnosticsChange } from "./changes";
+import type { Diagnostics } from "./diagnostics";
 import type { Point, Rect } from "./geometry";
 import type { Scenario } from "./scenario";
 import type {
@@ -36,6 +38,7 @@ import type {
 import { ROAD, TERRAIN } from "./catalog";
 import { ChangeLog } from "./changes";
 import { emptyCohorts } from "./demography";
+import { emptyDiagnostics } from "./diagnostics";
 import { levelFor } from "./elevation";
 import { neighbors, rectTiles, tileKey } from "./geometry";
 import { TileLayer } from "./layer";
@@ -307,9 +310,12 @@ export class World {
 	readonly data: Omit<WorldState, "layers" | "random">;
 	readonly layers: Record<LayerName, TileLayer>;
 	readonly changes = new ChangeLog();
+	/** Each system's latest record of what it measured and decided; runtime only, never saved. */
+	readonly diagnostics: Diagnostics = emptyDiagnostics();
 	#random = new Map<string, SeededRandom>();
 	#occupancy = new Map<string, string>();
 	#network: RoadNetwork | null = null;
+	#revision = 0;
 
 	private constructor(
 		data: Omit<WorldState, "layers" | "random">,
@@ -531,8 +537,29 @@ export class World {
 		return true;
 	}
 
+	/**
+	 * Replaces one system's diagnostics record and reports it. Records only observe, so a rule
+	 * never reads them back.
+	 */
+	report<Key extends keyof Diagnostics>(key: Key, value: Diagnostics[Key]) {
+		this.diagnostics[key] = value;
+		if (this.changes.enabled) {
+			let change = { type: "diagnostics", key, value: structuredClone(value) };
+			this.changes.push(change as DiagnosticsChange);
+		}
+	}
+
+	/**
+	 * Counts every tile write and every building placed or removed since this object was built,
+	 * so a derived figure over the map can tell whether it is still current. Runtime only.
+	 */
+	get revision(): number {
+		return this.#revision;
+	}
+
 	/** Places a building and clears the vegetation under it. */
 	addBuilding(building: Building) {
+		this.#revision += 1;
 		this.data.buildings[building.id] = building;
 		this.#index(building);
 		for (let tile of rectTiles(building)) this.setTile("vegetation", tile, 0);
@@ -548,6 +575,7 @@ export class World {
 	removeBuilding(id: string) {
 		let building = this.data.buildings[id];
 		if (building === undefined) return;
+		this.#revision += 1;
 		for (let tile of rectTiles(building)) this.#occupancy.delete(tileKey(tile));
 		delete this.data.buildings[id];
 		this.changes.push({ type: "building-removed", id });
@@ -562,6 +590,7 @@ export class World {
 	setTile(layer: LayerName, point: Point, value: number) {
 		let target = this.layers[layer];
 		if (!target.inBounds(point) || target.get(point) === value) return;
+		this.#revision += 1;
 		target.set(point, value);
 		if (layer === "transport") this.#network = null;
 		this.changes.push({ type: "tiles", layer, tiles: [{ x: point.x, y: point.y, value }] });

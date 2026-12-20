@@ -1,0 +1,288 @@
+/**
+ * Tests for the engine's diagnostics: each reason a lot stays empty or a household moves fires in
+ * a world built to cause it, the records reach the page through the change stream and the worker
+ * host, the sentences name the numbers, and reading them never changes the simulation.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { isSuccess } from "@sdxc/result";
+import { describe, expect, test } from "vitest";
+
+import type { WorldOverrides } from "~/app/test/simulation";
+
+import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
+
+import type { DevelopmentReport, LotBlock } from "./diagnostics";
+import type { Simulation } from "./engine";
+import type { WorkerMessage } from "./protocol";
+
+import { DAY, HOUR, MONTH, WEEK } from "./calendar";
+import { rectTiles } from "./geometry";
+import { SimulationHost } from "./host";
+
+/** A world laid out as the starter city, without its generator and pump unless `utilities`. */
+function laidOut(config: WorldOverrides = {}, utilities = false): Simulation {
+	let sim = createSmallWorld(config, { trackChanges: false });
+	let layout = layoutStarterCity(sim);
+	if (utilities) buildStarterUtilities(sim, layout);
+	return sim;
+}
+
+/** Today's development record for `zone`. */
+function zoneReport(sim: Simulation, zone: DevelopmentReport["zone"]): DevelopmentReport {
+	let report = sim.diagnostics().development.find((entry) => entry.zone === zone);
+	if (report === undefined) return expect.fail(`no development record for ${zone}`);
+	return report;
+}
+
+/** How many of `zone`'s lots `block` keeps empty today. */
+function blocked(sim: Simulation, zone: DevelopmentReport["zone"], block: LotBlock): number {
+	return zoneReport(sim, zone).survey?.blocked[block] ?? 0;
+}
+
+/** Zones a 4 by 4 residential area the player may zone that no road touches. */
+function zoneAwayFromRoads(sim: Simulation) {
+	let { width, height } = sim.world.data.config;
+	let network = sim.world.network();
+	for (let y = 0; y + 4 <= height; y++) {
+		for (let x = 0; x + 4 <= width; x++) {
+			let area = { x, y, width: 4, height: 4 };
+			if (network.accessOf({ x: x - 1, y: y - 1, width: 6, height: 6 }) !== null) continue;
+			if ([...rectTiles(area)].some((tile) => sim.world.layers.zoning.get(tile) !== 0)) continue;
+			let command = { type: "zone", actor: sim.player, zone: "residential", area } as const;
+			if (isSuccess(sim.preview(command))) {
+				sim.execute(command);
+				return;
+			}
+		}
+	}
+	expect.fail("no area away from roads");
+}
+
+describe("development diagnostics", () => {
+	test("counts lots without a road to the region", () => {
+		let sim = laidOut({ connections: { electricityImport: 0 } });
+		zoneAwayFromRoads(sim);
+		sim.advanceTo(DAY);
+
+		let report = zoneReport(sim, "residential");
+		expect(report.demand).toBeGreaterThan(0);
+		expect(blocked(sim, "residential", "no-road")).toBeGreaterThan(0);
+	});
+
+	test("recounts lots once the map changes", () => {
+		let sim = laidOut({ connections: { electricityImport: 0 } });
+		sim.advanceTo(DAY);
+		let before = zoneReport(sim, "residential").survey?.lots ?? 0;
+		zoneAwayFromRoads(sim);
+		sim.advanceTo(2 * DAY);
+
+		expect(zoneReport(sim, "residential").survey?.lots).toBeGreaterThan(before);
+	});
+
+	test("counts lots the networks have no electricity for, with the load it measured", () => {
+		let sim = laidOut({ connections: { electricityImport: 0 } });
+		sim.advanceTo(DAY);
+
+		let survey = zoneReport(sim, "residential").survey;
+		expect(survey?.blocked.electricity).toBeGreaterThan(0);
+		expect(survey?.electricity).toMatchObject({ committed: 0, available: 0 });
+		expect(survey?.electricity.needed).toBeGreaterThan(0);
+		expect(sim.diagnostics().sentences).toContainEqual(
+			expect.stringMatching(
+				/^No housing started: \d+ zoned lots, .*\d+ blocked by electricity \(0\/0 kW\)/,
+			),
+		);
+	});
+
+	test("counts lots the networks have no water for", () => {
+		let sim = laidOut({ connections: { waterImport: 0 } });
+		sim.advanceTo(DAY);
+
+		expect(blocked(sim, "residential", "water")).toBeGreaterThan(0);
+	});
+
+	test("counts lots developers cannot afford", () => {
+		let sim = laidOut({ startingInvestment: 0 });
+		sim.advanceTo(DAY);
+
+		let survey = zoneReport(sim, "residential").survey;
+		expect(survey?.blocked.funds).toBeGreaterThan(0);
+		expect(survey?.funds.balance).toBe(0);
+	});
+
+	test("counts lots too steep for the building", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let layout = layoutStarterCity(sim);
+		let residential = layout.blocks.find((block) => block.zone === "residential")?.area;
+		if (residential === undefined) return expect.fail("the starter layout has a residential block");
+		for (let tile of rectTiles(residential)) {
+			sim.world.setTile("elevation", tile, (tile.x + tile.y) % 2 === 0 ? 10 : 12);
+		}
+		sim.advanceTo(DAY);
+
+		expect(blocked(sim, "residential", "site")).toBeGreaterThan(0);
+	});
+
+	test("counts shop lots waiting for demand in a city nobody lives in", () => {
+		let sim = laidOut({}, true);
+		sim.advanceTo(DAY);
+
+		let report = zoneReport(sim, "commercial");
+		expect(report.demand).toBeLessThanOrEqual(0);
+		expect(blocked(sim, "commercial", "no-demand")).toBeGreaterThan(0);
+		expect(report.survey?.open).toBe(0);
+	});
+
+	test("lists what started instead of a survey on a day something did", () => {
+		let sim = laidOut({}, true);
+		let started = false;
+		for (let day = 1; day <= 30 && !started; day++) {
+			sim.advanceTo(day * DAY);
+			let report = zoneReport(sim, "residential");
+			started = Object.keys(report.started).length > 0;
+			if (started) expect(report.survey).toBeNull();
+		}
+		expect(started).toBe(true);
+	});
+});
+
+describe("migration diagnostics", () => {
+	test("reports that no dwelling is vacant in an empty world", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		sim.advanceTo(WEEK);
+
+		let report = sim.diagnostics().migration;
+		expect(report?.arrival.cause).toBe("no-vacant-dwelling");
+		expect(report?.arrival.budget).toBeNull();
+		expect(sim.diagnostics().sentences).toContain("No arrivals: no dwelling is vacant.");
+	});
+
+	test("reports arrivals with the newcomer's budget against the region", () => {
+		let sim = laidOut({}, true);
+		let arrived = false;
+		for (let week = 1; week <= 12 && !arrived; week++) {
+			sim.advanceTo(week * WEEK);
+			let report = sim.diagnostics().migration;
+			arrived = (report?.arrivals ?? 0) > 0;
+			if (!arrived) continue;
+			expect(report?.arrival.cause).toBe("chosen");
+			expect(report?.arrival.budget?.value).toBeGreaterThan(0);
+			expect(report?.arrival.share).toBeGreaterThan(0.5);
+			expect(sim.diagnostics().sentences).toContainEqual(
+				expect.stringMatching(
+					/people arrived: a newcomer household keeps [\d,]+ a month against 900/,
+				),
+			);
+		}
+		expect(arrived).toBe(true);
+	});
+
+	test("reports departures for a better-paid region with the lead and the cost of moving", () => {
+		let sim = laidOut({}, true);
+		sim.advanceTo(6 * MONTH);
+		sim.world.data.config.migration.referenceIncome = 20_000;
+		sim.advanceTo(6 * MONTH + WEEK);
+
+		let report = sim.diagnostics().migration;
+		expect(report?.departure.cause).toBe("region-pays-better");
+		expect(report?.departure.regionLead).toBeGreaterThan(0);
+		expect(report?.arrival.cause).toBe("region-pays-better");
+	});
+
+	test("reports departures of unemployed households whose savings ran out", () => {
+		let sim = laidOut({ migration: { movingCost: Number.MAX_SAFE_INTEGER } }, true);
+		sim.advanceTo(6 * MONTH);
+		sim.world.data.config.connections.regionalJobs = 0;
+		let { households, external } = sim.world.data.city;
+		sim.world.transfer(households, external, sim.world.balance(households), "test-drain");
+		sim.advanceTo(6 * MONTH + WEEK);
+
+		let report = sim.diagnostics().migration;
+		expect(report?.departure.cause).toBe("savings-exhausted");
+		expect(report?.departure.savings).toBeLessThan(report?.departure.livingCost ?? 0);
+	});
+});
+
+describe("utility and economy diagnostics", () => {
+	test("reports each network component's production, imports, demand and served share", () => {
+		let sim = laidOut({}, true);
+		sim.advanceTo(MONTH);
+
+		let electricity = sim.diagnostics().utilities.find((entry) => entry.utility === "electricity");
+		let regional = electricity?.components.find((component) => component.regional);
+		expect(regional?.importCapacity).toBe(sim.world.data.config.connections.electricityImport);
+		expect(regional?.demand).toBe(sim.world.data.stats.electricity.demand);
+		expect(regional?.served).toBe(1);
+	});
+
+	test("lists the month's largest flows, largest first, from last month's books", () => {
+		let sim = laidOut({}, true);
+		sim.advanceTo(2 * MONTH);
+
+		let economy = sim.diagnostics().economy;
+		expect(economy?.outflows.length).toBeGreaterThan(0);
+		let amounts = economy?.outflows.map((flow) => flow.amount) ?? [];
+		expect(amounts).toEqual([...amounts].sort((a, b) => b - a));
+		let [largest] = economy?.outflows ?? [];
+		let { city, ledger } = sim.world.data;
+		let id = {
+			treasury: city.municipality,
+			households: city.households,
+			businesses: city.businesses,
+		};
+		expect(
+			-(ledger.previous[id[largest?.account ?? "treasury"]]?.[largest?.reason ?? ""] ?? 0),
+		).toBe(largest?.amount);
+	});
+});
+
+describe("diagnostics as observers", () => {
+	test("reading them never changes what happens", () => {
+		let watched = laidOut({}, true);
+		let unwatched = laidOut({}, true);
+		for (let day = 1; day <= 90; day++) {
+			watched.advanceTo(day * DAY);
+			watched.diagnostics();
+		}
+		unwatched.advanceTo(90 * DAY);
+
+		expect(watched.snapshot()).toEqual(unwatched.snapshot());
+	});
+
+	test("reach the page as the latest record of each system", () => {
+		let sim = createSmallWorld({}, { trackChanges: true });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.takeChanges();
+		sim.advanceTo(WEEK);
+
+		let changes = sim.takeChanges().filter((change) => change.type === "diagnostics");
+		expect(changes.map((change) => change.key).sort()).toEqual([
+			"development",
+			"migration",
+			"utilities",
+		]);
+		let migration = changes.find((change) => change.key === "migration");
+		expect(migration?.value).toEqual(sim.diagnostics().migration);
+	});
+
+	test("the worker host answers a diagnostics request with the same id", () => {
+		let messages: WorkerMessage[] = [];
+		let host = new SimulationHost((message) => messages.push(message), {
+			now: () => 0,
+			schedule: () => () => {},
+		});
+		host.handle({ type: "init", config: { seed: "host-diagnostics" } });
+		host.handle({ type: "step", ticks: WEEK / HOUR });
+		host.handle({ type: "diagnostics", id: 7 });
+
+		let answer = messages.at(-1);
+		expect(answer?.type).toBe("diagnostics");
+		if (answer?.type !== "diagnostics") return;
+		expect(answer.id).toBe(7);
+		expect(answer.diagnostics.development.length).toBeGreaterThan(0);
+		expect(answer.diagnostics.sentences).toContain("No arrivals: no dwelling is vacant.");
+	});
+});

@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Diagnostics } from "./diagnostics";
 import type {
 	Account,
 	Building,
@@ -16,6 +17,11 @@ import type {
 	MonthlyRecord,
 	Stats,
 } from "./types";
+
+/** One system's new diagnostics record, keyed by the system that wrote it. */
+export type DiagnosticsChange = {
+	[Key in keyof Diagnostics]: { type: "diagnostics"; key: Key; value: Diagnostics[Key] };
+}[keyof Diagnostics];
 
 /** One tile whose value changed in a layer. */
 export interface TileChange {
@@ -34,7 +40,8 @@ export type WorldChange =
 	| { type: "account"; account: Account }
 	| { type: "government"; government: Government }
 	| { type: "ledger"; ledger: Ledger }
-	| { type: "history"; record: MonthlyRecord };
+	| { type: "history"; record: MonthlyRecord }
+	| DiagnosticsChange;
 
 /**
  * Collects changes between two flushes. Repeated updates to one building or account keep only
@@ -47,8 +54,9 @@ export class ChangeLog {
 	#tiles = new Map<LayerName, TileChange[]>();
 	#buildings = new Map<string, number>();
 	#accounts = new Map<string, number>();
+	#diagnostics = new Map<string, number>();
 
-	/** Records a change, replacing an earlier copy of the same building or account. */
+	/** Records a change, replacing an earlier copy of the same building, account or record. */
 	push(change: WorldChange) {
 		if (!this.enabled) return;
 		if (change.type === "tiles") {
@@ -60,6 +68,7 @@ export class ChangeLog {
 		if (change.type === "building")
 			return this.#replace(this.#buildings, change.building.id, change);
 		if (change.type === "account") return this.#replace(this.#accounts, change.account.id, change);
+		if (change.type === "diagnostics") return this.#replace(this.#diagnostics, change.key, change);
 		if (change.type === "building-removed") this.#buildings.delete(change.id);
 		this.#entries.push(change);
 	}
@@ -73,6 +82,7 @@ export class ChangeLog {
 		this.#tiles.clear();
 		this.#buildings.clear();
 		this.#accounts.clear();
+		this.#diagnostics.clear();
 		return changes;
 	}
 

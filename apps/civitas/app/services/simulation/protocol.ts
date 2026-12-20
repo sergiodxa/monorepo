@@ -9,6 +9,7 @@
 
 import type { WorldChange } from "./changes";
 import type { Command, RejectionCode } from "./commands";
+import type { DiagnosticsSummary } from "./diagnostics";
 import type { Point } from "./geometry";
 import type { SavedWorldState, WorldConfig, WorldState } from "./types";
 
@@ -27,7 +28,9 @@ export type ClientMessage =
 	/** Advances `ticks` ticks at once, whatever the speed, for stepping while paused. */
 	| { type: "step"; ticks: number }
 	/** Asks for the whole state, answered by `saved` with the same `id`. */
-	| { type: "save"; id: number };
+	| { type: "save"; id: number }
+	/** Asks why the city is as it is, answered by `diagnostics` with the same `id`. */
+	| { type: "diagnostics"; id: number };
 
 /** The worker's answer to a `command` or `preview`. */
 export interface ResultMessage {
@@ -46,4 +49,6 @@ export type WorkerMessage =
 	| { type: "snapshot"; state: WorldState }
 	| { type: "changes"; changes: WorldChange[] }
 	| ResultMessage
-	| { type: "saved"; id: number; state: WorldState };
+	| { type: "saved"; id: number; state: WorldState }
+	/** Every system's latest record and the sentences built from them. */
+	| { type: "diagnostics"; id: number; diagnostics: DiagnosticsSummary };
