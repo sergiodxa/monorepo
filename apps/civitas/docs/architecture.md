@@ -149,6 +149,24 @@ Worker → page (`WorkerMessage`): `snapshot { state }`, `changes { changes }`,
 The page holds no rule. A ghost highlight is the `tiles` of a `preview` result; a price shown
 before building is its `cost`.
 
+## Engine versions
+
+A save keeps playing on the engine it started with
+([ADR-043](../../../docs/adr/civitas/ADR-043-archived-engines-chosen-by-results-fingerprint.md), from ADR-026).
+
+- **Handshake**, frozen for every engine: the page sends `{ type: "hello" }` and the engine
+  answers `{ type: "ready", engine, protocol, features }`. `PROTOCOL_VERSION` is 1, and the page
+  keeps one adapter per protocol in `app/services/engines/adapters.ts`.
+- **Save file**: `{ format: 1, engine, state }`; a bare older state reads as engine `dev`.
+- **Choosing an engine**: a save runs on the engine it names. A new game takes the newest
+  archived engine in production, or the page's own build in development or before the first
+  freeze.
+- **Archive**: `sdxc run engine freeze` builds `public/engines/<YYYY.M.D[.n]>/worker.js`, never
+  overwritten, and lists it in `config/engines.json` with its protocol, features and results
+  fingerprint. `/engines/*` is served with an immutable cache.
+- **Status and deploy**: `sdxc run engine status` compares the current engine with the archive,
+  and deploy refuses a changed engine once any engine is archived.
+
 ## Server
 
 The Worker (`bootstrap/worker.ts`) runs the router in `app/initializers/router.tsx`: logging,

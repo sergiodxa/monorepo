@@ -28,7 +28,7 @@ The simulation principles are binding. A change to the engine passes review only
 - **Money and population are conserved, and tests prove it.** The sum of all balances changes
   only at unbounded accounts, and residents change only through births, deaths, migration and
   evictions, each booked with `world.recordPopulation`. A new flow comes with a test asserting
-  the invariant across a long run, and joins the checks in `invariants.test.ts`.
+  the invariant across a long run, and joins the checks in `invariants.ts`.
 - **Every refusal or shortfall carries a reason the UI can show**: a `RejectionCode` for a
   command, and a structured cause for a service shortfall, a stalled development or a deficit.
   The page reads reasons from the engine and never infers them.
@@ -184,10 +184,16 @@ The same seed and the same commands at the same minutes yield the same `WorldSta
 - Assert determinism directly: two runs from one seed and one command list produce equal
   snapshots, and a save restored mid-run continues to the same end state as the run it was
   taken from.
-- `invariants.test.ts` runs seeded sequences of random commands and waits for a simulated year
-  and checks, after every tick: money is conserved, bounded accounts stay solvent, the ledger
-  nets per reason, no home or job is overfilled, and the population reconciles with its flows.
-  Keep it green; extend it when a change adds a flow or a capacity.
+- **Every system lists its invariants** on `System.invariants`: an `Invariant { name,
+watch(world) => check(world) => string[] }` for each promise about the state it owns (census
+  has `workers-accounted`). The harness picks them up with no other wiring, beside
+  `ENGINE_INVARIANTS` in `invariants.ts`: money conserved, solvent whole balances, ledger reasons
+  netting to zero, buildings within capacity, residents housed, population reconciled with flows.
+- `runProperty({ seed, months })` drives random commands and waits, checks every invariant after
+  each command and tick, then replays from the founding and from a mid-run save and reports a
+  `determinism` or `save-restore` violation with the first differing path. CI runs 4 seeds × 12
+  months; `sdxc run invariants --seeds N --months M [--prefix p] [--json]` runs longer and exits
+  1 naming the failing seeds.
 - The host takes a fake `Clock` and a `post` spy, so pacing and protocol tests run without a
   Worker.
 - Canvas drawing that needs a real canvas goes in a `*.browser.test.ts` file.

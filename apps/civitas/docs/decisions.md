@@ -57,6 +57,10 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Policies as catalog data, enacted and repealed by command; utility tariffs are the first
   mechanism, applied once the economy reads them —
   [ADR-030](../../../docs/adr/civitas/ADR-030-policies-and-laws-as-data.md).
+- An invariant harness every system registers with, checking after each command and tick and
+  replaying for determinism and save-restore — [AGENTS.md](../AGENTS.md#testing).
+- Archived engines chosen by a results fingerprint, so a save plays on the engine it names —
+  [ADR-043](../../../docs/adr/civitas/ADR-043-archived-engines-chosen-by-results-fingerprint.md).
 - Monthly history of the city in the save, trimmed past `historyMonths` —
   [ADR-041](../../../docs/adr/civitas/ADR-041-monthly-history-in-the-world-state.md).
 - Diagnostics each system reports about why it acted, kept at runtime only —
