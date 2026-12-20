@@ -13,7 +13,6 @@ import type { System } from "../system";
 import type { World } from "../world";
 
 import { MONTH } from "../calendar";
-import { BUILDING_TYPES } from "../catalog";
 import { monthlyRent } from "../indicators";
 import { roundCentavos, toCentavos } from "../money";
 import { utilityTariff } from "../policies";
@@ -45,7 +44,7 @@ export const economy: System = {
 				let inbound = roundCentavos(pay * inboundShare);
 				world.transfer(building.owner, external, inbound, "commuter-wages");
 				wages += world.transfer(building.owner, households, pay - inbound, "wages");
-				let perWorker = BUILDING_TYPES[building.type]?.capabilities.exportsPerWorker ?? 0;
+				let perWorker = world.content.buildings[building.type]?.capabilities.exportsPerWorker ?? 0;
 				let exports = toCentavos(building.workers * perWorker);
 				revenue += world.transfer(external, businesses, exports, "exports");
 			}
@@ -60,7 +59,11 @@ export const economy: System = {
 				world
 					.buildings()
 					.filter((building) => building.owner === businesses)
-					.reduce((sum, building) => sum + monthlyRent(building, prices.rentPerSquareMeter), 0),
+					.reduce(
+						(sum, building) =>
+							sum + monthlyRent(building, prices.rentPerSquareMeter, world.content),
+						0,
+					),
 			);
 			let rentPaid = world.transfer(households, businesses, rent, "rent");
 			revenue += rentPaid;
@@ -80,7 +83,7 @@ export const economy: System = {
 			world.transfer(businesses, municipality, businessTax, "business-tax");
 
 			for (let building of world.buildings()) {
-				let upkeep = BUILDING_TYPES[building.type]?.monthlyUpkeep ?? 0;
+				let upkeep = world.content.buildings[building.type]?.monthlyUpkeep ?? 0;
 				world.transfer(building.owner, external, toCentavos(upkeep), "upkeep");
 			}
 

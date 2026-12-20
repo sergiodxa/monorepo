@@ -20,7 +20,7 @@ import type { Stats } from "../types";
 import type { World } from "../world";
 
 import { DAY } from "../calendar";
-import { BUILDING_TYPES, typesForZone, ZONE } from "../catalog";
+import { typesForZone, ZONE } from "../catalog";
 import { rectTiles, tileKey } from "../geometry";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { toCentavos } from "../money";
@@ -125,9 +125,9 @@ export function measureDemand(world: World): Stats["demand"] {
 	let pending = { housing: 0, retail: 0, industry: 0, jobs: 0 };
 	let built = { retail: 0, industry: 0 };
 	for (let building of world.buildings()) {
-		let type = BUILDING_TYPES[building.type];
+		let type = world.content.buildings[building.type];
 		if (type === undefined) continue;
-		let capabilities = capabilitiesOf(building);
+		let capabilities = capabilitiesOf(building, world.content);
 		let jobs = capabilities.jobs ?? 0;
 		let retail = type.category === "commercial" || type.category === "mixed" ? jobs : 0;
 		let industry = type.category === "industrial" ? jobs : 0;
@@ -166,7 +166,7 @@ function measureLoad(world: World, regional: number): { electricity: Load; water
 	let water = { committed: 0, available: connections.waterImport };
 	for (let building of world.buildings()) {
 		if (building.network !== regional) continue;
-		let capabilities = capabilitiesOf(building);
+		let capabilities = capabilitiesOf(building, world.content);
 		if (building.status === "operating") {
 			electricity.available += capabilities.electricityProduction ?? 0;
 			water.available += capabilities.waterProduction ?? 0;
@@ -191,7 +191,7 @@ function surveyLots(
 	regional: number | null,
 	load: { electricity: Load; water: Load } | null,
 ): LotSurvey | null {
-	let type = smallestType(zone);
+	let type = smallestType(world, zone);
 	if (type === null) return null;
 	let size = capacityOf(type);
 	let electricity = type.capabilities.electricityDemand ?? 0;
@@ -277,9 +277,9 @@ function firstBlock(checks: ReadonlyArray<[LotBlock, boolean]>): LotBlock | null
 }
 
 /** The zone's type that answers the least demand, the first a developer could raise. */
-function smallestType(zone: Zone): BuildingType | null {
+function smallestType(world: World, zone: Zone): BuildingType | null {
 	let smallest: BuildingType | null = null;
-	for (let type of typesForZone(zone)) {
+	for (let type of typesForZone(zone, world.content.buildings)) {
 		if (smallest === null || capacityOf(type) < capacityOf(smallest)) smallest = type;
 	}
 	return smallest;
@@ -314,7 +314,7 @@ function develop(
 	regional: number,
 	random: Random,
 ): BuildingType | null {
-	let types = typesForZone(zone).filter((type) => fits(type, headroom));
+	let types = typesForZone(zone, world.content.buildings).filter((type) => fits(type, headroom));
 	let smallest = types.reduce((min, type) => Math.min(min, capacityOf(type)), Infinity);
 	let eligible = types.filter((type) => capacityOf(type) <= Math.max(demand, smallest));
 	if (eligible.length === 0 || demand < smallest / 2) return null;

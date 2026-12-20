@@ -50,10 +50,10 @@ export function schooling(world: World): Schooling {
 	let seats = 0;
 	let teachersNeeded = 0;
 	for (let building of world.buildings()) {
-		let capabilities = capabilitiesOf(building);
+		let capabilities = capabilitiesOf(building, world.content);
 		let capacity = capabilities.education ?? 0;
 		if (capacity === 0) continue;
-		let running = efficiency(building);
+		let running = efficiency(building, world.content);
 		seats += capacity * running;
 		teachersNeeded += (capabilities.jobs ?? 0) * TEACHING_SHARE * running;
 	}

@@ -9,6 +9,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { coreContent } from "~/app/services/content/core";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import { MONTH, YEAR } from "../calendar";
@@ -29,7 +30,7 @@ describe("rent", () => {
 			let expected = sim.world
 				.buildings()
 				.filter((building) => building.owner === businesses)
-				.reduce((sum, building) => sum + monthlyRent(building, price), 0);
+				.reduce((sum, building) => sum + monthlyRent(building, price, coreContent()), 0);
 			let ledger = sim.world.data.ledger.previous;
 			expect(ledger[households]?.rent ?? 0).toBe(-toCentavos(expected));
 			expect(ledger[businesses]?.rent ?? 0).toBe(toCentavos(expected));

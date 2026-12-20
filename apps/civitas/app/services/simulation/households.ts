@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ContentSet } from "~/app/services/content/load";
+
 import type { Building } from "./types";
 import type { World } from "./world";
 
@@ -44,7 +46,7 @@ export interface HouseholdBudget {
  * and patients join the queue for seats and care before shortfalls are measured.
  */
 export function arrivingHousehold(world: World): HouseholdBudget | null {
-	let vacant = (building: Building) => vacantDwellings(building);
+	let vacant = (building: Building) => vacantDwellings(building, world.content);
 	return budget(world, vacant, MIGRANT_PROFILE, 1, true);
 }
 
@@ -57,7 +59,13 @@ export function residentHousehold(world: World): HouseholdBudget | null {
 	if (world.data.stats.population === 0) return null;
 	let { laborForce, employed, commuters } = world.data.stats;
 	let employment = laborForce === 0 ? 0 : (employed + commuters) / laborForce;
-	return budget(world, households, MIGRANT_PROFILE, employment, false);
+	return budget(
+		world,
+		(building) => households(building, world.content),
+		MIGRANT_PROFILE,
+		employment,
+		false,
+	);
 }
 
 /**
@@ -73,10 +81,10 @@ export function cityShare(city: number, region: number, elasticity: number): num
 }
 
 /** Dwellings a building could let today: its homes not yet taken, once it operates connected. */
-export function vacantDwellings(building: Building): number {
+export function vacantDwellings(building: Building, content: ContentSet): number {
 	if (building.status !== "operating" || !building.connected) return 0;
-	let dwellings = capabilitiesOf(building).dwellings ?? 0;
-	return Math.max(0, dwellings - households(building));
+	let dwellings = capabilitiesOf(building, content).dwellings ?? 0;
+	return Math.max(0, dwellings - households(building, content));
 }
 
 /**
@@ -99,7 +107,7 @@ function budget(
 	for (let building of world.buildings()) {
 		let taken = count(building);
 		if (taken === 0) continue;
-		let capabilities = capabilitiesOf(building);
+		let capabilities = capabilitiesOf(building, world.content);
 		dwellings += taken;
 		size += taken * ((capabilities.housing ?? 0) / (capabilities.dwellings ?? 1));
 		rent += taken * (capabilities.dwellingArea ?? 0) * prices.rentPerSquareMeter;
@@ -152,7 +160,9 @@ function unserved(capacity: number, demand: number): number {
 function recreationCapacity(world: World): number {
 	let total = 0;
 	for (let building of world.buildings()) {
-		total += (capabilitiesOf(building).recreation ?? 0) * efficiency(building);
+		total +=
+			(capabilitiesOf(building, world.content).recreation ?? 0) *
+			efficiency(building, world.content);
 	}
 	return total;
 }
@@ -164,7 +174,7 @@ function recreationCapacity(world: World): number {
  */
 function dwellingBills(world: World, building: Building): number {
 	if (building.owner !== world.data.city.households) return 0;
-	let capabilities = capabilitiesOf(building);
+	let capabilities = capabilitiesOf(building, world.content);
 	let dwellings = capabilities.dwellings ?? 0;
 	if (dwellings === 0) return 0;
 	let { electricityTariff, waterTariff } = world.data.config.prices;

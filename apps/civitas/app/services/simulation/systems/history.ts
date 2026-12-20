@@ -41,7 +41,9 @@ export function monthlyRecord(world: World): MonthlyRecord {
 	return {
 		month: Math.round(world.data.time / MONTH),
 		population: stats.population,
-		households: world.buildings().reduce((sum, building) => sum + households(building), 0),
+		households: world
+			.buildings()
+			.reduce((sum, building) => sum + households(building, world.content), 0),
 		housingCapacity: stats.housingCapacity,
 		jobs: stats.jobs,
 		employed: stats.employed,

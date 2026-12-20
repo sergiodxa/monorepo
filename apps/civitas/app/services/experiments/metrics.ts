@@ -55,7 +55,9 @@ export function collectMetrics(sim: Simulation): Metrics {
 	let treasury = governments[player.government]?.account ?? "";
 	let metrics: Metrics = {
 		population: stats.population,
-		households: sim.world.buildings().reduce((sum, building) => sum + households(building), 0),
+		households: sim.world
+			.buildings()
+			.reduce((sum, building) => sum + households(building, sim.world.content), 0),
 		jobs: stats.jobs,
 		employed: stats.employed,
 		unemployed: stats.unemployed,

@@ -16,7 +16,6 @@ import type { Rect } from "./geometry";
 import type { Owner } from "./system";
 import type { Building } from "./types";
 
-import { BUILDING_TYPES } from "./catalog";
 import { CommandRejected, checkSite, startConstruction } from "./commands";
 import { toCentavos } from "./money";
 import { constructionFigures } from "./technology";
@@ -47,7 +46,7 @@ export const construction: Owner<ConstructionRequest, ConstructionAnswer> = {
 			let site = checkSite(world, null, request.footprint, request.site);
 			return isFailure(site) ? site : success(null);
 		}
-		let type = BUILDING_TYPES[request.type];
+		let type = world.content.buildings[request.type];
 		if (type === undefined) {
 			return refuse("unknown-building-type", `No building type ${request.type} exists`);
 		}

@@ -8,6 +8,8 @@
 
 import { describe, expect, test } from "vitest";
 
+import { coreContent } from "~/app/services/content/core";
+
 import type { Building } from "./types";
 
 import { households, monthlyRent } from "./indicators";
@@ -33,30 +35,30 @@ function building(type: string, residents: number): Building {
 
 describe("households", () => {
 	test("a partly filled dwelling is still one household", () => {
-		expect(households(building("house", 0))).toBe(0);
-		expect(households(building("house", 1))).toBe(1);
-		expect(households(building("house", 3))).toBe(1);
-		expect(households(building("house", 4))).toBe(2);
-		expect(households(building("house", 6))).toBe(2);
-		expect(households(building("apartments", 60))).toBe(24);
+		expect(households(building("house", 0), coreContent())).toBe(0);
+		expect(households(building("house", 1), coreContent())).toBe(1);
+		expect(households(building("house", 3), coreContent())).toBe(1);
+		expect(households(building("house", 4), coreContent())).toBe(2);
+		expect(households(building("house", 6), coreContent())).toBe(2);
+		expect(households(building("apartments", 60), coreContent())).toBe(24);
 	});
 
 	test("buildings without homes hold no households", () => {
-		expect(households(building("shop", 0))).toBe(0);
-		expect(households(building("school", 0))).toBe(0);
+		expect(households(building("shop", 0), coreContent())).toBe(0);
+		expect(households(building("school", 0), coreContent())).toBe(0);
 	});
 });
 
 describe("monthlyRent", () => {
 	test("charges each household its dwelling's floor area, however many share it", () => {
-		expect(monthlyRent(building("house", 4), 10)).toBe(2 * 110 * 10);
-		expect(monthlyRent(building("house", 6), 10)).toBe(2 * 110 * 10);
-		expect(monthlyRent(building("apartments", 5), 10)).toBe(2 * 62 * 10);
+		expect(monthlyRent(building("house", 4), 10, coreContent())).toBe(2 * 110 * 10);
+		expect(monthlyRent(building("house", 6), 10, coreContent())).toBe(2 * 110 * 10);
+		expect(monthlyRent(building("apartments", 5), 10, coreContent())).toBe(2 * 62 * 10);
 	});
 
 	test("a larger dwelling costs one household more", () => {
-		let house = monthlyRent(building("house", 3), 9);
-		let flat = monthlyRent(building("apartments", 2), 9);
+		let house = monthlyRent(building("house", 3), 9, coreContent());
+		let flat = monthlyRent(building("apartments", 2), 9, coreContent());
 
 		expect(house).toBeGreaterThan(flat);
 	});

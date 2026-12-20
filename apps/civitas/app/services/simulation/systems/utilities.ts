@@ -109,7 +109,7 @@ function distribute(
 	let produced = 0;
 	for (let building of world.buildings()) {
 		if (building.network === null || building.status !== "operating") continue;
-		let capabilities = capabilitiesOf(building);
+		let capabilities = capabilitiesOf(building, world.content);
 		let output = (capabilities[utility.production] ?? 0) * producerFactor(building, utility);
 		produced += output;
 		add(supply, building.network, output);
@@ -127,7 +127,7 @@ function distribute(
 	let totalDemand = 0;
 	let met = 0;
 	for (let building of world.buildings()) {
-		let need = capabilitiesOf(building)[utility.demand] ?? 0;
+		let need = capabilitiesOf(building, world.content)[utility.demand] ?? 0;
 		let share = serviceShare(building, supply, demand);
 		if (building.service[utility.key] !== share) {
 			building.service[utility.key] = share;

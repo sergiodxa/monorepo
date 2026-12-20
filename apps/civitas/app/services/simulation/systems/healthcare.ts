@@ -44,10 +44,10 @@ export function clinicCare(world: World): Care {
 	let capacity = 0;
 	let staffNeeded = 0;
 	for (let building of world.buildings()) {
-		let capabilities = capabilitiesOf(building);
+		let capabilities = capabilitiesOf(building, world.content);
 		let care = capabilities.healthcare ?? 0;
 		if (care === 0) continue;
-		let running = efficiency(building);
+		let running = efficiency(building, world.content);
 		capacity += care * running;
 		staffNeeded += (capabilities.jobs ?? 0) * CLINICAL_SHARE * running;
 	}

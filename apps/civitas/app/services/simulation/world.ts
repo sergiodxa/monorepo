@@ -7,6 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ContentSet } from "~/app/services/content/load";
+
+import { coreContent } from "~/app/services/content/core";
+
 import type { SeededRandom } from "@sdxc/random";
 
 import { createRandom, restoreRandom } from "@sdxc/random";
@@ -394,6 +398,8 @@ export class World {
 	readonly changes = new ChangeLog();
 	/** Each system's latest record of what it measured and decided; runtime only, never saved. */
 	readonly diagnostics: Diagnostics = emptyDiagnostics();
+	/** The content this world plays by: building types and scenarios, frozen for the run. */
+	readonly content: ContentSet = coreContent();
 	#random = new Map<string, SeededRandom>();
 	#occupancy = new Map<string, string>();
 	#network: RoadNetwork | null = null;

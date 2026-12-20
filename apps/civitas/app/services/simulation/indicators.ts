@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ContentSet } from "~/app/services/content/load";
+
 import type { Building } from "./types";
 import type { World } from "./world";
 
@@ -17,9 +19,9 @@ import { capabilitiesOf } from "./technology";
  * otherwise the lower of its electricity and water service, counting a utility it does not
  * use as fully served.
  */
-export function efficiency(building: Building): number {
+export function efficiency(building: Building, content: ContentSet): number {
 	if (building.status !== "operating" || !building.connected) return 0;
-	let capabilities = capabilitiesOf(building);
+	let capabilities = capabilitiesOf(building, content);
 	let electricity = (capabilities.electricityDemand ?? 0) > 0 ? building.service.electricity : 1;
 	let water = (capabilities.waterDemand ?? 0) > 0 ? building.service.water : 1;
 	return Math.min(electricity, water);
@@ -32,8 +34,8 @@ export const RETAIL_JOBS_PER_RESIDENT = 0.12;
  * Households living in a building: its residents spread over its dwellings at the type's
  * household size, rounded up, since a partly filled dwelling is still one household's home.
  */
-export function households(building: Building): number {
-	let capabilities = capabilitiesOf(building);
+export function households(building: Building, content: ContentSet): number {
+	let capabilities = capabilitiesOf(building, content);
 	let housing = capabilities.housing ?? 0;
 	let dwellings = capabilities.dwellings ?? 0;
 	if (housing === 0 || dwellings === 0) return 0;
@@ -41,9 +43,13 @@ export function households(building: Building): number {
 }
 
 /** A month's rent a building collects: each household pays for its dwelling's floor area. */
-export function monthlyRent(building: Building, rentPerSquareMeter: number): number {
-	let area = capabilitiesOf(building).dwellingArea ?? 0;
-	return households(building) * area * rentPerSquareMeter;
+export function monthlyRent(
+	building: Building,
+	rentPerSquareMeter: number,
+	content: ContentSet,
+): number {
+	let area = capabilitiesOf(building, content).dwellingArea ?? 0;
+	return households(building, content) * area * rentPerSquareMeter;
 }
 
 /**
@@ -54,15 +60,15 @@ export function housingCapacity(world: World): number {
 	let total = 0;
 	for (let building of world.buildings()) {
 		if (building.status !== "operating" || !building.connected) continue;
-		total += capabilitiesOf(building).housing ?? 0;
+		total += capabilitiesOf(building, world.content).housing ?? 0;
 	}
 	return total;
 }
 
 /** A building's jobs that can be filled now: its positions times its efficiency, rounded down. */
-export function effectiveJobs(building: Building): number {
-	let jobs = capabilitiesOf(building).jobs ?? 0;
-	return Math.floor(jobs * efficiency(building));
+export function effectiveJobs(building: Building, content: ContentSet): number {
+	let jobs = capabilitiesOf(building, content).jobs ?? 0;
+	return Math.floor(jobs * efficiency(building, content));
 }
 
 /** The city's residents, summed over its cohorts. */

@@ -9,6 +9,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { coreContent } from "~/app/services/content/core";
 import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import { MONTH } from "../calendar";
@@ -135,7 +136,7 @@ describe("development", () => {
 		let mixed = privateBuildings(sim).filter((building) => building.type === "mixedUse");
 		expect(mixed.length).toBeGreaterThan(0);
 		let dwellings = BUILDING_TYPES.mixedUse?.capabilities.dwellings ?? 0;
-		let full = mixed.filter((building) => households(building) === dwellings);
+		let full = mixed.filter((building) => households(building, coreContent()) === dwellings);
 		expect(full.length).toBeGreaterThan(0);
 		let shopWorkers = mixed.reduce((sum, building) => sum + building.workers, 0);
 		let jobs = mixed.length * (BUILDING_TYPES.mixedUse?.capabilities.jobs ?? 0);

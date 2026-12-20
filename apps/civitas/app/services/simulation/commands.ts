@@ -18,7 +18,7 @@ import type { Building, Government, Power, TaxRates } from "./types";
 import type { World } from "./world";
 
 import { DAY } from "./calendar";
-import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
+import { ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
 import { inArrears, prepay, takeLoan, TERM_LIMITS } from "./debt";
 import { EMIGRANT_PROFILE } from "./demography";
 import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL } from "./elevation";
@@ -162,7 +162,7 @@ function planPlacement(
 	government: Government,
 	command: Extract<Command, { type: "place-building" }>,
 ): Result<CommandPlan, CommandRejected> {
-	let type = ownEntry(BUILDING_TYPES, command.building);
+	let type = ownEntry(world.content.buildings, command.building);
 	if (type === undefined) {
 		return reject("unknown-building-type", `No building type ${command.building} exists`);
 	}

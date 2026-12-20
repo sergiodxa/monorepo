@@ -7,12 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ContentSet } from "~/app/services/content/load";
+
 import type { System } from "../system";
 import type { Building } from "../types";
 import type { World } from "../world";
 
 import { DAY } from "../calendar";
-import { BUILDING_TYPES } from "../catalog";
 import { laborForce, splitByProfile, totalPopulation } from "../demography";
 import { effectiveJobs, housingCapacity, RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { capabilitiesOf } from "../technology";
@@ -37,7 +38,7 @@ export const census: System = {
 		allocate({ world }) {
 			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 			let residents = totalPopulation(cohorts);
-			assign(world, residents, "residents", homeCapacity);
+			assign(world, residents, "residents", (building) => homeCapacity(building, world.content));
 
 			let labor = laborForce(cohorts);
 			let positions = openPositions(world, residents);
@@ -90,16 +91,16 @@ function openPositions(world: World, residents: number): Map<string, number> {
 	let ground: Building[] = [];
 	let spending = Math.floor(residents * RETAIL_JOBS_PER_RESIDENT);
 	for (let building of world.buildings()) {
-		let type = BUILDING_TYPES[building.type];
-		let jobs = effectiveJobs(building);
-		if ((capabilitiesOf(building).housing ?? 0) > 0 && jobs > 0) {
+		let type = world.content.buildings[building.type];
+		let jobs = effectiveJobs(building, world.content);
+		if ((capabilitiesOf(building, world.content).housing ?? 0) > 0 && jobs > 0) {
 			ground.push(building);
 			continue;
 		}
 		if (type?.category === "commercial") spending -= jobs;
 		positions.set(building.id, jobs);
 	}
-	let weights = ground.map(effectiveJobs);
+	let weights = ground.map((building) => effectiveJobs(building, world.content));
 	let capacity = weights.reduce((sum, value) => sum + value, 0);
 	let parts = splitByProfile(Math.min(capacity, Math.max(0, spending)), weights);
 	for (let [index, building] of ground.entries()) positions.set(building.id, parts[index] ?? 0);
@@ -107,9 +108,9 @@ function openPositions(world: World, residents: number): Map<string, number> {
 }
 
 /** Residents a building houses: its homes, once it operates with a road to the region. */
-function homeCapacity(building: Building): number {
+function homeCapacity(building: Building, content: ContentSet): number {
 	if (building.status !== "operating" || !building.connected) return 0;
-	return capabilitiesOf(building).housing ?? 0;
+	return capabilitiesOf(building, content).housing ?? 0;
 }
 
 /**
