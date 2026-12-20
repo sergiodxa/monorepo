@@ -6,16 +6,17 @@ here live beside the system that uses them; prices and connection capacities liv
 
 ## Units
 
-| Quantity        | Unit                                     | Example                                  |
-| --------------- | ---------------------------------------- | ---------------------------------------- |
-| Time            | minutes since the founding               | `world.data.time`                        |
-| Distance        | tiles, each `tileSizeMeters` (10 m) wide | a 3 × 3 apartment block is 30 m × 30 m   |
-| Electricity     | kW of average load; metered in kWh       | a house draws 4 kW                       |
-| Water           | m³ a day; metered in m³                  | a house draws 1.2 m³ a day               |
-| Housing         | residents, in dwellings of a floor area  | a house holds 6 in 2 dwellings of 110 m² |
-| Jobs            | positions                                | a factory offers 60                      |
-| Public services | people served                            | a school seats 300, a clinic serves 600  |
-| Money           | one currency for every account           | a month's wage is 1,500                  |
+| Quantity        | Unit                                                      | Example                                  |
+| --------------- | --------------------------------------------------------- | ---------------------------------------- |
+| Time            | minutes since the founding                                | `world.data.time`                        |
+| Distance        | tiles, each `tileSizeMeters` (10 m) wide                  | a 3 × 3 apartment block is 30 m × 30 m   |
+| Elevation       | metres above sea level, in steps of `elevationStep` (2 m) | the pampa plateau lies at 20–35 m        |
+| Electricity     | kW of average load; metered in kWh                        | a house draws 4 kW                       |
+| Water           | m³ a day; metered in m³                                   | a house draws 1.2 m³ a day               |
+| Housing         | residents, in dwellings of a floor area                   | a house holds 6 in 2 dwellings of 110 m² |
+| Jobs            | positions                                                 | a factory offers 60                      |
+| Public services | people served                                             | a school seats 300, a clinic serves 600  |
+| Money           | one currency for every account                            | a month's wage is 1,500                  |
 
 ## Calendar
 
@@ -247,16 +248,17 @@ income and drawdown balance.
 
 Default prices: wage 1,500 a month; rent 9 per m² of an occupied dwelling a month; electricity
 imported at
-0.14 and sold at 0.18 per kWh; water imported at 1.1 and sold at 1.4 per m³; a road tile costs 220.
+0.14 and sold at 0.18 per kWh; water imported at 1.1 and sold at 1.4 per m³; a road tile costs 220; earthworks cost 12 per m³ cut
+or filled and reclamation 30 per m³ of fill that turns water into land.
 
 ## Commands
 
-| Command          | Needs power                                                                                                    | Cost                    | Effect                                                     |
-| ---------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------- |
-| `place-building` | by category: education, healthcare, infrastructure (power, water), urban-planning (park), else public-spending | construction cost       | a public building on a free, dry, road-free site           |
-| `build-road`     | transportation                                                                                                 | road price per new tile | an L-shaped street; clears zoning and trees                |
-| `zone`           | urban-planning                                                                                                 | free                    | sets the zone on every dry, road-free tile                 |
-| `demolish`       | urban-planning (or owning the building); transportation for a road                                             | free                    | removes a building or a street; the regional highway stays |
-| `set-tax-rate`   | taxation                                                                                                       | free                    | income or business rate, from 0 to 0.5                     |
+| Command          | Needs power                                                                                                    | Cost                    | Effect                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------- |
+| `place-building` | by category: education, healthcare, infrastructure (power, water), urban-planning (park), else public-spending | construction cost       | a public building on a free, dry, road-free site                                       |
+| `build-road`     | transportation                                                                                                 | road price per new tile | an L-shaped street climbing at most one elevation step a tile; clears zoning and trees |
+| `zone`           | urban-planning                                                                                                 | free                    | sets the zone on every dry, road-free tile                                             |
+| `demolish`       | urban-planning (or owning the building); transportation for a road                                             | free                    | removes a building or a street; the regional highway stays                             |
+| `set-tax-rate`   | taxation                                                                                                       | free                    | income or business rate, from 0 to 0.5                                                 |
 
 Every command also checks that each tile lies inside the actor's jurisdiction.

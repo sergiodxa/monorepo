@@ -112,7 +112,7 @@ Five tile layers cover the map, one byte per tile:
 | Layer        | Codes                                                      |
 | ------------ | ---------------------------------------------------------- |
 | `terrain`    | grass 0, water 1, sand 2                                   |
-| `elevation`  | 0–255, normalised height from the terrain generator        |
+| `elevation`  | height in steps of `elevationStep` metres above sea level  |
 | `vegetation` | none 0, trees 1; anything built clears it                  |
 | `zoning`     | none 0, residential 1, commercial 2, industrial 3, mixed 4 |
 | `transport`  | none 0, street 1, highway 2                                |
@@ -122,25 +122,57 @@ first write of a value other than the layer's fill. A mostly empty layer such as
 holds a handful of chunks. Saved, a layer is `{ width, height, chunkSize, fill, chunks }`, each
 chunk base64-encoded under its `cx:cy` key in sorted order.
 
+## Elevation
+
+The elevation layer measures metres above sea level in steps of `config.elevationStep` (2 m by
+default), so one byte spans 0 to 510 m. `elevation.ts` reads it: `elevationAt(world, point)`
+answers a tile's height in metres, `levelFor(metres, step)` converts back to a layer step, and
+`isSea` and `isWater` classify water. A water tile stores its surface's height: the sea is water
+at `SEA_LEVEL` (0 m), and a river's surface falls toward it. No land lies below the water beside
+it.
+
+Height shapes building: a road climbs at most `ROAD_MAX_STEP` (one step, 2 m over a 10 m tile)
+between consecutive tiles of its route, including stretches it reuses, and a steeper route is
+refused as `uneven-ground`. The price list carries `earthworks` (12 per m³ cut or filled) and
+`reclamation` (30 per m³ of fill that turns water into land) for grading land.
+
 ## Generated terrain
 
-`generateTerrain` (`terrain.ts`) draws from the world seed's `terrain` stream: layered value
-noise for elevation, a 2–4 tile river meandering north to south in the east, lakes in the
-lowest land east of the first third (at most 4% of the map), sand banks beside water, and
-forest on 15% of the land. A corridor along the highway row, across the west 40%, stays open
-grass for the first town. The regional highway then runs 25% of the width in from the west.
+`generateTerrain` (`terrain.ts`) draws from the world seed's `terrain` stream and shapes a new
+map like Buenos Aires on the Río de la Plata, in metres:
+
+- **The sea** runs along the east edge at 0 m, behind a coastline that wanders a few tiles.
+- **A low coastal strip** rises from the shore to 6 m, under a two-tile bluff (the barranca)
+  that climbs to the plateau.
+- **The pampa plateau** rolls from 20 m up by the scenario's `relief` (15 m by default, so 20 to
+  35 m). Off the bluff, neighbouring land tiles differ by at most one elevation step, so a street
+  can follow the ground anywhere; a higher `relief` scales that limit by `relief / 15` steps.
+- **A river** rises on the south edge and meanders north-east into the sea, its surface falling
+  from 12 m to sea level, in a valley whose sides climb one step a tile.
+- **Sand** lines the water, and **forest** covers 15% of the land.
+
+A corridor along the highway row, across the west 40%, stays level, treeless grass and blends
+into the land around it over four tiles. The regional highway then runs 25% of the width in from
+the west. A scenario passes `elevationStep` and `relief` to raise mountains:
+`generateTerrain(layers, random, { highwayRow, elevationStep, relief: 500 })`.
 
 ## Saves and versions
 
-`WorldState.version` is 2. `World.fromJSON` passes every save through `migrateState`
-(`world.ts`), which brings an older shape up to the current one before anything reads it. A
-version 1 save charged every resident a flat rent (`prices.rent`) and a flat consumption
-(`prices.consumption`). The migration takes the default `rentPerSquareMeter`, since a
-per-resident rent has no per-m² equivalent, drops the consumption price, since households now
-spend from their income, and keeps every other price.
+`WorldState.version` is 3. `World.fromJSON` passes every save through `migrateState`
+(`world.ts`), which brings an older shape up to the current one, one version at a time, before
+anything reads it.
+
+- **Version 2 → 3**: elevation gains units. The save's unitless 0–255 noise is rescaled to a
+  4–35 m relief at the default 2 m step, water stays water, and every body of water that
+  reaches the map's edge becomes sea at 0 m. The config gains `elevationStep` and the prices
+  `earthworks` and `reclamation`, at their defaults. The save keeps its own map.
+- **Version 1 → 2**: a version 1 save charged every resident a flat rent (`prices.rent`) and a flat consumption
+  (`prices.consumption`). The migration takes the default `rentPerSquareMeter`, since a
+  per-resident rent has no per-m² equivalent, drops the consumption price, since households now
+  spend from their income, and keeps every other price. It then continues to version 3.
 
 ## Default world
 
 `DEFAULT_CONFIG` (`world.ts`): seed `civitas`, a 128 × 96 map of 10 m tiles (1.28 km × 0.96 km),
-one-hour ticks, 600 kW and 200 m³ a day of regional imports, 120 regional jobs and an export
+one-hour ticks, 2 m elevation steps, 600 kW and 200 m³ a day of regional imports, 120 regional jobs and an export
 market for 400 industrial jobs.

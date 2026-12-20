@@ -79,7 +79,8 @@ live in the visitor's browser. Observability is enabled.
 
 ## Features
 
-- A generated map (terrain, elevation, a river, lakes and forest) from a seed, with a regional
+- A generated map shaped like Buenos Aires on the Río de la Plata, in metres above sea level
+  (sea, coastal strip, bluff, pampa plateau, a river and forest) from a seed, with a regional
   highway entering from the west.
 - Roads, zoning (residential, commercial, industrial, mixed) and public buildings (schools,
   clinics, generators, solar farms, water pumps, parks).
