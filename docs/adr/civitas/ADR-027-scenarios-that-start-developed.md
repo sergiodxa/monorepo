@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -234,16 +234,11 @@ for the editor and large cities, as decided above.
 
 ## Notes
 
-The user leaves engine structure to the recommendations (2026-12-20): scripted and generated
-openings in a founding mode, stored states for large cities, and founding capital booked from
-the external market.
+The user leaves engine structure to the recommendations and chose the recommended answers to the
+player-facing questions (2026-12-20):
 
-Player-facing questions before this record is accepted:
-
-1. **New-game choices**: offer the empty map and a developed Buenos Aires side by side
-   (recommended), or keep every game starting empty until more scenarios exist.
-2. **A developed start's treasury**: the scenario's full budget, with the city already standing
-   (recommended), or a budget reduced by what the standing city cost, so a developed start
-   trades money for a head start.
-3. **The editor**: a player feature, with scenarios saved and shared as files (recommended
-   once content packs import), or a tool for making the shipped scenarios only.
+- a new game offers the empty map and a developed Buenos Aires side by side;
+- a developed start comes with the scenario's full budget and the city already standing,
+  funded as booked founding capital;
+- the scenario editor is a player feature, with scenarios saved and shared as files once
+  content packs import.

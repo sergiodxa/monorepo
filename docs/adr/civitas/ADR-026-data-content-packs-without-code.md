@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -208,12 +208,10 @@ required packs, as decided above.
 
 ## Notes
 
-The user leaves engine structure to the recommendations (2026-12-20): saves record their packs
-by version and hash, and a pack overrides only the packs it requires, with conflicts refused.
+The user leaves engine structure to the recommendations and chose the recommended answer to the
+player-facing question (2026-12-20):
 
-One player-facing question remains before this record is accepted:
-
-1. **When the rules a save was played with change** (a game update or a changed pack), does the
-   player choose on loading between continuing with the new rules and keeping the old version
-   (recommended), does the save move to the new rules quietly, or does every save keep its
-   original rules for good? The last means a balance fix never reaches an existing game.
+- saves record their packs by version and hash;
+- a pack overrides only the packs it requires, with conflicts refused;
+- when the rules a save was played with change, the player chooses on loading between continuing
+  with the new rules and keeping the old version.
