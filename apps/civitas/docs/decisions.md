@@ -43,6 +43,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Commands with plan and apply; private development from measured demand; cohort
   demographics; weekly migration; monthly economy of transfers; rent per dwelling area;
   spending from disposable income — [simulation-rules.md](./simulation-rules.md).
+- Migration from household budgets: wages less rent, tax, bills and service shortfalls,
+  compared with a regional reference income —
+  [simulation-rules.md](./simulation-rules.md#migration-weekly).
 - Headless benchmarks (`sdxc run bench`) and experiments that compare variants from one cloned
   start (`sdxc run experiment`) — [README](../README.md).
 - Money as whole centavos, rounded half to even where charged —
@@ -60,8 +63,6 @@ Choices made to ship the first slice, each with a planned replacement.
 - Schools and clinics as government-placed buildings with flat capacities — [roadmap](./roadmap.md).
 - The external market as one unbounded account; one mapped municipality; no partidos —
   [roadmap](./roadmap.md).
-- Migration's quality and tax multipliers and the founding labour pool —
-  [gaps](./roadmap.md#gaps-against-the-principles).
 
 ## Proposed future features
 
@@ -170,6 +171,20 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
   was played with, the player chooses on loading between continuing with the new rules and
   keeping the old version —
   [ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md).
+- **New-game settings**: a new game offers the presets "Realistic", "Relaxed" and "Sandbox",
+  each a full set of per-game settings, with an advanced panel to change any single one —
+  [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md),
+  [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md),
+  [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md).
+- **Land runs on its own**: zoning cuts lots, they go to tender and developers bid; the player
+  sets policy and can act on any single lot from its info panel —
+  [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md).
+- **Breakdowns** show as map markers and in a monthly reliability report, and notify only when a
+  failure cuts power or water to people, one notification per cause —
+  [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md).
+- **Upgrading public buildings**: the game lists the ones worth upgrading for the player to
+  approve, with an automatic policy as an option —
+  [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md).
 - **Starts**: a new game offers the empty map and a developed Buenos Aires side by side, and a
   developed start comes with the scenario's full budget and the city already standing —
   [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md).
