@@ -17,7 +17,7 @@ import type { Building, Government, Power, TaxRates } from "./types";
 import type { World } from "./world";
 
 import { DAY } from "./calendar";
-import { BUILDING_TYPES, ROAD, TERRAIN, ZONE } from "./catalog";
+import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
 import { EMIGRANT_PROFILE, removeByProfile } from "./demography";
 import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL } from "./elevation";
 import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
@@ -28,6 +28,7 @@ export type Command =
 	| { type: "place-building"; actor: string; building: string; x: number; y: number }
 	| { type: "build-road"; actor: string; from: Point; to: Point }
 	| { type: "zone"; actor: string; zone: ZoneName; area: Rect }
+	| { type: "grade"; actor: string; area: Rect; elevation: number }
 	| { type: "demolish"; actor: string; x: number; y: number }
 	| { type: "set-tax-rate"; actor: string; tax: keyof TaxRates; rate: number };
 
@@ -55,6 +56,15 @@ export type RejectionCode =
  * gradient vehicles can take: one step, 2 m over a 10 m tile at the default scale.
  */
 export const ROAD_MAX_STEP = 1;
+
+/**
+ * Metres of fill below the surface that reclaiming a water tile pays for, on top of the height
+ * the new land rises above it: the bed lies this deep under every surface.
+ */
+export const RECLAIMED_WATER_DEPTH = 4;
+
+/** The powers that let a government reshape the ground. */
+const GRADING_POWERS: ReadonlyArray<Power> = ["urban-planning", "infrastructure"];
 
 /** A refused command, with a code a caller can branch on and a message a player can read. */
 export class CommandRejected extends Error {
@@ -103,6 +113,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "place-building") return planPlacement(world, government, command);
 	if (command.type === "build-road") return planRoad(world, government, command);
 	if (command.type === "zone") return planZoning(world, government, command);
+	if (command.type === "grade") return planGrading(world, government, command);
 	if (command.type === "demolish") return planDemolition(world, government, command);
 	return planTaxRate(world, government, command);
 }
@@ -293,6 +304,69 @@ function planTaxRate(
 }
 
 /**
+ * Cuts or fills every tile of the area to one height, rounded to the elevation step. Land moved
+ * is priced per m³ by `earthworks`; water becomes land only when the fill rises above its
+ * surface, priced per m³ by `reclamation` from the bed up. Tiles already level cost nothing.
+ */
+function planGrading(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "grade" }>,
+): Result<CommandPlan, CommandRejected> {
+	if (!GRADING_POWERS.some((power) => government.powers.includes(power))) {
+		return reject("unauthorized", `${government.name} lacks the power to grade land`);
+	}
+	let { elevationStep, tileSizeMeters, prices } = world.data.config;
+	let level = levelFor(command.elevation, elevationStep);
+	let height = level * elevationStep;
+	if (!Number.isFinite(command.elevation) || command.elevation < SEA_LEVEL) {
+		return reject("elevation-out-of-range", "Ground cannot be graded below sea level");
+	}
+	if (command.elevation > MAX_ELEVATION_LEVEL * elevationStep) {
+		return reject("elevation-out-of-range", `Ground cannot rise above ${height} m`);
+	}
+	if (command.area.width < 1 || command.area.height < 1) {
+		return reject("invalid-area", "A graded area covers at least one tile");
+	}
+	let inside = checkJurisdiction(world, government, command.area);
+	if (isFailure(inside)) return inside;
+	let tileArea = tileSizeMeters ** 2;
+	let cost = 0;
+	let tiles: Point[] = [];
+	for (let tile of rectTiles(command.area)) {
+		if (world.layers.transport.get(tile) !== ROAD.none || world.buildingAt(tile) !== undefined) {
+			return reject("occupied", `Something stands on ${tile.x},${tile.y}`);
+		}
+		let current = elevationAt(world, tile);
+		if (isWater(world, tile)) {
+			if (height <= current) {
+				return reject("elevation-out-of-range", `Fill must rise above the water at ${current} m`);
+			}
+			cost += (RECLAIMED_WATER_DEPTH + height - current) * tileArea * prices.reclamation;
+		} else if (current !== height) {
+			cost += Math.abs(height - current) * tileArea * prices.earthworks;
+		} else continue;
+		tiles.push(tile);
+	}
+	let funds = checkFunds(world, government, cost);
+	if (isFailure(funds)) return funds;
+
+	return success({
+		cost,
+		tiles,
+		apply: () => {
+			if (cost > 0)
+				world.transfer(government.account, world.data.city.external, cost, "earthworks");
+			for (let tile of tiles) {
+				world.setTile("terrain", tile, TERRAIN.grass);
+				world.setTile("elevation", tile, level);
+				world.setTile("vegetation", tile, VEGETATION.none);
+			}
+		},
+	});
+}
+
+/**
  * Raises a building on `footprint` for `owner`: operating at once for a type built in zero days,
  * otherwise under construction until a scheduled completion event.
  */
@@ -460,10 +534,10 @@ function mappedBounds(world: World, territory: string): Rect[] {
  * tiles: a fractional coordinate names no tile, and a road drawn from one would never arrive.
  */
 function checkPositions(command: Command): Result<true, CommandRejected> {
-	if (command.type === "zone") {
+	if (command.type === "zone" || command.type === "grade") {
 		let { x, y, width, height } = command.area;
 		if ([x, y, width, height].every(Number.isInteger)) return success(true);
-		return reject("invalid-area", "A zoned area is a whole number of tiles");
+		return reject("invalid-area", "An area is a whole number of tiles");
 	}
 	let points: Point[] = [];
 	if (command.type === "build-road") points = [command.from, command.to];
