@@ -25,6 +25,7 @@ import type {
 	Account,
 	Building,
 	LayerName,
+	SavedLayerName,
 	ScheduledEvent,
 	PopulationFlow,
 	SavedWorldState,
@@ -49,6 +50,7 @@ import type {
 	WorldStateV14,
 	WorldStateV15,
 	WorldStateV16,
+	WorldStateV17,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -61,19 +63,18 @@ import { levelFor } from "./elevation";
 import { neighbors, rectTiles, tileKey } from "./geometry";
 import { TileLayer } from "./layer";
 import { toCentavos } from "./money";
-import { RoadNetwork } from "./network";
 import { emptyQualified, seedQualified } from "./qualifications";
+import { emptyRoads, paintRoads, RoadGraph, traceRoads } from "./road-graph";
 import { ARGENTINA } from "./scenario";
 import { DEFAULT_SETTINGS, PRESETS } from "./settings";
 import { generateTerrain } from "./terrain";
 
-/** Every layer a world carries, in the order they are generated and saved. */
-export const LAYER_NAMES: ReadonlyArray<LayerName> = [
+/** Every layer a save holds, in the order they are generated and saved. */
+export const LAYER_NAMES: ReadonlyArray<SavedLayerName> = [
 	"terrain",
 	"elevation",
 	"vegetation",
 	"zoning",
-	"transport",
 ];
 
 /** A 128 by 96 tile map of 10 m tiles, hour-long ticks, and modest regional links. */
@@ -167,15 +168,48 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 13) return migrateState(migrateV13(state));
 	if (state.version === 14) return migrateState(migrateV14(state));
 	if (state.version === 15) return migrateState(migrateV15(state));
-	if (state.version === 16) return migrateV16(state);
+	if (state.version === 16) return migrateState(migrateV16(state));
+	if (state.version === 17) return migrateV17(state);
 	return state;
+}
+
+/**
+ * Version 17 saved the transport layer itself; the migrated world traces it into nodes and
+ * segments, streets owned by the player and highways by the funding government, so every
+ * component and building access stays as it was.
+ */
+function migrateV17(state: WorldStateV17): WorldState {
+	let { transport, ...layers } = state.layers;
+	let elevation = TileLayer.fromJSON(state.layers.elevation);
+	let nextId = state.nextId;
+	let roads = traceRoads({
+		transport: TileLayer.fromJSON(transport),
+		previous: emptyRoads(),
+		anchors: state.connections.map((connection) => connection.tile),
+		groundAt: (point) => elevation.get(point) * state.config.elevationStep,
+		ownerOf: (road) => roadOwner(state, road),
+		nextId: (prefix) => `${prefix}-${nextId++}`,
+	});
+	return { ...state, version: 18, layers, roads, nextId };
+}
+
+/** The government that owns a road of a transport-layer class when it is laid. */
+function roadOwner(
+	state: Pick<WorldState, "governments" | "accounts" | "player">,
+	road: number,
+): string {
+	if (road !== ROAD.highway) return state.player.government;
+	let funder = Object.values(state.governments).find(
+		(government) => state.accounts[government.account]?.unbounded === true,
+	);
+	return funder?.id ?? state.player.government;
 }
 
 /**
  * Version 16 kept no providers; each school and clinic gets a public one at the next day's
  * allocation, so the city keeps every seat and bed it had.
  */
-function migrateV16(state: WorldStateV16): WorldState {
+function migrateV16(state: WorldStateV16): WorldStateV17 {
 	return { ...state, version: 17, providers: {} };
 }
 
@@ -442,7 +476,7 @@ export class World {
 	readonly content: ContentSet;
 	#random = new Map<string, SeededRandom>();
 	#occupancy = new Map<string, string>();
-	#network: RoadNetwork | null = null;
+	#network: RoadGraph | null = null;
 	#revision = 0;
 
 	private constructor(
@@ -554,7 +588,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 17,
+				version: 18,
 				config,
 				content: coreContent(),
 				time: 0,
@@ -571,6 +605,7 @@ export class World {
 				},
 				accounts,
 				buildings: {},
+				roads: emptyRoads(),
 				connections: [
 					{ id: "x-road", kind: "road", tile: roadTile },
 					{ id: "x-electricity", kind: "electricity", tile: roadTile },
@@ -623,9 +658,12 @@ export class World {
 	 */
 	static fromJSON(state: SavedWorldState): World {
 		let copy = migrateState(structuredClone(state));
-		let layers = Object.fromEntries(
+		let saved = Object.fromEntries(
 			LAYER_NAMES.map((name) => [name, TileLayer.fromJSON(copy.layers[name])]),
-		) as Record<LayerName, TileLayer>;
+		) as Record<SavedLayerName, TileLayer>;
+		let transport = new TileLayer(copy.config.width, copy.config.height);
+		paintRoads(copy.roads, transport);
+		let layers = { ...saved, transport };
 		let random = new Map(
 			Object.entries(copy.random).map(([name, saved]) => [name, restoreRandom(saved)]),
 		);
@@ -640,7 +678,7 @@ export class World {
 		);
 		let layers = Object.fromEntries(
 			LAYER_NAMES.map((name) => [name, this.layers[name].toJSON()]),
-		) as Record<LayerName, WorldState["layers"][LayerName]>;
+		) as WorldState["layers"];
 		return structuredClone({ ...this.data, random, layers });
 	}
 
@@ -742,14 +780,31 @@ export class World {
 		if (!target.inBounds(point) || target.get(point) === value) return;
 		this.#revision += 1;
 		target.set(point, value);
-		if (layer === "transport") this.#network = null;
+		if (layer === "transport") this.#retraceRoads();
 		this.changes.push({ type: "tiles", layer, tiles: [{ x: point.x, y: point.y, value }] });
 	}
 
 	/** The road graph, rebuilt on first use after any road changed. */
-	network(): RoadNetwork {
-		if (this.#network === null) this.#network = RoadNetwork.build(this.layers.transport);
+	network(): RoadGraph {
+		if (this.#network === null) {
+			let { width, height } = this.data.config;
+			this.#network = RoadGraph.build(this.data.roads, width, height);
+		}
 		return this.#network;
+	}
+
+	/** Re-traces the saved roads from the transport layer after a road tile changed. */
+	#retraceRoads() {
+		let step = this.data.config.elevationStep;
+		this.data.roads = traceRoads({
+			transport: this.layers.transport,
+			previous: this.data.roads,
+			anchors: this.data.connections.map((connection) => connection.tile),
+			groundAt: (point) => this.layers.elevation.get(point) * step,
+			ownerOf: (road) => roadOwner(this.data, road),
+			nextId: (prefix) => this.nextId(prefix),
+		});
+		this.#network = null;
 	}
 
 	/** The road component the regional highway enters through: the city's link to the world. */

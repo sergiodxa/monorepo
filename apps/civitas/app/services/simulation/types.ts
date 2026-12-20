@@ -17,11 +17,15 @@ import type { Point, Rect } from "./geometry";
 import type { Parcel } from "./land";
 import type { LayerData } from "./layer";
 import type { PolicySet } from "./policies";
+import type { Roads } from "./road-graph";
 import type { GameSettings } from "./settings";
 import type { RevenueSharingRule } from "./sharing";
 
 /** The tile layers every world carries, each one byte per tile. */
 export type LayerName = "terrain" | "elevation" | "vegetation" | "zoning" | "transport";
+
+/** The layers a save holds; the transport layer is painted from the saved roads on restore. */
+export type SavedLayerName = Exclude<LayerName, "transport">;
 
 /** What a new world is generated from; the same config always generates the same world. */
 export interface WorldConfig {
@@ -346,7 +350,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 17;
+	version: 18;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -358,7 +362,8 @@ export interface WorldState {
 	nextId: number;
 	nextEventSeq: number;
 	random: Record<string, RandomState>;
-	layers: Record<LayerName, LayerData>;
+	layers: Record<SavedLayerName, LayerData>;
+	roads: Roads;
 	territories: Record<string, Territory>;
 	governments: Record<string, Government>;
 	/** The government the player acts as; others are simulated. */
@@ -429,12 +434,18 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
-/** A save from before it embedded its content: it plays by the core pack. */
+/** A save from before roads were a graph of segments: it holds the transport layer instead. */
+export interface WorldStateV17 extends Omit<WorldState, "version" | "layers" | "roads"> {
+	version: 17;
+	layers: Record<LayerName, LayerData>;
+}
+
 /** A save from before schools and clinics belonged to providers. */
-export interface WorldStateV16 extends Omit<WorldState, "version" | "providers"> {
+export interface WorldStateV16 extends Omit<WorldStateV17, "version" | "providers"> {
 	version: 16;
 }
 
+/** A save from before it embedded its content: it plays by the core pack. */
 export interface WorldStateV15 extends Omit<WorldStateV16, "version" | "content"> {
 	version: 15;
 }
@@ -550,6 +561,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV17
 	| WorldStateV16
 	| WorldStateV15
 	| WorldStateV14

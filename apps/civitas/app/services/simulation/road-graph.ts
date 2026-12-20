@@ -1,0 +1,395 @@
+/**
+ * Roads as a saved graph of nodes and segments, traced from the surface tiles a command lays and
+ * painted back onto the derived transport layer on restore. Segment ids survive edits, so the
+ * attributes a segment carries (owner, flow, later condition and tolls) stay with the road.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Point, Rect } from "./geometry";
+import type { GraphEdge } from "./graph";
+import type { TileLayer } from "./layer";
+import type { RoadStructure } from "./roads";
+
+import { ROAD } from "./catalog";
+import { rectEdgeNeighbors, tileKey } from "./geometry";
+import { compareIds, Graph } from "./graph";
+
+/** A road junction, dead end, design change, external connection or chunk-border crossing. */
+export interface RoadNode {
+	/** "rn-<n>", from the world's id counter. */
+	id: string;
+	x: number;
+	y: number;
+	/** Deck height in metres; the ground's height for an at-grade node. */
+	elevation: number;
+	/** The design of the road on the node's own tile, which its segments may not share. */
+	design: string;
+}
+
+/** A run of road between two nodes, following orthogonal runs through its turning tiles. */
+export interface RoadSegment extends GraphEdge {
+	/** "rs-<n>". A split keeps it on the part holding the old first step; a merge keeps the lower. */
+	id: string;
+	via: Point[];
+	design: string;
+	structure: RoadStructure;
+	/** The government that owns the segment and pays for it. */
+	owner: string;
+	/** Peak-hour flow from the last assignment, in passenger-car units an hour. */
+	flow: number;
+}
+
+/** The saved road network. */
+export interface Roads {
+	nodes: Record<string, RoadNode>;
+	segments: Record<string, RoadSegment>;
+}
+
+/** What tracing reads from the world, so a save migration can trace without a live world. */
+export interface TraceInput {
+	transport: TileLayer;
+	previous: Roads;
+	/** Tiles that always hold a node, such as external connections. */
+	anchors: ReadonlyArray<Point>;
+	/** The ground's height in metres on a tile. */
+	groundAt(point: Point): number;
+	/** The government that owns a newly laid road of this transport-layer class. */
+	ownerOf(road: number): string;
+	nextId(prefix: string): string;
+}
+
+/** Orthogonal steps in the order tracing tries them, so every trace is the same. */
+const DIRECTIONS: ReadonlyArray<Point> = [
+	{ x: 0, y: -1 },
+	{ x: 1, y: 0 },
+	{ x: 0, y: 1 },
+	{ x: -1, y: 0 },
+];
+
+/** The road design each transport-layer class lays. */
+const DESIGN_OF_ROAD: Readonly<Record<number, string>> = {
+	[ROAD.street]: "street-2",
+	[ROAD.highway]: "motorway-6",
+};
+
+/** An empty network. */
+export function emptyRoads(): Roads {
+	return { nodes: {}, segments: {} };
+}
+
+/** The transport-layer class a design paints: motorways are highways, every other design a street. */
+export function roadOfDesign(design: string): number {
+	return design.startsWith("motorway") ? ROAD.highway : ROAD.street;
+}
+
+/** The design a transport-layer class lays. */
+export function designOfRoad(road: number): string {
+	return DESIGN_OF_ROAD[road] ?? "street-2";
+}
+
+/**
+ * Every tile a segment covers, from its `from` node to its `to` node; a segment whose nodes are
+ * missing covers nothing.
+ */
+export function segmentTiles(roads: Roads, segment: RoadSegment): Point[] {
+	let from = roads.nodes[segment.from];
+	let to = roads.nodes[segment.to];
+	if (from === undefined || to === undefined) return [];
+	let corners = [{ x: from.x, y: from.y }, ...segment.via, { x: to.x, y: to.y }];
+	let tiles: Point[] = [corners[0] ?? { x: from.x, y: from.y }];
+	for (let index = 1; index < corners.length; index++) {
+		let start = corners[index - 1];
+		let end = corners[index];
+		if (start === undefined || end === undefined) continue;
+		let dx = Math.sign(end.x - start.x);
+		let dy = Math.sign(end.y - start.y);
+		let current = { ...start };
+		while (current.x !== end.x || current.y !== end.y) {
+			current = { x: current.x + dx, y: current.y + dy };
+			tiles.push(current);
+		}
+	}
+	return tiles;
+}
+
+/** Paints every node and segment onto an empty transport layer. */
+export function paintRoads(roads: Roads, transport: TileLayer) {
+	for (let node of Object.values(roads.nodes)) transport.set(node, roadOfDesign(node.design));
+	for (let segment of Object.values(roads.segments)) {
+		let tiles = segmentTiles(roads, segment);
+		let road = roadOfDesign(segment.design);
+		for (let index = 1; index < tiles.length - 1; index++) {
+			let tile = tiles[index];
+			if (tile !== undefined) transport.set(tile, road);
+		}
+	}
+}
+
+/**
+ * Traces the transport layer into nodes and segments. Nodes take the row-major order of their
+ * tiles and segments the order they are walked from them, so the same tiles always give the same
+ * network; a node on a tile that held one keeps its id, and segments inherit ids from the
+ * segments they overlap, so an edit renames nothing it leaves in place.
+ */
+export function traceRoads(input: TraceInput): Roads {
+	let traced = traceTiles(input);
+	let previousNodes = new Map(
+		Object.values(input.previous.nodes).map((node) => [tileKey(node), node]),
+	);
+	let nodes: Record<string, RoadNode> = {};
+	let nodeAt = new Map<string, string>();
+	for (let tile of traced.nodes) {
+		let id = previousNodes.get(tileKey(tile))?.id ?? input.nextId("rn");
+		let design = designOfRoad(input.transport.get(tile));
+		nodes[id] = { id, x: tile.x, y: tile.y, elevation: input.groundAt(tile), design };
+		nodeAt.set(tileKey(tile), id);
+	}
+
+	let claimed = claimSegments(input, traced.paths);
+	let segments: Record<string, RoadSegment> = {};
+	traced.paths.forEach((path, index) => {
+		let old = claimed[index];
+		let id = old?.id ?? input.nextId("rs");
+		let interior = path[1] !== undefined && path.length > 2 ? path[1] : path[0];
+		let road = interior === undefined ? ROAD.street : input.transport.get(interior);
+		segments[id] = {
+			id,
+			from: nodeAt.get(tileKey(path[0] ?? { x: 0, y: 0 })) ?? "",
+			to: nodeAt.get(tileKey(path.at(-1) ?? { x: 0, y: 0 })) ?? "",
+			via: turnsOf(path),
+			design: designOfRoad(road),
+			structure: "at-grade",
+			owner: old?.owner ?? input.ownerOf(road),
+			flow: old?.flow ?? 0,
+		};
+	});
+	return { nodes: sortById(nodes), segments: sortById(segments) };
+}
+
+/** Node tiles and segment paths, before any id is given. */
+interface TracedTiles {
+	nodes: Point[];
+	paths: Point[][];
+}
+
+/**
+ * Walks every road edge exactly once. A node sits where the road does not continue as a plain
+ * run: a junction or dead end, a class change, an anchor, or a step into another chunk; a ring
+ * with none of those gets one on its row-major first tile.
+ */
+function traceTiles(input: TraceInput): TracedTiles {
+	let { transport, anchors } = input;
+	let road = (point: Point) => (transport.inBounds(point) ? transport.get(point) : ROAD.none);
+	let around = (point: Point) =>
+		DIRECTIONS.map((step) => ({ x: point.x + step.x, y: point.y + step.y })).filter(
+			(next) => road(next) !== ROAD.none,
+		);
+	let chunk = transport.chunkSize;
+	let chunkOf = (point: Point) => `${Math.floor(point.x / chunk)},${Math.floor(point.y / chunk)}`;
+	let anchorKeys = new Set(anchors.map((point) => tileKey(point)));
+	let isNode = (point: Point) => {
+		let next = around(point);
+		if (next.length !== 2 || anchorKeys.has(tileKey(point))) return true;
+		return next.some((tile) => road(tile) !== road(point) || chunkOf(tile) !== chunkOf(point));
+	};
+
+	let width = transport.width;
+	let edgeKey = (a: Point, b: Point) => {
+		let first = a.y * width + a.x;
+		let second = b.y * width + b.x;
+		return first < second ? `${first}:${second}` : `${second}:${first}`;
+	};
+	let nodeKeys = new Set<string>();
+	let nodes: Point[] = [];
+	let used = new Set<string>();
+	let reached = new Set<string>();
+	let paths: Point[][] = [];
+
+	let walk = (start: Point, first: Point): Point[] => {
+		let path = [start, first];
+		used.add(edgeKey(start, first));
+		let previous = start;
+		let current = first;
+		while (!nodeKeys.has(tileKey(current))) {
+			let next = around(current).find(
+				(tile) =>
+					(tile.x !== previous.x || tile.y !== previous.y) && !used.has(edgeKey(current, tile)),
+			);
+			if (next === undefined) break;
+			used.add(edgeKey(current, next));
+			path.push(next);
+			previous = current;
+			current = next;
+		}
+		for (let tile of path) reached.add(tileKey(tile));
+		return path;
+	};
+	let traceFrom = (node: Point) => {
+		reached.add(tileKey(node));
+		for (let next of around(node)) {
+			if (!used.has(edgeKey(node, next))) paths.push(walk(node, next));
+		}
+	};
+
+	for (let y = 0; y < transport.height; y++) {
+		for (let x = 0; x < width; x++) {
+			let tile = { x, y };
+			if (road(tile) === ROAD.none || !isNode(tile)) continue;
+			nodeKeys.add(tileKey(tile));
+			nodes.push(tile);
+		}
+	}
+	for (let node of nodes) traceFrom(node);
+	for (let y = 0; y < transport.height; y++) {
+		for (let x = 0; x < width; x++) {
+			let tile = { x, y };
+			if (road(tile) === ROAD.none || reached.has(tileKey(tile))) continue;
+			nodeKeys.add(tileKey(tile));
+			nodes.push(tile);
+			traceFrom(tile);
+		}
+	}
+	nodes.sort((a, b) => a.y - b.y || a.x - b.x);
+	return { nodes, paths };
+}
+
+/**
+ * The previous segment each traced path keeps, by index. A path holding an old segment's first
+ * step keeps that segment first, the lowest id when several do; any other path keeps the
+ * lowest-id old segment it overlaps that no path has kept yet.
+ */
+function claimSegments(input: TraceInput, paths: Point[][]): Array<RoadSegment | undefined> {
+	let previous = input.previous;
+	let ordered = Object.values(previous.segments).sort((a, b) => compareIds(a.id, b.id));
+	let firstStep = new Map<string, RoadSegment[]>();
+	let overlaps = new Map<string, RoadSegment[]>();
+	for (let segment of ordered) {
+		let tiles = segmentTiles(previous, segment);
+		tiles.slice(1).forEach((tile, index) => {
+			let key = stepKey(tiles[index] ?? tile, tile);
+			if (index === 0) firstStep.set(key, [...(firstStep.get(key) ?? []), segment]);
+			overlaps.set(key, [...(overlaps.get(key) ?? []), segment]);
+		});
+	}
+
+	let taken = new Set<string>();
+	let claimed: Array<RoadSegment | undefined> = paths.map(() => undefined);
+	let claim = (candidates: Map<string, RoadSegment[]>) => {
+		paths.forEach((path, index) => {
+			if (claimed[index] !== undefined) return;
+			let best: RoadSegment | undefined;
+			path.slice(1).forEach((tile, step) => {
+				for (let segment of candidates.get(stepKey(path[step] ?? tile, tile)) ?? []) {
+					if (taken.has(segment.id)) continue;
+					if (best === undefined || compareIds(segment.id, best.id) < 0) best = segment;
+				}
+			});
+			if (best === undefined) return;
+			taken.add(best.id);
+			claimed[index] = best;
+		});
+	};
+	claim(firstStep);
+	claim(overlaps);
+	return claimed;
+}
+
+/** An undirected step between two tiles. */
+function stepKey(a: Point, b: Point): string {
+	let first = tileKey(a);
+	let second = tileKey(b);
+	return first < second ? `${first}|${second}` : `${second}|${first}`;
+}
+
+/** The tiles where a path changes direction. */
+function turnsOf(path: Point[]): Point[] {
+	let turns: Point[] = [];
+	for (let index = 1; index < path.length - 1; index++) {
+		let before = path[index - 1];
+		let here = path[index];
+		let after = path[index + 1];
+		if (before === undefined || here === undefined || after === undefined) continue;
+		let straight = here.x - before.x === after.x - here.x && here.y - before.y === after.y - here.y;
+		if (!straight) turns.push({ x: here.x, y: here.y });
+	}
+	return turns;
+}
+
+/** A record with its keys in id order, so a save serializes the same however it was built. */
+function sortById<T>(record: Record<string, T>): Record<string, T> {
+	return Object.fromEntries(Object.entries(record).sort(([a], [b]) => compareIds(a, b)));
+}
+
+/**
+ * The road network as a graph with its connected components numbered from 0 in row-major order
+ * of each component's first tile, so the same roads always give the same numbers. Built from the
+ * saved roads and rebuilt after any road changes.
+ */
+export class RoadGraph {
+	readonly graph: Graph<RoadSegment>;
+	readonly componentCount: number;
+	readonly width: number;
+	readonly height: number;
+	#labels: Int32Array;
+
+	private constructor(
+		graph: Graph<RoadSegment>,
+		width: number,
+		height: number,
+		labels: Int32Array,
+		count: number,
+	) {
+		this.graph = graph;
+		this.width = width;
+		this.height = height;
+		this.#labels = labels;
+		this.componentCount = count;
+	}
+
+	/** Labels every road tile of `roads` on a map of `width` by `height` with its component. */
+	static build(roads: Roads, width: number, height: number): RoadGraph {
+		let graph = Graph.from(Object.keys(roads.nodes), Object.values(roads.segments));
+		let labels = new Int32Array(width * height).fill(-1);
+		let names = new Map<number, string>();
+		let mark = (tile: Point, name: string | null) => {
+			if (name === null || tile.x < 0 || tile.y < 0 || tile.x >= width || tile.y >= height) return;
+			names.set(tile.y * width + tile.x, name);
+		};
+		for (let node of Object.values(roads.nodes)) mark(node, graph.componentOf(node.id));
+		for (let segment of Object.values(roads.segments)) {
+			let name = graph.componentOf(segment.from);
+			for (let tile of segmentTiles(roads, segment)) mark(tile, name);
+		}
+		let numbers = new Map<string, number>();
+		for (let index of [...names.keys()].sort((a, b) => a - b)) {
+			let name = names.get(index);
+			if (name === undefined) continue;
+			let number = numbers.get(name);
+			if (number === undefined) {
+				number = numbers.size;
+				numbers.set(name, number);
+			}
+			labels[index] = number;
+		}
+		return new RoadGraph(graph, width, height, labels, numbers.size);
+	}
+
+	/** The component of the road on `point`, or null where there is no road. */
+	componentOf(point: Point): number | null {
+		if (point.x < 0 || point.y < 0 || point.x >= this.width || point.y >= this.height) return null;
+		let label = this.#labels[point.y * this.width + point.x] ?? -1;
+		return label === -1 ? null : label;
+	}
+
+	/** The lowest-numbered component touching the footprint's edges, or null with no road beside it. */
+	accessOf(footprint: Rect): number | null {
+		let best: number | null = null;
+		for (let tile of rectEdgeNeighbors(footprint)) {
+			let component = this.componentOf(tile);
+			if (component !== null && (best === null || component < best)) best = component;
+		}
+		return best;
+	}
+}

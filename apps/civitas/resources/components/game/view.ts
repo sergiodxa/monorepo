@@ -30,6 +30,7 @@ import { emptyDiagnostics } from "~/app/services/simulation/diagnostics";
 import { rectContains } from "~/app/services/simulation/geometry";
 import { TileLayer } from "~/app/services/simulation/layer";
 import { toUnits } from "~/app/services/simulation/money";
+import { paintRoads } from "~/app/services/simulation/road-graph";
 
 /** What the page knows of the world, enough to draw it and fill the indicators. */
 export interface WorldView {
@@ -87,9 +88,14 @@ const GROUND_LAYERS: ReadonlySet<LayerName> = new Set<LayerName>([
 
 /** A mirror of `state`, sharing nothing with it, so the snapshot can be dropped afterwards. */
 export function createView(state: WorldState): WorldView {
-	let layers = Object.fromEntries(
-		Object.entries(state.layers).map(([name, data]) => [name, TileLayer.fromJSON(data)]),
-	) as Record<LayerName, TileLayer>;
+	let transport = new TileLayer(state.config.width, state.config.height);
+	paintRoads(state.roads, transport);
+	let layers = {
+		...Object.fromEntries(
+			Object.entries(state.layers).map(([name, data]) => [name, TileLayer.fromJSON(data)]),
+		),
+		transport,
+	} as Record<LayerName, TileLayer>;
 	return {
 		width: state.config.width,
 		height: state.config.height,

@@ -33,6 +33,7 @@ import type {
 	WorldStateV13,
 	WorldStateV14,
 	WorldStateV15,
+	WorldStateV17,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -41,6 +42,7 @@ import { AGE_BANDS } from "./demography";
 import { Simulation } from "./engine";
 import { TileLayer } from "./layer";
 import { isConsistent, seedQualified } from "./qualifications";
+import { paintRoads } from "./road-graph";
 import { DEFAULT_SETTINGS, PRESETS } from "./settings";
 import { capabilitiesOf } from "./technology";
 import { emptyMeter, migrateState } from "./world";
@@ -140,9 +142,23 @@ describe("schedule", () => {
 const LOCAL_TAXES: GameSettings = { ...DEFAULT_SETTINGS, taxAssignment: "local" };
 
 describe("migrateState", () => {
+	/** A current save in version 17's shape, holding the transport layer its roads paint. */
+	function asV17(state: WorldState): WorldStateV17 {
+		let { roads, ...rest } = state;
+		let transport = new TileLayer(state.config.width, state.config.height);
+		paintRoads(roads, transport);
+		return { ...rest, version: 17, layers: { ...state.layers, transport: transport.toJSON() } };
+	}
+
+	/** A state without the road ids and id counter a migration allocates afresh. */
+	function unroaded(state: WorldState) {
+		let { roads: _roads, nextId: _nextId, ...rest } = state;
+		return rest;
+	}
+
 	/** A current save in version 10's shape, the base each older version's save is cut from. */
 	function legacy(state: WorldState): WorldStateV10 {
-		return { ...state, version: 10, meter: state.meter.current };
+		return { ...asV17(state), version: 10, meter: state.meter.current };
 	}
 
 	/** A save's money as versions before 6 held it, in currency units. */
@@ -257,7 +273,7 @@ describe("migrateState", () => {
 		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated.populationFlows).toEqual({ current: {}, previous: {} });
 		expect(migrated.config).toEqual({ ...fresh.config, settings: PRESETS.sandbox });
-		expect(migrated.layers).toEqual(current.layers);
+		expect(migrated.layers).toEqual(fresh.layers);
 		expect(migrated.accounts).toEqual(current.accounts);
 	});
 
@@ -275,7 +291,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(migrated).toEqual(fresh);
+		expect(unroaded(migrated)).toEqual(unroaded(fresh));
 	});
 
 	test("a version 10 save's meter readings become the month being measured", () => {
@@ -302,8 +318,8 @@ describe("migrateState", () => {
 		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated.config).toEqual({ ...fresh.config, settings: PRESETS.sandbox });
 		expect(migrated.weather.rainfallAnomaly).toBe(0);
-		expect({ ...migrated, config: null, weather: null }).toEqual({
-			...fresh,
+		expect({ ...unroaded(migrated), config: null, weather: null }).toEqual({
+			...unroaded(fresh),
 			config: null,
 			weather: null,
 		});
@@ -390,7 +406,7 @@ describe("migrateState", () => {
 
 	test("a version 13 save draws the month under way as a founding does", () => {
 		let fresh = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
-		let { weather: _weather, ...rest } = fresh;
+		let { weather: _weather, ...rest } = asV17(fresh);
 		let { climate: _climate, ...config } = fresh.config;
 		let { climate: _stream, ...random } = fresh.random;
 		let save: WorldStateV13 = { ...rest, version: 13, config, random };
@@ -398,18 +414,18 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(migrated).toEqual(fresh);
+		expect(unroaded(migrated)).toEqual(unroaded(fresh));
 	});
 
 	test("a version 15 save plays by the core content", () => {
 		let fresh = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
-		let { content: _content, ...rest } = fresh;
+		let { content: _content, ...rest } = asV17(fresh);
 		let save: WorldStateV15 = { ...rest, version: 15 };
 
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(migrated).toEqual(fresh);
+		expect(unroaded(migrated)).toEqual(unroaded(fresh));
 	});
 
 	test("a save keeps the content it was founded with, whatever the core pack becomes", () => {
@@ -434,7 +450,7 @@ describe("migrateState", () => {
 				government,
 			]),
 		);
-		let save: WorldStateV14 = { ...fresh, version: 14, governments };
+		let save: WorldStateV14 = { ...asV17(fresh), version: 14, governments };
 
 		let migrated = migrateState(save);
 
@@ -447,13 +463,13 @@ describe("migrateState", () => {
 
 	test("a version 12 save starts with no loans and no revenue on record", () => {
 		let fresh = createSmallWorld({ settings: LOCAL_TAXES }).snapshot();
-		let { debt: _debt, ...rest } = fresh;
+		let { debt: _debt, ...rest } = asV17(fresh);
 		let save: WorldStateV12 = { ...rest, version: 12 };
 
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(migrated).toEqual(fresh);
+		expect(unroaded(migrated)).toEqual(unroaded(fresh));
 	});
 
 	test("a version 11 save gives its residents the qualification mix of their ages", () => {
@@ -464,7 +480,7 @@ describe("migrateState", () => {
 				{ cohorts: cohorts.map((_, index) => 100 * (index + 1)) },
 			]),
 		);
-		let save: WorldStateV11 = { ...current, version: 11, population };
+		let save: WorldStateV11 = { ...asV17(current), version: 11, population };
 
 		let migrated = migrateState(save);
 
