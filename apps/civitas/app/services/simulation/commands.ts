@@ -15,6 +15,7 @@ import type { BuildingType, SiteRequirements, ZoneName } from "./catalog";
 import type { Point, Rect } from "./geometry";
 import type { Message } from "./messages";
 import type { MechanismKey } from "./policies";
+import type { RoadSegment } from "./road-graph";
 import type { Building, Government, Power, TaxRates } from "./types";
 import type { World } from "./world";
 
@@ -29,13 +30,27 @@ import { message } from "./messages";
 import { toCentavos } from "./money";
 import { POLICIES, resolveParameters } from "./policies";
 import { population as populationOwner } from "./population";
+import { roadOfDesign } from "./road-graph";
+import { ROAD_DESIGNS } from "./roads";
 import { receivesSharing } from "./sharing";
 import { constructionFigures } from "./technology";
 
 /** A request to change the world, made by a government: the player's or a simulated one. */
 export type Command =
 	| { type: "place-building"; actor: string; building: string; x: number; y: number }
-	| { type: "build-road"; actor: string; from: Point; to: Point }
+	/** Lays a road of `design` (a street when omitted) along an L-shaped path. */
+	| { type: "build-road"; actor: string; from: Point; to: Point; design?: string }
+	/** Widens or narrows one segment the actor owns to another design. */
+	| { type: "upgrade-road"; actor: string; segment: string; design: string }
+	/** Sets what each car and truck pays on a segment, in whole centavos, or clears it with null. */
+	| {
+			type: "set-road-toll";
+			actor: string;
+			segment: string;
+			toll: { car: number; truck: number } | null;
+	  }
+	/** Hands a segment the actor owns, with its upkeep, to another government. */
+	| { type: "transfer-road"; actor: string; segment: string; to: string }
 	| { type: "zone"; actor: string; zone: ZoneName; area: Rect }
 	| { type: "grade"; actor: string; area: Rect; elevation: number }
 	| { type: "demolish"; actor: string; x: number; y: number }
@@ -83,7 +98,11 @@ export type RejectionCode =
 	| "unknown-loan"
 	| "unknown-provider"
 	| "not-levied"
-	| "technology-unavailable";
+	| "technology-unavailable"
+	| "unknown-design"
+	| "segment-not-found"
+	| "not-owner"
+	| "invalid-toll";
 
 /** The powers that let a government reshape the ground. */
 const GRADING_POWERS: ReadonlyArray<Power> = ["urban-planning", "infrastructure"];
@@ -155,6 +174,9 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (isFailure(positioned)) return positioned;
 	if (command.type === "place-building") return planPlacement(world, government, command);
 	if (command.type === "build-road") return planRoad(world, government, command);
+	if (command.type === "upgrade-road") return planUpgrade(world, government, command);
+	if (command.type === "set-road-toll") return planToll(world, government, command);
+	if (command.type === "transfer-road") return planTransfer(world, government, command);
 	if (command.type === "zone") return planZoning(world, government, command);
 	if (command.type === "grade") return planGrading(world, government, command);
 	if (command.type === "demolish") return planDemolition(world, government, command);
@@ -232,6 +254,11 @@ function planRoad(
 	government: Government,
 	command: Extract<Command, { type: "build-road" }>,
 ): Result<CommandPlan, CommandRejected> {
+	let design = ownEntry(ROAD_DESIGNS, command.design ?? "street-2");
+	if (design === undefined) {
+		let name = command.design ?? "";
+		return reject("unknown-design", message("command.unknown-road-design", { design: name }));
+	}
 	if (!government.powers.includes("transportation")) {
 		return reject(
 			"unauthorized",
@@ -257,20 +284,126 @@ function planRoad(
 		tiles.push(tile);
 	}
 	if (isFailure(steep)) return steep;
-	let cost = toCentavos(tiles.length * world.data.config.prices.road);
+	let cost = toCentavos(tiles.length * roadPrice(world, design.costPerMeter));
 	let funds = checkFunds(world, government, cost);
 	if (isFailure(funds)) return funds;
+	let road = roadOfDesign(design.id);
 
 	return success({
 		cost,
 		tiles,
 		apply: () => {
 			world.transfer(government.account, world.data.city.external, cost, "construction");
+			world.setRoads(tiles, road);
 			for (let tile of tiles) {
-				world.setTile("transport", tile, ROAD.street);
 				world.setTile("zoning", tile, ZONE.none);
 				world.setTile("vegetation", tile, 0);
 			}
+		},
+	});
+}
+
+/**
+ * The price of one tile of road costing `costPerMeter`: the configured road price is a street's,
+ * and other designs scale it by what a metre of them costs against a metre of street.
+ */
+function roadPrice(world: World, costPerMeter: number): number {
+	let street = ROAD_DESIGNS["street-2"]?.costPerMeter ?? costPerMeter;
+	return (world.data.config.prices.road * costPerMeter) / street;
+}
+
+/** The segment `id` when the government owns it, or why the command may not touch it. */
+function ownedSegment(
+	world: World,
+	government: Government,
+	id: string,
+): Result<RoadSegment, CommandRejected> {
+	let segment = ownEntry(world.data.roads.segments, id);
+	if (segment === undefined) {
+		return reject("segment-not-found", message("command.segment-not-found", { segment: id }));
+	}
+	if (segment.owner !== government.id) {
+		return reject("not-owner", message("command.not-road-owner", { owner: segment.owner }));
+	}
+	return success(segment);
+}
+
+/**
+ * Plans changing a segment's design. Widening charges the difference in price over its length;
+ * narrowing is free. Its node tiles change too, so a junction takes the design last laid on it.
+ */
+function planUpgrade(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "upgrade-road" }>,
+): Result<CommandPlan, CommandRejected> {
+	let owned = ownedSegment(world, government, command.segment);
+	if (isFailure(owned)) return owned;
+	let target = ownEntry(ROAD_DESIGNS, command.design);
+	if (target === undefined) {
+		let design = command.design;
+		return reject("unknown-design", message("command.unknown-road-design", { design }));
+	}
+	let current = ROAD_DESIGNS[owned.data.design];
+	let tiles = world.network().tilesOf(owned.data.id);
+	let extra = Math.max(0, target.costPerMeter - (current?.costPerMeter ?? 0));
+	let cost = toCentavos(tiles.length * roadPrice(world, extra));
+	let funds = checkFunds(world, government, cost);
+	if (isFailure(funds)) return funds;
+	let road = roadOfDesign(target.id);
+	return success({
+		cost,
+		tiles,
+		apply: () => {
+			world.transfer(government.account, world.data.city.external, cost, "construction");
+			world.setRoads(tiles, road);
+		},
+	});
+}
+
+/** Plans setting or clearing a toll, which the owner's account collects. */
+function planToll(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "set-road-toll" }>,
+): Result<CommandPlan, CommandRejected> {
+	let owned = ownedSegment(world, government, command.segment);
+	if (isFailure(owned)) return owned;
+	let toll = command.toll;
+	let valid = (amount: number) => Number.isSafeInteger(amount) && amount >= 0;
+	if (toll !== null && (!valid(toll.car) || !valid(toll.truck))) {
+		return reject("invalid-toll", message("command.invalid-toll", {}));
+	}
+	let segment = owned.data;
+	return success({
+		cost: 0,
+		tiles: world.network().tilesOf(segment.id),
+		apply: () => {
+			if (toll === null) delete segment.toll;
+			else segment.toll = { car: toll.car, truck: toll.truck, collector: government.account };
+		},
+	});
+}
+
+/** Plans handing a segment to another government, which then pays its upkeep. */
+function planTransfer(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "transfer-road" }>,
+): Result<CommandPlan, CommandRejected> {
+	let owned = ownedSegment(world, government, command.segment);
+	if (isFailure(owned)) return owned;
+	let receiver = ownEntry(world.data.governments, command.to);
+	if (receiver === undefined) {
+		return reject("unknown-actor", message("command.unknown-actor", { actor: command.to }));
+	}
+	let segment = owned.data;
+	return success({
+		cost: 0,
+		tiles: world.network().tilesOf(segment.id),
+		apply: () => {
+			segment.owner = receiver.id;
+			if (segment.toll !== undefined) delete segment.toll;
 		},
 	});
 }
@@ -342,8 +475,13 @@ function planDemolition(
 			"nothing-to-demolish",
 			message("command.nothing-to-demolish", { x: tile.x, y: tile.y }),
 		);
-	if (road === ROAD.highway) {
-		return reject("unauthorized", message("command.highway-is-national", {}));
+	let foreign = world
+		.network()
+		.segmentsAt(tile)
+		.map((id) => world.data.roads.segments[id]?.owner)
+		.find((owner) => owner !== undefined && owner !== government.id);
+	if (foreign !== undefined) {
+		return reject("not-owner", message("command.not-road-owner", { owner: foreign }));
 	}
 	if (!government.powers.includes("transportation")) {
 		return reject(
@@ -354,7 +492,7 @@ function planDemolition(
 	return success({
 		cost: 0,
 		tiles: [tile],
-		apply: () => world.setTile("transport", tile, ROAD.none),
+		apply: () => world.setRoads([tile], ROAD.none),
 	});
 }
 

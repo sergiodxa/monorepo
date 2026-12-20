@@ -25,8 +25,11 @@ export type Zone = (typeof ZONE)[keyof typeof ZONE];
 /** A zone's name, as commands and the interface write it. */
 export type ZoneName = keyof typeof ZONE;
 
-/** Road codes stored in the transport layer: a regional highway is a road the world starts with. */
-export const ROAD = { none: 0, street: 1, highway: 2 } as const;
+/**
+ * Road codes stored in the transport layer, one per road design, so the layer alone tells where a
+ * design changes: a regional highway is a road the world starts with.
+ */
+export const ROAD = { none: 0, street: 1, highway: 2, avenue: 3, arterial: 4, freeway: 5 } as const;
 
 /** What a building does, which decides who may build it and how it is drawn. */
 export type BuildingCategory =

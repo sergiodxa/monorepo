@@ -347,7 +347,7 @@ describe("demolish", () => {
 		let highwayRow = sim.world.data.config.height / 2;
 
 		expect(rejection(sim, { type: "demolish", actor: sim.player, x: 3, y: highwayRow })).toBe(
-			"unauthorized",
+			"not-owner",
 		);
 		expect(rejection(sim, { type: "demolish", actor: sim.player, ...CORRIDOR_LOT })).toBe(
 			"nothing-to-demolish",

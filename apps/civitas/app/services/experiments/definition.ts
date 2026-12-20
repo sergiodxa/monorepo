@@ -211,6 +211,7 @@ const STEP = s.variant("type", {
 		actor: s.optional(s.string()),
 		from: POINT,
 		to: POINT,
+		design: s.optional(s.string()),
 	}),
 	zone: s.object({
 		type: s.literal("zone"),

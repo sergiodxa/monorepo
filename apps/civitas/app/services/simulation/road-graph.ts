@@ -39,6 +39,14 @@ export interface RoadSegment extends GraphEdge {
 	owner: string;
 	/** Peak-hour flow from the last assignment, in passenger-car units an hour. */
 	flow: number;
+	toll?: RoadToll;
+}
+
+/** What each vehicle passing a tolled segment pays, in whole centavos, and the account paid. */
+export interface RoadToll {
+	car: number;
+	truck: number;
+	collector: string;
 }
 
 /** The saved road network. */
@@ -72,16 +80,24 @@ const DIRECTIONS: ReadonlyArray<Point> = [
 const DESIGN_OF_ROAD: Readonly<Record<number, string>> = {
 	[ROAD.street]: "street-2",
 	[ROAD.highway]: "motorway-6",
+	[ROAD.avenue]: "avenue-4",
+	[ROAD.arterial]: "arterial-6",
+	[ROAD.freeway]: "motorway-8",
 };
+
+/** The transport-layer class of each road design. */
+const ROAD_OF_DESIGN: ReadonlyMap<string, number> = new Map(
+	Object.entries(DESIGN_OF_ROAD).map(([road, design]) => [design, Number(road)]),
+);
 
 /** An empty network. */
 export function emptyRoads(): Roads {
 	return { nodes: {}, segments: {} };
 }
 
-/** The transport-layer class a design paints: motorways are highways, every other design a street. */
+/** The transport-layer class a design paints; an unknown design paints a street. */
 export function roadOfDesign(design: string): number {
-	return design.startsWith("motorway") ? ROAD.highway : ROAD.street;
+	return ROAD_OF_DESIGN.get(design) ?? ROAD.street;
 }
 
 /** The design a transport-layer class lays. */
@@ -163,6 +179,7 @@ export function traceRoads(input: TraceInput): Roads {
 			structure: "at-grade",
 			owner: old?.owner ?? input.ownerOf(road),
 			flow: old?.flow ?? 0,
+			...(old?.toll === undefined ? {} : { toll: old.toll }),
 		};
 	});
 	return { nodes: sortById(nodes), segments: sortById(segments) };
@@ -333,19 +350,25 @@ export class RoadGraph {
 	readonly width: number;
 	readonly height: number;
 	#labels: Int32Array;
+	#segmentsAt: Map<number, string[]>;
+	#tiles: Map<string, Point[]>;
 
-	private constructor(
-		graph: Graph<RoadSegment>,
-		width: number,
-		height: number,
-		labels: Int32Array,
-		count: number,
-	) {
-		this.graph = graph;
-		this.width = width;
-		this.height = height;
-		this.#labels = labels;
-		this.componentCount = count;
+	private constructor(parts: {
+		graph: Graph<RoadSegment>;
+		width: number;
+		height: number;
+		labels: Int32Array;
+		count: number;
+		segmentsAt: Map<number, string[]>;
+		tiles: Map<string, Point[]>;
+	}) {
+		this.graph = parts.graph;
+		this.width = parts.width;
+		this.height = parts.height;
+		this.#labels = parts.labels;
+		this.componentCount = parts.count;
+		this.#segmentsAt = parts.segmentsAt;
+		this.#tiles = parts.tiles;
 	}
 
 	/** Labels every road tile of `roads` on a map of `width` by `height` with its component. */
@@ -353,14 +376,23 @@ export class RoadGraph {
 		let graph = Graph.from(Object.keys(roads.nodes), Object.values(roads.segments));
 		let labels = new Int32Array(width * height).fill(-1);
 		let names = new Map<number, string>();
+		let segmentsAt = new Map<number, string[]>();
+		let tiles = new Map<string, Point[]>();
+		let inside = (tile: Point) => tile.x >= 0 && tile.y >= 0 && tile.x < width && tile.y < height;
 		let mark = (tile: Point, name: string | null) => {
-			if (name === null || tile.x < 0 || tile.y < 0 || tile.x >= width || tile.y >= height) return;
-			names.set(tile.y * width + tile.x, name);
+			if (name !== null && inside(tile)) names.set(tile.y * width + tile.x, name);
 		};
 		for (let node of Object.values(roads.nodes)) mark(node, graph.componentOf(node.id));
 		for (let segment of Object.values(roads.segments)) {
 			let name = graph.componentOf(segment.from);
-			for (let tile of segmentTiles(roads, segment)) mark(tile, name);
+			let path = segmentTiles(roads, segment);
+			tiles.set(segment.id, path);
+			for (let tile of path) {
+				mark(tile, name);
+				if (!inside(tile)) continue;
+				let index = tile.y * width + tile.x;
+				segmentsAt.set(index, [...(segmentsAt.get(index) ?? []), segment.id]);
+			}
 		}
 		let numbers = new Map<string, number>();
 		for (let index of [...names.keys()].sort((a, b) => a - b)) {
@@ -373,7 +405,19 @@ export class RoadGraph {
 			}
 			labels[index] = number;
 		}
-		return new RoadGraph(graph, width, height, labels, numbers.size);
+		let count = numbers.size;
+		return new RoadGraph({ graph, width, height, labels, count, segmentsAt, tiles });
+	}
+
+	/** Ids of the segments covering `point`: one along a run, several at a node. */
+	segmentsAt(point: Point): string[] {
+		if (point.x < 0 || point.y < 0 || point.x >= this.width || point.y >= this.height) return [];
+		return this.#segmentsAt.get(point.y * this.width + point.x) ?? [];
+	}
+
+	/** Every tile of a segment from its `from` node to its `to` node. */
+	tilesOf(segment: string): Point[] {
+		return this.#tiles.get(segment) ?? [];
 	}
 
 	/** The component of the road on `point`, or null where there is no road. */

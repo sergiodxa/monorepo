@@ -784,6 +784,24 @@ export class World {
 		this.changes.push({ type: "tiles", layer, tiles: [{ x: point.x, y: point.y, value }] });
 	}
 
+	/**
+	 * Lays `road` on every tile at once, tracing the network a single time, so a long road or an
+	 * upgrade gives its segments ids as one edit would.
+	 */
+	setRoads(points: Iterable<Point>, road: number) {
+		let transport = this.layers.transport;
+		let written: Array<{ x: number; y: number; value: number }> = [];
+		for (let point of points) {
+			if (!transport.inBounds(point) || transport.get(point) === road) continue;
+			transport.set(point, road);
+			written.push({ x: point.x, y: point.y, value: road });
+		}
+		if (written.length === 0) return;
+		this.#revision += 1;
+		this.#retraceRoads();
+		this.changes.push({ type: "tiles", layer: "transport", tiles: written });
+	}
+
 	/** The road graph, rebuilt on first use after any road changed. */
 	network(): RoadGraph {
 		if (this.#network === null) {
