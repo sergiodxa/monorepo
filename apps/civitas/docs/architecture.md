@@ -92,6 +92,7 @@ yet, so play is unchanged. Each is documented in the rules when a system wires i
 | Technology (ADR-016)                          | `technology.ts`                                                          |
 | Reliability (ADR-018)                         | `reliability.ts`                                                         |
 | Education and healthcare (ADR-033 to ADR-035) | `qualifications.ts`, `access.ts`, `care.ts`, `claims.ts`, `schooling.ts` |
+| Transport (ADR-019 to ADR-023)                | `graph.ts`, `roads.ts`, `traffic.ts`, `transit.ts`, `logistics.ts`       |
 | Climate and water (ADR-036)                   | `climate.ts`, `hydrology.ts`                                             |
 | Soil and deposits (ADR-037)                   | `soil.ts`, `resources.ts`                                                |
 | Floods and hazards (ADR-038)                  | `hazards.ts`, `basins.ts`, `flood.ts`                                    |
