@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -264,9 +264,6 @@ Systems publish events and others subscribe, as in an entity–component–syste
 
 ## Notes
 
-Open questions for the user:
-
-1. **Strategy**: owners, phases and same-tick requests (recommended), ownership by convention
-   only, or a dataflow scheduler.
-2. **Tick length**: require it to divide an hour (recommended), or keep lcm metering for any
-   tick.
+The user leaves engine structure to the recommendations (2026-12-20), so this record adopts
+owners, phases and same-tick requests, and a tick length that divides an hour. It has no
+player-facing question.

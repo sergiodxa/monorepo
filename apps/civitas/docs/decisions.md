@@ -135,6 +135,14 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
   replaces it.
 - **Migration** will combine a regional comparison of income and services with a household
   choice model, replacing today's quality and tax multipliers.
+- **Engine structure** follows the recommendations of the records that propose it; the user
+  decides product and player experience only. Systems own their state and run in phases, and
+  the tick divides an hour
+  ([ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md)). Saves
+  record their content packs, and a pack overrides only the packs it requires
+  ([ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md)). Developed
+  starts come from openings in a founding mode or stored states, paid by booked founding
+  capital ([ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md)).
 
 ## Open design questions
 
@@ -151,14 +159,15 @@ Undecided, and each needs the user's answer before it becomes a decision record.
    contracted crews or both), does preventive maintenance start fully funded, and is backup
    power built into critical buildings or placed beside them —
    [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md#notes)?
-5. Do systems own their state and run in phases with same-tick requests, and must the tick
-   length divide an hour —
-   [ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md#notes)?
-6. Does a save record its content packs by version and hash and ask on a mismatch, and may a
-   pack override only the packs it requires —
+5. When a game update or an imported content pack changes the rules a save was played with,
+   does the player choose on loading, does the save move to the new rules quietly, or does it
+   keep its original rules for good —
    [ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md#notes)?
-7. Do developed starts come from openings in a founding mode plus stored states, and is a
-   pre-built city paid by booked founding capital —
+6. Does a new game offer a developed Buenos Aires beside the empty map, and does a developed
+   start hand the player a city with a full treasury or one partly spent on what stands —
+   [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md#notes)?
+7. Is the scenario editor a player feature, with scenarios shared as files, or a tool for making
+   the shipped scenarios only —
    [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md#notes)?
 8. When the player's bloc loses an election, does the game end, continue in sandbox, or continue
    in opposition; is approval measured per age band against adapting expectations; and do

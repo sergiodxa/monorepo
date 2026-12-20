@@ -208,9 +208,12 @@ required packs, as decided above.
 
 ## Notes
 
-Open questions for the user:
+The user leaves engine structure to the recommendations (2026-12-20): saves record their packs
+by version and hash, and a pack overrides only the packs it requires, with conflicts refused.
 
-1. **Saves and content**: record pack ids, versions and hashes and ask on a mismatch
-   (recommended), embed the resolved content in every save, or record nothing.
-2. **Overrides**: only of required packs, with conflicts refused (recommended), last-loaded
-   wins, or add-only packs that cannot change existing entries.
+One player-facing question remains before this record is accepted:
+
+1. **When the rules a save was played with change** (a game update or a changed pack), does the
+   player choose on loading between continuing with the new rules and keeping the old version
+   (recommended), does the save move to the new rules quietly, or does every save keep its
+   original rules for good? The last means a balance fix never reaches an existing game.
