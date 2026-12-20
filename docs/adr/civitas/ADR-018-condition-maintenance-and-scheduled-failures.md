@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-20
+**Accepted** - 2026-12-20
 
 ## Background
 
@@ -183,6 +183,20 @@ structure:
 - Utilisation reaches `reliability` as last month's figure from `utilities`, so wear never
   depends on a value written later in the same tick.
 
+### Per-game settings
+
+Chosen at setup and saved with the game; the scenario supplies the defaults.
+
+| Setting                 | Options                                                          | Default                         |
+| ----------------------- | ---------------------------------------------------------------- | ------------------------------- |
+| Infrastructure failures | off, rare (hazard × 0.25), normal (× 1), frequent (× 3)          | normal                          |
+| Wear                    | on, off (assets stay new; failures, if on, keep their base rate) | on                              |
+| Repair crews            | contracted crews plus optional depots, unlimited instant repair  | contracted plus optional depots |
+
+Contracted crews are always available, so building a depot is a choice that makes repairs
+cheaper and faster, never a requirement. Every owner starts with full preventive funding, and
+critical types carry their backup power built in.
+
 ### Migration of saves
 
 One save version, after ADR-015's and ADR-016's:
@@ -323,13 +337,14 @@ from counter-based draws, as decided above.
 
 ## Notes
 
-Open questions for the user, each needing an answer before this record is accepted:
+Decided on 2026-12-20, under the user's rule that internal design is settled by
+recommendation and gameplay rules in doubt become per-game settings:
 
-1. **What wear does**: wear both lowers capacity gradually and raises the chance of failure
-   (recommended), or assets work at full capacity until they fail.
-2. **Repair capacity**: depots the player builds plus contracted crews from the market at a
-   higher price (recommended), depots only, or unlimited instant repair at a cost.
-3. **Maintenance by default**: every owner funds full preventive maintenance until the player
-   lowers a budget (recommended), or the player sets each budget from the start.
-4. **Backup power**: a capability built into critical types such as clinics (recommended), or
-   separate backup generator buildings the player places beside them.
+- **What wear does**: it lowers capacity gradually and raises the chance of failure; wear can
+  be switched off per game.
+- **Repair capacity**: contracted crews always, depots optional; unlimited instant repair is a
+  per-game setting.
+- **Maintenance by default**: every owner starts fully funded, and the player lowers budgets.
+- **Backup power**: built into critical types such as clinics.
+- **Road condition**: per road segment if roads become a segment graph, as
+  [ADR-019](./ADR-019-roads-as-a-segment-graph.md) records; otherwise the tile layer above.
