@@ -55,8 +55,14 @@ const ZONE_TINTS: Readonly<Record<number, string>> = {
 	[ZONE.mixed]: "rgba(30, 170, 160, 0.42)",
 };
 
+/**
+ * The categories the renderer colours: every catalog category, ports included, so a national
+ * port reads as harbour works wherever one stands.
+ */
+type ColoredCategory = BuildingCategory | "port";
+
 /** Building fills, by category. */
-const BUILDING_COLORS: Readonly<Record<BuildingCategory, string>> = {
+const BUILDING_COLORS: Readonly<Record<ColoredCategory, string>> = {
 	residential: "#2f9e44",
 	commercial: "#3b6fd8",
 	industrial: "#d9a514",
@@ -66,10 +72,11 @@ const BUILDING_COLORS: Readonly<Record<BuildingCategory, string>> = {
 	power: "#e8590c",
 	water: "#1c7ed6",
 	park: "#5cb85c",
+	port: "#5f6b78",
 };
 
 /** Label ink for each category, dark on light fills. */
-const LABEL_COLORS: Readonly<Record<BuildingCategory, string>> = {
+const LABEL_COLORS: Readonly<Record<ColoredCategory, string>> = {
 	residential: "#ffffff",
 	commercial: "#ffffff",
 	industrial: "#2b2100",
@@ -79,6 +86,7 @@ const LABEL_COLORS: Readonly<Record<BuildingCategory, string>> = {
 	power: "#ffffff",
 	water: "#ffffff",
 	park: "#123d12",
+	port: "#ffffff",
 };
 
 /** The share of demand below which a building counts as unpowered and gets a red marker. */
