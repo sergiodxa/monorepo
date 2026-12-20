@@ -26,7 +26,7 @@ import type { Tool } from "./tools";
 import type { WorldView } from "./view";
 
 import { centerOn, pan, screenToTile, zoomAt } from "./camera";
-import { cssColor, legendStops } from "./relief";
+import { cssColor, elevationAt, isSea, legendStops } from "./relief";
 import { drawScene, groundOf, needsAttention } from "./renderer";
 import { findStall } from "./stall";
 import { PLACEABLE_TYPES, ZONE_TOOLS, commandFor, isDragTool, plannedTiles } from "./tools";
@@ -740,6 +740,13 @@ function Legend(handle: Handle<{ view: WorldView }>) {
 	};
 }
 
+/** A tile's height as the inspector writes it: metres for land, the surface for water. */
+function describeElevation(view: WorldView, tile: Point): string {
+	let meters = elevationAt(view, tile.x, tile.y);
+	if (view.layers.terrain.get(tile) !== TERRAIN.water) return `${meters} m`;
+	return isSea(view, tile.x, tile.y) ? "sea, 0 m" : `water surface at ${meters} m`;
+}
+
 /** A number with thousands separators. */
 function count(value: number): string {
 	return INTEGER_FORMAT.format(value);
@@ -787,6 +794,7 @@ function inspect(view: WorldView, tile: Point | null): Facts {
 	let facts: Array<readonly [string, string]> = [
 		["Tile", `${tile.x}, ${tile.y}`],
 		["Terrain", codeName(TERRAIN, view.layers.terrain.get(tile))],
+		["Elevation", describeElevation(view, tile)],
 		["Zone", codeName(ZONE, view.layers.zoning.get(tile))],
 		["Road", codeName(ROAD, view.layers.transport.get(tile))],
 		["Trees", view.layers.vegetation.get(tile) === VEGETATION.trees ? "yes" : "no"],
