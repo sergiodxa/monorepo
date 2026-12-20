@@ -9,7 +9,7 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
-import { Button, Callout, Disclosure, PropertyList, ToggleButton } from "@sdxc/ui";
+import { Button, Callout, Disclosure, PropertyList, Select, ToggleButton } from "@sdxc/ui";
 import { Sparkline } from "@sdxc/ui/app";
 import { clientEntry, css, on, ref } from "remix/component";
 
@@ -29,6 +29,7 @@ import { rectFromCorners } from "~/app/services/simulation/geometry";
 import { toUnits } from "~/app/services/simulation/money";
 
 import type { Camera, Viewport } from "./camera";
+import type { Language } from "./language";
 import type { Ghost, Overlays } from "./renderer";
 import type { Tool } from "./tools";
 import type { WorldView } from "./view";
@@ -39,6 +40,8 @@ import { capacityOf } from "./capacity";
 import { DebtPanel } from "./debt-panel";
 import { engineFailureText, engineLabel, engineNote } from "./engine-version";
 import { findStall } from "./growth";
+import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
+import { buildingName } from "./names";
 import { NewCityDialog } from "./new-city-dialog";
 import { readSettings, rulesLabel } from "./new-game";
 import { PoliciesPanel } from "./policies-panel";
@@ -122,6 +125,7 @@ export interface GameProps {
  * or the camera changed.
  */
 export const Game = clientEntry(import.meta.url, function Game(handle: Handle<GameProps>) {
+	let locale = localeFor("en");
 	let session: EngineSession | null = null;
 	let sessionScope: AbortController | null = null;
 	let opening = 0;
@@ -150,6 +154,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 
 	handle.queueTask(() => {
 		if (handle.signal.aborted) return;
+		speak(chooseLanguage(localStorage.getItem(LANGUAGE_KEY), navigator.languages));
 		let save = readSave();
 		void begin(save, { type: "init", save: save?.state });
 		window.addEventListener("keydown", onKey, { signal: handle.signal });
@@ -175,6 +180,15 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			drawScene(context, { view, camera, viewport, overlays, ghost, selection: selected() });
 		}
 	});
+
+	/** Writes the page in `language`, remembering the choice for the next visit. */
+	function speak(language: Language) {
+		locale = localeFor(language);
+		document.documentElement.lang = locale.tag;
+		localStorage.setItem(LANGUAGE_KEY, language);
+		dirty = true;
+		void handle.update();
+	}
 
 	/** Posts a message to the running engine once there is one. */
 	function send(message: ClientMessage) {
@@ -593,47 +607,55 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					})}
 				>
 					<strong mix={css({ fontSize: "1rem" })}>{title}</strong>
-					<ToolGroup label="Tools">
+					<ToolGroup label={locale.t("toolbar.tools")}>
 						<ToolButton tool="inspect" active={tool} choose={choose}>
-							Inspect
+							{locale.t("toolbar.inspect")}
 						</ToolButton>
 						<ToolButton tool="road" active={tool} choose={choose}>
-							Road
+							{locale.t("toolbar.road")}
 						</ToolButton>
-						<ToolButton tool="grade" active={tool} choose={choose} title="Level an area">
-							Grade
+						<ToolButton
+							tool="grade"
+							active={tool}
+							choose={choose}
+							title={locale.t("toolbar.gradeTitle")}
+						>
+							{locale.t("toolbar.grade")}
 						</ToolButton>
 						<ToolButton tool="demolish" active={tool} choose={choose}>
-							Demolish
+							{locale.t("toolbar.demolish")}
 						</ToolButton>
 					</ToolGroup>
-					<ToolGroup label="Zone">
+					<ToolGroup label={locale.t("toolbar.zone")}>
 						{ZONE_TOOLS.map((zone) => (
 							<ToolButton
 								key={zone.zone}
 								tool={`zone:${zone.zone}`}
 								active={tool}
 								choose={choose}
-								title={zone.name}
+								title={locale.t(`zones.${zone.zone}.name`)}
 							>
-								{zone.label}
+								{locale.t(`zones.${zone.zone}.label`)}
 							</ToolButton>
 						))}
 					</ToolGroup>
-					<ToolGroup label="Build">
+					<ToolGroup label={locale.t("toolbar.build")}>
 						{PLACEABLE_TYPES.map((type) => (
 							<ToolButton
 								key={type.id}
 								tool={`build:${type.id}`}
 								active={tool}
 								choose={choose}
-								title={`${type.name}, $${INTEGER_FORMAT.format(type.constructionCost)}`}
+								title={locale.t("toolbar.buildTitle", {
+									name: buildingName(locale, type.id),
+									cost: locale.money(type.constructionCost),
+								})}
 							>
-								{type.name}
+								{buildingName(locale, type.id)}
 							</ToolButton>
 						))}
 					</ToolGroup>
-					<ToolGroup label="Time">
+					<ToolGroup label={locale.t("toolbar.time")}>
 						<ToggleButton
 							type="button"
 							size="sm"
@@ -641,7 +663,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							aria-pressed={speed === 0}
 							mix={on("click", () => setSpeed(0))}
 						>
-							Pause
+							{locale.t("toolbar.pause")}
 						</ToggleButton>
 						{SPEEDS.map((value) => (
 							<ToggleButton
@@ -650,14 +672,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								size="sm"
 								variant="outline"
 								aria-pressed={speed === value}
-								aria-label={`Speed ${value}`}
+								aria-label={locale.t("toolbar.speed", { speed: value })}
 								mix={on("click", () => setSpeed(value))}
 							>
 								{">".repeat(value)}
 							</ToggleButton>
 						))}
 					</ToolGroup>
-					<ToolGroup label="Overlays">
+					<ToolGroup label={locale.t("toolbar.overlays")}>
 						<ToggleButton
 							type="button"
 							size="sm"
@@ -665,7 +687,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							aria-pressed={overlays.zoning}
 							mix={on("click", () => toggle("zoning"))}
 						>
-							Zoning
+							{locale.t("toolbar.zoning")}
 						</ToggleButton>
 						<ToggleButton
 							type="button"
@@ -674,7 +696,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							aria-pressed={overlays.electricity}
 							mix={on("click", () => toggle("electricity"))}
 						>
-							Electricity
+							{locale.t("toolbar.electricity")}
 						</ToggleButton>
 						<ToggleButton
 							type="button"
@@ -683,20 +705,20 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							aria-pressed={overlays.water}
 							mix={on("click", () => toggle("water"))}
 						>
-							Water
+							{locale.t("toolbar.water")}
 						</ToggleButton>
 					</ToolGroup>
-					<ToolGroup label="City">
+					<ToolGroup label={locale.t("toolbar.city")}>
 						<Button
 							type="button"
 							size="sm"
 							variant="outline"
 							mix={on("click", () => send({ type: "save", id: requests.reserve() }))}
 						>
-							Save
+							{locale.t("toolbar.save")}
 						</Button>
 						<Button type="button" size="sm" variant="ghost" mix={on("click", () => void load())}>
-							Load
+							{locale.t("toolbar.load")}
 						</Button>
 						<Button
 							type="button"
@@ -705,13 +727,32 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							commandfor={NEW_CITY_DIALOG}
 							command="show-modal"
 						>
-							New city
+							{locale.t("toolbar.newCity")}
 						</Button>
 					</ToolGroup>
+					<label
+						mix={[
+							css({ display: "flex", alignItems: "center", gap: "0.375rem" }),
+							on("change", (event) => speak((event.target as HTMLSelectElement).value as Language)),
+						]}
+					>
+						{locale.t("language.label")}
+						<Select name="language">
+							{LANGUAGES.map((language) => (
+								<Select.Option
+									key={language}
+									value={language}
+									selected={language === locale.language}
+								>
+									{locale.t(`language.${language}`)}
+								</Select.Option>
+							))}
+						</Select>
+					</label>
 				</header>
 				<div mix={css({ position: "relative", minBlockSize: "0", overflow: "hidden" })}>
 					<canvas
-						aria-label="City map"
+						aria-label={locale.t("toolbar.map")}
 						mix={[
 							css({
 								display: "block",

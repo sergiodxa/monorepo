@@ -1,0 +1,54 @@
+/**
+ * Choosing the player's language and writing in it: a stored choice wins, any Spanish browser
+ * reads Spanish, and numbers, money and the calendar follow the locale.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import en from "../../locales/en";
+import es from "../../locales/es";
+
+import { chooseLanguage, localeFor } from "./language";
+
+describe("chooseLanguage", () => {
+	test("keeps the language the player picked", () => {
+		expect(chooseLanguage("es", ["en-US"])).toBe("es");
+	});
+
+	test("reads any Spanish browser as Spanish and falls back to English", () => {
+		expect(chooseLanguage(null, ["es-MX", "en"])).toBe("es");
+		expect(chooseLanguage("fr", ["fr-FR", "de"])).toBe("en");
+	});
+});
+
+describe("localeFor", () => {
+	test("writes Spanish numbers, money and dates for Argentina", () => {
+		let locale = localeFor("es");
+
+		expect(locale.t("toolbar.newCity")).toBe("Nueva ciudad");
+		expect(locale.integer(400_000)).toBe("400.000");
+		expect(locale.money(400_000)).toBe("$\u00a0400.000");
+		expect(locale.date(0)).toBe("A1 M01 D01 00:00");
+	});
+
+	test("writes English with the calendar the indicators always used", () => {
+		let locale = localeFor("en");
+
+		expect(locale.money(400_000)).toBe("$400,000");
+		expect(locale.date(0)).toBe("Y1 M01 D01 00:00");
+	});
+});
+
+describe("bundles", () => {
+	test("give every English message a Spanish one", () => {
+		let keys = (bundle: object, prefix = ""): string[] =>
+			Object.entries(bundle).flatMap(([key, value]) =>
+				typeof value === "string" ? [prefix + key] : keys(value as object, `${prefix}${key}.`),
+			);
+
+		expect(keys(es)).toEqual(keys(en));
+	});
+});

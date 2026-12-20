@@ -15,6 +15,7 @@
 		"@sdxc/assets-middleware": "workspace:*",
 		"@sdxc/cli": "workspace:*",
 		"@sdxc/health": "workspace:*",
+		"@sdxc/i18n": "workspace:*",
 		"@sdxc/lazy-route": "workspace:*",
 		"@sdxc/logger": "workspace:*",
 		"@sdxc/random": "workspace:*",
