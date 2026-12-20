@@ -120,7 +120,7 @@ export const OPTION_LABELS: Readonly<Record<string, string>> = {
 	"hazardFrequency.frequent": "Frequent",
 	"resourceDiscovery.survey": "Found by surveying",
 	"resourceDiscovery.revealed": "Shown on the map",
-	"sewerRequirement.dense": "In dense areas",
+	"sewerRequirement.dense": "Above 150 residents per hectare",
 	"sewerRequirement.everywhere": "Everywhere",
 	"sewerRequirement.nowhere": "Nowhere",
 };
