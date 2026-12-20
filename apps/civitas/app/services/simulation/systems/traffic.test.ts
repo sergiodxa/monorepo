@@ -51,4 +51,14 @@ describe("traffic", () => {
 		let [highway] = sim.world.network().segmentsAt({ x: 2, y: row });
 		expect(sim.world.data.roads.segments[highway ?? ""]?.flow).toBeGreaterThan(0);
 	});
+
+	test("a one-district town's commutes load its own streets, not only the highway", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		layoutStarterCity(sim);
+		sim.advanceTo(2 * MONTH);
+		let streets = Object.values(sim.world.data.roads.segments).filter(
+			(segment) => segment.design === "street-2",
+		);
+		expect(streets.some((segment) => segment.flow > 0)).toBe(true);
+	});
 });

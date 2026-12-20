@@ -7,12 +7,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Point } from "../geometry";
 import type { System } from "../system";
 import type { AssignmentEdge, Demand } from "../traffic";
+import type { Building } from "../types";
 import type { World } from "../world";
 
 import { WEEK } from "../calendar";
-import { Graph } from "../graph";
+import { rectEdgeNeighbors, tileKey } from "../geometry";
+import { compareIds, Graph } from "../graph";
 import { directionCapacity, ROAD_DESIGNS } from "../roads";
 import { assign, distribute } from "../traffic";
 import { districtOf, freeFlowSkims, segmentMinutes } from "../zones";
@@ -43,17 +46,27 @@ export const traffic: System = {
  * Sets every segment's flow to the passenger-car units an hour of its busier direction in the
  * morning peak. Residents who work in the city are matched to its jobs by district; residents who
  * work in the region drive from home to the highway entry, and inbound commuters from it to the
- * jobs they fill, each spread over districts by where people live and where jobs are.
+ * jobs they fill. Every trip starts and ends at the road junction beside its building, split
+ * within a district by each building's residents or workers, so a town's own streets carry them.
  */
 export function assignPeakHour(world: World) {
 	let skims = freeFlowSkims(world);
 	let count = skims.districts.length;
 	let homes = Array.from({ length: count }, () => 0);
 	let jobs = Array.from({ length: count }, () => 0);
+	let homeNodes = Array.from({ length: count }, () => new Map<string, number>());
+	let jobNodes = Array.from({ length: count }, () => new Map<string, number>());
+	let nodeAt = new Map(
+		Object.values(world.data.roads.nodes).map((node) => [tileKey(node), node.id]),
+	);
 	for (let building of world.buildings()) {
 		let district = districtOf(world, building);
 		homes[district] = (homes[district] ?? 0) + building.residents;
 		jobs[district] = (jobs[district] ?? 0) + building.workers;
+		let node = frontageNode(world, building, nodeAt) ?? skims.districts[district]?.node ?? null;
+		if (node === null) continue;
+		addTo(homeNodes[district], node, building.residents);
+		addTo(jobNodes[district], node, building.workers);
 	}
 	let residents = homes.reduce((sum, value) => sum + value, 0);
 	let filled = jobs.reduce((sum, value) => sum + value, 0);
@@ -65,19 +78,42 @@ export function assignPeakHour(world: World) {
 	let attractions = jobShare.map((share) => share * local);
 	let trips = distribute(productions, attractions, skims.minutes, COMMUTE_DETERRENCE, true);
 
-	let demand: Demand[] = [];
-	let drive = (origin: string | null, destination: string | null, commutes: number) => {
-		let cars = commutes * CAR_SHARE * PEAK_HOUR_SHARE;
-		if (origin === null || destination === null || origin === destination || cars <= 0) return;
-		demand.push({ origin, destination, trips: cars });
+	let cars = new Map<string, Map<string, number>>();
+	let drive = (
+		origins: ReadonlyMap<string, number>,
+		destinations: ReadonlyMap<string, number>,
+		commutes: number,
+	) => {
+		let total = commutes * CAR_SHARE * PEAK_HOUR_SHARE;
+		let fromWeight = sumOf(origins);
+		let toWeight = sumOf(destinations);
+		if (total <= 0 || fromWeight <= 0 || toWeight <= 0) return;
+		for (let [origin, from] of origins) {
+			for (let [destination, to] of destinations) {
+				if (origin === destination) continue;
+				let row = cars.get(origin) ?? new Map<string, number>();
+				cars.set(origin, row);
+				let share = total * (from / fromWeight) * (to / toWeight);
+				row.set(destination, (row.get(destination) ?? 0) + share);
+			}
+		}
 	};
 	for (let from of skims.districts) {
-		for (let to of skims.districts) drive(from.node, to.node, trips[from.index]?.[to.index] ?? 0);
+		for (let to of skims.districts) {
+			let commutes = trips[from.index]?.[to.index] ?? 0;
+			drive(homeNodes[from.index] ?? new Map(), jobNodes[to.index] ?? new Map(), commutes);
+		}
 	}
 	let entry = regionalEntry(world);
+	let gateway = new Map(entry === null ? [] : [[entry, 1]]);
 	for (let district of skims.districts) {
-		drive(district.node, entry, (homeShare[district.index] ?? 0) * outbound);
-		drive(entry, district.node, (jobShare[district.index] ?? 0) * inbound);
+		let index = district.index;
+		drive(homeNodes[index] ?? new Map(), gateway, (homeShare[index] ?? 0) * outbound);
+		drive(gateway, jobNodes[index] ?? new Map(), (jobShare[index] ?? 0) * inbound);
+	}
+	let demand: Demand[] = [];
+	for (let [origin, row] of cars) {
+		for (let [destination, trips] of row) demand.push({ origin, destination, trips });
 	}
 
 	let segments = Object.values(world.data.roads.segments);
@@ -109,4 +145,47 @@ function regionalEntry(world: World): string | null {
 	let { x, y } = connection.tile;
 	let node = Object.values(world.data.roads.nodes).find((road) => road.x === x && road.y === y);
 	return node?.id ?? null;
+}
+
+/**
+ * The road node a building's trips use: on the lowest-id segment beside its footprint, the end
+ * nearer the building, or the node itself when one lies beside it. Null with no road beside it.
+ */
+function frontageNode(
+	world: World,
+	building: Building,
+	nodeAt: ReadonlyMap<string, string>,
+): string | null {
+	let network = world.network();
+	let roads = world.data.roads;
+	let best: { segment: string; tile: Point } | null = null;
+	for (let tile of rectEdgeNeighbors(building)) {
+		let node = nodeAt.get(tileKey(tile));
+		if (node !== undefined) return node;
+		for (let segment of network.segmentsAt(tile)) {
+			if (best === null || compareIds(segment, best.segment) < 0) best = { segment, tile };
+		}
+	}
+	if (best === null) return null;
+	let segment = roads.segments[best.segment];
+	if (segment === undefined) return null;
+	let distance = (id: string) => {
+		let node = roads.nodes[id];
+		if (node === undefined) return Infinity;
+		return Math.abs(node.x - (best?.tile.x ?? 0)) + Math.abs(node.y - (best?.tile.y ?? 0));
+	};
+	return distance(segment.from) <= distance(segment.to) ? segment.from : segment.to;
+}
+
+/** Adds `amount` to a node's weight; a building with no residents or workers adds none. */
+function addTo(weights: Map<string, number> | undefined, node: string, amount: number) {
+	if (weights === undefined || amount <= 0) return;
+	weights.set(node, (weights.get(node) ?? 0) + amount);
+}
+
+/** The sum of a map's values. */
+function sumOf(weights: ReadonlyMap<string, number>): number {
+	let total = 0;
+	for (let value of weights.values()) total += value;
+	return total;
 }
