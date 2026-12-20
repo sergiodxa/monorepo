@@ -19,6 +19,7 @@ import { deepFreeze } from "~/app/services/content/load";
 import type { DiagnosticsChange } from "./changes";
 import type { Diagnostics } from "./diagnostics";
 import type { Point, Rect } from "./geometry";
+import type { Roads, RoadSegment } from "./road-graph";
 import type { Scenario } from "./scenario";
 import type {
 	Ledger,
@@ -814,6 +815,7 @@ export class World {
 	/** Re-traces the saved roads from the transport layer after a road tile changed. */
 	#retraceRoads() {
 		let step = this.data.config.elevationStep;
+		let previous = this.data.roads;
 		this.data.roads = traceRoads({
 			transport: this.layers.transport,
 			previous: this.data.roads,
@@ -823,6 +825,32 @@ export class World {
 			nextId: (prefix) => this.nextId(prefix),
 		});
 		this.#network = null;
+		if (this.changes.enabled) this.#reportRoads(previous, this.data.roads);
+	}
+
+	/** Reports every node and segment a re-trace created, changed or removed. */
+	#reportRoads(before: Roads, after: Roads) {
+		for (let [id, node] of Object.entries(after.nodes)) {
+			if (!sameJSON(before.nodes[id], node)) {
+				this.changes.push({ type: "road-node", node: structuredClone(node) });
+			}
+		}
+		for (let id of Object.keys(before.nodes)) {
+			if (after.nodes[id] === undefined) this.changes.push({ type: "road-node-removed", id });
+		}
+		for (let segment of Object.values(after.segments)) {
+			if (!sameJSON(before.segments[segment.id], segment)) this.touchRoadSegment(segment);
+		}
+		for (let id of Object.keys(before.segments)) {
+			if (after.segments[id] === undefined) {
+				this.changes.push({ type: "road-segment-removed", id });
+			}
+		}
+	}
+
+	/** Reports a segment's new state after a command changed it in place. */
+	touchRoadSegment(segment: RoadSegment) {
+		this.changes.push({ type: "road-segment", segment: structuredClone(segment) });
 	}
 
 	/** The road component the regional highway enters through: the city's link to the world. */
@@ -898,4 +926,9 @@ export class World {
 		entries[reason] = (entries[reason] ?? 0) + amount;
 		this.data.ledger.current[account] = entries;
 	}
+}
+
+/** Whether two plain records serialize the same; a missing one never matches. */
+function sameJSON(a: unknown, b: unknown): boolean {
+	return a !== undefined && JSON.stringify(a) === JSON.stringify(b);
 }

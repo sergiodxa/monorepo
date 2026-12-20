@@ -11,6 +11,7 @@ import type { Weather } from "./climate";
 import type { Loan } from "./debt";
 import type { Diagnostics } from "./diagnostics";
 import type { Parcel } from "./land";
+import type { RoadNode, RoadSegment } from "./road-graph";
 import type {
 	Account,
 	Building,
@@ -39,6 +40,11 @@ export type WorldChange =
 	| { type: "time"; time: number }
 	| { type: "building"; building: Building }
 	| { type: "building-removed"; id: string }
+	/** A road segment created or changed, by an edit, an upgrade, a toll or a transfer. */
+	| { type: "road-segment"; segment: RoadSegment }
+	| { type: "road-segment-removed"; id: string }
+	| { type: "road-node"; node: RoadNode }
+	| { type: "road-node-removed"; id: string }
 	| { type: "tiles"; layer: LayerName; tiles: TileChange[] }
 	| { type: "stats"; stats: Stats }
 	| { type: "account"; account: Account }

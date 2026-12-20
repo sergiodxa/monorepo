@@ -157,3 +157,24 @@ describe("transfer-road", () => {
 		).toBe("not-owner");
 	});
 });
+
+describe("road changes", () => {
+	test("report every segment a command creates, changes or removes", () => {
+		let { sim, segment, row } = withRoad();
+		sim.world.changes.flush();
+
+		let toll = { car: 100, truck: 300 };
+		sim.execute({ type: "set-road-toll", actor: sim.player, segment, toll });
+		let tolled = sim.world.changes.flush().find((change) => change.type === "road-segment");
+		expect(tolled).toMatchObject({ segment: { id: segment, toll: { car: 100 } } });
+
+		sim.execute({ type: "demolish", actor: sim.player, x: 4, y: row });
+		let split = sim.world.changes.flush().filter((change) => change.type === "road-segment");
+		expect(split).toHaveLength(2);
+
+		sim.execute({ type: "demolish", actor: sim.player, x: 3, y: row });
+		let types = sim.world.changes.flush().map((change) => change.type);
+		expect(types).toContain("road-segment-removed");
+		expect(types).toContain("road-node-removed");
+	});
+});

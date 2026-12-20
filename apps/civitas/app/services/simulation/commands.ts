@@ -381,6 +381,7 @@ function planToll(
 		apply: () => {
 			if (toll === null) delete segment.toll;
 			else segment.toll = { car: toll.car, truck: toll.truck, collector: government.account };
+			world.touchRoadSegment(segment);
 		},
 	});
 }
@@ -404,6 +405,7 @@ function planTransfer(
 		apply: () => {
 			segment.owner = receiver.id;
 			if (segment.toll !== undefined) delete segment.toll;
+			world.touchRoadSegment(segment);
 		},
 	});
 }
