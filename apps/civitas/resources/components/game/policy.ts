@@ -36,11 +36,13 @@ export const POLICY_COPY: Readonly<Record<string, { name: string; description: s
 	},
 	"street-utilities/along-streets": {
 		name: "Along every street",
-		description: "Power lines and water pipes are laid with every new street.",
+		description:
+			"Every new street also lays a power line and a water main, at added cost. This is the rule when nothing is in force. Takes effect once streets carry utility networks.",
 	},
 	"street-utilities/by-hand": {
 		name: "Laid by hand",
-		description: "You lay power lines and water pipes yourself.",
+		description:
+			"Streets are laid bare, and you lay power lines and water pipes yourself. Takes effect once streets carry utility networks.",
 	},
 };
 
