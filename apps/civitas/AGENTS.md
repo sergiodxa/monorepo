@@ -82,12 +82,12 @@ The simulation principles are binding. A change to the engine passes review only
 - **Every command names its `actor`**, and the plan checks that government's `Power`, its
   jurisdiction's `bounds` and its account's balance. The player is a government like any other,
   with no special case.
-- **Time-driven change is a `System`** in `systems/`: a name, an interval in minutes and a
-  `run(world)`. Register it in `SYSTEMS` in `engine.ts`, at the position its inputs require.
-  Systems run in that fixed order, each when the clock is a multiple of its interval; the order
-  is part of the rules (utilities → migration → demographics → census → development → economy →
-  history):
-  population changes before the census counts it, and the economy bills what the census counted.
+- **Time-driven change is a `System`** in `systems/`: a name, an interval in minutes, the state
+  it `owns` and its work per phase, `phases: { allocate({ world }) { … } }`. Register it in
+  `SYSTEMS` in `engine.ts`, at the position its inputs require. A tick runs the phases declare,
+  allocate, settle, respond and publish; within each, due systems run in `SYSTEMS` order. The
+  order is part of the rules (utilities → migration → demographics → census → development →
+  economy → history): population changes before the census counts it, and the economy bills what the census counted.
 - **Write through `World`'s methods** (`setTile`, `addBuilding`, `touchBuilding`,
   `removeBuilding`, `transfer`, `schedule`), which keep the occupancy index and road graph in
   step and record the change for the renderer. After mutating a building in place, call

@@ -31,7 +31,21 @@ seconds.
 
 ## Order and intervals
 
-Each tick runs due events, then each system whose interval divides the clock, in this order:
+Each tick runs its due events, then five phases in order: **declare**, **allocate**, **settle**,
+**respond** and **publish** (`PHASES` in `system.ts`). Within a phase, every system whose
+interval divides the clock and that takes part in the phase runs, in `SYSTEMS` order. A system
+gives its work per phase, `phases: { allocate({ world }) { … } }`
+([ADR-025]({A}ADR-025-system-ownership-and-tick-phases.md)).
+
+| Phase    | Systems                                    |
+| -------- | ------------------------------------------ |
+| declare  | none yet                                   |
+| allocate | utilities, migration, demographics, census |
+| settle   | development, economy                       |
+| respond  | none yet                                   |
+| publish  | history                                    |
+
+Systems in `SYSTEMS` order:
 
 | #   | System         | Interval | Reads                                     | Writes                                        |
 | --- | -------------- | -------- | ----------------------------------------- | --------------------------------------------- |
@@ -52,7 +66,21 @@ the building's status to `operating`.
 
 ### State ownership
 
-Who writes each piece of state. Every other reader only reads it.
+Each `System` declares `owns`: the state it alone writes, as dotted paths into the saved world,
+where `*` matches any record key. `ownership.test.ts` fails when a system writes state it does
+not own; money moves only through `world.transfer`.
+
+| System                      | `owns`                                                                                                                                                                                                                                   |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `utilities`                 | `buildings.*.network`, `buildings.*.connected`, `buildings.*.service`, `stats.electricity`, `stats.water`, `meter`                                                                                                                       |
+| `census`                    | `buildings.*.residents`, `buildings.*.workers`, and the people and jobs figures in `stats` (`population`, `housingCapacity`, `laborForce`, `jobs`, `employed`, `commuters`, `inboundCommuters`, `unemployed`, `education`, `healthcare`) |
+| `development`               | `stats.demand`                                                                                                                                                                                                                           |
+| `economy`                   | `ledger`                                                                                                                                                                                                                                 |
+| `history`                   | `history`                                                                                                                                                                                                                                |
+| `migration`, `demographics` | nothing yet: they write `population` and `populationFlows` through an allowlist in `ownership.test.ts` until a population owner lands                                                                                                    |
+
+Who writes each piece of state, systems and the rest of the engine together. Every other
+reader only reads it.
 
 | State                                       | Written by                                                                           |
 | ------------------------------------------- | ------------------------------------------------------------------------------------ |

@@ -34,7 +34,11 @@ trackChanges })`, `restore(state)`, `preview(command)`, `execute(command)`, `ste
   powers, jurisdiction, site and funds and returns a `CommandPlan` with its cost, the tiles it
   touches and an `apply` closure; `preview` stops there, `execute` calls `apply`. A rejection is
   a `CommandRejected` with a `RejectionCode` the page can branch on.
-- **Systems** (`systems/`) are `{ name, interval, run(world) }`. See
+- **Systems** (`systems/`) are `{ name, interval, owns, phases }`, run phase by phase.
+  `boundaries.test.ts` fails on a run-time import cycle, a system importing another system or
+  importing `commands.ts`, and `ownership.test.ts` on a system writing state it does not own.
+  `Simulation.create` and `restore` take an `around(system, phase, run)` hook, which the
+  benchmark uses to time each handler. See
   [`simulation-rules.md`](./simulation-rules.md).
 
 ## World: runtime versus saved state
