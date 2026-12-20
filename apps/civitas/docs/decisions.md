@@ -81,10 +81,12 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
 - **Scale**: only the player's city is simulated in detail; other cities are aggregate units
   shown as one marker on province- and country-level maps —
   [ADR-012](../../../docs/adr/civitas/ADR-012-one-detailed-city-and-aggregate-neighbours.md).
-- **Joint authorities** decide by majority of their members, like a congress —
+- **Joint authorities** decide by majority of their members, like a congress, and the chamber's
+  leader breaks a tie —
   [ADR-013](../../../docs/adr/civitas/ADR-013-joint-authorities-decide-by-majority.md).
-- **Technology**: eras make technologies available or not, and building types require the
-  technologies they use.
+- **Technology**: a game starts in the era of its starting year and advances with time, with no
+  research; eras make technologies available or not, and building types require the
+  technologies they use — [ADR-014](../../../docs/adr/civitas/ADR-014-eras-follow-the-calendar.md).
 - **National play**: the player can act as the national government outside sandbox mode,
   under the institutional rules of that mode.
 - **The external market** is a placeholder until a better simulation of foreign countries
@@ -99,7 +101,5 @@ Undecided, and each needs the user's answer before it becomes a decision record.
 1. Should simulated governments tax, invest and regulate on their own from the first
    multi-city stage, or stay passive funders until institutions exist?
 2. Is elevation's 510 m ceiling raised by a 16-bit layer or by a per-scenario step size?
-3. How long are land leases, and how do renewal and resale work?
-4. How does a two-member joint authority break a tie: weighted votes, a casting member, or a
-   chair?
-5. How do eras arrive: by the scenario's start date, by research, by imports, or a mix?
+3. Is lease length set by the nation as a policy, and how do renewal and resale work when a
+   term ends or a holder sells before it does?

@@ -20,6 +20,9 @@ A joint authority decides by majority of its members, as a congress does. A comm
 its name takes effect when a majority of members approve it. Vote weights and quorum rules are
 scenario data, so a scenario can give members unequal weight.
 
+A tie is decided by the authority's chair, the leader of the chamber, a role the scenario
+assigns to one member.
+
 ## Consequences
 
 ### Positive
@@ -29,14 +32,12 @@ scenario data, so a scenario can give members unequal weight.
 
 ### Negative
 
-- **Two-member authorities**: with the city and the province alone, a majority needs both, so a
-  tie-break or weighting rule is required.
+- **The chair's weight**: in a two-member authority such as the city and the province, every
+  split vote is a tie, so the chair decides every contested command.
 
 ## Alternatives Considered
 
 - **Unanimity**: protects every member, but any one blocks everything.
 - **The funder decides**: simple, but turns members into advisers.
-
-## Notes
-
-The two-member case needs a weighting or tie-break rule before the first joint command ships.
+- **Weighted votes or a casting member chosen per vote** to break ties: more configurable, but
+  less familiar than a chamber's leader.
