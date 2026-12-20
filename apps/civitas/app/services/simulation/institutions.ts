@@ -17,6 +17,7 @@ import type { WorldState } from "./types";
 type GovernedState = Pick<WorldState, "config" | "governments" | "player">;
 
 import { CommandRejected } from "./commands";
+import { message } from "./messages";
 
 /** The ids of the governments whose commands the player may issue, in the world's order. */
 export function controlledGovernments(state: GovernedState): string[] {
@@ -36,7 +37,7 @@ export function refuseUncontrolled(
 	return failure(
 		new CommandRejected(
 			"not-controlled",
-			`This game lets you act only as ${state.governments[state.player.government]?.name ?? "your government"}`,
+			message("command.not-controlled", { government: state.player.government }),
 		),
 	);
 }

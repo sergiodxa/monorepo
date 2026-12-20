@@ -8,16 +8,17 @@
  */
 
 import type { WorldChange } from "./changes";
-import type { Command, RejectionCode } from "./commands";
+import type { Command, RejectionCode, RejectionDetail } from "./commands";
 import type { DiagnosticsSummary } from "./diagnostics";
 import type { Point } from "./geometry";
+import type { Message } from "./messages";
 import type { SavedWorldState, WorldConfig, WorldState } from "./types";
 
 /**
  * The version of the messages below. It rises whenever a message changes shape, and the page
  * keeps an adapter for every version an archived engine still speaks.
  */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** How fast time runs: 0 pauses, and each step up is four times faster than the last. */
 export type Speed = 0 | 1 | 2 | 3 | 4;
@@ -46,7 +47,14 @@ export interface ResultMessage {
 	cost?: number;
 	/** The tiles the command touches, which the page highlights as its ghost. */
 	tiles?: Point[];
-	error?: { code: RejectionCode; message: string };
+	/** Why it was refused, as a catalogue message, with the figures a measuring rule compared. */
+	error?: {
+		code: RejectionCode;
+		reason: Message;
+		/** The reason's id, kept while the page moves to writing `reason` itself. */
+		message: string;
+		detail?: RejectionDetail;
+	};
 }
 
 /** A message from the worker to the page. */

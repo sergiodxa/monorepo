@@ -13,10 +13,12 @@ import { failure, isFailure, success } from "@sdxc/result";
 
 import type { SiteRequirements } from "./catalog";
 import type { Rect } from "./geometry";
+import type { Message } from "./messages";
 import type { Owner } from "./system";
 import type { Building } from "./types";
 
 import { CommandRejected, checkSite, startConstruction } from "./commands";
+import { message } from "./messages";
 import { toCentavos } from "./money";
 import { constructionFigures } from "./technology";
 
@@ -48,18 +50,27 @@ export const construction: Owner<ConstructionRequest, ConstructionAnswer> = {
 		}
 		let type = world.content.buildings[request.type];
 		if (type === undefined) {
-			return refuse("unknown-building-type", `No building type ${request.type} exists`);
+			return refuse(
+				"unknown-building-type",
+				message("command.unknown-building-type", { building: request.type }),
+			);
 		}
 		if (world.data.accounts[request.actor] === undefined) {
-			return refuse("unknown-actor", `No account ${request.actor} exists`);
+			return refuse("unknown-actor", message("command.unknown-actor", { actor: request.actor }));
 		}
 		let construction = constructionFigures(type, world.data.config.settings, world.data.time);
 		if (construction === null) {
-			return refuse("technology-unavailable", `${type.name} needs a technology no longer built`);
+			return refuse(
+				"technology-unavailable",
+				message("command.technology-unavailable", { building: type.id }),
+			);
 		}
 		let cost = toCentavos(construction.figures.constructionCost);
 		if (world.balance(request.actor) < cost) {
-			return refuse("insufficient-funds", `${request.actor} cannot pay for a ${type.name}`);
+			return refuse(
+				"insufficient-funds",
+				message("command.actor-cannot-pay", { account: request.actor, building: type.id }),
+			);
 		}
 		let site = checkSite(world, null, request.footprint, type.site);
 		if (isFailure(site)) return site;
@@ -71,6 +82,6 @@ export const construction: Owner<ConstructionRequest, ConstructionAnswer> = {
 };
 
 /** A refused request with its reason. */
-function refuse(code: CommandRejected["code"], message: string): ConstructionAnswer {
-	return failure(new CommandRejected(code, message));
+function refuse(code: CommandRejected["code"], reason: Message): ConstructionAnswer {
+	return failure(new CommandRejected(code, reason));
 }

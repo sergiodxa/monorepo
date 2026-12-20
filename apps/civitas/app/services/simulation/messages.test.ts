@@ -6,12 +6,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createRandom } from "@sdxc/random";
+import { isFailure } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { nonconformities } from "~/app/test/messages";
+import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { Message } from "./messages";
 
+import { randomCommand } from "./invariants";
 import { MESSAGE_IDS, message } from "./messages";
 
 describe("the message catalogue", () => {
@@ -33,5 +37,21 @@ describe("the message catalogue", () => {
 			'migration.arrived.kept holds "120", not a currency',
 			"migration.arrived.region holds undefined, not a currency",
 		]);
+	});
+
+	test("every refusal of a random command carries a catalogue message", () => {
+		let sim = createSmallWorld({ seed: "messages" }, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		let random = createRandom("messages");
+		let seen = new Set<string>();
+		for (let attempt = 0; attempt < 400; attempt++) {
+			let outcome = sim.preview(randomCommand(sim.world, random));
+			if (!isFailure(outcome)) continue;
+			seen.add(outcome.error.reason.id);
+			expect(outcome.error.message).toBe(outcome.error.reason.id);
+			expect(nonconformities(outcome.error.reason)).toEqual([]);
+		}
+
+		expect(seen.size).toBeGreaterThan(5);
 	});
 });

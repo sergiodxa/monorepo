@@ -13,6 +13,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 
 import type { BuildingType, SiteRequirements, ZoneName } from "./catalog";
 import type { Point, Rect } from "./geometry";
+import type { Message } from "./messages";
 import type { MechanismKey } from "./policies";
 import type { Building, Government, Power, TaxRates } from "./types";
 import type { World } from "./world";
@@ -24,6 +25,7 @@ import { EMIGRANT_PROFILE } from "./demography";
 import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL } from "./elevation";
 import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
 import { housingCapacity, population } from "./indicators";
+import { message } from "./messages";
 import { toCentavos, toUnits } from "./money";
 import { POLICIES, resolveParameters } from "./policies";
 import { population as populationOwner } from "./population";
@@ -93,17 +95,20 @@ export interface RejectionDetail {
 }
 
 /**
- * A refused command, with a code a caller can branch on, a message a player can read and, for
- * a rule that measures something, the measured and allowed values.
+ * A refused command, with a code a caller can branch on, the catalogue message a page writes in
+ * the player's language and, for a rule that measures something, the measured and allowed
+ * values. Its `message` is the reason's id, for logs.
  */
 export class CommandRejected extends Error {
 	readonly code: RejectionCode;
+	readonly reason: Message;
 	readonly detail?: RejectionDetail;
 
-	constructor(code: RejectionCode, message: string, detail?: RejectionDetail) {
-		super(message);
+	constructor(code: RejectionCode, reason: Message, detail?: RejectionDetail) {
+		super(reason.id);
 		this.name = "CommandRejected";
 		this.code = code;
+		this.reason = reason;
 		if (detail !== undefined) this.detail = detail;
 	}
 }
@@ -138,7 +143,7 @@ const POWER_FOR_CATEGORY: Readonly<Record<string, Power>> = {
 export function planCommand(world: World, command: Command): Result<CommandPlan, CommandRejected> {
 	let government = ownEntry(world.data.governments, command.actor);
 	if (government === undefined) {
-		return reject("unknown-actor", `No government ${command.actor} exists`);
+		return reject("unknown-actor", message("command.unknown-actor", { actor: command.actor }));
 	}
 	let positioned = checkPositions(command);
 	if (isFailure(positioned)) return positioned;
@@ -172,19 +177,31 @@ function planPlacement(
 ): Result<CommandPlan, CommandRejected> {
 	let type = ownEntry(world.content.buildings, command.building);
 	if (type === undefined) {
-		return reject("unknown-building-type", `No building type ${command.building} exists`);
+		return reject(
+			"unknown-building-type",
+			message("command.unknown-building-type", { building: command.building }),
+		);
 	}
 	if (type.developer !== "government") {
-		return reject("private-building-type", `${type.name} is built by developers on zoned land`);
+		return reject(
+			"private-building-type",
+			message("command.private-building-type", { building: type.id }),
+		);
 	}
 	let power = POWER_FOR_CATEGORY[type.category] ?? "public-spending";
 	if (!government.powers.includes(power)) {
-		return reject("unauthorized", `${government.name} lacks the ${power} power`);
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power }),
+		);
 	}
 	let footprint = { x: command.x, y: command.y, width: type.width, height: type.height };
 	let construction = constructionFigures(type, world.data.config.settings, world.data.time);
 	if (construction === null) {
-		return reject("technology-unavailable", `${type.name} needs a technology no longer built`);
+		return reject(
+			"technology-unavailable",
+			message("command.technology-unavailable", { building: type.id }),
+		);
 	}
 	let site = checkSite(world, government, footprint, type.site);
 	if (isFailure(site)) return site;
@@ -209,7 +226,10 @@ function planRoad(
 	command: Extract<Command, { type: "build-road" }>,
 ): Result<CommandPlan, CommandRejected> {
 	if (!government.powers.includes("transportation")) {
-		return reject("unauthorized", `${government.name} lacks the transportation power`);
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "transportation" }),
+		);
 	}
 	let path = [...orthogonalPath(command.from, command.to)];
 	let tiles: Point[] = [];
@@ -219,10 +239,13 @@ function planRoad(
 		if (isFailure(inside)) return inside;
 		if (world.layers.transport.get(tile) !== ROAD.none) continue;
 		if (world.layers.terrain.get(tile) === TERRAIN.water) {
-			return reject("unbuildable-terrain", `Roads cannot cross water at ${tile.x},${tile.y}`);
+			return reject(
+				"unbuildable-terrain",
+				message("command.road-crosses-water", { x: tile.x, y: tile.y }),
+			);
 		}
 		if (world.buildingAt(tile) !== undefined) {
-			return reject("occupied", `A building stands at ${tile.x},${tile.y}`);
+			return reject("occupied", message("command.road-blocked", { x: tile.x, y: tile.y }));
 		}
 		tiles.push(tile);
 	}
@@ -251,13 +274,16 @@ function planZoning(
 	command: Extract<Command, { type: "zone" }>,
 ): Result<CommandPlan, CommandRejected> {
 	if (!government.powers.includes("urban-planning")) {
-		return reject("unauthorized", `${government.name} lacks the urban-planning power`);
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "urban-planning" }),
+		);
 	}
 	if (!Object.hasOwn(ZONE, command.zone)) {
-		return reject("invalid-area", `No zone ${command.zone} exists`);
+		return reject("invalid-area", message("command.unknown-zone", { zone: command.zone }));
 	}
 	if (command.area.width < 1 || command.area.height < 1) {
-		return reject("invalid-area", "A zoned area covers at least one tile");
+		return reject("invalid-area", message("command.empty-area", {}));
 	}
 	let inside = checkJurisdiction(world, government, command.area);
 	if (isFailure(inside)) return inside;
@@ -290,7 +316,10 @@ function planDemolition(
 	if (building !== undefined) {
 		let owns = building.owner === government.account;
 		if (!owns && !government.powers.includes("urban-planning")) {
-			return reject("unauthorized", `${government.name} lacks the urban-planning power`);
+			return reject(
+				"unauthorized",
+				message("command.lacks-power", { government: government.id, power: "urban-planning" }),
+			);
 		}
 		let target = building;
 		return success({
@@ -302,12 +331,18 @@ function planDemolition(
 
 	let road = world.layers.transport.get(tile);
 	if (road === ROAD.none)
-		return reject("nothing-to-demolish", `Nothing stands at ${tile.x},${tile.y}`);
+		return reject(
+			"nothing-to-demolish",
+			message("command.nothing-to-demolish", { x: tile.x, y: tile.y }),
+		);
 	if (road === ROAD.highway) {
-		return reject("unauthorized", "The regional highway belongs to the national government");
+		return reject("unauthorized", message("command.highway-is-national", {}));
 	}
 	if (!government.powers.includes("transportation")) {
-		return reject("unauthorized", `${government.name} lacks the transportation power`);
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "transportation" }),
+		);
 	}
 	return success({
 		cost: 0,
@@ -322,16 +357,22 @@ function planTaxRate(
 	command: Extract<Command, { type: "set-tax-rate" }>,
 ): Result<CommandPlan, CommandRejected> {
 	if (!government.powers.includes("taxation")) {
-		return reject("unauthorized", `${government.name} lacks the taxation power`);
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "taxation" }),
+		);
 	}
 	if (!Object.hasOwn(government.taxRates, command.tax)) {
-		return reject("invalid-rate", `No ${command.tax} tax exists`);
+		return reject("invalid-rate", message("command.unknown-tax", { tax: command.tax }));
 	}
 	if (!government.levies.includes(command.tax)) {
-		return reject("not-levied", `${government.name} does not levy the ${command.tax} tax`);
+		return reject(
+			"not-levied",
+			message("command.tax-not-levied", { government: government.id, tax: command.tax }),
+		);
 	}
 	if (!Number.isFinite(command.rate) || command.rate < 0 || command.rate > MAX_TAX_RATE) {
-		return reject("invalid-rate", `A tax rate is between 0 and ${MAX_TAX_RATE}`);
+		return reject("invalid-rate", message("command.tax-rate-out-of-range", { max: MAX_TAX_RATE }));
 	}
 	return success({
 		cost: 0,
@@ -355,10 +396,13 @@ function planEnactment(
 ): Result<CommandPlan, CommandRejected> {
 	let definition = ownEntry(POLICIES, command.policy);
 	if (definition === undefined || definition.retired === true) {
-		return reject("unknown-policy", `No policy ${command.policy} can be enacted`);
+		return reject("unknown-policy", message("command.unknown-policy", { policy: command.policy }));
 	}
 	if (!government.powers.includes(definition.power)) {
-		return reject("unauthorized", `${government.name} lacks the ${definition.power} power`);
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: definition.power }),
+		);
 	}
 	let resolved = resolveParameters(definition, command.parameters);
 	if (!("parameters" in resolved)) {
@@ -366,8 +410,17 @@ function planEnactment(
 		return reject(
 			"invalid-parameter",
 			range === undefined
-				? `${definition.id} has no parameter ${resolved.parameter}`
-				: `${resolved.parameter} is between ${range.min} and ${range.max} ${range.unit}`,
+				? message("command.unknown-policy-parameter", {
+						policy: definition.id,
+						parameter: resolved.parameter,
+					})
+				: message("command.policy-parameter-out-of-range", {
+						policy: definition.id,
+						parameter: resolved.parameter,
+						min: range.min,
+						max: range.max,
+						unit: range.unit,
+					}),
 		);
 	}
 	let { parameters } = resolved;
@@ -405,18 +458,24 @@ function planBorrowing(
 	) {
 		return reject(
 			"invalid-loan",
-			`Borrow a positive amount over ${TERM_LIMITS.min} to ${TERM_LIMITS.max} months`,
+			message("command.invalid-loan-terms", {
+				minMonths: TERM_LIMITS.min,
+				maxMonths: TERM_LIMITS.max,
+			}),
 		);
 	}
 	if (inArrears(world.data, government.id)) {
-		return reject("in-arrears", `${government.name} has an instalment past due`);
+		return reject("in-arrears", message("command.in-arrears", { government: government.id }));
 	}
 	let { guarantee } = command;
 	if (
 		guarantee === "shared-revenue" &&
 		!receivesSharing(world.data.revenueSharing, government.id)
 	) {
-		return reject("invalid-loan", `${government.name} receives no shared revenue to pledge`);
+		return reject(
+			"invalid-loan",
+			message("command.no-shared-revenue", { government: government.id }),
+		);
 	}
 	return success({
 		cost: 0,
@@ -433,12 +492,18 @@ function planRepayment(
 ): Result<CommandPlan, CommandRejected> {
 	let loan = ownEntry(world.data.debt.loans, command.loan);
 	if (loan === undefined || loan.borrower !== government.id) {
-		return reject("unknown-loan", `${government.name} owes no loan ${command.loan}`);
+		return reject(
+			"unknown-loan",
+			message("command.unknown-loan", { government: government.id, loan: command.loan }),
+		);
 	}
 	let amount = Number.isFinite(command.amount) ? toCentavos(command.amount) : 0;
-	if (amount <= 0) return reject("invalid-loan", "Repay a positive amount");
+	if (amount <= 0) return reject("invalid-loan", message("command.repay-positive", {}));
 	if (world.balance(government.account) <= 0) {
-		return reject("insufficient-funds", `${government.name} has nothing to repay with`);
+		return reject(
+			"insufficient-funds",
+			message("command.nothing-to-repay", { government: government.id }),
+		);
 	}
 	return success({ cost: 0, tiles: [], apply: () => void prepay(world, loan, amount) });
 }
@@ -450,7 +515,10 @@ function planRepeal(
 	command: Extract<Command, { type: "repeal-policy" }>,
 ): Result<CommandPlan, CommandRejected> {
 	if (!Object.hasOwn(government.policies, command.key)) {
-		return reject("no-policy", `${government.name} has no ${command.key} policy in force`);
+		return reject(
+			"no-policy",
+			message("command.no-policy-in-force", { government: government.id, key: command.key }),
+		);
 	}
 	return success({
 		cost: 0,
@@ -473,31 +541,31 @@ function planGrading(
 	command: Extract<Command, { type: "grade" }>,
 ): Result<CommandPlan, CommandRejected> {
 	if (!GRADING_POWERS.some((power) => government.powers.includes(power))) {
-		return reject("unauthorized", `${government.name} lacks the power to grade land`);
+		return reject("unauthorized", message("command.cannot-grade", { government: government.id }));
 	}
 	let { elevationStep, tileSizeMeters, prices } = world.data.config;
 	let level = levelFor(command.elevation, elevationStep);
 	let height = level * elevationStep;
 	let highest = MAX_ELEVATION_LEVEL * elevationStep;
 	if (!Number.isFinite(command.elevation)) {
-		return reject("elevation-out-of-range", "A graded height is a number of metres");
+		return reject("elevation-out-of-range", message("command.height-not-a-number", {}));
 	}
 	if (command.elevation < SEA_LEVEL) {
 		return reject(
 			"elevation-out-of-range",
-			`${command.elevation} m lies below sea level, the lowest ground can be graded`,
+			message("command.height-below-sea", { height: command.elevation, lowest: SEA_LEVEL }),
 			{ measured: command.elevation, allowed: SEA_LEVEL, unit: "m" },
 		);
 	}
 	if (command.elevation > highest) {
 		return reject(
 			"elevation-out-of-range",
-			`${command.elevation} m is above ${highest} m, the highest ground the map holds`,
+			message("command.height-above-map", { height: command.elevation, highest }),
 			{ measured: command.elevation, allowed: highest, unit: "m" },
 		);
 	}
 	if (command.area.width < 1 || command.area.height < 1) {
-		return reject("invalid-area", "A graded area covers at least one tile");
+		return reject("invalid-area", message("command.empty-area", {}));
 	}
 	let inside = checkJurisdiction(world, government, command.area);
 	if (isFailure(inside)) return inside;
@@ -506,14 +574,14 @@ function planGrading(
 	let tiles: Point[] = [];
 	for (let tile of rectTiles(command.area)) {
 		if (world.layers.transport.get(tile) !== ROAD.none || world.buildingAt(tile) !== undefined) {
-			return reject("occupied", `Something stands on ${tile.x},${tile.y}`);
+			return reject("occupied", message("command.grade-occupied", { x: tile.x, y: tile.y }));
 		}
 		let current = elevationAt(world, tile);
 		if (isWater(world, tile)) {
 			if (height <= current) {
 				return reject(
 					"elevation-out-of-range",
-					`Fill to ${height} m stays under the water at ${tile.x},${tile.y}, whose surface is ${current} m`,
+					message("command.fill-under-water", { height, x: tile.x, y: tile.y, surface: current }),
 					{ measured: height, allowed: current + elevationStep, unit: "m", at: tile },
 				);
 			}
@@ -607,7 +675,7 @@ export function checkSite(
 	site?: SiteRequirements,
 ): Result<true, CommandRejected> {
 	if (!rectInside(world.bounds, footprint)) {
-		return reject("out-of-bounds", "The footprint extends past the edge of the map");
+		return reject("out-of-bounds", message("command.out-of-map", {}));
 	}
 	if (government !== null) {
 		let inside = checkJurisdiction(world, government, footprint);
@@ -615,14 +683,16 @@ export function checkSite(
 	}
 	for (let tile of rectTiles(footprint)) {
 		if (world.layers.terrain.get(tile) === TERRAIN.water) {
-			return reject("unbuildable-terrain", `Water at ${tile.x},${tile.y}`);
+			return reject(
+				"unbuildable-terrain",
+				message("command.water-on-site", { x: tile.x, y: tile.y }),
+			);
 		}
 		if (world.layers.transport.get(tile) !== ROAD.none) {
-			return reject("occupied", `A road runs through ${tile.x},${tile.y}`);
+			return reject("occupied", message("command.road-on-site", { x: tile.x, y: tile.y }));
 		}
 	}
-	if (!world.isFree(footprint))
-		return reject("occupied", "Another building stands on the footprint");
+	if (!world.isFree(footprint)) return reject("occupied", message("command.building-on-site", {}));
 	return site === undefined ? success(true) : checkGround(world, footprint, site);
 }
 
@@ -638,30 +708,30 @@ function checkGround(
 	if (site.minElevation !== undefined && low < site.minElevation) {
 		return reject(
 			"elevation-out-of-range",
-			`The ground lies at ${low} m, below the ${site.minElevation} m this building needs`,
+			message("command.ground-too-low", { lowest: low, minimum: site.minElevation }),
 			{ measured: low, allowed: site.minElevation, unit: "m" },
 		);
 	}
 	if (site.maxElevation !== undefined && high > site.maxElevation) {
 		return reject(
 			"elevation-out-of-range",
-			`The ground rises to ${high} m, above the ${site.maxElevation} m this building allows`,
+			message("command.ground-too-high", { highest: high, maximum: site.maxElevation }),
 			{ measured: high, allowed: site.maxElevation, unit: "m" },
 		);
 	}
 	if (site.maxSlope !== undefined && high - low > site.maxSlope) {
 		return reject(
 			"uneven-ground",
-			`The ground falls ${high - low} m across the footprint, more than the ${site.maxSlope} m this building takes`,
+			message("command.ground-too-steep", { fall: high - low, maximum: site.maxSlope }),
 			{ measured: high - low, allowed: site.maxSlope, unit: "m" },
 		);
 	}
 	let beside = rectEdgeNeighbors(footprint);
 	if (site.coastal === true && !beside.some((tile) => isSea(world, tile))) {
-		return reject("needs-coast", "The site must touch the sea");
+		return reject("needs-coast", message("command.needs-coast", {}));
 	}
 	if (site.waterside === true && !beside.some((tile) => isWater(world, tile))) {
-		return reject("needs-water", "The site must touch water");
+		return reject("needs-water", message("command.needs-water", {}));
 	}
 	return success(true);
 }
@@ -681,7 +751,7 @@ function checkRoadGradient(world: World, path: Point[]): Result<true, CommandRej
 		if (rise > allowed) {
 			return reject(
 				"uneven-ground",
-				`The road climbs ${rise} m into ${to.x},${to.y}, more than the ${allowed} m a street takes`,
+				message("command.road-too-steep", { rise, allowed, x: to.x, y: to.y }),
 				{ measured: rise, allowed, unit: "m", at: to },
 			);
 		}
@@ -699,12 +769,15 @@ function checkJurisdiction(
 	area: Rect,
 ): Result<true, CommandRejected> {
 	if (!rectInside(world.bounds, area))
-		return reject("out-of-bounds", "The area extends past the map");
+		return reject("out-of-bounds", message("command.out-of-map", {}));
 	let mapped = mappedBounds(world, government.jurisdiction);
 	for (let tile of rectTiles(area)) {
 		let tileRect = { ...tile, width: 1, height: 1 };
 		if (mapped.some((bounds) => rectInside(bounds, tileRect))) continue;
-		return reject("outside-jurisdiction", `The area is outside ${government.name}'s jurisdiction`);
+		return reject(
+			"outside-jurisdiction",
+			message("command.outside-jurisdiction", { government: government.id }),
+		);
 	}
 	return success(true);
 }
@@ -735,14 +808,14 @@ function checkPositions(command: Command): Result<true, CommandRejected> {
 	if (command.type === "zone" || command.type === "grade") {
 		let { x, y, width, height } = command.area;
 		if ([x, y, width, height].every(Number.isInteger)) return success(true);
-		return reject("invalid-area", "An area is a whole number of tiles");
+		return reject("invalid-area", message("command.area-not-whole-tiles", {}));
 	}
 	let points: Point[] = [];
 	if (command.type === "build-road") points = [command.from, command.to];
 	else if ("x" in command) points = [{ x: command.x, y: command.y }];
 	for (let point of points) {
 		if (!Number.isInteger(point.x) || !Number.isInteger(point.y)) {
-			return reject("out-of-bounds", `${point.x},${point.y} is not a tile on the map`);
+			return reject("out-of-bounds", message("command.not-a-tile", {}));
 		}
 	}
 	return success(true);
@@ -763,7 +836,7 @@ function checkFunds(
 	if (balance < cost) {
 		return reject(
 			"insufficient-funds",
-			`${government.name} holds ${toUnits(balance).toFixed(2)} and the work costs ${toUnits(cost).toFixed(2)}`,
+			message("command.insufficient-funds", { government: government.id, balance, cost }),
 			{ measured: balance, allowed: cost, unit: "centavos" },
 		);
 	}
@@ -771,6 +844,6 @@ function checkFunds(
 }
 
 /** A rejection as a failed result. */
-function reject(code: RejectionCode, message: string, detail?: RejectionDetail) {
-	return failure(new CommandRejected(code, message, detail));
+function reject(code: RejectionCode, reason: Message, detail?: RejectionDetail) {
+	return failure(new CommandRejected(code, reason, detail));
 }

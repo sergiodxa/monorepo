@@ -130,7 +130,11 @@ describe("SimulationHost", () => {
 				type: "result",
 				id: 4,
 				ok: false,
-				error: { code: "nothing-to-demolish", message: expect.any(String) },
+				error: {
+					code: "nothing-to-demolish",
+					reason: { id: "command.nothing-to-demolish", params: { x: 100, y: 5 } },
+					message: "command.nothing-to-demolish",
+				},
 			},
 		]);
 	});
@@ -148,7 +152,11 @@ describe("SimulationHost", () => {
 				type: "result",
 				id,
 				ok: false,
-				error: { code: "not-controlled", message: expect.any(String) },
+				error: {
+					code: "not-controlled",
+					reason: { id: "command.not-controlled", params: { government: "g-ar-caba" } },
+					message: "command.not-controlled",
+				},
 			})),
 		);
 	});

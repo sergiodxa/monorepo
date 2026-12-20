@@ -12,6 +12,7 @@ import { describe, expect, test } from "vitest";
 import type { WorkerMessage } from "~/app/services/simulation/protocol";
 
 import { serve } from "~/app/services/simulation/handshake";
+import { PROTOCOL_VERSION } from "~/app/services/simulation/protocol";
 
 import type { ArchivedEngine } from "./catalog";
 import type { EngineWorker } from "./session";
@@ -27,7 +28,7 @@ const ARCHIVE: ArchivedEngine[] = [archived("2026.12.1"), archived("2026.12.20")
 function archived(version: string): ArchivedEngine {
 	return {
 		version,
-		protocol: 1,
+		protocol: PROTOCOL_VERSION,
 		fingerprint: version,
 		features: ["diagnostics", "history"],
 		worker: `/engines/${version}/worker.js`,
@@ -93,7 +94,7 @@ describe("openEngine", () => {
 
 		expect(started).toEqual([null]);
 		expect(session.data.engine).toBe(DEV_ENGINE);
-		expect(session.data.protocol).toBe(1);
+		expect(session.data.protocol).toBe(PROTOCOL_VERSION);
 		expect([...session.data.features]).toEqual(["diagnostics", "history"]);
 	});
 

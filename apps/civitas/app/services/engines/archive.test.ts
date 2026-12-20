@@ -18,6 +18,8 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import type { ReadyMessage } from "~/app/services/simulation/handshake";
 
+import { PROTOCOL_VERSION } from "~/app/services/simulation/protocol";
+
 import type { ArchivedEngine } from "./catalog";
 import type { EngineIdentity } from "./fingerprint";
 
@@ -126,7 +128,12 @@ describe("freezeEngine", () => {
 		scope.onmessage?.({ data: { type: "hello" } });
 
 		expect(posted).toEqual([
-			{ type: "ready", engine: "2026.12.20", protocol: 1, features: ["diagnostics", "history"] },
+			{
+				type: "ready",
+				engine: "2026.12.20",
+				protocol: PROTOCOL_VERSION,
+				features: ["diagnostics", "history"],
+			},
 		] satisfies ReadyMessage[]);
 	});
 

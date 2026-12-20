@@ -20,6 +20,7 @@ import { BUILDING_TYPES, ROAD, TERRAIN } from "./catalog";
 import { CommandRejected } from "./commands";
 import { elevationAt } from "./elevation";
 import { neighbors, rectTiles, tileKey } from "./geometry";
+import { message } from "./messages";
 
 /** The layouts a headless run can found its city with. */
 export const LAYOUTS = ["starter"] as const;
@@ -125,7 +126,7 @@ export function buildStarterUtilities(
 export function buildWatersidePump(sim: Simulation): Result<CommandReceipt, CommandRejected> {
 	let found = findWatersideLot(sim);
 	if (found === null) {
-		return failure(new CommandRejected("needs-water", "No lot beside water is reachable"));
+		return failure(new CommandRejected("needs-water", message("command.no-waterside-lot", {})));
 	}
 	for (let run of straightRuns(found.path)) {
 		if (run.length < 2) continue;

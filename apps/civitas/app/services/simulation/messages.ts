@@ -24,6 +24,8 @@ export interface ParamKinds {
 	metres: number;
 	share: number;
 	months: number;
+	/** A figure in the unit another parameter names. */
+	number: number;
 	/** A tile coordinate along one axis. */
 	tile: number;
 	zone: ZoneName;
@@ -105,6 +107,59 @@ export const MESSAGES = {
 	},
 	"economy.largest-outflow": { account: "account", amount: "centavos", reason: "reason" },
 	"economy.largest-inflow": { account: "account", amount: "centavos", reason: "reason" },
+	"command.unknown-actor": { actor: "name" },
+	"command.unknown-building-type": { building: "name" },
+	"command.private-building-type": { building: "building" },
+	"command.lacks-power": { government: "government", power: "power" },
+	"command.technology-unavailable": { building: "building" },
+	"command.road-crosses-water": { x: "tile", y: "tile" },
+	"command.road-blocked": { x: "tile", y: "tile" },
+	"command.road-too-steep": { rise: "metres", allowed: "metres", x: "tile", y: "tile" },
+	"command.unknown-zone": { zone: "name" },
+	"command.empty-area": {},
+	"command.nothing-to-demolish": { x: "tile", y: "tile" },
+	"command.highway-is-national": {},
+	"command.unknown-tax": { tax: "name" },
+	"command.tax-not-levied": { government: "government", tax: "tax" },
+	"command.tax-rate-out-of-range": { max: "share" },
+	"command.unknown-policy": { policy: "name" },
+	"command.unknown-policy-parameter": { policy: "policy", parameter: "name" },
+	"command.policy-parameter-out-of-range": {
+		policy: "policy",
+		parameter: "name",
+		min: "number",
+		max: "number",
+		unit: "name",
+	},
+	"command.no-policy-in-force": { government: "government", key: "name" },
+	"command.invalid-loan-terms": { minMonths: "months", maxMonths: "months" },
+	"command.in-arrears": { government: "government" },
+	"command.no-shared-revenue": { government: "government" },
+	"command.unknown-loan": { government: "government", loan: "name" },
+	"command.repay-positive": {},
+	"command.nothing-to-repay": { government: "government" },
+	"command.cannot-grade": { government: "government" },
+	"command.height-not-a-number": {},
+	"command.height-below-sea": { height: "metres", lowest: "metres" },
+	"command.height-above-map": { height: "metres", highest: "metres" },
+	"command.grade-occupied": { x: "tile", y: "tile" },
+	"command.fill-under-water": { height: "metres", surface: "metres", x: "tile", y: "tile" },
+	"command.out-of-map": {},
+	"command.water-on-site": { x: "tile", y: "tile" },
+	"command.road-on-site": { x: "tile", y: "tile" },
+	"command.building-on-site": {},
+	"command.ground-too-low": { lowest: "metres", minimum: "metres" },
+	"command.ground-too-high": { highest: "metres", maximum: "metres" },
+	"command.ground-too-steep": { fall: "metres", maximum: "metres" },
+	"command.needs-coast": {},
+	"command.needs-water": {},
+	"command.no-waterside-lot": {},
+	"command.outside-jurisdiction": { government: "government" },
+	"command.area-not-whole-tiles": {},
+	"command.not-a-tile": {},
+	"command.insufficient-funds": { government: "government", balance: "centavos", cost: "centavos" },
+	"command.actor-cannot-pay": { account: "account", building: "building" },
+	"command.not-controlled": { government: "government" },
 } as const satisfies Record<string, Record<string, ParamKind>>;
 
 /** A message id. */
