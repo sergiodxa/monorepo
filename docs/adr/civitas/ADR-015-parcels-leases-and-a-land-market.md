@@ -247,6 +247,17 @@ A scenario supplies the defaults; a player may change them for a new game.
 
 Rents always come from the market index; a fixed rent would make the land market inert.
 
+A new game offers the presets "Realistic", "Relaxed" and "Sandbox", each a full set of these
+settings, with an advanced panel to change any one of them (the user's answer, 2026-12-20).
+
+### What the player sees
+
+The user chose that land runs on its own. Zoning cuts lots, the lots go to tender under the
+standing policy, and developers bid, with no action needed per lot. The player sets land
+policy (the settings above, reserves and lot patterns), and can act on any single lot from its
+info panel: see its lease, holder, permitted use and last price, re-plat or reserve it, offer
+it, or acquire its lease.
+
 ### Migration of saves
 
 One save version (the next free one after the queued integer-money and history changes):
