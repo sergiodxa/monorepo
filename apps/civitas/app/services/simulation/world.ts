@@ -221,7 +221,10 @@ export class World {
 		let random = new Map<string, SeededRandom>();
 		let root = createRandom(config.seed);
 		let highwayRow = Math.floor(config.height / 2);
-		generateTerrain(layers, root.derive("terrain"), { highwayRow });
+		generateTerrain(layers, root.derive("terrain"), {
+			highwayRow,
+			elevationStep: config.elevationStep,
+		});
 
 		let playable = scenario.territories.find((territory) => territory.playable === true);
 		let player = scenario.governments.find((government) => government.player === true);

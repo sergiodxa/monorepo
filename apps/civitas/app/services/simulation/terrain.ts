@@ -1,7 +1,8 @@
 /**
- * The terrain generator for a new world: rolling elevation from layered value noise, a river
- * meandering north to south through the east with sand banks, a few low-lying lakes, and forest
- * clusters. Every draw comes from the given `Random` in a fixed order, so a seed names one map.
+ * The terrain generator for a new world, shaped like Buenos Aires on the Río de la Plata: the
+ * estuary along the east edge at sea level, a low coastal strip under a bluff, the pampa plateau
+ * rolling gently to the west, and a river crossing the south into the sea. Every draw comes from
+ * the given `Random` in a fixed order, so a seed names one map.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,6 +13,7 @@ import type { Random } from "@sdxc/random";
 import type { TileLayer } from "./layer";
 
 import { TERRAIN, VEGETATION } from "./catalog";
+import { levelFor, SEA_LEVEL } from "./elevation";
 
 /** The three layers a new world's ground lives in, all the same width and height. */
 export interface TerrainLayers {
@@ -20,28 +22,57 @@ export interface TerrainLayers {
 	vegetation: TileLayer;
 }
 
-/** Where the regional highway enters from the west edge, the strip kept clear for it. */
+/** How a new world's ground is shaped. */
 export interface TerrainOptions {
+	/** The row the regional highway enters on from the west edge; its corridor stays level. */
 	highwayRow: number;
+	/**
+	 * Metres each step of the elevation layer stands for.
+	 * @default 2
+	 */
+	elevationStep?: number;
+	/**
+	 * Metres the plateau rolls above its base; a mountain scenario raises it into the hundreds.
+	 * @default 15
+	 */
+	relief?: number;
 }
 
-/** Rows above and below the highway row kept as open grass. */
+/** Rows above and below the highway row kept as open, level grass. */
 const CORRIDOR_HALF_HEIGHT = 3;
 
 /** The share of the width, from the west edge, the highway corridor spans. */
 const CORRIDOR_WIDTH_SHARE = 0.4;
 
-/** The band of the width, as shares from the west edge, the river stays inside. */
-const RIVER_BAND = { from: 0.55, to: 0.85 } as const;
+/** Tiles over which the level corridor blends back into the land around it. */
+const CORRIDOR_BLEND = 4;
 
-/** Lakes stay east of this share of the width, so the west stays open for the first town. */
-const LAKE_WEST_LIMIT = 1 / 3;
+/** The plateau's lowest height in metres; `relief` rolls it up from here. */
+const PLATEAU_BASE = 20;
 
-/** Normalized elevation below which a tile may hold a lake. */
-const LAKE_ELEVATION = 0.12;
+/** Where the coastline runs on average, as a share of the width from the west edge. */
+const COAST_SHARE = 0.84;
 
-/** At most this share of the map becomes lake, which keeps small maps mostly land. */
-const LAKE_BUDGET = 0.04;
+/** How far the coastline wanders east and west of its average, as a share of the width. */
+const COAST_WANDER = 0.03;
+
+/** The low strip between the sea and the bluff: its width as a share of the map, and its top. */
+const COASTAL_STRIP = { share: 0.08, top: 6 } as const;
+
+/** Tiles the bluff (the barranca) takes to climb from the coastal strip to the plateau. */
+const BLUFF_WIDTH = 2;
+
+/** Where the river rises on the south edge, as a share of the width from the west edge. */
+const RIVER_SOURCE_SHARE = 0.45;
+
+/** Where the river meets the sea, as a share of the height from the north edge. */
+const RIVER_MOUTH_SHARE = 0.8;
+
+/** The river's surface where it rises, in metres; it falls evenly to sea level at its mouth. */
+const RIVER_HEAD = 12;
+
+/** Metres the valley sides climb per tile away from the river, so a road can still cross. */
+const VALLEY_SLOPE = 2;
 
 /** The share of land (every tile that is not water) that becomes forest. */
 const FOREST_SHARE = 0.15;
@@ -50,34 +81,51 @@ const FOREST_SHARE = 0.15;
 const NOISE_OCTAVES = 3;
 
 /**
- * Fills the three layers with a new world's ground, overwriting every tile. The highway corridor
- * (`highwayRow` ± 3 rows across the west 40%) stays treeless grass, and at least ~60% of the map
- * stays land on any map 16 tiles or more on each side.
+ * Fills the three layers with a new world's ground, overwriting every tile. Water stores its
+ * surface's height, the sea at 0 m; no land lies below the water beside it. The highway
+ * corridor (`highwayRow` ± 3 rows across the west 40%) is level, treeless grass.
  *
  * @param layers The layers to fill, all `width` by `height`.
  * @param random The stream every draw comes from; the same seed yields the same layers.
- * @param options Where the regional highway enters.
+ * @param options Where the regional highway enters, the elevation step and the relief.
  * @example generateTerrain(world.layers, createRandom(seed), { highwayRow: 48 })
  */
 export function generateTerrain(layers: TerrainLayers, random: Random, options: TerrainOptions) {
 	let { width, height } = layers.terrain;
+	let step = options.elevationStep ?? 2;
+	let relief = options.relief ?? 15;
 	let corridor = corridorTest(width, options.highwayRow);
-	let elevation = valueNoise(width, height, random);
-	let water = new Uint8Array(width * height);
+	let rolling = valueNoise(width, height, random, 2, Math.min(width, height) / 2);
+	let ground = new Float64Array(width * height);
+	for (let index = 0; index < ground.length; index++) {
+		ground[index] = PLATEAU_BASE + relief * (rolling[index] ?? 0);
+	}
 
-	carveRiver(water, width, height, random);
-	floodLakes(water, elevation, width, height, corridor);
+	let water = new Uint8Array(width * height);
+	let surface = new Float64Array(width * height);
+	let coast = traceCoast(width, height, random);
+	shapeCoast(ground, water, coast, width, height);
+	carveRiver(ground, water, surface, coast, width, height, options.highwayRow, step, random);
+	levelCorridor(ground, width, height, options.highwayRow);
 
 	let terrain = new Uint8Array(width * height);
+	let levels = new Uint8Array(width * height);
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
 			let index = y * width + x;
-			if (water[index] === 1) terrain[index] = TERRAIN.water;
-			else if (touchesWater(water, width, height, x, y) && !corridor(x, y, 0)) {
-				terrain[index] = TERRAIN.sand;
-			} else terrain[index] = TERRAIN.grass;
+			if (water[index] === 1) {
+				terrain[index] = TERRAIN.water;
+				levels[index] = levelFor(surface[index] ?? SEA_LEVEL, step);
+				continue;
+			}
+			levels[index] = levelFor(ground[index] ?? PLATEAU_BASE, step);
+			terrain[index] =
+				touchesWater(water, width, height, x, y) && !corridor(x, y, 0)
+					? TERRAIN.sand
+					: TERRAIN.grass;
 		}
 	}
+	keepLandAboveWater(levels, water, width, height);
 
 	let forest = plantForests(terrain, width, height, random, corridor);
 
@@ -85,9 +133,158 @@ export function generateTerrain(layers: TerrainLayers, random: Random, options: 
 		for (let x = 0; x < width; x++) {
 			let index = y * width + x;
 			let point = { x, y };
-			layers.elevation.set(point, Math.round((elevation[index] ?? 0) * 255));
+			layers.elevation.set(point, levels[index] ?? 0);
 			layers.terrain.set(point, terrain[index] ?? TERRAIN.grass);
 			layers.vegetation.set(point, forest[index] === 1 ? VEGETATION.trees : VEGETATION.none);
+		}
+	}
+}
+
+/**
+ * The column where the sea begins on each row: a wandering line around {@link COAST_SHARE} of
+ * the width that moves at most one tile a row and always leaves the east edge under water.
+ */
+function traceCoast(width: number, height: number, random: Random): number[] {
+	let average = Math.round(width * COAST_SHARE);
+	let wander = Math.max(1, Math.round(width * COAST_WANDER));
+	let column = average;
+	let coast: number[] = [];
+	for (let y = 0; y < height; y++) {
+		column += random.int(-1, 1);
+		column = Math.max(average - wander, Math.min(average + wander, column));
+		coast.push(Math.min(column, width - 1));
+	}
+	return coast;
+}
+
+/**
+ * Floods every tile from the coastline east as sea at 0 m, lowers the strip beside it to rise
+ * evenly to {@link COASTAL_STRIP} metres, and blends the bluff up to the plateau behind it.
+ */
+function shapeCoast(
+	ground: Float64Array,
+	water: Uint8Array,
+	coast: number[],
+	width: number,
+	height: number,
+) {
+	let strip = Math.max(2, Math.round(width * COASTAL_STRIP.share));
+	for (let y = 0; y < height; y++) {
+		let shore = coast[y] ?? width - 1;
+		for (let x = 0; x < width; x++) {
+			let index = y * width + x;
+			let inland = shore - x;
+			if (inland <= 0) {
+				water[index] = 1;
+				ground[index] = SEA_LEVEL;
+			} else if (inland <= strip) {
+				ground[index] = (COASTAL_STRIP.top * inland) / strip;
+			} else if (inland <= strip + BLUFF_WIDTH) {
+				let t = (inland - strip) / BLUFF_WIDTH;
+				ground[index] = lerp(COASTAL_STRIP.top, ground[index] ?? PLATEAU_BASE, t);
+			}
+		}
+	}
+}
+
+/**
+ * Carves a 2–3 tile wide river that rises on the south edge and meanders north-east to the sea,
+ * staying south of the highway corridor. Its surface falls evenly from {@link RIVER_HEAD} metres
+ * to sea level, and the land beside it slopes down into a valley no steeper than a road climbs.
+ */
+function carveRiver(
+	ground: Float64Array,
+	water: Uint8Array,
+	surface: Float64Array,
+	coast: number[],
+	width: number,
+	height: number,
+	highwayRow: number,
+	step: number,
+	random: Random,
+) {
+	let north = Math.min(height - 2, highwayRow + CORRIDOR_HALF_HEIGHT + CORRIDOR_BLEND + 2);
+	let mouth = Math.max(north, Math.min(height - 2, Math.round(height * RIVER_MOUTH_SHARE)));
+	let source = Math.round(width * RIVER_SOURCE_SHARE);
+	let end = Math.max(...coast);
+	let y = height - 2;
+	let riverWidth = 2;
+	let channel: Array<{ x: number; top: number; bottom: number; level: number }> = [];
+	for (let x = source; x <= end; x++) {
+		let pull = Math.sign(mouth - y);
+		y += Math.max(-1, Math.min(1, pull + random.int(-1, 1)));
+		y = Math.max(north, Math.min(height - riverWidth, y));
+		riverWidth = Math.max(2, Math.min(3, riverWidth + random.int(-1, 1)));
+		let bottom = x === source ? height - 1 : Math.min(height - 1, y + riverWidth - 1);
+		let shore = Math.min(...coast.slice(y, bottom + 1));
+		let progress = Math.min(1, (x - source) / Math.max(1, shore - source));
+		let level = RIVER_HEAD * (1 - progress);
+		channel.push({ x, top: y, bottom, level });
+	}
+	for (let { x, top, bottom, level } of channel) {
+		for (let row = top; row <= bottom; row++) {
+			let index = row * width + x;
+			if (water[index] === 1) continue;
+			water[index] = 1;
+			surface[index] = level;
+		}
+		for (let row = 0; row < height; row++) {
+			let distance = Math.max(0, top - row, row - bottom);
+			let index = row * width + x;
+			if (distance === 0 || water[index] === 1) continue;
+			let bank = level + step + VALLEY_SLOPE * (distance - 1);
+			ground[index] = Math.min(ground[index] ?? bank, bank);
+		}
+	}
+}
+
+/**
+ * Levels the highway corridor at the mean height of its tiles and blends the land around it
+ * back to its own height over {@link CORRIDOR_BLEND} tiles, so the highway and the streets
+ * leaving it climb gently.
+ */
+function levelCorridor(ground: Float64Array, width: number, height: number, highwayRow: number) {
+	let east = Math.ceil(width * CORRIDOR_WIDTH_SHARE) - 1;
+	let total = 0;
+	let count = 0;
+	for (let y = highwayRow - CORRIDOR_HALF_HEIGHT; y <= highwayRow + CORRIDOR_HALF_HEIGHT; y++) {
+		for (let x = 0; x <= east; x++) {
+			if (y < 0 || y >= height) continue;
+			total += ground[y * width + x] ?? 0;
+			count++;
+		}
+	}
+	let level = count === 0 ? PLATEAU_BASE : total / count;
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) {
+			let outside = Math.max(
+				Math.max(0, x - east),
+				Math.max(0, Math.abs(y - highwayRow) - CORRIDOR_HALF_HEIGHT),
+			);
+			if (outside > CORRIDOR_BLEND) continue;
+			let index = y * width + x;
+			ground[index] = lerp(level, ground[index] ?? level, outside / (CORRIDOR_BLEND + 1));
+		}
+	}
+}
+
+/** Raises any land tile that rounded below the water beside it up to that water's surface. */
+function keepLandAboveWater(levels: Uint8Array, water: Uint8Array, width: number, height: number) {
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) {
+			let index = y * width + x;
+			if (water[index] === 1) continue;
+			for (let [nx, ny] of [
+				[x, y - 1],
+				[x + 1, y],
+				[x, y + 1],
+				[x - 1, y],
+			] as const) {
+				if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+				let next = ny * width + nx;
+				if (water[next] !== 1) continue;
+				levels[index] = Math.max(levels[index] ?? 0, levels[next] ?? 0);
+			}
 		}
 	}
 }
@@ -110,13 +307,20 @@ function corridorTest(width: number, highwayRow: number): CorridorTest {
 
 /**
  * A smooth field in 0–1: octaves of bilinearly interpolated lattice noise, stretched so the
- * lowest tile is 0 and the highest 1. Lattice values are drawn row by row, octave by octave.
+ * lowest tile is 0 and the highest 1. Lattice values are drawn row by row, octave by octave;
+ * fewer octaves and larger cells give gentler slopes.
  */
-function valueNoise(width: number, height: number, random: Random): Float64Array {
+function valueNoise(
+	width: number,
+	height: number,
+	random: Random,
+	octaves = NOISE_OCTAVES,
+	cellSize = Math.min(width, height) / 3,
+): Float64Array {
 	let field = new Float64Array(width * height);
-	let baseCell = Math.max(4, Math.round(Math.min(width, height) / 3));
+	let baseCell = Math.max(4, Math.round(cellSize));
 	let amplitude = 1;
-	for (let octave = 0; octave < NOISE_OCTAVES; octave++) {
+	for (let octave = 0; octave < octaves; octave++) {
 		let cell = Math.max(2, Math.round(baseCell / 2 ** octave));
 		let latticeWidth = Math.floor((width - 1) / cell) + 2;
 		let latticeHeight = Math.floor((height - 1) / cell) + 2;
@@ -163,56 +367,6 @@ function smoothstep(t: number): number {
 /** Linear interpolation from `a` to `b`. */
 function lerp(a: number, b: number, t: number): number {
 	return a + (b - a) * t;
-}
-
-/**
- * Marks a 2–4 tile wide river from the north edge to the south edge, inside the eastern band.
- * Its west bank moves at most one tile a row and its width keeps at least two tiles of overlap
- * with the row above, so the water is one 4-connected channel.
- */
-function carveRiver(water: Uint8Array, width: number, height: number, random: Random) {
-	let bandStart = Math.floor(width * RIVER_BAND.from);
-	let bandEnd = Math.max(bandStart + 2, Math.floor(width * RIVER_BAND.to));
-	let riverWidth = random.int(2, 4);
-	let left = random.int(bandStart, Math.max(bandStart, bandEnd - riverWidth));
-	let drift = random.float(-1, 1);
-	for (let y = 0; y < height; y++) {
-		if (y > 0) {
-			drift = Math.max(-1, Math.min(1, drift + random.float(-0.5, 0.5)));
-			let step = Math.round(drift + random.float(-0.4, 0.4));
-			left += Math.max(-1, Math.min(1, step));
-			riverWidth = Math.max(2, Math.min(4, riverWidth + random.int(-1, 1)));
-		}
-		left = Math.max(bandStart, Math.min(left, bandEnd - riverWidth));
-		if (left === bandStart || left === bandEnd - riverWidth) drift = -drift;
-		for (let x = left; x < left + riverWidth && x < width; x++) water[y * width + x] = 1;
-	}
-}
-
-/**
- * Turns the lowest-lying tiles east of the west third into lakes, lowest first, up to a share of
- * the map. Ties break by tile index, so the order is stable, and the corridor's surroundings stay
- * dry so neither water nor its sand bank reaches the highway.
- */
-function floodLakes(
-	water: Uint8Array,
-	elevation: Float64Array,
-	width: number,
-	height: number,
-	corridor: CorridorTest,
-) {
-	let west = width * LAKE_WEST_LIMIT;
-	let candidates: number[] = [];
-	for (let y = 0; y < height; y++) {
-		for (let x = 0; x < width; x++) {
-			let index = y * width + x;
-			if (x < west || corridor(x, y, 2) || water[index] === 1) continue;
-			if ((elevation[index] ?? 1) < LAKE_ELEVATION) candidates.push(index);
-		}
-	}
-	candidates.sort((a, b) => (elevation[a] ?? 0) - (elevation[b] ?? 0) || a - b);
-	let budget = Math.floor(width * height * LAKE_BUDGET);
-	for (let index of candidates.slice(0, budget)) water[index] = 1;
 }
 
 /** Whether one of the tile's four orthogonal neighbours is water. */
