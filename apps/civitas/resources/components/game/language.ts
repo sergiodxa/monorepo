@@ -47,6 +47,8 @@ export interface Locale {
 	percent: (share: number) => string;
 	/** Whole currency units, with the currency sign. */
 	money: (units: number) => string;
+	/** A small amount to the cent, such as a toll, where whole units would round it away. */
+	price: (units: number) => string;
 	/** A minute of the game's clock as its calendar date and time. */
 	date: (minutes: number) => string;
 	/** A minute of the game's clock as its year and month only. */
@@ -83,6 +85,12 @@ export function localeFor(language: Language): Locale {
 		currencyDisplay: "narrowSymbol",
 		maximumFractionDigits: 0,
 	});
+	let price = new Intl.NumberFormat(tag, {
+		style: "currency",
+		currency: "USD",
+		currencyDisplay: "narrowSymbol",
+		minimumFractionDigits: 2,
+	});
 	let pad = (value: number) => String(value).padStart(2, "0");
 	return {
 		language,
@@ -91,6 +99,7 @@ export function localeFor(language: Language): Locale {
 		integer: (value) => integer.format(value),
 		percent: (share) => percent.format(share),
 		money: (units) => money.format(units),
+		price: (units) => price.format(units),
 		month: (minutes) => {
 			let date = toCalendar(minutes);
 			return i18n.t("calendar.month", { year: date.year, month: pad(date.month) });

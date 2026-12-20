@@ -13,6 +13,7 @@ import type { Debt } from "~/app/services/simulation/debt";
 import type { Diagnostics } from "~/app/services/simulation/diagnostics";
 import type { Point } from "~/app/services/simulation/geometry";
 import type { Parcel } from "~/app/services/simulation/land";
+import type { RoadSegment, Roads } from "~/app/services/simulation/road-graph";
 import type { GameSettings } from "~/app/services/simulation/settings";
 import type { RevenueSharingRule } from "~/app/services/simulation/sharing";
 import type {
@@ -31,7 +32,7 @@ import { emptyDiagnostics } from "~/app/services/simulation/diagnostics";
 import { rectContains } from "~/app/services/simulation/geometry";
 import { TileLayer } from "~/app/services/simulation/layer";
 import { toUnits } from "~/app/services/simulation/money";
-import { paintRoads } from "~/app/services/simulation/road-graph";
+import { paintRoads, segmentTiles } from "~/app/services/simulation/road-graph";
 
 /** What the page knows of the world, enough to draw it and fill the indicators. */
 export interface WorldView {
@@ -53,6 +54,8 @@ export interface WorldView {
 	providers: Record<string, Provider>;
 	/** The city's lots and their leases, by parcel id; a parcel back with the city has no lease. */
 	parcels: Record<string, Parcel>;
+	/** The road graph: junctions and the segments between them, with owner, design and toll. */
+	roads: Roads;
 	/** The government the player acts as. */
 	player: string;
 	/** The account of the player's treasury. */
@@ -115,6 +118,7 @@ export function createView(state: WorldState): WorldView {
 		revenueSharing: structuredClone(state.revenueSharing),
 		providers: structuredClone(state.providers),
 		parcels: structuredClone(state.parcels ?? {}),
+		roads: structuredClone(state.roads),
 		player: state.player.government,
 		treasury: state.city.municipality,
 		elevationStep: state.config.elevationStep,
@@ -181,6 +185,18 @@ function applyChange(view: WorldView, change: WorldChange) {
 		case "provider":
 			view.providers[change.provider.id] = change.provider;
 			return;
+		case "road-segment":
+			view.roads.segments[change.segment.id] = change.segment;
+			return;
+		case "road-segment-removed":
+			delete view.roads.segments[change.id];
+			return;
+		case "road-node":
+			view.roads.nodes[change.node.id] = change.node;
+			return;
+		case "road-node-removed":
+			delete view.roads.nodes[change.id];
+			return;
 		case "parcel":
 			view.parcels[change.parcel.id] = change.parcel;
 			return;
@@ -193,6 +209,13 @@ function applyChange(view: WorldView, change: WorldChange) {
 		case "diagnostics":
 			view.diagnostics = { ...view.diagnostics, [change.key]: change.value };
 	}
+}
+
+/** The road segment running over `tile`, or undefined off the road graph and on junctions. */
+export function segmentAt(view: WorldView, tile: Point): RoadSegment | undefined {
+	return Object.values(view.roads.segments).find((segment) =>
+		segmentTiles(view.roads, segment).some((point) => point.x === tile.x && point.y === tile.y),
+	);
 }
 
 /** The lot covering `tile`, or undefined on land never parcelled out. */

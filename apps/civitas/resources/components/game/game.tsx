@@ -9,7 +9,16 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
-import { Button, Callout, Disclosure, PropertyList, Select, ToggleButton } from "@sdxc/ui";
+import {
+	Button,
+	Callout,
+	Disclosure,
+	Label,
+	NumberField,
+	PropertyList,
+	Select,
+	ToggleButton,
+} from "@sdxc/ui";
 import { Sparkline } from "@sdxc/ui/app";
 import { clientEntry, css, on, ref } from "remix/component";
 
@@ -60,6 +69,7 @@ import { mechanismName, policyName, readPolicyCommand } from "./policy";
 import { averageElevation, cssColor, elevationAt, isSea, legendStops } from "./relief";
 import { drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
+import { readRoadCommand } from "./road";
 import { PLACEABLE_TYPES, ZONE_TOOLS, commandFor, isDragTool, plannedTiles } from "./tools";
 import { trends } from "./trends";
 import {
@@ -68,6 +78,7 @@ import {
 	createView,
 	lastMonthNet,
 	parcelAt,
+	segmentAt,
 	treasuryBalance,
 } from "./view";
 import { whyTopics } from "./why";
@@ -530,6 +541,19 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		execute({ type: "contract-provider", actor: view.player, provider, operator });
 	}
 
+	/** Sends the upgrade, toll or transfer the road inspector's pressed button chose. */
+	function changeRoad(event: SubmitEvent) {
+		event.preventDefault();
+		if (view === null) return;
+		let intent = event.submitter instanceof HTMLButtonElement ? event.submitter.value : null;
+		let command = readRoadCommand(
+			new FormData(event.target as HTMLFormElement),
+			intent,
+			view.player,
+		);
+		if (command !== null) execute(command);
+	}
+
 	/** Sends the borrow or repay command a debt form chose. */
 	function manageDebt(event: SubmitEvent) {
 		event.preventDefault();
@@ -783,7 +807,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							<Select name="roadDesign">
 								{Object.keys(ROAD_DESIGNS).map((id) => (
 									<Select.Option key={id} value={id} selected={id === roadDesign}>
-										{messageOr(locale, `roadDesigns.${id}`, ROAD_DESIGNS[id]?.name ?? id)}
+										{designName(locale, id)}
 									</Select.Option>
 								))}
 							</Select>
@@ -1044,6 +1068,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							>
 								<HeldBack view={view} tile={selection} locale={locale} />
 								<Lot view={view} tile={selection} locale={locale} />
+								<div
+									mix={[css({ display: "contents" }), on("submit", (event) => changeRoad(event))]}
+								>
+									<RoadSegmentPanel view={view} tile={selection} locale={locale} />
+								</div>
 								<div mix={[css({ display: "contents" }), on("submit", (event) => contract(event))]}>
 									<Operator view={view} tile={selection} locale={locale} />
 								</div>
@@ -1160,6 +1189,126 @@ function EngineNote(handle: Handle<{ engine: string; locale: Locale }>) {
 		let note = engineNote(locale, engine, { dev: import.meta.env.DEV });
 		if (note === null) return null;
 		return <p mix={css({ margin: "0", fontSize: "0.8125rem", opacity: "0.8" })}>{note}</p>;
+	};
+}
+
+/** A road design's name in the player's language, or the engine's name until a bundle has one. */
+function designName(locale: Locale, id: string): string {
+	return messageOr(locale, `roadDesigns.${id}`, ROAD_DESIGNS[id]?.name ?? id);
+}
+
+/**
+ * Under the inspector, the road segment under the selected tile: its design, owner, peak flow
+ * and toll, with the upgrade, toll and transfer forms one disclosure away. The engine decides
+ * whether the player may change it, and the refusal shows under the map like any other.
+ */
+function RoadSegmentPanel(handle: Handle<{ view: WorldView; tile: Point | null; locale: Locale }>) {
+	return () => {
+		let { view, tile, locale } = handle.props;
+		let segment = tile === null ? undefined : segmentAt(view, tile);
+		if (segment === undefined) return null;
+		let { t, price, integer } = locale;
+		let names = namesOf(view);
+		let toll = segment.toll;
+		let rows: Array<[string, string]> = [
+			[t("road.design"), designName(locale, segment.design)],
+			[t("road.owner"), accountName(locale, names, segment.owner)],
+			[t("road.flow"), t("road.flowValue", { flow: integer(segment.flow) })],
+			[
+				t("road.toll"),
+				toll === undefined
+					? t("road.noToll")
+					: t("road.tollValue", {
+							car: price(toUnits(toll.car)),
+							truck: price(toUnits(toll.truck)),
+						}),
+			],
+		];
+		let others = Object.values(view.governments).filter(
+			(government) => government.id !== segment.owner,
+		);
+		let fieldRow = css({ display: "flex", gap: "0.5rem", alignItems: "end", flexWrap: "wrap" });
+		return (
+			<section mix={css({ display: "grid", gap: "0.25rem" })}>
+				<h3 mix={css({ fontSize: "0.8125rem", margin: "0" })}>{t("road.title")}</h3>
+				<PropertyList>
+					{rows.map(([label, value]) => (
+						<PropertyList.Item key={label}>
+							<PropertyList.Label>{label}</PropertyList.Label>
+							<PropertyList.Value>{value}</PropertyList.Value>
+						</PropertyList.Item>
+					))}
+				</PropertyList>
+				<Disclosure>
+					<Disclosure.Trigger>{t("road.change")}</Disclosure.Trigger>
+					<Disclosure.Panel>
+						<form mix={css({ display: "grid", gap: "0.75rem", paddingBlock: "0.5rem" })}>
+							<input type="hidden" name="segment" value={segment.id} />
+							<div mix={fieldRow}>
+								<Select name="design" aria-label={t("road.design")}>
+									{Object.keys(ROAD_DESIGNS)
+										.filter((id) => id !== segment.design)
+										.map((id) => (
+											<Select.Option key={id} value={id}>
+												{designName(locale, id)}
+											</Select.Option>
+										))}
+								</Select>
+								<Button type="submit" size="sm" name="intent" value="upgrade">
+									{t("road.upgrade")}
+								</Button>
+							</div>
+							<div mix={fieldRow}>
+								<Label>
+									{t("road.car")}
+									<NumberField.Group mix={css({ inlineSize: "6rem" })}>
+										<NumberField.Input
+											name="car"
+											min={0}
+											step="any"
+											defaultValue={toll === undefined ? 0 : toUnits(toll.car)}
+										/>
+									</NumberField.Group>
+								</Label>
+								<Label>
+									{t("road.truck")}
+									<NumberField.Group mix={css({ inlineSize: "6rem" })}>
+										<NumberField.Input
+											name="truck"
+											min={0}
+											step="any"
+											defaultValue={toll === undefined ? 0 : toUnits(toll.truck)}
+										/>
+									</NumberField.Group>
+								</Label>
+								<Button type="submit" size="sm" name="intent" value="toll">
+									{t("road.setToll")}
+								</Button>
+								{toll === undefined ? null : (
+									<Button type="submit" size="sm" variant="ghost" name="intent" value="clear-toll">
+										{t("road.clearToll")}
+									</Button>
+								)}
+							</div>
+							{others.length === 0 ? null : (
+								<div mix={fieldRow}>
+									<Select name="to" aria-label={t("road.transferTo")}>
+										{others.map((government) => (
+											<Select.Option key={government.id} value={government.id}>
+												{accountName(locale, names, government.id)}
+											</Select.Option>
+										))}
+									</Select>
+									<Button type="submit" size="sm" variant="ghost" name="intent" value="transfer">
+										{t("road.transfer")}
+									</Button>
+								</div>
+							)}
+						</form>
+					</Disclosure.Panel>
+				</Disclosure>
+			</section>
+		);
 	};
 }
 
