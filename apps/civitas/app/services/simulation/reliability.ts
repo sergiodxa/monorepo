@@ -1,0 +1,148 @@
+/**
+ * Reliability arithmetic: an asset's condition read from its last value and wear rate, the
+ * capacity a worn asset keeps, failure hazards, and failure times drawn per asset from the
+ * seed alone, so failures are reproducible and one asset's fate never shifts another's.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Seed } from "@sdxc/random";
+
+import { createRandom } from "@sdxc/random";
+
+import { DAY, YEAR } from "./calendar";
+
+/** A new asset's condition, in thousandths; whole numbers keep saved conditions exact. */
+export const FULL_CONDITION = 1_000;
+
+/** Days in the calendar's year, the period design lives are stated in. */
+const DAYS_PER_YEAR = YEAR / DAY;
+
+/**
+ * How the per-game failure setting scales every hazard: `normal` is the catalog's rate,
+ * `rare` a quarter of it, `frequent` three times it, and `off` no failures at all.
+ */
+export const FAILURE_FREQUENCY = { off: 0, rare: 0.25, normal: 1, frequent: 3 } as const;
+
+/**
+ * An asset's condition as saved: its value in thousandths at minute `at`, and the thousandths
+ * it loses a day since. Read with `conditionAt`; nothing updates it tick by tick.
+ */
+export interface Condition {
+	value: number;
+	at: number;
+	rate: number;
+}
+
+/** How a type or road design wears, from its catalog data. */
+export interface Durability {
+	designLifeYears: number;
+	/** Extra wear per unit of utilisation above capacity. */
+	loadSensitivity: number;
+	/** Extra wear per unit of utilisation. */
+	useSensitivity: number;
+}
+
+/** What an asset went through last month. */
+export interface WearInputs {
+	/** Output, or traffic, over capacity: 1 at full use, above 1 overloaded. */
+	utilisation: number;
+	/** Share of the asset's required maintenance its owner paid, between 0 and 1. */
+	coverage: number;
+	/** How much fully paid maintenance slows wear, between 0 and 1. */
+	preventiveEffect: number;
+}
+
+/** How condition limits capacity. */
+export interface CapacityCurve {
+	/** Condition, in thousandths, below which capacity starts to fall. */
+	wornThreshold: number;
+	/** Share of capacity left at condition 0. */
+	minCapacity: number;
+}
+
+/** How often an asset fails. */
+export interface FailureProfile {
+	/** Failures a year at full condition. */
+	baseFailureRate: number;
+	/** How steeply the hazard rises as condition falls to 0. */
+	conditionSensitivity: number;
+}
+
+/** The condition at minute `now`, never below 0. */
+export function conditionAt(condition: Condition, now: number): number {
+	return Math.max(0, condition.value - condition.rate * ((now - condition.at) / DAY));
+}
+
+/**
+ * Writes today's condition, rounded to a whole thousandth, with a new rate. Whoever changes an
+ * asset's rate rebases first, so its condition reads continuously across the change.
+ */
+export function rebase(condition: Condition, now: number, rate: number): Condition {
+	return { value: Math.round(conditionAt(condition, now)), at: now, rate };
+}
+
+/** Thousandths of condition an asset loses a day, from its durability and last month's use. */
+export function wearRate(durability: Durability, inputs: WearInputs): number {
+	let base = FULL_CONDITION / (durability.designLifeYears * DAYS_PER_YEAR);
+	let use =
+		1 +
+		durability.loadSensitivity * Math.max(0, inputs.utilisation - 1) +
+		durability.useSensitivity * inputs.utilisation;
+	return base * use * (1 - inputs.preventiveEffect * inputs.coverage);
+}
+
+/** The share of its capacity an asset in `condition` delivers. */
+export function capacityFactor(condition: number, curve: CapacityCurve): number {
+	if (condition >= curve.wornThreshold) return 1;
+	return curve.minCapacity + (1 - curve.minCapacity) * (condition / curve.wornThreshold);
+}
+
+/** Failures a year an asset in `condition` suffers, scaled by the game's failure setting. */
+export function hazardPerYear(
+	condition: number,
+	profile: FailureProfile,
+	frequency: number,
+): number {
+	let worn = 1 - condition / FULL_CONDITION;
+	return frequency * profile.baseFailureRate * Math.exp(profile.conditionSensitivity * worn);
+}
+
+/**
+ * Minutes until the next failure at a constant hazard, from a uniform draw in [0, 1): the
+ * exponential waiting time. Exponential waits have no memory, so a check that finds the hazard
+ * changed may simply draw again.
+ */
+export function failureDelay(hazard: number, uniform: number): number {
+	if (hazard <= 0) return Infinity;
+	return (-Math.log(1 - uniform) / hazard) * YEAR;
+}
+
+/**
+ * A uniform draw in [0, 1) for one asset's `counter`-th failure check, from the world seed and
+ * the asset id alone, so no other asset's draws shift it.
+ */
+export function failureDraw(seed: Seed, asset: string, counter: number): number {
+	return createRandom(`${seed}|failure|${asset}|${counter}`).next();
+}
+
+/**
+ * The minute a wearing condition reaches `level` thousandths: now if it already has, and never
+ * if it is not wearing. Used to schedule threshold checks as events.
+ */
+export function minutesUntil(condition: Condition, level: number): number {
+	if (condition.value <= level) return condition.at;
+	if (condition.rate <= 0) return Infinity;
+	return condition.at + ((condition.value - level) / condition.rate) * DAY;
+}
+
+/** What restoring an asset from `condition` to `target` costs, as a share of replacing it. */
+export function repairCost(
+	condition: number,
+	target: number,
+	replacementCost: number,
+	share: number,
+): number {
+	return (Math.max(0, target - condition) / FULL_CONDITION) * replacementCost * share;
+}
