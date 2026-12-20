@@ -46,6 +46,7 @@ export type WorldChange =
 	| { type: "weather"; weather: Weather }
 	| { type: "loan"; loan: Loan }
 	| { type: "loan-repaid"; id: string }
+	| { type: "debt-revenue"; government: string; revenue: number[] }
 	| DiagnosticsChange;
 
 /**

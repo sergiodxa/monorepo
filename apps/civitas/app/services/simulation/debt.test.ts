@@ -139,6 +139,21 @@ describe("debt service", () => {
 		expect(sim.world.data.debt.revenue[government.id]).toHaveLength(1);
 		expect(sim.world.data.ledger.previous[government.account]?.interest).toBeLessThan(0);
 	});
+
+	test("each month's revenue record reaches the page", () => {
+		let sim = createSmallWorld();
+		let government = sim.world.data.player.government;
+		sim.takeChanges();
+		sim.advanceTo(MONTH);
+		let change = sim
+			.takeChanges()
+			.find((entry) => entry.type === "debt-revenue" && entry.government === government);
+		expect(change).toEqual({
+			type: "debt-revenue",
+			government,
+			revenue: sim.world.data.debt.revenue[government],
+		});
+	});
 });
 
 describe("borrow and repay commands", () => {

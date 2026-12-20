@@ -236,7 +236,8 @@ function settle(world: World, loan: Loan) {
 
 /**
  * Adds the month the economy just closed to each government's revenue record: what reached its
- * account, borrowing and founding grants aside, keeping the last year.
+ * account, borrowing and founding grants aside, keeping the last year, and sends each record to
+ * the page so its loan quotes price as the engine does.
  */
 export function recordRevenue(world: World): void {
 	for (let government of Object.values(world.data.governments)) {
@@ -247,5 +248,6 @@ export function recordRevenue(world: World): void {
 		let months = (world.data.debt.revenue[government.id] ??= []);
 		months.push(revenue);
 		if (months.length > REVENUE_MONTHS) months.splice(0, months.length - REVENUE_MONTHS);
+		world.changes.push({ type: "debt-revenue", government: government.id, revenue: [...months] });
 	}
 }
