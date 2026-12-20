@@ -130,9 +130,13 @@ and institutions, and aggregate foreign countries.
 
 ## Design
 
-The game's design lives in four specifications in `docs/design/`, the source the engine and the
-roadmap follow:
+The game's design lives in `docs/design/`, the source the engine and the roadmap follow. The
+simulation principles govern how every system is built; the four specifications describe what
+each system becomes:
 
+- [`simulation-principles.md`](./docs/design/simulation-principles.md) – emergent behaviour
+  from mechanisms, policy neutrality, observability, accounting invariants, scenarios,
+  performance, saves, headless experiments and accessible gameplay
 - [`national-infrastructure.md`](./docs/design/national-infrastructure.md) – national
   development, jurisdictions, motorways, rail, energy, vehicles, water, telecoms, data centres,
   funding models and the staged implementation

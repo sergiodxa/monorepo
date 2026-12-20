@@ -12,7 +12,8 @@ the world, and one Remix route (`/`) serves the page. The Worker on Cloudflare s
 assets only. Read `docs/architecture.md` before changing how the pieces talk, and
 `docs/simulation-rules.md` before changing a rule. The design specifications in `docs/design/`
 are the source of truth for where a system goes; keep them as their author wrote them, and
-record the staging in `docs/roadmap.md`.
+record the staging in `docs/roadmap.md`. Every engine change follows
+[`docs/design/simulation-principles.md`](./docs/design/simulation-principles.md).
 
 ## The engine stays portable
 
