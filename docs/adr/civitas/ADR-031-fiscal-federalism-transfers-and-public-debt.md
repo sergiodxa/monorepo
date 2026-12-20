@@ -223,3 +223,21 @@ a lender, and proposed agreements, as decided above.
 The user answered on 2026-12-20: new Buenos Aires games use Argentina's split. The nation
 levies income tax and returns a coparticipación share, and the city levies business tax. Old
 saves keep their books.
+
+Step 1, loans and debt service, was built on 2026-12-20 with these choices:
+
+- **The external market is the only lender** for now. Lending between governments needs the
+  lender's consent, so it arrives with agreements (step 5).
+- **Pricing**: the market's base rate is 8% a year. The spread adds 0.2 × (yearly debt service,
+  this loan included, over trailing twelve-month revenue), up to 25 points, and 5 points more
+  while any instalment is past due. Revenue is what reached the government's account each month,
+  borrowing and founding grants aside, kept by the system for a year.
+- **Debt service** is a level instalment. Interest accrues monthly on what is outstanding, and is
+  paid before principal. What goes unpaid stays outstanding, accrues interest, and is owed as
+  arrears with the next instalment. A repaid loan leaves the books, and its history stays in the
+  ledger.
+- **`public-finance` runs in the settle phase before the economy** closes the month, so debt
+  service lands in the same month's ledger as the taxes that paid it.
+- **Amounts in commands are currency units**, like every other amount the page sends.
+- **The shared-revenue guarantee** arrives with revenue sharing (step 3), the settlement it
+  intercepts.

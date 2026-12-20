@@ -19,14 +19,15 @@ import type { World } from "./world";
 
 import { DAY } from "./calendar";
 import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
+import { inArrears, prepay, takeLoan, TERM_LIMITS } from "./debt";
 import { EMIGRANT_PROFILE } from "./demography";
 import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL } from "./elevation";
 import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
 import { housingCapacity, population } from "./indicators";
 import { toCentavos, toUnits } from "./money";
 import { POLICIES, resolveParameters } from "./policies";
-import { constructionFigures } from "./technology";
 import { population as populationOwner } from "./population";
+import { constructionFigures } from "./technology";
 
 /** A request to change the world, made by a government: the player's or a simulated one. */
 export type Command =
@@ -37,7 +38,9 @@ export type Command =
 	| { type: "demolish"; actor: string; x: number; y: number }
 	| { type: "set-tax-rate"; actor: string; tax: keyof TaxRates; rate: number }
 	| { type: "enact-policy"; actor: string; policy: string; parameters?: Record<string, number> }
-	| { type: "repeal-policy"; actor: string; key: MechanismKey };
+	| { type: "repeal-policy"; actor: string; key: MechanismKey }
+	| { type: "borrow"; actor: string; amount: number; termMonths: number }
+	| { type: "repay"; actor: string; loan: string; amount: number };
 
 /** Why a command was refused. */
 export type RejectionCode =
@@ -61,6 +64,9 @@ export type RejectionCode =
 	| "unknown-policy"
 	| "invalid-parameter"
 	| "no-policy"
+	| "invalid-loan"
+	| "in-arrears"
+	| "unknown-loan"
 	| "technology-unavailable";
 
 /** The powers that let a government reshape the ground. */
@@ -135,6 +141,8 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "demolish") return planDemolition(world, government, command);
 	if (command.type === "enact-policy") return planEnactment(world, government, command);
 	if (command.type === "repeal-policy") return planRepeal(world, government, command);
+	if (command.type === "borrow") return planBorrowing(world, government, command);
+	if (command.type === "repay") return planRepayment(world, government, command);
 	return planTaxRate(world, government, command);
 }
 
@@ -364,6 +372,56 @@ function planEnactment(
 			world.changes.push({ type: "government", government: structuredClone(government) });
 		},
 	});
+}
+
+/**
+ * Borrows from the external market at the rate it quotes the actor, paid out at once. A
+ * government with an instalment past due borrows nothing until it catches up.
+ */
+function planBorrowing(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "borrow" }>,
+): Result<CommandPlan, CommandRejected> {
+	let amount = Number.isFinite(command.amount) ? toCentavos(command.amount) : 0;
+	let term = command.termMonths;
+	if (
+		amount <= 0 ||
+		!Number.isSafeInteger(term) ||
+		term < TERM_LIMITS.min ||
+		term > TERM_LIMITS.max
+	) {
+		return reject(
+			"invalid-loan",
+			`Borrow a positive amount over ${TERM_LIMITS.min} to ${TERM_LIMITS.max} months`,
+		);
+	}
+	if (inArrears(world.data, government.id)) {
+		return reject("in-arrears", `${government.name} has an instalment past due`);
+	}
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () => void takeLoan(world, government, amount, term),
+	});
+}
+
+/** Pays down one of the actor's loans ahead of schedule, as far as its treasury allows. */
+function planRepayment(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "repay" }>,
+): Result<CommandPlan, CommandRejected> {
+	let loan = ownEntry(world.data.debt.loans, command.loan);
+	if (loan === undefined || loan.borrower !== government.id) {
+		return reject("unknown-loan", `${government.name} owes no loan ${command.loan}`);
+	}
+	let amount = Number.isFinite(command.amount) ? toCentavos(command.amount) : 0;
+	if (amount <= 0) return reject("invalid-loan", "Repay a positive amount");
+	if (world.balance(government.account) <= 0) {
+		return reject("insufficient-funds", `${government.name} has nothing to repay with`);
+	}
+	return success({ cost: 0, tiles: [], apply: () => void prepay(world, loan, amount) });
 }
 
 /** Takes the actor's policy for a mechanism out of force, so any outer government's applies. */

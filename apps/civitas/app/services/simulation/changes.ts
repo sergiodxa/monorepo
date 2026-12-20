@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Loan } from "./debt";
 import type { Diagnostics } from "./diagnostics";
 import type {
 	Account,
@@ -41,6 +42,8 @@ export type WorldChange =
 	| { type: "government"; government: Government }
 	| { type: "ledger"; ledger: Ledger }
 	| { type: "history"; record: MonthlyRecord }
+	| { type: "loan"; loan: Loan }
+	| { type: "loan-repaid"; id: string }
 	| DiagnosticsChange;
 
 /**

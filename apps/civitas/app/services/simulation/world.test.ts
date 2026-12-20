@@ -28,6 +28,7 @@ import type {
 	WorldStateV9,
 	WorldStateV10,
 	WorldStateV11,
+	WorldStateV12,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -372,6 +373,17 @@ describe("migrateState", () => {
 		for (let account of Object.values(migrated.accounts)) {
 			expect(Number.isSafeInteger(account.balance)).toBe(true);
 		}
+	});
+
+	test("a version 12 save starts with no loans and no revenue on record", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { debt: _debt, ...rest } = fresh;
+		let save: WorldStateV12 = { ...rest, version: 12 };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		expect(migrated).toEqual(fresh);
 	});
 
 	test("a version 11 save gives its residents the qualification mix of their ages", () => {

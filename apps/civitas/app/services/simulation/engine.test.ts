@@ -62,6 +62,7 @@ describe("time", () => {
 		expect(count("development")).toBe(lcm / DAY);
 		expect(count("migration")).toBe(lcm / WEEK);
 		expect(count("demographics")).toBe(lcm / MONTH);
+		expect(count("public-finance")).toBe(lcm / MONTH);
 		expect(count("economy")).toBe(lcm / MONTH);
 		expect(count("history")).toBe(lcm / MONTH);
 		for (let call of calls) {
@@ -73,6 +74,7 @@ describe("time", () => {
 			"demographics",
 			"utilities",
 			"census",
+			"public-finance",
 			"economy",
 			"development",
 			"history",
