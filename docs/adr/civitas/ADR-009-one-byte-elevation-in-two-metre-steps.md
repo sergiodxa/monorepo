@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted** - 2026-12-20 (a temporary simplification; implementation in progress)
+**Implemented** - 2026-12-20 (a temporary simplification)
 
 ## Background
 
@@ -18,7 +18,8 @@ means choosing a step: finer steps cap the relief lower.
 
 The elevation layer stores levels of `elevationStep` metres (2 by default), so it spans 0 to 510
 m. Sea level is 0. Grading a tile to a new level is priced per level as `earthworks`, and raising
-water to land as `reclamation`. Version 2 saves migrate their noise into a 4–35 m relief.
+water to land as `reclamation`. A road climbs at most one step between consecutive tiles.
+Version 2 saves migrate their noise into a 4–35 m relief.
 
 ## Consequences
 
