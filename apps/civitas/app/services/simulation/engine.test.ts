@@ -73,8 +73,8 @@ describe("time", () => {
 			"migration",
 			"demographics",
 			"census",
-			"development",
 			"economy",
+			"development",
 			"history",
 		]);
 	});

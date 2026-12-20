@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { construction } from "./construction";
 import type { Invariant } from "./invariants";
 import type { World } from "./world";
 
@@ -20,9 +21,37 @@ export const PHASES = ["declare", "allocate", "settle", "respond", "publish"] as
 /** One step of a tick. */
 export type Phase = (typeof PHASES)[number];
 
+/**
+ * The single writer of a slice of state other systems change only by asking: a system posts a
+ * request with `ctx.request`, and the owner resolves it at once, in posting order, and answers.
+ */
+export interface Owner<Request, Answer> {
+	/** Unique among owners and systems. */
+	name: string;
+	/** The state only `resolve` writes, as paths like a system's `owns`. */
+	owns: ReadonlyArray<string>;
+	resolve(world: World, request: Request): Answer;
+}
+
+/** Every owner a system can post to, by name; the engine routes each request to its owner. */
+export interface Owners {
+	construction: typeof construction;
+}
+
+/** The name of an owner a system can post to. */
+export type OwnerName = keyof Owners;
+
+/** What `owner` accepts. */
+export type RequestTo<Name extends OwnerName> = Parameters<Owners[Name]["resolve"]>[1];
+
+/** What `owner` answers. */
+export type AnswerFrom<Name extends OwnerName> = ReturnType<Owners[Name]["resolve"]>;
+
 /** What a phase handler receives. */
 export interface SystemContext {
 	world: World;
+	/** Asks `owner` to change state it owns, or to check whether it could, and returns its answer. */
+	request<Name extends OwnerName>(owner: Name, request: RequestTo<Name>): AnswerFrom<Name>;
 }
 
 /** One periodic rule of the simulation. */

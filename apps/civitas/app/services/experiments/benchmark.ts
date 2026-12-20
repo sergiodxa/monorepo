@@ -171,15 +171,15 @@ export function runBench(options: BenchOptions = {}): BenchReport {
 export function runWorkload(workload: Workload): WorkloadResult {
 	collectGarbage();
 	let timings = SYSTEMS.map((system) => ({ name: system.name, runs: 0, totalMs: 0 }));
-	let timingOf = new Map(SYSTEMS.map((system, index) => [system, timings[index]]));
+	let timingOf = new Map(timings.map((timing) => [timing.name, timing]));
 	let timed = false;
 	let sim = Simulation.create(workload.config, {
 		trackChanges: false,
-		around(system, _phase, run) {
-			if (!timed) return run();
+		around(actor, phase, run) {
+			if (!timed || phase === "request") return run();
 			let before = performance.now();
 			run();
-			let timing = timingOf.get(system);
+			let timing = timingOf.get(actor.name);
 			if (timing === undefined) return;
 			timing.totalMs += performance.now() - before;
 			timing.runs++;

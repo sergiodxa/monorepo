@@ -12,15 +12,15 @@ import type { Random } from "@sdxc/random";
 import { isFailure } from "@sdxc/result";
 
 import type { BuildingType, Zone, ZoneName } from "../catalog";
+import type { ConstructionAnswer } from "../construction";
 import type { DevelopmentReport, Load, LotBlock, LotSurvey } from "../diagnostics";
 import type { Rect } from "../geometry";
-import type { System } from "../system";
+import type { System, SystemContext } from "../system";
 import type { Stats } from "../types";
 import type { World } from "../world";
 
 import { DAY } from "../calendar";
 import { BUILDING_TYPES, typesForZone, ZONE } from "../catalog";
-import { checkSite, startConstruction } from "../commands";
 import { rectTiles, tileKey } from "../geometry";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { toCentavos } from "../money";
@@ -56,7 +56,9 @@ export const development: System = {
 	interval: DAY,
 	owns: ["stats.demand"],
 	phases: {
-		settle({ world }) {
+		respond(ctx) {
+			let { world } = ctx;
+			let builder = builderFor(ctx);
 			let demand = measureDemand(world);
 			world.data.stats.demand = { ...demand };
 			let regional = world.regionalComponent();
@@ -81,13 +83,23 @@ export const development: System = {
 					regional !== null && start < DAILY_STARTS && remaining[plan.market] > 0;
 					start++
 				) {
-					let built = develop(world, plan.zone, remaining[plan.market], headroom, regional, random);
+					let built = develop(
+						world,
+						builder,
+						plan.zone,
+						remaining[plan.market],
+						headroom,
+						regional,
+						random,
+					);
 					if (built === null) break;
 					started[built.id] = (started[built.id] ?? 0) + 1;
 					remaining[plan.market] -= capacityOf(built);
 				}
 				let idle = Object.keys(started).length === 0;
-				let survey = idle ? surveyLots(world, plan.zone, seen, headroom, regional, load) : null;
+				let survey = idle
+					? surveyLots(world, builder, plan.zone, seen, headroom, regional, load)
+					: null;
 				reports.push({
 					zone: ZONE_NAMES[plan.zone],
 					market: plan.market,
@@ -170,6 +182,7 @@ function measureLoad(world: World, regional: number): { electricity: Load; water
  */
 function surveyLots(
 	world: World,
+	builder: Builder,
 	zone: Zone,
 	demand: number,
 	headroom: Headroom,
@@ -199,7 +212,7 @@ function surveyLots(
 		water: { ...(load?.water ?? empty), needed: water },
 		funds: { balance, cost },
 	};
-	let lots = lotGeometry(world, zone, type, regional);
+	let lots = lotGeometry(world, builder, zone, type, regional);
 	survey.lots = lots.lots;
 	if (lots.noRoad > 0) survey.blocked["no-road"] = lots.noRoad;
 	if (lots.site > 0) survey.blocked.site = lots.site;
@@ -228,7 +241,13 @@ const LOT_GEOMETRY = new WeakMap<World, Map<Zone, LotGeometry>>();
  * Cuts `zone` row by row into non-overlapping lots for `type` that are free of buildings and
  * roads, and counts those without a road to the region and those the site rules refuse.
  */
-function lotGeometry(world: World, zone: Zone, type: BuildingType, regional: number | null) {
+function lotGeometry(
+	world: World,
+	builder: Builder,
+	zone: Zone,
+	type: BuildingType,
+	regional: number | null,
+) {
 	let cache = LOT_GEOMETRY.get(world) ?? new Map<Zone, LotGeometry>();
 	LOT_GEOMETRY.set(world, cache);
 	let cached = cache.get(zone);
@@ -239,7 +258,7 @@ function lotGeometry(world: World, zone: Zone, type: BuildingType, regional: num
 	for (let rect of zonedLots(world, zone, type)) {
 		let tiles = [...rectTiles(rect)].map(tileKey);
 		if (tiles.some((key) => taken.has(key))) continue;
-		let site = checkSite(world, null, rect, type.site);
+		let site = builder.check(rect, type);
 		if (isFailure(site) && site.error.code === "occupied") continue;
 		for (let key of tiles) taken.add(key);
 		geometry.lots += 1;
@@ -286,6 +305,7 @@ function* zonedLots(world: World, zone: Zone, type: BuildingType): Generator<Rec
  */
 function develop(
 	world: World,
+	builder: Builder,
 	zone: Zone,
 	demand: number,
 	headroom: Headroom,
@@ -297,22 +317,27 @@ function develop(
 	let eligible = types.filter((type) => capacityOf(type) <= Math.max(demand, smallest));
 	if (eligible.length === 0 || demand < smallest / 2) return null;
 	let type = random.pick(eligible);
-	let { businesses, external } = world.data.city;
+	let { businesses } = world.data.city;
 	let cost = toCentavos(type.constructionCost);
 	if (world.balance(businesses) < cost) return null;
 
-	let sites = findSites(world, zone, type, regional);
+	let sites = findSites(world, builder, zone, type, regional);
 	if (sites.length === 0) return null;
 	let site = random.pick(sites);
-	world.transfer(businesses, external, cost, "construction");
-	startConstruction(world, type, site, businesses);
+	if (isFailure(builder.place(type, site, businesses))) return null;
 	headroom.electricity -= type.capabilities.electricityDemand ?? 0;
 	headroom.water -= type.capabilities.waterDemand ?? 0;
 	return type;
 }
 
 /** Every footprint for `type` wholly inside `zone`, buildable, and beside the regional road. */
-function findSites(world: World, zone: Zone, type: BuildingType, regional: number): Rect[] {
+function findSites(
+	world: World,
+	builder: Builder,
+	zone: Zone,
+	type: BuildingType,
+	regional: number,
+): Rect[] {
 	let sites: Rect[] = [];
 	let { zoning } = world.layers;
 	let network = world.network();
@@ -322,11 +347,36 @@ function findSites(world: World, zone: Zone, type: BuildingType, regional: numbe
 			let rect = { x, y, width: type.width, height: type.height };
 			if (!wholly(world, rect, zone)) continue;
 			if (network.accessOf(rect) !== regional) continue;
-			if (isFailure(checkSite(world, null, rect, type.site))) continue;
+			if (isFailure(builder.check(rect, type))) continue;
 			sites.push(rect);
 		}
 	}
 	return sites;
+}
+
+/** The construction requests development makes during one tick. */
+interface Builder {
+	/** Whether `rect` could hold `type`, or why not. */
+	check(rect: Rect, type: BuildingType): ConstructionAnswer;
+	/** Pays for and starts `type` on `rect` from `account`. */
+	place(type: BuildingType, rect: Rect, account: string): ConstructionAnswer;
+}
+
+/** Routes development's site checks and placements to the construction owner. */
+function builderFor(ctx: SystemContext): Builder {
+	return {
+		check(rect, type) {
+			return ctx.request("construction", { kind: "check-site", footprint: rect, site: type.site });
+		},
+		place(type, rect, account) {
+			return ctx.request("construction", {
+				kind: "place-building",
+				type: type.id,
+				footprint: rect,
+				actor: account,
+			});
+		},
+	};
 }
 
 /** Whether every tile of `rect` is zoned `zone`. */

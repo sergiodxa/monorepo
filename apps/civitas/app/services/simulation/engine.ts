@@ -16,10 +16,20 @@ import type { Command, CommandRejected } from "./commands";
 import type { DiagnosticsSummary } from "./diagnostics";
 import type { Point } from "./geometry";
 import type { Scenario } from "./scenario";
-import type { Phase, System } from "./system";
+import type {
+	AnswerFrom,
+	Owner,
+	OwnerName,
+	Owners,
+	Phase,
+	RequestTo,
+	System,
+	SystemContext,
+} from "./system";
 import type { SavedWorldState, ScheduledEvent, WorldConfig, WorldState } from "./types";
 
 import { executeCommand, planCommand } from "./commands";
+import { construction } from "./construction";
 import { describe } from "./diagnostics";
 import { PHASES } from "./system";
 import { census } from "./systems/census";
@@ -47,6 +57,12 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	history,
 ];
 
+/** An owner seen without its request and answer types, as the engine routes to it. */
+type AnyOwner = Owner<unknown, unknown>;
+
+/** Every owner systems post requests to. */
+export const OWNERS: Owners = { construction };
+
 /** What an accepted command did. */
 export interface CommandReceipt {
 	cost: number;
@@ -62,10 +78,10 @@ export interface SimulationOptions {
 	 */
 	trackChanges?: boolean;
 	/**
-	 * Called around every phase handler the engine runs, which `run` performs; a profiler or a
-	 * test that checks what a system wrote observes systems through it.
+	 * Called around every phase handler the engine runs and every request an owner resolves,
+	 * which `run` performs; a profiler or a test that checks who wrote what observes through it.
 	 */
-	around?: (system: System, phase: Phase, run: () => void) => void;
+	around?: (actor: System | AnyOwner, phase: Phase | "request", run: () => void) => void;
 }
 
 /**
@@ -148,7 +164,7 @@ export class Simulation {
 		world.data.time += world.data.config.minutesPerTick;
 		for (let event of world.takeDueEvents(world.data.time)) handleEvent(world, event);
 		let due = SYSTEMS.filter((system) => world.data.time % system.interval === 0);
-		let context = { world };
+		let context = this.#context();
 		for (let phase of PHASES) {
 			for (let system of due) {
 				let handler = system.phases[phase];
@@ -161,6 +177,25 @@ export class Simulation {
 		let ran = due.length > 0;
 		world.changes.push({ type: "time", time: world.data.time });
 		if (ran) world.changes.push({ type: "stats", stats: structuredClone(world.data.stats) });
+	}
+
+	/** The context phase handlers run with, routing each request to its owner. */
+	#context(): SystemContext {
+		let world = this.#world;
+		let around = this.#around;
+		return {
+			world,
+			request<Name extends OwnerName>(name: Name, request: RequestTo<Name>): AnswerFrom<Name> {
+				let owner = OWNERS[name] as AnyOwner;
+				let answer: unknown;
+				let run = () => {
+					answer = owner.resolve(world, request);
+				};
+				if (around === undefined) run();
+				else around(owner, "request", run);
+				return answer as AnswerFrom<Name>;
+			},
+		};
 	}
 
 	/** Advances `ticks` ticks. */

@@ -26,7 +26,6 @@ const TRANSFER_PATHS = ["accounts.*.balance", "ledger.current"];
 const CROSS_WRITES: Readonly<Record<string, ReadonlyArray<string>>> = {
 	migration: ["population.*.cohorts", "populationFlows"],
 	demographics: ["population.*.cohorts", "populationFlows"],
-	development: ["buildings", "nextId", "events", "nextEventSeq", "layers"],
 };
 
 /** Record-valued fields of the saved world whose keys are ids, written as `*` in a path. */
@@ -65,28 +64,37 @@ function state(world: World): unknown {
 }
 
 /**
- * Runs `months` of a starter city watching every phase handler, and returns each system's writes
- * that it neither owns nor may make through a transfer or the allowlist.
+ * Runs `months` of a starter city watching every phase handler and request, and returns each
+ * system's or owner's writes outside its own state, the state of owners it asked, a transfer or
+ * the allowlist.
  */
 function strayWrites(months: number): Record<string, string[]> {
 	let stray: Record<string, Set<string>> = {};
+	let open: Array<{ owns: string[] }> = [];
 	let sim = createSmallWorld(
 		{ seed: "ownership" },
 		{
 			trackChanges: false,
-			around(system, _phase, run) {
+			around(actor, _phase, run) {
 				let before = state(sim.world);
-				run();
+				let frame = { owns: [...actor.owns] };
+				open.push(frame);
+				try {
+					run();
+				} finally {
+					open.pop();
+				}
+				open.at(-1)?.owns.push(...actor.owns);
 				let allowed = [
-					...system.owns,
-					`random.${system.name}`,
+					...frame.owns,
+					`random.${actor.name}`,
 					...TRANSFER_PATHS,
-					...(CROSS_WRITES[system.name] ?? []),
+					...(CROSS_WRITES[actor.name] ?? []),
 				];
 				for (let path of changedPaths(before, state(sim.world))) {
 					if (covered(path, allowed)) continue;
-					stray[system.name] ??= new Set();
-					stray[system.name]?.add(path);
+					stray[actor.name] ??= new Set();
+					stray[actor.name]?.add(path);
 				}
 			},
 		},

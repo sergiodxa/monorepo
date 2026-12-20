@@ -16,7 +16,7 @@ import { describe, expect, test } from "vitest";
 const ROOT = import.meta.dirname;
 
 /** Systems that still import `commands.ts`; it only shrinks, and empties once all post requests. */
-const COMMAND_IMPORT_ALLOWLIST: ReadonlyArray<string> = ["development"];
+const COMMAND_IMPORT_ALLOWLIST: ReadonlyArray<string> = [];
 
 /**
  * Every run-time import between the engine's own modules, keyed by the importing module's path
