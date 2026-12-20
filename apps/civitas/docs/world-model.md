@@ -197,20 +197,28 @@ age. The `population` owner moves people between qualifications with
 
 ## Layers and chunked storage
 
-Five tile layers cover the map, one byte per tile:
+Five tile layers cover the map, one byte per tile; four are saved, and `transport` is derived
+from the road graph:
 
-| Layer        | Codes                                                      |
-| ------------ | ---------------------------------------------------------- |
-| `terrain`    | grass 0, water 1, sand 2                                   |
-| `elevation`  | height in steps of `elevationStep` metres above sea level  |
-| `vegetation` | none 0, trees 1; anything built clears it                  |
-| `zoning`     | none 0, residential 1, commercial 2, industrial 3, mixed 4 |
-| `transport`  | none 0, street 1, highway 2                                |
+| Layer        | Codes                                                        |
+| ------------ | ------------------------------------------------------------ |
+| `terrain`    | grass 0, water 1, sand 2                                     |
+| `elevation`  | height in steps of `elevationStep` metres above sea level    |
+| `vegetation` | none 0, trees 1; anything built clears it                    |
+| `zoning`     | none 0, residential 1, commercial 2, industrial 3, mixed 4   |
+| `transport`  | none 0, street 1, highway 2; derived from `roads`, not saved |
 
 A `TileLayer` (`layer.ts`) stores its grid as 32 × 32 chunks of `Uint8Array`, allocated on the
 first write of a value other than the layer's fill. A mostly empty layer such as `transport`
 holds a handful of chunks. Saved, a layer is `{ width, height, chunkSize, fill, chunks }`, each
 chunk base64-encoded under its `cx:cy` key in sorted order.
+
+## Roads
+
+Roads are saved as a graph, `world.data.roads: { nodes, segments }` (`road-graph.ts`,
+[ADR-019](../../../docs/adr/civitas/ADR-019-roads-as-a-segment-graph.md), step 3). Nodes sit at junctions, dead ends,
+changes of road class, connections and chunk borders; segments run between them, and a
+segment keeps its id through edits. The `transport` layer is rebuilt from the graph.
 
 ## Elevation
 
@@ -316,10 +324,12 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 17. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 18. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 17 → 18**: roads become a graph of nodes and segments traced from the saved
+  `transport` layer, with road access unchanged; the layer is no longer saved.
 - **Version 16 → 17**: the save gains `providers`; existing schools and clinics get theirs on the
   next day's sync.
 - **Version 15 → 16**: the save embeds its content; an older save takes the core content the

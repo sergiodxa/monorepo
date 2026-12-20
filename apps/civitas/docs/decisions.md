@@ -84,6 +84,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   prepare a world from steps — [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md) (step 1).
 - Land leased from the nation per building site, with premiums, ground rent and renewal unless
   the zoning changed — [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md) (first slice).
+- Roads saved as a graph of nodes and segments with stable ids —
+  [ADR-019](../../../docs/adr/civitas/ADR-019-roads-as-a-segment-graph.md) (step 3).
 - Monthly history of the city in the save, trimmed past `historyMonths` —
   [ADR-041](../../../docs/adr/civitas/ADR-041-monthly-history-in-the-world-state.md).
 - Diagnostics each system reports about why it acted, kept at runtime only —
