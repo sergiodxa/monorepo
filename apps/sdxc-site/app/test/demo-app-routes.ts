@@ -30,6 +30,12 @@ const LINKS_PER_SHAPE = 24;
  */
 const LINKS_PER_APP = 400;
 
+/**
+ * Milliseconds one app's crawl may take. The largest renders over 300 pages, about 12 seconds
+ * alone and a minute on a CI runner whose cores every other test file shares.
+ */
+const CRAWL_TIMEOUT_MS = 180_000;
+
 /** The apps whose shell carries no workspace and user menus. */
 const APPS_WITHOUT_ACCOUNT_MENUS = new Set([
 	"bocado",
@@ -100,7 +106,7 @@ export function describeDemoAppRoutes(slug: string): void {
 			}
 		});
 
-		test("every link inside the app answers", async () => {
+		test("every link inside the app answers", { timeout: CRAWL_TIMEOUT_MS }, async () => {
 			let app = await load();
 			let root = demoAppHref(slug)();
 			let links = new Map<string, Set<string>>();
