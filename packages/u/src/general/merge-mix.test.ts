@@ -22,14 +22,13 @@ async function mergedCSS(value: MixInput): Promise<string> {
 }
 
 describe("mergeMix", () => {
-	test("puts the caller's utilities in a cascade sublayer after the component's", async () => {
+	test("nests the caller's utilities under an ID-strength selector after the component's", async () => {
 		let result = await mergedCSS(mergeMix([fg("neutral"), text("sm")], text("xs")));
 
-		let defaults = result.indexOf("@layer defaults");
-		let overrides = result.indexOf("@layer overrides");
-		expect(defaults).toBeGreaterThan(-1);
-		expect(overrides).toBeGreaterThan(defaults);
-		expect(result.slice(defaults, overrides)).toContain("var(--ui-text-sm");
+		let overrides = result.indexOf(":not(#\\#)");
+		expect(result).not.toContain("@layer defaults");
+		expect(overrides).toBeGreaterThan(-1);
+		expect(result.slice(0, overrides)).toContain("var(--ui-text-sm");
 		expect(result.slice(overrides)).toContain("var(--ui-text-xs");
 		expect(result.slice(overrides)).not.toContain("var(--ui-text-sm");
 	});
@@ -37,7 +36,7 @@ describe("mergeMix", () => {
 	test("merges utilities nested inside arrays and drops falsy values", async () => {
 		let result = await mergedCSS(mergeMix([text("sm"), false], [null, [text("lg")]]));
 
-		expect(result.slice(result.indexOf("@layer overrides"))).toContain("var(--ui-text-lg");
+		expect(result.slice(result.indexOf(":not(#\\#)"))).toContain("var(--ui-text-lg");
 	});
 
 	test("keeps every other mixin, the component's first, ahead of the merged utilities", () => {
