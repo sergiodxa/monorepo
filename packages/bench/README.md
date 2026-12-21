@@ -65,6 +65,7 @@ Declare the cases in `bench/cases.ts`, the first library being yours:
 
 ```typescript
 import type { Suite } from "@sdxc/bench";
+
 import { defineCase } from "@sdxc/bench";
 import { parse as rival } from "rival";
 
