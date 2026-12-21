@@ -511,7 +511,7 @@ SettingsSection.Row = function SettingsSectionRow(
  * control 0.5rem under the text; a second column, from 32rem of card width for a split or
  * action row and always for an inline switch, holds the control beside the text, spanning it.
  * A lone split label centres on its control; with help, the label keeps to the control's top.
- * Media takes a first column of its own, and the text and a stacked control start after it.
+ * Media takes a first column of its own; a lone label beside it centres on it.
  */
 function rowGrid(layout: SettingsSection.RowLayout) {
 	let beside = {
@@ -528,6 +528,8 @@ function rowGrid(layout: SettingsSection.RowLayout) {
 			alignSelf: "center",
 			marginInlineStart: "0.75rem",
 		},
+		[`&:not(:has(> ${HELP})) > ${MEDIA}${MEDIA}`]: { gridRow: "1" },
+		[`&:has(> ${MEDIA}):not(:has(> ${HELP})) > ${CONTROL}`]: { gridRow: "1" },
 	};
 	return [
 		raw({

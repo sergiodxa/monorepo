@@ -466,7 +466,7 @@ function billingSection(layout: SettingsSection.RowLayout = "action") {
 }
 
 /** A devices section whose one row leads with an icon-sized block and ends in an action. */
-function deviceSection() {
+function deviceSection(help = true) {
 	return (
 		<SettingsSection save="none">
 			<SettingsSection.Card>
@@ -475,7 +475,7 @@ function deviceSection() {
 						<span style={{ display: "block", inlineSize: "40px", blockSize: "40px" }} />
 					</SettingsSection.Media>
 					<SettingsSection.Label>Safari on iOS</SettingsSection.Label>
-					<SettingsSection.Help>Last used yesterday</SettingsSection.Help>
+					{help && <SettingsSection.Help>Last used yesterday</SettingsSection.Help>}
 					<SettingsSection.Control>
 						<Button type="button" size="sm" variant="outline">
 							Revoke
@@ -563,3 +563,12 @@ function watchDefault(): () => boolean {
 function frame(): Promise<void> {
 	return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
+
+test("a media row without help centres its label and control on the media", () => {
+	let { container } = render(<div style={{ inlineSize: "800px" }}>{deviceSection(false)}</div>);
+	let centreOf = (slot: string) =>
+		centre(container.querySelector(`[data-slot="${slot}"]`)!.getBoundingClientRect());
+
+	expect(centreOf("settings-row-label")).toBeCloseTo(centreOf("settings-row-media"), 0);
+	expect(centreOf("settings-row-control")).toBeCloseTo(centreOf("settings-row-media"), 0);
+});
