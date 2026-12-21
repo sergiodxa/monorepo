@@ -412,7 +412,6 @@ export function Toast(handle: Handle<Toast.Props>) {
 							"brand",
 							raw({
 								"--ui-toast-bg": "var(--ui-brand-bg-tint)",
-								backgroundColor: "var(--ui-toast-bg)",
 							}),
 						),
 						data(
@@ -420,7 +419,6 @@ export function Toast(handle: Handle<Toast.Props>) {
 							"neutral",
 							raw({
 								"--ui-toast-bg": "var(--ui-neutral-bg-tint)",
-								backgroundColor: "var(--ui-toast-bg)",
 							}),
 						),
 						data(
@@ -428,7 +426,6 @@ export function Toast(handle: Handle<Toast.Props>) {
 							"success",
 							raw({
 								"--ui-toast-bg": "var(--ui-success-bg-tint)",
-								backgroundColor: "var(--ui-toast-bg)",
 							}),
 						),
 						data(
@@ -436,7 +433,6 @@ export function Toast(handle: Handle<Toast.Props>) {
 							"warning",
 							raw({
 								"--ui-toast-bg": "var(--ui-warning-bg-tint)",
-								backgroundColor: "var(--ui-toast-bg)",
 							}),
 						),
 						data(
@@ -444,7 +440,6 @@ export function Toast(handle: Handle<Toast.Props>) {
 							"danger",
 							raw({
 								"--ui-toast-bg": "var(--ui-danger-bg-tint)",
-								backgroundColor: "var(--ui-toast-bg)",
 							}),
 						),
 						supports(

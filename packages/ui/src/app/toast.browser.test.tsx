@@ -119,3 +119,20 @@ describe("Toast alignment", () => {
 		expectOnLine("close", line);
 	});
 });
+
+describe("Toast surface", () => {
+	test("frosts a colored toast where the browser blurs its backdrop", () => {
+		mounted = render(
+			<Toast color="danger" style="--ui-danger-bg-tint: rgb(255 228 228)">
+				<Toast.Content>
+					<Toast.Title>Payment failed</Toast.Title>
+				</Toast.Content>
+			</Toast>,
+		);
+		let toast = document.querySelector<HTMLElement>('[data-slot="toast"]')!;
+		let surface = getComputedStyle(toast);
+
+		expect(surface.backdropFilter).toContain("blur");
+		expect(surface.backgroundColor).toMatch(/\/ 0\.85\)$/);
+	});
+});
