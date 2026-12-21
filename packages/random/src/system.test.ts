@@ -21,10 +21,15 @@ describe("systemRandom", () => {
 		}
 	});
 
+	/**
+	 * Two of 200 independent 32-bit draws match once in about 215,000 runs, so a couple of repeats
+	 * pass; a stream that reuses its buffer repeats at least 64 values.
+	 */
 	test("draws a fresh value each time", () => {
 		let random = systemRandom();
 
-		expect(new Set(Array.from({ length: 200 }, () => random.next())).size).toBe(200);
+		let distinct = new Set(Array.from({ length: 200 }, () => random.next())).size;
+		expect(distinct).toBeGreaterThanOrEqual(198);
 	});
 
 	test("gives independent streams independent values", () => {
