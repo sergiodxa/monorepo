@@ -1,7 +1,6 @@
 /**
  * Whoever an audit entry names, inside its sentence. Somebody who exists is a link to their page. A
- * deleted account or app is a dashed chip that says so, linked to what is left of its history, so
- * nobody takes it for a person called "Deleted account".
+ * deleted account or app reads "[deleted]", linked to what is left of its history.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,46 +8,30 @@
 
 import type { Handle } from "remix/component";
 
-import { LayoutGridIcon, UserXIcon } from "@sdxc/icons";
-import { bg, border, fg } from "@sdxc/u/color";
-import { rounded } from "@sdxc/u/effects";
-import { raw } from "@sdxc/u/general";
-import { gap, inlineFlex, items } from "@sdxc/u/layout";
-import { pi } from "@sdxc/u/size";
+import { fg } from "@sdxc/u/color";
 import { hover } from "@sdxc/u/state";
-import { tabularNums, text, textDecoration, weight } from "@sdxc/u/typography";
+import { textDecoration, weight } from "@sdxc/u/typography";
 
 import type { AuditMention as Mention } from "~/app/http/view-models/audit";
 
-/** The chip a deleted account or app is named with. */
-function DeletedChip(
-	handle: Handle<{ href: string; label: string; detail: string | null; app?: boolean }>,
+/** A deleted account or app: muted, with the account number on hover and the name an app had. */
+function Deleted(
+	handle: Handle<{ href: string; label: string; name?: string | null; number?: string }>,
 ) {
 	return () => {
-		let { href, label, detail, app } = handle.props;
-		let Icon = app ? LayoutGridIcon : UserXIcon;
+		let { href, label, name, number } = handle.props;
 		return (
 			<a
 				href={href}
+				title={number}
 				mix={[
-					inlineFlex(),
-					items("center"),
-					gap(1),
-					pi(1.5),
-					rounded("md"),
-					border({ width: 1, style: "dashed", color: "neutral.solid" }),
-					bg("neutral.tint"),
 					fg("neutral.muted"),
-					text("sm"),
-					tabularNums(),
 					textDecoration("none"),
-					raw({ verticalAlign: "bottom", maxInlineSize: "100%" }),
-					hover([bg("neutral.bg-tint-hover"), fg("neutral.emphasis")]),
+					hover([fg("neutral.emphasis"), textDecoration("underline")]),
 				]}
 			>
-				<Icon size={14} aria-hidden="true" />
-				<span>{label}</span>
-				{detail && <strong mix={[weight("medium")]}>{detail}</strong>}
+				{name && `${name} `}
+				{label}
 			</a>
 		);
 	};
@@ -78,10 +61,10 @@ export function AuditMention(handle: Handle<{ mention: Mention | null }>) {
 				);
 			}
 			case "deletedPerson": {
-				return <DeletedChip href={mention.href} label={mention.label} detail={mention.number} />;
+				return <Deleted href={mention.href} label={mention.label} number={mention.number} />;
 			}
 			case "deletedApp": {
-				return <DeletedChip href={mention.href} label={mention.label} detail={mention.name} app />;
+				return <Deleted href={mention.href} label={mention.label} name={mention.name} />;
 			}
 			default: {
 				return mention.label;

@@ -746,7 +746,7 @@ export default {
 			/** Whoever did something and has no account to name. They start a sentence. */
 			actors: { command: "A command", system: "This server", stranger: "Someone" },
 			/** What stands where a name would be, before the account's number or the app's name. */
-			deleted: { account: "Deleted account", app: "Deleted app" },
+			deleted: { account: "Deleted account", app: "Deleted app", mention: "[deleted]" },
 			fields: {
 				name: "name",
 				username: "username",

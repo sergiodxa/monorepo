@@ -142,7 +142,7 @@ function describeFacts(ctx: AppContext, row: AuditEvent, details: AuditDetails):
 function deletedPerson(ctx: AppContext, subjectId: string): AuditMention {
 	return {
 		kind: "deletedPerson",
-		label: ctx.intl.t("admin.audit.deleted.account"),
+		label: ctx.intl.t("admin.audit.deleted.mention"),
 		number: accountNumber(subjectId),
 		href: routes.admin.subjectAudit.href({ subjectId }),
 	};
@@ -184,7 +184,7 @@ export async function toAuditRows(ctx: AppContext, events: AuditEvent[]): Promis
 		}
 		return {
 			kind: "deletedApp",
-			label: t("admin.audit.deleted.app"),
+			label: t("admin.audit.deleted.mention"),
 			name: deletedNames.get(clientId) ?? null,
 			href: routes.admin.clientAudit.href({ clientId }),
 		};

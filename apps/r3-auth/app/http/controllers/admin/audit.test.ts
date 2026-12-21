@@ -228,17 +228,17 @@ test("an app's log has only that app", async () => {
 
 	let text = await read(routes.admin.clientAudit.href({ clientId: fixtures.clientId }));
 	expect(text).toContain(`Ada Lovelace opened`);
-	expect(text).not.toContain("Deleted app");
+	expect(text).not.toContain("[deleted]");
 	expect(text).toContain("2 entries");
 });
 
-test("a deleted account shows as one, by its number, and forgets where it signed in", async () => {
+test("a deleted account shows as deleted and forgets where it signed in", async () => {
 	await signInAsAdmin();
 	await adaOpened();
 	await postForm(app, routes.admin.subject.action.href({ subjectId: ada }), { intent: "delete" });
 	let deletion = await recorded("account.deleted");
 
-	let mention = `Deleted account${accountNumber(ada)}`;
+	let mention = "[deleted]";
 	let all = await read(routes.admin.audit.href());
 	expect(all).toContain(`${mention} opened`);
 	expect(all).toContain(`deleted the account of ${mention}`);
@@ -260,7 +260,7 @@ test("a deleted app keeps its name", async () => {
 	await postForm(app, routes.admin.client.action.href({ clientId }), { intent: "delete" });
 	await recorded("client.deleted");
 
-	let mention = "Deleted appReader";
+	let mention = "Reader [deleted]";
 	expect(await read(routes.admin.audit.href())).toContain(`deleted the app ${mention}`);
 	expect(await read(routes.admin.clientAudit.href({ clientId }))).toContain(`opened ${mention}`);
 });

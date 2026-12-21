@@ -146,7 +146,7 @@ written inside the shared card in `app/emails/layout.tsx`.
   did in the last 90 days: sign-ins, refusals and every change. It filters by person and by app, and
   each user and each app links to its own entries. Entries are saved after the answer is sent, so a
   failed save never stops what somebody was doing; it is logged as `audit.not_saved`. Page views
-  and background token renewals are left out. A deleted account shows only its account number, and
+  and background token renewals are left out. A deleted account shows as "[deleted]", with its account number on hover, and
   a person's download includes the entries about them.
 - **Optional steps after signing in.** Someone with no passkey is offered one, or a password
   (hashed with scrypt through `@sdxc/crypto`), and a new account is then asked for a name and

@@ -28,8 +28,8 @@ them, and a failure there is only logged too.
 **Rows hold ids, and names are looked up when the page is shown.** Details name the fields that
 changed, never their values, and never a secret.
 
-**An account that is deleted keeps its rows without its IP addresses and browsers.** The page shows a
-"Deleted account" chip with the account number. An app's name is kept in the entry of its deletion,
+**An account that is deleted keeps its rows without its IP addresses and browsers.** The page shows
+"[deleted]" where the name was, with the account number on hover. An app's name is kept in the entry of its deletion,
 since an app is not a person.
 
 **Entries are kept for 90 days**, removed by the daily job. A person's download includes theirs.
