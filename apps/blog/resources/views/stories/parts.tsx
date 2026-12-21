@@ -17,8 +17,11 @@ import { storyImageSrc } from "~/app/services/stories/media";
 import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
 
-/** Words an adult reads a minute, which reading times are counted at. */
-const WORDS_PER_MINUTE = 230;
+/**
+ * Words a reader gets through a minute, set at Wattpad's pace for younger readers and readers in a
+ * second language, so the times here match what readers coming from Wattpad already expect.
+ */
+const WORDS_PER_MINUTE = 190;
 
 /** The script that sets the reader's choices on `<html>` before the first paint. */
 const STORY_READING_SCRIPT = "/js/story-reading.js";
