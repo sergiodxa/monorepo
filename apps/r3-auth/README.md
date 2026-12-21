@@ -108,10 +108,10 @@ written inside the shared card in `app/emails/layout.tsx`.
 
 ### Cron Triggers
 
-| Schedule    | Purpose                                                                               |
-| ----------- | ------------------------------------------------------------------------------------- |
-| `0 0 * * *` | Enqueues `remindTwoStepResets`: warns owners of waiting resets, forgets closed ones   |
-| `0 0 * * *` | Enqueues `cleanExpiredSessions`: deletes the sessions and AI tools past their 30 days |
+| Schedule    | Purpose                                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| `0 0 * * *` | Enqueues `remindTwoStepResets`: warns owners of waiting resets, forgets closed ones                              |
+| `0 0 * * *` | Enqueues `cleanExpiredSessions`: deletes the sessions and AI tools past their 30 days, and audit entries past 90 |
 
 ## Features
 
@@ -142,6 +142,12 @@ written inside the shared card in `app/emails/layout.tsx`.
   off, an authenticator locked by wrong codes, a secret its app no longer uses), new users,
   sign-ins and refusals over 30 days, and the apps most people use. Sign-ins are counted in
   `sign_in_days` as daily totals per method, with nothing about who signed in.
+- **An audit log for admins** (`/admin/audit`) lists what people, admins, commands and this server
+  did in the last 90 days: sign-ins, refusals and every change. It filters by person and by app, and
+  each user and each app links to its own entries. Entries are saved after the answer is sent, so a
+  failed save never stops what somebody was doing; it is logged as `audit.not_saved`. Page views
+  and background token renewals are left out. A deleted account shows only its account number, and
+  a person's download includes the entries about them.
 - **Optional steps after signing in.** Someone with no passkey is offered one, or a password
   (hashed with scrypt through `@sdxc/crypto`), and a new account is then asked for a name and
   username. GitHub supplies both, so a sign-up from there is asked only when its username is
@@ -651,6 +657,10 @@ registered with and authenticates nothing.
 An authenticator's secret is stored encrypted, and recovery codes as keyed hashes, both with
 keys derived from `TWO_STEP_SECRET`. Changing that secret makes every stored authenticator and
 recovery code unusable, so it is set once and kept.
+
+`audit_events` has no foreign keys, so an entry outlives the account and the app it names. It holds
+ids and never names, except the name of a deleted app. Deleting an account clears the IP address and
+browser from the entries it made or that are about it.
 
 Each table is read and written through an `@sdxc/data-model` model in `app/models/`, bound
 per request and per job as `ctx.models`. The models generate ids, client secrets and session

@@ -67,6 +67,7 @@ export default createController(routes.keepAccount, {
 				}
 				await ctx.models.subjects.setDeletion(subject.id, null);
 				ctx.log.note("account.kept");
+				ctx.audit.person("account.kept", subject.id);
 			}
 			return await releaseSignIn(ctx, held.parked.authz, held);
 		},

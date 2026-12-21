@@ -30,7 +30,7 @@ export interface SessionTarget {
 export default abilities({
 	admin: {
 		access: ability({
-			description: "Open the admin area: its dashboard, client and subject pages",
+			description: "Open the admin area: its dashboard, client, subject and audit pages",
 		}),
 		client: {
 			update: ability({

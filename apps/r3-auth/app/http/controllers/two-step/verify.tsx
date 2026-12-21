@@ -118,11 +118,20 @@ export default createController(routes.twoStep, {
 			if (isFailure(checked)) {
 				ctx.log.note("two_step.refused", { reason: checked.error.reason, recovery });
 				await countRefusal(ctx, "otp");
+				ctx.audit.stranger("sign_in.refused", {
+					subjectId: subject.id,
+					clientId: held.parked.client.id,
+					outcome: "refused",
+					details: { method: "otp" },
+				});
 				return codePage(ctx, current, twoStepRefusal(ctx, checked.error, recovery));
 			}
 
 			ctx.log.note("two_step.verified", { recovery });
-			if (recovery) await notifyTwoStep(ctx, subject, "recoveryCodeUsed");
+			if (recovery) {
+				await notifyTwoStep(ctx, subject, "recoveryCodeUsed");
+				ctx.audit.person("two_step.recovery_code_used", subject.id);
+			}
 			return await continueSignIn(ctx, held.parked.authz, proveSecondStep(held));
 		},
 	},

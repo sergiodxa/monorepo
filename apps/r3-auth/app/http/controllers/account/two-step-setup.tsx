@@ -76,6 +76,7 @@ export default createController(routes.account.twoStepSetup, {
 			if (!confirmed || isFailure(confirmed)) {
 				let error = confirmed ? confirmed.error : new TwoStepError("invalid");
 				ctx.log.note("two_step.setup_refused", { reason: error.reason });
+				ctx.audit.person("code.refused", ctx.subject.id, { outcome: "refused" });
 				return await setupPage(ctx, twoStepRefusal(ctx, error));
 			}
 			return toAccount();

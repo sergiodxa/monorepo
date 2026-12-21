@@ -44,6 +44,11 @@ export type PictureChange =
 			file: Uint8Array<ArrayBuffer>;
 	  };
 
+/** The field a change of picture counts as in the audit log, none when it stays. */
+export function changedPicture(change: PictureChange): string[] {
+	return change.type === "keep" ? [] : ["picture"];
+}
+
 /** What saving or checking a picture needs. */
 export interface PictureContext {
 	models: AuthModels;

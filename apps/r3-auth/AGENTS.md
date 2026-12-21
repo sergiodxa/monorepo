@@ -92,6 +92,11 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
 - MUST count every way to sign in through `countSignIn` and `countRefusal`, which keep daily totals
   and never stop a sign-in. A total MUST NOT say who signed in, and a day before counting began is
   shown as unknown, never as zero
+- MUST record every new action through `ctx.audit` in a request, or an awaited `saveAuditEvent` in a
+  job or command, after the change is stored. A new action goes in `AUDIT_ACTIONS` with a sentence in
+  `resources/locales/en.ts`. Its details MUST NOT carry a secret or a personal value: name the field
+  that changed, never what it held
+  ([ADR-028](../../docs/adr/r3-auth/ADR-028-an-audit-log-that-never-blocks.md)).
 - MUST tell relying parties a session ended through back-channel and front-channel logout, never
   through a Session Management iframe
   ([ADR-006](../../docs/adr/r3-auth/ADR-006-remove-session-management-iframe.md)).

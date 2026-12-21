@@ -146,6 +146,7 @@ export default createController(routes.verifyEmail, {
 
 			ctx.log.set({ subject: { id: result.data.id } });
 			ctx.log.note("email_verification.verified");
+			ctx.audit.person("email.verified", result.data.id);
 
 			return outcomePage(ctx, "verified", 200);
 		},

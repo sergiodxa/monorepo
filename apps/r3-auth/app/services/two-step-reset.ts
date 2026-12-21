@@ -63,6 +63,7 @@ export async function requestTwoStepReset(
 		await removeTwoStep(ctx.models, requester.id);
 		await notifyTwoStep(ctx, requester, "reset");
 		ctx.log.note("two_step.reset");
+		ctx.audit.person("two_step.reset", requester.id);
 		return { done: true };
 	}
 
@@ -78,6 +79,7 @@ export async function requestTwoStepReset(
 			throw queued.error;
 		}
 		ctx.log.note("two_step.reset_requested");
+		ctx.audit.person("two_step.reset_requested", requester.id);
 	}
 	return { done: false, opensAt: reset.opens_at };
 }

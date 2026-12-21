@@ -160,6 +160,7 @@ async function finishChange(ctx: AppContext, typed: string): Promise<Response> {
 	let verified = await verifyEmailCode(ctx.models, pending, form.data.code, Date.now());
 	if (isFailure(verified)) {
 		ctx.log.note("email_change.code_refused", { reason: verified.error.reason });
+		ctx.audit.person("code.refused", ctx.subject.id, { outcome: "refused" });
 		let why = emailCodeRefusal(ctx, verified.error);
 		return await emailPage(
 			ctx,
@@ -182,6 +183,7 @@ async function finishChange(ctx: AppContext, typed: string): Promise<Response> {
 
 	rotateSession();
 	ctx.log.note("email_change.completed", { warned: outcome.warned });
+	ctx.audit.person("email.changed", ctx.subject.id);
 	return backToPage(outcome.warned ? "warned" : "quiet");
 }
 

@@ -17,6 +17,7 @@ import { failure, success, unwrap } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 
 import type { AuthModels } from "~/app/models";
+import type { SelectAgentConnection } from "~/database/schema";
 
 import { takeAgentCode } from "~/app/models/agent-codes";
 import { currentScope } from "~/app/services/app-scopes";
@@ -40,8 +41,8 @@ export class AgentTokenError extends Error {
 	constructor(
 		readonly code: "invalid_request" | "invalid_grant" | "invalid_target",
 		message: string,
-		/** Whether a refresh token was used twice, and the connection ended for it. */
-		readonly reused: boolean = false,
+		/** The connection that ended because its refresh token was used twice, if one did. */
+		readonly stopped: SelectAgentConnection | null = null,
 	) {
 		super(message);
 	}
@@ -148,8 +149,8 @@ export async function renewAgentAccess(
 ): Promise<Result<AgentTokens, AgentTokenError>> {
 	let renewal = await models.agentConnections.renew(input.refreshToken, input.agentId);
 	if (renewal.status !== "renewed") {
-		let reused = renewal.status === "replaced" && renewal.ended;
-		return refuse("invalid_grant", "The refresh token has expired or is invalid", reused);
+		let stopped = renewal.status === "replaced" ? renewal.ended : null;
+		return refuse("invalid_grant", "The refresh token has expired or is invalid", stopped);
 	}
 
 	let { connection, refreshToken } = renewal;
@@ -179,7 +180,7 @@ export async function renewAgentAccess(
 function refuse(
 	code: AgentTokenError["code"],
 	message: string,
-	reused = false,
+	stopped: SelectAgentConnection | null = null,
 ): Result<never, AgentTokenError> {
-	return failure(new AgentTokenError(code, message, reused));
+	return failure(new AgentTokenError(code, message, stopped));
 }

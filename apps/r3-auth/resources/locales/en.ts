@@ -607,6 +607,7 @@ export default {
 				dashboard: "Dashboard",
 				clients: "Clients",
 				subjects: "Users",
+				audit: "Audit log",
 				account: "Account",
 			},
 		},
@@ -701,6 +702,180 @@ export default {
 				sessions: {
 					label: "Active sessions",
 					description: "Devices and browsers signed in now",
+				},
+			},
+		},
+		audit: {
+			documentTitle: "Audit log | Auth",
+			title: "Audit log",
+			description: "What people, admins and this server did in the last 90 days.",
+			/** One person's or one app's log. */
+			about: {
+				documentTitle: "Audit log: {$name} | Auth",
+				subject: "What {$name} did, and what was done to their account, in the last 90 days.",
+				deletedSubject:
+					"What is left of the deleted account {$number}. Its name, addresses and devices are gone.",
+				client: "What happened in {$name} and to its registration in the last 90 days.",
+				deletedClient: "What happened in {$name}, which was deleted, in the last 90 days.",
+			},
+			filters: {
+				label: "Filter the audit log",
+				person: { label: "Person", placeholder: "Name, username, email or number" },
+				app: "App",
+				apply: "Apply",
+				is: "is",
+				isAnyOf: "is any of",
+				remove: "Remove filter",
+				clear: "Clear filters",
+				found:
+					".input {$count :number}\n.match $count\none {{{$count} entry}}\n* {{{$count} entries}}",
+			},
+			empty: {
+				title: "Nothing recorded yet",
+				description: "Every sign-in and every change shows here once it happens.",
+			},
+			noMatches: {
+				title: "Nothing matches these filters",
+				description: "Try another person or app. Entries are kept for 90 days.",
+			},
+			/** Badge on something that was tried and did not work. */
+			refused: "Refused",
+			/** Under an edit, naming what it changed. */
+			changed: "Changed: {$fields}",
+			device: "{$browser} on {$os}",
+			/** Whoever did something and has no account to name. They start a sentence. */
+			actors: { command: "A command", system: "This server", stranger: "Someone" },
+			/** What stands where a name would be, before the account's number or the app's name. */
+			deleted: { account: "Deleted account", app: "Deleted app" },
+			fields: {
+				name: "name",
+				username: "username",
+				language: "language",
+				timeZone: "time zone",
+				picture: "picture",
+				emailVerified: "email verification",
+				description: "description",
+				logo: "logo",
+				redirectUris: "redirect addresses",
+				logoutUris: "sign-out addresses",
+				twoStep: "two-step requirement",
+				signInMaxAge: "sign-in age limit",
+				securityEventsUri: "security events address",
+				backchannelLogout: "back-channel sign-out",
+				frontchannelLogout: "front-channel sign-out",
+				supportUri: "support address",
+				resourceUri: "AI tools address",
+			},
+			/** One per recorded action, by its name. */
+			sentences: {
+				sign_in: {
+					completed: "{#actor/} signed in to {#client/}",
+					refused:
+						".input {$account :string}\n.input {$method :string}\n.match $account $method\nknown pwd {{{#actor/} tried to sign in to {#client/} as {#subject/} with a wrong password}}\nknown email {{{#actor/} tried to sign in to {#client/} as {#subject/} with a wrong emailed code}}\nknown otp {{{#actor/} tried to sign in to {#client/} as {#subject/} with a wrong two-step code}}\n* pwd {{{#actor/} tried to sign in to {#client/} with an email address that has no account}}\n* email {{{#actor/} tried to sign in to {#client/} with a wrong emailed code}}\n* pop {{{#actor/} tried to sign in to {#client/} with a passkey that was refused}}\n* * {{{#actor/} tried to sign in to {#client/} and was refused}}",
+				},
+				sign_out: {
+					completed: "{#actor/} signed out",
+				},
+				session: {
+					ended:
+						".input {$by :string}\n.input {$app :string}\n.match $by $app\nself known {{{#actor/} ended one of their sessions in {#client/}}}\nself * {{{#actor/} ended one of their sessions}}\n* * {{{#actor/} ended a session of {#subject/}}}",
+				},
+				sessions: {
+					ended:
+						".input {$by :string}\n.match $by\nself {{{#actor/} signed out of their other devices}}\n* {{{#actor/} ended every session of {#subject/}}}",
+				},
+				code: {
+					refused:
+						".input {$by :string}\n.input {$account :string}\n.match $by $account\nself * {{{#actor/} typed a wrong code}}\n* known {{{#actor/} typed a wrong code for {#subject/}}}\n* * {{{#actor/} typed a wrong code}}",
+				},
+				app: {
+					opened: "{#actor/} opened {#client/}",
+					allowed: "{#actor/} allowed {#client/} to use their account",
+					disconnected: "{#actor/} disconnected {#client/}",
+				},
+				account: {
+					created: "{#actor/} created their account",
+					data_downloaded: "{#actor/} downloaded their data",
+					deletion_requested: "{#actor/} asked to delete their account",
+					kept: "{#actor/} kept their account",
+					deleted: "{#actor/} deleted the account of {#subject/}",
+				},
+				profile: {
+					updated:
+						".input {$by :string}\n.match $by\nself {{{#actor/} edited their profile}}\n* {{{#actor/} edited the profile of {#subject/}}}",
+				},
+				role: {
+					changed:
+						".input {$role :string}\n.match $role\nadmin {{{#actor/} made {#subject/} an admin}}\n* {{{#actor/} removed {#subject/} from the admins}}",
+				},
+				picture: {
+					refused: "{#actor/} refused a picture that {#subject/} uploaded",
+				},
+				email: {
+					verified: "{#actor/} confirmed their email address",
+					changed: "{#actor/} changed their email address",
+					change_undone: "{#actor/} undid the change of their email address",
+				},
+				backup_email: {
+					added: "{#actor/} added a backup email address",
+					removed: "{#actor/} removed their backup email address",
+				},
+				recovery: {
+					requested: "{#actor/} asked to recover their account with the backup address",
+					completed: "{#actor/} recovered their account with the backup address",
+					stopped: "{#actor/} stopped the recovery of their account",
+				},
+				password: {
+					added: "{#actor/} added a password",
+					changed: "{#actor/} changed their password",
+					refused: "{#actor/} typed a wrong current password",
+					reset_requested: "{#actor/} asked to reset the password of {#subject/}",
+					reset: "{#actor/} reset their password",
+				},
+				passkey: {
+					added: "{#actor/} added a passkey",
+					renamed: "{#actor/} renamed a passkey",
+					removed: "{#actor/} removed a passkey",
+					suspended: "{#actor/} turned off a passkey of {#subject/} that may have been copied",
+				},
+				provider: {
+					connected: "{#actor/} connected {$provider}",
+					disconnected:
+						".input {$by :string}\n.match $by\nself {{{#actor/} disconnected {$provider}}}\n* {{{#actor/} disconnected {$provider} from {#subject/}}}",
+				},
+				two_step: {
+					enabled: "{#actor/} turned on two-step sign-in",
+					disabled: "{#actor/} turned off two-step sign-in",
+					codes_replaced: "{#actor/} replaced their recovery codes",
+					recovery_code_used: "{#actor/} used a recovery code",
+					reset_requested: "{#actor/} asked to reset two-step sign-in",
+					reset_cancelled: "{#actor/} cancelled the reset of two-step sign-in",
+					reset: "{#actor/} reset two-step sign-in",
+				},
+				ai_tool: {
+					allowed: "{#actor/} allowed {$tool} to use {#client/}",
+					denied: "{#actor/} did not allow {$tool} to use {#client/}",
+					disconnected: "{#actor/} disconnected {$tool} from {#client/}",
+					left: "{$tool} disconnected itself from {#client/} for {#subject/}",
+					stopped:
+						"{#actor/} disconnected {$tool} from {#client/} for {#subject/}, because its access may have been copied",
+				},
+				support: {
+					requested: "{#actor/} asked {#subject/} to let them open {#client/}",
+					allowed: "{#actor/} allowed support to open {#client/}",
+					declined: "{#actor/} did not allow support to open {#client/}",
+					ended:
+						".input {$by :string}\n.match $by\nself {{{#actor/} ended the access support had to {#client/}}}\n* {{{#actor/} ended their access to {#client/} as {#subject/}}}",
+					visited: "{#actor/} opened {#client/} as {#subject/}",
+				},
+				client: {
+					created: "{#actor/} added the app {#client/}",
+					updated: "{#actor/} edited the app {#client/}",
+					deleted: "{#actor/} deleted the app {#client/}",
+					secret_created: "{#actor/} created the secret “{$name}” for {#client/}",
+					secret_revoked: "{#actor/} revoked the secret “{$name}” of {#client/}",
+					scope_created: "{#actor/} added the permission “{$scope}” to {#client/}",
+					scope_removed: "{#actor/} removed the permission “{$scope}” from {#client/}",
 				},
 			},
 		},
@@ -1709,6 +1884,7 @@ export default {
 			sessions: "Where you are signed in, with each IP address and browser",
 			apps: "The apps you use and the AI tools you connected",
 			support: "Requests from support to open an app as you",
+			activity: "What you did here in the last 90 days, and what was done to your account",
 			secrets: "Passwords, keys and codes are left out, so nobody can sign in with the file.",
 		},
 		apps: "Each app has its own data about you. Ask the app for that.",

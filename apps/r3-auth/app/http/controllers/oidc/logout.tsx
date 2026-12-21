@@ -154,6 +154,7 @@ export default createController(routes.oidc.logout, {
 				},
 			});
 			ctx.log.note("oidc.logout.completed");
+			ctx.audit.person("sign_out.completed", logout.subjectId);
 
 			unsetTokens();
 			unsetSignedInSessionId();
@@ -201,6 +202,7 @@ export default createController(routes.oidc.logout, {
 				await createOidcProvider(ctx.models).sendBackchannelLogoutTokens(session.subjectId);
 				ctx.log.set({ subject: { id: session.subjectId } });
 				ctx.log.note("oidc.logout.completed");
+				ctx.audit.person("sign_out.completed", session.subjectId);
 			}
 
 			if (refreshToken) await ctx.models.sessions.deleteByRefreshToken(refreshToken);

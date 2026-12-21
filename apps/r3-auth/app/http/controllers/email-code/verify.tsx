@@ -80,6 +80,12 @@ export default createController(routes.emailCode.verify, {
 			if (isFailure(verified)) {
 				ctx.log.note("auth.email_code.refused", { reason: verified.error.reason });
 				await countRefusal(ctx, "email");
+				ctx.audit.stranger("sign_in.refused", {
+					address: pending.address,
+					clientId: parked.client.id,
+					outcome: "refused",
+					details: { method: "email" },
+				});
 				return codePage(ctx, parked, pending.address, emailCodeRefusal(ctx, verified.error));
 			}
 
@@ -100,6 +106,13 @@ export default createController(routes.emailCode.verify, {
 				return await authorizationError(ctx, parked.authz, {
 					code: "server_error",
 					description: ctx.intl.t("authorize.errors.serverError"),
+				});
+			}
+
+			if (subject.data.unnamed) {
+				ctx.audit.person("account.created", subject.data.id, {
+					clientId: parked.client.id,
+					details: { method: "email" },
 				});
 			}
 

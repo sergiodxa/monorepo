@@ -43,6 +43,7 @@ namespace ClientDetailView {
 		authorizedUsers: string;
 		createdAt: string;
 		edit: string;
+		audit: string;
 		copy: { label: string; copied: string };
 		danger: { title: string; action: string; description: string };
 		confirm: ConfirmDialog.Copy;
@@ -58,6 +59,8 @@ namespace ClientDetailView {
 		/** How many people have consented to this client, formatted for the reader. */
 		authorizedUsers: string;
 		editHref: string;
+		/** The log of what happened in this app and to its registration. */
+		auditHref: string;
 		actions: AdminView.ClientActions;
 		secrets: AdminView.ClientSecretRow[];
 		/** Words how each secret ends around its characters. */
@@ -74,7 +77,8 @@ namespace ClientDetailView {
 /** Renders a client's full registration with the edit and delete actions the viewer may take. */
 export default function ClientDetailView(handle: Handle<ClientDetailView.Props>) {
 	return () => {
-		let { chrome, assets, labels, client, authorizedUsers, editHref, actions } = handle.props;
+		let { chrome, assets, labels, client, authorizedUsers, editHref, auditHref, actions } =
+			handle.props;
 		let { secrets, intl, secretNameMaxLength, refusedSecret, scopes } = handle.props;
 		let { sections, danger } = labels;
 		let dialogId = `delete-client-${client.id}`;
@@ -84,11 +88,16 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 				chrome={chrome}
 				assets={assets}
 				actions={
-					actions.update && (
-						<LinkButton href={editHref} color="neutral" variant="surface" size="sm">
-							{labels.edit}
+					<>
+						<LinkButton href={auditHref} color="neutral" variant="surface" size="sm">
+							{labels.audit}
 						</LinkButton>
-					)
+						{actions.update && (
+							<LinkButton href={editHref} color="neutral" variant="surface" size="sm">
+								{labels.edit}
+							</LinkButton>
+						)}
+					</>
 				}
 			>
 				<SettingsSection save="none">

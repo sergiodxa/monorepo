@@ -112,6 +112,10 @@ export async function completeSubjectSignIn(
 
 	if (!proof.renewed) {
 		await countSignIn(ctx, proof.methods);
+		ctx.audit.person("sign_in.completed", subjectId, {
+			clientId: authz.clientId,
+			details: { method: proof.methods[0] },
+		});
 		await notifyNewSignIn(ctx, subjectId);
 		await sendVerificationEmail(ctx, subjectId);
 	}

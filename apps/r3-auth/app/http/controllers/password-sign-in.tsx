@@ -71,6 +71,12 @@ export default createController(routes.passwordSignIn, {
 				ctx.log.set({ oidc: { error: subject.error.code } });
 				ctx.log.note("auth.login_refused");
 				await countRefusal(ctx, "pwd");
+				ctx.audit.stranger("sign_in.refused", {
+					address: form.data.email,
+					clientId: parked.client.id,
+					outcome: "refused",
+					details: { method: "pwd" },
+				});
 				return signInPage(ctx, parked.client, parked.authz, {
 					step: { kind: "password", address: form.data.email },
 					error: ctx.intl.t("authorize.errors.accessDenied"),

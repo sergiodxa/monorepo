@@ -67,9 +67,11 @@ test("every admin page and form asks for the second step", async () => {
 	unwrap(await app.models.subjects.update(fixtures.subjectId, { role: "admin" }));
 	await signIn(app, fixtures);
 	let params = { clientId: fixtures.clientId, subjectId: fixtures.subjectId };
-	let { dashboard, subjects, supportVisit, ...forms } = routes.admin;
+	let { dashboard, subjects, supportVisit, audit, clientAudit, subjectAudit, ...forms } =
+		routes.admin;
+	let lists = [dashboard, subjects, audit, clientAudit, subjectAudit];
 
-	for (let page of [dashboard, subjects, ...Object.values(forms).map((form) => form.index)]) {
+	for (let page of [...lists, ...Object.values(forms).map((form) => form.index)]) {
 		let path = page.href(params);
 		expect([path, await target(path)]).toEqual([path, STEP_UP]);
 	}

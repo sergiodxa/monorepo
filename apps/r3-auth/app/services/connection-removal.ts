@@ -37,6 +37,12 @@ export async function removeConnection(
 	}
 
 	ctx.log.note("connection.removed", { provider: target.provider, removed_by: removedBy });
+	let details = { provider: target.provider };
+	if (removedBy === "admin") {
+		ctx.audit.admin("provider.disconnected", { subjectId: subject.id, details });
+	} else {
+		ctx.audit.person("provider.disconnected", subject.id, { details });
+	}
 	let queued = await ctx.email.queue(emails.connectionRemoved, {
 		to: subject.email_address,
 		props: { provider: providerName(target.provider), removedBy },

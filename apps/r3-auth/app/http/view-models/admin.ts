@@ -36,7 +36,7 @@ export namespace AdminView {
 	}
 
 	/** Which top-level admin section is current, so its nav link carries `aria-current`. */
-	export type Section = "dashboard" | "clients" | "subjects";
+	export type Section = "dashboard" | "clients" | "subjects" | "audit";
 
 	/** Copy for the admin navigation, resolved once per request. */
 	export interface Nav {
@@ -48,6 +48,7 @@ export namespace AdminView {
 		dashboard: string;
 		clients: string;
 		subjects: string;
+		audit: string;
 		/** Label of the link back to the admin's own account. */
 		account: string;
 	}
@@ -199,6 +200,15 @@ export function readPageNumber(url: URL): number {
 	return Math.max(1, Math.floor(raw));
 }
 
+/** Longest search read from the address; an email address is never longer. */
+const SEARCH_MAX_LENGTH = 254;
+
+/** The search in `?q=`, trimmed, and without the `@` a username is shown with. */
+export function readSearch(url: URL): string {
+	let typed = (url.searchParams.get("q") ?? "").trim().slice(0, SEARCH_MAX_LENGTH);
+	return typed.replace(/^@/, "");
+}
+
 /** Absolute-path URL for one page of a listing, preserving every other query parameter. */
 function pageHref(url: URL, page: number): string {
 	let params = new URLSearchParams(url.search);
@@ -215,13 +225,15 @@ function pageHref(url: URL, page: number): string {
  * @param ctx - The request, for its address and translator.
  * @param page - The requested page; one past the end counts as the last.
  * @param totalCount - Rows across every page.
+ * @param perPage - Rows the listing shows on a page.
  */
 export function toPagination(
 	ctx: AppContext,
 	page: number,
 	totalCount: number,
+	perPage: number = PAGE_SIZE,
 ): AdminView.Pagination {
-	let pagination = new Pagination({ page, perPage: PAGE_SIZE, total: totalCount });
+	let pagination = new Pagination({ page, perPage, total: totalCount });
 
 	return {
 		label: ctx.intl.t("admin.pagination.label"),
@@ -264,6 +276,7 @@ export function toNav(ctx: AppContext): AdminView.Nav {
 		dashboard: ctx.intl.t("admin.nav.items.dashboard"),
 		clients: ctx.intl.t("admin.nav.items.clients"),
 		subjects: ctx.intl.t("admin.nav.items.subjects"),
+		audit: ctx.intl.t("admin.nav.items.audit"),
 		account: ctx.intl.t("admin.nav.items.account"),
 	};
 }

@@ -165,6 +165,7 @@ export default createController(routes.account.twoStep, {
 			if (change.intent === "cancel-reset") {
 				await ctx.models.twoStepResets.removeBySubject(subject.id);
 				ctx.log.note("two_step.reset_cancelled");
+				ctx.audit.person("two_step.reset_cancelled", subject.id);
 				return backToPage();
 			}
 
@@ -174,6 +175,7 @@ export default createController(routes.account.twoStep, {
 			let proved = await verifyTwoStepProof(ctx.models, subject.id, change.code, now);
 			if (isFailure(proved)) {
 				ctx.log.note("two_step.refused", { reason: proved.error.reason, intent: change.intent });
+				ctx.audit.person("code.refused", subject.id, { outcome: "refused" });
 				return await twoStepPage(ctx, {
 					intent: change.intent,
 					message: twoStepRefusal(ctx, proved.error),
@@ -191,6 +193,7 @@ export default createController(routes.account.twoStep, {
 				await issueRecoveryCodes(ctx.models, subject.id, now);
 				await notifyTwoStep(ctx, subject, "recoveryCodesReplaced");
 				ctx.log.note("two_step.recovery_codes_replaced");
+				ctx.audit.person("two_step.codes_replaced", subject.id);
 				return backToPage();
 			}
 
@@ -198,6 +201,7 @@ export default createController(routes.account.twoStep, {
 			unsetShownRecoveryCodes();
 			await notifyTwoStep(ctx, subject, "off");
 			ctx.log.note("two_step.disabled");
+			ctx.audit.person("two_step.disabled", subject.id);
 			return backToPage();
 		},
 	},

@@ -94,6 +94,7 @@ export default createController(routes.twoStepResetCancel, {
 
 			ctx.log.set({ subject: { id: reset.subject_id } });
 			ctx.log.note("two_step.reset_cancelled");
+			ctx.audit.person("two_step.reset_cancelled", reset.subject_id);
 			return outcomePage(ctx, "stopped");
 		},
 	},

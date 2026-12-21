@@ -151,6 +151,7 @@ export async function enrolPasskey(
 	}
 
 	ctx.log.note("passkey.enrolled");
+	ctx.audit.person("passkey.added", subjectId);
 	return success(created.data);
 }
 
@@ -200,6 +201,7 @@ export async function verifyPasskeySignIn(
 		if (verified.error instanceof CounterError) {
 			await ctx.models.passkeys.suspend(passkey.id, now);
 			ctx.log.warn("passkey.suspended", { passkey_id: passkey.id });
+			ctx.audit.system("passkey.suspended", { subjectId: passkey.subject_id });
 			return failure(new PasskeyCeremonyError("suspended"));
 		}
 		ctx.log.note("passkey.sign_in_rejected", { reason: verified.error.name });

@@ -62,9 +62,11 @@ export default createAction(routes.agentAnswer, async (ctx) => {
 		subject: { id: request.subjectId },
 	});
 
+	let tool = { clientId: request.clientId, details: { tool: request.agentName } };
 	let answer = result.data;
 	if (answer.intent === "deny") {
 		ctx.log.note("agent.denied");
+		ctx.audit.person("ai_tool.denied", request.subjectId, tool);
 		return await answerAgent(ctx, request, {
 			error: "access_denied",
 			error_description: "The person said no",
@@ -81,6 +83,7 @@ export default createAction(routes.agentAnswer, async (ctx) => {
 	let given = request.scopes.filter((scope) => !scope.makesChanges || ticked.includes(scope.name));
 	if (given.length === 0) {
 		ctx.log.note("agent.nothing_given");
+		ctx.audit.person("ai_tool.denied", request.subjectId, tool);
 		return await answerAgent(ctx, request, {
 			error: "access_denied",
 			error_description: "The person gave no permission",
@@ -108,5 +111,6 @@ export default createAction(routes.agentAnswer, async (ctx) => {
 		permissions: given.map(({ label }) => label),
 	});
 	ctx.log.note("agent.allowed", { scope });
+	ctx.audit.person("ai_tool.allowed", subject.id, tool);
 	return await answerAgent(ctx, request, { code });
 });

@@ -74,6 +74,7 @@ export async function addBackupEmail(ctx: AppContext, address: string): Promise<
 	await notifyBackup(ctx, subject, address);
 	await models.backupEmails.save(subject.id, address, now);
 	ctx.log.note("backup_email.added");
+	ctx.audit.person("backup_email.added", subject.id);
 	return true;
 }
 
@@ -82,6 +83,7 @@ export async function removeBackupEmail(ctx: AppContext): Promise<void> {
 	if (!(await ctx.models.backupEmails.deleteBySubjectId(ctx.subject.id))) return;
 	await notifyBackup(ctx, ctx.subject, null);
 	ctx.log.note("backup_email.removed");
+	ctx.audit.person("backup_email.removed", ctx.subject.id);
 }
 
 /**
@@ -114,6 +116,7 @@ export async function recoverAccount(ctx: AppContext, address: string): Promise<
 			throw queued.error;
 		}
 		ctx.log.note("recovery.requested");
+		ctx.audit.person("recovery.requested", subject.id);
 	}
 	if (recovery.opens_at > now) return { kind: "waiting", opensAt: recovery.opens_at };
 
@@ -127,6 +130,7 @@ export async function recoverAccount(ctx: AppContext, address: string): Promise<
 
 	ctx.log.set({ sessions: { revoked } });
 	ctx.log.note("recovery.completed");
+	ctx.audit.person("recovery.completed", subject.id);
 	return { kind: "recovered", address };
 }
 

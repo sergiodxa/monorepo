@@ -503,3 +503,32 @@ export type SelectAgentConnection = TableRow<typeof agentConnections>;
 
 /** The app a tool was connected to. */
 export const agentClient = belongsTo(agentConnections, clients, { foreignKey: "client_id" });
+
+/**
+ * One thing somebody did, kept for 90 days. Rows are only ever added, and name people and apps by
+ * id with no foreign key, so what a deleted account or app did stays readable. `details` is JSON
+ * with no secret and nothing personal in it.
+ */
+export const auditEvents = table({
+	name: "audit_events",
+	columns: {
+		/** A UUIDv7, so ordering by it orders by time. */
+		id: c.text().primaryKey(),
+		created_at: c.integer(),
+		action: c.text(),
+		outcome: c.enum(["done", "refused"]),
+		actor_type: c.enum(["person", "admin", "command", "system"]),
+		/** Who did it, or `null` when nobody proved who they were. */
+		actor_id: c.text().nullable(),
+		/** The account it was done to. */
+		subject_id: c.text().nullable(),
+		client_id: c.text().nullable(),
+		details: c.text(),
+		ip_address: c.text().nullable(),
+		user_agent: c.text().nullable(),
+		/** The trace the server's logs of the same request carry. */
+		trace_id: c.text().nullable(),
+	},
+});
+
+export type SelectAuditEvent = TableRow<typeof auditEvents>;

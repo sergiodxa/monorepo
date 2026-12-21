@@ -162,6 +162,11 @@ async function visitResponse(
 	await ctx.models.supportRequests.recordVisit(requestId);
 	await notifyVisit(ctx, visit.data);
 	ctx.log.note("support.visit_opened", { requestId, as: subject.id });
+	ctx.audit.admin("support.visited", {
+		adminId: session.subjectId,
+		subjectId: subject.id,
+		clientId: query.client_id,
+	});
 
 	let { redirectUri, params, responseMode } = code.data;
 	return await authorizationResponse(ctx, redirectUri, params, responseMode);
@@ -322,6 +327,7 @@ export default createAction(routes.authorize, async (ctx) => {
 		}
 
 		ctx.log.note("oidc.authorize.sso_code_issued");
+		if (!silent) ctx.audit.person("app.opened", session.subjectId, { clientId: client.id });
 
 		return await authorizationResponse(
 			ctx,

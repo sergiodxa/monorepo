@@ -35,8 +35,15 @@ async function revokeAgent(ctx: AppContext, agentId: string): Promise<Response> 
 		return badRequest({ error: "invalid_request", error_description: "Invalid request body" });
 	}
 
-	let ended = await ctx.models.agentConnections.deleteByRefreshToken(result.data.token, agentId);
-	ctx.log.note("agent.revoked", { ended });
+	let ended = await ctx.models.agentConnections.takeByRefreshToken(result.data.token, agentId);
+	ctx.log.note("agent.revoked", { ended: ended ? 1 : 0 });
+	if (ended) {
+		ctx.audit.system("ai_tool.left", {
+			subjectId: ended.subject_id,
+			clientId: ended.client_id,
+			details: { tool: ended.agent_name },
+		});
+	}
 	return new Response(null, { status: 200 });
 }
 

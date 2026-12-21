@@ -96,6 +96,7 @@ async function clientPage(
 			client={toClientDetail(client, ctx.locale)}
 			authorizedUsers={new Intl.NumberFormat(ctx.locale).format(authorizedUsers)}
 			editHref={routes.admin.clientEdit.index.href({ clientId: client.id })}
+			auditHref={routes.admin.clientAudit.href({ clientId: client.id })}
 			actions={actions}
 			scopes={
 				client.id === AUTH_SERVER_CLIENT_ID
@@ -142,6 +143,7 @@ async function clientPage(
 				authorizedUsers: t("admin.clients.detail.authorizedUsers"),
 				createdAt: t("admin.clients.table.createdAt"),
 				edit: t("admin.clients.actions.edit"),
+				audit: t("admin.audit.title"),
 				copy: {
 					label: t("admin.clients.actions.copy"),
 					copied: t("admin.clients.actions.copied"),
@@ -197,6 +199,7 @@ async function createSecret(ctx: AppContext, name: string | null): Promise<Respo
 
 	let created = unwrap(await ctx.models.clientSecrets.issue(clientId, name));
 	ctx.log.note("admin.client.secret_created", { secret_id: created.id });
+	ctx.audit.admin("client.secret_created", { clientId, details: { name } });
 
 	return await ctx.render(
 		<ClientSecretCreatedView
@@ -246,6 +249,7 @@ async function createScope(
 		}),
 	);
 	ctx.log.note("admin.client.scope_created", { scope: scope.name });
+	ctx.audit.admin("client.scope_created", { clientId, details: { scope: scope.name } });
 	return backToClient(clientId);
 }
 
@@ -305,13 +309,27 @@ export default createController(routes.admin.client, {
 				if (intent.intent === "create-scope") return await createScope(ctx, intent);
 
 				if (intent.intent === "remove-scope") {
+					let scope = await ctx.models.clientScopes.find(intent.scopeId);
 					let removed = await ctx.models.clientScopes.remove(clientId, intent.scopeId);
+					if (removed) {
+						ctx.audit.admin("client.scope_removed", {
+							clientId,
+							details: { scope: scope?.name },
+						});
+					}
 					ctx.log.note(removed ? "admin.client.scope_removed" : "admin.client.scope_not_found");
 					return backToClient(clientId);
 				}
 
 				if (intent.intent === "revoke-secret") {
+					let secret = await ctx.models.clientSecrets.find(intent.secretId);
 					let revoked = await ctx.models.clientSecrets.revoke(clientId, intent.secretId);
+					if (revoked) {
+						ctx.audit.admin("client.secret_revoked", {
+							clientId,
+							details: { name: secret?.name },
+						});
+					}
 					ctx.log.note(
 						revoked ? "admin.client.secret_revoked" : "admin.client.secret_not_revoked",
 						{ secret_id: intent.secretId },
@@ -319,7 +337,9 @@ export default createController(routes.admin.client, {
 					return backToClient(clientId);
 				}
 
-				await deleteClient(ctx.models, clientId);
+				let deleted = await deleteClient(ctx.models, clientId);
+				if (deleted)
+					ctx.audit.admin("client.deleted", { clientId, details: { name: deleted.name } });
 
 				ctx.log.note("admin.client.deleted");
 

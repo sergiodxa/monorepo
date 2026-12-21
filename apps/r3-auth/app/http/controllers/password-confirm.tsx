@@ -118,6 +118,10 @@ export default createController(routes.passwordConfirm, {
 			let verified = await verifyEmailCode(ctx.models, pending, typed.data.code, Date.now());
 			if (isFailure(verified)) {
 				ctx.log.note("password_confirm.code_refused", { reason: verified.error.reason });
+				ctx.audit.stranger("code.refused", {
+					subjectId: current.subject.id,
+					outcome: "refused",
+				});
 				return confirmPage(ctx, current, emailCodeRefusal(ctx, verified.error));
 			}
 

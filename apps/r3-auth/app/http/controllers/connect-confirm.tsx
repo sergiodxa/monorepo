@@ -136,6 +136,12 @@ export default createController(routes.connectConfirm, {
 			if (isFailure(verified)) {
 				ctx.log.note("auth.provider.confirm_refused", { reason: verified.error.reason });
 				await countRefusal(ctx, "email");
+				ctx.audit.stranger("sign_in.refused", {
+					address: pending.address,
+					clientId: parked.client.id,
+					outcome: "refused",
+					details: { method: "email" },
+				});
 				return await confirmPage(ctx, current, emailCodeRefusal(ctx, verified.error));
 			}
 

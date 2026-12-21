@@ -142,6 +142,7 @@ export default createController(routes.twoStepReset, {
 			let verified = await verifyEmailCode(ctx.models, pending, typed.data.code, Date.now());
 			if (isFailure(verified)) {
 				ctx.log.note("two_step.reset_code_refused", { reason: verified.error.reason });
+				ctx.audit.stranger("code.refused", { subjectId: subject.id, outcome: "refused" });
 				return await resetPage(ctx, current, emailCodeRefusal(ctx, verified.error));
 			}
 

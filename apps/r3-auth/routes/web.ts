@@ -246,6 +246,10 @@ export default route({
 		clientNew: form("/admin/clients/new"),
 		client: form("/admin/clients/:clientId"),
 		clientEdit: form("/admin/clients/:clientId/edit"),
+		/** What anybody did in the last 90 days, whole or about one person or app. */
+		audit: get("/admin/audit"),
+		clientAudit: get("/admin/clients/:clientId/audit"),
+		subjectAudit: get("/admin/subjects/:subjectId/audit"),
 		subjects: get("/admin/subjects"),
 		subject: form("/admin/subjects/:subjectId"),
 		subjectEdit: form("/admin/subjects/:subjectId/edit"),

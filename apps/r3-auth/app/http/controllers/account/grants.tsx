@@ -125,10 +125,20 @@ export default createController(routes.account.grants, {
 
 			if (result.data.intent === "disconnect-agent") {
 				let { connectionId } = result.data;
+				let connection = await ctx.models.agentConnections.findBy({
+					id: connectionId,
+					subject_id: subject.id,
+				});
 				let ended = await ctx.models.agentConnections.deleteBySubjectAndId(
 					subject.id,
 					connectionId,
 				);
+				if (ended && connection) {
+					ctx.audit.person("ai_tool.disconnected", subject.id, {
+						clientId: connection.client_id,
+						details: { tool: connection.agent_name },
+					});
+				}
 				ctx.log.note(ended ? "agent.disconnected" : "agent.not_found", { connectionId });
 				return backToList();
 			}
@@ -158,6 +168,7 @@ export default createController(routes.account.grants, {
 
 			ctx.log.set({ sessions: { revoked: sessions }, agents: { revoked: agents } });
 			ctx.log.note("grant.revoked");
+			ctx.audit.person("app.disconnected", subject.id, { clientId });
 
 			return backToList();
 		},

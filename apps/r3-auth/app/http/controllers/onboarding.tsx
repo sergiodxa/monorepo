@@ -27,9 +27,14 @@ import { submittedPicture } from "~/app/http/validators/picture";
 import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
 import { pictureField, refusedPicture, unsavedPicture } from "~/app/http/view-models/picture-field";
 import { submittedText } from "~/app/http/view-models/submitted";
+import { changedFields } from "~/app/services/changed-fields";
 import { forgetPicture } from "~/app/services/image-cache";
 import { logoSrc } from "~/app/services/logo-url";
-import { readPictureChange, savePictureChange } from "~/app/services/profile-picture";
+import {
+	changedPicture,
+	readPictureChange,
+	savePictureChange,
+} from "~/app/services/profile-picture";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import DocumentLayout from "~/resources/layouts/document";
 import OnboardingView from "~/resources/views/onboarding";
@@ -184,6 +189,10 @@ export default createController(routes.onboarding, {
 			await forgetPicture(subject.id);
 
 			ctx.log.note("onboarding.completed");
+			let fields = [...changedFields(subject, changes), ...changedPicture(change.data)];
+			if (fields.length > 0) {
+				ctx.audit.person("profile.updated", subject.id, { details: { fields } });
+			}
 			return await releaseSignIn(ctx, held.parked.authz, held);
 		},
 	},

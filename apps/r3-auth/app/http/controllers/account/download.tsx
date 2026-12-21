@@ -54,6 +54,7 @@ export default createController(routes.account.download, {
 							t("download.contents.sessions"),
 							t("download.contents.apps"),
 							t("download.contents.support"),
+							t("download.contents.activity"),
 						]}
 						secrets={t("download.contents.secrets")}
 						apps={t("download.apps")}
@@ -71,6 +72,7 @@ export default createController(routes.account.download, {
 			let now = Date.now();
 			let archive = unwrap(await packAccountData(ctx.models, ctx.subject, now));
 			ctx.log.note("account.data_downloaded");
+			ctx.audit.person("account.data_downloaded", ctx.subject.id);
 			let day = new Date(now).toISOString().slice(0, 10);
 			return new Response(archive, {
 				headers: {

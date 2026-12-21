@@ -332,6 +332,9 @@ async function connectSubject(
 	await trustAddress(ctx.models, subject);
 	await notifyConnected(ctx, subject, identity.provider);
 	ctx.log.note("auth.provider.connected");
+	ctx.audit.person("provider.connected", subject.id, {
+		details: { provider: identity.provider },
+	});
 	return success({ id: subject.id, unnamed: false });
 }
 
@@ -385,6 +388,9 @@ async function createSubject(
 
 	log.set({ subject: { id: subject.id } });
 	log.note("auth.provider.subject_created");
+	ctx.audit.person("account.created", subject.id, {
+		details: { method: "fed", provider: identity.provider },
+	});
 
 	return success({ id: subject.id, unnamed: username !== wanted });
 }
@@ -488,5 +494,6 @@ export async function linkGitHub(ctx: AppContext): Promise<LinkOutcome> {
 
 	await notifyConnected(ctx, subject, account.provider);
 	ctx.log.note("auth.provider.linked");
+	ctx.audit.person("provider.connected", subject.id, { details: { provider: account.provider } });
 	return "connected";
 }

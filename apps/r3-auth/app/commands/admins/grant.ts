@@ -8,10 +8,12 @@
  */
 
 import { createCommand, success } from "@sdxc/cli";
+import { currentLog } from "@sdxc/logger";
 import { failure, isFailure } from "@sdxc/result";
 
 import commandset from "~/app/commands";
 import { commandModels } from "~/app/initializers/remote-database";
+import { saveAuditEvent } from "~/app/services/save-audit-event";
 
 /** Where the account was looked for, named in the answer so nobody mistakes one for the other. */
 const PLACES = { local: "the local database", remote: "production" };
@@ -36,6 +38,15 @@ export default createCommand(commandset.admins.grant, async (ctx) => {
 
 	let updated = await models.subjects.update(subject.id, { role: "admin" });
 	if (isFailure(updated)) return updated;
+	await saveAuditEvent(
+		{ models, log: currentLog() },
+		{
+			action: "role.changed",
+			actorType: "command",
+			subjectId: subject.id,
+			details: { role: "admin" },
+		},
+	);
 
 	ctx.stdout(`${subject.email_address} is now an admin in ${place}.\n`);
 	return success();

@@ -1,7 +1,7 @@
 /**
- * The daily session sweep: deletes every session row whose `expires_at` has passed, every AI
- * tool nobody used in time, every email-code row whose send budget has reset, and every change of
- * address nobody can undo. It reports to the cron monitor that it still runs.
+ * The daily sweep: deletes sessions past their `expires_at`, unused AI tools, email codes whose
+ * send budget has reset, changes of address nobody can undo and audit entries kept for 90 days.
+ * It reports to the cron monitor that it still runs.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -25,6 +25,9 @@ export default createJobHandler(jobs.cleanExpiredSessions, async (ctx) => {
 
 	let { affectedRows: unusedAgents } = await ctx.models.agentConnections.expired().delete();
 	ctx.log.set({ agents: { deleted: unusedAgents } });
+
+	let oldEntries = await ctx.models.auditEvents.deleteOver(Date.now());
+	ctx.log.set({ audit_events: { deleted: oldEntries } });
 
 	let expiredSessions = await ctx.models.sessions.expired().all();
 	ctx.log.set({ sessions: { expired: expiredSessions.length } });

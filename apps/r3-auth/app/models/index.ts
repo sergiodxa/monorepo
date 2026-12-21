@@ -12,6 +12,7 @@ import type { BoundModels } from "@sdxc/data-model";
 import { createModels } from "@sdxc/data-model";
 
 import type { AgentConnections } from "./agent-connections";
+import type { AuditEvents } from "./audit-events";
 import type { Authenticators } from "./authenticators";
 import type { BackupEmails } from "./backup-emails";
 import type { ClientScopes } from "./client-scopes";
@@ -52,6 +53,7 @@ export default createModels({
 	agentConnections: () => import("./agent-connections"),
 	clientScopes: () => import("./client-scopes"),
 	securityEvents: () => import("./security-events"),
+	auditEvents: () => import("./audit-events"),
 });
 
 /**
@@ -79,6 +81,7 @@ export interface AuthModelEntries {
 	agentConnections: typeof AgentConnections;
 	clientScopes: typeof ClientScopes;
 	securityEvents: typeof SecurityEvents;
+	auditEvents: typeof AuditEvents;
 }
 
 /** The registry bound to one request or job, for code handed `ctx.models`. */

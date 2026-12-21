@@ -88,6 +88,7 @@ export default createController(routes.recoverStop, {
 
 			ctx.log.set({ subject: { id: recovery.subject_id } });
 			ctx.log.note("recovery.stopped");
+			ctx.audit.person("recovery.stopped", recovery.subject_id);
 			return outcomePage(ctx, "stopped");
 		},
 	},

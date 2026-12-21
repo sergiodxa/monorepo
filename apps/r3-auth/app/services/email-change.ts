@@ -189,4 +189,5 @@ export async function undoEmailChange(ctx: AppContext, change: SelectEmailChange
 
 	ctx.log.set({ subject: { id: subjectId }, sessions: { revoked } });
 	ctx.log.note("email_change.undone");
+	ctx.audit.person("email.change_undone", subjectId);
 }

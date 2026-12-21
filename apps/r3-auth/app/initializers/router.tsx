@@ -26,6 +26,7 @@ import { previews } from "@sdxc/mail/previews";
 import { cspPatch } from "@sdxc/security-headers/csp-patch";
 import { securityHeaders } from "@sdxc/security-headers/middleware";
 import { remixCsp } from "@sdxc/security-headers/remix";
+import { trace } from "@sdxc/trace-context/middleware";
 import workersCache from "@sdxc/workers-cache/middleware";
 import { cache as platformCache } from "cloudflare:workers";
 import { asyncContext } from "remix/middleware/async-context";
@@ -40,6 +41,7 @@ import type Limiters from "~/app/services/rate-limiters";
 
 import { MAIL_FROM, MAIL_REPLY_TO } from "~/app/emails/sender";
 import defaultHandler from "~/app/http/controllers/default-handler";
+import { audit } from "~/app/http/middleware/audit";
 import i18n from "~/app/http/middleware/i18n";
 import { mediaSafety } from "~/app/http/middleware/media-safety";
 import { pictureForms } from "~/app/http/middleware/picture-forms";
@@ -112,9 +114,12 @@ export function createWebRouter(options: WebRouterOptions) {
 			rateLimiters(() => options.limiters ?? createRateLimiters()),
 			mediaSafety(() => options.mediaSafety ?? openMediaSafety()),
 			log(logger),
+			/** Every request starts its own trace, so no caller chooses what it is logged under. */
+			trace({ accept: () => false }),
 			/** Marks every answer that states no lifetime of its own as one nobody may keep. */
 			workersCache({ cache: () => platformCache }),
 			getClientIP(),
+			audit(),
 			pictureForms(),
 			formData(),
 			methodOverride(),
@@ -430,6 +435,18 @@ export function createWebRouter(options: WebRouterOptions) {
 	router.map(
 		routes.admin.clientEdit,
 		lazy(() => import("~/app/http/controllers/admin/client-edit")),
+	);
+	router.map(
+		routes.admin.audit,
+		lazy(() => import("~/app/http/controllers/admin/audit")),
+	);
+	router.map(
+		routes.admin.clientAudit,
+		lazy(() => import("~/app/http/controllers/admin/client-audit")),
+	);
+	router.map(
+		routes.admin.subjectAudit,
+		lazy(() => import("~/app/http/controllers/admin/subject-audit")),
 	);
 	router.map(
 		routes.admin.subjects,

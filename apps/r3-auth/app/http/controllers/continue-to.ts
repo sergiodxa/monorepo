@@ -31,6 +31,7 @@ export default createAction(routes.continueTo, async (ctx) => {
 		unwrap(await ctx.models.grants.findOrCreate(session.subjectId, parked.client.id));
 		unsetAuthz();
 		ctx.log.note("oidc.authorize.continued");
+		ctx.audit.person("app.allowed", session.subjectId, { clientId: parked.client.id });
 	} else {
 		ctx.log.note("oidc.authorize.continue_outdated");
 	}

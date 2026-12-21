@@ -99,6 +99,7 @@ export async function askForSupport(
 	}
 
 	ctx.log.note("support.requested", { requestId: asked.id, scope });
+	ctx.audit.admin("support.requested", { subjectId: subject.id, clientId: client.id });
 	return asked;
 }
 

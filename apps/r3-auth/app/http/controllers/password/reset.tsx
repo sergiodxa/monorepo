@@ -279,6 +279,7 @@ export default createController(routes.password.reset, {
 
 			ctx.log.set({ sessions: { revoked } });
 			ctx.log.note("password_reset.completed");
+			ctx.audit.person("password.reset", subjectId);
 
 			return donePage(ctx);
 		},

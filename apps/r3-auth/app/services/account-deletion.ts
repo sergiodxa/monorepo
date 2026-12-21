@@ -57,6 +57,7 @@ export async function requestDeletion(ctx: AppContext): Promise<number> {
 
 	ctx.log.set({ sessions: { revoked } });
 	ctx.log.note("account.deletion_requested");
+	ctx.audit.person("account.deletion_requested", subject.id);
 	return deletesAt;
 }
 
@@ -77,6 +78,7 @@ export async function eraseAccount(ctx: EraseContext, subjectId: string): Promis
 	await signOutEverywhere(models, subjectId);
 	await models.grants.deleteBySubjectId(subjectId);
 	await Promise.all([deleteAvatar(subjectId), deleteWaitingAvatars(subjectId)]);
+	await models.auditEvents.forget(subjectId);
 	await models.subjects.delete(subjectId);
 	await forgetPicture(subjectId);
 

@@ -176,6 +176,7 @@ export async function confirmSetup(
 	await issueRecoveryCodes(ctx.models, subject.id, now);
 	await notifyTwoStep(ctx, subject, "on");
 	ctx.log.note("two_step.enabled");
+	ctx.audit.person("two_step.enabled", subject.id);
 	return success(undefined);
 }
 

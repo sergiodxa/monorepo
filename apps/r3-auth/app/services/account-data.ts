@@ -16,6 +16,7 @@ import { Zip } from "@sdxc/zip";
 import type { AuthModels } from "~/app/models";
 import type { SelectClient, SelectSubject } from "~/database/schema";
 
+import { auditDetails } from "~/app/models/audit-events";
 import { readAvatar } from "~/app/models/avatars";
 import { supportStatus } from "~/app/models/support-requests";
 import { accountNumber } from "~/app/services/account-number";
@@ -54,6 +55,7 @@ async function collect(models: AuthModels, subject: SelectSubject, now: number) 
 		grants,
 		tools,
 		requests,
+		events,
 	] = await Promise.all([
 		models.backupEmails.findBySubjectId(id),
 		models.emailChanges.findBySubjectId(id),
@@ -66,7 +68,9 @@ async function collect(models: AuthModels, subject: SelectSubject, now: number) 
 		models.grants.findBySubjectId(id),
 		models.agentConnections.findBySubjectId(id),
 		models.supportRequests.findBySubjectId(id),
+		models.auditEvents.findBySubjectId(id),
 	]);
+	let clients = new Map((await models.clients.query().all()).map((client) => [client.id, client]));
 
 	return {
 		exportedAt: moment(now),
@@ -150,6 +154,20 @@ async function collect(models: AuthModels, subject: SelectSubject, now: number) 
 			endedAt: moment(request.ended_at),
 			lastOpenedAt: moment(request.last_opened_at),
 		})),
+		activity: events.map((event) => {
+			let own = event.actor_id === id;
+			return {
+				at: moment(event.created_at),
+				action: event.action,
+				outcome: event.outcome,
+				by: own ? "you" : event.actor_type,
+				toYourAccount: event.subject_id === id,
+				app: event.client_id && app(event.client_id, clients.get(event.client_id) ?? null),
+				details: auditDetails(event),
+				ipAddress: own ? event.ip_address : null,
+				browser: own ? event.user_agent : null,
+			};
+		}),
 	};
 }
 

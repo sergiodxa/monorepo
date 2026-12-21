@@ -167,6 +167,7 @@ export default createController(routes.account.password, {
 			);
 			if (isFailure(verified) || verified.data !== subject.id) {
 				ctx.log.note("password_change.current_refused");
+				ctx.audit.person("password.refused", subject.id, { outcome: "refused" });
 				return await passwordPage(ctx, { current: ctx.intl.t("changePassword.errors.current") });
 			}
 
@@ -198,6 +199,7 @@ export default createController(routes.account.password, {
 
 			ctx.log.set({ sessions: { revoked } });
 			ctx.log.note("password_change.completed");
+			ctx.audit.person("password.changed", subject.id);
 
 			return redirect(
 				routes.account.password.index.href(null, { searchParams: { [CHANGED_PARAM]: "1" } }),

@@ -12,6 +12,7 @@ import { isFailure, wrap } from "@sdxc/result";
 import emails from "~/app/emails";
 import jobs from "~/app/jobs";
 import { eraseAccount } from "~/app/services/account-deletion";
+import { saveAuditEvent } from "~/app/services/save-audit-event";
 import { queueSecurityEvents } from "~/app/services/security-events";
 
 /** Erases one account at a time, keeping one failure from stopping the rest, and looks at each
@@ -38,6 +39,11 @@ export default createJobHandler(jobs.accounts.erase, async (ctx) => {
 			continue;
 		}
 		erased += 1;
+		await saveAuditEvent(ctx, {
+			action: "account.deleted",
+			actorType: "system",
+			subjectId: subject.id,
+		});
 
 		let queued = await ctx.email.queue(emails.accountDeleted, {
 			to: subject.email_address,

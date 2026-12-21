@@ -28,7 +28,7 @@ export interface AgentConnectionWithApp extends SelectAgentConnection {
 /** How a renewal ended: with a new token, or refused because the token was replaced or unknown. */
 export type AgentRenewal =
 	| { status: "renewed"; connection: AgentConnectionWithApp; refreshToken: string }
-	| { status: "replaced"; ended: boolean }
+	| { status: "replaced"; ended: AgentConnectionWithApp | null }
 	| { status: "unknown" };
 
 export const AgentConnections = createModel(agentConnections, {
@@ -96,16 +96,18 @@ export const AgentConnections = createModel(agentConnections, {
 				return { status: "renewed", connection: replaced, refreshToken: next };
 			}
 
-			let ended = now - replaced.renewed_at > AGENT_REUSE_GRACE;
-			if (ended) await this.delete(replaced.id);
-			return { status: "replaced", ended };
+			if (now - replaced.renewed_at <= AGENT_REUSE_GRACE)
+				return { status: "replaced", ended: null };
+			await this.delete(replaced.id);
+			return { status: "replaced", ended: replaced };
 		},
 
-		/** Ends the connection a tool's refresh token belongs to, answering how many went. */
-		async deleteByRefreshToken(token: string, agentId: string): Promise<number> {
+		/** Ends the connection a tool's refresh token belongs to, answering it, or `null` for none. */
+		async takeByRefreshToken(token: string, agentId: string) {
 			let hash = await hashRefreshToken(token);
-			let held = this.query().where({ refresh_token_hash: hash, agent_id: agentId });
-			return (await held.delete()).affectedRows;
+			let held = await this.findBy({ refresh_token_hash: hash, agent_id: agentId });
+			if (held) await this.delete(held.id);
+			return held;
 		},
 
 		/** Ends one of a person's connections; an id of someone else's matches nothing. */

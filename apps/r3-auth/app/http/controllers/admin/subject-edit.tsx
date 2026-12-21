@@ -25,6 +25,7 @@ import { REMOVE_PICTURE_FIELD } from "~/app/http/validators/picture";
 import { toChrome, toSubjectDetail } from "~/app/http/view-models/admin";
 import { explainIssues, isTaken } from "~/app/http/view-models/form-issues";
 import { submittedText } from "~/app/http/view-models/submitted";
+import { changedFields } from "~/app/services/changed-fields";
 import { forgetPicture } from "~/app/services/image-cache";
 import { hasPicture } from "~/app/services/picture-url";
 import { savePictureChange } from "~/app/services/profile-picture";
@@ -181,12 +182,12 @@ export default createController(routes.admin.subjectEdit, {
 				return refuseUsername();
 			}
 
-			let updated = await ctx.models.subjects.update(subjectId, {
+			let changes = {
 				display_name: input.displayName,
 				username: input.username,
-				role: input.role,
 				email_verified_at: input.emailVerified ? (subject.email_verified_at ?? Date.now()) : null,
-			});
+			};
+			let updated = await ctx.models.subjects.update(subjectId, { ...changes, role: input.role });
 
 			if (isFailure(updated) && isTaken(updated.error, "username")) return refuseUsername();
 			unwrap(updated);
@@ -200,6 +201,14 @@ export default createController(routes.admin.subjectEdit, {
 			await forgetPicture(subjectId);
 
 			ctx.log.note("admin.subject.updated", { role: input.role });
+			let fields = changedFields(subject, changes);
+			if (ctx.formData.has(REMOVE_PICTURE_FIELD)) fields.push("picture");
+			if (fields.length > 0) {
+				ctx.audit.admin("profile.updated", { subjectId, details: { fields } });
+			}
+			if (subject.role !== input.role) {
+				ctx.audit.admin("role.changed", { subjectId, details: { role: input.role } });
+			}
 
 			return redirect(routes.admin.subject.index.href({ subjectId }), {
 				status: redirect.Status.SeeOther,

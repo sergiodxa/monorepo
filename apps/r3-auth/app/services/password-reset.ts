@@ -143,6 +143,7 @@ export async function requestPasswordReset(ctx: AppContext, email: string): Prom
 
 		ctx.log.set({ subject: { id: subject.id } });
 		ctx.log.note("password_reset.requested");
+		ctx.audit.stranger("password.reset_requested", { subjectId: subject.id });
 	} catch (error) {
 		ctx.log.fail(error);
 	}

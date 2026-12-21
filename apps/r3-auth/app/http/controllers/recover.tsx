@@ -186,6 +186,7 @@ async function proveAddress(ctx: AppContext, typed: string): Promise<Response> {
 	let verified = await verifyEmailCode(ctx.models, pending, form.data.code, Date.now());
 	if (isFailure(verified)) {
 		ctx.log.note("recovery.code_refused", { reason: verified.error.reason });
+		ctx.audit.stranger("code.refused", { outcome: "refused" });
 		let why = emailCodeRefusal(ctx, verified.error);
 		return await stepPage(
 			ctx,

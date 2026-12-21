@@ -17,6 +17,7 @@ import { needsDocumentLoad } from "~/app/services/document-load";
  */
 const PACKAGE_MODULES: Record<string, () => Promise<unknown>> = {
 	"@sdxc/ui/app/app-shell-toggle": () => import("@sdxc/ui/app/app-shell-toggle"),
+	"@sdxc/ui/app/filter-bar": () => import("@sdxc/ui/app/filter-bar"),
 	"@sdxc/ui/app/save-bar": () => import("@sdxc/ui/app/save-bar"),
 };
 

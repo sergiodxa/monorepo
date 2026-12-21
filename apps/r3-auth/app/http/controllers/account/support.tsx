@@ -97,7 +97,10 @@ export default createController(routes.account.support, {
 					id: requestId,
 					subject_id: subjectId,
 				});
-				if (request) await endSupport(ctx.models, request);
+				if (request) {
+					await endSupport(ctx.models, request);
+					ctx.audit.person("support.ended", subjectId, { clientId: request.client_id });
+				}
 				ctx.log.note(request ? "support.ended" : "support.not_found", { requestId });
 				return backToList();
 			}
@@ -107,7 +110,13 @@ export default createController(routes.account.support, {
 				? await ctx.models.supportRequests.allow(requestId, subjectId)
 				: await ctx.models.supportRequests.decline(requestId, subjectId);
 
-			if (answered) await notifyAnswer(ctx, requestId, allowed);
+			if (answered) {
+				await notifyAnswer(ctx, requestId, allowed);
+				let request = await ctx.models.supportRequests.find(requestId);
+				ctx.audit.person(allowed ? "support.allowed" : "support.declined", subjectId, {
+					clientId: request?.client_id,
+				});
+			}
 			ctx.log.note(answered ? "support.answered" : "support.not_waiting", { requestId, allowed });
 			return backToList();
 		},

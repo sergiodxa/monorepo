@@ -9,7 +9,13 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle, RemixNode } from "remix/component";
 
-import { LayoutDashboardIcon, LayoutGridIcon, UserIcon, UsersIcon } from "@sdxc/icons";
+import {
+	LayoutDashboardIcon,
+	LayoutGridIcon,
+	ScrollTextIcon,
+	UserIcon,
+	UsersIcon,
+} from "@sdxc/icons";
 
 import type { AdminView } from "~/app/http/view-models/admin";
 
@@ -62,6 +68,12 @@ export default function AdminLayout(handle: Handle<AdminLayout.Props>) {
 							href: routes.admin.subjects.href(),
 							icon: <UsersIcon size={16} />,
 							current: section === "subjects",
+						},
+						{
+							label: nav.audit,
+							href: routes.admin.audit.href(),
+							icon: <ScrollTextIcon size={16} />,
+							current: section === "audit",
 						},
 					],
 					other: {

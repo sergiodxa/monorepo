@@ -189,6 +189,7 @@ export default createController(routes.admin.clientNew, {
 
 			ctx.log.set({ client: { id: client.id } });
 			ctx.log.note("admin.client.created");
+			ctx.audit.admin("client.created", { clientId: client.id });
 
 			return ctx.render(
 				<ClientNewView

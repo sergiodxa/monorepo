@@ -8,11 +8,13 @@
  */
 
 import { createCommand, success } from "@sdxc/cli";
+import { currentLog } from "@sdxc/logger";
 import { failure, isFailure } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v7";
 
 import commandset from "~/app/commands";
 import { commandModels } from "~/app/initializers/remote-database";
+import { saveAuditEvent } from "~/app/services/save-audit-event";
 
 export default createCommand(commandset.clients.create, async (ctx) => {
 	let { name, description, redirectUri, logoutUri, requireTwoStep, remote, json } = ctx.flags;
@@ -41,6 +43,10 @@ export default createCommand(commandset.clients.create, async (ctx) => {
 	if (isFailure(created)) return created;
 
 	let { id, secret } = created.data;
+	await saveAuditEvent(
+		{ models, log: currentLog() },
+		{ action: "client.created", actorType: "command", clientId: id },
+	);
 	if (json) {
 		ctx.stdout(`${JSON.stringify({ clientId: id, clientSecret: secret })}\n`);
 		return success();

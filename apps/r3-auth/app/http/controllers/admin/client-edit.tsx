@@ -15,6 +15,7 @@ import { validate } from "@sdxc/validate";
 import { createController } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
+import type { ClientEdit } from "~/app/models/clients";
 import type { PictureProblem } from "~/app/services/picture-image";
 
 import defaultHandler from "~/app/http/controllers/default-handler";
@@ -31,6 +32,7 @@ import { logoField, refusedLogoField } from "~/app/http/view-models/logo-field";
 import { submittedList, submittedText } from "~/app/http/view-models/submitted";
 import { deleteLogo, storeLogo } from "~/app/models/logos";
 import abilities from "~/app/policies/abilities";
+import { changedFields } from "~/app/services/changed-fields";
 import { readLogoChange } from "~/app/services/client-logo";
 import { forgetLogo } from "~/app/services/image-cache";
 import ClientEditView from "~/resources/views/admin/client-edit";
@@ -261,7 +263,7 @@ export default createController(routes.admin.clientEdit, {
 
 			let [redirectUri = "", ...additionalRedirectUris] = input.redirectUri;
 			let [logoutUri = "", ...additionalLogoutUris] = input.logoutUri;
-			let edited = await ctx.models.clients.edit(clientId, {
+			let changes: ClientEdit = {
 				name: input.name,
 				description: input.description,
 				...columns,
@@ -278,15 +280,16 @@ export default createController(routes.admin.clientEdit, {
 				frontchannel_logout_session_required: input.frontchannelLogoutSessionRequired,
 				support_uri: input.supportUri,
 				resource_uri: input.resourceUri,
-			});
-
-			unwrap(edited);
+			};
+			unwrap(await ctx.models.clients.edit(clientId, changes));
 			if (existing.logo_uploaded_at !== null && columns.logo_uploaded_at === null) {
 				await deleteLogo(clientId);
 			}
 			await forgetLogo(clientId);
 
 			ctx.log.note("admin.client.updated");
+			let fields = changedFields(existing, changes);
+			if (fields.length > 0) ctx.audit.admin("client.updated", { clientId, details: { fields } });
 
 			return redirect(routes.admin.client.index.href({ clientId }), {
 				status: redirect.Status.SeeOther,

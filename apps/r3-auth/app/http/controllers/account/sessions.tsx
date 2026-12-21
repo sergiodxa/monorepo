@@ -158,6 +158,7 @@ export default createController(routes.account.sessions, {
 
 				ctx.log.set({ sessions: { revoked } });
 				ctx.log.note("session.revoked_all");
+				ctx.audit.person("sessions.ended", subject.id, { details: { count: revoked } });
 
 				return backToList();
 			}
@@ -176,6 +177,7 @@ export default createController(routes.account.sessions, {
 			await ctx.models.sessions.delete(target.id);
 			ctx.log.set({ sessions: { revoked: 1 } });
 			ctx.log.note("session.revoked");
+			ctx.audit.person("session.ended", subject.id, { clientId: target.client_id });
 
 			if (target.id === current) return signOut();
 

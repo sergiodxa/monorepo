@@ -106,7 +106,8 @@ export default createController(routes.admin.clients, {
 				return redirect(routes.admin.clients.index.href(), { status: redirect.Status.SeeOther });
 			}
 
-			await deleteClient(ctx.models, clientId);
+			let deleted = await deleteClient(ctx.models, clientId);
+			if (deleted) ctx.audit.admin("client.deleted", { clientId, details: { name: deleted.name } });
 
 			ctx.log.note("admin.client.deleted");
 

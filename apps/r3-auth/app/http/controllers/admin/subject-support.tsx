@@ -150,7 +150,10 @@ export default createController(routes.admin.subjectSupport, {
 					id: ending.data.requestId,
 					subject_id: subjectId,
 				});
-				if (request) await endSupport(ctx.models, request);
+				if (request) {
+					await endSupport(ctx.models, request);
+					ctx.audit.admin("support.ended", { subjectId, clientId: request.client_id });
+				}
 				ctx.log.note(request ? "support.ended" : "support.not_found");
 				return redirect(here, { status: redirect.Status.SeeOther });
 			}

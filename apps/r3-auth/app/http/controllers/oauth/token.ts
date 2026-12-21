@@ -92,9 +92,16 @@ async function agentTokens(
 				});
 
 	if (isFailure(tokens)) {
-		let { code, message, reused } = tokens.error;
+		let { code, message, stopped } = tokens.error;
 		ctx.log.set({ oidc: { error: code } });
-		if (reused) ctx.log.warn("agent.refresh_token_reused");
+		if (stopped) {
+			ctx.log.warn("agent.refresh_token_reused");
+			ctx.audit.system("ai_tool.stopped", {
+				subjectId: stopped.subject_id,
+				clientId: stopped.client_id,
+				details: { tool: stopped.agent_name },
+			});
+		}
 		return badRequest({ error: code, error_description: message }, { headers: NO_STORE_HEADERS });
 	}
 

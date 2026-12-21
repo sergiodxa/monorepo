@@ -167,6 +167,7 @@ async function finishAdding(ctx: AppContext, typed: string): Promise<Response> {
 	let verified = await verifyEmailCode(ctx.models, pending, form.data.code, Date.now());
 	if (isFailure(verified)) {
 		ctx.log.note("backup_email.code_refused", { reason: verified.error.reason });
+		ctx.audit.person("code.refused", ctx.subject.id, { outcome: "refused" });
 		let why = emailCodeRefusal(ctx, verified.error);
 		return await backupPage(
 			ctx,
@@ -186,7 +187,9 @@ async function finishAdding(ctx: AppContext, typed: string): Promise<Response> {
 async function stopRecovery(ctx: AppContext): Promise<void> {
 	let backup = await ctx.models.backupEmails.findBySubjectId(ctx.subject.id);
 	if (!backup || !isRecovering(backup, Date.now())) return;
-	if (await ctx.models.backupEmails.stopRecovery(backup)) ctx.log.note("recovery.stopped");
+	if (!(await ctx.models.backupEmails.stopRecovery(backup))) return;
+	ctx.log.note("recovery.stopped");
+	ctx.audit.person("recovery.stopped", ctx.subject.id);
 }
 
 export default createController(routes.account.backupEmail, {

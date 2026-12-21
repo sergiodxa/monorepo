@@ -87,6 +87,7 @@ export default createController(routes.twoStepSetup, {
 			if (!confirmed || isFailure(confirmed)) {
 				let error = confirmed ? confirmed.error : new TwoStepError("invalid");
 				ctx.log.note("two_step.setup_refused", { reason: error.reason });
+				ctx.audit.stranger("code.refused", { subjectId: subject.id, outcome: "refused" });
 				return await setupPage(ctx, current, twoStepRefusal(ctx, error));
 			}
 

@@ -44,6 +44,11 @@ export default createAction(routes.passkeySignIn, async (ctx) => {
 			reason: subject && isFailure(subject) ? subject.error.reason : "form",
 		});
 		await countRefusal(ctx, "pop");
+		ctx.audit.stranger("sign_in.refused", {
+			clientId: parked.client.id,
+			outcome: "refused",
+			details: { method: "pop" },
+		});
 		return signInPage(ctx, parked.client, parked.authz, {
 			passkeyError: ctx.intl.t("authorize.errors.passkeyRefused"),
 			unknownPasskey: subject && isFailure(subject) ? subject.error.credentialId : null,

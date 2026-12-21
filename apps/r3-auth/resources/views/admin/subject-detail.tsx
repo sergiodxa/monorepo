@@ -67,6 +67,7 @@ namespace SubjectDetailView {
 		admin: string;
 		edit: string;
 		support: string;
+		audit: string;
 		copy: { label: string; copied: string };
 		sessions: SessionItem.Labels & {
 			title: string;
@@ -97,6 +98,8 @@ namespace SubjectDetailView {
 		editHref: string;
 		/** Where an administrator asks to open one of their apps as them. */
 		supportHref: string;
+		/** The log of what this person did and what was done to their account. */
+		auditHref: string;
 	}
 }
 
@@ -117,8 +120,18 @@ function NothingYet(handle: Handle<{ title: string; description: string }>) {
 /** Renders a subject's profile, sessions and provider links with their actions. */
 export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props>) {
 	return () => {
-		let { chrome, assets, labels, subject, sessions, apps, connections, editHref, supportHref } =
-			handle.props;
+		let {
+			chrome,
+			assets,
+			labels,
+			subject,
+			sessions,
+			apps,
+			connections,
+			editHref,
+			supportHref,
+			auditHref,
+		} = handle.props;
 		let { danger } = labels;
 		let deleteDialogId = `delete-subject-${subject.id}`;
 
@@ -128,6 +141,9 @@ export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props
 				assets={assets}
 				actions={
 					<>
+						<LinkButton href={auditHref} color="neutral" variant="surface" size="sm">
+							{labels.audit}
+						</LinkButton>
 						<LinkButton href={supportHref} color="neutral" variant="surface" size="sm">
 							{labels.support}
 						</LinkButton>

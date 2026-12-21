@@ -11,6 +11,7 @@ import { isFailure } from "@sdxc/result";
 
 import jobs from "~/app/jobs";
 import { checkWaitingPicture } from "~/app/services/profile-picture";
+import { saveAuditEvent } from "~/app/services/save-audit-event";
 
 export default createJobHandler(jobs.avatars.check, async (ctx) => {
 	let { subjectId, uploadedAt } = ctx.input;
@@ -19,4 +20,7 @@ export default createJobHandler(jobs.avatars.check, async (ctx) => {
 	let outcome = await checkWaitingPicture(ctx, subjectId, uploadedAt);
 	if (isFailure(outcome)) return ctx.retry({ delay: "5 minutes", cause: outcome.error });
 	ctx.log.set({ avatar: { check: outcome.data } });
+	if (outcome.data === "refused") {
+		await saveAuditEvent(ctx, { action: "picture.refused", actorType: "system", subjectId });
+	}
 });

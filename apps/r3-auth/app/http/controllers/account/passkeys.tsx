@@ -197,6 +197,7 @@ export default createController(routes.account.passkeys, {
 			if (intent.intent === "rename") {
 				let renamed = await ctx.models.passkeys.rename(subject.id, intent.passkeyId, intent.name);
 				ctx.log.note(renamed ? "passkey.renamed" : "passkey.not_found");
+				if (renamed) ctx.audit.person("passkey.renamed", subject.id);
 				return backToList();
 			}
 
@@ -213,6 +214,7 @@ export default createController(routes.account.passkeys, {
 				}
 			}
 			ctx.log.note(removed ? "passkey.removed" : "passkey.not_found");
+			if (removed) ctx.audit.person("passkey.removed", subject.id);
 			return backToList();
 		},
 	},

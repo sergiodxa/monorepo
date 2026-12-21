@@ -27,8 +27,13 @@ import { submittedPicture } from "~/app/http/validators/picture";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
 import { pictureField, refusedPicture, unsavedPicture } from "~/app/http/view-models/picture-field";
 import { typedValue } from "~/app/http/view-models/typed-value";
+import { changedFields } from "~/app/services/changed-fields";
 import { forgetPicture } from "~/app/services/image-cache";
-import { readPictureChange, savePictureChange } from "~/app/services/profile-picture";
+import {
+	changedPicture,
+	readPictureChange,
+	savePictureChange,
+} from "~/app/services/profile-picture";
 import { spendRateLimit } from "~/app/services/rate-limit";
 import {
 	guessPreferences,
@@ -235,15 +240,14 @@ export default createController(routes.account.profileEdit, {
 				return refuseUsername();
 			}
 
+			let changes = {
+				display_name: result.data.displayName,
+				username: result.data.username,
+				locale: result.data.locale ?? subject.locale,
+				timezone: result.data.timezone ?? subject.timezone,
+			};
 			try {
-				unwrap(
-					await ctx.models.subjects.update(subject.id, {
-						display_name: result.data.displayName,
-						username: result.data.username,
-						locale: result.data.locale ?? subject.locale,
-						timezone: result.data.timezone ?? subject.timezone,
-					}),
-				);
+				unwrap(await ctx.models.subjects.update(subject.id, changes));
 			} catch (error) {
 				ctx.log.note("profile.update_rejected", {
 					error: error instanceof Error ? error.message : "Unknown error",
@@ -256,6 +260,10 @@ export default createController(routes.account.profileEdit, {
 			await forgetPicture(subject.id);
 
 			ctx.log.note("profile.updated");
+			let fields = [...changedFields(subject, changes), ...changedPicture(change.data)];
+			if (fields.length > 0) {
+				ctx.audit.person("profile.updated", subject.id, { details: { fields } });
+			}
 
 			return redirect(routes.account.profile.href(), { status: redirect.Status.SeeOther });
 		},

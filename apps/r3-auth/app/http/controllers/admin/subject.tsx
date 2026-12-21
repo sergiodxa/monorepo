@@ -132,6 +132,7 @@ export default createController(routes.admin.subject, {
 						};
 					})}
 					editHref={routes.admin.subjectEdit.index.href({ subjectId })}
+					auditHref={routes.admin.subjectAudit.href({ subjectId })}
 					supportHref={routes.admin.subjectSupport.index.href({ subjectId })}
 					labels={{
 						accountNumber: t("admin.subjects.detail.accountNumber"),
@@ -145,6 +146,7 @@ export default createController(routes.admin.subject, {
 						admin: t("admin.subjects.roles.admin"),
 						edit: t("admin.subjects.actions.edit"),
 						support: t("admin.support.title"),
+						audit: t("admin.audit.title"),
 						copy: {
 							label: t("admin.clients.actions.copy"),
 							copied: t("admin.clients.actions.copied"),
@@ -224,6 +226,7 @@ export default createController(routes.admin.subject, {
 				let revoked = await ctx.models.sessions.deleteBySubjectAndId(subjectId, intent.sessionId);
 				ctx.log.set({ sessions: { revoked } });
 				ctx.log.note(revoked ? "admin.subject.session_revoked" : "admin.subject.session_not_found");
+				if (revoked) ctx.audit.admin("session.ended", { subjectId });
 				return redirect(here, { status: redirect.Status.SeeOther });
 			}
 
@@ -233,6 +236,7 @@ export default createController(routes.admin.subject, {
 				let revoked = await ctx.models.sessions.deleteBySubjectId(subjectId);
 				ctx.log.set({ sessions: { revoked } });
 				ctx.log.note("admin.subject.sessions_revoked");
+				ctx.audit.admin("sessions.ended", { subjectId, details: { count: revoked } });
 				return redirect(here, { status: redirect.Status.SeeOther });
 			}
 
@@ -245,6 +249,7 @@ export default createController(routes.admin.subject, {
 			await eraseAccount(ctx, subjectId);
 
 			ctx.log.note("admin.subject.deleted");
+			ctx.audit.admin("account.deleted", { subjectId });
 
 			return redirect(routes.admin.subjects.href(), { status: redirect.Status.SeeOther });
 		},

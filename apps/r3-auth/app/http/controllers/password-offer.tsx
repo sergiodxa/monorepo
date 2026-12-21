@@ -120,6 +120,7 @@ export default createController(routes.passwordOffer, {
 				ctx.log.warn("password_offer.notice_not_queued", { error: queued.error.message });
 			}
 			ctx.log.note("password_offer.created");
+			ctx.audit.person("password.added", subject.id);
 
 			return await continueSignIn(ctx, held.parked.authz, held);
 		},

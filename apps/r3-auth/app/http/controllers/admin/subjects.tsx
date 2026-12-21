@@ -15,21 +15,13 @@ import requireSubject from "~/app/http/middleware/require-subject";
 import {
 	PAGE_SIZE,
 	readPageNumber,
+	readSearch,
 	toChrome,
 	toPagination,
 	toSubjectRow,
 } from "~/app/http/view-models/admin";
 import SubjectsView from "~/resources/views/admin/subjects";
 import routes from "~/routes/web";
-
-/** Longest search read from the address; an email address is never longer. */
-const SEARCH_MAX_LENGTH = 254;
-
-/** The search in `?q=`, trimmed, and without the `@` a username is shown with. */
-function readSearch(url: URL): string {
-	let typed = (url.searchParams.get("q") ?? "").trim().slice(0, SEARCH_MAX_LENGTH);
-	return typed.replace(/^@/, "");
-}
 
 export default createAction(routes.admin.subjects, {
 	middleware: [requireSubject, subjectAccess, requireAdminArea, requireSecondStep],
