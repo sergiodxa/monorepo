@@ -47,12 +47,18 @@ const LABELS: { [K in Setting]: { legend: string; choices: Record<Choices[K], st
 /** The `localStorage` key the choices are kept under. */
 const STORAGE_KEY = "stories:reading";
 
-/** The defaults: every style on. */
+/**
+ * The version written with the choices; stored choices from an earlier version saved the old
+ * speaker default on every visit, so their speaker choice reads as unset.
+ */
+const SETTINGS_VERSION = 2;
+
+/** The defaults: every style on, speakers named. */
 const DEFAULTS: Choices = {
 	size: "m",
 	spacing: "normal",
 	face: "book",
-	speakers: "colors",
+	speakers: "names",
 	letters: "hand",
 	papers: "print",
 };
@@ -74,6 +80,7 @@ function readChoices(): Choices {
 	} catch {
 		stored = {};
 	}
+	if (stored.version !== SETTINGS_VERSION) delete stored.speakers;
 	let choices = { ...DEFAULTS };
 	for (let setting of Object.keys(SETTINGS) as Array<Setting>) {
 		let value = stored[setting];
@@ -87,7 +94,7 @@ function readChoices(): Choices {
 function apply(choices: Choices): void {
 	for (let setting of Object.keys(SETTINGS) as Array<Setting>)
 		document.documentElement.dataset[setting] = choices[setting];
-	localStorage.setItem(STORAGE_KEY, JSON.stringify(choices));
+	localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...choices, version: SETTINGS_VERSION }));
 }
 
 /** The menu: a button that opens a popover of radio groups. */

@@ -313,8 +313,9 @@
 	margin: 0 0 14px;
 }
 
+/* The opening paragraph leads the summary at every reading size from the "Aa" menu. */
 .story-summary p:first-child {
-	font-size: 21px;
+	font-size: calc(var(--st-text-size) * 1.17);
 	line-height: 1.4;
 }
 

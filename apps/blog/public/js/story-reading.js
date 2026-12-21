@@ -17,14 +17,25 @@ const SETTINGS = {
 	papers: ["print", "plain"],
 };
 
-/** Copies each valid stored choice onto `<html>`; unreadable storage leaves the defaults. */
+/**
+ * The version of the stored settings whose speaker choice a reader made; earlier versions saved
+ * the old default with every visit, so their speaker choice reads as unset.
+ */
+const SETTINGS_VERSION = 2;
+
+/**
+ * Copies each valid stored choice onto `<html>`, starting from speaker names, the default;
+ * unreadable storage leaves the defaults.
+ */
 function applyStoredSettings() {
+	document.documentElement.dataset.speakers = "names";
 	let stored = {};
 	try {
 		stored = JSON.parse(localStorage.getItem("stories:reading") ?? "{}") ?? {};
 	} catch {
 		return;
 	}
+	if (stored.version !== SETTINGS_VERSION) delete stored.speakers;
 	for (let [setting, values] of Object.entries(SETTINGS)) {
 		if (values.includes(stored[setting]))
 			document.documentElement.dataset[setting] = stored[setting];
@@ -383,6 +394,34 @@ function placeCard(card, anchor) {
 	card.style.margin = "0";
 }
 
+/** How far the page scrolls under an open card before the card closes. */
+const CARD_SCROLL_CLOSE = 24;
+
+/**
+ * Closes an open character card once the page scrolls past a small threshold, since the card
+ * stays fixed in the window and would otherwise cover the text the reader scrolls to.
+ */
+function closeCardsOnScroll() {
+	let openedAt = null;
+	document.addEventListener(
+		"toggle",
+		(event) => {
+			if (!(event.target instanceof Element) || !event.target.matches(".who-card")) return;
+			openedAt = event.newState === "open" ? scrollY : null;
+		},
+		true,
+	);
+	addEventListener(
+		"scroll",
+		() => {
+			if (openedAt === null || Math.abs(scrollY - openedAt) < CARD_SCROLL_CLOSE) return;
+			openedAt = null;
+			document.querySelector(".who-card:popover-open")?.hidePopover();
+		},
+		{ passive: true },
+	);
+}
+
 /**
  * Opens a character's card from their name, or from a tap on their colored words unless speech
  * colors are off or the reader is selecting text, and places it beside what was tapped. Without
@@ -413,6 +452,7 @@ function placeCharacterCards() {
 
 applyStoredSettings();
 placeCharacterCards();
+closeCardsOnScroll();
 document.addEventListener(
 	"DOMContentLoaded",
 	() => {

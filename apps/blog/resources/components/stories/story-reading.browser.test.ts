@@ -1,0 +1,71 @@
+/**
+ * Tests the story pages' reading script in a browser: speaker names are the default, a speaker
+ * choice saved before names became the default reads as unset while the rest carries over, and an
+ * open character card closes once the page scrolls instead of covering the text.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { afterEach, describe, expect, test } from "vitest";
+
+import SCRIPT from "../../../public/js/story-reading.js?raw";
+
+/**
+ * Runs the reading script as the page's blocking script does, against the current storage; a
+ * block around it scopes its constants to the run, so every test can run it afresh.
+ */
+function runScript(): void {
+	let script = document.createElement("script");
+	script.textContent = `{${SCRIPT}}`;
+	document.head.appendChild(script);
+	script.remove();
+}
+
+/** Waits for the next frame, after which a scroll or toggle event has been dispatched. */
+function nextFrame(): Promise<void> {
+	return new Promise((resolve) =>
+		requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+	);
+}
+
+afterEach(() => {
+	localStorage.clear();
+	document.body.innerHTML = "";
+	for (let key of Object.keys(document.documentElement.dataset))
+		delete document.documentElement.dataset[key];
+	scrollTo(0, 0);
+});
+
+describe("reading settings", () => {
+	test("name speakers for a reader with no stored settings", () => {
+		runScript();
+		expect(document.documentElement.dataset.speakers).toBe("names");
+	});
+
+	test("read a speaker choice saved under the old default as unset, keeping the rest", () => {
+		localStorage.setItem("stories:reading", JSON.stringify({ size: "xl", speakers: "colors" }));
+		runScript();
+		expect(document.documentElement.dataset.speakers).toBe("names");
+		expect(document.documentElement.dataset.size).toBe("xl");
+	});
+
+	test("keep a speaker choice the reader made", () => {
+		localStorage.setItem("stories:reading", JSON.stringify({ speakers: "colors", version: 2 }));
+		runScript();
+		expect(document.documentElement.dataset.speakers).toBe("colors");
+	});
+});
+
+describe("character cards", () => {
+	test("close once the page scrolls", async () => {
+		document.body.innerHTML = `<div style="block-size: 4000px"></div><div id="who-gregory" popover="auto" class="who-card">Gregory</div>`;
+		runScript();
+		let card = document.getElementById("who-gregory") as HTMLElement;
+		card.showPopover();
+		await nextFrame();
+		scrollTo(0, 200);
+		await nextFrame();
+		expect(card.matches(":popover-open")).toBe(false);
+	});
+});
