@@ -426,30 +426,34 @@ export function CMSStoryView() {
 									: "Every chapter is published or scheduled."}
 							</SettingsSection.Description>
 						</SettingsSection.Header>
-						<SettingsSection.Form action={routes.cms.storyPublish.href({ id: story.id })}>
-							<SettingsSection.Row>
-								<SettingsSection.Label for="publish-through">Through chapter</SettingsSection.Label>
-								<SettingsSection.Control>
-									<Select id="publish-through" name="through" disabled={drafts.length === 0}>
-										{drafts.map((chapter) => (
-											<Select.Option value={String(chapter.number)}>
-												{chapter.number}. {chapter.title}
-											</Select.Option>
-										))}
-									</Select>
-								</SettingsSection.Control>
-							</SettingsSection.Row>
-							<SettingsSection.Row>
-								<SettingsSection.Label for="publish-at">When</SettingsSection.Label>
-								<SettingsSection.Help>Blank publishes them now.</SettingsSection.Help>
-								<SettingsSection.Control>
-									<LocalTimeField id="publish-at" value={null} />
-								</SettingsSection.Control>
-							</SettingsSection.Row>
-							<SettingsSection.Footer>
-								<SettingsSection.Save disabled={drafts.length === 0}>Publish</SettingsSection.Save>
-							</SettingsSection.Footer>
-						</SettingsSection.Form>
+						{drafts.length > 0 ? (
+							<SettingsSection.Form action={routes.cms.storyPublish.href({ id: story.id })}>
+								<SettingsSection.Row>
+									<SettingsSection.Label for="publish-through">
+										Through chapter
+									</SettingsSection.Label>
+									<SettingsSection.Control>
+										<Select id="publish-through" name="through">
+											{drafts.map((chapter) => (
+												<Select.Option value={String(chapter.number)}>
+													{chapter.number}. {chapter.title}
+												</Select.Option>
+											))}
+										</Select>
+									</SettingsSection.Control>
+								</SettingsSection.Row>
+								<SettingsSection.Row>
+									<SettingsSection.Label for="publish-at">When</SettingsSection.Label>
+									<SettingsSection.Help>Blank publishes them now.</SettingsSection.Help>
+									<SettingsSection.Control>
+										<LocalTimeField id="publish-at" value={null} />
+									</SettingsSection.Control>
+								</SettingsSection.Row>
+								<SettingsSection.Footer>
+									<SettingsSection.Save>Publish</SettingsSection.Save>
+								</SettingsSection.Footer>
+							</SettingsSection.Form>
+						) : null}
 					</SettingsSection>
 
 					<SettingsSection>

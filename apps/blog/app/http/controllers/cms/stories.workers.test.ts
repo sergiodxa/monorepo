@@ -174,4 +174,11 @@ describe("the stories CMS", () => {
 		let response = await fetchPath(routes.story.href({ story: SLUG }));
 		expect(await response.text()).not.toContain("Later");
 	});
+
+	test("show the publish fields only while a chapter is still a draft", async () => {
+		let page = routes.cms.stories.edit.href({ id: storyId });
+		let html = await (await fetchPath(page, { headers: { cookie } })).text();
+		expect(html).toContain("Every chapter is published or scheduled.");
+		expect(html).not.toContain('id="publish-through"');
+	});
 });
