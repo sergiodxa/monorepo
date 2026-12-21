@@ -28,7 +28,7 @@ The template already depends on Vite+, Vitest and `@sdxc/cloudflare-mocks`. Add 
 reach for them:
 
 ```bash
-npm add -D msw @cloudflare/vitest-pool-workers
+npm add -D msw @cloudflare/vitest-plugin
 ```
 
 ## Run the template's tests
@@ -118,7 +118,7 @@ again, or that a query D1 would reject fails. Name those files `*.workers.test.t
 a second project:
 
 ```typescript {% title="vite.config.ts" %}
-import { cloudflareTest } from "@cloudflare/vitest-pool-workers";
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vite-plus";
 import { defaultExclude } from "vitest/config";
 
@@ -157,12 +157,24 @@ export default defineConfig({
 `exclude` spreads Vitest's defaults back in, because naming it replaces them. The pool reads
 its bindings from a `wrangler.jsonc`, so a project that configures its Worker in
 `cloudflare.config.ts` keeps one beside it that declares the same bindings. Add
-`@cloudflare/vitest-pool-workers/types` to `compilerOptions.types` in your `tsconfig.json` so
+`@cloudflare/vitest-plugin/types` to `compilerOptions.types` in your `tsconfig.json` so
 `cloudflare:test` type-checks.
 
 > [!WARNING]
 > `remoteBindings: false` keeps a binding declared with `remote: true` from opening a session
 > against your real account.
+
+MSW replaces `fetch` only when it is `globalThis`'s own property, and workerd inherits it. If a
+Workers test mocks HTTP, define it in a file listed in that project's `setupFiles`, so a mocked
+request stays off the network:
+
+```typescript {% title="app/test/workers-fetch.ts" %}
+Object.defineProperty(globalThis, "fetch", {
+	value: globalThis.fetch,
+	configurable: true,
+	writable: true,
+});
+```
 
 A file named `*.workers.test.ts` runs inside workerd, and its `env` holds the bindings your
 Wrangler config declares, implemented by Cloudflare's own code:
