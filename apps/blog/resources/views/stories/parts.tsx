@@ -89,13 +89,14 @@ export function StoryCover(handle: Handle<{ story: Story; cover: StoryImage | nu
 			);
 		}
 		return (
-			<img
-				class="story-cover"
-				src={storyImageSrc(cover)}
-				width={cover.width}
-				height={cover.height}
-				alt={cover.alt || `Cover of ${story.title}`}
-			/>
+			<span class="story-cover">
+				<img
+					src={storyImageSrc(cover)}
+					width={cover.width}
+					height={cover.height}
+					alt={cover.alt || `Cover of ${story.title}`}
+				/>
+			</span>
 		);
 	};
 }

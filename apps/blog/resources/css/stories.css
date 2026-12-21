@@ -247,16 +247,50 @@
 	top: 32px;
 }
 
+/*
+ * A cover drawn as a hardback: page edges peek out along the fore-edge and the foot, and the
+ * spine side carries the hinge's crease and sheen over the art.
+ */
 .story-cover {
+	position: relative;
 	display: grid;
 	place-items: center;
 	inline-size: 100%;
 	aspect-ratio: 2 / 3;
-	border-radius: 4px 7px 7px 4px;
+	border-radius: 2px 6px 6px 2px;
 	box-shadow:
-		0 1px 2px #0004,
-		0 18px 36px -14px #0007;
+		2px 2px 0 -1px #f1ead8,
+		4px 4px 0 -2px #ddd3bb,
+		6px 6px 0 -3px #c9bea4,
+		7px 7px 0 -3px #0003,
+		0 22px 40px -16px #000a;
+	isolation: isolate;
+}
+
+.story-cover > img {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	border-radius: inherit;
 	object-fit: cover;
+}
+
+.story-cover::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background: linear-gradient(
+		90deg,
+		#0008 0,
+		#0000 2.5%,
+		#fff3 3.5%,
+		#0005 5%,
+		#fff2 6.5%,
+		#0000 10%
+	);
+	box-shadow: inset 0 0 0 1px #0003;
+	pointer-events: none;
 }
 
 .story-cover.blank {
