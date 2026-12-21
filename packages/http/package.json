@@ -28,11 +28,11 @@
 		"@sdxc/structured-fields": "workspace:*"
 	},
 	"devDependencies": {
-		"@remix-run/fetch-router": "1.1.0",
+		"@remix-run/fetch-router": "1.1.1",
 		"@remix-run/headers": "1.1.2"
 	},
 	"peerDependencies": {
-		"@remix-run/fetch-router": "^1.1.0",
+		"@remix-run/fetch-router": "^1.1.1",
 		"@remix-run/headers": "^1.1.2"
 	}
 }

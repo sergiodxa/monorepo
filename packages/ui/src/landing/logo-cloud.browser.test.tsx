@@ -101,7 +101,7 @@ describe("LogoCloud marquee", () => {
 			<LogoCloud layout="marquee">
 				<LogoCloud.Marks>{marks()}</LogoCloud.Marks>
 			</LogoCloud>,
-			800,
+			600,
 		);
 		let track = host.querySelector<HTMLElement>('[data-slot="marquee-track"]')!;
 		let mark = host.querySelector<Element>('[data-slot="marquee-group"] > svg')!;
@@ -109,6 +109,18 @@ describe("LogoCloud marquee", () => {
 		expect(getComputedStyle(track).animationName).toBe("ui-marquee-scroll");
 		expect(host.querySelectorAll('[data-slot="marquee-group"]')).toHaveLength(2);
 		expect(mark.getBoundingClientRect().height).toBe(28);
+	});
+
+	test("steps the scrolling marks up to the large logo height in a wide cloud", () => {
+		let host = mount(
+			<LogoCloud layout="marquee">
+				<LogoCloud.Marks>{marks()}</LogoCloud.Marks>
+			</LogoCloud>,
+			800,
+		);
+		let mark = host.querySelector<Element>('[data-slot="marquee-group"] > svg')!;
+
+		expect(mark.getBoundingClientRect().height).toBe(36);
 	});
 });
 

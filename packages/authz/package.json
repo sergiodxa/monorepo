@@ -23,11 +23,11 @@
 		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {
-		"@remix-run/fetch-router": "1.1.0",
+		"@remix-run/fetch-router": "1.1.1",
 		"@sdxc/json-schema": "workspace:*"
 	},
 	"peerDependencies": {
-		"@remix-run/fetch-router": "^1.1.0",
+		"@remix-run/fetch-router": "^1.1.1",
 		"@sdxc/billing": "workspace:*",
 		"@sdxc/flags": "workspace:*",
 		"@sdxc/jobs": "workspace:*",

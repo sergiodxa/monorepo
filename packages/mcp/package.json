@@ -21,11 +21,11 @@
 		"@sdxc/uuid": "workspace:*"
 	},
 	"devDependencies": {
-		"@remix-run/fetch-router": "1.1.0",
+		"@remix-run/fetch-router": "1.1.1",
 		"@remix-run/route-pattern": "1.1.0"
 	},
 	"peerDependencies": {
-		"@remix-run/fetch-router": "^1.1.0",
+		"@remix-run/fetch-router": "^1.1.1",
 		"@remix-run/route-pattern": "^1.1.0"
 	},
 	"peerDependenciesMeta": {

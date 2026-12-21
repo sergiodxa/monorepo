@@ -11,9 +11,9 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
-		"@remix-run/fetch-router": "1.1.0"
+		"@remix-run/fetch-router": "1.1.1"
 	},
 	"peerDependencies": {
-		"@remix-run/fetch-router": "^1.1.0"
+		"@remix-run/fetch-router": "^1.1.1"
 	}
 }

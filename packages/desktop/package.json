@@ -75,15 +75,15 @@
 	},
 	"devDependencies": {
 		"@remix-run/data-schema": "1.0.2",
-		"@remix-run/data-table": "1.2.0",
-		"@remix-run/fetch-router": "1.1.0",
-		"@remix-run/response": "1.0.4",
+		"@remix-run/data-table": "1.2.1",
+		"@remix-run/fetch-router": "1.1.1",
+		"@remix-run/response": "1.0.5",
 		"@sdxc/cli": "workspace:*"
 	},
 	"peerDependencies": {
 		"@remix-run/data-schema": "^1.0.2",
-		"@remix-run/data-table": "^1.2.0",
-		"@remix-run/fetch-router": "^1.1.0",
+		"@remix-run/data-table": "^1.2.1",
+		"@remix-run/fetch-router": "^1.1.1",
 		"@sdxc/cli": "workspace:*"
 	},
 	"peerDependenciesMeta": {

@@ -23,10 +23,10 @@
 	},
 	"devDependencies": {
 		"@remix-run/data-schema": "1.0.2",
-		"@remix-run/data-table": "1.2.0"
+		"@remix-run/data-table": "1.2.1"
 	},
 	"peerDependencies": {
 		"@remix-run/data-schema": "^1.0.2",
-		"@remix-run/data-table": "^1.2.0"
+		"@remix-run/data-table": "^1.2.1"
 	}
 }

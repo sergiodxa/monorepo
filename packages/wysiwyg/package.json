@@ -18,10 +18,10 @@
 		"@sdxc/markdown": "workspace:*"
 	},
 	"devDependencies": {
-		"@remix-run/component": "1.4.0",
+		"@remix-run/component": "1.5.0",
 		"@sdxc/html": "workspace:*"
 	},
 	"peerDependencies": {
-		"@remix-run/component": "^1.4.0"
+		"@remix-run/component": "^1.5.0"
 	}
 }

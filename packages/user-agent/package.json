@@ -16,9 +16,9 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
-		"@remix-run/async-context-middleware": "1.0.2",
+		"@remix-run/async-context-middleware": "1.0.3",
 		"@remix-run/data-schema": "1.0.2",
-		"@remix-run/fetch-router": "1.1.0",
+		"@remix-run/fetch-router": "1.1.1",
 		"@sdxc/bench": "workspace:*",
 		"@sdxc/cli": "workspace:*",
 		"bowser": "2.15.1",
@@ -27,9 +27,9 @@
 		"ua-parser-js": "2.0.11"
 	},
 	"peerDependencies": {
-		"@remix-run/async-context-middleware": "^1.0.2",
+		"@remix-run/async-context-middleware": "^1.0.3",
 		"@remix-run/data-schema": "^1.0.2",
-		"@remix-run/fetch-router": "^1.1.0",
+		"@remix-run/fetch-router": "^1.1.1",
 		"@sdxc/cli": "workspace:*"
 	},
 	"peerDependenciesMeta": {

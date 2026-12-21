@@ -32,16 +32,16 @@
 		"@standard-schema/spec": "^1.1.0"
 	},
 	"devDependencies": {
-		"@remix-run/component": "1.4.0",
+		"@remix-run/component": "1.5.0",
 		"@remix-run/data-schema": "1.0.2",
-		"@remix-run/fetch-router": "1.1.0",
+		"@remix-run/fetch-router": "1.1.1",
 		"@sdxc/cli": "workspace:*",
 		"@sdxc/jobs": "workspace:*"
 	},
 	"peerDependencies": {
-		"@remix-run/component": "^1.4.0",
+		"@remix-run/component": "^1.5.0",
 		"@remix-run/data-schema": "^1.0.2",
-		"@remix-run/fetch-router": "^1.1.0",
+		"@remix-run/fetch-router": "^1.1.1",
 		"@sdxc/cli": "workspace:*",
 		"@sdxc/jobs": "workspace:*"
 	},

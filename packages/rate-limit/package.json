@@ -20,12 +20,12 @@
 		"@sdxc/uuid": "workspace:*"
 	},
 	"devDependencies": {
-		"@remix-run/data-table": "1.2.0",
-		"@remix-run/data-table-sqlite": "1.1.1",
-		"@remix-run/fetch-router": "1.1.0"
+		"@remix-run/data-table": "1.2.1",
+		"@remix-run/data-table-sqlite": "1.1.2",
+		"@remix-run/fetch-router": "1.1.1"
 	},
 	"peerDependencies": {
-		"@remix-run/data-table": "^1.2.0",
-		"@remix-run/fetch-router": "^1.1.0"
+		"@remix-run/data-table": "^1.2.1",
+		"@remix-run/fetch-router": "^1.1.1"
 	}
 }

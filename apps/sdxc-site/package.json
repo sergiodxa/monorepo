@@ -13,8 +13,8 @@
 	},
 	"dependencies": {
 		"@pitlane/assets": "0.1.0",
-		"@remix-run/fetch-router": "^1.1.0",
-		"@remix-run/ui": "0.15.0",
+		"@remix-run/fetch-router": "^1.1.1",
+		"@remix-run/ui": "0.16.0",
 		"@sdxc/api-client": "workspace:*",
 		"@sdxc/assets-middleware": "workspace:*",
 		"@sdxc/cache": "workspace:*",
@@ -72,12 +72,12 @@
 		"@sdxc/validate": "workspace:*",
 		"@sdxc/wysiwyg": "workspace:*",
 		"maplibre-gl": "6.17.0",
-		"remix": "3.4.0"
+		"remix": "3.5.0"
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
 		"@pitlane/vite-plugin-remix": "0.8.0",
-		"@remix-run/component": "^1.4.0",
+		"@remix-run/component": "^1.5.0",
 		"@sdxc/jsdoc": "workspace:*",
 		"@sdxc/kit": "workspace:*",
 		"cf": "1.0.0-beta.5",

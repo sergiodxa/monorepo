@@ -26,16 +26,16 @@
 		"@sdxc/structured-fields": "workspace:*"
 	},
 	"devDependencies": {
-		"@remix-run/component": "1.4.0",
-		"@remix-run/csp-middleware": "1.0.2",
+		"@remix-run/component": "1.5.0",
+		"@remix-run/csp-middleware": "1.0.3",
 		"@remix-run/data-schema": "1.0.2",
-		"@remix-run/fetch-router": "1.1.0",
+		"@remix-run/fetch-router": "1.1.1",
 		"@remix-run/headers": "1.1.2",
 		"@sdxc/cli": "workspace:*"
 	},
 	"peerDependencies": {
 		"@remix-run/data-schema": "^1.0.2",
-		"@remix-run/fetch-router": "^1.1.0",
+		"@remix-run/fetch-router": "^1.1.1",
 		"@remix-run/headers": "^1.1.2",
 		"@sdxc/cli": "workspace:*"
 	},

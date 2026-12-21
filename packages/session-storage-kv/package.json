@@ -14,9 +14,9 @@
 		"@sdxc/duration": "workspace:*"
 	},
 	"devDependencies": {
-		"@remix-run/session": "1.0.1"
+		"@remix-run/session": "1.0.2"
 	},
 	"peerDependencies": {
-		"@remix-run/session": "^1.0.1"
+		"@remix-run/session": "^1.0.2"
 	}
 }

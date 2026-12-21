@@ -13,7 +13,7 @@
 	},
 	"dependencies": {
 		"@pitlane/assets": "0.1.0",
-		"@remix-run/fetch-router": "^1.1.0",
+		"@remix-run/fetch-router": "^1.1.1",
 		"@sdxc/assets-middleware": "0.0.1",
 		"@sdxc/authz": "0.0.1",
 		"@sdxc/captcha": "0.0.1",
@@ -50,7 +50,7 @@
 		"@sdxc/ui": "0.0.1",
 		"@sdxc/user-agent": "0.0.1",
 		"@sdxc/well-known": "0.0.1",
-		"remix": "3.4.0"
+		"remix": "3.5.0"
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",

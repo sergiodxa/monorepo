@@ -12,12 +12,12 @@
 	},
 	"devDependencies": {
 		"@remix-run/cookie": "1.0.4",
-		"@remix-run/fetch-router": "1.1.0",
-		"@remix-run/session": "1.0.1",
-		"@remix-run/session-middleware": "1.0.4",
+		"@remix-run/fetch-router": "1.1.1",
+		"@remix-run/session": "1.0.2",
+		"@remix-run/session-middleware": "1.0.5",
 		"@sdxc/response": "workspace:*"
 	},
 	"peerDependencies": {
-		"@remix-run/fetch-router": "^1.1.0"
+		"@remix-run/fetch-router": "^1.1.1"
 	}
 }

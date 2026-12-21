@@ -11,11 +11,11 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
-		"@remix-run/fetch-router": "1.1.0",
-		"@remix-run/response": "1.0.4"
+		"@remix-run/fetch-router": "1.1.1",
+		"@remix-run/response": "1.0.5"
 	},
 	"peerDependencies": {
-		"@remix-run/fetch-router": "^1.1.0",
-		"@remix-run/response": "^1.0.4"
+		"@remix-run/fetch-router": "^1.1.1",
+		"@remix-run/response": "^1.0.5"
 	}
 }

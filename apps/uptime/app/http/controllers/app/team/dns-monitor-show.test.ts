@@ -80,14 +80,14 @@ async function seedRecord(
 /**
  * The CSS declarations a rendered element's classes resolve to, read out of the `<style>`
  * tags the renderer emits — `css()` mixins turn into generated class names, so a layout
- * assertion has to compare declarations. A class's rule may sit inside nested cascade layers.
+ * assertion has to compare declarations. Each tag holds one class, read whole with its nested blocks.
  */
 function declarationsFor(html: string, classAttribute: string): string {
 	let rules = new Map<string, string>();
 	for (let [, name = "", sheet = ""] of html.matchAll(
 		/<style data-rmx-style="([^"]+)">(.*?)<\/style>/gs,
 	)) {
-		for (let [, body = ""] of sheet.matchAll(new RegExp(`\\.${name}\\s*\\{([^}]*)\\}`, "g"))) {
+		for (let [, body = ""] of sheet.matchAll(new RegExp(`\\.${name}\\s*\\{([\\s\\S]*)\\}`, "g"))) {
 			rules.set(name, (rules.get(name) ?? "") + body);
 		}
 	}

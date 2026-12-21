@@ -50,7 +50,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@remix-run/ui": "0.15.0",
+		"@remix-run/ui": "0.16.0",
 		"@sdxc/diff": "workspace:*",
 		"@sdxc/highlight": "workspace:*",
 		"@sdxc/icons": "workspace:*",
@@ -60,12 +60,12 @@
 		"@sdxc/uuid": "workspace:*"
 	},
 	"devDependencies": {
-		"@remix-run/component": "1.4.0",
+		"@remix-run/component": "1.5.0",
 		"@remix-run/data-schema": "1.0.2",
 		"maplibre-gl": "6.17.0"
 	},
 	"peerDependencies": {
-		"@remix-run/component": "^1.4.0",
+		"@remix-run/component": "^1.5.0",
 		"@remix-run/data-schema": "^1.0.2",
 		"maplibre-gl": "6.17.0"
 	},
