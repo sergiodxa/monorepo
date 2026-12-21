@@ -73,14 +73,14 @@ describe("character cards", () => {
 
 describe("the story page's chapter list", () => {
 	/** Two parts as the story page renders them, the first open as it ships for every reader. */
-	const TOC = `<section class="story-toc" data-story="dracaena">
+	let toc = `<section class="story-toc" data-story="dracaena">
 		<details open><summary>First Year</summary><a data-chapter="1" href="#">1</a></details>
 		<details><summary>Second Year</summary><a data-chapter="13" href="#">13</a></details>
 	</section>`;
 
 	/** Each part's open state after the page's script has run on load. */
 	function openParts(): Array<boolean> {
-		document.body.innerHTML = TOC;
+		document.body.innerHTML = toc;
 		runScript();
 		document.dispatchEvent(new Event("DOMContentLoaded"));
 		return [...document.querySelectorAll("details")].map((part) => part.open);
