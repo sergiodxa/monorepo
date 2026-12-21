@@ -58,13 +58,15 @@ const MEMORY_PROBE_FLAGS = ["--js-flags=--expose-gc", "--enable-precise-memory-i
 /**
  * A test that needs a DOM runs in a real Chromium page through Vitest Browser Mode, so layout,
  * nested CSS, cascade layers and platform APIs behave as they do for a visitor. Such a file is
- * named `*.browser.test.ts(x)`; this builds the project that collects them for one workspace,
+ * named `*.browser.test.ts(x)`; this builds the projects that collect them for one workspace,
  * sharing the workspace's plugins and aliases with its threads project. Outbound HTTP is mocked
- * with `setupWorker` from `msw/browser`. A `*.touch.browser.test.ts(x)` file runs in its own page
- * that matches `(hover: none)` and `(pointer: coarse)` from its first test to its last, since
- * Chromium on Linux keeps a page at `hover: none` once touch emulation has been switched on.
+ * with `setupWorker` from `msw/browser`.
  *
- * @param name The workspace's threads project name; the browser project appends `-browser`.
+ * A `*.touch.browser.test.ts(x)` file runs in a second project, whose page matches
+ * `(hover: none)` and `(pointer: coarse)` from its first test to its last, since Chromium on
+ * Linux keeps a page at `hover: none` once touch emulation has been switched on.
+ *
+ * @param name The workspace's threads project name, suffixed with `-browser` and `-touch`.
  * @param base The workspace's root, plugins and resolve options.
  * @param include The globs to collect, relative to `base.root`.
  * @param jsxImportSource The JSX runtime the workspace compiles against: packages use the
@@ -75,8 +77,8 @@ function browserProject(
 	base: TestProjectInlineConfiguration,
 	include = ["**/*.browser.test.ts?(x)"],
 	jsxImportSource = "remix/component",
-): TestProjectInlineConfiguration {
-	return {
+): TestProjectInlineConfiguration[] {
+	let shared: TestProjectInlineConfiguration = {
 		...base,
 		resolve: {
 			...base.resolve,
@@ -99,34 +101,59 @@ function browserProject(
 				transform: { jsx: { runtime: "automatic", importSource: jsxImportSource } },
 			},
 		},
-		test: {
-			name: `${name}-browser`,
-			include,
-			/** A workspace whose pages read generated documents runs its extractors first. */
-			globalSetup: base.test?.globalSetup,
-			browser: {
-				enabled: true,
-				headless: true,
-				provider: playwright(),
-				instances: [
-					{
-						browser: "chromium",
-						exclude: [...defaultExclude, "**/*.touch.browser.test.ts?(x)"],
-						provider: playwright({ launchOptions: { args: MEMORY_PROBE_FLAGS } }),
-					},
-					{
-						browser: "chromium",
-						name: `${name}-touch`,
-						include: include.map((glob) => glob.replace(".browser.", ".touch.browser.")),
-						provider: playwright({ contextOptions: { hasTouch: true } }),
-					},
-				],
-				screenshotFailures: false,
-			},
-			setupFiles: [`${import.meta.dirname}/test/browser-font.ts`],
-			testTimeout: 20_000,
-		},
 	};
+	/** A workspace whose pages read generated documents runs its extractors first. */
+	let globalSetup = base.test?.globalSetup;
+	let setupFiles = [`${import.meta.dirname}/test/browser-font.ts`];
+	let page = { enabled: true, headless: true, provider: playwright(), screenshotFailures: false };
+
+	return [
+		{
+			...shared,
+			test: {
+				name: `${name}-browser`,
+				include,
+				exclude: [...defaultExclude, "**/*.touch.browser.test.ts?(x)"],
+				globalSetup,
+				browser: {
+					...page,
+					instances: [
+						{
+							browser: "chromium",
+							provider: playwright({ launchOptions: { args: MEMORY_PROBE_FLAGS } }),
+						},
+					],
+				},
+				setupFiles,
+				testTimeout: 20_000,
+			},
+		},
+		{
+			...shared,
+			test: {
+				name: `${name}-touch`,
+				include: include.map((glob) => glob.replace(".browser.", ".touch.browser.")),
+				globalSetup,
+				browser: {
+					...page,
+					instances: [
+						{
+							browser: "chromium",
+							name: `${name}-touch`,
+							provider: playwright({ contextOptions: { hasTouch: true } }),
+						},
+					],
+				},
+				/**
+				 * Runs after every other project: two pages drawing at once delay each other's frames,
+				 * which breaks tests that depend on a gesture's speed or on when layout settles.
+				 */
+				sequence: { groupOrder: 1 },
+				setupFiles,
+				testTimeout: 20_000,
+			},
+		},
+	];
 }
 
 /** Lets MSW intercept `fetch` inside workerd; every Workers project runs it before its tests. */
@@ -266,7 +293,7 @@ const READER_WORKERS_PROJECT: TestProjectInlineConfiguration = {
  * One per workspace holding `*.browser.test.ts(x)` files. Declared apart from `projects` for the
  * same reason as {@link BLOG_WORKERS_PROJECT}.
  */
-const PACKAGES_BROWSER_PROJECT = browserProject(
+const PACKAGES_BROWSER_PROJECTS = browserProject(
 	"packages",
 	{
 		plugins: [cloudflareWorkersStub() as ReturnType<typeof cloudflareTest>],
@@ -276,7 +303,7 @@ const PACKAGES_BROWSER_PROJECT = browserProject(
 	"@remix-run/component",
 );
 
-const BLOG_BROWSER_PROJECT = browserProject("blog", {
+const BLOG_BROWSER_PROJECTS = browserProject("blog", {
 	root: "apps/blog",
 	plugins: [
 		cloudflareWorkersStub() as ReturnType<typeof cloudflareTest>,
@@ -290,7 +317,7 @@ const BLOG_BROWSER_PROJECT = browserProject("blog", {
 	},
 });
 
-const UPTIME_BROWSER_PROJECT = browserProject("uptime", {
+const UPTIME_BROWSER_PROJECTS = browserProject("uptime", {
 	root: "apps/uptime",
 	plugins: [
 		cloudflareWorkersStub() as ReturnType<typeof cloudflareTest>,
@@ -304,7 +331,7 @@ const UPTIME_BROWSER_PROJECT = browserProject("uptime", {
 	},
 });
 
-const SDXC_SITE_BROWSER_PROJECT = browserProject("sdxc-site", {
+const SDXC_SITE_BROWSER_PROJECTS = browserProject("sdxc-site", {
 	root: "apps/sdxc-site",
 	test: { globalSetup: ["scripts/catalogue.setup.ts"] },
 	plugins: [
@@ -319,7 +346,7 @@ const SDXC_SITE_BROWSER_PROJECT = browserProject("sdxc-site", {
 	},
 });
 
-const BOOKS_BROWSER_PROJECT = browserProject("books", {
+const BOOKS_BROWSER_PROJECTS = browserProject("books", {
 	root: "apps/books",
 	plugins: [cloudflareWorkersStub() as ReturnType<typeof cloudflareTest>],
 	resolve: {
@@ -330,7 +357,7 @@ const BOOKS_BROWSER_PROJECT = browserProject("books", {
 	},
 });
 
-const R3_AUTH_BROWSER_PROJECT = browserProject("r3-auth", {
+const R3_AUTH_BROWSER_PROJECTS = browserProject("r3-auth", {
 	root: "apps/r3-auth",
 	plugins: [
 		cloudflareWorkersStub() as ReturnType<typeof cloudflareTest>,
@@ -344,7 +371,7 @@ const R3_AUTH_BROWSER_PROJECT = browserProject("r3-auth", {
 	},
 });
 
-const READER_BROWSER_PROJECT = browserProject("reader", {
+const READER_BROWSER_PROJECTS = browserProject("reader", {
 	root: "apps/reader",
 	plugins: [
 		cloudflareWorkersStub() as ReturnType<typeof cloudflareTest>,
@@ -479,12 +506,12 @@ export default defineConfig({
 				},
 			},
 			BLOG_WORKERS_PROJECT,
-			BLOG_BROWSER_PROJECT,
+			...BLOG_BROWSER_PROJECTS,
 			PACKAGES_WORKERS_PROJECT,
-			PACKAGES_BROWSER_PROJECT,
+			...PACKAGES_BROWSER_PROJECTS,
 			UPTIME_WORKERS_PROJECT,
-			UPTIME_BROWSER_PROJECT,
-			R3_AUTH_BROWSER_PROJECT,
+			...UPTIME_BROWSER_PROJECTS,
+			...R3_AUTH_BROWSER_PROJECTS,
 			{
 				root: "apps/r3-auth",
 				plugins: [cloudflareWorkersStub(), clientEntryIdentity()],
@@ -558,7 +585,7 @@ export default defineConfig({
 					testTimeout: 20_000,
 				},
 			},
-			BOOKS_BROWSER_PROJECT,
+			...BOOKS_BROWSER_PROJECTS,
 			{
 				root: "apps/sdxc-api",
 				plugins: [cloudflareWorkersStub()],
@@ -598,7 +625,7 @@ export default defineConfig({
 					testTimeout: 60_000,
 				},
 			},
-			SDXC_SITE_BROWSER_PROJECT,
+			...SDXC_SITE_BROWSER_PROJECTS,
 			{
 				root: "apps/reader",
 				plugins: [cloudflareWorkersStub(), clientEntryIdentity()],
@@ -625,7 +652,7 @@ export default defineConfig({
 				},
 			},
 			READER_WORKERS_PROJECT,
-			READER_BROWSER_PROJECT,
+			...READER_BROWSER_PROJECTS,
 			{
 				/**
 				 * Sources live under `src/`, and nothing here imports `cloudflare:workers`, so the
