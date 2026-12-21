@@ -7,9 +7,28 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AnyTable, Database, Predicate } from "@remix-run/data-table";
+import type { AnyTable, ColumnReference, Database, Predicate } from "@remix-run/data-table";
 
-import { getTableColumns, inList, Query } from "@remix-run/data-table";
+import {
+	and,
+	between,
+	columnMetadataKey,
+	eq,
+	getTableColumns,
+	gt,
+	gte,
+	ilike,
+	inList,
+	isNull,
+	like,
+	lt,
+	lte,
+	ne,
+	notInList,
+	notNull,
+	or,
+	Query,
+} from "@remix-run/data-table";
 
 import type { LooseQuery, ModelConfig, Row } from "./config.js";
 import type { MetaFilter } from "./meta.js";
@@ -92,18 +111,58 @@ function qualifier(config: ModelConfig): (column: string) => string {
 		column.includes(".") || !columns.has(column) ? column : `${config.tableName}.${column}`;
 }
 
-/** Qualifies every column a predicate names, so it stays unambiguous once another table joins. */
+/**
+ * A column reference for a qualified name, which makes a comparison against it compare two
+ * columns; a plain string on the value side is always compared as a literal.
+ */
+function columnReference(qualifiedName: string): ColumnReference<string, string> {
+	let dot = qualifiedName.lastIndexOf(".");
+	return {
+		kind: "column",
+		[columnMetadataKey]: {
+			tableName: qualifiedName.slice(0, dot),
+			columnName: qualifiedName.slice(dot + 1),
+			qualifiedName,
+		},
+	} as unknown as ColumnReference<string, string>;
+}
+
+/** The helper that builds each comparison operator, keyed by the operator a predicate records. */
+const COMPARISONS: Record<
+	"eq" | "ne" | "gt" | "gte" | "lt" | "lte",
+	(column: string, value: unknown) => Predicate
+> = { eq, ne, gt, gte, lt, lte };
+
+/**
+ * Qualifies every column a predicate names, so it stays unambiguous once another table joins.
+ * The copy is built through data-table's operator helpers, which is the only form a query
+ * accepts as a predicate.
+ */
 function qualifyPredicate(predicate: Predicate, qualify: (column: string) => string): Predicate {
-	if (predicate.type === "logical") {
-		return {
-			...predicate,
-			predicates: predicate.predicates.map((p) => qualifyPredicate(p, qualify)),
-		};
+	switch (predicate.type) {
+		case "logical": {
+			let children = predicate.predicates.map((child) => qualifyPredicate(child, qualify));
+			return predicate.operator === "and" ? and(...children) : or(...children);
+		}
+		case "between":
+			return between(qualify(predicate.column), predicate.lower, predicate.upper);
+		case "null":
+			return predicate.operator === "isNull"
+				? isNull(qualify(predicate.column))
+				: notNull(qualify(predicate.column));
+		case "comparison": {
+			let column = qualify(predicate.column);
+			if (predicate.operator === "in") return inList(column, predicate.value as unknown[]);
+			if (predicate.operator === "notIn") return notInList(column, predicate.value as unknown[]);
+			if (predicate.operator === "like") return like(column, predicate.value as string);
+			if (predicate.operator === "ilike") return ilike(column, predicate.value as string);
+			let value =
+				predicate.valueType === "column"
+					? columnReference(qualify(predicate.value))
+					: predicate.value;
+			return COMPARISONS[predicate.operator](column, value);
+		}
 	}
-	if (predicate.type === "comparison" && predicate.valueType === "column") {
-		return { ...predicate, column: qualify(predicate.column), value: qualify(predicate.value) };
-	}
-	return { ...predicate, column: qualify(predicate.column) } as Predicate;
 }
 
 /**
@@ -130,33 +189,17 @@ function joinFilter(
 	let query: LooseQuery = queryOf(state.db, config.table);
 
 	for (let join of s.joins) query = query.join(join.table, join.on, join.type);
-	query = query.join(meta.table, {
-		type: "logical",
-		operator: "and",
-		predicates: [
-			{
-				type: "comparison",
-				operator: "eq",
-				column: `${meta.tableName}.${meta.foreignKey}`,
-				value: `${config.tableName}.${ownerKey}`,
-				valueType: "column",
-			},
-			{
-				type: "comparison",
-				operator: "eq",
-				column: `${meta.tableName}.${meta.key}`,
-				value: filter.key,
-				valueType: "value",
-			},
-			{
-				type: "comparison",
-				operator: "in",
-				column: `${meta.tableName}.${meta.value}`,
-				value: texts,
-				valueType: "value",
-			},
-		],
-	});
+	query = query.join(
+		meta.table,
+		and(
+			eq(
+				`${meta.tableName}.${meta.foreignKey}`,
+				columnReference(`${config.tableName}.${ownerKey}`),
+			),
+			eq(`${meta.tableName}.${meta.key}`, filter.key),
+			inList(`${meta.tableName}.${meta.value}`, texts),
+		),
+	);
 
 	for (let predicate of s.where) query = query.where(qualifyPredicate(predicate, qualify));
 	query = query.groupBy(...s.groupBy.map(qualify), `${config.tableName}.${ownerKey}`);
