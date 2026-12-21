@@ -50,8 +50,9 @@ in middleware is there in every function the request calls, after any `await`, t
 call, and two requests in flight never read each other's:
 
 ```ts
-import { generateUUID } from "@sdxc/uuid/v4";
 import { AsyncLocalStorage } from "node:async_hooks";
+
+import { generateUUID } from "@sdxc/uuid/v4";
 
 let requests = new AsyncLocalStorage<{ id: string }>();
 

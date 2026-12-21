@@ -124,6 +124,7 @@ Each block in `@sdxc/wysiwyg/blocks` is an extension and a list of slash command
 bundles only the ones it uses. Give the editor the extensions and the menu the commands:
 
 ```tsx {% title="resources/components/post-body.tsx" %}
+import { defaultSlashCommands } from "@sdxc/wysiwyg";
 import {
 	calloutCommands,
 	callouts,
@@ -134,7 +135,6 @@ import {
 	toggleCommands,
 	toggles,
 } from "@sdxc/wysiwyg/blocks";
-import { defaultSlashCommands } from "@sdxc/wysiwyg";
 
 let slash = slashCommands([
 	...defaultSlashCommands(),

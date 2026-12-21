@@ -762,9 +762,9 @@ A click on the notification is `type: "click"`, and clearing one is `"dismiss"` 
 A hotkey works while another app is in front. Declare the catalog, give each hotkey a handler, and listen with the combination the person picked, falling back to the catalog's `shortcut`:
 
 ```typescript
-import { isSuccess } from "@sdxc/result";
 import * as hotkeys from "@sdxc/desktop/macos/hotkeys";
 import * as windows from "@sdxc/desktop/macos/windows";
+import { isSuccess } from "@sdxc/result";
 
 export const hotkeyset = hotkeys.define({
 	quickCapture: { shortcut: "ctrl+option+cmd+n" },
@@ -919,8 +919,9 @@ What changes:
 `node:async_hooks` in the server bundle is a runtime `build` ships, so middleware that keeps per-request state in `AsyncLocalStorage` (`remix/async-context-middleware`, a request logger, a tracing span) works as on Node: the store follows every `await`, `.then()`, timer, event listener and `for await` loop the request starts, and concurrent requests never see each other's.
 
 ```typescript
-import { generateUUID } from "@sdxc/uuid/v4";
 import { AsyncLocalStorage } from "node:async_hooks";
+
+import { generateUUID } from "@sdxc/uuid/v4";
 
 let requests = new AsyncLocalStorage<{ id: string }>();
 

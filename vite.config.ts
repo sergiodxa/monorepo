@@ -15,7 +15,7 @@ import { createRequire } from "node:module";
  */
 import type { TestProjectInlineConfiguration } from "vitest/config";
 
-import { cloudflareTest } from "@cloudflare/vitest-pool-workers";
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vite-plus";
 import { defaultExclude } from "vitest/config";
@@ -129,6 +129,9 @@ function browserProject(
 	};
 }
 
+/** Lets MSW intercept `fetch` inside workerd; every Workers project runs it before its tests. */
+const WORKERS_FETCH_SETUP = `${import.meta.dirname}/test/workers-fetch.ts`;
+
 /**
  * Wrangler announces every `.dev.vars` file it reads at its `log` level, so each Workers
  * project puts a `Using secrets defined in …` line in front of the run's results. Raising
@@ -162,6 +165,7 @@ const PACKAGES_WORKERS_PROJECT: TestProjectInlineConfiguration = {
 	resolve: { tsconfigPaths: true },
 	test: {
 		name: "packages-workers",
+		setupFiles: [WORKERS_FETCH_SETUP],
 		include: ["packages/*/src/**/*.workers.test.ts?(x)"],
 		testTimeout: 20_000,
 	},
@@ -193,6 +197,7 @@ const UPTIME_WORKERS_PROJECT: TestProjectInlineConfiguration = {
 	},
 	test: {
 		name: "uptime-workers",
+		setupFiles: [WORKERS_FETCH_SETUP],
 		include: ["**/*.workers.test.ts?(x)"],
 		testTimeout: 20_000,
 	},
@@ -220,6 +225,7 @@ const BLOG_WORKERS_PROJECT: TestProjectInlineConfiguration = {
 	},
 	test: {
 		name: "blog-workers",
+		setupFiles: [WORKERS_FETCH_SETUP],
 		include: ["**/*.workers.test.ts?(x)"],
 		testTimeout: 20_000,
 	},
@@ -250,6 +256,7 @@ const READER_WORKERS_PROJECT: TestProjectInlineConfiguration = {
 	},
 	test: {
 		name: "reader-workers",
+		setupFiles: [WORKERS_FETCH_SETUP],
 		include: ["**/*.workers.test.ts?(x)"],
 		testTimeout: 20_000,
 	},

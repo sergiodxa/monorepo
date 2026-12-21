@@ -44,11 +44,11 @@ the one stored last time, and sends only on a change:
 ```typescript {% title="app/jobs/check-dependencies.ts" %}
 import type { Message } from "@sdxc/messaging";
 
-import type { ChannelConfig } from "~/app/services/notifications/destinations";
-
 import { createJobHandler } from "@sdxc/jobs";
 import { isFailure, isSuccess, wrap } from "@sdxc/result";
 import { env } from "cloudflare:workers";
+
+import type { ChannelConfig } from "~/app/services/notifications/destinations";
 
 import jobs from "~/app/jobs";
 import { Dependencies } from "~/app/models/dependencies";

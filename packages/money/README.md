@@ -188,6 +188,7 @@ than once per account, and a missing rate stops the sum instead of counting it a
 
 ```typescript
 import type { Money } from "@sdxc/money";
+
 import { convert, formatAmount, sumByCurrency } from "@sdxc/money";
 
 function netWorth(accounts: Money[], rates: Map<string, number>, base: string) {

@@ -1,9 +1,9 @@
 ```typescript {% title="app/services/notify-deploy.ts" %}
 import type { Subscription } from "@sdxc/web-push";
 
-import { env } from "cloudflare:workers";
 import { isFailure } from "@sdxc/result";
 import { WebPush } from "@sdxc/web-push";
+import { env } from "cloudflare:workers";
 
 import { deleteSubscription } from "~/app/models/push-subscriptions";
 

@@ -119,8 +119,8 @@ import { isFailure } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { createAction } from "remix/router";
 
-import Book, { serializeBook } from "~/app/models/book";
 import { BOOK_INPUT } from "~/app/http/validators/books";
+import Book, { serializeBook } from "~/app/models/book";
 import problems from "~/config/problems";
 import routes from "~/routes/api";
 
@@ -164,8 +164,8 @@ import { isFailure } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { createAction } from "remix/router";
 
-import Book, { serializeBook } from "~/app/models/book";
 import { BOOK_PARAMS } from "~/app/http/validators/books";
+import Book, { serializeBook } from "~/app/models/book";
 import problems from "~/config/problems";
 import routes from "~/routes/api";
 
@@ -236,10 +236,10 @@ header onto the response. A refused request also gets `Retry-After`, and `onLimi
 with an entry from your catalog:
 
 ```typescript {% title="app/http/middleware/api-rate-limit.ts" %}
-import { env } from "cloudflare:workers";
 import { getClientIP } from "@sdxc/get-client-ip";
 import { addressKey, CloudflareAdapter } from "@sdxc/rate-limit";
 import { rateLimit } from "@sdxc/rate-limit/middleware";
+import { env } from "cloudflare:workers";
 
 import problems from "~/config/problems";
 

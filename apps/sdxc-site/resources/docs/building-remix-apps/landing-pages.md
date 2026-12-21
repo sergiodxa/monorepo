@@ -628,6 +628,7 @@ or anything else fills it:
 
 ```tsx {% title="resources/components/landing/pricing-teaser.tsx" %}
 import { CtaGroup, LinkButton } from "@sdxc/ui";
+import { viewReveal } from "@sdxc/ui/animations";
 import {
 	CheckList,
 	CheckRow,
@@ -636,7 +637,6 @@ import {
 	LandingSection,
 	Split,
 } from "@sdxc/ui/landing";
-import { viewReveal } from "@sdxc/ui/animations";
 
 export function PricingTeaser() {
 	return () => (

@@ -1,7 +1,7 @@
 ```typescript {% title="app/initializers/router.ts" %}
-import { env } from "cloudflare:workers";
 import { createTags } from "@sdxc/workers-cache";
 import cache from "@sdxc/workers-cache/middleware";
+import { env } from "cloudflare:workers";
 import { createRouter } from "remix/router";
 
 const TAGS = createTags({ post: (id: string) => `post:${id}` });

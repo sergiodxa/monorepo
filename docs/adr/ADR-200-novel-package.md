@@ -121,12 +121,12 @@ export default cast({
 **Assets** declare the media scenes draw on:
 
 ```ts
+import rain from "./ambience/rain.ogg";
 import cafe from "./bg/cafe.webp";
 import street from "./bg/street.webp";
 import letterEn from "./cg/letter-en.webp";
 import letterJa from "./cg/letter-ja.webp";
 import chill from "./music/chill.ogg";
-import rain from "./ambience/rain.ogg";
 import door from "./sfx/door.ogg";
 
 export default assets({

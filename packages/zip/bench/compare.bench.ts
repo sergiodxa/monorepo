@@ -1,7 +1,7 @@
 /**
  * Archive writing and CRC-32 of this package against fflate, JSZip and crc-32 on the cases in
  * `cases.ts`, under Vitest while iterating. Run with
- * `vp test bench --run --project packages packages/zip/bench`; the README's table comes from
+ * `vp test bench --run --project "packages (bench)" packages/zip/bench`; the README's table comes from
  * `bun run bench --only zip`, which times the same cases bundled.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)

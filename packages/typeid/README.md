@@ -181,8 +181,9 @@ A module of prefix-bound factories keeps every prefix string in one file, and ea
 returns its own type.
 
 ```typescript
-import { typeid } from "@sdxc/typeid";
 import type { TypeID } from "@sdxc/typeid";
+
+import { typeid } from "@sdxc/typeid";
 import { generateUUID } from "@sdxc/uuid/v7";
 
 export let createUserId = typeid("user");
@@ -202,8 +203,9 @@ The database keeps a native UUID column; the prefix is applied on the way out an
 way in, and the round trip returns the same UUID.
 
 ```typescript
-import { TypeID } from "@sdxc/typeid";
 import type { UUID } from "@sdxc/uuid";
+
+import { TypeID } from "@sdxc/typeid";
 
 interface UserRow {
 	id: UUID;
@@ -240,7 +242,7 @@ Each row times 10,000 calls with a `user` prefix against typeid-js and uniku, th
 people install for TypeIDs:
 
 - **generate**: a new UUIDv7-backed id as a string, with `TypeID.fromUUID(prefix,
-generateUUID()).toString()`, typeid-js's `typeid(prefix).toString()` and uniku's
+  generateUUID()).toString()`, typeid-js's `typeid(prefix).toString()` and uniku's
   `typeid(prefix)`.
 - **parse**: read a well-formed id, enforcing the prefix, with `TypeID.fromString`, typeid-js's
   `TypeID.fromString` and uniku's `typeid.suffix`.

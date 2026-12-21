@@ -80,12 +80,12 @@ speaks characters. Pass `{ custom: "html" }` when the tree may hold
 `inlineHtml` and you want those images in the page:
 
 ```typescript {% title="app/services/content/prepare-with-customs.ts" %}
+import type { EmojiEntry } from "@sdxc/emoji";
+
 import { merge } from "@sdxc/emoji";
 import { emojis as builtIn } from "@sdxc/emoji/catalog";
 import { emojis } from "@sdxc/emoji/markdown";
 import { Markdown } from "@sdxc/markdown";
-
-import type { EmojiEntry } from "@sdxc/emoji";
 
 export function prepareWithCustoms(
 	document: Markdown.Document,

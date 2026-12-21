@@ -37,11 +37,11 @@ so every later guard reads it:
 ```typescript {% title="app/http/middleware/authenticate-api-key.ts" %}
 import type { Middleware } from "remix/router";
 
-import type { ApiKey } from "~/app/models/api-keys";
-
 import { Hex, sha256 } from "@sdxc/crypto";
 import { isFailure } from "@sdxc/result";
 import { createContextKey } from "remix/router";
+
+import type { ApiKey } from "~/app/models/api-keys";
 
 import { ApiKeys } from "~/app/models/api-keys";
 import problems from "~/config/problems";

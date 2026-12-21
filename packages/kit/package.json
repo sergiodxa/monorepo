@@ -43,7 +43,7 @@
 		"@remix-run/tar-parser": "1.0.1",
 		"cf": "1.0.0-beta.5",
 		"remix": "3.5.0",
-		"vite": "npm:@voidzero-dev/vite-plus-core@0.3.3"
+		"vite": "npm:@voidzero-dev/vite-plus-core@1.5.1"
 	},
 	"peerDependencies": {
 		"@remix-run/data-schema": "^1.0.2",

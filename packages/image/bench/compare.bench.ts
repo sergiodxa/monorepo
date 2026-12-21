@@ -1,6 +1,6 @@
 /**
  * The `@sdxc/image` benchmarks under Vitest while iterating, on the cases in `cases.ts`. Run
- * with `vp test bench --run --project packages packages/image/bench`.
+ * with `vp test bench --run --project "packages (bench)" packages/image/bench`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

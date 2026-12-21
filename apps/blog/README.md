@@ -211,14 +211,14 @@ with it empty, is answered with a 500.
   with the avatar and cover photo, quick facts, bios in five lengths with a copy button each,
   downloadable photos, topics, open-source work, past talks, formats and links, from one
   structured kit per language in `resources/content/press/`. `/press.md` (or `Accept:
-text/markdown`) writes the same kit as Markdown. Its invitation form mails
+  text/markdown`) writes the same kit as Markdown. Its invitation form mails
   `hello@sergiodxa.com` from `press@support.sergiodxa.com` with the organizer as Reply-To,
   behind the same guards as the Encore form (honeypot, rate limit, spam filter).
 - About (`/about`, in English or Spanish like the press kit): the author's portrait and
   greeting, a row of figures, what he works on now, his story with a timeline of milestones,
   what he cares about, his open-source projects and ways to work with him, from one
   structured page per language in `resources/content/about/`. `/about.md` (or `Accept:
-text/markdown`) writes the same page as Markdown.
+  text/markdown`) writes the same page as Markdown.
 - Now (`/now`, in English or Spanish like the press kit): what the author is focused on at
   this point in his life, in the nownownow.com tradition, with the day it was last updated,
   from one structured page per language in `resources/content/now/`; bump `NOW_UPDATED_AT`
@@ -230,7 +230,7 @@ text/markdown`) writes the same page as Markdown.
 - Uses (`/uses`, in English or Spanish like the press kit): the hardware, editor, stack, services
   and apps the author works with, each a card with a link and a line on why, from one
   structured page per language in `resources/content/uses/`. `/uses.md` (or `Accept:
-text/markdown`) writes the same list as Markdown.
+  text/markdown`) writes the same list as Markdown.
 - Résumé (`/resume`, in English or Spanish like the press kit): experience, open source,
   talks and skills, from one structured résumé per language in `resources/content/resume/`.
   `/resume.md` (or `Accept: text/markdown`) writes the same résumé as Markdown, and each

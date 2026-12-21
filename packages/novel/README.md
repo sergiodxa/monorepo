@@ -17,7 +17,6 @@ npm add @sdxc/novel @remix-run/component @remix-run/data-schema
 Declare the scenes, the cast and the assets, write each scene as a list of directives, map every scene onto its module, and start a play. A play is an async generator: each frame describes one stop, and the reply you send back is built by that frame's own method.
 
 ```typescript
-import * as s from "remix/data-schema";
 import {
 	assets,
 	cast,
@@ -28,6 +27,7 @@ import {
 	scene,
 	scenes,
 } from "@sdxc/novel";
+import * as s from "remix/data-schema";
 
 let SCENES = scenes({ opening: scene(), cafe: scene({ title: "scenes.cafe" }) });
 let CAST = cast({
@@ -133,8 +133,8 @@ import { IntlProvider } from "@sdxc/i18n/ui";
 import { NovelPlayer } from "@sdxc/novel/ui";
 import { clientEntry, css } from "remix/component";
 
-import { novel } from "./novel.js";
 import en from "./locales/en.js";
+import { novel } from "./novel.js";
 
 export let Game = clientEntry("/app/game.tsx#Game", function Game() {
 	let i18n = createI18n({ locale: "en", fallbackLanguage: "en", resources: { en } });
@@ -907,8 +907,8 @@ The novel stores nothing: it emits JSON and the app keeps it. `LocalStorageStore
 ```tsx
 import type { Handle } from "remix/component";
 
-import { NovelPlayer } from "@sdxc/novel/ui";
 import { LocalStorageStore } from "@sdxc/novel/storage/local-storage";
+import { NovelPlayer } from "@sdxc/novel/ui";
 import { clientEntry } from "remix/component";
 
 import { novel } from "./novel.js";
@@ -1007,10 +1007,10 @@ Declare the interaction's input and output, hand the screen to it from a scene, 
 ```tsx
 import type { Handle } from "remix/component";
 
-import * as s from "remix/data-schema";
 import { createScene, interaction, interactions } from "@sdxc/novel";
 import { InteractionCompleteEvent, NovelPlayer } from "@sdxc/novel/ui";
 import { on } from "remix/component";
+import * as s from "remix/data-schema";
 
 import { CAST, novel, SCENES } from "./novel.js";
 

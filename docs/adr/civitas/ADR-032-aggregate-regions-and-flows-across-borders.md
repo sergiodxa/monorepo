@@ -130,7 +130,7 @@ insertion order, by its `behaviour`:
   resident". Each issues the command that buys or releases capacity. Tax rates stay fixed.
 - **Rule-based** (second stage): `rules`, catalog entries with stable ids, each
   `{ id, power, when: { indicator, comparison, threshold, forMonths }, then: commandTemplate,
-cooldownMonths }`. Examples: `deficit-raises-tax`, `saturated-link-widened` and
+  cooldownMonths }`. Examples: `deficit-raises-tax`, `saturated-link-widened` and
   `power-shortfall-adds-plant`. A rule fires at most once per cooldown.
 
 Every action is a `Command` through `planCommand`, with the same powers, jurisdiction, funds and

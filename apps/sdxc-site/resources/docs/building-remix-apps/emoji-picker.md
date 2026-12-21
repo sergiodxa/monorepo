@@ -211,10 +211,10 @@ display with `replaceShortcodes` for Unicode-only catalogs, or `tokenize` when c
 must become `<img>` tags:
 
 ```typescript {% title="app/services/expand-emoji.ts" %}
+import type { ShortcodeIndex } from "@sdxc/emoji";
+
 import { replaceShortcodes, segmentsToHTML, tokenize } from "@sdxc/emoji";
 import { shortcodes } from "@sdxc/emoji/catalog";
-
-import type { ShortcodeIndex } from "@sdxc/emoji";
 
 /** Expands Unicode shortcodes and emoticons for a text node or string child. */
 export function expandEmoji(text: string, index: ShortcodeIndex = shortcodes) {

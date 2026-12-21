@@ -18,8 +18,8 @@ Every function answers a `Result` from [`@sdxc/result`](https://www.npmjs.com/pa
 
 ```typescript
 import { JWK } from "@sdxc/jwt";
-import { signStatement } from "@sdxc/scitt";
 import { unwrap } from "@sdxc/result";
+import { signStatement } from "@sdxc/scitt";
 
 let key = await JWK.importKeyPair(await JWK.generateKeyPair("ES256"));
 

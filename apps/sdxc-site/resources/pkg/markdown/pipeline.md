@@ -239,9 +239,9 @@ import { Typeset } from "@sdxc/ui";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
+import { readPost } from "~/app/services/content/posts";
 import { Callout } from "~/resources/components/callout";
 import { TocList } from "~/resources/components/toc";
-import { readPost } from "~/app/services/content/posts";
 import routes from "~/routes/web";
 
 export default createAction(routes.posts.show, async (ctx) => {

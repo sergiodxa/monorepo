@@ -189,7 +189,7 @@ The same seed and the same commands at the same minutes yield the same `WorldSta
   snapshots, and a save restored mid-run continues to the same end state as the run it was
   taken from.
 - **Every system lists its invariants** on `System.invariants`: an `Invariant { name,
-watch(world) => check(world) => string[] }` for each promise about the state it owns (census
+  watch(world) => check(world) => string[] }` for each promise about the state it owns (census
   has `workers-accounted`). The harness picks them up with no other wiring, beside
   `ENGINE_INVARIANTS` in `invariants.ts`: money conserved, solvent whole balances, ledger reasons
   netting to zero, buildings within capacity, residents housed, population reconciled with flows.

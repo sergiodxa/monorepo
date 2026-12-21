@@ -1,8 +1,8 @@
 ```typescript {% title="app/services/domains/days-until-expiry.ts" %}
-import { env } from "cloudflare:workers";
 import { WorkerKVCache } from "@sdxc/cache/worker-kv";
 import { RDAP } from "@sdxc/rdap";
 import { isFailure } from "@sdxc/result";
+import { env } from "cloudflare:workers";
 
 const RDAP_CLIENT = new RDAP({
 	cache: new WorkerKVCache(env.CACHE),

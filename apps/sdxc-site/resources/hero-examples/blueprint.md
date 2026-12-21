@@ -1,7 +1,8 @@
 ```typescript {% title="scripts/make-flag.ts" %}
+import { readFile } from "node:fs/promises";
+
 import * as blueprint from "@sdxc/blueprint";
 import { unwrap } from "@sdxc/result";
-import { readFile } from "node:fs/promises";
 import * as s from "remix/data-schema";
 
 const SCHEMA = s.object({ to: s.string() });

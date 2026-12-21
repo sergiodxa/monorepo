@@ -1,8 +1,9 @@
 ```typescript {% title="app/services/alerts.ts" %}
 import type { Message } from "@sdxc/messaging";
-import type { Monitor } from "~/app/models/monitors";
 
 import { SlackWebhook } from "@sdxc/messaging/slack";
+
+import type { Monitor } from "~/app/models/monitors";
 
 export async function alertDown(monitor: Monitor, webhookUrl: string) {
 	let message: Message = {

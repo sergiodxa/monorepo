@@ -56,7 +56,7 @@ let image = await jpeg.decode(bytes, { signal }); // yields every ~8 ms of work
 - `RunOptions` also carries `maxPixels`, default 100 000 000. Every codec checks the header's
   size against it before allocating the pixel buffer, and a transform or resize checks its
   output size, failing the readers with code `"unsupported"` (`"<w>×<h> exceeds maxPixels
-<n>"`); `Infinity` lifts it. A dedicated code was weighed and declined: it would make every
+  <n>"`); `Infinity` lifts it. A dedicated code was weighed and declined: it would make every
   exhaustive `switch` over `ImageError.Code` break, and each format's fixed size ceiling
   already fails as `"unsupported"`. `probe` and encoders ignore the limit.
 - The slicer is one small object every codec shares:
@@ -214,7 +214,7 @@ let blob = await png.encode(image).blob(); // Result<Blob>, typed image/png
 ```
 
 - **Inputs**: `decode` takes `Uint8Array | ArrayBuffer | Blob | ReadableStream<Uint8Array> |
-AsyncIterable<Uint8Array>`. A `Blob` is read through its own stream, and an async iterable
+  AsyncIterable<Uint8Array>`. A `Blob` is read through its own stream, and an async iterable
   is read as chunks arrive, so a Node stream or a file handle needs no adapter.
 - **Iteration**: a `DecodedImage` iterates its bands and an `EncodedImage` its chunks, through
   `Symbol.asyncIterator` on the object itself, since a `ReadableStream` is not async iterable

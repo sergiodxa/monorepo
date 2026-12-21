@@ -37,10 +37,10 @@ problem catalog. Then publish the verified token as `ctx.caller`, so every later
 ```typescript {% title="app/http/middleware/authenticate-caller.ts" %}
 import type { Middleware } from "remix/router";
 
-import type { ServiceToken } from "~/app/services/auth/service-token";
-
 import { isFailure } from "@sdxc/result";
 import { createContextKey } from "remix/router";
+
+import type { ServiceToken } from "~/app/services/auth/service-token";
 
 import { authenticate } from "~/app/services/auth/authenticate";
 import problems from "~/config/problems";

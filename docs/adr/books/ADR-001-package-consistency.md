@@ -324,11 +324,11 @@ import { Button, Input, TextField } from "@pkg/ui";
 **Update:** `apps/books/app/routes/upgrade/route.tsx`
 
 ```typescript
-// Before
-import { upgradeSchema } from "./schemas.server";
-
 // After
 import { subscribeSchema } from "~/schemas/subscribe";
+
+// Before
+import { upgradeSchema } from "./schemas.server";
 // Or rename to a more generic name like "emailCaptureSchema"
 ```
 

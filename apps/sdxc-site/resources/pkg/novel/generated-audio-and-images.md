@@ -67,8 +67,8 @@ import { assets } from "@sdxc/novel";
 
 import { sky, song } from "~/resources/novel/generated";
 
-import cafe from "./images/cafe.webp";
 import rain from "./audio/rain.ogg";
+import cafe from "./images/cafe.webp";
 
 export const ASSETS = assets({
 	backgrounds: { cafe, dusk: sky("#f4a261", "#264653") },

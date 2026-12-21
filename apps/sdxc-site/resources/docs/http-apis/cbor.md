@@ -154,12 +154,12 @@ wrong.
 the same SHA-256. The hash makes a resent reading land on the record it already wrote:
 
 ```typescript {% title="app/models/readings.ts" %}
-import type { Reading } from "~/app/http/validators/readings";
-
 import * as CBOR from "@sdxc/cbor";
 import { Hex, sha256 } from "@sdxc/crypto";
 import { isFailure, success } from "@sdxc/result";
 import { env } from "cloudflare:workers";
+
+import type { Reading } from "~/app/http/validators/readings";
 
 export async function storeReading(reading: Reading) {
 	let bytes = CBOR.encode(

@@ -107,11 +107,12 @@ it.
 and a save with no edit, and compare what it renders:
 
 ```ts {% title="app/services/posts/editor-document.test.ts" %}
+import { readdirSync, readFileSync } from "node:fs";
+
 import { Markdown } from "@sdxc/markdown";
 import { toHTML } from "@sdxc/markdown/html";
 import { stringify } from "@sdxc/markdown/stringify";
 import { unwrap } from "@sdxc/result";
-import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 import { readDocument } from "~/app/services/posts/body";

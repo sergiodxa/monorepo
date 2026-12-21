@@ -33,7 +33,7 @@
 		"upgrade:packages:dry-run": "bun scripts/upgrade-dependencies.ts --dry-run --workspace packages"
 	},
 	"devDependencies": {
-		"@cloudflare/vitest-pool-workers": "^0.21.3",
+		"@cloudflare/vitest-plugin": "^1.13.2",
 		"@pitlane/assets": "0.1.0",
 		"@sdxc/bench": "workspace:*",
 		"@sdxc/ci": "workspace:*",
@@ -51,18 +51,15 @@
 		"@total-typescript/tsconfig": "^1.0.4",
 		"@types/bun": "^1.4.0",
 		"@types/node": "^26.4.0",
-		"@vitest/browser-playwright": "4.1.11",
+		"@vitest/browser-playwright": "5.1.0",
 		"msw": "^2.15.0",
 		"oxc-parser": "^0.154.0",
 		"playwright": "^1.64.1",
 		"remix": "3.5.0",
 		"typescript": "^6.0.3",
-		"vite": "npm:@voidzero-dev/vite-plus-core@0.3.3",
-		"vite-plus": "0.3.3",
-		"vitest": "4.1.11"
-	},
-	"overrides": {
-		"miniflare": "5.20260926.0-alpha"
+		"vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
+		"vite-plus": "1.5.1",
+		"vitest": "5.1.0"
 	},
 	"devEngines": {
 		"packageManager": [
@@ -77,7 +74,7 @@
 		]
 	},
 	"patchedDependencies": {
-		"@vitest/browser@4.1.11": "patches/@vitest%2Fbrowser@4.1.11.patch",
+		"@vitest/browser@5.1.0": "patches/@vitest%2Fbrowser@5.1.0.patch",
 		"@pitlane/assets@0.1.0": "patches/@pitlane%2Fassets@0.1.0.patch",
 		"@remix-run/component@1.5.0": "patches/@remix-run%2Fcomponent@1.5.0.patch"
 	}

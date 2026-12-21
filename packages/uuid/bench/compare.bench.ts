@@ -1,7 +1,7 @@
 /**
  * Generating and validating UUIDs with this package against uuid, uuidv7 and `@lukeed/uuid` on the
  * cases in `cases.ts`, under Vitest while iterating. Run with
- * `vp test bench --run --project packages packages/uuid/bench`; the README's table comes from
+ * `vp test bench --run --project "packages (bench)" packages/uuid/bench`; the README's table comes from
  * `bun run bench --only uuid`, which times the same cases bundled.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)

@@ -446,8 +446,8 @@ and a WebP preview. PNG and WebP files work the same way as bytes.
 
 ```typescript
 import { Images } from "@sdxc/image";
-import { png } from "@sdxc/png";
 import { PDF } from "@sdxc/pdf";
+import { png } from "@sdxc/png";
 import { isFailure, success } from "@sdxc/result";
 import { webp } from "@sdxc/webp";
 import { encode } from "@sdxc/webp/encode";

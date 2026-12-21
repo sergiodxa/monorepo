@@ -93,8 +93,8 @@ document asks for it.
 
 ```typescript {% title="app/initializers/router.ts" %}
 import { assets } from "@sdxc/assets-middleware";
-import { remixCsp } from "@sdxc/security-headers/remix";
 import { securityHeaders } from "@sdxc/security-headers/middleware";
+import { remixCsp } from "@sdxc/security-headers/remix";
 import { csp, getCspNonce } from "remix/middleware/csp";
 import { render } from "remix/middleware/render";
 import { createRouter } from "remix/router";

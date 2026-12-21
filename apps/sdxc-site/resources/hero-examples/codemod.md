@@ -1,7 +1,8 @@
 ```typescript {% title="scripts/rename-imports.ts" %}
+import { glob, readFile, writeFile } from "node:fs/promises";
+
 import { rewriteSpecifiers } from "@sdxc/codemod";
 import { unwrap } from "@sdxc/result";
-import { glob, readFile, writeFile } from "node:fs/promises";
 
 for await (let file of glob("app/**/*.{ts,tsx}")) {
 	let source = await readFile(file, "utf8");

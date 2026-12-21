@@ -134,9 +134,9 @@ the generated `env` types it as a namespace of any class; name the class once wh
 and every method on the stub type checks:
 
 ```typescript {% title="app/services/count-view.ts" %}
-import type { PageViewsDO } from "~/app/models/page-views";
-
 import { env } from "cloudflare:workers";
+
+import type { PageViewsDO } from "~/app/models/page-views";
 
 /** Counts a view of `path` and answers its total. */
 export async function countView(path: string): Promise<number> {

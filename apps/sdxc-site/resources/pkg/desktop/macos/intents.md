@@ -140,9 +140,9 @@ import * as intents from "@sdxc/desktop/macos/intents";
 import { failure } from "@sdxc/result";
 import { createContextKey } from "remix/router";
 
-import intentset from "~/app/intents";
 import type { Vault } from "~/app/models/vault";
 
+import intentset from "~/app/intents";
 import { openVault } from "~/app/models/vault";
 
 export const VAULT = createContextKey<Vault>();

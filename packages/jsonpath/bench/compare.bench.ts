@@ -1,7 +1,7 @@
 /**
  * Querying catalogs, API descriptions and the RFC bookstore with this package against its
  * rivals on the cases in `cases.ts`, under Vitest while iterating. Run with
- * `vp test bench --run --project packages packages/jsonpath/bench`; the README's table comes
+ * `vp test bench --run --project "packages (bench)" packages/jsonpath/bench`; the README's table comes
  * from `bun run bench --only jsonpath`, which times the same cases bundled.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)

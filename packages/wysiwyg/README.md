@@ -586,10 +586,10 @@ Use the same options where the published page renders, with a component for `tog
 An extension registers a tag and the view that draws it. `remixView` draws the node with your component, and `WysiwygContent` marks where its blocks go, so typing inside the card is typing in the document. A `filter` refuses edits that break the document's shape, and `decorate` highlights text without saving anything:
 
 ```tsx
+import type { Handle } from "@remix-run/component";
 import type { Markdown } from "@sdxc/markdown";
 import type { Decoration, Editor, Extension } from "@sdxc/wysiwyg";
 import type { WysiwygViewProps } from "@sdxc/wysiwyg/ui";
-import type { Handle } from "@remix-run/component";
 
 import { on } from "@remix-run/component";
 import { runsOf, textblockAt } from "@sdxc/wysiwyg";

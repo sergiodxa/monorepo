@@ -31,6 +31,7 @@ A parsed template is plain JSON, so it can be stored and evaluated later. The fi
 
 ```tsx
 import type { Handle } from "@remix-run/component";
+
 import * as s from "@remix-run/data-schema";
 import { Liquid } from "@sdxc/liquid";
 import { toRemix } from "@sdxc/liquid/remix";

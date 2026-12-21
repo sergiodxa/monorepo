@@ -75,10 +75,10 @@ The block is a `figure[data-view=code]`; its parts carry a `data-slot`: `code-he
 does, tints and `+`/`-` markers included:
 
 ```tsx {% title="resources/components/post-editor.tsx" %}
-import { codeBlockText } from "@sdxc/ui/styles";
 import { border } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { when } from "@sdxc/u/state";
+import { codeBlockText } from "@sdxc/ui/styles";
 import { WysiwygEditor } from "@sdxc/wysiwyg/ui";
 
 <WysiwygEditor

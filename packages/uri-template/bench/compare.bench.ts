@@ -1,7 +1,7 @@
 /**
  * Expanding and matching URI Templates with this package against url-template, uri-templates and uri-template on
  * the cases in `cases.ts`, under Vitest while iterating. Run with
- * `vp test bench --run --project packages packages/uri-template/bench`; the README's table comes from
+ * `vp test bench --run --project "packages (bench)" packages/uri-template/bench`; the README's table comes from
  * `bun run bench --only uri-template`, which times the same cases bundled.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)

@@ -20,7 +20,7 @@ file goes through a native call. Some apps need a real server runtime.
 the bundle. The same `serve(router)` call works in both runtimes.
 
 - **Build.** `build` and `dev` compile the server entry with `bun build --compile
---target=bun-darwin-<arch>` into `Contents/Helpers/<name> Server`, after a generated first module
+  --target=bun-darwin-<arch>` into `Contents/Helpers/<name> Server`, after a generated first module
   that connects the native channel. A `--universal` build compiles both architectures and joins them
   with `lipo` (Bun's executables are ordinary Mach-O files, and the joined one runs on both). Page
   assets build as before, and `Resources/server` is left out. `app.json` carries `runtime`.
@@ -45,7 +45,7 @@ the bundle. The same `serve(router)` call works in both runtimes.
   looks for this channel on `globalThis` before WebKit's message handler, so every native module and
   `on()` work unchanged. A connection without the token is dropped.
 - **Server API.** `serve()` sees Bun and `DESKTOP_HTTP_SOCKET` and runs `Bun.serve({ unix, fetch,
-websocket })`, creating the socket under umask `077`. A route's `upgradeWebSocket()` gets the same
+  websocket })`, creating the socket under umask `077`. A route's `upgradeWebSocket()` gets the same
   `DesktopSocket`, opened through Bun's `server.upgrade`. Streaming and `fetch()` are Bun's own.
 - **Life.** A helper that exits is started again after 0.25 s, doubling to at most 10 s, and the
   delay resets once a run lasted 30 s. Modules release what the old process owned, a `crash` event

@@ -188,10 +188,10 @@ provider's TTL before it shows up. Run all three in a job and store the findings
 settings page to read:
 
 ```typescript {% title="app/jobs/sending-domains/audit.ts" %}
-import type { Finding } from "~/app/services/sending-domain";
-
 import { createJobHandler } from "@sdxc/jobs";
 import { isFailure } from "@sdxc/result";
+
+import type { Finding } from "~/app/services/sending-domain";
 
 import jobs from "~/app/jobs";
 import { SendingDomains } from "~/app/models/sending-domains";

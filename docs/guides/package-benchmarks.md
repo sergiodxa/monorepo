@@ -169,7 +169,7 @@ await benchSuite(SUITE, 1_500);
 `sdxc-bench compare` needs Bun: it bundles the cases with `Bun.build`, and exits 2 under Node.
 
 ```bash
-vp test bench --run --project packages packages/<name>/bench   # quick, unbundled, while iterating
+vp test bench --run --project "packages (bench)" packages/<name>/bench   # quick, unbundled, while iterating
 bun run bench --only <name> --check --case parse --library "@sdxc/<name>" --library <rival>
 bun run bench --only <name> --check                            # bundled, prints the block
 bun run bench --only <name>                                    # bundled, rewrites the README

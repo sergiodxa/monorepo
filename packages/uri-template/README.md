@@ -33,8 +33,8 @@ expand("{/path*}{?filters*}", { path: ["docs", "api"], filters: { state: "open" 
 ### Parse once, expand many times
 
 ```typescript
-import { UriTemplate } from "@sdxc/uri-template";
 import { unwrap } from "@sdxc/result";
+import { UriTemplate } from "@sdxc/uri-template";
 
 let user = unwrap(UriTemplate.parse("/users/{id}{?fields}"));
 
@@ -45,8 +45,8 @@ user.expand({ id: 42, fields: ["name", "email"] }); // success("/users/42?fields
 ### Match a URI
 
 ```typescript
-import { UriTemplate } from "@sdxc/uri-template";
 import { unwrap } from "@sdxc/result";
+import { UriTemplate } from "@sdxc/uri-template";
 
 let file = unwrap(UriTemplate.parse("file:///{+path}"));
 
@@ -123,8 +123,8 @@ A server publishes resource templates and reads requests back with the same obje
 advertised shape and the routing cannot drift apart.
 
 ```typescript
-import { UriTemplate } from "@sdxc/uri-template";
 import { isFailure, unwrap } from "@sdxc/result";
+import { UriTemplate } from "@sdxc/uri-template";
 
 let resources = [
 	{ template: unwrap(UriTemplate.parse("users://{id}/profile")), read: readProfile },
@@ -151,8 +151,8 @@ APIs that publish templated links (HAL, JSON:API, a health check's `affectedEndp
 session's `downloadUrl`) expand them with the values the client has.
 
 ```typescript
-import { expand } from "@sdxc/uri-template";
 import { unwrap } from "@sdxc/result";
+import { expand } from "@sdxc/uri-template";
 
 let session = await (await fetch("https://mail.example.com/.well-known/jmap")).json();
 let url = unwrap(

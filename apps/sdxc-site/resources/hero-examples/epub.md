@@ -1,8 +1,8 @@
 ```typescript {% title="app/services/export-book.ts" %}
-import type { Book } from "~/app/models/books";
-
 import { EPUB } from "@sdxc/epub";
 import { isFailure } from "@sdxc/result";
+
+import type { Book } from "~/app/models/books";
 
 export function exportBook(book: Book) {
 	let built = EPUB.build({

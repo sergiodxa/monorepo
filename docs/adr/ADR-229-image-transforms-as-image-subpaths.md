@@ -31,9 +31,9 @@ through the readers instead of throwing ([ADR-226](./ADR-226-fast-sliced-streami
 | `@sdxc/image/analyze`   | functions returning data instead of pixels (below)                                                        |
 
 ```ts
+import { dominantColor, thumbhash } from "@sdxc/image/analyze";
 import { resize } from "@sdxc/image/resize";
 import { orient, smartCrop, sharpen, toSRGB } from "@sdxc/image/transform";
-import { dominantColor, thumbhash } from "@sdxc/image/analyze";
 
 let photo = toSRGB(orient(jpeg.decode(response.body)));
 let card = sharpen(resize(smartCrop(photo, { aspect: 1 }), { width: 420 }));

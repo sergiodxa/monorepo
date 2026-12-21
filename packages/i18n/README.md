@@ -119,6 +119,7 @@ export default { cart: { total: "{$count :number} items" } } as const;
 
 // locales/es.ts
 import type { LocaleMessages } from "@sdxc/i18n";
+
 import type en from "./en.js";
 
 export default { cart: { total: "{$count :number} artículos" } } satisfies LocaleMessages<

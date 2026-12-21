@@ -1,6 +1,6 @@
 /**
  * Guards the repo's patch to Vitest's browser tester: two testers sharing an iframe id must ignore
- * each other's `ready` and `response:*` messages, or their replies echo until the heap is gone.
+ * each other's `ready`, `ack:*` and `response:*` messages, or their replies echo until the heap is gone.
  * Fails when a Vitest upgrade installs a tester the patch no longer reaches.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -28,11 +28,13 @@ function testerSource(): string {
 }
 
 describe("Vitest's browser tester", () => {
-	test("returns on another tester's ready and response:* messages before reading the event", () => {
+	test("returns on another tester's ready, ack:* and response:* messages before answering", () => {
 		let source = testerSource();
-		let guard = source.indexOf('if (data.event === "ready" || data.event.startsWith("response:"))');
-		let dispatch = source.indexOf("switch (data.event)");
-		expect(guard, "the response guard from patches/ is missing").toBeGreaterThan(-1);
-		expect(guard).toBeLessThan(dispatch);
+		let guard = source.indexOf(
+			'if (data.event === "ready" || data.event.startsWith("ack:") || data.event.startsWith("response:"))',
+		);
+		let acknowledgement = source.indexOf("event: `ack:${data.event}`");
+		expect(guard, "the guard from patches/ is missing").toBeGreaterThan(-1);
+		expect(guard).toBeLessThan(acknowledgement);
 	});
 });

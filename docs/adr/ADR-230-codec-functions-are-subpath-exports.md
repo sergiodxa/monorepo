@@ -28,8 +28,8 @@ function and the modules it needs:
 | `@sdxc/<codec>/sniff`  | `sniff`                                                        |
 
 ```ts
-import { png } from "@sdxc/png";
 import { decode } from "@sdxc/jpeg/decode";
+import { png } from "@sdxc/png";
 
 let photo = decode(response.body);
 return new Response(png.encode(photo).stream());

@@ -37,12 +37,13 @@ symbols it exports, and the exports it forwards. It reads only the string it is 
 walking the files is your part:
 
 ```typescript {% title="scripts/read-sources.ts" %}
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { DocModule, ExtractError } from "@sdxc/jsdoc";
 
 import { extract } from "@sdxc/jsdoc";
 import { isFailure } from "@sdxc/result";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 
 export interface Sources {
 	modules: DocModule[];
@@ -78,9 +79,9 @@ A barrel such as `src/index.ts` produces no symbols of its own. Following its `r
 the entry point decides which symbols are public and under which name:
 
 ```typescript {% title="scripts/public-symbols.ts" %}
-import type { DocModule, DocNode } from "@sdxc/jsdoc";
-
 import { posix } from "node:path";
+
+import type { DocModule, DocNode } from "@sdxc/jsdoc";
 
 function resolve(from: string, specifier: string): string {
 	return posix.join(posix.dirname(from), specifier).replace(/\.js$/, ".ts");

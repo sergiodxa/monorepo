@@ -96,10 +96,11 @@ import type {
 	HotkeyMiddleware,
 	HotkeyRunnerContext,
 } from "@sdxc/desktop/macos/hotkeys";
-import type { Notes } from "~/app/models/notes";
 
 import * as hotkeys from "@sdxc/desktop/macos/hotkeys";
 import { createContextKey } from "remix/router";
+
+import type { Notes } from "~/app/models/notes";
 
 import { openNotes } from "~/app/models/notes";
 import hotkeyset from "~/config/hotkeys";

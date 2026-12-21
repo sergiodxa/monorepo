@@ -35,7 +35,7 @@
 	"peerDependencies": {
 		"@remix-run/fetch-router": "^1.1.1",
 		"@sdxc/jobs": "workspace:*",
-		"vitest": "^4.1.11"
+		"vitest": "^4.1.11 || ^5.1.0"
 	},
 	"peerDependenciesMeta": {
 		"@remix-run/fetch-router": {

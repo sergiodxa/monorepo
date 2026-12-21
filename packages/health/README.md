@@ -88,8 +88,8 @@ if (isHealthResponse(response)) {
 ### Validate with the JSON Schema
 
 ```typescript
-import * as s from "@sdxc/json-schema";
 import HEALTH_REPORT from "@sdxc/health/schema";
+import * as s from "@sdxc/json-schema";
 
 let report = s.parse(HEALTH_REPORT, json);
 s.toJSONSchema(HEALTH_REPORT); // the document, for an OpenAPI response body

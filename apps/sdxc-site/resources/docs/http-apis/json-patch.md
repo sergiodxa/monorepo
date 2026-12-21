@@ -110,10 +110,10 @@ import { isFailure } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import { createAction } from "remix/router";
 
-import Book, { serializeBook } from "~/app/models/book";
 import { jsonPatchProblem } from "~/app/http/controllers/api/books/json-patch-problem";
 import { writableBook } from "~/app/http/controllers/api/books/writable-book";
 import { BOOK_INPUT } from "~/app/http/validators/books";
+import Book, { serializeBook } from "~/app/models/book";
 import problems from "~/config/problems";
 import routes from "~/routes/api";
 
@@ -216,11 +216,11 @@ resource.
 The rules are pure, so a test applies patches to a book built by hand:
 
 ```typescript {% title="app/http/controllers/api/books/json-patch-problem.test.ts" %}
-import type { BookRow } from "~/app/models/book";
-
 import { apply } from "@sdxc/json-patch";
 import { isFailure } from "@sdxc/result";
 import { expect, test } from "vitest";
+
+import type { BookRow } from "~/app/models/book";
 
 import { jsonPatchProblem } from "~/app/http/controllers/api/books/json-patch-problem";
 import { writableBook } from "~/app/http/controllers/api/books/writable-book";

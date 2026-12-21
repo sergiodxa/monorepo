@@ -213,7 +213,14 @@ namespace Sitemap {
 	}
 
 	type Rule =
-		"document" | "size" | "count" | "loc" | "lastmod" | "changefreq" | "priority" | "host";
+		| "document"
+		| "size"
+		| "count"
+		| "loc"
+		| "lastmod"
+		| "changefreq"
+		| "priority"
+		| "host";
 
 	interface Problem {
 		rule: Rule;

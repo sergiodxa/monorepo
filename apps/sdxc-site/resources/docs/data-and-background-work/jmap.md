@@ -28,8 +28,8 @@ The client takes the Session URL and a bearer token. With Fastmail the token is 
 created under Settings, Privacy & Security, scoped to Email and Email submission.
 
 ```typescript {% title="app/initializers/jmap.ts" %}
-import { env } from "cloudflare:workers";
 import { JMAP } from "@sdxc/jmap";
+import { env } from "cloudflare:workers";
 
 export const jmap = new JMAP({
 	url: "https://api.fastmail.com/jmap/session",

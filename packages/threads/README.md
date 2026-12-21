@@ -220,10 +220,10 @@ export default tasks({
 ```
 
 ```typescript
+import { readFile } from "node:fs/promises";
+
 // tasks/cards/render.ts
 import type { Font } from "@sdxc/font";
-
-import { readFile } from "node:fs/promises";
 
 import { parseFont } from "@sdxc/font";
 import { encode } from "@sdxc/png/encode";

@@ -1,8 +1,8 @@
 ```typescript {% title="app/services/comments/screen.ts" %}
-import { env } from "cloudflare:workers";
 import { createSpamFilter, DEFAULT_RULES } from "@sdxc/spam";
 import { akismet } from "@sdxc/spam/akismet";
 import { stopForumSpam } from "@sdxc/spam/stop-forum-spam";
+import { env } from "cloudflare:workers";
 
 const SPAM_FILTER = createSpamFilter({
 	checks: [

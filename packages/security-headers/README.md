@@ -25,8 +25,8 @@ values.
 ```typescript
 import type { CSP, SecurityHeaders } from "@sdxc/security-headers";
 
-import { remixCsp } from "@sdxc/security-headers/remix";
 import { securityHeaders } from "@sdxc/security-headers/middleware";
+import { remixCsp } from "@sdxc/security-headers/remix";
 import { csp, getCspNonce } from "remix/middleware/csp";
 import { createRouter } from "remix/router";
 

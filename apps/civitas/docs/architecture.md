@@ -24,7 +24,7 @@ data, with `@sdxc/random` for seeded streams and `@sdxc/result` for command outc
 runs the same in a Web Worker, in Bun and in Vitest.
 
 - **`Simulation`** (`engine.ts`) is the public surface: `create(config, { scenario,
-trackChanges })`, `restore(state)`, `preview(command)`, `execute(command)`, `step()`,
+  trackChanges })`, `restore(state)`, `preview(command)`, `execute(command)`, `step()`,
   `advance(ticks)`, `advanceTo(minutes)`, `snapshot()` and `takeChanges()`. Time moves only when
   the caller steps it, so the caller owns pacing.
 - **`step()`** advances the clock by `minutesPerTick`, runs every scheduled event now due, then

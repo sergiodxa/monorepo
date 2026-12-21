@@ -1,9 +1,9 @@
 ```typescript {% title="app/http/controllers/health.ts" %}
-import type { AppContext } from "~/app/initializers/router";
-
 import { HealthCheck } from "@sdxc/health";
 import { env } from "cloudflare:workers";
 import { createAction } from "remix/router";
+
+import type { AppContext } from "~/app/initializers/router";
 
 import routes from "~/routes/web";
 

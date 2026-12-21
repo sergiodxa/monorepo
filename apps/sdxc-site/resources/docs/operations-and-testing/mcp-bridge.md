@@ -162,13 +162,7 @@ the same process as above:
 ```toml {% title="~/.codex/config.toml" %}
 [mcp_servers.documents]
 command = "npx"
-args = [
-  "-y",
-  "@sdxc/mcp@latest",
-  "https://example.com/mcp",
-  "--token",
-  "YOUR_TOKEN",
-]
+args = ["-y", "@sdxc/mcp@latest", "https://example.com/mcp", "--token", "YOUR_TOKEN"]
 ```
 
 Or add it from the shell so the token expands once when you register the server:

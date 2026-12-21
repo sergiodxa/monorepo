@@ -1,7 +1,7 @@
 /**
  * Round trips and throughput of this package's pool against piscina and tinypool on the cases
  * in `cases.ts`, under Vitest while iterating. Run with
- * `vp test bench --run --project packages packages/threads/bench`; the README's table comes from
+ * `vp test bench --run --project "packages (bench)" packages/threads/bench`; the README's table comes from
  * `bun run bench --only threads`, which times the same cases bundled.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)

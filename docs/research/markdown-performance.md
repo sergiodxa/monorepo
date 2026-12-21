@@ -4,7 +4,7 @@ Measured 2026-12-03 on Node 26 (V8, the engine Workers run) with the comparison 
 `packages/markdown/bench/`:
 
 ```sh
-vp test bench --run --project packages packages/markdown/bench
+vp test bench --run --project "packages (bench)" packages/markdown/bench
 ```
 
 The bench reads generated articles at four sizes (1.5 KB, 12 KB, 130 KB, 1 MB) and the

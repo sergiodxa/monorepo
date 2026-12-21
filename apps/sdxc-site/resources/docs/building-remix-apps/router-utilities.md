@@ -117,8 +117,8 @@ Every call site gets a user, with no branch of its own:
 ```tsx {% title="app/http/controllers/billing.tsx" %}
 import { createAction } from "remix/router";
 
-import { requireUser } from "~/app/services/require-user";
 import { Invoices } from "~/app/models/invoices";
+import { requireUser } from "~/app/services/require-user";
 import { BillingPage } from "~/resources/views/billing";
 import routes from "~/routes/web";
 

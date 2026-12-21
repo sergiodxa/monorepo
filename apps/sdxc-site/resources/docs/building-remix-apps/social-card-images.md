@@ -245,10 +245,10 @@ To draw artwork the site already serves into the card, decode it by its content 
 
 ```ts
 import { Images } from "@sdxc/image";
-import { imagePattern } from "@sdxc/raster";
-import { isSuccess } from "@sdxc/result";
 import { jpeg } from "@sdxc/jpeg";
 import { png } from "@sdxc/png";
+import { imagePattern } from "@sdxc/raster";
+import { isSuccess } from "@sdxc/result";
 import { webp } from "@sdxc/webp";
 
 let images = new Images([png, jpeg, webp]);
@@ -478,10 +478,11 @@ A test reads the fonts from disk, draws a card with a title too long for three l
 decodes the PNG to check its size; a second checks that the hash follows the text:
 
 ```typescript {% title="app/services/social-cards/draw.test.ts" %}
+import { readFile } from "node:fs/promises";
+
 import { parseFont } from "@sdxc/font";
 import { decode } from "@sdxc/png/decode";
 import { unwrap } from "@sdxc/result";
-import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 
 import { cardVersion } from "~/app/services/social-cards/content";

@@ -1176,7 +1176,7 @@ GET    /api/stats                        - Get tenant statistics
 #### Email Input Page
 
 ```html
-<!DOCTYPE html>
+<!doctype html>
 <html>
 	<head>
 		<title>Sign In - {tenant_name}</title>
@@ -1228,7 +1228,7 @@ GET    /api/stats                        - Get tenant statistics
 #### Passkey Authentication Page
 
 ```html
-<!DOCTYPE html>
+<!doctype html>
 <html>
 	<head>
 		<title>Authenticate - {tenant_name}</title>

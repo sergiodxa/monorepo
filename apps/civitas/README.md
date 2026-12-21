@@ -60,8 +60,8 @@ The engine runs headless anywhere TypeScript runs, so a test or a script can fou
 send commands and advance years in milliseconds:
 
 ```ts
-import { Simulation } from "~/app/services/simulation/engine";
 import { YEAR } from "~/app/services/simulation/calendar";
+import { Simulation } from "~/app/services/simulation/engine";
 
 let simulation = Simulation.create({ seed: "test" }, { trackChanges: false });
 simulation.execute({

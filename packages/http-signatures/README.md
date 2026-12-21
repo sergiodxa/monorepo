@@ -160,14 +160,14 @@ each request under `tag="web-bot-auth"` with its key's RFC 7638 thumbprint as `k
 `Signature-Agent` the origin whose `/.well-known/http-message-signatures-directory` publishes the key.
 
 ```typescript
-import { follow } from "@sdxc/outbound";
-import { isSuccess, unwrap } from "@sdxc/result";
 import {
 	importWebBotAuthKey,
 	signDirectoryResponse,
 	verifyWebBotAuth,
 	webBotAuthSigner,
 } from "@sdxc/http-signatures/web-bot-auth";
+import { follow } from "@sdxc/outbound";
+import { isSuccess, unwrap } from "@sdxc/result";
 
 let key = unwrap(await importWebBotAuthKey(JSON.parse(env.WEB_BOT_AUTH_KEY))); // a private JWK
 await follow(url, { sign: webBotAuthSigner({ key, agent: "https://bot.example.com" }) });

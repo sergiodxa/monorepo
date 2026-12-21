@@ -46,8 +46,8 @@ column with a unique index, and a second import of the same document with its ke
 is refused instead of stored twice:
 
 ```typescript {% title="app/services/content-hash.ts" %}
-import { canonicalize } from "@sdxc/json-canonical";
 import { Hex, sha256 } from "@sdxc/crypto";
+import { canonicalize } from "@sdxc/json-canonical";
 import { isFailure, success } from "@sdxc/result";
 
 export async function contentHash(value: unknown) {

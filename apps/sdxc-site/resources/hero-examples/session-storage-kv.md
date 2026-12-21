@@ -1,6 +1,6 @@
 ```typescript {% title="app/initializers/router.ts" %}
-import { env } from "cloudflare:workers";
 import { KVSessionStorage } from "@sdxc/session-storage-kv";
+import { env } from "cloudflare:workers";
 import { createCookie } from "remix/cookie";
 import { session } from "remix/middleware/session";
 import { createRouter } from "remix/router";

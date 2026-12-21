@@ -63,8 +63,8 @@ text node that holds a custom becomes `inlineHtml` with an `<img>`:
 import { emojis } from "@sdxc/emoji/markdown";
 import { Markdown } from "@sdxc/markdown";
 
-import { workspaceCatalog } from "~/app/services/workspace-emoji";
 import { listWorkspaceEmoji } from "~/app/models/emoji";
+import { workspaceCatalog } from "~/app/services/workspace-emoji";
 
 export async function preparePost(document: Markdown.Document) {
 	let catalog = workspaceCatalog(await listWorkspaceEmoji());
@@ -81,9 +81,9 @@ until a later pass draws it.
 Chat and titles that skip the markdown AST use `tokenize` and `segmentsToHTML`:
 
 ```typescript {% title="app/services/expand-emoji.ts" %}
-import { indexEntries, segmentsToHTML, tokenize } from "@sdxc/emoji";
-
 import type { EmojiEntry } from "@sdxc/emoji";
+
+import { indexEntries, segmentsToHTML, tokenize } from "@sdxc/emoji";
 
 export function expandEmojiHtml(text: string, catalog: readonly EmojiEntry[]) {
 	return segmentsToHTML(tokenize(text, indexEntries(catalog)));
@@ -101,12 +101,11 @@ to embed an image. Point both the field mixin and the picker cells at the same
 merged catalog so suggest, browse and display agree on every name:
 
 ```tsx {% title="resources/components/composer-field.tsx" %}
+import type { EmojiEntry } from "@sdxc/emoji";
 import type { Handle } from "remix/component";
 
 import { emojiInput } from "@sdxc/emoji/ui";
 import { clientEntry } from "remix/component";
-
-import type { EmojiEntry } from "@sdxc/emoji";
 
 type ComposerFieldProps = {
 	id: string;

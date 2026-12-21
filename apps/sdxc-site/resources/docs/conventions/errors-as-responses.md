@@ -104,13 +104,13 @@ The controller translates. One function maps every reason to its problem, and th
 calls it on the failure branch:
 
 ```typescript {% title="app/http/controllers/api/loans/renew.ts" %}
-import type { RenewError } from "~/app/services/loans/renew";
-
 import { ok } from "@sdxc/http/response/json";
 import { isFailure } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 import { validate } from "@sdxc/validate";
 import { createAction } from "remix/router";
+
+import type { RenewError } from "~/app/services/loans/renew";
 
 import { LOAN_PARAMS } from "~/app/http/validators/loans";
 import { MAX_RENEWALS, renewLoan } from "~/app/services/loans/renew";

@@ -1,0 +1,12 @@
+diff --git a/dist/client/__vitest_browser__/tester-wR_fig-w.js b/dist/client/__vitest_browser__/tester-wR_fig-w.js
+index be2fbc0d240f464cc1b504edc11b6678f98fe477..aedf83a7a8210753ec4ae612d69e1b083d50b465 100644
+--- a/dist/client/__vitest_browser__/tester-wR_fig-w.js
++++ b/dist/client/__vitest_browser__/tester-wR_fig-w.js
+@@ -2046,6 +2046,7 @@ channel.addEventListener("message", async (e) => {
+ 		return;
+ 	}
+ 	if (!("iframeId" in data) || data.iframeId !== (/* @__PURE__ */ getBrowserState()).iframeId) return;
++	if (data.event === "ready" || data.event.startsWith("ack:") || data.event.startsWith("response:")) return;
+ 	channel.postMessage({
+ 		event: `ack:${data.event}`,
+ 		iframeId: data.iframeId,

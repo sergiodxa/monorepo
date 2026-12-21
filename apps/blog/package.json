@@ -94,7 +94,7 @@
 		"@sdxc/http-signatures": "workspace:*",
 		"@sdxc/kit": "workspace:*",
 		"@sdxc/png": "workspace:*",
-		"vite": "npm:@voidzero-dev/vite-plus-core@0.3.3",
+		"vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
 		"wrangler": "^4.152.0"
 	}
 }

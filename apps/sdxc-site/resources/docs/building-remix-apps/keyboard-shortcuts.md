@@ -52,8 +52,8 @@ exactly the modifiers it lists, so `"mod+k"` stays quiet on `⌘⇧K`.
 paint already shows the right glyphs, and the island receives it as a prop:
 
 ```tsx {% title="app/http/controllers/inbox.tsx" %}
-import { isApplePlatform } from "@sdxc/user-agent/helpers";
 import { parse } from "@sdxc/user-agent";
+import { isApplePlatform } from "@sdxc/user-agent/helpers";
 import { createAction } from "remix/router";
 
 import { Messages } from "~/app/models/messages";

@@ -1,8 +1,9 @@
 ```tsx {% title="resources/components/post-entry.tsx" %}
 import type { Handle } from "remix/component";
-import type { Post } from "~/app/models/posts";
 
 import { mf, MicroTime } from "@sdxc/microformats/ui";
+
+import type { Post } from "~/app/models/posts";
 
 export function PostEntry(handle: Handle<{ post: Post }>) {
 	return () => {

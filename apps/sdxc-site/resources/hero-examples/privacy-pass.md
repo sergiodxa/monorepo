@@ -1,8 +1,8 @@
 ```typescript {% title="app/http/controllers/downloads.ts" %}
-import { env } from "cloudflare:workers";
 import { PrivacyPass } from "@sdxc/privacy-pass";
 import { KVRedemptionStore } from "@sdxc/privacy-pass/kv";
 import { isSuccess } from "@sdxc/result";
+import { env } from "cloudflare:workers";
 
 const PRIVACY_PASS = new PrivacyPass({
 	issuer: "demo-pat.issuer.cloudflare.com",

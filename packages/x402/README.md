@@ -61,8 +61,8 @@ Amounts are atomic token units as decimal strings. With USDC (6 decimals),
 is not Remix middleware.
 
 ```typescript
-import { MemoryFacilitator, Seller } from "@sdxc/x402";
 import { isFailure } from "@sdxc/result";
+import { MemoryFacilitator, Seller } from "@sdxc/x402";
 
 let seller = new Seller({
 	facilitator: new MemoryFacilitator(),
@@ -279,8 +279,9 @@ Look up the amount per request, then run `requirePayment` with that row so one
 route sells many operations.
 
 ```typescript
-import { requirePayment } from "@sdxc/x402/middleware";
 import type { Middleware } from "remix/router";
+
+import { requirePayment } from "@sdxc/x402/middleware";
 
 let CATALOG = {
 	"qr.encode": { amount: "1000", description: "Encode a QR symbol" },
@@ -312,8 +313,8 @@ so an unpaid call answers `402` without importing the handler.
 
 ```typescript
 import { lazy } from "@sdxc/lazy-route";
-import { requirePayment, x402 } from "@sdxc/x402/middleware";
 import { HTTPFacilitator } from "@sdxc/x402";
+import { requirePayment, x402 } from "@sdxc/x402/middleware";
 import { createRouter } from "remix/router";
 import { post, route } from "remix/routes";
 
@@ -344,8 +345,9 @@ Streamable HTTP MCP names the method and tool in headers so the body stays
 unread for the MCP handler. Guard `tools/call` and leave discovery free.
 
 ```typescript
-import { requirePayment } from "@sdxc/x402/middleware";
 import type { Middleware } from "remix/router";
+
+import { requirePayment } from "@sdxc/x402/middleware";
 
 let PRICES: Record<string, { amount: string; description: string }> = {
 	"qr.encode": { amount: "1000", description: "Encode a QR symbol" },

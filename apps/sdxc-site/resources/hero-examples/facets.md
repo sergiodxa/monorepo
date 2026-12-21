@@ -1,9 +1,9 @@
 ```typescript {% title="app/http/controllers/posters/index.ts" %}
-import type { Poster } from "~/config/catalog";
-
 import { createFacets } from "@sdxc/facets";
 import { isFailure } from "@sdxc/result";
 import { createAction } from "remix/router";
+
+import type { Poster } from "~/config/catalog";
 
 import { POSTERS } from "~/config/catalog";
 import routes from "~/routes/web";

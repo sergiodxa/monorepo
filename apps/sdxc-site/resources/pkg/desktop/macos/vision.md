@@ -34,8 +34,8 @@ answers the original image's upright `width` and `height` in pixels, and every `
 the image with the origin at the top left, ready for CSS percentages:
 
 ```tsx {% title="resources/components/text-boxes.tsx" %}
-import type { Handle } from "remix/component";
 import type { TextLine } from "@sdxc/desktop/macos/vision";
+import type { Handle } from "remix/component";
 
 import { css } from "remix/component";
 
