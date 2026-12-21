@@ -12,7 +12,7 @@
 import type { Predicate } from "@remix-run/data-table";
 import type { Result } from "@sdxc/result";
 
-import { Query } from "@remix-run/data-table";
+import { and, eq, gt, lt, or, Query } from "@remix-run/data-table";
 import { failure, success } from "@sdxc/result";
 
 import type { CursorDirection, CursorValue } from "./cursor.js";
@@ -129,8 +129,8 @@ export function zipSeekKeys(
 /**
  * Builds the strict lexicographic comparison that seeks past a page boundary.
  *
- * Every comparison predicate carries an explicit column and value, keeping a cursor
- * value that contains a dot, like `"a.b"`, safe as a literal in every comparison.
+ * Every comparison compares a column with a plain value, keeping a cursor value that
+ * contains a dot, like `"a.b"`, a literal in every comparison.
  *
  * @param keys Sort keys paired with the boundary values, most significant first.
  * @param direction Whether to seek forward past the boundary or backward before it.
@@ -145,30 +145,18 @@ export function buildSeekPredicate(
 	let branches: Predicate[] = [];
 
 	for (let [index, key] of keys.entries()) {
-		let comparison: Predicate = {
-			type: "comparison",
-			operator: seekOperator(key.direction, direction),
-			column: key.column,
-			value: key.value,
-			valueType: "value",
-		};
-
-		let ties = keys.slice(0, index).map<Predicate>((tie) => ({
-			type: "comparison",
-			operator: "eq",
-			column: tie.column,
-			value: tie.value,
-			valueType: "value",
-		}));
+		let seek = seekOperator(key.direction, direction) === "gt" ? gt : lt;
+		let comparison = seek(key.column, key.value);
+		let ties = keys.slice(0, index).map((tie) => eq(tie.column, tie.value));
 
 		if (ties.length === 0) branches.push(comparison);
-		else branches.push({ type: "logical", operator: "and", predicates: [...ties, comparison] });
+		else branches.push(and(...ties, comparison));
 	}
 
 	let [only] = branches;
 	if (branches.length === 1 && only !== undefined) return only;
 
-	return { type: "logical", operator: "or", predicates: branches };
+	return or(...branches);
 }
 
 /**
