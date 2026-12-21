@@ -222,6 +222,8 @@ export default route({
 	stories: get("/stories"),
 	/** A story's page: its cover, summary and chapters by part. */
 	story: get("/stories/:story"),
+	/** A story's characters, each with the card a chapter opens and the chapter they first speak in. */
+	storyCast: get("/stories/:story/characters"),
 	/**
 	 * One chapter at `/stories/:story/<number>-<slug>`. The number alone is a short link that
 	 * redirects there, short enough to type from an app that does not make links clickable.

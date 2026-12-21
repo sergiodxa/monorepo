@@ -10,15 +10,16 @@
 import { redirect } from "@sdxc/http/response";
 import { isFailure, succeeded } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
-import { createController } from "remix/router";
+import { createAction, createController } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
 import type { Story } from "~/app/models/stories";
 import type { StoryCharacter } from "~/app/models/story-characters";
 
 import { flashToast } from "~/app/http/toast";
-import { CharacterSchema } from "~/app/http/validators/cms/story";
+import { CharacterSchema, ImageTextSchema } from "~/app/http/validators/cms/story";
 import { TAGS } from "~/app/initializers/cache";
+import { imageOf } from "~/app/services/stories/reading";
 import { CMSCharactersView, CMSCharacterView } from "~/resources/views/cms/characters";
 import routes from "~/routes/web";
 
@@ -40,15 +41,16 @@ async function findCharacter(ctx: AppContext, storyId: string, id: string) {
  * @param character The character.
  * @param error Why the last save was refused, or `null`.
  */
-function renderCharacter(
+async function renderCharacter(
 	ctx: AppContext,
 	story: Story,
 	character: StoryCharacter,
 	error: string | null = null,
-): Response | Promise<Response> {
+): Promise<Response> {
+	let image = await imageOf(ctx.models, character.image_id);
 	return ctx.render(
 		CMSCharacterView,
-		{ story, character, error },
+		{ story, character, image, error },
 		{ status: error === null ? 200 : 422 },
 	);
 }
@@ -97,4 +99,29 @@ export default createController(routes.cms.characters, {
 			});
 		},
 	},
+});
+
+/**
+ * Uploads a character's profile picture and makes it theirs; the old file stays for pages still
+ * cached. The description may stay empty, since the card already names the character.
+ */
+export const imageAction = createAction(routes.cms.characterImage, async (ctx) => {
+	let found = await findCharacter(ctx, ctx.params.storyId, ctx.params.id);
+	if (found === null) return new Response("Character not found", { status: 404 });
+	let { story, character } = found;
+	let data = ctx.get(FormData);
+	let text = await validate(data, ImageTextSchema);
+	succeeded(text, "Invalid picture form data");
+	let file = data.get("image");
+	if (!(file instanceof File))
+		return renderCharacter(ctx, story, character, "Choose an image to upload.");
+
+	let image = await ctx.models.storyImages.upload({ storyId: story.id, file, ...text.data });
+	if (isFailure(image)) return renderCharacter(ctx, story, character, image.error.message);
+	await ctx.models.storyCharacters.update(character.id, { image_id: image.data.id });
+	ctx.cache.purgeLater(TAGS.story(story.slug));
+	flashToast(`Picture of ${character.name} uploaded`);
+	return redirect(routes.cms.characters.edit.href({ storyId: story.id, id: character.id }), {
+		status: redirect.Status.SeeOther,
+	});
 });

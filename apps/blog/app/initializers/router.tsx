@@ -502,6 +502,10 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		lazy(() => import("~/app/http/controllers/story")),
 	);
 	router.map(
+		routes.storyCast,
+		lazy(() => import("~/app/http/controllers/story-cast")),
+	);
+	router.map(
 		routes.chapter,
 		lazy(() => import("~/app/http/controllers/chapter")),
 	);
@@ -691,6 +695,13 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		routes.cms.storyCover,
 		lazy(
 			() => import("~/app/http/controllers/cms/stories").then((it) => it.coverAction),
+			CMS_WRITE_GUARDS,
+		),
+	);
+	router.map(
+		routes.cms.characterImage,
+		lazy(
+			() => import("~/app/http/controllers/cms/characters").then((it) => it.imageAction),
 			CMS_WRITE_GUARDS,
 		),
 	);

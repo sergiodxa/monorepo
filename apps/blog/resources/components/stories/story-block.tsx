@@ -14,6 +14,9 @@ import { isFailure } from "@sdxc/result";
 
 import type { ChapterBlock } from "~/app/models/chapter-blocks";
 import type { StoryCharacter } from "~/app/models/story-characters";
+import type { StoryImage } from "~/app/models/story-images";
+
+import { storyImageSrc } from "~/app/services/stories/media";
 
 /** A run of inline text, ready to draw; `quoted` text is spoken and takes the speaker's color. */
 export type Piece =
@@ -317,9 +320,11 @@ function Who(handle: Handle<{ character: StoryCharacter }>) {
  * A character's card: their name in their color, the tagline and the bio the author wrote,
  * opened from their name. The page renders one per speaking character with a profile.
  */
-export function CharacterCard(handle: Handle<{ character: StoryCharacter }>) {
+export function CharacterCard(
+	handle: Handle<{ character: StoryCharacter; portrait?: StoryImage | null }>,
+) {
 	return () => {
-		let { character } = handle.props;
+		let { character, portrait } = handle.props;
 		return (
 			<div
 				id={cardId(character)}
@@ -327,14 +332,39 @@ export function CharacterCard(handle: Handle<{ character: StoryCharacter }>) {
 				class={`who-card v-${character.slug}`}
 				aria-label={character.name}
 			>
-				<p class="who-name">{character.name}</p>
-				{character.tagline ? <p class="who-tagline">{character.tagline}</p> : null}
+				<div class="who-head">
+					{portrait ? <Portrait image={portrait} /> : null}
+					<div>
+						<p class="who-name">{character.name}</p>
+						{character.tagline ? <p class="who-tagline">{character.tagline}</p> : null}
+					</div>
+				</div>
 				{paragraphsOf(character.bio).map((pieces) => (
 					<p class="who-bio">
 						<Pieces pieces={pieces} />
 					</p>
 				))}
 			</div>
+		);
+	};
+}
+
+/**
+ * A character's profile picture, cropped round beside their name; its description is empty
+ * unless the author wrote one, since the name beside it already says who it is.
+ */
+export function Portrait(handle: Handle<{ image: StoryImage }>) {
+	return () => {
+		let { image } = handle.props;
+		return (
+			<img
+				class="portrait"
+				src={storyImageSrc(image)}
+				width={image.width}
+				height={image.height}
+				alt={image.alt}
+				loading="lazy"
+			/>
 		);
 	};
 }

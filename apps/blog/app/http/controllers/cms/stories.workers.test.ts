@@ -1,8 +1,9 @@
 /**
  * Tests the stories CMS through the real router, D1 and R2, signed in as the author: a story
  * cannot be published before it has a cover, the uploaded cover is served from the bucket and
- * shown on the story page, a chapter scheduled later stays off the page until its time, and a
- * character the import found awaits review until the author saves their profile.
+ * shown on the story page, a chapter scheduled later stays off the page until its time, a
+ * character the import found awaits review until the author saves their profile, and a
+ * character's uploaded picture shows on their card.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -143,6 +144,24 @@ describe("the stories CMS", () => {
 		let after = await (await fetchPath(cast, { headers: { cookie } })).text();
 		expect(after).toContain("Pansy Parkinson");
 		expect(after).not.toContain("To review");
+	});
+
+	test("gives a character an uploaded picture, shown on their card in the chapter", async () => {
+		let pansy = await bindModels(db).storyCharacters.findBy({ story_id: storyId, slug: "pansy" });
+		let uploaded = await submit(routes.cms.characterImage.href({ storyId, id: pansy?.id ?? "" }), {
+			image: new File([PIXEL], "pansy.png", { type: "image/png" }),
+			alt: "",
+			credit: "",
+		});
+		expect(uploaded.status).toBe(303);
+		let saved = await bindModels(db).storyCharacters.find(pansy?.id ?? "");
+		let picture = await bindModels(db).storyImages.find(saved?.image_id ?? "");
+		expect(picture).toMatchObject({ width: 1, height: 1 });
+
+		let chapter = await fetchPath(routes.chapter.href({ story: SLUG, chapter: "1-opening" }));
+		let html = await chapter.text();
+		expect(chapter.status, html.slice(0, 200)).toBe(200);
+		expect(html.match(/<img[^>]*portrait[^>]*>/)?.[0]).toContain(`src="/media/${picture!.key}"`);
 	});
 
 	test("keeps a scheduled chapter off the story page until its time", async () => {

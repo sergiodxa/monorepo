@@ -125,6 +125,8 @@ export const storyCharacters = table({
 		hand: c.text().nullable(),
 		/** Order in the cast, most present first. */
 		position: c.integer(),
+		/** The character's profile picture on their card; `null` shows the card without one. */
+		image_id: c.text().nullable(),
 		/** When the author last confirmed the profile; `null` while it awaits their review. */
 		reviewed_at: c.text().nullable(),
 	},

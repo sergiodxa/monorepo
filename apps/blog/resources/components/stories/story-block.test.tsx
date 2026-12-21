@@ -83,6 +83,7 @@ describe("voiceStyles", () => {
 			bio: "",
 			hand: null,
 			position: 0,
+			image_id: null,
 			reviewed_at: null,
 		};
 		let styles = voiceStyles([

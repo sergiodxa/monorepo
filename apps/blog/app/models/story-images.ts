@@ -18,6 +18,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v7";
 import { webp } from "@sdxc/webp";
 import { env } from "cloudflare:workers";
+import { inList } from "remix/data-table";
 
 import type { SelectStoryImage } from "~/database/schema";
 
@@ -52,6 +53,15 @@ export const StoryImages = createModel(storyImages, {
 	generateId: generateUUID,
 
 	methods: {
+		/** The images with these ids, keyed by id; an id with no image is absent. */
+		async byId(ids: ReadonlyArray<string>): Promise<Map<string, SelectStoryImage>> {
+			if (ids.length === 0) return new Map();
+			let images = await this.query()
+				.where(inList("id", [...ids]))
+				.all();
+			return new Map(images.map((image) => [image.id, image]));
+		},
+
 		/**
 		 * Checks the file from its header, stores it and records it. A file over the size limit,
 		 * in another format or with an unreadable header is refused with the reason, and nothing

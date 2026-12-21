@@ -451,6 +451,94 @@
 	}
 }
 
+/* Characters page: one card per character, colored as their name is in the chapters. */
+.story-cast {
+	max-inline-size: 1080px;
+	margin: auto;
+	padding: 56px 32px 96px;
+}
+
+.story-cast header p {
+	margin: 0 0 6px;
+	color: var(--st-soft);
+	font-size: 15px;
+}
+
+.story-cast header a {
+	color: inherit;
+}
+
+.story-cast h1 {
+	margin: 0;
+	font-size: clamp(30px, 4.6vw, 50px);
+	line-height: 1.08;
+	letter-spacing: -0.015em;
+	font-weight: 600;
+}
+
+.story-cast ul {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 20px;
+	margin: 40px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.story-cast li {
+	display: flex;
+	flex-direction: column;
+	padding: 18px 20px;
+	border: 1px solid var(--st-line);
+	border-top: 3px solid var(--v, var(--st-line));
+	border-radius: 10px;
+	font:
+		15px/1.5 system-ui,
+		sans-serif;
+}
+
+.story-cast li h2 {
+	margin: 0;
+	color: var(--v, inherit);
+	font: 600 21px/1.2 var(--st-serif);
+}
+
+.story-cast li p {
+	margin: 0;
+}
+
+.story-cast .tagline {
+	margin-top: 2px;
+	color: var(--st-soft);
+	font-size: 13px;
+}
+
+.story-cast .bio {
+	margin-top: 10px;
+}
+
+.story-cast .first {
+	margin-top: auto;
+	padding-top: 14px;
+	color: var(--st-soft);
+	font-size: 13px;
+}
+
+.story-cast .first a {
+	color: inherit;
+	text-underline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+	.story-cast {
+		padding: 32px 20px 72px;
+	}
+
+	.story-cast ul {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
 /* Chapter page */
 
 .chapter {
@@ -686,6 +774,29 @@
 
 .who-card p {
 	margin: 0;
+}
+
+/* A profile picture sits round beside the name and tagline, which keep their own column. */
+.who-head,
+.story-cast .cast-head {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+}
+
+.who-card .portrait,
+.story-cast .portrait {
+	flex: none;
+	inline-size: 48px;
+	block-size: 48px;
+	border-radius: 50%;
+	object-fit: cover;
+	box-shadow: 0 0 0 2px var(--v, var(--st-line));
+}
+
+.story-cast .portrait {
+	inline-size: 56px;
+	block-size: 56px;
 }
 
 .who-card .who-name {

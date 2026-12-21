@@ -77,6 +77,9 @@ export function StoryView() {
 						) : null}
 						<ul class="story-follow" aria-label="Follow and download">
 							<li>
+								<a href={routes.storyCast.href({ story: story.slug })}>Characters</a>
+							</li>
+							<li>
 								<a href={routes.storyFeed.href({ story: story.slug })}>Follow with RSS</a>
 							</li>
 							<li>

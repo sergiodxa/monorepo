@@ -35,6 +35,7 @@ function character(slug: string, color: string): StoryCharacter {
 		color_dark: color,
 		hand: null,
 		position: 0,
+		image_id: null,
 		reviewed_at: null,
 	};
 }

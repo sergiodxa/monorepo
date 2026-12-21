@@ -226,7 +226,7 @@ function FormError(handle: Handle<{ error: string | null }>) {
 }
 
 /** An image upload form: the file, its description and its credit. */
-function ImageForm(
+export function ImageForm(
 	handle: Handle<{ action: string; id: string; label: string; altRequired: boolean }>,
 ) {
 	return () => (

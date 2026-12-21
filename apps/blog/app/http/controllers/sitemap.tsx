@@ -102,6 +102,10 @@ export default createAction(
 				params: { story: entry.slug },
 				updatedAt: new Date(entry.updatedAt),
 			})),
+			storyCast: stories.map((entry) => ({
+				params: { story: entry.slug },
+				updatedAt: new Date(entry.updatedAt),
+			})),
 			chapter: stories.flatMap((entry) =>
 				entry.chapters.map((chapter) => ({
 					params: { story: entry.slug, chapter: `${chapter.number}-${chapter.slug}` },

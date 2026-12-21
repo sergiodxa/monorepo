@@ -36,6 +36,8 @@ export default route({
 	chapterPreview: get("/stories/:storyId/chapters/:id/preview"),
 	/** A story's cast; saving a character's profile marks it reviewed. */
 	characters: resources("/stories/:storyId/characters", { only: ["index", "edit", "update"] }),
+	/** Uploads a character's profile picture, shown on their card. */
+	characterImage: post("/stories/:storyId/characters/:id/image"),
 	/** Uploads a chapter's wide image. */
 	chapterImage: post("/stories/:storyId/chapters/:id/image"),
 	redirects: resources("/redirects", { only: ["index", "new", "create", "destroy"] }),

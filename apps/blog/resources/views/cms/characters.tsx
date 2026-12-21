@@ -19,8 +19,11 @@ import { Table } from "@sdxc/ui/app/table";
 
 import type { Story } from "~/app/models/stories";
 import type { StoryCharacter } from "~/app/models/story-characters";
+import type { StoryImage } from "~/app/models/story-images";
 
+import { storyImageSrc } from "~/app/services/stories/media";
 import { CMSLayout } from "~/resources/layouts/cms";
+import { ImageForm } from "~/resources/views/cms/stories";
 import routes from "~/routes/web";
 
 export namespace CMSCharactersView {
@@ -37,6 +40,8 @@ export namespace CMSCharacterView {
 	export interface Props {
 		story: Story;
 		character: StoryCharacter;
+		/** The character's profile picture, when one is uploaded. */
+		image: StoryImage | null;
 		error: string | null;
 	}
 }
@@ -214,6 +219,38 @@ export function CMSCharacterView() {
 								</SettingsSection.Save>
 							</SettingsSection.Footer>
 						</SettingsSection.Form>
+					</SettingsSection>
+
+					<SettingsSection>
+						<SettingsSection.Header>
+							<SettingsSection.Title>Picture</SettingsSection.Title>
+							<SettingsSection.Description>
+								Optional. Shown round beside the name on the character's card and the characters
+								page; a square image fits best.
+							</SettingsSection.Description>
+						</SettingsSection.Header>
+						{model.image ? (
+							<img
+								src={storyImageSrc(model.image)}
+								width={model.image.width}
+								height={model.image.height}
+								alt={model.image.alt}
+								mix={[
+									raw({
+										inlineSize: "96px",
+										blockSize: "96px",
+										objectFit: "cover",
+										borderRadius: "50%",
+									}),
+								]}
+							/>
+						) : null}
+						<ImageForm
+							action={routes.cms.characterImage.href({ storyId: story.id, id: character.id })}
+							id="picture"
+							label={model.image ? "Replace picture" : "Picture"}
+							altRequired={false}
+						/>
 					</SettingsSection>
 				</div>
 			</CMSLayout>

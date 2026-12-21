@@ -120,6 +120,7 @@ export async function importRows(
 			color_dark: member.colorDark,
 			hand: member.hand,
 			position,
+			image_id: null,
 			reviewed_at: null,
 		};
 	});

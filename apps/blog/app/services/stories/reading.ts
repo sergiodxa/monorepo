@@ -32,6 +32,21 @@ export interface StoryPage {
 	words: number;
 }
 
+/** A character on the story's characters page, with the first chapter out they speak in. */
+export interface CastMember {
+	character: StoryCharacter;
+	first: Pick<Chapter, "number" | "slug" | "title">;
+}
+
+/** Everything a story's characters page shows. */
+export interface CastPage {
+	story: Story;
+	/** The characters with a line out, most present first. */
+	cast: Array<CastMember>;
+	/** Profile pictures by character id; a character without one is absent. */
+	portraits: Map<string, StoryImage>;
+}
+
 /** Everything a chapter's page shows. */
 export interface ChapterPage {
 	story: Story;
@@ -41,6 +56,8 @@ export interface ChapterPage {
 	part: StoryPart | null;
 	blocks: Array<ChapterBlock>;
 	voices: Array<StoryCharacter>;
+	/** Profile pictures by character id; a character without one is absent. */
+	portraits: Map<string, StoryImage>;
 	previous: Chapter | null;
 	next: Chapter | null;
 	/** How many chapters a reader can open, which places this one in the story. */
@@ -81,6 +98,26 @@ export function groupByPart(
  */
 export async function imageOf(models: BlogModels, id: string | null): Promise<StoryImage | null> {
 	return id === null ? null : models.storyImages.find(id);
+}
+
+/**
+ * The profile pictures of a cast, keyed by character id.
+ *
+ * @param models The request's models.
+ * @param characters The characters whose pictures to load.
+ */
+export async function portraitsOf(
+	models: BlogModels,
+	characters: ReadonlyArray<StoryCharacter>,
+): Promise<Map<string, StoryImage>> {
+	let ids = characters.flatMap((character) => (character.image_id ? [character.image_id] : []));
+	let images = await models.storyImages.byId(ids);
+	let portraits = new Map<string, StoryImage>();
+	for (let character of characters) {
+		let image = character.image_id ? images.get(character.image_id) : undefined;
+		if (image) portraits.set(character.id, image);
+	}
+	return portraits;
 }
 
 /**
@@ -153,6 +190,39 @@ export async function storyPage(
 }
 
 /**
+ * A story's characters page: every character with a line in a chapter out by `now`, most
+ * present first, each with the first such chapter, so a character still to come stays unlisted.
+ *
+ * @param models The request's models.
+ * @param slug The story's slug.
+ * @param now The moment that decides which chapters are out.
+ * @returns The page, or `null` when no published story has the slug.
+ */
+export async function castPage(
+	models: BlogModels,
+	slug: string,
+	now: string,
+): Promise<CastPage | null> {
+	let story = await readableStory(models, slug, now);
+	if (story === null) return null;
+	let [characters, firsts, chapters] = await Promise.all([
+		models.storyCharacters.inStory(story.id),
+		models.storyCharacters.firstChapters(story.id, now),
+		models.chapters.readable(story.id, now).all(),
+	]);
+	let byNumber = new Map(chapters.map((chapter) => [chapter.number, chapter]));
+	let cast = characters.flatMap((character) => {
+		let first = byNumber.get(firsts.get(character.id) ?? -1);
+		return first ? [{ character, first }] : [];
+	});
+	let portraits = await portraitsOf(
+		models,
+		cast.map((member) => member.character),
+	);
+	return { story, cast, portraits };
+}
+
+/**
  * One readable chapter with its blocks, the story's cast and the chapters either side.
  *
  * @param models The request's models.
@@ -189,6 +259,7 @@ export async function chapterPage(
 		part,
 		blocks,
 		voices,
+		portraits: await portraitsOf(models, voices),
 		previous: chapters[index - 1] ?? null,
 		next: chapters[index + 1] ?? null,
 		total: chapters.length,
@@ -226,6 +297,7 @@ export async function chapterPreview(
 		part: parts.find((candidate) => candidate.id === chapter.part_id) ?? null,
 		blocks,
 		voices,
+		portraits: await portraitsOf(models, voices),
 		previous: chapters[index - 1] ?? null,
 		next: chapters[index + 1] ?? null,
 		total: chapters.length,

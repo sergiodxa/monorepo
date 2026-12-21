@@ -269,7 +269,10 @@ export function ChapterView() {
 			>
 				<style innerHTML={unsafeHTML(voiceStyles(speaking))} />
 				{speaking.filter(hasProfile).map((character) => (
-					<CharacterCard character={character} />
+					<CharacterCard
+						character={character}
+						portrait={model.portraits.get(character.id) ?? null}
+					/>
 				))}
 				<svg class="story-filters" width="0" height="0" aria-hidden="true" focusable="false">
 					<filter
