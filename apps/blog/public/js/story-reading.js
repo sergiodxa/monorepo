@@ -300,6 +300,19 @@ function offerContinue() {
 	if (small) small.textContent = `Chapter ${place.number}: ${place.title}`;
 }
 
+/**
+ * Opens the part of the story page's chapter list that holds the reader's place, and closes the
+ * others, so a returning reader sees where they are; a new reader keeps the first part open.
+ */
+function openReadersPart() {
+	let list = document.querySelector(".story-toc[data-story]");
+	let place = list ? readPlaces()[list.dataset.story] : undefined;
+	if (!list || !place?.number) return;
+	let current = list.querySelector(`a[data-chapter="${Number(place.number)}"]`)?.closest("details");
+	if (!current) return;
+	for (let part of list.querySelectorAll("details")) part.open = part === current;
+}
+
 /** The words a text fragment keeps from each end of a long quote, which keeps links short. */
 const FRAGMENT_WORDS = 4;
 
@@ -461,6 +474,7 @@ document.addEventListener(
 		showTimeLeft();
 		keepPlace();
 		offerContinue();
+		openReadersPart();
 		shareQuotes();
 		followQuoteLink();
 	},

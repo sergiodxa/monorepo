@@ -1,7 +1,8 @@
 /**
  * Tests the story pages' reading script in a browser: speaker names are the default, a speaker
- * choice saved before names became the default reads as unset while the rest carries over, and an
- * open character card closes once the page scrolls instead of covering the text.
+ * choice saved before names became the default reads as unset while the rest carries over, an
+ * open character card closes once the page scrolls instead of covering the text, and the story
+ * page's chapter list opens on the part holding the reader's place.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -67,5 +68,33 @@ describe("character cards", () => {
 		scrollTo(0, 200);
 		await nextFrame();
 		expect(card.matches(":popover-open")).toBe(false);
+	});
+});
+
+describe("the story page's chapter list", () => {
+	/** Two parts as the story page renders them, the first open as it ships for every reader. */
+	const TOC = `<section class="story-toc" data-story="dracaena">
+		<details open><summary>First Year</summary><a data-chapter="1" href="#">1</a></details>
+		<details><summary>Second Year</summary><a data-chapter="13" href="#">13</a></details>
+	</section>`;
+
+	/** Each part's open state after the page's script has run on load. */
+	function openParts(): Array<boolean> {
+		document.body.innerHTML = TOC;
+		runScript();
+		document.dispatchEvent(new Event("DOMContentLoaded"));
+		return [...document.querySelectorAll("details")].map((part) => part.open);
+	}
+
+	test("open the part holding the reader's place and close the first", () => {
+		localStorage.setItem(
+			"stories:place",
+			JSON.stringify({ dracaena: { path: "/stories/dracaena/13-x", number: 13, block: null } }),
+		);
+		expect(openParts()).toEqual([false, true]);
+	});
+
+	test("keep the first part open for a reader with no place yet", () => {
+		expect(openParts()).toEqual([true, false]);
 	});
 });
