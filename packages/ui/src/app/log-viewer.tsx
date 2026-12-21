@@ -23,7 +23,6 @@ import {
 	LoaderCircleIcon,
 	SearchIcon,
 } from "@sdxc/icons";
-import { visuallyHidden } from "@sdxc/u/a11y";
 import { fg, outline } from "@sdxc/u/color";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { motionSafe } from "@sdxc/u/responsive";
@@ -693,9 +692,9 @@ function LogSearch(handle: Handle<{ labels: LogViewer.Labels }>) {
 					]}
 				>
 					<SearchIcon size={14} aria-hidden="true" mix={[fg("neutral.muted")]} />
-					<span mix={[visuallyHidden()]}>{labels.search}</span>
 					<input
 						type="search"
+						aria-label={labels.search}
 						data-log-search-input
 						placeholder={labels.search}
 						autocomplete="off"
