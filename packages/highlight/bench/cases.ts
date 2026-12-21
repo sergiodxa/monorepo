@@ -319,17 +319,20 @@ function decode(text: string): string {
 	});
 }
 
+/** The text between a block's tags, whose quoted attributes may hold `>`. */
+function textBetweenTags(block: string): string {
+	let pieces = block.matchAll(/<(?:[^>"']|"[^"]*"|'[^']*')*>|([^<]+|<)/g);
+	return Array.from(pieces, (piece) => piece[1] ?? "").join("");
+}
+
 /**
  * The text a reader sees in a library's markup: inside each `<pre>` when the markup is a
- * page, the whole markup when it is a fragment, with tags dropped (quoted attributes may hold
- * `>`), entities decoded, and the newline that ends a block left out, which Shiki drops.
+ * page, the whole markup when it is a fragment, with tags dropped, entities decoded, and the newline that ends a block left out, which Shiki drops.
  */
 function visibleCode(markup: string): string {
 	let blocks = [...markup.matchAll(/<pre[^>]*>([\s\S]*?)<\/pre>/g)].map((match) => match[1] ?? "");
 	return (blocks.length > 0 ? blocks : [markup])
-		.map((block) =>
-			decode(block.replaceAll(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g, "")).replace(/\n+$/, ""),
-		)
+		.map((block) => decode(textBetweenTags(block)).replace(/\n+$/, ""))
 		.join("\n---\n");
 }
 
