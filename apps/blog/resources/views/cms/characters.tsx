@@ -250,6 +250,7 @@ export function CMSCharacterView() {
 							id="picture"
 							label={model.image ? "Replace picture" : "Picture"}
 							altRequired={false}
+							image={model.image}
 						/>
 					</SettingsSection>
 				</div>

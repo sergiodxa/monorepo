@@ -186,22 +186,27 @@ function SidebarImageForm(handle: Handle<{ action: string; image: StoryImage | n
 							type="file"
 							name="image"
 							accept="image/jpeg,image/png,image/webp"
-							required
+							required={image === null}
 						/>
 						<Description>JPEG, PNG or WebP, up to 10 MB.</Description>
 					</div>
 					<div mix={[vstack({ gap: 1.5, align: "stretch" })]}>
 						<Label htmlFor="chapter-image-alt">Description</Label>
-						<Input id="chapter-image-alt" name="alt" autoComplete="off" />
+						<Input id="chapter-image-alt" name="alt" autoComplete="off" value={image?.alt ?? ""} />
 						<Description>Left empty, the image counts as decoration.</Description>
 					</div>
 					<div mix={[vstack({ gap: 1.5, align: "stretch" })]}>
 						<Label htmlFor="chapter-image-credit">Credit</Label>
-						<Input id="chapter-image-credit" name="credit" autoComplete="off" />
+						<Input
+							id="chapter-image-credit"
+							name="credit"
+							autoComplete="off"
+							value={image?.credit ?? ""}
+						/>
 					</div>
 					<div>
 						<Button type="submit" variant="outline" color="neutral" size="sm">
-							Upload
+							{image ? "Save" : "Upload"}
 						</Button>
 					</div>
 				</form>
@@ -225,9 +230,18 @@ function FormError(handle: Handle<{ error: string | null }>) {
 		) : null;
 }
 
-/** An image upload form: the file, its description and its credit. */
+/**
+ * An image form: the file, its description and its credit. With a current image the fields show
+ * its description and credit, and saving without a file keeps the image and updates them.
+ */
 export function ImageForm(
-	handle: Handle<{ action: string; id: string; label: string; altRequired: boolean }>,
+	handle: Handle<{
+		action: string;
+		id: string;
+		label: string;
+		altRequired: boolean;
+		image: StoryImage | null;
+	}>,
 ) {
 	return () => (
 		<SettingsSection.Form action={handle.props.action} encType="multipart/form-data">
@@ -242,7 +256,7 @@ export function ImageForm(
 						type="file"
 						name="image"
 						accept="image/jpeg,image/png,image/webp"
-						required
+						required={handle.props.image === null}
 					/>
 				</SettingsSection.Control>
 			</SettingsSection.Row>
@@ -257,17 +271,23 @@ export function ImageForm(
 						name="alt"
 						autoComplete="off"
 						required={handle.props.altRequired}
+						value={handle.props.image?.alt ?? ""}
 					/>
 				</SettingsSection.Control>
 			</SettingsSection.Row>
 			<SettingsSection.Row>
 				<SettingsSection.Label for={`${handle.props.id}-credit`}>Credit</SettingsSection.Label>
 				<SettingsSection.Control>
-					<Input id={`${handle.props.id}-credit`} name="credit" autoComplete="off" />
+					<Input
+						id={`${handle.props.id}-credit`}
+						name="credit"
+						autoComplete="off"
+						value={handle.props.image?.credit ?? ""}
+					/>
 				</SettingsSection.Control>
 			</SettingsSection.Row>
 			<SettingsSection.Footer>
-				<SettingsSection.Save>Upload</SettingsSection.Save>
+				<SettingsSection.Save>{handle.props.image ? "Save" : "Upload"}</SettingsSection.Save>
 			</SettingsSection.Footer>
 		</SettingsSection.Form>
 	);
@@ -477,6 +497,7 @@ export function CMSStoryView() {
 							id="cover"
 							label={cover ? "Replace cover" : "Cover"}
 							altRequired
+							image={cover}
 						/>
 					</SettingsSection>
 

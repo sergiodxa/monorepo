@@ -143,24 +143,30 @@ export default createController(routes.cms.stories, {
 	},
 });
 
-/** Uploads a new cover and makes it the story's; the old file stays for pages still cached. */
+/**
+ * Uploads a new cover and makes it the story's, the old file staying for pages still cached; with
+ * no file chosen it saves the current cover's description and credit.
+ */
 export const coverAction = createAction(routes.cms.storyCover, async (ctx) => {
 	let story = await ctx.models.stories.find(ctx.params.id);
 	if (story === null) return new Response("Story not found", { status: 404 });
 	let data = ctx.get(FormData);
 	let text = await validate(data, ImageTextSchema);
 	succeeded(text, "Invalid cover form data");
-	let file = data.get("image");
-	if (!(file instanceof File)) return renderStory(ctx, story, "Choose an image to upload.");
 	if (text.data.alt.trim() === "") {
 		return renderStory(ctx, story, "Describe the cover for readers who cannot see it.");
 	}
 
-	let image = await ctx.models.storyImages.upload({ storyId: story.id, file, ...text.data });
+	let image = await ctx.models.storyImages.save({
+		storyId: story.id,
+		file: data.get("image"),
+		current: story.cover_id,
+		...text.data,
+	});
 	if (isFailure(image)) return renderStory(ctx, story, image.error.message);
 	await ctx.models.stories.update(story.id, { cover_id: image.data.id });
 	ctx.cache.purgeLater(TAGS.story(story.slug));
-	flashToast("Cover uploaded");
+	flashToast(image.data.id === story.cover_id ? "Cover saved" : "Cover uploaded");
 	return backTo(story);
 });
 

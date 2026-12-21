@@ -102,8 +102,8 @@ export default createController(routes.cms.characters, {
 });
 
 /**
- * Uploads a character's profile picture and makes it theirs; the old file stays for pages still
- * cached. The description may stay empty, since the card already names the character.
+ * Uploads a character's profile picture and makes it theirs, the old file staying for pages still
+ * cached; with no file chosen it saves the current picture's description and credit.
  */
 export const imageAction = createAction(routes.cms.characterImage, async (ctx) => {
 	let found = await findCharacter(ctx, ctx.params.storyId, ctx.params.id);
@@ -112,15 +112,16 @@ export const imageAction = createAction(routes.cms.characterImage, async (ctx) =
 	let data = ctx.get(FormData);
 	let text = await validate(data, ImageTextSchema);
 	succeeded(text, "Invalid picture form data");
-	let file = data.get("image");
-	if (!(file instanceof File))
-		return renderCharacter(ctx, story, character, "Choose an image to upload.");
-
-	let image = await ctx.models.storyImages.upload({ storyId: story.id, file, ...text.data });
+	let image = await ctx.models.storyImages.save({
+		storyId: story.id,
+		file: data.get("image"),
+		current: character.image_id,
+		...text.data,
+	});
 	if (isFailure(image)) return renderCharacter(ctx, story, character, image.error.message);
 	await ctx.models.storyCharacters.update(character.id, { image_id: image.data.id });
 	ctx.cache.purgeLater(TAGS.story(story.slug));
-	flashToast(`Picture of ${character.name} uploaded`);
+	flashToast(`Picture of ${character.name} saved`);
 	return redirect(routes.cms.characters.edit.href({ storyId: story.id, id: character.id }), {
 		status: redirect.Status.SeeOther,
 	});

@@ -63,6 +63,24 @@ export const StoryImages = createModel(storyImages, {
 		},
 
 		/**
+		 * Saves an image form: a chosen file uploads as a new image, and with no file the current
+		 * image keeps its file and takes the new description and credit. With neither a file nor
+		 * a current image it is refused, since there is nothing to describe.
+		 */
+		async save(
+			upload: Omit<StoryImageUpload, "file"> & { file: unknown; current: string | null },
+		): Promise<Result<SelectStoryImage, Error>> {
+			let { file, current, ...text } = upload;
+			if (file instanceof File && file.size > 0) return this.upload({ ...text, file });
+			if (current === null) return failure(new Error("Choose an image to upload."));
+			let described = await this.update(current, {
+				alt: text.alt.trim(),
+				credit: text.credit?.trim() || null,
+			});
+			return isFailure(described) ? failure(described.error) : success(described.data);
+		},
+
+		/**
 		 * Checks the file from its header, stores it and records it. A file over the size limit,
 		 * in another format or with an unreadable header is refused with the reason, and nothing
 		 * is stored.

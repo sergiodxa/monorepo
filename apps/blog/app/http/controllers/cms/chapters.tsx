@@ -305,7 +305,10 @@ export const previewAction = createAction(routes.cms.chapterPreview, async (ctx)
 	return ctx.render(ChapterView, { ...page, quote: null });
 });
 
-/** Uploads a wide image and shows it under the chapter's title. */
+/**
+ * Uploads a wide image and shows it under the chapter's title; with no file chosen it saves the
+ * current image's description and credit.
+ */
 export const imageAction = createAction(routes.cms.chapterImage, async (ctx) => {
 	let found = await findChapter(ctx, ctx.params.storyId, ctx.params.id);
 	if (found === null) return new Response("Chapter not found", { status: 404 });
@@ -313,16 +316,18 @@ export const imageAction = createAction(routes.cms.chapterImage, async (ctx) => 
 	let data = ctx.get(FormData);
 	let text = await validate(data, ImageTextSchema);
 	succeeded(text, "Invalid image form data");
-	let file = data.get("image");
-	if (!(file instanceof File)) return renderChapter(ctx, story, chapter, "Choose an image.");
-
-	let image = await ctx.models.storyImages.upload({ storyId: story.id, file, ...text.data });
+	let image = await ctx.models.storyImages.save({
+		storyId: story.id,
+		file: data.get("image"),
+		current: chapter.image_id,
+		...text.data,
+	});
 	if (isFailure(image)) return renderChapter(ctx, story, chapter, image.error.message);
 	let saved = await ctx.models.chapters.update(chapter.id, { image_id: image.data.id });
 	if (!isFailure(saved)) {
 		let purges = chapterPurges(story.slug, chapter, saved.data);
 		if (purges.length > 0) ctx.cache.purgeLater(...purges);
 	}
-	flashToast("Image uploaded");
+	flashToast(image.data.id === chapter.image_id ? "Image saved" : "Image uploaded");
 	return backTo(story, chapter);
 });

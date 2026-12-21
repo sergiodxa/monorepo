@@ -116,6 +116,24 @@ describe("the stories CMS", () => {
 		expect(page).toContain("Opening");
 	});
 
+	test("saves a new description and credit for the cover when no file is chosen", async () => {
+		let before = await bindModels(db).stories.find(storyId);
+		let saved = await submit(routes.cms.storyCover.href({ id: storyId }), {
+			image: new File([], "", { type: "application/octet-stream" }),
+			alt: "Two students by a castle window",
+			credit: "Sergio",
+		});
+		expect(saved.status).toBe(303);
+		let after = await bindModels(db).stories.find(storyId);
+		expect(after?.cover_id).toBe(before?.cover_id);
+		let cover = await bindModels(db).storyImages.find(after?.cover_id ?? "");
+		expect(cover).toMatchObject({ alt: "Two students by a castle window", credit: "Sergio" });
+
+		let page = routes.cms.stories.edit.href({ id: storyId });
+		let html = await (await fetchPath(page, { headers: { cookie } })).text();
+		expect(html).toContain('value="Two students by a castle window"');
+	});
+
 	test("refuses a file that is not an image", async () => {
 		let refused = await submit(routes.cms.storyCover.href({ id: storyId }), {
 			image: new File(["not an image"], "cover.png", { type: "image/png" }),
