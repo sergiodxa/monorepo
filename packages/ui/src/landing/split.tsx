@@ -166,7 +166,7 @@ Split.Copy = function SplitCopy(handle: Handle<Split.CopyProps>) {
 										}),
 									),
 									when(
-										"& li",
+										"& ul > li",
 										raw({
 											position: "relative",
 											paddingInlineStart: "1.75rem",
@@ -174,7 +174,7 @@ Split.Copy = function SplitCopy(handle: Handle<Split.CopyProps>) {
 										}),
 									),
 									when(
-										"& li::before",
+										"& ul > li::before",
 										raw({
 											content: '""',
 											position: "absolute",
