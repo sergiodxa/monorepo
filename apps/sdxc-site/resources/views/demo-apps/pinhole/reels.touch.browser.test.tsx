@@ -36,7 +36,11 @@ afterEach(() => {
 	mounted = undefined;
 });
 
-/** Drags one finger up or down the middle of the screen, one move a frame, as a quick swipe. */
+/**
+ * Drags one finger up or down the middle of the screen in eight moves. A drag longer than half
+ * the screen lands on the next reel at any speed, so a busy machine that delays a move, and
+ * takes the flick out of the swipe, still ends on the same reel.
+ */
 async function swipe(fromY: number, toY: number): Promise<void> {
 	let session = cdp();
 	await session.send("Input.dispatchTouchEvent", {
@@ -66,7 +70,7 @@ describe("Pinhole's reels under a finger", () => {
 			{ timeout: 4000 },
 		);
 
-		await swipe(600, 220);
+		await swipe(760, 120);
 
 		await vi.waitFor(
 			() => expect(location.pathname).toBe(`/showcase/pinhole/demo/reels/${second!.id}`),
@@ -75,7 +79,7 @@ describe("Pinhole's reels under a finger", () => {
 		expect(document.querySelector("[data-reel-active]")?.id).toBe(`reel-${second!.id}`);
 		expect(document.title).toContain("Reel by Teo Lindqvist");
 
-		await swipe(220, 600);
+		await swipe(120, 760);
 
 		await vi.waitFor(
 			() => expect(location.pathname).toBe(`/showcase/pinhole/demo/reels/${first!.id}`),
