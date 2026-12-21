@@ -154,7 +154,8 @@ function ChapterList(handle: Handle<{ model: ChapterPage }>) {
 const SAFE_COLOR = /^(#[0-9a-f]{3,8}|(?:oklch|rgb|hsl)\([0-9.%\s,/]+\))$/i;
 
 /**
- * The stylesheet giving each speaker in the chapter their `--v`, one rule per character;
+ * The stylesheet giving each speaker in the chapter their `--v`, and `--w` for a line they say
+ * with someone else, one pair of rules per character;
  * a color in any other form is left out, so a stored value can never escape its rule.
  *
  * @param voices The characters who speak or write in the chapter.
@@ -162,7 +163,10 @@ const SAFE_COLOR = /^(#[0-9a-f]{3,8}|(?:oklch|rgb|hsl)\([0-9.%\s,/]+\))$/i;
 export function voiceStyles(voices: ReadonlyArray<StoryCharacter>): string {
 	return voices
 		.filter((voice) => SAFE_COLOR.test(voice.color_light) && SAFE_COLOR.test(voice.color_dark))
-		.map((voice) => `.v-${voice.slug}{--v:light-dark(${voice.color_light},${voice.color_dark})}`)
+		.map((voice) => {
+			let color = `light-dark(${voice.color_light},${voice.color_dark})`;
+			return `.v-${voice.slug}{--v:${color}}.w-${voice.slug}{--w:${color}}`;
+		})
 		.join("\n");
 }
 
@@ -249,7 +253,9 @@ export function ChapterView() {
 		let { story, chapter, part, blocks, previous, next, image } = model;
 		let voices = new Map(model.voices.map((voice) => [voice.id, voice]));
 		let speaking = model.voices.filter((voice) =>
-			blocks.some((block) => block.character_id === voice.id),
+			blocks.some(
+				(block) => block.character_id === voice.id || block.together_character_id === voice.id,
+			),
 		);
 		let scenes = scenesOf(blocks);
 		let timelines = scenes.map((_, index) => `--scene-${index + 1}`).join(", ");
@@ -348,6 +354,11 @@ export function ChapterView() {
 												key={block.id}
 												block={block}
 												voice={block.character_id ? (voices.get(block.character_id) ?? null) : null}
+												together={
+													block.together_character_id
+														? (voices.get(block.together_character_id) ?? null)
+														: null
+												}
 											/>
 										))}
 									</section>

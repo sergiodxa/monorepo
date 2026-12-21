@@ -16,6 +16,7 @@ import { readBlocks } from "~/app/services/stories/manuscript";
 const BODY = [
 	"Narration first.",
 	'{% .pansy %}\n"Hello," said Pansy.',
+	'{% .pansy .lucius %}\n"Yes," they said together.',
 	"*A thought.*",
 	"---",
 	"{% .sign %}\nKEEP OUT",
@@ -43,6 +44,7 @@ describe("chapterMarkdown", () => {
 			id: `b${index}`,
 			kind: block.kind,
 			character_id: block.voice === null ? null : ids.get(block.voice)!,
+			together_character_id: block.together === null ? null : ids.get(block.together)!,
 			label: block.label,
 			markdown: block.markdown,
 			text_hash: "",

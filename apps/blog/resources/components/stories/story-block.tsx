@@ -276,6 +276,8 @@ export interface StoryBlockProps {
 	block: ChapterBlock;
 	/** The block's speaker or writer, when it has one. */
 	voice: StoryCharacter | null;
+	/** A second speaker saying the paragraph with `voice`, at the same moment. */
+	together?: StoryCharacter | null;
 	/** The block's scene number, for a scene break, counting from 2. */
 	scene?: number;
 }
@@ -337,12 +339,42 @@ export function CharacterCard(handle: Handle<{ character: StoryCharacter }>) {
 	};
 }
 
+/** Joins speakers' names as a reader expects a short list: "Dracaena & Theo". */
+const SPEAKER_LIST = new Intl.ListFormat("en", { style: "short", type: "conjunction" });
+
+/**
+ * The label of a line two characters say at once, such as "Dracaena & Theo": the list format
+ * writes the joiners, and each name stays its own `Who`, in its speaker's color.
+ */
+function Speakers(handle: Handle<{ first: StoryCharacter; second: StoryCharacter }>) {
+	return () => {
+		let { first, second } = handle.props;
+		let element = 0;
+		return (
+			<span class="who-pair">
+				{SPEAKER_LIST.formatToParts([first.name, second.name]).map((part) => {
+					if (part.type === "literal") return <span class="who-and">{part.value.trim()}</span>;
+					element++;
+					if (element === 1) return <Who character={first} />;
+					return (
+						<span class="who-with">
+							<Who character={second} />
+						</span>
+					);
+				})}
+			</span>
+		);
+	};
+}
+
 /** One block of a chapter, drawn as its kind. */
 export function StoryBlock(handle: Handle<StoryBlockProps>) {
 	return () => {
-		let { block, voice, scene } = handle.props;
+		let { block, voice, together, scene } = handle.props;
 		let id = blockAnchor(block.id);
 		let voiceClass = voice ? ` v-${voice.slug}` : "";
+		let pair = voice && together ? together : null;
+		let sayClass = pair ? `say${voiceClass} w-${pair.slug} together` : `say${voiceClass}`;
 
 		switch (block.kind) {
 			case "break":
@@ -392,8 +424,9 @@ export function StoryBlock(handle: Handle<StoryBlockProps>) {
 				return (
 					<>
 						{paragraphsOf(block.markdown).map((pieces, index) => (
-							<p id={index === 0 ? id : undefined} class={voice ? `say${voiceClass}` : undefined}>
-								{voice ? <Who character={voice} /> : null}
+							<p id={index === 0 ? id : undefined} class={voice ? sayClass : undefined}>
+								{voice && pair ? <Speakers first={voice} second={pair} /> : null}
+								{voice && !pair ? <Who character={voice} /> : null}
 								<Pieces pieces={pieces} />
 							</p>
 						))}

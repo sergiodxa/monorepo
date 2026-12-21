@@ -18,6 +18,8 @@ export interface ManuscriptBlock {
 	kind: BlockKind;
 	/** The marker's character slug: who speaks a paragraph or wrote a letter or note. */
 	voice: string | null;
+	/** A second speaker saying the paragraph with `voice`, the two at the same moment. */
+	together: string | null;
 	/** An article's paper, or a decree's number. */
 	label: string | null;
 	/** The block's Markdown, without its marker. */
@@ -85,8 +87,8 @@ const HEADING = /^# Chapter ([\w-]+(?: [\w-]+)*?)\s*[-–—:]\s*(?:([^:]+?):\s*
 /** A line holding only a scene break. */
 const BREAK = /^(?:-{3,}|\*{3,}|_{3,}|\* \* \*)$/;
 
-/** An annotation line naming a paragraph's speaker, or `sign`. */
-const ANNOTATION = /^\{% \.([a-z][a-z-]*) %\}$/;
+/** An annotation line naming a paragraph's speaker, or two speaking at once, or `sign`. */
+const ANNOTATION = /^\{% \.([a-z][a-z-]*)(?: \.([a-z][a-z-]*))? %\}$/;
 
 /** The opening line of a letter, note, article or decree, naming its writer, paper or number. */
 const OPEN_TAG = /^<(letter|note|article|decree) (from|paper|number)="([^"]*)">$/;
@@ -186,6 +188,7 @@ export function readBlocks(body: string): Result<Array<ManuscriptBlock>, Error> 
 	for (let raw of paragraphs) {
 		let lines = raw.split("\n");
 		let annotation: string | null = null;
+		let together: string | null = null;
 		if (open === null) {
 			let opening = OPEN_TAG.exec(lines[0]!.trim());
 			if (opening) {
@@ -203,6 +206,7 @@ export function readBlocks(body: string): Result<Array<ManuscriptBlock>, Error> 
 		let match = ANNOTATION.exec(lines[0]?.trim() ?? "");
 		if (match) {
 			annotation = match[1]!;
+			together = match[2] ?? null;
 			lines = lines.slice(1);
 		}
 		let text = lines.join("\n");
@@ -213,6 +217,7 @@ export function readBlocks(body: string): Result<Array<ManuscriptBlock>, Error> 
 				blocks.push({
 					kind: open.kind,
 					voice: open.kind === "letter" || open.kind === "note" ? open.value : null,
+					together: null,
 					label: open.kind === "article" || open.kind === "decree" ? open.value : null,
 					markdown: open.inner.join("\n\n"),
 				});
@@ -222,16 +227,18 @@ export function readBlocks(body: string): Result<Array<ManuscriptBlock>, Error> 
 		}
 
 		let trimmed = text.trim();
-		if (BREAK.test(trimmed)) blocks.push({ kind: "break", voice: null, label: null, markdown: "" });
+		if (BREAK.test(trimmed))
+			blocks.push({ kind: "break", voice: null, together: null, label: null, markdown: "" });
 		else if (annotation === "sign")
-			blocks.push({ kind: "sign", voice: null, label: null, markdown: text });
+			blocks.push({ kind: "sign", voice: null, together: null, label: null, markdown: text });
 		else if (annotation !== null)
-			blocks.push({ kind: "paragraph", voice: annotation, label: null, markdown: text });
+			blocks.push({ kind: "paragraph", voice: annotation, together, label: null, markdown: text });
 		else if (/^(#{1,6} |> |[-+*] |\d+\. |```|\||<)/.test(trimmed))
-			blocks.push({ kind: "block", voice: null, label: null, markdown: text });
+			blocks.push({ kind: "block", voice: null, together: null, label: null, markdown: text });
 		else if (isItalic(trimmed))
-			blocks.push({ kind: "thought", voice: null, label: null, markdown: text });
-		else blocks.push({ kind: "paragraph", voice: null, label: null, markdown: text });
+			blocks.push({ kind: "thought", voice: null, together: null, label: null, markdown: text });
+		else
+			blocks.push({ kind: "paragraph", voice: null, together: null, label: null, markdown: text });
 	}
 
 	if (open !== null) return failure(new Error(`a <${open.kind}> that never closes`));

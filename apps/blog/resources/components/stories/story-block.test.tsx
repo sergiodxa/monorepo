@@ -74,7 +74,7 @@ describe("blockAnchor", () => {
 });
 
 describe("voiceStyles", () => {
-	test("writes a color rule per speaker and drops a color that could escape it", () => {
+	test("writes a pair of color rules per speaker and drops a color that could escape it", () => {
 		let voice = {
 			id: "1",
 			story_id: "s",
@@ -89,6 +89,9 @@ describe("voiceStyles", () => {
 			{ ...voice, slug: "pansy", color_light: "#a02472", color_dark: "oklch(0.8 0.1 340)" },
 			{ ...voice, slug: "bad", color_light: "red}body{display:none", color_dark: "#fff" },
 		]);
-		expect(styles).toBe(".v-pansy{--v:light-dark(#a02472,oklch(0.8 0.1 340))}");
+		expect(styles).toBe(
+			".v-pansy{--v:light-dark(#a02472,oklch(0.8 0.1 340))}" +
+				".w-pansy{--w:light-dark(#a02472,oklch(0.8 0.1 340))}",
+		);
 	});
 });

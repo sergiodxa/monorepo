@@ -120,6 +120,7 @@ describe("castOf", () => {
 				blocks: Array.from({ length: 80 }, (_, index) => ({
 					kind: "paragraph" as const,
 					voice: `character-${index}`,
+					together: null,
 					label: null,
 					markdown: "“Hi.”",
 				})),

@@ -261,6 +261,8 @@ The tags only mark text, so the prose stays word for word as written.
   that is all italics (`*…*`) is a thought.
 - `{% .slug %}` on the line directly above a paragraph names who speaks in it, such as
   `{% .pansy %}`. A paragraph mixing speech and narration takes its speaker; narration takes none.
+- `{% .dracaena .theo %}` names two characters saying a line at the same moment; the reading page
+  labels it "Dracaena & Theo" and stripes the words in both their colors.
 - `{% .sign %}` above a paragraph marks the words of a sign, label or notice.
 - `<letter from="slug">` … `</letter>` and `<note from="slug">` … `</note>` wrap the paragraphs a
   character wrote, `<article paper="Daily Prophet">` … `</article>` a newspaper excerpt, and

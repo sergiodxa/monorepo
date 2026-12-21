@@ -1,7 +1,8 @@
 /**
  * Tests syncing a manuscript into a story with chapters against real D1: an edited chapter
  * keeps its status and paragraph ids, a new chapter comes in as a draft in a new part, and a
- * chapter the manuscript leaves out is untouched.
+ * chapter the manuscript leaves out is untouched, and a change to who speaks a line, with its
+ * words the same, still reaches the stored chapter.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -70,5 +71,32 @@ test("syncs edits in place, adds new chapters as drafts and leaves the rest alon
 	expect(parts.find((part) => part.id === added.part_id)?.title).toBe("Second Year");
 	expect((await models.chapterBlocks.inChapter(added.id)).map((block) => block.markdown)).toEqual([
 		"Brand new.",
+	]);
+});
+
+test("syncs a chapter whose only change is who speaks a line", async () => {
+	let models = bindModels(await migratedDatabase());
+	let story = unwrap(
+		await models.stories.create({
+			slug: `speakers-${generateUUID().slice(0, 8)}`,
+			title: "Voices",
+		}),
+	);
+	let chapter = (speakers: string) =>
+		unwrap(
+			readManuscript(`# Chapter One - Start\n\n{% ${speakers} %}\n“Yes,” they said together.\n`),
+		);
+	unwrap(await importManuscript(models, story, chapter(".dracaena")));
+
+	let summary = unwrap(await syncManuscript(models, story, chapter(".dracaena .theo")));
+
+	expect(summary).toMatchObject({ updated: [1], unchanged: [] });
+	let [stored] = await models.chapters.inStory(story.id);
+	let [block] = await models.chapterBlocks.inChapter(stored!.id);
+	let characters = await models.storyCharacters.inStory(story.id);
+	let slugOf = (id: string | null) => characters.find((character) => character.id === id)?.slug;
+	expect([slugOf(block!.character_id), slugOf(block!.together_character_id)]).toEqual([
+		"dracaena",
+		"theo",
 	]);
 });

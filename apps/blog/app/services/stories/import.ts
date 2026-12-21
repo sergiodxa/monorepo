@@ -151,6 +151,7 @@ export async function importRows(
 				position,
 				kind: block.kind,
 				character_id: block.voice ? (voiceIds.get(block.voice) ?? null) : null,
+				together_character_id: block.together ? (voiceIds.get(block.together) ?? null) : null,
 				label: block.label,
 				markdown: block.markdown,
 				text_hash: await textHash(block.markdown),

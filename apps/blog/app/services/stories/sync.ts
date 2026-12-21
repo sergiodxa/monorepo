@@ -76,6 +76,13 @@ export async function syncManuscript(
 		(await models.chapters.inStory(story.id)).map((chapter) => [chapter.number, chapter]),
 	);
 	let numbers = new Set(manuscript.map((chapter) => chapter.number));
+	let slugs = new Map(
+		(await models.storyCharacters.inStory(story.id)).map((character) => [
+			character.id,
+			character.slug,
+		]),
+	);
+	let slugOf = (id: string | null) => (id === null ? null : (slugs.get(id) ?? null));
 	summary.untouched = [...existing.keys()].filter((number) => !numbers.has(number));
 
 	for (let incoming of manuscript) {
@@ -119,7 +126,9 @@ export async function syncManuscript(
 				(block, index) =>
 					block.text_hash === hashes[index] &&
 					block.kind === incoming.blocks[index]!.kind &&
-					block.label === incoming.blocks[index]!.label,
+					block.label === incoming.blocks[index]!.label &&
+					slugOf(block.character_id) === incoming.blocks[index]!.voice &&
+					slugOf(block.together_character_id) === incoming.blocks[index]!.together,
 			);
 		let sameFields =
 			chapter.title === fields.title &&

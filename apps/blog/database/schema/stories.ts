@@ -140,6 +140,8 @@ export const chapterBlocks = table({
 		kind: c.enum(BLOCK_KINDS),
 		/** Who speaks a paragraph or wrote a letter or note; `null` for narration and thoughts. */
 		character_id: c.text().nullable(),
+		/** A second speaker saying the paragraph with `character_id`, at the same moment. */
+		together_character_id: c.text().nullable(),
 		/** An article's paper, such as "Witch Weekly", or a decree's number. */
 		label: c.text().nullable(),
 		/** The block's Markdown, without the marker that set its kind and voice. */

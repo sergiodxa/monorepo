@@ -507,6 +507,82 @@
 	color: inherit;
 }
 
+/* Words two characters say at once run in diagonal stripes of both their colors. */
+:root:not([data-speakers="off"]) .chapter .say.together .q {
+	background: repeating-linear-gradient(135deg, var(--v) 0 0.3em, var(--w) 0.3em 0.6em);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+
+/*
+ * Two speakers share one label, "Dracaena & Theo", each name in its own color: the pair takes
+ * the place a single name would, and the names inside it sit in a row.
+ */
+.chapter .say .who-with {
+	display: contents;
+	--v: var(--w);
+}
+
+.chapter .say .who-pair {
+	position: absolute;
+	inset-inline-end: calc(100% + 16px);
+	inset-block-start: 0;
+	display: flex;
+	gap: 0.4em;
+	align-items: baseline;
+	white-space: nowrap;
+}
+
+:root:root .chapter .say .who-pair .who {
+	position: static;
+}
+
+.chapter .say .who-and {
+	display: none;
+	color: var(--st-soft);
+	font:
+		600 11px / calc(var(--st-text-size) * var(--st-leading)) system-ui,
+		sans-serif;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+:root[data-speakers="names"] .chapter .say .who-and {
+	display: inline;
+}
+
+@media (hover: hover) and (min-width: 861px) {
+	:root:not([data-speakers="names"], [data-speakers="off"])
+		.chapter
+		.say:hover
+		.who-pair:has(button.who)
+		.who-and {
+		display: inline;
+		opacity: 0.75;
+	}
+}
+
+@media (max-width: 860px) {
+	:root[data-speakers="names"] .chapter .say .who-pair {
+		display: inline;
+		position: static;
+		margin-inline-end: 0.45em;
+	}
+
+	:root:root[data-speakers="names"] .chapter .say .who-pair .who {
+		margin-inline-end: 0;
+	}
+
+	:root[data-speakers="names"] .chapter .say .who-and {
+		margin-inline: 0.35em;
+		line-height: 1;
+		vertical-align: 0.12em;
+	}
+}
+
 /*
  * The speaker's name before their words: in the margin on wide pages and inline in small caps
  * on narrow ones, in names mode. In colors mode a name with a card appears in the margin while

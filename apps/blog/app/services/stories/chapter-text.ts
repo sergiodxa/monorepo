@@ -27,6 +27,7 @@ export interface StoredBlock {
 	id: string;
 	kind: string;
 	character_id: string | null;
+	together_character_id: string | null;
 	label: string | null;
 	markdown: string;
 	text_hash: string;
@@ -71,8 +72,15 @@ export function chapterMarkdown(
 					return `<article paper="${block.label ?? ""}">\n${block.markdown}\n</article>`;
 				case "decree":
 					return `<decree number="${block.label ?? ""}">\n${block.markdown}\n</decree>`;
-				default:
-					return slug === null ? block.markdown : `{% .${slug} %}\n${block.markdown}`;
+				default: {
+					if (slug === null) return block.markdown;
+					let together =
+						block.together_character_id === null
+							? null
+							: (slugs.get(block.together_character_id) ?? null);
+					let speakers = together === null ? `.${slug}` : `.${slug} .${together}`;
+					return `{% ${speakers} %}\n${block.markdown}`;
+				}
 			}
 		})
 		.join("\n\n");
@@ -226,7 +234,9 @@ export async function saveChapterBlocks(
 	chapter: Chapter,
 	blocks: ReadonlyArray<ManuscriptBlock>,
 ): Promise<Result<SavedText, Error>> {
-	let voices = blocks.flatMap((block) => (block.voice === null ? [] : [block.voice]));
+	let voices = blocks.flatMap((block) =>
+		[block.voice, block.together].filter((voice) => voice !== null),
+	);
 	let { bySlug, created } = await charactersFor(models, chapter.story_id, voices);
 
 	let stored = await models.chapterBlocks.inChapter(chapter.id);
@@ -247,6 +257,7 @@ export async function saveChapterBlocks(
 			position,
 			kind: block.kind,
 			character_id: block.voice === null ? null : (bySlug.get(block.voice) ?? null),
+			together_character_id: block.together === null ? null : (bySlug.get(block.together) ?? null),
 			label: block.label,
 			markdown: block.markdown,
 			text_hash: block.hash,
@@ -291,6 +302,7 @@ interface BlockRow {
 	position: number;
 	kind: string;
 	character_id: string | null;
+	together_character_id: string | null;
 	label: string | null;
 	markdown: string;
 	text_hash: string;
@@ -313,6 +325,7 @@ async function writeBlocks(
 		position: row.position,
 		kind: row.kind,
 		character_id: row.character_id,
+		together_character_id: row.together_character_id,
 		label: row.label,
 		markdown: row.markdown,
 		text_hash: row.text_hash,
@@ -326,6 +339,7 @@ async function writeBlocks(
 			"position" = value ->> '$.position',
 			"kind" = value ->> '$.kind',
 			"character_id" = value ->> '$.character_id',
+			"together_character_id" = value ->> '$.together_character_id',
 			"label" = value ->> '$.label',
 			"markdown" = value ->> '$.markdown',
 			"text_hash" = value ->> '$.text_hash'
@@ -335,11 +349,12 @@ async function writeBlocks(
 	let added = JSON.stringify(rows.filter((row) => !row.kept).map(fields));
 	await db.exec(sql`
 		insert into "story_blocks"
-			("id", "chapter_id", "position", "kind", "character_id", "label", "markdown", "text_hash")
+			("id", "chapter_id", "position", "kind", "character_id", "together_character_id",
+				"label", "markdown", "text_hash")
 		select
 			value ->> '$.id', ${chapterId}, value ->> '$.position', value ->> '$.kind',
-			value ->> '$.character_id', value ->> '$.label', value ->> '$.markdown',
-			value ->> '$.text_hash'
+			value ->> '$.character_id', value ->> '$.together_character_id', value ->> '$.label',
+			value ->> '$.markdown', value ->> '$.text_hash'
 		from json_each(${added})
 	`);
 	if (removedIds.length > 0) {
@@ -367,6 +382,7 @@ async function restoreBlocks(
 			position: block.position,
 			kind: block.kind,
 			character_id: block.character_id,
+			together_character_id: block.together_character_id,
 			label: block.label,
 			markdown: block.markdown,
 			text_hash: block.text_hash,
@@ -381,15 +397,17 @@ async function restoreBlocks(
 	`);
 	await db.exec(sql`
 		insert into "story_blocks"
-			("id", "chapter_id", "position", "kind", "character_id", "label", "markdown", "text_hash")
+			("id", "chapter_id", "position", "kind", "character_id", "together_character_id",
+				"label", "markdown", "text_hash")
 		select
 			value ->> '$.id', ${chapterId}, value ->> '$.position', value ->> '$.kind',
-			value ->> '$.character_id', value ->> '$.label', value ->> '$.markdown',
-			value ->> '$.text_hash'
+			value ->> '$.character_id', value ->> '$.together_character_id', value ->> '$.label',
+			value ->> '$.markdown', value ->> '$.text_hash'
 		from json_each(${rows}) where true
 		on conflict ("id") do update set
 			"position" = excluded."position", "kind" = excluded."kind",
-			"character_id" = excluded."character_id", "label" = excluded."label",
+			"character_id" = excluded."character_id",
+			"together_character_id" = excluded."together_character_id", "label" = excluded."label",
 			"markdown" = excluded."markdown", "text_hash" = excluded."text_hash"
 	`);
 }

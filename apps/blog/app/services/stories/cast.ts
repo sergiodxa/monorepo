@@ -192,7 +192,8 @@ export function castOf(chapters: ReadonlyArray<ManuscriptChapter>): Array<CastMe
 	let counts = new Map<string, number>();
 	for (let chapter of chapters)
 		for (let block of chapter.blocks)
-			if (block.voice !== null) counts.set(block.voice, (counts.get(block.voice) ?? 0) + 1);
+			for (let voice of [block.voice, block.together])
+				if (voice !== null) counts.set(voice, (counts.get(voice) ?? 0) + 1);
 
 	let ranked = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 	let colors = castColors(ranked.map(([slug]) => slug));

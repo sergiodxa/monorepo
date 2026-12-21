@@ -38,8 +38,27 @@ describe("readBlocks", () => {
 	test("takes a paragraph's speaker from the annotation above it", () => {
 		let blocks = unwrap(readBlocks("{% .pansy %}\n“That sounds dreadful.”\n\nNarration."));
 		expect(blocks).toEqual([
-			{ kind: "paragraph", voice: "pansy", label: null, markdown: "“That sounds dreadful.”" },
-			{ kind: "paragraph", voice: null, label: null, markdown: "Narration." },
+			{
+				kind: "paragraph",
+				voice: "pansy",
+				together: null,
+				label: null,
+				markdown: "“That sounds dreadful.”",
+			},
+			{ kind: "paragraph", voice: null, together: null, label: null, markdown: "Narration." },
+		]);
+	});
+
+	test("names both speakers of a line two characters say at once", () => {
+		let blocks = unwrap(readBlocks("{% .dracaena .theo %}\n“Yes,” they said together."));
+		expect(blocks).toEqual([
+			{
+				kind: "paragraph",
+				voice: "dracaena",
+				together: "theo",
+				label: null,
+				markdown: "“Yes,” they said together.",
+			},
 		]);
 	});
 
@@ -51,6 +70,7 @@ describe("readBlocks", () => {
 			{
 				kind: "letter",
 				voice: "narcissa",
+				together: null,
 				label: null,
 				markdown: "*My darling,*\n\n*All my love,*\n\n*Mummy*",
 			},
@@ -73,6 +93,7 @@ describe("readBlocks", () => {
 			{
 				kind: "decree",
 				voice: null,
+				together: null,
 				label: "27",
 				markdown: "Possession is forbidden.\n\nOffenders will be expelled.",
 			},
