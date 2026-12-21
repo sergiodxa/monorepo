@@ -38,3 +38,7 @@ mail.map(
 	emails.press.contact,
 	lazy(() => import("~/app/emails/press/contact")),
 );
+mail.map(
+	emails.stories.newComment,
+	lazy(() => import("~/app/emails/stories/new-comment")),
+);

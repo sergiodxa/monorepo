@@ -74,4 +74,8 @@ export default jobs({
 		 */
 		refresh: job({ cron: "0 5 * * 1" }),
 	},
+	stories: {
+		/** Emails the author about one new comment, off the request that posted it. */
+		notifyComment: job({ input: s.object({ commentId: s.string() }) }),
+	},
 });

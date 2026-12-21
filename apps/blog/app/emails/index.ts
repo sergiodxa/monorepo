@@ -90,4 +90,25 @@ export default emails({
 			props: s.object({ request: SUPPORT_REQUEST, flagged: s.optional(SPAM_DOUBT) }),
 		}),
 	},
+	stories: {
+		/** One reader's new comment on a story or chapter, delivered to the author. */
+		newComment: email({
+			props: s.object({
+				storyTitle: s.string(),
+				/** Where the comment sits, such as "Chapter 7: The Match" or "the story". */
+				place: s.string(),
+				commenter: s.string(),
+				body: s.string(),
+				/** The paragraph the comment is on, as it read then. */
+				quote: s.nullable(s.string()),
+				reply: s.boolean(),
+				/** Whether moderation held it for review rather than publishing it. */
+				held: s.boolean(),
+				/** The comment on its thread's page, scrolled to and highlighted; absolute. */
+				url: s.string(),
+				/** The CMS moderation queue; absolute. */
+				queueUrl: s.string(),
+			}),
+		}),
+	},
 });

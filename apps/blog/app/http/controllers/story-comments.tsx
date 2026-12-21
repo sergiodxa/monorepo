@@ -30,6 +30,7 @@ import {
 	NewCommentSchema,
 } from "~/app/http/validators/story-comments";
 import { PUBLISHED_COMMENTS, TAGS } from "~/app/initializers/cache";
+import jobs from "~/app/jobs";
 import abilities from "~/app/policies/abilities";
 import { accountPortalUrl } from "~/app/services/account-portal";
 import {
@@ -354,6 +355,9 @@ async function createComment(ctx: AppContext, target: CommentTarget): Promise<Re
 	if (outcome.kind === "published") ctx.cache.purgeLater(commentsTag(outcome.comment));
 	if (outcome.kind === "refused" || outcome.kind === "failed") {
 		return refuse(ctx, target, { place, view, form }, refusalNotice(outcome));
+	}
+	if (!outcome.comment.is_author) {
+		await ctx.jobs.enqueue(jobs.stories.notifyComment, { commentId: outcome.comment.id });
 	}
 	return seeOther(answerHref(target, place, view, answerOf(outcome)));
 }
