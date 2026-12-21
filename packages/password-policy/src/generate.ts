@@ -24,7 +24,8 @@ export interface GeneratePasswordOptions {
 
 /**
  * Generates a password of random words, easy to read out, copy down and remember. Every
- * word is equally likely, since the length of the list divides the range it is drawn from.
+ * word is equally likely, since the list's length is a power of two and each draw takes
+ * exactly that many random bits.
  *
  * @throws {RangeError} When `words` is not a whole number of at least 1.
  * @example
@@ -41,6 +42,6 @@ export function generatePassword({
 	let bytes = randomBytes(words * 2);
 	return Array.from({ length: words }, (_, index) => {
 		let drawn = (bytes[index * 2]! << 8) | bytes[index * 2 + 1]!;
-		return WORDS[drawn % WORDS.length]!;
+		return WORDS[drawn & (WORDS.length - 1)]!;
 	}).join(separator);
 }
