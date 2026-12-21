@@ -166,7 +166,7 @@ describe("chapter comments", () => {
 		let shared = await published(chapterPath);
 		expect(shared).not.toContain("Mine alone until approved");
 		expect(shared).not.toContain('name="body"');
-		expect(shared).toContain("Write a comment");
+		expect(shared).toContain('class="comment-form comment-shell"');
 		let own = await thread(chapterPath, guest.cookie);
 		expect(own.match(/<p>Mine alone until approved<\/p>/g)).toHaveLength(1);
 		expect(own).toContain('name="body"');
@@ -197,6 +197,18 @@ describe("chapter comments", () => {
 			false,
 		);
 		expect(paged.headers.get("location")).toMatch(new RegExp(`^${chapterPath}#comment-`));
+	});
+
+	test("hold the comment box's place while the thread loads, so nothing moves when it arrives", async () => {
+		let page = await (await fetchPath(chapterPath.replace(/\/comments$/, ""))).text();
+		let section = page.slice(page.indexOf('id="comments"'));
+		expect(section).toContain(
+			'<div class="comment-composer"><div class="comment-form comment-shell">',
+		);
+		expect(section).toContain(`href="${chapterPath}"`);
+		expect(await published(chapterPath)).toMatch(
+			/class="comment-composer">(?:<!--[^>]*-->)*<div class="comment-shell-open">/,
+		);
 	});
 
 	test("give a refused comment back in its box rather than losing it", async () => {

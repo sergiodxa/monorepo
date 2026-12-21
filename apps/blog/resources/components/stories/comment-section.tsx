@@ -11,6 +11,7 @@ import type { Handle } from "remix/component";
 
 import { Frame } from "remix/component";
 
+import { ComposerShell } from "~/resources/components/stories/composer-shell";
 import { ParagraphThread } from "~/resources/components/stories/paragraph-thread";
 
 /** The script that draws each paragraph's comment button and count. */
@@ -26,9 +27,9 @@ export interface CommentSectionProps {
 }
 
 /**
- * The comment section at the end of a story or chapter page. Until the frame loads, and in a
- * browser running no script, it links to the thread's own page, where reading and writing work
- * as plain forms.
+ * The comment section at the end of a story or chapter page. Until the frame loads it shows the
+ * thread's heading and comment box at their loaded size, so nothing moves when the thread comes
+ * in; where no script runs, "Post comment" leads to the thread's own page and its plain forms.
  */
 export function CommentSection(handle: Handle<CommentSectionProps>) {
 	return () => (
@@ -41,9 +42,9 @@ export function CommentSection(handle: Handle<CommentSectionProps>) {
 					fallback={
 						<div class="comment-placeholder">
 							<h2>Comments</h2>
-							<p>
-								<a href={handle.props.href}>Read the comments or write one</a>
-							</p>
+							<div class="comment-composer">
+								<ComposerShell href={handle.props.href} busy={false} />
+							</div>
 						</div>
 					}
 				/>

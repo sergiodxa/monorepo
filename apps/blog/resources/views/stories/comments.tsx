@@ -19,7 +19,11 @@ import { COMMENT_MAX_LENGTH } from "~/app/services/stories/comment-moderation";
 import { CommentFocus } from "~/resources/components/stories/comment-focus";
 import { CommentFormFrame } from "~/resources/components/stories/comment-form-frame";
 import { CommentReader } from "~/resources/components/stories/comment-reader";
-import { CommentThreadOpen } from "~/resources/components/stories/comment-thread-open";
+import {
+	CommentComposeOpen,
+	CommentThreadOpen,
+} from "~/resources/components/stories/comment-thread-open";
+import { COMMENT_HINT } from "~/resources/components/stories/composer-shell";
 import { ParagraphCount } from "~/resources/components/stories/paragraph-count";
 import { StoryShell } from "~/resources/views/stories/parts";
 import routes from "~/routes/web";
@@ -232,9 +236,7 @@ function CommentForm(handle: Handle<CommentFormProps>) {
 						) : null}
 					</div>
 				)}
-				<p class="comment-hint">
-					Plain text. Wrap spoilers in ||double bars||. Links wait for review.
-				</p>
+				<p class="comment-hint">{COMMENT_HINT}</p>
 			</form>
 		);
 	};
@@ -438,11 +440,7 @@ function CommentThread(handle: Handle<{ model: StoryCommentsView.Model }>) {
 		let composer = (
 			<div class="comment-composer">
 				{model.part === "published" && !model.closed ? (
-					<CommentThreadOpen
-						src={`${model.readerHref}&focus=compose`}
-						label="Write a comment"
-						className="comment-compose"
-					/>
+					<CommentComposeOpen src={`${model.readerHref}&focus=compose`} />
 				) : null}
 				{model.part === "published" && model.closed ? (
 					<p class="comment-closed">Comments are closed.</p>

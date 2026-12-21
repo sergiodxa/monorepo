@@ -32,12 +32,13 @@
 	font: 600 20px/1.3 var(--st-serif);
 }
 
-.comment-placeholder {
-	min-block-size: 160px;
+/* The stand-in box opens the reader's form from anywhere on it, so it reads as one control. */
+.comment-shell-open {
+	display: contents;
 }
 
-.comment-placeholder a {
-	color: var(--st-accent);
+.comment-shell textarea {
+	cursor: text;
 }
 
 .comment-count {
@@ -462,7 +463,7 @@
 
 .comment-thread button[type="submit"],
 .comment-sign-in button,
-.comment-compose {
+.comment-shell-post {
 	justify-self: start;
 	padding: 8px 16px;
 	border: 0;
