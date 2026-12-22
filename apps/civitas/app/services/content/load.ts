@@ -11,6 +11,10 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
+import type { DensityTier } from "~/app/services/simulation/catalog";
+
+import { ZONE } from "~/app/services/simulation/catalog";
+
 import type { BuildingTypeData, ContentKind, ContentPack, ScenarioData } from "./schema";
 
 import { validateScenario } from "./scenario";
@@ -22,6 +26,8 @@ export interface ContentSet {
 	packs: ReadonlyArray<{ id: string; version: string }>;
 	buildings: Readonly<Record<string, BuildingTypeData>>;
 	scenarios: Readonly<Record<string, ScenarioData>>;
+	/** Density tiers, lowest first; a tile's density is its tier's index here. */
+	densities: ReadonlyArray<DensityTier>;
 	/** Each kind's renamed ids, mapped to the entry that now holds them. */
 	aliases: Readonly<Record<ContentKind, Readonly<Record<string, string>>>>;
 }
@@ -78,15 +84,43 @@ export function loadContent(packs: ReadonlyArray<ContentPack>): Result<ContentSe
 		let checked = validateScenario(id, scenario);
 		if (isFailure(checked)) return checked;
 	}
+	let listed = [...order].reverse().find((pack) => pack.densities !== undefined);
+	let densities = structuredClone(listed?.densities ?? []);
+	let problem = densityProblem(densities);
+	if (problem !== null)
+		return refuse("invalid-densities", `${listed?.id ?? "core"}: densities`, problem);
 
 	return success(
 		deepFreeze({
 			packs: order.map((pack) => ({ id: pack.id, version: pack.version })),
 			buildings: merged.buildings as Record<string, BuildingTypeData>,
 			scenarios: merged.scenarios as Record<string, ScenarioData>,
+			densities,
 			aliases,
 		}),
 	);
+}
+
+/**
+ * Why a tier list cannot be played, or null: ids must be unique, floor limits must rise with
+ * only the last tier unlimited, and every zone must take at least one tier.
+ */
+function densityProblem(densities: ReadonlyArray<DensityTier>): string | null {
+	let ids = new Set(densities.map((tier) => tier.id));
+	if (ids.size !== densities.length) return "Density tier ids repeat";
+	for (let [index, tier] of densities.entries()) {
+		let previous = densities[index - 1];
+		if (previous === undefined) continue;
+		if (previous.maxFloors === null) return `${previous.id} has no floor limit, so it must be last`;
+		if (tier.maxFloors !== null && tier.maxFloors <= previous.maxFloors) {
+			return `${tier.id} must allow more floors than ${previous.id}`;
+		}
+	}
+	for (let zone of [ZONE.residential, ZONE.commercial, ZONE.industrial, ZONE.mixed]) {
+		if (!densities.some((tier) => tier.zones.includes(zone)))
+			return `Zone ${zone} takes no density tier`;
+	}
+	return null;
 }
 
 /** One entry of any kind, as the merge handles it. */

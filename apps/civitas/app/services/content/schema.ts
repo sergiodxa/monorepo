@@ -17,6 +17,7 @@ import type {
 	BuildingCategory,
 	BuildingType,
 	Capabilities,
+	DensityTier,
 	Zone,
 } from "~/app/services/simulation/catalog";
 import type { Scenario } from "~/app/services/simulation/scenario";
@@ -84,6 +85,11 @@ export interface ContentPack {
 	requires?: PackRequirement[];
 	buildings?: Record<string, BuildingTypeData>;
 	scenarios?: Record<string, ScenarioData>;
+	/**
+	 * Density tiers, lowest first; the last pack in load order that lists them replaces the
+	 * whole list, so a pack adds a tier by restating every tier.
+	 */
+	densities?: DensityTier[];
 	/** Field-level changes to entries a required pack defines, by kind and then id. */
 	overrides?: Partial<Record<ContentKind, Record<string, Record<string, unknown>>>>;
 	/** Labels and colours the page may use for ids it does not know; the engine ignores it. */
@@ -106,7 +112,8 @@ export type ContentErrorCode =
 	| "missing-player"
 	| "missing-funder"
 	| "unknown-reference"
-	| "duplicate-id";
+	| "duplicate-id"
+	| "invalid-densities";
 
 /** A refused pack or set of packs, with the reason as a code and where it was found. */
 export class ContentError extends Error {
@@ -226,8 +233,20 @@ const BUILDING = s.object(
 		extracts: s.optional(
 			s.object({ resource: s.string(), perDay: AMOUNT }, { unknownKeys: "error" }),
 		),
+		floors: s.optional(SIZE),
 		capabilities: CAPABILITIES,
 		aliases: s.optional(s.array(s.string())),
+	},
+	{ unknownKeys: "error" },
+);
+
+/** A density tier. */
+const DENSITY = s.object(
+	{
+		id: s.string(),
+		maxFloors: s.nullable(SIZE),
+		zones: s.array(s.enum_([1, 2, 3, 4] as const)),
+		minLocationRent: AMOUNT,
 	},
 	{ unknownKeys: "error" },
 );
@@ -343,6 +362,7 @@ const PACK = s.object(
 		),
 		buildings: s.optional(s.record(s.string(), BUILDING)),
 		scenarios: s.optional(s.record(s.string(), SCENARIO)),
+		densities: s.optional(s.array(DENSITY)),
 		overrides: s.optional(
 			s.object(
 				{

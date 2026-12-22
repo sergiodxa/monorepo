@@ -9,7 +9,9 @@
 
 import { isFailure } from "@sdxc/result";
 
-import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
+import type { DensityTier } from "~/app/services/simulation/catalog";
+
+import { BUILDING_TYPES, DENSITIES } from "~/app/services/simulation/catalog";
 import { GENERATORS } from "~/app/services/simulation/opening-schema";
 import { ARGENTINA } from "~/app/services/simulation/scenario";
 
@@ -44,6 +46,7 @@ export function corePack(): ContentPack {
 		name: "Civitas",
 		buildings,
 		scenarios,
+		densities: structuredClone([...DENSITIES]) as DensityTier[],
 	};
 }
 

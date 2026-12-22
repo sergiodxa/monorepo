@@ -344,8 +344,8 @@ function governingCommand(world: World, random: Random, actor: string, kind: num
 }
 
 /**
- * A command on land, buildings and other governments: platting, surveys, renovations and
- * transfer agreements, with some ids that do not exist and terms out of range.
+ * A command on land, buildings and other governments: densities, platting, surveys, renovations
+ * and transfer agreements, with some ids that do not exist and terms out of range.
  */
 function landCommand(
 	world: World,
@@ -356,6 +356,14 @@ function landCommand(
 ): Command {
 	let { data } = world;
 	let area = { ...at, width: random.int(1, 10), height: random.int(1, 10) };
+	if (kind === 14 && random.next() < 0.5) {
+		let density = pick(
+			random,
+			[...world.content.densities.map((tier) => tier.id), "towering"],
+			"low",
+		);
+		return { type: "set-density", actor, area, density };
+	}
 	if (kind === 14) {
 		let side = () => random.int(3, 60);
 		return { type: "plat", actor, area, frontage: side(), depth: side() };

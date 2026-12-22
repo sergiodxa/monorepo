@@ -26,6 +26,65 @@ export type Zone = (typeof ZONE)[keyof typeof ZONE];
 export type ZoneName = keyof typeof ZONE;
 
 /**
+ * A density tier: how tall a building may stand on a zoned tile. Tiers come as an ordered list,
+ * lowest first, and a tile stores its tier as its index in that list.
+ */
+export interface DensityTier {
+	id: string;
+	/** Most floors a building on this tier may have; null for no limit. */
+	maxFloors: number | null;
+	/** The zone codes that may take this tier. */
+	zones: ReadonlyArray<Zone>;
+	/**
+	 * Monthly rent premium per home a site must command over the city's cheapest location before
+	 * a developer builds to this tier there, in currency units: the land value tall buildings need.
+	 */
+	minLocationRent: number;
+}
+
+/** The core density tiers: low up to 3 floors, medium up to 8, high up to 20, then towers. */
+export const DENSITIES: ReadonlyArray<DensityTier> = [
+	{
+		id: "low",
+		maxFloors: 3,
+		zones: [ZONE.residential, ZONE.commercial, ZONE.industrial, ZONE.mixed],
+		minLocationRent: 0,
+	},
+	{
+		id: "medium",
+		maxFloors: 8,
+		zones: [ZONE.residential, ZONE.commercial, ZONE.industrial, ZONE.mixed],
+		minLocationRent: 0,
+	},
+	{
+		id: "high",
+		maxFloors: 20,
+		zones: [ZONE.residential, ZONE.commercial, ZONE.industrial, ZONE.mixed],
+		minLocationRent: 0,
+	},
+	{
+		id: "skyscraper",
+		maxFloors: null,
+		zones: [ZONE.residential, ZONE.commercial, ZONE.mixed],
+		minLocationRent: 0,
+	},
+];
+
+/** Whether a building of `floors` may stand on `tier`. */
+export function tierAllows(tier: DensityTier | undefined, floors: number): boolean {
+	if (tier === undefined) return false;
+	return tier.maxFloors === null || floors <= tier.maxFloors;
+}
+
+/**
+ * The tier a zone takes when zoned without one: the lowest it may take, which allows every type
+ * the zone held before densities. -1 for a zone no tier takes.
+ */
+export function defaultDensity(densities: ReadonlyArray<DensityTier>, zone: Zone): number {
+	return densities.findIndex((tier) => tier.zones.includes(zone));
+}
+
+/**
  * Road codes stored in the transport layer, one per road design, so the layer alone tells where a
  * design changes: a regional highway is a road the world starts with.
  */
@@ -141,6 +200,8 @@ export interface BuildingType {
 	 * service; it must stand over a deposit the game has revealed.
 	 */
 	extracts?: { resource: string; perDay: number };
+	/** Storeys above ground, which a zone's density tier caps; 1 when unstated. */
+	floors?: number;
 	capabilities: Capabilities;
 }
 
@@ -156,6 +217,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionCost: 18_000,
 		constructionDays: 10,
 		monthlyUpkeep: 40,
+		floors: 2,
 		developer: "zone",
 		zones: [ZONE.residential],
 		site: { load: 40, maxSlope: 2 },
@@ -178,6 +240,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionCost: 140_000,
 		constructionDays: 40,
 		monthlyUpkeep: 300,
+		floors: 3,
 		developer: "zone",
 		zones: [ZONE.residential],
 		site: { load: 100, maxSlope: 1 },
@@ -200,6 +263,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionCost: 22_000,
 		constructionDays: 12,
 		monthlyUpkeep: 120,
+		floors: 1,
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { maxSlope: 2 },
@@ -215,6 +279,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionCost: 120_000,
 		constructionDays: 35,
 		monthlyUpkeep: 500,
+		floors: 3,
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { load: 100, maxSlope: 1 },
@@ -230,6 +295,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionCost: 110_000,
 		constructionDays: 35,
 		monthlyUpkeep: 280,
+		floors: 3,
 		developer: "zone",
 		zones: [ZONE.mixed],
 		site: { load: 100, maxSlope: 1 },
@@ -253,6 +319,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionCost: 60_000,
 		constructionDays: 20,
 		monthlyUpkeep: 300,
+		floors: 1,
 		developer: "zone",
 		zones: [ZONE.industrial],
 		site: { maxSlope: 2 },
@@ -268,6 +335,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		constructionCost: 220_000,
 		constructionDays: 45,
 		monthlyUpkeep: 900,
+		floors: 2,
 		developer: "zone",
 		zones: [ZONE.industrial],
 		site: { load: 100, maxSlope: 1 },

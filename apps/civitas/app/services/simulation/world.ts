@@ -16,10 +16,12 @@ import type { ContentSet } from "~/app/services/content/load";
 import { coreContent } from "~/app/services/content/core";
 import { deepFreeze } from "~/app/services/content/load";
 
+import type { DensityTier, Zone } from "./catalog";
 import type { DiagnosticsChange } from "./changes";
 import type { Diagnostics } from "./diagnostics";
 import type { Point, Rect } from "./geometry";
-import type { Roads, RoadSegment } from "./road-graph";
+import type { LayerData } from "./layer";
+import type { NetworkNode, Roads, RoadSegment } from "./road-graph";
 import type { Scenario } from "./scenario";
 import type { SoilGround } from "./soil";
 import type {
@@ -65,6 +67,7 @@ import type {
 	WorldStateV27,
 	WorldStateV28,
 	WorldStateV29,
+	WorldStateV30,
 } from "./types";
 import type {
 	Utilities,
@@ -77,7 +80,7 @@ import type {
 
 import { DAY, MONTH, YEAR } from "./calendar";
 import { noClaims } from "./care-billing";
-import { ROAD, TERRAIN } from "./catalog";
+import { DENSITIES, defaultDensity, ROAD, TERRAIN, ZONE } from "./catalog";
 import { ChangeLog } from "./changes";
 import { BUENOS_AIRES_CLIMATE, drawWeather, normalWeather } from "./climate";
 import { AGE_BANDS, emptyCohorts } from "./demography";
@@ -118,6 +121,7 @@ export const LAYER_NAMES: ReadonlyArray<SavedLayerName> = [
 	"vegetation",
 	"zoning",
 	"soil",
+	"density",
 ];
 
 /** A 128 by 96 tile map of 10 m tiles, hour-long ticks, and modest regional links. */
@@ -237,7 +241,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 26) return migrateState(migrateV26(state));
 	if (state.version === 27) return migrateState(migrateV27(state));
 	if (state.version === 28) return migrateState(migrateV28(state));
-	if (state.version === 29) return migrateV29(state);
+	if (state.version === 29) return migrateState(migrateV29(state));
+	if (state.version === 30) return migrateV30(state);
 	return state;
 }
 
@@ -246,12 +251,13 @@ export function migrateState(state: SavedWorldState): WorldState {
  * ground would, on the same `soil` stream, so graded ground keeps its natural class.
  */
 function migrateV23(state: WorldStateV23): WorldStateV24 {
-	return { ...state, version: 24, ...soilFor(state) };
+	let { soil, random } = soilFor(state);
+	return { ...state, version: 24, layers: { ...state.layers, soil }, random };
 }
 
 /** The soil a new world of the state's seed and ground would have, and the stream it drew. */
 function soilFor(state: Pick<WorldStateV23, "config" | "layers" | "random">): {
-	layers: WorldState["layers"];
+	soil: LayerData;
 	random: WorldState["random"];
 } {
 	let { width, height, seed, elevationStep } = state.config;
@@ -262,10 +268,7 @@ function soilFor(state: Pick<WorldStateV23, "config" | "layers" | "random">): {
 	generateSoil(groundOf(terrain, elevation, elevationStep), stream, (point, code) =>
 		soil.set(point, code),
 	);
-	return {
-		layers: { ...state.layers, soil: soil.toJSON() },
-		random: { ...state.random, soil: stream.state() },
-	};
+	return { soil: soil.toJSON(), random: { ...state.random, soil: stream.state() } };
 }
 
 /**
@@ -334,8 +337,18 @@ export function repairState(state: WorldState): WorldState {
 	}
 	let fixed = repaired as unknown as WorldState;
 	let { layers } = fixed;
-	if (layers?.soil != null || layers?.terrain == null || layers.elevation == null) return fixed;
-	return { ...fixed, ...soilFor(fixed) };
+	if (layers?.soil == null && layers?.terrain != null && layers.elevation != null) {
+		let { soil, random } = soilFor(fixed);
+		fixed = { ...fixed, layers: { ...fixed.layers, soil }, random };
+	}
+	if (fixed.content != null && fixed.content.densities == null) {
+		fixed = { ...fixed, content: { ...fixed.content, densities: structuredClone([...DENSITIES]) } };
+	}
+	if (fixed.layers?.density == null && fixed.layers?.zoning != null) {
+		let density = densityFor(fixed.layers.zoning, fixed.content?.densities ?? DENSITIES);
+		fixed = { ...fixed, layers: { ...fixed.layers, density } };
+	}
+	return fixed;
 }
 
 /** The fields and layers of the current shape a state lacks, by name; none for a whole world. */
@@ -369,11 +382,38 @@ function migrateV28(state: WorldStateV28): WorldStateV29 {
 }
 
 /**
+ * Version 30 had no densities: the content takes the core tiers, and every zoned tile its zone's
+ * lowest tier, which allows every building its zone allowed before.
+ */
+function migrateV30(state: WorldStateV30): WorldState {
+	let densities = structuredClone([...DENSITIES]);
+	return {
+		...state,
+		version: 31,
+		layers: { ...state.layers, density: densityFor(state.layers.zoning, densities) },
+		content: { ...state.content, densities },
+	};
+}
+
+/** A density layer with every zoned tile at its zone's lowest tier. */
+function densityFor(zoningData: LayerData, densities: ReadonlyArray<DensityTier>): LayerData {
+	let zoning = TileLayer.fromJSON(zoningData);
+	let density = new TileLayer(zoning.width, zoning.height);
+	for (let y = 0; y < zoning.height; y++) {
+		for (let x = 0; x < zoning.width; x++) {
+			let zone = zoning.get({ x, y }) as Zone;
+			if (zone !== ZONE.none) density.set({ x, y }, Math.max(0, defaultDensity(densities, zone)));
+		}
+	}
+	return density.toJSON();
+}
+
+/**
  * Power and water under every road of `state`, owned as each road is. Ids take `mark` before
  * their number, so lines a repair lays never collide with the ids the world's counter gives.
  */
 function linesUnderRoads(
-	state: Pick<WorldState, "roads" | "config" | "layers" | "connections" | "nextId">,
+	state: Pick<WorldStateV28, "roads" | "config" | "layers" | "connections" | "nextId">,
 	mark: string,
 	next: () => number = (() => {
 		let count = 1;
@@ -452,7 +492,7 @@ function migrateV25(state: WorldStateV25): WorldStateV26 {
 }
 
 /** Version 29 games applied every command at once, so they keep doing so and found no chamber. */
-function migrateV29(state: WorldStateV29): WorldState {
+function migrateV29(state: WorldStateV29): WorldStateV30 {
 	let settings = { ...state.config.settings, legislature: "decree" as const };
 	return { ...state, version: 30, config: { ...state.config, settings }, chambers: {}, bills: {} };
 }
@@ -802,6 +842,7 @@ export class World {
 			elevation: new TileLayer(config.width, config.height),
 			vegetation: new TileLayer(config.width, config.height),
 			zoning: new TileLayer(config.width, config.height),
+			density: new TileLayer(config.width, config.height),
 			transport: new TileLayer(config.width, config.height),
 			soil: new TileLayer(config.width, config.height),
 		};
@@ -907,7 +948,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 30,
+				version: 31,
 				config,
 				content,
 				time: 0,

@@ -46,6 +46,7 @@ import type {
 	WorldStateV27,
 	WorldStateV28,
 	WorldStateV29,
+	WorldStateV30,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -540,6 +541,36 @@ describe("migrateState", () => {
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated).toEqual(byDecree(fresh));
+	});
+
+	test("a version 30 save puts every zoned tile at its zone's lowest density tier", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		layoutStarterCity(sim);
+		let fresh = sim.snapshot();
+		let { density: _density, ...layers } = fresh.layers;
+		let { densities: _densities, ...content } = fresh.content;
+		let save: WorldStateV30 = { ...fresh, version: 30, layers, content };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		expect(migrated.content.densities.map((tier) => tier.id)).toEqual([
+			"low",
+			"medium",
+			"high",
+			"skyscraper",
+		]);
+		let zoning = TileLayer.fromJSON(migrated.layers.zoning);
+		let density = TileLayer.fromJSON(migrated.layers.density);
+		let zoned = 0;
+		for (let y = 0; y < zoning.height; y++) {
+			for (let x = 0; x < zoning.width; x++) {
+				if (zoning.get({ x, y }) === 0) continue;
+				zoned += 1;
+				expect(density.get({ x, y })).toBe(0);
+			}
+		}
+		expect(zoned).toBeGreaterThan(0);
 	});
 
 	test("a version 27 save lays power and water under every road and serves the same day", () => {

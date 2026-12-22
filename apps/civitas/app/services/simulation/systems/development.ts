@@ -23,7 +23,7 @@ import type { World } from "../world";
 
 import { appraise, monthlyRate } from "../appraisal";
 import { DAY, MONTH } from "../calendar";
-import { typesForZone, ZONE } from "../catalog";
+import { tierAllows, typesForZone, ZONE } from "../catalog";
 import { rectTiles, tileKey } from "../geometry";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { LAND_DISCOUNT_RATE } from "../land";
@@ -327,7 +327,7 @@ function* zonedLots(world: World, zone: Zone, type: BuildingType): Generator<Rec
 		for (let x = 0; x + type.width <= zoning.width; x++) {
 			if (zoning.get({ x, y }) !== zone) continue;
 			let rect = { x, y, width: type.width, height: type.height };
-			if (wholly(world, rect, zone)) yield rect;
+			if (wholly(world, rect, zone, type)) yield rect;
 		}
 	}
 }
@@ -381,7 +381,7 @@ function findSites(
 		for (let x = 0; x + type.width <= zoning.width; x++) {
 			if (zoning.get({ x, y }) !== zone) continue;
 			let rect = { x, y, width: type.width, height: type.height };
-			if (!wholly(world, rect, zone)) continue;
+			if (!wholly(world, rect, zone, type)) continue;
 			if (network.accessOf(rect) !== regional) continue;
 			if (isFailure(builder.check(rect, type))) continue;
 			sites.push(rect);
@@ -420,11 +420,19 @@ function builderFor(ctx: SystemContext): Builder {
 	};
 }
 
-/** Whether every tile of `rect` is zoned `zone`. */
-function wholly(world: World, rect: Rect, zone: Zone): boolean {
+/**
+ * Whether every tile of `rect` is zoned `zone` at a density tier that allows `type`'s floors.
+ * Tiers rise in order, so a type the lowest tier allows needs no tier read at all.
+ */
+function wholly(world: World, rect: Rect, zone: Zone, type: BuildingType): boolean {
+	let { zoning, density } = world.layers;
+	let tiers = world.content.densities;
+	let floors = type.floors ?? 1;
+	let anyTier = tierAllows(tiers[0], floors);
 	for (let y = rect.y; y < rect.y + rect.height; y++) {
 		for (let x = rect.x; x < rect.x + rect.width; x++) {
-			if (world.layers.zoning.get({ x, y }) !== zone) return false;
+			if (zoning.get({ x, y }) !== zone) return false;
+			if (!anyTier && !tierAllows(tiers[density.get({ x, y })], floors)) return false;
 		}
 	}
 	return true;

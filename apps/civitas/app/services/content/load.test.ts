@@ -133,6 +133,44 @@ describe("loadContent", () => {
 	});
 });
 
+describe("densities", () => {
+	test("core lists its tiers lowest first, and industry stops below skyscrapers", () => {
+		let loaded = loadContent([corePack()]);
+		if (isFailure(loaded)) throw loaded.error;
+		expect(loaded.data.densities.map((tier) => [tier.id, tier.maxFloors])).toEqual([
+			["low", 3],
+			["medium", 8],
+			["high", 20],
+			["skyscraper", null],
+		]);
+		expect(loaded.data.densities.at(-1)?.zones).not.toContain(3);
+	});
+
+	test("a later pack's tiers replace core's, and an unordered list is refused", () => {
+		let tiers = (densities: ContentPack["densities"]): ContentPack => ({
+			id: "towns",
+			version: "1.0.0",
+			format: corePack().format,
+			name: "Towns",
+			requires: [{ id: "core", version: "*" }],
+			densities,
+		});
+		let low = { id: "village", maxFloors: 2, zones: [1, 2, 3, 4] as const, minLocationRent: 0 };
+		let loaded = loadContent([corePack(), tiers([{ ...low, zones: [...low.zones] }])]);
+		if (isFailure(loaded)) throw loaded.error;
+		expect(loaded.data.densities.map((tier) => tier.id)).toEqual(["village"]);
+
+		let unordered = [
+			{ ...low, zones: [1, 2, 3, 4] as Array<1 | 2 | 3 | 4> },
+			{ ...low, id: "lower", maxFloors: 1, zones: [1, 2, 3, 4] as Array<1 | 2 | 3 | 4> },
+		];
+		let refused = loadContent([corePack(), tiers(unordered)]);
+		expect(isFailure(refused) && refused.error.code).toBe("invalid-densities");
+		let zoneless = loadContent([corePack(), tiers([{ ...low, zones: [1, 2] }])]);
+		expect(isFailure(zoneless) && zoneless.error.code).toBe("invalid-densities");
+	});
+});
+
 describe("parsePack", () => {
 	test("refuses an unknown capability, a bad id and a kind with no mechanic yet", async () => {
 		let unknown = pack("odd", {

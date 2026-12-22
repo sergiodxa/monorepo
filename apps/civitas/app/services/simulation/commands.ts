@@ -24,7 +24,7 @@ import type { World } from "./world";
 
 import { answer, proposeAgreement, terminateAgreement } from "./agreements";
 import { DAY } from "./calendar";
-import { ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
+import { defaultDensity, ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
 import { inArrears, prepay, takeLoan, TERM_LIMITS } from "./debt";
 import { EMIGRANT_PROFILE } from "./demography";
 import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL } from "./elevation";
@@ -61,7 +61,10 @@ export type Command =
 	  }
 	/** Hands a segment the actor owns, with its upkeep, to another government. */
 	| { type: "transfer-road"; actor: string; segment: string; to: string }
-	| { type: "zone"; actor: string; zone: ZoneName; area: Rect }
+	/** Zones `area`, at the `density` tier id given or the zone's lowest tier. */
+	| { type: "zone"; actor: string; zone: ZoneName; area: Rect; density?: string }
+	/** Sets the density tier of the zoned tiles in `area` that the tier admits. */
+	| { type: "set-density"; actor: string; area: Rect; density: string }
 	| { type: "plat"; actor: string; area: Rect; frontage: number; depth: number }
 	| { type: "grade"; actor: string; area: Rect; elevation: number }
 	| { type: "survey"; actor: string; area: Rect }
@@ -218,6 +221,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "set-road-toll") return planToll(world, government, command);
 	if (command.type === "transfer-road") return planTransfer(world, government, command);
 	if (command.type === "zone") return planZoning(world, government, command);
+	if (command.type === "set-density") return planDensity(world, government, command);
 	if (command.type === "plat") return planPlatting(world, government, command);
 	if (command.type === "grade") return planGrading(world, government, command);
 	if (command.type === "survey") return planSurvey(world, government, command);
@@ -353,6 +357,7 @@ function planRoad(
 			}
 			for (let tile of tiles) {
 				world.setTile("zoning", tile, ZONE.none);
+				world.setTile("density", tile, 0);
 				world.setTile("vegetation", tile, 0);
 			}
 		},
@@ -486,6 +491,17 @@ function planZoning(
 	let inside = checkJurisdiction(world, government, command.area);
 	if (isFailure(inside)) return inside;
 	let zone = ZONE[command.zone];
+	let densities = world.content.densities;
+	let density = zone === ZONE.none ? 0 : defaultDensity(densities, zone);
+	if (command.density !== undefined && zone !== ZONE.none) {
+		density = densities.findIndex((tier) => tier.id === command.density);
+		if (densities[density]?.zones.includes(zone) !== true) {
+			return reject(
+				"invalid-parameter",
+				message("command.density-not-allowed", { density: command.density, zone: command.zone }),
+			);
+		}
+	}
 	let tiles = [...rectTiles(command.area)].filter(
 		(tile) =>
 			world.layers.terrain.get(tile) !== TERRAIN.water &&
@@ -496,8 +512,57 @@ function planZoning(
 		cost: 0,
 		tiles,
 		apply: () => {
-			for (let tile of tiles) world.setTile("zoning", tile, zone);
+			for (let tile of tiles) {
+				world.setTile("zoning", tile, zone);
+				world.setTile("density", tile, Math.max(0, density));
+			}
 			platZoned(world, command.area, zone);
+		},
+	});
+}
+
+/**
+ * Sets the density tier of every zoned tile in `area` whose zone the tier admits, for a
+ * government with the urban-planning power. Zones and lots stay; standing buildings stay, and
+ * the tier caps only what is built next.
+ */
+function planDensity(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "set-density" }>,
+): Result<CommandPlan, CommandRejected> {
+	if (!government.powers.includes("urban-planning")) {
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "urban-planning" }),
+		);
+	}
+	if (command.area.width < 1 || command.area.height < 1) {
+		return reject("invalid-area", message("command.empty-area", {}));
+	}
+	let densities = world.content.densities;
+	let density = densities.findIndex((tier) => tier.id === command.density);
+	let tier = densities[density];
+	if (tier === undefined) {
+		return reject(
+			"invalid-parameter",
+			message("command.unknown-density", { density: command.density }),
+		);
+	}
+	let inside = checkJurisdiction(world, government, command.area);
+	if (isFailure(inside)) return inside;
+	let tiles = [...rectTiles(command.area)].filter((tile) => {
+		let zone = world.layers.zoning.get(tile);
+		return zone !== ZONE.none && tier.zones.some((each) => each === zone);
+	});
+	if (tiles.length === 0) {
+		return reject("invalid-area", message("command.no-zone-for-density", { density: tier.id }));
+	}
+	return success({
+		cost: 0,
+		tiles,
+		apply: () => {
+			for (let tile of tiles) world.setTile("density", tile, density);
 		},
 	});
 }
@@ -1539,7 +1604,8 @@ function checkPositions(command: Command): Result<true, CommandRejected> {
 		command.type === "zone" ||
 		command.type === "grade" ||
 		command.type === "plat" ||
-		command.type === "survey"
+		command.type === "survey" ||
+		command.type === "set-density"
 	) {
 		let { x, y, width, height } = command.area;
 		if ([x, y, width, height].every(Number.isInteger)) return success(true);

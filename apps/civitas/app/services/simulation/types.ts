@@ -34,7 +34,14 @@ import type { RevenueSharingRule } from "./sharing";
 import type { Utilities } from "./utility-networks";
 
 /** The tile layers every world carries, each one byte per tile. */
-export type LayerName = "terrain" | "elevation" | "vegetation" | "zoning" | "transport" | "soil";
+export type LayerName =
+	| "terrain"
+	| "elevation"
+	| "vegetation"
+	| "zoning"
+	| "density"
+	| "transport"
+	| "soil";
 
 /** The layers a save holds; the transport layer is painted from the saved roads on restore. */
 export type SavedLayerName = Exclude<LayerName, "transport">;
@@ -399,7 +406,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 30;
+	version: 31;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -513,13 +520,20 @@ export interface MonthlyRecord {
 }
 
 /** A save from before chambers voted the player's bills. */
-export interface WorldStateV29 extends Omit<WorldState, "version" | "chambers" | "bills"> {
+export interface WorldStateV29 extends Omit<WorldStateV30, "version" | "chambers" | "bills"> {
 	version: 29;
 }
 
 /** A save from before floods were kept on record. */
 export interface WorldStateV28 extends Omit<WorldStateV29, "version" | "floods"> {
 	version: 28;
+}
+
+/** A save from before zone densities: no density layer, and content with no density tiers. */
+export interface WorldStateV30 extends Omit<WorldState, "version" | "layers" | "content"> {
+	version: 30;
+	layers: Record<Exclude<SavedLayerName, "density">, LayerData>;
+	content: Omit<ContentSet, "densities">;
 }
 
 /** A save from before utility networks: power and water ran along every road. */
@@ -545,7 +559,7 @@ export interface WorldStateV24 extends Omit<WorldStateV25, "version" | "agreemen
 /** A save from before soil: its layers hold no soil classes. */
 export interface WorldStateV23 extends Omit<WorldStateV24, "version" | "layers"> {
 	version: 23;
-	layers: Record<Exclude<SavedLayerName, "soil">, LayerData>;
+	layers: Record<Exclude<SavedLayerName, "soil" | "density">, LayerData>;
 }
 
 /** A save from before the cities around the playable one were simulated. */
@@ -576,7 +590,7 @@ export interface WorldStateV18 extends Omit<WorldStateV19, "version" | "governan
 /** A save from before roads were a graph of segments: it holds the transport layer instead. */
 export interface WorldStateV17 extends Omit<WorldStateV18, "version" | "layers" | "roads"> {
 	version: 17;
-	layers: Record<Exclude<LayerName, "soil">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
 }
 
 /** A save from before schools and clinics belonged to providers. */
@@ -700,6 +714,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV30
 	| WorldStateV29
 	| WorldStateV28
 	| WorldStateV27
