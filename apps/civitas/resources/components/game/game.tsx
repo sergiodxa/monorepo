@@ -39,6 +39,7 @@ import type {
 } from "~/app/services/simulation/protocol";
 import type { ReservoirSummary } from "~/app/services/simulation/reservoirs";
 import type { GameSettings } from "~/app/services/simulation/settings";
+import type { Sewerage } from "~/app/services/simulation/sewerage";
 import type { MonthlyRecord } from "~/app/services/simulation/types";
 import type { CareClaims, ServiceShortfall } from "~/app/services/simulation/types";
 
@@ -179,6 +180,7 @@ import {
 	networkTools,
 	runningLine,
 	toolDetail,
+	toolPurpose,
 } from "./rail";
 import { averageElevation, cssColor, legendStops } from "./relief";
 import { categoryColor, drawScene, groundOf } from "./renderer";
@@ -193,6 +195,8 @@ import {
 	savedFromFile,
 } from "./save-store";
 import { SewerOffersPanel } from "./sewer-offers";
+import { SewerageLegend } from "./sewerage-legend";
+import { dayTurned } from "./sewerage-view";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import {
 	PLACEABLE_TYPES,
@@ -333,6 +337,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let floodRisk: FloodRisk | null = null;
 	/** The engine's last quote to sewer the streets without one, asked for as the networks open. */
 	let sewerOffers: SewerOffers | null = null;
+	/** The engine's sewerage on the last day asked for, drawn while the sanitation view is on. */
+	let sewerage: Sewerage | null = null;
 	/** The use the land value view shows, and the engine's map for it once asked for. */
 	let landUse: LandUse = "homes";
 	let landValue: { map: LandValueMap; range: LandValueRange } | null = null;
@@ -457,6 +463,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				overlays,
 				ghost,
 				floodRisk,
+				sewerage,
 				landValue,
 				selection: selected(),
 				feeder:
@@ -777,11 +784,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					monthTurned(before, view.time),
 					document.querySelector("[data-neighbourhood-notice] details[open]") !== null,
 				);
-				if (monthTurned(before, view.time)) {
-					autosave();
-					if (overlays.flood === true) askFloodRisk();
-					if (overlays.landValue === true) askLandValue();
-				}
+				clockMoved(before, view.time);
 				for (let change of message.changes) {
 					if (change.type !== "decision") continue;
 					notice = { ok: true, text: () => decisionText(locale, namesOf(view), change.decision) };
@@ -817,6 +820,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		if (message.type === "sewerage") {
 			sewerOffers = message.offers;
+			sewerage = message.sewerage;
+			dirty = true;
 			return void handle.update();
 		}
 		if (message.type === "households") return;
@@ -1143,9 +1148,24 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		landValue = null;
 		landAt = null;
 		landAsking = null;
+		sewerage = null;
+		if (overlays.sewerage === true) askSewerage();
 		let maps = overlayMaps(overlays, session?.features ?? new Set());
 		if (maps.includes("flood-risk")) askFloodRisk();
 		if (maps.includes("land-value")) askLandValue();
+	}
+
+	/**
+	 * Keeps what the engine works out by the day or the month current as the clock passes them:
+	 * the monthly save and maps, and the sewerage while its view is on.
+	 */
+	function clockMoved(before: number, after: number) {
+		if (monthTurned(before, after)) {
+			autosave();
+			if (overlays.flood === true) askFloodRisk();
+			if (overlays.landValue === true) askLandValue();
+		}
+		if (overlays.sewerage === true && dayTurned(before, after)) askSewerage();
 	}
 
 	/** Asks the engine which streets lack a sewer and what laying them costs. */
@@ -1211,8 +1231,15 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			askLandValueAt();
 		}
 		if (!shown && overlay === "landValue") landAt = null;
-		if (shown && overlay === "electricity") overlays.water = false;
-		if (shown && overlay === "water") overlays.electricity = false;
+		if (shown && overlay === "sewerage") askSewerage();
+		if (shown && (overlay === "electricity" || overlay === "water" || overlay === "sewerage")) {
+			overlays = {
+				...overlays,
+				electricity: overlay === "electricity",
+				water: overlay === "water",
+				sewerage: overlay === "sewerage",
+			};
+		}
 		dirty = true;
 		void handle.update();
 	}
@@ -1931,10 +1958,30 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					{overlays.landValue !== true || landValue === null ? null : (
 						<LandValueLegend locale={locale} />
 					)}
+					{overlays.sewerage !== true || view === null ? null : (
+						<div
+							mix={[
+								css({ display: "contents" }),
+								on("submit", (event) => sewerNeighbourhood(event)),
+							]}
+						>
+							<SewerageLegend
+								locale={locale}
+								sewerage={sewerage}
+								offers={sewerOffers}
+								names={view.neighbourhoods}
+							/>
+						</div>
+					)}
 					{tool !== "buy-land" || pickedParcel !== null || notice !== null ? null : (
 						<StatusLine ok>{t(offers?.length === 0 ? "land.none" : "land.hint")}</StatusLine>
 					)}
-					{hint === null ? null : <StatusLine ok={hint.ok}>{hint.text()}</StatusLine>}
+					{iife(() => {
+						if (hint !== null) return <StatusLine ok={hint.ok}>{hint.text()}</StatusLine>;
+						let purpose = toolPurpose(locale, tool);
+						if (purpose === undefined || notice !== null) return null;
+						return <StatusLine ok>{purpose}</StatusLine>;
+					})}
 					{notice === null ? null : <StatusLine ok={notice.ok}>{notice.text()}</StatusLine>}
 					{view === null || founded.length === 0 ? null : (
 						<div
@@ -2421,7 +2468,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 									(overlay) =>
 										(overlay !== "flood" || session?.features.has("flood-risk") === true) &&
 										(overlay !== "landValue" || session?.features.has("land-value") === true) &&
-										(overlay !== "hundredYear" || overlays.flood === true),
+										(overlay !== "hundredYear" || overlays.flood === true) &&
+										(overlay !== "sewerage" || view?.settings.sanitation === "modelled"),
 								).map((overlay) => (
 									<ToggleButton
 										key={overlay}
@@ -2692,6 +2740,7 @@ const OVERLAY_TOGGLES: ReadonlyArray<keyof Overlays> = [
 	"zoning",
 	"electricity",
 	"water",
+	"sewerage",
 	"traffic",
 	"groundwater",
 	"flood",
@@ -2730,8 +2779,9 @@ function networkArt(network: string): ArtName {
 }
 
 /** The map overlay that shows a network's service, for the networks the renderer draws. */
-function networkOverlay(network: string): "electricity" | "water" | null {
+function networkOverlay(network: string): "electricity" | "water" | "sewerage" | null {
 	if (network === "electricity" || network === "water") return network;
+	if (network === "sewer") return "sewerage";
 	return null;
 }
 

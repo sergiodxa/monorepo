@@ -117,6 +117,7 @@ export default {
 		groundwater: "Agua subterránea",
 		flood: "Inundación",
 		landValue: "Valor del suelo",
+		sewerage: "Cloacas",
 		hundredYear: "Tormenta de 100 años",
 		hundredYearTitle:
 			"Mostrar lo que inundaría una tormenta de las que pasan una vez por siglo, en lugar de una por década",
@@ -323,6 +324,28 @@ export default {
 		running: "{$total} por mes",
 		runningWithWages: "{$total} por mes · {$wages} en sueldos",
 		runningPaidBy: "{$payer} paga sus {$total} por mes",
+	},
+	purposes: {
+		outfall:
+			"Da a las cloacas de la ciudad un lugar donde volcar. Desde entonces, cada calle nueva lleva cloaca.",
+		sewageWorks:
+			"Trata lo que llevan las cloacas de la ciudad antes de que llegue al agua. Los barrios densos son los primeros en necesitarlo.",
+	},
+	sewerage: {
+		title: "Cloacas",
+		loading: "Calculando adónde va lo de cada edificio…",
+		fates: {
+			treated:
+				".input {$count :number}\n.match $count\none {{{$count} edificio tratado}}\n* {{{$count} edificios tratados}}",
+			untreated:
+				".input {$count :number}\n.match $count\none {{{$count} con cloaca, sin tratar}}\n* {{{$count} con cloaca, sin tratar}}",
+			cesspit:
+				".input {$count :number}\n.match $count\none {{{$count} con pozo ciego}}\n* {{{$count} con pozo ciego}}",
+			overflowing:
+				".input {$count :number}\n.match $count\none {{{$count} pozo ciego desbordado}}\n* {{{$count} pozos ciegos desbordados}}",
+		},
+		offers:
+			".input {$count :number}\n.match $count\none {{Tender cloacas · {$count} barrio}}\n* {{Tender cloacas · {$count} barrios}}",
 	},
 	sewers: {
 		title: "Calles sin cloacas",

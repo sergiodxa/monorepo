@@ -7,11 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { iife } from "@sdxc/iife";
+
 import type { BuildingCategory } from "~/app/services/simulation/catalog";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { ParcelOffer } from "~/app/services/simulation/land-sales";
 import type { LandValueMap } from "~/app/services/simulation/land-value";
+import type { Sewerage } from "~/app/services/simulation/sewerage";
 import type { Building } from "~/app/services/simulation/types";
 
 import {
@@ -50,6 +53,7 @@ import { LAND_VEIL, UNVALUED_INK, landValueColor } from "./land-value-view";
 import { drawLimits } from "./limits";
 import { contourInterval, contourSegments, landRange, terrainPixels } from "./relief";
 import { loadColor, roadLoad } from "./road";
+import { SEWAGE_COLORS, drawSewers, sewageFate } from "./sewerage-view";
 
 /** The layers drawn over the map, each toggled on its own. */
 export interface Overlays {
@@ -69,6 +73,8 @@ export interface Overlays {
 	hundredYear?: boolean;
 	/** Tints land by what it is worth for the use the views menu picked. */
 	landValue?: boolean;
+	/** Colours every building by where its sewage goes, and draws the sewer mains. */
+	sewerage?: boolean;
 }
 
 /** The planned command's footprint, green where the engine accepts it and red where it refuses. */
@@ -92,6 +98,8 @@ export interface Scene {
 	floodRisk?: FloodRisk | null;
 	/** The engine's land value per 40 m cell and its highest value, drawn while `landValue` is on. */
 	landValue?: { map: LandValueMap; range: LandValueRange } | null;
+	/** The engine's sewerage on the last day asked for, drawn while `sewerage` is on. */
+	sewerage?: Sewerage | null;
 	/** The parcels on offer, outlined while the player buys land, and the one under the pointer. */
 	offers?: { parcels: ReadonlyArray<ParcelOffer>; hovered: string | null } | null;
 }
@@ -161,6 +169,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 	if (scene.overlays.landValue === true) drawLandValue(context, scene, area);
 	drawRoads(context, scene, area);
 	if (scene.overlays.traffic === true) drawTraffic(context, scene, area);
+	if (scene.overlays.sewerage === true) drawSewers(context, camera, view.utilities.sewer);
 	drawBuildings(context, scene, area);
 	drawLimits(context, view, camera, area);
 	drawCityOutline(context, camera, view, scene.offers != null);
@@ -689,7 +698,12 @@ function drawTraffic(context: CanvasRenderingContext2D, scene: Scene, area: Rect
 function drawBuildings(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
 	let { camera, overlays, view } = scene;
 	let service = activeService(overlays);
-	let drawn = service === null && camera.zoom >= ART_MIN_ZOOM && overlays.landValue !== true;
+	let sewerage = overlays.sewerage === true ? (scene.sewerage ?? null) : null;
+	let drawn =
+		service === null &&
+		overlays.sewerage !== true &&
+		camera.zoom >= ART_MIN_ZOOM &&
+		overlays.landValue !== true;
 	let art: ArtContext = { view, zoom: camera.zoom, parks: new Set<number>() };
 	if (drawn) {
 		let reach = Math.ceil(SHADOW_REACH);
@@ -723,7 +737,12 @@ function drawBuildings(context: CanvasRenderingContext2D, scene: Scene, area: Re
 		let y = box.y + inset;
 		let width = box.width - inset * 2;
 		let height = box.height - inset * 2;
-		let fill = service === null ? BUILDING_COLORS[category] : serviceColor(building, service);
+		let fill = iife(() => {
+			if (overlays.sewerage === true) {
+				return SEWAGE_COLORS[sewageFate(sewerage?.buildings[building.id])];
+			}
+			return service === null ? BUILDING_COLORS[category] : serviceColor(building, service);
+		});
 
 		if (overlays.landValue === true) {
 			context.strokeStyle = LAND_OUTLINE;

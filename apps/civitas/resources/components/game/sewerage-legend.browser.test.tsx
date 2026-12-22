@@ -1,0 +1,75 @@
+/**
+ * The sanitation view's legend in a real browser: each fate's count beside its map colour, a
+ * waiting line before the engine answers, and the sewer offers folded under it.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { RenderResult } from "remix/component/test";
+
+import { render } from "remix/component/test";
+import { afterEach, expect, test } from "vitest";
+
+import type { Sewerage } from "~/app/services/simulation/sewerage";
+
+import { localeFor } from "./language";
+import { SewerageLegend } from "./sewerage-legend";
+
+import "@sdxc/ui/reset.css";
+import "~/resources/css/colors.css";
+import "@sdxc/ui/theme.css";
+
+let result: RenderResult | undefined;
+
+afterEach(() => result?.cleanup());
+
+const SPANISH = localeFor("es");
+
+const SEWERAGE: Sewerage = {
+	day: 40,
+	buildings: {
+		a: { sewered: true, wastewater: 1, service: 1, cause: null },
+		b: { sewered: true, wastewater: 1, service: 0, cause: "treatment-full" },
+		c: { sewered: false, wastewater: 1, service: 1, cause: null },
+		d: { sewered: false, wastewater: 1, service: 0.5, cause: "septic-overflow" },
+		e: { sewered: false, wastewater: 1, service: 0.2, cause: "septic-overflow" },
+	},
+	networks: [],
+	onSite: { buildings: 3, wastewater: 3, absorbed: 1.7, overflow: 1.3 },
+};
+
+test("counts each fate beside its colour and folds the offers under it", () => {
+	result = render(
+		<SewerageLegend
+			locale={SPANISH}
+			sewerage={SEWERAGE}
+			offers={{
+				neighbourhoods: { "nb-1": { length: 800, cost: 960_000 } },
+				city: { length: 800, cost: 960_000 },
+			}}
+			names={{ "nb-1": { name: "Villa Crespo" } }}
+		/>,
+	);
+	let legend = result.container.querySelector("[data-sewerage-legend]")!;
+	let fates = [...legend.querySelectorAll("[data-fate]")].map((fate) => fate.textContent);
+	expect(fates).toEqual([
+		"1 edificio tratado",
+		"1 con cloaca, sin tratar",
+		"1 con pozo ciego",
+		"2 pozos ciegos desbordados",
+	]);
+	let swatch = legend.querySelector<HTMLElement>('[data-fate="overflowing"] [aria-hidden]')!;
+	expect(getComputedStyle(swatch).backgroundColor).toBe("rgb(179, 38, 30)");
+	let offers = legend.querySelector("details")!;
+	expect(offers.open).toBe(false);
+	expect(offers.querySelector("summary")!.textContent).toBe("Tender cloacas · 1 barrio");
+	expect(offers.querySelector('[data-sewer-offer="nb-1"]')).not.toBeNull();
+});
+
+test("says the sewerage is on its way, with no offers, before the engine answers", () => {
+	result = render(<SewerageLegend locale={SPANISH} sewerage={null} offers={null} names={{}} />);
+	let legend = result.container.querySelector("[data-sewerage-legend]")!;
+	expect(legend.textContent).toBe("CloacasCalculando adónde va lo de cada edificio…");
+	expect(legend.querySelector("details")).toBeNull();
+});

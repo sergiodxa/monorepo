@@ -11,7 +11,15 @@ import { expect, test } from "vitest";
 import type { MonthlyRecord } from "~/app/services/simulation/types";
 
 import { localeFor } from "./language";
-import { byScale, categoryOf, networkMenu, networkTools, runningLine, toolDetail } from "./rail";
+import {
+	byScale,
+	categoryOf,
+	networkMenu,
+	networkTools,
+	runningLine,
+	toolDetail,
+	toolPurpose,
+} from "./rail";
 import { PLACEABLE_TYPES } from "./tools";
 
 test("files every placeable building under a flyout", () => {
@@ -152,4 +160,15 @@ test("a building another government pays names it and costs the city nothing", (
 
 	expect(line?.text).toMatch(/^la Nación paga sus \$\s332\.000 por mes$/);
 	expect(line?.over).toBe(false);
+});
+
+test("says what the sanitation works are for while one is picked, and nothing for other tools", () => {
+	let locale = localeFor("es");
+	expect(toolPurpose(locale, "build:sewageOutfall")).toMatch(/^Da a las cloacas/);
+	expect(toolPurpose(locale, "build:treatmentPlant")).toBe(
+		toolPurpose(locale, "build:sewageLagoons"),
+	);
+	expect(toolPurpose(locale, "build:treatmentPlant")).toMatch(/^Trata lo que llevan/);
+	expect(toolPurpose(locale, "build:well")).toBeUndefined();
+	expect(toolPurpose(locale, "road")).toBeUndefined();
 });

@@ -34,6 +34,26 @@ import { PLACEABLE_TYPES, ZONE_TOOLS } from "./tools";
 /** A rail button that opens a flyout of tools; its label lives in the bundles under `rail`. */
 export type RailCategory = "land" | "zones" | "transport" | "networks" | "services";
 
+/**
+ * The `purposes.*` line each building tool shows while it is picked, saying what it is for before
+ * the player places it; tools without one show only the preview's price line.
+ */
+const TOOL_PURPOSES: Readonly<Record<string, "purposes.outfall" | "purposes.sewageWorks">> = {
+	sewageOutfall: "purposes.outfall",
+	sewageLagoons: "purposes.sewageWorks",
+	treatmentPlantSmall: "purposes.sewageWorks",
+	treatmentPlant: "purposes.sewageWorks",
+	treatmentPlantLarge: "purposes.sewageWorks",
+	pretreatmentWorks: "purposes.sewageWorks",
+};
+
+/** What the picked building tool is for, in a sentence or two; undefined for any other tool. */
+export function toolPurpose(locale: Locale, tool: Tool): string | undefined {
+	if (!tool.startsWith("build:")) return undefined;
+	let key = TOOL_PURPOSES[tool.slice(6)];
+	return key === undefined ? undefined : locale.t(key);
+}
+
 /** Residents whose sewage a cubic metre a day of treatment serves, at 0.25 m³ each. */
 const RESIDENTS_PER_CUBIC_METRE = 4;
 

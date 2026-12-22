@@ -112,6 +112,7 @@ export default {
 		groundwater: "Groundwater",
 		flood: "Flood risk",
 		landValue: "Land value",
+		sewerage: "Sewers",
 		hundredYear: "100-year storm",
 		hundredYearTitle:
 			"Show the flooding a storm seen once a century would leave, instead of once a decade",
@@ -315,6 +316,28 @@ export default {
 		running: "{$total} a month",
 		runningWithWages: "{$total} a month · {$wages} in wages",
 		runningPaidBy: "{$payer} pays its {$total} a month",
+	},
+	purposes: {
+		outfall:
+			"Gives the city's sewers somewhere to discharge. From then on every new street lays a sewer.",
+		sewageWorks:
+			"Treats what the city's sewers carry before it reaches the water. Dense neighbourhoods are the first to need it.",
+	},
+	sewerage: {
+		title: "Sewage",
+		loading: "Working out where each building's sewage goes…",
+		fates: {
+			treated:
+				".input {$count :number}\n.match $count\none {{{$count} building treated}}\n* {{{$count} buildings treated}}",
+			untreated:
+				".input {$count :number}\n.match $count\none {{{$count} sewered, untreated}}\n* {{{$count} sewered, untreated}}",
+			cesspit:
+				".input {$count :number}\n.match $count\none {{{$count} on a cesspit}}\n* {{{$count} on cesspits}}",
+			overflowing:
+				".input {$count :number}\n.match $count\none {{{$count} cesspit overflowing}}\n* {{{$count} cesspits overflowing}}",
+		},
+		offers:
+			".input {$count :number}\n.match $count\none {{Lay sewers · {$count} neighbourhood}}\n* {{Lay sewers · {$count} neighbourhoods}}",
 	},
 	sewers: {
 		title: "Streets without sewers",
