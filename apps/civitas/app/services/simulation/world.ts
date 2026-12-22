@@ -53,9 +53,11 @@ import type {
 	WorldStateV16,
 	WorldStateV17,
 	WorldStateV18,
+	WorldStateV19,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
+import { noClaims } from "./care-billing";
 import { ROAD, TERRAIN } from "./catalog";
 import { ChangeLog } from "./changes";
 import { BUENOS_AIRES_CLIMATE, drawWeather, normalWeather } from "./climate";
@@ -155,7 +157,13 @@ export function emptyStats(): Stats {
 			unmet: { unreached: 0, full: 0 },
 			funding: { enrolled: 0, funded: 0 },
 		},
-		healthcare: { capacity: 0, demand: 0, treated: 0, unmet: { unreached: 0, full: 0 } },
+		healthcare: {
+			capacity: 0,
+			demand: 0,
+			treated: 0,
+			unmet: { unreached: 0, full: 0 },
+			claims: noClaims(),
+		},
 	};
 }
 
@@ -178,12 +186,18 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 15) return migrateState(migrateV15(state));
 	if (state.version === 16) return migrateState(migrateV16(state));
 	if (state.version === 17) return migrateState(migrateV17(state));
-	if (state.version === 18) return migrateV18(state);
+	if (state.version === 18) return migrateState(migrateV18(state));
+	if (state.version === 19) return migrateV19(state);
 	return state;
 }
 
+/** Version 19 households owed no care advances, so none is outstanding. */
+function migrateV19(state: WorldStateV19): WorldState {
+	return { ...state, version: 20, advances: [] };
+}
+
 /** Version 18 governments followed no rules, so none has a run of months or a decision yet. */
-function migrateV18(state: WorldStateV18): WorldState {
+function migrateV18(state: WorldStateV18): WorldStateV19 {
 	return { ...state, version: 19, governance: { streaks: {}, decisions: [] } };
 }
 
@@ -602,7 +616,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 19,
+				version: 20,
 				config,
 				content: coreContent(),
 				time: 0,
@@ -637,6 +651,7 @@ export class World {
 				history: [],
 				debt: { loans: {}, revenue: {} },
 				providers: {},
+				advances: [],
 				revenueSharing: shared ? structuredClone(scenario.revenueSharing) : [],
 				weather: normalWeather(config.climate, 0),
 			},

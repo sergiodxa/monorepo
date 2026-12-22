@@ -13,9 +13,11 @@ import type { World } from "../world";
 
 import { DAY, MONTH } from "../calendar";
 import { careNeedByBand, totalNeed, urgentNeed } from "../care";
+import { billCare, treatedEpisodes } from "../care-billing";
 import { reach } from "../catchment";
 import { AGE_BANDS, healthcareNeed, stochasticRound } from "../demography";
 import { efficiency } from "../indicators";
+import { providerOf } from "../providers";
 import { emptyQualified, qualifiedWorkers } from "../qualifications";
 import { capabilitiesOf } from "../technology";
 
@@ -75,7 +77,7 @@ export function clinicCare(world: World): Care {
 export const healthcare: System = {
 	name: "healthcare",
 	interval: DAY,
-	owns: ["stats.healthcare"],
+	owns: ["stats.healthcare", "advances"],
 	phases: {
 		/**
 		 * Gives every new clinic a provider, then on the first day of a month, before residents are
@@ -105,10 +107,39 @@ export const healthcare: System = {
 				demand,
 				treated: access.served,
 				unmet: { unreached: access.unmet["no-reachable-provider"], full: access.unmet.full },
+				claims: world.data.stats.healthcare.claims,
 			};
+		},
+		/**
+		 * On the first day of a month, bills the month's treated care to private plans, the public
+		 * plan and households, advances what households cannot pay, and collects instalments.
+		 */
+		settle({ world }) {
+			if (world.data.time % MONTH !== 0) return;
+			let { demand, treated } = world.data.stats.healthcare;
+			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
+			let share = demand === 0 ? 0 : treated / demand;
+			let episodes = treatedEpisodes(cohorts, share, world.random("healthcare"));
+			let weights = new Map<string, number>();
+			for (let site of clinicCare(world).sites) {
+				let account = providerOf(world, site.building.id)?.account ?? site.building.owner;
+				weights.set(account, (weights.get(account) ?? 0) + site.capacity);
+			}
+			let billed = billCare(world, episodes, weights, world.data.advances ?? []);
+			world.data.stats.healthcare.claims = billed.claims;
+			world.data.advances = billed.advances;
 		},
 	},
 	invariants: [
+		{
+			name: "claims-settled-once",
+			watch: () => (world) => {
+				let claims = world.data.stats.healthcare.claims;
+				let parts =
+					claims.privatePays + claims.publicPays + claims.paidNow + claims.advanced + claims.unpaid;
+				return parts === claims.charged ? [] : [`${parts} settled of ${claims.charged} charged`];
+			},
+		},
 		{
 			name: "treatment-within-capacity",
 			watch: () => (world) => {

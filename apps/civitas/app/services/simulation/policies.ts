@@ -14,7 +14,9 @@ export type MechanismKey =
 	| "utility-tariffs"
 	| "street-utilities"
 	| "school-funding"
-	| "asset-maintenance";
+	| "health-coverage"
+	| "health-coordination"
+	| "health-advances";
 
 /** How a policy becomes law once institutions apply; every kind takes effect at once today. */
 export type Enactment = "decree" | "law" | "constitutional";
@@ -122,28 +124,80 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 			perStudent: { unit: "currency/month", default: 180, min: 0, max: 5000, readBy: "education" },
 		},
 	},
+	/** Schools are paid for only through the budgets of the governments that run them. */
 	/**
-	 * A government funds this share of the maintenance its buildings and roads need each month;
-	 * with no budget in force it funds all of it. Underfunded assets wear faster.
+	 * A public plan pays this share of every charge for care, for every resident, on top of or
+	 * before any private plan as the coordination rule says.
 	 */
-	"asset-maintenance/budget": {
-		id: "asset-maintenance/budget",
-		key: "asset-maintenance",
-		power: "public-spending",
-		enactment: "decree",
+	"health-coverage/universal-public-insurance": {
+		id: "health-coverage/universal-public-insurance",
+		key: "health-coverage",
+		power: "healthcare",
+		enactment: "law",
 		parameters: {
-			funded: { unit: "share-of-need", default: 1, min: 0, max: 1.5, readBy: "reliability" },
+			benefitShare: { unit: "share", default: 0.7, min: 0, max: 1, readBy: "healthcare" },
 		},
 	},
-	/** Every asset gets all the maintenance it needs: the rule with no budget in force. */
-	"asset-maintenance/full": {
-		id: "asset-maintenance/full",
-		key: "asset-maintenance",
-		power: "public-spending",
+	/** Care is paid by private plans and households alone: the rule with no policy in force. */
+	"health-coverage/private-plans-only": {
+		id: "health-coverage/private-plans-only",
+		key: "health-coverage",
+		power: "healthcare",
+		enactment: "law",
+		parameters: {},
+	},
+	/** The private plan pays first and the public plan tops it up: the rule with none in force. */
+	"health-coordination/private-primary": {
+		id: "health-coordination/private-primary",
+		key: "health-coordination",
+		power: "healthcare",
 		enactment: "decree",
 		parameters: {},
 	},
-	/** Schools are paid for only through the budgets of the governments that run them. */
+	"health-coordination/public-primary": {
+		id: "health-coordination/public-primary",
+		key: "health-coordination",
+		power: "healthcare",
+		enactment: "decree",
+		parameters: {},
+	},
+	"health-coordination/public-only": {
+		id: "health-coordination/public-only",
+		key: "health-coordination",
+		power: "healthcare",
+		enactment: "decree",
+		parameters: {},
+	},
+	"health-coordination/private-only": {
+		id: "health-coordination/private-only",
+		key: "health-coordination",
+		power: "healthcare",
+		enactment: "decree",
+		parameters: {},
+	},
+	/**
+	 * The state pays clinics what households cannot pay at once, and collects it in instalments
+	 * capped at a share of disposable income, writing off what is left after a set number of years.
+	 */
+	"health-advances/recoverable-advances": {
+		id: "health-advances/recoverable-advances",
+		key: "health-advances",
+		power: "healthcare",
+		enactment: "law",
+		parameters: {
+			affordableShare: { unit: "share", default: 0.1, min: 0, max: 0.5, readBy: "healthcare" },
+			monthlyInterest: { unit: "share", default: 0, min: 0, max: 0.05, readBy: "healthcare" },
+			writeOffYears: { unit: "years", default: 10, min: 1, max: 40, readBy: "healthcare" },
+		},
+	},
+	/** Clinics forgo what households cannot pay: the rule with no policy in force. */
+	"health-advances/no-advances": {
+		id: "health-advances/no-advances",
+		key: "health-advances",
+		power: "healthcare",
+		enactment: "law",
+		parameters: {},
+	},
 	"school-funding/public-provision": {
 		id: "school-funding/public-provision",
 		key: "school-funding",

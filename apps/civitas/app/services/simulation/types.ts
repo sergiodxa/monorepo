@@ -11,6 +11,7 @@ import type { RandomState, Seed } from "@sdxc/random";
 
 import type { ContentSet } from "~/app/services/content/load";
 
+import type { ReceivableVintage } from "./claims";
 import type { ClimateProfile, Weather } from "./climate";
 import type { Debt } from "./debt";
 import type { Point, Rect } from "./geometry";
@@ -308,7 +309,14 @@ export interface Stats {
 		funding: { enrolled: number; funded: number };
 	};
 	/** Care staffed clinics can give, the care residents need, and the care they received. */
-	healthcare: { capacity: number; demand: number; treated: number; unmet: ServiceShortfall };
+	healthcare: {
+		capacity: number;
+		demand: number;
+		treated: number;
+		unmet: ServiceShortfall;
+		/** Last month's care bills and who paid them, in centavos. */
+		claims: CareClaims;
+	};
 }
 
 /** Whole centavos moved last month and this month, per account and reason; positive is income. */
@@ -366,7 +374,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 19;
+	version: 20;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -410,6 +418,8 @@ export interface WorldState {
 	debt: Debt;
 	/** Schools and clinics as the operators that run them, keyed by id. */
 	providers: Record<string, Provider>;
+	/** Care bills the state advanced to clinics, by the month advanced, still owed by households. */
+	advances: ReceivableVintage[];
 	/** How collected taxes are shared between governments, settled each month. */
 	revenueSharing: RevenueSharingRule[];
 	/** The month now under way's weather, which the climate system draws as the month begins. */
@@ -452,8 +462,13 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before the state advanced care bills households could not pay. */
+export interface WorldStateV19 extends Omit<WorldState, "version" | "advances"> {
+	version: 19;
+}
+
 /** A save from before simulated governments followed rules. */
-export interface WorldStateV18 extends Omit<WorldState, "version" | "governance"> {
+export interface WorldStateV18 extends Omit<WorldStateV19, "version" | "governance"> {
 	version: 18;
 }
 
@@ -584,6 +599,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV19
 	| WorldStateV18
 	| WorldStateV17
 	| WorldStateV16
@@ -627,4 +643,21 @@ export interface Provider {
 export interface ServiceShortfall {
 	unreached: number;
 	full: number;
+}
+
+/** A month of care bills: what clinics charged and how it was paid, in centavos. */
+export interface CareClaims {
+	charged: number;
+	privatePays: number;
+	publicPays: number;
+	/** What households paid at once. */
+	paidNow: number;
+	/** What the state advanced to clinics for households, to be repaid in instalments. */
+	advanced: number;
+	/** What nobody paid, which clinics forgo. */
+	unpaid: number;
+	repaid: number;
+	writtenOff: number;
+	/** Advances households still owe after this month. */
+	owed: number;
 }
