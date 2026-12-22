@@ -44,6 +44,23 @@ describe("utilities", () => {
 		expect(sim.world.data.stats.water.produced).toBe(0);
 	});
 
+	test("a clinic keeps its power from backup for 72 hours a month, burning bought fuel", () => {
+		let sim = createSmallWorld({ connections: { electricityImport: 0 } }, { trackChanges: false });
+		let area = layoutStarterCity(sim).blocks[2]!.area;
+		sim.execute({ type: "place-building", actor: sim.player, building: "clinic", ...area });
+		let clinic = sim.world.buildings().find((building) => building.type === "clinic")!;
+		let before = sim.world.balance(clinic.owner);
+
+		sim.advanceTo(DAY);
+		expect(clinic.service.electricity).toBe(1);
+		expect(clinic.backup?.hours).toBe(24);
+		expect(sim.world.balance(clinic.owner)).toBeLessThan(before);
+
+		sim.advanceTo(4 * DAY);
+		expect(clinic.backup?.hours).toBe(72);
+		expect(clinic.service.electricity).toBe(0);
+	});
+
 	test("half-hour ticks bill the same volumes as hourly ticks", () => {
 		let meters = ([60, 30] as const).map((minutesPerTick) => {
 			let sim = createSmallWorld({ minutesPerTick }, { trackChanges: false });

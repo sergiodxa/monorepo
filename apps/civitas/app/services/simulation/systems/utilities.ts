@@ -18,6 +18,7 @@ import { coolingLoad, HOURS_PER_DAY, sunlightFactor, warmWeatherWater } from "..
 import { elevationAt, isSea } from "../elevation";
 import { rectEdgeNeighbors } from "../geometry";
 import { headOf, liftEnergy, wellAquifer, wellYieldShare } from "../hydrology";
+import { toCentavos } from "../money";
 import { availability } from "../reliability";
 import { capabilitiesOf } from "../technology";
 import { emptyMeter } from "../world";
@@ -32,6 +33,12 @@ interface Utility {
 	/** Converts the hourly rate into the meter's units for one hour of flow. */
 	perHour: number;
 }
+
+/** Hours a month a clinic's or hospital's generator can run through a power shortfall. */
+const BACKUP_HOURS = 72;
+
+/** What a generator's diesel costs per kWh it makes, in currency units. */
+const BACKUP_FUEL_PER_KWH = 0.4;
 
 /** Electricity flows in kW, metered in kWh; water in m³ a day, metered in m³. */
 const UTILITIES: ReadonlyArray<Utility> = [
@@ -62,6 +69,7 @@ export const utilities: System = {
 		"buildings.*.network",
 		"buildings.*.connected",
 		"buildings.*.service",
+		"buildings.*.backup",
 		"stats.electricity",
 		"stats.water",
 		"meter",
@@ -143,6 +151,9 @@ function distribute(
 	for (let building of world.buildings()) {
 		let need = demandOf(world, building, capabilitiesOf(building, world.content), utility);
 		let share = serviceShare(building, supply, demand);
+		if (utility.key === "electricity" && share < 1 && need > 0) {
+			share = runBackup(world, building, need * (1 - share), share);
+		}
 		if (building.service[utility.key] !== share) {
 			building.service[utility.key] = share;
 			world.touchBuilding(building);
@@ -188,6 +199,23 @@ function distribute(
 		satisfaction: totalDemand === 0 ? 1 : met / totalDemand,
 	};
 	return { stats, components };
+}
+
+/**
+ * Covers a health building's power shortfall of `missing` kW from its generator for this hour,
+ * buying the fuel, while it has hours left this month; answers the service share it ends with.
+ * A building off the grid or of another kind keeps `share`.
+ */
+function runBackup(world: World, building: Building, missing: number, share: number): number {
+	if (building.status !== "operating" || building.network === null) return share;
+	if (world.content.buildings[building.type]?.category !== "health") return share;
+	let month = Math.floor(world.data.time / MONTH);
+	let used = building.backup?.month === month ? building.backup.hours : 0;
+	if (used >= BACKUP_HOURS) return share;
+	building.backup = { month, hours: used + 1 };
+	let fuel = toCentavos(missing * BACKUP_FUEL_PER_KWH);
+	world.transfer(building.owner, world.data.city.external, fuel, "backup-fuel");
+	return 1;
 }
 
 /**
