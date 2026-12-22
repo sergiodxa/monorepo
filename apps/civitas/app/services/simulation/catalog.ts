@@ -142,6 +142,11 @@ export interface Capabilities {
 	wasteSorting?: number;
 	/** Share of what a sorting plant takes that it sells as materials; the rest goes to a landfill. */
 	wasteDiverted?: number;
+	/**
+	 * Tonnes a day an incinerator can burn; its power and smoke follow the share of this it
+	 * burns, and its ash goes on to a landfill or dump.
+	 */
+	wasteBurning?: number;
 	waterDemand?: number;
 	education?: number;
 	/** Students a higher institute teaches across every year of its programmes. */
@@ -1842,6 +1847,31 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			waterDemand: 5,
 			internetDemand: 1,
 			soundPower: 98,
+		},
+	},
+	incinerator: {
+		id: "incinerator",
+		name: "Waste-to-energy incinerator",
+		label: "INC",
+		category: "waste",
+		width: 10,
+		height: 10,
+		constructionCost: 73_000_000,
+		constructionDays: 720,
+		monthlyUpkeep: 150_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		scale: "major",
+		capabilities: {
+			jobs: 60,
+			wasteBurning: 400,
+			wastePerTonne: 85,
+			electricityProduction: 9_200,
+			nox: 240,
+			pm25: 8,
+			waterDemand: 20,
+			internetDemand: 1,
+			soundPower: 100,
 		},
 	},
 	landfill: {

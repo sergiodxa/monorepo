@@ -30,6 +30,7 @@ import { capabilitiesOf } from "../technology";
 import { attachmentOf, componentParts, edgeNodesOf, nodeNear } from "../utility-components";
 import { bridges, solveFlow } from "../utility-flow";
 import { networkKind } from "../utility-networks";
+import { wasteFeed } from "../waste";
 import { firmRiver, waterSources } from "../water-sources";
 import { emptyMeter } from "../world";
 
@@ -376,8 +377,8 @@ interface Hour {
 }
 
 /**
- * The numbers kept per building: residents, status, flooding, a plant's working share, its
- * water source's share, its tank and its power.
+ * The numbers kept per building: residents, status, flooding, a plant's working share (with an
+ * incinerator's feed), its water source's share, its tank and its power.
  */
 const READ_STRIDE = 7;
 
@@ -421,7 +422,8 @@ function readHour(
 		numbers[at] = building.residents;
 		numbers[at + 1] = code;
 		numbers[at + 2] = building.flooded === undefined ? 0 : 1;
-		numbers[at + 3] = makes > 0 ? availability(building, now) : 0;
+		numbers[at + 3] =
+			makes > 0 ? availability(building, now) * wasteFeed(world, building, read) : 0;
 		numbers[at + 4] = (read.waterProduction ?? 0) > 0 ? sources.factor(building).share : 0;
 		numbers[at + 5] = building.tank?.stored ?? -1;
 		numbers[at + 6] = makes > 0 ? building.service.electricity : 0;
@@ -861,6 +863,7 @@ function gatherAndSolve(
 			(capabilities[utility.production] ?? 0) *
 			producerFactor(building, utility, world.data.time) *
 			weatherFactor(world, capabilities) *
+			wasteFeed(world, building, capabilities) *
 			source.share;
 		if (source.well) pumped += output;
 		produced += output;

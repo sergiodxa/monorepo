@@ -182,6 +182,7 @@ test("files waste under its own services heading, with what each site holds or c
 		"build:wasteDepotLarge",
 		"build:openDump",
 		"build:recyclingPlant",
+		"build:incinerator",
 		"build:landfill",
 	]);
 	expect(toolDetail(locale, "build:wasteDepot")).toBe("Recoge 48 t por día");

@@ -43,6 +43,7 @@ function report(capacity: number, fill = 0.2): WasteReport {
 		regionalService: true,
 		plants: [],
 		sorted: 0,
+		burned: 0,
 		dirt: {},
 		dirtShare: 0,
 	};

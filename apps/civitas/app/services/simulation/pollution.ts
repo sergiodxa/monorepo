@@ -31,7 +31,7 @@ import { efficiency } from "./indicators";
 import { ROAD_DESIGNS } from "./roads";
 import { PEAK_HOUR_SHARE } from "./systems/traffic";
 import { capabilitiesOf } from "./technology";
-import { BURNING_EMISSIONS } from "./waste";
+import { BURNING_EMISSIONS, wasteFeed } from "./waste";
 import { districtCentre } from "./zones";
 
 /** Regional PM2.5 from beyond the map, µg/m³: an urban background for the metro area. */
@@ -239,9 +239,10 @@ export function buildingEmission(world: World, building: Building): Emission {
 	if (share === 0) return { pm25: 0, nox: 0, sound: 0 };
 	let capabilities = capabilitiesOf(building, world.content);
 	let litres = generatorLitresPerDay(world, building);
+	let burning = share * wasteFeed(world, building, capabilities);
 	return {
-		pm25: (capabilities.pm25 ?? 0) * share + litres * GENERATOR_PM25_PER_LITRE,
-		nox: (capabilities.nox ?? 0) * share + litres * GENERATOR_NOX_PER_LITRE,
+		pm25: (capabilities.pm25 ?? 0) * burning + litres * GENERATOR_PM25_PER_LITRE,
+		nox: (capabilities.nox ?? 0) * burning + litres * GENERATOR_NOX_PER_LITRE,
 		sound: capabilities.soundPower === undefined ? 0 : soundEnergy(capabilities.soundPower) * share,
 	};
 }

@@ -17,6 +17,7 @@ import { activeAgreement, proposeAgreement, regionalGrantor } from "./agreements
 import { DAY, MONTH } from "./calendar";
 import { noKinds } from "./care-kinds";
 import { homeDistricts } from "./catchment";
+import { compareIds } from "./graph";
 import { CLASS_INCOME } from "./social-classes";
 import { figuresOf } from "./technology";
 import { runningCost, wageRates } from "./wages";
@@ -45,6 +46,24 @@ const INCOME_ELASTICITY = 0.2;
 
 /** The income, in baskets, at which a resident throws away `HOME_KG_PER_RESIDENT`. */
 const REFERENCE_BASKETS = 2;
+
+/** Share of an incinerator's intake left as ash, which goes on to a landfill or dump. */
+export const ASH_SHARE = 0.1;
+
+/** Steps an incinerator's day of burning is rounded to before it sets its power and smoke. */
+const FEED_STEPS = 20;
+
+/**
+ * Share of its rating an incinerator ran at on the last day, from what the trucks brought it,
+ * in steps of 5%; 1 for any building that burns no waste.
+ */
+export function wasteFeed(world: World, building: Building, capabilities: Capabilities): number {
+	let capacity = capabilities.wasteBurning ?? 0;
+	if (capacity <= 0) return 1;
+	if (!wasteCollected(world)) return 0;
+	let burned = world.data.waste?.burned?.[building.id] ?? 0;
+	return Math.round(Math.min(1, burned / capacity) * FEED_STEPS) / FEED_STEPS;
+}
 
 /** What a sorting plant earns for a tonne of materials it sells, in currency units. */
 export const RECYCLED_MATERIAL_PRICE = 50;
@@ -80,6 +99,8 @@ export interface WasteState {
 	dirt?: Record<string, number>;
 	/** Share of the last day's waste that passed through a sorting plant. */
 	sorted?: number;
+	/** Tonnes each incinerator burned on the last day, by building id. */
+	burned?: Record<string, number>;
 	/** Tonnes a day each district burns of the waste piled in it, by district index. */
 	burning?: Record<string, number>;
 	/**
@@ -124,10 +145,12 @@ export interface WasteReport {
 	 * the last day's intake; null while nothing goes in.
 	 */
 	sites: { building: string; type: string; fill: number; yearsLeft: number | null }[];
-	/** Each sorting plant's use on the last day, as a share of what it can sort. */
+	/** Each sorting plant's and incinerator's use on the last day, as a share of what it can take. */
 	plants: { building: string; use: number }[];
 	/** Share of the last day's waste sorted for recycling. */
 	sorted: number;
+	/** Tonnes the city's incinerators burned on the last day. */
+	burned: number;
 	/** Tonnes a day the city's own trucks can collect, counting depots with somewhere to unload. */
 	capacity: number;
 	/** What the last day's waste costs a month from the region, and from the city's own service. */
@@ -404,14 +427,16 @@ interface Site {
 	perTonne: number;
 }
 
-/** A sorting and recycling plant as one day's collection sees it. */
+/** A sorting plant or an incinerator as one day's collection sees it. */
 interface Plant {
 	building: Building;
 	district: number;
-	/** Tonnes it may still sort today. */
+	/** Whether it burns what it takes rather than sorting it. */
+	burns: boolean;
+	/** Tonnes it may still take today. */
 	room: number;
 	capacity: number;
-	/** Share of what it sorts that it sells as materials; the rest goes on to `site`. */
+	/** Share of what it takes that it sells as materials or burns away; the rest goes on to `site`. */
 	diverted: number;
 	perTonne: number;
 	/** The landfill or dump nearest it with room, which takes what it rejects. */
@@ -435,13 +460,15 @@ function facilities(world: World): { depots: Depot[]; plants: Plant[]; sites: Si
 			depots.push({ building, district, room: capacity, capacity, plants: [], sites: [] });
 		}
 		let sorting = capabilities.wasteSorting ?? 0;
-		if (sorting > 0) {
+		let burning = capabilities.wasteBurning ?? 0;
+		if (sorting > 0 || burning > 0) {
 			plants.push({
 				building,
 				district,
-				room: sorting,
-				capacity: sorting,
-				diverted: capabilities.wasteDiverted ?? 0,
+				burns: burning > 0,
+				room: sorting + burning,
+				capacity: sorting + burning,
+				diverted: burning > 0 ? 1 - ASH_SHARE : (capabilities.wasteDiverted ?? 0),
 				perTonne: capabilities.wastePerTonne ?? 0,
 				site: null,
 			});
@@ -468,6 +495,10 @@ interface Unloading {
 	disposal: Map<string, number>;
 	/** What each owner pays to run its sorting plants by the tonne, by account. */
 	sorting: Map<string, number>;
+	/** What each owner pays to run its incinerators by the tonne, by account. */
+	burning: Map<string, number>;
+	/** Tonnes each incinerator burned, by building id. */
+	burned: Map<string, number>;
 	/** Tonnes each landfill or dump took, by building id. */
 	intake: Map<string, number>;
 }
@@ -487,7 +518,8 @@ function bury(day: Unloading, site: Site, tonnes: number) {
 
 /**
  * Unloads up to `waiting` tonnes from `district` through `depot` at its nearest sorting plant
- * that can still sort and pass on its rejects, else its nearest landfill or dump with room.
+ * that can still sort and pass on its rejects, else its nearest incinerator that can still burn
+ * and pass on its ash, else its nearest landfill or dump with room.
  * @returns the tonnes collected; 0 when every destination of the depot is full.
  */
 function unload(day: Unloading, depot: Depot, district: number, waiting: number): number {
@@ -499,10 +531,16 @@ function unload(day: Unloading, depot: Depot, district: number, waiting: number)
 		depot.room -= tonnes;
 		plant.room -= tonnes;
 		day.collected += tonnes;
-		day.sorted += tonnes;
 		let owner = plant.building.owner;
-		day.sold.set(owner, (day.sold.get(owner) ?? 0) + tonnes * plant.diverted);
-		charge(day.sorting, owner, tonnes, plant.perTonne);
+		if (plant.burns) {
+			let id = plant.building.id;
+			day.burned.set(id, (day.burned.get(id) ?? 0) + tonnes);
+			charge(day.burning, owner, tonnes, plant.perTonne);
+		} else {
+			day.sorted += tonnes;
+			day.sold.set(owner, (day.sold.get(owner) ?? 0) + tonnes * plant.diverted);
+			charge(day.sorting, owner, tonnes, plant.perTonne);
+		}
 		bury(day, plant.site, tonnes * rejected);
 		day.routes.push({
 			district,
@@ -558,9 +596,10 @@ export function collectDay(world: World, state: WasteState, regionalService: boo
 			.filter((item) => Number.isFinite(minutes(from, item.district)))
 			.sort((a, b) => minutes(from, a.district) - minutes(from, b.district));
 	for (let plant of plants) plant.site = byTime(sites, plant.district)[0] ?? null;
-	let sorting = plants.filter((plant) => plant.site !== null);
+	let sorting = plants.filter((plant) => plant.site !== null && !plant.burns);
+	let burning = plants.filter((plant) => plant.site !== null && plant.burns);
 	for (let depot of depots) {
-		depot.plants = byTime(sorting, depot.district);
+		depot.plants = [...byTime(sorting, depot.district), ...byTime(burning, depot.district)];
 		depot.sites = byTime(sites, depot.district);
 	}
 	let working = depots.filter((depot) => depot.plants.length > 0 || depot.sites.length > 0);
@@ -594,6 +633,8 @@ export function collectDay(world: World, state: WasteState, regionalService: boo
 		sold: new Map(),
 		disposal: new Map(),
 		sorting: new Map(),
+		burning: new Map(),
+		burned: new Map(),
 		intake: new Map(),
 	};
 	for (let { depot, district } of pairs) {
@@ -608,6 +649,11 @@ export function collectDay(world: World, state: WasteState, regionalService: boo
 			world.transfer(account, world.data.city.external, Math.round(cost * 100), "waste-disposal");
 		}
 	}
+	for (let [account, cost] of day.burning) {
+		if (cost > 0) {
+			world.transfer(account, world.data.city.external, Math.round(cost * 100), "waste-burning");
+		}
+	}
 	for (let [account, cost] of day.sorting) {
 		if (cost > 0) {
 			world.transfer(account, world.data.city.external, Math.round(cost * 100), "waste-sorting");
@@ -620,6 +666,7 @@ export function collectDay(world: World, state: WasteState, regionalService: boo
 	let { collected, intake, routes } = day;
 	let total = [...made.values()].reduce((sum, tonnes) => sum + tonnes, 0);
 	state.sorted = total > 0 ? Math.min(1, day.sorted / total) : 0;
+	state.burned = Object.fromEntries([...day.burned].sort(([a], [b]) => compareIds(a, b)));
 	let regional = 0;
 	let backlog: Record<string, number> = {};
 	let grace = world.data.time < state.graceUntil;
@@ -699,6 +746,7 @@ function report(
 			use: plant.capacity > 0 ? 1 - plant.room / plant.capacity : 0,
 		})),
 		sorted: state.sorted ?? 0,
+		burned: Object.values(state.burned ?? {}).reduce((sum, tonnes) => sum + tonnes, 0),
 		capacity: day.depots.reduce((sum, depot) => sum + depot.capacity, 0),
 		quote: wasteQuote(world, total),
 		regionalService: day.regionalService,

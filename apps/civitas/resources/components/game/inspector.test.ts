@@ -147,6 +147,7 @@ describe("wasteRows", () => {
 			regionalService: true,
 			plants: [{ building: "b-plant", use: 0.4 }],
 			sorted: 0,
+			burned: 0,
 			dirt: {},
 			dirtShare: 0,
 		};

@@ -9,7 +9,7 @@
 import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { createSmallWorld } from "~/app/test/simulation";
+import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { Building } from "./types";
 
@@ -18,9 +18,10 @@ import { DAY, MONTH } from "./calendar";
 import { explain } from "./diagnostics";
 import { landValueAt } from "./land-value";
 import { RECYCLING_PRAISE, updateOpinion } from "./opinion";
-import { exposureAt } from "./pollution";
+import { buildingEmission, exposureAt } from "./pollution";
 import { PRESETS } from "./settings";
 import {
+	ASH_SHARE,
 	BURNED_SHARE,
 	BURNING_DAYS,
 	buildingWasteKg,
@@ -37,6 +38,7 @@ import {
 	startWaste,
 	TRUCK_TONNES_PER_DAY,
 	UNNOTICED_DAYS,
+	wasteFeed,
 	wasteByDistrict,
 	wasteQuote,
 	wasteTruckTrips,
@@ -601,5 +603,76 @@ describe("full sites", () => {
 		let amount = (value: typeof open) =>
 			value.effects.find((effect) => effect.kind === "dump")?.amount ?? 0;
 		expect(amount(closed)).toBeCloseTo(amount(open) / 2);
+	});
+});
+
+describe("incineration", () => {
+	test("burns what reaches an incinerator and sends a tenth on as ash", () => {
+		let world = collectingWorld();
+		let owner = cityAccount(world);
+		place(world, "house", 2, 2, { residents: 1_000 });
+		place(world, "wasteDepot", 4, 4, { owner });
+		let incinerator = place(world, "incinerator", 6, 6, { owner });
+		let landfill = place(world, "landfill", 8, 8, { owner });
+		let before = world.balance(owner);
+
+		let day = collectDay(world, world.data.waste!, false);
+
+		expect(day.collected).toBeCloseTo(0.6);
+		expect(day.burned).toBeCloseTo(0.6);
+		expect(world.data.waste!.burned).toEqual({ [incinerator.id]: expect.closeTo(0.6) });
+		expect(world.data.waste!.filled[landfill.id]).toBeCloseTo(0.6 * ASH_SHARE);
+		let costs = 0.6 * 85 + 0.6 * ASH_SHARE * 12;
+		expect(before - world.balance(owner)).toBeCloseTo(costs * 100, -1);
+	});
+
+	test("takes what the sorting plants leave, ahead of the landfill", () => {
+		let world = collectingWorld();
+		let owner = cityAccount(world);
+		let sorting = world.content.buildings.recyclingPlant!.capabilities.wasteSorting!;
+		place(world, "house", 2, 2, { residents: Math.round((sorting * 2 * 1_000) / 0.6) });
+		place(world, "wasteDepotLarge", 4, 4, { owner });
+		place(world, "wasteDepotLarge", 12, 4, { owner });
+		place(world, "recyclingPlant", 20, 6, { owner });
+		place(world, "incinerator", 30, 6, { owner });
+		let landfill = place(world, "landfill", 8, 8, { owner });
+
+		let day = collectDay(world, world.data.waste!, false);
+
+		expect(day.sorted).toBeCloseTo(0.5, 1);
+		expect(day.burned).toBeCloseTo(sorting, 0);
+		let rejects = sorting * (1 - 0.2) + sorting * ASH_SHARE;
+		expect(world.data.waste!.filled[landfill.id]).toBeCloseTo(rejects, 0);
+	});
+
+	test("runs, supplies power and smokes in proportion to what it burned, in 5% steps", () => {
+		let sim = createSmallWorld({ settings: PRESETS.realistic }, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		let world = sim.world;
+		let generator = world.buildings().find((building) => building.type === "generator")!;
+		world.removeBuilding(generator.id);
+		let incinerator: Building = { ...generator, id: world.nextId("b"), type: "incinerator" };
+		world.addBuilding(incinerator);
+		let capabilities = world.content.buildings.incinerator!.capabilities;
+		let produced = () => {
+			sim.advanceTo(world.data.time + DAY);
+			let report = sim.diagnostics().utilities.find((entry) => entry.utility === "electricity");
+			return report?.components.find((component) => component.regional)?.produced ?? 0;
+		};
+
+		let run = (burned: number) => {
+			world.data.waste!.burned = { [incinerator.id]: burned };
+			let feed = wasteFeed(world, incinerator, capabilities);
+			let nox = buildingEmission(world, incinerator).nox;
+			return { feed, nox, power: produced() };
+		};
+
+		let idle = run(0);
+		let half = run(0.51 * capabilities.wasteBurning!);
+
+		expect(idle).toEqual({ feed: 0, nox: 0, power: 0 });
+		expect(half.feed).toBe(0.5);
+		expect(half.power).toBeCloseTo(capabilities.electricityProduction! / 2);
+		expect(half.nox).toBeCloseTo(capabilities.nox! / 2);
 	});
 });
