@@ -16,7 +16,6 @@ import {
 	CircleIcon,
 	FlagIcon,
 } from "@sdxc/icons";
-import { LazyFrame } from "@sdxc/lazy-frame/ui";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, border, borderEdge, colorMix, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
@@ -54,6 +53,8 @@ import { css } from "remix/component";
 
 import type { TagChips } from "~/resources/views/tag-chips";
 
+import NewerPart from "~/resources/components/newer-part";
+import OlderPart from "~/resources/components/older-part";
 import { SHELF_FULL_STATUS } from "~/resources/components/post-marks";
 import PostRows from "~/resources/components/post-rows";
 import { POST_ROW_ATTRIBUTE } from "~/resources/components/shortcuts";
@@ -158,13 +159,6 @@ const END_FILL = colorMix("oklab", { color: color("neutral.border"), weight: 15 
  * than against a row's own controls, which are half this.
  */
 const END_ICON_SIZE = 28;
-
-/**
- * How far above the viewport the newer page starts arriving. Short, where the reach below
- * is generous: a page arriving above the reader moves the document under them, so it is
- * fetched as they actually turn back toward it rather than on the chance that they might.
- */
-const NEWER_REACH = "200px 0px 0px 0px";
 
 export namespace Timeline {
 	/** One post, with every piece of it already resolved to the text that is printed. */
@@ -416,15 +410,9 @@ export default function Timeline(handle: Handle<Timeline.Props>) {
 				 * reader as they scroll to it rather than waiting to be asked for.
 				 */}
 				{resumeSrc && cursors.prev ? (
-					<LazyFrame
-						src={resumeSrc}
-						url={cursors.prev}
-						parentUrl={pageUrl}
-						rootMargin={NEWER_REACH}
-						sitsAbove
-					>
+					<NewerPart src={resumeSrc} url={cursors.prev} parentUrl={pageUrl}>
 						<NewerLink href={cursors.prev} label={copy.newer} />
-					</LazyFrame>
+					</NewerPart>
 				) : (
 					cursors.prev && <NewerLink href={cursors.prev} label={copy.newer} />
 				)}
@@ -699,9 +687,9 @@ export default function Timeline(handle: Handle<Timeline.Props>) {
 						 * once they pass its first row, and this one, which they are back in when they
 						 * scroll above it.
 						 */
-						<LazyFrame src={continueSrc} url={cursors.next} parentUrl={pageUrl}>
+						<OlderPart src={continueSrc} url={cursors.next} parentUrl={pageUrl}>
 							<OlderLink href={cursors.next} label={copy.older} />
-						</LazyFrame>
+						</OlderPart>
 					) : (
 						cursors.next && <OlderLink href={cursors.next} label={copy.older} />
 					))}

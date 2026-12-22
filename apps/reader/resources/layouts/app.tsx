@@ -746,7 +746,14 @@ export default function AppLayout(handle: Handle<AppLayout.Props>) {
 							</Menu>
 						</AppShell.SidebarFooter>
 					</AppShell.Sidebar>
-					<AppShell.Content>
+					<AppShell.Content
+						/**
+						 * On a wide screen this panel scrolls instead of the page. A list that grows above
+						 * the reader corrects its own scroll, so the browser's correction is off here for the
+						 * reason it is off on the body.
+						 */
+						mix={[raw({ overflowAnchor: "none" })]}
+					>
 						<AppShell.Topbar menuLabel={nav.openSidebar} collapseLabel={nav.collapse}>
 							{/**
 							 * Searching starts from the bar every page shares, so a reader can look for a

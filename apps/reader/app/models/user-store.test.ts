@@ -629,7 +629,7 @@ describe("opening the reader", () => {
 		await user.feedTimeline(feed.id);
 		await user.savedQueue();
 
-		// Paging a frame is not opening the reader: `lazy-frame` fetches enough pages that a
+		// Paging a frame is not opening the reader: a list read deep fetches enough pages that a
 		// round trip per page would be a cost with no reader-visible effect.
 		expect(feedCalls).toEqual([]);
 		expect(namespace.resolutions).toHaveLength(resolved);

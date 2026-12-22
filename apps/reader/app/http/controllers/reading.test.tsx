@@ -37,7 +37,6 @@ const CLIENT_MODULES = import.meta.glob(["../../../resources/**/*.tsx"]);
  * maps them, since the browser resolves only URLs.
  */
 const PACKAGE_MODULES: Record<string, () => Promise<unknown>> = {
-	"@sdxc/lazy-frame/ui": () => import("@sdxc/lazy-frame/ui"),
 	"@sdxc/ui/app/app-shell-toggle": () => import("@sdxc/ui/app/app-shell-toggle"),
 	"@sdxc/ui/app/command-palette": () => import("@sdxc/ui/app/command-palette"),
 	"@sdxc/ui/app/optimistic-toggle": () => import("@sdxc/ui/app/optimistic-toggle"),
@@ -133,7 +132,7 @@ describe("what a flag takes off the queue", () => {
 
 		let body = await get(routes.reading.index.href()).then((r) => r.text());
 
-		expect(body).not.toContain('"exportName":"LazyFrame"');
+		expect(body).not.toContain('"exportName":"OlderPart"');
 		expect(readsAs(body)).toContain("Older posts");
 		expect(body).toContain("cursor-next");
 	});
@@ -566,7 +565,7 @@ describe("paging into a frame", () => {
 		expect(body).toContain("Older posts");
 		/** And the piece that replaces it is the same page asked for as a fragment. */
 		expect(body).toContain(`"src":"/reading?cursor=older-cursor&from=2&frame=older"`);
-		expect(body).toContain('"exportName":"LazyFrame"');
+		expect(body).toContain('"exportName":"OlderPart"');
 	});
 
 	/**
@@ -597,10 +596,10 @@ describe("paging into a frame", () => {
 		 */
 		expect(new Set(islands.map((island) => island.moduleUrl))).toEqual(
 			new Set([
-				"@sdxc/lazy-frame/ui",
 				"@sdxc/ui/app/app-shell-toggle",
 				"@sdxc/ui/app/command-palette",
 				"@sdxc/ui/app/optimistic-toggle",
+				"/assets/resources/components/older-part.js",
 				"/assets/resources/components/post-rows.js",
 				"/assets/resources/components/shortcuts.js",
 			]),
@@ -623,7 +622,7 @@ describe("paging into a frame", () => {
 
 		let body = await (await get(routes.reading.index.href())).text();
 
-		expect(body).not.toContain('"exportName":"LazyFrame"');
+		expect(body).not.toContain('"exportName":"OlderPart"');
 		expect(body).not.toContain("Older posts");
 		expect(readsAs(body)).toContain("You have reached the end.");
 	});

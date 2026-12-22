@@ -196,7 +196,6 @@ function sheet(): { title: string; rows: [string, string][] }[] {
 const CLIENT_MODULES: Record<string, () => Promise<unknown>> = {
 	"/@sdxc/ui/app/optimistic-toggle": () => import("@sdxc/ui/app/optimistic-toggle"),
 	"/resources/components/post-rows.tsx": () => import("~/resources/components/post-rows"),
-	"/@sdxc/lazy-frame/ui": () => import("@sdxc/lazy-frame/ui"),
 	"/resources/components/shortcuts.tsx": () => import("~/resources/components/shortcuts"),
 };
 

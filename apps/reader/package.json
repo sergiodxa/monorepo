@@ -45,7 +45,6 @@
 		"@sdxc/json-schema": "workspace:*",
 		"@sdxc/jsonc": "workspace:*",
 		"@sdxc/jwt": "workspace:*",
-		"@sdxc/lazy-frame": "workspace:*",
 		"@sdxc/lazy-route": "workspace:*",
 		"@sdxc/logger": "workspace:*",
 		"@sdxc/mail": "workspace:*",

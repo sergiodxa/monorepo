@@ -11,7 +11,6 @@ import type { I18n } from "@sdxc/i18n";
 import type { Handle, RemixNode } from "remix/component";
 
 import { BookmarkCheckIcon, BookmarkIcon } from "@sdxc/icons";
-import { LazyFrame } from "@sdxc/lazy-frame/ui";
 import { borderEdge, fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { flex, flexWrap, gap, items, vstack } from "@sdxc/u/layout";
@@ -21,6 +20,7 @@ import { font, leading, text, textDecoration, weight } from "@sdxc/u/typography"
 import { HeadingScope, LinkButton, Text } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app";
 import { OptimisticToggle } from "@sdxc/ui/app/optimistic-toggle";
+import { Frame } from "remix/component";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
@@ -52,13 +52,6 @@ const READING_COLUMN = "40rem";
 
 /** What {@link FRAME_PARAM} carries for the piece holding the article alone. */
 const FRAME_ARTICLE = "article";
-
-/**
- * How far ahead of the viewport the article starts arriving. Nothing: the frame sits
- * directly under the post's own excerpt, which is where the reader already is, so it is
- * fetched as the page mounts rather than on the chance of a scroll.
- */
-const ARTICLE_REACH = "0px";
 
 /** The sentence an attempt that produced no article is reported in. */
 function outcomeCopy(intl: I18n, outcome: ArticleOutcome): string {
@@ -444,22 +437,18 @@ export default createAction(routes.post, {
 							)}
 
 							{mayExtract && held === null && (
-								<LazyFrame src={articleSrc(feedId, item.id)} rootMargin={ARTICLE_REACH}>
-									{/**
-									 * Styled inline: what stands in the frame travels into the browser as the
-									 * island's props, where a `mix` cannot follow it.
-									 */}
-									<div style="display: flex; flex-direction: column; gap: 1rem;">
-										{item.summary && (
-											<p style="margin: 0; font-family: var(--ui-font-reading, inherit); font-size: 1.125rem; line-height: 1.7; color: var(--ui-neutral-fg);">
-												{item.summary}
-											</p>
-										)}
-										<p style="margin: 0; font-size: 0.875rem; color: var(--ui-neutral-fg-muted);">
-											{ctx.intl.t("post.article.pending")}
-										</p>
-									</div>
-								</LazyFrame>
+								<Frame
+									src={articleSrc(feedId, item.id)}
+									loading="lazy"
+									fallback={
+										<div mix={[vstack(), gap(4)]}>
+											{excerpt}
+											<Text mix={[text("sm"), fg("neutral.muted")]}>
+												{ctx.intl.t("post.article.pending")}
+											</Text>
+										</div>
+									}
+								/>
 							)}
 						</section>
 					</HeadingScope>
