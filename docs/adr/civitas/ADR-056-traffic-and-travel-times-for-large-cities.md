@@ -59,7 +59,9 @@ way.
   junction: its node on the widest road below a highway, nearest the district's centre. Each
   home's leg to that junction follows its own shortest streets, loaded back along the junction's
   tree. Trips within the district route exactly from each home, stopping once the district's
-  jobs are reached. A district with no road node of its own routes its homes one by one.
+  jobs are reached. A district with no road node of its own routes its homes one by one. A
+  district whose widest open road is a street takes the nearest main road it can reach in an
+  adjoining district, and a closed road never counts as a main road.
 - **Over the week.** At a week's start the run freezes the network, where trips start and end,
   each district's junction and the gravity model's column weights. Each hour routes an even share
   of the districts, so no hour does more than its share. Each district's trips that hour are its
@@ -99,9 +101,15 @@ Against the exact assignment on the same fixtures, after settling:
   and six at one million. A city that crosses 20,000 starts from its exact flows and needs none.
 - **A sudden change.** With the busiest avenue closed, the city-wide measures stay within the
   yardstick from the first week. Locally, the exact assignment moves the closed avenue's traffic
-  to the two neighbouring avenues; junctions move most of it onto local streets, because the
-  districts that lost their avenue now leave from a street. That holds for four rounds a week as
-  much as one, so it is the method, not the averaging.
+  to the two neighbouring avenues (+87,000 and +115,000 vehicles); junctions spread it over the
+  surrounding avenues and streets, within their own week-to-week noise of about ±80,000 on one
+  avenue line. Every district along the closed avenue keeps a main-road junction on a cross
+  avenue, so borrowing a neighbour's main road changes nothing there; the spread comes from each
+  district's far trips sharing one tree. Four rounds a week behave the same.
+- **A new avenue.** A street line on the 1M city upgraded to an avenue mid-week carries nothing
+  new until the week after next, when the week that saw it publishes 88,000 vehicles against the
+  exact assignment's 80,000; it then drifts to about 54,000 over three weeks, within the method's
+  avenue error.
 - **Crossing 20,000.** Measured at 100,000 starting from exact flows: commute times within
   0.01%, the repair bill within 0.2%, vehicle-km by area within 0.11–0.15 (the yardstick is 0.24
   there), and car-km 4–6% higher.
@@ -115,8 +123,10 @@ Against the exact assignment on the same fixtures, after settling:
 
 - Travel times are at most about nine days old at one million, and a cut or new road changes who
   can reach what at once below the rolling size.
-- Flows are at most one week old, and after a change the averaging carries 80% of the old flows
-  into the next week, so they follow it over about a month.
+- A closed road shows no traffic from the hour it closes, and a removed one is gone at once.
+- Other flows are at most one week old, and after a change the averaging carries 80% of the old
+  flows into the next week, so they follow it over about a month; a road built during a week
+  shows its traffic when the following week publishes.
 
 ## Consequences
 
@@ -129,7 +139,8 @@ Against the exact assignment on the same fixtures, after settling:
 ### Negative
 
 - Local streets at one million carry too much traffic, though far below capacity.
-- After a main road closes, traffic moves onto local streets more than onto parallel avenues.
+- After a main road closes, its traffic spreads over avenues and streets instead of filling the
+  two parallel avenues.
 - Car-km jumps about 5% the week a city crosses 20,000.
 - The week's start does the frozen inputs at once, about 60 ms at one million; at ten million it
   will need spreading over hours too.

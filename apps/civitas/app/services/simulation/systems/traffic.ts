@@ -22,7 +22,7 @@ import { potholesOf } from "../road-wear";
 import { directionCapacity, ROAD_DESIGNS } from "../roads";
 import { ASSIGNMENT_ITERATIONS, distribute } from "../traffic";
 import { advanceRun, EXACT_BELOW, gravityColumns, JUNCTION_ABOVE, runUnits } from "../traffic-run";
-import { districtOf, freeFlowSkims, segmentMeters, segmentMinutes } from "../zones";
+import { districtOf, freeFlowSkims, isClosed, segmentMeters, segmentMinutes } from "../zones";
 
 /** The share of commuters who drive. */
 export const CAR_SHARE = 0.6;
@@ -38,6 +38,9 @@ export const COMMUTING_DAYS_PER_MONTH = 22;
 
 /** The fastest road a junction may sit on; faster ones are highways, which homes do not front. */
 const MAIN_ROAD_SPEED_KMH = 80;
+
+/** A two-lane street's hourly capacity each way: wider roads are main roads. */
+const STREET_WIDTH = 800;
 
 /**
  * Assigns the peak hour: a smaller city all at once each week; a large one a share of its
@@ -63,6 +66,7 @@ export const traffic: System = {
 export function advanceTraffic(world: World) {
 	let state = world.data.traffic;
 	let hour = Math.floor((world.data.time % WEEK) / HOUR);
+	clearClosed(world);
 	if (hour !== 0) {
 		if (state?.run) advanceRun(state.run, unitsDue(state.run, hour), runContext(world));
 		return;
@@ -77,6 +81,18 @@ export function advanceTraffic(world: World) {
 		return;
 	}
 	startJunctionWeek(world);
+}
+
+/**
+ * Empties every segment closed for repairs within the hour it closes, so the map shows a closed
+ * road with no traffic at once; where that traffic goes shows from the next published week.
+ */
+function clearClosed(world: World) {
+	for (let segment of Object.values(world.data.roads.segments)) {
+		if (segment.flow === 0 || !isClosed(world, segment)) continue;
+		segment.flow = 0;
+		world.touchRoadSegment(segment);
+	}
 }
 
 /** The units a run should have routed by `hour` of its week, spread evenly over the week. */
@@ -99,10 +115,11 @@ function publishRun(world: World, state: TrafficState, run: TrafficRun) {
 	let edges = run.segments.length;
 	let flows: Record<string, [number, number]> = {};
 	run.segments.forEach((id, edge) => {
-		let forward = run.flows[edge] ?? 0;
-		let back = run.flows[edges + edge] ?? 0;
-		flows[id] = [forward, back];
 		let segment = world.data.roads.segments[id];
+		let open = segment !== undefined && !isClosed(world, segment);
+		let forward = open ? (run.flows[edge] ?? 0) : 0;
+		let back = open ? (run.flows[edges + edge] ?? 0) : 0;
+		flows[id] = [forward, back];
 		if (segment === undefined) return;
 		let flow = Math.round(Math.max(forward, back));
 		if (flow === segment.flow) return;
@@ -371,38 +388,107 @@ function byIndex(nodes: ReadonlyMap<string, number>, indexOf: ReadonlyMap<string
 
 /**
  * Each district's junction: its node on the widest road below a highway, nearest the district's
- * centre, ties to the lower node, so far trips leave by the main road; -1 for a district with no
- * road node of its own, whose homes route one by one.
+ * centre. A district whose widest road is a street takes the nearest main road it can reach in an
+ * adjoining district instead, so its far trips still leave by a main road; -1 for no road node.
  */
 function mainRoadJunctions(world: World, inputs: PeakInputs): number[] {
-	let widest = new Map<string, number>();
-	for (let segment of inputs.segments) {
+	let widest = roadWidths(inputs);
+	let chunk = world.layers.transport.chunkSize;
+	let columns = Math.ceil(world.data.config.width / chunk);
+	let rows = Math.ceil(world.data.config.height / chunk);
+	let centre = (district: number) => ({
+		x: (district % columns) * chunk + chunk / 2,
+		y: Math.floor(district / columns) * chunk + chunk / 2,
+	});
+	let own = inputs.districtNodes.map(() => ({ node: -1, width: -1, distance: Infinity }));
+	let near = inputs.districtNodes.map(() => ({ node: -1, distance: Infinity }));
+	inputs.ids.forEach((id, index) => {
+		let node = world.data.roads.nodes[id];
+		if (node === undefined) return;
+		let district = districtOf(world, node);
+		let width = widest[index] ?? 0;
+		let mine = own[district];
+		let home = centre(district);
+		let distance = Math.hypot(node.x - home.x, node.y - home.y);
+		if (
+			mine !== undefined &&
+			(width > mine.width || (width === mine.width && distance < mine.distance))
+		) {
+			own[district] = { node: index, width, distance };
+		}
+		if (width <= STREET_WIDTH) return;
+		for (let neighbour of adjoining(district, columns, rows)) {
+			let current = near[neighbour];
+			let point = centre(neighbour);
+			let away = Math.hypot(node.x - point.x, node.y - point.y);
+			if (current !== undefined && away < current.distance) {
+				near[neighbour] = { node: index, distance: away };
+			}
+		}
+	});
+	let component = components(inputs);
+	return own.map((choice, district) => {
+		if (choice.node < 0 || choice.width > STREET_WIDTH) return choice.node;
+		let fallback = near[district]?.node ?? -1;
+		if (fallback < 0 || component[fallback] !== component[choice.node]) return choice.node;
+		return fallback;
+	});
+}
+
+/**
+ * Each road node's widest open road below a highway, in vehicles an hour each way; 0 for
+ * highways and closed roads.
+ */
+function roadWidths(inputs: PeakInputs): Float64Array {
+	let widest = new Float64Array(inputs.ids.length);
+	for (let [index, segment] of inputs.segments.entries()) {
+		if (!Number.isFinite(inputs.links[index]?.freeFlow ?? Infinity)) continue;
 		let design = ROAD_DESIGNS[segment.design];
 		let width =
 			design === undefined || design.speedKmh > MAIN_ROAD_SPEED_KMH
 				? 0
 				: design.lanesPerDirection * design.capacityPerLane;
 		for (let id of [segment.from, segment.to]) {
-			widest.set(id, Math.max(widest.get(id) ?? 0, width));
+			let index = inputs.indexOf.get(id);
+			if (index !== undefined) widest[index] = Math.max(widest[index] ?? 0, width);
 		}
 	}
-	let chunk = world.layers.transport.chunkSize;
-	let columns = Math.ceil(world.data.config.width / chunk);
-	let best = inputs.districtNodes.map(() => ({ node: -1, width: -1, distance: Infinity }));
-	inputs.ids.forEach((id, index) => {
-		let node = world.data.roads.nodes[id];
-		if (node === undefined) return;
-		let district = districtOf(world, node);
-		let current = best[district];
-		if (current === undefined) return;
-		let x = (district % columns) * chunk + chunk / 2;
-		let y = Math.floor(district / columns) * chunk + chunk / 2;
-		let distance = Math.hypot(node.x - x, node.y - y);
-		let width = widest.get(id) ?? 0;
-		if (width < current.width || (width === current.width && distance >= current.distance)) return;
-		best[district] = { node: index, width, distance };
-	});
-	return best.map((choice) => choice.node);
+	return widest;
+}
+
+/** The up to eight districts that share an edge or a corner with `district`. */
+function adjoining(district: number, columns: number, rows: number): number[] {
+	let x = district % columns;
+	let y = Math.floor(district / columns);
+	let around: number[] = [];
+	for (let dy = -1; dy <= 1; dy++) {
+		for (let dx = -1; dx <= 1; dx++) {
+			let nx = x + dx;
+			let ny = y + dy;
+			if ((dx !== 0 || dy !== 0) && nx >= 0 && ny >= 0 && nx < columns && ny < rows) {
+				around.push(ny * columns + nx);
+			}
+		}
+	}
+	return around;
+}
+
+/** Each road node's connected piece of the network, so a junction is one its homes can reach. */
+function components(inputs: PeakInputs): Int32Array {
+	let parent = Int32Array.from(inputs.ids, (_, index) => index);
+	let root = (node: number): number => {
+		let at = node;
+		while (parent[at] !== at) {
+			let up = parent[at] ?? at;
+			parent[at] = parent[up] ?? up;
+			at = up;
+		}
+		return at;
+	};
+	for (let link of inputs.links) {
+		if (Number.isFinite(link.freeFlow)) parent[root(link.from)] = root(link.to);
+	}
+	return parent.map((_, index) => root(index));
 }
 
 /**

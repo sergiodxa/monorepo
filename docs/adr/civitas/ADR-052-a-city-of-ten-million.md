@@ -60,16 +60,16 @@ zoned, vacant lots, zoned or not. Founding grows faster than the map.
 
 Per simulated day, on 1,000 × 1,000, after the first day following a restore:
 
-| System                     | 100,000 (3,149 buildings) | 1.1 M (27,785 buildings) | 4 M from towers (7,970 buildings) |
-| -------------------------- | ------------------------- | ------------------------ | --------------------------------- |
-| Traffic                    | not measured              | 36 s (453 s weekly tick) | not measured                      |
-| Utilities                  | 0.11 s                    | 1.05 s                   | 0.7 s                             |
-| Education                  | 0.012 s                   | 1.1 s                    | 3.7 s                             |
-| Development                | 0.03 s                    | 0.2 s                    | 0.3 s                             |
-| Others                     | under 0.01 s              | under 0.03 s             | under 0.02 s                      |
-| First tick after a restore | 0.23 s                    | 12 s                     | 12 s                              |
-| Save (JSON)                | 3.1 MB                    | 25 MB                    | 20.5 MB                           |
-| Memory                     | n/a                       | about 0.9 GB             | n/a                               |
+| System                     | 100,000 (3,149 buildings)   | 1.1 M (27,785 buildings)                    | 4 M from towers (7,970 buildings)     |
+| -------------------------- | --------------------------- | ------------------------------------------- | ------------------------------------- |
+| Traffic                    | 0.005 s (1.5 ms worst hour) | 0.12 s (22 ms worst hour, 60 ms week start) | 0.09 s on 3 M tall (12 ms worst hour) |
+| Utilities                  | 0.11 s                      | 1.05 s                                      | 0.7 s                                 |
+| Education                  | 0.012 s                     | 1.1 s                                       | 3.7 s                                 |
+| Development                | 0.03 s                      | 0.2 s                                       | 0.3 s                                 |
+| Others                     | under 0.01 s                | under 0.03 s                                | under 0.02 s                          |
+| First tick after a restore | 0.23 s                      | 12 s                                        | 12 s                                  |
+| Save (JSON)                | 3.1 MB                      | 25 MB                                       | 20.5 MB                               |
+| Memory                     | n/a                         | about 0.9 GB                                | n/a                                   |
 
 - Cost follows buildings and road segments, not residents, except in education.
 - Utilities rarely solve their flow again: after the first tick, each network re-solved its
@@ -102,9 +102,10 @@ segments, the same order as the 1.1-million test city.
 
 In order of how soon each one stops play:
 
-1. **Traffic assignment**, at about one million: 36 s a day, and a weekly tick of 7.5 minutes. It
-   needs about a thousand times less work: assignment by district, incremental, or spread over
-   ticks. Owned by civitas-transport.
+1. **Traffic assignment**, at about one million: it took 36 s a day, in a weekly tick of 7.5
+   minutes. Assignment by junction, spread over the week's hours
+   ([ADR-056](./ADR-056-traffic-and-travel-times-for-large-cities.md)), brings it to 0.12 s a day
+   with no hour over 25 ms. Owned by civitas-transport.
 2. **Save size**, at about 300,000 residents with `localStorage`. Saves become a short header
    naming the engine and save version, then gzipped JSON, encoded in the worker and stored as
    bytes in IndexedDB. Old JSON saves still load. The engine side is civitas-tests'; storage is

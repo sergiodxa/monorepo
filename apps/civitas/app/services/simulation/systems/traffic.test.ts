@@ -152,22 +152,39 @@ describe("traffic", () => {
 		expect(Math.abs((junction.data.stats.commuteCarKm ?? 0) / exactKm - 1)).toBeLessThan(0.1);
 	});
 
-	test("during a junction week closed roads change travel times at once, flows next week", () => {
+	test("during a junction week closed roads empty and change travel times at once", () => {
 		let { world } = starterCity();
 		world.data.stats.population = JUNCTION_ABOVE;
 		let start = nextWeek(world.data.time);
 		runHours(world, start, 0, WEEK / HOUR);
 		runHours(world, start + WEEK, 0, 10);
-		let flows = Object.values(world.data.roads.segments).map((segment) => segment.flow);
+		let segments = Object.values(world.data.roads.segments);
+		let streets = segments.filter((segment) => segment.design === "street-2");
+		let open = segments.filter((segment) => segment.design !== "street-2");
+		let flows = open.map((segment) => segment.flow);
 		let before = freeFlowSkims(world).minutes.flat();
-		for (let segment of Object.values(world.data.roads.segments)) {
-			if (segment.design === "street-2") {
-				segment.outage = { since: world.data.time, until: world.data.time + WEEK };
-			}
+		expect(streets.some((segment) => segment.flow > 0)).toBe(true);
+		for (let segment of streets) {
+			segment.outage = { since: world.data.time, until: world.data.time + 3 * WEEK };
 		}
 
 		expect(freeFlowSkims(world).minutes.flat()).not.toEqual(before);
 		runHours(world, start + WEEK, 10, 11);
-		expect(Object.values(world.data.roads.segments).map((segment) => segment.flow)).toEqual(flows);
+		expect(streets.map((segment) => segment.flow).every((flow) => flow === 0)).toBe(true);
+		expect(open.map((segment) => segment.flow)).toEqual(flows);
+		runHours(world, start + 2 * WEEK, 0, 1);
+		expect(streets.map((segment) => segment.flow).every((flow) => flow === 0)).toBe(true);
+	});
+
+	test("a road closed in a small city empties within the hour", () => {
+		let { world } = starterCity();
+		let start = nextWeek(world.data.time);
+		runHours(world, start, 0, 1);
+		let busy = Object.values(world.data.roads.segments).find((segment) => segment.flow > 0);
+		expect(busy).toBeDefined();
+		if (busy === undefined) return;
+		busy.outage = { since: world.data.time, until: world.data.time + WEEK };
+		runHours(world, start, 1, 2);
+		expect(busy.flow).toBe(0);
 	});
 });
