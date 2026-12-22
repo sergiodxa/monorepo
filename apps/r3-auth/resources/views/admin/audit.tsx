@@ -1,6 +1,6 @@
 /**
- * The audit log: filters above a list of sentences, newest first. Each one says who did what to
- * whom, with a quiet line under it for how and from where, and a badge when it was refused.
+ * The audit log: filters above a list, newest first. What somebody did in one visit is one line that
+ * opens on everything in it, and whatever stands alone is a line of its own.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,25 +10,16 @@ import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { I18n } from "@sdxc/i18n";
 import type { Handle } from "remix/component";
 
-import { Trans } from "@sdxc/i18n/ui";
-import {
-	CircleQuestionMarkIcon,
-	ScrollTextIcon,
-	ServerIcon,
-	TerminalIcon,
-	UserXIcon,
-} from "@sdxc/icons";
-import { raw } from "@sdxc/u/general";
-import { Avatar, Badge, Logo } from "@sdxc/ui";
+import { ScrollTextIcon } from "@sdxc/icons";
 import { Empty, FilterBar, SettingsSection } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
-import type { AuditMention as Mention, AuditRow } from "~/app/http/view-models/audit";
+import type { AuditItem } from "~/app/http/view-models/audit";
 
-import FallbackImage from "~/resources/components/fallback-image";
 import AdminLayout from "~/resources/layouts/admin";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
-import { AuditMention } from "~/resources/views/admin/audit-mention";
+import { AuditEntry } from "~/resources/views/admin/audit-entry";
+import { AuditVisit } from "~/resources/views/admin/audit-visit";
 import ListPagination from "~/resources/views/admin/pagination";
 
 namespace AuditView {
@@ -57,92 +48,17 @@ namespace AuditView {
 		assets: DocumentAssets;
 		/** Words each entry around the people and apps it links. */
 		intl: I18n<any>;
-		rows: AuditRow[];
+		items: AuditItem[];
 		pagination: AdminView.Pagination;
 		filters: Filters;
-		labels: { refused: string; empty: { title: string; description: string } };
+		labels: { refused: string; matched: string; empty: { title: string; description: string } };
 	}
-}
-
-/** The icon of an actor with no picture. */
-const ACTOR_ICONS = {
-	command: TerminalIcon,
-	system: ServerIcon,
-	stranger: CircleQuestionMarkIcon,
-	deletedPerson: UserXIcon,
-} as const;
-
-/** Who did it, at a glance: their picture, or an icon for whoever has none. */
-function ActorPicture(handle: Handle<{ actor: Mention }>) {
-	return () => {
-		let { actor } = handle.props;
-		if (actor.kind === "person") {
-			return (
-				<Avatar>
-					<FallbackImage src={actor.picture} />
-					<Avatar.Fallback aria-hidden="true">{actor.letter}</Avatar.Fallback>
-				</Avatar>
-			);
-		}
-		if (actor.kind === "app" || actor.kind === "deletedApp") return null;
-		let Icon = ACTOR_ICONS[actor.kind];
-		return (
-			<Logo>
-				<Logo.Fallback>
-					<Icon size={18} aria-hidden="true" />
-				</Logo.Fallback>
-			</Logo>
-		);
-	};
-}
-
-/** One entry as a row of the list. */
-function AuditItem(handle: Handle<{ row: AuditRow; intl: I18n<any>; refused: string }>) {
-	return () => {
-		let { row, intl, refused } = handle.props;
-		return (
-			<SettingsSection.Row layout="action" role="listitem">
-				<SettingsSection.Media>
-					<ActorPicture actor={row.actor} />
-				</SettingsSection.Media>
-				<SettingsSection.Label mix={[raw({ overflowWrap: "anywhere", fontWeight: "normal" })]}>
-					{row.action ? (
-						<Trans
-							intl={intl}
-							i18nKey={`admin.audit.sentences.${row.action}`}
-							values={row.values}
-							components={{
-								actor: <AuditMention mention={row.actor} />,
-								subject: <AuditMention mention={row.subject} />,
-								client: <AuditMention mention={row.client} />,
-							}}
-						/>
-					) : (
-						row.code
-					)}
-				</SettingsSection.Label>
-				<SettingsSection.Help mix={[raw({ overflowWrap: "anywhere" })]}>
-					<time dateTime={row.at.iso} title={row.at.full}>
-						{row.at.short}
-					</time>
-					{row.facts.map((fact) => ` · ${fact}`)}
-				</SettingsSection.Help>
-				{row.refused && (
-					<SettingsSection.Control>
-						<Badge color="danger" variant="secondary">
-							{refused}
-						</Badge>
-					</SettingsSection.Control>
-				)}
-			</SettingsSection.Row>
-		);
-	};
 }
 
 /** Renders the filters over the entries, or why there are none. */
 export default function AuditView(handle: Handle<AuditView.Props>) {
 	return () => {
-		let { chrome, assets, intl, rows, pagination, filters, labels } = handle.props;
+		let { chrome, assets, intl, items, pagination, filters, labels } = handle.props;
 		let { search, apps } = filters;
 
 		return (
@@ -172,7 +88,7 @@ export default function AuditView(handle: Handle<AuditView.Props>) {
 						<FilterBar.Clear>{filters.clear}</FilterBar.Clear>
 					</FilterBar.Chips>
 				</FilterBar>
-				{rows.length === 0 ? (
+				{items.length === 0 ? (
 					<Empty>
 						<Empty.Icon>
 							<ScrollTextIcon size={20} />
@@ -183,9 +99,18 @@ export default function AuditView(handle: Handle<AuditView.Props>) {
 				) : (
 					<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
 						<SettingsSection.Card role="list" aria-labelledby={PAGE_TITLE_ID}>
-							{rows.map((row) => (
-								<AuditItem row={row} intl={intl} refused={labels.refused} />
-							))}
+							{items.map((item) =>
+								item.kind === "visit" ? (
+									<AuditVisit
+										visit={item}
+										intl={intl}
+										refused={labels.refused}
+										matched={labels.matched}
+									/>
+								) : (
+									<AuditEntry row={item.row} intl={intl} refused={labels.refused} />
+								),
+							)}
 						</SettingsSection.Card>
 						<ListPagination pagination={pagination} />
 					</SettingsSection>

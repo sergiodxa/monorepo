@@ -528,6 +528,8 @@ export const auditEvents = table({
 		user_agent: c.text().nullable(),
 		/** The trace the server's logs of the same request carry. */
 		trace_id: c.text().nullable(),
+		/** What one browser did in one go shares it. `null` for what no browser did. */
+		visit_id: c.text().nullable(),
 	},
 });
 

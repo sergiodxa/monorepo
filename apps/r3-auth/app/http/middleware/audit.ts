@@ -1,6 +1,6 @@
 /**
  * Publishes `ctx.audit`, where a handler records what somebody did. It reads the client address,
- * the trace, the models and the log, so it runs after the middleware that publish them.
+ * the trace, the visit, the models and the log, so it runs after the middleware that publish them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -34,6 +34,7 @@ export function audit(): Middleware {
 			ip: ctx.ip?.toString() ?? null,
 			userAgent: ctx.request.headers.get("user-agent"),
 			traceId: ctx.trace.traceId,
+			visitId: (subjectId) => ctx.visit.idFor(subjectId),
 			adminId: () => ctx.subject.id,
 		});
 		ctx.set(Audit, log, { property: "audit" });

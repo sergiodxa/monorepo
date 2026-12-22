@@ -20,6 +20,8 @@ interface AuditSource extends AuditContext {
 	ip: string | null;
 	userAgent: string | null;
 	traceId: string;
+	/** The visit somebody is on while they act, or `null` for a request that is on none. */
+	visitId: (subjectId: string | null) => string | null;
 	/** The signed-in person, read only for what an admin does. */
 	adminId: () => string;
 }
@@ -76,7 +78,8 @@ export class AuditLog {
 
 	#save(event: Omit<NewAuditEvent, "at">, address?: string): void {
 		let { ip, userAgent, traceId, models, log } = this.#source;
-		let entry = { ...event, at: Date.now(), ip, userAgent, traceId };
+		let visitId = event.actorType === "system" ? null : this.#source.visitId(event.actorId ?? null);
+		let entry = { ...event, at: Date.now(), ip, userAgent, traceId, visitId };
 
 		let save = async () => {
 			if (address) {

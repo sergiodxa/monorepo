@@ -23,6 +23,7 @@ import { lazy } from "@sdxc/lazy-route";
 import { log } from "@sdxc/logger/middleware";
 import mailer from "@sdxc/mail/middleware";
 import { previews } from "@sdxc/mail/previews";
+import { rollingCookie } from "@sdxc/rolling-cookie-middleware";
 import { cspPatch } from "@sdxc/security-headers/csp-patch";
 import { securityHeaders } from "@sdxc/security-headers/middleware";
 import { remixCsp } from "@sdxc/security-headers/remix";
@@ -47,6 +48,7 @@ import { mediaSafety } from "~/app/http/middleware/media-safety";
 import { pictureForms } from "~/app/http/middleware/picture-forms";
 import { rateLimiters } from "~/app/http/middleware/rate-limiters";
 import { createSessionMiddleware } from "~/app/http/middleware/session";
+import { createVisitCookie, visit } from "~/app/http/middleware/visit";
 import { assetResolver } from "~/app/initializers/assets";
 import { polar } from "~/app/initializers/billing";
 import { openDatabase } from "~/app/initializers/database";
@@ -81,9 +83,9 @@ declare module "@remix-run/fetch-router" {
 export interface WebRouterOptions {
 	/** KV namespace backing session storage. */
 	kv: KVNamespace;
-	/** Secret the session cookie is signed with. */
+	/** Secret the session and visit cookies are signed with. */
 	cookieSecret: string;
-	/** Whether the session cookie should be marked `Secure`. */
+	/** Whether both cookies should be marked `Secure`. */
 	secure: boolean;
 	/** Billing platform published on every request; defaults to the configured Polar organization. */
 	billing?: Billing;
@@ -105,6 +107,8 @@ export interface WebRouterOptions {
  * downstream check treats it like the request it probes.
  */
 export function createWebRouter(options: WebRouterOptions) {
+	let visitCookie = createVisitCookie(options.cookieSecret, options.secure);
+
 	let router = createRouter({
 		middleware: [
 			headRequests(),
@@ -119,6 +123,8 @@ export function createWebRouter(options: WebRouterOptions) {
 			/** Marks every answer that states no lifetime of its own as one nobody may keep. */
 			workersCache({ cache: () => platformCache }),
 			getClientIP(),
+			rollingCookie(visitCookie),
+			visit(visitCookie),
 			audit(),
 			pictureForms(),
 			formData(),

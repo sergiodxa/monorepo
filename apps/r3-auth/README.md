@@ -144,7 +144,8 @@ written inside the shared card in `app/emails/layout.tsx`.
   `sign_in_days` as daily totals per method, with nothing about who signed in.
 - **An audit log for admins** (`/admin/audit`) lists what people, admins, commands and this server
   did in the last 90 days: sign-ins, refusals and every change. It filters by person and by app, and
-  each user and each app links to its own entries. Entries are saved after the answer is sent, so a
+  each user and each app links to its own entries. What somebody did in one visit is one line that
+  opens on every step, and a filter marks the steps it is about. Entries are saved after the answer is sent, so a
   failed save never stops what somebody was doing; it is logged as `audit.not_saved`. Page views
   and background token renewals are left out. A deleted account shows as "[deleted]", with its account number on hover, and
   a person's download includes the entries about them.
@@ -661,6 +662,10 @@ recovery code unusable, so it is set once and kept.
 `audit_events` has no foreign keys, so an entry outlives the account and the app it names. It holds
 ids and never names, except the name of a deleted app. Deleting an account clears the IP address and
 browser from the entries it made or that are about it.
+
+`visit_id` groups the entries of one visit. The id lives in the `auth:visit` cookie, which starts with
+the first page somebody loads, is renewed by every request, and ends after 30 minutes without one, on
+signing out, or when somebody else acts in the same browser.
 
 Each table is read and written through an `@sdxc/data-model` model in `app/models/`, bound
 per request and per job as `ctx.models`. The models generate ids, client secrets and session

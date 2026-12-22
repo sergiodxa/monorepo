@@ -97,6 +97,8 @@ every client app, not a change to this app. `apps/blog` and `apps/uptime` pin th
   `resources/locales/en.ts`. Its details MUST NOT carry a secret or a personal value: name the field
   that changed, never what it held
   ([ADR-028](../../docs/adr/r3-auth/ADR-028-an-audit-log-that-never-blocks.md)).
+- MUST call `ctx.visit.end()` wherever a response signs the browser out, so what comes next is another
+  visit ([ADR-029](../../docs/adr/r3-auth/ADR-029-audit-entries-group-by-visit.md)).
 - MUST tell relying parties a session ended through back-channel and front-channel logout, never
   through a Session Management iframe
   ([ADR-006](../../docs/adr/r3-auth/ADR-006-remove-session-management-iframe.md)).

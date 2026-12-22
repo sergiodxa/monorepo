@@ -48,6 +48,7 @@
 		"@sdxc/qr": "workspace:*",
 		"@sdxc/rate-limit": "workspace:*",
 		"@sdxc/result": "workspace:*",
+		"@sdxc/rolling-cookie-middleware": "workspace:*",
 		"@sdxc/security-headers": "workspace:*",
 		"@sdxc/server-timing": "workspace:*",
 		"@sdxc/session-storage-kv": "workspace:*",

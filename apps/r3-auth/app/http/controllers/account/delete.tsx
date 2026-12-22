@@ -183,6 +183,7 @@ export default createController(routes.account.delete, {
 				</DocumentLayout>,
 				{ headers: { "Cache-Control": "no-store", "Clear-Site-Data": '"cookies"' } },
 			);
+			ctx.visit.end();
 			unsetTokens();
 			destroySession();
 			return response;

@@ -17,10 +17,10 @@ import {
 	toPagination,
 	type AdminView,
 } from "~/app/http/view-models/admin";
-import { toAuditRows } from "~/app/http/view-models/audit";
+import { toAuditItems } from "~/app/http/view-models/audit";
 import AuditView from "~/resources/views/admin/audit";
 
-/** How many entries a page shows. */
+/** How many visits a page shows. An entry of no visit counts as one. */
 const AUDIT_PAGE_SIZE = 25;
 
 /** Most apps read from the address. */
@@ -38,7 +38,10 @@ interface AuditScope {
 	parents?: AdminView.Parent[];
 }
 
-/** Renders one page of the entries in `scope`, newest first, as the address filters them. */
+/**
+ * Renders one page of the visits with an entry in `scope`, newest first, as the address filters
+ * them. A visit is whole, with the entries the page is about marked when it also has others.
+ */
 export async function auditPage(ctx: AppContext, scope: AuditScope): Promise<Response> {
 	let t = ctx.intl.t;
 	let { subjectId, clientId } = scope;
@@ -52,8 +55,9 @@ export async function auditPage(ctx: AppContext, scope: AuditScope): Promise<Res
 		clientIds: clientId ? [clientId] : chosen,
 	};
 	let window = { limit: AUDIT_PAGE_SIZE, offset: (page - 1) * AUDIT_PAGE_SIZE };
-	let [events, total, clients] = await Promise.all([
-		ctx.models.auditEvents.page(window, filter),
+	let [visits, visitCount, total, clients] = await Promise.all([
+		ctx.models.auditEvents.visits(window, filter),
+		ctx.models.auditEvents.countVisits(filter),
 		ctx.models.auditEvents.countMatching(filter),
 		clientId ? [] : ctx.models.clients.query().orderBy("name", "asc").all(),
 	]);
@@ -70,8 +74,8 @@ export async function auditPage(ctx: AppContext, scope: AuditScope): Promise<Res
 				parents: scope.parents,
 			})}
 			intl={ctx.intl}
-			rows={await toAuditRows(ctx, events)}
-			pagination={toPagination(ctx, page, total, AUDIT_PAGE_SIZE)}
+			items={await toAuditItems(ctx, visits)}
+			pagination={toPagination(ctx, page, visitCount, AUDIT_PAGE_SIZE)}
 			filters={{
 				url: ctx.url,
 				locale: ctx.locale,
@@ -97,6 +101,7 @@ export async function auditPage(ctx: AppContext, scope: AuditScope): Promise<Res
 			}}
 			labels={{
 				refused: t("admin.audit.refused"),
+				matched: t("admin.audit.visit.matched"),
 				empty: filtered
 					? {
 							title: t("admin.audit.noMatches.title"),

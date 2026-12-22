@@ -11,7 +11,13 @@ import { formatParts } from "@sdxc/dates";
 import { inList } from "remix/data-table";
 
 import type { AppContext } from "~/app/initializers/router";
-import type { AuditAction, AuditDetails, AuditEvent } from "~/app/models/audit-events";
+import type {
+	AuditAction,
+	AuditDetails,
+	AuditEvent,
+	AuditVisit,
+	AuditVisitEntry,
+} from "~/app/models/audit-events";
 import type { SelectClient, SelectSubject } from "~/database/schema";
 
 import { describeUserAgent } from "~/app/http/view-models/account-session";
@@ -38,8 +44,8 @@ export type AuditMention =
 export interface AuditSentenceValues extends Record<string, string | number> {
 	/** `self` when a person acted on their own account, or who else did it. */
 	by: string;
-	/** Whether the entry names an account. */
-	account: "known" | "unknown";
+	/** Whether the entry names an account, or `self` for the account the visit belongs to. */
+	account: "self" | "known" | "unknown";
 	/** Whether the entry names an app. */
 	app: "known" | "unknown";
 	method: string;
@@ -63,11 +69,48 @@ export interface AuditRow {
 	subject: AuditMention | null;
 	client: AuditMention | null;
 	refused: boolean;
-	/** How, what changed and where from, in reading order. */
+	/** How and what changed, in reading order. */
 	facts: string[];
-	/** When: short to read, whole with its time zone on hover, and for a machine. */
-	at: { short: string; full: string; iso: string };
+	/** Where from: the IP address and the browser. */
+	origin: string[];
+	/** When: short to read, only its time, whole with its time zone on hover, and for a machine. */
+	at: { short: string; time: string; full: string; iso: string };
 }
+
+/** An entry inside its visit. */
+export interface AuditVisitRow extends AuditRow {
+	/** Whether to say who did it, for whoever the visit does not already name. */
+	named: boolean;
+	/** Whether the page is about this entry and not about all of its visit. */
+	matched: boolean;
+}
+
+/** Several things done in one visit, ready to render. */
+export interface AuditVisitItem {
+	kind: "visit";
+	id: string;
+	/** Whose visit it is, or whoever tried something in it when nobody signed in. */
+	actor: AuditMention;
+	/** The app they signed in to first, when they signed in. */
+	client: AuditMention | null;
+	/** What the sentence about it chooses its words by. */
+	values: { start: "signIn" | "refused" | "other"; count: number };
+	/** How many of the entries were refused, or `null` for none. */
+	refused: string | null;
+	origin: string[];
+	/** From the first entry to the last. */
+	at: { range: string; full: string; iso: string };
+	/** What was done, oldest first. */
+	rows: AuditVisitRow[];
+	/** The entries past the ones shown first, and what the button for them says. */
+	more: { label: string; rows: AuditVisitRow[] } | null;
+}
+
+/** One line of the log: a visit, or something that stands alone. */
+export type AuditItem = { kind: "entry"; row: AuditRow } | AuditVisitItem;
+
+/** How many entries of a visit show before the rest is asked for. */
+const VISIT_ROWS = 10;
 
 /** What {@link describeUserAgent} calls a browser or system it does not know. */
 const UNKNOWN = "Unknown";
@@ -112,7 +155,7 @@ function present(values: (string | null)[]): string[] {
 	return [...new Set(values.filter((value) => value !== null))];
 }
 
-/** The sentences under an entry: how it was done, what changed, and where it came from. */
+/** What a line says under an entry: how it was done and what changed. */
 function describeFacts(ctx: AppContext, row: AuditEvent, details: AuditDetails): string[] {
 	let t = ctx.intl.t;
 	let facts: string[] = [];
@@ -132,26 +175,50 @@ function describeFacts(ctx: AppContext, row: AuditEvent, details: AuditDetails):
 		facts.push(t("admin.audit.changed", { fields: list }));
 	}
 
-	if (row.ip_address) facts.push(row.ip_address);
-	if (row.user_agent) {
-		let { browser, os } = describeUserAgent(row.user_agent);
-		if (browser !== UNKNOWN || os !== UNKNOWN) facts.push(t("admin.audit.device", { browser, os }));
-	}
 	return facts;
 }
 
-/** A day and time as short as they read, in UTC like every date of the admin area. */
-function shortMoment(epochMs: number, locale: string): string {
-	return formatParts(new Date(epochMs), {
-		locale,
-		timeZone: "UTC",
-		month: "short",
-		day: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-	})
+/** Where an entry came from: the IP address and the browser, as far as they are known. */
+function describeOrigin(ctx: AppContext, row: AuditEvent): string[] {
+	let origin: string[] = [];
+	if (row.ip_address) origin.push(row.ip_address);
+	if (row.user_agent) {
+		let { browser, os } = describeUserAgent(row.user_agent);
+		if (browser !== UNKNOWN || os !== UNKNOWN) {
+			origin.push(ctx.intl.t("admin.audit.device", { browser, os }));
+		}
+	}
+	return origin;
+}
+
+/** A day and time as short as they read. */
+const SHORT_MOMENT = {
+	month: "short",
+	day: "numeric",
+	hour: "numeric",
+	minute: "2-digit",
+} as const;
+
+/** A time without its day, for an entry under one that says the day. */
+const SHORT_TIME = { hour: "numeric", minute: "2-digit" } as const;
+
+/** A moment with only the parts asked for, in UTC like every date of the admin area. */
+function shortMoment(
+	epochMs: number,
+	locale: string,
+	parts: typeof SHORT_MOMENT | typeof SHORT_TIME,
+): string {
+	return formatParts(new Date(epochMs), { locale, timeZone: "UTC", ...parts })
 		.map((part) => part.value)
 		.join("");
+}
+
+/** From one moment to another, saying once whatever the two share, such as the day. */
+function shortRange(from: number, to: number, locale: string): string {
+	return new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...SHORT_MOMENT }).formatRange(
+		from,
+		to,
+	);
 }
 
 /** Where to read everything about one account, deleted ones included. */
@@ -164,10 +231,11 @@ function deletedPerson(ctx: AppContext, subjectId: string): AuditMention {
 	};
 }
 
-/** Shapes a page of entries, reading everyone and every app they name at once. */
-export async function toAuditRows(ctx: AppContext, events: AuditEvent[]): Promise<AuditRow[]> {
+/** Shapes a page of visits, reading everyone and every app they name at once. */
+export async function toAuditItems(ctx: AppContext, visits: AuditVisit[]): Promise<AuditItem[]> {
 	let t = ctx.intl.t;
 	let { models } = ctx;
+	let events = visits.flatMap((visit) => visit.entries);
 	let subjectIds = present(events.flatMap((event) => [event.actor_id, event.subject_id]));
 	let clientIds = present(events.map((event) => event.client_id));
 
@@ -215,7 +283,8 @@ export async function toAuditRows(ctx: AppContext, events: AuditEvent[]): Promis
 		return { kind: "stranger", label: t("admin.audit.actors.stranger") };
 	};
 
-	return events.map((event) => {
+	/** An entry by itself. */
+	let toRow = (event: AuditEvent): AuditRow => {
 		let details = auditDetails(event);
 		let own = event.actor_id !== null && event.actor_id === event.subject_id;
 		return {
@@ -239,11 +308,69 @@ export async function toAuditRows(ctx: AppContext, events: AuditEvent[]): Promis
 			client: event.client_id ? mentionApp(event.client_id) : null,
 			refused: event.outcome === "refused",
 			facts: describeFacts(ctx, event, details),
+			origin: describeOrigin(ctx, event),
 			at: {
-				short: shortMoment(event.created_at, ctx.locale),
+				short: shortMoment(event.created_at, ctx.locale, SHORT_MOMENT),
+				time: shortMoment(event.created_at, ctx.locale, SHORT_TIME),
 				full: formatMoment(event.created_at, ctx.locale),
 				iso: new Date(event.created_at).toISOString(),
 			},
 		};
+	};
+
+	/** Entries of one visit, under whoever it belongs to. */
+	let toVisit = (id: string, entries: AuditVisitEntry[]): AuditVisitItem => {
+		let first = entries[0]!;
+		let last = entries.at(-1)!;
+		let owner = entries.find((entry) => entry.actor_id !== null)?.actor_id ?? null;
+		let signIn = entries.find((entry) => entry.action === "sign_in.completed" && entry.client_id);
+		let refused = entries.filter((entry) => entry.outcome === "refused").length;
+		let origin = describeOrigin(ctx, last);
+		let mixed = entries.some((entry) => !entry.matched);
+
+		let start: AuditVisitItem["values"]["start"] = "other";
+		if (signIn) start = "signIn";
+		else if (refused === entries.length) start = "refused";
+
+		let rows = entries.map((entry): AuditVisitRow => {
+			let row = toRow(entry);
+			let isOwn = entry.actor_id === owner || entry.actor_id === null;
+			if (entry.actor_id === null && owner !== null && entry.subject_id === owner) {
+				row.values.account = "self";
+			}
+			return {
+				...row,
+				named: !isOwn,
+				matched: entry.matched && mixed,
+				origin: row.origin.filter((fact) => !origin.includes(fact)),
+			};
+		});
+		let rest = rows.slice(VISIT_ROWS);
+
+		return {
+			kind: "visit",
+			id,
+			actor: owner ? mentionPerson(owner) : mentionActor(first),
+			client: signIn?.client_id ? mentionApp(signIn.client_id) : null,
+			values: { start, count: signIn ? entries.length - 1 : entries.length },
+			refused: refused > 0 ? t("admin.audit.visit.refused", { count: refused }) : null,
+			origin,
+			at: {
+				range: shortRange(first.created_at, last.created_at, ctx.locale),
+				full: formatMoment(first.created_at, ctx.locale),
+				iso: new Date(first.created_at).toISOString(),
+			},
+			rows: rows.slice(0, VISIT_ROWS),
+			more:
+				rest.length > 0
+					? { label: t("admin.audit.visit.more", { count: rest.length }), rows: rest }
+					: null,
+		};
+	};
+
+	return visits.map(({ id, entries }) => {
+		let [only, ...others] = entries;
+		if (only && others.length === 0) return { kind: "entry", row: toRow(only) };
+		return toVisit(id, entries);
 	});
 }

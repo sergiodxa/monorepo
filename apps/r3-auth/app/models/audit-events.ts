@@ -126,6 +126,7 @@ export interface NewAuditEvent {
 	ip?: string | null;
 	userAgent?: string | null;
 	traceId?: string | null;
+	visitId?: string | null;
 }
 
 /** Which entries to read. Every condition that is given has to hold. */
@@ -137,6 +138,20 @@ export interface AuditFilter {
 	/** Any of these apps. */
 	clientIds?: readonly string[];
 }
+
+/** An entry, and whether the filter it was read with is about it. */
+export interface AuditVisitEntry extends SelectAuditEvent {
+	matched: boolean;
+}
+
+/** What happened in one visit, oldest first. Whatever no browser did is alone in one of its own. */
+export interface AuditVisit {
+	id: string;
+	entries: AuditVisitEntry[];
+}
+
+/** The visit of an entry, written as the index on it is. */
+const VISIT = sql`coalesce("visit_id", "id")`;
 
 /** An entry's details, read back from its JSON. */
 export function auditDetails(row: Pick<SelectAuditEvent, "details">): AuditDetails {
@@ -162,17 +177,46 @@ export const AuditEvents = createModel(auditEvents, {
 					ip_address: event.ip ?? null,
 					user_agent: event.userAgent ?? null,
 					trace_id: event.traceId ?? null,
+					visit_id: event.visitId ?? null,
 				}),
 			);
 		},
 
-		/** One page of the entries a filter keeps, newest first. */
-		async page(window: PageWindow, filter: AuditFilter = {}): Promise<SelectAuditEvent[]> {
+		/**
+		 * One page of the visits with an entry the filter keeps, the one with the latest entry
+		 * first. Each comes whole, so what the filter kept is read next to what happened around it.
+		 */
+		async visits(window: PageWindow, filter: AuditFilter = {}): Promise<AuditVisit[]> {
+			let matching = await this.matching(filter);
+			let page = sql`
+				select ${VISIT} as "visit", max("id") as "latest" from "audit_events"
+				where ${VISIT} in (select ${VISIT} from "audit_events" where ${matching})
+				group by "visit" order by "latest" desc
+				limit ${window.limit} offset ${window.offset}
+			`;
 			let { rows } = await this.db.exec(sql`
-				select * from "audit_events" where ${await this.matching(filter)}
-				order by "id" desc limit ${window.limit} offset ${window.offset}
+				select "audit_events".*, (${matching}) as "matched"
+				from "audit_events" join (${page}) as "page" on ${VISIT} = "page"."visit"
+				order by "page"."latest" desc, "audit_events"."id" asc
 			`);
-			return (rows ?? []) as unknown as SelectAuditEvent[];
+
+			let visits = new Map<string, AuditVisit>();
+			for (let row of (rows ?? []) as unknown as AuditVisitEntry[]) {
+				let id = row.visit_id ?? row.id;
+				let visit = visits.get(id) ?? { id, entries: [] };
+				visit.entries.push({ ...row, matched: Boolean(row.matched) });
+				visits.set(id, visit);
+			}
+			return [...visits.values()];
+		},
+
+		/** How many visits have an entry the filter keeps. */
+		async countVisits(filter: AuditFilter = {}): Promise<number> {
+			let { rows } = await this.db.exec(sql`
+				select count(distinct ${VISIT}) as "total" from "audit_events"
+				where ${await this.matching(filter)}
+			`);
+			return Number(rows?.[0]?.["total"] ?? 0);
 		},
 
 		/** How many entries a filter keeps. */

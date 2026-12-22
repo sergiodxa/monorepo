@@ -115,7 +115,8 @@ function backToList(): Response {
  *
  * `destroySession()` runs last, since a destroyed session throws on any further access.
  */
-function signOut(): Response {
+function signOut(ctx: AppContext): Response {
+	ctx.visit.end();
 	unsetTokens();
 	destroySession();
 
@@ -179,7 +180,7 @@ export default createController(routes.account.sessions, {
 			ctx.log.note("session.revoked");
 			ctx.audit.person("session.ended", subject.id, { clientId: target.client_id });
 
-			if (target.id === current) return signOut();
+			if (target.id === current) return signOut(ctx);
 
 			return backToList();
 		},

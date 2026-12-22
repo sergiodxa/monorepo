@@ -274,3 +274,85 @@ test("an account or app nothing names is not found", async () => {
 		expect((await app.fetch(new Request(`${ORIGIN}${path}`))).status).toBe(404);
 	}
 });
+
+/** Records several things a person did in one visit, a refused attempt first. */
+async function adaVisited(names = 2): Promise<void> {
+	let from = { visitId: "ada's visit", ip: "203.0.113.7", clientId: fixtures.clientId };
+	await app.models.auditEvents.record({
+		...from,
+		action: "sign_in.refused",
+		outcome: "refused",
+		actorType: "person",
+		subjectId: ada,
+		details: { method: "pwd" },
+		at: Date.UTC(2026, 11, 21, 14, 11),
+	});
+	let own = { ...from, actorType: "person", actorId: ada, subjectId: ada } as const;
+	await app.models.auditEvents.record({
+		...own,
+		action: "sign_in.completed",
+		details: { method: "pwd" },
+		at: Date.UTC(2026, 11, 21, 14, 12),
+	});
+	for (let index = 0; index < names; index++) {
+		await app.models.auditEvents.record({
+			...own,
+			clientId: null,
+			action: "profile.updated",
+			details: { fields: ["display_name"] },
+			at: Date.UTC(2026, 11, 21, 14, 24),
+		});
+	}
+}
+
+test("a visit is one line with everything done in it, said without the name", async () => {
+	await signInAsAdmin();
+	await adaVisited();
+
+	let text = await read(routes.admin.audit.href());
+	expect(text).toMatch(/Ada Lovelace signed in to .+ and did 3 more things/);
+	expect(text).toMatch(/Dec 21, 2:11 – 2:24 PM · 203\.0\.113\.7/);
+	expect(text).toContain("1 refused");
+	expect(text).toContain("with a wrong password");
+	expect(text).not.toContain("as Ada Lovelace");
+	expect(text).not.toContain("Ada Lovelace edited");
+	expect(text).toContain("edited their profile");
+	expect(text).not.toContain("Matches");
+});
+
+test("a page about an app shows the whole visit and marks what is about the app", async () => {
+	await signInAsAdmin();
+	await adaVisited();
+
+	let text = await read(routes.admin.clientAudit.href({ clientId: fixtures.clientId }));
+	expect(text).toContain("edited their profile");
+	expect(text.split("Matches")).toHaveLength(3);
+});
+
+test("a long visit shows its first entries and offers the rest", async () => {
+	await signInAsAdmin();
+	await adaVisited(12);
+
+	expect(await read(routes.admin.audit.href())).toContain("Show 4 more");
+});
+
+test("what one browser does is one visit, until somebody signs out", async () => {
+	await app.fetch(new Request(authorizeUrl(fixtures), { headers: { Accept: "text/html" } }));
+	await tryPassword(EMAIL, "not-the-password");
+	await tryPassword(EMAIL, PASSWORD);
+
+	let refused = await recorded("sign_in.refused");
+	let completed = await recorded("sign_in.completed");
+	expect(completed.visit_id).toMatch(/^[\da-f-]{36}$/);
+	expect(refused.visit_id).toBe(completed.visit_id);
+
+	await postForm(app, routes.oidc.logout.action.href(), {});
+	expect((await recorded("sign_out.completed")).visit_id).toBe(completed.visit_id);
+
+	await app.fetch(new Request(authorizeUrl(fixtures), { headers: { Accept: "text/html" } }));
+	await tryPassword(EMAIL, PASSWORD);
+	await vi.waitFor(async () => {
+		let entries = await app.models.auditEvents.query().where({ action: "sign_in.completed" }).all();
+		expect(new Set(entries.map((entry) => entry.visit_id)).size).toBe(2);
+	});
+});

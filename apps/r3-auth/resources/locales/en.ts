@@ -740,6 +740,15 @@ export default {
 			},
 			/** Badge on something that was tried and did not work. */
 			refused: "Refused",
+			/** Several things done in one visit, before it is opened. */
+			visit: {
+				summary:
+					".input {$start :string}\n.input {$count :number}\n.match $start $count\nsignIn one {{{#actor/} signed in to {#client/} and did {$count} more thing}}\nsignIn * {{{#actor/} signed in to {#client/} and did {$count} more things}}\nrefused * {{{#actor/} was refused {$count} times}}\n* * {{{#actor/} did {$count} things}}",
+				refused: "{$count :number} refused",
+				more: "Show {$count :number} more",
+				/** Says what the mark on an entry means to somebody who cannot see it. */
+				matched: "Matches",
+			},
 			/** Under an edit, naming what it changed. */
 			changed: "Changed: {$fields}",
 			device: "{$browser} on {$os}",
@@ -771,7 +780,7 @@ export default {
 				sign_in: {
 					completed: "{#actor/} signed in to {#client/}",
 					refused:
-						".input {$account :string}\n.input {$method :string}\n.match $account $method\nknown pwd {{{#actor/} tried to sign in to {#client/} as {#subject/} with a wrong password}}\nknown email {{{#actor/} tried to sign in to {#client/} as {#subject/} with a wrong emailed code}}\nknown otp {{{#actor/} tried to sign in to {#client/} as {#subject/} with a wrong two-step code}}\n* pwd {{{#actor/} tried to sign in to {#client/} with an email address that has no account}}\n* email {{{#actor/} tried to sign in to {#client/} with a wrong emailed code}}\n* pop {{{#actor/} tried to sign in to {#client/} with a passkey that was refused}}\n* * {{{#actor/} tried to sign in to {#client/} and was refused}}",
+						".input {$account :string}\n.input {$method :string}\n.match $account $method\nself pwd {{{#actor/} tried to sign in to {#client/} with a wrong password}}\nself email {{{#actor/} tried to sign in to {#client/} with a wrong emailed code}}\nself otp {{{#actor/} tried to sign in to {#client/} with a wrong two-step code}}\nknown pwd {{{#actor/} tried to sign in to {#client/} as {#subject/} with a wrong password}}\nknown email {{{#actor/} tried to sign in to {#client/} as {#subject/} with a wrong emailed code}}\nknown otp {{{#actor/} tried to sign in to {#client/} as {#subject/} with a wrong two-step code}}\n* pwd {{{#actor/} tried to sign in to {#client/} with an email address that has no account}}\n* email {{{#actor/} tried to sign in to {#client/} with a wrong emailed code}}\n* pop {{{#actor/} tried to sign in to {#client/} with a passkey that was refused}}\n* * {{{#actor/} tried to sign in to {#client/} and was refused}}",
 				},
 				sign_out: {
 					completed: "{#actor/} signed out",

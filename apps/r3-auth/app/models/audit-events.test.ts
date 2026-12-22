@@ -1,6 +1,6 @@
 /**
  * Tests of the audit log's own rules: how long an entry is kept, whose address is cleared with an
- * account, and that a search matching many people stays one query.
+ * account, that a search matching many people stays one query, and how entries group by visit.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -35,6 +35,12 @@ async function record(event: Partial<NewAuditEvent>): Promise<void> {
 	});
 }
 
+/** The names a page's entries were recorded with, by visit. */
+async function visitNames(window: typeof WINDOW): Promise<(string | undefined)[][]> {
+	let visits = await models.auditEvents.visits(window);
+	return visits.map((visit) => visit.entries.map((entry) => auditDetails(entry).name));
+}
+
 test("entries go after 90 days", async () => {
 	let now = Date.now();
 	await record({ at: now - AUDIT_EVENT_TTL });
@@ -52,7 +58,8 @@ test("forgetting a person clears their addresses and keeps an admin's", async ()
 
 	await models.auditEvents.forget("ada");
 
-	let rows = await models.auditEvents.page(WINDOW);
+	let visits = await models.auditEvents.visits(WINDOW);
+	let rows = visits.flatMap((visit) => visit.entries);
 	expect(rows.map((row) => row.ip_address)).toEqual(["203.0.113.7", "203.0.113.7", null, null]);
 	expect(rows.map((row) => row.user_agent)).toEqual(["A browser", "A browser", null, null]);
 });
@@ -78,6 +85,30 @@ test("a search that matches hundreds of people still finds their entries", async
 test("pages are newest first", async () => {
 	for (let name of ["first", "second", "third"]) await record({ details: { name } });
 
-	let rows = await models.auditEvents.page({ limit: 2, offset: 1 });
-	expect(rows.map((row) => auditDetails(row).name)).toEqual(["second", "first"]);
+	expect(await visitNames({ limit: 2, offset: 1 })).toEqual([["second"], ["first"]]);
+});
+
+test("a page counts visits, each whole and placed by its latest entry", async () => {
+	await record({ visitId: "long", details: { name: "a" } });
+	await record({ details: { name: "alone" } });
+	await record({ visitId: "short", details: { name: "b" } });
+	await record({ visitId: "long", details: { name: "c" } });
+
+	expect(await models.auditEvents.countVisits()).toBe(3);
+	expect(await visitNames({ limit: 2, offset: 0 })).toEqual([["a", "c"], ["b"]]);
+	expect(await visitNames({ limit: 2, offset: 2 })).toEqual([["alone"]]);
+});
+
+test("a filter keeps the whole visit and says which entries it is about", async () => {
+	await record({ visitId: "jane", actorId: "jane", subjectId: "jane" });
+	await record({ visitId: "jane", actorType: "admin", actorId: "jane", subjectId: "ada" });
+	await record({ actorId: "grace", subjectId: "grace" });
+
+	let filter = { subjectId: "ada" };
+	let visits = await models.auditEvents.visits(WINDOW, filter);
+	expect(visits.map((visit) => visit.entries.map((entry) => entry.matched))).toEqual([
+		[false, true],
+	]);
+	expect(await models.auditEvents.countVisits(filter)).toBe(1);
+	expect(await models.auditEvents.countMatching(filter)).toBe(1);
 });
