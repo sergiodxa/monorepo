@@ -669,7 +669,7 @@ export default {
 					b: "Los centros de salud siguen dependiendo de personal de afuera.",
 				},
 				advice:
-					"A medida que los vecinos se reciben, ocupan estos puestos. Un instituto superior forma enfermeros con los egresados de la orientación en biología, y desde los 5.000 habitantes lo sostiene la provincia.",
+					"A medida que los vecinos se reciben, ocupan estos puestos. Un instituto superior forma enfermeros con los egresados de la orientación en biología, y desde los 5.000 habitantes lo sostiene la provincia. Una ciudad con universidad y una sala de internación puede sumar una facultad de medicina para formar sus propios médicos.",
 			},
 			"exams-better": {
 				first: {

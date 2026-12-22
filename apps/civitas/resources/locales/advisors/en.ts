@@ -665,7 +665,7 @@ export default {
 					b: "The health buildings still lean on staff from out of town.",
 				},
 				advice:
-					"As residents qualify, they take these posts. A higher institute trains nurses from the biology track, and from 5,000 residents the province runs it.",
+					"As residents qualify, they take these posts. A higher institute trains nurses from the biology track, and from 5,000 residents the province runs it. A city with a university and a hospital ward can add a faculty of medicine to train its own physicians.",
 			},
 			"exams-better": {
 				first: {
