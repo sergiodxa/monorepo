@@ -9,7 +9,7 @@
 import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { MONTH } from "~/app/services/simulation/calendar";
+import { MONTH, YEAR } from "~/app/services/simulation/calendar";
 import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
 import { foundScenario } from "~/app/services/simulation/founding";
 
@@ -62,6 +62,22 @@ describe("the core pack", () => {
 		expect(coreContent().buildings).toEqual(BUILDING_TYPES);
 	});
 
+	test("keeps the developed start solvent for ten years with full primary care", () => {
+		let scenario = coreContent().scenarios[DEVELOPED_BUENOS_AIRES];
+		if (scenario === undefined) throw new Error("The core content lacks the developed start");
+		let founded = foundScenario({ seed: "core-test" }, scenario, { trackChanges: false });
+		if (isFailure(founded)) throw founded.error;
+		let sim = founded.data;
+		let account = sim.world.data.governments[sim.world.data.player.government]?.account ?? "";
+		for (let year = 0; year < 10; year++) {
+			sim.advanceTo(sim.time + YEAR);
+			let primary = sim.world.data.stats.healthcare.byKind?.primary;
+
+			expect(sim.world.balance(account)).toBeGreaterThan(0);
+			expect(primary?.treated).toBe(primary?.need);
+		}
+	}, 300_000);
+
 	test("founds the developed Buenos Aires start housed, employed, schooled and cared for", () => {
 		let scenario = coreContent().scenarios[DEVELOPED_BUENOS_AIRES];
 		if (scenario === undefined) throw new Error("The core content lacks the developed start");
@@ -76,7 +92,8 @@ describe("the core pack", () => {
 		expect(stats.employed).toBeGreaterThan(0);
 		expect(stats.education.students).toBeGreaterThan(0);
 		expect(stats.education.enrolled).toBe(stats.education.students);
-		expect(stats.healthcare.treated).toBe(stats.healthcare.demand);
+		expect(stats.healthcare.byKind?.primary.treated).toBe(stats.healthcare.byKind?.primary.need);
+		expect(stats.healthcare.unmet).toEqual({ unreached: 0, full: 0 });
 		let types = Object.values(sim.world.data.buildings).map((building) => building.type);
 		expect(types).toEqual(expect.arrayContaining(["school", "clinic", "park"]));
 

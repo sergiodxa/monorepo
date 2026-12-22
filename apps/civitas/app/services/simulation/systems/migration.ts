@@ -10,11 +10,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ArrivalCause, DepartureCause } from "../diagnostics";
+import type { ArrivalCause, CareShortfall, DepartureCause } from "../diagnostics";
 import type { System } from "../system";
 import type { World } from "../world";
 
 import { WEEK } from "../calendar";
+import { CARE_KINDS } from "../care-kinds";
 import { EMIGRANT_PROFILE, MIGRANT_PROFILE, stochasticRound, totalPopulation } from "../demography";
 import { connectionsOf, departureLimit } from "../growth";
 import { arrivingHousehold, cityShare, residentHousehold } from "../households";
@@ -113,6 +114,7 @@ export const migration: System = {
 					pupils: stats.education.unmet.unreached,
 					buses: busesRun(world),
 				},
+				care: careShortfalls(world),
 				departure: {
 					cause,
 					budget: home,
@@ -142,4 +144,25 @@ function arrivalCause(noDwelling: boolean, openJobs: number, share: number): Arr
 	if (noDwelling) return "no-vacant-dwelling";
 	if (openJobs <= 0) return "no-open-job";
 	return share < 0.5 ? "region-pays-better" : "chosen";
+}
+
+/**
+ * Every kind of care with something to tell: units untreated, referred or idle this month, and
+ * the week the city first sent residents to another town for a hospital bed.
+ */
+function careShortfalls(world: World): CareShortfall[] {
+	let { byKind, firstBedReferral } = world.data.stats.healthcare;
+	if (byKind === undefined) return [];
+	let shortfalls: CareShortfall[] = [];
+	for (let kind of CARE_KINDS) {
+		let care = byKind[kind];
+		let unmet = care.unreached + care.full;
+		let firstReferral =
+			kind === "inpatient" &&
+			firstBedReferral !== undefined &&
+			world.data.time - firstBedReferral < WEEK;
+		if (unmet + care.referred + care.blocked === 0 && !firstReferral) continue;
+		shortfalls.push({ kind, unmet, referred: care.referred, blocked: care.blocked, firstReferral });
+	}
+	return shortfalls;
 }

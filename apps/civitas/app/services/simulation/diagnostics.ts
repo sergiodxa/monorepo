@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { CareKind } from "./care-kinds";
 import type { ZoneName } from "./catalog";
 import type { HouseholdBudget } from "./households";
 import type { Message } from "./messages";
@@ -100,6 +101,8 @@ export interface MigrationReport {
 	services: ServiceAccess;
 	/** Pupils with no school within reach, and whether school buses already extend that reach. */
 	unreached: { pupils: number; buses: boolean };
+	/** Each kind of care residents went without, were sent elsewhere for, or the city has idle. */
+	care?: CareShortfall[];
 	departure: {
 		cause: DepartureCause;
 		/** A working resident household's month, or null when nobody lives in the city. */
@@ -195,6 +198,17 @@ export interface Diagnostics {
 	economy: EconomyReport | null;
 	reliability: ReliabilityReport | null;
 	renewal: RenewalCandidate[];
+}
+
+/** One kind of care in a month: units left untreated, sent to the province, and idle in the city. */
+export interface CareShortfall {
+	kind: CareKind;
+	unmet: number;
+	referred: number;
+	/** Capacity standing idle until the module it depends on opens on the same provider. */
+	blocked: number;
+	/** The first month residents travelled to another town for a hospital bed. */
+	firstReferral: boolean;
 }
 
 /** The records and what they tell a player, as catalogue messages. */
@@ -319,6 +333,7 @@ function explainMigration(report: MigrationReport): Message[] {
 				: message("migration.services.no-school-in-reach", { pupils }),
 		);
 	}
+	for (let shortfall of report.care ?? []) messages.push(...explainCare(shortfall));
 	if (report.departures > 0 && departure.cause === "services-missing") {
 		messages.push(
 			message("migration.left.services-missing", {
@@ -437,4 +452,18 @@ function explainReliability(report: ReliabilityReport): Message[] {
 /** A figure to one decimal at most, so a message carries no float noise. */
 function round(value: number): number {
 	return Math.round(value * 10) / 10;
+}
+
+/** What one kind of care's month tells a player: who went without, who travelled, what stands idle. */
+function explainCare(care: CareShortfall): Message[] {
+	let messages: Message[] = [];
+	let { kind } = care;
+	if (care.firstReferral) messages.push(message("migration.services.first-bed-referral", {}));
+	if (care.unmet > 0)
+		messages.push(message("migration.services.care-unmet", { kind, units: care.unmet }));
+	if (care.referred > 0)
+		messages.push(message("migration.services.care-referred", { kind, units: care.referred }));
+	if (care.blocked > 0)
+		messages.push(message("migration.services.care-blocked", { kind, units: care.blocked }));
+	return messages;
 }

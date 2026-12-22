@@ -12,6 +12,7 @@ import { iife } from "@sdxc/iife";
 
 import type { Building, Stats } from "~/app/services/simulation/types";
 
+import { givesCare } from "~/app/services/simulation/care-kinds";
 import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
 
 import type { Locale } from "./language";
@@ -58,7 +59,7 @@ export function capacityOf(
 	let staff = iife(() => {
 		if ((capabilities.education ?? 0) > 0)
 			return { key: "capacity.teachers" as const, posts: stats?.education.staff };
-		if ((capabilities.healthcare ?? 0) > 0)
+		if (givesCare(capabilities))
 			return { key: "capacity.clinicians" as const, posts: stats?.healthcare.staff };
 		return null;
 	});

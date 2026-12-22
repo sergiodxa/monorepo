@@ -110,8 +110,8 @@ export type BuildingCategory =
 
 /**
  * What one operating building contributes or consumes at full service. Electricity is in kW of
- * average load, water in m³ a day, housing in residents, jobs in positions, and education and
- * healthcare in people served.
+ * average load, water in m³ a day, housing in residents, jobs in positions, education in
+ * pupils, and care in units of each kind treated a month at full staffing.
  */
 export interface Capabilities {
 	housing?: number;
@@ -125,7 +125,20 @@ export interface Capabilities {
 	electricityDemand?: number;
 	waterDemand?: number;
 	education?: number;
-	healthcare?: number;
+	/** Primary visits a month: consultations, prenatal checks, rehabilitation, small procedures. */
+	primaryCare?: number;
+	/** Emergency episodes a month. */
+	emergencyCare?: number;
+	/** Imaging and laboratory diagnostics a month. */
+	diagnostics?: number;
+	/** Staffed hospital bed-days a month, deliveries included. */
+	beds?: number;
+	/** Operations a month. */
+	operations?: number;
+	/** Intensive-care days a month. */
+	intensiveCare?: number;
+	/** Currency of medicines and consumables a month at full capacity, spent as care is given. */
+	careSupplies?: number;
 	/** Residents whose open space the building provides. */
 	recreation?: number;
 	/** Exported output per worker a month, paid by the external market to the businesses. */
@@ -750,24 +763,163 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 	},
 	clinic: {
 		id: "clinic",
-		name: "Clinic",
-		label: "H",
+		name: "Health post",
+		label: "+",
 		category: "health",
 		width: 3,
 		height: 3,
 		constructionCost: 70_000,
 		constructionDays: 0,
-		monthlyUpkeep: 5_000,
+		monthlyUpkeep: 800,
 		developer: "government",
 		site: { maxSlope: 2 },
 		capabilities: {
-			jobs: 14,
-			healthcare: 600,
-			electricityDemand: 20,
-			waterDemand: 3,
-			cooling: 2,
-			internetDemand: 4.2,
-			heating: 0.3,
+			jobs: 6,
+			primaryCare: 600,
+			careSupplies: 2_500,
+			electricityDemand: 8,
+			waterDemand: 1,
+			cooling: 1,
+			internetDemand: 1.8,
+			heating: 0.1,
+		},
+	},
+	healthCentre: {
+		id: "healthCentre",
+		name: "Health centre",
+		label: "H",
+		category: "health",
+		width: 3,
+		height: 3,
+		constructionCost: 400_000,
+		constructionDays: 60,
+		monthlyUpkeep: 3_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		capabilities: {
+			jobs: 30,
+			primaryCare: 4_000,
+			careSupplies: 37_000,
+			electricityDemand: 40,
+			waterDemand: 6,
+			cooling: 4,
+			internetDemand: 9,
+			heating: 0.6,
+		},
+	},
+	emergencyDepartment: {
+		id: "emergencyDepartment",
+		name: "Emergency department",
+		label: "ER",
+		category: "health",
+		width: 3,
+		height: 3,
+		constructionCost: 600_000,
+		constructionDays: 90,
+		monthlyUpkeep: 3_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		capabilities: {
+			jobs: 38,
+			emergencyCare: 1_000,
+			careSupplies: 18_000,
+			electricityDemand: 60,
+			waterDemand: 8,
+			cooling: 5,
+			internetDemand: 11,
+			heating: 0.8,
+		},
+	},
+	diagnosticCentre: {
+		id: "diagnosticCentre",
+		name: "Imaging and laboratory",
+		label: "LAB",
+		category: "health",
+		width: 3,
+		height: 3,
+		constructionCost: 900_000,
+		constructionDays: 120,
+		monthlyUpkeep: 4_000,
+		developer: "government",
+		site: { maxSlope: 1 },
+		capabilities: {
+			jobs: 22,
+			diagnostics: 6_000,
+			careSupplies: 16_000,
+			electricityDemand: 120,
+			waterDemand: 4,
+			cooling: 8,
+			internetDemand: 14,
+			heating: 0.6,
+		},
+	},
+	ward: {
+		id: "ward",
+		name: "Hospital ward",
+		label: "BEDS",
+		category: "health",
+		width: 4,
+		height: 4,
+		constructionCost: 1_200_000,
+		constructionDays: 150,
+		monthlyUpkeep: 6_000,
+		developer: "government",
+		site: { maxSlope: 1 },
+		capabilities: {
+			jobs: 76,
+			beds: 1_040,
+			careSupplies: 6_000,
+			electricityDemand: 90,
+			waterDemand: 20,
+			cooling: 8,
+			internetDemand: 10,
+			heating: 1.5,
+		},
+	},
+	operatingTheatres: {
+		id: "operatingTheatres",
+		name: "Operating theatres",
+		label: "OR",
+		category: "health",
+		width: 3,
+		height: 3,
+		constructionCost: 1_500_000,
+		constructionDays: 180,
+		monthlyUpkeep: 6_000,
+		developer: "government",
+		site: { maxSlope: 1 },
+		capabilities: {
+			jobs: 24,
+			operations: 200,
+			careSupplies: 73_000,
+			electricityDemand: 110,
+			waterDemand: 10,
+			cooling: 8,
+			internetDemand: 8,
+			heating: 0.8,
+		},
+	},
+	intensiveCareUnit: {
+		id: "intensiveCareUnit",
+		name: "Intensive care unit",
+		label: "ICU",
+		category: "health",
+		width: 3,
+		height: 3,
+		constructionCost: 1_200_000,
+		constructionDays: 150,
+		monthlyUpkeep: 5_000,
+		developer: "government",
+		site: { maxSlope: 1 },
+		capabilities: {
+			jobs: 34,
+			intensiveCare: 210,
+			careSupplies: 32_000,
+			electricityDemand: 100,
+			waterDemand: 8,
+			cooling: 8,
+			internetDemand: 8,
+			heating: 0.8,
 		},
 	},
 	generator: {

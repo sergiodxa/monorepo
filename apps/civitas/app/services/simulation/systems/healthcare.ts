@@ -1,61 +1,119 @@
 /**
- * Clinics: the care a city's clinics can give given the nurses and physicians it has, the care
- * its residents need, and the deaths that follow when urgent care goes untreated. Rooms without
- * clinical staff treat nobody, so a city grows its care by growing its health workforce.
+ * Health care by kind: health posts and centres give primary visits, and hospital modules give
+ * emergencies, diagnostics, beds, operations and intensive care, each only as far as its staff
+ * and the modules it depends on allow. Care the city lacks goes to the province, up to a limit.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { CareKind } from "../care-kinds";
 import type { Post, Site } from "../catchment";
 import type { StaffPosts } from "../recruitment";
 import type { System } from "../system";
+import type { Building, KindCare, Stats } from "../types";
 import type { World } from "../world";
 
 import { DAY, MONTH } from "../calendar";
-import { careNeedByBand, totalNeed, urgentNeed } from "../care";
-import { billCare, treatedEpisodes } from "../care-billing";
+import { careNeedByBand, urgentNeed } from "../care";
+import { billCare, noClaims, treatedEpisodes } from "../care-billing";
+import {
+	CARE_KINDS,
+	careCapacities,
+	KIND_WEIGHT,
+	kindOfService,
+	monthlyNeedByKind,
+	noKinds,
+	staffingShare,
+} from "../care-kinds";
 import { reach } from "../catchment";
-import { AGE_BANDS, healthcareNeed, stochasticRound } from "../demography";
+import { AGE_BANDS, stochasticRound, totalPopulation } from "../demography";
 import { efficiency } from "../indicators";
+import { toCentavos } from "../money";
+import { policyFor } from "../policies";
 import { providerOf } from "../providers";
 import { emptyQualified, qualifiedWorkers } from "../qualifications";
 import { nextRegional, noStaff, payRegionalPremium } from "../recruitment";
 import { capabilitiesOf } from "../technology";
 
-/** Share of a clinic's positions that are clinical; the rest run the building. */
-export const CLINICAL_SHARE = 0.6;
+/** Share of a health building's positions that are clinical; the rest run the building. */
+export const CLINICAL_SHARE = 0.8;
 
 /**
- * Share of untreated urgent episodes that end in death: emergencies, deliveries and intensive
- * care with no clinic to reach. Illustrative, to be calibrated by experiments.
+ * Share of untreated urgent units that end in death: emergencies, deliveries, urgent admissions
+ * and intensive care with nowhere to go. Illustrative, to be calibrated by experiments.
  */
 export const UNTREATED_URGENT_FATALITY = 0.02;
 
-/** What the city's clinics can treat today. */
+/** The longest trip to a health building, in minutes by road, that patients make. */
+export const CLINIC_TRAVEL_MINUTES = 60;
+
+/**
+ * Clinical pay above the base wage, as a share of the base wage per worker: physicians,
+ * specialists, nurses and technicians earn about 1.6 times it, and four in five are clinical.
+ */
+export const HEALTH_PAY_SUPPLEMENT = 0.48;
+
+/**
+ * Residents whose hospital care the rest of the province takes in: past this, a city's own
+ * emergencies, beds, theatres and intensive care decide what its residents get.
+ */
+export const REFERRAL_RESIDENTS = 20_000;
+
+/**
+ * An urgent unit treated in another town carries this share of the untreated fatality, for the
+ * hours a transfer takes.
+ */
+export const REFERRAL_FATALITY = 0.25;
+
+/**
+ * Hospital care a module gives only beside others on the same provider: beds need an emergency
+ * department to admit through, operations need beds and diagnostics, intensive care needs beds.
+ */
+export const CARE_DEPENDENCIES: Readonly<Record<CareKind, ReadonlyArray<CareKind>>> = {
+	primary: [],
+	emergency: [],
+	diagnostics: [],
+	inpatient: ["emergency"],
+	surgery: ["inpatient", "diagnostics"],
+	intensive: ["inpatient"],
+};
+
+/**
+ * Share of non-urgent care residents forgo for each unit of charge share they face: the
+ * uninsured skip check-ups and follow-ups they would pay for, never emergencies.
+ */
+export const FORGONE_PER_CHARGE = 0.5;
+
+/** Share of residents with a private plan, who are charged nothing at public providers. */
+const INSURED_SHARE = 0.35;
+
+/** What the city's health buildings can give today. */
 export interface Care {
-	capacity: number;
+	/** Units of each kind a month, staffed and with their dependencies met. */
+	capacity: Record<CareKind, number>;
+	/** Units of each kind standing idle for want of a module they depend on. */
+	blocked: Record<CareKind, number>;
 	staffNeeded: number;
 	staff: number;
-	/** Share of clinical positions filled, 1 when no clinic needs staff. */
+	/** Share of clinical posts filled, 1 when no building needs staff. */
 	staffed: number;
-	/** Each operating clinic and the care its staff can give. */
-	sites: Site[];
-	/** Each operating clinic and the clinical posts it needs. */
+	/** Each operating building giving each kind, with what its staff let it give. */
+	sites: Record<CareKind, Site[]>;
+	/** Each operating building's full capacity of each kind, before staffing. */
+	full: Map<string, Record<CareKind, number>>;
+	/** Each operating health building and the clinical posts it needs at today's load. */
 	posts: Post[];
 	/** Nurses and physicians among residents, before regional staff. */
 	local: number;
 }
 
-/** The longest trip to a clinic, in minutes by road, that patients make. */
-export const CLINIC_TRAVEL_MINUTES = 60;
-
 /**
  * This month's clinical staff: residents first, then regional hires closing a third of the
- * gap, paid their premium. With any staff allowed, clinics need no posts filled.
+ * gap, paid their premium. With any staff allowed, health buildings need no posts filled.
  */
-function recruit(world: World, clinics: Care): StaffPosts {
-	let { staffNeeded: needed, local, posts } = clinics;
+function recruit(world: World, care: Care): StaffPosts {
+	let { staffNeeded: needed, local, posts } = care;
 	if (world.data.config.settings.staffing === "any") return noStaff();
 	let current = world.data.stats.healthcare.staff?.regional ?? 0;
 	let regional = nextRegional(current, needed, local);
@@ -64,20 +122,27 @@ function recruit(world: World, clinics: Care): StaffPosts {
 }
 
 /**
- * Care clinics can give: every operating clinic's capacity, scaled by the share of its clinical
- * positions that nurses and physicians, residents or regional hires, fill. A game played with `staffing: "any"` staffs every
- * clinic.
+ * Care the city's buildings can give: each kind's capacity scaled by its building's efficiency
+ * and the share of clinical posts filled, and kept only where its provider also runs every kind
+ * it depends on. A game played with `staffing: "any"` staffs every building.
  */
 export function clinicCare(world: World): Care {
-	let open: Site[] = [];
+	let open: Array<{ building: Building; capacity: Record<CareKind, number>; running: number }> = [];
 	let posts: Post[] = [];
+	let offered = new Map<string, Set<CareKind>>();
 	for (let building of world.buildings()) {
 		let capabilities = capabilitiesOf(building, world.content);
-		let care = capabilities.healthcare ?? 0;
-		if (care === 0) continue;
+		let capacity = careCapacities(capabilities);
+		if (CARE_KINDS.every((kind) => capacity[kind] === 0)) continue;
 		let running = efficiency(building, world.content);
-		open.push({ building, capacity: care * running });
-		posts.push({ building, needed: (capabilities.jobs ?? 0) * CLINICAL_SHARE * running });
+		open.push({ building, capacity, running });
+		let jobs = Math.ceil((capabilities.jobs ?? 0) * staffingShare(world, building));
+		posts.push({ building, needed: jobs * CLINICAL_SHARE * running });
+		if (running === 0) continue;
+		let provider = providerOf(world, building.id)?.id ?? building.id;
+		let kinds = offered.get(provider) ?? new Set<CareKind>();
+		for (let kind of CARE_KINDS) if (capacity[kind] > 0) kinds.add(kind);
+		offered.set(provider, kinds);
 	}
 	let staffNeeded = posts.reduce((sum, post) => sum + post.needed, 0);
 	let qualified = world.data.population[world.municipality]?.qualified ?? emptyQualified(0);
@@ -89,9 +154,188 @@ export function clinicCare(world: World): Care {
 		world.data.config.settings.staffing === "any" || staffNeeded === 0
 			? 1
 			: Math.min(1, staff / staffNeeded);
-	let sites = open.map((site) => ({ ...site, capacity: Math.floor(site.capacity * staffed) }));
-	let capacity = sites.reduce((sum, site) => sum + site.capacity, 0);
-	return { capacity, staffNeeded, staff, staffed, sites, posts, local };
+
+	let capacity = noKinds();
+	let blocked = noKinds();
+	let sites = Object.fromEntries(CARE_KINDS.map((kind) => [kind, [] as Site[]])) as Record<
+		CareKind,
+		Site[]
+	>;
+	let full = new Map<string, Record<CareKind, number>>();
+	for (let { building, capacity: own, running } of open) {
+		full.set(building.id, own);
+		let provider = providerOf(world, building.id)?.id ?? building.id;
+		let kinds = offered.get(provider) ?? new Set<CareKind>();
+		for (let kind of CARE_KINDS) {
+			let units = Math.floor(own[kind] * running * staffed);
+			if (units === 0) continue;
+			if (CARE_DEPENDENCIES[kind].some((needed) => !kinds.has(needed))) {
+				blocked[kind] += units;
+				continue;
+			}
+			capacity[kind] += units;
+			sites[kind].push({ building, capacity: units });
+		}
+	}
+	return { capacity, blocked, staffNeeded, staff, staffed, sites, full, posts, local };
+}
+
+/**
+ * The charge share residents face at public buildings under the health-charges policy: none when
+ * care is free, the copay's share, or the whole regulated fee.
+ */
+export function publicChargeShare(world: World): number {
+	let charges = policyFor(world.data, world.municipality, "health-charges");
+	if (charges === null || charges.policy === "health-charges/free") return 0;
+	if (charges.policy === "health-charges/full-fee") return 1;
+	return charges.parameters.copayShare ?? 0;
+}
+
+/** Care residents forgo for the charges they face: a share of the uninsured's non-urgent need. */
+function forgoneShare(world: World): number {
+	return (1 - INSURED_SHARE) * FORGONE_PER_CHARGE * publicChargeShare(world);
+}
+
+/** Today's care by kind: what each building gave, what went elsewhere, and what was left. */
+function allocateCare(world: World): Stats["healthcare"] {
+	let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
+	let residents = totalPopulation(cohorts);
+	let { need } = monthlyNeedByKind(cohorts);
+	let care = clinicCare(world);
+	let forgone = forgoneShare(world);
+	let regional = residents <= 0 ? 1 : Math.min(1, REFERRAL_RESIDENTS / residents);
+	let byKind = {} as Record<CareKind, KindCare>;
+	let served = new Map<string, number>();
+	let weighted = { capacity: 0, demand: 0, treated: 0, referred: 0, unreached: 0, full: 0 };
+	for (let kind of CARE_KINDS) {
+		let needed = Math.round(need[kind]);
+		let sought = Math.round(needed * (1 - forgone));
+		let access = reach(world, sought, care.sites[kind], CLINIC_TRAVEL_MINUTES);
+		for (let [id, count] of Object.entries(access.byBuilding)) {
+			let fullCapacity = care.full.get(id)?.[kind] ?? 0;
+			if (fullCapacity > 0) served.set(id, Math.max(served.get(id) ?? 0, count / fullCapacity));
+		}
+		let left = sought - access.served;
+		let referred = kind === "primary" ? 0 : Math.min(left, Math.round(needed * regional));
+		let rest = left - referred;
+		let unreachedShare = left === 0 ? 0 : access.unmet["no-reachable-provider"] / left;
+		let unreached = Math.round(rest * unreachedShare);
+		byKind[kind] = {
+			need: needed,
+			treated: access.served,
+			referred,
+			unreached: unreached + (needed - sought),
+			full: rest - unreached,
+			blocked: care.blocked[kind],
+		};
+		let weight = KIND_WEIGHT[kind];
+		weighted.capacity += care.capacity[kind] * weight;
+		weighted.demand += needed * weight;
+		weighted.treated += access.served * weight;
+		weighted.referred += referred * weight;
+		weighted.unreached += byKind[kind].unreached * weight;
+		weighted.full += byKind[kind].full * weight;
+	}
+	let load: Record<string, number> = {};
+	for (let id of care.full.keys()) load[id] = served.get(id) ?? 0;
+	let previous = world.data.stats.healthcare;
+	return {
+		capacity: Math.round(weighted.capacity),
+		demand: Math.round(weighted.demand),
+		treated: Math.min(Math.round(weighted.treated), Math.round(weighted.capacity)),
+		unmet: { unreached: Math.round(weighted.unreached), full: Math.round(weighted.full) },
+		referred: Math.round(weighted.referred),
+		byKind,
+		load,
+		claims: previous.claims,
+		staff: previous.staff,
+		spending: previous.spending,
+		firstBedReferral:
+			previous.firstBedReferral ?? (byKind.inpatient.referred > 0 ? world.data.time : undefined),
+	};
+}
+
+/**
+ * Last month's deaths from urgent care: every urgent unit left untreated carries the full
+ * fatality, and every one sent to another town a share of it for the transfer.
+ */
+function urgentDeaths(world: World): number {
+	let byKind = world.data.stats.healthcare.byKind;
+	if (byKind === undefined) return 0;
+	let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
+	let { urgent } = monthlyNeedByKind(cohorts);
+	let expected = 0;
+	for (let kind of CARE_KINDS) {
+		let { need, unreached, full, referred } = byKind[kind];
+		if (need <= 0) continue;
+		let untreated = Math.min(need, unreached + full) / need;
+		let away = referred / need;
+		expected += urgent[kind] * (untreated + away * REFERRAL_FATALITY);
+	}
+	return stochasticRound(expected * UNTREATED_URGENT_FATALITY, world.random("healthcare"));
+}
+
+/**
+ * Pays a month of what health buildings spend beyond base wages and upkeep: clinical pay above
+ * the base wage for the staff at work, and supplies in proportion to the care each gave.
+ */
+function paySpending(world: World): { pay: number; supplies: number } {
+	let { wage } = world.data.config.prices;
+	let load = world.data.stats.healthcare.load ?? {};
+	let spent = { pay: 0, supplies: 0 };
+	let { external } = world.data.city;
+	for (let building of world.buildings()) {
+		let capabilities = capabilitiesOf(building, world.content);
+		let supplies = capabilities.careSupplies ?? 0;
+		if (supplies === 0 && load[building.id] === undefined) continue;
+		let payer = providerOf(world, building.id)?.account ?? building.owner;
+		let pay = toCentavos(building.workers * wage * HEALTH_PAY_SUPPLEMENT);
+		spent.pay += world.transfer(payer, external, pay, "clinical-pay");
+		let used = toCentavos(supplies * Math.min(1, load[building.id] ?? 0));
+		spent.supplies += world.transfer(payer, external, used, "care-supplies");
+	}
+	return spent;
+}
+
+/**
+ * Bills last month's care at charging providers: private ones at the regulated fee, public ones
+ * at the share the health-charges policy sets, which is none while public care is free.
+ */
+function billMonth(world: World) {
+	let byKind = world.data.stats.healthcare.byKind;
+	let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
+	let share = publicChargeShare(world);
+	let publicAccounts = new Set(Object.values(world.data.governments).map((each) => each.account));
+	let weights = new Map<string, number>();
+	let charged = noKinds();
+	let sites = clinicCare(world).sites;
+	for (let kind of CARE_KINDS) {
+		let care = byKind?.[kind];
+		if (care === undefined || care.need <= 0) continue;
+		let billable = 0;
+		let total = 0;
+		for (let site of sites[kind]) {
+			let account = providerOf(world, site.building.id)?.account ?? site.building.owner;
+			let factor = publicAccounts.has(account) ? share : 1;
+			let weight = site.capacity * KIND_WEIGHT[kind] * factor;
+			total += site.capacity;
+			billable += site.capacity * factor;
+			if (weight > 0) weights.set(account, (weights.get(account) ?? 0) + weight);
+		}
+		if (total > 0) charged[kind] = (care.treated / care.need) * (billable / total);
+	}
+	if (weights.size === 0) {
+		world.data.stats.healthcare.claims = noClaims();
+		return;
+	}
+	let episodes = treatedEpisodes(
+		cohorts,
+		(service) => charged[kindOfService(service)],
+		world.random("healthcare"),
+	);
+	let billed = billCare(world, episodes, weights, world.data.advances ?? []);
+	world.data.stats.healthcare.claims = billed.claims;
+	world.data.advances = billed.advances;
 }
 
 /** Runs daily, after census; untreated urgent care takes its toll on the first day of a month. */
@@ -101,56 +345,30 @@ export const healthcare: System = {
 	owns: ["stats.healthcare", "advances"],
 	phases: {
 		/**
-		 * Gives every new clinic a provider, then on the first day of a month, before residents are
-		 * housed, takes the deaths of urgent care yesterday's clinics left untreated.
+		 * Gives every new health building a provider, then on the first day of a month, before
+		 * residents are housed, takes the deaths of urgent care last month left untreated.
 		 */
 		declare({ world, request }) {
 			request("providers", { kind: "sync", service: "health" });
 			if (world.data.time % MONTH !== 0) return;
-			let { demand, treated } = world.data.stats.healthcare;
-			if (demand === 0 || !Number.isFinite(treated)) return;
-			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
-			let urgent = urgentNeed(careNeedByBand(cohorts));
-			let deaths = stochasticRound(
-				(totalNeed(urgent) / 12) * (1 - treated / demand) * UNTREATED_URGENT_FATALITY,
-				world.random("healthcare"),
-			);
+			let deaths = urgentDeaths(world);
 			if (deaths === 0) return;
-			request("population", { kind: "remove", count: deaths, profile: urgent, flow: "deaths" });
+			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
+			let profile = urgentNeed(careNeedByBand(cohorts));
+			request("population", { kind: "remove", count: deaths, profile, flow: "deaths" });
 		},
 		allocate({ world }) {
-			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
-			let demand = Math.round(healthcareNeed(cohorts));
-			let { capacity, sites } = clinicCare(world);
-			let access = reach(world, demand, sites, CLINIC_TRAVEL_MINUTES);
-			world.data.stats.healthcare = {
-				capacity,
-				demand,
-				treated: access.served,
-				unmet: { unreached: access.unmet["no-reachable-provider"], full: access.unmet.full },
-				claims: world.data.stats.healthcare.claims,
-				staff: world.data.stats.healthcare.staff,
-			};
+			world.data.stats.healthcare = allocateCare(world);
 		},
 		/**
-		 * On the first day of a month, bills the month's treated care to private plans, the public
-		 * plan and households, advances what households cannot pay, and collects instalments.
+		 * On the first day of a month, staffs health buildings, pays their clinical pay and
+		 * supplies, and bills charged care to private plans, the public plan and households.
 		 */
 		settle({ world }) {
 			if (world.data.time % MONTH !== 0) return;
 			world.data.stats.healthcare.staff = recruit(world, clinicCare(world));
-			let { demand, treated } = world.data.stats.healthcare;
-			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
-			let share = demand === 0 ? 0 : treated / demand;
-			let episodes = treatedEpisodes(cohorts, share, world.random("healthcare"));
-			let weights = new Map<string, number>();
-			for (let site of clinicCare(world).sites) {
-				let account = providerOf(world, site.building.id)?.account ?? site.building.owner;
-				weights.set(account, (weights.get(account) ?? 0) + site.capacity);
-			}
-			let billed = billCare(world, episodes, weights, world.data.advances ?? []);
-			world.data.stats.healthcare.claims = billed.claims;
-			world.data.advances = billed.advances;
+			world.data.stats.healthcare.spending = paySpending(world);
+			billMonth(world);
 		},
 	},
 	invariants: [

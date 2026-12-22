@@ -19,6 +19,7 @@ export type MechanismKey =
 	| "health-coverage"
 	| "health-coordination"
 	| "health-advances"
+	| "health-charges"
 	| "grade-progression"
 	| "scholarships"
 	| "school-transport";
@@ -172,6 +173,35 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 			busMinutes: { unit: "minutes", default: 75, min: 40, max: 180, readBy: "education" },
 			perPupilKm: { unit: "currency/km", default: 0.25, min: 0, max: 10, readBy: "education" },
 		},
+	},
+	/** Public health posts, centres and hospitals charge nothing; the rule with none in force. */
+	"health-charges/free": {
+		id: "health-charges/free",
+		key: "health-charges",
+		power: "healthcare",
+		enactment: "law",
+		parameters: {},
+	},
+	/**
+	 * Public buildings charge a share of the regulated fee, which brings in money and makes the
+	 * uninsured skip some of the non-urgent care they would pay for.
+	 */
+	"health-charges/copay": {
+		id: "health-charges/copay",
+		key: "health-charges",
+		power: "healthcare",
+		enactment: "law",
+		parameters: {
+			copayShare: { unit: "share", default: 0.2, min: 0.05, max: 0.9, readBy: "healthcare" },
+		},
+	},
+	/** Public buildings charge the whole regulated fee, as private providers do. */
+	"health-charges/full-fee": {
+		id: "health-charges/full-fee",
+		key: "health-charges",
+		power: "healthcare",
+		enactment: "law",
+		parameters: {},
 	},
 	/** No school buses: pupils reach only the schools within walking time; the rule with none in force. */
 	"school-transport/none": {

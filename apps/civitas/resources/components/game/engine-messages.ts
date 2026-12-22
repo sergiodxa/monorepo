@@ -100,6 +100,7 @@ const FORMATS: { [Kind in ParamKind]: (value: ParamKinds[Kind], context: Context
 	tile: (value) => String(value),
 	zone: (value, { locale }) => messageOr(locale, `zoneNames.${value}`, value),
 	utility: (value, { locale }) => messageOr(locale, `engine.utilityNames.${value}`, value),
+	careKind: (value, { locale }) => messageOr(locale, `engine.careKinds.${value}`, value),
 	building: (value, { locale }) => buildingName(locale, value),
 	buildings: (value, { locale }) => buildingList(locale, value),
 	account: (value, { locale, names }) => accountName(locale, names, value),

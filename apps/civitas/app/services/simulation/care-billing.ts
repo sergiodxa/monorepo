@@ -64,19 +64,19 @@ export function noClaims(): CareClaims {
 }
 
 /**
- * Episodes of care clinics treated this month: each service's monthly episodes for the city's
- * cohorts, scaled by the share of care need that reached a clinic.
+ * Episodes of care billed this month: each service's monthly episodes for the city's cohorts,
+ * scaled by the share of that service's need treated at a charging building.
  */
 export function treatedEpisodes(
 	cohorts: ReadonlyArray<number>,
-	treatedShare: number,
+	treatedShare: (service: CareService) => number,
 	random: Random,
 ): Record<CareService, number> {
 	let episodes: CareNeed = monthlyEpisodes(careNeedByBand(cohorts), random);
 	let treated = {} as Record<CareService, number>;
 	for (let service of CARE_SERVICE_ORDER) {
 		let total = episodes[service].reduce((sum, count) => sum + count, 0);
-		treated[service] = stochasticRound(total * treatedShare, random);
+		treated[service] = stochasticRound(total * treatedShare(service), random);
 	}
 	return treated;
 }

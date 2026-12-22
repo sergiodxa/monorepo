@@ -73,7 +73,6 @@ const WHOLE_CAPABILITIES: ReadonlySet<keyof Capabilities> = new Set<keyof Capabi
 	"dwellings",
 	"jobs",
 	"education",
-	"healthcare",
 ]);
 
 /** Every shipped technology. Factors are first estimates, to be calibrated by experiments. */

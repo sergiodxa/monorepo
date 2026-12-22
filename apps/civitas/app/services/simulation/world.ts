@@ -76,6 +76,7 @@ import type {
 	WorldStateV36,
 	WorldStateV37,
 	WorldStateV38,
+	WorldStateV39,
 } from "./types";
 import type {
 	Utilities,
@@ -263,7 +264,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 35) return migrateState(migrateV35(state));
 	if (state.version === 36) return migrateState(migrateV36(state));
 	if (state.version === 37) return migrateState(migrateV37(state));
-	if (state.version === 38) return migrateV38(state);
+	if (state.version === 38) return migrateState(migrateV38(state));
+	if (state.version === 39) return migrateV39(state);
 	return state;
 }
 
@@ -635,9 +637,23 @@ function migrateV37(state: WorldStateV37): WorldStateV38 {
  * Version 38 kept no rule for rent burden: households never moved for it and rents never rose
  * for scarcity, so the migrated game keeps housing pressure off, which its player may switch on.
  */
-function migrateV38(state: WorldStateV38): WorldState {
+function migrateV38(state: WorldStateV38): WorldStateV39 {
 	let settings = { ...state.config.settings, housingPressure: "off" as const };
 	return { ...state, version: 39, config: { ...state.config, settings } };
+}
+
+/**
+ * Version 39 gave care of one general kind from a clinic: the save's content takes the core
+ * pack's health types, so its clinics stand on as health posts giving the same primary care and
+ * the hospital modules become available to build.
+ */
+function migrateV39(state: WorldStateV39): WorldState {
+	let core = coreContent().buildings;
+	let buildings = { ...state.content.buildings };
+	for (let [id, type] of Object.entries(core)) {
+		if (type.category === "health") buildings[id] = structuredClone(type);
+	}
+	return { ...state, version: 40, content: { ...state.content, buildings } };
 }
 
 /**
@@ -1094,7 +1110,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 39,
+				version: 40,
 				config,
 				content,
 				time: 0,

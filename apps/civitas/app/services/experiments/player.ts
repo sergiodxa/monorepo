@@ -90,8 +90,8 @@ export function playMonth(sim: Simulation, options: WellRunOptions = {}): StepRe
 	if (education.unmet.unreached + education.unmet.full > UNSERVED_PUPILS) {
 		if (staffed(sim, "school") && affords(sim, "school")) place(sim, "school", rejections);
 	}
-	let care = stats.healthcare;
-	if (care.unmet.unreached + care.unmet.full > UNSERVED_CARE) {
+	let primary = stats.healthcare.byKind?.primary;
+	if (primary !== undefined && primary.unreached + primary.full > UNSERVED_CARE) {
 		if (staffed(sim, "clinic") && affords(sim, "clinic")) place(sim, "clinic", rejections);
 	}
 	for (let report of reports) {
@@ -179,13 +179,16 @@ function affords(sim: Simulation, type: string): boolean {
  */
 function staffed(sim: Simulation, type: "school" | "clinic"): boolean {
 	let world = sim.world;
-	let field: "education" | "healthcare" = type === "school" ? "education" : "healthcare";
 	let nominal = 0;
 	for (let building of world.buildings()) {
 		if (building.type !== type) continue;
-		nominal += figuresOf(building, world.content).capabilities[field] ?? 0;
+		let capabilities = figuresOf(building, world.content).capabilities;
+		nominal += type === "school" ? (capabilities.education ?? 0) : (capabilities.primaryCare ?? 0);
 	}
-	let capacity = world.data.stats[field].capacity;
+	let capacity =
+		type === "school"
+			? world.data.stats.education.capacity
+			: (world.data.stats.healthcare.byKind?.primary.treated ?? 0);
 	return nominal === 0 || capacity >= nominal / 2;
 }
 

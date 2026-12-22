@@ -182,7 +182,8 @@ export default {
 		vacancy: "Homes standing empty",
 		scarcity: "Rents raised by a shortage of homes",
 		reason: {
-			unhoused: "{$count} people found no vacant home under 30% of their income within reach of work",
+			unhoused:
+				"{$count} people found no vacant home under 30% of their income within reach of work",
 			scarcity: "Rents are {$percent}% higher because only {$vacancy}% of homes stand empty",
 		},
 	},
@@ -598,6 +599,7 @@ export default {
 			"health-coverage": "Health coverage",
 			"health-coordination": "Which health plan pays first",
 			"health-advances": "Unpaid care bills",
+			"health-charges": "Charges at public health care",
 			"grade-progression": "Moving up a grade",
 			scholarships: "Scholarships",
 			"school-transport": "School transport",
@@ -672,6 +674,23 @@ export default {
 					name: "No scholarships",
 					description:
 						"Schools receive nothing for their best pupils. This is the rule when nothing is in force.",
+				},
+			},
+			"health-charges": {
+				free: {
+					name: "Free public care",
+					description:
+						"Public health posts, centres and hospitals charge nothing, and the city pays all they cost. This is the rule when nothing is in force.",
+				},
+				copay: {
+					name: "Copay",
+					description:
+						"Public care charges a share of the regulated fee. It brings in money, and the uninsured skip some check-ups and follow-ups they would have to pay for.",
+				},
+				"full-fee": {
+					name: "Full fee",
+					description:
+						"Public care charges the whole regulated fee, as private providers do. Many uninsured residents go without non-urgent care.",
 				},
 			},
 			"school-transport": {
@@ -767,6 +786,7 @@ export default {
 			excellenceScore: "Excellence from",
 			meritIncrement: "Merit, each month",
 			busMinutes: "Longest bus ride",
+			copayShare: "Copay",
 			perPupilKm: "Cost per pupil-km",
 			excellenceIncrement: "Excellence, each month",
 		},
@@ -950,6 +970,14 @@ export default {
 					"{$pupils} pupils have no school within walking reach: build a school nearer their homes, or enact school buses in Policies to carry them farther.",
 				"no-school-by-bus":
 					"{$pupils} pupils have no school even by school bus: build a school nearer their homes, or let buses ride longer.",
+				"care-unmet":
+					"{$units} {$kind} went without care this month: open more of the module that gives them, or staff the ones you have.",
+				"care-referred":
+					"{$units} {$kind} were given in other towns of the province. Residents count that as care, but less than care at home.",
+				"care-blocked":
+					"{$units} {$kind} a month stand idle: the module they depend on is missing on the same campus.",
+				"first-bed-referral":
+					"For the first time, residents travelled to another town for a hospital bed. A ward needs an emergency department beside it.",
 				"fewer-arrivals":
 					"{$fewer} fewer households move in than would for the jobs and homes: {$school} of pupils have a seat and {$care} of the care needed is given. Schools and clinics weigh more as the city grows.",
 			},
@@ -1004,6 +1032,8 @@ export default {
 			"segment-not-found": "There is no road segment {$segment}.",
 			"building-not-found": "There is no building {$building}.",
 			"nothing-to-renovate": "This {$building} already has the best technology available.",
+			"not-an-upgrade":
+				"A {$building} cannot become a {$target}: an upgrade needs a working building, the same category and footprint, and a costlier type.",
 			"lot-size-out-of-range": "Lots must be between {$min} and {$max} on each side.",
 			"plat-one-zone": "Choose an area zoned for one use to plat.",
 			"invalid-toll": "Pick a toll of zero or more.",
@@ -1076,6 +1106,14 @@ export default {
 			open: "{$count} open",
 		},
 		utilityNames: { electricity: "Electricity", water: "Water" },
+		careKinds: {
+			primary: "primary-care visits",
+			emergency: "emergencies",
+			diagnostics: "scans and lab tests",
+			inpatient: "hospital bed-days",
+			surgery: "operations",
+			intensive: "intensive-care days",
+		},
 		units: { kW: "{$value} kW", water: "{$value} m³ a day", metres: "{$value} m" },
 		taxes: { income: "income tax", business: "business tax" },
 		powers: {
@@ -1096,6 +1134,8 @@ export default {
 			"business-tax": "business tax",
 			"commuter-wages": "commuter wages",
 			"regional-staff": "regional staff premium",
+			"clinical-pay": "clinical pay",
+			"care-supplies": "medicines and supplies",
 			"scholarship-payment": "scholarships",
 			"school-transport": "school buses",
 			construction: "construction",
@@ -1163,7 +1203,13 @@ export default {
 		verticalFactory: "Vertical factory",
 		school: "School",
 		technicalSchool: "Technical school",
-		clinic: "Clinic",
+		clinic: "Health post",
+		healthCentre: "Health centre",
+		emergencyDepartment: "Emergency department",
+		diagnosticCentre: "Imaging and laboratory",
+		ward: "Hospital ward",
+		operatingTheatres: "Operating theatres",
+		intensiveCareUnit: "Intensive care unit",
 		generator: "Diesel generator",
 		solar: "Solar farm",
 		waterPump: "Water pump",

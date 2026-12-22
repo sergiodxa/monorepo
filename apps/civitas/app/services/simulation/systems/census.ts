@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-
 import type { System } from "../system";
 import type { Building } from "../types";
 import type { World } from "../world";
 
 import { DAY } from "../calendar";
+import { staffingShare } from "../care-kinds";
 import { laborForce, splitByProfile, totalPopulation } from "../demography";
 import { connectionsOf } from "../growth";
 import { placeResidents } from "../housing";
@@ -97,6 +97,7 @@ function openPositions(world: World, residents: number): Map<string, number> {
 	for (let building of world.buildings()) {
 		let type = world.content.buildings[building.type];
 		let jobs = effectiveJobs(building, world.content);
+		if (type?.category === "health") jobs = Math.ceil(jobs * staffingShare(world, building));
 		if ((capabilitiesOf(building, world.content).housing ?? 0) > 0 && jobs > 0) {
 			ground.push(building);
 			continue;

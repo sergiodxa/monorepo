@@ -85,3 +85,16 @@ test("the player relays a full water main as a trunk main", () => {
 	expect(playMonth(sim).filter((refused) => refused.step.startsWith("relay"))).toEqual([]);
 	expect(sim.world.data.utilities.water.segments[full]?.design).toBe("trunk-main");
 }, 60_000);
+
+test("the well-run player keeps the city solvent for ten years with full primary care", () => {
+	let sim = Simulation.create({ seed: "well-run" }, { trackChanges: false });
+	layoutGridCity(sim, { columns: 4, rows: 2, services: true });
+	let account = sim.world.data.governments[sim.world.data.player.government]?.account ?? "";
+	for (let year = 0; year < 10; year++) {
+		playMonths(sim, 12);
+		let primary = sim.world.data.stats.healthcare.byKind?.primary;
+
+		expect(sim.world.balance(account)).toBeGreaterThan(0);
+		expect(primary?.treated).toBe(primary?.need);
+	}
+}, 300_000);

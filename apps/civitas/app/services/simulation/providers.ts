@@ -7,10 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Rect } from "./geometry";
 import type { Owner } from "./system";
-import type { Provider } from "./types";
+import type { Building, Provider } from "./types";
 import type { World } from "./world";
 
+import { givesCare } from "./care-kinds";
 import { capabilitiesOf } from "./technology";
 
 /** The service a provider gives, and the capability that marks its buildings. */
@@ -30,7 +32,7 @@ export function givesService(
 	service: ProviderKind,
 ): boolean {
 	let capabilities = capabilitiesOf(building, world.content);
-	return ((service === "education" ? capabilities.education : capabilities.healthcare) ?? 0) > 0;
+	return service === "education" ? (capabilities.education ?? 0) > 0 : givesCare(capabilities);
 }
 
 /** The provider running `building`, if any. */
@@ -70,6 +72,13 @@ export const providers: Owner<ProviderRequest, number> = {
 		}
 		for (let building of world.buildings()) {
 			if (members.has(building.id) || !givesService(world, building, service)) continue;
+			let campus = service === "health" ? campusOf(world, building) : undefined;
+			if (campus !== undefined) {
+				campus.buildings.push(building.id);
+				members.add(building.id);
+				world.changes.push({ type: "provider", provider: structuredClone(campus) });
+				continue;
+			}
 			let government = Object.values(world.data.governments).find(
 				(candidate) => candidate.account === building.owner,
 			);
@@ -84,8 +93,36 @@ export const providers: Owner<ProviderRequest, number> = {
 				founded: world.data.time,
 			};
 			state[id] = founded;
+			members.add(building.id);
 			world.changes.push({ type: "provider", provider: structuredClone(founded) });
 		}
 		return Object.values(state).filter((provider) => provider.kind === service).length;
 	},
 };
+
+/** Tiles between two buildings' footprints within which they share one campus. */
+export const CAMPUS_TILES = 3;
+
+/**
+ * The health provider a new health building joins: the first whose buildings stand within
+ * `CAMPUS_TILES` of it under the same owner, so a hospital grows by adding modules beside it and
+ * its modules count each other as one hospital.
+ */
+function campusOf(world: World, building: Building): Provider | undefined {
+	return Object.values(world.data.providers).find(
+		(provider) =>
+			provider.kind === "health" &&
+			provider.account === building.owner &&
+			provider.buildings.some((id) => {
+				let other = world.data.buildings[id];
+				return other !== undefined && gap(other, building) <= CAMPUS_TILES;
+			}),
+	);
+}
+
+/** Empty tiles between two footprints along the axis that separates them most. */
+function gap(a: Rect, b: Rect): number {
+	let dx = Math.max(a.x - (b.x + b.width), b.x - (a.x + a.width), 0);
+	let dy = Math.max(a.y - (b.y + b.height), b.y - (a.y + a.height), 0);
+	return Math.max(dx, dy);
+}

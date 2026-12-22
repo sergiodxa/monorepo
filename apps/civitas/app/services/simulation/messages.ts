@@ -30,6 +30,8 @@ export interface ParamKinds {
 	tile: number;
 	zone: ZoneName;
 	utility: "electricity" | "water";
+	/** A kind of care: primary, emergency, diagnostics, inpatient, surgery or intensive. */
+	careKind: string;
 	/** A building type id. */
 	building: string;
 	/** How many of each building type, by id. */
@@ -87,6 +89,10 @@ export const MESSAGES = {
 	"migration.services.fewer-arrivals": { school: "share", care: "share", fewer: "share" },
 	"migration.services.no-school-in-reach": { pupils: "count" },
 	"migration.services.no-school-by-bus": { pupils: "count" },
+	"migration.services.care-unmet": { kind: "careKind", units: "count" },
+	"migration.services.care-referred": { kind: "careKind", units: "count" },
+	"migration.services.care-blocked": { kind: "careKind", units: "count" },
+	"migration.services.first-bed-referral": {},
 	"migration.left.services-missing": { people: "count", school: "share", care: "share" },
 	"migration.left.savings-exhausted": {
 		people: "count",
@@ -158,6 +164,7 @@ export const MESSAGES = {
 	"command.segment-not-found": { segment: "name" },
 	"command.building-not-found": { building: "name" },
 	"command.nothing-to-renovate": { building: "building" },
+	"command.not-an-upgrade": { building: "building", target: "building" },
 	"command.lot-size-out-of-range": { min: "metres", max: "metres" },
 	"command.plat-one-zone": {},
 	"command.invalid-toll": {},

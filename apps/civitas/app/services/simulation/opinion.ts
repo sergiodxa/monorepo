@@ -11,6 +11,7 @@ import type { Power } from "./types";
 import type { World } from "./world";
 
 import { YEAR } from "./calendar";
+import { careAccess } from "./care-kinds";
 import { holderOf } from "./control";
 import { residentHousehold } from "./households";
 import { TAX_REASONS } from "./taxes";
@@ -148,7 +149,7 @@ export function outcomes(world: World): Partial<Record<ComponentId, number>> {
 		electricity: stats.electricity.satisfaction,
 		water: stats.water.satisfaction,
 		schools: share(stats.education.enrolled, stats.education.students),
-		clinics: share(stats.healthcare.treated, stats.healthcare.demand),
+		clinics: careAccess(stats.healthcare),
 	};
 	let household = residentHousehold(world);
 	if (household !== null && household.wages > 0) {

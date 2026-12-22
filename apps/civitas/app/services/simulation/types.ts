@@ -392,12 +392,25 @@ export interface Stats {
 		 */
 		transport?: { carried: number; km: number; paid: number };
 	};
-	/** Care staffed clinics can give, the care residents need, and the care they received. */
+	/**
+	 * Care the city's health buildings can give, the care residents need and the care given there,
+	 * each kind weighted by what a unit of it is worth against a primary visit.
+	 */
 	healthcare: {
 		capacity: number;
 		demand: number;
 		treated: number;
 		unmet: ServiceShortfall;
+		/** Care hospitals in the rest of the province gave residents, weighted the same way. */
+		referred?: number;
+		/** This month's units of each kind: needed, given in the city, given elsewhere, and left. */
+		byKind?: CareByKind;
+		/** Each health building's share of its capacity in use, which its staff follows. */
+		load?: Record<string, number>;
+		/** When residents first had to travel to another town for a hospital bed, in game time. */
+		firstBedReferral?: number;
+		/** Last month's clinical pay above the base wage and supplies, in centavos. */
+		spending?: { pay: number; supplies: number };
 		/** Last month's care bills and who paid them, in centavos. */
 		claims: CareClaims;
 		/** Clinical posts, and the residents and regional hires filling them, as of this month. */
@@ -462,7 +475,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 39;
+	version: 40;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -651,6 +664,11 @@ export interface WorldStateV35 extends Omit<
 	};
 }
 
+/** A save from before care came in kinds, whose content holds one clinic type of general care. */
+export interface WorldStateV39 extends Omit<WorldState, "version"> {
+	version: 39;
+}
+
 /** A save from before housing pressure was a setting. */
 export interface WorldStateV38 extends Omit<WorldState, "version" | "config"> {
 	version: 38;
@@ -658,6 +676,7 @@ export interface WorldStateV38 extends Omit<WorldState, "version" | "config"> {
 }
 
 /** A save from before neighbourhoods had names. */
+
 export interface WorldStateV37 extends Omit<WorldState, "version" | "neighbourhoods"> {
 	version: 37;
 }
@@ -1658,6 +1677,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV39
 	| WorldStateV38
 	| WorldStateV37
 	| WorldStateV36
@@ -1715,6 +1735,30 @@ export interface Provider {
 	buildings: string[];
 	/** Minutes since the founding at which it opened. */
 	founded: number;
+}
+
+/** A month of care of every kind. */
+export interface CareByKind {
+	primary: KindCare;
+	emergency: KindCare;
+	diagnostics: KindCare;
+	inpatient: KindCare;
+	surgery: KindCare;
+	intensive: KindCare;
+}
+
+/**
+ * One kind of care in a month, in its own units: what residents needed, what the city's buildings
+ * gave, what hospitals elsewhere in the province took, and what was left, by why.
+ */
+export interface KindCare {
+	need: number;
+	treated: number;
+	referred: number;
+	unreached: number;
+	full: number;
+	/** City capacity standing idle for want of a module it depends on, such as beds without an emergency department. */
+	blocked: number;
 }
 
 /** People a school or clinic did not serve, by why: none within reach, or every one reached full. */

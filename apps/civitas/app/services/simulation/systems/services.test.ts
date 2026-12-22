@@ -77,14 +77,14 @@ describe("staffing", () => {
 		let world = cityWithServices(true);
 
 		expect(schooling(world)).toMatchObject({ seats: 300, staffed: 1 });
-		expect(clinicCare(world)).toMatchObject({ capacity: 600, staffed: 1 });
+		expect(clinicCare(world)).toMatchObject({ capacity: { primary: 600 }, staffed: 1 });
 	});
 
 	test("without teachers or clinical staff they serve nobody", () => {
 		let world = cityWithServices(false);
 
 		expect(schooling(world).seats).toBe(0);
-		expect(clinicCare(world).capacity).toBe(0);
+		expect(clinicCare(world).capacity.primary).toBe(0);
 	});
 
 	test("posts residents cannot fill are hired from the province within months, at a premium", () => {
@@ -104,7 +104,7 @@ describe("staffing", () => {
 		expect(monthly[0]).toBeGreaterThan(0);
 		expect(monthly[0]).toBeLessThan(300);
 		expect(monthly.at(-1)).toBe(300);
-		expect(clinicCare(world).capacity).toBe(600);
+		expect(clinicCare(world).capacity.primary).toBe(600);
 		expect(world.data.stats.education.staff).toMatchObject({ local: 0, regional: 13 });
 		expect(premium).toBeLessThan(0);
 	});
@@ -125,7 +125,7 @@ describe("staffing", () => {
 		let world = cityWithServices(false, "any");
 
 		expect(schooling(world).seats).toBe(300);
-		expect(clinicCare(world).capacity).toBe(600);
+		expect(clinicCare(world).capacity.primary).toBe(600);
 	});
 });
 
@@ -179,7 +179,8 @@ describe("access", () => {
 		expect(schools.enrolled).toBe(0);
 		expect(schools.unmet).toEqual({ unreached: schools.students, full: 0 });
 		expect(clinics.treated).toBe(0);
-		expect(clinics.unmet.unreached).toBe(clinics.demand);
+		expect(clinics.byKind?.primary.unreached).toBe(clinics.byKind?.primary.need);
+		expect(clinics.referred).toBe(clinics.demand - clinics.unmet.unreached);
 	});
 
 	test("while nobody is housed, every school and clinic is within reach", () => {

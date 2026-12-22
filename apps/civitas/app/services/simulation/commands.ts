@@ -17,7 +17,7 @@ import type { Point, Rect } from "./geometry";
 import type { Message } from "./messages";
 import type { MechanismKey } from "./policies";
 import type { RoadSegment } from "./road-graph";
-import type { RenovationFigures } from "./technology";
+import type { ConstructionFigures, RenovationFigures } from "./technology";
 import type { Building, Government, Power, TaxRates } from "./types";
 import type { NetworkKind, UtilityDesign, UtilityNetwork } from "./utility-networks";
 import type { World } from "./world";
@@ -43,7 +43,7 @@ import { ROAD_DESIGNS } from "./roads";
 import { receivesSharing } from "./sharing";
 import { carryingLimit, foundationSurcharge, SOIL } from "./soil";
 import { MAX_TAX_RATE } from "./taxes";
-import { constructionFigures, renovationFigures } from "./technology";
+import { applyTechnologies, constructionFigures, renovationFigures } from "./technology";
 import { NETWORKS, networkKind, networkOn, UTILITY_NETWORKS } from "./utility-networks";
 
 /** A request to change the world, made by a government: the player's or a simulated one. */
@@ -89,6 +89,8 @@ export type Command =
 	/** Relays one segment of a line the actor owns in another design of its network. */
 	| { type: "upgrade-line"; actor: string; network: string; segment: string; design: string }
 	| { type: "renovate"; actor: string; building: string }
+	/** Rebuilds a standing building as a costlier type of the same category and footprint. */
+	| { type: "upgrade-building"; actor: string; building: string; to: string }
 	| { type: "set-tax-rate"; actor: string; tax: keyof TaxRates; rate: number }
 	| { type: "enact-policy"; actor: string; policy: string; parameters?: Record<string, number> }
 	| { type: "repeal-policy"; actor: string; key: MechanismKey }
@@ -135,6 +137,7 @@ export type RejectionCode =
 	| "insufficient-funds"
 	| "nothing-to-demolish"
 	| "nothing-to-renovate"
+	| "not-an-upgrade"
 	| "no-deposit"
 	| "unknown-building"
 	| "invalid-rate"
@@ -246,6 +249,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "survey") return planSurvey(world, government, command);
 	if (command.type === "demolish") return planDemolition(world, government, command);
 	if (command.type === "renovate") return planRenovation(world, government, command);
+	if (command.type === "upgrade-building") return planBuildingUpgrade(world, government, command);
 	if (command.type === "enact-policy") return planEnactment(world, government, command);
 	if (command.type === "repeal-policy") return planRepeal(world, government, command);
 	if (command.type === "borrow") return planBorrowing(world, government, command);
@@ -698,6 +702,100 @@ function planRenovation(
 		tiles: [...rectTiles(target)],
 		apply: () => renovateBuilding(world, target, renovation, cost),
 	});
+}
+
+/**
+ * Rebuilds a standing building as a costlier type of the same category and footprint, such as a
+ * health post grown into a health centre. It keeps its id, site and provider; its owner pays the
+ * difference in construction cost, and it closes for the new type's construction days.
+ */
+function planBuildingUpgrade(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "upgrade-building" }>,
+): Result<CommandPlan, CommandRejected> {
+	let building = ownEntry(world.data.buildings, command.building);
+	let type = building === undefined ? undefined : world.content.buildings[building.type];
+	if (building === undefined || type === undefined) {
+		return reject(
+			"unknown-building",
+			message("command.building-not-found", { building: command.building }),
+		);
+	}
+	let target = ownEntry(world.content.buildings, command.to);
+	if (target === undefined) {
+		return reject(
+			"unknown-building-type",
+			message("command.unknown-building-type", { building: command.to }),
+		);
+	}
+	if (building.owner !== government.account) {
+		let power = POWER_FOR_CATEGORY[type.category];
+		if (power === undefined || !government.powers.includes(power)) {
+			return reject(
+				"unauthorized",
+				message("command.private-building-type", { building: type.id }),
+			);
+		}
+	}
+	let settings = world.data.config.settings;
+	let construction = constructionFigures(target, settings, world.data.time);
+	if (construction === null) {
+		return reject(
+			"technology-unavailable",
+			message("command.technology-unavailable", { building: target.id }),
+		);
+	}
+	let current = applyTechnologies(type, building.technology ?? type.requires ?? []);
+	let cost = toCentavos(construction.figures.constructionCost - current.constructionCost);
+	let fits =
+		target.category === type.category &&
+		target.width === type.width &&
+		target.height === type.height;
+	if (!fits || cost <= 0 || building.status !== "operating") {
+		return reject(
+			"not-an-upgrade",
+			message("command.not-an-upgrade", { building: type.id, target: target.id }),
+		);
+	}
+	if (world.balance(building.owner) < cost) {
+		return reject(
+			"insufficient-funds",
+			message("command.actor-cannot-pay", { account: building.owner, building: target.id }),
+		);
+	}
+	let standing = building;
+	return success({
+		cost,
+		tiles: [...rectTiles(standing)],
+		apply: () => upgradeBuilding(world, standing, target, construction, cost),
+	});
+}
+
+/**
+ * Pays for an upgrade and turns the building into its new type, closed for the new type's
+ * construction days; a scheduled event puts it back in service.
+ */
+export function upgradeBuilding(
+	world: World,
+	building: Building,
+	target: BuildingType,
+	construction: ConstructionFigures,
+	cost: number,
+) {
+	world.transfer(building.owner, world.data.city.external, cost, "construction");
+	building.type = target.id;
+	building.technology = [...construction.technology];
+	if (target.constructionDays > 0) {
+		building.status = "renovating";
+		building.completesAt = world.data.time + target.constructionDays * DAY;
+		world.schedule({
+			at: building.completesAt,
+			type: "renovation-complete",
+			building: building.id,
+		});
+	}
+	world.touchBuilding(building);
 }
 
 /**

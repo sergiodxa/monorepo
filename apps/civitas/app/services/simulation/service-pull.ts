@@ -1,3 +1,4 @@
+import type { Stats } from "./types";
 /**
  * How much a city's schools and care weigh in a household's choice to move in or stay: the share
  * of pupils seated and of care needed that is given, weighed more as the city grows, so a hamlet
@@ -7,7 +8,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Stats } from "./types";
+import { careAccess } from "./care-kinds";
 
 /** Residents at which schools and care weigh half their full weight in the choice to move. */
 export const SERVICE_PULL_SCALE = 2_000;
@@ -42,9 +43,8 @@ export function serviceAccess(
 	residents: number,
 ): ServiceAccess {
 	let { students, enrolled } = stats.education;
-	let { demand, treated } = stats.healthcare;
 	let school = students > 0 ? Math.min(1, enrolled / students) : 1;
-	let care = demand > 0 ? Math.min(1, treated / demand) : 1;
+	let care = careAccess(stats.healthcare);
 	let weight = residents <= 0 ? 0 : residents / (residents + SERVICE_PULL_SCALE);
 	let lacking = SCHOOL_WEIGHT * (1 - school) + CARE_WEIGHT * (1 - care);
 	return {

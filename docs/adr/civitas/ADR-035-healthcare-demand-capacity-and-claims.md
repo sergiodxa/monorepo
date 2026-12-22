@@ -94,6 +94,48 @@ interface ProviderLevel {
   efficiency. A ward without nurses, a theatre without a laboratory, or a hospital without
   power treats less, and the binding constraint is the cause.
 
+### Health posts and modules as built
+
+Care comes in six kinds, each in its own unit, and each building type gives one:
+
+| Building (en / es)                      | Size | Gives a month           | Serves about | Staff | Build     | Upkeep | Supplies at full load | Needs on its campus     |
+| --------------------------------------- | ---- | ----------------------- | ------------ | ----- | --------- | ------ | --------------------- | ----------------------- |
+| Health post / Salita (`clinic`)         | 3×3  | 600 primary visits      | 1,500        | 6     | 70,000    | 800    | 2,500                 | —                       |
+| Health centre / Centro de salud         | 3×3  | 4,000 primary visits    | 10,000       | 30    | 400,000   | 3,000  | 37,000                | —                       |
+| Emergency department / Guardia          | 3×3  | 1,000 emergencies       | 34,000       | 38    | 600,000   | 3,000  | 18,000                | —                       |
+| Imaging and laboratory                  | 3×3  | 6,000 diagnostics       | 38,000       | 22    | 900,000   | 4,000  | 16,000                | —                       |
+| Hospital ward / Sala de internación     | 4×4  | 1,040 bed-days          | 16,000       | 76    | 1,200,000 | 6,000  | 6,000                 | an emergency department |
+| Operating theatres / Quirófanos         | 3×3  | 200 operations          | 36,000       | 24    | 1,500,000 | 6,000  | 73,000                | a ward and diagnostics  |
+| Intensive care unit / Terapia intensiva | 3×3  | 210 intensive-care days | 70,000       | 34    | 1,200,000 | 5,000  | 32,000                | a ward                  |
+
+A new health building joins the provider of any health building of the same owner within three
+tiles, so modules built side by side form one campus; a module whose dependency is missing on its
+provider stands idle and says so. A health post grows into a health centre on its site with
+`upgrade-building`, paying the difference in construction cost. Fully served, 100,000 residents
+need about 1,040 health staff and 3.1 million a month, and building the modules costs about 22
+million. Hospital, general hospital and regional hospital are labels the player reads from the
+modules a campus holds; they decide nothing.
+
+- **Staff and supplies follow the care given.** A health building opens positions for the share
+  of its capacity in use, never below 40%, and spends supplies in proportion to the care it gave.
+  Clinical pay above the base wage is 0.48 of the base wage per worker: four in five posts are
+  clinical, at about 1.6 times the base wage (physicians 2.5, specialists 3.2, nurses 1.4).
+- **The province takes in what a small city lacks.** Hospital care the city cannot give goes to
+  other towns, up to the need of 20,000 residents; past that a city's own modules decide. Care
+  given elsewhere counts at half towards access to care, and an urgent episode transferred
+  carries a quarter of the untreated fatality. The first month residents travel for a bed is
+  recorded as `stats.healthcare.firstBedReferral`, so the advisors can mark the step from health
+  centre to hospital.
+- **Public care is free at the point of use** under `health-charges/free`, the rule with nothing in
+  force, as in Argentina. `health-charges/copay` charges a share of the regulated fee (20% by
+  default) and `health-charges/full-fee` the whole of it; the uninsured forgo half the non-urgent
+  care in proportion to the share charged. Private providers always bill.
+- **Saves** from version 39 take the core pack's health types, so a clinic stands on as a health
+  post giving the same 600 primary visits for less.
+
+Sources for the figures: Argentina's Ministry of Health primary-care network (CAPS) for the health
+post's scale, and the OECD's _Health at a Glance_ for staff per bed and per 1,000 residents.
+
 ### Composable hospitals
 
 A hospital is an ADR-033 provider; a provider grows it with `expand-provider`, adding a
@@ -287,7 +329,8 @@ slice.
 4. **Provider finances and simple public coverage.** Public benefit per service, provider
    accounts, opening and closing; money conservation across a closure. _After integer money._
 5. **Modules and derived levels.** Ward, theatre, emergency, imaging and laboratory types with
-   dependencies; composable providers.
+   dependencies; composable providers. Done with the health post and `upgrade-building`, free
+   public care and its charges, and referral to the province.
 6. **Consequences.** Excess mortality from untreated urgent care, service access for
    migration. _Collides with civitas-tests' demographics and migration: after both._
 7. **Claims coordination and private insurance.**

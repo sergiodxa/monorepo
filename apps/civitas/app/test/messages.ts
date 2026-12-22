@@ -14,6 +14,7 @@ import { MESSAGES } from "~/app/services/simulation/messages";
 const STRING_KINDS: ReadonlySet<ParamKind> = new Set<ParamKind>([
 	"zone",
 	"utility",
+	"careKind",
 	"building",
 	"account",
 	"reason",

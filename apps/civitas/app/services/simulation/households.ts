@@ -13,6 +13,7 @@ import type { Building } from "./types";
 import type { World } from "./world";
 
 import { DAY, HOUR, MONTH } from "./calendar";
+import { careAccess } from "./care-kinds";
 import { healthcareNeed, MIGRANT_PROFILE, participation, students } from "./demography";
 import { homeRent, rentBurden } from "./housing";
 import { efficiency, households } from "./indicators";
@@ -173,7 +174,7 @@ function budget(
 	let need = size * healthcareNeed(mix);
 	let { education, healthcare: care, population } = world.data.stats;
 	let unschooled = unserved(education.capacity, education.students + (joining ? pupils : 0));
-	let untreated = unserved(care.capacity, care.demand + (joining ? need : 0));
+	let untreated = 1 - careAccess(care);
 	let open = recreationCapacity(world);
 	let served = population + (joining ? size : 0);
 	let covered = served === 0 ? 0 : Math.min(1, open / served);

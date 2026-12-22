@@ -188,7 +188,8 @@ export default {
 		reason: {
 			unhoused:
 				"{$count} personas no encontraron vivienda libre por menos del 30% de su ingreso cerca del trabajo",
-			scarcity: "Los alquileres están un {$percent}% más altos porque solo el {$vacancy}% de las viviendas está vacío",
+			scarcity:
+				"Los alquileres están un {$percent}% más altos porque solo el {$vacancy}% de las viviendas está vacío",
 		},
 	},
 	socialClasses: {
@@ -610,6 +611,7 @@ export default {
 			"health-coverage": "Cobertura de salud",
 			"health-coordination": "Qué plan de salud paga primero",
 			"health-advances": "Cuentas de salud impagas",
+			"health-charges": "Cobros en la salud pública",
 			"grade-progression": "Pasar de grado",
 			scholarships: "Becas",
 			"school-transport": "Transporte escolar",
@@ -684,6 +686,23 @@ export default {
 					name: "Sin becas",
 					description:
 						"Las escuelas no reciben nada por sus mejores alumnos. Es la regla cuando no hay nada vigente.",
+				},
+			},
+			"health-charges": {
+				free: {
+					name: "Salud pública gratuita",
+					description:
+						"Las salitas, centros de salud y hospitales públicos no cobran nada, y la ciudad paga todo lo que cuestan. Es la regla cuando no hay nada vigente.",
+				},
+				copay: {
+					name: "Copago",
+					description:
+						"La atención pública cobra una parte del arancel regulado. Entra plata, y quienes no tienen prepaga ni obra social se saltean controles que tendrían que pagar.",
+				},
+				"full-fee": {
+					name: "Arancel completo",
+					description:
+						"La atención pública cobra el arancel regulado entero, como los prestadores privados. Muchos sin cobertura dejan de atenderse salvo urgencias.",
 				},
 			},
 			"school-transport": {
@@ -780,6 +799,7 @@ export default {
 			excellenceScore: "Excelencia desde",
 			meritIncrement: "Mérito, por mes",
 			busMinutes: "Viaje más largo en micro",
+			copayShare: "Copago",
 			perPupilKm: "Costo por alumno-km",
 			excellenceIncrement: "Excelencia, por mes",
 		},
@@ -965,6 +985,14 @@ export default {
 					"{$pupils} alumnos no tienen escuela a distancia de caminata: construí una escuela más cerca de sus casas, o aprobá micros escolares en Políticas para llevarlos más lejos.",
 				"no-school-by-bus":
 					"{$pupils} alumnos no tienen escuela ni en micro escolar: construí una escuela más cerca de sus casas, o dejá que los micros viajen más tiempo.",
+				"care-unmet":
+					"Este mes quedaron sin atender {$units} {$kind}: abrí más del módulo que las da, o completá el personal de los que tenés.",
+				"care-referred":
+					"{$units} {$kind} se atendieron en otros pueblos de la provincia. Los vecinos lo cuentan como atención, pero menos que en casa.",
+				"care-blocked":
+					"{$units} {$kind} por mes quedan ociosas: falta en el mismo predio el módulo del que dependen.",
+				"first-bed-referral":
+					"Por primera vez, vecinos viajaron a otro pueblo para internarse. Una sala de internación necesita una guardia al lado.",
 				"fewer-arrivals":
 					"Llegan un {$fewer} menos de hogares de los que vendrían por el trabajo y la vivienda: el {$school} de los alumnos tiene banco y se da el {$care} de la atención que hace falta. Las escuelas y los centros de salud pesan más a medida que la ciudad crece.",
 			},
@@ -1020,6 +1048,8 @@ export default {
 			"segment-not-found": "No hay ningún tramo de calle {$segment}.",
 			"building-not-found": "No hay ningún edificio {$building}.",
 			"nothing-to-renovate": "Este {$building} ya tiene la mejor tecnología disponible.",
+			"not-an-upgrade":
+				"Un {$building} no puede convertirse en {$target}: una ampliación necesita un edificio en funcionamiento, de la misma categoría y tamaño, y un tipo más caro.",
 			"lot-size-out-of-range": "Cada lado de un lote debe medir entre {$min} y {$max}.",
 			"plat-one-zone": "Elegí un área zonificada para un solo uso para lotear.",
 			"invalid-toll": "Elegí un peaje de cero o más.",
@@ -1094,6 +1124,14 @@ export default {
 			open: "{$count} libres",
 		},
 		utilityNames: { electricity: "Electricidad", water: "Agua" },
+		careKinds: {
+			primary: "consultas de atención primaria",
+			emergency: "urgencias",
+			diagnostics: "estudios por imágenes y de laboratorio",
+			inpatient: "días de internación",
+			surgery: "cirugías",
+			intensive: "días de terapia intensiva",
+		},
 		units: { kW: "{$value} kW", water: "{$value} m³ por día", metres: "{$value} m" },
 		taxes: { income: "el impuesto a las ganancias", business: "ingresos brutos" },
 		powers: {
@@ -1114,6 +1152,8 @@ export default {
 			"business-tax": "ingresos brutos",
 			"commuter-wages": "sueldos de quienes viajan",
 			"regional-staff": "plus por personal de la provincia",
+			"clinical-pay": "sueldos de salud",
+			"care-supplies": "medicamentos e insumos",
 			"scholarship-payment": "becas",
 			"school-transport": "micros escolares",
 			construction: "construcción",
@@ -1181,7 +1221,13 @@ export default {
 		verticalFactory: "Fábrica vertical",
 		school: "Escuela",
 		technicalSchool: "Escuela técnica",
-		clinic: "Centro de salud",
+		clinic: "Salita",
+		healthCentre: "Centro de salud",
+		emergencyDepartment: "Guardia",
+		diagnosticCentre: "Diagnóstico por imágenes y laboratorio",
+		ward: "Sala de internación",
+		operatingTheatres: "Quirófanos",
+		intensiveCareUnit: "Terapia intensiva",
 		generator: "Generador diésel",
 		solar: "Parque solar",
 		waterPump: "Bomba de agua",

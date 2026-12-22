@@ -55,6 +55,7 @@ import type {
 	WorldStateV36,
 	WorldStateV37,
 	WorldStateV38,
+	WorldStateV39,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -599,6 +600,19 @@ describe("migrateState", () => {
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated).toEqual(unpressured(fresh));
+	});
+
+	test("a version 39 save keeps its clinics as health posts and gains the hospital modules", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { healthCentre: _centre, ward: _ward, ...buildings } = fresh.content.buildings;
+		let clinic = { ...buildings.clinic, capabilities: { jobs: 14, healthcare: 600 } };
+		let content = { ...fresh.content, buildings: { ...buildings, clinic } };
+		let save: WorldStateV39 = { ...fresh, version: 39, content } as WorldStateV39;
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		expect(migrated.content.buildings).toEqual(fresh.content.buildings);
 	});
 
 	test("a version 36 save plays on at a fixed pace, with its configured market", () => {
