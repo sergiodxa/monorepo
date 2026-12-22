@@ -423,36 +423,36 @@ any key: **Realistic** (the default, each record's own defaults), **Relaxed** (e
 softer surprises) and **Sandbox** (every government under the player's control, surprises and
 wear off). A dash means the preset keeps Realistic's value.
 
-| Setting                                               | Realistic        | Relaxed  | Sandbox  | Record             | Notes                                                                              |
-| ----------------------------------------------------- | ---------------- | -------- | -------- | ------------------ | ---------------------------------------------------------------------------------- |
-| `mode`                                                | municipal        | —        | sandbox  | ADR-028            | the player governs only their government; sandbox lets them act as any             |
-| `landTenure`                                          | leasehold        | —        | —        | ADR-015            |                                                                                    |
-| `leaseYears…` (residential / commercial / industrial) | 99 / 60 / 30     | —        | —        | ADR-015            | years                                                                              |
-| `leaseRenewal`                                        | unless-planned   | —        | —        | ADR-015            | or always-revert                                                                   |
-| `renewalPrice`                                        | premium          | free     | free     | ADR-015            |                                                                                    |
-| `leaseResale`                                         | free             | —        | —        | ADR-015            | or transfer-duty, forbidden                                                        |
-| `leaseTransferDuty`                                   | 0.02             | —        | —        | ADR-015            | share of the price                                                                 |
-| `groundRent`                                          | none             | —        | —        | ADR-015            | or share-of-premium                                                                |
-| `landPricing`                                         | tender           | posted   | posted   | ADR-015            |                                                                                    |
-| `reservePrice`                                        | 1                | —        | —        | ADR-015            | share of the assessed value                                                        |
-| `startYear`                                           | 2025             | —        | —        | ADR-016            |                                                                                    |
-| `retireTechnology`                                    | by-era           | never    | never    | ADR-016            |                                                                                    |
-| `privateRenovation`                                   | when-it-pays     | —        | —        | ADR-016            | or on-order                                                                        |
-| `failures`                                            | normal           | rare     | off      | ADR-018            | or frequent                                                                        |
-| `wear`                                                | on               | —        | off      | ADR-018            |                                                                                    |
-| `repairs`                                             | crews-and-depots | —        | instant  | ADR-018            |                                                                                    |
-| `busOperation`                                        | public           | —        | —        | ADR-021            | or contracted                                                                      |
-| `weather`                                             | normal           | steady   | steady   | ADR-036            |                                                                                    |
-| `climateTrend`                                        | none             | —        | —        | ADR-036            | or warming                                                                         |
-| `hazards`                                             | on               | —        | off      | ADR-038            | storms and surges                                                                  |
-| `hazardFrequency`                                     | rare             | —        | —        | ADR-038            | or frequent: three times as common                                                 |
-| `resourceDiscovery`                                   | survey           | revealed | revealed | ADR-037            |                                                                                    |
-| `sewerRequirement`                                    | dense            | —        | nowhere  | ADR-040            | or everywhere                                                                      |
-| `legislature`                                         | bills            | decree   | decree   | ADR-029            | bills: the player's taxes, loans and laws go to a vote; decree: they apply at once |
-| `opposition`                                          | proposes         | silent   | silent   | ADR-049            | proposes: opposition blocs announce tax bills; silent: they propose none           |
-| `staffing`                                            | qualified        | —        | any      | ADR-033 to ADR-035 | who may staff schools and clinics                                                  |
-| `taxAssignment`                                       | shared           | local    | local    | ADR-031            | who levies each tax, and whether revenue is shared                                 |
-| `premiumPayment`                                      | monthly          | —        | —        | ADR-015            | land premiums in instalments at 8% a year, or upfront                              |
+| Setting                                               | Realistic        | Relaxed  | Sandbox  | Record             | Notes                                                                                                 |
+| ----------------------------------------------------- | ---------------- | -------- | -------- | ------------------ | ----------------------------------------------------------------------------------------------------- |
+| `mode`                                                | municipal        | —        | sandbox  | ADR-028            | the player governs only their government; sandbox lets them act as any                                |
+| `landTenure`                                          | leasehold        | —        | —        | ADR-015            |                                                                                                       |
+| `leaseYears…` (residential / commercial / industrial) | 99 / 60 / 30     | —        | —        | ADR-015            | years                                                                                                 |
+| `leaseRenewal`                                        | unless-planned   | —        | —        | ADR-015            | or always-revert                                                                                      |
+| `renewalPrice`                                        | premium          | free     | free     | ADR-015            |                                                                                                       |
+| `leaseResale`                                         | free             | —        | —        | ADR-015            | or transfer-duty, forbidden                                                                           |
+| `leaseTransferDuty`                                   | 0.02             | —        | —        | ADR-015            | share of the price                                                                                    |
+| `groundRent`                                          | none             | —        | —        | ADR-015            | or share-of-premium                                                                                   |
+| `landPricing`                                         | tender           | posted   | posted   | ADR-015            |                                                                                                       |
+| `reservePrice`                                        | 0.7              | 0.4      | 0.4      | ADR-015            | share of the land's residual value asked as the lease premium; a game keeps the share it started with |
+| `startYear`                                           | 2025             | —        | —        | ADR-016            |                                                                                                       |
+| `retireTechnology`                                    | by-era           | never    | never    | ADR-016            |                                                                                                       |
+| `privateRenovation`                                   | when-it-pays     | —        | —        | ADR-016            | or on-order                                                                                           |
+| `failures`                                            | normal           | rare     | off      | ADR-018            | or frequent                                                                                           |
+| `wear`                                                | on               | —        | off      | ADR-018            |                                                                                                       |
+| `repairs`                                             | crews-and-depots | —        | instant  | ADR-018            |                                                                                                       |
+| `busOperation`                                        | public           | —        | —        | ADR-021            | or contracted                                                                                         |
+| `weather`                                             | normal           | steady   | steady   | ADR-036            |                                                                                                       |
+| `climateTrend`                                        | none             | —        | —        | ADR-036            | or warming                                                                                            |
+| `hazards`                                             | on               | —        | off      | ADR-038            | storms and surges                                                                                     |
+| `hazardFrequency`                                     | rare             | —        | —        | ADR-038            | or frequent: three times as common                                                                    |
+| `resourceDiscovery`                                   | survey           | revealed | revealed | ADR-037            |                                                                                                       |
+| `sewerRequirement`                                    | dense            | —        | nowhere  | ADR-040            | or everywhere                                                                                         |
+| `legislature`                                         | bills            | decree   | decree   | ADR-029            | bills: the player's taxes, loans and laws go to a vote; decree: they apply at once                    |
+| `opposition`                                          | proposes         | silent   | silent   | ADR-049            | proposes: opposition blocs announce tax bills; silent: they propose none                              |
+| `staffing`                                            | qualified        | —        | any      | ADR-033 to ADR-035 | who may staff schools and clinics                                                                     |
+| `taxAssignment`                                       | shared           | local    | local    | ADR-031            | who levies each tax, and whether revenue is shared                                                    |
+| `premiumPayment`                                      | monthly          | —        | —        | ADR-015            | land premiums in instalments at 8% a year, or upfront                                                 |
 
 Only `mode` acts today: in `municipal` the host refuses a page command for any government but
 the player's with `not-controlled`, and in `sandbox` the page may act as any government
