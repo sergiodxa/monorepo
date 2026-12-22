@@ -115,7 +115,9 @@ In order of how soon each one stops play:
    100 ms a day. Loading now builds the graphs and solves every component once, a graph builds
    in one pass, and a component keeps its solve until its inputs change: at one million a day
    takes about 0.4 s with no hour over 90 ms, at ten million about 0.9 s with the hour after a
-   line edit about 200 ms. Owned by civitas-transport.
+   line edit about 200 ms. That hour is accepted: it happens only at ten million, only when a
+   line changes, and in the worker. If it ever needs to fall under 100 ms, the line graph and its
+   components can be patched on the edited lines instead of rebuilt. Owned by civitas-transport.
 4. **Education**, which grows with residents: 1.1 s a day at one million and 3.7 s at four
    million. Owned by civitas-services.
 5. **Development's whole-map scan and founding**: an index of zoned, vacant lots, kept up to
