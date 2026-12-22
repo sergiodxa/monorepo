@@ -15,6 +15,7 @@ import { StatusDot } from "@sdxc/ui";
 import { whileLive } from "@sdxc/ui/mixins";
 import { clientEntry, ref } from "remix/component";
 
+import { CONFETTI_COLORS } from "./confetti-colors";
 import { waitForCheck } from "./wait-for-check";
 
 /** The dot drawn for each state; a monitor paused or never checked is neutral. */
@@ -25,14 +26,6 @@ const STATUS_COLOR = {
 	unknown: "neutral",
 	disabled: "neutral",
 } as const;
-
-/** The app's success greens, 300 to 600, written out because a canvas reads no custom property. */
-const CONFETTI_COLORS = [
-	"oklch(0.83 0.14 142)",
-	"oklch(0.73 0.18 142)",
-	"oklch(0.62 0.19 142)",
-	"oklch(0.52 0.173 142)",
-];
 
 /** Props must be a `type` (not `interface`) to satisfy `SerializableProps`. */
 type MonitorStatusProps = {

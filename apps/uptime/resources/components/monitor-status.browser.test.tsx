@@ -19,7 +19,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 
 import en from "~/resources/locales/en";
 
-import { POLL_TIMEOUT_MS } from "./wait-for-check";
+import { POLL_TIMEOUT_MS } from "./poll";
 
 /** Each burst thrown, as the options it was thrown with and the page's text at that moment. */
 let bursts: { from: Element; colors: string[]; page: string }[] = [];

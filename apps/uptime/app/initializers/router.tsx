@@ -791,6 +791,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		routes.app.team.checkout,
 		lazy(() => import("~/app/http/controllers/app/team/checkout")),
 	);
+	router.map(
+		routes.app.team.subscriptionStatus,
+		lazy(() => import("~/app/http/controllers/app/team/subscription-status")),
+	);
 
 	/**
 	 * Each leaf group gets its own `router.map()` call. Every action takes the group's guards

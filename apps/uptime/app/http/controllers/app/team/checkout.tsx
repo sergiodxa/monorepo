@@ -12,6 +12,7 @@ import { isFailure } from "@sdxc/result";
 import { LinkButton } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app";
 import { createAction } from "remix/router";
+import { Session } from "remix/session";
 
 import type { Viewer } from "~/app/http/middleware/auth";
 
@@ -22,6 +23,7 @@ import requireTeam from "~/app/http/middleware/require-team";
 import requireUser from "~/app/http/middleware/require-user";
 import abilities from "~/app/policies/abilities";
 import { openCheckout, openPortal } from "~/app/services/customer";
+import { noteFirstCheckout } from "~/app/services/first-subscription";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
@@ -63,6 +65,10 @@ export default createAction(routes.app.team.checkout, {
 			});
 
 			return notice("error", ctx.intl.t("page.billing.unavailable"), viewer);
+		}
+
+		if (!hasActiveSubscription) {
+			await noteFirstCheckout(ctx.get(Session), ctx.models, ctx.team.owner_id);
 		}
 
 		return redirect(opened.data, { status: redirect.Status.SeeOther });

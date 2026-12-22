@@ -9,14 +9,7 @@
 
 import * as s from "remix/data-schema";
 
-/** How long to wait between run-status polls while a queued check is still outstanding. */
-const POLL_INTERVAL_MS = 2000;
-
-/**
- * How long to keep polling before giving up. Generous, since the wait covers queue
- * delivery plus the probe's own timeout; giving up only means silence, never a wrong result.
- */
-export const POLL_TIMEOUT_MS = 45_000;
+import { poll } from "./poll";
 
 /** What a completed check can classify a monitor as, or `null` before the first one. */
 export const RunStatusSchema = s.nullable(s.enum_(["up", "down", "degraded"]));
@@ -26,17 +19,6 @@ const RunStatusResponseSchema = s.object({
 	status: RunStatusSchema,
 	checkedAt: s.nullable(s.number()),
 });
-
-/** Resolves after `ms`, or as soon as `signal` aborts, whichever comes first. */
-function delay(ms: number, signal: AbortSignal): Promise<void> {
-	return new Promise((resolve) => {
-		let timer = setTimeout(resolve, ms);
-		signal.addEventListener("abort", () => {
-			clearTimeout(timer);
-			resolve();
-		});
-	});
-}
 
 /**
  * Polls `statusUrl` until the monitor's last-checked instant moves past `since`,
@@ -50,26 +32,11 @@ export async function waitForCheck(
 	since: number | null,
 	signal: AbortSignal,
 ): Promise<s.InferOutput<typeof RunStatusSchema> | undefined> {
-	let deadline = Date.now() + POLL_TIMEOUT_MS;
-
-	while (Date.now() < deadline && !signal.aborted) {
-		await delay(POLL_INTERVAL_MS, signal);
-		if (signal.aborted) return undefined;
-
-		try {
-			let response = await fetch(statusUrl, {
-				credentials: "same-origin",
-				headers: { accept: "application/json" },
-				signal,
-			});
-			if (!response.ok) return undefined;
-
-			let result = s.parse(RunStatusResponseSchema, await response.json());
-			if (result.checkedAt !== since) return result.status;
-		} catch {
-			return undefined;
-		}
-	}
-
-	return undefined;
+	let result = await poll(
+		statusUrl,
+		RunStatusResponseSchema,
+		(answer) => answer.checkedAt !== since,
+		signal,
+	);
+	return result?.status;
 }

@@ -290,6 +290,11 @@ export default route({
 			/** No `show`/`edit` pages. */
 			apiKeys: resources("/app/:team/api-keys", { only: ["index", "new"] }),
 			checkout: get("/app/:team/checkout"),
+			/**
+			 * Whether the owner's subscription is active, polled by the dashboard a checkout returns
+			 * to while the billing webhook is still on its way.
+			 */
+			subscriptionStatus: get("/app/:team/subscription-status"),
 		},
 	},
 

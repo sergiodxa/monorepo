@@ -2532,6 +2532,9 @@ export default {
 				title: "ダッシュボード",
 			},
 
+			/** The toast an owner reads when their first subscription starts, monitors or none. */
+			monitoringOn: "{$team}の監視が有効になりました。",
+
 			quickPing: {
 				title: "クイックチェック",
 				description: "URLを1回チェック。保存もアラートもなし、pingを1回消費します。",

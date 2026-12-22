@@ -2561,6 +2561,9 @@ export default {
 				title: "Panel de control",
 			},
 
+			/** The toast an owner reads when their first subscription starts, monitors or none. */
+			monitoringOn: "La monitorización está activa para {$team}.",
+
 			quickPing: {
 				title: "Verificación rápida",
 				description: "Verifique una URL una vez. Nada se guarda, sin alertas; cuesta un ping.",

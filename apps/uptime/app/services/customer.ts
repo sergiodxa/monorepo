@@ -17,6 +17,7 @@ import { BillingError as BillingFailure, supports } from "@sdxc/billing";
 import { failure, isFailure, success } from "@sdxc/result";
 
 import { MONITORING_PRODUCT } from "~/app/initializers/billing";
+import { markCheckoutReturn } from "~/app/services/first-subscription";
 import routes from "~/routes/web";
 
 /** What a hosted page needs to know about the team it was opened for. */
@@ -71,7 +72,8 @@ export async function provisionCustomer(
 
 /**
  * Opens the hosted checkout the team's owner subscribes through, returning them to the
- * team's own dashboard, which is where a completed purchase is visible.
+ * team's own dashboard, which is where a completed purchase is visible. The return address is
+ * marked, so the dashboard can tell a finished checkout from a visit to the portal.
  *
  * @param billing - The configured platform.
  * @param team - The team being subscribed, whose owner pays.
@@ -88,7 +90,7 @@ export async function openCheckout(
 	let opened = await billing.checkouts.create({
 		product: MONITORING_PRODUCT,
 		customer: { externalId: team.owner_id },
-		returnTo: returnTo(team, url),
+		returnTo: markCheckoutReturn(returnTo(team, url)).toString(),
 		metadata: toMetadata(attribution),
 	});
 
@@ -117,7 +119,7 @@ export async function openPortal(
 
 	let opened = await billing.portal.create({
 		customer: { externalId: team.owner_id },
-		returnTo: returnTo(team, url),
+		returnTo: returnTo(team, url).toString(),
 	});
 
 	if (isFailure(opened)) return opened;
@@ -166,8 +168,8 @@ export async function cancelSubscriptions(
 }
 
 /** Where a hosted page sends the owner back to, which is the team they were billing for. */
-function returnTo(team: BillableTeam, url: URL): string {
-	return new URL(routes.app.team.dashboard.index.href({ team: team.slug }), url).toString();
+function returnTo(team: BillableTeam, url: URL): URL {
+	return new URL(routes.app.team.dashboard.index.href({ team: team.slug }), url);
 }
 
 /** A session the platform opened but will not take money through, which is nothing to show. */

@@ -2585,6 +2585,9 @@ export default {
 				title: "Tableau de bord",
 			},
 
+			/** The toast an owner reads when their first subscription starts, monitors or none. */
+			monitoringOn: "La surveillance est active pour {$team}.",
+
 			quickPing: {
 				title: "Vérification rapide",
 				description:

@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { redirect } from "@sdxc/http/response";
 import { iife } from "@sdxc/iife";
 import { flex, flexCol, gap, hidden, items } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
@@ -25,6 +26,12 @@ import { getViewer } from "~/app/http/middleware/auth";
 import requireTeam from "~/app/http/middleware/require-team";
 import requireUser from "~/app/http/middleware/require-user";
 import { dashboardTab as dashboardTabCookie } from "~/app/initializers/cookies";
+import {
+	isCheckoutReturn,
+	takeFirstSubscription,
+	withoutCheckoutReturn,
+} from "~/app/services/first-subscription";
+import SubscriptionStart from "~/resources/components/subscription-start";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
@@ -45,7 +52,8 @@ interface Toast {
 
 /**
  * GET /app/:team/dashboard — the team's overview. The `refresh` interval in the URL reaches
- * the panel's frame, so an interval chosen there survives a reload and a tab switch.
+ * the panel's frame, so an interval chosen there survives a reload and a tab switch. An owner
+ * back from their first checkout is celebrated once; any other marked address goes to the plain one.
  */
 export default createAction(routes.app.team.dashboard.index, {
 	middleware: [requireUser, requireTeam, appShellData()],
@@ -53,6 +61,17 @@ export default createAction(routes.app.team.dashboard.index, {
 		let ctx = getContext();
 		let viewer = getViewer();
 		if (!viewer) throw new Error("requireUser must run before this handler");
+
+		let session = ctx.get(Session);
+		let pageUrl = withoutCheckoutReturn(ctx.url);
+		let firstSubscription = await iife(async () => {
+			if (!isCheckoutReturn(ctx.url)) return "none";
+			if (viewer.id !== ctx.team.owner_id) return "none";
+			return await takeFirstSubscription(session, ctx.models, ctx.team.owner_id);
+		});
+		if (isCheckoutReturn(ctx.url) && firstSubscription === "none") {
+			return redirect(pageUrl, { status: redirect.Status.SeeOther });
+		}
 
 		let cookieTab = await dashboardTabCookie.parse(ctx.request.headers.get("Cookie"));
 		let queryTab = ctx.url.searchParams.get("tab");
@@ -63,7 +82,13 @@ export default createAction(routes.app.team.dashboard.index, {
 		});
 		let refresh = refreshInterval(ctx.url.searchParams.get("refresh"));
 
-		let toast = ctx.get(Session)?.get("toast") as Toast | undefined;
+		let toast = session?.get("toast") as Toast | undefined;
+		if (firstSubscription === "confirmed") {
+			toast = {
+				intent: "success",
+				message: ctx.intl.t("page.dashboard.monitoringOn", { team: ctx.team.name }),
+			};
+		}
 
 		let headers = new Headers();
 		headers.set("Set-Cookie", await dashboardTabCookie.serialize(tab));
@@ -102,6 +127,13 @@ export default createAction(routes.app.team.dashboard.index, {
 					}
 					toast={toast}
 				>
+					{firstSubscription === "none" ? null : (
+						<SubscriptionStart
+							phase={firstSubscription}
+							statusUrl={routes.app.team.subscriptionStatus.href({ team: ctx.team.slug })}
+							pageUrl={pageUrl}
+						/>
+					)}
 					<div mix={[flex(), flexCol(), gap("24px")]}>
 						<StatCard.Group columns={3} aria-label={ctx.intl.t("page.dashboard.groups.summary")}>
 							<Frame

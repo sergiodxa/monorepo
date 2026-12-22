@@ -2581,6 +2581,9 @@ export default {
 				title: "Dashboard",
 			},
 
+			/** The toast an owner reads when their first subscription starts, monitors or none. */
+			monitoringOn: "Das Monitoring ist für {$team} aktiv.",
+
 			quickPing: {
 				title: "Schnellprüfung",
 				description:

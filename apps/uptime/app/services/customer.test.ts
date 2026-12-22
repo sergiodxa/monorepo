@@ -42,7 +42,7 @@ const TEAM = { slug: "acme", owner_id: "owner-1" };
 /** The page the owner was on when they asked for billing. */
 const REQUEST_URL = new URL("https://app.example.com/app/acme/checkout");
 
-/** Where both hosted pages have to send the owner back to. */
+/** Where the portal sends the owner back to; a checkout marks the same address. */
 const DASHBOARD = new URL(
 	routes.app.team.dashboard.index.href({ team: TEAM.slug }),
 	REQUEST_URL,
@@ -217,7 +217,7 @@ describe("openCheckout", () => {
 			{
 				product: MONITORING_PRODUCT,
 				customer: { externalId: TEAM.owner_id },
-				returnTo: DASHBOARD,
+				returnTo: `${DASHBOARD}?checkout=done`,
 				metadata: {
 					first_channel: "email",
 					first_landing: "/pricing",

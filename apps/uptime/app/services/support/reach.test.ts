@@ -152,6 +152,7 @@ describe("a support visit", () => {
 				routes.app.team.account,
 				...routesIn(routes.app.team.apiKeys),
 				routes.app.team.checkout,
+				routes.app.team.subscriptionStatus,
 				...routesIn(routes.teamAdminActions),
 				...routesIn(routes.accountActions),
 				routes.invite,
