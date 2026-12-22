@@ -1,14 +1,16 @@
 /**
  * Tests the story pages' reading script in a browser: speaker names are the default, a speaker
  * choice saved before names became the default reads as unset while the rest carries over, an
- * open character card closes once the page scrolls instead of covering the text, and the story
- * page's chapter list opens on the part holding the reader's place.
+ * open character card closes once the page scrolls instead of covering the text, the time left
+ * matches the time the page quotes, and the chapter list opens on the reader's part.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import { afterEach, describe, expect, test } from "vitest";
+
+import { readingTime } from "~/resources/views/stories/parts";
 
 import SCRIPT from "../../../public/js/story-reading.js?raw";
 
@@ -68,6 +70,16 @@ describe("character cards", () => {
 		scrollTo(0, 200);
 		await nextFrame();
 		expect(card.matches(":popover-open")).toBe(false);
+	});
+});
+
+describe("the time left in a chapter", () => {
+	test("starts from the same reading time the page quotes", async () => {
+		document.body.innerHTML = `<div style="block-size: 2000px"></div><div class="chapter-body" style="block-size: 4000px"></div><div class="chapter-bar"><span class="where" data-words="5700">Chapter 1<span class="left"></span></span></div>`;
+		runScript();
+		document.dispatchEvent(new Event("DOMContentLoaded"));
+		await nextFrame();
+		expect(document.querySelector(".left")?.textContent).toBe(` · ${readingTime(5700)} left`);
 	});
 });
 

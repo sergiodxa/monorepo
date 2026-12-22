@@ -156,7 +156,7 @@ function trackReading() {
 }
 
 /** The reading speed the story pages quote times at, in words a minute. */
-const WORDS_PER_MINUTE = 230;
+const WORDS_PER_MINUTE = 190;
 
 /**
  * Counts down the minutes left in the chapter in the reading bar, from how much of the text has
