@@ -607,6 +607,41 @@ describe("comment likes", () => {
 	});
 });
 
+describe("editing after the first fifteen minutes", () => {
+	/** Posts a comment as `cookie` and moves it an hour into the past. */
+	async function oldComment(cookie: string, body: string): Promise<string> {
+		let id = commentIdOf(await post(chapterPath, { ...(await formFields()), body }, cookie));
+		let created_at = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+		unwrap(await models.storyComments.update(id, { created_at }));
+		return id;
+	}
+
+	/** Sends an edit from the thread's frame. */
+	function edit(id: string, body: string, cookie: string) {
+		let path = routes.storyComment.update.href({ id });
+		return post(path, { _method: "PUT", body }, cookie);
+	}
+
+	test("works for the author's own comment, which still offers it", async () => {
+		let id = await oldComment(adminCookie, "A reply with a tpyo");
+		expect(await thread(chapterPath, adminCookie)).toContain("A reply with a tpyo</textarea>");
+		await edit(id, "A reply with a typo", adminCookie);
+		let saved = await models.storyComments.find(id);
+		expect(saved).toMatchObject({ body: "A reply with a typo", status: "published" });
+		expect(saved?.edited_at).not.toBeNull();
+	});
+
+	test("is over for a reader, and the author cannot edit theirs", async () => {
+		let guest = await newGuest();
+		let id = await oldComment(guest.cookie, "An hour ago");
+		expect(await thread(chapterPath, guest.cookie)).not.toContain("An hour ago</textarea>");
+		let answer = await edit(id, "Rewritten", guest.cookie);
+		expect(answer.headers.get("location")).toContain("notice=expired");
+		expect((await edit(id, "Rewritten", adminCookie)).status).toBe(404);
+		expect((await models.storyComments.find(id))?.body).toBe("An hour ago");
+	});
+});
+
 describe("the signed-in cookie", () => {
 	/** The cookie a thread's answer writes for a reader sending `cookie`, or `null` for none. */
 	async function written(path: string, cookie = ""): Promise<string | null> {

@@ -338,7 +338,7 @@ comments    id, subject_type (post|chapter), subject_id, block_id (nullable),
   (the Popover API), so the reader never loses their place. Readers who want a clean page turn
   paragraph markers off in reader settings.
 - **Shape:** one level of replies, plain text with `||spoiler||` marks, at most 1,000
-  characters. The commenter can edit for 15 minutes and delete any time; a deleted
+  characters. The commenter can edit for 15 minutes (the author at any time) and delete any time; a deleted
   comment with replies keeps its place as `[deleted]`, whoever deleted it and whatever the reason.
 - **Replies:** each reply to your comment emails you once, when readers can see it, so a held reply
   waits for its approval. A reply that opens with someone's `@username` goes to them; any other goes to

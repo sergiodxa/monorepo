@@ -140,11 +140,13 @@ export function subjectOf(target: CommentTarget, blockId: string | null = null):
 }
 
 /**
- * Whether `comment` can still be edited at `now` by its writer: within fifteen minutes of
- * posting, and while it is published or waiting.
+ * Whether `writer` can still edit their own `comment` at `now`: a reader within fifteen minutes
+ * of posting, so what others replied to stays put, and the site's author at any time. Either
+ * way only while it is published or waiting.
  */
-export function canEdit(comment: StoryComment, now: Date): boolean {
+export function canEdit(comment: StoryComment, writer: SelectUser, now: Date): boolean {
 	if (comment.status !== "published" && comment.status !== "pending") return false;
+	if (writer.role === "admin") return true;
 	return now.getTime() - Date.parse(comment.created_at) <= EDIT_WINDOW_MS;
 }
 
@@ -189,7 +191,7 @@ export async function loadThread(
 			quote: gone ? null : row.quote,
 			waiting: row.status === "pending",
 			own: own && !gone,
-			editable: own && !gone && canEdit(row, now),
+			editable: own && !gone && viewer.user !== null && canEdit(row, viewer.user, now),
 			likes: likes.get(row.id)?.count ?? 0,
 			liked: likes.get(row.id)?.liked ?? false,
 			createdAt: row.created_at,
@@ -408,7 +410,7 @@ function editReason(contact: boolean): HoldReason {
 }
 
 /**
- * Replaces the text of a reader's own comment within the edit window. The new text goes
+ * Replaces the text of a person's own comment while {@link canEdit} allows it. The new text goes
  * through the content checks again, so an edit that adds a link waits for review.
  *
  * @param models The request's models.
@@ -428,7 +430,7 @@ export async function editComment(
 		return failure(new CommentChangeError("missing"));
 	}
 	let now = new Date();
-	if (!canEdit(comment, now)) return failure(new CommentChangeError("expired"));
+	if (!canEdit(comment, user, now)) return failure(new CommentChangeError("expired"));
 
 	let body = normalizeBody(text);
 	let author = user.role === "admin";
