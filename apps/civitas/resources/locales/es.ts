@@ -1214,7 +1214,7 @@ export default {
 		development: {
 			started: "Se empezó a construir {$started} por una demanda {$zone} de {$demand}.",
 			"water-inland":
-				"La ciudad no tiene costa propia: el mar más cerca está a {$distance} km al {$direction}.",
+				"La ciudad no tiene costa propia: la costa del estuario más cercana está a {$distance} km al {$direction}.",
 			"water-near":
 				"Los edificios ya usan {$committed} de los {$available} de agua con los que cuentan los desarrolladores, lo que dan las fuentes en un mes seco; cuando se comprometa todo, no se empiezan edificios nuevos.",
 			stalled: "No se empezó ningún edificio {$zone}: {$lots} lotes zonificados, {$blocks}.",

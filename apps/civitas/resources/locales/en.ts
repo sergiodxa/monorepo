@@ -1184,7 +1184,7 @@ export default {
 		development: {
 			started: "Started {$started} for {$zone} demand of {$demand}.",
 			"water-inland":
-				"The city has no shore of its own: the nearest sea is {$distance} km to the {$direction}.",
+				"The city has no shore of its own: the nearest estuary shore is {$distance} km to the {$direction}.",
 			"water-near":
 				"Buildings use {$committed} of the {$available} of water developers plan on, what the city's sources give in a dry month; new buildings stop once it is all committed.",
 			stalled: "No {$zone} building started: {$lots} zoned lots, {$blocks}.",

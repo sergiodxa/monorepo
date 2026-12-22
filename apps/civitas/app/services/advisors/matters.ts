@@ -252,6 +252,12 @@ export const MATTERS = {
 		levels: OPEN_AND_LASTING,
 		params: {},
 	},
+	"planning.no-room": {
+		advisor: "planning",
+		tone: "warning",
+		levels: ALL_LEVELS,
+		params: { share: "share" },
+	},
 	"planning.water-near": {
 		advisor: "planning",
 		tone: "warning",
@@ -654,6 +660,7 @@ export const STATS_MATTERS: ReadonlyArray<MatterId> = [
 	"environment.noise",
 	"services.students-leave",
 	"services.graduates-drained",
+	"planning.no-room",
 ];
 
 /** Residents' PM2.5 above this, µg/m³, is air worth a word: well over the metro background. */
@@ -664,6 +671,12 @@ const LOUD_NOISE = 55;
 
 /** Share of homes standing empty above which rents start to fall. */
 const EMPTY_HOMES = 0.05;
+
+/** Below this share of the land inside the limits still free, the city is running out of room. */
+const NO_ROOM_SHARE = 0.05;
+
+/** Below this share of free land, no room is severe: the city must buy land to grow at all. */
+const NO_ROOM_SEVERE = 0.01;
 
 /** Approval under which the opposition starts proposing tax cuts. */
 const LOW_APPROVAL = 0.4;
@@ -1040,6 +1053,11 @@ export function raisedByStats(stats: Stats): ReadonlyArray<Raised> {
 	if (latest !== null && before !== null) {
 		if (latest - before >= EXAM_SHIFT) raised.push(raise("services.exams-better"));
 		if (before - latest >= EXAM_SHIFT) raised.push(raise("services.exams-worse"));
+	}
+	let land = stats.land;
+	if (land !== undefined && land.area > 0 && land.free / land.area < NO_ROOM_SHARE) {
+		let share = land.free / land.area;
+		raised.push(raise("planning.no-room", share < NO_ROOM_SEVERE, { share }));
 	}
 	let leaving = Math.round(stats.higherEducation?.leftToStudy ?? 0);
 	if (leaving > 0) raised.push(raise("services.students-leave", false, { people: leaving }));

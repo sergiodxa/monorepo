@@ -520,6 +520,14 @@ describe("raisedByStats", () => {
 		expect(housing(0.04, 0.95)).toEqual([]);
 	});
 
+	test("land running out inside the limits raises no room, severe below 1%", () => {
+		let land = (free: number) =>
+			raisedByStats({ ...stats(), land: { area: 1000, free } } as unknown as Stats);
+		expect(land(80)).toEqual([]);
+		expect(land(40)[0]).toMatchObject({ matter: "planning.no-room", severe: false });
+		expect(land(5)[0]).toMatchObject({ matter: "planning.no-room", severe: true });
+	});
+
 	test("full schools and exams compare with the year before", () => {
 		let sat = (promoted: number) => ({
 			sitting: 100,

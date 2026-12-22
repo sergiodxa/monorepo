@@ -235,7 +235,7 @@ export default {
 				},
 				lasting: {
 					a: "Seguimos cortos de agua, y el estuario sigue a {$distance} km al {$direction}.",
-					b: "El río sigue sin alcanzar. El mar no se movió: sigue a {$distance} km al {$direction}.",
+					b: "El río sigue sin alcanzar, y la costa más cercana sigue a {$distance} km al {$direction}.",
 				},
 				advice:
 					"Comprale a la provincia la tierra de la costa y construí ahí una planta de agua del estuario; su acueducto troncal puede cruzar tierra provincial hasta la ciudad pagando servidumbre de paso.",
@@ -766,6 +766,23 @@ export default {
 				},
 				advice:
 					"Hay demanda y no hay lotes. Zonificá un par de manzanas más junto a las calles, o subí la densidad donde ya hay edificios para que crezcan para arriba.",
+			},
+			"no-room": {
+				first: {
+					a: "Nos estamos quedando sin lugar dentro de los límites. Solo nos queda libre {$share} de la tierra.",
+					b: "Casi todas las manzanas dentro de los límites ya tienen destino. Queda {$share}, nada más.",
+					c: "Casi no quedan lotes libres en la ciudad: {$share} de nuestra tierra.",
+				},
+				lasting: {
+					a: "Seguimos con apenas {$share} de la tierra libre. El crecimiento va a tener que ir a algún lado.",
+					b: "Los límites no se movieron, y la tierra libre sigue achicándose.",
+				},
+				severe: {
+					a: "No queda tierra libre dentro de los límites. La ciudad no puede crecer sin más.",
+					b: "No queda un lote libre en la ciudad. Cada casa nueva necesita tierra que no tenemos.",
+				},
+				advice:
+					"Comprale tierra a la provincia junto a la ciudad, o construí más denso donde ya construimos: los edificios más altos ponen más casas y oficinas en los mismos lotes.",
 			},
 			"bad-sites": {
 				first: {

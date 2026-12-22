@@ -231,7 +231,7 @@ export default {
 				},
 				lasting: {
 					a: "Still short of water, and the estuary is still {$distance} km to the {$direction}.",
-					b: "The river still isn't enough. The sea hasn't moved: {$distance} km to the {$direction}.",
+					b: "The river still isn't enough, and the nearest shore is still {$distance} km to the {$direction}.",
 				},
 				advice:
 					"Buy the coastal land from the province and build an estuary plant there. Its trunk main can cross the province's land back to the city by right of way.",
@@ -762,6 +762,23 @@ export default {
 				},
 				advice:
 					"There's demand and no lots. Zone a couple more blocks along the streets, or raise the density where buildings already stand so they grow upwards.",
+			},
+			"no-room": {
+				first: {
+					a: "We're almost out of room inside the city limits. Only {$share} of our land is still free.",
+					b: "Every block inside the limits is spoken for, or nearly. {$share} is all that's left.",
+					c: "There's hardly a free lot left within the city: {$share} of our land.",
+				},
+				lasting: {
+					a: "Still only {$share} of our land free. Growth will have to go somewhere.",
+					b: "The limits haven't moved, and the free land keeps shrinking.",
+				},
+				severe: {
+					a: "There's no free land left inside the limits. The city can't grow without more.",
+					b: "Not a free lot left in the city. Every new home now needs land we don't have.",
+				},
+				advice:
+					"Buy land from the province next to the city, or build denser where we already build: taller buildings put more homes and offices on the same lots.",
 			},
 			"bad-sites": {
 				first: {
