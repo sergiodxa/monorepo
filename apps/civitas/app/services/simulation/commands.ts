@@ -142,7 +142,8 @@ export type RejectionCode =
 	| "invalid-toll"
 	| "invalid-agreement"
 	| "unknown-agreement"
-	| "not-a-party";
+	| "not-a-party"
+	| "bill-pending";
 
 /** The powers that let a government reshape the ground. */
 const GRADING_POWERS: ReadonlyArray<Power> = ["urban-planning", "infrastructure"];

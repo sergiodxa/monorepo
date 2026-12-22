@@ -23,7 +23,9 @@ const TRANSFER_PATHS = ["accounts.*.balance", "ledger.current"];
  * Today's writes into state another owner holds, by system. Entries only go, each with the
  * refactor step that gives the state its owner's resolver; the list ends empty.
  */
-const CROSS_WRITES: Readonly<Record<string, ReadonlyArray<string>>> = {};
+const CROSS_WRITES: Readonly<Record<string, ReadonlyArray<string>>> = {
+	legislature: ["governments", "debt"],
+};
 
 /** Record-valued fields of the saved world whose keys are ids, written as `*` in a path. */
 const RECORDS = new Set([

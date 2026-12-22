@@ -290,6 +290,23 @@ const AGGREGATE = s.object(
 	{ unknownKeys: "error" },
 );
 
+/** A chamber and the blocs that hold its seats. */
+const CHAMBER = s.object(
+	{
+		id: s.string(),
+		government: s.string(),
+		executive: s.string(),
+		chair: s.string(),
+		blocs: s.array(
+			s.object(
+				{ id: s.string(), seats: s.number(), supportThreshold: s.number() },
+				{ unknownKeys: "error" },
+			),
+		),
+	},
+	{ unknownKeys: "error" },
+);
+
 /** A scenario. */
 const SCENARIO = s.object(
 	{
@@ -308,6 +325,7 @@ const SCENARIO = s.object(
 		policies: s.optional(s.array(s.string())),
 		start: s.optional(s.any()),
 		aggregates: s.array(AGGREGATE),
+		chambers: s.optional(s.array(CHAMBER)),
 		aliases: s.optional(s.array(s.string())),
 	},
 	{ unknownKeys: "error" },

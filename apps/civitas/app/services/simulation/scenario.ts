@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Chamber } from "./legislature";
 import type { Step } from "./opening";
 import type { ScenarioAggregate } from "./region";
 import type { RevenueSharingRule } from "./sharing";
@@ -68,6 +69,8 @@ export interface Scenario {
 	start?: SavedWorldState;
 	/** The cities around the playable one, simulated in aggregate. */
 	aggregates: ScenarioAggregate[];
+	/** The chambers that vote governments' bills when a game plays with them. */
+	chambers?: Chamber[];
 }
 
 /**
@@ -245,4 +248,17 @@ export const ARGENTINA: Scenario = {
 		"health-advances/recoverable-advances",
 	],
 	aggregates: BUENOS_AIRES_CITIES,
+	chambers: [
+		{
+			id: "c-ar-caba",
+			government: "g-ar-caba",
+			executive: "governing",
+			chair: "governing",
+			blocs: [
+				{ id: "governing", seats: 24, supportThreshold: 0 },
+				{ id: "moderate-opposition", seats: 20, supportThreshold: 0.5 },
+				{ id: "hard-opposition", seats: 16, supportThreshold: 0.65 },
+			],
+		},
+	],
 };

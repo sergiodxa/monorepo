@@ -35,6 +35,7 @@ import { condition } from "./condition";
 import { construction } from "./construction";
 import { explain } from "./diagnostics";
 import { land } from "./land";
+import { submitCommand } from "./legislature";
 import { population } from "./population";
 import { providers } from "./providers";
 import { PHASES } from "./system";
@@ -51,6 +52,7 @@ import { healthcare } from "./systems/healthcare";
 import { history } from "./systems/history";
 import { hydrology } from "./systems/hydrology";
 import { leasing } from "./systems/leasing";
+import { legislature } from "./systems/legislature";
 import { migration } from "./systems/migration";
 import { opinion } from "./systems/opinion";
 import { publicFinance } from "./systems/public-finance";
@@ -84,6 +86,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	economy,
 	opinion,
 	extraction,
+	legislature,
 	governance,
 	leasing,
 	reliability,
@@ -101,6 +104,8 @@ export const OWNERS: Owners = { condition, construction, land, population, provi
 export interface CommandReceipt {
 	cost: number;
 	tiles: Point[];
+	/** The bill the command became, when it waits for a chamber's vote. */
+	bill?: string;
 }
 
 /** Options for a new or restored simulation. */
@@ -183,6 +188,14 @@ export class Simulation {
 		let planned = planCommand(this.#world, command);
 		if (isFailure(planned)) return planned;
 		return success({ cost: planned.data.cost, tiles: planned.data.tiles });
+	}
+
+	/**
+	 * The player's command: sent to the actor's chamber as a bill when the game votes it, applied
+	 * at once otherwise. A rejection changes nothing.
+	 */
+	submit(command: Command): Result<CommandReceipt, CommandRejected> {
+		return submitCommand(this.#world, command);
 	}
 
 	/** Validates and applies a command at the current minute; a rejection changes nothing. */

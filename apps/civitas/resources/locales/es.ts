@@ -355,6 +355,7 @@ export default {
 		sewerRequirement: "Cloacas obligatorias",
 		staffing: "Personal de escuelas y centros de salud",
 		taxAssignment: "Impuestos",
+		legislature: "Impuestos, leyes y préstamos",
 	},
 	options: {
 		mode: { municipal: "El municipio", sandbox: "Cualquier gobierno" },
@@ -401,6 +402,10 @@ export default {
 		taxAssignment: {
 			shared: "La Nación cobra el impuesto a las ganancias y coparticipa una parte",
 			local: "El municipio cobra todos los impuestos",
+		},
+		legislature: {
+			bills: "Los vota la Legislatura",
+			decree: "Rigen de inmediato",
 		},
 	},
 	trends: {
@@ -830,6 +835,8 @@ export default {
 			"unknown-agreement": "{$government} no es parte de ningún acuerdo {$agreement}.",
 			"not-awaiting-answer": "El acuerdo {$agreement} no espera respuesta de {$government}.",
 			"not-in-force": "{$government} no es parte de ningún acuerdo {$agreement} vigente.",
+			"bill-pending":
+				"{$government} ya tiene el proyecto {$bill} esperando la votación de la legislatura.",
 			"cannot-grade": "{$government} no puede nivelar terreno.",
 			"height-not-a-number": "Ingresá una altura en metros.",
 			"height-below-sea": "{$height} está por debajo del mínimo permitido, {$lowest}.",

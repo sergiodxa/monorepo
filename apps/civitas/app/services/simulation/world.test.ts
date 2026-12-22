@@ -45,6 +45,7 @@ import type {
 	WorldStateV26,
 	WorldStateV27,
 	WorldStateV28,
+	WorldStateV29,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -155,10 +156,16 @@ describe("schedule", () => {
 const LOCAL_TAXES: GameSettings = { ...DEFAULT_SETTINGS, taxAssignment: "local" };
 
 /**
- * Argentina without the province's cities or founding policies, as every save before them was
+ * Argentina without the province's cities, founding policies or chambers, as every save before them was
  * founded.
  */
-const WITHOUT_REGION: Scenario = { ...ARGENTINA, aggregates: [], policies: [] };
+const WITHOUT_REGION: Scenario = { ...ARGENTINA, aggregates: [], policies: [], chambers: [] };
+
+/** A new world as a save from before chambers resumes: playing by decree, with no chamber. */
+function byDecree(state: WorldState): WorldState {
+	let settings = { ...state.config.settings, legislature: "decree" as const };
+	return { ...state, config: { ...state.config, settings }, chambers: {} };
+}
 
 describe("migrateState", () => {
 	/** A current save in version 17's shape, holding the transport layer its roads paint. */
@@ -322,7 +329,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(unroaded(migrated)).toEqual(unroaded(fresh));
+		expect(unroaded(migrated)).toEqual(unroaded(byDecree(fresh)));
 	});
 
 	test("a version 10 save's meter readings become the month being measured", () => {
@@ -460,7 +467,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(unroaded(migrated)).toEqual(unroaded(fresh));
+		expect(unroaded(migrated)).toEqual(unroaded(byDecree(fresh)));
 	});
 
 	test("a version 15 save plays by the core content", () => {
@@ -474,7 +481,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(unroaded(migrated)).toEqual(unroaded(fresh));
+		expect(unroaded(migrated)).toEqual(unroaded(byDecree(fresh)));
 	});
 
 	test("a save keeps the content it was founded with, whatever the core pack becomes", () => {
@@ -513,6 +520,17 @@ describe("migrateState", () => {
 		}
 	});
 
+	test("a version 29 save keeps applying every command at once, with no chamber", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { chambers: _chambers, bills: _bills, ...rest } = fresh;
+		let save: WorldStateV29 = { ...rest, version: 29 };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.config.settings.legislature).toBe("decree");
+		expect(migrated).toEqual(byDecree(fresh));
+	});
+
 	test("a version 28 save starts with no floods on record", () => {
 		let fresh = createSmallWorld().snapshot();
 		let { floods: _floods, ...rest } = fresh;
@@ -521,7 +539,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(migrated).toEqual(fresh);
+		expect(migrated).toEqual(byDecree(fresh));
 	});
 
 	test("a version 27 save lays power and water under every road and serves the same day", () => {
@@ -552,7 +570,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(unlined(migrated)).toEqual(unlined(fresh));
+		expect(unlined(migrated)).toEqual(unlined(byDecree(fresh)));
 	});
 
 	test("a version 20 save starts its aquifers at their natural heads and its river flowing", () => {
@@ -563,7 +581,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(unlined(migrated)).toEqual(unlined(fresh));
+		expect(unlined(migrated)).toEqual(unlined(byDecree(fresh)));
 	});
 
 	test("a version 18 save starts with no rule decisions and no runs of months", () => {
@@ -574,7 +592,7 @@ describe("migrateState", () => {
 		let { governance: _governance, ...rest } = fresh;
 		let save: WorldStateV18 = { ...rest, version: 18 };
 
-		expect(unlined(migrateState(save))).toEqual(unlined(fresh));
+		expect(unlined(migrateState(save))).toEqual(unlined(byDecree(fresh)));
 	});
 
 	test("a version 26 save gets the scenario's deposits, full and as surveyed as it says", () => {
@@ -585,7 +603,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(unlined(migrated)).toEqual(unlined(fresh));
+		expect(unlined(migrated)).toEqual(unlined(byDecree(fresh)));
 	});
 
 	test("a version 25 save resumes with no approval and no expectations on record", () => {
@@ -593,7 +611,7 @@ describe("migrateState", () => {
 		let { opinion: _opinion, ...rest } = fresh;
 		let save: WorldStateV25 = { ...rest, version: 25 };
 
-		expect(unlined(migrateState(save))).toEqual(unlined(fresh));
+		expect(unlined(migrateState(save))).toEqual(unlined(byDecree(fresh)));
 	});
 
 	test("a version 24 save resumes with no agreement proposed or in force", () => {
@@ -601,7 +619,7 @@ describe("migrateState", () => {
 		let { agreements: _agreements, ...rest } = fresh;
 		let save: WorldStateV24 = { ...rest, version: 24 };
 
-		expect(unlined(migrateState(save))).toEqual(unlined(fresh));
+		expect(unlined(migrateState(save))).toEqual(unlined(byDecree(fresh)));
 	});
 
 	test("a version 22 save resumes with no city simulated around the playable one", () => {
@@ -609,7 +627,7 @@ describe("migrateState", () => {
 		let { aggregates: _aggregates, ...rest } = fresh;
 		let save: WorldStateV22 = { ...rest, version: 22 };
 
-		expect(unlined(migrateState(save))).toEqual(unlined(fresh));
+		expect(unlined(migrateState(save))).toEqual(unlined(byDecree(fresh)));
 	});
 
 	test("a version 12 save starts with no loans and no revenue on record", () => {
@@ -623,7 +641,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(unroaded(migrated)).toEqual(unroaded(fresh));
+		expect(unroaded(migrated)).toEqual(unroaded(byDecree(fresh)));
 	});
 
 	test("a version 11 save gives its residents the qualification mix of their ages", () => {

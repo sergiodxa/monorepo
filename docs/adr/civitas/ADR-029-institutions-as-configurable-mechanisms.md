@@ -299,3 +299,30 @@ after the economy closes the month and before `governance`:
 - **State**: `opinion.expectations` holds the city's expectation for each component, and
   `opinion.governments` holds each government's last approval with its components. Each
   approval reaches the page as an `opinion` change.
+
+Step 2, chambers and bills, was built on 2026-12-22, behind the `legislature` setting. Realistic
+plays with `bills`; relaxed and sandbox play by `decree`. Saves from before it keep `decree`.
+
+- **Routing**: `Simulation.submit` is the player's entry, and the host calls it for page
+  commands. Tests, experiments and simulated governments keep `execute`, which applies at once.
+  Three kinds of command become bills when the actor has a chamber:
+  - `set-tax-rate` becomes `tax`;
+  - `borrow` becomes `borrowing`;
+  - enacting or repealing a policy becomes `law` or `constitutional`, by the catalog's `enactment`.
+
+  A decree policy and every other command apply at once.
+
+- **Submitting**: a bill is created only when its command would be accepted that day. An
+  identical pending bill refuses it with `bill-pending`.
+- **Sessions**: the weekly `legislature` system votes every pending bill once, using the
+  executive's last approval (one half before the first month). A passed bill applies its command
+  through `executeCommand`. If the world no longer allows it, the bill lapses with that refusal.
+  Decided bills stay on record for a year.
+- **Majorities**: simple is more than half of the seats; constitutional is two thirds. On an even
+  split, the chair's bloc decides.
+- **Buenos Aires**: the city's 60-seat legislature has three blocs:
+  - `governing`, 24 seats, which holds the chair;
+  - `moderate-opposition`, 20 seats, supporting from 50% approval;
+  - `hard-opposition`, 16 seats, supporting from 65% approval.
+
+  A new game's bills pass. They start failing once approval drops below one half.

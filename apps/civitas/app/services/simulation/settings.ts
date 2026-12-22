@@ -23,6 +23,8 @@ export interface GameSettings {
 	preset: PresetId;
 	/** `sandbox` lets the player act as every government; `municipal` as the city's only. */
 	mode: "sandbox" | "municipal";
+	/** `bills`: the player's tax rates, laws and borrowing pass the city chamber's vote; `decree`: they apply at once. */
+	legislature: "bills" | "decree";
 	/** `shared` assigns taxes as the scenario's constitution does and shares them back; `local` lets the city levy every tax. */
 	taxAssignment: "shared" | "local";
 	landTenure: "leasehold" | "freehold";
@@ -122,6 +124,7 @@ function number(
 export const SETTINGS: readonly SettingDefinition[] = [
 	choice("mode", "government", "ADR-028", ["municipal", "sandbox"]),
 	choice("taxAssignment", "government", "ADR-031", ["shared", "local"]),
+	choice("legislature", "government", "ADR-029", ["bills", "decree"]),
 	choice("landTenure", "land", "ADR-015", ["leasehold", "freehold"]),
 	number("leaseYearsResidential", "land", "ADR-015", { min: 1, max: 999, step: 1, unit: "years" }),
 	number("leaseYearsCommercial", "land", "ADR-015", { min: 1, max: 999, step: 1, unit: "years" }),
@@ -155,6 +158,7 @@ const REALISTIC: GameSettings = {
 	preset: "realistic",
 	mode: "municipal",
 	taxAssignment: "shared",
+	legislature: "bills",
 	landTenure: "leasehold",
 	leaseYearsResidential: 99,
 	leaseYearsCommercial: 60,
@@ -194,6 +198,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		...REALISTIC,
 		preset: "relaxed",
 		taxAssignment: "local",
+		legislature: "decree",
 		renewalPrice: "free",
 		landPricing: "posted",
 		retireTechnology: "never",
@@ -206,6 +211,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		preset: "sandbox",
 		mode: "sandbox",
 		taxAssignment: "local",
+		legislature: "decree",
 		renewalPrice: "free",
 		landPricing: "posted",
 		retireTechnology: "never",

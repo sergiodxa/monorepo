@@ -348,6 +348,7 @@ export default {
 		sewerRequirement: "Sewers needed",
 		staffing: "Staff schools and clinics with",
 		taxAssignment: "Taxes",
+		legislature: "Tax rates, laws and borrowing",
 	},
 	options: {
 		mode: { municipal: "The city council", sandbox: "Any government" },
@@ -394,6 +395,10 @@ export default {
 		taxAssignment: {
 			shared: "The nation levies income tax and shares part back",
 			local: "The city levies every tax",
+		},
+		legislature: {
+			bills: "Pass the city legislature's vote",
+			decree: "Take effect at once",
 		},
 	},
 	trends: {
@@ -818,6 +823,7 @@ export default {
 			"unknown-agreement": "{$government} is party to no agreement {$agreement}.",
 			"not-awaiting-answer": "Agreement {$agreement} awaits no answer from {$government}.",
 			"not-in-force": "{$government} is party to no agreement {$agreement} in force.",
+			"bill-pending": "{$government} already has bill {$bill} waiting for the chamber's vote.",
 			"cannot-grade": "{$government} cannot grade land.",
 			"height-not-a-number": "Enter a height in metres.",
 			"height-below-sea": "{$height} is below the lowest allowed, {$lowest}.",

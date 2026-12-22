@@ -165,6 +165,7 @@ export const MESSAGES = {
 	"command.unknown-agreement": { government: "government", agreement: "name" },
 	"command.not-awaiting-answer": { government: "government", agreement: "name" },
 	"command.not-in-force": { government: "government", agreement: "name" },
+	"command.bill-pending": { government: "government", bill: "name" },
 	"command.cannot-grade": { government: "government" },
 	"command.height-not-a-number": {},
 	"command.height-below-sea": { height: "metres", lowest: "metres" },

@@ -64,6 +64,7 @@ import type {
 	WorldStateV26,
 	WorldStateV27,
 	WorldStateV28,
+	WorldStateV29,
 } from "./types";
 import type {
 	Utilities,
@@ -235,7 +236,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 25) return migrateState(migrateV25(state));
 	if (state.version === 26) return migrateState(migrateV26(state));
 	if (state.version === 27) return migrateState(migrateV27(state));
-	if (state.version === 28) return migrateV28(state);
+	if (state.version === 28) return migrateState(migrateV28(state));
+	if (state.version === 29) return migrateV29(state);
 	return state;
 }
 
@@ -291,6 +293,8 @@ const FIELD_REPAIRS: {
 	aggregates: () => ({}),
 	agreements: () => ({}),
 	opinion: () => ({ expectations: {}, governments: {} }),
+	chambers: () => ({}),
+	bills: () => ({}),
 	governments: "required",
 	player: "required",
 	city: "required",
@@ -360,7 +364,7 @@ function migrateV27(state: WorldStateV27): WorldStateV28 {
 /**
  * Version 28 kept no flood history, so the record starts empty.
  */
-function migrateV28(state: WorldStateV28): WorldState {
+function migrateV28(state: WorldStateV28): WorldStateV29 {
 	return { ...state, version: 29, floods: [] };
 }
 
@@ -445,6 +449,12 @@ function migrateV24(state: WorldStateV24): WorldStateV25 {
 /** Version 25 residents judged no government, so expectations start from the next month's outcomes. */
 function migrateV25(state: WorldStateV25): WorldStateV26 {
 	return { ...state, version: 26, opinion: { expectations: {}, governments: {} } };
+}
+
+/** Version 29 games applied every command at once, so they keep doing so and found no chamber. */
+function migrateV29(state: WorldStateV29): WorldState {
+	let settings = { ...state.config.settings, legislature: "decree" as const };
+	return { ...state, version: 30, config: { ...state.config, settings }, chambers: {}, bills: {} };
 }
 
 /**
@@ -897,7 +907,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 29,
+				version: 30,
 				config,
 				content,
 				time: 0,
@@ -920,6 +930,10 @@ export class World {
 				aggregates,
 				agreements: {},
 				opinion: { expectations: {}, governments: {} },
+				chambers: Object.fromEntries(
+					(scenario.chambers ?? []).map((chamber) => [chamber.id, structuredClone(chamber)]),
+				),
+				bills: {},
 				connections: [
 					{ id: "x-road", kind: "road", tile: roadTile },
 					{ id: "x-electricity", kind: "electricity", tile: roadTile },

@@ -53,6 +53,8 @@ export interface ResultMessage {
 	cost?: number;
 	/** The tiles the command touches, which the page highlights as its ghost. */
 	tiles?: Point[];
+	/** The bill an accepted command became, when it waits for a chamber's vote. */
+	bill?: string;
 	/** Why it was refused, as a catalogue message, with the figures a measuring rule compared. */
 	error?: {
 		code: RejectionCode;

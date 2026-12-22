@@ -21,6 +21,7 @@ import type { Governance } from "./governance";
 import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
 import type { LayerData } from "./layer";
+import type { Bill, Chamber } from "./legislature";
 import type { ComponentId, Opinion } from "./opinion";
 import type { PolicySet } from "./policies";
 import type { StaffPosts } from "./recruitment";
@@ -398,7 +399,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 29;
+	version: 30;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -421,6 +422,10 @@ export interface WorldState {
 	aggregates: Record<string, AggregateCity>;
 	/** Agreements between governments, by id, from proposal to end. */
 	agreements: Record<string, Agreement>;
+	/** The bodies that vote each government's bills, by id. */
+	chambers: Record<string, Chamber>;
+	/** Bills pending a vote, and those decided within the last year. */
+	bills: Record<string, Bill>;
 	/** What residents expect of each outcome, and each government's approval last month. */
 	opinion: {
 		expectations: Partial<Record<ComponentId, number>>;
@@ -507,8 +512,13 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before chambers voted the player's bills. */
+export interface WorldStateV29 extends Omit<WorldState, "version" | "chambers" | "bills"> {
+	version: 29;
+}
+
 /** A save from before floods were kept on record. */
-export interface WorldStateV28 extends Omit<WorldState, "version" | "floods"> {
+export interface WorldStateV28 extends Omit<WorldStateV29, "version" | "floods"> {
 	version: 28;
 }
 
@@ -690,6 +700,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV29
 	| WorldStateV28
 	| WorldStateV27
 	| WorldStateV26

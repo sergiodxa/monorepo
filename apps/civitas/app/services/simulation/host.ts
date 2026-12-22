@@ -159,7 +159,7 @@ export class SimulationHost {
 	}
 
 	#command(simulation: Simulation, id: number, command: Command) {
-		this.#post(toResult(id, simulation.execute(command)));
+		this.#post(toResult(id, simulation.submit(command)));
 		this.#flush();
 	}
 
@@ -258,7 +258,8 @@ function toResult(id: number, outcome: ReturnType<Simulation["preview"]>): Resul
 			},
 		};
 	}
-	return { type: "result", id, ok: true, cost: outcome.data.cost, tiles: outcome.data.tiles };
+	let { cost, tiles, bill } = outcome.data;
+	return { type: "result", id, ok: true, cost, tiles, ...(bill === undefined ? {} : { bill }) };
 }
 
 /** A thrown value as text a bug report can carry: its name, message and the stack's first lines. */
