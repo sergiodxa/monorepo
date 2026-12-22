@@ -925,7 +925,11 @@ or filled and reclamation 30 per m³ of fill that turns water into land.
 
 ## Transfer agreements (monthly)
 
-Governments may agree monthly transfers (`agreements.ts`,
+Agreements between governments are a registry of kinds (`agreements.ts`): each kind declares its
+terms, how a simulated government answers it, what taking effect does at once and what each
+month in force settles, and `activeAgreement(world, government, kind)` finds the one in force.
+Land cessions are one kind (see the city limits in the world model). Governments may agree
+monthly transfers (
 [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md),
 step 5). A simulated payee always accepts; a simulated payer accepts only when last month's
 budget surplus, financing excluded (`lastMonthBudget`), covers the monthly amount, and its answer

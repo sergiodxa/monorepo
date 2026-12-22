@@ -46,7 +46,15 @@ costs a town of 500 residents about 7–9 months of its surplus; near a larger c
 from the rent at the city's edge, falling with distance. `landPurchase: half` halves every
 parcel. Each purchase puts the land beyond it on offer, a parcel no longer on offer is refused
 (`command.not-on-offer`), and the page asks for the offers with a `parcels` request. Open maps
-sell nothing. Estuary water
+sell nothing. Every purchase is a cession agreement, shown in the agreement history with the
+seller's answer: the land changes hands on acceptance, and the price is paid at once or in up to
+360 monthly instalments (`months`), the first on purchase and the rest at each month's close as
+`land-purchase`. Under `cityLimits: neighbours` (Realistic), the land beyond 3 km of the city's
+first land in the direction of Conurbano Norte, Oeste or Sur belongs to that city, and the
+province keeps the ring in between. A neighbour's outskirts come on offer once the limits reach
+them, ceded through the province for at least ten years of the taxes its developed land yields
+a hectare, about 460,000 a hectare on the full map; its core, beyond 6 km, is never offered
+(`core-land`), and an offer below the asking price is refused (`below-asking`). Estuary water
 plants and other major works need land the city owns. The save keeps the city's territories in
 `limits`.
 
@@ -520,7 +528,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 56. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 57. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -539,6 +547,8 @@ anything reads it. Each saved version is its own flat type, one level from the c
   were until the player switches diesel to bought.
 - **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
   and a save with wear off keeps it off; the player may switch either.
+- **Version 56 → 57**: the save's content gains the core pack's water types it lacks, so a water
+  storage tank becomes available to build.
 - **Version 55 → 56**: older saves play at `shopping: anywhere`, every purchase from the city's
   businesses.
 - **Version 54 → 55**: the save's content gains the core pack's water types it lacks, so a river
