@@ -48,7 +48,7 @@ export interface Air {
 }
 
 /** Everything one burst throws. */
-export interface Launch {
+export interface Launch<T = Shape> {
 	count: number;
 	/** Each piece leaves from the next cannon in turn. */
 	cannons: readonly Cannon[];
@@ -61,13 +61,13 @@ export interface Launch {
 	size: number;
 	life: number;
 	paints: readonly Paint[];
-	shapes: readonly Shape[];
+	shapes: readonly T[];
 	/** The source of every draw, answering from 0 up to 1. */
 	next: () => number;
 }
 
 /** One piece in flight. */
-export interface Piece {
+export interface Piece<T = Shape> {
 	x: number;
 	y: number;
 	velocityX: number;
@@ -84,17 +84,17 @@ export interface Piece {
 	age: number;
 	life: number;
 	paint: Paint;
-	shape: Shape;
+	shape: T;
 }
 
 /** Radians in a degree. */
 const DEGREE = Math.PI / 180;
 
 /** The pieces of one burst as they leave their cannons, those of one paint side by side. */
-export function launch(burst: Launch): Piece[] {
+export function launch<T>(burst: Launch<T>): Array<Piece<T>> {
 	let { count, cannons, spread, angle, paints, shapes, next } = burst;
 	let between = (min: number, max: number) => min + next() * (max - min);
-	let pick = <T>(items: readonly T[]) => items[Math.floor(next() * items.length)]!;
+	let pick = <Item>(items: readonly Item[]) => items[Math.floor(next() * items.length)]!;
 	let pieces = Array.from({ length: count }, (_, index) => {
 		let side = index % cannons.length;
 		let cannon = cannons[side]!;

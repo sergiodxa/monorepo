@@ -47,7 +47,7 @@ function traced(trace: (path: Path2D) => void): Shape {
 }
 
 /** The built-in shapes by name. */
-export const shapes: Record<ShapeName, Shape> = {
+const SHAPES: Record<ShapeName, Shape> = {
 	circle: traced((path) => path.arc(0, 0, 1, 0, Math.PI * 2)),
 	heart: traced((path) => {
 		path.moveTo(0, 0.9);
@@ -63,3 +63,17 @@ export const shapes: Record<ShapeName, Shape> = {
 		}
 	}),
 };
+
+/**
+ * The drawing function of a shape. A caller's own is kept from leaking canvas state into the
+ * next piece; the built-in ones only fill, so they skip that cost.
+ */
+export function drawing(shape: Shape | ShapeName): Shape {
+	if (typeof shape === "string") return SHAPES[shape];
+	return (context, size) => {
+		context.save();
+		context.strokeStyle = context.fillStyle;
+		shape(context, size);
+		context.restore();
+	};
+}

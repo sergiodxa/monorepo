@@ -11,7 +11,7 @@ import type { Color } from "@sdxc/color";
 
 import { clientEntry, ref } from "@remix-run/component";
 
-import type { Flight } from "./confetti.js";
+import type { ConfettiOptions, Flight } from "./confetti.js";
 import type { ShapeName } from "./shapes.js";
 
 import { confetti } from "./confetti.js";
@@ -24,6 +24,12 @@ export namespace Confetti {
 		colors?: Color | string | ReadonlyArray<Color | string>;
 		/** One built-in shape, or several each piece picks from. */
 		shapes?: ShapeName | readonly ShapeName[];
+		/**
+		 * Draws in a worker, which stays smooth while the page is still loading.
+		 *
+		 * @default false
+		 */
+		worker?: boolean;
 	}
 }
 
@@ -33,7 +39,14 @@ export namespace ConfettiMount {
 	export type Props = Pick<Flight, keyof Flight> & {
 		colors?: string[];
 		shapes?: ShapeName[];
+		worker?: boolean;
 	};
+}
+
+/** Loads the version that draws in a worker, so only a page that asks for it downloads it. */
+async function throwInWorker(options: ConfettiOptions): Promise<void> {
+	let { confetti } = await import("./worker.js");
+	await confetti(options);
 }
 
 /**
@@ -44,7 +57,9 @@ export const ConfettiMount: EntryComponent<ConfettiMount.Props> = clientEntry(
 	"@sdxc/confetti/ui#ConfettiMount",
 	function ConfettiMount(handle: Handle<ConfettiMount.Props>) {
 		let celebrate = ref((_, signal) => {
-			void confetti({ ...handle.props, signal });
+			let { worker, ...options } = handle.props;
+			if (worker) void throwInWorker({ ...options, signal });
+			else void confetti({ ...options, signal });
 		});
 
 		return () => <span hidden mix={[celebrate]} />;

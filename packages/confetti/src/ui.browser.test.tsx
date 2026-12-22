@@ -59,6 +59,16 @@ describe("Confetti", () => {
 		thrown.mockRestore();
 	});
 
+	test("draws in a worker when asked to, and clears it when it leaves the page", async () => {
+		mounted = render(<Confetti worker />);
+		await vi.waitFor(() => expect(open()).toBe(1));
+		let canvas = document.querySelector<HTMLCanvasElement>("canvas[data-confetti]")!;
+		expect(() => canvas.getContext("2d")).toThrow();
+		mounted.cleanup();
+		mounted = undefined;
+		expect(open()).toBe(0);
+	});
+
 	test("clears the burst when it leaves the page", async () => {
 		mounted = render(<Confetti colors={[Color.rgb(1, 0, 0), Color.rgb(0, 0, 1)]} />);
 		await vi.waitFor(() => expect(open()).toBe(1));

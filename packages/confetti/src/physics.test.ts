@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { Cannon, Launch } from "./physics.js";
 
 import { isAlive, launch, opacity, step } from "./physics.js";
-import { shapes } from "./shapes.js";
+import { drawing } from "./shapes.js";
 
 const CANNON: Cannon = { x: 100, y: 200, width: 0, aim: 0, speed: [500, 500], life: [2, 2] };
 
@@ -34,7 +34,7 @@ function burst(overrides: Partial<Launch> = {}): Launch {
 		size: 1,
 		life: 1,
 		paints: [{ front: "red", back: "darkred" }],
-		shapes: [shapes.circle],
+		shapes: [drawing("circle")],
 		next: seeded("confetti"),
 		...overrides,
 	};
@@ -95,7 +95,7 @@ describe("launch", () => {
 					{ front: "red", back: "darkred" },
 					{ front: "blue", back: "navy" },
 				],
-				shapes: [shapes.heart, shapes.star],
+				shapes: [drawing("heart"), drawing("star")],
 			}),
 		);
 		let fronts = pieces.map((piece) => piece.paint.front);

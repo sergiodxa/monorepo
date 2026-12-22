@@ -47,6 +47,17 @@ import { Confetti } from "@sdxc/confetti/ui";
 <Confetti shapes="star" />;
 ```
 
+### Stay smooth on a busy page
+
+The same function, drawn in a worker, keeps moving while the page works.
+
+```typescript
+import { confetti, preload } from "@sdxc/confetti/worker";
+
+preload();
+confetti();
+```
+
 ## API
 
 ### `confetti(options?: ConfettiOptions): Promise<void>`
@@ -83,9 +94,15 @@ Types a custom shape. `draw(context, size)` paints one piece around `0, 0` on a 
 
 The most pieces one burst may throw, 1000. Bursts thrown close together share a limit of 1,500 pieces in flight, and the oldest leave first.
 
+### `confetti` and `preload` from `@sdxc/confetti/worker`
+
+`confetti(options)` takes the same options and gives the same promise. `preload()` starts the worker early, so the first burst shows without waiting for its download.
+
+The worker is a file of its own, which Vite finds by itself, and a content security policy has to allow it with `worker-src 'self'`. Where it cannot start, and for custom shapes, the burst is drawn on the page.
+
 ### `Confetti` from `@sdxc/confetti/ui`
 
-Throws a full-page burst once, when it mounts. It takes the numbers above, `colors`, and `shapes` by name. `ConfettiMount` is the client entry it renders, for the app to register.
+Throws a full-page burst once, when it mounts. It takes the numbers above, `colors`, and `shapes` by name. `worker` draws it in a worker, which suits a page that is still loading. `ConfettiMount` is the client entry it renders, for the app to register.
 
 ### Types
 
@@ -216,16 +233,18 @@ confetti({ random: createRandom("launch-day") });
 Compared with [`canvas-confetti`](https://www.npmjs.com/package/canvas-confetti) and [`react-confetti`](https://www.npmjs.com/package/react-confetti) in Chromium with the CPU slowed 6 times, each throwing the same number of pieces with its own defaults. Times are per frame: the library's script, then the whole main thread in parentheses.
 
 - `canvas-confetti` draws in a worker by default, which leaves the main thread free. The worker needs a content security policy that allows `blob:`; without it, nothing is drawn.
+- `@sdxc/confetti/worker` counts both of its files.
 - `react-confetti` is measured without React, then with it.
 
 <!-- browser-bench:start -->
 
 | Library                       | Minified and gzipped | 160 pieces        | 1000 pieces       |
 | ----------------------------- | -------------------- | ----------------- | ----------------- |
-| @sdxc/confetti                | 2.8 KB               | 0.26 ms (1.01 ms) | 1.09 ms (2.57 ms) |
-| canvas-confetti               | 4.3 KB               | 0.24 ms (1.02 ms) | 1.71 ms (2.84 ms) |
-| canvas-confetti in its worker | 4.3 KB               | 0.00 ms (0.61 ms) | 0.00 ms (0.55 ms) |
-| react-confetti                | 3.7 KB               | 0.27 ms (1.33 ms) | 2.01 ms (3.70 ms) |
+| @sdxc/confetti                | 2.9 KB               | 0.31 ms (1.36 ms) | 1.07 ms (2.76 ms) |
+| @sdxc/confetti/worker         | 5.1 KB               | 0.00 ms (0.76 ms) | 0.00 ms (0.78 ms) |
+| canvas-confetti               | 4.3 KB               | 0.31 ms (1.32 ms) | 1.88 ms (3.08 ms) |
+| canvas-confetti in its worker | 4.3 KB               | 0.00 ms (0.67 ms) | 0.00 ms (0.70 ms) |
+| react-confetti                | 3.7 KB               | 0.34 ms (1.78 ms) | 2.10 ms (4.20 ms) |
 | react-confetti with React     | 72.8 KB              |                   |                   |
 
 <!-- browser-bench:end -->

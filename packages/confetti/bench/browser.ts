@@ -23,6 +23,9 @@ const RUNS = 7;
 /** How long one run flies, in milliseconds, before any library lets its pieces go. */
 const FLIGHT_MS = 900;
 
+/** The address the timed page is served from, where a worker finds its own file. */
+const ORIGIN = "http://confetti.test/";
+
 /** Where the README keeps the table. */
 const TABLE = /(<!-- browser-bench:start -->\n)[^]*?(<!-- browser-bench:end -->)/;
 
@@ -31,8 +34,10 @@ interface Entry {
 	name: string;
 	/** A module that leaves a `fire(count)` function on the page. */
 	source: string;
-	/** Packages left out of the size, for what an app has already. */
+	/** Modules left out of the size, for what an app has already or loads only at need. */
 	external?: string[];
+	/** The module its worker runs, which the page downloads as well. */
+	thread?: string;
 	/** Whether to time it; a size-only entry repeats another's code. */
 	timed?: boolean;
 }
@@ -56,6 +61,15 @@ const ENTRIES: Entry[] = [
 		source: `import { confetti } from "../src/index.ts"; window.fire = (count) => confetti({ count });`,
 	},
 	{
+		name: "@sdxc/confetti/worker",
+		source: `
+			import { confetti } from "../src/worker.ts";
+			window.fire = (count) => confetti({ count });
+		`,
+		external: ["./stage.js"],
+		thread: `import "../src/thread.ts";`,
+	},
+	{
 		name: "canvas-confetti",
 		source: `
 			import { create } from "canvas-confetti";
@@ -74,19 +88,31 @@ const ENTRIES: Entry[] = [
 	{ name: "react-confetti with React", source: REACT_SOURCE, timed: false },
 ];
 
-/** Bundles an entry for a browser, minified, as one script. */
-async function bundle(entry: Entry, external: string[] = []): Promise<string> {
+/** Bundles a module for a browser, minified, as one script. */
+async function bundle(source: string, external: string[] = []): Promise<string> {
 	let path = `${import.meta.dir}/entry.js`;
 	let built = await Bun.build({
 		entrypoints: [path],
-		files: { [path]: entry.source },
+		files: { [path]: source },
 		target: "browser",
 		format: external.length > 0 ? "esm" : "iife",
 		minify: true,
 		external: external.flatMap((name) => [name, `${name}/*`]),
-		define: { "process.env.NODE_ENV": '"production"' },
+		define: { "process.env.NODE_ENV": '"production"', "import.meta.url": JSON.stringify(ORIGIN) },
 	});
 	return built.outputs[0]!.text();
+}
+
+/** What a library runs: the page's script, and its worker's when it brings one as a file. */
+interface Scripts {
+	script: string;
+	thread: string | undefined;
+}
+
+/** Bundles everything an entry runs. */
+async function scriptsOf(entry: Entry, external?: string[]): Promise<Scripts> {
+	let thread = entry.thread === undefined ? undefined : await bundle(entry.thread);
+	return { script: await bundle(entry.source, external), thread };
 }
 
 /** What a frame cost the page's main thread, in milliseconds. */
@@ -104,9 +130,15 @@ async function worked(session: CDPSession): Promise<number> {
 }
 
 /** The mean cost of a frame over one flight of `count` pieces. */
-async function time(browser: Browser, script: string, count: number): Promise<Cost> {
+async function time(browser: Browser, { script, thread }: Scripts, count: number): Promise<Cost> {
 	let page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
-	await page.setContent("<!doctype html><title>Confetti</title>");
+	let document = "<!doctype html><title>Confetti</title>";
+	await page.route(`${ORIGIN}**`, (route) =>
+		route.request().url().endsWith(".js")
+			? route.fulfill({ body: thread ?? "", contentType: "text/javascript" })
+			: route.fulfill({ body: document, contentType: "text/html" }),
+	);
+	await page.goto(ORIGIN);
 	let session = await page.context().newCDPSession(page);
 	await session.send("Emulation.setCPUThrottlingRate", { rate: SLOWDOWN });
 	await session.send("Performance.enable");
@@ -146,7 +178,7 @@ function median(values: number[]): number {
 
 let only = process.argv[process.argv.indexOf("--only") + 1 || process.argv.length] ?? "";
 let entries = ENTRIES.filter(({ name }) => name.includes(only));
-let scripts = await Promise.all(entries.map((entry) => bundle(entry)));
+let scripts = await Promise.all(entries.map((entry) => scriptsOf(entry)));
 let costs = new Map<string, Cost[]>();
 /** The regular Chromium draws on the GPU where there is one, as a visitor's does. */
 let browser = await chromium.launch({ channel: "chromium", args: ["--enable-gpu"] });
@@ -171,7 +203,8 @@ function cell(name: string, count: number): string {
 
 let rows = await Promise.all(
 	entries.map(async (entry) => {
-		let size = Bun.gzipSync(await bundle(entry, entry.external)).length;
+		let { script, thread } = await scriptsOf(entry, entry.external);
+		let size = Bun.gzipSync(script).length + (thread ? Bun.gzipSync(thread).length : 0);
 		let cells = COUNTS.map((count) => cell(entry.name, count));
 		return [entry.name, `${(size / 1000).toFixed(1)} KB`, ...cells];
 	}),
