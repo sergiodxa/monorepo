@@ -596,7 +596,27 @@ leaving   = weight × shortfall × 0.002   (weekly share of households)
 
 Households with no other reason leave at that share, with the cause `services-missing`; the
 Why? panel explains fewer arrivals (`migration.services.fewer-arrivals`) and those departures
-(`migration.left.services-missing`).
+(`migration.left.services-missing`). That is the `light` rule of the `missingServices` setting.
+
+Under `missingServices: felt` (Realistic), families judge what the region has heard
+(`serviceRepute`, saved with the game) rather than this week's shares. Each week it moves towards
+today's access: bad news spreads over about 26 weeks and good news comes back in about 10, so a
+shortfall bites gradually and opening schools and health posts brings families back. Care is
+judged by the health post first: its share of visits given, times the share of other care given
+at home or in another town of the province, so a town that refers its hospital patients counts
+as served and one without a health post does not. Services weigh with the square of the size,
+`residents² / (residents² + 3,000²)`: 10% at 1,000 residents, half at 3,000, 92% at 10,000.
+
+```text
+shortfall = min(1, 0.7 × (1 − school) + 0.45 × (1 − care))
+pull      = 1 − weight × shortfall
+leaving   = weight × shortfall × 0.015   (weekly share of households)
+```
+
+Departures for missing services add to departures for any other cause. While arrivals still
+hold, the Why? panel warns that word is spreading (`migration.services.word-spreading`) once the
+pull would fall more than 3 points when it has spread, with how many fewer households would
+come.
 
 **Departures**: every household has a reason to leave when
 `(referenceIncome − value) × paybackMonths > movingCost`, that is, when the income lost over two
