@@ -469,8 +469,8 @@ function labelPoint(found: Tally): Point {
 /**
  * Brings the neighbourhoods up to date with the city: a neighbourhood whose area another took is
  * marked merged and one that parted again is restored, then every unnamed area with enough
- * residents or workers is founded and named, anchored at its first building in row order.
- * Reports each event as a `neighbourhood` change.
+ * residents or workers is founded and named, anchored at its first building in row order. The
+ * city's first name is a warm one, never place-led, since it is the first name a player sees.
  */
 export function updateNeighbourhoods(world: World) {
 	let { areas } = areasOf(world);
@@ -493,7 +493,8 @@ export function updateNeighbourhoods(world: World) {
 		if (!populous) continue;
 		let flags = areas.features[area] ?? 0;
 		let feature = featureFrom(flags);
-		let name = drawNeighbourhoodName(world.random("names"), feature, taken);
+		let first = world.data.neighbourhoods.length === 0;
+		let name = drawNeighbourhoodName(world.random("names"), first ? null : feature, taken);
 		taken.add(name.toLocaleLowerCase("es"));
 		let neighbourhood: Neighbourhood = {
 			id: `nb-${world.data.neighbourhoods.length + 1}`,

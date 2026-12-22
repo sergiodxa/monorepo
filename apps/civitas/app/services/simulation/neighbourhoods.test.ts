@@ -76,6 +76,10 @@ function nameAt(world: World, point: Point): string | null {
 
 const CROWD = NEIGHBOURHOOD_MIN_RESIDENTS;
 
+/** Names drawn from the water and highway patterns. */
+const PLACE_LED_NAME =
+	/^(Ribera|Bajo|Costanera|Rincón|Empalme|Cruce|Kilómetro|Paso) |^(Los Juncos|Las Toscas|El Remanso|Los Camalotes|La Posta|El Mojón|La Tranquera)$/;
+
 /** Every feature a place-led name can follow, and none. */
 const FEATURES: ReadonlyArray<NeighbourhoodFeature | null> = ["water", "highway", null];
 
@@ -97,6 +101,21 @@ describe("neighbourhoods", () => {
 		expect(nameAt(world, { x: 30, y: 50 })).toBeNull();
 		expect(world.data.neighbourhoods[0]?.feature).toBe("water");
 		expect(world.data.neighbourhoods[0]?.anchor).toEqual({ x: 21, y: 41 });
+	});
+
+	test("the city's first name is a warm one, even by the water", () => {
+		for (let seed of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+			let world = bareWorld();
+			world.data.config.seed = seed;
+			for (let point of column(30, 0, 89)) world.setTile("terrain", point, TERRAIN.water);
+			home(world, "first", { x: 10, y: 40 }, CROWD);
+
+			updateNeighbourhoods(world);
+
+			let [first] = world.data.neighbourhoods;
+			expect(first?.feature).toBe("water");
+			expect(first?.name).not.toMatch(PLACE_LED_NAME);
+		}
 	});
 
 	test("too few people found no neighbourhood", () => {
