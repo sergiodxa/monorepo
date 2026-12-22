@@ -14,7 +14,8 @@ import type { Building } from "~/app/services/simulation/types";
 
 import { Simulation } from "~/app/services/simulation/engine";
 
-import { needsAttention, neighbourhoodLabels } from "./renderer";
+import { needsAttention } from "./attention";
+import { neighbourhoodLabels } from "./renderer";
 import { applyChanges, createView } from "./view";
 
 /** An operating, fully served building of `type` that no street reaches. */

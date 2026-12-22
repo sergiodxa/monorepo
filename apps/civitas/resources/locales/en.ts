@@ -391,6 +391,14 @@ export default {
 		save: "Save",
 		dismiss: "Dismiss",
 	},
+	attention: {
+		label: "What needs attention here",
+		road: "No road out to the region",
+		power: "Short of power",
+		water: "Short of water",
+		buildings:
+			".input {$count :number}\n.match $count\none {{{$count} building}}\n* {{{$count} buildings}}",
+	},
 	newCity: {
 		founding: "Founding the city… a built city takes a moment.",
 		startGroup: "Start",

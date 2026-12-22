@@ -22,6 +22,7 @@ import type { LandValueRange } from "./land-value-view";
 import type { ElevationRange } from "./relief";
 import type { WorldView } from "./view";
 
+import { attentionMarkers, drawAttention } from "./attention";
 import { visibleTiles, worldToScreen } from "./camera";
 import { depthToWater, waterTable } from "./groundwater";
 import { LAND_VEIL, UNVALUED_INK, landValueColor } from "./land-value-view";
@@ -118,9 +119,6 @@ const LABEL_COLORS: Readonly<Record<ColoredCategory, string>> = {
 
 /** A building's outline under the land value view: enough to find a street by, light on the tint. */
 const LAND_OUTLINE = "rgba(255, 255, 255, 0.42)";
-
-/** The share of demand below which a building counts as unpowered and gets a red marker. */
-const UNSERVED_THRESHOLD = 0.5;
 
 /** Draws one frame onto a context whose transform already maps CSS pixels. */
 export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
@@ -489,6 +487,7 @@ function drawTraffic(context: CanvasRenderingContext2D, scene: Scene, area: Rect
 function drawBuildings(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
 	let { camera, overlays, view } = scene;
 	let service = activeService(overlays);
+	let visible: Building[] = [];
 	for (let building of view.buildings.values()) {
 		if (!overlaps(building, area)) continue;
 		let type = BUILDING_TYPES[building.type];
@@ -526,28 +525,9 @@ function drawBuildings(context: CanvasRenderingContext2D, scene: Scene, area: Re
 			context.fillText(type.label, x + width / 2, y + height / 2, width);
 		}
 
-		if (needsAttention(building)) {
-			let radius = Math.max(2.5, camera.zoom * 0.22);
-			context.fillStyle = "#e03131";
-			context.strokeStyle = "#ffffff";
-			context.lineWidth = 1.5;
-			context.beginPath();
-			context.arc(x + width - radius, y + radius, radius, 0, Math.PI * 2);
-			context.fill();
-			context.stroke();
-		}
+		visible.push(building);
 	}
-}
-
-/** The capabilities a building offers the city without a street to reach it. */
-const ROADLESS_CAPABILITIES: ReadonlySet<string> = new Set(["recreation"]);
-
-/** Whether anything the building offers needs the road network: homes, jobs, utilities. */
-function needsRoad(building: Building): boolean {
-	let capabilities = BUILDING_TYPES[building.type]?.capabilities ?? {};
-	return Object.entries(capabilities).some(
-		([name, value]) => !ROADLESS_CAPABILITIES.has(name) && typeof value === "number" && value > 0,
-	);
+	drawAttention(context, attentionMarkers(camera, visible));
 }
 
 /** The service a building overlay shows, electricity winning when both are on. */
@@ -565,18 +545,6 @@ function overlaps(rect: Rect, area: Rect): boolean {
 		rect.y < area.y + area.height &&
 		area.y < rect.y + rect.height
 	);
-}
-
-/**
- * Whether a building wants the player's attention: off the regional road network while it
- * houses, employs or serves people, or operating with less than half the electricity it needs.
- * A park serves the whole city without a street, so standing off one is no fault of a park.
- */
-export function needsAttention(building: Building): boolean {
-	if (!building.connected && needsRoad(building)) return true;
-	if (building.status !== "operating") return false;
-	let demand = BUILDING_TYPES[building.type]?.capabilities.electricityDemand ?? 0;
-	return demand > 0 && building.service.electricity < UNSERVED_THRESHOLD;
 }
 
 /** A building's color under a service overlay: green when served, red when not, gray if unneeded. */

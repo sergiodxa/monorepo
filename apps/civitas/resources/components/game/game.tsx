@@ -42,6 +42,7 @@ import { ROAD_DESIGNS } from "~/app/services/simulation/roads";
 import type { Heard, Matters } from "./advisors";
 import type { Talk } from "./advisors-panel";
 import type { ArtName } from "./art";
+import type { AttentionMarker } from "./attention";
 import type { ViewState } from "./autosave";
 import type { Camera, Viewport } from "./camera";
 import type { Names } from "./engine-messages";
@@ -67,6 +68,8 @@ import {
 } from "./advisors";
 import { AdvisorsPanel } from "./advisors-panel";
 import { buildingArt, isArt } from "./art";
+import { attentionMarkers, markerAt } from "./attention";
+import { AttentionTip } from "./attention-tip";
 import {
 	COMMAND_SAVE_DELAY_MS,
 	monthTurned,
@@ -77,7 +80,15 @@ import {
 } from "./autosave";
 import { billNotices, pendingLines, readBillCommand, sentLine } from "./bills";
 import { readBorrow, readRepay } from "./borrowing";
-import { centerOn, clampToWorld, pan, screenToTile, worldToScreen, zoomAt } from "./camera";
+import {
+	centerOn,
+	clampToWorld,
+	pan,
+	screenToTile,
+	visibleTiles,
+	worldToScreen,
+	zoomAt,
+} from "./camera";
 import { capacityOf } from "./capacity";
 import { DebtPanel } from "./debt-panel";
 import { decisionText } from "./decision";
@@ -265,6 +276,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let landValue: { map: LandValueMap; range: LandValueRange } | null = null;
 	/** What the place under the cursor is worth and why, for the tile it was asked for. */
 	let landAt: { point: Point; value: LandValue } | null = null;
+	/** The map marker under the pointer or last tapped, whose plain line the tip shows. */
+	let attentionTip: AttentionMarker | null = null;
 	/** The request in flight for the place under the cursor; one at a time, the latest wins. */
 	let landAsking: { id: number; point: Point } | null = null;
 	let hint: Notice | null = null;
@@ -1185,11 +1198,42 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		return { x: event.clientX - (box?.left ?? 0), y: event.clientY - (box?.top ?? 0) };
 	}
 
-	/** Begins a pan or a tool gesture. */
+	/**
+	 * The marker drawn under `point`, found from the same markers the map draws for what is on
+	 * screen; none under the land value view, which draws none.
+	 */
+	function markerUnder(point: Point): AttentionMarker | null {
+		if (view === null || overlays.landValue === true) return null;
+		let area = visibleTiles(camera, viewport, view.width, view.height);
+		let onScreen = [...view.buildings.values()].filter(
+			(building) =>
+				building.x < area.x + area.width &&
+				area.x < building.x + building.width &&
+				building.y < area.y + area.height &&
+				area.y < building.y + building.height,
+		);
+		return markerAt(attentionMarkers(camera, onScreen), point);
+	}
+
+	/** Shows the tip for `marker`, or hides it, redrawing only when it changes. */
+	function showAttention(marker: AttentionMarker | null) {
+		if (marker?.x === attentionTip?.x && marker?.y === attentionTip?.y) return;
+		attentionTip = marker;
+		void handle.update();
+	}
+
+	/** Begins a pan or a tool gesture; a tap on a marker shows what it says instead. */
 	function onPointerDown(event: PointerEvent) {
 		if (view === null || canvas === null) return;
 		canvas.setPointerCapture(event.pointerId);
 		let point = local(event);
+		if (event.pointerType !== "mouse" && event.button === 0 && tool === "inspect") {
+			let marker = markerUnder(point);
+			if (marker !== null) {
+				attentionTip = null;
+				return showAttention(marker);
+			}
+		}
 		if (event.button === 1 || event.button === 2 || (event.button === 0 && spaceHeld)) {
 			event.preventDefault();
 			drag = { kind: "pan", pointer: event.pointerId, last: point };
@@ -1215,8 +1259,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			camera = pan(camera, point.x - drag.last.x, point.y - drag.last.y);
 			drag.last = point;
 			dirty = true;
+			showAttention(null);
 			return;
 		}
+		if (event.pointerType === "mouse" && drag === null) showAttention(markerUnder(point));
 		let tile = screenToTile(camera, point);
 		if (hover !== null && hover.x === tile.x && hover.y === tile.y) return;
 		hover = tile;
@@ -1262,6 +1308,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		ghost = null;
 		hint = null;
 		landAt = null;
+		attentionTip = null;
 		previewKey = "";
 		dirty = true;
 		void handle.update();
@@ -1272,6 +1319,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		event.preventDefault();
 		camera = zoomAt(camera, local(event), Math.exp(-event.deltaY * 0.0015));
 		dirty = true;
+		showAttention(null);
 	}
 
 	/** Wires the canvas: its size follows its box, and its listeners stop with it. */
@@ -1428,6 +1476,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							locale={locale}
 							at={cardPlace(worldToScreen(camera, landAt.point), camera.zoom, viewport)}
 						/>
+					)}
+					{attentionTip === null ? null : (
+						<AttentionTip marker={attentionTip} locale={locale} viewport={viewport} />
 					)}
 				</div>
 				<StatusStack>

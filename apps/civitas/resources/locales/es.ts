@@ -406,6 +406,14 @@ export default {
 		save: "Guardar",
 		dismiss: "Cerrar",
 	},
+	attention: {
+		label: "Lo que necesita atención acá",
+		road: "Sin salida por calle a la región",
+		power: "Falta electricidad",
+		water: "Falta agua",
+		buildings:
+			".input {$count :number}\n.match $count\none {{{$count} edificio}}\n* {{{$count} edificios}}",
+	},
 	newCity: {
 		founding: "Fundando la ciudad… una ciudad construida tarda un momento.",
 		startGroup: "Comienzo",
