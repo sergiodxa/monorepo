@@ -456,7 +456,7 @@ wear off). A dash means the preset keeps Realistic's value.
 | `retireTechnology`                                    | by-era           | never    | never    | ADR-016            |                                                                                                       |
 | `privateRenovation`                                   | when-it-pays     | —        | —        | ADR-016            | or on-order                                                                                           |
 | `failures`                                            | normal           | rare     | off      | ADR-018            | or frequent                                                                                           |
-| `wear`                                                | on               | —        | off      | ADR-018            |                                                                                                       |
+| `wear`                                                | on               | slow     | off      | ADR-018            | or original, for saves from before version 42; slow wears at half the pace                            |
 | `repairs`                                             | crews-and-depots | —        | instant  | ADR-018            |                                                                                                       |
 | `busOperation`                                        | public           | —        | —        | ADR-021            | or contracted                                                                                         |
 | `weather`                                             | normal           | steady   | steady   | ADR-036            |                                                                                                       |
@@ -481,7 +481,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 41. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 42. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -498,6 +498,8 @@ anything reads it. Each saved version is its own flat type, one level from the c
   health posts giving the same primary care, and the hospital modules become available to build.
 - **Version 40 → 41**: older saves play at `generationFuel: free`, so their accounts stay as they
   were until the player switches diesel to bought.
+- **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
+  and a save with wear off keeps it off; the player may switch either.
 - **Version 35 → 36**: the save drops its `governance.fiscal` records, and the next month close
   writes them with running figures.
 - **Version 34 → 35**: the save gains an empty `governance.fiscal`, filled as the next month

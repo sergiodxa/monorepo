@@ -753,8 +753,9 @@ Buildings and road segments wear month by month
 ([ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md), first slice). A condition
 is `{ value, at, rate }`, read on demand; it starts when an asset first operates through a
 month's close. The `condition` owner is its only writer. The `reliability` system runs in
-settle after leasing and posts `wear` and `restore` requests to it; the `wear` setting at
-`off` stops wear.
+settle after leasing and posts `wear` and `restore` requests to it. The `wear` setting at
+`slow` halves the pace, `off` stops wear, and `original` keeps the road rules saves from before
+version 42 were played with.
 
 - **Worn plants deliver less**: full output down to condition 600, falling to half at 0.
 - **Failures**: power and water plants fail on seeded per-plant monthly draws, scaled by the
@@ -771,10 +772,20 @@ settle after leasing and posts `wear` and `restore` requests to it; the `wear` s
   households pay that damage to local businesses (`car-repairs`, checked by the invariant
   `car-repairs-from-households`). Development prices commuting at `carCostPerKm`: 0.25 a km
   to run a car plus the network's average pothole repairs. Below 35% the pavement is broken.
-- **Repaving**: the maintenance budget patches potholed segments (+20% condition at 15% of
-  replacement value, `patching`) and resurfaces broken ones to new (40%, `resurfacing`), doing
-  the share of the work it funds; unfunded roads keep their potholes. The monthly report adds
-  `works` and `potholes`.
+- **Road wear**: a quiet street that is fully maintained wears from new to its first potholes in
+  15 years. Traffic multiplies that by `1 + 1.5 × utilisation`, plus the overload term above
+  capacity, and underfunding by `1 + 9 × unfunded share` (×3.25 at 75%, ×5.5 at 50%, ×7.75 at
+  25%).
+- **Repaving**: with the budget fully funded, a potholed segment is resurfaced to new at 40% of
+  the replacement cost of the condition restored (`resurfacing`). A partial budget patches, at
+  15%, only the funded share of each month's wear (`patching`), so potholes stay. A broken
+  segment is rebuilt as new road at its full replacement cost, paid in proportion to the funding.
+  Under `original` wear a patch restores 20% condition and broken roads resurface at 40%. The
+  monthly report adds `works` and `potholes`.
+- **What funding buys**: in the developed Buenos Aires, potholes appear after 4.2 years at 75%
+  funding, 2.5 at 50% and 1.8 at 25%, and full funding resurfaces at about 12.75 years. Over 15
+  years 25% and 50% funding cost the city more than full funding, before households' car
+  repairs; 75% stays cheaper, at the price of potholes, car repairs and more closures.
 - **Road failures**: worn road segments fail and close for 2 days, and routes go around them.
   Failures, pothole damage, maintenance and repair costs all follow a segment's length in
   tiles, so long roads wear, fail and cost more.
