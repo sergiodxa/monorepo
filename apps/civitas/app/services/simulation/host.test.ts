@@ -8,6 +8,8 @@
 
 import { describe, expect, test, vi } from "vitest";
 
+import { decodeSave } from "~/app/services/engines/save-bytes";
+
 import type { Clock } from "./host";
 import type { WorkerMessage } from "./protocol";
 import type { WorldState } from "./types";
@@ -391,5 +393,86 @@ describe("SimulationHost failures", () => {
 		});
 		expect(messages[1]).toMatchObject({ type: "snapshot" });
 		expect(messages).toHaveLength(2);
+	});
+});
+
+describe("binary saves", () => {
+	/** The binary save a host on engine `engine` posts after `ticks` ticks, with what it posted. */
+	async function bytesAfter(ticks: number, engine = "2026.12.20") {
+		let messages: WorkerMessage[] = [];
+		let transfers: Transferable[][] = [];
+		let host = new SimulationHost(
+			(message, transfer) => {
+				messages.push(message);
+				if (transfer !== undefined) transfers.push(transfer);
+			},
+			new FakeClock(),
+			engine,
+		);
+		host.handle({ type: "init", config: { seed: "host-bytes" } });
+		host.handle({ type: "step", ticks });
+		host.handle({ type: "save", id: 1 });
+		host.handle({ type: "save-bytes", id: 2 });
+		await vi.waitFor(() => {
+			if (!messages.some((message) => message.type === "saved-bytes")) throw new Error("waiting");
+		});
+		let saved = messages.find((message) => message.type === "saved");
+		let bytes = messages.find((message) => message.type === "saved-bytes");
+		if (saved?.type !== "saved" || bytes?.type !== "saved-bytes") return expect.fail("no saves");
+		return { state: saved.state, bytes: bytes.bytes, transfers };
+	}
+
+	test("answers save-bytes with the world as a binary save naming its engine", async () => {
+		let { state, bytes, transfers } = await bytesAfter(3);
+		expect(transfers).toEqual([[bytes.buffer]]);
+		let file = await decodeSave(bytes);
+		expect(file?.engine).toBe("2026.12.20");
+		expect(file?.state).toEqual(state);
+	});
+
+	test("resumes a binary save, answering what arrived while it decoded", async () => {
+		let { state, bytes } = await bytesAfter(3);
+		let messages: WorkerMessage[] = [];
+		let host = new SimulationHost((message) => messages.push(message), new FakeClock());
+
+		host.handle({ type: "init", saveBytes: bytes });
+		host.handle({ type: "save", id: 9 });
+		await vi.waitFor(() => {
+			if (!messages.some((message) => message.type === "saved")) throw new Error("waiting");
+		});
+
+		expect(messages.map((message) => message.type)).toEqual(["snapshot", "saved"]);
+		expect(messages[1]).toEqual({ type: "saved", id: 9, state });
+	});
+
+	test("refuses bytes that are not a save, and starts again on the next init", async () => {
+		let messages: WorkerMessage[] = [];
+		let host = new SimulationHost((message) => messages.push(message), new FakeClock());
+
+		host.handle({ type: "init", saveBytes: new Uint8Array([1, 2, 3]) });
+		host.handle({ type: "step", ticks: 1 });
+		await vi.waitFor(() => {
+			if (messages.length === 0) throw new Error("waiting");
+		});
+		host.handle({ type: "init", config: { seed: "after" } });
+
+		expect(messages[0]).toMatchObject({
+			type: "failed",
+			failure: { code: "invalid-save", check: "unreadable" },
+		});
+		expect(messages.slice(1).map((message) => message.type)).toEqual(["snapshot"]);
+	});
+
+	test("a newer init wins over a binary save still decoding", async () => {
+		let { bytes } = await bytesAfter(3);
+		let messages: WorkerMessage[] = [];
+		let host = new SimulationHost((message) => messages.push(message), new FakeClock());
+
+		host.handle({ type: "init", saveBytes: bytes });
+		host.handle({ type: "init", config: { seed: "newer" } });
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		expect(messages.map((message) => message.type)).toEqual(["snapshot"]);
+		expect(host.simulation?.world.data.config.seed).toBe("newer");
 	});
 });

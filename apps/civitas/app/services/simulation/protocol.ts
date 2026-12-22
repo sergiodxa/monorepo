@@ -31,7 +31,14 @@ export type ClientMessage =
 	 * Founds a world from `config`, or resumes `save`, of any save version, when one is given.
 	 * `scenario` names a core scenario to found instead of the default, developed ones included.
 	 */
-	| { type: "init"; config?: Partial<WorldConfig>; save?: SavedWorldState; scenario?: string }
+	| {
+			type: "init";
+			config?: Partial<WorldConfig>;
+			save?: SavedWorldState;
+			/** A save as `encodeSave` wrote it, decoded in the worker; engines with `save-bytes`. */
+			saveBytes?: Uint8Array;
+			scenario?: string;
+	  }
 	/** Applies a command; the worker answers with a `result` carrying the same `id`. */
 	| { type: "command"; id: number; command: Command }
 	/** Validates a command without applying it, answered by a `result` with the same `id`. */
@@ -41,6 +48,8 @@ export type ClientMessage =
 	| { type: "step"; ticks: number }
 	/** Asks for the whole state, answered by `saved` with the same `id`. */
 	| { type: "save"; id: number }
+	/** Asks for the world as a binary save, answered by `saved-bytes`; engines with `save-bytes`. */
+	| { type: "save-bytes"; id: number }
 	/** Asks why the city is as it is, answered by `diagnostics` with the same `id`. */
 	| { type: "diagnostics"; id: number }
 	/** Asks how deep storms would flood each tile, answered by `flood-risk` with the same `id`. */
@@ -75,6 +84,8 @@ export type WorkerMessage =
 	| { type: "changes"; changes: WorldChange[] }
 	| ResultMessage
 	| { type: "saved"; id: number; state: WorldState }
+	/** A binary save naming this engine, transferred rather than copied. */
+	| { type: "saved-bytes"; id: number; bytes: Uint8Array }
 	/** Every system's latest record and the catalogue messages built from them. */
 	| { type: "diagnostics"; id: number; diagnostics: DiagnosticsSummary }
 	/** The flood depths per tile for the 10-year and 100-year storms; zeros with hazards off. */

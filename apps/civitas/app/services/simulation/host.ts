@@ -10,6 +10,7 @@
 import { isFailure } from "@sdxc/result";
 
 import { coreContent } from "~/app/services/content/core";
+import { decodeSave, encodeSave } from "~/app/services/engines/save-bytes";
 
 import type { Command } from "./commands";
 import type { ClientMessage, EngineFailure, ResultMessage, Speed, WorkerMessage } from "./protocol";
@@ -62,8 +63,13 @@ export const TIMEOUT_CLOCK: Clock = {
  * a `changes` message, so the page's mirror stays exactly one flush behind at most.
  */
 export class SimulationHost {
-	#post: (message: WorkerMessage) => void;
+	#post: (message: WorkerMessage, transfer?: Transferable[]) => void;
 	#clock: Clock;
+	#engine: string;
+	/** Messages that arrived while a binary save was decoding, answered once it starts. */
+	#queued: ClientMessage[] | null = null;
+	/** Rises with every `init`, so a save that finishes decoding after a newer one is dropped. */
+	#generation = 0;
 	#simulation: Simulation | null = null;
 	#speed: Speed = 0;
 	#cancel: (() => void) | null = null;
@@ -74,12 +80,18 @@ export class SimulationHost {
 	#failed = false;
 
 	/**
-	 * @param post Delivers a message to the page.
+	 * @param post Delivers a message to the page, transferring the buffers in `transfer`.
 	 * @param clock Paces time; the default schedules frames with `setTimeout`.
+	 * @param engine The engine version binary saves name as their writer.
 	 */
-	constructor(post: (message: WorkerMessage) => void, clock: Clock = TIMEOUT_CLOCK) {
+	constructor(
+		post: (message: WorkerMessage, transfer?: Transferable[]) => void,
+		clock: Clock = TIMEOUT_CLOCK,
+		engine = "dev",
+	) {
 		this.#post = post;
 		this.#clock = clock;
+		this.#engine = engine;
 	}
 
 	/** The running simulation, or null before `init`. */
@@ -97,6 +109,7 @@ export class SimulationHost {
 	 */
 	handle(message: ClientMessage) {
 		if (message.type === "init") return this.#init(message);
+		if (this.#queued !== null) return void this.#queued.push(message);
 		let simulation = this.#simulation;
 		if (simulation === null || this.#failed) return;
 		try {
@@ -138,7 +151,20 @@ export class SimulationHost {
 			let value = landValueAt(simulation.world, message.point, message.use);
 			return this.#post({ type: "land-value-at", id: message.id, value });
 		}
+		if (message.type === "save-bytes") return void this.#saveBytes(simulation, message.id);
 		this.#post({ type: "saved", id: message.id, state: simulation.snapshot() });
+	}
+
+	/** Encodes the world as it is now, so ticks run while it compresses change nothing in it. */
+	async #saveBytes(simulation: Simulation, id: number) {
+		let state = simulation.snapshot();
+		let time = simulation.time;
+		try {
+			let bytes = await encodeSave(this.#engine, state);
+			this.#post({ type: "saved-bytes", id, bytes }, [bytes.buffer]);
+		} catch (error) {
+			this.#fail({ code: "crashed", time, detail: describeError(error) });
+		}
 	}
 
 	/** Stops the clock; the simulation stays as it is. */
@@ -159,6 +185,37 @@ export class SimulationHost {
 		this.dispose();
 		this.#failed = false;
 		this.#simulation = null;
+		this.#queued = null;
+		let generation = ++this.#generation;
+		if (message.saveBytes === undefined) return this.#begin(message);
+		this.#queued = [];
+		void this.#resume(message, message.saveBytes, generation);
+	}
+
+	/**
+	 * Decodes a binary save, then starts it and answers every message that arrived meanwhile;
+	 * dropped when a newer `init` came first.
+	 */
+	async #resume(
+		message: Extract<ClientMessage, { type: "init" }>,
+		bytes: Uint8Array,
+		generation: number,
+	) {
+		let file = await decodeSave(bytes);
+		if (generation !== this.#generation) return;
+		let queued = this.#queued ?? [];
+		this.#queued = null;
+		if (file === null) {
+			let detail = "The save's bytes are not a readable save";
+			return this.#fail({ code: "invalid-save", time: null, check: "unreadable", detail });
+		}
+		let { saveBytes: _bytes, ...rest } = message;
+		this.#begin({ ...rest, save: file.state });
+		for (let next of queued) this.handle(next);
+	}
+
+	/** Starts the world `message` describes, with any binary save already decoded. */
+	#begin(message: Extract<ClientMessage, { type: "init" }>) {
 		let started = this.#start(message);
 		if (started === null) return;
 		this.#simulation = started;

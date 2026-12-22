@@ -33,11 +33,16 @@ export interface ReadyMessage {
 export const ENGINE_VERSION: string = import.meta.env.CIVITAS_ENGINE ?? "dev";
 
 /** Optional abilities; the page offers one only to games whose engine reports it. */
-export const ENGINE_FEATURES: ReadonlyArray<string> = ["diagnostics", "history", "flood-risk"];
+export const ENGINE_FEATURES: ReadonlyArray<string> = [
+	"diagnostics",
+	"history",
+	"flood-risk",
+	"save-bytes",
+];
 
 /** A dedicated worker's global scope, as the engine uses it. */
 export interface WorkerScope {
-	postMessage(message: unknown): void;
+	postMessage(message: unknown, transfer?: Transferable[]): void;
 	onmessage: ((event: MessageEvent<unknown>) => void) | null;
 }
 
@@ -46,7 +51,11 @@ export interface WorkerScope {
  * other message to a `SimulationHost`.
  */
 export function serve(scope: WorkerScope, engine: string = ENGINE_VERSION): SimulationHost {
-	let host = new SimulationHost((message) => scope.postMessage(message));
+	let host = new SimulationHost(
+		(message, transfer) => scope.postMessage(message, transfer),
+		undefined,
+		engine,
+	);
 	scope.onmessage = (event) => {
 		let message = event.data as HelloMessage | ClientMessage;
 		if (message.type !== "hello") return host.handle(message);

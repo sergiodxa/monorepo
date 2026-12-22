@@ -95,7 +95,12 @@ describe("openEngine", () => {
 		expect(started).toEqual([null]);
 		expect(session.data.engine).toBe(DEV_ENGINE);
 		expect(session.data.protocol).toBe(PROTOCOL_VERSION);
-		expect([...session.data.features]).toEqual(["diagnostics", "history", "flood-risk"]);
+		expect([...session.data.features]).toEqual([
+			"diagnostics",
+			"history",
+			"flood-risk",
+			"save-bytes",
+		]);
 	});
 
 	test("a new game in production takes the newest archived engine", async () => {
