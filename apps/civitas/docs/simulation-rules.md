@@ -632,6 +632,16 @@ settle after leasing and posts `wear` and `restore` requests to it; the `wear` s
   replacement cost a year, at the share its `asset-maintenance` policy funds (`maintenance`):
   `budget` funds 0–150% (`funded`, 1 by default), and `full` (the default) funds all of it.
   Underfunded assets wear faster.
+- **Potholes**: below 70% condition a road segment stays open but its free-flow speed falls
+  to as little as half and its capacity to 70% at 0%, which congested travel times, routes and
+  traffic assignment all use, and driving it costs up to 0.2 a km in car repairs. Each month
+  households pay that damage to local businesses (`car-repairs`, checked by the invariant
+  `car-repairs-from-households`), and development counts the city's average pothole cost per
+  km in what commuting costs. Below 35% the pavement is broken.
+- **Repaving**: the maintenance budget patches potholed segments (+20% condition at 15% of
+  replacement value, `patching`) and resurfaces broken ones to new (40%, `resurfacing`), doing
+  the share of the work it funds; unfunded roads keep their potholes. The monthly report adds
+  `works` and `potholes`.
 - **Road failures**: worn road segments fail and close for 2 days, and routes go around them.
   Wear and closures survive edits elsewhere on the network.
 - **Backup power**: clinics and hospitals keep power from backup generators for up to 72 hours

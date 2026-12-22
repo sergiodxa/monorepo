@@ -114,7 +114,7 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   travel times congested by a weekly morning peak from home to workplace and to the regional
   highway, read by land premiums (ADR-020).
 - Wear on buildings and roads, worn plants delivering less, and seeded plant failures repaired
-  at the owner's cost, maintenance budgets, road failures, backup power for clinics and a
+  at the owner's cost, maintenance budgets, potholes and repaving, road failures, backup power for clinics and a
   monthly reliability report — [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md).
 - The province's other cities simulated as aggregates that age, trade, pay taxes and grow —
   [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md) (first slice).
