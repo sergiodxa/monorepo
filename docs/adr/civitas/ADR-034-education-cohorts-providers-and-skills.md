@@ -274,6 +274,33 @@ secondary school, each admitting the secondary qualifications that prepare for i
   `stats.higherEducation`. Both are optional, so earlier saves build institutes without a
   migration.
 
+### Universities and students who move
+
+A national university (`university`, 3,000 students, 210 posts) teaches two five-year
+programmes: engineering (`engineer`, 40% of its entrants, from the technical and sciences tracks
+and general secondary) and economics and law (`professional`, 60%, from any secondary). A
+building lists the programmes it teaches in its type's `teaches`, and its seats split over them by
+their shares. A third of each year's secondary graduates apply to a university, about two
+thirds of the Argentines who go on studying, and a five-year class graduates 44% of its
+entrants.
+
+With `studentMigration: "counted"`, the Realistic default, students move as they do between
+Argentine towns and their university cities:
+
+- **No university within reach, they leave to study.** University applicants who find no seat
+  leave at the academic year's close, holding their secondary qualification. The city keeps them
+  in `studyingAway`, where they move on and leave their programmes as its own students do.
+- **About 40% come back for a job.** When they graduate, up to 40% return, as long as jobs asking
+  for their degree stand open: posts no resident holding it fills.
+- **A university draws the region.** Up to 60% of each programme's free first-year seats go to
+  students from the region, as many as half the city's free beds, who arrive holding secondary.
+- **Graduates without work leave.** A university's graduates beyond the jobs asking for their
+  degree leave at 60%, so a university city without offices or plants trains for others.
+
+With `ignored` every student stays home, as in saves from version 49 and earlier. Whoever pays
+a city's university of 50,000 residents or more is `universityFunding`: the nation by default,
+the province, or the city itself, whose own universities nobody pays for.
+
 ### What a town without schools or care loses
 
 A game setting, `missingServices`, decides how much families weigh schools and care when they
@@ -358,12 +385,13 @@ playable slice.
 7. **Scholarships.** Tiers, payments, preference in allocation, uptake metrics.
 8. **School transport.** Bus reach and cost now; a service on the road graph with mobility.
 9. **Higher institutes** (done). Teacher training, nursing and higher technicians from the
-   city's secondary graduates, run by the province from 5,000 residents. Universities follow:
-   a national seat with engineering and economics and law, then exact sciences and computing
-   with students leaving, returning and arriving; medicine with a teaching hospital; a private
-   university, each under a `universityFunding` setting.
-10. **Documentation**: rules, world model and roadmap for civitas-docs.
-11. **What a town without schools or care loses** (done). The `missingServices` setting, the
+   city's secondary graduates, run by the province from 5,000 residents.
+10. **A national university** (done). Engineering and economics and law; students leaving to
+    study, coming back for work, arriving from the region and leaving without it; the
+    `studentMigration` and `universityFunding` settings. Then a faculty of exact sciences and
+    computing, medicine with a teaching hospital, and a private university.
+11. **Documentation**: rules, world model and roadmap for civitas-docs.
+12. **What a town without schools or care loses** (done). The `missingServices` setting, the
     region's repute, the felt size curve and care judged by the health post, and the
     `word-spreading` warning. Saves from version 43 keep `light`.
 

@@ -1,7 +1,7 @@
 /**
- * Tests for higher institutes in a town: seats within reach, the academic year's close that
- * admits secondary graduates and qualifies the final year, and the province's grant that runs
- * the institutes of a town of 5,000 or more.
+ * Tests for institutes and universities in a town: seats within reach, the academic year's close
+ * that admits and graduates students, those who leave to study and come back, regional students,
+ * graduates leaving for want of work, and the governments that pay to run them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 
 import { createSmallWorld } from "~/app/test/simulation";
 
+import type { GameSettings } from "../settings";
 import type { Building } from "../types";
 import type { World } from "../world";
 
@@ -20,11 +21,21 @@ import { population } from "../population";
 import { seedQualified } from "../qualifications";
 import { PRESETS } from "../settings";
 
-import { higherEducation, INSTITUTE_FUNDED_FROM } from "./higher-education";
+import {
+	DRAIN_SHARE,
+	higherEducation,
+	INSTITUTE_FUNDED_FROM,
+	RETURN_SHARE,
+	UNIVERSITY_FUNDED_FROM,
+} from "./higher-education";
 
 /** A town of `residents` with nobody housed, where any staff is allowed unless `staffing`. */
-function town(residents: number, staffing: "any" | "qualified" = "any"): World {
-	let world = createSmallWorld({ settings: { ...PRESETS.realistic, staffing } }).world;
+function town(
+	residents: number,
+	staffing: "any" | "qualified" = "any",
+	settings: Partial<GameSettings> = {},
+): World {
+	let world = createSmallWorld({ settings: { ...PRESETS.realistic, staffing, ...settings } }).world;
 	let shares = [0.07, 0.13, 0.15, 0.3, 0.23, 0.09, 0.03];
 	let cohorts = shares.map((share) => Math.round(share * residents));
 	world.data.population[world.municipality] = {
@@ -45,20 +56,26 @@ function inProvince(world: World): World {
 
 /** An operating, served institute at `x`, owned by the player's government. */
 function institute(world: World, x: number): Building {
+	return place(world, "institute", x, 40);
+}
+
+/** An operating, served building of `type` at `x` with `workers`, owned by the player's government. */
+function place(world: World, type: string, x: number, workers: number): Building {
+	let shape = world.content.buildings[type];
 	let building: Building = {
 		id: world.nextId("b"),
-		type: "institute",
+		type,
 		x,
 		y: 10,
-		width: 5,
-		height: 4,
+		width: shape?.width ?? 1,
+		height: shape?.height ?? 1,
 		owner: world.data.governments[world.data.player.government]?.account ?? "",
 		status: "operating",
 		network: 0,
 		connected: true,
 		service: { electricity: 1, water: 1 },
 		residents: 0,
-		workers: 40,
+		workers,
 	};
 	world.addBuilding(building);
 	return building;
@@ -112,7 +129,7 @@ describe("higher institutes", () => {
 		}
 
 		expect(small.data.stats.higherEducation?.funded).toBe(false);
-		expect(small.data.stats.higherEducation?.grant).toBeUndefined();
+		expect(small.data.stats.higherEducation?.grant ?? 0).toBe(0);
 		expect(large.data.stats.higherEducation?.funded).toBe(true);
 		expect(large.data.stats.higherEducation?.grant ?? 0).toBeGreaterThan(0);
 	});
@@ -134,5 +151,93 @@ describe("higher institutes", () => {
 
 		expect(world.data.stats.higherEducation?.staffed).toBeLessThanOrEqual(1);
 		expect(world.data.stats.higherEducation?.seats).toBeLessThanOrEqual(900);
+	});
+});
+
+/** Residents of the town. */
+function residents(world: World): number {
+	return (world.data.population[world.municipality]?.cohorts ?? []).reduce((a, b) => a + b, 0);
+}
+
+describe("students and universities", () => {
+	test("send university applicants away to study when no university is within reach", () => {
+		let world = town(20_000);
+		world.data.stats.education.exams.graduates = { secondary: 600 };
+		let before = residents(world);
+		allocateAt(world, YEAR);
+		let left = world.data.stats.higherEducation?.leftToStudy ?? 0;
+
+		expect(left).toBeGreaterThan(150);
+		expect(world.data.stats.higherEducation?.away).toBe(left);
+		expect(residents(world)).toBe(before - left);
+	});
+
+	test("bring back up to 40% of those who graduate away, as jobs asking for their degree open", () => {
+		let world = town(20_000);
+		place(world, "officeTower", 40, 6_000);
+		world.data.stats.education.exams.graduates = { secondary: 600 };
+		allocateAt(world, YEAR);
+		world.data.stats.education.exams.graduates = {};
+		let returned = 0;
+		for (let close = 2; close <= 6; close++) {
+			allocateAt(world, close * YEAR);
+			returned += world.data.stats.higherEducation?.returned ?? 0;
+		}
+		let left = 198;
+
+		expect(returned).toBeGreaterThan(0);
+		expect(returned).toBeLessThanOrEqual(Math.ceil(left * RETURN_SHARE));
+		expect(world.data.stats.higherEducation?.away).toBe(0);
+	});
+
+	test("keep every student at home when students do not move", () => {
+		let world = town(20_000, "any", { studentMigration: "ignored" });
+		world.data.stats.education.exams.graduates = { secondary: 600 };
+		let before = residents(world);
+		allocateAt(world, YEAR);
+
+		expect(residents(world)).toBe(before);
+		expect(world.data.studyingAway ?? []).toEqual([]);
+	});
+
+	test("admit the city's graduates and fill free seats from the region as far as beds allow", () => {
+		let world = town(20_000);
+		place(world, "university", 20, 200);
+		place(world, "midrise", 40, 0);
+		world.data.stats.education.exams.graduates = { secondary: 600 };
+		allocateAt(world, YEAR);
+		let stats = world.data.stats.higherEducation;
+
+		expect(stats?.leftToStudy).toBe(0);
+		expect(stats?.regional ?? 0).toBeGreaterThan(0);
+		expect(stats?.regional ?? 0).toBeLessThanOrEqual(70);
+		expect(stats?.students).toBe(stats?.entrants);
+	});
+
+	test("let graduates with no job asking for their degree leave the city", () => {
+		let world = town(20_000);
+		place(world, "university", 20, 200);
+		world.data.higherRoll = [
+			{ programme: "engineering", from: "secondary", year: 5, students: 100 },
+		];
+		world.data.stats.education.exams.graduates = {};
+		allocateAt(world, YEAR);
+		let stats = world.data.stats.higherEducation;
+
+		expect(stats?.graduates.engineer).toBe(85);
+		expect(stats?.drained).toBe(Math.round(85 * DRAIN_SHARE));
+	});
+
+	test("are paid to run by the nation in a city of 50,000, unless the city pays", () => {
+		let paidBy = (funding: "nation" | "city") => {
+			let world = town(UNIVERSITY_FUNDED_FROM + 10_000, "any", { universityFunding: funding });
+			place(world, "university", 20, 200);
+			allocateAt(world, MONTH);
+			higherEducation.phases.settle?.({ world, request: (() => 0) as never });
+			return world.data.stats.higherEducation?.grant ?? 0;
+		};
+
+		expect(paidBy("nation")).toBeGreaterThan(0);
+		expect(paidBy("city")).toBe(0);
 	});
 });

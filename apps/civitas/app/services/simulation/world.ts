@@ -87,6 +87,7 @@ import type {
 	WorldStateV46,
 	WorldStateV47,
 	WorldStateV48,
+	WorldStateV49,
 } from "./types";
 import type {
 	Utilities,
@@ -288,7 +289,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 45) return migrateState(migrateV45(state));
 	if (state.version === 46) return migrateState(migrateV46(state));
 	if (state.version === 47) return migrateState(migrateV47(state));
-	if (state.version === 48) return migrateV48(state);
+	if (state.version === 48) return migrateState(migrateV48(state));
+	if (state.version === 49) return migrateV49(state);
 	return state;
 }
 
@@ -377,6 +379,7 @@ const FIELD_REPAIRS: {
 	serviceRepute: "optional",
 	limits: "optional",
 	higherRoll: "optional",
+	studyingAway: "optional",
 };
 
 /**
@@ -767,7 +770,7 @@ function migrateV47(state: WorldStateV47): WorldStateV48 {
  * Version 48 had no city limits: the migrated game keeps its whole map open, so everything on it
  * stays the city's, and names the map size nearest its own.
  */
-function migrateV48(state: WorldStateV48): WorldState {
+function migrateV48(state: WorldStateV48): WorldStateV49 {
 	let settings = {
 		...state.config.settings,
 		cityLimits: "open" as const,
@@ -775,6 +778,19 @@ function migrateV48(state: WorldStateV48): WorldState {
 		mapSize: nearestMapSize(state.config.width, state.config.height),
 	};
 	return { ...state, version: 49, config: { ...state.config, settings } };
+}
+
+/**
+ * Version 49 kept every secondary graduate at home: the migrated game keeps doing so, which its
+ * player may switch to students leaving to study, and the nation pays for its universities.
+ */
+function migrateV49(state: WorldStateV49): WorldState {
+	let settings = {
+		...state.config.settings,
+		studentMigration: "ignored" as const,
+		universityFunding: "nation" as const,
+	};
+	return { ...state, version: 50, config: { ...state.config, settings } };
 }
 
 /** The map size whose area is nearest a map of `width` by `height` tiles. */
@@ -1254,7 +1270,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 49,
+				version: 50,
 				config,
 				content,
 				time: 0,

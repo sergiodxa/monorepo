@@ -63,6 +63,7 @@ import type {
 	WorldStateV44,
 	WorldStateV45,
 	WorldStateV46,
+	WorldStateV49,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -194,7 +195,12 @@ const LOCAL_TAXES: GameSettings = { ...DEFAULT_SETTINGS, taxAssignment: "local" 
 const WITHOUT_REGION: Scenario = { ...ARGENTINA, aggregates: [], policies: [], chambers: [] };
 
 /** The limits a save from before them plays with: its whole small map open. */
-const OPEN_MAP = { cityLimits: "open", landPurchase: "full", mapSize: "classic" } as const;
+const OPEN_MAP = {
+	cityLimits: "open",
+	landPurchase: "full",
+	mapSize: "classic",
+	studentMigration: "ignored",
+} as const;
 
 /**
  * A new world as a save from before housing pressure resumes: rent burden moves nobody, and its
@@ -212,6 +218,7 @@ function unpressured(state: WorldState): WorldState {
 		wages: "flat" as const,
 		vacancyRents: "hold" as const,
 		cityLimits: "open" as const,
+		studentMigration: "ignored" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -232,6 +239,7 @@ function unopposed(state: WorldState): WorldState {
 		wages: "flat" as const,
 		vacancyRents: "hold" as const,
 		cityLimits: "open" as const,
+		studentMigration: "ignored" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -253,6 +261,7 @@ function byDecree(state: WorldState): WorldState {
 		wages: "flat" as const,
 		vacancyRents: "hold" as const,
 		cityLimits: "open" as const,
+		studentMigration: "ignored" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -326,6 +335,24 @@ describe("migrateState", () => {
 		let { populationFlows: _flows, ...state } = current;
 		return { ...state, version: 2, config: { ...config, prices: older } };
 	}
+
+	test("a version 49 save keeps its students at home, and the nation pays for universities", () => {
+		let fresh = createSmallWorld().snapshot();
+		let {
+			studentMigration: _studentMigration,
+			universityFunding: _universityFunding,
+			...settings
+		} = fresh.config.settings;
+		let save: WorldStateV49 = { ...fresh, version: 49, config: { ...fresh.config, settings } };
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: {
+				...fresh.config,
+				settings: { ...settings, studentMigration: "ignored", universityFunding: "nation" },
+			},
+		});
+	});
 
 	test("a version 46 save keeps rents at their level however many homes stand empty", () => {
 		let fresh = createSmallWorld().snapshot();
@@ -448,6 +475,7 @@ describe("migrateState", () => {
 				wages: "flat",
 				vacancyRents: "hold",
 				cityLimits: "open",
+				studentMigration: "ignored",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -512,6 +540,7 @@ describe("migrateState", () => {
 				wages: "flat",
 				vacancyRents: "hold",
 				cityLimits: "open",
+				studentMigration: "ignored",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -560,6 +589,7 @@ describe("migrateState", () => {
 				wages: "flat",
 				vacancyRents: "hold",
 				cityLimits: "open",
+				studentMigration: "ignored",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -603,6 +633,7 @@ describe("migrateState", () => {
 				wages: "flat",
 				vacancyRents: "hold",
 				cityLimits: "open",
+				studentMigration: "ignored",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -787,6 +818,7 @@ describe("migrateState", () => {
 					wages: "flat",
 					vacancyRents: "hold",
 					cityLimits: "open",
+					studentMigration: "ignored",
 					landPurchase: "full",
 					mapSize: "classic",
 				},
@@ -815,6 +847,7 @@ describe("migrateState", () => {
 					wages: "flat",
 					vacancyRents: "hold",
 					cityLimits: "open",
+					studentMigration: "ignored",
 					landPurchase: "full",
 					mapSize: "classic",
 				},
@@ -840,6 +873,7 @@ describe("migrateState", () => {
 					wages: "flat",
 					vacancyRents: "hold",
 					cityLimits: "open",
+					studentMigration: "ignored",
 					landPurchase: "full",
 					mapSize: "classic",
 				},

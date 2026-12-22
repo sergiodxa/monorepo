@@ -104,7 +104,7 @@ function factorOf(id: string): number {
 }
 
 /** Workers each building's posts ask a qualification of, summed over the city. */
-function postsByQualification(world: World): Map<string, number> {
+export function postsByQualification(world: World): Map<string, number> {
 	let posts = new Map<string, number>();
 	for (let building of world.buildings()) {
 		if (building.workers === 0) continue;

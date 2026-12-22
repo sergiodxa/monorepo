@@ -1,7 +1,7 @@
 /**
- * Higher education after secondary school: the programmes a higher institute teaches, the
- * students in each year of them, and the academic year that moves them on, graduating teachers,
- * nurses and higher technicians from the city's own secondary graduates.
+ * Higher education after secondary school: the programmes institutes and universities teach,
+ * the students in each year of them, and the academic year that moves them on, graduates the
+ * final year and admits the city's secondary graduates to the seats each programme has.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,16 +9,20 @@
 
 import { splitByProfile } from "./demography";
 
+/** Where a programme is taught, which decides who applies and whether they leave to study. */
+export type Tier = "institute" | "university";
+
 /** A programme of study after secondary school and what it awards. */
 export interface Programme {
 	id: string;
+	tier: Tier;
 	/** The qualification its graduates hold. */
 	awards: string;
 	/** Years of study until graduation. */
 	years: number;
 	/** The secondary qualifications it admits, each graduate keeping its own until graduation. */
 	admits: ReadonlyArray<string>;
-	/** Its share of the students entering higher education each year. */
+	/** Its share of the students entering its tier each year. */
 	share: number;
 }
 
@@ -31,18 +35,56 @@ export interface HigherCohort {
 	students: number;
 }
 
-/** The higher institute's programmes: four years of teacher training, three of the others. */
+/** Students of a programme holding one secondary qualification, as they apply or enter. */
+export interface Intake {
+	programme: string;
+	from: string;
+	count: number;
+}
+
+/** Graduates of a programme, by the secondary qualification they held and the one they now hold. */
+export interface Graduation {
+	programme: string;
+	from: string;
+	to: string;
+	count: number;
+}
+
+/** Every secondary qualification, general first. */
+const SECONDARY: ReadonlyArray<string> = [
+	"secondary",
+	"secondary-computing",
+	"secondary-electrical",
+	"secondary-mechanical",
+	"secondary-construction",
+	"secondary-sciences",
+	"secondary-biology",
+];
+
+/**
+ * Every programme. Institutes train teachers in four years and nurses and higher technicians in
+ * three; universities award engineering and the economics and law professions in five.
+ */
 export const PROGRAMMES: ReadonlyArray<Programme> = [
 	{
 		id: "teacher-training",
+		tier: "institute",
 		awards: "teacher",
 		years: 4,
 		admits: ["secondary", "secondary-sciences", "secondary-biology", "secondary-computing"],
 		share: 0.5,
 	},
-	{ id: "nursing", awards: "nurse", years: 3, admits: ["secondary-biology"], share: 0.2 },
+	{
+		id: "nursing",
+		tier: "institute",
+		awards: "nurse",
+		years: 3,
+		admits: ["secondary-biology"],
+		share: 0.2,
+	},
 	{
 		id: "higher-technician",
+		tier: "institute",
 		awards: "technician",
 		years: 3,
 		admits: [
@@ -55,107 +97,182 @@ export const PROGRAMMES: ReadonlyArray<Programme> = [
 		],
 		share: 0.3,
 	},
+	{
+		id: "engineering",
+		tier: "university",
+		awards: "engineer",
+		years: 5,
+		admits: [
+			"secondary-electrical",
+			"secondary-mechanical",
+			"secondary-construction",
+			"secondary-sciences",
+			"secondary-computing",
+			"secondary",
+		],
+		share: 0.4,
+	},
+	{
+		id: "economics-law",
+		tier: "university",
+		awards: "professional",
+		years: 5,
+		admits: SECONDARY,
+		share: 0.6,
+	},
 ];
 
 /**
- * Share of each year's secondary graduates who go on to a higher institute when its seats are
- * within reach: about a third of the half of Argentine graduates who continue their studies.
+ * Share of each year's secondary graduates who go on to each tier: about half of Argentine
+ * graduates continue, a third of them at an institute and two thirds at a university.
  */
-export const INSTITUTE_SHARE = 0.17;
+export const TIER_SHARE: Readonly<Record<Tier, number>> = { institute: 0.17, university: 0.33 };
 
 /** Share of each year's students who leave their programme before the next year. */
 export const DROPOUT = 0.15;
 
-/** The academic year's close: who moves on, who graduates with what, and who enters. */
-export interface HigherYear {
-	roll: HigherCohort[];
-	/** Graduates by the secondary qualification they held and the one they now hold. */
-	graduates: Array<{ from: string; to: string; count: number }>;
-	entrants: number;
+/** The programme with `id`, when one exists. */
+export function programmeOf(id: string): Programme | undefined {
+	return PROGRAMMES.find((programme) => programme.id === id);
 }
 
-/** Students on the roll. */
-export function studentsOf(roll: ReadonlyArray<HigherCohort>): number {
+/** Students on a roll. */
+export function studentsOf(roll: ReadonlyArray<{ students: number }>): number {
 	return roll.reduce((sum, cohort) => sum + cohort.students, 0);
 }
 
+/** People in a list of intakes or graduations. */
+export function countOf(list: ReadonlyArray<{ count: number }>): number {
+	return list.reduce((sum, each) => sum + each.count, 0);
+}
+
 /**
- * The students each programme would admit from this year's secondary graduates, by the
- * qualification they hold. Programmes take their share in catalog order, each from the
- * graduates the ones before it left, so nobody enters twice.
+ * The students each programme draws from this year's secondary graduates, by the qualification
+ * they hold. Each tier takes its share; its programmes take theirs in catalog order, each from
+ * the graduates the ones before it left, so nobody applies twice.
  */
-export function applicants(
-	graduates: Readonly<Record<string, number>>,
-): Array<{ programme: string; from: string; count: number }> {
-	let left = new Map(
-		PROGRAMMES.flatMap((programme) => programme.admits).map((id) => [id, graduates[id] ?? 0]),
-	);
+export function applicants(graduates: Readonly<Record<string, number>>): Intake[] {
+	let left = new Map(SECONDARY.map((id) => [id, graduates[id] ?? 0]));
 	let total = [...left.values()].reduce((sum, count) => sum + count, 0);
-	let wanted = splitByProfile(
-		Math.floor(total * INSTITUTE_SHARE),
-		PROGRAMMES.map((programme) => programme.share),
-	);
-	let result: Array<{ programme: string; from: string; count: number }> = [];
-	for (let [index, programme] of PROGRAMMES.entries()) {
-		let pool = programme.admits.map((id) => left.get(id) ?? 0);
-		let taken = splitByProfile(
-			Math.min(
-				wanted[index] ?? 0,
-				pool.reduce((sum, count) => sum + count, 0),
-			),
-			pool,
+	let result: Intake[] = [];
+	for (let tier of ["institute", "university"] as const) {
+		let programmes = PROGRAMMES.filter((programme) => programme.tier === tier);
+		let wanted = splitByProfile(
+			Math.floor(total * TIER_SHARE[tier]),
+			programmes.map((programme) => programme.share),
 		);
-		for (let [at, from] of programme.admits.entries()) {
-			let count = Math.min(taken[at] ?? 0, left.get(from) ?? 0);
-			if (count === 0) continue;
-			left.set(from, (left.get(from) ?? 0) - count);
-			result.push({ programme: programme.id, from, count });
+		for (let [index, programme] of programmes.entries()) {
+			let pool = programme.admits.map((id) => left.get(id) ?? 0);
+			let taken = splitByProfile(
+				Math.min(
+					wanted[index] ?? 0,
+					pool.reduce((sum, count) => sum + count, 0),
+				),
+				pool,
+			);
+			for (let [at, from] of programme.admits.entries()) {
+				let count = Math.min(taken[at] ?? 0, left.get(from) ?? 0);
+				if (count === 0) continue;
+				left.set(from, (left.get(from) ?? 0) - count);
+				result.push({ programme: programme.id, from, count });
+			}
 		}
 	}
 	return result;
 }
 
 /**
- * Closes an academic year: every cohort loses its dropouts and moves up a year, the final
- * year graduates, and applicants enter the first year while `seats` hold room, admitted in
- * proportion when they outnumber it.
+ * Moves a roll a year on: every cohort loses its dropouts and moves up a year, and the final
+ * year graduates with its programme's qualification.
  */
-export function higherYear(
-	roll: ReadonlyArray<HigherCohort>,
-	graduates: Readonly<Record<string, number>>,
-	seats: number,
-): HigherYear {
+export function advance(roll: ReadonlyArray<HigherCohort>): {
+	roll: HigherCohort[];
+	graduates: Graduation[];
+} {
 	let next: HigherCohort[] = [];
-	let awarded = new Map<string, { from: string; to: string; count: number }>();
+	let awarded = new Map<string, Graduation>();
 	for (let cohort of roll) {
-		let programme = PROGRAMMES.find((each) => each.id === cohort.programme);
+		let programme = programmeOf(cohort.programme);
 		if (programme === undefined) continue;
 		let staying = Math.round(cohort.students * (1 - DROPOUT));
 		if (staying === 0) continue;
-		if (cohort.year >= programme.years) {
-			let key = `${cohort.from}>${programme.awards}`;
-			let entry = awarded.get(key) ?? { from: cohort.from, to: programme.awards, count: 0 };
-			entry.count += staying;
-			awarded.set(key, entry);
+		if (cohort.year < programme.years) {
+			next.push({ ...cohort, year: cohort.year + 1, students: staying });
 			continue;
 		}
-		next.push({ ...cohort, year: cohort.year + 1, students: staying });
+		let key = `${programme.id}/${cohort.from}`;
+		let entry = awarded.get(key) ?? {
+			programme: programme.id,
+			from: cohort.from,
+			to: programme.awards,
+			count: 0,
+		};
+		entry.count += staying;
+		awarded.set(key, entry);
 	}
-	let room = Math.max(0, Math.floor(seats) - studentsOf(next));
-	let applying = applicants(graduates);
-	let admitted = splitByProfile(
-		Math.min(
-			room,
-			applying.reduce((sum, each) => sum + each.count, 0),
-		),
-		applying.map((each) => each.count),
+	return { roll: next, graduates: [...awarded.values()] };
+}
+
+/** Students of each programme on a roll. */
+export function studentsByProgramme(roll: ReadonlyArray<HigherCohort>): Map<string, number> {
+	let counts = new Map<string, number>();
+	for (let cohort of roll) {
+		counts.set(cohort.programme, (counts.get(cohort.programme) ?? 0) + cohort.students);
+	}
+	return counts;
+}
+
+/**
+ * Admits `applying` to the first year while each programme's `seats` hold room beyond the
+ * students already on `roll`, in proportion when applicants outnumber it. Returns the roll with
+ * the entrants, who entered, and who found no seat.
+ */
+export function admit(
+	roll: ReadonlyArray<HigherCohort>,
+	applying: ReadonlyArray<Intake>,
+	seats: ReadonlyMap<string, number>,
+): { roll: HigherCohort[]; admitted: Intake[]; unplaced: Intake[] } {
+	let next = [...roll];
+	let occupied = studentsByProgramme(roll);
+	let admitted: Intake[] = [];
+	let unplaced: Intake[] = [];
+	for (let programme of PROGRAMMES) {
+		let wanting = applying.filter((each) => each.programme === programme.id);
+		if (wanting.length === 0) continue;
+		let room = Math.max(
+			0,
+			Math.floor(seats.get(programme.id) ?? 0) - (occupied.get(programme.id) ?? 0),
+		);
+		let taken = splitByProfile(
+			Math.min(room, countOf(wanting)),
+			wanting.map((each) => each.count),
+		);
+		for (let [index, each] of wanting.entries()) {
+			let count = Math.min(taken[index] ?? 0, each.count);
+			if (count > 0) {
+				next.push({ programme: each.programme, from: each.from, year: 1, students: count });
+				admitted.push({ ...each, count });
+			}
+			if (each.count > count) unplaced.push({ ...each, count: each.count - count });
+		}
+	}
+	return { roll: next, admitted, unplaced };
+}
+
+/**
+ * Splits a building's `capacity` over the programmes it teaches by their shares, so a faculty
+ * teaching two programmes seats each in proportion to the students who choose it.
+ */
+export function seatsByProgramme(
+	capacity: number,
+	teaches: ReadonlyArray<string>,
+): Map<string, number> {
+	let programmes = teaches.flatMap((id) => programmeOf(id) ?? []);
+	let weight = programmes.reduce((sum, programme) => sum + programme.share, 0);
+	return new Map(
+		programmes.map((programme) => [
+			programme.id,
+			weight === 0 ? 0 : (capacity * programme.share) / weight,
+		]),
 	);
-	let entrants = 0;
-	for (let [index, each] of applying.entries()) {
-		let count = Math.min(admitted[index] ?? 0, each.count);
-		if (count === 0) continue;
-		next.push({ programme: each.programme, from: each.from, year: 1, students: count });
-		entrants += count;
-	}
-	return { roll: next, graduates: [...awarded.values()], entrants };
 }

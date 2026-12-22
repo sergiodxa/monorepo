@@ -205,6 +205,25 @@ export function withdrawFromBand(
 }
 
 /**
+ * Takes up to `count` holders of `id` itself out of `band`, as students leaving to study or
+ * graduates leaving for work elsewhere do, and returns how many left.
+ */
+export function withdrawHolders(
+	cohorts: number[],
+	qualified: QualifiedPopulation,
+	band: number,
+	id: string,
+	count: number,
+): number {
+	let holders = qualified[id];
+	if (holders === undefined) return 0;
+	let leaving = Math.max(0, Math.min(count, holders[band] ?? 0, cohorts[band] ?? 0));
+	holders[band] = (holders[band] ?? 0) - leaving;
+	cohorts[band] = (cohorts[band] ?? 0) - leaving;
+	return leaving;
+}
+
+/**
  * Moves up to `count` people from band `from` to band `to`, each qualification carried along
  * in proportion, and returns how many moved. Ageing uses it, so graduates stay graduates. With
  * `random`, people left after whole shares are drawn by share.

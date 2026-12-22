@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { AgeBand } from "./demography";
 import type { Owner } from "./system";
 import type { PopulationFlow } from "./types";
 
@@ -18,14 +19,28 @@ import {
 	moveBetweenBands,
 	qualificationMix,
 	withdrawFromBand,
+	withdrawHolders,
 } from "./qualifications";
 import { BUENOS_AIRES_MIX, reconcileClasses, splitByClass } from "./social-classes";
+
+/**
+ * The qualifications arrivals of `band` bring: every one holds `qualification` when one is
+ * named, and otherwise they hold what people of their age typically do.
+ */
+function arrivalMix(
+	qualification: string | undefined,
+	band: AgeBand | undefined,
+): Readonly<Record<string, number>> {
+	if (qualification !== undefined) return { [qualification]: 1 };
+	return band === undefined ? {} : qualificationMix(band);
+}
 
 /** What the population owner is asked to do, always to the player's city's cohorts. */
 export type PopulationRequest =
 	/**
 	 * Adds `count` people split across the age bands by `profile` and across the social classes
-	 * by `classes` (the starting mix when omitted), booked under `flow`.
+	 * by `classes` (the starting mix when omitted), booked under `flow`. With `qualification`
+	 * every one of them holds it; otherwise they bring the qualifications typical of their age.
 	 */
 	| {
 			kind: "add";
@@ -33,6 +48,18 @@ export type PopulationRequest =
 			profile: ReadonlyArray<number>;
 			flow: PopulationFlow;
 			classes?: ReadonlyArray<number>;
+			qualification?: string;
+	  }
+	/**
+	 * Takes up to `count` holders of `qualification` itself out of `band`, from the city's own
+	 * class mix, booked under `flow`; answers how many left.
+	 */
+	| {
+			kind: "remove-holders";
+			band: number;
+			qualification: string;
+			count: number;
+			flow: PopulationFlow;
 	  }
 	/**
 	 * Takes up to `count` people out by `profile`, falling back to whoever is left when a band
@@ -97,7 +124,7 @@ export const population: Owner<PopulationRequest, number> = {
 					qualified,
 					index,
 					count,
-					band === undefined ? {} : qualificationMix(band),
+					arrivalMix(request.qualification, band),
 					world.random("arrival-qualifications"),
 				);
 			}
@@ -105,6 +132,19 @@ export const population: Owner<PopulationRequest, number> = {
 			reconcileClasses(classes, totalPopulation(cohorts), BUENOS_AIRES_MIX);
 			world.recordPopulation(request.flow, request.count);
 			return request.count;
+		}
+		if (request.kind === "remove-holders") {
+			let left = withdrawHolders(
+				cohorts,
+				qualified,
+				request.band,
+				request.qualification,
+				request.count,
+			);
+			takeClasses(classes, left, classes);
+			reconcileClasses(classes, totalPopulation(cohorts), BUENOS_AIRES_MIX);
+			world.recordPopulation(request.flow, left);
+			return left;
 		}
 		if (request.kind === "remove") {
 			let before = [...cohorts];

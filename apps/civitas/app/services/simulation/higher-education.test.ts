@@ -1,6 +1,7 @@
 /**
- * Tests for the higher institute's academic year: who applies from each year's secondary
- * graduates, how seats limit them, how students move on and leave, and what graduation awards.
+ * Tests for higher education's academic year: who applies to each tier from the year's
+ * secondary graduates, how seats limit them, how students move on and leave, what graduation
+ * awards, and how a building's seats split over the programmes it teaches.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,7 +11,17 @@ import { describe, expect, test } from "vitest";
 
 import type { HigherCohort } from "./higher-education";
 
-import { applicants, DROPOUT, higherYear, INSTITUTE_SHARE, studentsOf } from "./higher-education";
+import {
+	DROPOUT,
+	TIER_SHARE,
+	admit,
+	advance,
+	applicants,
+	countOf,
+	programmeOf,
+	seatsByProgramme,
+	studentsOf,
+} from "./higher-education";
 
 /** A year's secondary graduates: mostly general, with each technical and the biology track. */
 const GRADUATES: Readonly<Record<string, number>> = {
@@ -22,17 +33,28 @@ const GRADUATES: Readonly<Record<string, number>> = {
 	"secondary-sciences": 90,
 };
 
-describe("applicants", () => {
-	test("are the institute's share of secondary graduates, none of them twice", () => {
-		let applying = applicants(GRADUATES);
-		let total = applying.reduce((sum, each) => sum + each.count, 0);
-		let secondary = 500 + 100 + 60 + 80 + 90;
+/** Secondary graduates in `GRADUATES`. */
+const SECONDARY_GRADUATES = 500 + 100 + 60 + 80 + 90;
 
-		expect(total).toBeLessThanOrEqual(Math.floor(secondary * INSTITUTE_SHARE));
-		expect(total).toBeGreaterThan(Math.floor(secondary * INSTITUTE_SHARE) - 5);
+/** Applicants to programmes of `tier`. */
+function tierCount(tier: "institute" | "university"): number {
+	return countOf(
+		applicants(GRADUATES).filter((each) => programmeOf(each.programme)?.tier === tier),
+	);
+}
+
+describe("applicants", () => {
+	test("are each tier's share of secondary graduates, none of them twice", () => {
+		for (let tier of ["institute", "university"] as const) {
+			let wanted = Math.floor(SECONDARY_GRADUATES * TIER_SHARE[tier]);
+			expect(tierCount(tier)).toBeLessThanOrEqual(wanted);
+			expect(tierCount(tier)).toBeGreaterThan(wanted - 5);
+		}
+		let applying = applicants(GRADUATES);
+
 		expect(applying.some((each) => each.from === "primary")).toBe(false);
 		for (let from of Object.keys(GRADUATES)) {
-			let taken = applying.filter((each) => each.from === from).reduce((s, e) => s + e.count, 0);
+			let taken = countOf(applying.filter((each) => each.from === from));
 			expect(taken).toBeLessThanOrEqual(GRADUATES[from] ?? 0);
 		}
 	});
@@ -48,46 +70,72 @@ describe("applicants", () => {
 	});
 });
 
-describe("the academic year", () => {
-	test("admits applicants only while seats hold room", () => {
-		let full = higherYear([], GRADUATES, 1_000);
-		let tight = higherYear([], GRADUATES, 40);
+describe("admission", () => {
+	test("admits applicants only while a programme's seats hold room, and names who found none", () => {
+		let applying = applicants(GRADUATES).filter((each) => each.programme === "engineering");
+		let wanting = countOf(applying);
+		let roomy = admit([], applying, new Map([["engineering", 1_000]]));
+		let tight = admit(
+			[{ programme: "engineering", from: "secondary", year: 2, students: 80 }],
+			applying,
+			new Map([["engineering", 100]]),
+		);
 
-		expect(full.entrants).toBe(studentsOf(full.roll));
-		expect(full.entrants).toBeGreaterThan(100);
-		expect(tight.entrants).toBe(40);
-		expect(higherYear([], GRADUATES, 0).entrants).toBe(0);
+		expect(countOf(roomy.admitted)).toBe(wanting);
+		expect(roomy.unplaced).toEqual([]);
+		expect(countOf(tight.admitted)).toBe(20);
+		expect(countOf(tight.unplaced)).toBe(wanting - 20);
+		expect(studentsOf(tight.roll)).toBe(100);
+		expect(countOf(admit([], applying, new Map()).unplaced)).toBe(wanting);
 	});
 
+	test("splits a building's seats over its programmes by their shares", () => {
+		let seats = seatsByProgramme(3_000, ["engineering", "economics-law"]);
+
+		expect(seats.get("engineering")).toBeCloseTo(1_200);
+		expect(seats.get("economics-law")).toBeCloseTo(1_800);
+		expect(seatsByProgramme(900, ["nursing"]).get("nursing")).toBe(900);
+	});
+});
+
+describe("the academic year", () => {
 	test("moves students up a year, less those who leave, and graduates the final year", () => {
 		let roll: HigherCohort[] = [
 			{ programme: "nursing", from: "secondary-biology", year: 1, students: 100 },
 			{ programme: "nursing", from: "secondary-biology", year: 3, students: 100 },
 			{ programme: "teacher-training", from: "secondary", year: 3, students: 100 },
 		];
-		let year = higherYear(roll, {}, 1_000);
+		let year = advance(roll);
 
 		expect(year.roll).toEqual([
 			{ programme: "nursing", from: "secondary-biology", year: 2, students: 85 },
 			{ programme: "teacher-training", from: "secondary", year: 4, students: 85 },
 		]);
 		expect(year.graduates).toEqual([
-			{ from: "secondary-biology", to: "nurse", count: Math.round(100 * (1 - DROPOUT)) },
+			{
+				programme: "nursing",
+				from: "secondary-biology",
+				to: "nurse",
+				count: Math.round(100 * (1 - DROPOUT)),
+			},
 		]);
 	});
 
-	test("graduates about half of each entering class: three or four years of leaving", () => {
-		let roll: HigherCohort[] = [
-			{ programme: "higher-technician", from: "secondary", year: 1, students: 1_000 },
-		];
-		let awarded = 0;
-		for (let close = 0; close < 4; close++) {
-			let year = higherYear(roll, {}, 10_000);
-			roll = year.roll;
-			awarded += year.graduates.reduce((sum, each) => sum + each.count, 0);
-		}
+	test("graduates about half of a three-year class and under half of a five-year one", () => {
+		let graduatesOf = (programme: string, years: number) => {
+			let roll: HigherCohort[] = [{ programme, from: "secondary", year: 1, students: 1_000 }];
+			let awarded = 0;
+			for (let close = 0; close < years; close++) {
+				let year = advance(roll);
+				roll = year.roll;
+				awarded += countOf(year.graduates);
+			}
+			return awarded;
+		};
 
-		expect(awarded).toBeGreaterThan(500);
-		expect(awarded).toBeLessThan(650);
+		expect(graduatesOf("higher-technician", 3)).toBeGreaterThan(500);
+		expect(graduatesOf("higher-technician", 3)).toBeLessThan(650);
+		expect(graduatesOf("engineering", 5)).toBeGreaterThan(400);
+		expect(graduatesOf("engineering", 5)).toBeLessThan(470);
 	});
 });

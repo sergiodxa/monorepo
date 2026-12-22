@@ -1,84 +1,127 @@
 /**
- * Higher institutes: the seats their staffed buildings hold within reach of students' homes,
- * the academic year that admits the city's secondary graduates and graduates teachers, nurses
- * and higher technicians, and the province's grant that runs the institutes of a large town.
+ * Institutes and universities: the seats their buildings hold within reach of students' homes,
+ * the academic year that admits the city's secondary graduates and graduates them, the students
+ * who leave to study and come back for work, and the governments that pay to run them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { Site } from "../catchment";
-import type { System } from "../system";
-import type { HigherEducationStats } from "../types";
+import type { Graduation, HigherCohort, Intake, Tier } from "../higher-education";
+import type { SystemContext, System } from "../system";
+import type { HigherEducationStats, Territory } from "../types";
 import type { World } from "../world";
 
 import { DAY, MONTH, YEAR } from "../calendar";
 import { reach } from "../catchment";
 import { holderOf } from "../control";
 import { totalPopulation } from "../demography";
-import { higherYear, PROGRAMMES, studentsOf } from "../higher-education";
+import {
+	admit,
+	advance,
+	applicants,
+	countOf,
+	programmeOf,
+	seatsByProgramme,
+	studentsByProgramme,
+	studentsOf,
+} from "../higher-education";
 import { efficiency } from "../indicators";
 import { toCentavos } from "../money";
 import { capabilitiesOf } from "../technology";
-import { basicWage, typeWage, wageRates } from "../wages";
+import { basicWage, postsByQualification, typeWage, wageRates } from "../wages";
 
-/** The longest trip to a higher institute, in minutes by road, that students make. */
-export const INSTITUTE_TRAVEL_MINUTES = 60;
+/** The longest trip to an institute or university, in minutes by road, that students make. */
+export const HIGHER_TRAVEL_MINUTES = 60;
 
-/** Residents from which the province pays a town's higher institutes to run. */
+/** Residents from which the province pays a town's institutes to run. */
 export const INSTITUTE_FUNDED_FROM = 5_000;
 
-/** The age-band index of 15–24 year olds, who study at an institute and graduate there. */
+/** Residents from which the government `universityFunding` names pays a city's universities. */
+export const UNIVERSITY_FUNDED_FROM = 50_000;
+
+/** Share of graduates who studied away and come back, when a job asking for their degree is open. */
+export const RETURN_SHARE = 0.4;
+
+/** Share of a university's graduates without a job asking for their degree who leave the city. */
+export const DRAIN_SHARE = 0.6;
+
+/** Share of a university's free first-year seats students from the region take. */
+export const REGIONAL_FILL = 0.6;
+
+/** The age-band index of 15–24 year olds, who study and graduate. */
 const STUDENT_BAND = 2;
+
+/** An age profile with everyone aged 15–24. */
+const STUDENT_PROFILE: ReadonlyArray<number> = [0, 0, 1, 0, 0, 0, 0];
+
+/** The age-band indexes whose degree holders count as holding a job that asks for it. */
+const WORKING_BANDS: ReadonlyArray<number> = [2, 3, 4];
 
 /** Share of an institute's positions that teach; the rest run the building. */
 const LECTURING_SHARE = 0.7;
 
-/** An empty year of higher education, before any institute opens. */
+/** An empty year of higher education, before any institute or university opens. */
 export function noHigherEducation(): HigherEducationStats {
 	return { seats: 0, students: 0, staffed: 1, entrants: 0, graduates: {}, funded: false };
 }
 
-/**
- * The institutes' seats: each one's capacity by how well it runs and how many of its lecturing
- * posts teachers fill. In a town of 5,000 or more they bring lecturers from the region; a smaller
- * town's take the resident teachers its schools left over this month, and every post is filled when any staff is allowed.
- */
-export function instituteSeats(world: World, funded: boolean): { sites: Site[]; staffed: number } {
-	let sites: Site[] = [];
-	let needed = 0;
+/** Every building teaching higher education, with its seats as it runs today. */
+function higherSites(world: World): Array<Site & { teaches: ReadonlyArray<string> }> {
+	let sites: Array<Site & { teaches: ReadonlyArray<string> }> = [];
 	for (let building of world.buildings()) {
-		let capabilities = capabilitiesOf(building, world.content);
-		let capacity = capabilities.higherEducation ?? 0;
+		let capacity = capabilitiesOf(building, world.content).higherEducation ?? 0;
 		if (capacity === 0) continue;
+		let teaches = world.content.buildings[building.type]?.teaches ?? [];
 		let running = efficiency(building, world.content);
-		sites.push({ building, capacity: capacity * running });
-		needed += (capabilities.jobs ?? 0) * LECTURING_SHARE * running;
+		sites.push({ building, capacity: capacity * running, teaches });
+	}
+	return sites;
+}
+
+/** Whether every programme a building teaches belongs to `tier`. */
+function teachesTier(teaches: ReadonlyArray<string>, tier: Tier): boolean {
+	return teaches.length > 0 && teaches.every((id) => programmeOf(id)?.tier === tier);
+}
+
+/**
+ * Seats each programme has within reach of students' homes. Universities and the institutes of
+ * a town the province runs bring lecturers from the region; a smaller town's institutes take the
+ * resident teachers its schools left over this month, and every post is filled when any staff is allowed.
+ */
+export function higherSeats(
+	world: World,
+	institutesFunded: boolean,
+): { seats: Map<string, number>; total: number; staffed: number } {
+	let sites = higherSites(world);
+	let needed = 0;
+	for (let site of sites) {
+		if (!teachesTier(site.teaches, "institute")) continue;
+		let jobs = capabilitiesOf(site.building, world.content).jobs ?? 0;
+		needed += jobs * LECTURING_SHARE * efficiency(site.building, world.content);
 	}
 	let staffed = 1;
-	if (!funded && world.data.config.settings.staffing !== "any" && needed > 0) {
+	if (!institutesFunded && world.data.config.settings.staffing !== "any" && needed > 0) {
 		let schools = world.data.stats.education.staff;
 		let spare = schools === undefined ? 0 : schools.local - schools.needed;
 		staffed = Math.min(1, Math.max(0, spare) / needed);
 	}
 	let staffedSites = sites.map((site) => ({
 		...site,
-		capacity: Math.floor(site.capacity * staffed),
+		capacity: Math.floor(site.capacity * (teachesTier(site.teaches, "institute") ? staffed : 1)),
 	}));
-	return { sites: staffedSites, staffed };
-}
-
-/** Whether the town is large enough for its institutes to be run as a region's: 5,000 or more. */
-function provinceFunds(world: World): boolean {
-	return residentsOf(world) >= INSTITUTE_FUNDED_FROM;
-}
-
-/**
- * The account of the government that holds education over the town: its province, or the town
- * itself where it holds a province's powers, as an autonomous city does.
- */
-function educationAccount(world: World): string | null {
-	return holderOf(world.data, world.municipality, "education")?.account ?? null;
+	let capacity = staffedSites.reduce((sum, site) => sum + site.capacity, 0);
+	let served =
+		capacity === 0 ? 0 : reach(world, capacity, staffedSites, HIGHER_TRAVEL_MINUTES).served;
+	let within = capacity === 0 ? 0 : served / capacity;
+	let seats = new Map<string, number>();
+	for (let site of staffedSites) {
+		for (let [id, count] of seatsByProgramme(site.capacity * within, site.teaches)) {
+			seats.set(id, (seats.get(id) ?? 0) + count);
+		}
+	}
+	return { seats, total: served, staffed };
 }
 
 /** Residents of the town. */
@@ -87,83 +130,290 @@ function residentsOf(world: World): number {
 }
 
 /**
- * The month's running costs of every institute another government owns, upkeep and payroll,
- * paid to it as `education-grant` by the government holding education. Returns the centavos.
+ * The account that pays a tier's buildings to run, or null when the town pays for them itself:
+ * the government holding education over a town of 5,000 for institutes, and for universities in
+ * a city of 50,000 the nation, the province or nobody as `universityFunding` says.
  */
-function payGrant(world: World): number {
-	let province = educationAccount(world);
-	if (province === null) return 0;
+function payerOf(world: World, tier: Tier): string | null {
+	let residents = residentsOf(world);
+	if (tier === "institute") {
+		if (residents < INSTITUTE_FUNDED_FROM) return null;
+		return holderOf(world.data, world.municipality, "education")?.account ?? null;
+	}
+	if (residents < UNIVERSITY_FUNDED_FROM) return null;
+	let funding = world.data.config.settings.universityFunding;
+	if (funding === "city") return null;
+	if (funding === "province") {
+		return holderOf(world.data, world.municipality, "education")?.account ?? null;
+	}
+	let country = enclosing(world, "country");
+	return country === null
+		? null
+		: (holderOf(world.data, country.id, "public-spending")?.account ?? null);
+}
+
+/** The innermost territory of `kind` enclosing the town, or null. */
+function enclosing(world: World, kind: string): Territory | null {
+	for (let id: string | null = world.municipality; id !== null;) {
+		let territory: Territory | undefined = world.data.territories[id];
+		if (territory === undefined) return null;
+		if (territory.kind === kind) return territory;
+		id = territory.parent;
+	}
+	return null;
+}
+
+/**
+ * The month's running costs, upkeep and payroll, of every institute and university a government
+ * pays for and does not own, paid to its owner as `education-grant`. Returns the centavos.
+ */
+function payGrants(world: World): number {
 	let rates = wageRates(world);
 	let basic = basicWage(world);
+	let payers: Record<Tier, string | null> = {
+		institute: payerOf(world, "institute"),
+		university: payerOf(world, "university"),
+	};
 	let paid = 0;
-	for (let building of world.buildings()) {
-		let type = world.content.buildings[building.type];
-		if ((type?.capabilities.higherEducation ?? 0) === 0 || building.owner === province) continue;
-		let payroll = building.workers * basic * typeWage(rates, building.type);
+	for (let site of higherSites(world)) {
+		let tier: Tier = teachesTier(site.teaches, "institute") ? "institute" : "university";
+		let payer = payers[tier];
+		if (payer === null || site.building.owner === payer) continue;
+		let type = world.content.buildings[site.building.type];
+		let payroll = site.building.workers * basic * typeWage(rates, site.building.type);
 		let cost = toCentavos((type?.monthlyUpkeep ?? 0) + payroll);
-		paid += world.transfer(province, building.owner, cost, "education-grant");
+		paid += world.transfer(payer, site.building.owner, cost, "education-grant");
 	}
 	return paid;
+}
+
+/**
+ * Jobs asking for each qualification that residents holding it do not fill: the openings a
+ * graduate takes, so a city with no use for engineers sees its engineers leave.
+ */
+function openPosts(world: World): Map<string, number> {
+	let qualified = world.data.population[world.municipality]?.qualified ?? {};
+	let open = new Map<string, number>();
+	for (let [id, asked] of postsByQualification(world)) {
+		let held = WORKING_BANDS.reduce((sum, band) => sum + (qualified[id]?.[band] ?? 0), 0);
+		open.set(id, Math.max(0, Math.floor(asked - held)));
+	}
+	return open;
+}
+
+/** Beds homes have free, which bounds the students the region sends to live in the city. */
+function freeBeds(world: World): number {
+	let free = 0;
+	for (let building of world.buildings()) {
+		let beds = capabilitiesOf(building, world.content).housing ?? 0;
+		if (beds > 0) free += Math.max(0, beds - building.residents);
+	}
+	return free;
+}
+
+/** What one academic year's close moved, for the stats. */
+interface YearMoves {
+	graduates: Record<string, number>;
+	leftToStudy: number;
+	returned: number;
+	regional: number;
+	drained: number;
+	entrants: number;
+}
+
+/**
+ * Qualifies the city's graduates, and with students moving lets a university's graduates who
+ * find no job asking for their degree leave. Returns the degrees awarded and the leavers.
+ */
+function graduate(
+	{ request }: SystemContext,
+	graduations: ReadonlyArray<Graduation>,
+	open: Map<string, number>,
+	moving: boolean,
+): { graduates: Record<string, number>; drained: number } {
+	let graduates: Record<string, number> = {};
+	let drained = 0;
+	for (let { programme, from, to, count } of graduations) {
+		let awarded = request("population", {
+			kind: "qualify",
+			band: STUDENT_BAND,
+			from,
+			to,
+			count,
+		});
+		graduates[to] = (graduates[to] ?? 0) + awarded;
+		if (!moving || programmeOf(programme)?.tier !== "university") continue;
+		let jobs = Math.min(awarded, open.get(to) ?? 0);
+		open.set(to, (open.get(to) ?? 0) - jobs);
+		drained += request("population", {
+			kind: "remove-holders",
+			band: STUDENT_BAND,
+			qualification: to,
+			count: Math.round((awarded - jobs) * DRAIN_SHARE),
+			flow: "departures",
+		});
+	}
+	return { graduates, drained };
+}
+
+/** Brings back up to `RETURN_SHARE` of the graduates who studied away, as jobs open for them. */
+function bringBack(
+	{ request }: SystemContext,
+	graduations: ReadonlyArray<Graduation>,
+	open: Map<string, number>,
+): number {
+	let returned = 0;
+	for (let { to, count } of graduations) {
+		let coming = Math.min(Math.round(count * RETURN_SHARE), open.get(to) ?? 0);
+		if (coming === 0) continue;
+		open.set(to, (open.get(to) ?? 0) - coming);
+		returned += request("population", {
+			kind: "add",
+			count: coming,
+			profile: STUDENT_PROFILE,
+			flow: "arrivals",
+			qualification: to,
+		});
+	}
+	return returned;
+}
+
+/**
+ * Sends university applicants who found no seat away to study, as students leaving with their
+ * secondary qualification, and returns the cohorts entering the roll of students away.
+ */
+function sendAway({ request }: SystemContext, unplaced: ReadonlyArray<Intake>): HigherCohort[] {
+	let away: HigherCohort[] = [];
+	for (let each of unplaced) {
+		if (programmeOf(each.programme)?.tier !== "university") continue;
+		let left = request("population", {
+			kind: "remove-holders",
+			band: STUDENT_BAND,
+			qualification: each.from,
+			count: each.count,
+			flow: "departures",
+		});
+		if (left > 0)
+			away.push({ programme: each.programme, from: each.from, year: 1, students: left });
+	}
+	return away;
+}
+
+/**
+ * Fills up to `REGIONAL_FILL` of each university programme's free first-year seats with students
+ * from the region, as many as free beds hold, who arrive holding secondary school.
+ */
+function admitRegional(
+	context: SystemContext,
+	roll: ReadonlyArray<HigherCohort>,
+	seats: ReadonlyMap<string, number>,
+): { roll: HigherCohort[]; regional: number } {
+	let next = [...roll];
+	let occupied = studentsByProgramme(roll);
+	let beds = Math.floor(freeBeds(context.world) / 2);
+	let regional = 0;
+	for (let [id, count] of seats) {
+		if (programmeOf(id)?.tier !== "university") continue;
+		let room = Math.max(0, Math.floor(count) - (occupied.get(id) ?? 0));
+		let coming = Math.min(Math.floor(room * REGIONAL_FILL), beds - regional);
+		if (coming <= 0) continue;
+		let arrived = context.request("population", {
+			kind: "add",
+			count: coming,
+			profile: STUDENT_PROFILE,
+			flow: "arrivals",
+			qualification: "secondary",
+		});
+		if (arrived === 0) continue;
+		next.push({ programme: id, from: "secondary", year: 1, students: arrived });
+		regional += arrived;
+	}
+	return { roll: next, regional };
+}
+
+/** Closes the academic year: graduations, students away and back, and this year's entrants. */
+function closeYear(context: SystemContext, seats: ReadonlyMap<string, number>): YearMoves {
+	let { world } = context;
+	let moving = world.data.config.settings.studentMigration === "counted";
+	let local = advance(world.data.higherRoll ?? []);
+	let away = advance(world.data.studyingAway ?? []);
+	let open = openPosts(world);
+	let { graduates, drained } = graduate(context, local.graduates, open, moving);
+	let returned = moving ? bringBack(context, away.graduates, open) : 0;
+	let applying = applicants(world.data.stats.education.exams.graduates);
+	let admitted = admit(local.roll, applying, seats);
+	let leaving = moving ? sendAway(context, admitted.unplaced) : [];
+	let regional = moving
+		? admitRegional(context, admitted.roll, seats)
+		: { roll: admitted.roll, regional: 0 };
+	world.data.higherRoll = regional.roll;
+	world.data.studyingAway = [...away.roll, ...leaving];
+	return {
+		graduates,
+		drained,
+		returned,
+		leftToStudy: studentsOf(leaving),
+		regional: regional.regional,
+		entrants: countOf(admitted.admitted) + regional.regional,
+	};
 }
 
 /** Runs daily after education, whose exams close each academic year first. */
 export const higherEducation: System = {
 	name: "higher-education",
 	interval: DAY,
-	owns: ["stats.higherEducation", "higherRoll"],
+	owns: ["stats.higherEducation", "higherRoll", "studyingAway"],
 	phases: {
 		/**
 		 * Counts the seats within reach of students' homes, and at the academic year's close moves
 		 * every student on, graduates the final years and admits this year's secondary graduates.
 		 */
-		allocate({ world, request }) {
-			let funded = provinceFunds(world);
-			let roll = world.data.higherRoll ?? [];
-			let students = studentsOf(roll);
-			let { sites, staffed } = instituteSeats(world, funded);
+		allocate(context) {
+			let { world } = context;
+			let funded = payerOf(world, "institute") !== null;
+			let { seats, total, staffed } = higherSeats(world, funded);
 			let previous = world.data.stats.higherEducation ?? noHigherEducation();
-			let capacity = sites.reduce((sum, site) => sum + site.capacity, 0);
-			let seats =
-				capacity === 0 ? 0 : reach(world, capacity, sites, INSTITUTE_TRAVEL_MINUTES).served;
-			world.data.stats.higherEducation = { ...previous, seats, students, staffed, funded };
-			if (world.data.time === 0 || world.data.time % YEAR !== 0) return;
-			if (roll.length === 0 && seats === 0) return;
-			let year = higherYear(roll, world.data.stats.education.exams.graduates, seats);
-			let graduates: Record<string, number> = {};
-			for (let { from, to, count } of year.graduates) {
-				let awarded = request("population", {
-					kind: "qualify",
-					band: STUDENT_BAND,
-					from,
-					to,
-					count,
-				});
-				graduates[to] = (graduates[to] ?? 0) + awarded;
-			}
-			world.data.higherRoll = year.roll;
-			world.data.stats.higherEducation = {
-				seats,
-				students: studentsOf(year.roll),
+			let current: HigherEducationStats = {
+				...previous,
+				seats: total,
+				students: studentsOf(world.data.higherRoll ?? []),
+				away: studentsOf(world.data.studyingAway ?? []),
 				staffed,
 				funded,
-				entrants: year.entrants,
-				graduates,
+			};
+			world.data.stats.higherEducation = current;
+			if (world.data.time === 0 || world.data.time % YEAR !== 0) return;
+			let moving = world.data.config.settings.studentMigration === "counted";
+			let idle =
+				(world.data.higherRoll ?? []).length === 0 &&
+				(world.data.studyingAway ?? []).length === 0 &&
+				total === 0 &&
+				!moving;
+			if (idle) return;
+			let moves = closeYear(context, seats);
+			world.data.stats.higherEducation = {
+				...current,
+				...moves,
+				students: studentsOf(world.data.higherRoll ?? []),
+				away: studentsOf(world.data.studyingAway ?? []),
 			};
 		},
-		/** On the first day of a month, the province pays a large town's institutes to run. */
+		/** On the first day of a month, the governments that run them pay institutes and universities. */
 		settle({ world }) {
-			if (world.data.time % MONTH !== 0 || !provinceFunds(world)) return;
+			if (world.data.time % MONTH !== 0) return;
 			let stats = world.data.stats.higherEducation;
-			if (stats !== undefined) stats.grant = payGrant(world);
+			if (stats !== undefined && stats.seats > 0) stats.grant = payGrants(world);
 		},
 	},
 	invariants: [
 		{
 			name: "every-student-in-a-year-of-a-programme",
 			watch: () => (world) =>
-				(world.data.higherRoll ?? []).flatMap((cohort) => {
-					let programme = PROGRAMMES.find((each) => each.id === cohort.programme);
-					if (programme === undefined) return [`students in unknown programme ${cohort.programme}`];
+				[...(world.data.higherRoll ?? []), ...(world.data.studyingAway ?? [])].flatMap((cohort) => {
+					let programme = programmeOf(cohort.programme);
+					if (programme === undefined) {
+						return [`students in unknown programme ${cohort.programme}`];
+					}
 					if (cohort.year < 1 || cohort.year > programme.years || cohort.students <= 0) {
 						return [`${cohort.students} in year ${cohort.year} of ${cohort.programme}`];
 					}

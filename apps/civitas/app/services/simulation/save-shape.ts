@@ -17,6 +17,14 @@ const OBJECT = s.object({}, { unknownKeys: "passthrough" });
 /** A list of anything; the system that reads it checks its entries. */
 const LIST = s.array(s.any());
 
+/** Students of one higher-education programme in one year, on the city's roll or away. */
+const HIGHER_COHORT = s.object({
+	programme: s.string(),
+	from: s.string(),
+	year: s.number(),
+	students: s.number(),
+});
+
 /** An object of plain objects, keyed by id. */
 const RECORD = s.record(s.string(), OBJECT);
 
@@ -93,16 +101,8 @@ const FIELD_SHAPES: { [Field in keyof Required<WorldState>]: s.Schema<unknown, u
 	exportMarket: OBJECT,
 	serviceRepute: s.optional(s.object({ school: s.number(), care: s.number() })),
 	limits: s.optional(s.object({ territories: s.array(s.string()) })),
-	higherRoll: s.optional(
-		s.array(
-			s.object({
-				programme: s.string(),
-				from: s.string(),
-				year: s.number(),
-				students: s.number(),
-			}),
-		),
-	),
+	higherRoll: s.optional(s.array(HIGHER_COHORT)),
+	studyingAway: s.optional(s.array(HIGHER_COHORT)),
 };
 
 /**

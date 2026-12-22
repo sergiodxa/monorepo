@@ -265,6 +265,8 @@ export interface BuildingType {
 	posts?: Readonly<Record<string, number>>;
 	/** Residents the city needs before a government may start one. */
 	minimumPopulation?: number;
+	/** The higher-education programmes its `higherEducation` seats teach, split by their shares. */
+	teaches?: ReadonlyArray<string>;
 	capabilities: Capabilities;
 }
 
@@ -876,6 +878,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 9_000,
 		developer: "government",
 		site: { maxSlope: 2 },
+		teaches: ["teacher-training", "nursing", "higher-technician"],
 		capabilities: {
 			jobs: 45,
 			higherEducation: 900,
@@ -883,6 +886,28 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			waterDemand: 6,
 			internetDemand: 9,
 			heating: 0.6,
+		},
+	},
+	university: {
+		id: "university",
+		name: "National university",
+		label: "UN",
+		category: "education",
+		width: 7,
+		height: 5,
+		constructionCost: 2_400_000,
+		constructionDays: 0,
+		monthlyUpkeep: 38_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		teaches: ["engineering", "economics-law"],
+		capabilities: {
+			jobs: 210,
+			higherEducation: 3_000,
+			electricityDemand: 60,
+			waterDemand: 18,
+			internetDemand: 40,
+			heating: 2,
 		},
 	},
 	clinic: {

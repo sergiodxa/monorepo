@@ -63,8 +63,14 @@ export interface CityLimits {
 	territories: string[];
 }
 
+/** The settings of a save from before students left to study and universities were built. */
+type SettingsBeforeUniversities = Omit<GameSettings, "studentMigration" | "universityFunding">;
+
 /** The settings of a save from before the city had limits. */
-type SettingsBeforeLimits = Omit<GameSettings, "cityLimits" | "landPurchase" | "mapSize">;
+type SettingsBeforeLimits = Omit<
+	SettingsBeforeUniversities,
+	"cityLimits" | "landPurchase" | "mapSize"
+>;
 
 /** What a new world is generated from; the same config always generates the same world. */
 export interface WorldConfig {
@@ -414,7 +420,7 @@ export interface Stats {
 		 */
 		transport?: { carried: number; km: number; paid: number };
 	};
-	/** Higher institutes' seats and students, and the last academic year's entrants and graduates. */
+	/** Institutes' and universities' seats and students, and what the last academic year moved. */
 	higherEducation?: HigherEducationStats;
 	/**
 	 * Care the city's health buildings can give, the care residents need and the care given there,
@@ -507,7 +513,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 49;
+	version: 50;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -586,8 +592,10 @@ export interface WorldState {
 	advances: ReceivableVintage[];
 	/** Pupils grade by grade, in curriculum order, as counts by exam-score band. */
 	schools: SchoolGrade[];
-	/** Higher institutes' students by programme and year of study; none before one opens. */
+	/** Institute and university students by programme and year of study; none before one opens. */
 	higherRoll?: HigherCohort[];
+	/** The city's students at universities elsewhere, by programme and year; none before any leave. */
+	studyingAway?: HigherCohort[];
 	/** How collected taxes are shared between governments, settled each month. */
 	revenueSharing: RevenueSharingRule[];
 	/** The month now under way's weather, which the climate system draws as the month begins. */
@@ -718,6 +726,12 @@ export interface WorldStateV35 extends Omit<
 	governance: Omit<Governance, "fiscal"> & {
 		fiscal: Record<string, Omit<FiscalState, "capital" | "deficitMonths">>;
 	};
+}
+
+/** A save from before students left to study and universities were built. */
+export interface WorldStateV49 extends Omit<WorldState, "version" | "config"> {
+	version: 49;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeUniversities };
 }
 
 /** A save from before the city had limits, played on the whole of its map. */
@@ -1821,6 +1835,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV49
 	| WorldStateV48
 	| WorldStateV47
 	| WorldStateV46
@@ -2037,19 +2052,29 @@ export interface TravelState {
 	restarted?: boolean;
 }
 
-/** What a town's higher institutes teach and whom they graduated. */
+/** What a town's institutes and universities teach, whom they graduated and who moved for it. */
 export interface HigherEducationStats {
-	/** Seats staffed institutes hold within reach of students' homes. */
+	/** Seats staffed institutes and universities hold within reach of students' homes. */
 	seats: number;
 	students: number;
+	/** The city's students at universities elsewhere. */
+	away?: number;
+	/** Secondary graduates who left at the last academic year's close to study elsewhere. */
+	leftToStudy?: number;
+	/** Graduates who studied away and came back for a job asking for their degree. */
+	returned?: number;
+	/** Students from the region who came to live in the city for a first-year seat. */
+	regional?: number;
+	/** The city's university graduates who left for want of a job asking for their degree. */
+	drained?: number;
 	/** Share of lecturing posts filled, 1 when the province staffs them or any staff is allowed. */
 	staffed: number;
-	/** Secondary graduates admitted at the last academic year's close. */
+	/** Students admitted at the last academic year's close, from the city and the region. */
 	entrants: number;
 	/** Graduates of the last academic year's close, by the qualification they now hold. */
 	graduates: Record<string, number>;
 	/** Whether the province runs the institutes, which it does for a town of 5,000 or more. */
 	funded: boolean;
-	/** The province's last monthly grant for running them, in centavos. */
+	/** The governments' last monthly grant for running institutes and universities, in centavos. */
 	grant?: number;
 }

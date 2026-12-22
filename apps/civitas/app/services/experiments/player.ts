@@ -69,7 +69,18 @@ export interface WellRunOptions {
 	services?: boolean;
 	/** Whether it adds water sources, so a run can measure a city that neglects its water. */
 	water?: boolean;
+	/**
+	 * Whether it opens an institute from 5,000 residents and a university from 30,000, so a run
+	 * can measure what higher education does to a city; off unless asked.
+	 */
+	higherEducation?: boolean;
 }
+
+/** The residents from which a player opening higher education builds each kind. */
+const HIGHER_FROM: ReadonlyArray<{ type: string; residents: number }> = [
+	{ type: "institute", residents: 5_000 },
+	{ type: "university", residents: 30_000 },
+];
 
 /**
  * The density tier new blocks get by city size: low streets for a town, medium for a city,
@@ -123,6 +134,7 @@ export function playMonth(sim: Simulation, options: WellRunOptions = {}): StepRe
 	if (services && education.unmet.unreached + education.unmet.full > UNSERVED_PUPILS) {
 		if (staffed(sim, "school") && affords(sim, "school")) place(sim, "school", rejections);
 	}
+	if (options.higherEducation === true) openHigherEducation(sim, rejections);
 	let primary = stats.healthcare.byKind?.primary;
 	if (services && primary !== undefined && primary.unreached + primary.full > UNSERVED_CARE) {
 		if (staffed(sim, "clinic") && affords(sim, "clinic")) place(sim, "clinic", rejections);
@@ -196,6 +208,16 @@ export function addWaterSource(sim: Simulation, rejections: StepRejection[]): bo
  */
 function short(utility: UtilityStats): boolean {
 	return utility.satisfaction < 1 || utility.demand > utility.supply * UTILITY_HEADROOM;
+}
+
+/** Opens the first institute and university the city is large enough for and can afford. */
+function openHigherEducation(sim: Simulation, rejections: StepRejection[]) {
+	let residents = sim.world.data.stats.population;
+	for (let { type, residents: from } of HIGHER_FROM) {
+		if (residents < from) continue;
+		if (sim.world.buildings().some((building) => building.type === type)) continue;
+		if (affords(sim, type)) place(sim, type, rejections);
+	}
 }
 
 /**

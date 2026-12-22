@@ -104,6 +104,13 @@ export interface GameSettings {
 	landPurchase: "full" | "half";
 	/** The map a new game is founded on; a world's own size is in its config. */
 	mapSize: MapSize;
+	/**
+	 * Whether secondary graduates with no university within reach leave to study and come back
+	 * for the jobs that await them; saves from before it keep every student at home.
+	 */
+	studentMigration: "counted" | "ignored";
+	/** Which government pays a large city's university to run: the nation, the province or the city. */
+	universityFunding: "nation" | "province" | "city";
 }
 
 /** The maps a new game may be founded on, by tiles of 10 m along each side. */
@@ -224,6 +231,8 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("cityLimits", "land", "ADR-055", ["open", "province", "neighbours"]),
 	choice("landPurchase", "land", "ADR-055", ["full", "half"]),
 	choice("mapSize", "land", "ADR-055", ["full", "large", "medium", "classic"]),
+	choice("studentMigration", "services", "ADR-034", ["counted", "ignored"]),
+	choice("universityFunding", "services", "ADR-034", ["nation", "province", "city"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -272,6 +281,8 @@ const REALISTIC: GameSettings = {
 	cityLimits: "neighbours",
 	landPurchase: "full",
 	mapSize: "full",
+	studentMigration: "counted",
+	universityFunding: "nation",
 };
 
 /**
