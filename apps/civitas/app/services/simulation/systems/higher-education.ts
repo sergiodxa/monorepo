@@ -12,6 +12,7 @@ import type { Graduation, HigherCohort, Intake, Tier } from "../higher-education
 import type { SystemContext, System } from "../system";
 import type {
 	Building,
+	Government,
 	HigherEducationStats,
 	PrivateCampus,
 	ResidencyStats,
@@ -301,27 +302,46 @@ function residentsOf(world: World): number {
 }
 
 /**
- * The account that pays a tier's buildings to run, or null when the town pays for them itself:
- * the government holding education over a town of 5,000 for institutes, and for universities in
- * a city of 30,000 the nation, the province or nobody as `universityFunding` says; a smaller
- * city runs its university at its own expense.
+ * The government that pays a tier's buildings to run, or null when the town pays for them
+ * itself: the government holding education over a town of 5,000 for institutes, and for
+ * universities in a city of 30,000 the nation, the province or nobody as `universityFunding`
+ * says; a smaller city runs its university at its own expense.
  */
-function payerOf(world: World, tier: Tier): string | null {
+function payingGovernment(world: World, tier: Tier): Government | null {
 	let residents = residentsOf(world);
 	if (tier === "institute") {
 		if (residents < INSTITUTE_FUNDED_FROM) return null;
-		return holderOf(world.data, world.municipality, "education")?.account ?? null;
+		return holderOf(world.data, world.municipality, "education") ?? null;
 	}
 	if (residents < UNIVERSITY_FUNDED_FROM) return null;
 	let funding = world.data.config.settings.universityFunding;
 	if (funding === "city") return null;
-	if (funding === "province") {
-		return holderOf(world.data, world.municipality, "education")?.account ?? null;
-	}
+	if (funding === "province") return holderOf(world.data, world.municipality, "education") ?? null;
 	let country = enclosing(world, "country");
-	return country === null
+	return country === null ? null : (holderOf(world.data, country.id, "public-spending") ?? null);
+}
+
+/** The account of the government that pays a tier's buildings to run, or null when the town does. */
+function payerOf(world: World, tier: Tier): string | null {
+	return payingGovernment(world, tier)?.account ?? null;
+}
+
+/**
+ * Who pays for a college of `typeId` to run today, for a build card: undefined when the type is
+ * no public institute or university, null when the player's government pays, and otherwise the
+ * id of the government that pays its upkeep and staff.
+ */
+export function collegePayer(world: World, typeId: string): string | null | undefined {
+	let type = world.content.buildings[typeId];
+	let teaches = type?.teaches ?? [];
+	if (type === undefined || type.developer !== "government" || teaches.length === 0) {
+		return undefined;
+	}
+	let tier: Tier = teachesTier(teaches, "institute") ? "institute" : "university";
+	let government = payingGovernment(world, tier);
+	return government === null || government.id === world.data.player.government
 		? null
-		: (holderOf(world.data, country.id, "public-spending")?.account ?? null);
+		: government.id;
 }
 
 /** The innermost territory of `kind` enclosing the town, or null. */

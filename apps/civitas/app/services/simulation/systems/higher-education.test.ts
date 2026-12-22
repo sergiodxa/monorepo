@@ -24,6 +24,7 @@ import { PRESETS } from "../settings";
 import { BUENOS_AIRES_MIX, splitByClass } from "../social-classes";
 
 import {
+	collegePayer,
 	DRAIN_SHARE,
 	higherEducation,
 	INSTITUTE_FUNDED_FROM,
@@ -233,6 +234,19 @@ describe("students and universities", () => {
 
 		expect(stats?.graduates.engineer).toBe(85);
 		expect(stats?.drained).toBe(Math.round(85 * DRAIN_SHARE));
+	});
+
+	test("name the government paying a college's card, or none when the city pays", () => {
+		let small = town(UNIVERSITY_FUNDED_FROM - 1_000);
+		let large = town(UNIVERSITY_FUNDED_FROM + 10_000);
+		let own = town(UNIVERSITY_FUNDED_FROM + 10_000, "any", { universityFunding: "city" });
+
+		expect(collegePayer(small, "university")).toBeNull();
+		expect(collegePayer(own, "university")).toBeNull();
+		expect(collegePayer(large, "university")).toEqual(expect.any(String));
+		expect(collegePayer(large, "university")).not.toBe(large.data.player.government);
+		expect(collegePayer(large, "privateUniversity")).toBeUndefined();
+		expect(collegePayer(large, "school")).toBeUndefined();
 	});
 
 	test("are paid to run by the nation in a city of 30,000, unless the city pays", () => {
