@@ -1312,6 +1312,7 @@ export default {
 			imports: "imported goods",
 			investment: "investment",
 			"metropolis-roads": "metropolitan road funds",
+			"metropolis-savings": "new residents' savings",
 			"public-services": "public services",
 			"regional-business-tax": "regional business tax",
 			"regional-income-tax": "regional income tax",

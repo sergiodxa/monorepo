@@ -146,6 +146,8 @@ export interface GridCityOptions {
 	columns: number;
 	rows: number;
 	services?: boolean;
+	/** Every this-many-th street each way, counted from the main street, is a four-lane avenue. */
+	avenueEvery?: number;
 }
 
 /**
@@ -156,7 +158,7 @@ export interface GridCityOptions {
  */
 export function layoutGridCity(
 	sim: Simulation,
-	{ columns, rows, services = false }: GridCityOptions = { columns: 4, rows: 2 },
+	{ columns, rows, services = false, avenueEvery = 0 }: GridCityOptions = { columns: 4, rows: 2 },
 ): StepRejection[] {
 	let rejections: StepRejection[] = [];
 	let layout = starterLayout(sim);
@@ -166,32 +168,30 @@ export function layoutGridCity(
 	let north = y - rows * BLOCK_PITCH;
 	let south = y + rows * BLOCK_PITCH;
 
-	let streets: Array<[Point, Point]> = [];
+	let streets: Array<[Point, Point, string | undefined]> = [];
+	let designOf = (line: number) =>
+		avenueEvery > 0 && line > 0 && line % avenueEvery === 0 ? "avenue-4" : undefined;
 	for (let row = 0; row <= rows; row++) {
 		streets.push([
 			{ x, y: y - row * BLOCK_PITCH },
 			{ x: east, y: y - row * BLOCK_PITCH },
+			designOf(row),
 		]);
 		if (row > 0) {
 			streets.push([
 				{ x, y: y + row * BLOCK_PITCH },
 				{ x: east, y: y + row * BLOCK_PITCH },
+				designOf(row),
 			]);
 		}
 	}
 	for (let column = 0; column <= columns; column++) {
 		let street = x + column * BLOCK_PITCH;
-		streets.push([
-			{ x: street, y },
-			{ x: street, y: north },
-		]);
-		streets.push([
-			{ x: street, y },
-			{ x: street, y: south },
-		]);
+		streets.push([{ x: street, y }, { x: street, y: north }, designOf(column)]);
+		streets.push([{ x: street, y }, { x: street, y: south }, designOf(column)]);
 	}
-	for (let [from, to] of streets) {
-		let built = buildRoad(sim, from, to);
+	for (let [from, to, design] of streets) {
+		let built = buildRoad(sim, from, to, design);
 		if (isFailure(built))
 			rejections.push(rejection(`road ${label(from)}–${label(to)}`, built.error));
 	}

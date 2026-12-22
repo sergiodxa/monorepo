@@ -1340,6 +1340,7 @@ export default {
 			imports: "mercadería importada",
 			investment: "inversión",
 			"metropolis-roads": "fondos viales metropolitanos",
+			"metropolis-savings": "ahorros de los nuevos residentes",
 			"public-services": "servicios públicos",
 			"regional-business-tax": "ingresos brutos provinciales",
 			"regional-income-tax": "ganancias en la provincia",

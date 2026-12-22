@@ -36,6 +36,7 @@ export const BENCH_WORKLOADS = [
 	"city-512x384",
 	"metropolis-1m",
 	"metropolis-4m",
+	"metropolis-10m",
 ] as const;
 
 /** One workload's name. */
@@ -189,6 +190,18 @@ export function benchWorkloads(quick = false): Workload[] {
 			config: { seed: BENCH_SEED, width: 1000, height: 1000 },
 			city: false,
 			metropolis: { columns: 95, rows: 48, fill: "towers" },
+			minutes: quick ? DAY : 7 * DAY,
+			changeDays: 1,
+			optIn: true,
+		},
+		{
+			name: "metropolis-10m",
+			description:
+				"About ten million residents in a balanced city of mixed densities, avenues and its own " +
+				"schools, care, power and water on a 1,420×1,420 grid, run for a week",
+			config: { seed: BENCH_SEED, width: 1420, height: 1420 },
+			city: false,
+			metropolis: { columns: 145, rows: 95, fill: "balanced" },
 			minutes: quick ? DAY : 7 * DAY,
 			changeDays: 1,
 			optIn: true,

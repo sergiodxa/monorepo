@@ -242,14 +242,15 @@ function straightRuns(path: Point[]): Point[][] {
 }
 
 /**
- * Builds a straight street from `from` towards `to`, stopping before the first water tile,
- * building or climb too steep for a street, so the part built stays joined to where it started; a street whose first
- * tile is blocked builds nothing and costs nothing.
+ * Builds a straight road of `design`, a street when omitted, from `from` towards `to`, stopping
+ * before the first water tile, building or climb too steep, so the part built stays joined to
+ * where it started; a road whose first tile is blocked builds nothing and costs nothing.
  */
 export function buildRoad(
 	sim: Simulation,
 	from: Point,
 	to: Point,
+	design?: string,
 ): Result<CommandReceipt, CommandRejected> {
 	let dx = Math.sign(to.x - from.x);
 	let dy = Math.sign(to.y - from.y);
@@ -268,7 +269,7 @@ export function buildRoad(
 		if (tile.x === to.x && tile.y === to.y) break;
 	}
 	if (end === null) return success({ cost: 0, tiles: [] });
-	return sim.execute({ type: "build-road", actor: sim.player, from, to: end });
+	return sim.execute({ type: "build-road", actor: sim.player, from, to: end, design });
 }
 
 /** Places a government building for the player at `site`. */

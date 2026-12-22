@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { DAY } from "~/app/services/simulation/calendar";
 import { Simulation } from "~/app/services/simulation/engine";
 
 import { buildMetropolis } from "./metropolis";
@@ -37,5 +38,54 @@ describe("buildMetropolis", () => {
 		let second = small("apartments").sim.snapshot();
 		expect(second.buildings).toEqual(first.buildings);
 		expect(second.population).toEqual(first.population);
+	});
+
+	test("puts every filled building on the street network", () => {
+		let { sim } = small("apartments");
+		let filled = sim.world.buildings().filter((building) => building.type === "apartments");
+		expect(filled.length).toBeGreaterThan(0);
+		expect(filled.every((building) => building.network !== null)).toBe(true);
+	});
+});
+
+describe("a balanced metropolis", () => {
+	/** A balanced grid large enough to hold a hospital, a week after it was built. */
+	function balanced() {
+		let sim = Simulation.create({ seed: "metropolis" }, { trackChanges: false });
+		let rejections = buildMetropolis(sim, { columns: 10, rows: 5, fill: "balanced" });
+		sim.advanceTo(sim.time + 7 * DAY);
+		return { sim, rejections };
+	}
+
+	test("falls from towers at its centre to houses at its edge", () => {
+		let { sim, rejections } = balanced();
+		let types = new Set(sim.world.buildings().map((building) => building.type));
+		expect(rejections).toEqual([]);
+		expect(types).toContain("residentialTower");
+		expect(types).toContain("midrise");
+		expect(types).toContain("house");
+	});
+
+	test("lays avenues through its streets", () => {
+		let { sim } = balanced();
+		let designs = Object.values(sim.world.data.roads.segments).map((segment) => segment.design);
+		expect(designs).toContain("avenue-4");
+		expect(designs).toContain("street-2");
+	});
+
+	test("teaches its pupils, treats every kind of care and serves power and water", () => {
+		let { sim } = balanced();
+		let { education, healthcare, electricity, water } = sim.world.data.stats;
+		expect(education.enrolled / education.students).toBeGreaterThan(0.9);
+		for (let kind of Object.values(healthcare.byKind ?? {})) {
+			if (kind.need > 0) expect(kind.treated / kind.need).toBeGreaterThan(0.95);
+		}
+		expect(electricity.satisfaction).toBeGreaterThan(0.99);
+		expect(water.satisfaction).toBeGreaterThan(0.99);
+	});
+
+	test("employs nearly every resident who works", () => {
+		let { stats } = balanced().sim.world.data;
+		expect(stats.employed / stats.laborForce).toBeGreaterThan(0.95);
 	});
 });

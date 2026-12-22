@@ -118,6 +118,7 @@ describe("runBench", () => {
 			"city-512x384",
 			"metropolis-1m",
 			"metropolis-4m",
+			"metropolis-10m",
 		]);
 	});
 
@@ -125,6 +126,7 @@ describe("runBench", () => {
 		let names = (only?: string[]) => selectWorkloads(true, only).map((workload) => workload.name);
 		expect(names()).not.toContain("metropolis-1m");
 		expect(names()).not.toContain("metropolis-4m");
+		expect(names()).not.toContain("metropolis-10m");
 		expect(names(["metropolis-4m"])).toEqual(["metropolis-4m"]);
 	});
 });
