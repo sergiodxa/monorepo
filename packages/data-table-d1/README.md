@@ -92,6 +92,8 @@ The driver to hand to `new Database(...)`, executing against `db`, such as `env.
 - `options.capabilities`: a `Partial<DatabaseCapabilities>` from `remix/data-table` overriding
   the driver's feature flags. `returning`, `upsert` and `transactionalDdl` default to `true`;
   `savepoints` and `migrationLock` to `false`.
+- `options.reads`: `D1ReadLimits` for `SELECT` statements: `retryAfterMs` sends an unanswered one
+  again, `timeoutMs` rejects it, and `onStalledRead` reports it. Writes always wait for D1.
 - `options.onStatement`: a `D1StatementObserver` called once after every executed statement.
 
 D1 commits each statement the moment it runs, so `db.transaction(...)` is a scope: a write that

@@ -45,8 +45,47 @@ export interface D1StatementObservation {
  */
 export type D1StatementObserver = (observation: D1StatementObservation) => void;
 
+/** How one read that stalled or failed ended, reported once it settles. */
+export interface D1StalledRead {
+	/** Operation kind the statement came from (`select`, `count`, `exists` or `raw`). */
+	kind: DataManipulationOperation["kind"];
+	/** Table the operation targets, or `undefined` for a `raw` statement. */
+	table: string | undefined;
+	/** Milliseconds the caller waited, the second attempt included. */
+	elapsedMs: number;
+	/** How many times the adapter sent the statement, 1 or 2. */
+	attempts: number;
+	/** Why the read failed, in D1's own words, or `null` when an attempt answered. */
+	error: string | null;
+}
+
+/** Bounds how long a read may hold up its caller. */
+export interface D1ReadLimits {
+	/** Milliseconds without an answer after which the statement is sent once more. */
+	retryAfterMs: number;
+	/** Milliseconds, from the first attempt, after which the read rejects. */
+	timeoutMs: number;
+	/** Receives every read that outlasted `retryAfterMs` or failed; what it throws is swallowed. */
+	onStalledRead?: (read: D1StalledRead) => void;
+}
+
+/** Rejects a read that no attempt answered within its `timeoutMs`. */
+export class D1ReadTimeoutError extends Error {
+	override readonly name = "D1ReadTimeoutError";
+
+	/** @param timeoutMs - The limit the read outlasted. */
+	constructor(readonly timeoutMs: number) {
+		super(`D1 left a read unanswered for ${timeoutMs}ms`);
+	}
+}
+
 interface D1AdapterOptions {
 	capabilities?: Partial<DatabaseCapabilities>;
+	/**
+	 * Limits for `SELECT` statements, which are safe to send twice. Writes always wait for D1,
+	 * since one may commit after its caller gave up. Reads wait for D1 too when this is left out.
+	 */
+	reads?: D1ReadLimits;
 	/**
 	 * Optional observer called after every statement the adapter executes, with the
 	 * row counts D1 reported for it. Leaving it out keeps the adapter's behavior
@@ -104,6 +143,7 @@ export function createD1DatabaseAdapter(db: D1Binding, options?: D1AdapterOption
 	let transactionCounter = 0;
 	/** Read once so the hot path is a closure variable check, not a property lookup. */
 	let onStatement = options?.onStatement;
+	let reads = options?.reads;
 
 	function assertTransaction(token: TransactionToken): void {
 		if (!transactions.has(token.id)) {
@@ -163,7 +203,11 @@ export function createD1DatabaseAdapter(db: D1Binding, options?: D1AdapterOption
 					(isReadOnlyRawSql(statement.text) || hasRawReturningClause(statement.text)));
 
 			if (shouldReadRows) {
-				let result = (await prepared.all()) as D1StatementResult;
+				let result = (
+					reads && isRepeatable(operation, statement.text)
+						? await readWithin(reads, operation, () => prepared.all())
+						: await prepared.all()
+				) as D1StatementResult;
 				if (onStatement) observeStatement(onStatement, operation, result.meta);
 				let rows = normalizeRows(result.results ?? []);
 
@@ -280,6 +324,69 @@ export function createD1DatabaseAdapter(db: D1Binding, options?: D1AdapterOption
 		 */
 		close(): void {},
 	};
+}
+
+/** Whether sending the statement twice leaves the database as sending it once would. */
+function isRepeatable(operation: DataManipulationOperation, sql: string): boolean {
+	if (operation.kind === "raw") return /^\s*select\b/i.test(sql);
+	return operation.kind === "select" || operation.kind === "count" || operation.kind === "exists";
+}
+
+/**
+ * Settles with the first attempt to answer, sending a second one after `retryAfterMs`, since
+ * D1 can leave one statement hanging while it answers the next. An attempt's own failure rejects
+ * at once, because D1 has already retried a read by the time it reports one.
+ *
+ * @param send - Sends the statement and resolves with D1's response.
+ */
+async function readWithin<T>(
+	limits: D1ReadLimits,
+	operation: DataManipulationOperation,
+	send: () => Promise<T>,
+): Promise<T> {
+	let started = Date.now();
+	let attempts = 0;
+	let failure: string | null = null;
+	let retry: ReturnType<typeof setTimeout> | undefined;
+	let deadline: ReturnType<typeof setTimeout> | undefined;
+
+	try {
+		return await new Promise<T>((resolve, reject) => {
+			function attempt() {
+				attempts += 1;
+				send().then(resolve, reject);
+			}
+
+			retry = setTimeout(attempt, limits.retryAfterMs);
+			deadline = setTimeout(
+				() => reject(new D1ReadTimeoutError(limits.timeoutMs)),
+				limits.timeoutMs,
+			);
+			attempt();
+		});
+	} catch (error) {
+		failure = error instanceof Error ? error.message : String(error);
+		throw error;
+	} finally {
+		clearTimeout(retry);
+		clearTimeout(deadline);
+		if (attempts > 1 || failure !== null) {
+			reportStalledRead(limits, {
+				kind: operation.kind,
+				table: operation.kind === "raw" ? undefined : getTableName(operation.table),
+				elapsedMs: Date.now() - started,
+				attempts,
+				error: failure,
+			});
+		}
+	}
+}
+
+/** Hands a stalled read to its observer, whose own failure leaves the read's outcome as it was. */
+function reportStalledRead(limits: D1ReadLimits, read: D1StalledRead): void {
+	try {
+		limits.onStalledRead?.(read);
+	} catch {}
 }
 
 /**

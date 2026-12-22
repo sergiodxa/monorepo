@@ -11,7 +11,12 @@ import { column as c, Database, table } from "@remix-run/data-table";
 import { env, reset } from "cloudflare:test";
 import { beforeEach, describe, expect, test } from "vitest";
 
-import type { D1StatementObservation, D1StatementObserver } from "./index.js";
+import type {
+	D1Binding,
+	D1StalledRead,
+	D1StatementObservation,
+	D1StatementObserver,
+} from "./index.js";
 
 import { createD1DatabaseAdapter } from "./index.js";
 
@@ -334,5 +339,96 @@ describe("createD1DatabaseAdapter onStatement", () => {
 		await db.create(users, { id: 1, email: "one@example.com" });
 
 		expect(await db.count(users)).toBe(1);
+	});
+});
+
+/**
+ * The real binding with its first `hung` reads never answered, the way D1 leaves single
+ * statements unanswered while it serves the ones sent after them.
+ */
+function stalling(hung: number): { binding: D1Binding; sent: () => number } {
+	let sent = 0;
+	let binding: D1Binding = {
+		prepare(sql) {
+			let statement = env.DB.prepare(sql);
+			return {
+				all: () => statement.all(),
+				run: () => statement.run(),
+				bind(...values) {
+					let bound = statement.bind(...values);
+					return {
+						all<T>() {
+							sent += 1;
+							return sent <= hung ? new Promise<never>(() => {}) : bound.all<T>();
+						},
+						run: () => bound.run(),
+					};
+				},
+			};
+		},
+		exec: (sql) => env.DB.exec(sql),
+	};
+	return { binding, sent: () => sent };
+}
+
+describe("createD1DatabaseAdapter reads", () => {
+	let stalled: D1StalledRead[] = [];
+	let onStalledRead = (read: D1StalledRead) => void stalled.push(read);
+
+	beforeEach(async () => {
+		stalled = [];
+		let { db } = await setup();
+		await db.create(users, { id: 1, email: "one@example.com" });
+	});
+
+	test("answers from a second attempt when D1 leaves the first one hanging", async () => {
+		let { binding, sent } = stalling(1);
+		let reads = { retryAfterMs: 50, timeoutMs: 5_000, onStalledRead };
+		let db = new Database(createD1DatabaseAdapter(binding, { reads }));
+
+		expect(await db.find(users, 1)).toEqual({ id: 1, email: "one@example.com" });
+		expect(sent()).toBe(2);
+		expect(stalled).toMatchObject([{ kind: "select", table: "users", attempts: 2, error: null }]);
+	});
+
+	test("rejects once no attempt answered in time", async () => {
+		let { binding } = stalling(2);
+		let reads = { retryAfterMs: 20, timeoutMs: 100, onStalledRead };
+		let db = new Database(createD1DatabaseAdapter(binding, { reads }));
+
+		await expect(db.find(users, 1)).rejects.toMatchObject({
+			cause: { name: "D1ReadTimeoutError", timeoutMs: 100 },
+		});
+		expect(stalled).toMatchObject([{ attempts: 2, error: "D1 left a read unanswered for 100ms" }]);
+	});
+
+	test("reports a read D1 refuses in D1's own words, without sending it again", async () => {
+		let reads = { retryAfterMs: 1_000, timeoutMs: 5_000, onStalledRead };
+		let db = new Database(createD1DatabaseAdapter(env.DB, { reads }));
+
+		await expect(db.exec("SELECT * FROM missing")).rejects.toThrow();
+		expect(stalled).toMatchObject([{ kind: "raw", attempts: 1 }]);
+		expect(stalled[0]?.error).toContain("no such table");
+	});
+
+	test("sends a write that returns rows once, however long it takes", async () => {
+		let { binding, sent } = stalling(1);
+		let reads = { retryAfterMs: 10, timeoutMs: 50, onStalledRead };
+		let db = new Database(createD1DatabaseAdapter(binding, { reads }));
+
+		let write = db.exec("INSERT INTO users (id, email) VALUES (2, 'two') RETURNING id");
+		let waited = new Promise((resolve) => setTimeout(resolve, 200, "still waiting"));
+
+		expect(await Promise.race([write, waited])).toBe("still waiting");
+		expect(sent()).toBe(1);
+		expect(stalled).toEqual([]);
+	});
+
+	test("stays quiet about a read that answers in time", async () => {
+		let reads = { retryAfterMs: 5_000, timeoutMs: 10_000, onStalledRead };
+		let db = new Database(createD1DatabaseAdapter(env.DB, { reads }));
+
+		expect(await db.count(users)).toBe(1);
+		expect(stalled).toEqual([]);
 	});
 });
