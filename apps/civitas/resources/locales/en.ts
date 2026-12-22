@@ -1402,6 +1402,10 @@ export default {
 			"invalid-agreement":
 				"Offer another government a positive monthly amount for 1 to {$maxMonths} months, paying or receiving it yourself.",
 			"unknown-agreement": "{$government} is party to no agreement {$agreement}.",
+			"no-water-seller": "No government above the city sells it bulk water.",
+			"buying-water": "The city already buys bulk water, or has asked to.",
+			"invalid-bulk-water":
+				"Bulk water is sold in {$small} or {$large} m³ a day, for 1 to {$maxYears} years.",
 			"not-awaiting-answer": "Agreement {$agreement} awaits no answer from {$government}.",
 			"not-in-force": "{$government} is party to no agreement {$agreement} in force.",
 			"bill-pending": "{$government} already has bill {$bill} waiting for the chamber's vote.",
@@ -1532,6 +1536,7 @@ export default {
 			"backup-fuel": "backup fuel",
 			"generation-fuel": "generation fuel",
 			"electricity-contracts": "electricity contracts",
+			"bulk-water": "bulk water",
 			"generation-gas": "generation gas",
 			"commuting-fuel": "commuting fuel",
 			"freight-fuel": "freight fuel",
@@ -1639,6 +1644,8 @@ export default {
 		estuaryWorks: "Estuary waterworks",
 		riverReservoir: "River reservoir",
 		waterTank: "Water storage tank",
+		aqueductStation: "Aqueduct reception station",
+		aqueductStationLarge: "Aqueduct reception station, large",
 		quarry: "Tosca quarry",
 		clayPit: "Clay pit",
 		sandDredger: "Sand dredger berth",

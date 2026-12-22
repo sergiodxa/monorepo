@@ -13,11 +13,13 @@ import type { Command } from "./commands";
 import type { Building } from "./types";
 import type { World } from "./world";
 
+import { activeAgreement } from "./agreements";
 import { annuityFactor, monthlyRate } from "./appraisal";
 import { DAY, MONTH } from "./calendar";
 import { isSea } from "./elevation";
 import { rectEdgeNeighbors } from "./geometry";
 import { BUENOS_AIRES_RIVER, firmRiverAllowance, wellAquifer, wellYieldShare } from "./hydrology";
+import { droughtShare } from "./regional-water";
 import { firmReservoirRelease } from "./reservoirs";
 import { applyTechnologies, capabilitiesOf, constructionFigures } from "./technology";
 
@@ -25,6 +27,8 @@ import { applyTechnologies, capabilitiesOf, constructionFigures } from "./techno
 export interface SourceShare {
 	share: number;
 	well: boolean;
+	/** Whether it is delivered under a bulk-water agreement, billed by the m³. */
+	aqueduct?: boolean;
 }
 
 /**
@@ -72,15 +76,45 @@ export function waterSources(
 		riverCapacity += capabilitiesOf(building, world.content).waterProduction ?? 0;
 	}
 	let riverShare = riverCapacity > 0 ? Math.min(1, allowance / riverCapacity) : 1;
+	let aqueductShare = aqueductShares(world);
 	return {
 		river: { allowance, capacity: riverCapacity },
 		factor(building) {
 			let source = sourceOf(building);
 			if (source === "well") return { share: wellShare, well: true };
+			if (source === "aqueduct")
+				return { share: aqueductShare(building), well: false, aqueduct: true };
 			if (source === "intake" && fromRiver(building)) return { share: riverShare, well: false };
 			return { share: 1, well: false };
 		},
 	};
+}
+
+/**
+ * What share of its rating each aqueduct station delivers, by its owner: nothing without a
+ * bulk-water agreement in force, and otherwise the agreed volume split across the owner's
+ * operating stations, never past their rating, less what a regional drought cuts.
+ */
+function aqueductShares(world: World): (building: Building) => number {
+	let rated = new Map<string, number>();
+	for (let building of world.buildings()) {
+		if (building.status !== "operating") continue;
+		if (world.content.buildings[building.type]?.waterSource !== "aqueduct") continue;
+		let production = capabilitiesOf(building, world.content).waterProduction ?? 0;
+		rated.set(building.owner, (rated.get(building.owner) ?? 0) + production);
+	}
+	let shares = new Map<string, number>();
+	for (let [account, capacity] of rated) {
+		let government = Object.values(world.data.governments).find((each) => each.account === account);
+		let terms =
+			government === undefined
+				? undefined
+				: activeAgreement(world, government.id, "bulk-water")?.terms;
+		if (terms === undefined || terms.buyer !== government?.id || capacity <= 0) continue;
+		let share = Math.min(1, terms.capacity / capacity) * droughtShare(world, terms.droughtCut);
+		shares.set(account, share);
+	}
+	return (building) => shares.get(building.owner) ?? 0;
 }
 
 /** The months a source's build cost is spread over when costing its water. */

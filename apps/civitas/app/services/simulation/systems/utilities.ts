@@ -60,6 +60,12 @@ const SOLVED = new WeakMap<object, Map<number, Solved>>();
 /** What a unit drawn from the region costs the flow against diesel and water plants, so they run first. */
 const IMPORT_COST = 1;
 
+/**
+ * Water bought under a bulk-water agreement ranks after the city's own sources and before the regional
+ * import, so the agreement is drawn on, and billed, only for what those leave short.
+ */
+const AQUEDUCT_COST = 0.5;
+
 /** A storage tank's draw ranks after every source and the import, so it covers only shortfalls. */
 const TANK_COST = 2;
 
@@ -354,6 +360,8 @@ interface Gathered {
 	burners: Array<{ position: number; owner: string; gasPerKWh: number }>;
 	/** Large works joined inside to every line node along their edge, each fed at its hub. */
 	hubs: Hub[];
+	/** The aqueduct stations among `sources`, by position, with each one's owner. */
+	deliveries: Array<{ position: number; owner: string }>;
 	/** The storage tanks on the component, with their position in `sources` when they give. */
 	tanks: Array<{ building: Building; capacity: number; position: number | null }>;
 }
@@ -483,7 +491,10 @@ function distribute(
 	if (utility.key === "electricity") {
 		meterDiesel(world, gathered, solutions, utility.perHour);
 		meterContracts(world, gathered, solutions, utility.perHour);
-	} else cycleTanks(world, gathered, solutions, utility.perHour);
+	} else {
+		cycleTanks(world, gathered, solutions, utility.perHour);
+		meterDeliveries(world, gathered, solutions, utility.perHour);
+	}
 	let aquifer = wellAquifer(world.data.aquifers);
 	if (pumped > 0 && aquifer !== undefined) {
 		let abstraction = (world.data.meter.current.abstraction ??= {});
@@ -540,6 +551,7 @@ function gatherAndSolve(
 			contracts: [],
 			burners: [],
 			hubs: [],
+			deliveries: [],
 			tanks: [],
 		};
 		gathered.set(component, entry);
@@ -587,6 +599,7 @@ function gatherAndSolve(
 			if (burnsDiesel(world, building)) {
 				entry.generators.push({ position, owner: building.owner });
 			}
+			if (source.aqueduct === true) entry.deliveries.push({ position, owner: building.owner });
 			let price = utility.key === "electricity" ? capabilities.electricityPrice : undefined;
 			if (price !== undefined) entry.contracts.push({ position, owner: building.owner, price });
 			let gasPerKWh = utility.key === "electricity" ? capabilities.gasPerKWh : undefined;
@@ -604,7 +617,10 @@ function gatherAndSolve(
 			entry.sources.push({
 				node: at,
 				supply: output,
-				cost: sourceCost(world, utility, building, capabilities),
+				cost:
+					source.aqueduct === true
+						? AQUEDUCT_COST
+						: sourceCost(world, utility, building, capabilities),
 			});
 		}
 		if (need > 0) entry.demand.set(node, (entry.demand.get(node) ?? 0) + need);
@@ -820,6 +836,25 @@ function meterDiesel(
 			if (kWh <= 0) continue;
 			let litres = (world.data.meter.current.dieselLitres ??= {});
 			litres[owner] = (litres[owner] ?? 0) + kWh * GENERATOR_LITRES_PER_KWH;
+		}
+	}
+}
+
+/** Meters the m³ each aqueduct station delivered this hour, for its owner's bulk-water bill. */
+function meterDeliveries(
+	world: World,
+	gathered: Map<number, Gathered>,
+	solutions: Map<number, Solved>,
+	hours: number,
+) {
+	for (let [component, entry] of gathered) {
+		let drawn = solutions.get(component)?.solution?.drawn;
+		if (drawn === undefined) continue;
+		for (let { position, owner } of entry.deliveries) {
+			let cubicMetres = (drawn[position] ?? 0) * hours;
+			if (cubicMetres <= 0) continue;
+			let delivered = (world.data.meter.current.bulkWater ??= {});
+			delivered[owner] = (delivered[owner] ?? 0) + cubicMetres;
 		}
 	}
 }

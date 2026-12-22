@@ -248,7 +248,8 @@ const BUILDING = s.object(
 		zones: s.optional(s.array(s.enum_([1, 2, 3, 4] as const))),
 		site: s.optional(SITE),
 		requires: s.optional(s.array(s.string())),
-		waterSource: s.optional(s.enum_(["well", "intake"] as const)),
+		waterSource: s.optional(s.enum_(["well", "intake", "aqueduct"] as const)),
+		trunkCostPerMeter: s.optional(AMOUNT),
 		expansion: s.optional(s.string()),
 		scale: s.optional(s.enum_(["major"] as const)),
 		extracts: s.optional(

@@ -7,12 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { BulkWaterTerms } from "./regional-water";
 import type { WorldState } from "./types";
 import type { World } from "./world";
 
 import { controlledGovernments } from "./control";
 import { lastMonthBudget } from "./governance";
 import { inNeighbourCore, territoryIndex } from "./limits";
+import { toCentavos } from "./money";
 
 /** A monthly payment from one government to another, for a fixed number of months. */
 export interface TransferTerms {
@@ -31,6 +33,7 @@ export interface AgreementKinds {
 	transfer: TransferTerms;
 	cession: CessionTerms;
 	interconnection: InterconnectionTerms;
+	"bulk-water": BulkWaterTerms;
 }
 
 /**
@@ -83,6 +86,7 @@ export type ResponseReason =
 	| "core-land"
 	| "demand-covers"
 	| "demand-short"
+	| "sells-water"
 	| "player";
 
 /** A party's answer to a proposal, with the measurement its rule compared, in centavos. */
@@ -131,7 +135,8 @@ export interface AgreementRules<Kind extends AgreementKind> {
 
 /**
  * The rules of every kind. A transfer's payee accepts any funds, its payer pays only out of last
- * month's surplus, and each month moves the amount until the term runs out.
+ * month's surplus, and each month moves the amount until the term runs out. A government sells
+ * the cities under it bulk water, billed each month for what their stations drew.
  */
 export const AGREEMENT_RULES: { readonly [Kind in AgreementKind]: AgreementRules<Kind> } = {
 	transfer: {
@@ -163,6 +168,27 @@ export const AGREEMENT_RULES: { readonly [Kind in AgreementKind]: AgreementRules
 		settle(world, agreement) {
 			agreement.monthsPaid += 1;
 			if (agreement.monthsPaid >= agreement.terms.months) complete(world, agreement);
+		},
+	},
+	"bulk-water": {
+		respond: (_world, agreement) => ({
+			by: agreement.counterparty,
+			accepted: true,
+			reason: "sells-water",
+		}),
+		settle(world, agreement) {
+			let { buyer, seller, pricePerCubicMetre, years } = agreement.terms;
+			let account = world.data.governments[buyer]?.account ?? "";
+			let delivered = world.data.meter.closed.bulkWater?.[account] ?? 0;
+			pay(
+				world,
+				agreement,
+				buyer,
+				seller,
+				toCentavos(delivered * pricePerCubicMetre),
+				"bulk-water",
+			);
+			if (agreement.monthsPaid >= years * 12) complete(world, agreement);
 		},
 	},
 };

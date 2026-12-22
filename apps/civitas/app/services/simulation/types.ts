@@ -520,6 +520,8 @@ export interface UtilityMeter {
 	contractCharges?: Record<string, number>;
 	/** m³ gas plants burned for the kWh they delivered, by the account that owns them. */
 	gasBurned?: Record<string, number>;
+	/** m³ aqueduct stations delivered under a bulk-water agreement, by the account that owns them. */
+	bulkWater?: Record<string, number>;
 }
 
 /**
@@ -543,7 +545,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 57;
+	version: 58;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -783,6 +785,11 @@ export interface WorldStateV35 extends Omit<
 export interface WorldStateV55 extends Omit<WorldState, "version" | "config"> {
 	version: 55;
 	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeShopping };
+}
+
+/** A save from before regional supply by aqueduct. */
+export interface WorldStateV57 extends Omit<WorldState, "version"> {
+	version: 57;
 }
 
 /** A save from before water storage tanks. */
@@ -1928,6 +1935,7 @@ export interface WorldStateV1 extends Omit<
 export type SavedWorldState =
 	| WorldState
 	| WorldStateV56
+	| WorldStateV57
 	| WorldStateV55
 	| WorldStateV54
 	| WorldStateV53

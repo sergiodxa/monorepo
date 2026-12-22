@@ -43,6 +43,14 @@ import { nameIsFree, report as reportNeighbourhood } from "./neighbourhoods";
 import { policyFor } from "./policies";
 import { POLICIES, resolveParameters } from "./policies";
 import { population as populationOwner } from "./population";
+import {
+	BULK_WATER_CAPACITIES,
+	BULK_WATER_DROUGHT_CUT,
+	BULK_WATER_MAX_YEARS,
+	BULK_WATER_PRICE,
+	trunkRoute,
+	waterSeller,
+} from "./regional-water";
 import { RESERVOIR_TYPE, summaryOf, surveyReservoir } from "./reservoirs";
 import { depositsUnder, SURVEY_PRICE_PER_HECTARE, survey, visibleDeposits } from "./resources";
 import { roadOfDesign } from "./road-graph";
@@ -185,6 +193,17 @@ export type Command =
 			technology: string;
 			months: number;
 	  }
+	/**
+	 * Asks the government above for bulk water by aqueduct: up to `capacity` m³ a day for `years`,
+	 * at its price per m³ delivered, cut in a regional drought. Reception stations draw on it.
+	 */
+	| {
+			type: "propose-agreement";
+			actor: string;
+			kind: "bulk-water";
+			capacity: number;
+			years: number;
+	  }
 	| { type: "respond-agreement"; actor: string; agreement: string; accept: boolean }
 	| { type: "terminate-agreement"; actor: string; agreement: string }
 	/** Vetoes a passed opposition bill before it takes effect, at a cost in approval. */
@@ -314,7 +333,17 @@ export interface CommandPlan {
 	reservoir?: ReservoirSummary;
 	/** For a source no line of the city's reaches, the lines that would join it. */
 	connection?: ConnectionOffer;
+	/** For a reception station, its trunk main from the map's edge: metres and centavos. */
+	trunk?: TrunkMain;
 	apply: () => void;
+}
+
+/** A reception station's trunk main, priced in its placement's cost. */
+export interface TrunkMain {
+	/** In metres, from the map's edge to the station. */
+	length: number;
+	/** In whole centavos, before right of way. */
+	cost: number;
 }
 
 /**
@@ -468,12 +497,14 @@ function planPlacement(
 		return reject("no-connection", message("command.no-connection", {}));
 	}
 	let lines = command.connect === true ? (joining?.lines ?? []) : [];
-	let lineCost = command.connect === true ? (joining?.offer.cost ?? 0) : 0;
-	let paid = funds.data.own + lineCost;
-	let crossed = [...rectTiles(footprint), ...lines.flatMap((line) => line.tiles)];
+	let trunk = planTrunk(world, type, footprint);
+	let extra = (command.connect === true ? (joining?.offer.cost ?? 0) : 0) + (trunk?.cost ?? 0);
+	let paid = funds.data.own + extra;
+	let laid = [...lines.flatMap((line) => line.tiles), ...(trunk?.route ?? [])];
+	let crossed = [...rectTiles(footprint), ...laid];
 	let charges = crossingCharges(world, government, crossed, paid);
 	if (isFailure(charges)) return charges;
-	if (lineCost > 0) {
+	if (extra > 0) {
 		let total = checkFunds(world, government, paid + charges.data.total);
 		if (isFailure(total)) return total;
 	}
@@ -482,11 +513,12 @@ function planPlacement(
 	return success({
 		cost: paid + charges.data.total,
 		...rightOfWayOf(charges.data),
-		tiles: [...rectTiles(footprint), ...lines.flatMap((line) => line.tiles)],
+		tiles: crossed,
 		...(joining === null || joining === undefined ? {} : { connection: joining.offer }),
+		...(trunk === undefined ? {} : { trunk: { length: trunk.length, cost: trunk.cost } }),
 		apply: () => {
 			payWork(world, government, cost, funds.data.contributions);
-			if (lineCost > 0) payWork(world, government, lineCost, []);
+			if (extra > 0) payWork(world, government, extra, []);
 			payRightOfWay(world, government, charges.data);
 			for (let line of lines) {
 				world.setUtilities(line.network, line.tiles, line.design, government.id);
@@ -494,6 +526,21 @@ function planPlacement(
 			startConstruction(world, type, footprint, government.account, technology);
 		},
 	});
+}
+
+/**
+ * The trunk main a reception station on `footprint` is fed by, buried from the map's nearest
+ * edge and priced by its length; undefined for every other type.
+ */
+function planTrunk(
+	world: World,
+	type: BuildingType,
+	footprint: Rect,
+): { route: Point[]; length: number; cost: number } | undefined {
+	if (type.trunkCostPerMeter === undefined) return undefined;
+	let route = trunkRoute(world, footprint);
+	let length = route.length * world.data.config.tileSizeMeters;
+	return { route, length, cost: toCentavos(length * type.trunkCostPerMeter) };
 }
 
 /**
@@ -1489,6 +1536,7 @@ function planProposal(
 	command: Extract<Command, { type: "propose-agreement" }>,
 ): Result<CommandPlan, CommandRejected> {
 	if (command.kind === "interconnection") return planInterconnection(world, government, command);
+	if (command.kind === "bulk-water") return planBulkWater(world, government, command);
 	let { payer, payee } = command;
 	let counterparty = payer === government.id ? payee : payer;
 	let amount = Number.isFinite(command.amount) ? toCentavos(command.amount) : 0;
@@ -1551,6 +1599,55 @@ function planInterconnection(
 		cost: 0,
 		tiles: [],
 		apply: () => void proposeAgreement(world, government.id, grantor, "interconnection", terms),
+	});
+}
+
+/**
+ * Plans asking the government above for bulk water. Refused for a government with none above
+ * it, one already buying or asking, and a volume or term the seller does not offer.
+ */
+function planBulkWater(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "propose-agreement"; kind: "bulk-water" }>,
+): Result<CommandPlan, CommandRejected> {
+	let seller = waterSeller(world, government);
+	if (seller === null) return reject("invalid-agreement", message("command.no-water-seller", {}));
+	let pending = Object.values(world.data.agreements).some(
+		(agreement) =>
+			agreement.kind === "bulk-water" &&
+			(agreement.status === "active" || agreement.status === "proposed") &&
+			agreement.terms.buyer === government.id,
+	);
+	if (pending) return reject("invalid-agreement", message("command.buying-water", {}));
+	let capacities: ReadonlyArray<number> = BULK_WATER_CAPACITIES;
+	let valid =
+		capacities.includes(command.capacity) &&
+		Number.isSafeInteger(command.years) &&
+		command.years >= 1 &&
+		command.years <= BULK_WATER_MAX_YEARS;
+	if (!valid) {
+		return reject(
+			"invalid-agreement",
+			message("command.invalid-bulk-water", {
+				small: BULK_WATER_CAPACITIES[0],
+				large: BULK_WATER_CAPACITIES[1],
+				maxYears: BULK_WATER_MAX_YEARS,
+			}),
+		);
+	}
+	let terms = {
+		buyer: government.id,
+		seller: seller.id,
+		capacity: command.capacity,
+		pricePerCubicMetre: BULK_WATER_PRICE,
+		droughtCut: BULK_WATER_DROUGHT_CUT,
+		years: command.years,
+	};
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () => void proposeAgreement(world, government.id, seller.id, "bulk-water", terms),
 	});
 }
 

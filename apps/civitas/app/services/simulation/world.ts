@@ -96,6 +96,7 @@ import type {
 	WorldStateV54,
 	WorldStateV55,
 	WorldStateV56,
+	WorldStateV57,
 } from "./types";
 import type {
 	Utilities,
@@ -359,7 +360,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 53) return migrateState(migrateV53(state));
 	if (state.version === 54) return migrateState(migrateV54(state));
 	if (state.version === 55) return migrateState(migrateV55(state));
-	if (state.version === 56) return migrateV56(state);
+	if (state.version === 56) return migrateState(migrateV56(state));
+	if (state.version === 57) return migrateV57(state);
 	return state;
 }
 
@@ -922,14 +924,23 @@ function migrateV55(state: WorldStateV55): WorldStateV56 {
  * Version 56 had no water storage tanks: the save's content takes the core pack's water types it
  * lacks, so a tank becomes available to build and every other water type stands as it was.
  */
-function migrateV56(state: WorldStateV56): WorldState {
-	let core = coreContent().buildings;
-	let buildings = { ...state.content.buildings };
-	for (let [id, type] of Object.entries(core)) {
+function migrateV56(state: WorldStateV56): WorldStateV57 {
+	return { ...state, version: 57, content: withCoreWaterTypes(state.content) };
+}
+
+/** Version 57 had no aqueduct reception stations: the core ones join the save's content. */
+function migrateV57(state: WorldStateV57): WorldState {
+	return { ...state, version: 58, content: withCoreWaterTypes(state.content) };
+}
+
+/** `content` with every core water type it lacks, so a save can build what the game now offers. */
+function withCoreWaterTypes<Content extends WorldState["content"]>(content: Content): Content {
+	let buildings = { ...content.buildings };
+	for (let [id, type] of Object.entries(coreContent().buildings)) {
 		if (type.category === "water" && buildings[id] === undefined)
 			buildings[id] = structuredClone(type);
 	}
-	return { ...state, version: 57, content: { ...state.content, buildings } };
+	return { ...content, buildings };
 }
 
 /** The map size whose area is nearest a map of `width` by `height` tiles. */
@@ -1426,7 +1437,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 57,
+				version: 58,
 				config,
 				content,
 				time: 0,

@@ -8,7 +8,13 @@
  */
 
 import type { WorldChange } from "./changes";
-import type { Command, ConnectionOffer, RejectionCode, RejectionDetail } from "./commands";
+import type {
+	Command,
+	ConnectionOffer,
+	RejectionCode,
+	RejectionDetail,
+	TrunkMain,
+} from "./commands";
 import type { DiagnosticsSummary } from "./diagnostics";
 import type { FloodRisk } from "./flood-risk";
 import type { Point } from "./geometry";
@@ -92,6 +98,8 @@ export interface ResultMessage {
 	 * which the placement lays and pays for when sent again with `connect`.
 	 */
 	connection?: ConnectionOffer;
+	/** On the preview of a reception station, its trunk main from the map's edge, in its cost. */
+	trunk?: TrunkMain;
 	/** Why it was refused, as a catalogue message, with the figures a measuring rule compared. */
 	error?: {
 		code: RejectionCode;

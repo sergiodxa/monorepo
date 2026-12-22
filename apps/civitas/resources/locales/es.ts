@@ -1437,6 +1437,10 @@ export default {
 			"invalid-agreement":
 				"Ofrecé a otro gobierno un monto mensual positivo por 1 a {$maxMonths} meses, pagándolo o recibiéndolo vos.",
 			"unknown-agreement": "{$government} no es parte de ningún acuerdo {$agreement}.",
+			"no-water-seller": "Ningún gobierno por encima de la ciudad le vende agua en bloque.",
+			"buying-water": "La ciudad ya compra agua en bloque, o la pidió.",
+			"invalid-bulk-water":
+				"El agua en bloque se vende en {$small} o {$large} m³ por día, por 1 a {$maxYears} años.",
 			"not-awaiting-answer": "El acuerdo {$agreement} no espera respuesta de {$government}.",
 			"not-in-force": "{$government} no es parte de ningún acuerdo {$agreement} vigente.",
 			"bill-pending":
@@ -1568,6 +1572,7 @@ export default {
 			"backup-fuel": "combustible de respaldo",
 			"generation-fuel": "combustible de generación",
 			"electricity-contracts": "contratos de electricidad",
+			"bulk-water": "agua en bloque",
 			"generation-gas": "gas para generar electricidad",
 			"commuting-fuel": "combustible de viajes al trabajo",
 			"freight-fuel": "combustible del transporte de carga",
@@ -1675,6 +1680,8 @@ export default {
 		estuaryWorks: "Gran planta potabilizadora del estuario",
 		riverReservoir: "Embalse del río",
 		waterTank: "Tanque de reserva de agua",
+		aqueductStation: "Estación receptora del acueducto",
+		aqueductStationLarge: "Estación receptora del acueducto, grande",
 		quarry: "Cantera de tosca",
 		clayPit: "Cava de arcilla",
 		sandDredger: "Muelle de draga de arena",

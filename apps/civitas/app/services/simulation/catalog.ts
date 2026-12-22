@@ -244,9 +244,15 @@ export interface BuildingType {
 	requires?: ReadonlyArray<string>;
 	/**
 	 * Where a water producer draws from: a `well` from the deepest aquifer under the map, an
-	 * `intake` from the water beside it, the estuary when that is sea and the river otherwise.
+	 * `intake` from the water beside it, the estuary when that is sea and the river otherwise, and
+	 * an `aqueduct` from the province, only while a bulk-water agreement is in force.
 	 */
-	waterSource?: "well" | "intake";
+	waterSource?: "well" | "intake" | "aqueduct";
+	/**
+	 * For a reception station, what its trunk main costs a metre, buried from the map's edge to
+	 * the station and paid with it.
+	 */
+	trunkCostPerMeter?: number;
 	/**
 	 * `major` for a large work that build lists show apart from everyday buildings and that feeds
 	 * every line along its edge; absent is everyday.
@@ -1342,6 +1348,49 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		site: { maxSlope: 4 },
 		posts: WATER_POSTS,
 		capabilities: { jobs: 1, waterStorage: 5_000, internetDemand: 0.1 },
+	},
+	aqueductStation: {
+		id: "aqueductStation",
+		name: "Aqueduct reception station",
+		label: "AQD",
+		category: "water",
+		width: 4,
+		height: 4,
+		constructionCost: 1_000_000,
+		constructionDays: 365,
+		monthlyUpkeep: 20_000,
+		developer: "government",
+		requires: ["fixed-speed-pumping"],
+		site: { maxSlope: 4 },
+		scale: "major",
+		waterSource: "aqueduct",
+		trunkCostPerMeter: 1_200,
+		posts: WATER_POSTS,
+		capabilities: { jobs: 4, waterProduction: 50_000, electricityDemand: 208, internetDemand: 0.4 },
+	},
+	aqueductStationLarge: {
+		id: "aqueductStationLarge",
+		name: "Aqueduct reception station, large",
+		label: "AQD",
+		category: "water",
+		width: 4,
+		height: 4,
+		constructionCost: 3_000_000,
+		constructionDays: 548,
+		monthlyUpkeep: 60_000,
+		developer: "government",
+		requires: ["fixed-speed-pumping"],
+		site: { maxSlope: 4 },
+		scale: "major",
+		waterSource: "aqueduct",
+		trunkCostPerMeter: 3_000,
+		posts: WATER_POSTS,
+		capabilities: {
+			jobs: 8,
+			waterProduction: 200_000,
+			electricityDemand: 833,
+			internetDemand: 0.8,
+		},
 	},
 	estuaryPlantStarter: {
 		id: "estuaryPlantStarter",
