@@ -308,6 +308,15 @@ export function catalogProblems(
 const FIGURES_BY_CONTENT = new WeakMap<ContentSet, Map<string, TechnologyFigures>>();
 
 /**
+ * The same figures found by the technology list a building holds, then its type. A building's
+ * list is replaced whole when it renovates, so a list's figures hold for as long as it exists.
+ */
+const FIGURES_BY_LIST = new WeakMap<
+	ContentSet,
+	WeakMap<ReadonlyArray<string>, Map<string, TechnologyFigures>>
+>();
+
+/**
  * A standing building's figures: its type's, scaled by the technologies it was built with, so
  * every system reads the same generation's numbers for it. A building of an unknown type has
  * no capabilities and costs nothing.
@@ -316,19 +325,45 @@ export function figuresOf(
 	building: { type: string; technology?: ReadonlyArray<string> },
 	content: ContentSet = coreContent(),
 ): TechnologyFigures {
+	let list = building.technology;
+	if (list === undefined) return figuresByKey(building.type, [], content);
+	let byList = FIGURES_BY_LIST.get(content);
+	if (byList === undefined) {
+		byList = new WeakMap();
+		FIGURES_BY_LIST.set(content, byList);
+	}
+	let byType = byList.get(list);
+	if (byType === undefined) {
+		byType = new Map();
+		byList.set(list, byType);
+	}
+	let figures = byType.get(building.type);
+	if (figures === undefined) {
+		figures = figuresByKey(building.type, list, content);
+		byType.set(building.type, figures);
+	}
+	return figures;
+}
+
+/** The figures for a type and technology set, one shared object per equal set. */
+function figuresByKey(
+	typeName: string,
+	technology: ReadonlyArray<string>,
+	content: ContentSet,
+): TechnologyFigures {
 	let byRecord = FIGURES_BY_CONTENT.get(content);
 	if (byRecord === undefined) {
 		byRecord = new Map();
 		FIGURES_BY_CONTENT.set(content, byRecord);
 	}
-	let key = `${building.type}|${(building.technology ?? []).join(",")}`;
+	let key = `${typeName}|${technology.join(",")}`;
 	let cached = byRecord.get(key);
 	if (cached !== undefined) return cached;
-	let type = content.buildings[building.type];
+	let type = content.buildings[typeName];
 	let figures =
 		type === undefined
 			? { capabilities: {}, constructionCost: 0, monthlyUpkeep: 0 }
-			: applyTechnologies(type, building.technology ?? []);
+			: applyTechnologies(type, technology);
 	byRecord.set(key, figures);
 	return figures;
 }

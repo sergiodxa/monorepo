@@ -18,6 +18,7 @@ import {
 	applyTechnologies,
 	capabilitiesOf,
 	constructionFigures,
+	figuresOf,
 	yearAt,
 	availableTechnologies,
 	BUENOS_AIRES_ERA_TABLE,
@@ -228,6 +229,35 @@ describe("capabilitiesOf", () => {
 
 	test("an unknown type has no capabilities", () => {
 		expect(capabilitiesOf({ type: "missing" })).toEqual({});
+	});
+});
+
+describe("figuresOf", () => {
+	test("equal technology lists share one figures object", () => {
+		let first = figuresOf({ type: "solar", technology: ["crystalline-pv"] });
+		let second = figuresOf({ type: "solar", technology: ["crystalline-pv"] });
+
+		expect(second).toBe(first);
+	});
+
+	test("one technology list read for two types gives each type's figures", () => {
+		let technology = ["crystalline-pv"];
+
+		expect(figuresOf({ type: "solar", technology })).toEqual(
+			applyTechnologies(typeOf("solar"), technology),
+		);
+		expect(figuresOf({ type: "house", technology })).toEqual(
+			applyTechnologies(typeOf("house"), technology),
+		);
+	});
+
+	test("a building that renovates reads its new list's figures", () => {
+		let building = { type: "solar", technology: ["crystalline-pv"] };
+		let before = figuresOf(building).capabilities.electricityProduction ?? 0;
+
+		building.technology = ["crystalline-pv", "tracking-bifacial-pv"];
+
+		expect(figuresOf(building).capabilities.electricityProduction).toBeCloseTo(before * 1.2, 9);
 	});
 });
 
