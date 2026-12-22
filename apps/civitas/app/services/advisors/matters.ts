@@ -402,6 +402,18 @@ export const MATTERS = {
 		levels: OPEN_AND_LASTING,
 		params: { people: "count" },
 	},
+	"services.students-leave": {
+		advisor: "services",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { people: "count" },
+	},
+	"services.graduates-drained": {
+		advisor: "services",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { people: "count" },
+	},
 	"planning.no-affordable-home": {
 		advisor: "planning",
 		tone: "problem",
@@ -633,6 +645,8 @@ export const STATS_MATTERS: ReadonlyArray<MatterId> = [
 	"planning.rents-falling",
 	"environment.air",
 	"environment.noise",
+	"services.students-leave",
+	"services.graduates-drained",
 ];
 
 /** Residents' PM2.5 above this, µg/m³, is air worth a word: well over the metro background. */
@@ -1013,6 +1027,10 @@ export function raisedByStats(stats: Stats): ReadonlyArray<Raised> {
 		if (latest - before >= EXAM_SHIFT) raised.push(raise("services.exams-better"));
 		if (before - latest >= EXAM_SHIFT) raised.push(raise("services.exams-worse"));
 	}
+	let leaving = Math.round(stats.higherEducation?.leftToStudy ?? 0);
+	if (leaving > 0) raised.push(raise("services.students-leave", false, { people: leaving }));
+	let drained = Math.round(stats.higherEducation?.drained ?? 0);
+	if (drained > 0) raised.push(raise("services.graduates-drained", false, { people: drained }));
 	if (housing !== undefined && housing.vacancy > EMPTY_HOMES && housing.scarcity < 1) {
 		raised.push(raise("planning.rents-falling"));
 	}

@@ -639,7 +639,7 @@ export default {
 					b: "The schools still lean on teachers from out of town.",
 				},
 				advice:
-					"As residents qualify, they take these posts. Schools that carry pupils through to their qualifications grow the city's own teachers.",
+					"As residents qualify, they take these posts. A higher institute trains teachers from our own secondary graduates, and from 5,000 residents the province runs it.",
 			},
 			"clinicians-from-region": {
 				first: {
@@ -652,7 +652,7 @@ export default {
 					b: "The health buildings still lean on staff from out of town.",
 				},
 				advice:
-					"As residents qualify, they take these posts. Schools that carry pupils through to their qualifications grow the city's own health staff.",
+					"As residents qualify, they take these posts. A higher institute trains nurses from the biology track, and from 5,000 residents the province runs it.",
 			},
 			"exams-better": {
 				first: {
@@ -673,6 +673,32 @@ export default {
 				},
 				advice:
 					"Schools pay off together with the jobs that use what they teach: zone for offices, factories and technical work near the graduates, and their wages follow.",
+			},
+			"students-leave": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{One of this year's secondary graduates left to study: there's no university seat within an hour.}}\n* {{{$people} of this year's secondary graduates left to study: there's no university seat within an hour.}}",
+					b: ".input {$people :number}\n.match $people\none {{A family saw a child off to study in another city this year.}}\n* {{{$people} families saw a child off to study in another city this year.}}",
+					c: "Every March some of our graduates pack for a university city. There's none within an hour of here.",
+				},
+				lasting: {
+					a: ".input {$people :number}\n.match $people\none {{Still one student away for want of a university nearby.}}\n* {{Still {$people} students away for want of a university nearby.}}",
+					b: "Our best students keep leaving to study. Some come back; many don't.",
+				},
+				advice:
+					"A national university keeps them studying here and draws students from the region. Those who leave come back only when jobs that ask for their degree stand open.",
+			},
+			"graduates-drained": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{A university graduate left this year: no job here asks for their degree.}}\n* {{{$people} university graduates left this year: no job here asks for their degree.}}",
+					b: "We train engineers and lawyers, and then another city hires them.",
+					c: "Our graduates leave with the degree they earned here. The jobs that need them are elsewhere.",
+				},
+				lasting: {
+					a: ".input {$people :number}\n.match $people\none {{Another graduate gone for want of work that uses their degree.}}\n* {{Another {$people} graduates gone for want of work that uses their degree.}}",
+					b: "The university keeps graduating people we can't employ.",
+				},
+				advice:
+					"Degrees stay where the posts are: office towers ask nearly a third of their staff for a degree, and power plants, waterworks and factories hire engineers. Zone for them near the university.",
 			},
 			"exams-worse": {
 				first: {

@@ -643,7 +643,7 @@ export default {
 					b: "Las escuelas siguen dependiendo de docentes de afuera.",
 				},
 				advice:
-					"A medida que los vecinos se reciben, toman estos puestos. Las escuelas que llevan a los chicos hasta el título forman los docentes de la ciudad.",
+					"A medida que los vecinos se reciben, ocupan estos puestos. Un instituto superior forma docentes con nuestros propios egresados de la secundaria, y desde los 5.000 habitantes lo sostiene la provincia.",
 			},
 			"clinicians-from-region": {
 				first: {
@@ -656,7 +656,7 @@ export default {
 					b: "Los centros de salud siguen dependiendo de personal de afuera.",
 				},
 				advice:
-					"A medida que los vecinos se reciben, toman estos puestos. Las escuelas que llevan a los chicos hasta el título forman el personal de salud de la ciudad.",
+					"A medida que los vecinos se reciben, ocupan estos puestos. Un instituto superior forma enfermeros con los egresados de la orientación en biología, y desde los 5.000 habitantes lo sostiene la provincia.",
 			},
 			"exams-better": {
 				first: {
@@ -677,6 +677,32 @@ export default {
 				},
 				advice:
 					"Las escuelas rinden junto con los trabajos que usan lo que enseñan: zonificá para oficinas, fábricas y trabajo técnico cerca de los egresados, y los sueldos acompañan.",
+			},
+			"students-leave": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{Uno de los egresados de la secundaria de este año se fue a estudiar: no hay lugar en una universidad a menos de una hora.}}\n* {{{$people} egresados de la secundaria de este año se fueron a estudiar: no hay lugar en una universidad a menos de una hora.}}",
+					b: ".input {$people :number}\n.match $people\none {{Este año una familia despidió a un hijo que se fue a estudiar a otra ciudad.}}\n* {{Este año {$people} familias despidieron a un hijo que se fue a estudiar a otra ciudad.}}",
+					c: "Cada marzo algunos de nuestros egresados arman la valija para una ciudad universitaria. Acá no hay ninguna a menos de una hora.",
+				},
+				lasting: {
+					a: ".input {$people :number}\n.match $people\none {{Sigue habiendo un estudiante afuera por falta de universidad cerca.}}\n* {{Siguen {$people} estudiantes afuera por falta de universidad cerca.}}",
+					b: "Nuestros mejores alumnos se siguen yendo a estudiar. Algunos vuelven; muchos no.",
+				},
+				advice:
+					"Una universidad nacional los deja estudiar acá y atrae estudiantes de la región. Los que se van vuelven solo si hay puestos que piden su título.",
+			},
+			"graduates-drained": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{Este año se fue un egresado de la universidad: acá no hay puesto que pida su título.}}\n* {{Este año se fueron {$people} egresados de la universidad: acá no hay puestos que pidan su título.}}",
+					b: "Formamos ingenieros y abogados, y después los contrata otra ciudad.",
+					c: "Nuestros egresados se van con el título bajo el brazo. Los puestos que los necesitan están en otra parte.",
+				},
+				lasting: {
+					a: ".input {$people :number}\n.match $people\none {{Otro egresado que se va por falta de trabajo para su título.}}\n* {{Otros {$people} egresados que se van por falta de trabajo para su título.}}",
+					b: "La universidad sigue recibiendo gente que no tenemos dónde emplear.",
+				},
+				advice:
+					"Los títulos se quedan donde están los puestos: las torres de oficinas piden título a casi un tercio de su personal, y las centrales, las plantas de agua y las fábricas contratan ingenieros. Zonificá para ellas cerca de la universidad.",
 			},
 			"exams-worse": {
 				first: {
