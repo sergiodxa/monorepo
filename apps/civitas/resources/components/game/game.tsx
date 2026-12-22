@@ -44,7 +44,7 @@ import type { ViewState } from "./autosave";
 import type { Camera, Viewport } from "./camera";
 import type { Names } from "./engine-messages";
 import type { SaveState } from "./hud";
-import type { Facts } from "./inspector";
+import type { Facts as FactRows } from "./inspector";
 import type { Language, Locale } from "./language";
 import type { Ghost, Overlays } from "./renderer";
 import type { Tool } from "./tools";
@@ -58,6 +58,7 @@ import {
 	writeAutosave,
 	writeViewState,
 } from "./autosave";
+import { billNotices, pendingLines, readBillCommand, sentLine } from "./bills";
 import { readBorrow, readRepay } from "./borrowing";
 import { centerOn, clampToWorld, pan, screenToTile, worldToScreen, zoomAt } from "./camera";
 import { capacityOf } from "./capacity";
@@ -65,6 +66,7 @@ import { DebtPanel } from "./debt-panel";
 import { decisionText } from "./decision";
 import { accountName, say } from "./engine-messages";
 import { engineFailureText, engineLabel, engineNote, failureNotice } from "./engine-version";
+import { Facts } from "./facts";
 import { findStall, noticesStall } from "./growth";
 import {
 	CardGrid,
@@ -93,8 +95,9 @@ import {
 	hudSurface,
 	hudTheme,
 } from "./hud";
-import { inspect } from "./inspector";
+import { areaLine, inspect } from "./inspector";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
+import { LegislaturePanel } from "./legislature-panel";
 import { buildingName, messageOr } from "./names";
 import { NewCityDialog } from "./new-city-dialog";
 import { readSettings, readStart, rulesLabel, settingLabel } from "./new-game";
@@ -162,7 +165,8 @@ type Drag =
 /** A line under the map reporting the outcome of the player's last command. */
 interface Notice {
 	ok: boolean;
-	text: string;
+	/** Writes the notice in the page's language when drawn, so switching language rewrites it. */
+	text: () => string;
 }
 
 /** An area the grade tool picked, waiting for the player to confirm its target height. */
@@ -218,6 +222,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let hint: Notice | null = null;
 	let grading: Grading | null = null;
 	let notice: Notice | null = null;
+	/** The bill the player's last command became, whose vote date the next changes carry. */
+	let sentBill: string | null = null;
 	let drag: Drag | null = null;
 	let spaceHeld = false;
 	let previewKey = "";
@@ -362,8 +368,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			return false;
 		}
 		if (opened.status !== "success") {
-			refusal = engineFailureText(locale, opened.error, save?.engine ?? DEV_ENGINE);
-			notice = { ok: false, text: refusal };
+			let { error } = opened;
+			refusal = engineFailureText(locale, error, save?.engine ?? DEV_ENGINE);
+			notice = {
+				ok: false,
+				text: () => engineFailureText(locale, error, save?.engine ?? DEV_ENGINE),
+			};
 			void handle.update();
 			return false;
 		}
@@ -420,14 +430,33 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (message.type === "changes") {
 			if (view !== null) {
 				let before = view.time;
+				let statuses = Object.fromEntries(
+					Object.values(view.bills).map((bill) => [bill.id, bill.status]),
+				);
 				applyChanges(view, message.changes);
+				let bills = message.changes.flatMap((change) =>
+					change.type === "bill" ? [change.bill] : [],
+				);
+				let current = view;
+				for (let bill of bills) {
+					if (billNotices(locale, current, statuses, [bill]).length === 0) continue;
+					notice = {
+						ok: true,
+						text: () => billNotices(locale, current, statuses, [bill]).join(" "),
+					};
+				}
+				let sent = bills.find((bill) => bill.id === sentBill);
+				if (sent !== undefined) {
+					sentBill = null;
+					notice = { ok: true, text: () => sentLine(locale, current, sent) };
+				}
 				if (monthTurned(before, view.time)) {
 					autosave();
 					if (overlays.flood === true) askFloodRisk();
 				}
 				for (let change of message.changes) {
 					if (change.type !== "decision") continue;
-					notice = { ok: true, text: decisionText(locale, namesOf(view), change.decision) };
+					notice = { ok: true, text: () => decisionText(locale, namesOf(view), change.decision) };
 				}
 			}
 			return refreshPanel();
@@ -459,7 +488,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				saveError = written.error.message;
 				notice = {
 					ok: false,
-					text: locale.t("autosave.failed", { error: written.error.message }),
+					text: () => locale.t("autosave.failed", { error: written.error.message }),
 				};
 			}
 			return void handle.update();
@@ -470,10 +499,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				localStorage.setItem(SAVE_KEY, JSON.stringify(session.saveFile(message.state)));
 				notice = {
 					ok: true,
-					text: locale.t("notice.saved", { date: locale.date(message.state.time) }),
+					text: () => locale.t("notice.saved", { date: locale.date(message.state.time) }),
 				};
 			} catch (error) {
-				notice = { ok: false, text: locale.t("notice.saveFailed", { error: String(error) }) };
+				notice = { ok: false, text: () => locale.t("notice.saveFailed", { error: String(error) }) };
 			}
 			return void handle.update();
 		}
@@ -494,7 +523,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		notice = message.ok
 			? {
 					ok: true,
-					text:
+					text: () =>
 						cost === 0
 							? summarize(locale, command)
 							: locale.t("notice.withCost", {
@@ -504,7 +533,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				}
 			: {
 					ok: false,
-					text:
+					text: () =>
 						message.error === undefined
 							? locale.t("notice.refused")
 							: say(locale, namesOf(view), message.error.reason),
@@ -513,6 +542,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			playing = true;
 			autosaveSoon();
 		}
+		sentBill = message.ok ? (message.bill ?? null) : null;
 		previewKey = "";
 		ghost = null;
 		dirty = true;
@@ -645,7 +675,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (view === null) return;
 		let submitter = event.submitter as HTMLButtonElement | null;
 		let form = event.target as HTMLFormElement;
-		let command = readPolicyCommand(new FormData(form), submitter?.value ?? null, view.player);
+		let data = new FormData(form);
+		let intent = submitter?.value ?? null;
+		let command =
+			readBillCommand(data, intent, view) ?? readPolicyCommand(data, intent, view.player);
 		if (command !== null) execute(command);
 	}
 
@@ -706,7 +739,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		selection = null;
 		notice = {
 			ok: true,
-			text: locale.t("notice.founded", { rules: rulesLabel(locale, settings) }),
+			text: () => locale.t("notice.founded", { rules: rulesLabel(locale, settings) }),
 		};
 	}
 
@@ -721,11 +754,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (result.status === "success") return void startOver(result.data, readStart(data));
 		notice = {
 			ok: false,
-			text: locale.t("newCity.invalid", {
-				settings: new Intl.ListFormat(locale.tag).format(
-					result.error.issues.map((issue) => settingLabel(locale, issue.key)),
-				),
-			}),
+			text: () =>
+				locale.t("newCity.invalid", {
+					settings: new Intl.ListFormat(locale.tag).format(
+						result.error.issues.map((issue) => settingLabel(locale, issue.key)),
+					),
+				}),
 		};
 		void handle.update();
 	}
@@ -734,7 +768,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	async function load() {
 		let save = readSave();
 		if (save === null) {
-			notice = { ok: false, text: locale.t("notice.noSave") };
+			notice = { ok: false, text: () => locale.t("notice.noSave") };
 			return void handle.update();
 		}
 		saveOnSnapshot = true;
@@ -747,10 +781,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		selection = null;
 		notice = {
 			ok: true,
-			text: locale.t("notice.loaded", {
-				date: locale.date(save.state.time),
-				engine: engineLabel(locale, save.engine),
-			}),
+			text: () =>
+				locale.t("notice.loaded", {
+					date: locale.date(save.state.time),
+					engine: engineLabel(locale, save.engine),
+				}),
 		};
 	}
 
@@ -769,10 +804,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		selection = null;
 		notice = {
 			ok: true,
-			text: locale.t("notice.loaded", {
-				date: locale.date(autosave.file.state.time),
-				engine: engineLabel(locale, autosave.file.engine),
-			}),
+			text: () =>
+				locale.t("notice.loaded", {
+					date: locale.date(autosave.file.state.time),
+					engine: engineLabel(locale, autosave.file.engine),
+				}),
 		};
 		void handle.update();
 	}
@@ -1000,6 +1036,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		/** The inspector for the selected tile, as a window on the side of the map away from it. */
 		function inspector() {
 			if (view === null || selection === null) return null;
+			let inspection = inspect(locale, view, selection);
 			return (
 				<HudWindow
 					id="inspector"
@@ -1007,15 +1044,23 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					title={locale.t("inspector.heading")}
 					closeLabel={locale.t("inspector.close")}
 				>
-					<Facts facts={inspect(locale, view, selection)} />
+					<Facts facts={inspection.facts} />
 					<HeldBack view={view} tile={selection} locale={locale} />
-					<Lot view={view} tile={selection} locale={locale} />
-					<div mix={[css({ display: "contents" }), on("submit", (event) => changeRoad(event))]}>
-						<RoadSegmentPanel view={view} tile={selection} locale={locale} />
-					</div>
 					<div mix={[css({ display: "contents" }), on("submit", (event) => contract(event))]}>
 						<Operator view={view} tile={selection} locale={locale} />
 					</div>
+					<div mix={[css({ display: "contents" }), on("submit", (event) => changeRoad(event))]}>
+						<RoadSegmentPanel view={view} tile={selection} locale={locale} />
+					</div>
+					<Lot view={view} tile={selection} locale={locale} />
+					{inspection.ground.length === 0 ? null : (
+						<Disclosure>
+							<Disclosure.Trigger>{locale.t("inspector.groundTitle")}</Disclosure.Trigger>
+							<Disclosure.Panel>
+								<Facts facts={inspection.ground} />
+							</Disclosure.Panel>
+						</Disclosure>
+					)}
 				</HudWindow>
 			);
 		}
@@ -1078,8 +1123,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							case "policies":
 								return (
 									<div mix={[css({ display: "contents" }), on("submit", (event) => decide(event))]}>
+										<LegislaturePanel view={view} locale={locale} />
 										<PoliciesPanel
 											policies={view.governments[view.player]?.policies ?? {}}
+											pending={pendingLines(locale, view)}
 											locale={locale}
 										/>
 									</div>
@@ -1149,8 +1196,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						zIndex: "2",
 					})}
 				>
-					{hint === null ? null : <Line ok={hint.ok}>{hint.text}</Line>}
-					{notice === null ? null : <Line ok={notice.ok}>{notice.text}</Line>}
+					{hint === null ? null : <Line ok={hint.ok}>{hint.text()}</Line>}
+					{notice === null ? null : <Line ok={notice.ok}>{notice.text()}</Line>}
 				</div>
 				{failure === null ? null : (
 					<section
@@ -1727,44 +1774,6 @@ function toolArt(tool: Tool): ArtName {
 	return isArt(tool) ? tool : "inspect";
 }
 
-/**
- * Label and value rows, the shape every window lists its figures in: the label quiet on the
- * left, the figure in the display face on the right, so a narrow window reads at a glance.
- */
-function Facts(handle: Handle<{ facts: Facts }>) {
-	return () => (
-		<dl
-			mix={css({
-				display: "grid",
-				gridTemplateColumns: "minmax(7.5rem, 1fr) minmax(0, auto)",
-				margin: "0",
-				"& > div": {
-					display: "contents",
-				},
-				"& dt, & dd": {
-					margin: "0",
-					paddingBlock: "0.3125rem",
-					borderBlockEnd: "1px dashed var(--hud-edge)",
-				},
-				"& dt": { color: "var(--hud-muted)", paddingInlineEnd: "0.75rem" },
-				"& dd": {
-					fontFamily: DISPLAY_FONT,
-					fontWeight: "800",
-					fontVariantNumeric: "tabular-nums",
-					textAlign: "end",
-				},
-			})}
-		>
-			{handle.props.facts.map(([label, value]) => (
-				<div key={label}>
-					<dt>{label}</dt>
-					<dd>{value}</dd>
-				</div>
-			))}
-		</dl>
-	);
-}
-
 /** A tool's name in its flyout. */
 function toolName(locale: Locale, tool: Tool): string {
 	if (tool.startsWith("zone:")) return locale.t(`zones.${tool.slice(5) as ZoneName}.name`);
@@ -1950,7 +1959,10 @@ function Lot(handle: Handle<{ view: WorldView; tile: Point | null; locale: Local
 		if (parcel === undefined) return null;
 		let { t, money } = locale;
 		let { lease } = parcel;
-		let rows: Array<[string, string]> = [[t("lot.use"), t(`zoneNames.${parcel.use}`)]];
+		let rows: Array<[string, string]> = [
+			[t("lot.use"), t(`zoneNames.${parcel.use}`)],
+			[t("inspector.area"), areaLine(locale, view, parcel)],
+		];
 		if (lease === null) rows.push([t("lot.holder"), t("lot.withCity")]);
 		else {
 			rows.push(
@@ -2301,21 +2313,22 @@ function previewHint(
 	error: { reason: Message } | undefined,
 	names: Names,
 ): Notice | null {
-	if (error !== undefined) return { ok: false, text: say(locale, names, error.reason) };
+	if (error !== undefined) return { ok: false, text: () => say(locale, names, error.reason) };
 	if (command.type === "grade") {
 		let { area, elevation } = command;
 		return {
 			ok: true,
-			text: locale.t("grade.preview", {
-				width: area.width,
-				height: area.height,
-				elevation,
-				cost: signedMoney(locale, cost),
-			}),
+			text: () =>
+				locale.t("grade.preview", {
+					width: area.width,
+					height: area.height,
+					elevation,
+					cost: signedMoney(locale, cost),
+				}),
 		};
 	}
 	return cost > 0
-		? { ok: true, text: locale.t("notice.cost", { cost: signedMoney(locale, cost) }) }
+		? { ok: true, text: () => locale.t("notice.cost", { cost: signedMoney(locale, cost) }) }
 		: null;
 }
 
@@ -2364,7 +2377,7 @@ function CareBills(handle: Handle<{ view: WorldView; locale: Locale }>) {
 }
 
 /** The river's flow this month and what intakes may take of it, once the map has a river. */
-function riverRow(locale: Locale, view: WorldView): Facts {
+function riverRow(locale: Locale, view: WorldView): FactRows {
 	if (view.river.flow <= 0) return [];
 	return [
 		[
@@ -2381,7 +2394,7 @@ function riverRow(locale: Locale, view: WorldView): Facts {
  * Pupils without a school and patients without care, split the way the engine counts them: no
  * school or clinic within reach, or every reachable one full. Nothing while everyone is served.
  */
-function shortfalls(locale: Locale, view: WorldView): Facts {
+function shortfalls(locale: Locale, view: WorldView): FactRows {
 	let { t, integer } = locale;
 	let rows: Array<[string, string]> = [];
 	let services: Array<[string, ServiceShortfall | undefined]> = [
@@ -2405,7 +2418,7 @@ function shortfalls(locale: Locale, view: WorldView): Facts {
 function cityGroups(
 	locale: Locale,
 	view: WorldView,
-): Array<["people" | "services" | "networks" | "nature", Facts]> {
+): Array<["people" | "services" | "networks" | "nature", FactRows]> {
 	let { stats } = view;
 	let { integer: count, percent, t } = locale;
 	return [

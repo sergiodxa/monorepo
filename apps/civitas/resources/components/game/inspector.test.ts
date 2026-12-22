@@ -41,22 +41,42 @@ function viewWithHouse() {
 }
 
 describe("inspect", () => {
-	test("leads with the building's kind and leaves its id and the bare tile's rows out", () => {
-		let facts = inspect(ENGLISH, viewWithHouse(), { x: 10, y: 4 });
-		let labels = facts.map(([label]) => label);
+	test("leads with the building, its residents, power and water and state, and keeps the ground apart", () => {
+		let view = viewWithHouse();
+		let { facts, ground } = inspect(ENGLISH, view, { x: 10, y: 4 });
 
+		expect(facts.slice(0, 5).map(([label]) => label)).toEqual([
+			ENGLISH.t("inspector.building"),
+			ENGLISH.t("inspector.residents"),
+			ENGLISH.t("inspector.electricity"),
+			ENGLISH.t("inspector.water"),
+			ENGLISH.t("inspector.status"),
+		]);
 		expect(facts[0]).toEqual([ENGLISH.t("inspector.building"), "Detached house"]);
 		expect(facts.some(([, value]) => value.includes("b-347"))).toBe(false);
-		expect(labels).not.toContain(ENGLISH.t("inspector.road"));
-		expect(labels).not.toContain(ENGLISH.t("inspector.trees"));
-		expect(labels).toContain(ENGLISH.t("inspector.tile"));
+		expect(facts.map(([label]) => label)).not.toContain(ENGLISH.t("inspector.road"));
+		expect(ground.map(([label]) => label)).toContain(ENGLISH.t("inspector.terrain"));
+	});
+
+	test("tells a place by its area in square metres, never by tile coordinates", () => {
+		let view = viewWithHouse();
+		let { facts, ground } = inspect(ENGLISH, view, { x: 10, y: 4 });
+		let values = [...facts, ...ground].map(([, value]) => value);
+
+		expect(facts).toContainEqual([
+			ENGLISH.t("inspector.area"),
+			`${ENGLISH.integer(4 * view.tileSizeMeters ** 2)} m²`,
+		]);
+		expect(values.some((value) => /\b10, 4\b|\b4, 10\b/.test(value))).toBe(false);
 	});
 
 	test("lists the street and trees of a tile where nothing stands", () => {
-		let labels = inspect(ENGLISH, viewWithHouse(), { x: 30, y: 20 }).map(([label]) => label);
+		let { facts, ground } = inspect(ENGLISH, viewWithHouse(), { x: 30, y: 20 });
+		let labels = facts.map(([label]) => label);
 
 		expect(labels).toContain(ENGLISH.t("inspector.road"));
 		expect(labels).toContain(ENGLISH.t("inspector.trees"));
 		expect(labels).not.toContain(ENGLISH.t("inspector.building"));
+		expect(ground).toEqual([]);
 	});
 });

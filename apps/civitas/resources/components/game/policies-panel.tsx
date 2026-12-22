@@ -30,7 +30,12 @@ import {
 
 /** Every mechanism the player's government can set, with what it has in force for each. */
 export function PoliciesPanel(
-	handle: Handle<{ policies: Partial<Record<string, EnactedPolicy>>; locale: Locale }>,
+	handle: Handle<{
+		policies: Partial<Record<string, EnactedPolicy>>;
+		/** The pending bill's line for each mechanism a bill would change, by mechanism. */
+		pending: Readonly<Record<string, string>>;
+		locale: Locale;
+	}>,
 ) {
 	return () => (
 		<section mix={css({ display: "grid", gap: "0.375rem" })}>
@@ -43,6 +48,7 @@ export function PoliciesPanel(
 						key={mechanism.key}
 						mechanism={mechanism}
 						enacted={handle.props.policies[mechanism.key]}
+						pending={handle.props.pending[mechanism.key]}
 						locale={handle.props.locale}
 					/>
 				))}
@@ -56,7 +62,12 @@ export function PoliciesPanel(
  * buttons. The picked policy starts as the one in force.
  */
 function MechanismForm(
-	handle: Handle<{ mechanism: Mechanism; enacted: EnactedPolicy | undefined; locale: Locale }>,
+	handle: Handle<{
+		mechanism: Mechanism;
+		enacted: EnactedPolicy | undefined;
+		pending: string | undefined;
+		locale: Locale;
+	}>,
 ) {
 	let picked: string | null = null;
 
@@ -69,7 +80,7 @@ function MechanismForm(
 	}
 
 	return () => {
-		let { mechanism, enacted, locale } = handle.props;
+		let { mechanism, enacted, pending, locale } = handle.props;
 		let chosen = picked ?? enacted?.policy ?? mechanism.policies[0]?.id;
 		return (
 			<Disclosure>
@@ -82,6 +93,9 @@ function MechanismForm(
 								? ""
 								: ` · ${locale.t("policies.since", { date: locale.month(enacted.enactedAt) })}`}
 						</span>
+						{pending === undefined ? null : (
+							<span mix={css({ fontSize: "0.8125rem", fontWeight: "700" })}>{pending}</span>
+						)}
 					</span>
 				</Disclosure.Trigger>
 				<Disclosure.Panel>

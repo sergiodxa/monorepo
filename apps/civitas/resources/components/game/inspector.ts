@@ -53,18 +53,35 @@ function codeKey<T extends string>(
 	return (Object.entries(table) as Array<[T, number]>).find(([, value]) => value === code)?.[0];
 }
 
+/** The inspector's two sections: what stands on the tile, and the ground under it. */
+export interface Inspection {
+	/** A building's people, service and state first; on open land, the land itself. */
+	facts: Facts;
+	/** The ground under a building, which the inspector keeps folded away; empty on open land. */
+	ground: Facts;
+}
+
+/** A rectangle's area in square metres, written for the player. */
+export function areaLine(
+	locale: Locale,
+	view: WorldView,
+	rect: { width: number; height: number },
+): string {
+	let meters = rect.width * rect.height * view.tileSizeMeters ** 2;
+	return locale.t("inspector.areaValue", { area: locale.integer(meters) });
+}
+
 /**
- * What the inspector says about the selected tile and the building on it. A building's facts
- * come first; the tile's street and trees are left out under a building, where they say nothing.
+ * What the inspector says about the selected tile and the building on it: who lives or works
+ * there, power and water, and its state lead; the ground under a building is its own section.
+ * Places are told by what they are and their size, so no row carries tile coordinates.
  */
-export function inspect(locale: Locale, view: WorldView, tile: Point | null): Facts {
+export function inspect(locale: Locale, view: WorldView, tile: Point): Inspection {
 	let { t } = locale;
-	if (tile === null) return [[t("inspector.selection"), t("inspector.pick")]];
 	let building = buildingAt(view, tile);
 	let terrain = codeKey(TERRAIN, view.layers.terrain.get(tile));
 	let zone = codeKey(ZONE, view.layers.zoning.get(tile));
 	let ground: Array<readonly [string, string]> = [
-		[t("inspector.tile"), `${tile.x}, ${tile.y}`],
 		[t("inspector.terrain"), terrain === undefined ? "?" : t(`terrain.${terrain}`)],
 		[t("inspector.elevation"), describeElevation(locale, view, tile)],
 		...waterTableRow(locale, view, tile),
@@ -73,43 +90,18 @@ export function inspect(locale: Locale, view: WorldView, tile: Point | null): Fa
 	if (building === undefined) {
 		let road = codeKey(ROAD, view.layers.transport.get(tile));
 		let trees = view.layers.vegetation.get(tile) === VEGETATION.trees;
-		return [
-			...ground,
-			[t("inspector.road"), road === undefined ? "?" : t(`roads.${road}`)],
-			[t("inspector.trees"), trees ? t("inspector.yes") : t("inspector.no")],
-		];
+		return {
+			facts: [
+				...ground,
+				[t("inspector.road"), road === undefined ? "?" : t(`roads.${road}`)],
+				[t("inspector.trees"), trees ? t("inspector.yes") : t("inspector.no")],
+			],
+			ground: [],
+		};
 	}
-	let status = t(`statuses.${building.status}`);
 	let facts: Array<readonly [string, string]> = [
 		[t("inspector.building"), buildingName(locale, building.type)],
-		[
-			t("inspector.status"),
-			building.completesAt === undefined
-				? status
-				: t("inspector.until", { status, date: locale.date(building.completesAt) }),
-		],
-		[
-			t("inspector.footprint"),
-			t("inspector.footprintValue", {
-				width: building.width,
-				height: building.height,
-				x: building.x,
-				y: building.y,
-			}),
-		],
-		[
-			t("inspector.roadAccess"),
-			building.connected ? t("inspector.connected") : t("inspector.noRoute"),
-		],
-		[t("inspector.electricity"), locale.percent(building.service.electricity)],
-		[t("inspector.water"), locale.percent(building.service.water)],
 	];
-	if (building.flooded !== undefined) {
-		facts.push([
-			t("inspector.flooded"),
-			t("inspector.reopens", { date: locale.date(building.flooded.until) }),
-		]);
-	}
 	let { use } = capacityOf(locale, building);
 	if (use !== null) {
 		facts.push([
@@ -117,5 +109,29 @@ export function inspect(locale: Locale, view: WorldView, tile: Point | null): Fa
 			`${locale.integer(use.filled)} / ${locale.integer(use.capacity)}`,
 		]);
 	}
-	return [...facts, ...ground];
+	let status = t(`statuses.${building.status}`);
+	facts.push(
+		[t("inspector.electricity"), locale.percent(building.service.electricity)],
+		[t("inspector.water"), locale.percent(building.service.water)],
+		[
+			t("inspector.status"),
+			building.completesAt === undefined
+				? status
+				: t("inspector.until", { status, date: locale.date(building.completesAt) }),
+		],
+	);
+	if (building.flooded !== undefined) {
+		facts.push([
+			t("inspector.flooded"),
+			t("inspector.reopens", { date: locale.date(building.flooded.until) }),
+		]);
+	}
+	facts.push(
+		[
+			t("inspector.roadAccess"),
+			building.connected ? t("inspector.connected") : t("inspector.noRoute"),
+		],
+		[t("inspector.area"), areaLine(locale, view, building)],
+	);
+	return { facts, ground };
 }

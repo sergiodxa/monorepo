@@ -92,10 +92,9 @@ same tax is proposed for 12 months after the last one on it was decided, whateve
 
 ### Setting
 
-`opposition: "proposes" | "silent"`, chosen per game. Every preset starts `silent` until the
-page shows opposition bills and offers the veto; realistic then turns to `proposes`, and relaxed
-and sandbox stay `silent`. Every save from before the setting is `silent`. Proposals need
-`legislature: "bills"`.
+`opposition: "proposes" | "silent"`, chosen per game: `proposes` in the realistic preset, whose
+Laws window shows each opposition bill and offers the veto, and `silent` in relaxed and sandbox.
+Every save from before the setting is `silent`. Proposals need `legislature: "bills"`.
 
 ## Consequences
 

@@ -29,7 +29,7 @@ import { PRESETS } from "./settings";
 
 const CITY = "g-ar-caba";
 
-/** A small world whose opposition proposes bills, a choice every preset leaves off. */
+/** A small world whose opposition proposes bills, as a Realistic game's does. */
 function opposed(): Simulation {
 	let sim = createSmallWorld({}, { trackChanges: false });
 	sim.world.data.config.settings = { ...sim.world.data.config.settings, opposition: "proposes" };
@@ -91,6 +91,12 @@ function inTheRed(approval = 0.45): Simulation {
 }
 
 describe("proposals", () => {
+	test("a Realistic game's opposition proposes, and Relaxed and Sandbox stay silent", () => {
+		expect(PRESETS.realistic.opposition).toBe("proposes");
+		expect(PRESETS.relaxed.opposition).toBe("silent");
+		expect(PRESETS.sandbox.opposition).toBe("silent");
+	});
+
 	test("a city in surplus with a year in reserve, half approved, sees none", () => {
 		let sim = opposed();
 		judge(sim, 0.5);
@@ -181,8 +187,12 @@ describe("proposals", () => {
 		expect(oppositionBills(sim)).toHaveLength(1);
 	});
 
-	test("a game started from any preset sees none, its opposition silent", () => {
-		for (let settings of [PRESETS.realistic, PRESETS.relaxed, PRESETS.sandbox]) {
+	test("a game whose opposition stays silent, or played by decree, sees none", () => {
+		for (let settings of [
+			{ ...PRESETS.realistic, opposition: "silent" as const },
+			PRESETS.relaxed,
+			PRESETS.sandbox,
+		]) {
 			let sim = inTheRed();
 			sim.world.data.config.settings = settings;
 

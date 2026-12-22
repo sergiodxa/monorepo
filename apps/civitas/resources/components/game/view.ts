@@ -17,6 +17,8 @@ import type { Point } from "~/app/services/simulation/geometry";
 import type { Decision } from "~/app/services/simulation/governance";
 import type { Aquifer, RiverMonth } from "~/app/services/simulation/hydrology";
 import type { Parcel } from "~/app/services/simulation/land";
+import type { Bill, Chamber } from "~/app/services/simulation/legislature";
+import type { Opinion } from "~/app/services/simulation/opinion";
 import type { RoadSegment, Roads } from "~/app/services/simulation/road-graph";
 import type { GameSettings } from "~/app/services/simulation/settings";
 import type { RevenueSharingRule } from "~/app/services/simulation/sharing";
@@ -66,6 +68,12 @@ export interface WorldView {
 	utilities: Utilities;
 	/** What simulated governments decided on their own, oldest first, as many as the engine keeps. */
 	decisions: Decision[];
+	/** The bodies that vote each government's bills, by id, with their blocs and elections. */
+	chambers: Record<string, Chamber>;
+	/** Bills pending or announced, and those decided within the last year, by id. */
+	bills: Record<string, Bill>;
+	/** Each government's approval and what residents judged it on, as last measured. */
+	opinion: Record<string, Opinion>;
 	/**
 	 * The playable city's everyday name, from the territory its government governs; a save from
 	 * before territories carried one reads it from the scenario the city was founded in.
@@ -142,6 +150,9 @@ export function createView(state: WorldState): WorldView {
 		roads: structuredClone(state.roads),
 		utilities: structuredClone(state.utilities),
 		decisions: structuredClone(state.governance.decisions),
+		chambers: structuredClone(state.chambers ?? {}),
+		bills: structuredClone(state.bills ?? {}),
+		opinion: structuredClone(state.opinion?.governments ?? {}),
 		player: state.player.government,
 		cityName: iife(() => {
 			let city = state.territories[state.governments[state.player.government]?.jurisdiction ?? ""];
@@ -258,6 +269,18 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "diagnostics":
 			view.diagnostics = { ...view.diagnostics, [change.key]: change.value };
+			return;
+		case "bill":
+			view.bills[change.bill.id] = change.bill;
+			return;
+		case "bill-removed":
+			delete view.bills[change.id];
+			return;
+		case "chamber":
+			view.chambers[change.chamber.id] = change.chamber;
+			return;
+		case "opinion":
+			view.opinion[change.government] = change.opinion;
 	}
 }
 

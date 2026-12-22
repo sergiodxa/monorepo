@@ -25,7 +25,7 @@ export interface GameSettings {
 	mode: "sandbox" | "municipal";
 	/** `bills`: the player's tax rates, laws and borrowing pass the city chamber's vote; `decree`: they apply at once. */
 	legislature: "bills" | "decree";
-	/** `proposes`: opposition blocs propose tax changes of their own when their trigger holds; `silent`: only the player proposes. Off in every preset for now. */
+	/** `proposes`: opposition blocs propose tax changes of their own when their trigger holds; `silent`: only the player proposes. */
 	opposition: "proposes" | "silent";
 	/** `shared` assigns taxes as the scenario's constitution does and shares them back; `local` lets the city levy every tax. */
 	taxAssignment: "shared" | "local";
@@ -175,7 +175,7 @@ const REALISTIC: GameSettings = {
 	mode: "municipal",
 	taxAssignment: "shared",
 	legislature: "bills",
-	opposition: "silent",
+	opposition: "proposes",
 	landTenure: "leasehold",
 	leaseYearsResidential: 99,
 	leaseYearsCommercial: 60,
