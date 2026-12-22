@@ -16,7 +16,7 @@ import { clientEntry, css, on, ref } from "remix/component";
 
 import type { SaveFile } from "~/app/services/engines/catalog";
 import type { EngineSession } from "~/app/services/engines/session";
-import type { ZoneName } from "~/app/services/simulation/catalog";
+import type { DensityTier, ZoneName } from "~/app/services/simulation/catalog";
 import type { Command } from "~/app/services/simulation/commands";
 import type { LotBlock } from "~/app/services/simulation/diagnostics";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
@@ -34,7 +34,7 @@ import type { CareClaims, ServiceShortfall } from "~/app/services/simulation/typ
 import { DEV_ENGINE, readSaveFile } from "~/app/services/engines/catalog";
 import { openEngine } from "~/app/services/engines/session";
 import { DAY, MONTH, YEAR } from "~/app/services/simulation/calendar";
-import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
+import { BUILDING_TYPES, DENSITIES, ZONE } from "~/app/services/simulation/catalog";
 import { rectFromCorners } from "~/app/services/simulation/geometry";
 import { toUnits } from "~/app/services/simulation/money";
 import { ROAD_DESIGNS } from "~/app/services/simulation/roads";
@@ -112,7 +112,15 @@ import { categoryColor, drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
 import { readRoadCommand, roadLoad } from "./road";
 import { ShortcutsDialog } from "./shortcuts-dialog";
-import { PLACEABLE_TYPES, commandFor, isDragTool, plannedTiles } from "./tools";
+import {
+	PLACEABLE_TYPES,
+	ZONE_TOOLS,
+	commandFor,
+	isDragTool,
+	plannedTiles,
+	withDensity,
+	densityFor,
+} from "./tools";
 import { trends } from "./trends";
 import {
 	applyChanges,
@@ -247,6 +255,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let saveOnSnapshot = false;
 	let playing = false;
 	let roadDesign = DEFAULT_ROAD_DESIGN;
+	/** The density tier the player picked; a zone that refuses it is painted at the highest it takes below. */
+	let zoneDensity = DENSITIES[0]?.id ?? "low";
 
 	handle.queueTask(() => {
 		if (handle.signal.aborted) return;
@@ -916,11 +926,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	function onHudClick(event: MouseEvent) {
 		if (!(event.target instanceof Element)) return;
 		let target = event.target.closest<HTMLElement>(
-			"[data-tool], [data-window], [data-close], [data-dismiss], [data-speed], [data-retry-save]",
+			"[data-tool], [data-window], [data-close], [data-dismiss], [data-speed], [data-retry-save], [data-density]",
 		);
 		if (target === null) return;
 		let data = target.dataset;
 		if (data.retrySave !== undefined) return autosave();
+		if (data.density !== undefined) {
+			zoneDensity = data.density;
+			previewKey = "";
+			preview();
+			return void handle.update();
+		}
 		if (data.window !== undefined) return toggleWindow(data.window as WindowId);
 		if (data.close === "inspector") return deselect();
 		if (data.close !== undefined) return toggleWindow(data.close as WindowId);
@@ -1037,7 +1053,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 
 	/** A road command built to the design the picker holds; any other command as it is. */
 	function designed(command: Command | null): Command | null {
-		return command?.type === "build-road" ? { ...command, design: roadDesign } : command;
+		if (command?.type === "build-road") return { ...command, design: roadDesign };
+		return withDensity(command, zoneDensity, DENSITIES);
+	}
+
+	/** The tier the zone tool in hand paints for the player's pick, which the picker shows. */
+	function paintedDensity(): string {
+		if (!tool.startsWith("zone:")) return zoneDensity;
+		return densityFor(tool.slice(5) as ZoneName, zoneDensity, DENSITIES) ?? zoneDensity;
 	}
 
 	/** Clears the ghost once the pointer leaves the map. */
@@ -1544,19 +1567,30 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 										));
 									}
 									return (
-										<CardGrid>
-											{category.tools.map((entry) => (
-												<ToolCard
-													key={entry}
-													tool={entry}
-													art={toolArt(entry)}
-													name={toolName(locale, entry)}
-													price={toolPrice(locale, entry)}
-													shortcut={keyForTool(entry)}
-													active={tool === entry}
-												/>
-											))}
-										</CardGrid>
+										<>
+											<CardGrid>
+												{category.tools.map((entry) => (
+													<ToolCard
+														key={entry}
+														tool={entry}
+														art={toolArt(entry)}
+														name={toolName(locale, entry)}
+														price={toolPrice(locale, entry)}
+														shortcut={keyForTool(entry)}
+														active={tool === entry}
+													/>
+												))}
+											</CardGrid>
+											{category.id === "zones" ? (
+												<FlyoutGroup title={t("density.title")}>
+													<DensityPicker
+														tiers={DENSITIES}
+														picked={paintedDensity()}
+														locale={locale}
+													/>
+												</FlyoutGroup>
+											) : null}
+										</>
 									);
 								})}
 							</RailFlyout>
@@ -1876,6 +1910,76 @@ function keyActionName(locale: Locale, action: KeyAction): string {
 		case "shortcuts":
 			return t("keys.actions.shortcuts");
 	}
+}
+
+/**
+ * The density tiers new zoning is painted at, as a row of buttons: each names its height limit,
+ * and a tier some zones refuse says which. `picked` is the tier the current zone tool paints.
+ */
+function DensityPicker(
+	handle: Handle<{ tiers: ReadonlyArray<DensityTier>; picked: string; locale: Locale }>,
+) {
+	return () => {
+		let { tiers, picked, locale } = handle.props;
+		let { t } = locale;
+		return (
+			<div
+				role="group"
+				aria-label={t("density.title")}
+				mix={css({ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "0.375rem" })}
+			>
+				{tiers.map((tier) => {
+					let refused = ZONE_TOOLS.filter(
+						(zone) => zone.zone !== "none" && !tier.zones.includes(ZONE[zone.zone]),
+					).map((zone) => t(`zones.${zone.zone}.name`));
+					let limit =
+						tier.maxFloors === null
+							? t("density.unlimited")
+							: t("density.floors", { floors: tier.maxFloors });
+					return (
+						<button
+							key={tier.id}
+							type="button"
+							data-density={tier.id}
+							aria-pressed={tier.id === picked}
+							title={
+								refused.length === 0
+									? limit
+									: `${limit} · ${t("density.not", { zones: refused.join(", ") })}`
+							}
+							mix={css({
+								display: "grid",
+								gap: "0.0625rem",
+								padding: "0.375rem 0.5rem",
+								border: "1px solid var(--hud-edge)",
+								borderRadius: "10px",
+								textAlign: "start",
+								fontFamily: DISPLAY_FONT,
+								color: "var(--hud-ink)",
+								background: "var(--hud-well)",
+								cursor: "pointer",
+								"&:hover": { filter: "brightness(1.05)" },
+								"&:focus-visible": { outline: "3px solid var(--hud-accent)", outlineOffset: "1px" },
+								'&[aria-pressed="true"]': {
+									color: "#fff",
+									borderColor: "transparent",
+									background: "linear-gradient(180deg, #ff9d52, #f0731f)",
+									boxShadow: "0 2px 0 #b8510c",
+								},
+							})}
+						>
+							<strong mix={css({ fontSize: "0.875rem" })}>
+								{messageOr(locale, `density.tiers.${tier.id}`, tier.id)}
+							</strong>
+							<span mix={css({ fontSize: "0.75rem", fontWeight: "700", opacity: "0.85" })}>
+								{limit}
+							</span>
+						</button>
+					);
+				})}
+			</div>
+		);
+	};
 }
 
 /** A building tool's price in its flyout; other tools cost by the area they cover. */

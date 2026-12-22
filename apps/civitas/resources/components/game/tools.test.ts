@@ -8,7 +8,9 @@
 
 import { describe, expect, test } from "vitest";
 
-import { commandFor, isDragTool, plannedTiles } from "./tools";
+import { DENSITIES } from "~/app/services/simulation/catalog";
+
+import { commandFor, densityFor, isDragTool, plannedTiles, withDensity } from "./tools";
 
 describe("commandFor", () => {
 	test("inspecting makes no command", () => {
@@ -87,4 +89,26 @@ test("roads, grading and zones drag, buildings and demolition click", () => {
 	expect(isDragTool("zone:none")).toBe(true);
 	expect(isDragTool("build:park")).toBe(false);
 	expect(isDragTool("demolish")).toBe(false);
+});
+
+describe("withDensity", () => {
+	test("zones at the picked tier, or the highest below it that the zone takes", () => {
+		let area = { x: 0, y: 0, width: 2, height: 2 };
+		let homes = { type: "zone", actor: "a", zone: "residential", area } as const;
+		let industry = { ...homes, zone: "industrial" } as const;
+		let unzone = { ...homes, zone: "none" } as const;
+
+		expect(withDensity(homes, "skyscraper", DENSITIES)).toEqual({
+			...homes,
+			density: "skyscraper",
+		});
+		expect(withDensity(industry, "skyscraper", DENSITIES)).toEqual({
+			...industry,
+			density: "high",
+		});
+		expect(withDensity(industry, "medium", DENSITIES)).toEqual({ ...industry, density: "medium" });
+		expect(withDensity(unzone, "high", DENSITIES)).toEqual(unzone);
+		expect(densityFor("industrial", "skyscraper", DENSITIES)).toBe("high");
+		expect(densityFor("none", "skyscraper", DENSITIES)).toBeUndefined();
+	});
 });

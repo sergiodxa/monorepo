@@ -7,11 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ZoneName } from "~/app/services/simulation/catalog";
+import type { DensityTier, ZoneName } from "~/app/services/simulation/catalog";
 import type { Command } from "~/app/services/simulation/commands";
 import type { Point } from "~/app/services/simulation/geometry";
 
-import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
+import { BUILDING_TYPES, ZONE } from "~/app/services/simulation/catalog";
 import { orthogonalPath, rectFromCorners, rectTiles } from "~/app/services/simulation/geometry";
 
 /** A tool, as the toolbar names it: zones and buildings carry what they zone or place. */
@@ -91,4 +91,35 @@ export function plannedTiles(command: Command): Point[] {
 		return [...rectTiles({ x: command.x, y: command.y, width, height })];
 	}
 	return [];
+}
+
+/**
+ * The tier `zone` is painted at when the player picked `density`: that tier, or when the zone
+ * refuses it, the highest tier below it the zone takes, so a pick of towers still builds as tall
+ * as each zone allows. Undefined for unzoning and for a zone no tier takes.
+ */
+export function densityFor(
+	zone: ZoneName,
+	density: string,
+	densities: ReadonlyArray<DensityTier>,
+): string | undefined {
+	if (zone === "none") return undefined;
+	let picked = densities.findIndex((tier) => tier.id === density);
+	let from = picked === -1 ? 0 : picked;
+	for (let index = from; index >= 0; index--) {
+		let tier = densities[index];
+		if (tier !== undefined && tier.zones.includes(ZONE[zone])) return tier.id;
+	}
+	return undefined;
+}
+
+/** A zone command at the tier `densityFor` gives its zone for the player's pick. */
+export function withDensity(
+	command: Command | null,
+	density: string,
+	densities: ReadonlyArray<DensityTier>,
+): Command | null {
+	if (command?.type !== "zone") return command;
+	let tier = densityFor(command.zone, density, densities);
+	return tier === undefined ? command : { ...command, density: tier };
 }

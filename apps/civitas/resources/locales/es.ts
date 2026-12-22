@@ -821,6 +821,14 @@ export default {
 			"currency/km": "$ por alumno-km",
 		},
 	},
+	density: {
+		title: "Densidad",
+		floors:
+			".input {$floors :number} .match $floors one {{Hasta {$floors} piso}} * {{Hasta {$floors} pisos}}",
+		unlimited: "Sin límite de altura",
+		not: "no para {$zones}",
+		tiers: { low: "Baja", medium: "Media", high: "Alta", skyscraper: "Torres" },
+	},
 	keys: {
 		title: "Atajos de teclado",
 		menu: "Atajos de teclado (?)",

@@ -805,6 +805,14 @@ export default {
 			"currency/km": "$ per pupil-km",
 		},
 	},
+	density: {
+		title: "Density",
+		floors:
+			".input {$floors :number} .match $floors one {{Up to {$floors} floor}} * {{Up to {$floors} floors}}",
+		unlimited: "No height limit",
+		not: "not for {$zones}",
+		tiers: { low: "Low", medium: "Medium", high: "High", skyscraper: "Towers" },
+	},
 	keys: {
 		title: "Keyboard shortcuts",
 		menu: "Keyboard shortcuts (?)",
