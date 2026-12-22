@@ -231,8 +231,7 @@ change. Storm rain does not yet count in the month's weather.
 ## Utilities (hourly)
 
 Electricity and water run in lines of their own, saved in `world.data.utilities`
-([ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md)). Each network pools supply over the
-lines that connect, and a building is served by a line that runs along its edge, so
+([ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md)). A building is served by a line that runs along its edge, so
 demolishing a road leaves its lines and power on. A new street lays a distribution feeder and a
 water main under it and adds their price to the street's (about two thirds more for a two-lane
 street), unless the `street-utilities` policy over the builder is `by-hand`. A building may not
@@ -247,8 +246,13 @@ relay lines by hand (`build-line`, `upgrade-line`), and each line keeps its desi
    - The component lines reach where the highway enters adds the full import capacity (600 kW,
      200 m³ a day).
    - `demand[c]` = Σ demand of operating buildings on `c`.
-   - Each building's service = `min(1, supply[c] / demand[c])`; 1 when `c` demands nothing; 0
-     without a line or before it operates.
+   - Supply flows through the lines: a shortest-loss tree grows from every source and re-routes
+     around full lines in up to five rounds, so a meshed network goes around a full line. Line
+     losses are drawn from plants and the import on top of what buildings receive.
+   - Each building's service = `min(1, supply[c] / demand[c])`, short further where the line
+     feeding it is over capacity, which leaves only the buildings beyond it short and is named
+     by Why? (`utility.at-capacity`); 1 when `c` demands nothing; 0 without a line or before it
+     operates.
    - `imported` = `min(capacity, max(0, demand[regional] − local production[regional]))`.
 3. The meter's current period adds, per owning account, `need × service × hours` kWh and
    `need × service × hours / 24` m³, plus the imported volumes. On the tick a month ends,
@@ -256,7 +260,17 @@ relay lines by hand (`build-line`, `upgrade-line`), and each line keeps its desi
    that closed period.
 
 `stats.electricity` and `stats.water` report supply (production plus reachable import
-capacity), demand, production, imports and satisfaction (met over total demand).
+capacity), demand, production, imports and satisfaction (met over total demand). The utilities
+report gives each component its `losses`, its `full` lines and its `bridges`, the lines whose
+failure would cut buildings off; `crossings(world, network)` lists where two governments' lines
+meet and what each junction could carry.
+
+| Line design       | Capacity        | Loss per km |
+| ----------------- | --------------- | ----------- |
+| feeder            | 2,000 kW        | 1%          |
+| transmission line | 40,000 kW       | 0.2%        |
+| water main        | 1,000 m³ a day  | 0.5%        |
+| trunk main        | 20,000 m³ a day | 0.2%        |
 
 ## Census (daily)
 

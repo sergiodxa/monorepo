@@ -64,8 +64,8 @@ physical flows, as §18 asks.
 - **Oil and fuel**: a world oil price moves the cost of everything that burns fuel, weighted by
   the non-electric share of vehicles, with fuel tax and subsidy as policies
   (civitas-experiments); local wells and refining follow on ADR-037's deposits. _Planned._
-- Utility networks of their own, separate from roads: power and water lines are built;
-  substations and losses are planned. _Stage 1._
+- Utility networks of their own, separate from roads: power and water lines with
+  capacity and losses are built; substations are planned. _Stage 1._
 - Wastewater, stormwater and waste collection that affect habitability and health (§12).
   _Stage 1, planned._
 - Roads as graphs with capacity, lanes, condition, travel time and maintenance; trips between
