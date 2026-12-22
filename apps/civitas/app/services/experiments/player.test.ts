@@ -76,6 +76,7 @@ test("the player relays a full water main as a trunk main", () => {
 					served: 1,
 					losses: 0,
 					full: [full],
+					relay: "trunk-main",
 					bridges: [],
 				},
 			],

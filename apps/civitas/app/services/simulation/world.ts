@@ -21,7 +21,7 @@ import type { DiagnosticsChange } from "./changes";
 import type { Diagnostics } from "./diagnostics";
 import type { Point, Rect } from "./geometry";
 import type { LayerData } from "./layer";
-import type { NetworkNode, Roads, RoadSegment } from "./road-graph";
+import type { Roads, RoadSegment } from "./road-graph";
 import type { Scenario } from "./scenario";
 import type { SoilGround } from "./soil";
 import type {
