@@ -11,7 +11,7 @@ here live beside the system that uses them; prices and connection capacities liv
 | Time            | minutes since the founding                                                            | `world.data.time`                          |
 | Distance        | tiles, each `tileSizeMeters` (10 m) wide                                              | a 3 × 3 apartment block is 30 m × 30 m     |
 | Elevation       | metres above sea level, in steps of `elevationStep` (2 m)                             | the pampa plateau lies at 20–35 m          |
-| Electricity     | kW of average load; metered in kWh                                                    | a house draws 4 kW                         |
+| Electricity     | kW of average load; metered in kWh                                                    | a house draws 0.9 kW                       |
 | Water           | m³ a day; metered in m³                                                               | a house draws 1.2 m³ a day                 |
 | Housing         | residents, in dwellings of a floor area                                               | a house holds 6 in 2 dwellings of 110 m²   |
 | Jobs            | positions                                                                             | a factory offers 60                        |

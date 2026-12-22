@@ -118,7 +118,7 @@ describe("development", () => {
 	test("a generator beside the road raises growth once imports are saturated", () => {
 		let saturated = () => {
 			let sim = createSmallWorld(
-				{ connections: { electricityImport: 60 } },
+				{ connections: { electricityImport: 20 } },
 				{ trackChanges: false },
 			);
 			let layout = layoutStarterCity(sim);
@@ -128,7 +128,7 @@ describe("development", () => {
 		let without = saturated();
 		let withPlant = saturated();
 		let stalled = privateBuildings(without.sim).length;
-		expect(without.sim.world.data.stats.electricity.imported).toBeGreaterThan(50);
+		expect(without.sim.world.data.stats.electricity.imported).toBeGreaterThan(15);
 
 		withPlant.sim.execute({
 			type: "place-building",
@@ -141,7 +141,7 @@ describe("development", () => {
 
 		expect(privateBuildings(without.sim)).toHaveLength(stalled);
 		expect(privateBuildings(withPlant.sim).length).toBeGreaterThan(stalled);
-		expect(withPlant.sim.world.data.stats.electricity.demand).toBeGreaterThan(60);
+		expect(withPlant.sim.world.data.stats.electricity.demand).toBeGreaterThan(20);
 		expect(withPlant.sim.world.data.stats.electricity.satisfaction).toBe(1);
 	});
 
