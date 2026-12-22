@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { formatParts } from "@sdxc/dates";
 import { inList } from "remix/data-table";
 
 import type { AppContext } from "~/app/initializers/router";
@@ -64,7 +65,8 @@ export interface AuditRow {
 	refused: boolean;
 	/** How, what changed and where from, in reading order. */
 	facts: string[];
-	at: string;
+	/** When: short to read, whole with its time zone on hover, and for a machine. */
+	at: { short: string; full: string; iso: string };
 }
 
 /** What {@link describeUserAgent} calls a browser or system it does not know. */
@@ -136,6 +138,20 @@ function describeFacts(ctx: AppContext, row: AuditEvent, details: AuditDetails):
 		if (browser !== UNKNOWN || os !== UNKNOWN) facts.push(t("admin.audit.device", { browser, os }));
 	}
 	return facts;
+}
+
+/** A day and time as short as they read, in UTC like every date of the admin area. */
+function shortMoment(epochMs: number, locale: string): string {
+	return formatParts(new Date(epochMs), {
+		locale,
+		timeZone: "UTC",
+		month: "short",
+		day: "numeric",
+		hour: "numeric",
+		minute: "2-digit",
+	})
+		.map((part) => part.value)
+		.join("");
 }
 
 /** Where to read everything about one account, deleted ones included. */
@@ -223,7 +239,11 @@ export async function toAuditRows(ctx: AppContext, events: AuditEvent[]): Promis
 			client: event.client_id ? mentionApp(event.client_id) : null,
 			refused: event.outcome === "refused",
 			facts: describeFacts(ctx, event, details),
-			at: formatMoment(event.created_at, ctx.locale),
+			at: {
+				short: shortMoment(event.created_at, ctx.locale),
+				full: formatMoment(event.created_at, ctx.locale),
+				iso: new Date(event.created_at).toISOString(),
+			},
 		};
 	});
 }

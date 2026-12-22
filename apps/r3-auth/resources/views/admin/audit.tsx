@@ -19,7 +19,6 @@ import {
 	UserXIcon,
 } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
-import { mis } from "@sdxc/u/size";
 import { Avatar, Badge, Logo } from "@sdxc/ui";
 import { Empty, FilterBar, SettingsSection } from "@sdxc/ui/app";
 
@@ -27,7 +26,6 @@ import type { AdminView } from "~/app/http/view-models/admin";
 import type { AuditMention as Mention, AuditRow } from "~/app/http/view-models/audit";
 
 import FallbackImage from "~/resources/components/fallback-image";
-import { RowEnd } from "~/resources/components/row-end";
 import AdminLayout from "~/resources/layouts/admin";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import { AuditMention } from "~/resources/views/admin/audit-mention";
@@ -122,18 +120,20 @@ function AuditItem(handle: Handle<{ row: AuditRow; intl: I18n<any>; refused: str
 					) : (
 						row.code
 					)}
-					{row.refused && (
-						<Badge color="danger" variant="secondary" mix={[mis(2)]}>
+				</SettingsSection.Label>
+				<SettingsSection.Help mix={[raw({ overflowWrap: "anywhere" })]}>
+					<time dateTime={row.at.iso} title={row.at.full}>
+						{row.at.short}
+					</time>
+					{row.facts.map((fact) => ` · ${fact}`)}
+				</SettingsSection.Help>
+				{row.refused && (
+					<SettingsSection.Control>
+						<Badge color="danger" variant="secondary">
 							{refused}
 						</Badge>
-					)}
-				</SettingsSection.Label>
-				{row.facts.length > 0 && (
-					<SettingsSection.Help mix={[raw({ overflowWrap: "anywhere" })]}>
-						{row.facts.join(" · ")}
-					</SettingsSection.Help>
+					</SettingsSection.Control>
 				)}
-				<RowEnd date={row.at} />
 			</SettingsSection.Row>
 		);
 	};
