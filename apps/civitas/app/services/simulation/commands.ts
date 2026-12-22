@@ -516,7 +516,8 @@ function planPlatting(
 	if (isFailure(inside)) return inside;
 	let zones = new Set([...rectTiles(command.area)].map((tile) => world.layers.zoning.get(tile)));
 	zones.delete(ZONE.none);
-	let [zone] = zones;
+	let [code] = zones;
+	let zone = Object.values(ZONE).find((each) => each === code);
 	if (zone === undefined || zones.size > 1) {
 		return reject("invalid-area", message("command.plat-one-zone", {}));
 	}
