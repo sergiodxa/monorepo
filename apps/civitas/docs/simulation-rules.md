@@ -789,30 +789,30 @@ each charge converts its price in units with `toCentavos`, or rounds an amount a
 centavos (a tax rate times wages paid, a share of income) with `roundCentavos`, once, half to
 even, where it is charged. A charge that rounds to 0 moves nothing.
 
-| #   | Flow                        | From → to                                      | Amount                                                                                                          |
-| --- | --------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 1   | `wages`                     | building owner → households                    | workers × wage, per building, less the inbound commuters' share                                                 |
-| 1b  | `commuter-wages`            | building owner → external                      | the inbound commuters' share of each payroll                                                                    |
-| 2   | `exports`                   | external → businesses                          | workers × `exportsPerWorker`, per industrial building                                                           |
-| 3   | `regional-wages`            | external → households                          | commuters × wage                                                                                                |
-| 4   | `rent`                      | households → businesses                        | households × dwelling area × rent per m² × (1 + land value for homes there), per developer-owned building       |
-| 5   | `income-tax`                | households → each levying government           | wages paid (local and regional) × each levying government's income rate, innermost first                        |
-| 5b  | `pensions`                  | external → households                          | residents aged 65 or over × 0.55 of the scenario wage, under `pensions: national`                               |
-| 6   | `electricity`               | each consumer → municipality                   | metered kWh × the tariff that applies to the consumer, from `utilityTariff`; the municipality's own use is free |
-| 7   | `water`                     | each consumer → municipality                   | metered m³ × the tariff that applies to the consumer, from `utilityTariff`                                      |
-| 8   | `electricity-imports`       | municipality → external                        | imported kWh × import price                                                                                     |
-| 9   | `water-imports`             | municipality → external                        | imported m³ × import price                                                                                      |
-| 9b  | `generation-fuel`           | generator owner → external                     | diesel litres the month's generation burned × the wholesale diesel price, per owning account                    |
-| 10b | `regional-shopping`         | households → external                          | the share of household spending the city's shops cannot serve, under `shopping: local-shops`                    |
-| 9e  | `commuting-fuel`            | households → external                          | litres residents' cars burned on the city's roads × the pump price                                              |
-| 9f  | `freight-fuel`              | businesses → external                          | 2% of shop sales at the base fuel price, scaled by the pump price                                               |
-| 9g  | `fuel-tax` / `fuel-subsidy` | buyers and the government whose policy applies | litres bought × the policy's amount per litre                                                                   |
-| 9c  | `electricity-contracts`     | contract owner → external                      | kWh drawn from each grid contract × its price a kWh                                                             |
-| 9d  | `generation-gas`            | gas plant owner → external                     | m³ of gas the month's generation burned × the gas price                                                         |
-| 10  | `consumption`               | households → businesses                        | household spending, from disposable income and savings                                                          |
-| 11  | `business-tax`              | businesses → each levying government           | (exports + rent + consumption) × each levying government's business rate, innermost first                       |
-| 12  | `upkeep`                    | building owner → external                      | `monthlyUpkeep`, per building                                                                                   |
-| 13  | `dividends`                 | businesses → households, external              | under a growing pace, a quarter of the businesses' balance above six months of their spending                   |
+| #   | Flow                        | From → to                                      | Amount                                                                                                                                          |
+| --- | --------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `wages`                     | building owner → households                    | workers × wage, per building, less the inbound commuters' share                                                                                 |
+| 1b  | `commuter-wages`            | building owner → external                      | the inbound commuters' share of each payroll                                                                                                    |
+| 2   | `exports`                   | external → businesses                          | workers × `exportsPerWorker`, per industrial building                                                                                           |
+| 3   | `regional-wages`            | external → households                          | commuters × wage                                                                                                                                |
+| 4   | `rent`                      | households → businesses                        | households × dwelling area × rent per m² × (1 + land value for homes there) × the residents' cash share by tenure, per developer-owned building |
+| 5   | `income-tax`                | households → each levying government           | wages paid (local and regional) × each levying government's income rate, innermost first                                                        |
+| 5b  | `pensions`                  | external → households                          | residents aged 65 or over × 0.55 of the scenario wage, under `pensions: national`                                                               |
+| 6   | `electricity`               | each consumer → municipality                   | metered kWh × the tariff that applies to the consumer, from `utilityTariff`; the municipality's own use is free                                 |
+| 7   | `water`                     | each consumer → municipality                   | metered m³ × the tariff that applies to the consumer, from `utilityTariff`                                                                      |
+| 8   | `electricity-imports`       | municipality → external                        | imported kWh × import price                                                                                                                     |
+| 9   | `water-imports`             | municipality → external                        | imported m³ × import price                                                                                                                      |
+| 9b  | `generation-fuel`           | generator owner → external                     | diesel litres the month's generation burned × the wholesale diesel price, per owning account                                                    |
+| 10b | `regional-shopping`         | households → external                          | the share of household spending the city's shops cannot serve, under `shopping: local-shops`                                                    |
+| 9e  | `commuting-fuel`            | households → external                          | litres residents' cars burned on the city's roads × the pump price                                                                              |
+| 9f  | `freight-fuel`              | businesses → external                          | 2% of shop sales at the base fuel price, scaled by the pump price                                                                               |
+| 9g  | `fuel-tax` / `fuel-subsidy` | buyers and the government whose policy applies | litres bought × the policy's amount per litre                                                                                                   |
+| 9c  | `electricity-contracts`     | contract owner → external                      | kWh drawn from each grid contract × its price a kWh                                                                                             |
+| 9d  | `generation-gas`            | gas plant owner → external                     | m³ of gas the month's generation burned × the gas price                                                                                         |
+| 10  | `consumption`               | households → businesses                        | household spending, from disposable income and savings                                                                                          |
+| 11  | `business-tax`              | businesses → each levying government           | (exports + rent + consumption) × each levying government's business rate, innermost first                                                       |
+| 12  | `upkeep`                    | building owner → external                      | `monthlyUpkeep`, per building                                                                                                                   |
+| 13  | `dividends`                 | businesses → households, external              | under a growing pace, a quarter of the businesses' balance above six months of their spending, split by `ownership`                             |
 
 **Wages by qualification** (`wages.ts`, under `wages: qualified`): each building type lists the
 shares of its jobs whose post needs a qualification (`posts`): shops ask secondary school of a
@@ -906,8 +906,10 @@ needs a new agreement or the era.
 
 **Dividends** (`dividends.ts`): under `growthPace` slow, normal or fast, businesses keep six
 months of their own spending as a reserve and each month pay out a quarter of their balance above
-it, 80% to the city's households and 20% to owners outside the city. At the `fixed` pace profits
-stay with businesses.
+it. Under `ownership: mostly-outside` (the default) a fifth goes to the city's households and
+the rest to owners outside the city, so dividends come to about a tenth of residents' wages;
+under `residents`, and in saves from before version 60, the households get 80%. At the `fixed`
+pace profits stay with businesses.
 
 Every government that levies a kind of tax over the city collects it at its own rate, so rates
 stack (`levyingGovernments`, `collectTax` in `taxes.ts`). The ledger then rolls: this month's entries become
@@ -920,7 +922,14 @@ land is graded, `loan-disbursement` (external → borrower) when a loan is taken
 `toCentavos` at the point it is charged.
 
 A building's **households** are `ceil(residents × dwellings / housing)`, at most `dwellings`,
-so a partly filled dwelling is one household paying its full rent. Housing types carry
+so a partly filled dwelling is one household. **Tenure** (`tenure.ts`): under `tenure: census`
+(the default) each class holds its homes in the City of Buenos Aires' shares, 52% owning, 36%
+renting and 12% informal or lent city-wide, owning rising with income. A renter pays its home's
+full rent, an owner a fifth of it in fees and upkeep (`OWNER_COSTS`), an informal or lent home
+nothing, so households pay about 45% of what full rent would add up to, and each weighs that
+share when it judges a home. Market rent, land value, developers' returns and parcel prices use
+the full rent. Under `everyone-rents`, and in saves from before version 59, every household pays
+full rent. Housing types carry
 `dwellings` and `dwellingArea`: a house has 2 of 110 m², an apartment block 24 of 62 m², a
 mixed-use building 12 of 65 m².
 

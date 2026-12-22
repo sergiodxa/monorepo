@@ -519,6 +519,8 @@ wear off). A dash means the preset keeps Realistic's value.
 | `vehicleFuel`                                         | bought           | —         | —         | ADR-045            | or free: whether cars and freight pay for their fuel; saves before version 52 play free                                                                                 |
 | `fertility`                                           | today            | —         | —         | ADR-034            | or high: about 1.5 or 2.9 children per woman; saves before version 54 play high                                                                                         |
 | `shopping`                                            | local-shops      | —         | —         | ADR-051            | or anywhere: whether households spend in the region what the city's shops cannot serve; saves before version 56 play anywhere                                           |
+| `tenure`                                              | census           | —         | —         | ADR-051            | or everyone-rents: households own, rent or live informally by class, owners paying a fifth of rent; saves before version 59 play everyone-rents                         |
+| `ownership`                                           | mostly-outside   | —         | —         | ADR-051            | or residents: the share of business dividends the city's households receive, a fifth or four fifths; saves before version 60 play residents                             |
 | `pensions`                                            | national         | —         | —         | ADR-051            | or none: whether residents aged 65 or over draw a national pension; saves before version 53 play none                                                                   |
 | `premiumPayment`                                      | monthly          | —         | —         | ADR-015            | land premiums in instalments at 8% a year, or upfront                                                                                                                   |
 
@@ -529,7 +531,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 57. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 60. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -548,6 +550,11 @@ anything reads it. Each saved version is its own flat type, one level from the c
   were until the player switches diesel to bought.
 - **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
   and a save with wear off keeps it off; the player may switch either.
+- **Version 59 → 60**: older saves play at `ownership: residents`, households receiving four
+  fifths of dividends.
+- **Version 58 → 59**: older saves play at `tenure: everyone-rents`, every household paying full
+  rent.
+- **Version 57 → 58**: the save's content gains the core pack's aqueduct reception stations.
 - **Version 56 → 57**: the save's content gains the core pack's water types it lacks, so a water
   storage tank becomes available to build.
 - **Version 55 → 56**: older saves play at `shopping: anywhere`, every purchase from the city's
