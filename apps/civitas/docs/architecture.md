@@ -214,8 +214,10 @@ schools and clinics as residents go unserved, spending only what leaves a year o
 block must touch an existing street with its corners within a road's climb. When the city runs
 out of room inside its limits, it buys the province parcel nearest the town it can pay for,
 skipping parcels that are mostly water, and builds denser only when none is for sale; a city on
-a limited map then grows like one on an open map (8,565 residents at year 12 against 8,396). It
-changes nothing in a game.
+a limited map then grows like one on an open map. On today's rules a well-run default game
+(seed `growth`, 512 × 384, normal pace, limits on) reaches 6,008 residents at year 8 and about
+18,700 at year 12; a test holds it above 4,200 at year 8 with no water or power network running
+while serving nobody. It changes nothing in a game.
 
 ## Engine versions
 
