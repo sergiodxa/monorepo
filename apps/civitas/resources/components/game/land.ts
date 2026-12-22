@@ -58,6 +58,21 @@ export function stillOffered(
 	return parcels.some((parcel) => parcel.id === picked) ? picked : null;
 }
 
+/**
+ * Who a parcel is bought from as the player reads the deal: a neighbour's land names the
+ * neighbour, though its province signs for it, and any other land names the government paid.
+ */
+export function sellerName(
+	view: Pick<WorldView, "governments" | "limits">,
+	parcel: Pick<ParcelOffer, "seller" | "sellerKind" | "territory">,
+): string {
+	if (parcel.sellerKind === "municipality") {
+		let neighbour = view.limits?.find((territory) => territory.id === parcel.territory);
+		if (neighbour !== undefined) return neighbour.name;
+	}
+	return view.governments[parcel.seller]?.name ?? parcel.seller;
+}
+
 /** The city's own land, outlined along its edge, traced once per change of hands. */
 const CITY_EDGES = new WeakMap<object, { revision: number; path: Path2D }>();
 

@@ -10,7 +10,7 @@ import { expect, test } from "vitest";
 
 import type { ParcelOffer } from "~/app/services/simulation/land-sales";
 
-import { cityEdges, offerAt, parcelEdges, parcelIndex, stillOffered } from "./land";
+import { cityEdges, offerAt, parcelEdges, parcelIndex, sellerName, stillOffered } from "./land";
 
 /** The map width the offers below are laid out on. */
 const WIDTH = 10;
@@ -85,4 +85,18 @@ test("closes a parcel on the map's edge instead of reaching across to the next r
 	let edges = parcelEdges(offer("edge", [9, 10]), WIDTH);
 	expect(edges).toContainEqual([10, 0, 10, 1]);
 	expect(edges).toContainEqual([0, 1, 0, 2]);
+});
+
+test("names a neighbour as the seller of its land, and the province for its own", () => {
+	let view = {
+		governments: { "g-ar-ba": { name: "Provincia de Buenos Aires" } },
+		limits: [
+			{ id: "t-city", name: "Ciudad" },
+			{ id: "t-ar-ba-oeste", name: "Conurbano Oeste" },
+		],
+	} as unknown as Parameters<typeof sellerName>[0];
+	let neighbours = { ...offer("n", [1]), territory: "t-ar-ba-oeste", sellerKind: "municipality" };
+
+	expect(sellerName(view, neighbours as ParcelOffer)).toBe("Conurbano Oeste");
+	expect(sellerName(view, offer("p", [2]))).toBe("Provincia de Buenos Aires");
 });
