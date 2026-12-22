@@ -198,6 +198,8 @@ export interface EconomyReport {
 	 */
 	wages?: {
 		average: number;
+		/** The basic wage a month, in centavos, so `average × basic` is what the average job pays. */
+		basic: number;
 		unused: Record<string, number>;
 		posts: Record<string, { asked: number; filled: number }>;
 	};

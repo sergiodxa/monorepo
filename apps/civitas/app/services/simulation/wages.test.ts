@@ -15,6 +15,7 @@ import type { Simulation } from "./engine";
 import type { GameSettings } from "./settings";
 
 import { MONTH } from "./calendar";
+import { toCentavos } from "./money";
 import { QUALIFICATIONS } from "./qualifications";
 import { basicWage, typeWage, WAGE_SCALE, wageRates } from "./wages";
 
@@ -108,6 +109,7 @@ describe("wages", () => {
 		let wages = sim.diagnostics().economy?.wages;
 		expect(wages?.average).toBeGreaterThan(1);
 		expect(wages?.unused.technician).toBeGreaterThan(0);
+		expect(wages?.basic).toBe(toCentavos(basicWage(sim.world)));
 		let technician = wages?.posts.technician;
 		expect(technician?.asked).toBeGreaterThan(0);
 		expect(technician?.filled).toBe(technician?.asked);

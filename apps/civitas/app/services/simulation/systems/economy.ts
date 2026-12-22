@@ -101,7 +101,12 @@ export const economy: System = {
 			world.data.ledger.current = {};
 			world.report("economy", {
 				...largestFlows(world),
-				wages: { average: rates.average, unused: rates.unused, posts: rates.posts },
+				wages: {
+					average: rates.average,
+					basic: toCentavos(basic),
+					unused: rates.unused,
+					posts: rates.posts,
+				},
 			});
 			world.changes.push({ type: "ledger", ledger: structuredClone(world.data.ledger) });
 		},
