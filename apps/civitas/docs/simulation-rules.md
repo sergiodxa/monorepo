@@ -1023,7 +1023,8 @@ over seasons and cleaner air as slowly. Emergencies, hospital beds and intensive
 the full amount, visits and tests by half, operations not at all; the extra care is treated,
 referred or left unmet like any other. Why? names it from 2%
 (`migration.services.care-exposure`), with the shares from traffic, from industry and power
-plants, and from other sources.
+plants, and from other sources. From 5% the environment advisor warns of the largest source
+(`environment.exposure-industry`, `-traffic` or `-other`, industry on a tie), severe from 15%.
 
 ## History (monthly)
 
