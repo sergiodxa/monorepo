@@ -821,6 +821,36 @@ export default {
 			"currency/km": "$ por alumno-km",
 		},
 	},
+	keys: {
+		title: "Atajos de teclado",
+		menu: "Atajos de teclado (?)",
+		groups: {
+			zones: "Zonas",
+			land: "Terreno",
+			transport: "Transporte",
+			networks: "Redes",
+			services: "Servicios",
+			camera: "Mapa",
+			time: "Tiempo",
+		},
+		actions: {
+			zoom: "Acercar",
+			zoomOut: "Alejar",
+			zoomLevel: "Saltar a un nivel de zoom",
+			scroll: "Mover el mapa",
+			pause: "Pausar o seguir",
+			slower: "Más lento",
+			faster: "Más rápido",
+			shortcuts: "Mostrar esta ventana",
+		},
+		cycle: {
+			electricity: "Centrales eléctricas, una tras otra",
+			water: "Plantas de agua, una tras otra",
+			health: "Edificios de salud, uno tras otro",
+			education: "Escuelas, una tras otra",
+			park: "Parques, uno tras otro",
+		},
+	},
 	bills: {
 		when: {
 			today: "hoy",

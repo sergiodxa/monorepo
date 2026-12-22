@@ -281,8 +281,15 @@ function Chips(handle: Handle<{ chips: ReadonlyArray<EffectChip> }>) {
 							whiteSpace: "nowrap",
 							color: "var(--hud-muted)",
 							background: "var(--hud-well)",
-							'&[data-tone="up"]': { color: "#1f7a3a", background: "rgba(47, 158, 68, 0.14)" },
+							'&[data-tone="up"]': { color: "#1a6b32", background: "rgba(47, 158, 68, 0.14)" },
 							'&[data-tone="down"]': { color: "#b42318", background: "rgba(224, 49, 49, 0.12)" },
+							"@media (prefers-color-scheme: dark)": {
+								'&[data-tone="up"]': { color: "#8ce99a", background: "rgba(81, 207, 102, 0.16)" },
+								'&[data-tone="down"]': {
+									color: "#ffa8a8",
+									background: "rgba(255, 107, 107, 0.16)",
+								},
+							},
 						})}
 					>
 						{chip.label}

@@ -805,6 +805,36 @@ export default {
 			"currency/km": "$ per pupil-km",
 		},
 	},
+	keys: {
+		title: "Keyboard shortcuts",
+		menu: "Keyboard shortcuts (?)",
+		groups: {
+			zones: "Zones",
+			land: "Land",
+			transport: "Transport",
+			networks: "Networks",
+			services: "Services",
+			camera: "Map",
+			time: "Time",
+		},
+		actions: {
+			zoom: "Zoom in",
+			zoomOut: "Zoom out",
+			zoomLevel: "Jump to a zoom level",
+			scroll: "Move the map",
+			pause: "Pause or resume",
+			slower: "Slower",
+			faster: "Faster",
+			shortcuts: "Show this window",
+		},
+		cycle: {
+			electricity: "Power plants, one after another",
+			water: "Water works, one after another",
+			health: "Health buildings, one after another",
+			education: "Schools, one after another",
+			park: "Parks, one after another",
+		},
+	},
 	bills: {
 		when: {
 			today: "today",

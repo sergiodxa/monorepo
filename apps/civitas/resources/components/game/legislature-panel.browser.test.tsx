@@ -93,7 +93,7 @@ describe("LegislaturePanel", () => {
 		expect(result.container.textContent).toContain("La Legislatura puede insistir con");
 		let chips = [...result.container.querySelectorAll<HTMLElement>("[data-tone]")];
 		expect(chips.map((chip) => chip.dataset.tone)).toEqual(["up", "down"]);
-		expect(getComputedStyle(chips[0] as HTMLElement).color).toBe("rgb(31, 122, 58)");
+		expect(getComputedStyle(chips[0] as HTMLElement).color).toBe("rgb(26, 107, 50)");
 		expect(result.container.querySelectorAll('svg[role="img"] circle').length).toBeGreaterThan(30);
 
 		let counterForm = counter?.form;

@@ -1,6 +1,6 @@
 /**
- * The rail's categories and key bindings: every placeable building lands in one flyout, and keys
- * pick tools or change the pace except while the player types or holds a modifier.
+ * The rail's categories: every placeable building lands in one flyout, and the networks flyout
+ * lists every network the engine models.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,13 +8,8 @@
 
 import { expect, test } from "vitest";
 
-import { actionForKey, categoryOf, networkMenu } from "./rail";
+import { categoryOf, networkMenu } from "./rail";
 import { PLACEABLE_TYPES } from "./tools";
-
-/** A plain key press on the page, with no modifier held. */
-function press(key: string) {
-	return { key, altKey: false, ctrlKey: false, metaKey: false, target: null };
-}
 
 test("files every placeable building under a flyout", () => {
 	for (let type of PLACEABLE_TYPES) {
@@ -40,14 +35,4 @@ test("lists every network the engine models, with its producers", () => {
 		"generator",
 	);
 	expect(networks.find((network) => network.id === "water")?.producers).toContain("well");
-});
-
-test("maps keys to tools and the pace", () => {
-	expect(actionForKey(press("r"))).toEqual({ kind: "tool", tool: "road" });
-	expect(actionForKey(press("1"))).toEqual({ kind: "tool", tool: "zone:residential" });
-	expect(actionForKey(press("p"))).toEqual({ kind: "pause" });
-	expect(actionForKey(press("+"))).toEqual({ kind: "pace", by: 1 });
-	expect(actionForKey(press("-"))).toEqual({ kind: "pace", by: -1 });
-	expect(actionForKey(press("k"))).toBeNull();
-	expect(actionForKey({ ...press("r"), metaKey: true })).toBeNull();
 });

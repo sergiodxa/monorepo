@@ -45,6 +45,7 @@ import type { Camera, Viewport } from "./camera";
 import type { Names } from "./engine-messages";
 import type { SaveState } from "./hud";
 import type { Facts as FactRows } from "./inspector";
+import type { KeyAction } from "./keys";
 import type { Language, Locale } from "./language";
 import type { Ghost, Overlays } from "./renderer";
 import type { Tool } from "./tools";
@@ -97,6 +98,7 @@ import {
 	hudTheme,
 } from "./hud";
 import { areaLine, inspect } from "./inspector";
+import { ZOOM_LEVELS, actionForKey, keyFor, keyForTool } from "./keys";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { LegislaturePanel } from "./legislature-panel";
 import { buildingName, messageOr } from "./names";
@@ -104,18 +106,12 @@ import { NewCityDialog } from "./new-city-dialog";
 import { readSettings, readStart, rulesLabel, settingLabel } from "./new-game";
 import { PoliciesPanel } from "./policies-panel";
 import { mechanismName, policyName, readPolicyCommand } from "./policy";
-import {
-	PACE_KEYS,
-	RAIL_CATEGORIES,
-	TOOL_KEYS,
-	actionForKey,
-	categoryOf,
-	networkMenu,
-} from "./rail";
+import { RAIL_CATEGORIES, categoryOf, networkMenu } from "./rail";
 import { averageElevation, cssColor, legendStops } from "./relief";
 import { categoryColor, drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
 import { readRoadCommand, roadLoad } from "./road";
+import { ShortcutsDialog } from "./shortcuts-dialog";
 import { PLACEABLE_TYPES, commandFor, isDragTool, plannedTiles } from "./tools";
 import { trends } from "./trends";
 import {
@@ -151,6 +147,15 @@ function startWorker(path: string | null): Worker {
 
 /** The new-city dialog's id, which the toolbar's New city button opens. */
 const NEW_CITY_DIALOG = "new-city";
+
+/** The shortcuts window's id, which `?` and the Game menu open. */
+const SHORTCUTS_DIALOG = "shortcuts";
+
+/** How far an arrow key moves the map, in screen pixels, so a press reads the same at any zoom. */
+const SCROLL_STEP = 96;
+
+/** The factor one press of `+` or `-` zooms by. */
+const ZOOM_STEP = 1.5;
 
 /** The design new roads take until the player picks another: a two-lane street. */
 const DEFAULT_ROAD_DESIGN = "street-2";
@@ -845,21 +850,63 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			return preview();
 		}
 		if (selection !== null) return deselect();
-		if (windows.length === 0) return;
-		windows = windows.slice(0, -1);
-		void handle.update();
+		if (windows.length > 0) {
+			windows = windows.slice(0, -1);
+			return void handle.update();
+		}
+		if (tool !== "inspect") choose("inspect");
 	}
 
-	/** Picks a tool or changes the pace for a bound key, while no dialog is open. */
+	/**
+	 * Runs a bound key's action while no modal dialog is open: HUD windows stay open around the
+	 * map, so keys keep working beside them. `?` also closes the shortcuts window it opened.
+	 */
 	function pressKey(event: KeyboardEvent) {
-		if (view === null || document.querySelector("dialog[open]") !== null) return;
+		let shortcuts = document.querySelector<HTMLDialogElement>(`#${SHORTCUTS_DIALOG}`);
+		if (event.key === "?" && shortcuts?.open === true) return shortcuts.close();
+		if (view === null || document.querySelector("dialog:modal") !== null) return;
 		let action = actionForKey(event);
 		if (action === null) return;
 		event.preventDefault();
-		if (action.kind === "tool") return choose(action.tool);
-		if (action.kind === "pause") return setSpeed(speed === 0 ? resumeSpeed : 0);
-		let next = Math.max(0, Math.min(SPEEDS.length, speed + action.by));
-		setSpeed(next as Speed);
+		runKey(action);
+	}
+
+	/** Does what one key asks: picks or cycles a tool, moves the camera, or changes the pace. */
+	function runKey(action: KeyAction) {
+		switch (action.kind) {
+			case "tool":
+				return choose(action.tool);
+			case "cycle": {
+				let at = action.tools.indexOf(tool);
+				let next = action.tools[(at + 1) % action.tools.length];
+				return next === undefined ? undefined : choose(next);
+			}
+			case "pause":
+				return setSpeed(speed === 0 ? resumeSpeed : 0);
+			case "pace":
+				return setSpeed(Math.max(0, Math.min(SPEEDS.length, speed + action.by)) as Speed);
+			case "zoom":
+				return moveCamera(zoomAt(camera, middle(), action.by > 0 ? ZOOM_STEP : 1 / ZOOM_STEP));
+			case "zoom-level": {
+				let zoom = ZOOM_LEVELS[action.level - 1] ?? camera.zoom;
+				return moveCamera(zoomAt(camera, middle(), zoom / camera.zoom));
+			}
+			case "scroll":
+				return moveCamera(pan(camera, -action.dx * SCROLL_STEP, -action.dy * SCROLL_STEP));
+			case "shortcuts":
+				return document.querySelector<HTMLDialogElement>(`#${SHORTCUTS_DIALOG}`)?.showModal();
+		}
+	}
+
+	/** The viewport's center, where keyboard zoom holds the map still. */
+	function middle(): Point {
+		return { x: viewport.width / 2, y: viewport.height / 2 };
+	}
+
+	/** Moves the camera, kept over the world, and redraws. */
+	function moveCamera(next: Camera) {
+		camera = view === null ? next : clampToWorld(next, viewport, view.width, view.height);
+		dirty = true;
 	}
 
 	/**
@@ -1415,7 +1462,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							label={t("toolbar.inspect")}
 							caption={t("captions.inspect")}
 							pressed={tool === "inspect"}
-							shortcut={TOOL_KEYS.inspect}
+							shortcut={keyForTool("inspect")}
 						/>
 						{RAIL_CATEGORIES.map((category) => (
 							<RailFlyout
@@ -1438,7 +1485,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 														art="road"
 														name={designName(locale, id)}
 														price={t("rail.perMeter", { price: locale.price(design.costPerMeter) })}
-														shortcut={id === roadDesign ? TOOL_KEYS.road : undefined}
+														shortcut={id === roadDesign ? keyForTool("road") : undefined}
 														active={tool === "road" && id === roadDesign}
 													/>
 												))}
@@ -1505,7 +1552,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 													art={toolArt(entry)}
 													name={toolName(locale, entry)}
 													price={toolPrice(locale, entry)}
-													shortcut={TOOL_KEYS[entry]}
+													shortcut={keyForTool(entry)}
 													active={tool === entry}
 												/>
 											))}
@@ -1615,6 +1662,16 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								>
 									{t("toolbar.newCity")}
 								</Button>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									commandfor={SHORTCUTS_DIALOG}
+									command="show-modal"
+									mix={css({ justifyContent: "flex-start" })}
+								>
+									{t("keys.menu")}
+								</Button>
 								<Facts
 									facts={[
 										[t("city.rules"), view === null ? "—" : rulesLabel(locale, view.settings)],
@@ -1707,7 +1764,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							<PaceButton
 								speed={0}
 								label={t("toolbar.pause")}
-								title={`${t("toolbar.pause")} (${PACE_KEYS.pause})`}
+								title={`${t("toolbar.pause")} (${keyFor("pause")})`}
 								pressed={speed === 0}
 							>
 								❚❚
@@ -1719,8 +1776,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 									label={t("toolbar.speed", { speed: value })}
 									title={t("status.speedTitle", {
 										speed: value,
-										slower: PACE_KEYS.slower,
-										faster: PACE_KEYS.faster,
+										slower: keyFor("pace", -1),
+										faster: keyFor("pace", 1),
 									})}
 									pressed={speed === value}
 								>
@@ -1734,6 +1791,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				</StatusBar>
 				<div mix={[css({ display: "contents" }), on("submit", (event) => foundCity(event))]}>
 					<NewCityDialog id={NEW_CITY_DIALOG} locale={locale} replacing={playing} />
+					<ShortcutsDialog
+						id={SHORTCUTS_DIALOG}
+						locale={locale}
+						name={(action) => keyActionName(locale, action)}
+					/>
 				</div>
 			</div>
 		);
@@ -1789,6 +1851,31 @@ function toolName(locale: Locale, tool: Tool): string {
 	if (tool.startsWith("zone:")) return locale.t(`zones.${tool.slice(5) as ZoneName}.name`);
 	if (tool.startsWith("build:")) return buildingName(locale, tool.slice(6));
 	return locale.t(`toolbar.${tool as "inspect" | "road" | "grade" | "demolish"}`);
+}
+
+/** What a key does, as the shortcuts window names it: a tool by its name, the rest by kind. */
+function keyActionName(locale: Locale, action: KeyAction): string {
+	let { t } = locale;
+	switch (action.kind) {
+		case "tool":
+			return toolName(locale, action.tool);
+		case "cycle":
+			return t(
+				`keys.cycle.${action.group as "electricity" | "water" | "health" | "education" | "park"}`,
+			);
+		case "pace":
+			return t(action.by > 0 ? "keys.actions.faster" : "keys.actions.slower");
+		case "zoom":
+			return t(action.by > 0 ? "keys.actions.zoom" : "keys.actions.zoomOut");
+		case "zoom-level":
+			return t("keys.actions.zoomLevel");
+		case "scroll":
+			return t("keys.actions.scroll");
+		case "pause":
+			return t("keys.actions.pause");
+		case "shortcuts":
+			return t("keys.actions.shortcuts");
+	}
 }
 
 /** A building tool's price in its flyout; other tools cost by the area they cover. */
