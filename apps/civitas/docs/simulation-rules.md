@@ -283,9 +283,14 @@ sewer, or the nearest street, with `connect: true`.
 A resident makes 0.25 m³ of sewage a day. Once a game day, when the page asks with a `sewerage`
 request, each sewer network sends what it collects to its works up to their capacity and the
 rest out untreated; a building on a cesspit is served for the share the ground soaks away.
-Nobody falls ill and nothing holds building back yet: the effects of untreated sewage,
-overflowing cesspits and nitrate in wells come in later steps, with the environment, utilities
-and streets advisors.
+**Sewers needed** (`sewerRequirement`): under `dense` a new home that would take the hectare
+around its lot past 150 residents needs a sewer reaching the lot, and under `everywhere` every
+zoned building does; standing buildings keep working whatever the setting. On a day developers
+pass lots over for want of a sewer and start nothing in that zone that needs one, Why? says how
+many lots wait and where most of them are (`development.sewer-needed`), and the planning
+advisor raises `planning.waiting-for-sewer`. Realistic and Relaxed play `nowhere` for now.
+Nobody falls ill yet: the effects of untreated sewage, overflowing cesspits and nitrate in wells
+come in later steps, with the environment, utilities and streets advisors.
 
 ## Hazards (daily)
 
