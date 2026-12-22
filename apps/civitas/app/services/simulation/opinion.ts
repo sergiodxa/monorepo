@@ -15,7 +15,8 @@ import { YEAR } from "./calendar";
 import { careAccess } from "./care-kinds";
 import { holderOf } from "./control";
 import { residentHousehold } from "./households";
-import { monthlyVehicleKm, potholesOf } from "./road-wear";
+import { BROKEN_CONDITION, POTHOLE_CONDITION } from "./reliability";
+import { monthlyVehicleKm, pavementCondition } from "./road-wear";
 import { TAX_REASONS } from "./taxes";
 
 /** What residents judge, each measured so that more is better. */
@@ -152,20 +153,23 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 	},
 ];
 
-/** The town size up to which broken streets take `STREETS_SMALL_SHARE` of approval. */
+/** The town size up to which the streets take `STREETS_SMALL_SHARE` of approval. */
 export const STREETS_SMALL_TOWN = 2_000;
 
-/** The share of approval a town of `STREETS_SMALL_TOWN` gives its streets: about 5 points when all are broken. */
-export const STREETS_SMALL_SHARE = 0.1;
+/** The share of approval a town of `STREETS_SMALL_TOWN` gives its streets: about 8 points when all are broken. */
+export const STREETS_SMALL_SHARE = 0.16;
 
 /** How much the streets' share grows for each tenfold growth in residents. */
-export const STREETS_SHARE_PER_DECADE = 0.125;
+export const STREETS_SHARE_PER_DECADE = 0.14;
 
-/** The streets' share of approval in a large city: about 15 points when all are broken. */
-export const STREETS_MAX_SHARE = 0.32;
+/** The streets' share of approval in a large city: about 18 points when all are broken. */
+export const STREETS_MAX_SHARE = 0.4;
 
-/** How bad a street counts the moment it has potholes, before the speed they take. */
-export const POTHOLED_BADNESS = 0.5;
+/** How bad a street counts the moment it has potholes; it grows to `HEAVY_POTHOLED_BADNESS` as they deepen. */
+export const LIGHT_POTHOLED_BADNESS = 0.2;
+
+/** How bad a street counts with potholes about to break it up; a broken or closed one counts 1. */
+export const HEAVY_POTHOLED_BADNESS = 0.8;
 
 /** Months for what residents have lived with to move halfway to the streets as they are now. */
 export const STREETS_MEMORY_MONTHS = 3;
@@ -173,21 +177,36 @@ export const STREETS_MEMORY_MONTHS = 3;
 /** Share of the gap to the streets as they are now that residents' memory closes each month. */
 const STREETS_MEMORY = 1 - 0.5 ** (1 / STREETS_MEMORY_MONTHS);
 
-/** The share of driving on bad streets residents shrug off, so a few bad streets cost nothing. */
-export const STREETS_TOLERANCE = 0.05;
-
-/** The share of driving on bad streets at which residents are as dissatisfied as they get. */
-export const STREETS_INTOLERABLE = 0.5;
-
 /**
- * Satisfaction with streets that fall short of `expectation`: one half within the tolerance,
- * then down to none along a square, so a few bad streets cost next to nothing and a city of
- * broken ones costs the most.
+ * How dissatisfied residents are, from none to the most, at each share of driving gone bad:
+ * nothing within the first 5%, little while a few streets are bad, a third with every street
+ * lightly potholed, most once potholes run deep, and all with every street broken.
  */
+export const STREETS_SEVERITY: ReadonlyArray<readonly [number, number]> = [
+	[0.05, 0],
+	[0.12, 0.04],
+	[0.25, 0.3],
+	[0.55, 0.85],
+	[1, 1],
+];
+
+/** Satisfaction with streets that fall `expectation - outcome` short: one half down to none. */
 export function streetsSatisfaction(outcome: number, expectation: number): number {
-	let short = Math.max(0, expectation - outcome - STREETS_TOLERANCE);
-	let severity = Math.min(1, short / (STREETS_INTOLERABLE - STREETS_TOLERANCE)) ** 2;
-	return 0.5 * (1 - severity);
+	let bad = Math.max(0, expectation - outcome);
+	let severity = 0;
+	let previous: readonly [number, number] = [0, 0];
+	for (let point of STREETS_SEVERITY) {
+		if (bad <= point[0]) {
+			let span = point[0] - previous[0];
+			severity =
+				span <= 0
+					? point[1]
+					: previous[1] + ((bad - previous[0]) / span) * (point[1] - previous[1]);
+			return 0.5 * (1 - severity);
+		}
+		previous = point;
+	}
+	return 0;
 }
 
 /** Index of the first adult age band, 15–24. */
@@ -209,8 +228,7 @@ interface Driving {
 
 /**
  * Last month's driving on each road owner's streets: each segment's vehicle-km, and the part of
- * it that was bad, weighted by how bad: a smooth street counts nothing, a potholed one half and
- * more as its potholes slow traffic, a broken or closed one all of it.
+ * it that was bad, weighted by how bad each segment is.
  */
 function drivingByOwner(world: World): Map<string, Driving> {
 	let byOwner = new Map<string, Driving>();
@@ -225,13 +243,17 @@ function drivingByOwner(world: World): Map<string, Driving> {
 	return byOwner;
 }
 
-/** How bad driving one segment is, 0 smooth to 1 broken or closed. */
+/**
+ * How bad driving one segment is: 0 smooth, from light to heavy as its potholes deepen towards
+ * breaking it up, and 1 broken or closed.
+ */
 function badness(world: World, segment: RoadSegment): number {
 	if (segment.outage !== undefined && segment.outage.until > world.data.time) return 1;
-	let potholes = potholesOf(world, segment);
-	if (potholes.state === "smooth") return 0;
-	if (potholes.state === "broken") return 1;
-	return Math.min(1, POTHOLED_BADNESS + potholes.speedLoss);
+	let condition = pavementCondition(world, segment);
+	if (condition >= POTHOLE_CONDITION) return 0;
+	if (condition < BROKEN_CONDITION) return 1;
+	let depth = (POTHOLE_CONDITION - condition) / (POTHOLE_CONDITION - BROKEN_CONDITION);
+	return LIGHT_POTHOLED_BADNESS + depth * (HEAVY_POTHOLED_BADNESS - LIGHT_POTHOLED_BADNESS);
 }
 
 /**
@@ -300,7 +322,7 @@ function incomeShares(world: World): Map<string, number> {
 
 /**
  * The share of an adult's approval the streets take at the city's size, for the government that
- * owns all of them: a tenth in any town up to 2,000, growing with the log of residents to the cap
+ * owns all of them: 0.16 in any town up to 2,000, growing with the log of residents to the cap
  * at about 100,000, and nothing in an empty town.
  */
 export function streetsShare(residents: number): number {

@@ -134,12 +134,23 @@ describe("streets", () => {
 		return kept - approvalAfter(streets(residents, condition, busy), 12);
 	}
 
-	test("a year of broken streets costs about 5 points in a town, 10 at 20,000 and 15 in a large city", () => {
-		expect(Math.abs(yearLost(500, 0, 10_000) - 0.05)).toBeLessThan(0.01);
-		expect(Math.abs(yearLost(2_000, 0, 10_000) - 0.05)).toBeLessThan(0.01);
-		expect(Math.abs(yearLost(20_000, 0, 10_000) - 0.1)).toBeLessThan(0.01);
-		expect(Math.abs(yearLost(100_000, 0, 10_000) - 0.15)).toBeLessThan(0.01);
-		expect(Math.abs(yearLost(1_000_000, 0, 10_000) - 0.15)).toBeLessThan(0.01);
+	test("a year of broken streets costs about 7 points in a town, 14 at 20,000 and 18 in a large city", () => {
+		expect(Math.abs(yearLost(500, 0, 10_000) - 0.07)).toBeLessThan(0.01);
+		expect(Math.abs(yearLost(2_000, 0, 10_000) - 0.07)).toBeLessThan(0.01);
+		expect(Math.abs(yearLost(20_000, 0, 10_000) - 0.14)).toBeLessThan(0.01);
+		expect(Math.abs(yearLost(100_000, 0, 10_000) - 0.18)).toBeLessThan(0.01);
+		expect(Math.abs(yearLost(1_000_000, 0, 10_000) - 0.18)).toBeLessThan(0.01);
+	});
+
+	test("each step from light potholes to broken streets costs more", () => {
+		let light = yearLost(100_000, 650, 10_000);
+		let middling = yearLost(100_000, 550, 10_000);
+		let heavy = yearLost(100_000, 400, 10_000);
+		let broken = yearLost(100_000, 0, 10_000);
+		expect(light).toBeLessThan(0.08);
+		expect(middling).toBeGreaterThan(light + 0.03);
+		expect(Math.abs(heavy - 0.16)).toBeLessThan(0.015);
+		expect(broken).toBeGreaterThan(heavy + 0.01);
 	});
 
 	test("a few bad streets cost next to nothing, and a well-kept city exactly nothing", () => {
@@ -159,13 +170,13 @@ describe("streets", () => {
 		}
 		let month = kept - approvalAfter(sim, 1);
 		expect(month).toBeGreaterThan(year / 2);
-		expect(kept - approvalAfter(sim, 8)).toBeLessThan(0.01);
+		expect(kept - approvalAfter(sim, 8)).toBeLessThan(year / 5);
 	});
 
 	test("a decade of broken streets still costs as much as the first year", () => {
 		let sim = streets(100_000, 0, 10_000);
 		let kept = approvalAfter(streets(100_000, 1_000, 10_000), 120);
-		expect(Math.abs(kept - approvalAfter(sim, 120) - 0.15)).toBeLessThan(0.01);
+		expect(Math.abs(kept - approvalAfter(sim, 120) - 0.18)).toBeLessThan(0.01);
 	});
 
 	test("a game that ignores the streets judges none", () => {

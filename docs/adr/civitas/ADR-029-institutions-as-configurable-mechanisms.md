@@ -302,20 +302,24 @@ after the economy closes the month and before `governance`:
 - **Streets**, added later behind the `streetsOpinion` setting (`judged` in every new game,
   `ignored` in saves from version 42 and earlier). Each government answers for the streets it
   owns (`segment.owner`), whose repaving its own maintenance budget pays, judged on its own
-  streets whatever its part of the city's driving. Unlike the other components, the streets are judged against a fixed
-  standard, streets in good repair, because an adapting expectation let residents get used to a
-  decade of potholes. In detail:
+  streets whatever its part of the city's driving. Unlike the other components, the streets
+  are judged against a fixed standard, streets in good repair, because an adapting expectation
+  let residents get used to a decade of potholes. In detail:
   - **Badness:** each segment counts by its vehicle-km. A smooth one counts 0; a potholed one
-    0.5 plus the share of speed its potholes take; a broken or closed one 1.
+    0.2 when its potholes are new, growing to 0.8 as they deepen towards breaking it up; a
+    broken or closed one 1. So each further cut in maintenance costs more approval.
   - **Memory:** residents remember the streets as they lived them lately, moving halfway to the
     streets as they are now every 3 months (`opinion.streets[owner]`). A fault builds up over
     months, and repairs win approval back over a few.
-  - **Satisfaction:** one half while bad driving stays within 5%, then down to none along a
-    square, reached at 50% bad: every street potholed.
-  - **Share:** the streets take a share of the owner's approval by city size: a tenth up to
-    2,000 residents, 0.125 more per tenfold growth, capped at 0.32 from about 100,000. A town
-    whose own streets are all bad loses about 5 points, a city of 20,000 about 10, and a large
-    city about 15. Each age band scales the share by its weight for streets.
+  - **Satisfaction:** one half while bad driving stays within 5%, then down to none along
+    straight lines between points: little with a few bad streets (a 25th of the way at 12%), a
+    third with every street lightly potholed, most of it once potholes run deep, and all of it
+    with every street broken.
+  - **Share:** the streets take a share of the owner's approval by city size: 0.16 up to 2,000
+    residents, 0.14 more per tenfold growth, capped at 0.4 from about 100,000. A government
+    whose own streets are all broken loses about 7 points in a town, 14 in a city of 20,000
+    and 18 in a large city; deep potholes everywhere cost a large city about 16. Each age band
+    scales the share by its weight for streets.
   - **Car repairs** stay out: households already pay them from their income.
 
 Step 2, chambers and bills, was built on 2026-12-22, behind the `legislature` setting. Realistic
