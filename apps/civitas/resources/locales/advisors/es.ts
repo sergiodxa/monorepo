@@ -866,6 +866,40 @@ export default {
 					e: "Esta semana aprobé planos nuevos de {$zone}. Da gusto verlos construirse.",
 				},
 			},
+			"waste-uncollected": {
+				first: {
+					a: ".input {$districts :number}\n.match $districts\none {{En un distrito las bolsas están en la esquina hace {$days} días. Los vecinos quieren saber cuándo pasa el camión.}}\n* {{En {$districts} distritos se juntan bolsas en las esquinas; en el peor hay {$days} días de basura esperando.}}",
+					b: "Los vecinos me mandan fotos de las bolsas en su esquina. Nadie pasó a buscarlas.",
+					c: "Anoche los perros rompieron las bolsas otra vez, dicen los vecinos. Hace días que no pasa el camión.",
+				},
+				lasting: {
+					a: ".input {$districts :number}\n.match $districts\none {{En un distrito la basura se sigue juntando.}}\n* {{En {$districts} distritos la basura se sigue juntando.}}",
+					b: "Siguen las bolsas en las esquinas. Algunos vecinos ya las llevan a algún lado por su cuenta.",
+				},
+				severe: {
+					a: "Después de {$days} días sin camión, algunos vecinos queman la basura en la calle.",
+					b: "El olor llega a la otra cuadra, dicen los vecinos. Algunos ya queman las bolsas.",
+				},
+				advice:
+					"Los vecinos piden camiones que pasen, y un lugar adonde llevar lo que recogen. Antes la recogía la provincia; volvería con un convenio.",
+			},
+			"site-filling": {
+				first: {
+					a: "Los del {$building} dicen que a este ritmo se llena en {$years} años.",
+					b: "El {$building} se está llenando. Los operarios preguntan adónde va la basura cuando no quede lugar.",
+					c: "Los camiones del {$building} ya descargan en el último lugar que queda.",
+				},
+				lasting: {
+					a: "El {$building} se sigue llenando: al ritmo de hoy le quedan {$years} años.",
+					b: "Los operarios del {$building} siguen preguntando qué viene después.",
+				},
+				severe: {
+					a: "El {$building} está lleno. Los camiones no tienen dónde descargar.",
+					b: "No queda lugar en el {$building}, y los camiones vuelven cargados.",
+				},
+				advice:
+					"Los operarios piden un lugar nuevo antes de que este cierre: lo bastante lejos de las casas para que los vecinos no lo sufran, y lo bastante cerca para que los camiones no pasen el día en la ruta.",
+			},
 			"waiting-for-sewer": {
 				first: {
 					a: ".input {$lots :number}\n.match $lots\none {{Un desarrollador tiene planos para algo más denso en un lote, y no arranca sin cloaca en la calle.}}\n* {{Hay desarrolladores con planos para edificios más densos en {$lots} lotes, y no arrancan sin cloaca en la calle.}}",

@@ -861,6 +861,40 @@ export default {
 					e: "I signed off new {$zone} plans this week. It's good to see them built.",
 				},
 			},
+			"waste-uncollected": {
+				first: {
+					a: ".input {$districts :number}\n.match $districts\none {{In one district the bags have sat at the corners for {$days} days. The neighbours want to know when the truck is coming.}}\n* {{In {$districts} districts the bags are piling up at the corners; the worst has {$days} days of rubbish waiting.}}",
+					b: "Neighbours send me photos of the bags at their corner. Nobody has come for them.",
+					c: "The dogs got into the rubbish again last night, the neighbours say. It's been days since the truck came.",
+				},
+				lasting: {
+					a: ".input {$districts :number}\n.match $districts\none {{The rubbish keeps piling up in one district.}}\n* {{The rubbish keeps piling up in {$districts} districts.}}",
+					b: "Still bags at the corners. The neighbours have started taking them somewhere themselves.",
+				},
+				severe: {
+					a: "After {$days} days with no truck, some neighbours are burning their rubbish in the street.",
+					b: "The smell reaches the next block, the neighbours say. Some have taken to burning the bags.",
+				},
+				advice:
+					"The neighbours ask for trucks that come round, and for somewhere to take what they collect. The province collected it before; it would come back by agreement.",
+			},
+			"site-filling": {
+				first: {
+					a: "The people at the {$building} say that at this pace it's full in {$years} years.",
+					b: "The {$building} is filling up. The operators ask where the rubbish goes once there's no room.",
+					c: "The trucks to the {$building} are tipping on the last of its room.",
+				},
+				lasting: {
+					a: "The {$building} is still filling: {$years} years of room left at today's rate.",
+					b: "The {$building}'s operators keep asking what comes after it.",
+				},
+				severe: {
+					a: "The {$building} is full. The trucks have nowhere left to tip.",
+					b: "There's no room left at the {$building}, and the trucks are coming back loaded.",
+				},
+				advice:
+					"The operators ask for a new site before this one closes, far enough from homes that the neighbours won't mind it, and near enough that the trucks don't spend the day on the road.",
+			},
 			"waiting-for-sewer": {
 				first: {
 					a: ".input {$lots :number}\n.match $lots\none {{A developer has plans for a denser building on one lot, and won't start without a sewer in the street.}}\n* {{Developers have plans for denser buildings on {$lots} lots, and won't start without a sewer in the street.}}",

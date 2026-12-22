@@ -306,6 +306,18 @@ export const MATTERS = {
 		levels: OPEN_AND_LASTING,
 		params: { lots: "count" },
 	},
+	"planning.waste-uncollected": {
+		advisor: "planning",
+		tone: "warning",
+		levels: ALL_LEVELS,
+		params: { districts: "count", days: "number" },
+	},
+	"planning.site-filling": {
+		advisor: "planning",
+		tone: "warning",
+		levels: ALL_LEVELS,
+		params: { building: "building", years: "number" },
+	},
 	"planning.water-near": {
 		advisor: "planning",
 		tone: "warning",
@@ -699,8 +711,8 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"reliability.road-works": ["streets.repaved"],
 	"renewal.worth-it": ["treasury.renovation-pays"],
 	"finance.running-cost": ["treasury.running-cost"],
-	"waste.backlog": [],
-	"waste.site-filling": [],
+	"waste.backlog": ["planning.waste-uncollected"],
+	"waste.site-filling": ["planning.site-filling"],
 };
 
 /** A matter an engine report raises, with the figures its lines quote. */
@@ -873,6 +885,9 @@ function exposureRaised(params: {
 	return [raise(matter, extra >= EXPOSURE_SEVERE)];
 }
 
+/** Days of a district's own waste waiting uncollected past which its residents start burning it. */
+const WASTE_BURNING_DAYS = 7;
+
 /**
  * Reports that always raise one matter with no figures of its own, looked up before the reports
  * whose figures decide what they raise.
@@ -915,9 +930,20 @@ function raisedByMarkets(report: Message): ReadonlyArray<Raised> | null {
 	}
 }
 
-/** The matters a utility or sewer report raises, or null for a report of another kind. */
+/**
+ * The matters a utility, sewer or waste report raises, or null for a report of another kind. A
+ * backlog past a week, when districts start burning it, and a full site are severe.
+ */
 function raisedByUtilities(report: Message): ReadonlyArray<Raised> | null {
 	switch (report.id) {
+		case "waste.backlog": {
+			let { districts, days } = report.params;
+			return [raise("planning.waste-uncollected", days > WASTE_BURNING_DAYS, { districts, days })];
+		}
+		case "waste.site-filling": {
+			let { building, share, years } = report.params;
+			return [raise("planning.site-filling", share >= 1, { building, years })];
+		}
 		case "development.sewer-needed":
 			return [raise("planning.waiting-for-sewer", false, { lots: report.params.lots })];
 		case "utility.regional":

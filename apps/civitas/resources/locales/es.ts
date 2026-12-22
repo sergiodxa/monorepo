@@ -1528,7 +1528,7 @@ export default {
 		},
 		waste: {
 			backlog:
-				"Hay residuos sin recolectar en {$districts} distritos, {$tonnes} t en total; el peor acumula {$days} días de los suyos.",
+				".input {$districts :number}\n.match $districts\none {{Hay residuos sin recolectar en un distrito, {$tonnes} t; acumula {$days} días de los suyos.}}\n* {{Hay residuos sin recolectar en {$districts} distritos, {$tonnes} t en total; el peor acumula {$days} días de los suyos.}}",
 			"site-filling":
 				"{$building} está lleno en un {$share}; al ritmo de hoy le quedan {$years} años.",
 		},

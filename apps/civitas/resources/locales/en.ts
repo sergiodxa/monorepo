@@ -1495,7 +1495,7 @@ export default {
 		},
 		waste: {
 			backlog:
-				"Waste waits uncollected in {$districts} districts, {$tonnes} t in all; the worst holds {$days} days of its own.",
+				".input {$districts :number}\n.match $districts\none {{Waste waits uncollected in one district, {$tonnes} t; it holds {$days} days of its own.}}\n* {{Waste waits uncollected in {$districts} districts, {$tonnes} t in all; the worst holds {$days} days of its own.}}",
 			"site-filling":
 				"{$building} is {$share} full, with {$years} years of room left at today's rate.",
 		},

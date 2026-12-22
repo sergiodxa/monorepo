@@ -537,6 +537,17 @@ describe("raisedByStats", () => {
 		expect(housing(0.04, 0.95)).toEqual([]);
 	});
 
+	test("waste waiting past a week, or a full site, raises its matter as severe", () => {
+		let backlog = (days: number) =>
+			raisedBy(message("waste.backlog", { districts: 2, tonnes: 40, days }))[0];
+		expect(backlog(3)).toMatchObject({ matter: "planning.waste-uncollected", severe: false });
+		expect(backlog(9)).toMatchObject({ matter: "planning.waste-uncollected", severe: true });
+		let site = (share: number) =>
+			raisedBy(message("waste.site-filling", { building: "landfill", share, years: 0.5 }))[0];
+		expect(site(0.95)).toMatchObject({ matter: "planning.site-filling", severe: false });
+		expect(site(1)).toMatchObject({ matter: "planning.site-filling", severe: true });
+	});
+
 	test("lots waiting for a sewer raise waiting for sewer with their count", () => {
 		let report = message("development.sewer-needed", {
 			zone: "residential",
