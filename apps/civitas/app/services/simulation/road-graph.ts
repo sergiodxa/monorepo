@@ -258,6 +258,7 @@ export function traceRoads(input: TraceInput): Roads {
 			flow: old?.flow ?? 0,
 			...(old?.toll === undefined ? {} : { toll: old.toll }),
 			...(old?.condition === undefined ? {} : { condition: old.condition }),
+			...(old?.outage === undefined ? {} : { outage: old.outage }),
 		};
 	}
 	return { nodes: sortById(nodes), segments: sortById(segments) };
