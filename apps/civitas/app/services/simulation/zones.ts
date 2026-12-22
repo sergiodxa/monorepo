@@ -88,11 +88,16 @@ export function freeFlowSkims(world: World): TravelSkims {
 	return measure(world, false);
 }
 
-/** Free-flow minutes to cross a segment; Infinity for a design the catalog lacks. */
+/** Free-flow minutes to cross a segment; Infinity for a design the catalog lacks or a closed one. */
 export function segmentMinutes(world: World, segment: RoadSegment): number {
 	let design = ROAD_DESIGNS[segment.design];
-	if (design === undefined) return Infinity;
+	if (design === undefined || isClosed(world, segment)) return Infinity;
 	return freeFlowMinutes(design, segmentMeters(world, segment));
+}
+
+/** Whether a segment is closed for repairs at this minute, so no route may cross it. */
+export function isClosed(world: World, segment: RoadSegment): boolean {
+	return segment.outage !== undefined && segment.outage.until > world.data.time;
 }
 
 /** A segment's length in metres along its tiles. */
@@ -105,7 +110,8 @@ export function segmentMeters(world: World, segment: RoadSegment): number {
 function measure(world: World, congested: boolean): TravelSkims {
 	let network = world.network();
 	let segments = Object.values(world.data.roads.segments);
-	let flows = congested ? segments.map((segment) => segment.flow).join(",") : "";
+	let closed = segments.filter((segment) => isClosed(world, segment)).map((segment) => segment.id);
+	let flows = `${congested ? segments.map((segment) => segment.flow).join(",") : ""}|${closed.join(",")}`;
 	let kind = congested ? "congested" : "free";
 	let cache = SKIMS.get(network) ?? new Map<string, { flows: string; skims: TravelSkims }>();
 	SKIMS.set(network, cache);
@@ -123,7 +129,7 @@ function measure(world: World, congested: boolean): TravelSkims {
 	};
 	let minutesOf = (segment: RoadSegment) => {
 		let design = ROAD_DESIGNS[segment.design];
-		if (design === undefined) return Infinity;
+		if (design === undefined || isClosed(world, segment)) return Infinity;
 		let free = freeFlowMinutes(design, lengthOf(segment));
 		return congested ? bprMinutes(free, segment.flow, directionCapacity(design)) : free;
 	};

@@ -61,6 +61,12 @@ const FAILURE_PROFILES: Partial<Record<BuildingCategory, FailureProfile>> = {
 	water: { baseFailureRate: 0.4, conditionSensitivity: 3 },
 };
 
+/** How often a kilometre of road fails, closing the segment, and how fast that rises with wear. */
+const ROAD_FAILURE: FailureProfile = { baseFailureRate: 0.1, conditionSensitivity: 4 };
+
+/** Days a crew keeps a failed road segment closed while it repairs the pavement. */
+const ROAD_REPAIR_DAYS = 2;
+
 /** Days a repair crew takes to bring a failed plant back. */
 const REPAIR_DAYS = 3;
 
@@ -74,7 +80,7 @@ const REPAIR_SHARE = 0.5;
 export const reliability: System = {
 	name: "reliability",
 	interval: MONTH,
-	owns: ["buildings.*.outage"],
+	owns: ["buildings.*.outage", "roads.segments.*.outage"],
 	phases: {
 		settle(ctx) {
 			let { world } = ctx;
@@ -114,6 +120,7 @@ export const reliability: System = {
 					asset: { type: "road-segment", id: segment.id },
 					rate,
 				});
+				checkRoadFailure(ctx, segment, account);
 			}
 		},
 	},
@@ -153,6 +160,40 @@ function checkFailure(ctx: SystemContext, building: Building) {
 	if (settings.repairs === "instant") return;
 	building.outage = { until: now + REPAIR_DAYS * DAY };
 	world.touchBuilding(building);
+}
+
+/**
+ * Reopens a segment whose repair is done, then draws this month's failure for an open one,
+ * its hazard scaled by its length. A failure is repaired at the owner's cost and closes the
+ * segment for the repair's days unless the game's repairs are instant.
+ */
+function checkRoadFailure(ctx: SystemContext, segment: RoadSegment, account: string) {
+	let { world } = ctx;
+	let now = world.data.time;
+	let settings = world.data.config.settings;
+	if (segment.outage !== undefined && segment.outage.until <= now) {
+		delete segment.outage;
+		world.touchRoadSegment(segment);
+	}
+	let frequency = FAILURE_FREQUENCY[settings.failures];
+	if (frequency === 0 || segment.outage !== undefined || segment.condition === undefined) return;
+	let condition = conditionAt(segment.condition, now);
+	let km = (Math.max(1, segment.via.length) * world.data.config.tileSizeMeters) / 1000;
+	let chance = 1 - Math.exp((-hazardPerYear(condition, ROAD_FAILURE, frequency) * km) / 12);
+	if (failureDraw(world.data.config.seed, segment.id, Math.floor(now / MONTH)) >= chance) return;
+	let restored = Math.min(FULL_CONDITION, Math.round(condition) + REPAIR_RESTORES);
+	let cost = toCentavos(
+		repairCost(condition, restored, segmentReplacement(world, segment), REPAIR_SHARE),
+	);
+	world.transfer(account, world.data.city.external, cost, "repair");
+	ctx.request("condition", {
+		kind: "restore",
+		asset: { type: "road-segment", id: segment.id },
+		value: restored,
+	});
+	if (settings.repairs === "instant") return;
+	segment.outage = { until: now + ROAD_REPAIR_DAYS * DAY };
+	world.touchRoadSegment(segment);
 }
 
 /**

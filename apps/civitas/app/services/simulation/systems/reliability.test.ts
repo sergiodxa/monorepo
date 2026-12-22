@@ -1,7 +1,7 @@
 /**
  * Tests for the reliability system's wear: standing buildings and road segments start new and
  * wear month by month, a game with wear off keeps everything as built, and plants fail into
- * repairs as often as the game's breakdown setting says.
+ * repairs as often as the game's breakdown setting says, and worn roads close while repaired.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,9 +11,10 @@ import { describe, expect, test } from "vitest";
 
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
-import { MONTH } from "../calendar";
+import { DAY, MONTH } from "../calendar";
 import { conditionAt, FULL_CONDITION } from "../reliability";
 import { DEFAULT_SETTINGS } from "../settings";
+import { segmentMinutes } from "../zones";
 
 describe("reliability", () => {
 	test("operating buildings and road segments wear from their first month", () => {
@@ -62,6 +63,40 @@ describe("reliability", () => {
 		};
 		expect(outages("frequent")).toBeGreaterThan(0);
 		expect(outages("off")).toBe(0);
+	});
+
+	test("worn road segments fail and close for repairs, more with frequent breakdowns", () => {
+		let closures = (failures: "off" | "frequent") => {
+			let sim = createSmallWorld(
+				{ settings: { ...DEFAULT_SETTINGS, failures } },
+				{ trackChanges: false },
+			);
+			layoutStarterCity(sim);
+			sim.advanceTo(MONTH);
+			for (let segment of Object.values(sim.world.data.roads.segments)) {
+				segment.condition = { value: 0, at: sim.world.data.time, rate: 0 };
+			}
+			let seen = 0;
+			for (let month = 2; month <= 24; month++) {
+				sim.advanceTo(month * MONTH);
+				let segments = Object.values(sim.world.data.roads.segments);
+				seen += segments.filter((segment) => segment.outage !== undefined).length;
+			}
+			return seen;
+		};
+		expect(closures("frequent")).toBeGreaterThan(0);
+		expect(closures("off")).toBe(0);
+	});
+
+	test("routes go around a closed segment until its repair is done", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		layoutStarterCity(sim);
+		let segment = Object.values(sim.world.data.roads.segments)[0]!;
+		let open = segmentMinutes(sim.world, segment);
+		segment.outage = { until: sim.world.data.time + DAY };
+		expect(segmentMinutes(sim.world, segment)).toBe(Infinity);
+		sim.advanceTo(sim.world.data.time + DAY);
+		expect(segmentMinutes(sim.world, segment)).toBe(open);
 	});
 
 	test("an unfunded maintenance budget wears public buildings faster", () => {

@@ -10,7 +10,7 @@
 import type { Point, Rect } from "./geometry";
 import type { GraphEdge } from "./graph";
 import type { TileLayer } from "./layer";
-import type { Condition } from "./reliability";
+import type { Condition, Outage } from "./reliability";
 import type { RoadStructure } from "./roads";
 
 import { ROAD } from "./catalog";
@@ -64,6 +64,8 @@ export interface RoadSegment extends GraphEdge {
 	toll?: RoadToll;
 	/** Its pavement's wear, read with `conditionAt`; none until its first month's close. */
 	condition?: Condition;
+	/** Closed for repairs after a failure; routes go around it until `until`. */
+	outage?: Outage;
 }
 
 /** What each vehicle passing a tolled segment pays, in whole centavos, and the account paid. */
