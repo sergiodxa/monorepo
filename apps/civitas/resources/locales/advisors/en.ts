@@ -13,6 +13,8 @@ export default {
 		wantsToTalk: "Someone wants a word",
 		nobody: "All quiet. Nobody needs you right now.",
 		suggest: "What do you suggest?",
+		badge:
+			".input {$count :number}\n.match $count\none {{{$count} wants to talk}}\n* {{{$count} want to talk}}",
 	},
 	people: {
 		treasury: {
@@ -22,22 +24,22 @@ export default {
 		},
 		utilities: {
 			name: "Tomás Olmedo",
-			area: "Power and water",
+			area: "Utilities",
 			voice: "An engineer who started on the crews; practical.",
 		},
 		streets: {
 			name: "Nora Quiroga",
-			area: "Streets and transport",
+			area: "Transport",
 			voice: "Knows every corner and every pothole; talks like a neighbour.",
 		},
 		services: {
 			name: "Julián Ibarra",
-			area: "Schools and health",
+			area: "Schools, health",
 			voice: "A doctor turned administrator; warm and persistent.",
 		},
 		planning: {
 			name: "Marta Lezcano",
-			area: "Planning and housing",
+			area: "Urban planning",
 			voice: "An architect; patient, thinks in blocks and decades.",
 		},
 		environment: {

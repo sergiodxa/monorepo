@@ -17,6 +17,8 @@ export default {
 		wantsToTalk: "Alguien quiere hablar con vos",
 		nobody: "Todo tranquilo. Nadie te necesita ahora.",
 		suggest: "¿Qué sugerís?",
+		badge:
+			".input {$count :number}\n.match $count\none {{{$count} quiere hablar}}\n* {{{$count} quieren hablar}}",
 	},
 	people: {
 		treasury: {
@@ -26,22 +28,22 @@ export default {
 		},
 		utilities: {
 			name: "Tomás Olmedo",
-			area: "Luz y agua",
+			area: "Servicios públicos",
 			voice: "Ingeniero que empezó en las cuadrillas; práctico.",
 		},
 		streets: {
 			name: "Nora Quiroga",
-			area: "Calles y transporte",
+			area: "Transporte",
 			voice: "Conoce cada esquina y cada pozo; habla como una vecina.",
 		},
 		services: {
 			name: "Julián Ibarra",
-			area: "Escuelas y salud",
+			area: "Escuelas, salud",
 			voice: "Médico devenido funcionario; cálido e insistente.",
 		},
 		planning: {
 			name: "Marta Lezcano",
-			area: "Planeamiento y vivienda",
+			area: "Planeamiento urbano",
 			voice: "Arquitecta; paciente, piensa en manzanas y en décadas.",
 		},
 		environment: {

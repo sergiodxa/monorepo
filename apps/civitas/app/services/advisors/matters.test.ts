@@ -137,6 +137,22 @@ test("plural lines say one differently from many", () => {
 	}
 });
 
+test.each(BUNDLES)("%s labels each advisor's area in two words at most", (_, bundle) => {
+	for (let person of Object.values(bundle.people) as Array<{ area: string }>) {
+		expect(person.area.split(/\s+/).length, person.area).toBeLessThanOrEqual(2);
+	}
+});
+
+test("the badge counts one and many", () => {
+	for (let language of ["en", "es"] as const) {
+		let { t } = localeFor(language);
+		let one = t("advisors.ui.badge" as never, { count: 1 } as never);
+		let many = t("advisors.ui.badge" as never, { count: 3 } as never);
+		expect(one, language).not.toBe(many);
+		expect(many, language).toContain("3");
+	}
+});
+
 describe("raisedBy", () => {
 	test("raises only the matters its report lists", () => {
 		let samples = [
