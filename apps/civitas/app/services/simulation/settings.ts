@@ -83,6 +83,8 @@ export interface GameSettings {
 	 * quarter of its residents by 10,000, `light` a few percent; saves from before it play `light`.
 	 */
 	missingServices: "felt" | "light";
+	/** Whether long exposure to dirty air and noise adds to care need; saves from before it ignore it. */
+	exposureCare: "counted" | "ignored";
 }
 
 /** The settings a player chooses, with the preset's name kept apart. */
@@ -186,6 +188,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("generationFuel", "economy", "ADR-045", ["bought", "free"]),
 	choice("streetsOpinion", "government", "ADR-029", ["judged", "ignored"]),
 	choice("missingServices", "services", "ADR-034", ["felt", "light"]),
+	choice("exposureCare", "services", "ADR-035", ["counted", "ignored"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -228,6 +231,7 @@ const REALISTIC: GameSettings = {
 	generationFuel: "bought",
 	streetsOpinion: "judged",
 	missingServices: "felt",
+	exposureCare: "counted",
 };
 
 /**

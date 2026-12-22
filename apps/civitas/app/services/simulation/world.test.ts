@@ -60,6 +60,7 @@ import type {
 	WorldStateV41,
 	WorldStateV42,
 	WorldStateV43,
+	WorldStateV44,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -202,6 +203,7 @@ function unpressured(state: WorldState): WorldState {
 		wear: "original" as const,
 		streetsOpinion: "ignored" as const,
 		missingServices: "light" as const,
+		exposureCare: "ignored" as const,
 	};
 	return { ...state, config: { ...state.config, settings } };
 }
@@ -216,6 +218,7 @@ function unopposed(state: WorldState): WorldState {
 		wear: "original" as const,
 		streetsOpinion: "ignored" as const,
 		missingServices: "light" as const,
+		exposureCare: "ignored" as const,
 	};
 	return { ...state, config: { ...state.config, settings } };
 }
@@ -231,6 +234,7 @@ function byDecree(state: WorldState): WorldState {
 		wear: "original" as const,
 		streetsOpinion: "ignored" as const,
 		missingServices: "light" as const,
+		exposureCare: "ignored" as const,
 	};
 	return { ...state, config: { ...state.config, settings }, chambers: {} };
 }
@@ -382,6 +386,7 @@ describe("migrateState", () => {
 				generationFuel: "free",
 				streetsOpinion: "ignored",
 				missingServices: "light",
+				exposureCare: "ignored",
 			},
 		});
 		expect(migrated.layers).toEqual(fresh.layers);
@@ -440,6 +445,7 @@ describe("migrateState", () => {
 				generationFuel: "free",
 				streetsOpinion: "ignored",
 				missingServices: "light",
+				exposureCare: "ignored",
 			},
 		});
 		expect(migrated.weather.rainfallAnomaly).toBe(0);
@@ -482,6 +488,7 @@ describe("migrateState", () => {
 				generationFuel: "free",
 				streetsOpinion: "ignored",
 				missingServices: "light",
+				exposureCare: "ignored",
 			},
 		});
 		expect(migrated.history).toEqual([]);
@@ -519,6 +526,7 @@ describe("migrateState", () => {
 				generationFuel: "free",
 				streetsOpinion: "ignored",
 				missingServices: "light",
+				exposureCare: "ignored",
 			},
 		});
 		expect(migrated.stats.inboundCommuters).toBe(0);
@@ -649,14 +657,32 @@ describe("migrateState", () => {
 		expect(migrateState(save)).toEqual(unpressured(fresh));
 	});
 
+	test("a version 44 save keeps care need untouched by dirty air and noise", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { exposureCare: _exposure, ...settings } = fresh.config.settings;
+		let save: WorldStateV44 = { ...fresh, version: 44, config: { ...fresh.config, settings } };
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, exposureCare: "ignored" } },
+		});
+	});
+
 	test("a version 43 save keeps a town without schools or care barely slowed", () => {
 		let fresh = createSmallWorld().snapshot();
-		let { missingServices: _services, ...settings } = fresh.config.settings;
+		let {
+			missingServices: _services,
+			exposureCare: _exposure,
+			...settings
+		} = fresh.config.settings;
 		let save: WorldStateV43 = { ...fresh, version: 43, config: { ...fresh.config, settings } };
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, missingServices: "light" } },
+			config: {
+				...fresh.config,
+				settings: { ...settings, missingServices: "light", exposureCare: "ignored" },
+			},
 		});
 	});
 
@@ -673,7 +699,12 @@ describe("migrateState", () => {
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...settings, streetsOpinion: "ignored", missingServices: "light" },
+				settings: {
+					...settings,
+					streetsOpinion: "ignored",
+					missingServices: "light",
+					exposureCare: "ignored",
+				},
 			},
 		});
 	});
@@ -692,6 +723,7 @@ describe("migrateState", () => {
 					wear: "original",
 					streetsOpinion: "ignored",
 					missingServices: "light",
+					exposureCare: "ignored",
 				},
 			},
 		});

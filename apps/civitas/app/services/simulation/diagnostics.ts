@@ -9,6 +9,7 @@
 
 import type { CareKind } from "./care-kinds";
 import type { ZoneName } from "./catalog";
+import type { ExposureBurden } from "./exposure-care";
 import type { HouseholdBudget } from "./households";
 import type { Message } from "./messages";
 import type { RenewalCandidate } from "./renewal";
@@ -109,6 +110,8 @@ export interface MigrationReport {
 	unreached: { pupils: number; buses: boolean };
 	/** Each kind of care residents went without, were sent elsewhere for, or the city has idle. */
 	care?: CareShortfall[];
+	/** The extra care long exposure to dirty air and noise adds, by source, when the game counts it. */
+	exposure?: ExposureBurden;
 	departure: {
 		cause: DepartureCause;
 		/** A working resident household's month, or null when nobody lives in the city. */
@@ -340,6 +343,9 @@ function explainDevelopment(report: DevelopmentReport): Message | null {
 	});
 }
 
+/** The extra care from dirty air and noise from which the Why? panel names it and its sources. */
+const EXPOSURE_NOTICED = 0.02;
+
 /** The pull below which the Why? panel says that schools and care are holding arrivals back. */
 const SERVICES_NOTICED = 0.95;
 
@@ -407,6 +413,17 @@ function explainMigration(report: MigrationReport): Message[] {
 		);
 	}
 	for (let shortfall of report.care ?? []) messages.push(...explainCare(shortfall));
+	let exposure = report.exposure;
+	if (exposure !== undefined && exposure.burden >= EXPOSURE_NOTICED) {
+		messages.push(
+			message("migration.services.care-exposure", {
+				extra: exposure.burden,
+				traffic: exposure.bySource.traffic / exposure.burden,
+				industry: exposure.bySource.industry / exposure.burden,
+				other: exposure.bySource.other / exposure.burden,
+			}),
+		);
+	}
 	if (report.departures > 0 && departure.cause === "services-missing") {
 		messages.push(
 			message("migration.left.services-missing", {

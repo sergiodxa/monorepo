@@ -436,6 +436,25 @@ describe("school reach", () => {
 		expect(left?.params.rise).toBeCloseTo(0.3, 10);
 	});
 
+	test("names the care dirty air and noise add, and the share each source causes", () => {
+		let migration = {
+			...report(0, false),
+			exposure: { burden: 0.1, bySource: { traffic: 0.06, industry: 0.03, other: 0.01 } },
+		};
+		let [line] = explain({ ...emptyDiagnostics(), migration }).filter(
+			(each) => each.id === "migration.services.care-exposure",
+		);
+		expect(line?.params.extra).toBeCloseTo(0.1);
+		expect(line?.params.traffic).toBeCloseTo(0.6);
+
+		migration.exposure.burden = 0.01;
+		expect(
+			explain({ ...emptyDiagnostics(), migration }).some(
+				(each) => each.id === "migration.services.care-exposure",
+			),
+		).toBe(false);
+	});
+
 	test("warns that word of missing schools is spreading before arrivals fall", () => {
 		let spreading = (school: number, heard: number) => {
 			let migration = report(0, false);

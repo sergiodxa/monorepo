@@ -16,6 +16,7 @@ import type { ReceivableVintage } from "./claims";
 import type { ClimateProfile, Weather } from "./climate";
 import type { Debt } from "./debt";
 import type { DeveloperCredit } from "./developer-credit";
+import type { ExposureBurden } from "./exposure-care";
 import type { FloodRecord } from "./flood";
 import type { Point, Rect } from "./geometry";
 import type { FiscalState, Governance } from "./governance";
@@ -414,6 +415,8 @@ export interface Stats {
 		firstBedReferral?: number;
 		/** Last month's clinical pay above the base wage and supplies, in centavos. */
 		spending?: { pay: number; supplies: number };
+		/** The extra care long exposure to dirty air and noise adds, by source, as of this month. */
+		exposure?: ExposureBurden;
 		/** Last month's care bills and who paid them, in centavos. */
 		claims: CareClaims;
 		/** Clinical posts, and the residents and regional hires filling them, as of this month. */
@@ -480,7 +483,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 44;
+	version: 45;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -689,17 +692,25 @@ export interface WorldStateV35 extends Omit<
 	};
 }
 
+/** A save from before long exposure to dirty air and noise added to care need. */
+export interface WorldStateV44 extends Omit<WorldState, "version" | "config"> {
+	version: 44;
+	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "exposureCare"> };
+}
+
 /** A save from before a town's missing schools and care were felt by the families choosing it. */
 export interface WorldStateV43 extends Omit<WorldState, "version" | "config"> {
 	version: 43;
-	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "missingServices"> };
+	config: Omit<WorldConfig, "settings"> & {
+		settings: Omit<GameSettings, "missingServices" | "exposureCare">;
+	};
 }
 
 /** A save from before residents judged their streets. */
 export interface WorldStateV42 extends Omit<WorldState, "version" | "config"> {
 	version: 42;
 	config: Omit<WorldConfig, "settings"> & {
-		settings: Omit<GameSettings, "streetsOpinion" | "missingServices">;
+		settings: Omit<GameSettings, "streetsOpinion" | "missingServices" | "exposureCare">;
 	};
 }
 
@@ -712,7 +723,10 @@ export interface WorldStateV41 extends Omit<WorldStateV42, "version"> {
 export interface WorldStateV40 extends Omit<WorldState, "version" | "config"> {
 	version: 40;
 	config: Omit<WorldConfig, "settings"> & {
-		settings: Omit<GameSettings, "generationFuel" | "streetsOpinion" | "missingServices">;
+		settings: Omit<
+			GameSettings,
+			"generationFuel" | "streetsOpinion" | "missingServices" | "exposureCare"
+		>;
 	};
 }
 
@@ -727,7 +741,7 @@ export interface WorldStateV38 extends Omit<WorldState, "version" | "config"> {
 	config: Omit<WorldConfig, "settings"> & {
 		settings: Omit<
 			GameSettings,
-			"housingPressure" | "generationFuel" | "streetsOpinion" | "missingServices"
+			"housingPressure" | "generationFuel" | "streetsOpinion" | "missingServices" | "exposureCare"
 		>;
 	};
 }
@@ -1734,6 +1748,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV44
 	| WorldStateV43
 	| WorldStateV42
 	| WorldStateV41

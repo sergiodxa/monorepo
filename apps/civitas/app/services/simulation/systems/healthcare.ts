@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { CareKind } from "../care-kinds";
+import type { CareKind, KindNeed } from "../care-kinds";
 import type { Post, Site } from "../catchment";
 import type { StaffPosts } from "../recruitment";
 import type { System } from "../system";
@@ -28,6 +28,7 @@ import {
 } from "../care-kinds";
 import { reach } from "../catchment";
 import { AGE_BANDS, stochasticRound, totalPopulation } from "../demography";
+import { exposureFactors, exposureTarget, nextBurden } from "../exposure-care";
 import { efficiency } from "../indicators";
 import { toCentavos } from "../money";
 import { policyFor } from "../policies";
@@ -200,7 +201,7 @@ function forgoneShare(world: World): number {
 function allocateCare(world: World): Stats["healthcare"] {
 	let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 	let residents = totalPopulation(cohorts);
-	let { need } = monthlyNeedByKind(cohorts);
+	let { need } = exposedNeed(world, cohorts);
 	let care = clinicCare(world);
 	let forgone = forgoneShare(world);
 	let regional = residents <= 0 ? 1 : Math.min(1, REFERRAL_RESIDENTS / residents);
@@ -250,9 +251,38 @@ function allocateCare(world: World): Stats["healthcare"] {
 		claims: previous.claims,
 		staff: previous.staff,
 		spending: previous.spending,
+		...(previous.exposure === undefined ? {} : { exposure: previous.exposure }),
 		firstBedReferral:
 			previous.firstBedReferral ?? (byKind.inpatient.referred > 0 ? world.data.time : undefined),
 	};
+}
+
+/**
+ * A month's need of each kind, raised by the burden long exposure to dirty air and noise has
+ * built up; a game that ignores exposure needs what its cohorts' ages alone call for.
+ */
+function exposedNeed(world: World, cohorts: ReadonlyArray<number>): KindNeed {
+	let base = monthlyNeedByKind(cohorts);
+	if (world.data.config.settings.exposureCare !== "counted") return base;
+	let factors = exposureFactors(world.data.stats.healthcare.exposure);
+	let need = noKinds();
+	let urgent = noKinds();
+	for (let kind of CARE_KINDS) {
+		need[kind] = base.need[kind] * factors[kind];
+		urgent[kind] = base.urgent[kind] * factors[kind];
+	}
+	return { need, urgent };
+}
+
+/**
+ * Moves the exposure burden a month towards what today's air and noise would settle at, in a
+ * game that counts it; a city nobody lives in keeps the burden it had.
+ */
+function updateExposure(world: World) {
+	if (world.data.config.settings.exposureCare !== "counted") return;
+	let target = exposureTarget(world);
+	if (target === null) return;
+	world.data.stats.healthcare.exposure = nextBurden(world.data.stats.healthcare.exposure, target);
 }
 
 /**
@@ -263,7 +293,7 @@ function urgentDeaths(world: World): number {
 	let byKind = world.data.stats.healthcare.byKind;
 	if (byKind === undefined) return 0;
 	let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
-	let { urgent } = monthlyNeedByKind(cohorts);
+	let { urgent } = exposedNeed(world, cohorts);
 	let expected = 0;
 	for (let kind of CARE_KINDS) {
 		let { need, unreached, full, referred } = byKind[kind];
@@ -368,6 +398,7 @@ export const healthcare: System = {
 			if (world.data.time % MONTH !== 0) return;
 			world.data.stats.healthcare.staff = recruit(world, clinicCare(world));
 			world.data.stats.healthcare.spending = paySpending(world);
+			updateExposure(world);
 			billMonth(world);
 		},
 	},

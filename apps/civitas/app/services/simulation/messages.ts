@@ -88,6 +88,12 @@ export const MESSAGES = {
 	},
 	"migration.services.fewer-arrivals": { school: "share", care: "share", fewer: "share" },
 	"migration.services.word-spreading": { school: "share", care: "share", fewer: "share" },
+	"migration.services.care-exposure": {
+		extra: "share",
+		traffic: "share",
+		industry: "share",
+		other: "share",
+	},
 	"migration.services.no-school-in-reach": { pupils: "count" },
 	"migration.services.no-school-by-bus": { pupils: "count" },
 	"migration.services.care-unmet": { kind: "careKind", units: "count" },

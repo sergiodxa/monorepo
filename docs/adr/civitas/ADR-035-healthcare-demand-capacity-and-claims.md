@@ -165,6 +165,31 @@ laboratory can be the bottleneck of a whole campus.
   access).
 - Nothing else reads healthcare: no happiness, land value or productivity bonus.
 
+### Dirty air and noise add care need
+
+With the game setting `exposureCare: "counted"`, the Realistic, Relaxed and Sandbox default,
+long exposure raises what residents need:
+
+- **Each home is read where it stands.** Its residents breathe and hear its footprint's 40 m
+  cell (ADR-039). What lies above the regional background becomes extra risk, from WHO figures:
+  8% per 10 µg/m³ of PM2.5 and 2% per 10 µg/m³ of NO₂, half of NOx near its sources (WHO air
+  quality guidelines, 2021), and 8%
+  per 10 dB(A) above 53 dB (WHO environmental noise guidelines, 2018). Homes are weighted by
+  their residents, and the sum is capped at 50%.
+- **The burden follows exposure over years.** Each month the saved burden,
+  `stats.healthcare.exposure`, closes 1/24 of its gap to what today's air and noise would settle
+  at. A new factory raises care need over years, and cleaner air takes as long to show.
+- **Sources stay in the record.** Each risk is split among traffic, industry (power plants
+  included) and other sources by their share of what lies above the background. The burden's
+  parts add up to it, and the Why? panel names them once it reaches 2%.
+- **Emergencies, beds and intensive care take the burden whole, visits and tests half, and
+  operations none.** The extra need is ordinary need: it is treated, referred or left unmet like
+  any other, and untreated urgent care adds deaths as above.
+- **Health only.** Exposure reaches migration through what households already weigh, rents
+  (ADR-015) and care access. Nothing in migration reads it directly, so it is counted once.
+
+Saves from version 44 and earlier keep `ignored`, and their care need is unchanged.
+
 ### Workforce and teaching hospitals
 
 - Qualifications from ADR-033: `physician`, `specialist`, `nurse`, `medical-technician`,
@@ -338,6 +363,8 @@ slice.
 9. **Availability contracts and construction grants.**
 10. **Teaching hospitals and the medical workforce pipeline**, after ADR-034's tracks.
 11. **Documentation** for civitas-docs; panels and overlays for civitas-ui.
+12. **Care need from dirty air and noise** (done). The `exposureCare` setting, the saved burden
+    by source, and the Why? panel's line. Saves from version 44 keep `ignored`.
 
 ## Alternatives Considered
 
@@ -375,6 +402,10 @@ public provision and the other coordination rules selectable as data.
 - [ADR-034](./ADR-034-education-cohorts-providers-and-skills.md): biology tracks and the
   single-year ages trainees enter from.
 - [ADR-010](./ADR-010-integer-money-in-centavos.md): every payment is integer centavos.
+- World Health Organization, _WHO global air quality guidelines_ (2021): long-term PM2.5 and
+  NO₂ concentration–response functions.
+- World Health Organization Regional Office for Europe, _Environmental Noise Guidelines for the
+  European Region_ (2018): road traffic noise and ischaemic heart disease.
 
 ## Notes
 

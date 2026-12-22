@@ -81,6 +81,7 @@ import type {
 	WorldStateV41,
 	WorldStateV42,
 	WorldStateV43,
+	WorldStateV44,
 } from "./types";
 import type {
 	Utilities,
@@ -273,7 +274,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 40) return migrateState(migrateV40(state));
 	if (state.version === 41) return migrateState(migrateV41(state));
 	if (state.version === 42) return migrateState(migrateV42(state));
-	if (state.version === 43) return migrateV43(state);
+	if (state.version === 43) return migrateState(migrateV43(state));
+	if (state.version === 44) return migrateV44(state);
 	return state;
 }
 
@@ -700,9 +702,18 @@ function migrateV42(state: WorldStateV42): WorldStateV43 {
  * Version 43 barely slowed a town without schools or care: the migrated game keeps that rule,
  * which its player may switch to felt.
  */
-function migrateV43(state: WorldStateV43): WorldState {
+function migrateV43(state: WorldStateV43): WorldStateV44 {
 	let settings = { ...state.config.settings, missingServices: "light" as const };
 	return { ...state, version: 44, config: { ...state.config, settings } };
+}
+
+/**
+ * Version 44 left care need untouched by dirty air and noise: the migrated game keeps it so,
+ * which its player may switch to counted.
+ */
+function migrateV44(state: WorldStateV44): WorldState {
+	let settings = { ...state.config.settings, exposureCare: "ignored" as const };
+	return { ...state, version: 45, config: { ...state.config, settings } };
 }
 
 /**
@@ -1160,7 +1171,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 44,
+				version: 45,
 				config,
 				content,
 				time: 0,

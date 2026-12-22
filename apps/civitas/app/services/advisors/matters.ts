@@ -518,6 +518,7 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"migration.services.care-blocked": ["services.care-blocked"],
 	"migration.services.first-bed-referral": ["services.first-bed"],
 	"migration.services.word-spreading": ["services.word-spreading"],
+	"migration.services.care-exposure": [],
 	"migration.left.savings-exhausted": ["planning.unemployment"],
 	"migration.left.priced-out": ["planning.priced-out"],
 	"utility.regional": ["utilities.power-shortage", "utilities.water-shortage"],

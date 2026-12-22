@@ -140,6 +140,9 @@ export const migration: System = {
 					buses: busesRun(world),
 				},
 				care: careShortfalls(world),
+				...(world.data.stats.healthcare.exposure === undefined
+					? {}
+					: { exposure: world.data.stats.healthcare.exposure }),
 				departure: {
 					cause,
 					budget: home,

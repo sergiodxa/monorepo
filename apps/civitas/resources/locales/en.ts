@@ -483,6 +483,7 @@ export default {
 		generationFuel: "Diesel generators",
 		streetsOpinion: "Residents judge the streets",
 		missingServices: "A town without schools or care",
+		exposureCare: "Dirty air and noise make people ill",
 		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
@@ -540,6 +541,7 @@ export default {
 		generationFuel: { bought: "Buy the fuel they burn", free: "Run on free fuel" },
 		streetsOpinion: { judged: "By the potholes they drive", ignored: "Not at all" },
 		missingServices: { felt: "Families notice and stay away", light: "Barely slows it" },
+		exposureCare: { counted: "Over the years", ignored: "Never" },
 		growthPace: {
 			fixed: "Fixed: outside demand stays the same",
 			slow: "Slow",
@@ -1100,6 +1102,8 @@ export default {
 					"For the first time, residents travelled to another town for a hospital bed. A ward needs an emergency department beside it.",
 				"fewer-arrivals":
 					"{$fewer} fewer households move in than would for the jobs and homes: {$school} of pupils have a seat and {$care} of the care needed is given. Schools and clinics weigh more as the city grows.",
+				"care-exposure":
+					"Dirty air and noise add {$extra} to emergencies and hospital beds, and half that to visits: {$traffic} of it from traffic, {$industry} from industry and power plants, and {$other} from other sources.",
 				"word-spreading":
 					"Word is spreading that {$school} of pupils have a seat and {$care} of the care needed is given. Once it has, {$fewer} fewer households will move in; schools and clinics opened now stop it.",
 			},
