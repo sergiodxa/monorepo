@@ -128,6 +128,32 @@ describe("modules", () => {
 	});
 });
 
+describe("teaching", () => {
+	test("supervising residents takes the specialists' teaching time from the city's clinical staff", () => {
+		let world = town(50_000);
+		healthBuilding(world, "ward", 0);
+		let before = clinicCare(world).local;
+		world.data.stats.higherEducation = {
+			seats: 0,
+			students: 0,
+			staffed: 1,
+			entrants: 0,
+			graduates: {},
+			funded: false,
+			residency: {
+				places: 130,
+				residents: 100,
+				entrants: 25,
+				specialists: 60,
+				needed: 0,
+				teaching: 5,
+			},
+		};
+
+		expect(clinicCare(world).local).toBeCloseTo(before - 5);
+	});
+});
+
 describe("load", () => {
 	test("a building's staff follow the care it gives, down to a minimum", () => {
 		let world = town(500);

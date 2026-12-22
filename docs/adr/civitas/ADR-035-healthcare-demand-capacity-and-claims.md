@@ -210,8 +210,13 @@ Saves from version 44 and earlier keep `ignored`, and their care need is unchang
 - **Trainees treat no one independently**; their supervised contribution is a configurable
   share, zero by default.
 - **Today** physicians train at a faculty of medicine (ADR-034): six years, seats only while a
-  hospital ward operates and three per resident physician. Their supervision leaves care capacity
-  as it is; residencies, specialists and the teaching time share come later.
+  hospital ward operates and three per resident physician. Specialists train in a four-year
+  residency on the wards: one place per eight beds, two residents per resident specialist (every
+  place when any staff is allowed), and half the physicians aged 15–44 not yet in one start each
+  year as places free. Each resident takes a twentieth of a specialist's time
+  (`TEACHING_TIME_SHARE` 0.1 per supervisor of two), which the city's clinical staff loses.
+  `stats.higherEducation.residency` counts places, residents, entrants, the specialists working
+  and those surgery and intensive care need, a quarter of their posts.
 
 ### Claims and payers
 

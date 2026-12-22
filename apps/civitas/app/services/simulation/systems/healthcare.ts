@@ -125,7 +125,8 @@ function recruit(world: World, care: Care): StaffPosts {
 /**
  * Care the city's buildings can give: each kind's capacity scaled by its building's efficiency
  * and the share of clinical posts filled, and kept only where its provider also runs every kind
- * it depends on. A game played with `staffing: "any"` staffs every building.
+ * it depends on. Supervising specialists' teaching time leaves resident staff short by that
+ * much. A game played with `staffing: "any"` staffs every building.
  */
 export function clinicCare(world: World): Care {
 	let open: Array<{ building: Building; capacity: Record<CareKind, number>; running: number }> = [];
@@ -148,9 +149,13 @@ export function clinicCare(world: World): Care {
 	}
 	let staffNeeded = posts.reduce((sum, post) => sum + post.needed, 0);
 	let qualified = world.data.population[world.municipality]?.qualified ?? emptyQualified(0);
-	let local =
+	let teaching = world.data.stats.higherEducation?.residency?.teaching ?? 0;
+	let local = Math.max(
+		0,
 		qualifiedWorkers(qualified, AGE_BANDS, "nurse") +
-		qualifiedWorkers(qualified, AGE_BANDS, "physician");
+			qualifiedWorkers(qualified, AGE_BANDS, "physician") -
+			teaching,
+	);
 	let staff = local + (world.data.stats.healthcare.staff?.regional ?? 0);
 	let staffed =
 		world.data.config.settings.staffing === "any" || staffNeeded === 0

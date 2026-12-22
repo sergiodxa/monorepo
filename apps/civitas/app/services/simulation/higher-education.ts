@@ -9,8 +9,11 @@
 
 import { splitByProfile } from "./demography";
 
-/** Where a programme is taught, which decides who applies and whether they leave to study. */
-export type Tier = "institute" | "university";
+/**
+ * Where a programme is taught, which decides who applies and whether they leave to study: a
+ * residency trains physicians already working, on a hospital's wards.
+ */
+export type Tier = "institute" | "university" | "residency";
 
 /** A programme of study after secondary school and what it awards. */
 export interface Programme {
@@ -24,6 +27,8 @@ export interface Programme {
 	admits: ReadonlyArray<string>;
 	/** Its share of the students entering its tier each year. */
 	share: number;
+	/** The age band its students graduate in; 15–24 when unstated. */
+	band?: number;
 }
 
 /** Students of one programme in one year of study, admitted with one secondary qualification. */
@@ -145,13 +150,26 @@ export const PROGRAMMES: ReadonlyArray<Programme> = [
 		admits: ["secondary-biology", "secondary-sciences", "secondary"],
 		share: 0.1,
 	},
+	{
+		id: "residency",
+		tier: "residency",
+		awards: "specialist",
+		years: 4,
+		admits: ["physician"],
+		share: 1,
+		band: 3,
+	},
 ];
 
 /**
  * Share of each year's secondary graduates who go on to each tier: about half of Argentine
  * graduates continue, a third of them at an institute and two thirds at a university.
  */
-export const TIER_SHARE: Readonly<Record<Tier, number>> = { institute: 0.17, university: 0.33 };
+export const TIER_SHARE: Readonly<Record<Tier, number>> = {
+	institute: 0.17,
+	university: 0.33,
+	residency: 0,
+};
 
 /** Share of each year's students who leave their programme before the next year. */
 export const DROPOUT = 0.15;

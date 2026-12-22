@@ -2195,4 +2195,20 @@ export interface HigherEducationStats {
 	closing?: Array<{ building: string; at: number }>;
 	/** Students moved to public seats or sent to study away when a private university closed. */
 	transferred?: number;
+	/** Physicians training as specialists on the city's wards. */
+	residency?: ResidencyStats;
+}
+
+/**
+ * The city's residencies: places on its wards, physicians in them, those who started at the last
+ * academic year's close, the specialists working and those surgery and intensive care need, and
+ * the clinical staff, in posts, that supervising specialists spend teaching.
+ */
+export interface ResidencyStats {
+	places: number;
+	residents: number;
+	entrants: number;
+	specialists: number;
+	needed: number;
+	teaching: number;
 }

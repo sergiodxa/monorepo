@@ -10,7 +10,13 @@
 import type { Site } from "../catchment";
 import type { Graduation, HigherCohort, Intake, Tier } from "../higher-education";
 import type { SystemContext, System } from "../system";
-import type { Building, HigherEducationStats, PrivateCampus, Territory } from "../types";
+import type {
+	Building,
+	HigherEducationStats,
+	PrivateCampus,
+	ResidencyStats,
+	Territory,
+} from "../types";
 import type { World } from "../world";
 
 import { DAY, MONTH, YEAR } from "../calendar";
@@ -74,6 +80,24 @@ const LECTURING_SHARE = 0.7;
  * of medicine seats no more students than the city's physicians can teach at the bedside.
  */
 export const STUDENTS_PER_PHYSICIAN = 3;
+
+/** Hospital beds per residency place: a ward of 1,040 beds trains 130 residents. */
+export const BEDS_PER_RESIDENT = 8;
+
+/** Residents one resident specialist supervises on the wards. */
+export const RESIDENTS_PER_SPECIALIST = 2;
+
+/**
+ * Share of a supervising specialist's time spent teaching residents, which the city's clinical
+ * staff loses: a hospital that trains treats a little less.
+ */
+export const TEACHING_TIME_SHARE = 0.1;
+
+/** Share of the young physicians not yet in a residency who start one when a place is free. */
+export const RESIDENCY_UPTAKE = 0.5;
+
+/** Share of the posts at operating theatres and intensive care units that need a specialist. */
+export const SPECIALIST_POST_SHARE = 0.25;
 
 /** Share of the clinical posts health buildings leave open that ask for a physician. */
 const PHYSICIAN_POST_SHARE = 0.4;
@@ -189,6 +213,76 @@ function clinicalPlaces(world: World): number {
 	return qualifiedWorkers(qualified, AGE_BANDS, "physician") * STUDENTS_PER_PHYSICIAN;
 }
 
+/**
+ * Residency places on the city's wards: one per `BEDS_PER_RESIDENT` beds, and no more than
+ * `RESIDENTS_PER_SPECIALIST` for each resident specialist, or every place when any staff is
+ * allowed. With them, the specialists the city has and those its surgery and intensive care need.
+ */
+export function residencyOf(world: World): {
+	places: number;
+	specialists: number;
+	needed: number;
+} {
+	let beds = 0;
+	let specialised = 0;
+	for (let building of world.buildings()) {
+		let capabilities = capabilitiesOf(building, world.content);
+		let running = efficiency(building, world.content);
+		beds += (capabilities.beds ?? 0) * running;
+		if ((capabilities.operations ?? 0) > 0 || (capabilities.intensiveCare ?? 0) > 0) {
+			specialised += (capabilities.jobs ?? 0) * running;
+		}
+	}
+	let qualified = world.data.population[world.municipality]?.qualified ?? {};
+	let specialists = Math.floor(qualifiedWorkers(qualified, AGE_BANDS, "specialist"));
+	let places = Math.floor(beds / BEDS_PER_RESIDENT);
+	if (world.data.config.settings.staffing !== "any") {
+		places = Math.min(places, specialists * RESIDENTS_PER_SPECIALIST);
+	}
+	return { places, specialists, needed: Math.ceil(specialised * SPECIALIST_POST_SHARE) };
+}
+
+/**
+ * Young physicians who start a residency at the year's close: `RESIDENCY_UPTAKE` of the
+ * physicians aged 15–44 not already in one, as far as free places go.
+ */
+function startResidencies(world: World, roll: HigherCohort[], places: number): number {
+	let enrolled = roll
+		.filter((cohort) => cohort.programme === "residency")
+		.reduce((sum, cohort) => sum + cohort.students, 0);
+	let physicians = world.data.population[world.municipality]?.qualified?.physician ?? [];
+	let young = (physicians[STUDENT_BAND] ?? 0) + (physicians[STUDENT_BAND + 1] ?? 0);
+	let starting = Math.min(
+		Math.max(0, places - enrolled),
+		Math.floor(Math.max(0, young - enrolled) * RESIDENCY_UPTAKE),
+	);
+	if (starting > 0) {
+		roll.push({ programme: "residency", from: "physician", year: 1, students: starting });
+	}
+	return starting;
+}
+
+/** Students on the city's own roll, leaving out physicians in a residency. */
+function studying(world: World): number {
+	return studentsOf(
+		(world.data.higherRoll ?? []).filter((cohort) => cohort.programme !== "residency"),
+	);
+}
+
+/**
+ * The residency's figures for the stats: places, physicians in residency and the `entrants` of
+ * the last year's close, the specialists the city has and needs, and the clinical staff the
+ * supervising specialists' teaching takes from care.
+ */
+function residencyStats(world: World, entrants: number): ResidencyStats {
+	let { places, specialists, needed } = residencyOf(world);
+	let residents = studentsOf(
+		(world.data.higherRoll ?? []).filter((cohort) => cohort.programme === "residency"),
+	);
+	let teaching = (residents / RESIDENTS_PER_SPECIALIST) * TEACHING_TIME_SHARE;
+	return { places, residents, entrants, specialists, needed, teaching };
+}
+
 /** Residents of the town. */
 function residentsOf(world: World): number {
 	return totalPopulation(world.data.population[world.municipality]?.cohorts ?? []);
@@ -240,6 +334,7 @@ function payGrants(world: World): number {
 	let payers: Record<Tier, string | null> = {
 		institute: payerOf(world, "institute"),
 		university: payerOf(world, "university"),
+		residency: null,
 	};
 	let paid = 0;
 	for (let site of higherSites(world)) {
@@ -294,6 +389,8 @@ interface YearMoves {
 	regional: number;
 	drained: number;
 	entrants: number;
+	/** Physicians who started a residency. */
+	residents: number;
 }
 
 /**
@@ -311,7 +408,7 @@ function graduate(
 	for (let { programme, from, to, count } of graduations) {
 		let awarded = request("population", {
 			kind: "qualify",
-			band: STUDENT_BAND,
+			band: programmeOf(programme)?.band ?? STUDENT_BAND,
 			from,
 			to,
 			count,
@@ -443,6 +540,7 @@ function closeYear(context: SystemContext, seated: HigherSeats): YearMoves {
 		? admitRegional(context, privately.roll, seated.admitting, regional.regional)
 		: { roll: privately.roll, regional: 0 };
 	reviewIntakes(world, countOf(privately.admitted) + privateRegional.regional, seated.admitting);
+	let residents = startResidencies(world, regional.roll, residencyOf(world).places);
 	world.data.higherRoll = regional.roll;
 	world.data.privateRoll = privateRegional.roll;
 	world.data.studyingAway = [...away.roll, ...leaving];
@@ -457,6 +555,7 @@ function closeYear(context: SystemContext, seated: HigherSeats): YearMoves {
 			countOf(privately.admitted) +
 			regional.regional +
 			privateRegional.regional,
+		residents,
 	};
 }
 
@@ -592,7 +691,8 @@ export const higherEducation: System = {
 			let current: HigherEducationStats = {
 				...previous,
 				seats: total,
-				students: studentsOf(world.data.higherRoll ?? []),
+				students: studying(world),
+				residency: residencyStats(world, previous.residency?.entrants ?? 0),
 				away: studentsOf(world.data.studyingAway ?? []),
 				privateStudents: studentsOf(world.data.privateRoll ?? []),
 				closing: closingCampuses(world),
@@ -605,16 +705,18 @@ export const higherEducation: System = {
 			let moving = world.data.config.settings.studentMigration === "counted";
 			let idle =
 				(world.data.higherRoll ?? []).length === 0 &&
+				(current.residency?.places ?? 0) === 0 &&
 				(world.data.privateRoll ?? []).length === 0 &&
 				(world.data.studyingAway ?? []).length === 0 &&
 				total === 0 &&
 				!moving;
 			if (idle) return;
-			let moves = closeYear(context, seated);
+			let { residents, ...moves } = closeYear(context, seated);
 			world.data.stats.higherEducation = {
 				...current,
 				...moves,
-				students: studentsOf(world.data.higherRoll ?? []),
+				students: studying(world),
+				residency: residencyStats(world, residents),
 				away: studentsOf(world.data.studyingAway ?? []),
 				privateStudents: studentsOf(world.data.privateRoll ?? []),
 				closing: closingCampuses(world),

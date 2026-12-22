@@ -438,7 +438,7 @@ playable slice.
     `studentMigration` and `universityFunding` settings; the faculty of exact sciences and
     computing (done); medicine at a faculty that needs a hospital ward and supervising
     physicians (done); a private university's enrolment, tuition and closing (done), where it
-    stands still to be decided. Then residencies that make specialists.
+    stands still to be decided; residencies on the wards that make specialists (done, ADR-035).
 11. **Documentation**: rules, world model and roadmap for civitas-docs.
 12. **What a town without schools or care loses** (done). The `missingServices` setting, the
     region's repute, the felt size curve and care judged by the health post, and the

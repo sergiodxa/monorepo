@@ -27,7 +27,10 @@ import {
 	DRAIN_SHARE,
 	higherEducation,
 	INSTITUTE_FUNDED_FROM,
+	RESIDENTS_PER_SPECIALIST,
 	RETURN_SHARE,
+	residencyOf,
+	TEACHING_TIME_SHARE,
 	STUDENTS_PER_PHYSICIAN,
 	UNIVERSITY_FUNDED_FROM,
 } from "./higher-education";
@@ -345,5 +348,46 @@ describe("private universities", () => {
 		expect(campus?.closed).toBe(true);
 		expect(world.data.privateRoll ?? []).toEqual([]);
 		expect(world.data.stats.higherEducation?.transferred).toBeGreaterThan(0);
+	});
+});
+
+describe("residencies", () => {
+	test("have places on the wards, one per eight beds, as far as specialists supervise", () => {
+		let any = town(20_000);
+		place(any, "ward", 40, 76);
+		let qualified = town(20_000, "qualified");
+		place(qualified, "ward", 40, 76);
+		let { specialists } = residencyOf(qualified);
+
+		expect(residencyOf(town(20_000)).places).toBe(0);
+		expect(residencyOf(any).places).toBe(130);
+		expect(residencyOf(qualified).places).toBe(
+			Math.min(130, specialists * RESIDENTS_PER_SPECIALIST),
+		);
+	});
+
+	test("take young physicians in and qualify those who finish as specialists", () => {
+		let world = town(20_000);
+		place(world, "ward", 40, 76);
+		world.data.higherRoll = [{ programme: "residency", from: "physician", year: 4, students: 20 }];
+		world.data.stats.education.exams.graduates = {};
+		allocateAt(world, YEAR);
+		let stats = world.data.stats.higherEducation;
+
+		expect(stats?.graduates.specialist).toBe(17);
+		expect(stats?.residency?.entrants ?? 0).toBeGreaterThan(0);
+		expect(stats?.residency?.residents).toBe(stats?.residency?.entrants);
+		expect(stats?.residency?.teaching).toBeCloseTo(
+			((stats?.residency?.residents ?? 0) / RESIDENTS_PER_SPECIALIST) * TEACHING_TIME_SHARE,
+		);
+		expect(stats?.students).toBe(0);
+	});
+
+	test("count the specialists surgery and intensive care need", () => {
+		let world = town(20_000);
+		place(world, "operatingTheatres", 40, 24);
+		place(world, "intensiveCareUnit", 50, 34);
+
+		expect(residencyOf(world).needed).toBe(Math.ceil((24 + 34) * 0.25));
 	});
 });
