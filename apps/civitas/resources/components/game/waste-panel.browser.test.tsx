@@ -41,6 +41,10 @@ function report(capacity: number, fill = 0.2): WasteReport {
 		capacity,
 		quote: { regional: 144_000, own: 117_000 },
 		regionalService: true,
+		plants: [],
+		sorted: 0,
+		dirt: {},
+		dirtShare: 0,
 	};
 }
 
@@ -152,7 +156,7 @@ test("offers no way to end the agreement before the first day's report says what
 });
 
 test("names the region's price alone when the city's own service has no price", () => {
-	let unpriced = { ...report(60), quote: { regional: 144_000, own: Infinity } };
+	let unpriced = { ...report(60), quote: { regional: 144_000, own: null } };
 	result = render(
 		<WastePanel
 			locale={SPANISH}

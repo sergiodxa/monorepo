@@ -113,8 +113,8 @@ export function WastePanel(
 
 /**
  * The month's price of the city's waste: the region's beside the city's own service while the
- * agreement binds, the city's own alone after it ends. A city whose catalog lacks a running
- * cost for some waste building has no own price, and the line names the region's alone.
+ * agreement binds, the city's own alone after it ends. A city that can build no depot or site
+ * yet has no own price, and the line names the region's alone.
  */
 function WasteQuoteLine(
 	handle: Handle<{ locale: Locale; report: WasteReport; regional: boolean }>,
@@ -122,10 +122,10 @@ function WasteQuoteLine(
 	return () => {
 		let { locale, regional, report } = handle.props;
 		let { own } = report.quote;
-		let priced = Number.isFinite(own);
 		let region = locale.money(report.quote.regional);
-		if (!regional) return priced ? locale.t("waste.ownCost", { own: locale.money(own) }) : null;
-		if (!priced) return locale.t("waste.regionalCost", { regional: region });
+		if (!regional)
+			return own === null ? null : locale.t("waste.ownCost", { own: locale.money(own) });
+		if (own === null) return locale.t("waste.regionalCost", { regional: region });
 		return locale.t("waste.quote", { regional: region, own: locale.money(own) });
 	};
 }

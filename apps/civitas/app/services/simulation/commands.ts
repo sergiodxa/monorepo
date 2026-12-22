@@ -2015,6 +2015,7 @@ function planWasteStart(
 		tiles: [],
 		apply: () => {
 			world.data.config.settings = { ...world.data.config.settings, waste: "collected" };
+			world.changes.push({ type: "settings", settings: world.data.config.settings });
 			beginWaste(world);
 		},
 	});

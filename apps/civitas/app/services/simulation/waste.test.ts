@@ -12,7 +12,6 @@ import { describe, expect, test } from "vitest";
 import { createSmallWorld } from "~/app/test/simulation";
 
 import type { Building } from "./types";
-import type { World } from "./world";
 
 import { activeAgreement, settleAgreements } from "./agreements";
 import { DAY, MONTH } from "./calendar";
@@ -42,6 +41,7 @@ import {
 	wasteQuote,
 	wasteTruckTrips,
 } from "./waste";
+import { World } from "./world";
 import { districtCentre, districtOf } from "./zones";
 
 /** An operating building of `type` at `x`, `y`, owned by `owner` or the city's businesses. */
@@ -292,8 +292,27 @@ describe("the service quote", () => {
 		let city = wasteQuote(world, 60);
 
 		expect(town.regional).toBe(3 * 30 * 80);
-		expect(town.regional).toBeLessThan(town.own);
+		expect(town.regional).toBeLessThan(town.own ?? 0);
 		expect(city.own).toBeLessThan(city.regional);
+	});
+
+	test("prices only what the city can build, and nothing of its own without a depot", () => {
+		let world = collectingWorld();
+		let without = (...types: string[]) => {
+			let state = world.toJSON();
+			let buildings = Object.fromEntries(
+				Object.entries(state.content.buildings).filter(([id]) => !types.includes(id)),
+			);
+			return World.fromJSON({ ...state, content: { ...state.content, buildings } });
+		};
+
+		let full = wasteQuote(world, 60).own;
+		let smallOnly = wasteQuote(without("wasteDepotLarge", "landfill"), 60).own;
+		let none = wasteQuote(without("wasteDepotLarge", "wasteDepot"), 60).own;
+
+		expect(Number.isFinite(smallOnly)).toBe(true);
+		expect(smallOnly).not.toBe(full);
+		expect(none).toBeNull();
 	});
 
 	test("reports the city's own collection capacity", () => {
@@ -342,10 +361,16 @@ describe("turning waste on", () => {
 		let sim = createSmallWorld({ settings: { ...PRESETS.realistic, waste: "off" } });
 		let actor = sim.world.data.player.government;
 
+		sim.takeChanges();
+
 		let result = sim.execute({ type: "start-waste-collection", actor });
 
 		expect(isSuccess(result)).toBe(true);
 		expect(sim.world.data.config.settings.waste).toBe("collected");
+		expect(sim.takeChanges()).toContainEqual({
+			type: "settings",
+			settings: sim.world.data.config.settings,
+		});
 		expect(sim.world.data.waste?.graceUntil).toBe(sim.world.data.time + GRACE_DAYS * DAY);
 		expect(activeAgreement(sim.world, actor, "waste-collection")).toBeDefined();
 	});

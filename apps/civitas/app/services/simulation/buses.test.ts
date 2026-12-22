@@ -213,7 +213,7 @@ describe("bus lines", () => {
 
 		let world = World.fromJSON(old);
 
-		expect(world.data.version).toBe(64);
+		expect(world.data.version).toBe(65);
 		expect(world.content.buildings[DEPOT_TYPE]?.capabilities.busBerths).toBe(40);
 		expect(world.data.transit).toBeUndefined();
 	});

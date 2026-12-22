@@ -580,7 +580,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 64;
+	version: 65;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -848,6 +848,11 @@ export interface WorldStateV61 extends Omit<WorldState, "version" | "config"> {
 /** A save from before bus lines: its content has no bus depot, and it runs no lines. */
 export interface WorldStateV63 extends Omit<WorldState, "version"> {
 	version: 63;
+}
+
+/** A save whose catalog may lack the waste buildings added since it was made. */
+export interface WorldStateV64 extends Omit<WorldState, "version"> {
+	version: 64;
 }
 
 /** A save from before business ownership: residents owned four fifths of every business. */
@@ -2017,6 +2022,7 @@ export interface WorldStateV62 extends Omit<WorldState, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV64
 	| WorldStateV63
 	| WorldStateV56
 	| WorldStateV61

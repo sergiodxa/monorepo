@@ -145,6 +145,10 @@ describe("wasteRows", () => {
 			capacity: 48,
 			quote: { regional: 9_000, own: 12_000 },
 			regionalService: true,
+			plants: [],
+			sorted: 0,
+			dirt: {},
+			dirtShare: 0,
 		};
 	}
 

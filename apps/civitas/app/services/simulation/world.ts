@@ -103,6 +103,7 @@ import type {
 	WorldStateV61,
 	WorldStateV62,
 	WorldStateV63,
+	WorldStateV64,
 } from "./types";
 import type {
 	Utilities,
@@ -374,7 +375,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 60) return migrateState(migrateV60(state));
 	if (state.version === 61) return migrateState(migrateV61(state));
 	if (state.version === 62) return migrateState(migrateV62(state));
-	if (state.version === 63) return migrateV63(state);
+	if (state.version === 63) return migrateState(migrateV63(state));
+	if (state.version === 64) return migrateV64(state);
 	return state;
 }
 
@@ -1001,13 +1003,27 @@ function migrateV62(state: WorldStateV62): WorldStateV63 {
  * Version 63 had no bus lines: the save's content takes the core pack's transport types, so the
  * city can build a bus depot and draw lines; it runs none until it does.
  */
-function migrateV63(state: WorldStateV63): WorldState {
+function migrateV63(state: WorldStateV63): WorldStateV64 {
 	let buildings = { ...state.content.buildings };
 	for (let [id, type] of Object.entries(coreContent().buildings)) {
 		if (type.category === "transport" && buildings[id] === undefined)
 			buildings[id] = structuredClone(type);
 	}
 	return { ...state, version: 64, content: { ...state.content, buildings } };
+}
+
+/**
+ * Gives a save every core waste building its catalog lacks, so a city that starts its own
+ * collection can build depots, landfills and the sorting plant the game now offers.
+ */
+function migrateV64(state: WorldStateV64): WorldState {
+	let buildings = { ...state.content.buildings };
+	for (let [id, type] of Object.entries(coreContent().buildings)) {
+		if (type.category === "waste" && buildings[id] === undefined) {
+			buildings[id] = structuredClone(type);
+		}
+	}
+	return { ...state, version: 65, content: { ...state.content, buildings } };
 }
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
@@ -1515,7 +1531,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 64,
+				version: 65,
 				config,
 				content,
 				time: 0,

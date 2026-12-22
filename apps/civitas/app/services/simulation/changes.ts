@@ -22,6 +22,7 @@ import type { AggregateCity } from "./region";
 import type { BreakdownAlert } from "./reliability";
 import type { Deposit } from "./resources";
 import type { RoadNode, RoadSegment } from "./road-graph";
+import type { GameSettings } from "./settings";
 import type {
 	Account,
 	Building,
@@ -96,6 +97,7 @@ export type WorldChange =
 	| { type: "parcel-removed"; id: string }
 	| { type: "breakdown"; alert: BreakdownAlert }
 	| { type: "debt-revenue"; government: string; revenue: number[] }
+	| { type: "settings"; settings: GameSettings }
 	| DiagnosticsChange;
 
 /**

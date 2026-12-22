@@ -74,6 +74,8 @@ import type {
 	WorldStateV60,
 	WorldStateV61,
 	WorldStateV62,
+	WorldStateV63,
+	WorldStateV64,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -451,6 +453,26 @@ describe("migrateState", () => {
 		expect(migrated.config.settings.waste).toBe("off");
 		expect(migrated.governments[player.id]?.powers).toContain("urban-services");
 		expect(migrated.waste).toBeUndefined();
+	});
+
+	test("saves whose catalog lacks the waste buildings gain them, the sorting plant included", () => {
+		let fresh = wastelessWorld();
+		let buildings = Object.fromEntries(
+			Object.entries(fresh.content.buildings).filter(([, type]) => type.category !== "waste"),
+		);
+		let save: WorldStateV64 = {
+			...fresh,
+			version: 64,
+			content: { ...fresh.content, buildings },
+		};
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		expect(migrated.content.buildings.wasteDepot).toEqual(fresh.content.buildings.wasteDepot);
+		expect(migrated.content.buildings.recyclingPlant).toEqual(
+			fresh.content.buildings.recyclingPlant,
+		);
 	});
 
 	test("saves from before business ownership pay residents four fifths of dividends", () => {

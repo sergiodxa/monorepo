@@ -19,7 +19,7 @@ import { noKinds } from "./care-kinds";
 import { homeDistricts } from "./catchment";
 import { CLASS_INCOME } from "./social-classes";
 import { figuresOf } from "./technology";
-import { runningCost } from "./wages";
+import { runningCost, wageRates } from "./wages";
 import { districtOf, travelSkims } from "./zones";
 
 /** Tonnes one collection truck gathers in a day: two loads of a 6 t compactor. */
@@ -143,35 +143,58 @@ export interface WasteReport {
 /** A month of the city's waste priced both ways, in currency units, staff included. */
 export interface WasteQuote {
 	regional: number;
-	own: number;
+	/** Null while the city cannot yet build a depot and somewhere to unload. */
+	own: number | null;
+}
+
+/** A building's full monthly cost and the tonnes a day it handles, for pricing a service. */
+interface Priced {
+	cost: number;
+	tonnes: number;
 }
 
 /**
- * What `tonnes` a day cost a month from the region against the cheapest mix of depots, one
- * sanitary landfill and its per-tonne burial, at this month's wages and the catalog's upkeep.
+ * What `tonnes` a day cost a month from the region against the cheapest mix of the depots the
+ * city can build today, and the landfill it can build (else an open dump) with its per-tonne
+ * burial, at this month's wages and the catalog's upkeep.
  */
 export function wasteQuote(world: World, tonnes: number): WasteQuote {
-	let monthly = (type: string) => {
-		let cost = runningCost(world, type);
-		return cost === null ? Infinity : cost.upkeep + cost.wages;
+	let rates = wageRates(world);
+	let priced = (type: string, tonnesOf: (capabilities: Capabilities) => number) => {
+		let cost = runningCost(world, type, rates);
+		let capabilities = world.content.buildings[type]?.capabilities ?? {};
+		return cost === null
+			? null
+			: { cost: cost.upkeep + cost.wages, tonnes: tonnesOf(capabilities) };
 	};
-	let perDepot = (type: string) =>
-		(world.content.buildings[type]?.capabilities.wasteTrucks ?? 0) * TRUCK_TONNES_PER_DAY;
-	let small = { cost: monthly("wasteDepot"), tonnes: perDepot("wasteDepot") };
-	let large = { cost: monthly("wasteDepotLarge"), tonnes: perDepot("wasteDepotLarge") };
-	let depots = 0;
-	if (tonnes > 0 && small.tonnes > 0) {
-		let larges = large.tonnes > 0 ? Math.floor(tonnes / large.tonnes) : 0;
-		let rest = tonnes - larges * large.tonnes;
-		let smalls = Math.ceil(rest / small.tonnes) * small.cost;
-		depots = larges * large.cost + Math.min(smalls, rest > 0 ? large.cost : 0);
-	}
-	let landfill = world.content.buildings.landfill?.capabilities.wastePerTonne ?? 0;
-	let burial = tonnes > 0 ? monthly("landfill") + tonnes * DAYS_PER_MONTH * landfill : 0;
-	return {
-		regional: tonnes * DAYS_PER_MONTH * REGIONAL_PRICE_PER_TONNE,
-		own: depots + burial,
-	};
+	let trucks = (capabilities: Capabilities) =>
+		(capabilities.wasteTrucks ?? 0) * TRUCK_TONNES_PER_DAY;
+	let depots = depotCost(tonnes, priced("wasteDepot", trucks), priced("wasteDepotLarge", trucks));
+	let site = ["landfill", "openDump"]
+		.map((type) => ({ type, priced: priced(type, () => 0) }))
+		.find((each) => each.priced !== null);
+	let regional = tonnes * DAYS_PER_MONTH * REGIONAL_PRICE_PER_TONNE;
+	if (depots === null || site === undefined || site.priced === null) return { regional, own: null };
+	let perTonne = world.content.buildings[site.type]?.capabilities.wastePerTonne ?? 0;
+	let burial = tonnes > 0 ? site.priced.cost + tonnes * DAYS_PER_MONTH * perTonne : 0;
+	return { regional, own: depots + burial };
+}
+
+/**
+ * The monthly cost of enough depots for `tonnes` a day: large ones while they fill, then small
+ * ones up to the price of one more large; null when neither size can be built.
+ */
+function depotCost(tonnes: number, small: Priced | null, large: Priced | null): number | null {
+	let fits = (each: Priced | null): each is Priced => each !== null && each.tonnes > 0;
+	let only = (each: Priced) => Math.ceil(tonnes / each.tonnes) * each.cost;
+	if (!fits(small) && !fits(large)) return null;
+	if (tonnes <= 0) return 0;
+	if (!fits(large)) return fits(small) ? only(small) : null;
+	if (!fits(small)) return only(large);
+	let larges = Math.floor(tonnes / large.tonnes);
+	let rest = tonnes - larges * large.tonnes;
+	let smalls = Math.ceil(rest / small.tonnes) * small.cost;
+	return larges * large.cost + Math.min(smalls, rest > 0 ? large.cost : 0);
 }
 
 /** Days in a game month, which a day's tonnes multiply into a month's bill. */

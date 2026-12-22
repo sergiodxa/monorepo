@@ -257,6 +257,9 @@ function applyChange(view: WorldView, change: WorldChange) {
 		case "debt-revenue":
 			view.debt.revenue[change.government] = change.revenue;
 			return;
+		case "settings":
+			view.settings = change.settings;
+			return;
 		case "provider":
 			view.providers[change.provider.id] = change.provider;
 			return;
