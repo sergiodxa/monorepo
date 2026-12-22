@@ -1569,6 +1569,7 @@ export default {
 			"co-funding": "cofinanciamiento de obras",
 			"right-of-way": "servidumbres de paso",
 			"land-purchase": "compra de tierra",
+			"land-cession": "tierra cedida por vecinos",
 			development: "costos de desarrollo",
 			"education-payment": "pagos a escuelas",
 			"education-grant": "aportes a institutos superiores",

@@ -18,7 +18,7 @@ import { agreementsOf, proposeAgreement } from "./agreements";
 import { MONTH } from "./calendar";
 import { TERRAIN } from "./catalog";
 import { Simulation } from "./engine";
-import { NEIGHBOUR_TAX_YEARS, parcelsOnOffer } from "./land-sales";
+import { parcelsOnOffer } from "./land-sales";
 import {
 	inNeighbourCore,
 	insideLimits,
@@ -253,22 +253,25 @@ describe("neighbouring cities", () => {
 		expect(territoryAt(relaxed.world, { x: 0, y: 0 })).toBe("t-ar-ba");
 	});
 
-	test("a neighbour cedes its outskirts for ten years of their taxes, through the province", () => {
+	test("a neighbour cedes bare outskirts at the land's price, and has that much less to build on", () => {
 		let sim = fullMap();
 		reachWest(sim, NEIGHBOUR_BAND_KM * 100);
 		let offer = offers(sim).find((parcel) => parcel.territory === "t-ar-ba-oeste");
 		if (offer === undefined) throw new Error("No neighbour parcel on offer");
 		expect(offer.sellerKind).toBe("municipality");
-		expect(offer.seller).toBe(PROVINCE);
-		expect(offer.price).toBeGreaterThan(toCentavos(offer.area * RURAL_LAND_PRICE));
-		expect(NEIGHBOUR_TAX_YEARS).toBe(10);
+		expect(offer.price).toBeLessThanOrEqual(toCentavos((offer.area / 10_000) * 20_000));
+		let before = sim.world.data.aggregates["t-ar-ba-oeste"]?.developableLand ?? 0;
 
 		expect(isSuccess(sim.execute(buy(offer.id)))).toBe(true);
 		let cession = agreementsOf(sim.world.data, CITY)[0];
 		expect(cession).toMatchObject({ kind: "cession", status: "ended", endReason: "completed" });
 		expect(cession?.response?.reason).toBe("meets-asking");
-		let tile = pointOf(sim, offer.tiles[0] ?? 0);
-		expect(insideLimits(sim.world, tile)).toBe(true);
+		expect(insideLimits(sim.world, pointOf(sim, offer.tiles[0] ?? 0))).toBe(true);
+		let account = sim.world.data.governments[CITY]?.account ?? "";
+		expect(sim.world.data.ledger.current[account]?.["land-cession"]).toBe(-offer.price);
+		expect(sim.world.data.aggregates["t-ar-ba-oeste"]?.developableLand).toBeCloseTo(
+			before - offer.area / 10_000,
+		);
 	});
 
 	test("a neighbour's built-up core is never on offer, and a cession of it is refused", () => {

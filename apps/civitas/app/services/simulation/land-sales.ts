@@ -19,8 +19,6 @@ import { TileLayer } from "./layer";
 import { governs, hasLimits, inNeighbourCore, landHolder, RURAL_LAND_PRICE } from "./limits";
 import { toCentavos } from "./money";
 import { NEIGHBOURHOOD_BLOCK_TILES } from "./neighbourhoods";
-import { HECTARES_PER_DWELLING } from "./region";
-import { REGIONAL_TAX_REASONS } from "./taxes";
 
 /** Square metres in one tile of 10 m. */
 const TILE_AREA = 100;
@@ -276,50 +274,15 @@ function offerOf(world: World, keys: number[]): ParcelOffer | null {
 		tiles,
 		bounds: { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 },
 		area: points.length * TILE_AREA,
-		price: askingPrice(world, territory, points, edge),
+		price: toCentavos(parcelPrice(world, points, edge)),
 		features: { water, highwayFrontage },
 		standing: { roads, buildings: buildings.size },
 	};
 }
 
-/** Years of what land brings a neighbouring city in taxes that it asks to cede it. */
-export const NEIGHBOUR_TAX_YEARS = 10;
-
 /** Whether `territory` is a neighbouring city's, whose land the province cedes on its behalf. */
 function neighbourOf(world: World, territory: string): boolean {
 	return world.data.aggregates[territory] !== undefined;
-}
-
-/**
- * What the seller asks for a parcel, in centavos: its land's price, and for a neighbouring city's
- * outskirts at least `NEIGHBOUR_TAX_YEARS` of the taxes its developed land yields a hectare.
- */
-export function askingPrice(
-	world: World,
-	territory: string,
-	tiles: ReadonlyArray<Point>,
-	edge: ReadonlyArray<Point>,
-): number {
-	let land = toCentavos(parcelPrice(world, tiles, edge));
-	if (!neighbourOf(world, territory)) return land;
-	let hectares = (tiles.length * TILE_AREA) / 10_000;
-	let taxes = neighbourTaxPerHectare(world, territory) * 12 * NEIGHBOUR_TAX_YEARS * hectares;
-	return Math.max(land, Math.round(taxes));
-}
-
-/**
- * The taxes a hectare of a neighbouring city's developed land yielded last month, in centavos:
- * its households' and businesses' regional taxes over the hectares its dwellings take.
- */
-function neighbourTaxPerHectare(world: World, territory: string): number {
-	let city = world.data.aggregates[territory];
-	if (city === undefined) return 0;
-	let previous = world.data.ledger.previous;
-	let paid =
-		-(previous[city.accounts.households]?.[REGIONAL_TAX_REASONS.income] ?? 0) -
-		(previous[city.accounts.businesses]?.[REGIONAL_TAX_REASONS.business] ?? 0);
-	let developed = city.capacity.dwellings * HECTARES_PER_DWELLING;
-	return developed > 0 ? Math.max(0, paid) / developed : 0;
 }
 
 /**

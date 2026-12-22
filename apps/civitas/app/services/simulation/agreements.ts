@@ -137,6 +137,7 @@ export const AGREEMENT_RULES: { readonly [Kind in AgreementKind]: AgreementRules
 				let points = tiles.map((index) => ({ x: index % width, y: Math.floor(index / width) }));
 				world.setTiles("territory", points, territoryIndex(limits, jurisdiction));
 			}
+			shrinkNeighbour(world, agreement.terms);
 			payInstalment(world, agreement);
 		},
 		settle: payInstalment,
@@ -165,6 +166,20 @@ function cessionResponse(world: World, agreement: AgreementOf<"cession">): Agree
 	};
 }
 
+/** Square metres in one tile. */
+const TILE_AREA = 100;
+
+/**
+ * Takes land a neighbouring city ceded out of the land it has left to build on, so its growth
+ * slows by what the playable city gained; province land changes nothing.
+ */
+function shrinkNeighbour(world: World, terms: CessionTerms): void {
+	let city = world.data.aggregates[terms.territory];
+	if (city === undefined) return;
+	let hectares = (terms.tiles.length * TILE_AREA) / 10_000;
+	city.developableLand = Math.max(0, city.developableLand - hectares);
+}
+
 /**
  * Pays the next instalment of a cession, the last one carrying what rounding left, and ends it
  * once the whole price is paid.
@@ -175,7 +190,8 @@ function payInstalment(world: World, agreement: AgreementOf<"cession">): void {
 	let instalment = Math.floor(price / months);
 	let last = agreement.monthsPaid === months - 1;
 	let amount = last ? price - instalment * (months - 1) : instalment;
-	pay(world, agreement, to, from, amount, "land-purchase");
+	let neighbour = world.data.aggregates[agreement.terms.territory] !== undefined;
+	pay(world, agreement, to, from, amount, neighbour ? "land-cession" : "land-purchase");
 	if (agreement.monthsPaid >= months) complete(world, agreement);
 }
 

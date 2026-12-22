@@ -1533,6 +1533,7 @@ export default {
 			"co-funding": "co-funding of works",
 			"right-of-way": "rights of way",
 			"land-purchase": "land bought",
+			"land-cession": "land ceded by neighbours",
 			development: "development costs",
 			"education-payment": "school payments",
 			"education-grant": "higher institute grants",
