@@ -579,8 +579,21 @@ settle after leasing and posts `wear` and `restore` requests to it; the `wear` s
   `failures` setting. The owner pays the repair to the external market (`repair`), and the
   plant is out of service for 3 days, or none when `repairs` is `instant`.
 
-Only power and water plants fail. Owners pay full upkeep; maintenance budgets, road failures and
-backup power are not modelled yet.
+- **Maintenance**: each government pays monthly for what its assets need, 1.5% of their
+  replacement cost a year, at the share its `asset-maintenance` policy funds (`maintenance`):
+  `budget` funds 0–150% (`funded`, 1 by default), and `full` (the default) funds all of it.
+  Underfunded assets wear faster.
+- **Road failures**: worn road segments fail and close for 2 days, and routes go around them.
+  Wear and closures survive edits elsewhere on the network.
+- **Backup power**: clinics and hospitals keep power from backup generators for up to 72 hours
+  a month, paying for fuel (`backup-fuel`); `Building.backup` counts the month's hours.
+- **Report**: each month the system reports condition, maintenance paid against needed,
+  failures and what is out of service under the `reliability` diagnostics key.
+- **Alerts**: a `breakdown` change goes to the page only when a failure leaves residents without
+  power or water.
+
+A hard reserve margin, emergency imports, repair crews and queues, and closures that split the
+utility networks are not modelled yet.
 
 ## Governance (monthly)
 
