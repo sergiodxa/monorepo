@@ -147,7 +147,7 @@ A `Building` is one physical structure:
 
 Building types come in two kinds. `zone` types (houses, apartments, shops, offices, mixed-use,
 workshops, factories) are raised by private developers on matching zoned land. `government`
-types (schools, clinics, generators, solar farms, water pumps, wells, extractors, parks, ports) are placed by a
+types (schools, technical schools, clinics, generators, solar farms, water pumps, wells, extractors, parks, ports) are placed by a
 government holding the power their category needs. They open at once, except the port, which
 is built in 90 days.
 
@@ -156,14 +156,14 @@ A type may name the ground it needs in `site` (`SiteRequirements`, heights in me
 `maxElevation`, `coastal` (a tile beside the footprint is sea) and `waterside` (a tile beside it
 is any water).
 
-| Types                                                        | Site                                                |
-| ------------------------------------------------------------ | --------------------------------------------------- |
-| house, shop, workshop, school, clinic, generator, solar farm | slope at most 2 m                                   |
-| apartments, offices, mixed use, factory                      | slope at most 1 m: level ground at 2 m steps        |
-| water pump                                                   | slope at most 4 m, beside water                     |
-| well                                                         | slope at most 4 m                                   |
-| port                                                         | slope at most 2 m, at most 6 m high, beside the sea |
-| park                                                         | any ground                                          |
+| Types                                                                          | Site                                                |
+| ------------------------------------------------------------------------------ | --------------------------------------------------- |
+| house, shop, workshop, school, technical school, clinic, generator, solar farm | slope at most 2 m                                   |
+| apartments, offices, mixed use, factory                                        | slope at most 1 m: level ground at 2 m steps        |
+| water pump                                                                     | slope at most 4 m, beside water                     |
+| well                                                                           | slope at most 4 m                                   |
+| port                                                                           | slope at most 2 m, at most 6 m high, beside the sea |
+| park                                                                           | any ground                                          |
 
 The **port** is 6 × 4 tiles, needs the `ports` power, costs 400,000, takes 90 days to build,
 costs 6,000 a month in upkeep, and offers 40 jobs.

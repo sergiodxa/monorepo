@@ -307,7 +307,7 @@ healthcare shortfalls, so understaffing shows up in who moves.
 - **Moving on**: primary 1 takes in the attending 6-year-olds; primary graduates earn `primary`
   and enter lower secondary; lower-secondary finishers choose a track by `TRACK_CHOICE`
   (general 40%, humanities 15%, computing 10%, sciences 9%, biology 8%, each of the three
-  technical tracks 6%), not yet limited by campus rooms; upper-secondary graduates earn their
+  technical tracks 6%) while room places last (below); upper-secondary graduates earn their
   track's qualification and leave. A score of 90 or more is honours.
 - **Graduates** gain their qualifications through the `population` owner's `qualify` request
   once a year. `stats.education.exams` reports the results, and the invariant
@@ -329,6 +329,15 @@ within one district costs 0 minutes. Pupils travel at most `SCHOOL_TRAVEL_MINUTE
 patients `CLINIC_TRAVEL_MINUTES` (60). Unserved demand is reported by cause in
 `stats.education.unmet` and `stats.healthcare.unmet`, `{ unreached, full }`. While nobody is
 housed yet, everyone reaches every site.
+
+**Campus rooms**: each operating school's `laboratories`, `computerLabs` and `workshops`
+× efficiency × `PUPILS_PER_ROOM` (50) give the city's places per room kind (`trackPlaces`). At
+year end the places pupils already in upper secondary use are counted first (pupils × the rooms
+each track needs per class); entrants are then assigned to tracks in `TRACK_CHOICE` order while
+places last, and the rest join general, counted in `exams.withoutRoom`. A school has one
+laboratory and one computer lab; the technical school (240 seats, 4 workshops, one laboratory,
+one computer lab, costing 140,000 and 6,000 a month) is the only source of workshops, which the
+electrical, mechanical and construction tracks need.
 
 **Scholarships**: at each year end `yearEnd` counts scholars by tier on each grade's learned
 bands (`scholarsByTier`), into `stats.education.exams.scholars`. Under
