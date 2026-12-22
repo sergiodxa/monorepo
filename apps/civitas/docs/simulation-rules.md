@@ -700,9 +700,14 @@ as served and one without a health post does not. Services weigh with the square
 
 ```text
 shortfall = min(1, 0.7 × (1 − school) + 0.45 × (1 − care))
-pull      = 1 − weight × shortfall
+pull      = max(0.25, 1 − weight × shortfall)
 leaving   = weight × shortfall × 0.015   (weekly share of households)
 ```
+
+A town without schools or care keeps at least a quarter of the newcomers it would draw
+(`FELT_RULES.floor`), so it ends up smaller but keeps growing: on the default map one with no
+services is 14% smaller at year 10 and 43% smaller at year 20, and services opened late halve
+the gap within a year.
 
 Departures for missing services add to departures for any other cause. While arrivals still
 hold, the Why? panel warns that word is spreading (`migration.services.word-spreading`) once the
