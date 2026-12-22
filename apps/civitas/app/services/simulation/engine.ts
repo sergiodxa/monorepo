@@ -36,6 +36,7 @@ import { construction } from "./construction";
 import { explain } from "./diagnostics";
 import { land } from "./land";
 import { submitCommand } from "./legislature";
+import { warmNeighbourhoods } from "./neighbourhoods";
 import { population } from "./population";
 import { providers } from "./providers";
 import { PHASES } from "./system";
@@ -48,7 +49,7 @@ import { education } from "./systems/education";
 import { environment } from "./systems/environment";
 import { extraction } from "./systems/extraction";
 import { governance } from "./systems/governance";
-import { hazards } from "./systems/hazards";
+import { hazards, warmHazards } from "./systems/hazards";
 import { healthcare } from "./systems/healthcare";
 import { history } from "./systems/history";
 import { hydrology } from "./systems/hydrology";
@@ -157,13 +158,16 @@ export class Simulation {
 	}
 
 	/**
-	 * Resumes a saved world exactly where it was saved, with its travel times and utility graphs
-	 * already worked out, so the first tick costs what any other does.
+	 * Resumes a saved world exactly where it was saved, with its travel times, utility graphs,
+	 * flood basins and neighbourhood areas already worked out, so the first tick costs what any
+	 * other does.
 	 */
 	static restore(state: SavedWorldState, options: SimulationOptions = {}): Simulation {
 		let world = World.fromJSON(state);
 		warmTravel(world);
 		warmUtilities(world);
+		warmHazards(world);
+		warmNeighbourhoods(world);
 		return new Simulation(world, options);
 	}
 

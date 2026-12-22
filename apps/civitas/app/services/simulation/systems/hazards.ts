@@ -348,6 +348,16 @@ function forgetOldFloods(world: World) {
 	world.data.floods = world.data.floods.filter((record) => record.start >= since);
 }
 
+/**
+ * Traces a restored world's pit basins and sorts their ground, so loading pays for it once and
+ * the first storm after a load costs what any other does. A world without hazards skips it.
+ */
+export function warmHazards(world: World) {
+	if (world.data.config.settings.hazards === "off") return;
+	let elevation = (point: Point) => elevationAt(world, point);
+	for (let pit of pitsOf(world)) groundOf(pit, elevation);
+}
+
 /** Each world's pit basins, with the ground revision they were traced at. */
 const PITS = new WeakMap<World, { ground: number; pits: Pit[] }>();
 

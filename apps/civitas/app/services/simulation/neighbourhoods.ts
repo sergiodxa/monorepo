@@ -139,11 +139,11 @@ function areasOf(world: World): AreasCache {
 function dividerHash(world: World): number {
 	let { transport } = world.layers;
 	let hash = 0x811c9dc5;
-	for (let { point, value } of transport.nonFill()) {
-		if (!DIVIDING_ROADS.has(value)) continue;
-		hash = Math.imul(hash ^ (point.y * transport.width + point.x), 0x01000193);
+	transport.eachNonFill((x, y, value) => {
+		if (!DIVIDING_ROADS.has(value)) return;
+		hash = Math.imul(hash ^ (y * transport.width + x), 0x01000193);
 		hash = Math.imul(hash ^ value, 0x01000193);
-	}
+	});
 	return hash >>> 0;
 }
 
@@ -153,13 +153,13 @@ function barriersOf(world: World): Uint8Array {
 	let kinds = new Uint8Array(terrain.width * terrain.height).fill(
 		terrain.fill === TERRAIN.water ? WATER : LAND,
 	);
-	for (let { point, value } of terrain.nonFill()) {
-		kinds[point.y * terrain.width + point.x] = value === TERRAIN.water ? WATER : LAND;
-	}
-	for (let { point, value } of transport.nonFill()) {
-		let index = point.y * transport.width + point.x;
+	terrain.eachNonFill((x, y, value) => {
+		kinds[y * terrain.width + x] = value === TERRAIN.water ? WATER : LAND;
+	});
+	transport.eachNonFill((x, y, value) => {
+		let index = y * transport.width + x;
 		if (DIVIDING_ROADS.has(value) && kinds[index] === LAND) kinds[index] = ROAD_BARRIER;
-	}
+	});
 	return kinds;
 }
 
@@ -178,6 +178,34 @@ function divide(world: World): Areas {
 	return { width, height, of: joined, features: featuresOf(joined, world, kinds) };
 }
 
+/**
+ * Fills `into` with the neighbours of `index` north, west, east and south, -1 past the map's
+ * edge, so a pass over every tile allocates nothing per step.
+ */
+function aroundOf(index: number, width: number, height: number, into: Int32Array) {
+	let x = index % width;
+	into[0] = index >= width ? index - width : -1;
+	into[1] = x > 0 ? index - 1 : -1;
+	into[2] = x < width - 1 ? index + 1 : -1;
+	into[3] = index < (height - 1) * width ? index + width : -1;
+}
+
+/** Scratch space for `aroundOf`, one pass at a time. */
+const AROUND = new Int32Array(4);
+
+/** How many tiles carry each label from 0 up, for labels numbered densely from 0. */
+function labelSizes(labels: Int32Array): Int32Array {
+	let largest = -1;
+	for (let index = 0; index < labels.length; index++)
+		largest = Math.max(largest, labels[index] ?? -1);
+	let sizes = new Int32Array(largest + 1);
+	for (let index = 0; index < labels.length; index++) {
+		let label = labels[index] ?? -1;
+		if (label >= 0) sizes[label] = (sizes[label] ?? 0) + 1;
+	}
+	return sizes;
+}
+
 /** Labels of 4-connected land, numbered in row order of each component's first tile; -1 elsewhere. */
 function connectedLand(kinds: Uint8Array, width: number, height: number): Int32Array {
 	let label = new Int32Array(width * height).fill(-1);
@@ -191,14 +219,10 @@ function connectedLand(kinds: Uint8Array, width: number, height: number): Int32A
 		queue[tail++] = start;
 		while (head < tail) {
 			let index = queue[head++] ?? 0;
-			let x = index % width;
-			for (let neighbour of [
-				x > 0 ? index - 1 : -1,
-				x < width - 1 ? index + 1 : -1,
-				index - width,
-				index + width,
-			]) {
-				if (neighbour < 0 || neighbour >= label.length) continue;
+			aroundOf(index, width, height, AROUND);
+			for (let step = 0; step < 4; step++) {
+				let neighbour = AROUND[step] ?? -1;
+				if (neighbour < 0) continue;
 				if (kinds[neighbour] !== LAND || label[neighbour] !== -1) continue;
 				label[neighbour] = next;
 				queue[tail++] = neighbour;
@@ -211,27 +235,38 @@ function connectedLand(kinds: Uint8Array, width: number, height: number): Int32A
 
 /** Splits every component larger than `MAX_AREA_TILES` along the block grid, renumbering in row order. */
 function cutLarge(components: Int32Array, width: number, height: number): Int32Array {
-	let sizes = new Map<number, number>();
-	for (let label of components) if (label >= 0) sizes.set(label, (sizes.get(label) ?? 0) + 1);
+	let sizes = labelSizes(components);
 	let columns = Math.ceil(width / NEIGHBOURHOOD_BLOCK_TILES);
+	/** Each cut component's block, by `component × blocks + block`, to its piece. */
 	let renumbered = new Map<number, number>();
 	let pieces = new Int32Array(components.length).fill(-1);
-	for (let index = 0; index < components.length; index++) {
-		let component = components[index] ?? -1;
-		if (component < 0) continue;
-		let key = component * (columns * Math.ceil(height / NEIGHBOURHOOD_BLOCK_TILES) + 1);
-		if ((sizes.get(component) ?? 0) > MAX_AREA_TILES) {
-			let block =
-				Math.floor(Math.floor(index / width) / NEIGHBOURHOOD_BLOCK_TILES) * columns +
-				Math.floor((index % width) / NEIGHBOURHOOD_BLOCK_TILES);
-			key += block + 1;
+	let blocks = columns * Math.ceil(height / NEIGHBOURHOOD_BLOCK_TILES);
+	let whole = new Int32Array(sizes.length).fill(-1);
+	let next = 0;
+	let lastKey = -1;
+	let lastPiece = -1;
+	for (let y = 0, index = 0; y < height; y++) {
+		let blockRow = Math.floor(y / NEIGHBOURHOOD_BLOCK_TILES) * columns;
+		for (let x = 0; x < width; x++, index++) {
+			let component = components[index] ?? -1;
+			if (component < 0) continue;
+			if ((sizes[component] ?? 0) <= MAX_AREA_TILES) {
+				if (whole[component] === -1) whole[component] = next++;
+				pieces[index] = whole[component] ?? -1;
+				continue;
+			}
+			let key = component * blocks + blockRow + Math.floor(x / NEIGHBOURHOOD_BLOCK_TILES);
+			if (key !== lastKey) {
+				let piece = renumbered.get(key);
+				if (piece === undefined) {
+					piece = next++;
+					renumbered.set(key, piece);
+				}
+				lastKey = key;
+				lastPiece = piece;
+			}
+			pieces[index] = lastPiece;
 		}
-		let piece = renumbered.get(key);
-		if (piece === undefined) {
-			piece = renumbered.size;
-			renumbered.set(key, piece);
-		}
-		pieces[index] = piece;
 	}
 	return pieces;
 }
@@ -247,8 +282,7 @@ function joinSmall(
 	width: number,
 	height: number,
 ): Int32Array {
-	let sizes = new Map<number, number>();
-	for (let piece of pieces) if (piece >= 0) sizes.set(piece, (sizes.get(piece) ?? 0) + 1);
+	let sizes = labelSizes(pieces);
 	let contacts = new Map<number, Map<number, number>>();
 	let steps = [
 		{ x: 0, y: -1 },
@@ -258,7 +292,7 @@ function joinSmall(
 	];
 	for (let index = 0; index < pieces.length; index++) {
 		let piece = pieces[index] ?? -1;
-		if (piece < 0 || (sizes.get(piece) ?? 0) >= MIN_AREA_TILES) continue;
+		if (piece < 0 || (sizes[piece] ?? 0) >= MIN_AREA_TILES) continue;
 		let x = index % width;
 		let y = Math.floor(index / width);
 		for (let step of steps) {
@@ -295,7 +329,14 @@ function joinSmall(
 		}
 		if (best >= 0 && root(best) !== piece) parent.set(piece, root(best));
 	}
-	return pieces.map((piece) => (piece < 0 ? piece : root(piece)));
+	let roots = new Int32Array(sizes.length);
+	for (let piece = 0; piece < roots.length; piece++) roots[piece] = root(piece);
+	let joined = new Int32Array(pieces.length);
+	for (let index = 0; index < pieces.length; index++) {
+		let piece = pieces[index] ?? -1;
+		joined[index] = piece < 0 ? piece : (roots[piece] ?? piece);
+	}
+	return joined;
 }
 
 /**
@@ -307,14 +348,9 @@ function giveRoadsToAreas(areas: Int32Array, kinds: Uint8Array, width: number, h
 	for (let pass = 0; pass < 2; pass++) {
 		for (let index = 0; index < areas.length; index++) {
 			if (kinds[index] !== ROAD_BARRIER || (areas[index] ?? -1) >= 0) continue;
-			let x = index % width;
-			let around = [
-				index >= width ? index - width : -1,
-				x > 0 ? index - 1 : -1,
-				x < width - 1 ? index + 1 : -1,
-				index < (height - 1) * width ? index + width : -1,
-			];
-			for (let neighbour of around) {
+			aroundOf(index, width, height, AROUND);
+			for (let step = 0; step < 4; step++) {
+				let neighbour = AROUND[step] ?? -1;
 				let area = neighbour < 0 ? -1 : (areas[neighbour] ?? -1);
 				if (area >= 0) {
 					areas[index] = area;
@@ -329,16 +365,12 @@ function giveRoadsToAreas(areas: Int32Array, kinds: Uint8Array, width: number, h
 function featuresOf(areas: Int32Array, world: World, kinds: Uint8Array): Uint8Array {
 	let { width, height } = world.data.config;
 	let largest = 0;
-	for (let area of areas) largest = Math.max(largest, area);
+	for (let index = 0; index < areas.length; index++) largest = Math.max(largest, areas[index] ?? 0);
 	let features = new Uint8Array(largest + 1);
 	let mark = (index: number, flag: number) => {
-		let x = index % width;
-		for (let neighbour of [
-			index >= width ? index - width : -1,
-			x > 0 ? index - 1 : -1,
-			x < width - 1 ? index + 1 : -1,
-			index < (height - 1) * width ? index + width : -1,
-		]) {
+		aroundOf(index, width, height, AROUND);
+		for (let step = 0; step < 4; step++) {
+			let neighbour = AROUND[step] ?? -1;
 			let area = neighbour < 0 ? -1 : (areas[neighbour] ?? -1);
 			if (area >= 0) features[area] = (features[area] ?? 0) | flag;
 		}
@@ -346,9 +378,9 @@ function featuresOf(areas: Int32Array, world: World, kinds: Uint8Array): Uint8Ar
 	for (let index = 0; index < kinds.length; index++) {
 		if (kinds[index] === WATER) mark(index, TOUCHES_WATER);
 	}
-	for (let { point, value } of world.layers.transport.nonFill()) {
-		if (HIGHWAYS.has(value)) mark(point.y * width + point.x, TOUCHES_HIGHWAY);
-	}
+	world.layers.transport.eachNonFill((x, y, value) => {
+		if (HIGHWAYS.has(value)) mark(y * width + x, TOUCHES_HIGHWAY);
+	});
 	return features;
 }
 
@@ -381,6 +413,11 @@ function centreOf(building: Building): Point {
 		x: building.x + Math.floor(building.width / 2),
 		y: building.y + Math.floor(building.height / 2),
 	};
+}
+
+/** Divides a restored world's land into areas while it loads, so the first month after costs nothing here. */
+export function warmNeighbourhoods(world: World) {
+	areasOf(world);
 }
 
 /** The neighbourhood `point` lies in, or null on water and in land nobody has named yet. */
