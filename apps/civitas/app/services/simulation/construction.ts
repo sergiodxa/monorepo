@@ -19,6 +19,7 @@ import type { Building } from "./types";
 import type { World } from "./world";
 
 import { grantedTechnologies } from "./agreements";
+import { buildingFunds, payForBuilding } from "./capital-fund";
 import {
 	CommandRejected,
 	checkDeposit,
@@ -106,7 +107,7 @@ export const construction: Owner<ConstructionRequest, ConstructionAnswer> = {
 		let cost = toCentavos(
 			construction.figures.constructionCost + foundationCost(world, request.footprint, type.site),
 		);
-		if (world.balance(request.actor) < cost) {
+		if (buildingFunds(world, request.actor) < cost) {
 			return refuse(
 				"insufficient-funds",
 				message("command.actor-cannot-pay", { account: request.actor, building: type.id }),
@@ -116,7 +117,7 @@ export const construction: Owner<ConstructionRequest, ConstructionAnswer> = {
 		if (isFailure(site)) return site;
 		let deposit = checkDeposit(world, type, request.footprint);
 		if (isFailure(deposit)) return deposit;
-		world.transfer(request.actor, world.data.city.external, cost, "construction");
+		payForBuilding(world, request.actor, world.data.city.external, cost, "construction");
 		return success(
 			startConstruction(world, type, request.footprint, request.actor, construction.technology),
 		);
@@ -198,7 +199,7 @@ function redevelop(world: World, id: string, typeId: string): ConstructionAnswer
 	}
 	let owner = building.owner;
 	demolishBuilding(world, building);
-	world.transfer(owner, world.data.city.external, cost, "construction");
+	payForBuilding(world, owner, world.data.city.external, cost, "construction");
 	return success(startConstruction(world, type, footprint, owner, construction.technology));
 }
 

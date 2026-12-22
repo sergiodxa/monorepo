@@ -776,6 +776,7 @@ export default {
 		landPricing: "Land sales",
 		reservePrice: "Minimum price",
 		premiumPayment: "Land premium",
+		landIncome: "Land premiums received",
 		startYear: "Start year",
 		retireTechnology: "Old technology",
 		privateRenovation: "Private renovation",
@@ -843,6 +844,7 @@ export default {
 			monthly: "Paid monthly over the lease",
 			upfront: "Paid when the lease starts",
 		},
+		landIncome: { building: "Kept for building and land", spendable: "Spent on anything" },
 		retireTechnology: { "by-era": "Retires with each era", never: "Never retires" },
 		privateRenovation: {
 			"when-it-pays": "Owners renovate when it pays",

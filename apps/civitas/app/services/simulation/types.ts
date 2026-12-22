@@ -75,7 +75,10 @@ export interface CityLimits {
 type SettingsBeforeFertility = Omit<SettingsBeforeShopping, "fertility">;
 
 /** The settings of a save from before residents judged their commute. */
-type SettingsBeforeCommute = Omit<GameSettings, "commuteOpinion">;
+type SettingsBeforeCommute = Omit<SettingsBeforeLandIncome, "commuteOpinion">;
+
+/** The settings of a save from before a city could keep its land premiums for building. */
+type SettingsBeforeLandIncome = Omit<GameSettings, "landIncome">;
 
 /** The settings of a save from before waste collection. */
 type SettingsBeforeWaste = Omit<SettingsBeforeCommute, "waste" | "transitRiders">;
@@ -598,7 +601,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 67;
+	version: 68;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -2063,9 +2066,16 @@ export interface WorldStateV62 extends Omit<WorldState, "version" | "config"> {
 	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeWaste };
 }
 
+/** A save from before a city could keep its land premiums for building. */
+export interface WorldStateV67 extends Omit<WorldState, "version" | "config"> {
+	version: 67;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeLandIncome };
+}
+
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV67
 	| WorldStateV66
 	| WorldStateV65
 	| WorldStateV64

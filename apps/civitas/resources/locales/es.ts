@@ -795,6 +795,7 @@ export default {
 		landPricing: "Venta de tierra",
 		reservePrice: "Precio mínimo",
 		premiumPayment: "Prima del terreno",
+		landIncome: "Primas cobradas",
 		startYear: "Año de inicio",
 		retireTechnology: "Tecnología vieja",
 		privateRenovation: "Renovación privada",
@@ -861,6 +862,10 @@ export default {
 		premiumPayment: {
 			monthly: "En cuotas mensuales durante el arriendo",
 			upfront: "Al iniciar el arriendo",
+		},
+		landIncome: {
+			building: "Reservadas para obras y tierra",
+			spendable: "Se gastan en cualquier cosa",
 		},
 		retireTechnology: { "by-era": "Se retira con cada época", never: "Nunca se retira" },
 		privateRenovation: {

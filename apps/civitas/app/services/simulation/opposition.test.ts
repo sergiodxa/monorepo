@@ -478,9 +478,13 @@ describe("in a running game", () => {
 		expect(oppositionBills(sim)).toEqual([]);
 	});
 
-	/** A starter city that pays `amount` out under `reason` in the middle of each of its first `months` months. */
+	/**
+	 * A starter city that pays `amount` out under `reason` in the middle of each of its first
+	 * `months` months, its land premiums reaching the treasury as the surplus these cases describe.
+	 */
 	function spending(reason: string, amount: number, months: number): Simulation {
 		let sim = opposed();
+		sim.world.data.config.settings.landIncome = "spendable";
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 		let account = sim.world.data.governments[CITY]?.account ?? "";
 		for (let month = 0; month < months; month++) {
@@ -504,6 +508,7 @@ describe("in a running game", () => {
 
 	test("a city overspending on running costs hears of a rise after two closes, has it enacted within five months, and recovers once it stops", () => {
 		let sim = opposed();
+		sim.world.data.config.settings.landIncome = "spendable";
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 		let account = sim.world.data.governments[CITY]?.account ?? "";
 		let rate = businessRate(sim);

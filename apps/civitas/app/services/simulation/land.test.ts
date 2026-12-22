@@ -16,6 +16,7 @@ import type { Parcel } from "./land";
 import type { World } from "./world";
 
 import { YEAR } from "./calendar";
+import { capitalAccountOf } from "./capital-fund";
 import { ZONE } from "./catalog";
 import { rectContains, rectTiles } from "./geometry";
 import { instalmentFor, land, landAccount, parcelsOf } from "./land";
@@ -38,14 +39,18 @@ function leased(world: World, premium = 10_000): Parcel {
 	return answer.data;
 }
 
-/** A world whose premiums are paid when a lease starts. */
+/** A world whose premiums are paid when a lease starts, with no ground rent on top. */
 function upfront() {
-	return createSmallWorld({ settings: { ...DEFAULT_SETTINGS, premiumPayment: "upfront" } });
+	return createSmallWorld({
+		settings: { ...DEFAULT_SETTINGS, premiumPayment: "upfront", groundRent: "none" },
+	});
 }
 
 describe("lease-site", () => {
-	test("by default spreads the premium into monthly instalments over the term", () => {
-		let { world } = createSmallWorld();
+	test("a game paying premiums monthly spreads them into instalments over the term", () => {
+		let { world } = createSmallWorld({
+			settings: { ...DEFAULT_SETTINGS, premiumPayment: "monthly", groundRent: "none" },
+		});
 		let before = world.balance(world.data.city.businesses);
 		let parcel = leased(world, 1_000_000);
 		expect(world.balance(world.data.city.businesses)).toBe(before);
@@ -54,12 +59,14 @@ describe("lease-site", () => {
 		expect(before - world.balance(world.data.city.businesses)).toBe(parcel.lease?.instalment);
 	});
 
-	test("charges an up-front premium to the nation and leases the site for the use's term", () => {
+	test("charges an up-front premium into the nation's capital fund and leases the site for the use's term", () => {
 		let { world } = upfront();
 		let nation = landAccount(world.data);
-		let before = world.balance(nation);
+		let before = world.balance(capitalAccountOf(nation));
+		let treasury = world.balance(nation);
 		let parcel = leased(world);
-		expect(world.balance(nation) - before).toBe(10_000);
+		expect(world.balance(capitalAccountOf(nation)) - before).toBe(10_000);
+		expect(world.balance(nation)).toBe(treasury);
 		expect(parcel).toMatchObject({ ...SITE, use: "residential" });
 		expect(parcel.lease?.expiresAt).toBe(world.data.time + 99 * YEAR);
 		expect(parcelsOf(world.data)[parcel.id]).toEqual(parcel);

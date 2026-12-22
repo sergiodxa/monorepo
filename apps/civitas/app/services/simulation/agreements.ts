@@ -11,6 +11,7 @@ import type { BulkWaterTerms } from "./regional-water";
 import type { WorldState } from "./types";
 import type { World } from "./world";
 
+import { payForBuilding } from "./capital-fund";
 import { controlledGovernments } from "./control";
 import { instalmentFor, MARKET_BASE_RATE, quoteLoan } from "./debt";
 import { lastMonthBudget } from "./governance";
@@ -414,7 +415,7 @@ function payWithInterest(
 	let payee = world.data.governments[from]?.account ?? "";
 	let reason = world.data.aggregates[territory] !== undefined ? "land-cession" : "land-purchase";
 	let paid = world.transfer(payer, payee, interest, "interest");
-	paid += world.transfer(payer, payee, principal, reason);
+	paid += payForBuilding(world, payer, payee, principal, reason);
 	agreement.shortfall += interest + principal - paid;
 	agreement.monthsPaid += 1;
 }
@@ -433,7 +434,8 @@ function shrinkNeighbour(world: World, terms: CessionTerms): void {
 /**
  * Pays the next instalment of a cession and ends it once the last is paid: a plan with interest
  * pays it on what is still owed and the rest toward the land, an older plan the price in equal
- * parts, the last one carrying what rounding left.
+ * parts, the last one carrying what rounding left. The land is paid from the buyer's capital
+ * fund first, since land is what the fund keeps premiums for; interest comes from the treasury.
  */
 function payInstalment(world: World, agreement: AgreementOf<"cession">): void {
 	let { from, to, price, months, rate, instalment: level } = agreement.terms;
@@ -447,7 +449,12 @@ function payInstalment(world: World, agreement: AgreementOf<"cession">): void {
 	let last = agreement.monthsPaid === months - 1;
 	let amount = last ? price - instalment * (months - 1) : instalment;
 	let neighbour = world.data.aggregates[agreement.terms.territory] !== undefined;
-	pay(world, agreement, to, from, amount, neighbour ? "land-cession" : "land-purchase");
+	let buyer = world.data.governments[to]?.account ?? "";
+	let seller = world.data.governments[from]?.account ?? "";
+	let reason = neighbour ? "land-cession" : "land-purchase";
+	let paid = payForBuilding(world, buyer, seller, amount, reason);
+	agreement.shortfall += amount - paid;
+	agreement.monthsPaid += 1;
 	if (agreement.monthsPaid >= months) complete(world, agreement);
 }
 

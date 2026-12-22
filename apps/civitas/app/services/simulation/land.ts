@@ -21,6 +21,7 @@ import type { World } from "./world";
 
 import { annuityFactor, monthlyRate } from "./appraisal";
 import { MONTH } from "./calendar";
+import { premiumAccountFor } from "./capital-fund";
 import { ROAD, ZONE } from "./catalog";
 import { rectContains, rectTiles } from "./geometry";
 import { groundRent, leasePolicyOf, leaseTerm, renewalDecision, renewalPremium } from "./leases";
@@ -153,7 +154,14 @@ function leaseSite(
 			new LandRejected("insufficient-funds", `${request.holder} cannot pay the premium`),
 		);
 	}
-	if (upfront) world.transfer(request.holder, landAccount(state), premium, "lease-premium");
+	if (upfront) {
+		world.transfer(
+			request.holder,
+			premiumAccountFor(world, landAccount(state)),
+			premium,
+			"lease-premium",
+		);
+	}
 	let policy = leasePolicyOf(state.config.settings);
 	let freehold = state.config.settings.landTenure === "freehold";
 	let months = freehold ? null : leaseTerm(policy, request.use) / MONTH;
@@ -191,7 +199,12 @@ function closeMonth(world: World): LeaseOutcome[] {
 		let rent = Math.round(groundRent(policy, lease.premium));
 		if (rent > 0) world.transfer(lease.holder, lessor, rent, "ground-rent");
 		if (lease.instalment > 0) {
-			world.transfer(lease.holder, lessor, lease.instalment, "lease-premium");
+			world.transfer(
+				lease.holder,
+				premiumAccountFor(world, lessor),
+				lease.instalment,
+				"lease-premium",
+			);
 		}
 		if (lease.expiresAt === null || lease.expiresAt > state.time) continue;
 		let decision = renewalDecision(policy, {
@@ -202,7 +215,8 @@ function closeMonth(world: World): LeaseOutcome[] {
 		if (decision.renew) {
 			let premium = Math.round(renewalPremium(policy, lease.premium));
 			let upfront = paysUpfront(state);
-			if (upfront) world.transfer(lease.holder, lessor, premium, "lease-renewal");
+			if (upfront)
+				world.transfer(lease.holder, premiumAccountFor(world, lessor), premium, "lease-renewal");
 			let term = leaseTerm(policy, parcel.use);
 			parcel.lease = {
 				...lease,

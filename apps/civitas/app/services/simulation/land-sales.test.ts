@@ -22,6 +22,7 @@ import {
 	proposeAgreement,
 } from "./agreements";
 import { MONTH } from "./calendar";
+import { capitalAccountOf } from "./capital-fund";
 import { TERRAIN } from "./catalog";
 import { MARKET_BASE_RATE, quoteLoan } from "./debt";
 import { Simulation } from "./engine";
@@ -142,6 +143,20 @@ describe("buying a parcel", () => {
 			area: { x: corner.x, y: corner.y, width: 1, height: 1 },
 		});
 		expect(isFailure(zoned) && zoned.error.code).not.toBe("outside-limits");
+	});
+
+	test("a city keeping its land premiums pays for land from its capital fund first", () => {
+		let sim = game();
+		let parcel = offers(sim)[0];
+		if (parcel === undefined) throw new Error("No parcel on offer");
+		let cityAccount = sim.world.data.governments[CITY]?.account ?? "";
+		let fund = capitalAccountOf(cityAccount);
+		sim.world.transfer(sim.world.data.city.external, fund, parcel.price, "lease-premium");
+		let before = sim.world.balance(cityAccount);
+
+		expect(isSuccess(sim.execute(buy(parcel.id)))).toBe(true);
+		expect(sim.world.balance(fund)).toBe(0);
+		expect(sim.world.balance(cityAccount)).toBe(before);
 	});
 
 	test("a purchase survives saving and loading the game", () => {

@@ -107,6 +107,7 @@ import type {
 	WorldStateV64,
 	WorldStateV65,
 	WorldStateV66,
+	WorldStateV67,
 } from "./types";
 import type {
 	Utilities,
@@ -118,6 +119,7 @@ import type {
 } from "./utility-networks";
 
 import { DAY, MONTH, YEAR } from "./calendar";
+import { capitalFundFor } from "./capital-fund";
 import { noClaims } from "./care-billing";
 import { DENSITIES, defaultDensity, ROAD, TERRAIN, ZONE } from "./catalog";
 import { ChangeLog } from "./changes";
@@ -381,7 +383,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 63) return migrateState(migrateV63(state));
 	if (state.version === 64) return migrateState(migrateV64(state));
 	if (state.version === 65) return migrateState(migrateV65(state));
-	if (state.version === 66) return migrateV66(state);
+	if (state.version === 66) return migrateState(migrateV66(state));
+	if (state.version === 67) return migrateV67(state);
 	return state;
 }
 
@@ -1069,9 +1072,25 @@ function migrateV65(state: WorldStateV65): WorldStateV66 {
 }
 
 /** Keeps a save from before commutes were judged playing without them, as it always has. */
-function migrateV66(state: WorldStateV66): WorldState {
+function migrateV66(state: WorldStateV66): WorldStateV67 {
 	let settings = { ...state.config.settings, commuteOpinion: "ignored" as const };
 	return { ...state, version: 67, config: { ...state.config, settings } };
+}
+
+/**
+ * Version 67 let a city spend its land premiums on anything: the migrated game keeps that rule,
+ * which its player may switch to keeping them for building, and every government gets an empty
+ * capital fund for when it does.
+ */
+function migrateV67(state: WorldStateV67): WorldState {
+	let settings = { ...state.config.settings, landIncome: "spendable" as const };
+	let accounts = { ...state.accounts };
+	for (let government of Object.values(state.governments)) {
+		let treasury = accounts[government.account];
+		let fund = treasury === undefined ? null : capitalFundFor(treasury);
+		if (fund !== null) accounts[fund.id] ??= fund;
+	}
+	return { ...state, version: 68, config: { ...state.config, settings }, accounts };
 }
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
@@ -1521,6 +1540,8 @@ export class World {
 					balance: 0,
 					unbounded: government.funder === true,
 				};
+				let fund = capitalFundFor(accounts[account]);
+				if (fund !== null) accounts[fund.id] = fund;
 				return [
 					government.id,
 					{
@@ -1587,7 +1608,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 67,
+				version: 68,
 				config,
 				content,
 				time: 0,

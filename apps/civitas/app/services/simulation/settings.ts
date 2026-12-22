@@ -46,6 +46,11 @@ export interface GameSettings {
 	reservePrice: number;
 	/** `monthly`: the premium is paid in instalments over the lease; `upfront`: all at its start. */
 	premiumPayment: "monthly" | "upfront";
+	/**
+	 * `building`: land premiums go to the government's capital fund, spent only on building and
+	 * land; `spendable`: they join the treasury and pay running costs too.
+	 */
+	landIncome: "building" | "spendable";
 	startYear: number;
 	retireTechnology: "by-era" | "never";
 	privateRenovation: "when-it-pays" | "on-order";
@@ -269,6 +274,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("landPricing", "land", "ADR-015", ["tender", "posted"]),
 	number("reservePrice", "land", "ADR-015", { min: 0, max: 1, step: 0.05, unit: "share" }),
 	choice("premiumPayment", "land", "ADR-015", ["monthly", "upfront"]),
+	choice("landIncome", "land", "ADR-015", ["building", "spendable"]),
 	number("startYear", "technology", "ADR-016", { min: 1850, max: 2100, step: 1, unit: "year" }),
 	choice("retireTechnology", "technology", "ADR-016", ["by-era", "never"]),
 	choice("privateRenovation", "technology", "ADR-016", ["when-it-pays", "on-order"]),
@@ -331,6 +337,7 @@ const REALISTIC: GameSettings = {
 	landPricing: "tender",
 	reservePrice: 0.7,
 	premiumPayment: "monthly",
+	landIncome: "building",
 	startYear: 2025,
 	retireTechnology: "by-era",
 	privateRenovation: "when-it-pays",

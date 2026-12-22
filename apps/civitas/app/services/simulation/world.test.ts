@@ -77,6 +77,7 @@ import type {
 	WorldStateV63,
 	WorldStateV64,
 	WorldStateV66,
+	WorldStateV67,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -92,10 +93,18 @@ import { restoreState, startFromState } from "./start";
 import { capabilitiesOf } from "./technology";
 import { emptyMeter, emptyStats, migrateState } from "./world";
 
-/** The default settings without waste, as every save from before waste restores. */
-const WASTELESS: GameSettings = { ...DEFAULT_SETTINGS, waste: "off", transitRiders: "drivers" };
+/**
+ * The default settings without waste and with land premiums spendable, as every save from before
+ * waste restores.
+ */
+const WASTELESS: GameSettings = {
+	...DEFAULT_SETTINGS,
+	waste: "off",
+	transitRiders: "drivers",
+	landIncome: "spendable",
+};
 
-/** A fresh small world playing without waste, as every save from before waste restores. */
+/** A fresh small world playing as every save from before waste restores. */
 function wastelessWorld(): WorldState {
 	return createSmallWorld({ settings: WASTELESS }).snapshot();
 }
@@ -228,6 +237,7 @@ const OPEN_MAP = {
 	studentMigration: "ignored",
 	oilMarket: "steady",
 	vehicleFuel: "free",
+	landIncome: "spendable",
 	pensions: "none",
 	fertility: "high",
 	shopping: "anywhere",
@@ -256,6 +266,7 @@ function unpressured(state: WorldState): WorldState {
 		studentMigration: "ignored" as const,
 		oilMarket: "steady" as const,
 		vehicleFuel: "free" as const,
+		landIncome: "spendable" as const,
 		pensions: "none" as const,
 		fertility: "high" as const,
 		shopping: "anywhere" as const,
@@ -286,6 +297,7 @@ function unopposed(state: WorldState): WorldState {
 		studentMigration: "ignored" as const,
 		oilMarket: "steady" as const,
 		vehicleFuel: "free" as const,
+		landIncome: "spendable" as const,
 		pensions: "none" as const,
 		fertility: "high" as const,
 		shopping: "anywhere" as const,
@@ -317,6 +329,7 @@ function byDecree(state: WorldState): WorldState {
 		studentMigration: "ignored" as const,
 		oilMarket: "steady" as const,
 		vehicleFuel: "free" as const,
+		landIncome: "spendable" as const,
 		pensions: "none" as const,
 		fertility: "high" as const,
 		shopping: "anywhere" as const,
@@ -481,6 +494,25 @@ describe("migrateState", () => {
 		);
 	});
 
+	test("a version 67 save keeps spending its land premiums on anything, with empty funds opened", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { landIncome: _landIncome, ...settings } = fresh.config.settings;
+		let accounts = Object.fromEntries(
+			Object.entries(fresh.accounts).filter(([id]) => !id.endsWith(":capital")),
+		);
+		let save: WorldStateV67 = {
+			...fresh,
+			version: 67,
+			config: { ...fresh.config, settings },
+			accounts,
+		};
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, landIncome: "spendable" } },
+		});
+	});
+
 	test("saves from before commutes were judged keep playing without them", () => {
 		let fresh = wastelessWorld();
 		let { commuteOpinion: _commuteOpinion, ...settings } = fresh.config.settings;
@@ -604,6 +636,7 @@ describe("migrateState", () => {
 				settings: {
 					...settings,
 					vehicleFuel: "free",
+					landIncome: "spendable",
 					pensions: "none",
 					fertility: "high",
 					shopping: "anywhere",
@@ -629,6 +662,7 @@ describe("migrateState", () => {
 					...settings,
 					oilMarket: "steady",
 					vehicleFuel: "free",
+					landIncome: "spendable",
 					pensions: "none",
 					fertility: "high",
 					shopping: "anywhere",
@@ -660,6 +694,7 @@ describe("migrateState", () => {
 					universityFunding: "nation",
 					oilMarket: "steady",
 					vehicleFuel: "free",
+					landIncome: "spendable",
 					pensions: "none",
 					fertility: "high",
 					shopping: "anywhere",
@@ -796,6 +831,7 @@ describe("migrateState", () => {
 				studentMigration: "ignored",
 				oilMarket: "steady",
 				vehicleFuel: "free",
+				landIncome: "spendable",
 				pensions: "none",
 				fertility: "high",
 				shopping: "anywhere",
@@ -871,6 +907,7 @@ describe("migrateState", () => {
 				studentMigration: "ignored",
 				oilMarket: "steady",
 				vehicleFuel: "free",
+				landIncome: "spendable",
 				pensions: "none",
 				fertility: "high",
 				shopping: "anywhere",
@@ -930,6 +967,7 @@ describe("migrateState", () => {
 				studentMigration: "ignored",
 				oilMarket: "steady",
 				vehicleFuel: "free",
+				landIncome: "spendable",
 				pensions: "none",
 				fertility: "high",
 				shopping: "anywhere",
@@ -984,6 +1022,7 @@ describe("migrateState", () => {
 				studentMigration: "ignored",
 				oilMarket: "steady",
 				vehicleFuel: "free",
+				landIncome: "spendable",
 				pensions: "none",
 				fertility: "high",
 				shopping: "anywhere",
@@ -1179,6 +1218,7 @@ describe("migrateState", () => {
 					studentMigration: "ignored",
 					oilMarket: "steady",
 					vehicleFuel: "free",
+					landIncome: "spendable",
 					pensions: "none",
 					fertility: "high",
 					shopping: "anywhere",
@@ -1217,6 +1257,7 @@ describe("migrateState", () => {
 					studentMigration: "ignored",
 					oilMarket: "steady",
 					vehicleFuel: "free",
+					landIncome: "spendable",
 					pensions: "none",
 					fertility: "high",
 					shopping: "anywhere",
@@ -1252,6 +1293,7 @@ describe("migrateState", () => {
 					studentMigration: "ignored",
 					oilMarket: "steady",
 					vehicleFuel: "free",
+					landIncome: "spendable",
 					pensions: "none",
 					fertility: "high",
 					shopping: "anywhere",

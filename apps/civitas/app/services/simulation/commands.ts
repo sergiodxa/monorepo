@@ -38,6 +38,7 @@ import { closeCorridor, lineNumber, nextLineNumber } from "./bus-advice";
 import { previewLine } from "./bus-riders";
 import { BUS_VEHICLE, emptyTransit } from "./buses";
 import { DAY } from "./calendar";
+import { buildingFunds, payForBuilding } from "./capital-fund";
 import { defaultDensity, ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
 import { apartNetworks, connectionRoute, sewerApart, sewerRoute } from "./connections";
 import { controlledGovernments } from "./control";
@@ -1473,7 +1474,7 @@ export function upgradeBuilding(
 	construction: ConstructionFigures,
 	cost: number,
 ) {
-	world.transfer(building.owner, world.data.city.external, cost, "construction");
+	payForBuilding(world, building.owner, world.data.city.external, cost, "construction");
 	building.technology = [...construction.technology];
 	if (world.content.buildings[building.type]?.expansion === target.id) {
 		building.expanding = target.id;
@@ -1505,7 +1506,7 @@ export function renovateBuilding(
 	renovation: RenovationFigures,
 	cost: number,
 ) {
-	world.transfer(building.owner, world.data.city.external, cost, "renovation");
+	payForBuilding(world, building.owner, world.data.city.external, cost, "renovation");
 	building.technology = [...renovation.technology];
 	if (renovation.days > 0) {
 		building.status = "renovating";
@@ -2640,7 +2641,7 @@ function planGrading(
 		tiles,
 		apply: () => {
 			if (cost > 0)
-				world.transfer(government.account, world.data.city.external, cost, "earthworks");
+				payForBuilding(world, government.account, world.data.city.external, cost, "earthworks");
 			for (let tile of tiles) {
 				if (height > elevationAt(world, tile) || isWater(world, tile)) {
 					world.setTile("soil", tile, SOIL.madeGround);
@@ -2765,7 +2766,7 @@ function planSurvey(
 		cost,
 		tiles: [...rectTiles(command.area)],
 		apply: () => {
-			world.transfer(government.account, world.data.city.external, cost, "survey");
+			payForBuilding(world, government.account, world.data.city.external, cost, "survey");
 			world.data.deposits = survey(world.data.deposits, command.area);
 			let discovery = world.data.config.settings.resourceDiscovery;
 			world.changes.push({
@@ -3213,7 +3214,7 @@ function payWork(
 	for (let contribution of contributions) {
 		world.transfer(contribution.account, government.account, contribution.amount, "co-funding");
 	}
-	world.transfer(government.account, world.data.city.external, cost, "construction");
+	payForBuilding(world, government.account, world.data.city.external, cost, "construction");
 }
 
 /** Whether the government's account covers `cost`, in whole centavos. */
@@ -3222,7 +3223,7 @@ function checkFunds(
 	government: Government,
 	cost: number,
 ): Result<true, CommandRejected> {
-	let balance = world.balance(government.account);
+	let balance = buildingFunds(world, government.account);
 	if (balance < cost) {
 		return reject(
 			"insufficient-funds",
