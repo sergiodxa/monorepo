@@ -224,19 +224,24 @@ yet.
 
 ## Utilities (hourly)
 
-Electricity and water travel along roads. Each **road component** (4-connected road tiles,
-labelled by `RoadNetwork`) is one grid; a building belongs to the lowest-numbered component
-touching its footprint's edges.
+Electricity and water run in lines of their own, saved in `world.data.utilities`
+([ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md)). Each network pools supply over the
+lines that connect, and a building is served by a line that runs along its edge, so
+demolishing a road leaves its lines and power on. A new street lays a distribution feeder and a
+water main under it and adds their price to the street's (about two thirds more for a two-lane
+street), unless the `street-utilities` policy over the builder is `by-hand`. A building may not
+stand on a line, and demolishing a tile that holds only lines removes them.
 
-1. Each building's `network` and `connected` are refreshed from the current road graph.
+1. Each building's `network` and `connected` are refreshed from the current lines.
 2. For each utility, in the order electricity then water:
    - `supply[c]` = Σ production of operating buildings on component `c`. A water producer's
      output is scaled by its own electricity service, which is why electricity is solved first,
      and limited by its source ([Water sources](#water-sources-monthly)).
-   - The regional component adds the full import capacity (600 kW, 200 m³ a day).
+   - The component lines reach where the highway enters adds the full import capacity (600 kW,
+     200 m³ a day).
    - `demand[c]` = Σ demand of operating buildings on `c`.
    - Each building's service = `min(1, supply[c] / demand[c])`; 1 when `c` demands nothing; 0
-     without a road or before it operates.
+     without a line or before it operates.
    - `imported` = `min(capacity, max(0, demand[regional] − local production[regional]))`.
 3. The meter's current period adds, per owning account, `need × service × hours` kWh and
    `need × service × hours / 24` m³, plus the imported volumes. On the tick a month ends,

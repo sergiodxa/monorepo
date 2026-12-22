@@ -347,6 +347,8 @@ Mechanisms: `utility-tariffs`, under the `infrastructure` power, the healthcare 
 
 | Policy                                                                                 | Enactment | Parameters                                                                                                                                                |
 | -------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `street-utilities/along-streets`                                                       | —         | a new street lays power and water lines under it and charges for them; the rule when none is in force                                                     |
+| `street-utilities/by-hand`                                                             | —         | streets lay no lines; the player lays them                                                                                                                |
 | `utility-tariffs/flat`                                                                 | decree    | `electricityTariff` (0.18 a kWh), `waterTariff` (1.4 a m³), the scenario's prices by default                                                              |
 | `utility-tariffs/cross-subsidy`                                                        | law       | the two tariffs, plus `householdShare` (0–1, default 0.5) and `businessMultiplier` (1–5, default 1.5)                                                     |
 | `asset-renewal/on-approval`                                                            | —         | public buildings worth renovating wait for approval; the rule when none is in force                                                                       |
@@ -412,10 +414,12 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 27. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 28. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 27 → 28**: power and water move into lines of their own; every road gets a line of
+  each under it, owned as the road is, so the same buildings stay served.
 - **Version 26 → 27**: the save gains its scenario's deposits, full.
 - **Version 25 → 26**: the save gains `opinion` and starts judging from the next month.
 - **Version 24 → 25**: the save gains `agreements`, with none in force.

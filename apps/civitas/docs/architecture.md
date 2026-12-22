@@ -64,25 +64,26 @@ untouched. The road graph is rebuilt lazily on the first read after any transpor
 
 `ChangeLog` (`changes.ts`) collects `WorldChange`s between two flushes:
 
-| Change                | Pushed by                                              |
-| --------------------- | ------------------------------------------------------ |
-| `time`                | every `step()`                                         |
-| `stats`               | a `step()` in which any system ran                     |
-| `tiles`               | `setTile`, grouped per layer                           |
-| `building`            | `addBuilding`, `touchBuilding`                         |
-| `building-removed`    | `removeBuilding`                                       |
-| `account`             | both sides of every `transfer`                         |
-| `government`          | `set-tax-rate`                                         |
-| `ledger`              | the economy's monthly roll-over                        |
-| `history`             | the history system's monthly record                    |
-| `diagnostics`         | `world.report`, one per record key                     |
-| `loan`, `loan-repaid` | borrowing, instalments and repayments                  |
-| `breakdown`           | a failure that left residents without power or water   |
-| `agreement`           | a transfer agreement proposed, answered, paid or ended |
-| `opinion`             | a government's monthly approval and its breakdown      |
-| `parcel-removed`      | a lot removed by dezoning, re-platting or a lease      |
-| `deposits`            | stocks taken from or revealed in a deposit             |
-| `decision`            | a simulated government's rule-based decision           |
+| Change                                                                               | Pushed by                                                 |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| `time`                                                                               | every `step()`                                            |
+| `stats`                                                                              | a `step()` in which any system ran                        |
+| `tiles`                                                                              | `setTile`, grouped per layer                              |
+| `building`                                                                           | `addBuilding`, `touchBuilding`                            |
+| `building-removed`                                                                   | `removeBuilding`                                          |
+| `account`                                                                            | both sides of every `transfer`                            |
+| `government`                                                                         | `set-tax-rate`                                            |
+| `ledger`                                                                             | the economy's monthly roll-over                           |
+| `history`                                                                            | the history system's monthly record                       |
+| `diagnostics`                                                                        | `world.report`, one per record key                        |
+| `loan`, `loan-repaid`                                                                | borrowing, instalments and repayments                     |
+| `breakdown`                                                                          | a failure that left residents without power or water      |
+| `agreement`                                                                          | a transfer agreement proposed, answered, paid or ended    |
+| `opinion`                                                                            | a government's monthly approval and its breakdown         |
+| `parcel-removed`                                                                     | a lot removed by dezoning, re-platting or a lease         |
+| `deposits`                                                                           | stocks taken from or revealed in a deposit                |
+| `utility-segment`, `utility-segment-removed`, `utility-node`, `utility-node-removed` | a power or water line laid or removed, naming its network |
+| `decision`                                                                           | a simulated government's rule-based decision              |
 
 Repeated changes to one building or account keep only the latest copy, and tile changes are
 emitted first, so a busy frame stays one compact message. A headless run passes
@@ -93,14 +94,14 @@ emitted first, so a busy frame stays one compact message. A headless run passes
 These pure modules in `app/services/simulation/` are built and tested, and no system calls them
 yet, so play is unchanged. Each is documented in the rules when a system wires it in.
 
-| Design                              | Modules                                                                                                                                                                                                                                                                                                                          |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Land and leases (ADR-015)           | `parcels.ts`, `bids.ts`                                                                                                                                                                                                                                                                                                          |
-| Transport (ADR-021, ADR-022)        | `transit.ts`, `logistics.ts`                                                                                                                                                                                                                                                                                                     |
-| Utility networks (ADR-023, ADR-044) | `utility-networks.ts`: electricity, water, sewer, storm drain, internet and gas as catalog networks, each with a unit, designs, whether streets lay it, its producers and, for internet and gas, a shortage effect                                                                                                               |
-| Oil and fuel (ADR-045)              | `oil.ts`: a seeded monthly world oil price reverting to 75 a barrel, with supply cuts and gluts that fade over about a year; `fuel.ts`: pump prices passing a third of the wholesale gap through each month plus tax minus subsidy, and the electric share of the fleet following pump price against the household tariff by era |
-| Emissions (ADR-039)                 | `environment.ts`                                                                                                                                                                                                                                                                                                                 |
-| Sanitation (ADR-040)                | `sanitation.ts`                                                                                                                                                                                                                                                                                                                  |
+| Design                       | Modules                                                                                                                                                                                                                                                                                                                          |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Land and leases (ADR-015)    | `parcels.ts`, `bids.ts`                                                                                                                                                                                                                                                                                                          |
+| Transport (ADR-021, ADR-022) | `transit.ts`, `logistics.ts`                                                                                                                                                                                                                                                                                                     |
+| Internet and gas (ADR-044)   | `utility-networks.ts` catalog entries for internet and gas, each with a shortage effect                                                                                                                                                                                                                                          |
+| Oil and fuel (ADR-045)       | `oil.ts`: a seeded monthly world oil price reverting to 75 a barrel, with supply cuts and gluts that fade over about a year; `fuel.ts`: pump prices passing a third of the wholesale gap through each month plus tax minus subsidy, and the electric share of the fleet following pump price against the household tariff by era |
+| Emissions (ADR-039)          | `environment.ts`                                                                                                                                                                                                                                                                                                                 |
+| Sanitation (ADR-040)         | `sanitation.ts`                                                                                                                                                                                                                                                                                                                  |
 
 ## Host
 

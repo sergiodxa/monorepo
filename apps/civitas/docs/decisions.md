@@ -108,6 +108,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md).
 - Land leased from the nation per building site, with premiums, ground rent and renewal unless
   the zoning changed — [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md) (first slice).
+- Power and water in lines of their own, laid under new streets by default —
+  [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md).
 - Roads saved as a graph of segments with stable ids, built by design, owned, tolled and handed
   between governments —
   [ADR-019](../../../docs/adr/civitas/ADR-019-roads-as-a-segment-graph.md); districts with
