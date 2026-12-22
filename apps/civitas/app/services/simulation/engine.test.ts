@@ -61,7 +61,7 @@ describe("time", () => {
 		expect(count("census")).toBe(lcm / DAY);
 		expect(count("development")).toBe(lcm / DAY);
 		expect(count("education")).toBe((3 * lcm) / DAY);
-		expect(count("healthcare")).toBe((2 * lcm) / DAY);
+		expect(count("healthcare")).toBe((3 * lcm) / DAY);
 		expect(count("migration")).toBe(lcm / WEEK);
 		expect(count("climate")).toBe(lcm / MONTH);
 		expect(count("hazards")).toBe(lcm / DAY);
@@ -77,6 +77,7 @@ describe("time", () => {
 			expect(call.time % interval).toBe(0);
 		}
 		expect(calls.filter((call) => call.time === lcm).map((call) => call.name)).toEqual([
+			"hydrology",
 			"migration",
 			"demographics",
 			"education",
@@ -89,6 +90,7 @@ describe("time", () => {
 			"healthcare",
 			"hazards",
 			"education",
+			"healthcare",
 			"public-finance",
 			"economy",
 			"leasing",

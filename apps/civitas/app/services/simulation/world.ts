@@ -55,6 +55,7 @@ import type {
 	WorldStateV18,
 	WorldStateV19,
 	WorldStateV20,
+	WorldStateV21,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -72,6 +73,7 @@ import { toCentavos } from "./money";
 import { emptyQualified, seedQualified } from "./qualifications";
 import { emptyRoads, paintRoads, RoadGraph, traceRoads } from "./road-graph";
 import { ARGENTINA } from "./scenario";
+import { noExams } from "./school-roll";
 import { DEFAULT_SETTINGS, PRESETS } from "./settings";
 import { generateTerrain } from "./terrain";
 
@@ -158,6 +160,7 @@ export function emptyStats(): Stats {
 			enrolled: 0,
 			unmet: { unreached: 0, full: 0 },
 			funding: { enrolled: 0, funded: 0 },
+			exams: noExams(),
 		},
 		healthcare: {
 			capacity: 0,
@@ -190,7 +193,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 17) return migrateState(migrateV17(state));
 	if (state.version === 18) return migrateState(migrateV18(state));
 	if (state.version === 19) return migrateState(migrateV19(state));
-	if (state.version === 20) return migrateV20(state);
+	if (state.version === 20) return migrateState(migrateV20(state));
+	if (state.version === 21) return migrateV21(state);
 	return state;
 }
 
@@ -199,8 +203,13 @@ export function migrateState(state: SavedWorldState): WorldState {
  * current month's normal flow, so the city's water stays the same until a dry month or a
  * drawn-down aquifer changes it.
  */
-function migrateV20(state: WorldStateV20): WorldState {
+function migrateV20(state: WorldStateV20): WorldStateV21 {
 	return { ...state, version: 21, ...groundwaterFor(state.config, state.time) };
+}
+
+/** Version 21 kept no school roll; schools seat their pupils on the next day they run. */
+function migrateV21(state: WorldStateV21): WorldState {
+	return { ...state, version: 22, schools: [] };
 }
 
 /** The aquifers at their natural heads and the river at the normal flow of the month under way. */
@@ -643,7 +652,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 21,
+				version: 22,
 				config,
 				content,
 				time: 0,
@@ -679,6 +688,7 @@ export class World {
 				debt: { loans: {}, revenue: {} },
 				providers: {},
 				advances: [],
+				schools: [],
 				revenueSharing: shared ? structuredClone(scenario.revenueSharing) : [],
 				weather: normalWeather(config.climate, 0),
 				...groundwaterFor(config, 0),

@@ -310,6 +310,8 @@ export interface Stats {
 		 * of them a government paid a private school for.
 		 */
 		funding: { enrolled: number; funded: number };
+		/** The last academic year's exams and what they decided. */
+		exams: ExamResults;
 	};
 	/** Care staffed clinics can give, the care residents need, and the care they received. */
 	healthcare: {
@@ -379,7 +381,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 21;
+	version: 22;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -425,6 +427,8 @@ export interface WorldState {
 	providers: Record<string, Provider>;
 	/** Care bills the state advanced to clinics, by the month advanced, still owed by households. */
 	advances: ReceivableVintage[];
+	/** Pupils grade by grade, in curriculum order, as counts by exam-score band. */
+	schools: SchoolGrade[];
 	/** How collected taxes are shared between governments, settled each month. */
 	revenueSharing: RevenueSharingRule[];
 	/** The month now under way's weather, which the climate system draws as the month begins. */
@@ -471,8 +475,13 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before pupils sat exams grade by grade. */
+export interface WorldStateV21 extends Omit<WorldState, "version" | "schools"> {
+	version: 21;
+}
+
 /** A save from before the hydrology system kept aquifers and a river. */
-export interface WorldStateV20 extends Omit<WorldState, "version" | "aquifers" | "river"> {
+export interface WorldStateV20 extends Omit<WorldStateV21, "version" | "aquifers" | "river"> {
 	version: 20;
 }
 
@@ -613,6 +622,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV21
 	| WorldStateV20
 	| WorldStateV19
 	| WorldStateV18
@@ -675,4 +685,25 @@ export interface CareClaims {
 	writtenOff: number;
 	/** Advances households still owe after this month. */
 	owed: number;
+}
+
+/** One grade of one stage, and of one track in a tracked stage, by exam-score band. */
+export interface SchoolGrade {
+	stage: string;
+	/** The grade within its stage, from 1. */
+	grade: number;
+	track: string | null;
+	bands: number[];
+}
+
+/** An academic year's exams: who sat them, how they progressed, and who graduated with what. */
+export interface ExamResults {
+	sitting: number;
+	promoted: number;
+	repeating: number;
+	droppedOut: number;
+	/** Graduates of each stage's final grade, by the qualification they earned. */
+	graduates: Record<string, number>;
+	/** Graduates who scored in the honours band. */
+	honours: number;
 }

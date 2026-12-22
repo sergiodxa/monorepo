@@ -17,7 +17,8 @@ export type MechanismKey =
 	| "asset-maintenance"
 	| "health-coverage"
 	| "health-coordination"
-	| "health-advances";
+	| "health-advances"
+	| "grade-progression";
 
 /** How a policy becomes law once institutions apply; every kind takes effect at once today. */
 export type Enactment = "decree" | "law" | "constitutional";
@@ -220,7 +221,34 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 		enactment: "law",
 		parameters: {},
 	},
-
+	/** Each required subject must pass on its own for a pupil to move on. */
+	"grade-progression/strict": {
+		id: "grade-progression/strict",
+		key: "grade-progression",
+		power: "education",
+		enactment: "law",
+		parameters: {
+			pass: { unit: "score", default: 70, min: 40, max: 90, readBy: "education" },
+		},
+	},
+	/** A pupil's average across subjects decides: the rule with none in force. */
+	"grade-progression/compensatory": {
+		id: "grade-progression/compensatory",
+		key: "grade-progression",
+		power: "education",
+		enactment: "law",
+		parameters: {
+			pass: { unit: "score", default: 70, min: 40, max: 90, readBy: "education" },
+		},
+	},
+	/** Every pupil moves on each year, whatever their exams say. */
+	"grade-progression/automatic": {
+		id: "grade-progression/automatic",
+		key: "grade-progression",
+		power: "education",
+		enactment: "law",
+		parameters: {},
+	},
 	"school-funding/public-provision": {
 		id: "school-funding/public-provision",
 		key: "school-funding",

@@ -1,41 +1,39 @@
 /**
  * Schools: the seats a city's schools can teach given the qualified teachers it has, the pupils
- * who fill them, and the graduates who leave each month holding primary or secondary. Seats
- * without teachers teach nobody, so a city grows its schools by growing its teachers.
+ * who reach them, and the exams that close each academic year, graduating pupils with primary
+ * or their track's secondary. Seats without teachers teach nobody, and teach less when short.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { Site } from "../catchment";
+import type { ProgressionPolicy } from "../schooling";
 import type { System } from "../system";
 import type { Provider } from "../types";
 import type { World } from "../world";
 
-import { DAY, MONTH } from "../calendar";
+import { DAY, MONTH, YEAR } from "../calendar";
 import { reach } from "../catchment";
 import { AGE_BANDS, splitByProfile, stochasticRound, students } from "../demography";
 import { efficiency } from "../indicators";
 import { toCentavos } from "../money";
 import { policyFor } from "../policies";
 import { emptyQualified, qualifiedWorkers } from "../qualifications";
-import { bandShares, scoreBands } from "../schooling";
+import { DEFAULT_PROGRESSION, seedRoll, yearEnd } from "../school-roll";
 import { capabilitiesOf } from "../technology";
 
 /** Share of a school's positions that teach; the rest run the building. */
 export const TEACHING_SHARE = 0.7;
 
-/** The national exam's pass mark, which a graduate reaches in their final year. */
-export const PASS_SCORE = 70;
+/** The age at which children start primary school. */
+const ENTRY_AGE = 6;
 
 /** The age-band index of 5–14 year olds, who finish primary at 12. */
 const PRIMARY_BAND = 1;
 
 /** The age-band index of 15–24 year olds, who finish secondary at 18. */
 const SECONDARY_BAND = 2;
-
-/** Share of 15–24 year olds who reach the last year of secondary school. */
-export const SECONDARY_REACH = 0.6;
 
 /** What the city's schools can teach today. */
 export interface Schooling {
@@ -121,53 +119,62 @@ function payPerStudent(world: World): { enrolled: number; funded: number } {
 	return { enrolled, funded };
 }
 
-/** Runs daily, after census; graduates leave on the first day of each month. */
+/** Runs daily, after census; the academic year closes with exams as each year ends. */
 export const education: System = {
 	name: "education",
 	interval: DAY,
-	owns: ["stats.education"],
+	owns: ["stats.education", "schools"],
 	phases: {
 		/** Gives every new school a provider before seats are counted. */
 		declare({ request }) {
 			request("providers", { kind: "sync", service: "education" });
 		},
+		/**
+		 * Seats the pupils who reach a school, starts the roll the first day it is empty, and closes
+		 * the academic year as each year ends: exams, progression, and graduates' qualifications.
+		 */
 		allocate({ world, request }) {
 			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 			let pupils = Math.floor(students(cohorts));
 			let { seats, staffed, sites } = schooling(world);
 			let access = reach(world, pupils, sites, SCHOOL_TRAVEL_MINUTES);
 			let enrolled = access.served;
-			let { funding } = world.data.stats.education;
+			let { funding, exams } = world.data.stats.education;
 			world.data.stats.education = {
 				capacity: seats,
 				students: pupils,
 				enrolled,
 				unmet: { unreached: access.unmet["no-reachable-provider"], full: access.unmet.full },
 				funding,
+				exams,
 			};
-			if (world.data.time % MONTH !== 0 || pupils === 0) return;
+			let share = pupils === 0 ? 0 : enrolled / pupils;
+			let attending = (age: number) => Math.round(pupilsAged(cohorts, age) * share);
+			if (world.data.schools.length === 0) {
+				world.data.schools = seedRoll(attending, staffed);
+				return;
+			}
+			if (world.data.time === 0 || world.data.time % YEAR !== 0) return;
 
-			let share = enrolled / pupils;
-			let passing = bandShares(scoreBands([PASS_SCORE]), staffed)[1] ?? 0;
-			let random = world.random("education");
-			let finishing = (band: number) => (cohorts[band] ?? 0) / 10 / 12;
-			request("population", {
-				kind: "qualify",
-				band: PRIMARY_BAND,
-				from: null,
-				to: "primary",
-				count: stochasticRound(finishing(PRIMARY_BAND) * share * passing, random),
-			});
-			request("population", {
-				kind: "qualify",
-				band: SECONDARY_BAND,
-				from: "primary",
-				to: "secondary",
-				count: stochasticRound(
-					finishing(SECONDARY_BAND) * SECONDARY_REACH * share * passing,
-					random,
-				),
-			});
+			let year = yearEnd(
+				world.data.schools,
+				attending(ENTRY_AGE),
+				staffed,
+				progression(world),
+				world.random("education"),
+			);
+			world.data.schools = year.roll;
+			world.data.stats.education.exams = year.results;
+			for (let [qualification, count] of Object.entries(year.results.graduates)) {
+				let primary = qualification === "primary";
+				request("population", {
+					kind: "qualify",
+					band: primary ? PRIMARY_BAND : SECONDARY_BAND,
+					from: primary ? null : "primary",
+					to: qualification,
+					count,
+				});
+			}
 		},
 		/** On the first day of a month, pays private schools for the pupils they enrol. */
 		settle({ world }) {
@@ -176,6 +183,14 @@ export const education: System = {
 		},
 	},
 	invariants: [
+		{
+			name: "exams-account-for-every-pupil",
+			watch: () => (world) => {
+				let { sitting, promoted, repeating, droppedOut } = world.data.stats.education.exams;
+				let decided = promoted + repeating + droppedOut;
+				return decided === sitting ? [] : [`${decided} decided of ${sitting} who sat exams`];
+			},
+		},
 		{
 			name: "single-funding",
 			watch: () => (world) => {
@@ -193,3 +208,19 @@ export const education: System = {
 		},
 	],
 };
+
+/** Residents of one year of age, from the age band that holds it. */
+function pupilsAged(cohorts: ReadonlyArray<number>, age: number): number {
+	let index = AGE_BANDS.findIndex((band) => age >= band.from && age < band.to);
+	let band = AGE_BANDS[index];
+	if (band === undefined || !Number.isFinite(band.to)) return 0;
+	return (cohorts[index] ?? 0) / (band.to - band.from);
+}
+
+/** The progression rule in force and its pass mark, or the default with none in force. */
+function progression(world: World): ProgressionPolicy {
+	let policy = policyFor(world.data, world.municipality, "grade-progression");
+	if (policy === null) return DEFAULT_PROGRESSION;
+	let rule = (policy.policy.split("/")[1] ?? "compensatory") as ProgressionPolicy["rule"];
+	return { ...DEFAULT_PROGRESSION, rule, pass: policy.parameters.pass ?? DEFAULT_PROGRESSION.pass };
+}

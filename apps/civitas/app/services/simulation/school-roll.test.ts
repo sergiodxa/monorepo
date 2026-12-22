@@ -1,0 +1,103 @@
+/**
+ * Tests for the school roll: an academic year accounts for every pupil, the last grade of each
+ * stage graduates with its qualification, upper secondary splits by track, and the progression
+ * rule decides how many repeat.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { createRandom } from "@sdxc/random";
+import { describe, expect, test } from "vitest";
+
+import { DEFAULT_PROGRESSION, rollSize, seedRoll, TRACK_CHOICE, yearEnd } from "./school-roll";
+
+/** A roll with 100 pupils in every grade, taught the full curriculum. */
+function fullRoll() {
+	return seedRoll(() => 100, 1);
+}
+
+describe("yearEnd", () => {
+	test("every pupil who sits exams is promoted, repeats or leaves", () => {
+		let roll = fullRoll();
+		let { roll: next, results } = yearEnd(
+			roll,
+			100,
+			1,
+			DEFAULT_PROGRESSION,
+			createRandom("roll-1"),
+		);
+
+		expect(results.sitting).toBe(rollSize(roll));
+		expect(results.promoted + results.repeating + results.droppedOut).toBe(results.sitting);
+		expect(rollSize(next)).toBe(
+			results.sitting + 100 - results.droppedOut - upperGraduates(results),
+		);
+	});
+
+	test("primary and every secondary track graduate with their own qualification", () => {
+		let { results } = yearEnd(fullRoll(), 0, 1, DEFAULT_PROGRESSION, createRandom("roll-2"));
+
+		expect(results.graduates.primary).toBeGreaterThan(0);
+		expect(results.graduates.secondary).toBeGreaterThan(0);
+		expect(results.graduates["secondary-computing"]).toBeGreaterThan(0);
+	});
+
+	test("pupils finishing lower secondary choose upper-secondary tracks", () => {
+		let { roll } = yearEnd(fullRoll(), 0, 1, DEFAULT_PROGRESSION, createRandom("roll-3"));
+		let entering = roll.filter((grade) => grade.stage === "upper-secondary" && grade.grade === 1);
+
+		expect(entering.map((grade) => grade.track)).toEqual(
+			expect.arrayContaining(Object.keys(TRACK_CHOICE)),
+		);
+	});
+
+	test("automatic progression promotes everyone, and a strict rule holds more pupils back", () => {
+		let roll = fullRoll();
+		let automatic = yearEnd(
+			roll,
+			0,
+			0.6,
+			{ ...DEFAULT_PROGRESSION, rule: "automatic" },
+			createRandom("roll-4"),
+		);
+		let strict = yearEnd(
+			roll,
+			0,
+			0.6,
+			{ ...DEFAULT_PROGRESSION, rule: "strict" },
+			createRandom("roll-4"),
+		);
+		let lenient = yearEnd(roll, 0, 0.6, DEFAULT_PROGRESSION, createRandom("roll-4"));
+
+		expect(automatic.results.repeating).toBe(0);
+		expect(strict.results.repeating).toBeGreaterThan(lenient.results.repeating);
+	});
+
+	test("better instruction passes more pupils", () => {
+		let roll = fullRoll();
+		let weak = yearEnd(
+			roll,
+			0,
+			0.5,
+			{ ...DEFAULT_PROGRESSION, rule: "strict" },
+			createRandom("roll-5"),
+		);
+		let strong = yearEnd(
+			roll,
+			0,
+			1.1,
+			{ ...DEFAULT_PROGRESSION, rule: "strict" },
+			createRandom("roll-5"),
+		);
+
+		expect(strong.results.promoted).toBeGreaterThan(weak.results.promoted);
+	});
+});
+
+/** Graduates of upper secondary, every track counted, who leave the roll. */
+function upperGraduates(results: { graduates: Record<string, number> }): number {
+	return Object.entries(results.graduates)
+		.filter(([qualification]) => qualification !== "primary")
+		.reduce((total, [, count]) => total + count, 0);
+}

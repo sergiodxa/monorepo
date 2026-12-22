@@ -435,6 +435,7 @@ export default {
 			"health-coordination": "Qué plan de salud paga primero",
 			"health-advances": "Cuentas de salud impagas",
 			"grade-progression": "Pasar de grado",
+			"grade-progression": "Pasar de grado",
 		},
 		catalog: {
 			"utility-tariffs": {
@@ -482,6 +483,23 @@ export default {
 					name: "Solo escuelas públicas",
 					description:
 						"Las escuelas se pagan con el presupuesto de los gobiernos que las gestionan; las privadas no reciben nada. Es la regla cuando no hay nada vigente.",
+				},
+			},
+			"grade-progression": {
+				strict: {
+					name: "Aprobar cada materia",
+					description:
+						"Los alumnos pasan de grado solo si cada materia obligatoria llega a la nota de aprobación; el resto repite, después de clases de apoyo.",
+				},
+				compensatory: {
+					name: "Aprobar con el promedio",
+					description:
+						"Los alumnos pasan de grado si su promedio llega a la nota de aprobación, así una materia fuerte compensa una débil. Es la regla cuando no hay nada vigente.",
+				},
+				automatic: {
+					name: "Promoción automática",
+					description:
+						"Todos los alumnos pasan de grado cada año, digan lo que digan sus exámenes.",
 				},
 			},
 			"grade-progression": {
@@ -557,6 +575,7 @@ export default {
 			monthlyInterest: "Interés mensual",
 			writeOffYears: "Se condona después de",
 			pass: "Nota de aprobación",
+			pass: "Nota de aprobación",
 		},
 		units: {
 			share: "% del precio",
@@ -566,6 +585,7 @@ export default {
 			"currency/month": "$ por mes",
 			"share-of-need": "% de lo que necesitan los activos",
 			years: "años más tarde",
+			score: "puntos sobre 100",
 			score: "puntos sobre 100",
 		},
 	},

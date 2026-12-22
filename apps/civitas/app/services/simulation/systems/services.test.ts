@@ -18,12 +18,13 @@ import type { SystemContext } from "../system";
 import type { Building } from "../types";
 import type { World } from "../world";
 
-import { MONTH } from "../calendar";
+import { MONTH, YEAR } from "../calendar";
 import { executeCommand } from "../commands";
 import { AGE_BANDS } from "../demography";
 import { population } from "../population";
 import { providers } from "../providers";
 import { emptyQualified, seedQualified } from "../qualifications";
+import { rollSize } from "../school-roll";
 import { PRESETS } from "../settings";
 
 import { education, schooling } from "./education";
@@ -183,17 +184,33 @@ describe("per-student funding", () => {
 });
 
 describe("education", () => {
-	test("enrols no more pupils than it has seats, and graduates primary each month", () => {
+	test("enrols no more pupils than it has seats, and seats them grade by grade", () => {
 		let world = cityWithServices(true);
-		let before = world.data.population[world.municipality]?.qualified.primary?.[1] ?? 0;
 		world.data.time = MONTH;
-		let context = contextFor(world);
 
-		education.phases.allocate?.(context);
+		education.phases.allocate?.(contextFor(world));
 
 		let stats = world.data.stats.education;
 		expect(stats.enrolled).toBe(300);
 		expect(stats.enrolled).toBeLessThanOrEqual(stats.capacity);
+		expect(rollSize(world.data.schools)).toBeGreaterThan(0);
+		expect(rollSize(world.data.schools)).toBeLessThanOrEqual(stats.enrolled + 12);
+	});
+
+	test("closes the academic year with exams, and graduates primary", () => {
+		let world = cityWithServices(true);
+		let context = contextFor(world);
+		world.data.time = MONTH;
+		education.phases.allocate?.(context);
+		let before = world.data.population[world.municipality]?.qualified.primary?.[1] ?? 0;
+		world.data.time = YEAR;
+
+		education.phases.allocate?.(context);
+
+		let { exams } = world.data.stats.education;
+		expect(exams.sitting).toBeGreaterThan(0);
+		expect(exams.promoted + exams.repeating + exams.droppedOut).toBe(exams.sitting);
+		expect(exams.graduates.primary).toBeGreaterThan(0);
 		let after = world.data.population[world.municipality]?.qualified.primary?.[1] ?? 0;
 		expect(after).toBeGreaterThan(before);
 	});
