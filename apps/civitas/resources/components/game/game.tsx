@@ -2248,6 +2248,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 														art="road"
 														name={designName(locale, id)}
 														price={t("rail.perMeter", { price: locale.price(design.costPerMeter) })}
+														detail={t("rail.lanes", { count: design.lanesPerDirection * 2 })}
+														lanes={{
+															each: design.lanesPerDirection,
+															divided: id.startsWith("motorway"),
+														}}
 														shortcut={id === roadDesign ? keyForTool("road") : undefined}
 														active={tool === "road" && id === roadDesign}
 													/>

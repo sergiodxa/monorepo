@@ -15,6 +15,7 @@ import { css, on, ref } from "remix/component";
 import type { ArtName } from "./art";
 
 import { Art, CATEGORY_COLORS } from "./art";
+import { RoadSection } from "./road-section";
 
 /**
  * The one space between a panel's edge and its content, between panels, and between a panel and
@@ -474,11 +475,13 @@ export function ToolCard(
 		running?: { text: string; over: boolean };
 		shortcut?: string;
 		design?: string;
+		/** A road's lanes each way, drawn in place of the art so its width reads beside the price. */
+		lanes?: { each: number; divided: boolean };
 		active: boolean;
 	}>,
 ) {
 	return () => {
-		let { active, art, design, detail, name, price, running, shortcut, tool } = handle.props;
+		let { active, art, design, detail, lanes, name, price, running, shortcut, tool } = handle.props;
 		return (
 			<button
 				type="button"
@@ -526,7 +529,11 @@ export function ToolCard(
 						boxShadow: "inset 0 -3px 0 rgba(0,0,0,0.06)",
 					})}
 				>
-					<Art name={art} size={40} />
+					{lanes === undefined ? (
+						<Art name={art} size={40} />
+					) : (
+						<RoadSection lanes={lanes.each} divided={lanes.divided} />
+					)}
 				</span>
 				<span
 					mix={css({

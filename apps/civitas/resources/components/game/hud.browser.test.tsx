@@ -35,6 +35,7 @@ import {
 	StatusBar,
 	StatusLine,
 	StatusStack,
+	ToolCard,
 	hudTheme,
 } from "./hud";
 import { localeFor } from "./language";
@@ -571,5 +572,27 @@ describe("StatusStack", () => {
 		let line = one("[data-status-stack] > span").getBoundingClientRect();
 		expect(line.width).toBeGreaterThanOrEqual(16 * 16);
 		expect(line.height).toBeLessThan(2 * 24);
+	});
+});
+
+describe("ToolCard", () => {
+	test("draws a road's lanes in place of its art, beside its lane count", () => {
+		result = render(
+			<div mix={hudTheme()}>
+				<ToolCard
+					tool="road"
+					design="avenue-4"
+					art="road"
+					name="Avenida"
+					price="$ 48/m"
+					detail="4 carriles"
+					lanes={{ each: 2, divided: false }}
+					active={false}
+				/>
+			</div>,
+		);
+		let card = result.container.querySelector('[data-design="avenue-4"]');
+		expect(card?.querySelector("[data-road-section]")?.getAttribute("data-road-section")).toBe("4");
+		expect(card?.querySelector("[data-detail]")?.textContent).toBe("4 carriles");
 	});
 });

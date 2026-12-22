@@ -50,6 +50,7 @@ export default {
 		overlays: "Map views",
 		options: "Game",
 		perMeter: "{$price}/m",
+		lanes: ".input {$count :number}\n.match $count\none {{{$count} lane}}\n* {{{$count} lanes}}",
 	},
 	captions: {
 		inspect: "Inspect",

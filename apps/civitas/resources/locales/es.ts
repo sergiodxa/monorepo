@@ -54,6 +54,8 @@ export default {
 		overlays: "Vistas del mapa",
 		options: "Partida",
 		perMeter: "{$price}/m",
+		lanes:
+			".input {$count :number}\n.match $count\none {{{$count} carril}}\n* {{{$count} carriles}}",
 	},
 	captions: {
 		inspect: "Mirar",
