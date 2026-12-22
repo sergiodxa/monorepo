@@ -12,8 +12,9 @@ import { describe, expect, test } from "vitest";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import { MONTH } from "./calendar";
+import { arrivingHousehold } from "./households";
 import { DEFAULT_SETTINGS } from "./settings";
-import { levyingGovernments } from "./taxes";
+import { levyingGovernments, levyRate } from "./taxes";
 
 const CITY = "g-ar-caba";
 const NATION = "g-ar";
@@ -42,6 +43,33 @@ describe("levyingGovernments", () => {
 	});
 });
 
+describe("levyRate", () => {
+	test("households budget for the income tax the nation levies, not a rate the city never collects", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(2 * MONTH);
+		let { world } = sim;
+		let nation = world.data.governments[NATION]!.taxRates.income;
+
+		let household = arrivingHousehold(world);
+
+		expect(levyRate(world.data, world.municipality, "income")).toBe(nation);
+		expect(household?.incomeTax).toBeCloseTo((household?.wages ?? 0) * nation);
+	});
+
+	test("a new game leaves no rate standing on a tax a government does not levy", () => {
+		let shared = createSmallWorld({}, { trackChanges: false }).world.data.governments;
+		let settings = { ...DEFAULT_SETTINGS, taxAssignment: "local" as const };
+		let local = createSmallWorld({ settings }, { trackChanges: false }).world.data.governments;
+
+		expect(shared[CITY]?.taxRates.income).toBe(0);
+		expect(shared[CITY]?.taxRates.business).toBeGreaterThan(0);
+		expect(shared[NATION]?.taxRates.business).toBe(0);
+		expect(local[CITY]?.taxRates.income).toBeGreaterThan(0);
+		expect(local[NATION]?.taxRates).toEqual({ income: 0, business: 0 });
+	});
+});
+
 describe("collection", () => {
 	test("a national and a city income tax each collect their rate on the same wages", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
@@ -50,6 +78,7 @@ describe("collection", () => {
 		let city = sim.world.data.governments[CITY];
 		if (nation === undefined || city === undefined) throw new Error("the scenario has both");
 		city.levies.push("income");
+		city.taxRates.income = 0.04;
 
 		sim.advanceTo(MONTH);
 

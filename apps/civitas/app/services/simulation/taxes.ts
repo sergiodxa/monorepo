@@ -43,6 +43,21 @@ export function levyingGovernments(
 	return levying;
 }
 
+/**
+ * The rate `kind` is collected at over `territory`: every levying government's rate added, so a
+ * household budgets for the tax it pays whichever government collects it.
+ */
+export function levyRate(
+	state: Pick<WorldState, "governments" | "territories">,
+	territory: string,
+	kind: TaxKind,
+): number {
+	return levyingGovernments(state, territory, kind).reduce(
+		(sum, government) => sum + government.taxRates[kind],
+		0,
+	);
+}
+
 /** The ledger reason each kind of tax collected outside the playable city is booked under. */
 export const REGIONAL_TAX_REASONS: Readonly<Record<TaxKind, string>> = {
 	income: "regional-income-tax",

@@ -37,6 +37,7 @@ import type {
 	SavedWorldState,
 	Stats,
 	TaxKind,
+	TaxRates,
 	UtilityMeter,
 	WorldConfig,
 	WorldState,
@@ -1037,6 +1038,14 @@ function withCoreWaterTypes<Content extends WorldState["content"]>(content: Cont
 	return { ...content, buildings };
 }
 
+/** `rates` with every kind the government does not levy at zero, so no rate stands unused. */
+function leviedRates(rates: TaxRates, levies: ReadonlyArray<TaxKind>): TaxRates {
+	return {
+		income: levies.includes("income") ? rates.income : 0,
+		business: levies.includes("business") ? rates.business : 0,
+	};
+}
+
 /** The map size whose area is nearest a map of `width` by `height` tiles. */
 function nearestMapSize(width: number, height: number): MapSize {
 	let area = width * height;
@@ -1474,7 +1483,7 @@ export class World {
 						jurisdiction: government.jurisdiction,
 						powers: [...government.powers],
 						account,
-						taxRates: { ...government.taxRates },
+						taxRates: leviedRates(government.taxRates, levies(government)),
 						levies: levies(government),
 						policies: {},
 						...(government.members === undefined ? {} : { members: [...government.members] }),

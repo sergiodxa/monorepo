@@ -19,6 +19,7 @@ import { homeRent, rentBurden } from "./housing";
 import { efficiency, households } from "./indicators";
 import { dwellingRentPerSquareMeter } from "./land-value";
 import { AFFORDABLE_BURDEN, classIncome } from "./social-classes";
+import { levyRate } from "./taxes";
 import { capabilitiesOf } from "./technology";
 import { burdenRentShare } from "./tenure";
 import { basicWage, wageRates } from "./wages";
@@ -106,7 +107,7 @@ export function householdBudget(
 		burdenRentShare(world, index),
 	);
 	if (shared === null) return null;
-	let rate = world.data.governments[world.data.player.government]?.taxRates.income ?? 0;
+	let rate = levyRate(world.data, world.municipality, "income");
 	let incomeTax = income * rate;
 	let { rent, bills, schooling, healthcare, recreation } = shared;
 	let value = income - incomeTax - rent - bills - schooling - healthcare + recreation;
@@ -197,7 +198,7 @@ function budget(
 
 	let workers = size * participation(mix);
 	let wages = workers * employment * basicWage(world) * wageRates(world).average;
-	let rate = world.data.governments[world.data.player.government]?.taxRates.income ?? 0;
+	let rate = levyRate(world.data, world.municipality, "income");
 	let incomeTax = wages * rate;
 	let pupils = size * students(mix);
 	let need = size * healthcareNeed(mix);
