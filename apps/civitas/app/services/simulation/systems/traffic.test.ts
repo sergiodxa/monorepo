@@ -1,6 +1,7 @@
 /**
- * Tests for the weekly peak hour: the starter city's commutes load its roads with whole
- * passenger-car units, the same on every run, and the loaded roads take longer to cross.
+ * Tests for the peak hour: the starter city's commutes load its roads with whole passenger-car
+ * units, the same on every run; a large city's week of junction assignment switches by size,
+ * survives a save and load, and leaves travel times to follow the roads at once.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,10 +11,14 @@ import { describe, expect, test } from "vitest";
 
 import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
-import { MONTH } from "../calendar";
+import type { World } from "../world";
+
+import { HOUR, MONTH, WEEK } from "../calendar";
+import { Simulation } from "../engine";
+import { EXACT_BELOW, JUNCTION_ABOVE } from "../traffic-run";
 import { freeFlowSkims, segmentMeters, travelSkims } from "../zones";
 
-import { COMMUTING_DAYS_PER_MONTH, PEAK_HOUR_SHARE } from "./traffic";
+import { advanceTraffic, COMMUTING_DAYS_PER_MONTH, PEAK_HOUR_SHARE } from "./traffic";
 
 /** The starter city two months in, on a map wide enough to hold several districts. */
 function starterCity() {
@@ -21,6 +26,28 @@ function starterCity() {
 	layoutStarterCity(sim);
 	sim.advanceTo(2 * MONTH);
 	return sim;
+}
+
+/** Runs the traffic system alone over hours `from` to `to` of the week starting at `start`. */
+function runHours(world: World, start: number, from: number, to: number) {
+	for (let hour = from; hour < to; hour++) {
+		world.data.time = start + hour * HOUR;
+		advanceTraffic(world);
+	}
+}
+
+/** The next week's start after `time`. */
+function nextWeek(time: number): number {
+	return (Math.floor(time / WEEK) + 1) * WEEK;
+}
+
+/** The flows, car-km and traffic state a world ends with, to compare runs. */
+function outcome(world: World) {
+	return JSON.stringify({
+		flows: Object.values(world.data.roads.segments).map((segment) => segment.flow),
+		carKm: world.data.stats.commuteCarKm,
+		traffic: world.data.traffic,
+	});
 }
 
 describe("traffic", () => {
@@ -79,5 +106,68 @@ describe("traffic", () => {
 			(segment) => segment.design === "street-2",
 		);
 		expect(streets.some((segment) => segment.flow > 0)).toBe(true);
+	});
+
+	test("a city switches to junctions at its size and back only clearly below it", () => {
+		let { world } = starterCity();
+		let start = nextWeek(world.data.time);
+		let methodAt = (week: number, population: number) => {
+			world.data.stats.population = population;
+			runHours(world, start + week * WEEK, 0, 1);
+			return world.data.traffic?.method;
+		};
+		expect(methodAt(0, JUNCTION_ABOVE - 1)).toBe("exact");
+		expect(methodAt(1, JUNCTION_ABOVE)).toBe("junction");
+		expect(methodAt(2, EXACT_BELOW)).toBe("junction");
+		expect(methodAt(3, EXACT_BELOW - 1)).toBe("exact");
+	});
+
+	test("a junction week saved and loaded halfway publishes what an unbroken week does", () => {
+		let sim = starterCity();
+		let world = sim.world;
+		world.data.stats.population = JUNCTION_ABOVE;
+		let start = nextWeek(world.data.time);
+		runHours(world, start, 0, WEEK / HOUR);
+		runHours(world, start + WEEK, 0, WEEK / HOUR / 2);
+		expect(world.data.traffic?.run?.done).toBeGreaterThan(0);
+		let loaded = Simulation.restore(sim.snapshot(), { trackChanges: false }).world;
+
+		runHours(world, start + WEEK, WEEK / HOUR / 2, WEEK / HOUR + 1);
+		runHours(loaded, start + WEEK, WEEK / HOUR / 2, WEEK / HOUR + 1);
+
+		expect(outcome(loaded)).toBe(outcome(world));
+		expect(world.data.traffic?.method).toBe("junction");
+	});
+
+	test("junction assignment drives about as far as the exact one", () => {
+		let exact = starterCity().world;
+		let junction = starterCity().world;
+		junction.data.stats.population = JUNCTION_ABOVE;
+		let start = nextWeek(junction.data.time);
+		runHours(exact, start, 0, 1);
+		runHours(junction, start, 0, 2 * (WEEK / HOUR) + 1);
+
+		let exactKm = exact.data.stats.commuteCarKm ?? 0;
+		expect(exactKm).toBeGreaterThan(0);
+		expect(Math.abs((junction.data.stats.commuteCarKm ?? 0) / exactKm - 1)).toBeLessThan(0.1);
+	});
+
+	test("during a junction week closed roads change travel times at once, flows next week", () => {
+		let { world } = starterCity();
+		world.data.stats.population = JUNCTION_ABOVE;
+		let start = nextWeek(world.data.time);
+		runHours(world, start, 0, WEEK / HOUR);
+		runHours(world, start + WEEK, 0, 10);
+		let flows = Object.values(world.data.roads.segments).map((segment) => segment.flow);
+		let before = freeFlowSkims(world).minutes.flat();
+		for (let segment of Object.values(world.data.roads.segments)) {
+			if (segment.design === "street-2") {
+				segment.outage = { since: world.data.time, until: world.data.time + WEEK };
+			}
+		}
+
+		expect(freeFlowSkims(world).minutes.flat()).not.toEqual(before);
+		runHours(world, start + WEEK, 10, 11);
+		expect(Object.values(world.data.roads.segments).map((segment) => segment.flow)).toEqual(flows);
 	});
 });

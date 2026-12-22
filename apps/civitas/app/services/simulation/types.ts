@@ -537,6 +537,11 @@ export interface WorldState {
 	 * the one being measured. Small cities, and saves from before it, measure on demand.
 	 */
 	travel?: TravelState;
+	/**
+	 * How the peak hour is assigned, the last finished assignment's flows by direction, and a large
+	 * city's week of assignment under way. A save from before it assigns exactly at the next week.
+	 */
+	traffic?: TrafficState;
 	/** What the city's businesses owe outside lenders; a save from before it owes nothing. */
 	developerCredit?: DeveloperCredit;
 	stats: Stats;
@@ -1849,6 +1854,61 @@ export interface TravelSnapshot {
 	sources: Array<string | null>;
 	segments: number;
 	nodes: number;
+}
+
+/** The peak-hour assignment's method, its last flows and a large city's week under way. */
+export interface TrafficState {
+	method: "exact" | "junction";
+	/** Each segment's peak-hour passenger-car units, `[forward, back]`, from the last assignment. */
+	flows: Record<string, [number, number]>;
+	/** Averaging rounds behind `flows`, which sets how much the next round moves them. */
+	rounds: number;
+	/** Sampled homes' far trips by their own routes and from their junctions, averaged like flows. */
+	samples?: number[];
+	run: TrafficRun | null;
+}
+
+/**
+ * A week of junction assignment frozen at its start: the network, where trips start and end, and
+ * the gravity model's column weights. Each hour routes a share of its `units`; arrays are flat.
+ */
+export interface TrafficRun {
+	/** The segment behind each edge. */
+	segments: string[];
+	nodes: number;
+	/** `[from, to, freeFlowMinutes, capacity, meters]` per edge. */
+	links: number[];
+	/** Each district's junction node, or -1 to route its homes one by one. */
+	junctions: number[];
+	/** `[district, node, share, toSink]` per home node, by district then node. */
+	homes: number[];
+	/** `[district, node, share]` per job node, by district then node. */
+	pulls: number[];
+	/** Each district's gravity weight as a destination. */
+	columns: number[];
+	/** Peak-hour commuter cars each district sends to jobs in the city. */
+	productions: number[];
+	/** Peak-hour cars from the regional entry to each district's jobs. */
+	inbound: number[];
+	/** The regional entry's node, or -1. */
+	sink: number;
+	/** Units routed so far, over every round. */
+	done: number;
+	/** Averaging rounds behind `flows`, which sets how much the next round moves them. */
+	rounds: number;
+	/** The flows this week's rounds average into, `[forward…, back…]` per edge. */
+	flows: number[];
+	/** This round's load so far, laid out as `flows`. */
+	load: number[];
+	/**
+	 * This round's vehicle-metres so far: `[routed whole, far from junctions, sampled homes' own
+	 * routes, the same trips from their junctions]`; the samples scale the far trips' length.
+	 */
+	driven: number[];
+	/** Vehicle-metres the last finished round's trips drove. */
+	drove: number;
+	/** Sampled homes' far trips by their own routes and from their junctions, averaged like flows. */
+	samples: number[];
 }
 
 /** The travel times readers use, and the next ones, measured up to row `cursor`. */

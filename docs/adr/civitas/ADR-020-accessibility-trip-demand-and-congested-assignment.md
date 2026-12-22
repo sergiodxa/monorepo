@@ -164,6 +164,9 @@ The model explains itself from figures it already computes:
   buildings.
 - **Skipped when nothing changed**: when the graph version and every zone's trip ends equal last
   week's, the run reuses last week's result.
+- **Large cities**: above 20,000 residents the assignment runs by junction over the week's hours,
+  and large cities measure travel times a few districts an hour
+  ([ADR-056](./ADR-056-traffic-and-travel-times-for-large-cities.md)).
 
 ## Consequences
 

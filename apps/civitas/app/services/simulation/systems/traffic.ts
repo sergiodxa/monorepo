@@ -9,17 +9,19 @@
  */
 
 import type { Point } from "../geometry";
+import type { RoadSegment } from "../road-graph";
 import type { System } from "../system";
-import type { Building } from "../types";
+import type { Building, TrafficRun, TrafficState } from "../types";
 import type { World } from "../world";
 
-import { WEEK } from "../calendar";
+import { HOUR, WEEK } from "../calendar";
 import { rectEdgeNeighbors, tileKey } from "../geometry";
 import { compareIds } from "../graph";
 import { assignOrigins, indexedNetwork } from "../road-assignment";
 import { potholesOf } from "../road-wear";
 import { directionCapacity, ROAD_DESIGNS } from "../roads";
-import { distribute } from "../traffic";
+import { ASSIGNMENT_ITERATIONS, distribute } from "../traffic";
+import { advanceRun, EXACT_BELOW, gravityColumns, JUNCTION_ABOVE, runUnits } from "../traffic-run";
 import { districtOf, freeFlowSkims, segmentMeters, segmentMinutes } from "../zones";
 
 /** The share of commuters who drive. */
@@ -34,27 +36,122 @@ export const COMMUTE_DETERRENCE = 0.08;
 /** Working days in a month, each with a commute out and back. */
 export const COMMUTING_DAYS_PER_MONTH = 22;
 
-/** Assigns the peak hour once a week. */
+/** The fastest road a junction may sit on; faster ones are highways, which homes do not front. */
+const MAIN_ROAD_SPEED_KMH = 80;
+
+/**
+ * Assigns the peak hour: a smaller city all at once each week; a large one a share of its
+ * districts every hour, publishing the week's flows when the next week begins.
+ */
 export const traffic: System = {
 	name: "traffic",
-	interval: WEEK,
-	owns: ["roads.segments.*.flow", "stats.commuteCarKm"],
+	interval: HOUR,
+	owns: ["roads.segments.*.flow", "stats.commuteCarKm", "traffic"],
 	phases: {
-		/** Spreads commutes, assigns them and stores each segment's busier direction. */
+		/** Routes this hour's share, or at a week's start publishes the last week and begins one. */
 		allocate(ctx) {
-			assignPeakHour(ctx.world);
+			advanceTraffic(ctx.world);
 		},
 	},
 };
 
 /**
- * Sets every segment's flow to the passenger-car units an hour of its busier direction in the
- * morning peak. Residents who work in the city are matched to its jobs by district; residents who
- * work in the region drive from home to the highway entry, and inbound commuters from it to the
- * jobs they fill. Every trip starts and ends at the road junction beside its building, split
- * within a district by each building's residents or workers, so a town's own streets carry them.
+ * One hour of the peak-hour assignment. A city switches to junction assignment at
+ * `JUNCTION_ABOVE` residents and back only below `EXACT_BELOW`, so one hovering near the line
+ * keeps its method; the switch takes effect at a week's start.
  */
-export function assignPeakHour(world: World) {
+export function advanceTraffic(world: World) {
+	let state = world.data.traffic;
+	let hour = Math.floor((world.data.time % WEEK) / HOUR);
+	if (hour !== 0) {
+		if (state?.run) advanceRun(state.run, unitsDue(state.run, hour), runContext(world));
+		return;
+	}
+	if (state?.run) publishRun(world, state, state.run);
+	let population = world.data.stats.population;
+	let method = state?.method ?? "exact";
+	if (method === "exact" && population >= JUNCTION_ABOVE) method = "junction";
+	if (method === "junction" && population < EXACT_BELOW) method = "exact";
+	if (method === "exact") {
+		assignPeakHour(world);
+		return;
+	}
+	startJunctionWeek(world);
+}
+
+/** The units a run should have routed by `hour` of its week, spread evenly over the week. */
+function unitsDue(run: TrafficRun, hour: number): number {
+	return Math.ceil((runUnits(run) * hour) / (WEEK / HOUR));
+}
+
+/** The district travel minutes the hour's trips are spread by. */
+function runContext(world: World) {
+	return { minutes: freeFlowSkims(world).minutes, beta: COMMUTE_DETERRENCE };
+}
+
+/**
+ * Finishes the run's week, then sets each segment it covered to its busier direction, keeps the
+ * flows by direction for the next week, and sets the month's car-km from the distance the last
+ * round's trips drove. Segments built during the week carry traffic from the next one.
+ */
+function publishRun(world: World, state: TrafficState, run: TrafficRun) {
+	advanceRun(run, runUnits(run), runContext(world));
+	let edges = run.segments.length;
+	let flows: Record<string, [number, number]> = {};
+	run.segments.forEach((id, edge) => {
+		let forward = run.flows[edge] ?? 0;
+		let back = run.flows[edges + edge] ?? 0;
+		flows[id] = [forward, back];
+		let segment = world.data.roads.segments[id];
+		if (segment === undefined) return;
+		let flow = Math.round(Math.max(forward, back));
+		if (flow === segment.flow) return;
+		segment.flow = flow;
+		world.touchRoadSegment(segment);
+	});
+	world.data.stats.commuteCarKm = carKmOf(run.drove / 1000);
+	world.data.traffic = {
+		method: "junction",
+		flows,
+		rounds: run.rounds,
+		samples: run.samples,
+		run: null,
+	};
+	state.run = null;
+}
+
+/** The month's commuting car-km from the peak hour's vehicle-km. */
+function carKmOf(peakKm: number): number {
+	return (peakKm / PEAK_HOUR_SHARE) * 2 * COMMUTING_DAYS_PER_MONTH;
+}
+
+/** Everything both methods read of the city: its trips' ends, totals and road network. */
+interface PeakInputs {
+	count: number;
+	minutes: ReadonlyArray<ReadonlyArray<number>>;
+	homeNodes: Array<Map<string, number>>;
+	jobNodes: Array<Map<string, number>>;
+	homeShare: number[];
+	jobShare: number[];
+	productions: number[];
+	attractions: number[];
+	outbound: number;
+	inbound: number;
+	segments: RoadSegment[];
+	ids: string[];
+	indexOf: Map<string, number>;
+	links: Array<{ from: number; to: number; freeFlow: number; capacity: number; meters: number }>;
+	sink: number;
+	districtNodes: Array<string | null>;
+}
+
+/**
+ * Gathers the peak hour's inputs. Residents who work in the city are matched to its jobs by
+ * district; residents who work in the region drive from home to the highway entry, and inbound
+ * commuters from it to the jobs they fill. Every trip starts and ends at the road junction beside
+ * its building, split within a district by each building's residents or workers.
+ */
+function peakInputs(world: World): PeakInputs {
 	let skims = freeFlowSkims(world);
 	let count = skims.districts.length;
 	let homes = Array.from({ length: count }, () => 0);
@@ -79,40 +176,57 @@ export function assignPeakHour(world: World) {
 	let local = Math.max(0, filled - inbound);
 	let homeShare = homes.map((value) => (residents > 0 ? value / residents : 0));
 	let jobShare = jobs.map((value) => (filled > 0 ? value / filled : 0));
-	let productions = homeShare.map((share) => share * local);
-	let attractions = jobShare.map((share) => share * local);
-	let trips = distributeAmong(productions, attractions, skims.minutes);
-
 	let segments = Object.values(world.data.roads.segments);
 	let ids = Object.keys(world.data.roads.nodes).sort(compareIds);
 	let indexOf = new Map(ids.map((id, index) => [id, index]));
-	let network = indexedNetwork(
-		ids.length,
-		segments.map((segment) => {
-			let design = ROAD_DESIGNS[segment.design];
-			return {
-				from: indexOf.get(segment.from) ?? 0,
-				to: indexOf.get(segment.to) ?? 0,
-				freeFlow: segmentMinutes(world, segment),
-				capacity:
-					design === undefined
-						? 0
-						: directionCapacity(design, 1 - potholesOf(world, segment).capacityLoss),
-			};
-		}),
-	);
 	let entry = regionalEntry(world);
-	let sink = entry === null ? -1 : (indexOf.get(entry) ?? -1);
+	return {
+		count,
+		minutes: skims.minutes,
+		homeNodes,
+		jobNodes,
+		homeShare,
+		jobShare,
+		productions: homeShare.map((share) => share * local),
+		attractions: jobShare.map((share) => share * local),
+		outbound,
+		inbound,
+		segments,
+		ids,
+		indexOf,
+		links: segments.map((segment) => linkOf(world, segment, indexOf)),
+		sink: entry === null ? -1 : (indexOf.get(entry) ?? -1),
+		districtNodes: skims.districts.map((district) => district.node),
+	};
+}
+
+/** A segment as a link: its ends by index, free-flow minutes, worn capacity and length. */
+function linkOf(world: World, segment: RoadSegment, indexOf: ReadonlyMap<string, number>) {
+	let design = ROAD_DESIGNS[segment.design];
+	return {
+		from: indexOf.get(segment.from) ?? 0,
+		to: indexOf.get(segment.to) ?? 0,
+		freeFlow: segmentMinutes(world, segment),
+		capacity:
+			design === undefined
+				? 0
+				: directionCapacity(design, 1 - potholesOf(world, segment).capacityLoss),
+		meters: segmentMeters(world, segment),
+	};
+}
+
+/**
+ * Sets every segment's flow to the passenger-car units an hour of its busier direction in the
+ * morning peak, routing every home exactly by successive averages, and keeps the flows by
+ * direction for a city that later switches to junctions.
+ */
+export function assignPeakHour(world: World) {
+	let inputs = peakInputs(world);
+	let { count, homeNodes, jobNodes, homeShare, jobShare, sink, indexOf, segments } = inputs;
+	let trips = distributeAmong(inputs.productions, inputs.attractions, inputs.minutes);
+	let network = indexedNetwork(inputs.ids.length, inputs.links);
 	let hour = CAR_SHARE * PEAK_HOUR_SHARE;
-	let pulls = jobNodes.map((nodes) => {
-		let weight = sumOf(nodes);
-		return weight <= 0
-			? []
-			: [...nodes].flatMap(([node, pull]) => {
-					let index = indexOf.get(node);
-					return index === undefined ? [] : [[index, pull / weight] as const];
-				});
-	});
+	let pulls = jobNodes.map((nodes) => pullsOf(nodes, indexOf));
 	let none = new Float64Array(count);
 	let rows = homeNodes.map((nodes, district) => {
 		let weight = sumOf(nodes);
@@ -132,7 +246,7 @@ export function assignPeakHour(world: World) {
 	for (let [district, nodes] of homeNodes.entries()) {
 		let weight = sumOf(nodes);
 		if (weight <= 0) continue;
-		let outboundShare = (homeShare[district] ?? 0) * outbound * hour;
+		let outboundShare = (homeShare[district] ?? 0) * inputs.outbound * hour;
 		for (let [node, residents] of nodes) {
 			let index = indexOf.get(node);
 			if (index === undefined) continue;
@@ -143,7 +257,7 @@ export function assignPeakHour(world: World) {
 	}
 	let demandRows = [...rows];
 	if (sink >= 0) {
-		demandRows.push(Float64Array.from(jobShare, (share) => share * inbound * hour));
+		demandRows.push(Float64Array.from(jobShare, (share) => share * inputs.inbound * hour));
 		originAt(sink).rows.push([count, 1]);
 	}
 	let flows = assignOrigins(network, {
@@ -153,16 +267,142 @@ export function assignPeakHour(world: World) {
 		origins: [...origins].sort(([a], [b]) => a - b).map(([node, origin]) => ({ node, ...origin })),
 	});
 	let peakKm = 0;
+	let kept: Record<string, [number, number]> = {};
 	for (let [index, segment] of segments.entries()) {
 		let forward = flows.forward[index] ?? 0;
 		let back = flows.back[index] ?? 0;
-		peakKm += (forward + back) * (segmentMeters(world, segment) / 1000);
+		kept[segment.id] = [forward, back];
+		peakKm += (forward + back) * ((inputs.links[index]?.meters ?? 0) / 1000);
 		let flow = Math.round(Math.max(forward, back));
 		if (flow === segment.flow) continue;
 		segment.flow = flow;
 		world.touchRoadSegment(segment);
 	}
-	world.data.stats.commuteCarKm = (peakKm / PEAK_HOUR_SHARE) * 2 * COMMUTING_DAYS_PER_MONTH;
+	world.data.stats.commuteCarKm = carKmOf(peakKm);
+	world.data.traffic = { method: "exact", flows: kept, rounds: ASSIGNMENT_ITERATIONS, run: null };
+}
+
+/** A district's job nodes by index, each with the share of the district's trips it draws. */
+function pullsOf(nodes: ReadonlyMap<string, number>, indexOf: ReadonlyMap<string, number>) {
+	let weight = sumOf(nodes);
+	if (weight <= 0) return [];
+	return [...nodes].flatMap(([node, pull]) => {
+		let index = indexOf.get(node);
+		return index === undefined ? [] : [[index, pull / weight] as const];
+	});
+}
+
+/**
+ * Begins a week of junction assignment: freezes the network, where trips start and end, each
+ * district's junction and the gravity model's column weights, warm-started from the last flows.
+ */
+function startJunctionWeek(world: World) {
+	let previous = world.data.traffic;
+	let inputs = peakInputs(world);
+	let { indexOf, homeNodes, jobNodes, segments } = inputs;
+	let hour = CAR_SHARE * PEAK_HOUR_SHARE;
+	let homes: number[] = [];
+	homeNodes.forEach((nodes, district) => {
+		let weight = sumOf(nodes);
+		if (weight <= 0) return;
+		let outbound = (inputs.homeShare[district] ?? 0) * inputs.outbound * hour;
+		for (let [node, residents] of byIndex(nodes, indexOf)) {
+			let share = residents / weight;
+			homes.push(district, node, share, inputs.sink >= 0 ? outbound * share : 0);
+		}
+	});
+	let pulls: number[] = [];
+	jobNodes.forEach((nodes, district) => {
+		for (let [node, share] of pullsOf(nodes, indexOf)) pulls.push(district, node, share);
+	});
+	let flows = Array.from({ length: segments.length * 2 }, () => 0);
+	segments.forEach((segment, edge) => {
+		let [forward, back] = previous?.flows[segment.id] ?? [0, 0];
+		flows[edge] = forward;
+		flows[segments.length + edge] = back;
+	});
+	let run: TrafficRun = {
+		segments: segments.map((segment) => segment.id),
+		nodes: inputs.ids.length,
+		links: inputs.links.flatMap((link) => [
+			link.from,
+			link.to,
+			link.freeFlow,
+			link.capacity,
+			link.meters,
+		]),
+		junctions: mainRoadJunctions(world, inputs),
+		homes,
+		pulls,
+		columns: gravityColumns(
+			inputs.productions,
+			inputs.attractions,
+			inputs.minutes,
+			COMMUTE_DETERRENCE,
+		),
+		productions: inputs.productions.map((production) => production * hour),
+		inbound: inputs.jobShare.map((share) => share * inputs.inbound * hour),
+		sink: inputs.sink,
+		done: 0,
+		rounds: previous?.rounds ?? 0,
+		flows,
+		load: Array.from({ length: segments.length * 2 }, () => 0),
+		driven: [0, 0, 0, 0],
+		drove: 0,
+		samples: previous?.samples ?? [0, 0],
+	};
+	world.data.traffic = {
+		method: "junction",
+		flows: previous?.flows ?? {},
+		rounds: previous?.rounds ?? 0,
+		run,
+	};
+}
+
+/** A district's home nodes as `[index, residents]`, by index. */
+function byIndex(nodes: ReadonlyMap<string, number>, indexOf: ReadonlyMap<string, number>) {
+	return [...nodes]
+		.flatMap(([node, residents]) => {
+			let index = indexOf.get(node);
+			return index === undefined || residents <= 0 ? [] : [[index, residents] as const];
+		})
+		.sort(([a], [b]) => a - b);
+}
+
+/**
+ * Each district's junction: its node on the widest road below a highway, nearest the district's
+ * centre, ties to the lower node, so far trips leave by the main road; -1 for a district with no
+ * road node of its own, whose homes route one by one.
+ */
+function mainRoadJunctions(world: World, inputs: PeakInputs): number[] {
+	let widest = new Map<string, number>();
+	for (let segment of inputs.segments) {
+		let design = ROAD_DESIGNS[segment.design];
+		let width =
+			design === undefined || design.speedKmh > MAIN_ROAD_SPEED_KMH
+				? 0
+				: design.lanesPerDirection * design.capacityPerLane;
+		for (let id of [segment.from, segment.to]) {
+			widest.set(id, Math.max(widest.get(id) ?? 0, width));
+		}
+	}
+	let chunk = world.layers.transport.chunkSize;
+	let columns = Math.ceil(world.data.config.width / chunk);
+	let best = inputs.districtNodes.map(() => ({ node: -1, width: -1, distance: Infinity }));
+	inputs.ids.forEach((id, index) => {
+		let node = world.data.roads.nodes[id];
+		if (node === undefined) return;
+		let district = districtOf(world, node);
+		let current = best[district];
+		if (current === undefined) return;
+		let x = (district % columns) * chunk + chunk / 2;
+		let y = Math.floor(district / columns) * chunk + chunk / 2;
+		let distance = Math.hypot(node.x - x, node.y - y);
+		let width = widest.get(id) ?? 0;
+		if (width < current.width || (width === current.width && distance >= current.distance)) return;
+		best[district] = { node: index, width, distance };
+	});
+	return best.map((choice) => choice.node);
 }
 
 /**

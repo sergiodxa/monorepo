@@ -1,0 +1,169 @@
+# ADR-056: Traffic and Travel Times for Large Cities
+
+## Status
+
+**Accepted** - 2026-12-22
+
+## Background
+
+[ADR-020](./ADR-020-accessibility-trip-demand-and-congested-assignment.md) assigns the morning
+peak once a week: every home routes its commutes over its own shortest-path tree, averaged over
+four rounds, and district travel times come from one tree per district.
+[ADR-052](./ADR-052-a-city-of-ten-million.md) found that this is the first thing to stop play:
+at one million residents a weekly tick took minutes. The budget is about one second of engine
+time per simulated day and no tick over 100 ms.
+
+## Context
+
+- Measured cost of the exact assignment, per week: 575 ms at 100,000 residents, 35 s at one
+  million, 17 s on the congested 3-million-resident tall city. District travel times took 11 s
+  at one million.
+- Below about 20,000 residents the exact assignment costs tens of milliseconds, and its results
+  are what saves and tests already hold.
+- Readers need travel times to follow the roads at once (a cut road strands districts now), but
+  flows and congestion may lag by up to a month.
+
+### The yardstick
+
+Comparing an approximation with the exact assignment street by street is misleading. On a grid
+many routes cost the same, and in congestion four averaging rounds do not settle, so the exact
+assignment itself moves a lot when its inputs barely change. Nudging every street's minutes by
+up to 0.1% moves the exact assignment's own flows by:
+
+| On the avenue fixtures                      | 1M    | 3M tall (congested) |
+| ------------------------------------------- | ----- | ------------------- |
+| Avenue flow, share misplaced                | 0.197 | 0.270               |
+| Busiest streets (over 90% of capacity) kept | none  | 65%                 |
+| District minutes, p95 change                | 0.12% | 6.1%                |
+| Vehicle-km by 16-tile area, share moved     | 0.15  | 0.21                |
+| Local streets, share misplaced              | 0.17  | 0.67                |
+
+An approximation passes when it stays within this spread. The fixtures are the 1M and 3M tall
+benchmark cities with every fourth grid line made a four-lane avenue, so main roads exist.
+
+## Decision
+
+### Travel times are measured a few districts an hour
+
+When districts × road nodes exceed 2,000,000 (about a city of 150,000 to 200,000), the `travel`
+system measures district travel times from a snapshot of the network, enough districts each hour
+to visit about 100,000 nodes, and readers keep the last finished measurement. A measurement
+restarts once if the network changes size before half its districts are done, so it always
+finishes within one and a half rounds, about nine days at one million. Smaller cities measure on
+demand from the current roads, as before. A save keeps the snapshot and the measurement under
+way.
+
+### Traffic is assigned by junction above 20,000 residents
+
+- **Method.** Each district's far trips and its trips to the regional entry leave from one
+  junction: its node on the widest road below a highway, nearest the district's centre. Each
+  home's leg to that junction follows its own shortest streets, loaded back along the junction's
+  tree. Trips within the district route exactly from each home, stopping once the district's
+  jobs are reached. A district with no road node of its own routes its homes one by one.
+- **Over the week.** At a week's start the run freezes the network, where trips start and end,
+  each district's junction and the gravity model's column weights. Each hour routes an even share
+  of the districts, so no hour does more than its share. Each district's trips that hour are its
+  column weights times `exp(−β × minutes)` from the travel times then, scaled to its total, which
+  equals the doubly constrained model while travel times hold. Flows publish at the next week's
+  start.
+- **Averaging.** One round a week, warm-started from the last flows, with weight
+  `max(1 / rounds, 0.2)`. From cold that is all-or-nothing, then plain successive averages, then
+  a steady 0.2.
+- **Switching.** A city switches to junctions at 20,000 residents and back only below 15,000, at
+  a week's start.
+- **Car-km.** Trips routed whole count their tree distance. Far trips count the junction's route
+  length scaled by a sample: each round one district in eight also routes one home, picked by
+  share, over its own tree; the ratio of those homes' lengths to their junctions', averaged like
+  the flows, corrects every far trip.
+- **Saved.** The method, the last flows by direction and segment, the rounds behind them, the
+  length samples, and a week under way: its frozen inputs, units routed, flows and partial load.
+  A save and load halfway through publishes what an unbroken week does.
+
+### Results
+
+Against the exact assignment on the same fixtures, after settling:
+
+|                               | Nudged exact, 1M | Junction, 1M | Nudged exact, 3M | Junction, 3M |
+| ----------------------------- | ---------------- | ------------ | ---------------- | ------------ |
+| Avenue flow error             | 0.197            | 0.190        | 0.270            | 0.24–0.26    |
+| Busiest streets kept          | none             | none         | 65%              | 72–73%       |
+| District minutes, p95         | 0.12%            | 0.12%        | 6.1%             | 4.9%         |
+| Local streets                 | 0.17             | 0.48         | 0.67             | 0.60         |
+| Repair-bill index (exact = 1) | 0.996            | 1.009        | 0.938            | 1.042        |
+| Car-km                        | ±0%              | −2 to −3%    | ±0%              | −3%          |
+
+- **Local streets at one million carry more than they should** (0.48 against 0.17): homes reach
+  their junction over them. Their flows stay far below capacity, and the repair bill stays within
+  1% of the exact one, so wear needs no scaling.
+- **Settling.** From cold, avenues reach the yardstick in about four weeks on the congested city
+  and six at one million. A city that crosses 20,000 starts from its exact flows and needs none.
+- **A sudden change.** With the busiest avenue closed, the city-wide measures stay within the
+  yardstick from the first week. Locally, the exact assignment moves the closed avenue's traffic
+  to the two neighbouring avenues; junctions move most of it onto local streets, because the
+  districts that lost their avenue now leave from a street. That holds for four rounds a week as
+  much as one, so it is the method, not the averaging.
+- **Crossing 20,000.** Measured at 100,000 starting from exact flows: commute times within
+  0.01%, the repair bill within 0.2%, vehicle-km by area within 0.11–0.15 (the yardstick is 0.24
+  there), and car-km 4–6% higher.
+- **Cost.** One million: about 0.8 s a week (0.12 s a day), the worst hour 22 ms and the week's
+  start about 60 ms, against 35 s at once. The congested 3M tall city: about 0.6 s a week (0.09 s
+  a day), worst hour 12 ms, week's start 45 ms, against 17 s. At 100,000: 31 ms a week, worst
+  hour 1.5 ms, against 575 ms at once. Cities below 20,000 are unchanged.
+- **Save size.** The traffic state adds about 3.5 MB of JSON at one million, beside a 28 MB save.
+
+### Staleness
+
+- Travel times are at most about nine days old at one million, and a cut or new road changes who
+  can reach what at once below the rolling size.
+- Flows are at most one week old, and after a change the averaging carries 80% of the old flows
+  into the next week, so they follow it over about a month.
+
+## Consequences
+
+### Positive
+
+- A city of one to three million spends about a tenth of a second a day on traffic, and no hour
+  over about 25 ms.
+- Results below 20,000 residents are exactly as before.
+
+### Negative
+
+- Local streets at one million carry too much traffic, though far below capacity.
+- After a main road closes, traffic moves onto local streets more than onto parallel avenues.
+- Car-km jumps about 5% the week a city crosses 20,000.
+- The week's start does the frozen inputs at once, about 60 ms at one million; at ten million it
+  will need spreading over hours too.
+
+### Neutral
+
+- The exact assignment stays the reference and the method below 20,000.
+
+## Alternatives Considered
+
+### Origins collapsed to each district's junction
+
+Measured at one million: 2.7 s a week with district times within 0.03%, but car-km 7% high and
+local streets far off. Routing each home's leg exactly to the junction fixes the local streets
+around homes for little more.
+
+### Four rounds a week
+
+Settles in one week instead of four to six and responds no better to a closed avenue, at four
+times the cost. One round passes the yardstick once settled.
+
+### Lengths from district centres
+
+Counting far trips at the road length between district centres overstated car-km by 7% at
+100,000; the junction's own routes by 3%. Sampled homes remove most of the bias.
+
+## References
+
+- [ADR-020](./ADR-020-accessibility-trip-demand-and-congested-assignment.md),
+  [ADR-052](./ADR-052-a-city-of-ten-million.md).
+
+## Notes
+
+The coordinator set the yardstick (the nudged exact assignment) and the conditions on
+2026-12-22: one warm round if it passes after settling and after a closure, car-km from
+distances, wear within the exact one's, travel times that follow roads at once, no flipping
+around 20,000, and saves that resume a week exactly.

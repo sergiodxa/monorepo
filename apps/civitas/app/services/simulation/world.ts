@@ -334,6 +334,7 @@ const FIELD_REPAIRS: {
 	buildings: "required",
 	parcels: "optional",
 	travel: "optional",
+	traffic: "optional",
 	developerCredit: "optional",
 	connections: "required",
 	population: "required",

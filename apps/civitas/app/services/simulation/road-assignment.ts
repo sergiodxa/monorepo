@@ -21,6 +21,8 @@ export interface IndexedNetwork {
 	freeFlow: Float64Array;
 	/** Passenger-car units an hour per edge and direction. */
 	capacity: Float64Array;
+	/** Length of each edge, for the distance trips drive. */
+	meters: Float64Array;
 	/** For each node, the offsets of its incident edges in `incident`. */
 	firstIncident: Int32Array;
 	incident: Int32Array;
@@ -57,18 +59,26 @@ export interface EdgeFlows {
 /** Builds the indexed network from links in a fixed order, each node's links kept in that order. */
 export function indexedNetwork(
 	nodeCount: number,
-	links: ReadonlyArray<{ from: number; to: number; freeFlow: number; capacity: number }>,
+	links: ReadonlyArray<{
+		from: number;
+		to: number;
+		freeFlow: number;
+		capacity: number;
+		meters?: number;
+	}>,
 ): IndexedNetwork {
 	let edgeFrom = new Int32Array(links.length);
 	let edgeTo = new Int32Array(links.length);
 	let freeFlow = new Float64Array(links.length);
 	let capacity = new Float64Array(links.length);
+	let meters = new Float64Array(links.length);
 	let degree = new Int32Array(nodeCount + 1);
 	links.forEach((link, index) => {
 		edgeFrom[index] = link.from;
 		edgeTo[index] = link.to;
 		freeFlow[index] = link.freeFlow;
 		capacity[index] = link.capacity;
+		meters[index] = link.meters ?? 0;
 		degree[link.from + 1] = (degree[link.from + 1] ?? 0) + 1;
 		if (link.to !== link.from) degree[link.to + 1] = (degree[link.to + 1] ?? 0) + 1;
 	});
@@ -82,7 +92,7 @@ export function indexedNetwork(
 		incident[take(fill, link.from)] = index;
 		if (link.to !== link.from) incident[take(fill, link.to)] = index;
 	});
-	return { nodeCount, edgeFrom, edgeTo, freeFlow, capacity, firstIncident, incident };
+	return { nodeCount, edgeFrom, edgeTo, freeFlow, capacity, meters, firstIncident, incident };
 }
 
 /**
@@ -124,7 +134,7 @@ function take(cursor: Int32Array, node: number): number {
 }
 
 /** Spreads one origin's district rows over destination nodes, into the reused `trips`. */
-function tripsOf(
+export function tripsOf(
 	demand: DistrictDemand,
 	origin: OriginDemand,
 	nodes: number,
@@ -145,7 +155,7 @@ function tripsOf(
 }
 
 /** Congested minutes per edge and direction under `flows`, by the BPR curve. */
-function congested(network: IndexedNetwork, flows: EdgeFlows): EdgeFlows {
+export function congested(network: IndexedNetwork, flows: EdgeFlows): EdgeFlows {
 	let edges = network.edgeFrom.length;
 	let forward = new Float64Array(edges);
 	let back = new Float64Array(edges);
@@ -172,18 +182,34 @@ export interface Tree {
 	settled: Uint8Array;
 	carried: Float64Array;
 	trips: Float64Array;
+	/** Metres from the source along the tree, for the distance trips drive. */
+	reach: Float64Array;
+	/** The trips each node sends toward the source, for loading access legs. */
+	access: Float64Array;
+	/** Marks the targets of the current search with `stamp`. */
+	wanted: Int32Array;
+	stamp: number;
+	/** The nodes the last search gave a distance, which the next search resets. */
+	touched: Int32Array;
+	touchedCount: number;
 	heap: IndexHeap;
 }
 
 /** Allocates the scratch for trees over `nodes` nodes. */
 export function shortestTree(nodes: number): Tree {
 	return {
-		distance: new Float64Array(nodes),
-		via: new Int32Array(nodes),
+		distance: new Float64Array(nodes).fill(Infinity),
+		via: new Int32Array(nodes).fill(-1),
 		order: new Int32Array(nodes),
 		settled: new Uint8Array(nodes),
 		carried: new Float64Array(nodes),
 		trips: new Float64Array(nodes),
+		reach: new Float64Array(nodes),
+		access: new Float64Array(nodes),
+		wanted: new Int32Array(nodes),
+		stamp: 0,
+		touched: new Int32Array(nodes),
+		touchedCount: 0,
 		heap: new IndexHeap(),
 	};
 }
@@ -191,34 +217,85 @@ export function shortestTree(nodes: number): Tree {
 /**
  * Grows the origin's shortest-path tree, ties to the lower node, then walks it leaves first so
  * each edge carries every trip bound beyond it. Trips to the origin itself or to unreached
- * nodes stay off the roads.
+ * nodes stay off the roads. `toward` loads trips from nodes back to the origin along the tree;
+ * `targets` stops the search once they all settle.
+ *
+ * @returns The vehicle-metres `trips` drive, leaving `toward` out.
  */
-function loadOrigin(
+export function loadOrigin(
 	network: IndexedNetwork,
 	minutes: EdgeFlows,
 	source: number,
 	trips: Float64Array,
 	tree: Tree,
 	load: EdgeFlows,
+	toward?: Float64Array,
+	targets?: ReadonlyArray<readonly [node: number, share: number]>,
 ) {
-	let count = growTree(network, minutes, source, tree);
-	let { via, order, carried } = tree;
+	let count = growTree(network, minutes, source, tree, targets);
+	let { via, order, carried, reach } = tree;
+	let driven = 0;
+	reach[source] = 0;
 	for (let index = 0; index < count; index++) {
 		let node = order[index] ?? 0;
-		carried[node] = node === source ? 0 : (trips[node] ?? 0);
+		let amount = node === source ? 0 : (trips[node] ?? 0);
+		carried[node] = amount;
+		if (index === 0) continue;
+		let edge = via[node] ?? -1;
+		let from = network.edgeFrom[edge] ?? 0;
+		let parent = from === node ? (network.edgeTo[edge] ?? 0) : from;
+		let meters = (reach[parent] ?? 0) + (network.meters[edge] ?? 0);
+		reach[node] = meters;
+		driven += amount * meters;
 	}
 	for (let index = count - 1; index > 0; index--) {
 		let node = order[index] ?? 0;
 		let amount = carried[node] ?? 0;
-		if (amount === 0) continue;
+		let back = toward?.[node] ?? 0;
+		if (amount === 0 && back === 0) continue;
 		let edge = via[node] ?? -1;
 		let from = network.edgeFrom[edge] ?? 0;
 		let forward = network.edgeTo[edge] === node && from !== node;
-		let side = forward ? load.forward : load.back;
-		side[edge] = (side[edge] ?? 0) + amount;
 		let parent = forward ? from : (network.edgeTo[edge] ?? 0);
-		carried[parent] = (carried[parent] ?? 0) + amount;
+		if (amount !== 0) {
+			let side = forward ? load.forward : load.back;
+			side[edge] = (side[edge] ?? 0) + amount;
+			carried[parent] = (carried[parent] ?? 0) + amount;
+		}
+		if (toward !== undefined && back !== 0) {
+			let side = forward ? load.back : load.forward;
+			side[edge] = (side[edge] ?? 0) + back;
+			toward[parent] = (toward[parent] ?? 0) + back;
+		}
 	}
+	return driven;
+}
+
+/**
+ * The vehicle-metres `trips` would drive from `source` along its least-cost tree, loading
+ * nothing; trips to unreached nodes count none.
+ */
+export function routeLength(
+	network: IndexedNetwork,
+	minutes: EdgeFlows,
+	source: number,
+	trips: Float64Array,
+	tree: Tree,
+): number {
+	let count = growTree(network, minutes, source, tree);
+	let { via, order, reach } = tree;
+	let driven = 0;
+	reach[source] = 0;
+	for (let index = 1; index < count; index++) {
+		let node = order[index] ?? 0;
+		let edge = via[node] ?? -1;
+		let from = network.edgeFrom[edge] ?? 0;
+		let parent = from === node ? (network.edgeTo[edge] ?? 0) : from;
+		let meters = (reach[parent] ?? 0) + (network.meters[edge] ?? 0);
+		reach[node] = meters;
+		driven += (trips[node] ?? 0) * meters;
+	}
+	return driven;
 }
 
 /**
@@ -231,13 +308,29 @@ export function growTree(
 	minutes: EdgeFlows,
 	source: number,
 	tree: Tree,
+	targets?: ReadonlyArray<readonly [node: number, share: number]>,
 ): number {
 	let { distance, via, order, settled, heap } = tree;
-	distance.fill(Infinity);
-	via.fill(-1);
-	settled.fill(0);
+	let remaining = targets?.length ?? Infinity;
+	let wanted = tree.wanted;
+	if (targets !== undefined) {
+		tree.stamp += 1;
+		for (let [node] of targets) {
+			if (wanted[node] === tree.stamp) remaining -= 1;
+			wanted[node] = tree.stamp;
+		}
+	}
+	for (let index = 0; index < tree.touchedCount; index++) {
+		let node = tree.touched[index] ?? 0;
+		distance[node] = Infinity;
+		via[node] = -1;
+		settled[node] = 0;
+	}
+	let touched = tree.touched;
+	let reached = 0;
 	let count = 0;
 	distance[source] = 0;
+	touched[reached++] = source;
 	heap.push(0, source);
 	while (heap.size > 0) {
 		let node = heap.popNode();
@@ -245,6 +338,7 @@ export function growTree(
 		if (settled[node] === 1 || current > (distance[node] ?? Infinity)) continue;
 		settled[node] = 1;
 		order[count++] = node;
+		if (wanted[node] === tree.stamp && targets !== undefined && --remaining <= 0) break;
 		let end = network.firstIncident[node + 1] ?? 0;
 		for (let slot = network.firstIncident[node] ?? 0; slot < end; slot++) {
 			let edge = network.incident[slot] ?? 0;
@@ -253,12 +347,16 @@ export function growTree(
 			if (settled[other] === 1) continue;
 			let cost = from === node ? minutes.forward[edge] : minutes.back[edge];
 			let next = current + (cost ?? Infinity);
-			if (next === Infinity || next >= (distance[other] ?? Infinity)) continue;
+			let known = distance[other] ?? Infinity;
+			if (next === Infinity || next >= known) continue;
+			if (known === Infinity) touched[reached++] = other;
 			distance[other] = next;
 			via[other] = edge;
 			heap.push(next, other);
 		}
 	}
+	heap.clear();
+	tree.touchedCount = reached;
 	return count;
 }
 
@@ -268,6 +366,12 @@ class IndexHeap {
 	#nodes: number[] = [];
 	/** The cost of the node `popNode` returned last. */
 	lastCost = 0;
+
+	/** Empties the heap, for a search that stopped before draining it. */
+	clear(): void {
+		this.#costs.length = 0;
+		this.#nodes.length = 0;
+	}
 
 	get size(): number {
 		return this.#nodes.length;
