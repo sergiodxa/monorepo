@@ -25,6 +25,7 @@ import {
 	DRY_SEASON_DAYS,
 	FLOOD_CAPTURE_SHARE,
 	RESERVOIR_COST_PER_CUBIC_METRE,
+	RESERVOIR_DEPTH,
 	stepReservoirs,
 	surveyReservoir,
 } from "./reservoirs";
@@ -38,6 +39,9 @@ const RIVER: Rect = { x: 20, y: 22, width: 30, height: 2 };
 
 /** The basin the tests mark out: the land's southern half, beside the river. */
 const BASIN: Rect = { x: 20, y: 12, width: 30, height: 10 };
+
+/** What the basin holds: its 300 flat tiles of 100 m² under water to the embankment's crest. */
+const STORAGE = 300 * 100 * RESERVOIR_DEPTH;
 
 function riversideWorld(): Simulation {
 	let sim = createSmallWorld({ width: 64, height: 48 });
@@ -80,7 +84,7 @@ describe("surveying a reservoir", () => {
 		let sim = riversideWorld();
 		let survey = surveyReservoir(sim.world, BASIN);
 		if (isFailure(survey)) throw survey.error;
-		let storage = 300 * 100 * 4;
+		let storage = 300 * 100 * RESERVOIR_DEPTH;
 
 		expect(survey.data).toMatchObject({
 			hectares: 3,
@@ -89,6 +93,18 @@ describe("surveying a reservoir", () => {
 			cost: storage * RESERVOIR_COST_PER_CUBIC_METRE,
 			lost: { buildings: [], homes: 0, residents: 0, roadTiles: 0, lineTiles: 0 },
 		});
+	});
+
+	test("floods the low part of a valley side up to the crest and leaves the slope above dry", () => {
+		let sim = riversideWorld();
+		for (let tile of rectTiles(BASIN)) {
+			sim.world.setTile("elevation", tile, 2 + (BASIN.y + BASIN.height - 1 - tile.y));
+		}
+		let survey = surveyReservoir(sim.world, BASIN);
+		if (isFailure(survey)) throw survey.error;
+		let depths = [15, 13, 11, 9, 7, 5, 3, 1];
+
+		expect(survey.data.storage).toBe(30 * 100 * depths.reduce((sum, depth) => sum + depth, 0));
 	});
 
 	test("refuses land away from the river, over its water, or too small to be worth it", () => {
@@ -126,9 +142,9 @@ describe("building a reservoir", () => {
 		expect(isSuccess(sim.execute(reservoir(sim, BASIN)))).toBe(true);
 		let built = sim.world.buildings().find((building) => building.type === "riverReservoir");
 		expect(built).toMatchObject({ ...BASIN, status: "construction" });
-		expect(built?.reservoir).toEqual({ capacity: 120_000, stored: 0 });
+		expect(built?.reservoir).toEqual({ capacity: STORAGE, stored: 0 });
 		expect(before - sim.world.balance(account)).toBe(
-			toCentavos(120_000 * RESERVOIR_COST_PER_CUBIC_METRE),
+			toCentavos(STORAGE * RESERVOIR_COST_PER_CUBIC_METRE),
 		);
 	});
 
@@ -157,8 +173,8 @@ describe("the preview a page shows", () => {
 
 		expect(isSuccess(preview) && preview.data.reservoir).toEqual({
 			hectares: 3,
-			storage: 120_000,
-			release: Math.round(120_000 / DRY_SEASON_DAYS),
+			storage: STORAGE,
+			release: Math.round(STORAGE / DRY_SEASON_DAYS),
 			lost: { buildings: [], homes: 0, residents: 0, roadTiles: 0, lineTiles: 0 },
 		});
 	});

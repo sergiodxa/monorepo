@@ -24,8 +24,11 @@ import { elevationAt, isSea, isWater } from "./elevation";
 import { rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
 import { message } from "./messages";
 
-/** How far the embankment holds water above the lowest ground it rings, in metres. */
-export const RESERVOIR_DEPTH = 4;
+/**
+ * How high the embankment's crest stands above the lowest ground it rings, in metres: the water
+ * rises to it, so on a valley side it floods the low part and leaves the slope above as a bank.
+ */
+export const RESERVOIR_DEPTH = 15;
 
 /** What a reservoir costs to build per m³ it holds, in currency units. */
 export const RESERVOIR_COST_PER_CUBIC_METRE = 6;
