@@ -537,8 +537,20 @@ year's close and reports `stats.higherEducation`:
   first-year seats with students from the region, as far as half the city's free beds hold them
   (`regional`); and its graduates beyond the jobs asking for their degree leave at 60%
   (`drained`). Under `ignored` every student stays home.
-- **Who pays**: `universityFunding` names who runs a university in a city of 50,000 residents or
-  more: the nation by default, the province, or the city.
+- **Who pays**: `universityFunding` names who runs a university in a city of 30,000 residents or
+  more: the nation by default, the province, or the city. A smaller city may build one and pays
+  for it itself.
+- **Private universities** (2,000 students, 150 posts) are owned and run by a firm, with no
+  government money. They teach economics and law, computing and medicine (under the bedside
+  rule). Of each year's applicants to a programme they teach, the families who would pay go
+  private: 30% of the lower middle class, 50% of the middle, 90% of the upper middle and all of
+  the two richest, never more than a fifth of the applicants. Households pay monthly tuition per
+  student, a third of a middle-class income (`tuition`). An intake under 40% of its first-year
+  seats is short; after two in a row the university announces it closes a year later
+  (`stats.higherEducation.closing`) and admits nobody meanwhile, and on the day its students
+  move to public seats or leave to study elsewhere. The services advisor warns while a closure
+  is announced (`services.university-closing`). Where firms build them is still to be
+  decided.
 
 The services advisor raises the students who leave (`services.students-leave`) and the
 graduates who go (`services.graduates-drained`), and suggests an institute where schools and
