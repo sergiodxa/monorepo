@@ -72,8 +72,11 @@ export interface CityLimits {
 /** The settings of a save from before residents had children at today's rates. */
 type SettingsBeforeFertility = Omit<SettingsBeforeShopping, "fertility">;
 
+/** The settings of a save from before housing tenure. */
+type SettingsBeforeTenure = Omit<GameSettings, "tenure">;
+
 /** The settings of a save from before households shopped in the region. */
-type SettingsBeforeShopping = Omit<GameSettings, "shopping">;
+type SettingsBeforeShopping = Omit<SettingsBeforeTenure, "shopping">;
 
 /** The settings of a save from before households and shops bought fuel. */
 type SettingsBeforeVehicleFuel = Omit<SettingsBeforeFertility, "vehicleFuel" | "pensions">;
@@ -545,7 +548,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 58;
+	version: 59;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -787,14 +790,22 @@ export interface WorldStateV55 extends Omit<WorldState, "version" | "config"> {
 	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeShopping };
 }
 
+/** A save from before housing tenure: every household paid its home's full rent. */
+export interface WorldStateV58 extends Omit<WorldState, "version" | "config"> {
+	version: 58;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeTenure };
+}
+
 /** A save from before regional supply by aqueduct. */
-export interface WorldStateV57 extends Omit<WorldState, "version"> {
+export interface WorldStateV57 extends Omit<WorldState, "version" | "config"> {
 	version: 57;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeTenure };
 }
 
 /** A save from before water storage tanks. */
-export interface WorldStateV56 extends Omit<WorldState, "version"> {
+export interface WorldStateV56 extends Omit<WorldState, "version" | "config"> {
 	version: 56;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeTenure };
 }
 
 /** A save from before river reservoirs. */
@@ -1935,6 +1946,7 @@ export interface WorldStateV1 extends Omit<
 export type SavedWorldState =
 	| WorldState
 	| WorldStateV56
+	| WorldStateV58
 	| WorldStateV57
 	| WorldStateV55
 	| WorldStateV54

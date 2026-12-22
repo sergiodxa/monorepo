@@ -26,7 +26,10 @@ const TWENTY_YEARS_TIMEOUT_MS = 60_000;
 
 describe("rent", () => {
 	test("households pay for their dwellings' floor area, at the land value where they stand, to the businesses that own them", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
+		let sim = createSmallWorld(
+			{ settings: { ...DEFAULT_CONFIG.settings, tenure: "everyone-rents" } },
+			{ trackChanges: false },
+		);
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 
 		for (let month = 1; month <= 6; month++) {

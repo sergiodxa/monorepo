@@ -308,6 +308,53 @@ which no system needs at that grain.
   `economy.shopping-away` while more than 10% leaves.
 - The setting `shopping` (`local-shops`, `anywhere`); a save from before it keeps `anywhere`.
 
+### Housing tenure (step 2, fourth part)
+
+- Each class owns, rents, or lives informally or in a lent home in fixed shares. Renters pay
+  their home's full rent in cash, owners pay a fifth of it in building fees and upkeep
+  (`OWNER_COSTS`), and informal and lent homes pay nothing. A building pays by its residents'
+  classes, and the same cash share is the rent burden a class weighs when it chooses a home or
+  moves, so what it pays and what it feels agree.
+- Market rent, land value, developers' returns and parcel prices keep the full rent: an
+  owner-occupied home is sold rather than let, at a price its rent sets.
+- Turnover tax is charged on businesses' exports, rent and local sales, so the rent households
+  no longer pay leaves its base, and the spending that replaces it in the city's shops mostly
+  restores it: turnover tax moves within a few percent while local spending rises by a third.
+- The rent owners no longer pay is paid by nobody. Only real renters' rent reaches the city's
+  businesses, and through dividends, the classes that own homes to let.
+- The setting `tenure` (`census`, `everyone-rents`); a save from before it keeps
+  `everyone-rents`, which pays every home's full rent and weighs `RENT_SHARE`.
+
+| Class                                 | Own | Rent | Informal or lent |
+| ------------------------------------- | --: | ---: | ---------------: |
+| Extreme lower, lower                  | 40% |  35% |              25% |
+| Working                               | 45% |  38% |              17% |
+| Lower-middle                          | 50% |  40% |              10% |
+| Middle                                | 55% |  38% |               7% |
+| Upper-middle and the two rich classes | 62% |  35% |               3% |
+
+Weighted by the Buenos Aires mix these give 50% owning, 38% renting and 12% informal.
+
+Sources:
+
+- Whole city, 2025: 52.2% of households own, 36.2% rent, 11.6% hold their home precariously
+  (IDECBA data, in OEC–CEPA, _Informe Mercado de Alquileres CABA_, May 2026); 64% owned and
+  24% rented in 2003.
+- Labiano, _El régimen de tenencia de la vivienda en la producción de nuevas desigualdades en
+  la Ciudad de Buenos Aires, 2006–2017_ (Encuesta Anual de Hogares): owners declare about 30%
+  more income than renters and 70% more than other tenures (medians about 20% and 60%), and
+  renting grew evenly across income quintiles. On declared income owners are about 40% of the
+  poorest quintile; counting the rent they save, about 80% of the richest and 10% of the
+  poorest. The paper numbers quintiles from the richest.
+- ACIJ's VivienDATA on the EPH, first quarter of 2026: 23.4% of people in renting households
+  are in the poorest quintile against 16.7% in owning households, and about 35% of the city's
+  people live in renting households.
+
+Our own estimate: no source gives tenure by class, so the shares by class are interpolated from
+the city-wide split, the poorest quintile (about 45% own, 40% rent and 15% informal, derived
+from VivienDATA) and the rising ownership with income Labiano measures. `OWNER_COSTS` stands
+for a building's monthly fees (expensas) and upkeep, as a share of its rent.
+
 ### Step 1 as built
 
 - `housingPressure` is a game setting: `full` in Realistic, `soft` in Relaxed, `off` in Sandbox

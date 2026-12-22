@@ -26,12 +26,12 @@ import {
 	noClasses,
 	REACH_MINUTES,
 	reconcileClasses,
-	RENT_SHARE,
 	easedScarcity,
 	SOCIAL_CLASSES,
 	splitByClass,
 } from "./social-classes";
 import { capabilitiesOf } from "./technology";
+import { burdenRentShare } from "./tenure";
 import { districtOf, travelSkims } from "./zones";
 
 /** A building that can house people today, with the rent one of its homes asks. */
@@ -148,11 +148,14 @@ export function homeRent(world: World, building: Building): number {
 	return area * dwellingRentPerSquareMeter(world, building);
 }
 
-/** A class's rent over its income in a home asking `rent`, as the share of its rent it carries. */
+/**
+ * A class's rent over its income in a home asking `rent`, as the share of its rent it carries:
+ * the cash its tenure pays, so an owner weighs its building's fees.
+ */
 export function rentBurden(world: World, rent: number, index: number): number {
 	let income = classIncome(world.data.config.prices.wage, index);
 	if (income <= 0) return Infinity;
-	return (rent * (RENT_SHARE[index] ?? 1)) / income;
+	return (rent * burdenRentShare(world, index)) / income;
 }
 
 /** The population owner's class counts, or the starting mix of `total` before it keeps any. */

@@ -97,6 +97,7 @@ import type {
 	WorldStateV55,
 	WorldStateV56,
 	WorldStateV57,
+	WorldStateV58,
 } from "./types";
 import type {
 	Utilities,
@@ -361,7 +362,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 54) return migrateState(migrateV54(state));
 	if (state.version === 55) return migrateState(migrateV55(state));
 	if (state.version === 56) return migrateState(migrateV56(state));
-	if (state.version === 57) return migrateV57(state);
+	if (state.version === 57) return migrateState(migrateV57(state));
+	if (state.version === 58) return migrateV58(state);
 	return state;
 }
 
@@ -929,8 +931,16 @@ function migrateV56(state: WorldStateV56): WorldStateV57 {
 }
 
 /** Version 57 had no aqueduct reception stations: the core ones join the save's content. */
-function migrateV57(state: WorldStateV57): WorldState {
+function migrateV57(state: WorldStateV57): WorldStateV58 {
 	return { ...state, version: 58, content: withCoreWaterTypes(state.content) };
+}
+
+/**
+ * Keeps a save from before housing tenure charging every home its full rent, as it did.
+ */
+function migrateV58(state: WorldStateV58): WorldState {
+	let settings = { ...state.config.settings, tenure: "everyone-rents" as const };
+	return { ...state, version: 59, config: { ...state.config, settings } };
 }
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
@@ -1438,7 +1448,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 58,
+				version: 59,
 				config,
 				content,
 				time: 0,

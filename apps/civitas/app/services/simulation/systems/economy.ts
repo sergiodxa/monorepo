@@ -26,6 +26,7 @@ import { pension, retirees } from "../pensions";
 import { utilityTariff } from "../policies";
 import { localShare } from "../shopping";
 import { collectTax } from "../taxes";
+import { buildingCashShare } from "../tenure";
 import { basicWage, typeWage, wageRates } from "../wages";
 
 /**
@@ -80,7 +81,8 @@ export const economy: System = {
 					.reduce(
 						(sum, building) =>
 							sum +
-							monthlyRent(building, dwellingRentPerSquareMeter(world, building), world.content),
+							monthlyRent(building, dwellingRentPerSquareMeter(world, building), world.content) *
+								buildingCashShare(world, building.classes),
 						0,
 					),
 			);

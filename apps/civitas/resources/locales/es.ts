@@ -686,6 +686,7 @@ export default {
 		universityFunding: "Las universidades las paga",
 		fertility: "Hijos por familia",
 		shopping: "Dónde compran los hogares",
+		tenure: "Cómo tienen su vivienda los hogares",
 		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
@@ -779,6 +780,10 @@ export default {
 		shopping: {
 			"local-shops": "En los comercios de la ciudad, el resto en la región",
 			anywhere: "Todo a los comercios de la ciudad",
+		},
+		tenure: {
+			census: "Propia, alquilada o informal, como en la ciudad",
+			"everyone-rents": "Todos pagan el alquiler completo",
 		},
 		growthPace: {
 			fixed: "Fijo: la demanda de afuera no cambia",

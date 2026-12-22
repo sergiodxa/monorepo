@@ -671,6 +671,7 @@ export default {
 		universityFunding: "Universities are paid for by",
 		fertility: "Children per family",
 		shopping: "Where households shop",
+		tenure: "How households hold their homes",
 		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
@@ -752,6 +753,10 @@ export default {
 		shopping: {
 			"local-shops": "In the city's shops, the rest in the region",
 			anywhere: "Everything from the city's businesses",
+		},
+		tenure: {
+			census: "Own, rent or informal, as in the city",
+			"everyone-rents": "Every household pays full rent",
 		},
 		growthPace: {
 			fixed: "Fixed: outside demand stays the same",

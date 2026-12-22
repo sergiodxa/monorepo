@@ -136,6 +136,11 @@ export interface GameSettings {
 	 * in the region; saves from before it buy everything from the city's businesses.
 	 */
 	shopping: "local-shops" | "anywhere";
+	/**
+	 * Whether each class owns, rents or lives informally in the city's shares, so only renters pay
+	 * rent in cash and owners pay their building's fees; saves from before it pay every home's rent.
+	 */
+	tenure: "census" | "everyone-rents";
 }
 
 /** The maps a new game may be founded on, by tiles of 10 m along each side. */
@@ -263,6 +268,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("universityFunding", "services", "ADR-034", ["nation", "province", "city"]),
 	choice("fertility", "economy", "ADR-034", ["today", "high"]),
 	choice("shopping", "economy", "ADR-051", ["local-shops", "anywhere"]),
+	choice("tenure", "economy", "ADR-051", ["census", "everyone-rents"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -318,6 +324,7 @@ const REALISTIC: GameSettings = {
 	universityFunding: "nation",
 	fertility: "today",
 	shopping: "local-shops",
+	tenure: "census",
 };
 
 /**

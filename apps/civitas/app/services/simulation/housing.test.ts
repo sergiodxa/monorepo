@@ -85,7 +85,7 @@ describe("housing by social class", () => {
 
 	test("rent beyond a class's means moves part of it each month, and moves nobody when off", () => {
 		let pressed = city();
-		pressed.world.data.config.prices.rentPerSquareMeter *= 2.5;
+		pressed.world.data.config.prices.rentPerSquareMeter *= 5;
 		pressed.advanceTo(8 * MONTH + 1);
 		let after = pressed.world.data.stats.housing!;
 		expect(sum(after.moved) + sum(after.unhoused)).toBeGreaterThan(0);

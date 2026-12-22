@@ -18,8 +18,9 @@ import { healthcareNeed, MIGRANT_PROFILE, participation, students } from "./demo
 import { homeRent, rentBurden } from "./housing";
 import { efficiency, households } from "./indicators";
 import { dwellingRentPerSquareMeter } from "./land-value";
-import { AFFORDABLE_BURDEN, classIncome, RENT_SHARE } from "./social-classes";
+import { AFFORDABLE_BURDEN, classIncome } from "./social-classes";
 import { capabilitiesOf } from "./technology";
+import { burdenRentShare } from "./tenure";
 import { basicWage, wageRates } from "./wages";
 
 /** One household's month in currency units, with the figures it follows from. */
@@ -96,7 +97,14 @@ export function householdBudget(
 		let { laborForce, employed, commuters } = world.data.stats;
 		employment = laborForce === 0 ? 0 : (employed + commuters) / laborForce;
 	}
-	let shared = budget(world, count, MIGRANT_PROFILE, employment, arriving, RENT_SHARE[index] ?? 1);
+	let shared = budget(
+		world,
+		count,
+		MIGRANT_PROFILE,
+		employment,
+		arriving,
+		burdenRentShare(world, index),
+	);
 	if (shared === null) return null;
 	let rate = world.data.governments[world.data.player.government]?.taxRates.income ?? 0;
 	let incomeTax = income * rate;
