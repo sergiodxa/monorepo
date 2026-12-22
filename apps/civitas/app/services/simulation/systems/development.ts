@@ -32,6 +32,7 @@ import type { World } from "../world";
 import { appraise, monthlyRate } from "../appraisal";
 import { DAY, MONTH } from "../calendar";
 import { requiredTier, ROAD, TERRAIN, tierAllows, typesForZone, ZONE } from "../catalog";
+import { cityComponents } from "../connections";
 import { borrowFor, canFund, repayUnspent } from "../developer-credit";
 import { rectsOverlap, rectTiles } from "../geometry";
 import { connectionsOf } from "../growth";
@@ -231,7 +232,7 @@ export function measureDemand(world: World): Stats["demand"] {
  * The regional network's supply, imports and operating production, water counted at what its
  * sources yield through a dry month, against the full demand of every building on it, operating
  * or under construction, so developers never commit more load than exists. A source counts when
- * it feeds the region-supplied lines of its utility, however it is reached by road.
+ * it feeds the city's lines of its utility, however it is reached by road.
  */
 function measureLoad(world: World, regional: number): { electricity: Load; water: Load } {
 	let connections = world.data.config.connections;
@@ -239,8 +240,8 @@ function measureLoad(world: World, regional: number): { electricity: Load; water
 	let water = { committed: 0, available: connections.waterImport };
 	let firm = firmWaterShare(world);
 	let feeds = {
-		electricity: feedsRegion(world, "electricity", regional),
-		water: feedsRegion(world, "water", regional),
+		electricity: feedsCity(world, "electricity", regional),
+		water: feedsCity(world, "water", regional),
 	};
 	for (let building of world.buildings()) {
 		let capabilities = capabilitiesOf(building, world.content);
@@ -258,21 +259,24 @@ function measureLoad(world: World, regional: number): { electricity: Load; water
 }
 
 /**
- * Whether a source on `network` feeds the region-supplied lines: its lines join the component
- * the region's supply enters. Where the game runs no such lines, a source on the regional road
- * network counts, as every building there is then served.
+ * Whether a source on `network` feeds the city: its lines join the region's supply or run along
+ * the city's streets. Where the game runs no such lines, a source on the regional road network
+ * counts, as every building there is then served.
  */
-function feedsRegion(
+function feedsCity(
 	world: World,
 	network: UtilityNetwork,
 	regional: number,
 ): (building: Building) => boolean {
-	let component = networkOn(world.data.config.settings, network)
-		? world.regionalUtilityComponent(network)
-		: null;
-	if (component === null) return (building) => building.network === regional;
+	if (!networkOn(world.data.config.settings, network)) {
+		return (building) => building.network === regional;
+	}
+	let components = cityComponents(world, network);
 	let graph = world.utilityNetwork(network);
-	return (building) => graph.accessOf(building) === component;
+	return (building) => {
+		let access = graph.accessOf(building);
+		return access !== null && components.has(access);
+	};
 }
 
 /**

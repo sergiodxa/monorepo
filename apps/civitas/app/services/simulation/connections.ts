@@ -1,5 +1,5 @@
 /**
- * Whether a source stands joined to the networks the region supplies, and the shortest buried
+ * Whether a source stands joined to the networks that supply the city, and the shortest buried
  * route from the city's own lines to it when it does not, so a pump or plant placed out of reach
  * of every line can be offered its connection instead of feeding nobody.
  *
@@ -28,21 +28,58 @@ export function streetNetworks(world: World): UtilityNetwork[] {
 	);
 }
 
-/** Whether `tile` carries a line of every one of `networks` joined to the region's supply. */
+/** The city's components of each network's graph, kept until its lines or the roads change. */
+const CITY_COMPONENTS = new WeakMap<
+	object,
+	{ roads: object; regional: number | null; set: Set<number> }
+>();
+
+/**
+ * The components of `network` that supply the city: the one the region's supply enters, and
+ * every one with a line along a street of the city's regional road network, as a town's own
+ * grid does before it joins the region's.
+ */
+export function cityComponents(world: World, network: UtilityNetwork): ReadonlySet<number> {
+	let graph = world.utilityNetwork(network);
+	let roads = world.network();
+	let regionalRoad = world.regionalComponent();
+	let cached = CITY_COMPONENTS.get(graph);
+	if (cached !== undefined && cached.roads === roads && cached.regional === regionalRoad) {
+		return cached.set;
+	}
+	let set = new Set<number>();
+	let regional = world.regionalUtilityComponent(network);
+	if (regional !== null) set.add(regional);
+	let { width, height } = world.layers.transport;
+	if (regionalRoad !== null) {
+		for (let y = 0; y < height; y++) {
+			for (let x = 0; x < width; x++) {
+				let tile = { x, y };
+				if (roads.componentOf(tile) !== regionalRoad) continue;
+				let component = graph.componentOf(tile);
+				if (component !== null) set.add(component);
+			}
+		}
+	}
+	CITY_COMPONENTS.set(graph, { roads, regional: regionalRoad, set });
+	return set;
+}
+
+/** Whether `tile` carries a line of every one of `networks` that supplies the city. */
 export function isServed(
 	world: World,
 	tile: Point,
 	networks: ReadonlyArray<UtilityNetwork>,
 ): boolean {
 	return networks.every((network) => {
-		let regional = world.regionalUtilityComponent(network);
-		return regional !== null && world.utilityNetwork(network).componentOf(tile) === regional;
+		let component = world.utilityNetwork(network).componentOf(tile);
+		return component !== null && cityComponents(world, network).has(component);
 	});
 }
 
 /**
- * The tiles inside the city's limits whose lines join every street network to the region's
- * supply, in row order, so a source reached from one of them feeds the city.
+ * The tiles inside the city's limits whose lines join every street network that supplies the
+ * city, in row order, so a source reached from one of them feeds the city.
  */
 export function servedTiles(world: World): Point[] {
 	let networks = streetNetworks(world);
@@ -59,7 +96,7 @@ export function servedTiles(world: World): Point[] {
 
 /**
  * The street networks a source of `type` on `footprint` would stand apart from: those it makes
- * or draws on whose region-supplied lines touch none of its edge. Empty for a building that
+ * or draws on whose city lines touch none of its edge. Empty for a building that
  * makes no street network's supply, or a source already joined.
  */
 export function apartNetworks(world: World, type: BuildingType, footprint: Rect): UtilityNetwork[] {
@@ -75,8 +112,8 @@ export function apartNetworks(world: World, type: BuildingType, footprint: Rect)
 			(kind.production !== undefined && (type.capabilities[kind.production] ?? 0) > 0) ||
 			(kind.demand !== undefined && (type.capabilities[kind.demand] ?? 0) > 0);
 		if (!uses) return false;
-		let regional = world.regionalUtilityComponent(network);
-		return regional === null || world.utilityNetwork(network).accessOf(footprint) !== regional;
+		let access = world.utilityNetwork(network).accessOf(footprint);
+		return access === null || !cityComponents(world, network).has(access);
 	});
 }
 

@@ -13,6 +13,7 @@ import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { Command } from "./commands";
 
+import { ROAD } from "./catalog";
 import { Simulation } from "./engine";
 import { buildStarterUtilities } from "./layouts";
 import { DEFAULT_SETTINGS } from "./settings";
@@ -56,6 +57,56 @@ function availableWaterWithPump(connect: boolean): number {
 		.find((each) => each !== undefined && each !== null);
 	if (survey === undefined || survey === null) throw new Error("no development survey");
 	return survey.water.available;
+}
+
+/**
+ * A starter town whose power lines no longer reach the region's: the highway's lines are lifted
+ * between the region's entry and the buildings, so the town runs on its own grid.
+ */
+function islandGridTown(): Simulation {
+	let sim = createSmallWorld({}, { trackChanges: false });
+	buildStarterUtilities(sim, layoutStarterCity(sim));
+	let { transport } = sim.world.layers;
+	let entry = sim.world.regionalUtilityEntry("electricity");
+	let near = (x: number, y: number) =>
+		(entry !== null && Math.abs(entry.x - x) + Math.abs(entry.y - y) <= 2) ||
+		sim.world
+			.buildings()
+			.some(
+				(building) =>
+					x >= building.x - 3 &&
+					x < building.x + building.width + 3 &&
+					y >= building.y - 3 &&
+					y < building.y + building.height + 3,
+			);
+	let highway = [];
+	for (let y = 0; y < transport.height; y++) {
+		for (let x = 0; x < transport.width; x++) {
+			if (transport.get({ x, y }) === ROAD.highway && !near(x, y)) highway.push({ x, y });
+		}
+	}
+	sim.world.setUtilities("electricity", highway, null, sim.player);
+	return sim;
+}
+
+/** The first lot, in row order, where a generator may stand on the grid `component` alone. */
+function townGeneratorLot(sim: Simulation, component: number | null): { x: number; y: number } {
+	let lines = sim.world.utilityNetwork("electricity");
+	let { height, width } = sim.world.layers.terrain;
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) {
+			if (lines.accessOf({ x, y, width: 2, height: 2 }) !== component) continue;
+			let command: Command = {
+				type: "place-building",
+				actor: sim.player,
+				building: "generator",
+				x,
+				y,
+			};
+			if (isSuccess(sim.preview(command))) return { x, y };
+		}
+	}
+	throw new Error("no generator lot on the town's lines");
 }
 
 function pumpAt(sim: Simulation, x: number, y: number, connect?: boolean): Command {
@@ -119,5 +170,37 @@ describe("joining a source to the city's networks", () => {
 		let joined = availableWaterWithPump(true);
 
 		expect(joined - stranded).toBeGreaterThan(100);
+	});
+
+	test("a generator on a town's own grid, apart from the region's, is joined and counted", () => {
+		let sim = islandGridTown();
+		let town = sim.world.buildings().find((building) => building.type === "generator");
+		if (town === undefined) throw new Error("no starter generator");
+		let grid = sim.world.utilityNetwork("electricity");
+		let own = grid.accessOf(town);
+		expect(own).not.toBeNull();
+		let regional = sim.world.regionalUtilityComponent("electricity");
+		expect(regional).not.toBeNull();
+		expect(own).not.toBe(regional);
+
+		let lot = townGeneratorLot(sim, own);
+		let command: Command = {
+			type: "place-building",
+			actor: sim.player,
+			building: "generator",
+			...lot,
+		};
+		let preview = sim.preview(command);
+		if (isFailure(preview)) throw preview.error;
+		expect(preview.data.connection).toBeUndefined();
+
+		sim.advance(24);
+		let survey = sim
+			.diagnostics()
+			.development.map((report) => report.survey)
+			.find((each) => each !== undefined && each !== null);
+		expect(survey?.electricity.available).toBeGreaterThan(
+			sim.world.data.config.connections.electricityImport,
+		);
 	});
 });
