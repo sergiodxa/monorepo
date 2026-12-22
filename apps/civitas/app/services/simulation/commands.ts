@@ -34,6 +34,7 @@ import { population as populationOwner } from "./population";
 import { roadOfDesign } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
 import { receivesSharing } from "./sharing";
+import { foundationSurcharge, SOIL } from "./soil";
 import { MAX_TAX_RATE } from "./taxes";
 import { constructionFigures, renovationFigures } from "./technology";
 
@@ -237,7 +238,9 @@ function planPlacement(
 	}
 	let site = checkSite(world, government, footprint, type.site);
 	if (isFailure(site)) return site;
-	let cost = toCentavos(construction.figures.constructionCost);
+	let cost = toCentavos(
+		construction.figures.constructionCost + foundationCost(world, footprint, type.site),
+	);
 	let funds = checkFunds(world, government, cost);
 	if (isFailure(funds)) return funds;
 	let technology = construction.technology;
@@ -877,6 +880,9 @@ function planGrading(
 			if (cost > 0)
 				world.transfer(government.account, world.data.city.external, cost, "earthworks");
 			for (let tile of tiles) {
+				if (height > elevationAt(world, tile) || isWater(world, tile)) {
+					world.setTile("soil", tile, SOIL.madeGround);
+				}
 				world.setTile("terrain", tile, TERRAIN.grass);
 				world.setTile("elevation", tile, level);
 				world.setTile("vegetation", tile, VEGETATION.none);
@@ -935,6 +941,18 @@ export function demolishBuilding(world: World, building: Building) {
 		let request = { count: excess, profile: EMIGRANT_PROFILE, flow: "evictions" } as const;
 		populationOwner.resolve(world, { kind: "remove", ...request });
 	}
+}
+
+/**
+ * The extra cost, in currency units, of the deep foundations a building with `site`'s load needs
+ * where the weakest soil under `footprint` cannot bear it; nothing for a type with no load.
+ */
+export function foundationCost(world: World, footprint: Rect, site?: SiteRequirements): number {
+	let load = site?.load ?? 0;
+	if (load === 0) return 0;
+	let codes = [...rectTiles(footprint)].map((tile) => world.layers.soil.get(tile));
+	let area = footprint.width * footprint.height * world.data.config.tileSizeMeters ** 2;
+	return foundationSurcharge(load, codes, area);
 }
 
 /**
