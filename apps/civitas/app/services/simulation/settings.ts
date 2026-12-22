@@ -78,6 +78,11 @@ export interface GameSettings {
 	generationFuel: "bought" | "free";
 	/** Whether residents judge the state of the streets they drive; saves from before it leave them out. */
 	streetsOpinion: "judged" | "ignored";
+	/**
+	 * How much a town without schools or care loses as word of it spreads: `felt` up to about a
+	 * quarter of its residents by 10,000, `light` a few percent; saves from before it play `light`.
+	 */
+	missingServices: "felt" | "light";
 }
 
 /** The settings a player chooses, with the preset's name kept apart. */
@@ -180,6 +185,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("housingPressure", "land", "ADR-051", ["full", "soft", "off"]),
 	choice("generationFuel", "economy", "ADR-045", ["bought", "free"]),
 	choice("streetsOpinion", "government", "ADR-029", ["judged", "ignored"]),
+	choice("missingServices", "services", "ADR-034", ["felt", "light"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -221,6 +227,7 @@ const REALISTIC: GameSettings = {
 	housingPressure: "full",
 	generationFuel: "bought",
 	streetsOpinion: "judged",
+	missingServices: "felt",
 };
 
 /**
@@ -242,6 +249,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		failures: "rare",
 		wear: "slow",
 		housingPressure: "soft",
+		missingServices: "light",
 		weather: "steady",
 		resourceDiscovery: "revealed",
 	},
@@ -267,6 +275,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		internet: "off",
 		gas: "off",
 		housingPressure: "off",
+		missingServices: "light",
 	},
 };
 

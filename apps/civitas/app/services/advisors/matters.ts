@@ -331,6 +331,13 @@ export const MATTERS = {
 		rejoinder: "cost",
 	},
 	"services.first-bed": { advisor: "services", tone: "warning", levels: ONCE, params: {} },
+	"services.word-spreading": {
+		advisor: "services",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: {},
+		rejoinder: "cost",
+	},
 	"services.care-unmet": {
 		advisor: "services",
 		tone: "problem",
@@ -510,6 +517,7 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"migration.services.care-referred": ["services.care-referred"],
 	"migration.services.care-blocked": ["services.care-blocked"],
 	"migration.services.first-bed-referral": ["services.first-bed"],
+	"migration.services.word-spreading": ["services.word-spreading"],
 	"migration.left.savings-exhausted": ["planning.unemployment"],
 	"migration.left.priced-out": ["planning.priced-out"],
 	"utility.regional": ["utilities.power-shortage", "utilities.water-shortage"],
@@ -690,6 +698,8 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 			});
 			return matter ? [raise(matter, false, { people: report.params.people })] : [];
 		}
+		case "migration.services.word-spreading":
+			return [raise("services.word-spreading")];
 		case "migration.services.no-school-in-reach":
 			return [raise("services.school-too-far", false, { pupils: report.params.pupils })];
 		case "migration.services.no-school-by-bus":

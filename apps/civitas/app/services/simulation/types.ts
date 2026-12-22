@@ -480,7 +480,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 43;
+	version: 44;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -573,6 +573,17 @@ export interface WorldState {
 	neighbourhoods: Neighbourhood[];
 	/** Jobs the outside market buys the output of from the city's industry this month. */
 	exportMarket: { jobs: number };
+	/**
+	 * What households in the region have heard of the city's schools and care, which trails the
+	 * access residents get; a world without it is heard of as fully served.
+	 */
+	serviceRepute?: ServiceRepute;
+}
+
+/** Shares from 0 to 1 of the school places and care the region believes the city gives. */
+export interface ServiceRepute {
+	school: number;
+	care: number;
 }
 
 /** A month's money in and out of one account, in whole centavos, both as positive amounts. */
@@ -678,10 +689,18 @@ export interface WorldStateV35 extends Omit<
 	};
 }
 
+/** A save from before a town's missing schools and care were felt by the families choosing it. */
+export interface WorldStateV43 extends Omit<WorldState, "version" | "config"> {
+	version: 43;
+	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "missingServices"> };
+}
+
 /** A save from before residents judged their streets. */
 export interface WorldStateV42 extends Omit<WorldState, "version" | "config"> {
 	version: 42;
-	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "streetsOpinion"> };
+	config: Omit<WorldConfig, "settings"> & {
+		settings: Omit<GameSettings, "streetsOpinion" | "missingServices">;
+	};
 }
 
 /** A save from before road wear followed the maintenance budget. */
@@ -693,7 +712,7 @@ export interface WorldStateV41 extends Omit<WorldStateV42, "version"> {
 export interface WorldStateV40 extends Omit<WorldState, "version" | "config"> {
 	version: 40;
 	config: Omit<WorldConfig, "settings"> & {
-		settings: Omit<GameSettings, "generationFuel" | "streetsOpinion">;
+		settings: Omit<GameSettings, "generationFuel" | "streetsOpinion" | "missingServices">;
 	};
 }
 
@@ -706,7 +725,10 @@ export interface WorldStateV39 extends Omit<WorldStateV40, "version"> {
 export interface WorldStateV38 extends Omit<WorldState, "version" | "config"> {
 	version: 38;
 	config: Omit<WorldConfig, "settings"> & {
-		settings: Omit<GameSettings, "housingPressure" | "generationFuel" | "streetsOpinion">;
+		settings: Omit<
+			GameSettings,
+			"housingPressure" | "generationFuel" | "streetsOpinion" | "missingServices"
+		>;
 	};
 }
 
@@ -1712,6 +1734,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV43
 	| WorldStateV42
 	| WorldStateV41
 	| WorldStateV40

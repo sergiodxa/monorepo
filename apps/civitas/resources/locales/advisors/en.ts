@@ -540,6 +540,19 @@ export default {
 				advice:
 					"Schools and clinics near the homes would bring families who are choosing elsewhere today.",
 			},
+			"word-spreading": {
+				first: {
+					a: "People in the region are starting to hear that our schools and clinics fall short.",
+					b: "Word is getting around that there's no school seat or doctor for everyone here.",
+					c: "Families still come for now, but what they hear about our schools and care is turning.",
+				},
+				lasting: {
+					a: "The word keeps spreading. Each month fewer families will come.",
+					b: "What the region hears about our schools and clinics gets worse every week.",
+				},
+				advice:
+					"Open schools and health posts now, before the families choosing us hear it; good news travels back faster.",
+			},
 			"first-bed": {
 				first: {
 					a: "For the first time, residents had to travel to another town for a hospital bed.",

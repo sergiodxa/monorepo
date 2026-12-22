@@ -498,6 +498,7 @@ export default {
 		gas: "Red de gas",
 		generationFuel: "Generadores diésel",
 		streetsOpinion: "Los vecinos juzgan las calles",
+		missingServices: "Un pueblo sin escuelas ni salud",
 		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
@@ -560,6 +561,7 @@ export default {
 			free: "Funcionan con combustible gratis",
 		},
 		streetsOpinion: { judged: "Por los baches que recorren", ignored: "Para nada" },
+		missingServices: { felt: "Las familias se enteran y no vienen", light: "Apenas lo frena" },
 		growthPace: {
 			fixed: "Fijo: la demanda de afuera no cambia",
 			slow: "Lento",
@@ -1123,6 +1125,8 @@ export default {
 					"Por primera vez, vecinos viajaron a otro pueblo para internarse. Una sala de internación necesita una guardia al lado.",
 				"fewer-arrivals":
 					"Llegan un {$fewer} menos de hogares de los que vendrían por el trabajo y la vivienda: el {$school} de los alumnos tiene banco y se da el {$care} de la atención que hace falta. Las escuelas y los centros de salud pesan más a medida que la ciudad crece.",
+				"word-spreading":
+					"Se está corriendo la voz de que el {$school} de los alumnos tiene banco y se da el {$care} de la atención que hace falta. Cuando se sepa, llegarán un {$fewer} menos de hogares; las escuelas y salitas que abras ahora lo frenan.",
 			},
 		},
 		utility: {

@@ -193,6 +193,28 @@ describe("departures", () => {
 	});
 });
 
+describe("what the region hears of schools and care", () => {
+	/** The starter city run for three months under `rules`, with the region's repute after it. */
+	function heardAfter(rules: GameSettings["missingServices"]) {
+		let sim = starterCity();
+		sim.world.data.config.settings.missingServices = rules;
+		sim.advanceTo(3 * MONTH);
+		return sim.world.data.serviceRepute;
+	}
+
+	test("a felt game saves what the region has heard, trailing the access residents get", () => {
+		let heard = heardAfter("felt");
+
+		expect(heard).toBeDefined();
+		expect(heard?.school).toBeGreaterThan(0);
+		expect(heard?.school).toBeLessThanOrEqual(1);
+	});
+
+	test("a light game weighs today's access and keeps no repute", () => {
+		expect(heardAfter("light")).toBeUndefined();
+	});
+});
+
 describe("departures under a growing pace", () => {
 	test("leave at most a quarter of a percent of residents a week, so a crisis empties a city gradually", () => {
 		let weekOfLeaving = (growthPace: GameSettings["growthPace"]) => {

@@ -80,6 +80,7 @@ import type {
 	WorldStateV40,
 	WorldStateV41,
 	WorldStateV42,
+	WorldStateV43,
 } from "./types";
 import type {
 	Utilities,
@@ -271,7 +272,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 39) return migrateState(migrateV39(state));
 	if (state.version === 40) return migrateState(migrateV40(state));
 	if (state.version === 41) return migrateState(migrateV41(state));
-	if (state.version === 42) return migrateV42(state);
+	if (state.version === 42) return migrateState(migrateV42(state));
+	if (state.version === 43) return migrateV43(state);
 	return state;
 }
 
@@ -357,6 +359,7 @@ const FIELD_REPAIRS: {
 	floods: () => [],
 	neighbourhoods: () => [],
 	exportMarket: (state) => ({ jobs: state.config.connections.industrialMarket }),
+	serviceRepute: "optional",
 };
 
 /**
@@ -688,9 +691,18 @@ function migrateV41(state: WorldStateV41): WorldStateV42 {
  * Version 42 judged approval without the streets: the migrated game keeps judging it that way,
  * which its player may switch to judging them.
  */
-function migrateV42(state: WorldStateV42): WorldState {
+function migrateV42(state: WorldStateV42): WorldStateV43 {
 	let settings = { ...state.config.settings, streetsOpinion: "ignored" as const };
 	return { ...state, version: 43, config: { ...state.config, settings } };
+}
+
+/**
+ * Version 43 barely slowed a town without schools or care: the migrated game keeps that rule,
+ * which its player may switch to felt.
+ */
+function migrateV43(state: WorldStateV43): WorldState {
+	let settings = { ...state.config.settings, missingServices: "light" as const };
+	return { ...state, version: 44, config: { ...state.config, settings } };
 }
 
 /**
@@ -1148,7 +1160,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 43,
+				version: 44,
 				config,
 				content,
 				time: 0,

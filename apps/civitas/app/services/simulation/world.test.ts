@@ -59,6 +59,7 @@ import type {
 	WorldStateV40,
 	WorldStateV41,
 	WorldStateV42,
+	WorldStateV43,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -200,6 +201,7 @@ function unpressured(state: WorldState): WorldState {
 		generationFuel: "free" as const,
 		wear: "original" as const,
 		streetsOpinion: "ignored" as const,
+		missingServices: "light" as const,
 	};
 	return { ...state, config: { ...state.config, settings } };
 }
@@ -213,6 +215,7 @@ function unopposed(state: WorldState): WorldState {
 		generationFuel: "free" as const,
 		wear: "original" as const,
 		streetsOpinion: "ignored" as const,
+		missingServices: "light" as const,
 	};
 	return { ...state, config: { ...state.config, settings } };
 }
@@ -227,6 +230,7 @@ function byDecree(state: WorldState): WorldState {
 		generationFuel: "free" as const,
 		wear: "original" as const,
 		streetsOpinion: "ignored" as const,
+		missingServices: "light" as const,
 	};
 	return { ...state, config: { ...state.config, settings }, chambers: {} };
 }
@@ -373,7 +377,12 @@ describe("migrateState", () => {
 		expect(migrated.populationFlows).toEqual({ current: {}, previous: {} });
 		expect(migrated.config).toEqual({
 			...fresh.config,
-			settings: { ...PRESETS.sandbox, generationFuel: "free", streetsOpinion: "ignored" },
+			settings: {
+				...PRESETS.sandbox,
+				generationFuel: "free",
+				streetsOpinion: "ignored",
+				missingServices: "light",
+			},
 		});
 		expect(migrated.layers).toEqual(fresh.layers);
 		expect(migrated.accounts).toEqual(current.accounts);
@@ -426,7 +435,12 @@ describe("migrateState", () => {
 		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated.config).toEqual({
 			...fresh.config,
-			settings: { ...PRESETS.sandbox, generationFuel: "free", streetsOpinion: "ignored" },
+			settings: {
+				...PRESETS.sandbox,
+				generationFuel: "free",
+				streetsOpinion: "ignored",
+				missingServices: "light",
+			},
 		});
 		expect(migrated.weather.rainfallAnomaly).toBe(0);
 		expect({ ...unroaded(migrated), config: null, weather: null }).toEqual({
@@ -463,7 +477,12 @@ describe("migrateState", () => {
 		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated.config).toEqual({
 			...fresh.config,
-			settings: { ...PRESETS.sandbox, generationFuel: "free", streetsOpinion: "ignored" },
+			settings: {
+				...PRESETS.sandbox,
+				generationFuel: "free",
+				streetsOpinion: "ignored",
+				missingServices: "light",
+			},
 		});
 		expect(migrated.history).toEqual([]);
 	});
@@ -495,7 +514,12 @@ describe("migrateState", () => {
 		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated.config).toEqual({
 			...fresh.config,
-			settings: { ...PRESETS.sandbox, generationFuel: "free", streetsOpinion: "ignored" },
+			settings: {
+				...PRESETS.sandbox,
+				generationFuel: "free",
+				streetsOpinion: "ignored",
+				missingServices: "light",
+			},
 		});
 		expect(migrated.stats.inboundCommuters).toBe(0);
 	});
@@ -625,14 +649,32 @@ describe("migrateState", () => {
 		expect(migrateState(save)).toEqual(unpressured(fresh));
 	});
 
+	test("a version 43 save keeps a town without schools or care barely slowed", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { missingServices: _services, ...settings } = fresh.config.settings;
+		let save: WorldStateV43 = { ...fresh, version: 43, config: { ...fresh.config, settings } };
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, missingServices: "light" } },
+		});
+	});
+
 	test("a version 42 save keeps approval judged without the streets", () => {
 		let fresh = createSmallWorld().snapshot();
-		let { streetsOpinion: _streets, ...settings } = fresh.config.settings;
+		let {
+			streetsOpinion: _streets,
+			missingServices: _services,
+			...settings
+		} = fresh.config.settings;
 		let save: WorldStateV42 = { ...fresh, version: 42, config: { ...fresh.config, settings } };
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, streetsOpinion: "ignored" } },
+			config: {
+				...fresh.config,
+				settings: { ...settings, streetsOpinion: "ignored", missingServices: "light" },
+			},
 		});
 	});
 
@@ -645,7 +687,12 @@ describe("migrateState", () => {
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...fresh.config.settings, wear: "original", streetsOpinion: "ignored" },
+				settings: {
+					...fresh.config.settings,
+					wear: "original",
+					streetsOpinion: "ignored",
+					missingServices: "light",
+				},
 			},
 		});
 

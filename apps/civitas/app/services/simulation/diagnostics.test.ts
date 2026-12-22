@@ -436,6 +436,28 @@ describe("school reach", () => {
 		expect(left?.params.rise).toBeCloseTo(0.3, 10);
 	});
 
+	test("warns that word of missing schools is spreading before arrivals fall", () => {
+		let spreading = (school: number, heard: number) => {
+			let migration = report(0, false);
+			migration.services = {
+				school,
+				care: 1,
+				weight: 0.9,
+				pull: 1 - 0.9 * 0.7 * (1 - heard),
+				leaving: 0,
+				repute: { school: heard, care: 1 },
+				settling: 1 - 0.9 * 0.7 * (1 - school),
+			};
+			return explain({ ...emptyDiagnostics(), migration }).filter(
+				(each) => each.id === "migration.services.word-spreading",
+			);
+		};
+
+		expect(spreading(0.5, 0.95)[0]?.params.fewer).toBeCloseTo(0.315);
+		expect(spreading(0.95, 0.95)).toEqual([]);
+		expect(spreading(1, 0.5)).toEqual([]);
+	});
+
 	test("suggests school buses while pupils have no school in walking reach", () => {
 		expect(week(12, false)).toContain("migration.services.no-school-in-reach");
 		expect(week(12, true)).toContain("migration.services.no-school-by-bus");

@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { serviceAccess } from "./service-pull";
+import { currentAccess, FELT_RULES, nextRepute, serviceAccess } from "./service-pull";
 
 /** Stats with `seated` of 100 pupils in school and `given` of 100 units of care given. */
 function stats(seated: number, given: number) {
@@ -61,5 +61,99 @@ describe("service access", () => {
 		} as unknown as Parameters<typeof serviceAccess>[0];
 
 		expect(serviceAccess(empty, 5_000)).toMatchObject({ school: 1, care: 1, pull: 1 });
+	});
+});
+
+describe("felt rules", () => {
+	test("a village of a few hundred without schools or care barely notices", () => {
+		let village = serviceAccess(stats(0, 0), 500, "felt");
+
+		expect(village.pull).toBeGreaterThan(0.95);
+	});
+
+	test("a town of ten thousand without them keeps few arrivals once word has spread", () => {
+		let town = serviceAccess(stats(0, 0), 10_000, "felt", { school: 0, care: 0 });
+
+		expect(town.pull).toBeLessThan(0.2);
+		expect(town.leaving).toBeGreaterThan(0.004);
+	});
+
+	test("judges what the region has heard, and says where the pull will settle", () => {
+		let heardWell = serviceAccess(stats(0, 0), 10_000, "felt", { school: 1, care: 1 });
+
+		expect(heardWell.pull).toBe(1);
+		expect(heardWell.settling).toBeLessThan(0.2);
+	});
+
+	test("counts care given in another town as given", () => {
+		let referred = {
+			education: { students: 100, enrolled: 100 },
+			healthcare: { demand: 100, treated: 40, referred: 60 },
+		} as unknown as Parameters<typeof serviceAccess>[0];
+
+		expect(serviceAccess(referred, 10_000, "felt").care).toBe(1);
+		expect(serviceAccess(referred, 10_000, "light").care).toBeCloseTo(0.7);
+	});
+});
+
+describe("care as families judge it", () => {
+	/** Stats where `visits` of primary care are given and every other kind is sent away. */
+	function byKind(visits: number) {
+		let kind = (need: number, treated: number, referred: number) => ({
+			need,
+			treated,
+			referred,
+			unreached: need - treated - referred,
+			full: 0,
+			blocked: 0,
+		});
+		return {
+			education: { students: 0, enrolled: 0 },
+			healthcare: {
+				demand: 1_000,
+				treated: visits,
+				referred: 900,
+				byKind: {
+					primary: kind(100, visits, 0),
+					emergency: kind(10, 0, 10),
+					diagnostics: kind(10, 0, 10),
+					inpatient: kind(10, 0, 10),
+					surgery: kind(1, 0, 1),
+					intensive: kind(1, 0, 1),
+				},
+			},
+		} as unknown as Parameters<typeof currentAccess>[0];
+	}
+
+	test("a town without a health post reads as giving no care, whatever the province takes", () => {
+		expect(currentAccess(byKind(0)).care).toBe(0);
+		expect(currentAccess(byKind(100)).care).toBe(1);
+		expect(currentAccess(byKind(50)).care).toBeCloseTo(0.5);
+	});
+});
+
+describe("repute", () => {
+	test("bad news takes half a year to spread most of the way", () => {
+		let heard = { school: 1, care: 1 };
+		let weeks = 0;
+		while (heard.school > 0.05) {
+			heard = nextRepute(heard, { school: 0, care: 1 });
+			weeks++;
+		}
+
+		expect(weeks).toBeGreaterThan(FELT_RULES.fallWeeks - 4);
+		expect(weeks).toBeLessThan(FELT_RULES.fallWeeks + 4);
+		expect(heard.care).toBe(1);
+	});
+
+	test("good news travels back faster than bad news spread", () => {
+		let fell = nextRepute({ school: 1, care: 1 }, { school: 0, care: 0 });
+		let rose = nextRepute({ school: 0, care: 0 }, { school: 1, care: 1 });
+
+		expect(rose.school).toBeGreaterThan(1 - fell.school);
+	});
+
+	test("a city never heard of is heard of as fully served", () => {
+		expect(nextRepute(undefined, { school: 1, care: 1 })).toEqual({ school: 1, care: 1 });
 	});
 });

@@ -235,6 +235,15 @@ describe("raisedBy", () => {
 		]);
 	});
 
+	test("word of missing services spreading raises its own warning", () => {
+		let spreading = message("migration.services.word-spreading", {
+			school: 0.5,
+			care: 1,
+			fewer: 0.3,
+		});
+		expect(raisedBy(spreading)[0]?.matter).toBe("services.word-spreading");
+	});
+
 	test("families leaving follow the service that is missing", () => {
 		let leaving = (school: number, care: number) =>
 			raisedBy(message("migration.left.services-missing", { people: 2, school, care }))[0]?.matter;

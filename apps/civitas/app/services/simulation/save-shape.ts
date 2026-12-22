@@ -91,6 +91,7 @@ const FIELD_SHAPES: { [Field in keyof Required<WorldState>]: s.Schema<unknown, u
 	floods: LIST,
 	neighbourhoods: LIST,
 	exportMarket: OBJECT,
+	serviceRepute: s.optional(s.object({ school: s.number(), care: s.number() })),
 };
 
 /**

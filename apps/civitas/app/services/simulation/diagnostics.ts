@@ -15,6 +15,7 @@ import type { RenewalCandidate } from "./renewal";
 import type { ServiceAccess } from "./service-pull";
 
 import { message } from "./messages";
+import { REPUTE_NOTICED } from "./service-pull";
 
 /** Why a zoned lot stays empty, checked in this order: the first that applies is its reason. */
 export type LotBlock = "no-road" | "site" | "no-demand" | "electricity" | "water" | "funds";
@@ -342,6 +343,12 @@ function explainDevelopment(report: DevelopmentReport): Message | null {
 /** The pull below which the Why? panel says that schools and care are holding arrivals back. */
 const SERVICES_NOTICED = 0.95;
 
+/**
+ * How much more of the pull a city must stand to lose, once word of today's schools and care has
+ * spread, before the Why? panel and the advisor warn that it is spreading.
+ */
+const SPREADING_NOTICED = 0.03;
+
 /** The week's arrivals and departures, with the numbers behind each. */
 function explainMigration(report: MigrationReport): Message[] {
 	let { arrival, departure } = report;
@@ -372,6 +379,22 @@ function explainMigration(report: MigrationReport): Message[] {
 				school: report.services.school,
 				care: report.services.care,
 				fewer: 1 - report.services.pull,
+			}),
+		);
+	}
+	let { settling, repute } = report.services;
+	if (
+		settling !== undefined &&
+		repute !== undefined &&
+		report.services.pull - settling > SPREADING_NOTICED &&
+		Math.min(report.services.school - repute.school, report.services.care - repute.care) <
+			-REPUTE_NOTICED
+	) {
+		messages.push(
+			message("migration.services.word-spreading", {
+				school: report.services.school,
+				care: report.services.care,
+				fewer: 1 - settling,
 			}),
 		);
 	}

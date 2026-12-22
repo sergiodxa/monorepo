@@ -13,6 +13,7 @@
 
 import type { ArrivalCause, CareShortfall, DepartureCause } from "../diagnostics";
 import type { System } from "../system";
+import type { ServiceRepute } from "../types";
 import type { World } from "../world";
 
 import { WEEK } from "../calendar";
@@ -24,13 +25,13 @@ import { pricedOut } from "../housing";
 import { housingCapacity } from "../indicators";
 import { roundCentavos, toCentavos, toUnits } from "../money";
 import { policyFor } from "../policies";
-import { serviceAccess } from "../service-pull";
+import { currentAccess, nextRepute, serviceAccess } from "../service-pull";
 
 /** Runs weekly, after utilities and before demographics and the census. */
 export const migration: System = {
 	name: "migration",
 	interval: WEEK,
-	owns: [],
+	owns: ["serviceRepute"],
 	phases: {
 		declare({ world, request }) {
 			let cohorts = world.data.population[world.municipality]?.cohorts;
@@ -50,7 +51,13 @@ export const migration: System = {
 					: Math.min(offer.dwellings, Math.max(0, openJobs) / offer.workers);
 			let choosing =
 				offer === null ? 0 : cityShare(offer.value, rules.referenceIncome, rules.elasticity);
-			let services = serviceAccess(stats, totalPopulation(cohorts));
+			let felt = world.data.config.settings.missingServices;
+			let repute: ServiceRepute | undefined;
+			if (felt === "felt") {
+				repute = nextRepute(world.data.serviceRepute, currentAccess(stats));
+				world.data.serviceRepute = repute;
+			}
+			let services = serviceAccess(stats, totalPopulation(cohorts), felt, repute);
 			let expected =
 				offer === null ? 0 : movers * rules.arrivalShare * choosing * services.pull * offer.size;
 			let arrivals = Math.min(Math.max(0, room), stochasticRound(expected, random));
@@ -88,6 +95,14 @@ export const migration: System = {
 			} else if (homes > 0 && services.leaving > 0) {
 				cause = "services-missing";
 				leaving = homes * services.leaving;
+			}
+			if (felt === "felt" && cause !== null && cause !== "services-missing" && homes > 0) {
+				let families = homes * services.leaving;
+				if (families > leaving) {
+					cause = "services-missing";
+					classes = undefined;
+				}
+				leaving += families;
 			}
 			let residents = totalPopulation(cohorts);
 			let departures = Math.min(

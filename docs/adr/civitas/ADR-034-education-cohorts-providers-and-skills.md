@@ -247,6 +247,34 @@ provider's table once. The cost grows with campuses and zones, not residents.
 - New `WorldChange`s carry providers and a monthly education summary; enrollment tables stay
   in the worker and reach the page only when a provider is inspected.
 
+### What a town without schools or care loses
+
+A game setting, `missingServices`, decides how much families weigh schools and care when they
+choose the city. `felt`, the Realistic default, works through what households would recognise:
+
+- **Families hear before they decide.** The region keeps a repute of the city's schools and care,
+  shares from 0 to 1 saved as `serviceRepute`. Each week it moves towards today's access: bad news
+  spreads 95% of the way in 26 weeks, good news comes back in 10. Arrivals and departures follow the
+  repute, not the week's figures, so a shortfall bites gradually and opening schools and health
+  posts brings families back sooner than they left.
+- **Care is judged by the health post.** The care families weigh is the share of primary visits
+  given, times the share of hospital care given at home or in another town of the province. A town
+  sending its hospital patients to the province is well served; one with no health post is not.
+- **Size decides how much it matters.** Services weigh `r² / (r² + 3,000²)` of their full weight:
+  10% at 1,000 residents, half at 3,000, 92% at 10,000. A town lacking every school seat and every
+  visit then keeps about 8% of the arrivals it would at 10,000 residents, and 0.15 × 1.5% of its
+  homes a week leave on top of any other reason to go, within the growing pace's departure limit.
+- **The city ends up smaller, not stopped.** Developers still build for the jobs, and the homes
+  families refuse stand empty. A city of this record's growth runs plateaus about a fifth smaller
+  without schools and clinics than with them, and grows as fast below a few thousand residents.
+- **The advisor speaks first.** "Fewer families settle" opens once arrivals fall 5%, years before
+  the city is visibly smaller. Once the repute trails today's access, `word-spreading` warns of
+  the drop still to come while arrivals are unchanged.
+
+`light`, the rule before this, weighs today's access with `r / (r + 2,000)` and counts care sent
+away at half. The Relaxed and Sandbox presets use it, and saves from version 43 and earlier keep
+it.
+
 ### Save migration
 
 With ADR-033's version: the cohorts split into single years by spreading each young band evenly
@@ -304,6 +332,9 @@ playable slice.
 8. **School transport.** Bus reach and cost now; a service on the road graph with mobility.
 9. **Teacher training and tertiary stages.**
 10. **Documentation**: rules, world model and roadmap for civitas-docs.
+11. **What a town without schools or care loses** (done). The `missingServices` setting, the
+    region's repute, the felt size curve and care judged by the health post, and the
+    `word-spreading` warning. Saves from version 43 keep `light`.
 
 ## Alternatives Considered
 

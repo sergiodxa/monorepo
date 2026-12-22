@@ -544,6 +544,19 @@ export default {
 				advice:
 					"Escuelas y salitas cerca de las casas traerían familias que hoy eligen otro lugar.",
 			},
+			"word-spreading": {
+				first: {
+					a: "En la región empiezan a comentar que nuestras escuelas y salitas no alcanzan.",
+					b: "Se está corriendo la voz de que acá no hay banco en la escuela ni médico para todos.",
+					c: "Las familias todavía vienen, pero lo que escuchan de nuestras escuelas y la salud está cambiando.",
+				},
+				lasting: {
+					a: "La voz se sigue corriendo. Cada mes van a venir menos familias.",
+					b: "Lo que se escucha en la región de nuestras escuelas y salitas empeora cada semana.",
+				},
+				advice:
+					"Abrí escuelas y salitas ahora, antes de que lo escuchen las familias que nos están eligiendo; las buenas noticias vuelven más rápido.",
+			},
 			"first-bed": {
 				first: {
 					a: "Por primera vez, hubo vecinos que tuvieron que viajar a otra ciudad para conseguir una cama de internación.",
