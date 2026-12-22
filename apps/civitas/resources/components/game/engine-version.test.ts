@@ -12,7 +12,13 @@ import type { ArchivedEngine } from "~/app/services/engines/catalog";
 
 import { EngineError } from "~/app/services/engines/catalog";
 
-import { engineFailureText, engineLabel, engineNote, failureNotice } from "./engine-version";
+import {
+	engineFailureText,
+	engineLabel,
+	engineNote,
+	failureNotice,
+	failureReport,
+} from "./engine-version";
 import { localeFor } from "./language";
 
 const ENGLISH = localeFor("en");
@@ -80,5 +86,22 @@ describe("failureNotice", () => {
 		});
 
 		expect(notice.title).toBe("La ciudad no pudo arrancar");
+	});
+
+	test("turns a crash that repeats after loading the last save into a dead end", () => {
+		let crash = { code: "crashed" as const, time: 0, detail: "Error: boom" };
+
+		expect(failureNotice(ENGLISH, crash).retry).toBe("last");
+		expect(failureNotice(ENGLISH, crash, { repeated: true, save: null })).toMatchObject({
+			text: "The last save stops again on the same error. You can found a new city while we fix it.",
+			retry: null,
+		});
+		expect(failureNotice(ENGLISH, crash, { repeated: true, save: 0 }).retry).toBe("save");
+	});
+
+	test("writes the details for a bug report with the engine and when it stopped", () => {
+		expect(failureReport({ code: "crashed", time: 90, detail: "Error: boom" }, "dev")).toBe(
+			"Civitas dev · crashed · minute 90\n\nError: boom",
+		);
 	});
 });

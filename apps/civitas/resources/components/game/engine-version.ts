@@ -46,22 +46,49 @@ export function engineFailureText(locale: Locale, error: EngineError, engine: st
 }
 
 /**
+ * What the stopped engine's window offers to load: the last save, the player's own save when
+ * the last one stops again on the same error, or nothing when no other save is kept.
+ */
+export type FailureRetry = "last" | "save" | null;
+
+/**
  * The notice for an engine that stopped: a crash says when and that the last save is safe, since
  * a crashed engine never saves again; a save it could not restore says the city could not start.
+ * A crash that repeats after loading the last save says so, and offers the player's own save.
  */
 export function failureNotice(
 	locale: Locale,
 	failure: EngineFailure,
-): { title: string; text: string } {
+	options: { repeated?: boolean; save?: number | null } = {},
+): { title: string; text: string; retry: FailureRetry } {
 	let { t } = locale;
 	if (failure.code === "invalid-save") {
-		return { title: t("start.failed"), text: t("start.invalidSave") };
+		return { title: t("start.failed"), text: t("start.invalidSave"), retry: "last" };
+	}
+	let title = t("start.crashedTitle");
+	if (options.repeated === true) {
+		let save = options.save ?? null;
+		return {
+			title,
+			text:
+				save === null
+					? t("start.repeated")
+					: t("start.repeatedWithSave", { date: locale.date(save) }),
+			retry: save === null ? null : "save",
+		};
 	}
 	return {
-		title: t("start.crashedTitle"),
+		title,
 		text:
 			failure.time === null
 				? t("start.crashedUndated")
 				: t("start.crashed", { date: locale.date(failure.time) }),
+		retry: "last",
 	};
+}
+
+/** The stopped engine's details as the player pastes them into a report: engine, time, error. */
+export function failureReport(failure: EngineFailure, engine: string): string {
+	let when = failure.time === null ? "no world" : `minute ${failure.time}`;
+	return `Civitas ${engine} · ${failure.code} · ${when}\n\n${failure.detail}`;
 }

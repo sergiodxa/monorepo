@@ -583,6 +583,13 @@ export default {
 		crashedUndated: "The simulation stopped because of an error. Your last save is safe.",
 		invalidSave: "This save could not be restored, so the city could not start.",
 		details: "Details for a bug report",
+		copyDetails: "Copy details",
+		copied: "Copied",
+		repeated:
+			"The last save stops again on the same error. You can found a new city while we fix it.",
+		repeatedWithSave:
+			"The last save stops again on the same error. You can load the game you saved on {$date} or found a new city.",
+		loadSave: "Load the saved game",
 		reload: "Reload the last save",
 		newCityButton: "New city",
 		founding: "Founding the city…",

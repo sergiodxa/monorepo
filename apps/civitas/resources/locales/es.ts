@@ -596,6 +596,13 @@ export default {
 			"La simulación se detuvo por un error. Tu última partida guardada está a salvo.",
 		invalidSave: "No se pudo restaurar esta partida guardada, así que la ciudad no pudo arrancar.",
 		details: "Detalles para reportar el error",
+		copyDetails: "Copiar detalles",
+		copied: "Copiados",
+		repeated:
+			"La última partida guardada se vuelve a detener por el mismo error. Podés fundar una ciudad nueva mientras lo arreglamos.",
+		repeatedWithSave:
+			"La última partida guardada se vuelve a detener por el mismo error. Podés cargar la partida que guardaste el {$date} o fundar una ciudad nueva.",
+		loadSave: "Cargar la partida guardada",
 		reload: "Volver a cargar la última partida",
 		newCityButton: "Ciudad nueva",
 		founding: "Fundando la ciudad…",

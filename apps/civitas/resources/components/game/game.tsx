@@ -113,9 +113,10 @@ import { connectionLine, ConnectionPanel } from "./connection-panel";
 import { DebtPanel } from "./debt-panel";
 import { decisionText } from "./decision";
 import { accountName, say } from "./engine-messages";
-import { engineFailureText, engineLabel, engineNote, failureNotice } from "./engine-version";
+import { engineFailureText, engineLabel, engineNote, failureReport } from "./engine-version";
 import { Expansion } from "./expansion";
 import { Facts, Total } from "./facts";
+import { FailureCard } from "./failure-card";
 import {
 	economyFacts,
 	moveFacts,
@@ -325,6 +326,16 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let windows: WindowId[] = [];
 	/** Why the engine stopped, shown until the player reloads or founds a new city. */
 	let failure: EngineFailure | null = null;
+	/**
+	 * The error the last crash stopped on while the page loads a save after it, so a crash that
+	 * repeats it says the save is a dead end; and whether the player's own save was tried too.
+	 */
+	let retriedCrash: string | null = null;
+	let repeatedCrash = false;
+	let triedSave = false;
+	/** When the player's own save was made, offered when the last save stops on the same error. */
+	let savedAt: number | null = null;
+	let copiedDetails = false;
 	/** Whether a new city is being founded, which a built start takes a moment to do. */
 	let founding = false;
 	/** Whether a loaded city is still building the caches its first tick reads; clicks wait. */
@@ -1545,6 +1556,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 * engine never overwrites, or the player's own save when there is no autosave.
 	 */
 	async function reloadLast() {
+		retriedCrash = failure?.code === "crashed" ? failure.detail : null;
 		let autosave = await readAutosave(saves, localStorage);
 		if (autosave === null) return load();
 		restoreView = autosave.view;
@@ -1564,12 +1576,50 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		void handle.update();
 	}
 
+	/** Loads a save, or copies the details, from the stopped engine's window. */
+	function failureAction(event: Event) {
+		let crash = failure;
+		let button = event.target instanceof Element ? event.target.closest("[data-failure]") : null;
+		if (crash === null || button === null) return;
+		let action = button.getAttribute("data-failure");
+		if (action === "reload") void reloadLast();
+		if (action === "copy") void copyDetails(crash);
+		if (action === "load-save") {
+			triedSave = true;
+			retriedCrash = crash.detail;
+			void load();
+		}
+	}
+
+	/**
+	 * Puts the stopped engine's details on the clipboard for a bug report; a browser that refuses
+	 * the clipboard leaves the button as it was, and the details stay readable in the window.
+	 */
+	async function copyDetails(crash: EngineFailure) {
+		let report = failureReport(crash, session?.engine ?? DEV_ENGINE);
+		copiedDetails = await navigator.clipboard.writeText(report).then(
+			() => true,
+			() => false,
+		);
+		void handle.update();
+	}
+
 	/**
 	 * Shows why the engine stopped. A stopped engine never answers a save again, so pending
 	 * autosaves are dropped and the autosave slot keeps the last good city.
 	 */
 	function stop(stopped: EngineFailure) {
 		failure = stopped;
+		copiedDetails = false;
+		repeatedCrash = stopped.code === "crashed" && retriedCrash === stopped.detail;
+		savedAt = null;
+		if (repeatedCrash && !triedSave) {
+			void readSave().then((save) => {
+				savedAt = save?.time ?? null;
+				void handle.update();
+			});
+		}
+		if (!repeatedCrash) triedSave = false;
 		founding = false;
 		preparing = false;
 		saveOnSnapshot = false;
@@ -2053,6 +2103,15 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						blockSize: "100dvh",
 						overflow: "hidden",
 						fontSize: "0.8125rem",
+						userSelect: "none",
+						WebkitUserSelect: "none",
+						WebkitTouchCallout: "none",
+						"& :is(dialog, [popover])": { userSelect: "none", WebkitUserSelect: "none" },
+						"& :is(input, textarea, [contenteditable]:not([contenteditable='false']))": {
+							userSelect: "text",
+							WebkitUserSelect: "text",
+						},
+						"& :is(img, svg, canvas)": { WebkitUserDrag: "none" },
 					}),
 					on("click", (event) => onHudClick(event)),
 				]}
@@ -2173,72 +2232,16 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					)}
 				</StatusStack>
 				{failure === null ? null : (
-					<section
-						role="alert"
-						aria-labelledby="engine-failure-title"
-						mix={[
-							hudSurface(),
-							css({
-								position: "absolute",
-								insetBlockStart: "50%",
-								insetInlineStart: "50%",
-								transform: "translate(-50%, -50%)",
-								inlineSize: "min(28rem, calc(100% - 2rem))",
-								display: "grid",
-								gap: "0.75rem",
-								padding: "1rem 1.25rem",
-								borderRadius: "18px",
-								zIndex: "6",
-								"& p": { margin: "0" },
-							}),
-						]}
-					>
-						{iife(() => {
-							if (failure === null) return null;
-							let shown = failureNotice(locale, failure);
-							return (
-								<>
-									<h2
-										id="engine-failure-title"
-										mix={css({ margin: "0", fontFamily: DISPLAY_FONT, fontSize: "1.25rem" })}
-									>
-										{shown.title}
-									</h2>
-									<p>{shown.text}</p>
-									<details>
-										<summary mix={css({ cursor: "pointer", fontSize: "0.8125rem" })}>
-											{t("start.details")}
-										</summary>
-										<pre
-											mix={css({
-												margin: "0.5rem 0 0",
-												maxBlockSize: "10rem",
-												overflow: "auto",
-												fontSize: "0.75rem",
-												whiteSpace: "pre-wrap",
-												userSelect: "text",
-											})}
-										>
-											{failure.detail}
-										</pre>
-									</details>
-									<div mix={css({ display: "flex", flexWrap: "wrap", gap: "0.5rem" })}>
-										<Button type="button" mix={on("click", () => void reloadLast())}>
-											{t("start.reload")}
-										</Button>
-										<Button
-											type="button"
-											variant="outline"
-											commandfor={NEW_CITY_DIALOG}
-											command="show-modal"
-										>
-											{t("start.newCityButton")}
-										</Button>
-									</div>
-								</>
-							);
-						})}
-					</section>
+					<div mix={[css({ display: "contents" }), on("click", (event) => failureAction(event))]}>
+						<FailureCard
+							locale={locale}
+							failure={failure}
+							repeated={repeatedCrash}
+							save={savedAt}
+							copied={copiedDetails}
+							newCity={NEW_CITY_DIALOG}
+						/>
+					</div>
 				)}
 				{founding || preparing ? (
 					<p
