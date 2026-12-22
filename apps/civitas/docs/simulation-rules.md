@@ -1015,6 +1015,29 @@ A building type whose required technology the current era has retired is refused
 `technology-unavailable` when `retireTechnology` is `by-era`
 ([world-model.md](./world-model.md#technology)).
 
+### Co-funded works
+
+`place-building`, `build-road`, `upgrade-road`, `build-line` and `upgrade-line` take
+`funding: { government, share }[]`
+([ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md)):
+other governments that pay part of the cost. The actor still needs the power and the
+jurisdiction, and pays the rest; the plan's `cost` is the actor's own part. Each share lies
+between zero and one, the shares add up to less than one, and each funder's part is rounded down
+to whole centavos. As the work starts, each funder pays its part to the actor under
+`co-funding`, and the actor pays the builders in full. Funders answer at once:
+
+- a government the player controls pays what its treasury holds;
+- a simulated government pays when twelve months of last month's running surplus cover its part
+  and it is in no fiscal emergency, and otherwise refuses with both figures
+  (`funder-no-surplus`);
+- the nation funds cities through grants and transfers and agrees to no single work
+  (`funder-national`).
+
+A refusal is `unfunded-share`; a share outside that range, shares of the whole cost or more, the
+actor funding itself or a funder named twice is `invalid-funding`. Both sides keep `co-funding`
+out of the running budget, with construction, so a share neither hides a deficit nor triggers an
+emergency.
+
 ### Site checks
 
 `checkSite` validates a footprint in order: on the map, inside the jurisdiction (skipped for
