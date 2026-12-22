@@ -191,7 +191,7 @@ describe("fields", () => {
 		while (sim.world.data.time < MONTH) {
 			let stamp = vi.spyOn(Field.prototype, "stamp");
 			sim.advance(1);
-			busiest = Math.max(busiest, stamp.mock.calls.length)
+			busiest = Math.max(busiest, stamp.mock.calls.length);
 			stamp.mockRestore();
 		}
 
