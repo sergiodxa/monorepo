@@ -94,7 +94,7 @@ import {
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { buildingName, messageOr } from "./names";
 import { NewCityDialog } from "./new-city-dialog";
-import { readSettings, rulesLabel, settingLabel } from "./new-game";
+import { readSettings, readStart, rulesLabel, settingLabel } from "./new-game";
 import { PoliciesPanel } from "./policies-panel";
 import { mechanismName, policyName, readPolicyCommand } from "./policy";
 import {
@@ -197,6 +197,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let speed: Speed = 0;
 	/** The windows the player has open, oldest first; opening a third closes the oldest. */
 	let windows: WindowId[] = [];
+	/** Whether a new city is being founded, which a built start takes a moment to do. */
+	let founding = false;
 	/** Whether the height key shows, for a player reading elevations off the map. */
 	let showHeights = false;
 	/** The stall hint the player waved away, kept hidden until the city stalls for another reason. */
@@ -373,6 +375,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** Applies one message from the worker to the mirror and the interface. */
 	function receive(message: WorkerMessage) {
 		if (message.type === "snapshot") {
+			founding = false;
 			view = createView(message.state);
 			if (restoreView !== null) {
 				camera = restoreView.camera;
@@ -648,12 +651,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 * Starts a new city under `settings` on the engine new cities take. It replaces the autosave
 	 * as soon as it is founded; the manual save stays for Load.
 	 */
-	async function startOver(settings: GameSettings) {
+	async function startOver(settings: GameSettings, scenario?: string) {
 		saveOnSnapshot = true;
-		let started = await begin(null, { type: "init", config: { settings } });
+		founding = true;
+		void handle.update();
+		let init: ClientMessage = { type: "init", config: { settings } };
+		if (scenario !== undefined) init.scenario = scenario;
+		let started = await begin(null, init);
 		if (!started) {
 			saveOnSnapshot = false;
-			return;
+			founding = false;
+			return void handle.update();
 		}
 		playing = true;
 		framed = false;
@@ -670,8 +678,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 */
 	function foundCity(event: SubmitEvent) {
 		let form = event.target as HTMLFormElement;
-		let result = readSettings(new FormData(form));
-		if (result.status === "success") return void startOver(result.data);
+		let data = new FormData(form);
+		let result = readSettings(data);
+		if (result.status === "success") return void startOver(result.data, readStart(data));
 		notice = {
 			ok: false,
 			text: locale.t("newCity.invalid", {
@@ -1065,6 +1074,28 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					{hint === null ? null : <Line ok={hint.ok}>{hint.text}</Line>}
 					{notice === null ? null : <Line ok={notice.ok}>{notice.text}</Line>}
 				</div>
+				{founding ? (
+					<p
+						role="status"
+						mix={[
+							hudSurface(),
+							css({
+								position: "absolute",
+								insetBlockStart: "0.5rem",
+								insetInlineStart: "50%",
+								transform: "translateX(-50%)",
+								margin: "0",
+								padding: "0.5rem 1rem",
+								borderRadius: "14px",
+								fontFamily: DISPLAY_FONT,
+								fontWeight: "800",
+								zIndex: "5",
+							}),
+						]}
+					>
+						{t("newCity.founding")}
+					</p>
+				) : null}
 				{grading === null || view === null ? null : (
 					<div
 						role="group"

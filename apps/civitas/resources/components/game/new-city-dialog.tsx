@@ -25,10 +25,14 @@ import type { GameSettings, PresetId, SettingDefinition } from "~/app/services/s
 
 import { PRESETS } from "~/app/services/simulation/settings";
 
+import type { ArtName } from "./art";
 import type { Locale } from "./language";
+import type { CityStart } from "./new-game";
 
+import { Art, CATEGORY_COLORS } from "./art";
 import {
 	PRESET_ORDER,
+	START_ORDER,
 	fieldScale,
 	fieldUnit,
 	groupName,
@@ -76,6 +80,23 @@ export function NewCityDialog(handle: Handle<{ id: string; locale: Locale; repla
 						<Dialog.Title id={`${id}-title`}>{t("newCity.title")}</Dialog.Title>
 						<Dialog.Description>{t("newCity.description")}</Dialog.Description>
 					</Dialog.Header>
+					<fieldset
+						mix={css({
+							display: "grid",
+							gridTemplateColumns: "repeat(auto-fit, minmax(14rem, 1fr))",
+							gap: "0.5rem",
+							border: "0",
+							padding: "0",
+							margin: "0",
+						})}
+					>
+						<legend mix={css({ fontWeight: "600", marginBlockEnd: "0.5rem" })}>
+							{t("newCity.startGroup")}
+						</legend>
+						{START_ORDER.map((start) => (
+							<StartCard key={start} start={start} locale={locale} />
+						))}
+					</fieldset>
 					<RadioGroup name="preset" aria-label={t("newCity.rulesGroup")}>
 						{PRESET_ORDER.map((preset) => (
 							<RadioGroup.Radio
@@ -143,6 +164,68 @@ export function NewCityDialog(handle: Handle<{ id: string; locale: Locale; repla
 					</Dialog.Footer>
 				</form>
 			</Dialog>
+		);
+	};
+}
+
+/**
+ * A start the player can pick, drawn as a card around a native radio: the whole card picks it,
+ * and the radio keeps arrow-key movement and the form's value.
+ */
+function StartCard(handle: Handle<{ start: CityStart; locale: Locale }>) {
+	return () => {
+		let { start, locale } = handle.props;
+		let art: ArtName = start === "empty" ? "land" : "city";
+		let color = CATEGORY_COLORS[art] ?? { base: "#666", deep: "#333" };
+		return (
+			<label
+				mix={css({
+					position: "relative",
+					display: "grid",
+					gridTemplateColumns: "auto 1fr",
+					gap: "0.75rem",
+					alignItems: "start",
+					padding: "0.75rem",
+					border: "2px solid var(--ui-border)",
+					borderRadius: "14px",
+					cursor: "pointer",
+					transition: "border-color 120ms, background 120ms",
+					"&:hover": { background: "var(--ui-neutral-bg-tint)" },
+					"&:has(:checked)": {
+						borderColor: "var(--ui-brand-bg, #4f7cff)",
+						background: "var(--ui-neutral-bg-tint)",
+					},
+					"&:has(:focus-visible)": { outline: "3px solid var(--ui-ring)", outlineOffset: "2px" },
+					"@media (prefers-reduced-motion: reduce)": { transition: "none" },
+				})}
+			>
+				<input
+					type="radio"
+					name="start"
+					value={start}
+					defaultChecked={start === "empty"}
+					mix={css({ position: "absolute", opacity: "0", inset: "0", margin: "0" })}
+				/>
+				<span
+					mix={css({
+						display: "grid",
+						placeItems: "center",
+						inlineSize: "3rem",
+						blockSize: "3rem",
+						borderRadius: "12px",
+						background: `linear-gradient(180deg, ${color.base}, ${color.deep})`,
+						boxShadow: `0 3px 0 ${color.deep}`,
+					})}
+				>
+					<Art name={art} size={32} />
+				</span>
+				<span mix={css({ display: "grid", gap: "0.25rem" })}>
+					<strong>{locale.t(`newCity.starts.${start}.name`)}</strong>
+					<span mix={css({ fontSize: "0.8125rem", opacity: "0.8" })}>
+						{locale.t(`newCity.starts.${start}.description`)}
+					</span>
+				</span>
+			</label>
 		);
 	};
 }

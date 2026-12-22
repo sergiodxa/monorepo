@@ -15,6 +15,7 @@ import {
 	groupName,
 	optionLabel,
 	readSettings,
+	readStart,
 	rulesLabel,
 	settingGroups,
 	settingLabel,
@@ -30,6 +31,22 @@ function form(fields: Record<string, string>): FormData {
 	for (let [name, value] of Object.entries(fields)) data.set(name, value);
 	return data;
 }
+
+describe("readStart", () => {
+	test("founds the empty map unless the form picks a built start", () => {
+		let empty = new FormData();
+		empty.set("start", "empty");
+		let built = new FormData();
+		built.set("start", "buenos-aires");
+		let unknown = new FormData();
+		unknown.set("start", "atlantis");
+
+		expect(readStart(new FormData())).toBeUndefined();
+		expect(readStart(empty)).toBeUndefined();
+		expect(readStart(built)).toBe("buenos-aires");
+		expect(readStart(unknown)).toBeUndefined();
+	});
+});
 
 describe("readSettings", () => {
 	test("takes a preset whole when no field changes it", () => {

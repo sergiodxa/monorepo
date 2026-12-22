@@ -264,6 +264,19 @@ export default {
 			"Developers are saving for their next building; growth resumes once they can pay for it.",
 	},
 	newCity: {
+		founding: "Founding the city… a built city takes a moment.",
+		startGroup: "Start",
+		starts: {
+			empty: {
+				name: "Empty map",
+				description: "Bare land and a highway to the region: you lay the first street.",
+			},
+			"buenos-aires": {
+				name: "Buenos Aires, already built",
+				description:
+					"A small working city of about 370 residents, with homes, jobs and money in the treasury, after two years of growth.",
+			},
+		},
 		title: "Found a new city",
 		description: "Pick how the city plays. You can change single rules under Advanced settings.",
 		rulesGroup: "Rules",

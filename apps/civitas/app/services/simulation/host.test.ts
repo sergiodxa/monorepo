@@ -72,6 +72,26 @@ describe("SimulationHost", () => {
 		expect(messages[0]?.type).toBe("snapshot");
 	});
 
+	test("founds a developed scenario when init names one", () => {
+		let messages: WorkerMessage[] = [];
+		let host = new SimulationHost((message) => messages.push(message), new FakeClock());
+		host.handle({ type: "init", config: { seed: "host-test" }, scenario: "buenos-aires" });
+
+		let [snapshot] = messages;
+		expect(snapshot?.type).toBe("snapshot");
+		if (snapshot?.type !== "snapshot") return;
+		expect(Object.keys(snapshot.state.buildings).length).toBeGreaterThan(0);
+		expect(snapshot.state.time).toBeGreaterThan(0);
+	});
+
+	test("reports an unknown scenario as a failure instead of a snapshot", () => {
+		let messages: WorkerMessage[] = [];
+		let host = new SimulationHost((message) => messages.push(message), new FakeClock());
+		host.handle({ type: "init", scenario: "atlantis" });
+
+		expect(messages.map((message) => message.type)).toEqual(["failed"]);
+	});
+
 	test("answers a flood-risk request with depths for every tile", () => {
 		let { messages, host } = setup();
 

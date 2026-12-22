@@ -28,6 +28,22 @@ import { messageOr } from "./names";
 /** The presets in the order the screen offers them. */
 export const PRESET_ORDER: ReadonlyArray<PresetId> = ["realistic", "relaxed", "sandbox"];
 
+/** How a new city starts: on an empty map, or as a core scenario's developed city. */
+export type CityStart = "empty" | "buenos-aires";
+
+/** The starts in the order the screen offers them, the empty map first as the default. */
+export const START_ORDER: ReadonlyArray<CityStart> = ["empty", "buenos-aires"];
+
+/**
+ * The core scenario a submitted new-city form asks the engine to found, or undefined for the
+ * empty map, which the engine founds by default; an unknown value also means the empty map.
+ */
+export function readStart(form: FormData): string | undefined {
+	let start = form.get("start");
+	if (start === "empty" || typeof start !== "string") return undefined;
+	return (START_ORDER as ReadonlyArray<string>).includes(start) ? start : undefined;
+}
+
 /** A setting group's heading in the advanced panel. */
 export function groupName(locale: Locale, group: SettingGroup): string {
 	return messageOr(locale, `settingGroups.${group}`, group);

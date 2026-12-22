@@ -270,6 +270,19 @@ export default {
 			"Los desarrolladores están ahorrando para su próximo edificio; la ciudad vuelve a crecer cuando puedan pagarlo.",
 	},
 	newCity: {
+		founding: "Fundando la ciudad… una ciudad construida tarda un momento.",
+		startGroup: "Comienzo",
+		starts: {
+			empty: {
+				name: "Mapa vacío",
+				description: "Tierra libre y una autopista a la región: trazás la primera calle.",
+			},
+			"buenos-aires": {
+				name: "Buenos Aires ya construida",
+				description:
+					"Una ciudad chica que ya funciona: unos 370 vecinos, con viviendas, empleos y plata en la tesorería, tras dos años de crecimiento.",
+			},
+		},
 		title: "Fundar una ciudad nueva",
 		description:
 			"Elegí cómo se juega la ciudad. Podés cambiar reglas sueltas en Ajustes avanzados.",

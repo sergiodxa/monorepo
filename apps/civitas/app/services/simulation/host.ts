@@ -9,11 +9,15 @@
 
 import { isFailure } from "@sdxc/result";
 
+import { coreContent } from "~/app/services/content/core";
+
 import type { Command } from "./commands";
 import type { ClientMessage, EngineFailure, ResultMessage, Speed, WorkerMessage } from "./protocol";
+import type { WorldConfig } from "./types";
 
 import { Simulation } from "./engine";
 import { floodRisk } from "./flood-risk";
+import { foundScenario } from "./founding";
 import { refuseUncontrolled } from "./institutions";
 import { restoreState } from "./start";
 
@@ -173,6 +177,9 @@ export class SimulationHost {
 	#start(message: Extract<ClientMessage, { type: "init" }>): Simulation | null {
 		let time = typeof message.save?.time === "number" ? message.save.time : null;
 		try {
+			if (message.save === undefined && message.scenario !== undefined) {
+				return this.#found(message.scenario, message.config ?? {});
+			}
 			if (message.save === undefined) return Simulation.create(message.config ?? {});
 			let started = restoreState(message.save);
 			if (!isFailure(started)) return started.data;
@@ -183,6 +190,23 @@ export class SimulationHost {
 			let check = code === "invalid-save" ? { check: "unreadable" } : {};
 			this.#fail({ code, time, ...check, detail: describeError(error) });
 		}
+		return null;
+	}
+
+	/**
+	 * Founds the core scenario `id` with `config`, built out first when it is a developed start;
+	 * null after posting why an unknown or refused scenario could not start.
+	 */
+	#found(id: string, config: Partial<WorldConfig>): Simulation | null {
+		let content = coreContent();
+		let scenario = content.scenarios[id];
+		if (scenario === undefined) {
+			this.#fail({ code: "crashed", time: null, detail: `No core scenario ${id}` });
+			return null;
+		}
+		let founded = foundScenario(config, scenario, { content });
+		if (!isFailure(founded)) return founded.data;
+		this.#fail({ code: "crashed", time: null, detail: describeError(founded.error) });
 		return null;
 	}
 

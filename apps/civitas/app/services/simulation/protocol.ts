@@ -26,8 +26,11 @@ export type Speed = 0 | 1 | 2 | 3 | 4;
 
 /** A request from the page to the worker. */
 export type ClientMessage =
-	/** Founds a world from `config`, or resumes `save`, of any save version, when one is given. */
-	| { type: "init"; config?: Partial<WorldConfig>; save?: SavedWorldState }
+	/**
+	 * Founds a world from `config`, or resumes `save`, of any save version, when one is given.
+	 * `scenario` names a core scenario to found instead of the default, developed ones included.
+	 */
+	| { type: "init"; config?: Partial<WorldConfig>; save?: SavedWorldState; scenario?: string }
 	/** Applies a command; the worker answers with a `result` carrying the same `id`. */
 	| { type: "command"; id: number; command: Command }
 	/** Validates a command without applying it, answered by a `result` with the same `id`. */
