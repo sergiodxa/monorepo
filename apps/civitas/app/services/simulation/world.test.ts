@@ -44,6 +44,7 @@ import type {
 	WorldStateV24,
 	WorldStateV25,
 	WorldStateV26,
+	WorldStateV27,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -168,9 +169,15 @@ describe("migrateState", () => {
 		return { ...rest, version: 17, layers: { ...state.layers, transport: transport.toJSON() } };
 	}
 
-	/** A state without the road ids and id counter a migration allocates afresh. */
+	/** A state without the road and line ids and id counter a migration allocates afresh. */
 	function unroaded(state: WorldState) {
-		let { roads: _roads, nextId: _nextId, ...rest } = state;
+		let { roads: _roads, utilities: _utilities, nextId: _nextId, ...rest } = state;
+		return rest;
+	}
+
+	/** A state without the line ids and id counter laying lines under its roads allocates. */
+	function unlined(state: WorldState) {
+		let { utilities: _utilities, nextId: _nextId, ...rest } = state;
 		return rest;
 	}
 
@@ -506,6 +513,25 @@ describe("migrateState", () => {
 		}
 	});
 
+	test("a version 27 save lays power and water under every road and serves the same day", () => {
+		let sim = createSmallWorld({ settings: LOCAL_TAXES }, { trackChanges: false });
+		layoutStarterCity(sim);
+		sim.advanceTo(MONTH);
+		let { utilities: _utilities, ...rest } = sim.snapshot();
+		let save: WorldStateV27 = { ...rest, version: 27 };
+
+		let original = Simulation.restore(sim.snapshot(), { trackChanges: false });
+		let migrated = Simulation.restore(save, { trackChanges: false });
+		original.advanceTo(MONTH + DAY);
+		migrated.advanceTo(MONTH + DAY);
+
+		expect(migrated.snapshot().version).toBe(CURRENT_VERSION);
+		let served = (state: WorldState) =>
+			Object.values(state.buildings).map((building) => [building.id, building.service]);
+		expect(served(migrated.snapshot())).toEqual(served(original.snapshot()));
+		expect(migrated.snapshot().stats.electricity).toEqual(original.snapshot().stats.electricity);
+	});
+
 	test("a version 23 save gets the soil a new world of the same seed would", () => {
 		let fresh = createSmallWorld().snapshot();
 		let { soil: _soil, ...layers } = fresh.layers;
@@ -515,7 +541,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(migrated).toEqual(fresh);
+		expect(unlined(migrated)).toEqual(unlined(fresh));
 	});
 
 	test("a version 20 save starts its aquifers at their natural heads and its river flowing", () => {
@@ -526,7 +552,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(migrated).toEqual(fresh);
+		expect(unlined(migrated)).toEqual(unlined(fresh));
 	});
 
 	test("a version 18 save starts with no rule decisions and no runs of months", () => {
@@ -537,7 +563,7 @@ describe("migrateState", () => {
 		let { governance: _governance, ...rest } = fresh;
 		let save: WorldStateV18 = { ...rest, version: 18 };
 
-		expect(migrateState(save)).toEqual(fresh);
+		expect(unlined(migrateState(save))).toEqual(unlined(fresh));
 	});
 
 	test("a version 26 save gets the scenario's deposits, full and as surveyed as it says", () => {
@@ -548,7 +574,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(migrated).toEqual(fresh);
+		expect(unlined(migrated)).toEqual(unlined(fresh));
 	});
 
 	test("a version 25 save resumes with no approval and no expectations on record", () => {
@@ -556,7 +582,7 @@ describe("migrateState", () => {
 		let { opinion: _opinion, ...rest } = fresh;
 		let save: WorldStateV25 = { ...rest, version: 25 };
 
-		expect(migrateState(save)).toEqual(fresh);
+		expect(unlined(migrateState(save))).toEqual(unlined(fresh));
 	});
 
 	test("a version 24 save resumes with no agreement proposed or in force", () => {
@@ -564,7 +590,7 @@ describe("migrateState", () => {
 		let { agreements: _agreements, ...rest } = fresh;
 		let save: WorldStateV24 = { ...rest, version: 24 };
 
-		expect(migrateState(save)).toEqual(fresh);
+		expect(unlined(migrateState(save))).toEqual(unlined(fresh));
 	});
 
 	test("a version 22 save resumes with no city simulated around the playable one", () => {
@@ -572,7 +598,7 @@ describe("migrateState", () => {
 		let { aggregates: _aggregates, ...rest } = fresh;
 		let save: WorldStateV22 = { ...rest, version: 22 };
 
-		expect(migrateState(save)).toEqual(fresh);
+		expect(unlined(migrateState(save))).toEqual(unlined(fresh));
 	});
 
 	test("a version 12 save starts with no loans and no revenue on record", () => {

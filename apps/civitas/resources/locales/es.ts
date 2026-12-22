@@ -796,6 +796,7 @@ export default {
 			"out-of-map": "Eso está fuera del mapa.",
 			"water-on-site": "Hay agua en el terreno en {$x},{$y}.",
 			"road-on-site": "Una calle atraviesa el terreno en {$x},{$y}.",
+			"line-on-site": "Una línea de servicios atraviesa el terreno en {$x},{$y}.",
 			"building-on-site": "Ya hay otro edificio en el terreno.",
 			"ground-too-low": "El terreno es demasiado bajo acá ({$lowest}; necesita {$minimum}).",
 			"ground-too-high": "El terreno es demasiado alto acá ({$highest}; como máximo {$maximum}).",

@@ -226,9 +226,10 @@ describe("build-road", () => {
 			to: { x: 15, y: 14 },
 		});
 
-		let road = toCentavos(sim.world.data.config.prices.road);
-		expect(isSuccess(result) && result.data.cost).toBe(6 * road);
-		expect(sim.world.balance("a-g-ar-caba")).toBe(treasury - 6 * road);
+		let price = sim.world.data.config.prices.road;
+		let perTile = price + (price * 6) / 22 + (price * 9) / 22;
+		expect(isSuccess(result) && result.data.cost).toBe(toCentavos(6 * perTile));
+		expect(sim.world.balance("a-g-ar-caba")).toBe(treasury - toCentavos(6 * perTile));
 		expect(sim.world.layers.zoning.get({ x: 13, y: 14 })).toBe(ZONE.none);
 		let again = sim.execute({
 			type: "build-road",
@@ -236,7 +237,7 @@ describe("build-road", () => {
 			from: { x: 10, y: 14 },
 			to: { x: 16, y: 14 },
 		});
-		expect(isSuccess(again) && again.data.cost).toBe(road);
+		expect(isSuccess(again) && again.data.cost).toBe(toCentavos(perTile));
 	});
 
 	test("climbs one elevation step a tile and refuses anything steeper", () => {

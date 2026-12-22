@@ -784,6 +784,7 @@ export default {
 			"out-of-map": "That is outside the map.",
 			"water-on-site": "There is water on the site at {$x},{$y}.",
 			"road-on-site": "A road runs through the site at {$x},{$y}.",
+			"line-on-site": "A utility line runs through the site at {$x},{$y}.",
 			"building-on-site": "Another building stands on the site.",
 			"ground-too-low": "The ground is too low here ({$lowest}; it needs {$minimum}).",
 			"ground-too-high": "The ground is too high here ({$highest}; at most {$maximum}).",

@@ -50,8 +50,10 @@ describe("build-road", () => {
 			toCentavos(street.sim.world.data.config.startingFunds) -
 			sim.world.balance(sim.world.data.governments[sim.player]?.account ?? "");
 
-		expect(spent(street.sim)).toBe(toCentavos(5 * price(street.sim)));
-		expect(spent(avenue.sim)).toBe(toCentavos((5 * price(avenue.sim) * 48) / 22));
+		let lines = (sim: Simulation) => (price(sim) * 6) / 22 + (price(sim) * 9) / 22;
+		expect(spent(street.sim)).toBe(toCentavos(5 * (price(street.sim) + lines(street.sim))));
+		let avenuePerTile = (price(avenue.sim) * 48) / 22 + lines(avenue.sim);
+		expect(spent(avenue.sim)).toBe(toCentavos(5 * avenuePerTile));
 		expect(avenue.sim.world.layers.transport.get({ x: 4, y: avenue.row })).toBe(ROAD.avenue);
 		expect(avenue.sim.world.data.roads.segments[avenue.segment]?.design).toBe("avenue-4");
 	});

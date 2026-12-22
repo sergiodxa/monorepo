@@ -19,7 +19,7 @@ import { deepFreeze } from "~/app/services/content/load";
 import type { DiagnosticsChange } from "./changes";
 import type { Diagnostics } from "./diagnostics";
 import type { Point, Rect } from "./geometry";
-import type { Roads, RoadSegment } from "./road-graph";
+import type { NetworkNode, Roads, RoadSegment } from "./road-graph";
 import type { Scenario } from "./scenario";
 import type { SoilGround } from "./soil";
 import type {
@@ -62,7 +62,15 @@ import type {
 	WorldStateV24,
 	WorldStateV25,
 	WorldStateV26,
+	WorldStateV27,
 } from "./types";
+import type {
+	Utilities,
+	UtilityGraph,
+	UtilityLines,
+	UtilityNetwork,
+	UtilitySegment,
+} from "./utility-networks";
 
 import { DAY, MONTH, YEAR } from "./calendar";
 import { noClaims } from "./care-billing";
@@ -80,12 +88,20 @@ import { enactAtFounding } from "./policies";
 import { emptyQualified, seedQualified } from "./qualifications";
 import { foundAggregate, foundingReserves } from "./region";
 import { BUENOS_AIRES_DEPOSITS, depositsFor } from "./resources";
-import { emptyRoads, paintRoads, RoadGraph, traceRoads } from "./road-graph";
+import { emptyRoads, NetworkGraph, paintRoads, RoadGraph, traceRoads } from "./road-graph";
 import { ARGENTINA } from "./scenario";
 import { noExams } from "./school-roll";
 import { DEFAULT_SETTINGS, PRESETS } from "./settings";
 import { generateSoil } from "./soil";
 import { generateTerrain } from "./terrain";
+import {
+	emptyUtilities,
+	NETWORKS,
+	paintUtility,
+	traceUtility,
+	utilitiesUnderRoads,
+	UTILITY_NETWORKS,
+} from "./utility-networks";
 
 /** Every layer a save holds, in the order they are generated and saved. */
 export const LAYER_NAMES: ReadonlyArray<SavedLayerName> = [
@@ -210,7 +226,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 23) return migrateState(migrateV23(state));
 	if (state.version === 24) return migrateState(migrateV24(state));
 	if (state.version === 25) return migrateState(migrateV25(state));
-	if (state.version === 26) return migrateV26(state);
+	if (state.version === 26) return migrateState(migrateV26(state));
+	if (state.version === 27) return migrateV27(state);
 	return state;
 }
 
@@ -289,6 +306,7 @@ const FIELD_REPAIRS: {
 	aquifers: (state) => groundwaterFor(state.config, state.time).aquifers,
 	river: (state) => groundwaterFor(state.config, state.time).river,
 	deposits: (state) => depositsFor(BUENOS_AIRES_DEPOSITS, state.config.width, state.config.height),
+	utilities: (state) => linesUnderRoads(state, "r"),
 };
 
 /**
@@ -318,6 +336,38 @@ export function missingFields(state: WorldState): string[] {
 		if (state.layers != null && state.layers[name] == null) found.push(`layers.${name}`);
 	}
 	return found;
+}
+
+/**
+ * Version 27 carried power and water along every road; each road gets a line of each under
+ * it, owned as the road is, so the next day serves exactly the buildings it served before.
+ */
+function migrateV27(state: WorldStateV27): WorldState {
+	let nextId = state.nextId;
+	let utilities = linesUnderRoads(state, "", () => nextId++);
+	return { ...state, version: 28, utilities, nextId };
+}
+
+/**
+ * Power and water under every road of `state`, owned as each road is. Ids take `mark` before
+ * their number, so lines a repair lays never collide with the ids the world's counter gives.
+ */
+function linesUnderRoads(
+	state: Pick<WorldState, "roads" | "config" | "layers" | "connections" | "nextId">,
+	mark: string,
+	next: () => number = (() => {
+		let count = 1;
+		return () => count++;
+	})(),
+): Utilities {
+	return utilitiesUnderRoads({
+		roads: state.roads,
+		width: state.config.width,
+		height: state.config.height,
+		chunkSize: state.layers.terrain.chunkSize,
+		anchors: state.connections.map((connection) => connection.tile),
+		nextId: (prefix) => `${prefix}-${mark}${next()}`,
+	});
 }
 
 /** What soil generation reads of a map's terrain and heights. */
@@ -385,7 +435,7 @@ function migrateV25(state: WorldStateV25): WorldStateV26 {
  * Version 26 had nothing under its map: it gets the scenario's deposits for its size, full and
  * surveyed as the scenario says, since nothing has been extracted from them yet.
  */
-function migrateV26(state: WorldStateV26): WorldState {
+function migrateV26(state: WorldStateV26): WorldStateV27 {
 	let { width, height } = state.config;
 	return { ...state, version: 27, deposits: depositsFor(BUENOS_AIRES_DEPOSITS, width, height) };
 }
@@ -694,6 +744,8 @@ export class World {
 	#random = new Map<string, SeededRandom>();
 	#occupancy = new Map<string, string>();
 	#network: RoadGraph | null = null;
+	#utilityLayers = new Map<UtilityNetwork, TileLayer>();
+	#utilityGraphs = new Map<UtilityNetwork, UtilityGraph>();
 	#revision = 0;
 
 	private constructor(
@@ -828,7 +880,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 27,
+				version: 28,
 				config,
 				content,
 				time: 0,
@@ -846,6 +898,7 @@ export class World {
 				accounts,
 				buildings: {},
 				roads: emptyRoads(),
+				utilities: emptyUtilities(),
 				governance: { streaks: {}, decisions: [] },
 				aggregates,
 				agreements: {},
@@ -891,8 +944,12 @@ export class World {
 		);
 
 		let highwayLength = Math.floor(config.width * 0.25);
-		for (let x = 0; x < highwayLength; x++)
-			world.setTile("transport", { x, y: highwayRow }, ROAD.highway);
+		let highway = Array.from({ length: highwayLength }, (_, x) => ({ x, y: highwayRow }));
+		for (let tile of highway) world.setTile("transport", tile, ROAD.highway);
+		let lineOwner = roadOwner(world.data, ROAD.highway);
+		for (let kind of NETWORKS) {
+			if (kind.alongStreets) world.setUtilities(kind.id, highway, true, lineOwner);
+		}
 		let grant = toCentavos(config.startingFunds);
 		world.transfer(`a-${funder.id}`, `a-${player.id}`, grant, "founding-grant");
 		world.transfer(
@@ -978,8 +1035,105 @@ export class World {
 
 	/** Whether no building stands on any tile of `rect`. */
 	isFree(rect: Rect): boolean {
-		for (let tile of rectTiles(rect)) if (this.#occupancy.has(tileKey(tile))) return false;
+		for (let tile of rectTiles(rect)) {
+			if (this.#occupancy.has(tileKey(tile)) || this.hasLine(tile)) return false;
+		}
 		return true;
+	}
+
+	/** Whether any utility network runs on `tile`, which keeps buildings off it. */
+	hasLine(tile: Point): boolean {
+		return UTILITY_NETWORKS.some((network) => {
+			let layer = this.utilityLayer(network);
+			return layer.inBounds(tile) && layer.get(tile) !== 0;
+		});
+	}
+
+	/** A network's tiles, 1 where a line runs, painted from its saved lines on first use. */
+	utilityLayer(network: UtilityNetwork): TileLayer {
+		let layer = this.#utilityLayers.get(network);
+		if (layer === undefined) {
+			let { width, height } = this.data.config;
+			layer = new TileLayer(width, height, 0, this.layers.terrain.chunkSize);
+			paintUtility(this.data.utilities[network], layer);
+			this.#utilityLayers.set(network, layer);
+		}
+		return layer;
+	}
+
+	/** A network's graph, rebuilt on first use after any of its lines changed. */
+	utilityNetwork(network: UtilityNetwork): UtilityGraph {
+		let graph = this.#utilityGraphs.get(network);
+		if (graph === undefined) {
+			let { width, height } = this.data.config;
+			graph = NetworkGraph.build(this.data.utilities[network], width, height);
+			this.#utilityGraphs.set(network, graph);
+		}
+		return graph;
+	}
+
+	/**
+	 * The component of a network the region supplies: where its own connection enters, or the
+	 * highway's entry for a network that has none.
+	 */
+	regionalUtilityComponent(network: UtilityNetwork): number | null {
+		let { connections } = this.data;
+		let entry =
+			connections.find((connection) => connection.kind === network) ??
+			connections.find((connection) => connection.kind === "road");
+		return entry === undefined ? null : this.utilityNetwork(network).componentOf(entry.tile);
+	}
+
+	/**
+	 * Lays (`laid`) or removes a network's line on every tile at once, tracing it a single time;
+	 * a newly laid segment belongs to `owner`, and segments it extends keep theirs.
+	 */
+	setUtilities(network: UtilityNetwork, points: Iterable<Point>, laid: boolean, owner: string) {
+		let layer = this.utilityLayer(network);
+		let code = laid ? 1 : 0;
+		let changed = false;
+		for (let point of points) {
+			if (!layer.inBounds(point) || layer.get(point) === code) continue;
+			layer.set(point, code);
+			changed = true;
+		}
+		if (!changed) return;
+		this.#revision += 1;
+		let previous = this.data.utilities[network];
+		this.data.utilities[network] = traceUtility({
+			network,
+			layer,
+			previous,
+			anchors: this.data.connections.map((connection) => connection.tile),
+			ownerOf: () => owner,
+			nextId: (prefix) => this.nextId(prefix),
+		});
+		this.#utilityGraphs.delete(network);
+		if (this.changes.enabled) {
+			this.#reportUtilities(network, previous, this.data.utilities[network]);
+		}
+	}
+
+	/** Reports every node and segment of a network a re-trace created, changed or removed. */
+	#reportUtilities(network: UtilityNetwork, before: UtilityLines, after: UtilityLines) {
+		for (let [id, node] of Object.entries(after.nodes)) {
+			if (sameJSON(before.nodes[id], node)) continue;
+			let copy: NetworkNode = structuredClone(node);
+			this.changes.push({ type: "utility-node", network, node: copy });
+		}
+		for (let id of Object.keys(before.nodes)) {
+			if (after.nodes[id] !== undefined) continue;
+			this.changes.push({ type: "utility-node-removed", network, id });
+		}
+		for (let [id, segment] of Object.entries(after.segments)) {
+			if (sameJSON(before.segments[id], segment)) continue;
+			let copy: UtilitySegment = structuredClone(segment);
+			this.changes.push({ type: "utility-segment", network, segment: copy });
+		}
+		for (let id of Object.keys(before.segments)) {
+			if (after.segments[id] !== undefined) continue;
+			this.changes.push({ type: "utility-segment-removed", network, id });
+		}
 	}
 
 	/**

@@ -29,6 +29,7 @@ import type {
 	Stats,
 	WorldState,
 } from "~/app/services/simulation/types";
+import type { Utilities } from "~/app/services/simulation/utility-networks";
 
 import { emptyDiagnostics } from "~/app/services/simulation/diagnostics";
 import { rectContains } from "~/app/services/simulation/geometry";
@@ -59,6 +60,7 @@ export interface WorldView {
 	parcels: Record<string, Parcel>;
 	/** The road graph: junctions and the segments between them, with owner, design and toll. */
 	roads: Roads;
+	utilities: Utilities;
 	/** What simulated governments decided on their own, oldest first, as many as the engine keeps. */
 	decisions: Decision[];
 	/** The playable city's own name, from the territory its government governs. */
@@ -132,6 +134,7 @@ export function createView(state: WorldState): WorldView {
 		providers: structuredClone(state.providers),
 		parcels: structuredClone(state.parcels ?? {}),
 		roads: structuredClone(state.roads),
+		utilities: structuredClone(state.utilities),
 		decisions: structuredClone(state.governance.decisions),
 		player: state.player.government,
 		cityName:
@@ -215,6 +218,18 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "road-node-removed":
 			delete view.roads.nodes[change.id];
+			return;
+		case "utility-segment":
+			view.utilities[change.network].segments[change.segment.id] = change.segment;
+			return;
+		case "utility-segment-removed":
+			delete view.utilities[change.network].segments[change.id];
+			return;
+		case "utility-node":
+			view.utilities[change.network].nodes[change.node.id] = change.node;
+			return;
+		case "utility-node-removed":
+			delete view.utilities[change.network].nodes[change.id];
 			return;
 		case "groundwater":
 			view.aquifers = change.aquifers;

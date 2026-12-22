@@ -174,6 +174,7 @@ export const MESSAGES = {
 	"command.out-of-map": {},
 	"command.water-on-site": { x: "tile", y: "tile" },
 	"command.road-on-site": { x: "tile", y: "tile" },
+	"command.line-on-site": { x: "tile", y: "tile" },
 	"command.building-on-site": {},
 	"command.ground-too-low": { lowest: "metres", minimum: "metres" },
 	"command.ground-too-high": { highest: "metres", maximum: "metres" },

@@ -28,6 +28,7 @@ import type { Deposit } from "./resources";
 import type { Roads } from "./road-graph";
 import type { GameSettings } from "./settings";
 import type { RevenueSharingRule } from "./sharing";
+import type { Utilities } from "./utility-networks";
 
 /** The tile layers every world carries, each one byte per tile. */
 export type LayerName = "terrain" | "elevation" | "vegetation" | "zoning" | "transport" | "soil";
@@ -385,7 +386,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 27;
+	version: 28;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -399,6 +400,8 @@ export interface WorldState {
 	random: Record<string, RandomState>;
 	layers: Record<SavedLayerName, LayerData>;
 	roads: Roads;
+	/** Every utility network's lines, apart from the roads they usually run under. */
+	utilities: Utilities;
 	territories: Record<string, Territory>;
 	/** What simulated governments decided, and the runs of months their rules count. */
 	governance: Governance;
@@ -490,8 +493,13 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before utility networks: power and water ran along every road. */
+export interface WorldStateV27 extends Omit<WorldState, "version" | "utilities"> {
+	version: 27;
+}
+
 /** A save from before deposits: nothing lay under its map. */
-export interface WorldStateV26 extends Omit<WorldState, "version" | "deposits"> {
+export interface WorldStateV26 extends Omit<WorldStateV27, "version" | "deposits"> {
 	version: 26;
 }
 
@@ -505,13 +513,13 @@ export interface WorldStateV24 extends Omit<WorldStateV25, "version" | "agreemen
 	version: 24;
 }
 
-/** A save from before the cities around the playable one were simulated. */
 /** A save from before soil: its layers hold no soil classes. */
 export interface WorldStateV23 extends Omit<WorldStateV24, "version" | "layers"> {
 	version: 23;
 	layers: Record<Exclude<SavedLayerName, "soil">, LayerData>;
 }
 
+/** A save from before the cities around the playable one were simulated. */
 export interface WorldStateV22 extends Omit<WorldStateV23, "version" | "aggregates"> {
 	version: 22;
 }
@@ -663,6 +671,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV27
 	| WorldStateV26
 	| WorldStateV25
 	| WorldStateV24

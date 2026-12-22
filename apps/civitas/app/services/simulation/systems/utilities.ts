@@ -89,7 +89,7 @@ export const utilities: System = {
 			}
 			let reports: UtilityReport[] = [];
 			for (let utility of UTILITIES) {
-				let { stats, components } = distribute(world, utility, regional);
+				let { stats, components } = distribute(world, utility);
 				world.data.stats[utility.key] = stats;
 				reports.push({ utility: utility.key, components });
 			}
@@ -117,15 +117,20 @@ function closeMonth(world: World) {
 function distribute(
 	world: World,
 	utility: Utility,
-	regional: number | null,
 ): { stats: UtilityStats; components: ComponentReport[] } {
+	let lines = world.utilityNetwork(utility.key);
+	let regional = world.regionalUtilityComponent(utility.key);
+	let access = new Map(
+		world.buildings().map((building) => [building.id, lines.accessOf(building)]),
+	);
 	let supply = new Map<number, number>();
 	let demand = new Map<number, number>();
 	let produced = 0;
 	let sources = utility.key === "water" ? waterSources(world) : null;
 	let pumped = 0;
 	for (let building of world.buildings()) {
-		if (building.network === null || building.status !== "operating") continue;
+		let component = access.get(building.id) ?? null;
+		if (component === null || building.status !== "operating") continue;
 		let capabilities = capabilitiesOf(building, world.content);
 		let source = sources?.factor(building) ?? { share: 1, well: false };
 		let output =
@@ -135,8 +140,8 @@ function distribute(
 			source.share;
 		if (source.well) pumped += output;
 		produced += output;
-		add(supply, building.network, output);
-		add(demand, building.network, demandOf(world, building, capabilities, utility));
+		add(supply, component, output);
+		add(demand, component, demandOf(world, building, capabilities, utility));
 	}
 	let production = new Map(supply);
 	let importCapacity = utility.importCapacity(world);
@@ -151,7 +156,7 @@ function distribute(
 	let met = 0;
 	for (let building of world.buildings()) {
 		let need = demandOf(world, building, capabilitiesOf(building, world.content), utility);
-		let share = serviceShare(building, supply, demand);
+		let share = serviceShare(building, access.get(building.id) ?? null, supply, demand);
 		if (utility.key === "electricity" && share < 1 && need > 0) {
 			share = runBackup(world, building, need * (1 - share), share);
 		}
@@ -344,16 +349,17 @@ function waterSources(world: World): { factor: (building: Building) => SourceSha
 	};
 }
 
-/** The share of demand its component can meet, 0 without a road and before it operates. */
+/** The share of demand its component can meet, 0 off every line and before it operates. */
 function serviceShare(
 	building: Building,
+	component: number | null,
 	supply: Map<number, number>,
 	demand: Map<number, number>,
 ): number {
-	if (building.network === null || building.status !== "operating") return 0;
-	let wanted = demand.get(building.network) ?? 0;
+	if (component === null || building.status !== "operating") return 0;
+	let wanted = demand.get(component) ?? 0;
 	if (wanted === 0) return 1;
-	return Math.min(1, (supply.get(building.network) ?? 0) / wanted);
+	return Math.min(1, (supply.get(component) ?? 0) / wanted);
 }
 
 /** Adds `amount` to the entry for `key`. */

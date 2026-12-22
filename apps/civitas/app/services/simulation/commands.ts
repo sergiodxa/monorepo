@@ -19,6 +19,7 @@ import type { MechanismKey } from "./policies";
 import type { RoadSegment } from "./road-graph";
 import type { RenovationFigures } from "./technology";
 import type { Building, Government, Power, TaxRates } from "./types";
+import type { UtilityDesign, UtilityNetwork } from "./utility-networks";
 import type { World } from "./world";
 
 import { answer, proposeAgreement, terminateAgreement } from "./agreements";
@@ -32,6 +33,7 @@ import { housingCapacity, population } from "./indicators";
 import { platZoned } from "./land";
 import { message } from "./messages";
 import { toCentavos } from "./money";
+import { policyFor } from "./policies";
 import { POLICIES, resolveParameters } from "./policies";
 import { population as populationOwner } from "./population";
 import { depositsUnder, SURVEY_PRICE_PER_HECTARE, survey, visibleDeposits } from "./resources";
@@ -41,6 +43,7 @@ import { receivesSharing } from "./sharing";
 import { foundationSurcharge, SOIL } from "./soil";
 import { MAX_TAX_RATE } from "./taxes";
 import { constructionFigures, renovationFigures } from "./technology";
+import { NETWORKS, UTILITY_NETWORKS } from "./utility-networks";
 
 /** A request to change the world, made by a government: the player's or a simulated one. */
 export type Command =
@@ -319,7 +322,10 @@ function planRoad(
 		tiles.push(tile);
 	}
 	if (isFailure(steep)) return steep;
-	let cost = toCentavos(tiles.length * roadPrice(world, design.costPerMeter));
+	let lines = streetLines(world, government, tiles);
+	let perTile = roadPrice(world, design.costPerMeter);
+	for (let line of lines) perTile += roadPrice(world, line.design.costPerMeter);
+	let cost = toCentavos(tiles.length * perTile);
 	let funds = checkFunds(world, government, cost);
 	if (isFailure(funds)) return funds;
 	let road = roadOfDesign(design.id);
@@ -330,6 +336,7 @@ function planRoad(
 		apply: () => {
 			world.transfer(government.account, world.data.city.external, cost, "construction");
 			world.setRoads(tiles, road);
+			for (let line of lines) world.setUtilities(line.network, tiles, true, government.id);
 			for (let tile of tiles) {
 				world.setTile("zoning", tile, ZONE.none);
 				world.setTile("vegetation", tile, 0);
@@ -643,6 +650,7 @@ function planDemolition(
 	}
 
 	let road = world.layers.transport.get(tile);
+	if (road === ROAD.none && world.hasLine(tile)) return planLineRemoval(world, government, tile);
 	if (road === ROAD.none)
 		return reject(
 			"nothing-to-demolish",
@@ -667,6 +675,56 @@ function planDemolition(
 		tiles: [tile],
 		apply: () => world.setRoads([tile], ROAD.none),
 	});
+}
+
+/**
+ * Removes every line on a tile no road or building holds, as left behind by a demolished
+ * road; a line another government owns stays, and the tile with it.
+ */
+function planLineRemoval(
+	world: World,
+	government: Government,
+	tile: Point,
+): Result<CommandPlan, CommandRejected> {
+	for (let network of UTILITY_NETWORKS) {
+		let foreign = world
+			.utilityNetwork(network)
+			.segmentsAt(tile)
+			.map((id) => world.data.utilities[network].segments[id]?.owner)
+			.find((owner) => owner !== undefined && owner !== government.id);
+		if (foreign !== undefined) {
+			return reject("not-owner", message("command.not-road-owner", { owner: foreign }));
+		}
+	}
+	return success({
+		cost: 0,
+		tiles: [tile],
+		apply: () => {
+			for (let network of UTILITY_NETWORKS) {
+				world.setUtilities(network, [tile], false, government.id);
+			}
+		},
+	});
+}
+
+/**
+ * The lines a new street lays under it: every network streets carry, unless the policy over the
+ * builder's jurisdiction is to lay them by hand.
+ */
+function streetLines(
+	world: World,
+	government: Government,
+	tiles: ReadonlyArray<Point>,
+): Array<{ network: UtilityNetwork; design: UtilityDesign }> {
+	if (tiles.length === 0) return [];
+	let policy = policyFor(world.data, government.jurisdiction, "street-utilities");
+	if (policy?.policy === "street-utilities/by-hand") return [];
+	let lines: Array<{ network: UtilityNetwork; design: UtilityDesign }> = [];
+	for (let kind of NETWORKS) {
+		let design = kind.designs[0];
+		if (kind.alongStreets && design !== undefined) lines.push({ network: kind.id, design });
+	}
+	return lines;
 }
 
 function planTaxRate(
@@ -1222,6 +1280,9 @@ export function checkSite(
 		}
 		if (world.layers.transport.get(tile) !== ROAD.none) {
 			return reject("occupied", message("command.road-on-site", { x: tile.x, y: tile.y }));
+		}
+		if (world.hasLine(tile)) {
+			return reject("occupied", message("command.line-on-site", { x: tile.x, y: tile.y }));
 		}
 	}
 	if (!world.isFree(footprint)) return reject("occupied", message("command.building-on-site", {}));

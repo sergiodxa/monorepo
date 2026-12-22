@@ -18,6 +18,7 @@ import type { Opinion } from "./opinion";
 import type { AggregateCity } from "./region";
 import type { BreakdownAlert } from "./reliability";
 import type { Deposit } from "./resources";
+import type { NetworkNode } from "./road-graph";
 import type { RoadNode, RoadSegment } from "./road-graph";
 import type {
 	Account,
@@ -29,6 +30,7 @@ import type {
 	Provider,
 	Stats,
 } from "./types";
+import type { UtilityNetwork, UtilitySegment } from "./utility-networks";
 
 /** One system's new diagnostics record, keyed by the system that wrote it. */
 export type DiagnosticsChange = {
@@ -52,6 +54,11 @@ export type WorldChange =
 	| { type: "road-segment-removed"; id: string }
 	| { type: "road-node"; node: RoadNode }
 	| { type: "road-node-removed"; id: string }
+	/** A utility segment created or changed; its network names which lines it belongs to. */
+	| { type: "utility-segment"; network: UtilityNetwork; segment: UtilitySegment }
+	| { type: "utility-segment-removed"; network: UtilityNetwork; id: string }
+	| { type: "utility-node"; network: UtilityNetwork; node: NetworkNode }
+	| { type: "utility-node-removed"; network: UtilityNetwork; id: string }
 	| { type: "tiles"; layer: LayerName; tiles: TileChange[] }
 	| { type: "stats"; stats: Stats }
 	| { type: "account"; account: Account }
