@@ -753,6 +753,19 @@ export default {
 				advice:
 					"Schools pay off together with the jobs that use what they teach: zone for offices, factories and technical work near the graduates, and their wages follow.",
 			},
+			"university-closing": {
+				first: {
+					a: ".input {$count :number}\n.match $count\none {{The private university has announced it closes in a year. Too few students enrolled two years running.}}\n* {{{$count} private universities have announced they close in a year. Too few students enrolled two years running.}}",
+					b: "The private university is taking no new students. In a year its doors close.",
+					c: "Families with children at the private university are asking me where they'll study next year.",
+				},
+				lasting: {
+					a: "The private university's closing day is getting closer.",
+					b: "Still no reprieve for the private university. Its students will need seats somewhere.",
+				},
+				advice:
+					"When it closes, its students move to public seats with room, and the rest leave to study elsewhere. Seats at the national university, or a second one, keep them in the city.",
+			},
 			"students-leave": {
 				first: {
 					a: ".input {$people :number}\n.match $people\none {{One of this year's secondary graduates left to study: there's no university seat within an hour.}}\n* {{{$people} of this year's secondary graduates left to study: there's no university seat within an hour.}}",

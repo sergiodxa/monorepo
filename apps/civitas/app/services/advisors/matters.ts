@@ -456,6 +456,12 @@ export const MATTERS = {
 		levels: OPEN_AND_LASTING,
 		params: { people: "count" },
 	},
+	"services.university-closing": {
+		advisor: "services",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { count: "count" },
+	},
 	"services.students-leave": {
 		advisor: "services",
 		tone: "warning",
@@ -718,6 +724,7 @@ export const STATS_MATTERS: ReadonlyArray<MatterId> = [
 	"services.students-leave",
 	"services.graduates-drained",
 	"planning.no-room",
+	"services.university-closing",
 ];
 
 /** Residents' PM2.5 above this, µg/m³, is air worth a word: well over the metro background. */
@@ -1165,6 +1172,8 @@ export function raisedByStats(stats: Stats): ReadonlyArray<Raised> {
 		let share = land.free / land.area;
 		raised.push(raise("planning.no-room", share < NO_ROOM_SEVERE, { share }));
 	}
+	let closing = stats.higherEducation?.closing?.length ?? 0;
+	if (closing > 0) raised.push(raise("services.university-closing", false, { count: closing }));
 	let leaving = Math.round(stats.higherEducation?.leftToStudy ?? 0);
 	if (leaving > 0) raised.push(raise("services.students-leave", false, { people: leaving }));
 	let drained = Math.round(stats.higherEducation?.drained ?? 0);

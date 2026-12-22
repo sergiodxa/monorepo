@@ -757,6 +757,19 @@ export default {
 				advice:
 					"Las escuelas rinden junto con los trabajos que usan lo que enseñan: zonificá para oficinas, fábricas y trabajo técnico cerca de los egresados, y los sueldos acompañan.",
 			},
+			"university-closing": {
+				first: {
+					a: ".input {$count :number}\n.match $count\none {{La universidad privada anunció que cierra en un año. Dos años seguidos se anotaron muy pocos.}}\n* {{{$count} universidades privadas anunciaron que cierran en un año. Dos años seguidos se anotaron muy pocos.}}",
+					b: "La universidad privada ya no toma alumnos nuevos. En un año cierra sus puertas.",
+					c: "Las familias con hijos en la universidad privada me preguntan dónde van a estudiar el año que viene.",
+				},
+				lasting: {
+					a: "Se acerca el día en que cierra la universidad privada.",
+					b: "Sigue sin haber marcha atrás para la universidad privada. Sus alumnos van a necesitar lugar en algún lado.",
+				},
+				advice:
+					"Cuando cierre, sus alumnos pasan a vacantes públicas donde haya lugar, y el resto se va a estudiar afuera. Lugar en la universidad nacional, o una segunda, los mantiene en la ciudad.",
+			},
 			"students-leave": {
 				first: {
 					a: ".input {$people :number}\n.match $people\none {{Uno de los egresados de la secundaria de este año se fue a estudiar: no hay lugar en una universidad a menos de una hora.}}\n* {{{$people} egresados de la secundaria de este año se fueron a estudiar: no hay lugar en una universidad a menos de una hora.}}",
