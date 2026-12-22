@@ -7,12 +7,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { iife } from "@sdxc/iife";
+
 import type { Capabilities } from "../catalog";
 import type { ComponentReport, UtilityReport } from "../diagnostics";
 import type { NetworkGraph, NetworkSegment } from "../road-graph";
 import type { System } from "../system";
 import type { Building, UtilityStats } from "../types";
 import type { FlowInput, FlowSolution, FlowSource } from "../utility-flow";
+import type { UtilityNetwork } from "../utility-networks";
 import type { World } from "../world";
 
 import { HOUR, MONTH } from "../calendar";
@@ -26,6 +29,7 @@ import { availability, backupHoursLeft } from "../reliability";
 import { capabilitiesOf } from "../technology";
 import { attachmentOf, componentParts, nodeNear } from "../utility-components";
 import { bridges, solveFlow } from "../utility-flow";
+import { networkKind } from "../utility-networks";
 import { emptyMeter } from "../world";
 
 /** Which capabilities describe one utility's production and demand. */
@@ -287,11 +291,13 @@ function distribute(
 			return componentReport(network, regional, entry, solutions.get(network), {
 				imported: network === regional ? imported : 0,
 				importCapacity: network === regional ? importCapacity : 0,
+				relay: (segment) => relayDesign(utility.key, lines.segments[segment]?.design),
 			});
 		})
 		.filter((report) => report.demand > 0 || report.produced > 0);
+	let stranded = components.reduce((sum, report) => sum + strandedSupply(report), 0);
 	let stats = {
-		supply: produced + (regional === null ? 0 : importCapacity),
+		supply: produced + (regional === null ? 0 : importCapacity) - stranded,
 		demand: totalDemand,
 		produced,
 		imported,
@@ -306,8 +312,13 @@ function componentReport(
 	regional: number | null,
 	entry: Gathered | undefined,
 	solved: Solved | undefined,
-	imports: { imported: number; importCapacity: number },
+	extra: {
+		imported: number;
+		importCapacity: number;
+		relay: (segment: string) => string | null;
+	},
 ): ComponentReport {
+	let { relay, ...imports } = extra;
 	let wanted = 0;
 	let delivered = 0;
 	for (let [node, amount] of entry?.demand ?? []) {
@@ -323,8 +334,33 @@ function componentReport(
 		served: wanted === 0 ? 1 : delivered / wanted,
 		losses: solved?.solution.losses ?? 0,
 		full: solved?.solution.full ?? [],
+		relay: iife(() => {
+			let [first] = solved?.solution.full ?? [];
+			return first === undefined ? null : relay(first);
+		}),
 		bridges: solved?.bridges ?? [],
 	};
+}
+
+/**
+ * The supply a component holds but cannot deliver because its lines are full: what its plants
+ * and import could give beyond what reached its buildings and the lines lost on the way.
+ */
+function strandedSupply(report: ComponentReport): number {
+	if (report.full.length === 0) return 0;
+	let available = report.produced + report.importCapacity;
+	let through = report.demand * report.served + report.losses;
+	return Math.max(0, available - through);
+}
+
+/** The cheapest design of `network` that carries more than `design`, to relay a full line in. */
+function relayDesign(network: UtilityNetwork, design: string | undefined): string | null {
+	let designs = networkKind(network).designs;
+	let current = designs.find((entry) => entry.id === design)?.capacity ?? 0;
+	let larger = designs
+		.filter((entry) => entry.capacity > current)
+		.sort((a, b) => a.costPerMeter - b.costPerMeter);
+	return larger[0]?.id ?? null;
 }
 
 /**

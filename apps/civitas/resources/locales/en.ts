@@ -781,7 +781,9 @@ export default {
 			isolated:
 				"{$utility} on isolated network {$network}: {$demand} demanded, {$available} available, {$served} served.",
 			"at-capacity":
-				"{$utility}: {$segments} lines run at capacity, first {$segment}, leaving the buildings beyond them short; {$served} served.",
+				"{$utility}: {$segments} lines run at capacity, first {$segment}, leaving the buildings beyond them short; {$served} served. Relay it as {$design} to carry more.",
+			"at-largest":
+				"{$utility}: {$segments} lines run at capacity, first {$segment}, already the largest design; lay a second line to the buildings beyond it. {$served} served.",
 		},
 		economy: {
 			"largest-outflow": "Largest outflow: {$account} paid {$amount} in {$reason}.",

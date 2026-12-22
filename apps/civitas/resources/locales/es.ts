@@ -796,7 +796,9 @@ export default {
 			isolated:
 				"{$utility} en la red aislada {$network}: {$demand} pedidos, {$available} disponibles, {$served} cubierto.",
 			"at-capacity":
-				"{$utility}: {$segments} líneas van al límite, la primera {$segment}, y dejan cortos a los edificios más allá; {$served} cubierto.",
+				"{$utility}: {$segments} líneas van al límite, la primera {$segment}, y dejan cortos a los edificios más allá; {$served} cubierto. Reemplazala por {$design} para llevar más.",
+			"at-largest":
+				"{$utility}: {$segments} líneas van al límite, la primera {$segment}, que ya es del diseño más grande; tendé una segunda línea hasta los edificios más allá. {$served} cubierto.",
 		},
 		economy: {
 			"largest-outflow": "Mayor egreso: {$amount} en {$reason}, pagados por {$account}.",

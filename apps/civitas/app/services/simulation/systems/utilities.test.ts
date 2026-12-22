@@ -51,10 +51,36 @@ describe("utilities", () => {
 			expect(Math.max(...services)).toBe(1);
 			expect(sim.diagnostics().messages).toContainEqual({
 				id: "utility.at-capacity",
-				params: expect.objectContaining({ utility: "electricity", segment: first }),
+				params: expect.objectContaining({
+					utility: "electricity",
+					segment: first,
+					design: "transmission-line",
+				}),
 			});
+			let held = (regional?.produced ?? 0) + (regional?.importCapacity ?? 0);
+			let reaching = (regional?.demand ?? 0) * (regional?.served ?? 0) + (regional?.losses ?? 0);
+			expect(sim.world.data.stats.electricity.supply).toBeCloseTo(reaching, 6);
+			expect(sim.world.data.stats.electricity.supply).toBeLessThan(held);
 		} finally {
 			feeder.capacity = capacity;
+		}
+	});
+
+	test("a full line already at the largest design has Why? ask for a second line", () => {
+		let designs = networkKind("electricity").designs;
+		let capacities = designs.map((design) => design.capacity);
+		for (let design of designs) design.capacity = 1;
+		try {
+			let sim = createSmallWorld({}, { trackChanges: false });
+			buildStarterUtilities(sim, layoutStarterCity(sim));
+			sim.advanceTo(2 * MONTH);
+			let ids = sim.diagnostics().messages.map((each) => each.id);
+			expect(ids).toContain("utility.at-largest");
+			expect(ids).not.toContain("utility.at-capacity");
+		} finally {
+			designs.forEach((design, index) => {
+				design.capacity = capacities[index] ?? design.capacity;
+			});
 		}
 	});
 

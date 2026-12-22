@@ -111,6 +111,13 @@ export const MESSAGES = {
 		utility: "utility",
 		segments: "count",
 		segment: "name",
+		design: "name",
+		served: "share",
+	},
+	"utility.at-largest": {
+		utility: "utility",
+		segments: "count",
+		segment: "name",
 		served: "share",
 	},
 	"economy.largest-outflow": { account: "account", amount: "centavos", reason: "reason" },

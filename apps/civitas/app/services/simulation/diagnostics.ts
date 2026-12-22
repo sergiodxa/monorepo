@@ -129,6 +129,8 @@ export interface ComponentReport {
 	losses: number;
 	/** Segments carrying their full capacity, which leave the consumers beyond them short. */
 	full: string[];
+	/** The design that would carry more than the first full segment's, to relay it in. */
+	relay: string | null;
 	/** Segments whose failure would split the component: its single points of failure. */
 	bridges: string[];
 }
@@ -339,14 +341,14 @@ function explainCapacity(report: UtilityReport): Message[] {
 	return report.components.flatMap((component) => {
 		let [segment] = component.full;
 		if (segment === undefined) return [];
-		return [
-			message("utility.at-capacity", {
-				utility: report.utility,
-				segments: component.full.length,
-				segment,
-				served: Math.round(component.served * 100) / 100,
-			}),
-		];
+		let shared = {
+			utility: report.utility,
+			segments: component.full.length,
+			segment,
+			served: Math.round(component.served * 100) / 100,
+		};
+		if (component.relay === null) return [message("utility.at-largest", shared)];
+		return [message("utility.at-capacity", { ...shared, design: component.relay })];
 	});
 }
 
