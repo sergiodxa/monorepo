@@ -68,6 +68,7 @@ const FIELD_SHAPES: { [Field in keyof Required<WorldState>]: s.Schema<unknown, u
 	accounts: RECORD,
 	buildings: s.record(s.string(), BUILDING),
 	parcels: s.optional(RECORD),
+	travel: s.optional(OBJECT),
 	connections: LIST,
 	population: RECORD,
 	events: LIST,

@@ -321,6 +321,7 @@ const FIELD_REPAIRS: {
 	accounts: "required",
 	buildings: "required",
 	parcels: "optional",
+	travel: "optional",
 	connections: "required",
 	population: "required",
 	events: "required",
