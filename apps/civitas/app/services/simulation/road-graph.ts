@@ -1,7 +1,7 @@
 /**
- * Roads as a saved graph of nodes and segments, traced from the surface tiles a command lays and
- * painted back onto the derived transport layer on restore. Segment ids survive edits, so the
- * attributes a segment carries (owner, flow, later condition and tolls) stay with the road.
+ * Networks saved as graphs of nodes and segments, roads first: traced from the tiles a command
+ * lays and painted back onto a derived tile layer on restore. Segment ids survive edits, so the
+ * attributes a segment carries (owner, flow, condition, tolls) stay with it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,6 +16,27 @@ import type { RoadStructure } from "./roads";
 import { ROAD } from "./catalog";
 import { rectEdgeNeighbors, tileKey } from "./geometry";
 import { compareIds, Graph } from "./graph";
+
+/** A node of any traced network: where it branches, ends, changes class or crosses a chunk. */
+export interface NetworkNode {
+	id: string;
+	x: number;
+	y: number;
+}
+
+/** A run of a traced network between two nodes, through its turning tiles. */
+export interface NetworkSegment extends GraphEdge {
+	via: Point[];
+}
+
+/** A saved network's nodes and segments, keyed by id. */
+export interface Network<
+	N extends NetworkNode = NetworkNode,
+	S extends NetworkSegment = NetworkSegment,
+> {
+	nodes: Record<string, N>;
+	segments: Record<string, S>;
+}
 
 /** A road junction, dead end, design change, external connection or chunk-border crossing. */
 export interface RoadNode {
@@ -53,9 +74,31 @@ export interface RoadToll {
 }
 
 /** The saved road network. */
-export interface Roads {
-	nodes: Record<string, RoadNode>;
-	segments: Record<string, RoadSegment>;
+export type Roads = Network<RoadNode, RoadSegment>;
+
+/** What tracing any network reads: its layer of class codes, where 0 is empty, and its past. */
+export interface NetworkTraceInput<S extends NetworkSegment> {
+	layer: TileLayer;
+	previous: Network<NetworkNode, S>;
+	/** Tiles that always hold a node, such as external connections. */
+	anchors: ReadonlyArray<Point>;
+	/** Id prefixes for new nodes and segments. */
+	prefixes: { node: string; segment: string };
+	nextId(prefix: string): string;
+}
+
+/** A traced network before its records are built: ids, tiles, and the old segment each keeps. */
+export interface TracedNetwork<S extends NetworkSegment> {
+	nodes: Array<{ id: string; tile: Point }>;
+	segments: Array<{
+		id: string;
+		from: string;
+		to: string;
+		via: Point[];
+		/** The tile whose class the segment takes: its first interior tile, or its start. */
+		sample: Point;
+		old: S | undefined;
+	}>;
 }
 
 /** What tracing reads from the world, so a save migration can trace without a live world. */
@@ -66,8 +109,8 @@ export interface TraceInput {
 	anchors: ReadonlyArray<Point>;
 	/** The ground's height in metres on a tile. */
 	groundAt(point: Point): number;
-	/** The government that owns a newly laid road of this transport-layer class. */
-	ownerOf(road: number): string;
+	/** The government that owns a newly laid road of this class, sampled at `tile`. */
+	ownerOf(road: number, tile: Point): string;
 	nextId(prefix: string): string;
 }
 
@@ -112,7 +155,10 @@ export function designOfRoad(road: number): string {
  * Every tile a segment covers, from its `from` node to its `to` node; a segment whose nodes are
  * missing covers nothing.
  */
-export function segmentTiles(roads: Roads, segment: RoadSegment): Point[] {
+export function segmentTiles(
+	roads: { nodes: Readonly<Record<string, Point>> },
+	segment: NetworkSegment,
+): Point[] {
 	let from = roads.nodes[segment.from];
 	let to = roads.nodes[segment.to];
 	if (from === undefined || to === undefined) return [];
@@ -147,44 +193,71 @@ export function paintRoads(roads: Roads, transport: TileLayer) {
 }
 
 /**
- * Traces the transport layer into nodes and segments. Nodes take the row-major order of their
- * tiles and segments the order they are walked from them, so the same tiles always give the same
- * network; a node on a tile that held one keeps its id, and segments inherit ids from the
- * segments they overlap, so an edit renames nothing it leaves in place.
+ * Traces a layer into nodes and segments. Nodes take the row-major order of their tiles and
+ * segments the order they are walked from them, so the same tiles always give the same network;
+ * a node on a tile that held one keeps its id, and segments inherit ids from those they overlap.
  */
-export function traceRoads(input: TraceInput): Roads {
-	let traced = traceTiles(input);
+export function traceNetwork<S extends NetworkSegment>(
+	input: NetworkTraceInput<S>,
+): TracedNetwork<S> {
+	let traced = traceTiles(input.layer, input.anchors);
 	let previousNodes = new Map(
-		Object.values(input.previous.nodes).map((node) => [tileKey(node), node]),
+		Object.values(input.previous.nodes).map((node) => [tileKey(node), node.id]),
 	);
-	let nodes: Record<string, RoadNode> = {};
-	let nodeAt = new Map<string, string>();
-	for (let tile of traced.nodes) {
-		let id = previousNodes.get(tileKey(tile))?.id ?? input.nextId("rn");
-		let design = designOfRoad(input.transport.get(tile));
-		nodes[id] = { id, x: tile.x, y: tile.y, elevation: input.groundAt(tile), design };
-		nodeAt.set(tileKey(tile), id);
-	}
-
-	let claimed = claimSegments(input, traced.paths);
-	let segments: Record<string, RoadSegment> = {};
-	traced.paths.forEach((path, index) => {
+	let nodes = traced.nodes.map((tile) => ({
+		id: previousNodes.get(tileKey(tile)) ?? input.nextId(input.prefixes.node),
+		tile,
+	}));
+	let nodeAt = new Map(nodes.map((node) => [tileKey(node.tile), node.id]));
+	let claimed = claimSegments(input.previous, traced.paths);
+	let segments = traced.paths.map((path, index) => {
 		let old = claimed[index];
-		let id = old?.id ?? input.nextId("rs");
-		let interior = path[1] !== undefined && path.length > 2 ? path[1] : path[0];
-		let road = interior === undefined ? ROAD.street : input.transport.get(interior);
-		segments[id] = {
-			id,
-			from: nodeAt.get(tileKey(path[0] ?? { x: 0, y: 0 })) ?? "",
-			to: nodeAt.get(tileKey(path.at(-1) ?? { x: 0, y: 0 })) ?? "",
+		let start = path[0] ?? { x: 0, y: 0 };
+		return {
+			id: old?.id ?? input.nextId(input.prefixes.segment),
+			from: nodeAt.get(tileKey(start)) ?? "",
+			to: nodeAt.get(tileKey(path.at(-1) ?? start)) ?? "",
 			via: turnsOf(path),
-			design: designOfRoad(road),
-			structure: "at-grade",
-			owner: old?.owner ?? input.ownerOf(road),
-			flow: old?.flow ?? 0,
-			...(old?.toll === undefined ? {} : { toll: old.toll }),
+			sample: path.length > 2 && path[1] !== undefined ? path[1] : start,
+			old,
 		};
 	});
+	return { nodes, segments };
+}
+
+/**
+ * Traces the transport layer into road nodes and segments, keeping each kept segment's owner,
+ * flow, toll and condition.
+ */
+export function traceRoads(input: TraceInput): Roads {
+	let traced = traceNetwork({
+		layer: input.transport,
+		previous: input.previous,
+		anchors: input.anchors,
+		prefixes: { node: "rn", segment: "rs" },
+		nextId: (prefix) => input.nextId(prefix),
+	});
+	let nodes: Record<string, RoadNode> = {};
+	for (let { id, tile } of traced.nodes) {
+		let design = designOfRoad(input.transport.get(tile));
+		nodes[id] = { id, x: tile.x, y: tile.y, elevation: input.groundAt(tile), design };
+	}
+	let segments: Record<string, RoadSegment> = {};
+	for (let { id, from, to, via, sample, old } of traced.segments) {
+		let road = input.transport.get(sample);
+		segments[id] = {
+			id,
+			from,
+			to,
+			via,
+			design: designOfRoad(road),
+			structure: "at-grade",
+			owner: old?.owner ?? input.ownerOf(road, sample),
+			flow: old?.flow ?? 0,
+			...(old?.toll === undefined ? {} : { toll: old.toll }),
+			...(old?.condition === undefined ? {} : { condition: old.condition }),
+		};
+	}
 	return { nodes: sortById(nodes), segments: sortById(segments) };
 }
 
@@ -199,8 +272,7 @@ interface TracedTiles {
  * run: a junction or dead end, a class change, an anchor, or a step into another chunk; a ring
  * with none of those gets one on its row-major first tile.
  */
-function traceTiles(input: TraceInput): TracedTiles {
-	let { transport, anchors } = input;
+function traceTiles(transport: TileLayer, anchors: ReadonlyArray<Point>): TracedTiles {
 	let road = (point: Point) => (transport.inBounds(point) ? transport.get(point) : ROAD.none);
 	let around = (point: Point) =>
 		DIRECTIONS.map((step) => ({ x: point.x + step.x, y: point.y + step.y })).filter(
@@ -280,11 +352,13 @@ function traceTiles(input: TraceInput): TracedTiles {
  * step keeps that segment first, the lowest id when several do; any other path keeps the
  * lowest-id old segment it overlaps that no path has kept yet.
  */
-function claimSegments(input: TraceInput, paths: Point[][]): Array<RoadSegment | undefined> {
-	let previous = input.previous;
+function claimSegments<S extends NetworkSegment>(
+	previous: Network<NetworkNode, S>,
+	paths: Point[][],
+): Array<S | undefined> {
 	let ordered = Object.values(previous.segments).sort((a, b) => compareIds(a.id, b.id));
-	let firstStep = new Map<string, RoadSegment[]>();
-	let overlaps = new Map<string, RoadSegment[]>();
+	let firstStep = new Map<string, S[]>();
+	let overlaps = new Map<string, S[]>();
 	for (let segment of ordered) {
 		let tiles = segmentTiles(previous, segment);
 		tiles.slice(1).forEach((tile, index) => {
@@ -295,11 +369,11 @@ function claimSegments(input: TraceInput, paths: Point[][]): Array<RoadSegment |
 	}
 
 	let taken = new Set<string>();
-	let claimed: Array<RoadSegment | undefined> = paths.map(() => undefined);
-	let claim = (candidates: Map<string, RoadSegment[]>) => {
+	let claimed: Array<S | undefined> = paths.map(() => undefined);
+	let claim = (candidates: Map<string, S[]>) => {
 		paths.forEach((path, index) => {
 			if (claimed[index] !== undefined) return;
-			let best: RoadSegment | undefined;
+			let best: S | undefined;
 			path.slice(1).forEach((tile, step) => {
 				for (let segment of candidates.get(stepKey(path[step] ?? tile, tile)) ?? []) {
 					if (taken.has(segment.id)) continue;
@@ -338,17 +412,17 @@ function turnsOf(path: Point[]): Point[] {
 }
 
 /** A record with its keys in id order, so a save serializes the same however it was built. */
-function sortById<T>(record: Record<string, T>): Record<string, T> {
+export function sortById<T>(record: Record<string, T>): Record<string, T> {
 	return Object.fromEntries(Object.entries(record).sort(([a], [b]) => compareIds(a, b)));
 }
 
 /**
- * The road network as a graph with its connected components numbered from 0 in row-major order
+ * A network as a graph with its connected components numbered from 0 in row-major order
  * of each component's first tile, so the same roads always give the same numbers. Built from the
  * saved roads and rebuilt after any road changes.
  */
-export class RoadGraph {
-	readonly graph: Graph<RoadSegment>;
+export class NetworkGraph<S extends NetworkSegment = RoadSegment> {
+	readonly graph: Graph<S>;
 	readonly componentCount: number;
 	readonly width: number;
 	readonly height: number;
@@ -357,7 +431,7 @@ export class RoadGraph {
 	#tiles: Map<string, Point[]>;
 
 	private constructor(parts: {
-		graph: Graph<RoadSegment>;
+		graph: Graph<S>;
 		width: number;
 		height: number;
 		labels: Int32Array;
@@ -375,7 +449,11 @@ export class RoadGraph {
 	}
 
 	/** Labels every road tile of `roads` on a map of `width` by `height` with its component. */
-	static build(roads: Roads, width: number, height: number): RoadGraph {
+	static build<S extends NetworkSegment>(
+		roads: Network<NetworkNode, S>,
+		width: number,
+		height: number,
+	): NetworkGraph<S> {
 		let graph = Graph.from(Object.keys(roads.nodes), Object.values(roads.segments));
 		let labels = new Int32Array(width * height).fill(-1);
 		let names = new Map<number, string>();
@@ -409,7 +487,7 @@ export class RoadGraph {
 			labels[index] = number;
 		}
 		let count = numbers.size;
-		return new RoadGraph({ graph, width, height, labels, count, segmentsAt, tiles });
+		return new NetworkGraph<S>({ graph, width, height, labels, count, segmentsAt, tiles });
 	}
 
 	/** Ids of the segments covering `point`: one along a run, several at a node. */
@@ -440,3 +518,6 @@ export class RoadGraph {
 		return best;
 	}
 }
+
+/** The road network's graph, as the world and travel models name it. */
+export { NetworkGraph as RoadGraph };

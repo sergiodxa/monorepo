@@ -162,3 +162,17 @@ describe("saved roads", () => {
 		expect(restored.toJSON()).toEqual(saved);
 	});
 });
+
+describe("segment attributes", () => {
+	test("a segment's wear survives an edit elsewhere on the network", () => {
+		let layer = streets(row(2, 1, 6));
+		let first = trace(layer);
+		let [id] = Object.keys(first.segments);
+		let segment = first.segments[id ?? ""];
+		if (segment === undefined) throw new Error("No segment traced");
+		segment.condition = { value: 0.7, at: 100, rate: 0.01 };
+		layer.set({ x: 9, y: 9 }, ROAD.street);
+		let after = trace(layer, first, 10);
+		expect(after.segments[id ?? ""]?.condition).toEqual(segment.condition);
+	});
+});
