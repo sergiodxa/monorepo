@@ -499,6 +499,7 @@ export default {
 			"health-coordination": "Qué plan de salud paga primero",
 			"health-advances": "Cuentas de salud impagas",
 			"grade-progression": "Pasar de grado",
+			scholarships: "Becas",
 		},
 		catalog: {
 			"utility-tariffs": {
@@ -558,6 +559,18 @@ export default {
 					name: "Solo escuelas públicas",
 					description:
 						"Las escuelas se pagan con el presupuesto de los gobiernos que las gestionan; las privadas no reciben nada. Es la regla cuando no hay nada vigente.",
+				},
+			},
+			scholarships: {
+				"merit-tiers": {
+					name: "Becas al mérito",
+					description:
+						"Cada mes la ciudad paga a la escuela un monto por cada alumno cuyos últimos exámenes alcanzaron la nota de mérito, y uno mayor con la nota de excelencia.",
+				},
+				none: {
+					name: "Sin becas",
+					description:
+						"Las escuelas no reciben nada por sus mejores alumnos. Es la regla cuando no hay nada vigente.",
 				},
 			},
 			"grade-progression": {
@@ -633,6 +646,10 @@ export default {
 			monthlyInterest: "Interés mensual",
 			writeOffYears: "Se condona después de",
 			pass: "Nota de aprobación",
+			meritScore: "Mérito desde",
+			excellenceScore: "Excelencia desde",
+			meritIncrement: "Mérito, por mes",
+			excellenceIncrement: "Excelencia, por mes",
 		},
 		units: {
 			share: "% del precio",

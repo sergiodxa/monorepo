@@ -10,7 +10,14 @@
 import { createRandom } from "@sdxc/random";
 import { describe, expect, test } from "vitest";
 
-import { DEFAULT_PROGRESSION, rollSize, seedRoll, TRACK_CHOICE, yearEnd } from "./school-roll";
+import {
+	DEFAULT_PROGRESSION,
+	rollSize,
+	SCORE_EDGES,
+	seedRoll,
+	TRACK_CHOICE,
+	yearEnd,
+} from "./school-roll";
 
 /** A roll with 100 pupils in every grade, taught the full curriculum. */
 function fullRoll() {
@@ -72,6 +79,31 @@ describe("yearEnd", () => {
 
 		expect(automatic.results.repeating).toBe(0);
 		expect(strict.results.repeating).toBeGreaterThan(lenient.results.repeating);
+	});
+
+	test("pupils whose exams reach a scholarship tier are counted by the highest tier", () => {
+		let tiers = [
+			{ id: "merit", minScore: 90 },
+			{ id: "excellence", minScore: 95 },
+		];
+		let { results } = yearEnd(fullRoll(), 0, 1, DEFAULT_PROGRESSION, createRandom("roll-6"), tiers);
+		let none = yearEnd(fullRoll(), 0, 1, DEFAULT_PROGRESSION, createRandom("roll-6"));
+
+		expect(results.scholars?.merit).toBeGreaterThan(0);
+		expect(results.scholars?.excellence).toBeGreaterThan(0);
+		expect(results.scholars?.merit).toBeGreaterThan(results.scholars?.excellence ?? 0);
+		expect(none.results.scholars).toEqual({});
+	});
+
+	test("a roll saved with one band fewer splits its top band and keeps every pupil", () => {
+		let older = fullRoll().map((grade) => {
+			let top = (grade.bands.at(-1) ?? 0) + (grade.bands.at(-2) ?? 0);
+			return { ...grade, bands: [...grade.bands.slice(0, -2), top] };
+		});
+		let { results, roll } = yearEnd(older, 0, 1, DEFAULT_PROGRESSION, createRandom("roll-7"));
+
+		expect(results.sitting).toBe(rollSize(older));
+		expect(roll.every((grade) => grade.bands.length === SCORE_EDGES.length - 1)).toBe(true);
 	});
 
 	test("better instruction passes more pupils", () => {

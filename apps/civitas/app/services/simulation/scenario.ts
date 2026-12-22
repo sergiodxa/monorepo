@@ -239,6 +239,7 @@ export const ARGENTINA: Scenario = {
 	policies: [
 		"school-funding/per-student-payment",
 		"grade-progression/strict",
+		"scholarships/merit-tiers",
 		"health-coverage/universal-public-insurance",
 		"health-coordination/private-primary",
 		"health-advances/recoverable-advances",

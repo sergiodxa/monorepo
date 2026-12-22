@@ -312,9 +312,10 @@ export interface Stats {
 		unmet: ServiceShortfall;
 		/**
 		 * The month's per-student payments: the pupils enrolled when the month began, and how many
-		 * of them a government paid a private school for.
+		 * of them a government paid a private school for, and the scholarship increments it paid, in
+		 * centavos.
 		 */
-		funding: { enrolled: number; funded: number };
+		funding: { enrolled: number; funded: number; scholarships: number };
 		/** The last academic year's exams and what they decided. */
 		exams: ExamResults;
 	};
@@ -761,4 +762,6 @@ export interface ExamResults {
 	graduates: Record<string, number>;
 	/** Graduates who scored in the honours band. */
 	honours: number;
+	/** Pupils who reached each scholarship tier at the exams, held for the year that follows. */
+	scholars?: Record<string, number>;
 }

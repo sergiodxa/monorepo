@@ -8,7 +8,7 @@
  */
 
 import type { Site } from "../catchment";
-import type { ProgressionPolicy } from "../schooling";
+import type { ProgressionPolicy, ScholarshipTier } from "../schooling";
 import type { System } from "../system";
 import type { Provider } from "../types";
 import type { World } from "../world";
@@ -119,6 +119,47 @@ function payPerStudent(world: World): { enrolled: number; funded: number } {
 	return { enrolled, funded };
 }
 
+/** The scholarship tiers of the policy in force, none with no scholarships enacted. */
+function scholarshipTiers(world: World): ScholarshipTier[] {
+	let policy = policyFor(world.data, world.municipality, "scholarships");
+	if (policy?.policy !== "scholarships/merit-tiers") return [];
+	return [
+		{ id: "merit", minScore: policy.parameters.meritScore ?? 90 },
+		{ id: "excellence", minScore: policy.parameters.excellenceScore ?? 95 },
+	];
+}
+
+/**
+ * Pays schools each tier's increment for the scholars of the last exams, split across providers
+ * by their seats; schools of the paying government are paid for through its budget already.
+ * Returns the centavos paid.
+ */
+function payScholarships(world: World): number {
+	let policy = policyFor(world.data, world.municipality, "scholarships");
+	let payer = policy === null ? undefined : world.data.governments[policy.government];
+	let scholars = world.data.stats.education.exams.scholars ?? {};
+	if (policy?.policy !== "scholarships/merit-tiers" || payer === undefined) return 0;
+	let schools = providerSeats(world);
+	let increments: Record<string, number> = {
+		merit: toCentavos(policy.parameters.meritIncrement ?? 0),
+		excellence: toCentavos(policy.parameters.excellenceIncrement ?? 0),
+	};
+	let paid = 0;
+	for (let [tier, count] of Object.entries(scholars)) {
+		let shares = splitByProfile(
+			count,
+			schools.map((school) => school.seats),
+		);
+		for (let [index, school] of schools.entries()) {
+			let pupils = shares[index] ?? 0;
+			if (pupils === 0 || school.provider.account === payer.account) continue;
+			let amount = pupils * (increments[tier] ?? 0);
+			paid += world.transfer(payer.account, school.provider.account, amount, "scholarship-payment");
+		}
+	}
+	return paid;
+}
+
 /** Runs daily, after census; the academic year closes with exams as each year ends. */
 export const education: System = {
 	name: "education",
@@ -162,6 +203,7 @@ export const education: System = {
 				staffed,
 				progression(world),
 				world.random("education"),
+				scholarshipTiers(world),
 			);
 			world.data.schools = year.roll;
 			world.data.stats.education.exams = year.results;
@@ -179,7 +221,10 @@ export const education: System = {
 		/** On the first day of a month, pays private schools for the pupils they enrol. */
 		settle({ world }) {
 			if (world.data.time % MONTH !== 0) return;
-			world.data.stats.education.funding = payPerStudent(world);
+			world.data.stats.education.funding = {
+				...payPerStudent(world),
+				scholarships: payScholarships(world),
+			};
 		},
 	},
 	invariants: [

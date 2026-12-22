@@ -189,7 +189,7 @@ export function emptyStats(): Stats {
 			students: 0,
 			enrolled: 0,
 			unmet: { unreached: 0, full: 0 },
-			funding: { enrolled: 0, funded: 0 },
+			funding: { enrolled: 0, funded: 0, scholarships: 0 },
 			exams: noExams(),
 		},
 		healthcare: {

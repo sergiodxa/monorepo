@@ -492,6 +492,7 @@ export default {
 			"health-coordination": "Which health plan pays first",
 			"health-advances": "Unpaid care bills",
 			"grade-progression": "Moving up a grade",
+			scholarships: "Scholarships",
 		},
 		catalog: {
 			"utility-tariffs": {
@@ -551,6 +552,18 @@ export default {
 					name: "Public schools only",
 					description:
 						"Schools are paid for through the budgets of the governments that run them; private schools receive nothing. This is the rule when nothing is in force.",
+				},
+			},
+			scholarships: {
+				"merit-tiers": {
+					name: "Merit scholarships",
+					description:
+						"Each month the city pays a school a set increment for every pupil whose last exams reached the merit score, and a larger one at the excellence score.",
+				},
+				none: {
+					name: "No scholarships",
+					description:
+						"Schools receive nothing for their best pupils. This is the rule when nothing is in force.",
 				},
 			},
 			"grade-progression": {
@@ -625,6 +638,10 @@ export default {
 			monthlyInterest: "Monthly interest",
 			writeOffYears: "Written off after",
 			pass: "Pass mark",
+			meritScore: "Merit from",
+			excellenceScore: "Excellence from",
+			meritIncrement: "Merit, each month",
+			excellenceIncrement: "Excellence, each month",
 		},
 		units: {
 			share: "% of the price",

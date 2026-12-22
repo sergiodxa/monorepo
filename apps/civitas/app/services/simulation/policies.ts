@@ -19,7 +19,8 @@ export type MechanismKey =
 	| "health-coverage"
 	| "health-coordination"
 	| "health-advances"
-	| "grade-progression";
+	| "grade-progression"
+	| "scholarships";
 
 /** How a policy becomes law once institutions apply; every kind takes effect at once today. */
 export type Enactment = "decree" | "law" | "constitutional";
@@ -118,6 +119,42 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 	 * holding education over the student's territory. With no policy in force public schools are
 	 * paid for through their governments' own budgets and private ones receive nothing.
 	 */
+	/**
+	 * Each month the government pays a school a tier's increment for every pupil whose last exams
+	 * reached it: merit from one score, excellence from a higher one.
+	 */
+	"scholarships/merit-tiers": {
+		id: "scholarships/merit-tiers",
+		key: "scholarships",
+		power: "education",
+		enactment: "law",
+		parameters: {
+			meritScore: { unit: "score", default: 90, min: 40, max: 100, readBy: "education" },
+			excellenceScore: { unit: "score", default: 95, min: 40, max: 100, readBy: "education" },
+			meritIncrement: {
+				unit: "currency/month",
+				default: 60,
+				min: 0,
+				max: 5000,
+				readBy: "education",
+			},
+			excellenceIncrement: {
+				unit: "currency/month",
+				default: 120,
+				min: 0,
+				max: 5000,
+				readBy: "education",
+			},
+		},
+	},
+	/** No scholarships: the rule with none in force. */
+	"scholarships/none": {
+		id: "scholarships/none",
+		key: "scholarships",
+		power: "education",
+		enactment: "law",
+		parameters: {},
+	},
 	"school-funding/per-student-payment": {
 		id: "school-funding/per-student-payment",
 		key: "school-funding",

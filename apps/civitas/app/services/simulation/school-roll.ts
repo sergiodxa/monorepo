@@ -9,7 +9,7 @@
 
 import type { Random } from "@sdxc/random";
 
-import type { ProgressionPolicy } from "./schooling";
+import type { ProgressionPolicy, ScholarshipTier } from "./schooling";
 import type { ExamResults, SchoolGrade } from "./types";
 
 import { splitByProfile } from "./demography";
@@ -19,11 +19,12 @@ import {
 	bandShares,
 	learn,
 	progressGrade,
+	scholarsByTier,
 	scoreBands,
 } from "./schooling";
 
-/** The score bands every grade is held in, cut every ten points from 40. */
-export const SCORE_EDGES: ReadonlyArray<number> = scoreBands([40, 50, 60, 70, 80, 90]);
+/** The score bands every grade is held in: every ten points from 40, and excellence from 95. */
+export const SCORE_EDGES: ReadonlyArray<number> = scoreBands([40, 50, 60, 70, 80, 90, 95]);
 
 /** The score at which a graduate earns honours. */
 export const HONOURS_SCORE = 90;
@@ -57,7 +58,15 @@ export const DEFAULT_PROGRESSION: ProgressionPolicy = {
 
 /** A year with no exams sat. */
 export function noExams(): ExamResults {
-	return { sitting: 0, promoted: 0, repeating: 0, droppedOut: 0, graduates: {}, honours: 0 };
+	return {
+		sitting: 0,
+		promoted: 0,
+		repeating: 0,
+		droppedOut: 0,
+		graduates: {},
+		honours: 0,
+		scholars: {},
+	};
 }
 
 /**
@@ -90,6 +99,7 @@ export function yearEnd(
 	instruction: number,
 	policy: ProgressionPolicy,
 	random: Random,
+	tiers: ReadonlyArray<ScholarshipTier> = [],
 ): { roll: SchoolGrade[]; results: ExamResults } {
 	let next = new Map<string, SchoolGrade>();
 	let add = (stage: string, grade: number, track: string | null, bands: ReadonlyArray<number>) => {
@@ -103,7 +113,11 @@ export function yearEnd(
 		let index = EDUCATION_STAGES.findIndex((stage) => stage.id === current.stage);
 		let stage = EDUCATION_STAGES[index];
 		if (stage === undefined) continue;
-		let learned = learn(current.bands, SCORE_EDGES, instruction);
+		let learned = learn(inCurrentBands(current.bands), SCORE_EDGES, instruction);
+		for (let [tier, count] of Object.entries(scholarsByTier(learned, SCORE_EDGES, tiers))) {
+			results.scholars ??= {};
+			results.scholars[tier] = (results.scholars[tier] ?? 0) + count;
+		}
 		let compulsory = stage.entryAge + current.grade < COMPULSORY_AGE;
 		let outcome = progressGrade(learned, SCORE_EDGES, policy, compulsory, random);
 		let promoted = sum(outcome.promoted);
@@ -137,6 +151,19 @@ export function yearEnd(
 		add(first.id, 1, null, splitByProfile(intake, bandShares(SCORE_EDGES, instruction)));
 	}
 	return { roll: ordered([...next.values()]), results };
+}
+
+/**
+ * A grade's counts in the current bands. A roll saved before excellence had its own band holds
+ * one band fewer; its top band splits along the score curve at the full curriculum.
+ */
+function inCurrentBands(bands: ReadonlyArray<number>): number[] {
+	let current = SCORE_EDGES.length - 1;
+	if (bands.length !== current - 1) return [...bands];
+	let shares = bandShares(SCORE_EDGES, 1);
+	let top = bands[bands.length - 1] ?? 0;
+	let split = splitByProfile(top, [shares[current - 2] ?? 0, shares[current - 1] ?? 0]);
+	return [...bands.slice(0, -1), ...split];
 }
 
 /** Pupils on a roll. */

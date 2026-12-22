@@ -21,6 +21,7 @@ import type { World } from "../world";
 import { MONTH, YEAR } from "../calendar";
 import { executeCommand } from "../commands";
 import { AGE_BANDS } from "../demography";
+import { toCentavos } from "../money";
 import { population } from "../population";
 import { providers } from "../providers";
 import { emptyQualified, seedQualified } from "../qualifications";
@@ -165,7 +166,11 @@ describe("per-student funding", () => {
 		education.phases.allocate?.(context);
 
 		education.phases.settle?.(context);
-		expect(world.data.stats.education.funding).toEqual({ enrolled: 300, funded: 0 });
+		expect(world.data.stats.education.funding).toEqual({
+			enrolled: 300,
+			funded: 0,
+			scholarships: 0,
+		});
 
 		let school = Object.values(world.data.providers)[0];
 		if (school === undefined) throw new Error("no school provider");
@@ -178,8 +183,39 @@ describe("per-student funding", () => {
 		let before = world.balance(world.data.city.businesses);
 		education.phases.settle?.(context);
 
-		expect(world.data.stats.education.funding).toEqual({ enrolled: 300, funded: 300 });
+		expect(world.data.stats.education.funding).toEqual({
+			enrolled: 300,
+			funded: 300,
+			scholarships: 0,
+		});
 		expect(world.balance(world.data.city.businesses) - before).toBe(300 * 18_000);
+	});
+});
+
+describe("scholarships", () => {
+	test("pay private schools each tier's increment for the last exams' scholars", () => {
+		let world = cityWithServices(true);
+		let actor = world.data.player.government;
+		executeCommand(world, { type: "enact-policy", actor, policy: "scholarships/merit-tiers" });
+		world.data.stats.education.exams.scholars = { merit: 10, excellence: 2 };
+		let context = contextFor(world);
+		education.phases.declare?.(context);
+		let school = Object.values(world.data.providers).find((p) => p.kind === "education");
+		if (school === undefined) throw new Error("no school provider");
+		executeCommand(world, {
+			type: "contract-provider",
+			actor,
+			provider: school.id,
+			operator: "private",
+		});
+		let before = world.balance(world.data.city.businesses);
+		world.data.time = MONTH;
+
+		education.phases.settle?.(context);
+
+		let paid = 10 * toCentavos(60) + 2 * toCentavos(120);
+		expect(world.data.stats.education.funding.scholarships).toBe(paid);
+		expect(world.balance(world.data.city.businesses) - before).toBe(paid);
 	});
 });
 
