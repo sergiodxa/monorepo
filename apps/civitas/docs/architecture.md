@@ -64,21 +64,22 @@ untouched. The road graph is rebuilt lazily on the first read after any transpor
 
 `ChangeLog` (`changes.ts`) collects `WorldChange`s between two flushes:
 
-| Change                | Pushed by                                            |
-| --------------------- | ---------------------------------------------------- |
-| `time`                | every `step()`                                       |
-| `stats`               | a `step()` in which any system ran                   |
-| `tiles`               | `setTile`, grouped per layer                         |
-| `building`            | `addBuilding`, `touchBuilding`                       |
-| `building-removed`    | `removeBuilding`                                     |
-| `account`             | both sides of every `transfer`                       |
-| `government`          | `set-tax-rate`                                       |
-| `ledger`              | the economy's monthly roll-over                      |
-| `history`             | the history system's monthly record                  |
-| `diagnostics`         | `world.report`, one per record key                   |
-| `loan`, `loan-repaid` | borrowing, instalments and repayments                |
-| `breakdown`           | a failure that left residents without power or water |
-| `decision`            | a simulated government's rule-based decision         |
+| Change                | Pushed by                                              |
+| --------------------- | ------------------------------------------------------ |
+| `time`                | every `step()`                                         |
+| `stats`               | a `step()` in which any system ran                     |
+| `tiles`               | `setTile`, grouped per layer                           |
+| `building`            | `addBuilding`, `touchBuilding`                         |
+| `building-removed`    | `removeBuilding`                                       |
+| `account`             | both sides of every `transfer`                         |
+| `government`          | `set-tax-rate`                                         |
+| `ledger`              | the economy's monthly roll-over                        |
+| `history`             | the history system's monthly record                    |
+| `diagnostics`         | `world.report`, one per record key                     |
+| `loan`, `loan-repaid` | borrowing, instalments and repayments                  |
+| `breakdown`           | a failure that left residents without power or water   |
+| `agreement`           | a transfer agreement proposed, answered, paid or ended |
+| `decision`            | a simulated government's rule-based decision           |
 
 Repeated changes to one building or account keep only the latest copy, and tile changes are
 emitted first, so a busy frame stays one compact message. A headless run passes

@@ -94,7 +94,7 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   slice).
 - Taxes collected by every levying government, and coparticipación sharing with debt guaranteed
   by shared revenue — [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md)
-  (steps 2–3).
+  (steps 2–3); monthly transfer agreements between governments (step 5).
 - Content as JSON packs merged by requirement and embedded in each save —
   [ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md) (through step 5); developed
   starts founded from openings, population, balances or a saved state, checked whole —
