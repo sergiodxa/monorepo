@@ -84,6 +84,7 @@ import type {
 	WorldStateV44,
 	WorldStateV45,
 	WorldStateV46,
+	WorldStateV47,
 } from "./types";
 import type {
 	Utilities,
@@ -279,7 +280,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 43) return migrateState(migrateV43(state));
 	if (state.version === 44) return migrateState(migrateV44(state));
 	if (state.version === 45) return migrateState(migrateV45(state));
-	if (state.version === 46) return migrateV46(state);
+	if (state.version === 46) return migrateState(migrateV46(state));
+	if (state.version === 47) return migrateV47(state);
 	return state;
 }
 
@@ -733,9 +735,23 @@ function migrateV45(state: WorldStateV45): WorldStateV46 {
  * Version 46 held rents at their level however many homes stood empty: the migrated game keeps
  * that rule, which its player may switch to letting rents fall.
  */
-function migrateV46(state: WorldStateV46): WorldState {
+function migrateV46(state: WorldStateV46): WorldStateV47 {
 	let settings = { ...state.config.settings, vacancyRents: "hold" as const };
 	return { ...state, version: 47, config: { ...state.config, settings } };
+}
+
+/**
+ * Version 47 had no estuary water plants: the save's content takes the core pack's water types,
+ * so the plants become available to build and its pumps and wells stand on as they were.
+ */
+function migrateV47(state: WorldStateV47): WorldState {
+	let core = coreContent().buildings;
+	let buildings = { ...state.content.buildings };
+	for (let [id, type] of Object.entries(core)) {
+		if (type.category === "water" && buildings[id] === undefined)
+			buildings[id] = structuredClone(type);
+	}
+	return { ...state, version: 48, content: { ...state.content, buildings } };
 }
 
 /**
@@ -1193,7 +1209,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 47,
+				version: 48,
 				config,
 				content,
 				time: 0,

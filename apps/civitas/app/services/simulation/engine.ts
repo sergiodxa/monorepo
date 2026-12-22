@@ -306,6 +306,14 @@ export class Simulation {
 function handleEvent(world: World, event: ScheduledEvent) {
 	let building = world.data.buildings[event.building];
 	if (building === undefined) return;
+	if (event.type === "expansion-complete") {
+		if (building.expanding === undefined) return;
+		building.type = building.expanding;
+		delete building.expanding;
+		delete building.completesAt;
+		world.touchBuilding(building);
+		return;
+	}
 	let expected = event.type === "renovation-complete" ? "renovating" : "construction";
 	if (building.status !== expected) return;
 	building.status = "operating";

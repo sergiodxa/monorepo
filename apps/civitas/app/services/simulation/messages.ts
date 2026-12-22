@@ -176,6 +176,7 @@ export const MESSAGES = {
 	"command.building-not-found": { building: "name" },
 	"command.nothing-to-renovate": { building: "building" },
 	"command.not-an-upgrade": { building: "building", target: "building" },
+	"command.grown-not-placed": { building: "building", from: "building" },
 	"command.lot-size-out-of-range": { min: "metres", max: "metres" },
 	"command.plat-one-zone": {},
 	"command.invalid-toll": {},

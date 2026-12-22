@@ -244,8 +244,10 @@ export interface Building {
 	/** The account that paid for it, pays its upkeep and its wages. */
 	owner: string;
 	status: BuildingStatus;
-	/** The minute construction ends, while it is under construction. */
+	/** The minute construction ends, while it is under construction or expanding. */
 	completesAt?: number;
+	/** The type it is growing into while it keeps working as it stands, until `completesAt`. */
+	expanding?: string;
 	/** The road component it reaches, or null with no adjacent road. */
 	network: number | null;
 	/** Whether its road reaches the regional highway, and with it the rest of the world. */
@@ -324,7 +326,7 @@ export interface Demographics {
 export interface ScheduledEvent {
 	at: number;
 	seq: number;
-	type: "construction-complete" | "renovation-complete";
+	type: "construction-complete" | "renovation-complete" | "expansion-complete";
 	building: string;
 }
 
@@ -483,7 +485,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 47;
+	version: 48;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -690,6 +692,11 @@ export interface WorldStateV35 extends Omit<
 	governance: Omit<Governance, "fiscal"> & {
 		fiscal: Record<string, Omit<FiscalState, "capital" | "deficitMonths">>;
 	};
+}
+
+/** A save from before the estuary water plants. */
+export interface WorldStateV47 extends Omit<WorldState, "version"> {
+	version: 47;
 }
 
 /** A save from before rents fell in a city with many empty homes. */
@@ -1778,6 +1785,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV47
 	| WorldStateV46
 	| WorldStateV45
 	| WorldStateV44

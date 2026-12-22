@@ -180,6 +180,7 @@ export type RejectionCode =
 	| "nothing-to-demolish"
 	| "nothing-to-renovate"
 	| "not-an-upgrade"
+	| "grown-not-placed"
 	| "no-deposit"
 	| "unknown-building"
 	| "invalid-rate"
@@ -332,6 +333,15 @@ function planPlacement(
 		return reject(
 			"private-building-type",
 			message("command.private-building-type", { building: type.id }),
+		);
+	}
+	let grownFrom = Object.values(world.content.buildings).find(
+		(other) => other.expansion === type.id,
+	);
+	if (grownFrom !== undefined) {
+		return reject(
+			"grown-not-placed",
+			message("command.grown-not-placed", { building: type.id, from: grownFrom.id }),
 		);
 	}
 	let power = POWER_FOR_CATEGORY[type.category] ?? "public-spending";
@@ -794,7 +804,7 @@ function planBuildingUpgrade(
 		target.category === type.category &&
 		target.width === type.width &&
 		target.height === type.height;
-	if (!fits || cost <= 0 || building.status !== "operating") {
+	if (!fits || cost <= 0 || building.status !== "operating" || building.expanding !== undefined) {
 		return reject(
 			"not-an-upgrade",
 			message("command.not-an-upgrade", { building: type.id, target: target.id }),
@@ -816,7 +826,8 @@ function planBuildingUpgrade(
 
 /**
  * Pays for an upgrade and turns the building into its new type, closed for the new type's
- * construction days; a scheduled event puts it back in service.
+ * construction days; a scheduled event puts it back in service. A type's own `expansion` is built
+ * beside it instead: the building keeps working as it was until the event makes it the new type.
  */
 export function upgradeBuilding(
 	world: World,
@@ -826,8 +837,15 @@ export function upgradeBuilding(
 	cost: number,
 ) {
 	world.transfer(building.owner, world.data.city.external, cost, "construction");
-	building.type = target.id;
 	building.technology = [...construction.technology];
+	if (world.content.buildings[building.type]?.expansion === target.id) {
+		building.expanding = target.id;
+		building.completesAt = world.data.time + target.constructionDays * DAY;
+		world.schedule({ at: building.completesAt, type: "expansion-complete", building: building.id });
+		world.touchBuilding(building);
+		return;
+	}
+	building.type = target.id;
 	if (target.constructionDays > 0) {
 		building.status = "renovating";
 		building.completesAt = world.data.time + target.constructionDays * DAY;
