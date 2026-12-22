@@ -341,10 +341,10 @@ export default {
 		wasteDepotLarge: "Veinte camiones, hasta 240 t por día.",
 		openDump:
 			"Un campo alambrado donde se tira la basura. Barato de abrir, entran 25.600 t. Los vecinos de alrededor lo huelen y respiran su humo, y las casas a menos de 2 km pierden valor.",
-		recyclingPlant:
-			"Separa 150 t por día y vende una quinta parte como materiales; el resto sigue a un relleno o basural, que necesita para funcionar.",
 		landfill:
 			"La basura se entierra en celdas impermeabilizadas. Entran 213.000 t y operarlo cuesta 12 por tonelada.",
+		recyclingPlant:
+			"Separa 150 t por día y vende una quinta parte como materiales; el resto sigue a un relleno o basural, que necesita para funcionar.",
 		outfall:
 			"Da a las cloacas de la ciudad un lugar donde volcar. Desde entonces, cada calle nueva lleva cloaca.",
 		sewageWorks:

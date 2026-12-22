@@ -186,5 +186,5 @@ test("files waste under its own services heading, with what each site holds or c
 	]);
 	expect(toolDetail(locale, "build:wasteDepot")).toBe("Recoge 48 t por día");
 	expect(toolDetail(locale, "build:landfill")).toBe("Entran 213.000 t");
-	expect(toolPurpose(locale, "build:openDump")).toMatch(/llegan en una próxima versión\.$/);
+	expect(toolPurpose(locale, "build:openDump")).toMatch(/pierden valor\.$/);
 });
