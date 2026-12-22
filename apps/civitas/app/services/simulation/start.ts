@@ -9,7 +9,7 @@
 
 import type { Result } from "@sdxc/result";
 
-import { failure, success } from "@sdxc/result";
+import { failure, isFailure, success } from "@sdxc/result";
 
 import type { SimulationOptions } from "./engine";
 import type { SavedWorldState } from "./types";
@@ -17,6 +17,7 @@ import type { World } from "./world";
 
 import { Simulation } from "./engine";
 import { allInvariants } from "./invariants";
+import { migrateState, missingFields, repairState } from "./world";
 
 /** Why a stored world cannot start a game, naming the invariant or reference it breaks. */
 export class WorldInvalid extends Error {
@@ -44,14 +45,30 @@ export function checkWorld(world: World): WorldInvalid | null {
 }
 
 /**
- * Restores `state`, migrated to the current shape, and checks it with `checkWorld`; the
- * simulation resumes exactly where the state was saved.
+ * Restores `state`, migrated to the current shape with what its version promises filled in; a
+ * state still lacking a field is refused as `shape`. The simulation resumes exactly where the
+ * state was saved.
  */
+export function restoreState(
+	state: SavedWorldState,
+	options: SimulationOptions = {},
+): Result<Simulation, WorldInvalid> {
+	let repaired = repairState(migrateState(structuredClone(state)));
+	let [missing] = missingFields(repaired);
+	if (missing !== undefined) {
+		return failure(new WorldInvalid("shape", `the save lacks ${missing}`));
+	}
+	return success(Simulation.restore(repaired, options));
+}
+
+/** Restores `state` as `restoreState` does, then checks it with `checkWorld`. */
 export function startFromState(
 	state: SavedWorldState,
 	options: SimulationOptions = {},
 ): Result<Simulation, WorldInvalid> {
-	let sim = Simulation.restore(structuredClone(state), options);
+	let restored = restoreState(state, options);
+	if (isFailure(restored)) return restored;
+	let sim = restored.data;
 	let problem = checkWorld(sim.world);
 	return problem === null ? success(sim) : failure(problem);
 }

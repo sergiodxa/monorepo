@@ -219,6 +219,14 @@ export function migrateState(state: SavedWorldState): WorldState {
  * ground would, on the same `soil` stream, so graded ground keeps its natural class.
  */
 function migrateV23(state: WorldStateV23): WorldStateV24 {
+	return { ...state, version: 24, ...soilFor(state) };
+}
+
+/** The soil a new world of the state's seed and ground would have, and the stream it drew. */
+function soilFor(state: Pick<WorldStateV23, "config" | "layers" | "random">): {
+	layers: WorldState["layers"];
+	random: WorldState["random"];
+} {
 	let { width, height, seed, elevationStep } = state.config;
 	let terrain = TileLayer.fromJSON(state.layers.terrain);
 	let elevation = TileLayer.fromJSON(state.layers.elevation);
@@ -228,11 +236,88 @@ function migrateV23(state: WorldStateV23): WorldStateV24 {
 		soil.set(point, code),
 	);
 	return {
-		...state,
-		version: 24,
 		layers: { ...state.layers, soil: soil.toJSON() },
 		random: { ...state.random, soil: stream.state() },
 	};
+}
+
+/**
+ * How each field of the current shape is restored when a save lacks it: the value the migration
+ * that added it would give, `optional` for a field a world may lack, or `required` for one no
+ * save can be repaired without. A save written while its own code was mid-change can lack them.
+ */
+const FIELD_REPAIRS: {
+	[Field in keyof Required<WorldState>]:
+		| "required"
+		| "optional"
+		| ((state: WorldState) => WorldState[Field]);
+} = {
+	version: "required",
+	config: "required",
+	content: () => structuredClone(coreContent()),
+	time: "required",
+	nextId: "required",
+	nextEventSeq: "required",
+	random: "required",
+	layers: "required",
+	roads: "required",
+	territories: "required",
+	governance: () => ({ streaks: {}, decisions: [] }),
+	aggregates: () => ({}),
+	agreements: () => ({}),
+	opinion: () => ({ expectations: {}, governments: {} }),
+	governments: "required",
+	player: "required",
+	city: "required",
+	accounts: "required",
+	buildings: "required",
+	parcels: "optional",
+	connections: "required",
+	population: "required",
+	events: "required",
+	ledger: "required",
+	populationFlows: "required",
+	meter: "required",
+	stats: "required",
+	history: "required",
+	debt: "required",
+	providers: () => ({}),
+	advances: () => [],
+	schools: () => [],
+	revenueSharing: "required",
+	weather: "required",
+	aquifers: (state) => groundwaterFor(state.config, state.time).aquifers,
+	river: (state) => groundwaterFor(state.config, state.time).river,
+	deposits: (state) => depositsFor(BUENOS_AIRES_DEPOSITS, state.config.width, state.config.height),
+};
+
+/**
+ * Fills each field the state's version promises but the state lacks, as `FIELD_REPAIRS` says,
+ * and the soil layer from the seed. A field marked `required` stays missing, for `missingFields`.
+ */
+export function repairState(state: WorldState): WorldState {
+	let repaired: Record<string, unknown> = { ...state };
+	for (let [field, repair] of Object.entries(FIELD_REPAIRS)) {
+		if (repaired[field] != null || typeof repair !== "function") continue;
+		repaired[field] = repair(repaired as unknown as WorldState);
+	}
+	let fixed = repaired as unknown as WorldState;
+	let { layers } = fixed;
+	if (layers?.soil != null || layers?.terrain == null || layers.elevation == null) return fixed;
+	return { ...fixed, ...soilFor(fixed) };
+}
+
+/** The fields and layers of the current shape a state lacks, by name; none for a whole world. */
+export function missingFields(state: WorldState): string[] {
+	let found: string[] = [];
+	let fields = state as unknown as Record<string, unknown>;
+	for (let [field, repair] of Object.entries(FIELD_REPAIRS)) {
+		if (repair !== "optional" && fields[field] == null) found.push(field);
+	}
+	for (let name of LAYER_NAMES) {
+		if (state.layers != null && state.layers[name] == null) found.push(`layers.${name}`);
+	}
+	return found;
 }
 
 /** What soil generation reads of a map's terrain and heights. */
@@ -829,7 +914,7 @@ export class World {
 	 * save is migrated to the current shape first.
 	 */
 	static fromJSON(state: SavedWorldState): World {
-		let copy = migrateState(structuredClone(state));
+		let copy = repairState(migrateState(structuredClone(state)));
 		let saved = Object.fromEntries(
 			LAYER_NAMES.map((name) => [name, TileLayer.fromJSON(copy.layers[name])]),
 		) as Record<SavedLayerName, TileLayer>;

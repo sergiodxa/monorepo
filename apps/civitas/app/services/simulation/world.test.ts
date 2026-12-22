@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { isFailure } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import {
@@ -54,6 +55,7 @@ import { isConsistent, seedQualified } from "./qualifications";
 import { paintRoads } from "./road-graph";
 import { ARGENTINA } from "./scenario";
 import { DEFAULT_SETTINGS, PRESETS } from "./settings";
+import { startFromState } from "./start";
 import { capabilitiesOf } from "./technology";
 import { emptyMeter, migrateState } from "./world";
 
@@ -617,5 +619,45 @@ describe("migrateState", () => {
 		).snapshot();
 
 		expect(migrateState(state)).toBe(state);
+	});
+});
+
+describe("saves that lack what their version promises", () => {
+	/** A city with a region around it, a month in, so the aggregate cities have run. */
+	function regionalSave(): WorldState {
+		let sim = createSmallWorld();
+		sim.advanceTo(MONTH);
+		return sim.snapshot();
+	}
+
+	test("a version 24 save without aggregate cities resumes and keeps running", () => {
+		let { aggregates: _aggregates, ...rest } = regionalSave();
+		let save = rest as WorldState;
+
+		let started = startFromState(save, { trackChanges: false });
+		if (isFailure(started)) return expect.fail(started.error.message);
+		started.data.advance((2 * MONTH) / started.data.world.data.config.minutesPerTick);
+
+		expect(started.data.world.data.aggregates).toBeDefined();
+	});
+
+	test("a version 24 save without soil gets the soil of its seed", () => {
+		let full = regionalSave();
+		let { soil: _soil, ...layers } = full.layers;
+		let save = { ...full, layers } as WorldState;
+
+		let started = startFromState(save, { trackChanges: false });
+		if (isFailure(started)) return expect.fail(started.error.message);
+
+		expect(started.data.snapshot().layers.soil).toEqual(full.layers.soil);
+	});
+
+	test("a save without its buildings is refused as the wrong shape", () => {
+		let { buildings: _buildings, ...rest } = regionalSave();
+
+		let started = startFromState(rest as WorldState, { trackChanges: false });
+
+		expect(isFailure(started) && started.error.invariant).toBe("shape");
+		expect(isFailure(started) && started.error.message).toContain("buildings");
 	});
 });
