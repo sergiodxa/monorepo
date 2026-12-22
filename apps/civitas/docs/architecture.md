@@ -87,6 +87,7 @@ untouched. The road graph is rebuilt lazily on the first read after any transpor
 | `bill`, `bill-removed`                                                               | a bill with every bloc's vote and reason; its removal a year after it is decided                           |
 | `chamber`                                                                            | a chamber's seats and elections: the next date, the weekly projection and the last result                  |
 | `utility-segment`, `utility-segment-removed`, `utility-node`, `utility-node-removed` | a power or water line laid or removed, naming its network                                                  |
+| `neighbourhood`                                                                      | a neighbourhood founded, merged, parted or renamed                                                         |
 | `decision`                                                                           | a simulated government's rule-based decision                                                               |
 
 Repeated changes to one building or account keep only the latest copy, and tile changes are

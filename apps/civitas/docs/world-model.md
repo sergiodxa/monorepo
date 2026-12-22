@@ -303,6 +303,18 @@ The map is divided into districts, one per 32-tile chunk, and the road distance 
 travel time between every pair of districts are measured (`zones.ts`), with travel times
 congested by the weekly morning peak. Land premiums read both.
 
+## Neighbourhoods
+
+Neighbourhoods ([ADR-050](../../../docs/adr/civitas/ADR-050-neighbourhoods-named-by-the-city.md)) are the places the city names, apart from the districts above. Water,
+avenues and anything larger divide the land; streets do not. An area wider than about 1 km is
+cut into blocks of about 640 m. At each month's start, an area where 100 people live or 100
+work is named, its name pinned to its first building's tile. The name never moves, and a
+neighbourhood that empties keeps it. When an avenue goes, the older name covers both sides,
+and the other returns with the avenue. Each record notes a `feature` beside it (`water`,
+`highway` or none). A `neighbourhood` change reports it `founded`, `merged`, `parted` or
+`renamed`. `neighbourhoodAt` and `neighbourhoodOf` find the one at a tile or building (none on
+water or unnamed land), and `neighbourhoods(world)` counts residents and workers in each.
+
 ## Soil
 
 Every tile has a soil class ([ADR-037](../../../docs/adr/civitas/ADR-037-soil-layer-and-finite-resource-deposits.md),
@@ -466,13 +478,15 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 36. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 38. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
 `WorldStateVN` as the current state with its changed fields in their old shapes, adds
 `migrateVN`, and is listed in `SavedWorldState`.
 
+- **Version 37 → 38**: the save gains an empty `neighbourhoods` list, named at the next month's
+  start.
 - **Version 35 → 36**: the save drops its `governance.fiscal` records, and the next month close
   writes them with running figures.
 - **Version 34 → 35**: the save gains an empty `governance.fiscal`, filled as the next month

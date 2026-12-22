@@ -137,6 +137,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md) (step 4).
 - Opposition bills on taxes, announced ahead and open to the executive's veto —
   [ADR-049](../../../docs/adr/civitas/ADR-049-opposition-bills.md).
+- Neighbourhoods named by the city where people live or work, divided by water and main roads,
+  and renamed by the player —
+  [ADR-050](../../../docs/adr/civitas/ADR-050-neighbourhoods-named-by-the-city.md).
 - Simulated governments that balance their budgets and relieve utility tariffs by rule —
   [ADR-017](../../../docs/adr/civitas/ADR-017-simulated-governments-grow-from-passive-to-strategic.md) (rule-based
   step).
