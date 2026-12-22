@@ -447,8 +447,9 @@ building adds homes, and its shops open as the census lets them. The regional la
 the full demand of every building, operating or under construction. Developers never commit
 load the network cannot carry.
 
-**Building**, for each zone in the order residential, commercial, industrial, mixed, up to two
-starts a day while its market's demand remains (housing for residential and mixed, retail for
+**Building**, for each zone in the order residential, commercial, industrial, mixed, at least two
+starts a day and more until a quarter of the market's unmet demand has begun, while its market's
+demand remains (housing for residential and mixed, retail for
 commercial, industry for industrial):
 
 1. Candidate types are the zone's types whose load fits the headroom. A type qualifies when
@@ -468,7 +469,16 @@ location rent premium of at least its tier's `minLocationRent`. Otherwise the be
 tier allows goes up. The development report's `taller` names, for each zone whose land allows
 more than the lowest tier and where nothing taller started that day, the tallest type allowed
 and the first thing missing: `demand`, `electricity`, `water`, `funds`, `lot`, `soil` or
-`land-value`. Raising a tier leaves standing buildings as they are.
+`land-value`. A skyscraper needs a location rent of at least 110 a month per home in new games,
+which a centre reaches at about 100,000 to 300,000 residents.
+
+**Rebuilding taller**: where a zone has no free lot and its tier allows more, developers replace
+one of their buildings on the same footprint with a taller type that the lot's lowest tier
+allows, holds at least twice as much, and that the market, networks, land and their funds
+support. The old building comes down first (a `redevelop` request paid by its owner, refused as
+`invalid-parameter` for a different footprint); households it housed beyond what the city still
+holds leave. Lowering a tier demolishes nothing, and land at the lowest tier is never rebuilt.
+Developers scan the map once per building type a day.
 
 Draws come from the `development` stream, so a seed picks the same types and sites.
 

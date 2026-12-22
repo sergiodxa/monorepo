@@ -127,16 +127,18 @@ Defined in `protocol.ts`.
 
 Page → worker (`ClientMessage`):
 
-| Message       | Fields             | Answer                                                                                                                                  |
-| ------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `init`        | `config?`, `save?` | `snapshot`; founds a world, or resumes `save`                                                                                           |
-| `command`     | `id`, `command`    | `result` with the same `id`, then `changes`                                                                                             |
-| `preview`     | `id`, `command`    | `result` with the same `id`; the world is unchanged                                                                                     |
-| `set-speed`   | `speed` (0–4)      | frames start or stop                                                                                                                    |
-| `step`        | `ticks`            | `changes`; advances while paused                                                                                                        |
-| `save`        | `id`               | `saved` with the whole `WorldState`                                                                                                     |
-| `diagnostics` | `id`               | `diagnostics` with the same `id`: the current records and sentences                                                                     |
-| `flood-risk`  | `id`               | `flood-risk` with the same `id`: the 10-year and 100-year depth of every tile; offered when the engine reports the `flood-risk` feature |
+| Message         | Fields               | Answer                                                                                                                                                        |
+| --------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `init`          | `config?`, `save?`   | `snapshot`; founds a world, or resumes `save`                                                                                                                 |
+| `command`       | `id`, `command`      | `result` with the same `id`, then `changes`                                                                                                                   |
+| `preview`       | `id`, `command`      | `result` with the same `id`; the world is unchanged                                                                                                           |
+| `set-speed`     | `speed` (0–4)        | frames start or stop                                                                                                                                          |
+| `step`          | `ticks`              | `changes`; advances while paused                                                                                                                              |
+| `save`          | `id`                 | `saved` with the whole `WorldState`                                                                                                                           |
+| `diagnostics`   | `id`                 | `diagnostics` with the same `id`: the current records and sentences                                                                                           |
+| `flood-risk`    | `id`                 | `flood-risk` with the same `id`: the 10-year and 100-year depth of every tile; offered when the engine reports the `flood-risk` feature                       |
+| `land-value`    | `id`, `use`          | `land-value` with the same `id`: a use's value on every 40 m cell, for the overlay                                                                            |
+| `land-value-at` | `id`, `point`, `use` | `land-value-at` with the same `id`: `base`, `raise`, `lower`, `value`, `perSquareMeter` and every effect reaching the place, largest first, naming its source |
 
 Worker → page (`WorkerMessage`): `snapshot { state }`, `changes { changes }`,
 `result { id, ok, cost?, tiles?, error? }`, `saved { id, state }` and

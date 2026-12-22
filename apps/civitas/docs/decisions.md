@@ -83,6 +83,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   recoverable advances to clinics —
   [ADR-035](../../../docs/adr/civitas/ADR-035-healthcare-demand-capacity-and-claims.md).
 - Density tiers per zoned tile that cap floors, with taller types the ground must carry.
+- Developers rebuild taller where land runs out and the tier allows it.
+- Land value from jobs within reach times nearby effects, which lease premiums follow —
+  [ADR-047](../../../docs/adr/civitas/ADR-047-land-value-from-what-is-nearby.md).
 - Scenario policies enacted at founding, given to the government holding each power.
 - School and clinic providers, contracting them out, and per-student funding of private
   schools —

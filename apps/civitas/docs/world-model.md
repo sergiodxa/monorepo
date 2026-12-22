@@ -93,10 +93,19 @@ The `land` owner keeps `parcels`, each with its lease, and the owner of each bui
 - **At expiry** a lease renews unless the zoning no longer permits its use; otherwise the land
   and the holder's buildings return to the government.
 
-Premiums vary with each district's commute to the jobs: each trip costs its road kilometres at
-0.25 a kilometre plus its minutes at last week's peak, valued at half the wage per working
-minute, so districts behind congested roads lose location premium. A district no road joins to
-the jobs costs Infinity. Buildings from before leasing have no lease.
+**Land value** ([ADR-047](../../../docs/adr/civitas/ADR-047-land-value-from-what-is-nearby.md)) prices every place for homes, commerce and industry, and the
+lease premium follows it at the lot. A base comes from the jobs within reach at peak-hour travel
+times and grows slower than the city: about 4% of rent in a town of a thousand, 16% in a centre
+of 100,000 and 60% in one of ten million. Nearby effects, each fading with distance, multiply it:
+
+- **raising it**: parks, schools and clinics, a river or sea edge, busy streets for shops, and
+  highway access for industry and commerce;
+- **lowering it**: noise and air from industry and fuel-burning plants, highway noise, busy
+  streets for homes, potholed roads, and floods in the last ten years.
+
+Nearby effects at most double a place's value or take 70% of it. They are stamped on a 40 m
+grid, updated only where their sources change, and never saved. Buildings from before leasing
+have no lease.
 
 **Platting**: zoning plats the area it zones. Lots run back from each street beside the block,
 20 × 30 m for homes, shops and mixed use and 40 × 40 m for industry; what no strip reaches stays
