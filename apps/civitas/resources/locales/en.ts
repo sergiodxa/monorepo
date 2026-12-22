@@ -302,6 +302,11 @@ export default {
 		mw: "{$amount} MW",
 		gw: "{$amount} GW",
 		contract: "{$capacity} · {$price}/kWh",
+		payback:
+			".input {$years :number}\n.match $years\none {{repays in {$years} year}}\n* {{repays in {$years} years}}",
+		neverPays: "never repays",
+		paybackMonths:
+			".input {$months :number}\n.match $months\none {{repays in {$months} month}}\n* {{repays in {$months} months}}",
 	},
 	reservoir: {
 		group: "Reservoir",

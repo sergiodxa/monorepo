@@ -10,10 +10,12 @@
 import { iife } from "@sdxc/iife";
 
 import type { BuildingCategory } from "~/app/services/simulation/catalog";
+import type { PowerTerms } from "~/app/services/simulation/power-offers";
 import type { NetworkListing } from "~/app/services/simulation/utility-networks";
 
 import { coreContent } from "~/app/services/content/core";
 import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
+import { toUnits } from "~/app/services/simulation/money";
 import { networkListings } from "~/app/services/simulation/utility-networks";
 
 import type { Locale } from "./language";
@@ -87,10 +89,11 @@ export function byScale(tools: ReadonlyArray<Tool>): { everyday: Tool[]; major: 
 }
 
 /**
- * What sets a power producer apart in its flyout: its capacity, and for a contract the price it
- * charges a kWh, both from the catalog; nothing for any other tool.
+ * What sets a power producer apart in its flyout: its capacity, and with the engine's `terms` what a
+ * kWh costs over its life and how long it takes to repay; before they arrive, a contract's price
+ * from the catalog. Nothing for any other tool.
  */
-export function toolDetail(locale: Locale, tool: Tool): string | undefined {
+export function toolDetail(locale: Locale, tool: Tool, terms?: PowerTerms): string | undefined {
 	if (!tool.startsWith("build:")) return undefined;
 	let capabilities = BUILDING_TYPES[tool.slice(6)]?.capabilities;
 	let kilowatts = capabilities?.electricityProduction;
@@ -102,6 +105,24 @@ export function toolDetail(locale: Locale, tool: Tool): string | undefined {
 			return locale.t("toolCard.mw", { amount: locale.integer(kilowatts / 1_000) });
 		return locale.t("toolCard.kw", { amount: locale.integer(kilowatts) });
 	});
+	if (terms !== undefined) {
+		let quoted = locale.t("toolCard.contract", {
+			capacity,
+			price: locale.price(toUnits(terms.costPerKWh)),
+		});
+		let payback = iife(() => {
+			if (terms.paybackMonths === null) return locale.t("toolCard.neverPays");
+			if (terms.paybackMonths < 12) {
+				return locale.t("toolCard.paybackMonths", {
+					months: Math.max(1, Math.round(terms.paybackMonths)),
+				});
+			}
+			return locale.t("toolCard.payback", {
+				years: Math.max(1, Math.round(terms.paybackMonths / 12)),
+			});
+		});
+		return `${quoted} · ${payback}`;
+	}
 	let price = capabilities?.electricityPrice;
 	return price === undefined
 		? capacity

@@ -75,6 +75,13 @@ describe("localeFor", () => {
 	});
 });
 
+test("keeps a price below a cent from reading as zero", () => {
+	let locale = localeFor("es");
+	expect(locale.price(0.0042)).toMatch(/^\$\s0,0042$/);
+	expect(locale.price(0.23)).toMatch(/^\$\s0,23$/);
+	expect(locale.price(0)).toMatch(/^\$\s0,00$/);
+});
+
 describe("bundles", () => {
 	test("give every English message a Spanish one", () => {
 		let keys = (bundle: object, prefix = ""): string[] =>

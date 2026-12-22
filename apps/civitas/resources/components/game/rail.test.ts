@@ -73,3 +73,17 @@ test("tells power producers apart by capacity, and contracts by their price a kW
 	expect(toolDetail(locale, "build:well")).toBeUndefined();
 	expect(toolDetail(locale, "road")).toBeUndefined();
 });
+
+test("quotes the engine's cost a kWh and payback once it has them", () => {
+	let english = localeFor("en");
+	let terms = { costPerKWh: 9.4, paybackMonths: 95 };
+	expect(toolDetail(english, "build:generator", terms)).toMatch(
+		/^400 kW · \$0\.09\/kWh · repays in 8 years$/,
+	);
+	expect(toolDetail(english, "build:generator", { costPerKWh: 12, paybackMonths: 0.4 })).toContain(
+		"repays in 1 month",
+	);
+	expect(toolDetail(english, "build:generator", { costPerKWh: 30, paybackMonths: null })).toContain(
+		"never repays",
+	);
+});

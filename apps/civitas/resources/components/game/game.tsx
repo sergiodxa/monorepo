@@ -23,6 +23,7 @@ import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { ParcelOffer } from "~/app/services/simulation/land-sales";
 import type { LandUse, LandValue, LandValueMap } from "~/app/services/simulation/land-value";
 import type { Message } from "~/app/services/simulation/messages";
+import type { PowerTerms } from "~/app/services/simulation/power-offers";
 import type {
 	ClientMessage,
 	EngineFailure,
@@ -325,6 +326,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let landAsking: { id: number; point: Point } | null = null;
 	let hint: Notice | null = null;
 	let grading: Grading | null = null;
+	/** Each power type's terms as the worker last quoted them, the month they were asked for, and the request. */
+	let powerTermsById: Record<string, PowerTerms> = {};
+	let powerTermsAt = -1;
+	let powerTermsRequest: number | null = null;
 	let damming: Damming | null = null;
 	let notice: Notice | null = null;
 	/** The bill the player's last command became, whose vote date the next changes carry. */
@@ -387,6 +392,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			frame = requestAnimationFrame(draw);
 			let context = canvas?.getContext("2d");
 			if (view === null || context === undefined || context === null) return;
+			askPowerTerms();
 			if (!dirty && drawnRevision === view.revision) return;
 			dirty = false;
 			drawnRevision = view.revision;
@@ -609,6 +615,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			founding = false;
 			offers = null;
 			offerIndex = new Map();
+			powerTermsAt = -1;
 			view = createView(message.state);
 			if (message.labels !== undefined) view.neighbourhoodLabels = message.labels;
 			playedFrom = message.state.time;
@@ -722,6 +729,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			stop(message.failure);
 			return;
 		}
+		if (message.type === "power-terms") {
+			if (message.id !== powerTermsRequest) return;
+			powerTermsById = message.terms;
+			return void handle.update();
+		}
 		let settled = requests.settle(message.id);
 		if (settled.kind === "stale") return;
 		let { command } = settled;
@@ -833,6 +845,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	): Command | null {
 		if (tool === "buy-land") return null;
 		return designed(commandFor(tool, world.player, anchor, current, elevation));
+	}
+
+	/**
+	 * Asks the worker for every power type's terms once a snapshot arrives and again as each month
+	 * closes, since fuel and contract prices move monthly and the cards quote this month's.
+	 */
+	function askPowerTerms() {
+		if (view === null || powerTermsAt === view.history.length) return;
+		powerTermsAt = view.history.length;
+		powerTermsRequest = requests.reserve();
+		send({ type: "power-terms", id: powerTermsRequest });
 	}
 
 	/** Sends a command, remembering it so its result can be described. */
@@ -2005,7 +2028,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 												title={messageOr(locale, `networks.${network.id}`, network.name)}
 											>
 												{networkTools(network).length === 0 ? null : (
-													<ToolCards tools={networkTools(network)} current={tool} locale={locale} />
+													<ToolCards
+														tools={networkTools(network)}
+														current={tool}
+														locale={locale}
+														terms={powerTermsById}
+													/>
 												)}
 												{network.designs.map((design) => (
 													<FlyoutNote
@@ -2421,10 +2449,12 @@ function ToolCards(
 		locale: Locale;
 		/** Whether each card shows its keyboard shortcut. */
 		shortcuts?: boolean;
+		/** Today's terms per power type, which a power card quotes. */
+		terms?: Readonly<Record<string, PowerTerms>>;
 	}>,
 ) {
 	return () => {
-		let { current, locale, shortcuts = false, tools } = handle.props;
+		let { current, locale, shortcuts = false, terms = {}, tools } = handle.props;
 		let { everyday, major } = byScale(tools);
 		let grid = (entries: Tool[]) => (
 			<CardGrid>
@@ -2435,7 +2465,7 @@ function ToolCards(
 						art={toolArt(entry)}
 						name={toolName(locale, entry)}
 						price={toolPrice(locale, entry)}
-						detail={toolDetail(locale, entry)}
+						detail={toolDetail(locale, entry, terms[entry.slice(6)])}
 						shortcut={shortcuts ? keyForTool(entry) : undefined}
 						active={current === entry}
 					/>

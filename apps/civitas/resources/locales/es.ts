@@ -309,6 +309,11 @@ export default {
 		mw: "{$amount} MW",
 		gw: "{$amount} GW",
 		contract: "{$capacity} · {$price}/kWh",
+		payback:
+			".input {$years :number}\n.match $years\none {{se paga en {$years} año}}\n* {{se paga en {$years} años}}",
+		neverPays: "nunca se paga",
+		paybackMonths:
+			".input {$months :number}\n.match $months\none {{se paga en {$months} mes}}\n* {{se paga en {$months} meses}}",
 	},
 	reservoir: {
 		group: "Embalse",

@@ -56,7 +56,10 @@ export interface Locale {
 	shortInteger: (value: number) => string;
 	/** Money of a million or more in millions ("$ 999.965 M"), for the status bar. */
 	shortMoney: (units: number) => string;
-	/** A small amount to the cent, such as a toll, where whole units would round it away. */
+	/**
+	 * A small amount to the cent, such as a toll, where whole units would round it away; below a
+	 * cent it keeps two significant digits, so a cost a kWh never reads as zero.
+	 */
 	price: (units: number) => string;
 	/** A minute of the game's clock as a date people read, "22 ago · Año 21", with the time. */
 	date: (minutes: number) => string;
@@ -138,6 +141,12 @@ export function localeFor(language: Language): Locale {
 		currencyDisplay: "narrowSymbol",
 		minimumFractionDigits: 2,
 	});
+	let fraction = new Intl.NumberFormat(tag, {
+		style: "currency",
+		currency: "USD",
+		currencyDisplay: "narrowSymbol",
+		maximumSignificantDigits: 2,
+	});
 	let scaled = (digits: number, money: boolean) =>
 		new Intl.NumberFormat(tag, {
 			minimumFractionDigits: 0,
@@ -154,7 +163,8 @@ export function localeFor(language: Language): Locale {
 		percent: (share) => percent.format(share),
 		rate: (share) => rate.format(share),
 		money: (units) => money.format(units),
-		price: (units) => price.format(units),
+		price: (units) =>
+			units !== 0 && Math.abs(units) < 0.01 ? fraction.format(units) : price.format(units),
 		shortInteger: (value) =>
 			shorten(value, SCALES[language], (size, digits) => scaled(digits, false).format(size)) ??
 			integer.format(value),

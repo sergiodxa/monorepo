@@ -17,6 +17,7 @@ import type { ParcelsOffered } from "./land-sales";
 import type { LandUse, LandValue, LandValueMap } from "./land-value";
 import type { Message } from "./messages";
 import type { NeighbourhoodLabels } from "./neighbourhoods";
+import type { PowerTerms } from "./power-offers";
 import type { ReservoirSummary } from "./reservoirs";
 import type { SavedWorldState, WorldConfig, WorldState } from "./types";
 
@@ -65,7 +66,9 @@ export type ClientMessage =
 	/** Asks where each social class lives, answered by `households` with the same `id`. */
 	| { type: "households"; id: number }
 	/** Asks which parcels the player's city may buy now, answered by `parcels` with the same `id`. */
-	| { type: "parcels"; id: number };
+	| { type: "parcels"; id: number }
+	/** Asks today's terms of every power type, answered by `power-terms` with the same `id`. */
+	| { type: "power-terms"; id: number };
 
 /** The worker's answer to a `command` or `preview`. */
 export interface ResultMessage {
@@ -116,6 +119,11 @@ export type WorkerMessage =
 	 * whenever the offer changes, and with `id` in answer to a request.
 	 */
 	| ({ type: "parcels"; id?: number } & ParcelsOffered)
+	/**
+	 * Each power type's cost per kWh, payback, contract terms and gate at this month's prices,
+	 * keyed by building type; a type that makes no power is left out.
+	 */
+	| { type: "power-terms"; id: number; terms: Record<string, PowerTerms> }
 	/** The engine stopped, paused, and answers nothing more until the next `init`. */
 	| { type: "failed"; failure: EngineFailure };
 

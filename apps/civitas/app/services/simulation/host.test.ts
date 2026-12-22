@@ -67,6 +67,19 @@ function lastTime(messages: WorkerMessage[]): number | undefined {
 }
 
 describe("SimulationHost", () => {
+	test("answers power-terms with every power type's terms at today's prices", () => {
+		let { messages, host } = setup();
+
+		host.handle({ type: "power-terms", id: 7 });
+
+		let answer = messages.at(-1);
+		expect(answer?.type).toBe("power-terms");
+		if (answer?.type !== "power-terms") return;
+		expect(answer.id).toBe(7);
+		expect(answer.terms.generator?.costPerKWh).toBeGreaterThan(0);
+		expect(answer.terms.house).toBeUndefined();
+	});
+
 	test("answers init with a snapshot of a new world", () => {
 		let { messages } = setup();
 

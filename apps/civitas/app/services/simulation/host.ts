@@ -24,6 +24,7 @@ import { refuseUncontrolled } from "./institutions";
 import { offeredParcels, offerSignature } from "./land-sales";
 import { landValueAt, landValueMap } from "./land-value";
 import { neighbourhoodLabels } from "./neighbourhoods";
+import { powerTerms } from "./power-offers";
 import { DEFAULT_SETTINGS, MAP_SIZES } from "./settings";
 import { restoreState } from "./start";
 
@@ -167,6 +168,16 @@ export class SimulationHost {
 		if (message.type === "parcels") {
 			this.#offered = offerSignature(simulation.world);
 			return this.#post({ type: "parcels", id: message.id, ...offeredParcels(simulation.world) });
+		}
+		if (message.type === "power-terms") {
+			let { world } = simulation;
+			let terms = Object.fromEntries(
+				Object.keys(world.content.buildings).flatMap((id) => {
+					let found = powerTerms(world, id);
+					return found === null ? [] : [[id, found] as const];
+				}),
+			);
+			return this.#post({ type: "power-terms", id: message.id, terms });
 		}
 		if (message.type === "save-bytes") return void this.#saveBytes(simulation, message.id);
 		this.#post({ type: "saved", id: message.id, state: simulation.snapshot() });
