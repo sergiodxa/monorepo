@@ -289,8 +289,17 @@ zoned building does; standing buildings keep working whatever the setting. On a 
 pass lots over for want of a sewer and start nothing in that zone that needs one, Why? says how
 many lots wait and where most of them are (`development.sewer-needed`), and the planning
 advisor raises `planning.waiting-for-sewer`. Realistic and Relaxed play `nowhere` for now.
-Nobody falls ill yet: the effects of untreated sewage, overflowing cesspits and nitrate in wells
-come in later steps, with the environment, utilities and streets advisors.
+**Overflowing cesspits**: at noon on each month's first day `stats.sanitation` records residents
+sewered and on cesspits, those living beside an overflowing cesspit weighted by the share it
+spills (`overflowing`), the neighbourhood with most of them (`worst`) and the m³ a day reaching
+the water untreated (`untreated`). The next month's care need rises with the share
+overflowing, by up to 10% for clinic visits, 5% for emergencies and tests and 2.5% for hospital
+beds. From 50 such residents the environment advisor raises `environment.cesspits-overflow`,
+severe once they are a twentieth of everyone draining.
+
+An outfall may stand on the province's shore, paying right of way like a trunk main, and records
+an `outfall` agreement with the province, answered `nowhere-else-to-drain`. Nitrate in wells, the
+river's quality and storm drains come in later steps, with the utilities and streets advisors.
 
 ## Waste ([ADR-057](../../../docs/adr/civitas/ADR-057-waste-collection-and-disposal.md))
 
