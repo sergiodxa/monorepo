@@ -166,6 +166,13 @@ its electricity and water service, counting a utility it does not use as 1. Effe
 counts every operating, connected home in full: an outage changes who wants to live there, not
 how many fit.
 
+**Water rationing** (`water-rationing.ts`): a workplace that draws water counts, in place of the
+hour's water service, the share of its jobs that rationing leaves open. When the mains fall
+short, the workplaces drawing the most water per job close jobs first, enough to cover what
+workplaces lack, by at most 1/180 of their jobs a day, so a full closure takes six months; jobs
+reopen within a month once the water is back. Residents complain through approval first, then
+jobs thin out, then people leave. A workplace off every water line works at the service it gets.
+
 ## Climate (monthly)
 
 The `climate` system runs first as each month begins and draws that month's `weather` from
@@ -201,7 +208,16 @@ Water producers draw from a source, `waterSource` on the type
   month's rain.
 
 Open ground is counted by scanning the map once a month, and wells' draw reaches the aquifer a
-month later. Diagnostics do not yet name an aquifer or a low river as a shortfall's cause.
+month later. Why? names a low river (`utility.river`) once river intakes could take 70% of what
+the river allows.
+
+**Firm supply** (`water-sources.ts`): developers plan new buildings on the water a dry month
+delivers. River intakes count for their share of the river's firm allowance, what it allows with
+half its driest normal month's rain (about 2,340 m³ a day on the default river), wells for what
+the aquifer yields today, and estuary intakes in full. A city on river water alone stops growing
+at a few thousand residents until the player adds wells or an estuary intake. The hourly supply
+still follows the month's river, so a wet month delivers more and rationing covers a month drier
+than planned.
 
 ## Hazards (daily)
 
@@ -488,8 +504,8 @@ then falls to about 17% at 100,000 and 12% near a million; `slow` takes two thir
 and `fast` one and a half times. A shrinking city loses market at the same pace. Regional jobs
 and the regional labour pool become 5% and 10% of residents.
 
-**Headroom** on the regional component = import capacity + production of operating plants −
-the full demand of every building, operating or under construction. Developers never commit
+**Headroom** on the regional component = import capacity + production of operating plants (for
+water, their firm supply) − the full demand of every building, operating or under construction. Developers never commit
 load the network cannot carry.
 
 **Building**, for each zone in the order residential, commercial, industrial, mixed, at least two
