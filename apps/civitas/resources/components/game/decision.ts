@@ -39,12 +39,11 @@ export function decisionText(locale: Locale, names: Names, decision: Decision): 
 	let reason = reasonFor(locale, decision);
 	let { action } = decision;
 	if (action.kind === "tax-rate") {
-		let rate = new Intl.NumberFormat(locale.tag, { style: "percent", maximumFractionDigits: 2 });
 		let values = {
 			government,
 			tax: messageOr(locale, `engine.taxes.${action.tax}`, action.tax),
-			from: rate.format(action.from),
-			to: rate.format(action.to),
+			from: locale.rate(action.from),
+			to: locale.rate(action.to),
 			reason,
 		};
 		return action.to > action.from

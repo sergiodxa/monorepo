@@ -90,8 +90,8 @@ export function billTitle(locale: Locale, view: WorldView, command: Command): st
 		let from = view.governments[command.actor]?.taxRates[command.tax];
 		return t("bills.title.tax", {
 			tax: t(`bills.taxes.${command.tax}`),
-			from: from === undefined ? "—" : locale.percent(from),
-			to: locale.percent(command.rate),
+			from: from === undefined ? "—" : locale.rate(from),
+			to: locale.rate(command.rate),
 		});
 	}
 	if (command.type === "enact-policy") {
@@ -200,9 +200,20 @@ export function oppositionReason(locale: Locale, bill: Bill): string {
 	if (bill.effect === undefined) return reason;
 	return t("bills.opposition.effect", {
 		reason,
-		revenue: locale.money(toUnits(bill.effect.revenue)),
-		household: locale.money(toUnits(bill.effect.disposableIncome)),
+		revenue: signedMoney(locale, toUnits(bill.effect.revenue)),
+		household: signedMoney(locale, toUnits(bill.effect.disposableIncome)),
 	});
+}
+
+/**
+ * A monthly change in money with its sign, so a gain and a loss read apart; it is joined with
+ * non-breaking characters, so a line never wraps between the sign, the currency and the figure.
+ */
+function signedMoney(locale: Locale, units: number): string {
+	let amount = locale.money(Math.abs(units)).replace(/\s/g, "\u00a0");
+	if (units > 0) return `+\u2060${amount}`;
+	if (units < 0) return `−\u2060${amount}`;
+	return amount;
 }
 
 /** The trigger's own figures as a sentence. */
@@ -210,11 +221,12 @@ function triggerReason(locale: Locale, trigger: Bill["trigger"]): string {
 	if (trigger === undefined) return "";
 	if (trigger.kind === "deficit") {
 		let months = trigger.spending <= 0 ? 0 : trigger.reserve / trigger.spending;
-		return locale.t("bills.opposition.deficit", {
-			deficit: trigger.deficitMonths,
-			months: locale.integer(Math.max(0, Math.floor(months))),
+		let deficit = locale.t("bills.opposition.deficit", { deficit: trigger.deficitMonths });
+		let reserve = locale.t("bills.opposition.reserve", {
+			months: Math.max(0, Math.floor(months)),
 			limit: trigger.reserveMonths,
 		});
+		return `${deficit}; ${reserve}`;
 	}
 	return locale.t("bills.opposition.unpopular", {
 		approval: locale.percent(trigger.approval),

@@ -48,6 +48,8 @@ export interface Locale {
 	t: I18n["t"];
 	integer: (value: number) => string;
 	percent: (share: number) => string;
+	/** A tax rate, to the hundredth of a point, so half-point changes read as they are. */
+	rate: (share: number) => string;
 	/** Whole currency units, with the currency sign. */
 	money: (units: number) => string;
 	/** A small amount to the cent, such as a toll, where whole units would round it away. */
@@ -84,6 +86,7 @@ export function localeFor(language: Language): Locale {
 	let i18n = createI18n({ locale: tag, fallbackLanguage: "en", resources: RESOURCES });
 	let integer = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 });
 	let percent = new Intl.NumberFormat(tag, { style: "percent", maximumFractionDigits: 0 });
+	let rate = new Intl.NumberFormat(tag, { style: "percent", maximumFractionDigits: 2 });
 	let money = new Intl.NumberFormat(tag, {
 		style: "currency",
 		currency: "USD",
@@ -104,6 +107,7 @@ export function localeFor(language: Language): Locale {
 		t: i18n.t,
 		integer: (value) => integer.format(value),
 		percent: (share) => percent.format(share),
+		rate: (share) => rate.format(share),
 		money: (units) => money.format(units),
 		price: (units) => price.format(units),
 		month: (minutes) => {

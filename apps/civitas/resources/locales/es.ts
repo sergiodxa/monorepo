@@ -823,8 +823,10 @@ export default {
 		},
 		opposition: {
 			deficit:
-				"la ciudad gasta más de lo que recauda hace {$deficit} meses y tiene {$months} meses de reserva (piden {$limit})",
-			unpopular: "tu aprobación ({$approval}) está por debajo de {$threshold}",
+				".input {$deficit :number} .match $deficit one {{La ciudad gasta más de lo que recauda hace {$deficit} mes}} * {{La ciudad gasta más de lo que recauda hace {$deficit} meses}}",
+			reserve:
+				".input {$months :number} .match $months one {{la reserva alcanza para {$months} mes y piden {$limit}}} * {{la reserva alcanza para {$months} meses y piden {$limit}}}",
+			unpopular: "Tu aprobación ({$approval}) está por debajo de {$threshold}",
 			effect: "{$reason}. {$revenue} por mes para el tesoro, {$household} por mes para cada hogar",
 		},
 		veto: {

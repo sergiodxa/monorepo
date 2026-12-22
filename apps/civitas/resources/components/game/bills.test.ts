@@ -20,6 +20,7 @@ import {
 	billStatus,
 	billTitle,
 	electionLines,
+	oppositionReason,
 	pendingFor,
 	pendingLines,
 	playerBills,
@@ -112,7 +113,7 @@ describe("playerBills", () => {
 });
 
 describe("wording", () => {
-	test("names a tax bill by its rates today and proposed", () => {
+	test("names a tax bill by its rates today and proposed, half points included", () => {
 		let { view } = viewWithChamber();
 		let command = {
 			type: "set-tax-rate",
@@ -121,9 +122,7 @@ describe("wording", () => {
 			rate: 0.05,
 		} as const;
 
-		expect(billTitle(SPANISH, view, command)).toBe(
-			`Ingresos brutos ${SPANISH.percent(0.045)} → ${SPANISH.percent(0.05)}`,
-		);
+		expect(billTitle(SPANISH, view, command)).toBe("Ingresos brutos 4,5% → 5%");
 	});
 
 	test("says when a failed bill can go again, and how each bloc voted and why", () => {
@@ -200,6 +199,26 @@ describe("wording", () => {
 		});
 
 		expect(rows.map(([label]) => label)).toEqual(["Electricidad", "Agua"]);
+	});
+});
+
+describe("oppositionReason", () => {
+	test("keeps each signed amount on one line", () => {
+		let { view } = viewWithChamber();
+		let reason = oppositionReason(
+			SPANISH,
+			bill({
+				id: "bill-1",
+				status: "announced",
+				sponsor: "moderate-opposition",
+				command: { type: "set-tax-rate", actor: view.player, tax: "business", rate: 0.05 },
+				effect: { revenue: -3_900_000, disposableIncome: 41_000 },
+			}),
+		);
+
+		expect(reason).toMatch(
+			/−\u2060\$\u00a039\.000 por mes para el tesoro, \+\u2060\$\u00a0410 por mes/,
+		);
 	});
 });
 

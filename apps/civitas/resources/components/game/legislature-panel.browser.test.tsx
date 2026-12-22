@@ -83,8 +83,12 @@ describe("LegislaturePanel", () => {
 		let veto = result.container.querySelector<HTMLButtonElement>('button[value="veto"]');
 		expect(counter?.textContent).toBe("Mandar mi proyecto");
 		expect(veto?.textContent).toBe("Vetar");
+		let spanish = localeFor("es");
 		expect(result.container.textContent).toContain(
-			"la ciudad gasta más de lo que recauda hace 3 meses",
+			"La ciudad gasta más de lo que recauda hace 3 meses; la reserva alcanza para 2 meses y piden 12.",
+		);
+		expect(result.container.textContent).toContain(
+			`+\u2060${spanish.money(10_000)} por mes para el tesoro, −\u2060${spanish.money(500)} por mes para cada hogar`,
 		);
 		expect(result.container.textContent).toContain("Cuesta 3 puntos de aprobación");
 
