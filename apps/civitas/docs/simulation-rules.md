@@ -808,7 +808,8 @@ Residents judge their governments each month in the respond phase, before govern
 (`opinion.ts`, [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md), step 1).
 Approval, from 0 to 1, is the share of adults satisfied with seven outcomes against what they
 have come to expect: disposable income per household, employment, rent affordability,
-electricity and water service, school seats and clinic care.
+electricity and water service, school seats and clinic care, and, in games that judge them, the
+streets they drive.
 
 - **Satisfaction** with each is a logistic of the gap between outcome and expectation over its
   sensitivity, so an outcome that meets expectations satisfies half of residents.
@@ -820,6 +821,13 @@ electricity and water service, school seats and clinic care.
   city, by what each took.
 - **Weights**: adult bands count by population, each weighing the outcomes by `BAND_WEIGHTS`:
   the young care more about schools, the old about clinics.
+- **Streets** (under `streetsOpinion: judged`): residents judge the share of last month's
+  driving that ran on streets in good repair. Each road segment counts by how much it was driven,
+  less the speed its potholes take away, and a closed segment counts as fully lost, so busy
+  streets weigh most and a repaired one counts as good again at once. Each government answers for
+  the streets it owns, whose repaving its maintenance budget pays, weighted by its share of the
+  city's driving. The component weighs `residents / (residents + 20,000)` of its full weight
+  (`STREETS_SCALE`): about a tenth at 2,000 residents, half at 20,000.
 
 `opinion` keeps the city's expectations and each government's last approval, and each judged
 government reaches the page monthly as an `opinion` change with its breakdown.
