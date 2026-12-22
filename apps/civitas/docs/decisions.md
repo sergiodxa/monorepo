@@ -74,6 +74,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Pupils and patients sent only to schools and clinics within 40 and 60 minutes, unserved
   demand reported as unreached or full —
   [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md).
+- Monthly care billing split between private plans, the public plan and households, with
+  recoverable advances to clinics —
+  [ADR-035](../../../docs/adr/civitas/ADR-035-healthcare-demand-capacity-and-claims.md).
 - School and clinic providers, contracting them out, and per-student funding of private
   schools —
   [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md).

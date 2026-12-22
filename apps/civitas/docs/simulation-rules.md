@@ -38,13 +38,13 @@ interval divides the clock and that takes part in the phase runs, in `SYSTEMS` o
 gives its work per phase, `phases: { allocate({ world }) { … } }`
 ([ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md)).
 
-| Phase    | Work                             | Systems                                                    |
-| -------- | -------------------------------- | ---------------------------------------------------------- |
-| declare  | post requests to owners          | migration, demographics, healthcare (urgent-care deaths)   |
-| allocate | owners allocate supply to demand | climate, utilities, census, traffic, education, healthcare |
-| settle   | money moves                      | hazards, public-finance, economy, leasing, reliability     |
-| respond  | react to what was allocated      | development, governance                                    |
-| publish  | record and emit                  | history                                                    |
+| Phase    | Work                             | Systems                                                                           |
+| -------- | -------------------------------- | --------------------------------------------------------------------------------- |
+| declare  | post requests to owners          | migration, demographics, healthcare (urgent-care deaths)                          |
+| allocate | owners allocate supply to demand | climate, utilities, census, traffic, education, healthcare                        |
+| settle   | money moves                      | hazards, healthcare (care billing), public-finance, economy, leasing, reliability |
+| respond  | react to what was allocated      | development, governance                                                           |
+| publish  | record and emit                  | history                                                                           |
 
 A system reaches another part of the state through `ctx.request(owner, request)`, which the
 owner resolves at once, in posting order, and answers. Two owners exist (`OWNERS` in
@@ -96,7 +96,7 @@ of an owner it requested. Building fields stay on `Building`, owned by path.
 | `census`                               | `buildings.*.residents`, `buildings.*.workers`, and the people and jobs figures in `stats` (`population`, `housingCapacity`, `laborForce`, `jobs`, `employed`, `commuters`, `inboundCommuters`, `unemployed`) |
 | `traffic`                              | `roads.segments.*.flow`                                                                                                                                                                                       |
 | `education`                            | `stats.education`                                                                                                                                                                                             |
-| `healthcare`                           | `stats.healthcare`                                                                                                                                                                                            |
+| `healthcare`                           | `stats.healthcare`, `advances`                                                                                                                                                                                |
 | `development`                          | `stats.demand`                                                                                                                                                                                                |
 | `public-finance`                       | `debt`                                                                                                                                                                                                        |
 | `economy`                              | `ledger`                                                                                                                                                                                                      |
@@ -282,6 +282,27 @@ within one district costs 0 minutes. Pupils travel at most `SCHOOL_TRAVEL_MINUTE
 patients `CLINIC_TRAVEL_MINUTES` (60). Unserved demand is reported by cause in
 `stats.education.unmet` and `stats.healthcare.unmet`, `{ unreached, full }`. While nobody is
 housed yet, everyone reaches every site.
+
+**Care billing**, on the first day of each month in the settle phase (`care-billing.ts`,
+`claims.ts`; [ADR-035](../../../docs/adr/civitas/ADR-035-healthcare-demand-capacity-and-claims.md)):
+
+- **Charges**: each service's episodes, scaled by treated over need, are charged at
+  `CARE_CHARGES` (a consultation 40, an operation 5,000).
+- **Plans**: 35% of residents hold a private plan, which covers 80% of a charge. Under
+  `health-coverage/universal-public-insurance` the public plan covers up to `benefitShare`
+  (0.7); under `private-plans-only` there is no public plan. The `health-coordination` policy
+  decides which plan pays first: `private-primary` (the rule when none is in force),
+  `public-primary`, `public-only` or `private-only`. `settleGroup` settles a month's claims per
+  provider, service and payer.
+- **Households** pay at once up to 5% of last month's net ledger receipts (`care-fees`). Under
+  `health-advances/recoverable-advances` the policy's government advances the rest to clinics
+  (`care-advance`), held by vintage in `WorldState.advances`; `collectInstalments` recovers it
+  in instalments capped at `affordableShare` (0.1) of income (`advance-repayment`) and writes
+  it off after `writeOffYears` (10). Under `no-advances` clinics forgo it.
+- **Payments** reach clinic providers' accounts in proportion to staffed capacity.
+
+`stats.healthcare.claims` reports the month's bills, and the invariant `claims-settled-once`
+checks that the payers' parts add up to what was charged.
 
 **Providers**: every school and clinic belongs to a provider in `world.data.providers`,
 `{ id, kind, account, operator, regulator, buildings, founded }`, with `kind` `education` or

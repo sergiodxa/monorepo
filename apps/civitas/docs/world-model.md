@@ -282,15 +282,21 @@ with a unit, default, minimum, maximum and the system that reads it (`readBy`). 
 holds at most one policy per mechanism in `Government.policies`, saved and sent to the page
 with the `government` change.
 
-Two mechanisms exist: `utility-tariffs`, under the `infrastructure` power, and `school-funding`
+Mechanisms: `utility-tariffs`, under the `infrastructure` power, the healthcare mechanisms
+`health-coverage`, `health-coordination` and `health-advances`, and `school-funding`
 ([simulation-rules.md](./simulation-rules.md#education-and-healthcare-daily)):
 
-| Policy                               | Enactment | Parameters                                                                                            |
-| ------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------- |
-| `utility-tariffs/flat`               | decree    | `electricityTariff` (0.18 a kWh), `waterTariff` (1.4 a m³), the scenario's prices by default          |
-| `utility-tariffs/cross-subsidy`      | law       | the two tariffs, plus `householdShare` (0–1, default 0.5) and `businessMultiplier` (1–5, default 1.5) |
-| `school-funding/public-provision`    | —         | none; public schools funded by their owner, the rule when no policy is in force                       |
-| `school-funding/per-student-payment` | —         | `perStudent` (180 a month): the education government pays private schools per enrolled pupil          |
+| Policy                                                                                 | Enactment | Parameters                                                                                                                                                |
+| -------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `utility-tariffs/flat`                                                                 | decree    | `electricityTariff` (0.18 a kWh), `waterTariff` (1.4 a m³), the scenario's prices by default                                                              |
+| `utility-tariffs/cross-subsidy`                                                        | law       | the two tariffs, plus `householdShare` (0–1, default 0.5) and `businessMultiplier` (1–5, default 1.5)                                                     |
+| `school-funding/public-provision`                                                      | —         | none; public schools funded by their owner, the rule when no policy is in force                                                                           |
+| `school-funding/per-student-payment`                                                   | —         | `perStudent` (180 a month): the education government pays private schools per enrolled pupil                                                              |
+| `health-coverage/universal-public-insurance`                                           | —         | `benefitShare` (0.7): the public plan's share of a charge                                                                                                 |
+| `health-coverage/private-plans-only`                                                   | —         | no public plan                                                                                                                                            |
+| `health-coordination/private-primary`, `public-primary`, `public-only`, `private-only` | —         | which plan pays a claim first, or alone; `private-primary` when none is in force                                                                          |
+| `health-advances/recoverable-advances`                                                 | —         | `affordableShare` (0.1), `monthlyInterest` (0), `writeOffYears` (10): the government advances unpaid balances to clinics and recovers them in instalments |
+| `health-advances/no-advances`                                                          | —         | clinics forgo what households cannot pay at once                                                                                                          |
 
 Under the cross-subsidy, households pay `householdShare × tariff`, businesses
 `businessMultiplier × tariff` and governments the tariff. `policyFor` decides which policy
@@ -341,10 +347,11 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 19. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 20. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 19 → 20**: the save gains `advances`, with none outstanding.
 - **Version 18 → 19**: the save gains an empty `governance` record (no month streaks, no decisions).
 - **Version 17 → 18**: roads become a graph of nodes and segments traced from the saved
   `transport` layer, with road access unchanged; the layer is no longer saved.
