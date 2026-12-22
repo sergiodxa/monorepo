@@ -243,6 +243,29 @@ which no system needs at that grain.
   - `social-support/none` is the default, and `social-support/in-kind` (subsidised housing) comes
     later.
 
+### Wages by qualification (step 2, first part)
+
+- Each building type lists the shares of its jobs that need a qualification (`posts`); the rest
+  need none. Shops ask secondary school of a third of their staff; offices the computing track
+  and technicians; workshops and factories the mechanical and electrical tracks; power plants,
+  pumps and wells only electricians, mechanics and technicians. Schools and health buildings
+  list none: their staff premiums stay with the services that pay them, so nobody is paid twice.
+- Each month the posts are filled from the workers holding each qualification, best-paid first.
+  Residents of working age count by their bands' participation, scaled to the jobs filled, so
+  unemployment and inbound commuters spread over every qualification alike.
+- A post a holder fills pays that qualification's `wageFactor`. A post nobody qualified fills is
+  taken by someone holding less, who earns by what they hold. A post that needs nothing pays the
+  basic wage, whoever fills it. Schools raise incomes only together with the jobs that use what
+  they teach; workers left holding a qualification no post uses are reported as unused, for the
+  advisors to name.
+- The basic wage is 0.945 of `prices.wage`: a growing city with the starting qualifications pays
+  jobs 1.06 basic wages on average, so its total wage bill stays what flat wages paid.
+- `wages` is a game setting: `qualified` in every preset, `flat` in games saved before it.
+- Household budgets for migration use the city's average pay per job. Regional wages for
+  residents working outside the city stay at `prices.wage`.
+- The content has no university qualification for offices (accountants, engineers): offices use
+  the computing track and technicians until education adds one.
+
 ### Step 1 as built
 
 - `housingPressure` is a game setting: `full` in Realistic, `soft` in Relaxed, `off` in Sandbox

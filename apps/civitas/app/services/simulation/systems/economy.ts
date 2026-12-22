@@ -23,6 +23,7 @@ import { dwellingRentPerSquareMeter } from "../land-value";
 import { roundCentavos, toCentavos } from "../money";
 import { utilityTariff } from "../policies";
 import { collectTax } from "../taxes";
+import { basicWage, typeWage, wageRates } from "../wages";
 
 /**
  * Runs monthly, last, so it bills the month every other system shaped. Payments run in the order
@@ -44,9 +45,11 @@ export const economy: System = {
 			let { employed, inboundCommuters } = world.data.stats;
 			let inboundShare =
 				inboundCommuters === 0 ? 0 : inboundCommuters / (employed + inboundCommuters);
+			let rates = wageRates(world);
+			let basic = basicWage(world);
 			for (let building of world.buildings()) {
 				if (building.workers === 0) continue;
-				let pay = toCentavos(building.workers * prices.wage);
+				let pay = toCentavos(building.workers * basic * typeWage(rates, building.type));
 				let inbound = roundCentavos(pay * inboundShare);
 				world.transfer(building.owner, external, inbound, "commuter-wages");
 				wages += world.transfer(building.owner, households, pay - inbound, "wages");
@@ -96,7 +99,10 @@ export const economy: System = {
 
 			world.data.ledger.previous = world.data.ledger.current;
 			world.data.ledger.current = {};
-			world.report("economy", largestFlows(world));
+			world.report("economy", {
+				...largestFlows(world),
+				wages: { average: rates.average, unused: rates.unused },
+			});
 			world.changes.push({ type: "ledger", ledger: structuredClone(world.data.ledger) });
 		},
 	},

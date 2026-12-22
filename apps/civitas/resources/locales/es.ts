@@ -500,6 +500,7 @@ export default {
 		streetsOpinion: "Los vecinos juzgan las calles",
 		missingServices: "Un pueblo sin escuelas ni salud",
 		exposureCare: "El aire sucio y el ruido enferman",
+		wages: "Salarios",
 		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
@@ -564,6 +565,10 @@ export default {
 		streetsOpinion: { judged: "Por los baches que recorren", ignored: "Para nada" },
 		missingServices: { felt: "Las familias se enteran y no vienen", light: "Apenas lo frena" },
 		exposureCare: { counted: "Con los años", ignored: "Nunca" },
+		wages: {
+			qualified: "Según la calificación que usa cada puesto",
+			flat: "Iguales en todos los puestos",
+		},
 		growthPace: {
 			fixed: "Fijo: la demanda de afuera no cambia",
 			slow: "Lento",

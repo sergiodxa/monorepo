@@ -239,8 +239,53 @@ export interface BuildingType {
 	extracts?: { resource: string; perDay: number };
 	/** Storeys above ground, which a zone's density tier caps; 1 when unstated. */
 	floors?: number;
+	/**
+	 * Shares of its jobs that need each qualification, the rest needing none. A post pays the
+	 * wage of the qualification it uses, so better jobs, not schools alone, raise incomes.
+	 */
+	posts?: Readonly<Record<string, number>>;
 	capabilities: Capabilities;
 }
+
+/** Shops and the shops of mixed buildings: tills and stock, a third of it needing secondary school. */
+const SHOP_POSTS: Readonly<Record<string, number>> = { secondary: 0.3 };
+
+/** Offices: clerks with secondary school, programmers from the computing track and technicians. */
+const OFFICE_POSTS: Readonly<Record<string, number>> = {
+	secondary: 0.35,
+	"secondary-computing": 0.25,
+	technician: 0.2,
+};
+
+/** Workshops and factories: machinists, electricians and technicians beside unqualified hands. */
+const INDUSTRY_POSTS: Readonly<Record<string, number>> = {
+	secondary: 0.15,
+	"secondary-mechanical": 0.2,
+	"secondary-electrical": 0.1,
+	technician: 0.1,
+};
+
+/** Pits and dredgers: machine operators from the mechanical track. */
+const EXTRACTION_POSTS: Readonly<Record<string, number>> = { "secondary-mechanical": 0.3 };
+
+/** Power plants: electricians and technicians only. */
+const POWER_POSTS: Readonly<Record<string, number>> = {
+	"secondary-electrical": 0.5,
+	technician: 0.5,
+};
+
+/** Pumps and wells: mechanics and technicians only. */
+const WATER_POSTS: Readonly<Record<string, number>> = {
+	"secondary-mechanical": 0.5,
+	technician: 0.5,
+};
+
+/** The port: clerks, crane and machine operators, and a few technicians. */
+const PORT_POSTS: Readonly<Record<string, number>> = {
+	secondary: 0.3,
+	"secondary-mechanical": 0.15,
+	technician: 0.05,
+};
 
 /** Every building type, keyed by id. */
 export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
@@ -312,6 +357,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { maxSlope: 2 },
+		posts: SHOP_POSTS,
 		capabilities: {
 			jobs: 8,
 			electricityDemand: 5,
@@ -335,6 +381,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { load: 100, maxSlope: 1 },
+		posts: OFFICE_POSTS,
 		capabilities: {
 			jobs: 45,
 			electricityDemand: 30,
@@ -358,6 +405,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.mixed],
 		site: { load: 100, maxSlope: 1 },
+		posts: SHOP_POSTS,
 		capabilities: {
 			housing: 30,
 			dwellings: 12,
@@ -386,6 +434,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.industrial],
 		site: { maxSlope: 2 },
+		posts: INDUSTRY_POSTS,
 		capabilities: {
 			jobs: 20,
 			electricityDemand: 40,
@@ -413,6 +462,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.industrial],
 		site: { load: 100, maxSlope: 1 },
+		posts: INDUSTRY_POSTS,
 		capabilities: {
 			jobs: 60,
 			electricityDemand: 150,
@@ -521,6 +571,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { load: 100, maxSlope: 1 },
+		posts: OFFICE_POSTS,
 		capabilities: {
 			jobs: 140,
 			electricityDemand: 98,
@@ -544,6 +595,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { load: 220, maxSlope: 1 },
+		posts: OFFICE_POSTS,
 		capabilities: {
 			jobs: 520,
 			electricityDemand: 390,
@@ -567,6 +619,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { load: 450, maxSlope: 1 },
+		posts: OFFICE_POSTS,
 		capabilities: {
 			jobs: 1_200,
 			electricityDemand: 960,
@@ -590,6 +643,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.mixed],
 		site: { load: 90, maxSlope: 1 },
+		posts: SHOP_POSTS,
 		capabilities: {
 			housing: 100,
 			dwellings: 40,
@@ -618,6 +672,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.mixed],
 		site: { load: 190, maxSlope: 1 },
+		posts: SHOP_POSTS,
 		capabilities: {
 			housing: 300,
 			dwellings: 120,
@@ -646,6 +701,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.mixed],
 		site: { load: 360, maxSlope: 1 },
+		posts: SHOP_POSTS,
 		capabilities: {
 			housing: 600,
 			dwellings: 240,
@@ -674,6 +730,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.industrial],
 		site: { load: 120, maxSlope: 1 },
+		posts: INDUSTRY_POSTS,
 		capabilities: {
 			jobs: 90,
 			electricityDemand: 160,
@@ -701,6 +758,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.industrial],
 		site: { load: 260, maxSlope: 1 },
+		posts: INDUSTRY_POSTS,
 		capabilities: {
 			jobs: 300,
 			electricityDemand: 520,
@@ -935,6 +993,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		requires: ["diesel-generation"],
 		site: { maxSlope: 2 },
+		posts: POWER_POSTS,
 		capabilities: { jobs: 2, electricityProduction: 400, internetDemand: 0.2, soundPower: 105 },
 	},
 	solar: {
@@ -950,6 +1009,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		requires: ["crystalline-pv"],
 		site: { maxSlope: 2 },
+		posts: POWER_POSTS,
 		capabilities: { jobs: 1, electricityProduction: 300, sunlight: 1, internetDemand: 0.1 },
 	},
 	waterPump: {
@@ -966,6 +1026,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		requires: ["fixed-speed-pumping"],
 		site: { maxSlope: 4, waterside: true },
 		waterSource: "intake",
+		posts: WATER_POSTS,
 		capabilities: {
 			jobs: 2,
 			waterProduction: 150,
@@ -988,6 +1049,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		requires: ["fixed-speed-pumping"],
 		site: { maxSlope: 4 },
 		waterSource: "well",
+		posts: WATER_POSTS,
 		capabilities: { jobs: 1, waterProduction: 80, electricityDemand: 2, internetDemand: 0.1 },
 	},
 	quarry: {
@@ -1003,6 +1065,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		site: { maxSlope: 4 },
 		extracts: { resource: "tosca", perDay: 120 },
+		posts: EXTRACTION_POSTS,
 		capabilities: {
 			jobs: 6,
 			electricityDemand: 15,
@@ -1025,6 +1088,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		site: { maxSlope: 4 },
 		extracts: { resource: "clay", perDay: 80 },
+		posts: EXTRACTION_POSTS,
 		capabilities: {
 			jobs: 5,
 			electricityDemand: 10,
@@ -1047,6 +1111,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		site: { maxSlope: 4, coastal: true },
 		extracts: { resource: "sand", perDay: 200 },
+		posts: EXTRACTION_POSTS,
 		capabilities: {
 			jobs: 8,
 			electricityDemand: 25,
@@ -1081,6 +1146,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 6_000,
 		developer: "government",
 		site: { maxSlope: 2, maxElevation: 6, coastal: true },
+		posts: PORT_POSTS,
 		capabilities: {
 			jobs: 40,
 			electricityDemand: 60,

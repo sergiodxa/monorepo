@@ -14,6 +14,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 import type { DensityTier } from "~/app/services/simulation/catalog";
 
 import { ZONE } from "~/app/services/simulation/catalog";
+import { QUALIFICATIONS } from "~/app/services/simulation/qualifications";
 
 import type { BuildingTypeData, ContentKind, ContentPack, ScenarioData } from "./schema";
 
@@ -84,6 +85,10 @@ export function loadContent(packs: ReadonlyArray<ContentPack>): Result<ContentSe
 		let checked = validateScenario(id, scenario);
 		if (isFailure(checked)) return checked;
 	}
+	for (let [id, building] of Object.entries(merged.buildings as Record<string, BuildingTypeData>)) {
+		let problem = postsProblem(building.posts);
+		if (problem !== null) return refuse("invalid-posts", `buildings.${id}.posts`, problem);
+	}
 	let listed = [...order].reverse().find((pack) => pack.densities !== undefined);
 	let densities = structuredClone(listed?.densities ?? []);
 	let problem = densityProblem(densities);
@@ -99,6 +104,18 @@ export function loadContent(packs: ReadonlyArray<ContentPack>): Result<ContentSe
 			aliases,
 		}),
 	);
+}
+
+/**
+ * Why a type's posts cannot be filled, or null: each must name a known qualification, and
+ * together they cover at most all of its jobs.
+ */
+function postsProblem(posts: Readonly<Record<string, number>> | undefined): string | null {
+	if (posts === undefined) return null;
+	let unknown = Object.keys(posts).find((id) => QUALIFICATIONS[id] === undefined);
+	if (unknown !== undefined) return `No qualification ${unknown}`;
+	let total = Object.values(posts).reduce((sum, share) => sum + share, 0);
+	return total > 1 ? "Posts cover more than all of its jobs" : null;
 }
 
 /**

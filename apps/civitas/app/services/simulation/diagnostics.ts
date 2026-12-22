@@ -190,6 +190,12 @@ export interface Flow {
 export interface EconomyReport {
 	inflows: Flow[];
 	outflows: Flow[];
+	/**
+	 * What a local job paid this month as a multiple of the basic wage, and workers holding a
+	 * qualification some post asks for who work in posts that need less, by qualification.
+	 * The economy fills it at every month's close.
+	 */
+	wages?: { average: number; unused: Record<string, number> };
 }
 
 /** One asset that failed this month and what its repair cost its owner. */

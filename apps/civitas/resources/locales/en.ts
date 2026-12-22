@@ -484,6 +484,7 @@ export default {
 		streetsOpinion: "Residents judge the streets",
 		missingServices: "A town without schools or care",
 		exposureCare: "Dirty air and noise make people ill",
+		wages: "Wages",
 		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
@@ -542,6 +543,7 @@ export default {
 		streetsOpinion: { judged: "By the potholes they drive", ignored: "Not at all" },
 		missingServices: { felt: "Families notice and stay away", light: "Barely slows it" },
 		exposureCare: { counted: "Over the years", ignored: "Never" },
+		wages: { qualified: "By the qualification each job uses", flat: "The same for every job" },
 		growthPace: {
 			fixed: "Fixed: outside demand stays the same",
 			slow: "Slow",

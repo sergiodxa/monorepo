@@ -84,6 +84,15 @@ describe("loadContent", () => {
 		expect(codeOf([corePack(), pack("twin"), pack("twin")])).toBe("duplicate-pack");
 	});
 
+	test("refuses posts that name an unknown qualification or more than all the jobs", () => {
+		let posts = (shares: Record<string, number>) =>
+			pack("posts", { overrides: { buildings: { shop: { posts: shares } } } });
+
+		expect(codeOf([corePack(), posts({ juggler: 0.1 })])).toBe("invalid-posts");
+		expect(codeOf([corePack(), posts({ secondary: 0.7, technician: 0.4 })])).toBe("invalid-posts");
+		expect(codeOf([corePack(), posts({ secondary: 0.7, technician: 0.3 })])).toBeNull();
+	});
+
 	test("an override reaches only a required pack's entry, and merges capabilities by key", () => {
 		let tweak = pack("tweak", {
 			overrides: {

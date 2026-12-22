@@ -20,6 +20,7 @@ import { efficiency, households } from "./indicators";
 import { dwellingRentPerSquareMeter } from "./land-value";
 import { AFFORDABLE_BURDEN, classIncome, RENT_SHARE } from "./social-classes";
 import { capabilitiesOf } from "./technology";
+import { basicWage, wageRates } from "./wages";
 
 /** One household's month in currency units, with the figures it follows from. */
 export interface HouseholdBudget {
@@ -167,7 +168,7 @@ function budget(
 	bills /= dwellings;
 
 	let workers = size * participation(mix);
-	let wages = workers * employment * prices.wage;
+	let wages = workers * employment * basicWage(world) * wageRates(world).average;
 	let rate = world.data.governments[world.data.player.government]?.taxRates.income ?? 0;
 	let incomeTax = wages * rate;
 	let pupils = size * students(mix);

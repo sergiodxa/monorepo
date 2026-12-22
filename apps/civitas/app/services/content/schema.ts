@@ -113,7 +113,8 @@ export type ContentErrorCode =
 	| "missing-funder"
 	| "unknown-reference"
 	| "duplicate-id"
-	| "invalid-densities";
+	| "invalid-densities"
+	| "invalid-posts";
 
 /** A refused pack or set of packs, with the reason as a code and where it was found. */
 export class ContentError extends Error {
@@ -248,6 +249,7 @@ const BUILDING = s.object(
 			s.object({ resource: s.string(), perDay: AMOUNT }, { unknownKeys: "error" }),
 		),
 		floors: s.optional(SIZE),
+		posts: s.optional(s.record(s.string(), AMOUNT)),
 		capabilities: CAPABILITIES,
 		aliases: s.optional(s.array(s.string())),
 	},

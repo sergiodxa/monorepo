@@ -85,6 +85,11 @@ export interface GameSettings {
 	missingServices: "felt" | "light";
 	/** Whether long exposure to dirty air and noise adds to care need; saves from before it ignore it. */
 	exposureCare: "counted" | "ignored";
+	/**
+	 * Whether a job pays for the qualification it uses or every job pays the same; saves from
+	 * before it keep the same wage for every job.
+	 */
+	wages: "qualified" | "flat";
 }
 
 /** The settings a player chooses, with the preset's name kept apart. */
@@ -189,6 +194,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("streetsOpinion", "government", "ADR-029", ["judged", "ignored"]),
 	choice("missingServices", "services", "ADR-034", ["felt", "light"]),
 	choice("exposureCare", "services", "ADR-035", ["counted", "ignored"]),
+	choice("wages", "economy", "ADR-051", ["qualified", "flat"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -232,6 +238,7 @@ const REALISTIC: GameSettings = {
 	streetsOpinion: "judged",
 	missingServices: "felt",
 	exposureCare: "counted",
+	wages: "qualified",
 };
 
 /**

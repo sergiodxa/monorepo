@@ -82,6 +82,7 @@ import type {
 	WorldStateV42,
 	WorldStateV43,
 	WorldStateV44,
+	WorldStateV45,
 } from "./types";
 import type {
 	Utilities,
@@ -275,7 +276,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 41) return migrateState(migrateV41(state));
 	if (state.version === 42) return migrateState(migrateV42(state));
 	if (state.version === 43) return migrateState(migrateV43(state));
-	if (state.version === 44) return migrateV44(state);
+	if (state.version === 44) return migrateState(migrateV44(state));
+	if (state.version === 45) return migrateV45(state);
 	return state;
 }
 
@@ -711,9 +713,18 @@ function migrateV43(state: WorldStateV43): WorldStateV44 {
  * Version 44 left care need untouched by dirty air and noise: the migrated game keeps it so,
  * which its player may switch to counted.
  */
-function migrateV44(state: WorldStateV44): WorldState {
+function migrateV44(state: WorldStateV44): WorldStateV45 {
 	let settings = { ...state.config.settings, exposureCare: "ignored" as const };
 	return { ...state, version: 45, config: { ...state.config, settings } };
+}
+
+/**
+ * Version 45 paid every job the same wage: the migrated game keeps paying it that way, so its
+ * households' incomes do not jump, and its player may switch to paying by qualification.
+ */
+function migrateV45(state: WorldStateV45): WorldState {
+	let settings = { ...state.config.settings, wages: "flat" as const };
+	return { ...state, version: 46, config: { ...state.config, settings } };
 }
 
 /**
@@ -1171,7 +1182,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 45,
+				version: 46,
 				config,
 				content,
 				time: 0,

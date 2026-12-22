@@ -483,7 +483,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 45;
+	version: 46;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -692,17 +692,25 @@ export interface WorldStateV35 extends Omit<
 	};
 }
 
+/** A save from before jobs paid for the qualification they use. */
+export interface WorldStateV45 extends Omit<WorldState, "version" | "config"> {
+	version: 45;
+	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "wages"> };
+}
+
 /** A save from before long exposure to dirty air and noise added to care need. */
 export interface WorldStateV44 extends Omit<WorldState, "version" | "config"> {
 	version: 44;
-	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "exposureCare"> };
+	config: Omit<WorldConfig, "settings"> & {
+		settings: Omit<GameSettings, "exposureCare" | "wages">;
+	};
 }
 
 /** A save from before a town's missing schools and care were felt by the families choosing it. */
 export interface WorldStateV43 extends Omit<WorldState, "version" | "config"> {
 	version: 43;
 	config: Omit<WorldConfig, "settings"> & {
-		settings: Omit<GameSettings, "missingServices" | "exposureCare">;
+		settings: Omit<GameSettings, "missingServices" | "exposureCare" | "wages">;
 	};
 }
 
@@ -710,7 +718,7 @@ export interface WorldStateV43 extends Omit<WorldState, "version" | "config"> {
 export interface WorldStateV42 extends Omit<WorldState, "version" | "config"> {
 	version: 42;
 	config: Omit<WorldConfig, "settings"> & {
-		settings: Omit<GameSettings, "streetsOpinion" | "missingServices" | "exposureCare">;
+		settings: Omit<GameSettings, "streetsOpinion" | "missingServices" | "exposureCare" | "wages">;
 	};
 }
 
@@ -725,7 +733,7 @@ export interface WorldStateV40 extends Omit<WorldState, "version" | "config"> {
 	config: Omit<WorldConfig, "settings"> & {
 		settings: Omit<
 			GameSettings,
-			"generationFuel" | "streetsOpinion" | "missingServices" | "exposureCare"
+			"generationFuel" | "streetsOpinion" | "missingServices" | "exposureCare" | "wages"
 		>;
 	};
 }
@@ -741,7 +749,12 @@ export interface WorldStateV38 extends Omit<WorldState, "version" | "config"> {
 	config: Omit<WorldConfig, "settings"> & {
 		settings: Omit<
 			GameSettings,
-			"housingPressure" | "generationFuel" | "streetsOpinion" | "missingServices" | "exposureCare"
+			| "housingPressure"
+			| "generationFuel"
+			| "streetsOpinion"
+			| "missingServices"
+			| "exposureCare"
+			| "wages"
 		>;
 	};
 }
@@ -1748,6 +1761,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV45
 	| WorldStateV44
 	| WorldStateV43
 	| WorldStateV42
