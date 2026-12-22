@@ -531,6 +531,15 @@ year's close and reports `stats.higherEducation`:
   Clinical posts health buildings leave open count as jobs asking for physicians (40%) and
   nurses (60%), so a city short of clinical staff keeps the ones it trains and brings back those
   who trained away.
+- **Residencies** ([ADR-035](../../../docs/adr/civitas/ADR-035-healthcare-demand-capacity-and-claims.md)): physicians become specialists through a four-year
+  residency on the city's hospital wards. A ward has a place for each 8 beds (130 for a
+  standard ward), capped at two residents for each specialist living in the city, and each year
+  half the young physicians not yet in one start while places are free. Each pair of residents
+  takes a tenth of a specialist's time from patients. `stats.higherEducation.residency` reports
+  places, residents, entrants, working specialists, those needed (a quarter of the posts at
+  operating theatres and intensive care) and the clinical time lost to teaching; residents are
+  not counted among `students`. The services advisor raises a shortfall of specialists, naming
+  a hospital ward where no ward trains them and the residents in training where one does.
 - **Students who move**, under `studentMigration: counted`: applicants with no seat within an hour in
   the programme they want leave to study (`leftToStudy`) and up to 40% come back on graduating while jobs
   asking for their degree stand open (`returned`); a university fills up to 60% of its free
