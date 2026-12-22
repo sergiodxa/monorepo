@@ -609,6 +609,14 @@ describe("raisedByStats", () => {
 		});
 	});
 
+	test("families leaving over uncollected waste raise the planning matter with their count", () => {
+		let report = message("migration.left.waste-uncollected", { people: 30, dirty: 0.4 });
+		expect(raisedBy(report)[0]).toMatchObject({
+			matter: "planning.leaving-waste",
+			params: { people: 30, dirty: 0.4 },
+		});
+	});
+
 	test("lots waiting for a sewer raise waiting for sewer with their count", () => {
 		let report = message("development.sewer-needed", {
 			zone: "residential",

@@ -337,6 +337,8 @@ export default {
 		landfill: "Waste buried in lined cells. It holds 213,000 t and costs 12 a tonne to run.",
 		recyclingPlant:
 			"Sorts 150 t a day and sells a fifth as materials; the rest goes on to a landfill or dump, which it needs to work.",
+		incinerator:
+			"Burns up to 400 t a day and powers the grid with it; its ash goes on to a landfill or dump, which it needs. It pays only in a large city short of land.",
 		outfall:
 			"Gives the city's sewers somewhere to discharge. From then on every new street lays a sewer.",
 		sewageWorks:

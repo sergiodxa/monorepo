@@ -940,6 +940,19 @@ export default {
 					e: "Esta semana aprobé planos nuevos de {$zone}. Da gusto verlos construirse.",
 				},
 			},
+			"leaving-waste": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{Una familia se mudó esta semana: dice que está cansada de la basura que se junta en la calle.}}\n* {{Se fueron {$people} personas esta semana, cansadas de la basura que se junta en la calle.}}",
+					b: "Los vecinos dicen que se mudan adonde pase el camión: el {$dirty} vive entre basura que nadie recoge.",
+					c: "Las inmobiliarias me cuentan que ahora lo primero que pregunta la gente es si pasa el camión por la cuadra.",
+				},
+				lasting: {
+					a: ".input {$people :number}\n.match $people\none {{Otra familia se fue por la basura esta semana.}}\n* {{Otras {$people} personas se fueron por la basura esta semana.}}",
+					b: "Siguen yéndose familias de los distritos más sucios; los que se quedan dicen que lo están pensando.",
+				},
+				advice:
+					"Los que se quedan piden que vuelvan los camiones; las familias vuelven a los pocos días de que se limpien las calles.",
+			},
 			"waste-uncollected": {
 				first: {
 					a: ".input {$districts :number}\n.match $districts\none {{En un distrito las bolsas están en la esquina hace {$days} días. Los vecinos quieren saber cuándo pasa el camión.}}\n* {{En {$districts} distritos se juntan bolsas en las esquinas; en el peor hay {$days} días de basura esperando.}}",

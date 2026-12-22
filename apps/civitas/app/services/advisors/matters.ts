@@ -336,6 +336,12 @@ export const MATTERS = {
 		levels: OPEN_AND_LASTING,
 		params: { lots: "count" },
 	},
+	"planning.leaving-waste": {
+		advisor: "planning",
+		tone: "problem",
+		levels: OPEN_AND_LASTING,
+		params: { people: "count", dirty: "share" },
+	},
 	"planning.waste-uncollected": {
 		advisor: "planning",
 		tone: "warning",
@@ -760,7 +766,7 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"renewal.worth-it": ["treasury.renovation-pays"],
 	"finance.running-cost": ["treasury.running-cost"],
 	"waste.backlog": ["planning.waste-uncollected"],
-	"migration.left.waste-uncollected": [],
+	"migration.left.waste-uncollected": ["planning.leaving-waste"],
 	"waste.site-filling": ["planning.site-filling"],
 	"transit.corridor": ["streets.bus-suggested"],
 	"transit.no-corridor": ["streets.bus-none"],
@@ -1007,6 +1013,8 @@ function raisedByUtilities(report: Message): ReadonlyArray<Raised> | null {
 			let { districts, days } = report.params;
 			return [raise("planning.waste-uncollected", days > WASTE_BURNING_DAYS, { districts, days })];
 		}
+		case "migration.left.waste-uncollected":
+			return [raise("planning.leaving-waste", false, { ...report.params })];
 		case "waste.site-filling": {
 			let { building, share, years } = report.params;
 			return [raise("planning.site-filling", share >= 1, { building, years })];

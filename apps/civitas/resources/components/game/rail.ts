@@ -49,6 +49,7 @@ const TOOL_PURPOSES: Readonly<
 		| "purposes.openDump"
 		| "purposes.landfill"
 		| "purposes.recyclingPlant"
+		| "purposes.incinerator"
 	>
 > = {
 	sewageOutfall: "purposes.outfall",
@@ -62,6 +63,7 @@ const TOOL_PURPOSES: Readonly<
 	openDump: "purposes.openDump",
 	landfill: "purposes.landfill",
 	recyclingPlant: "purposes.recyclingPlant",
+	incinerator: "purposes.incinerator",
 };
 
 /** What the picked building tool is for, in a sentence or two; undefined for any other tool. */

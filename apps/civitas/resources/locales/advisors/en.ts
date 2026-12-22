@@ -935,6 +935,19 @@ export default {
 					e: "I signed off new {$zone} plans this week. It's good to see them built.",
 				},
 			},
+			"leaving-waste": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{A family packed up this week: they say they're tired of the rubbish piling up in the street.}}\n* {{{$people} people left this week, tired of the rubbish piling up in the street.}}",
+					b: "Neighbours say they're moving somewhere the truck comes: {$dirty} of residents live among rubbish nobody collects.",
+					c: "The estate agents tell me the first question now is whether the truck comes to the street.",
+				},
+				lasting: {
+					a: ".input {$people :number}\n.match $people\none {{Another family left over the rubbish this week.}}\n* {{Another {$people} people left over the rubbish this week.}}",
+					b: "Families keep leaving the dirtiest districts; those who stay say they're thinking about it.",
+				},
+				advice:
+					"Those who stay ask for the trucks to come back; families return within days of the streets clearing.",
+			},
 			"waste-uncollected": {
 				first: {
 					a: ".input {$districts :number}\n.match $districts\none {{In one district the bags have sat at the corners for {$days} days. The neighbours want to know when the truck is coming.}}\n* {{In {$districts} districts the bags are piling up at the corners; the worst has {$days} days of rubbish waiting.}}",

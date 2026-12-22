@@ -347,6 +347,8 @@ export default {
 			"La basura se entierra en celdas impermeabilizadas. Entran 213.000 t y operarlo cuesta 12 por tonelada.",
 		recyclingPlant:
 			"Separa 150 t por día y vende una quinta parte como materiales; el resto sigue a un relleno o basural, que necesita para funcionar.",
+		incinerator:
+			"Quema hasta 400 t por día y con eso le da energía a la red; la ceniza sigue a un relleno o basural, que necesita. Solo conviene en una ciudad grande sin lugar.",
 		outfall:
 			"Da a las cloacas de la ciudad un lugar donde volcar. Desde entonces, cada calle nueva lleva cloaca.",
 		sewageWorks:
