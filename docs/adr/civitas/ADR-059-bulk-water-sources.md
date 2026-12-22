@@ -1,0 +1,131 @@
+# ADR-059: Bulk Water Sources
+
+## Status
+
+**Accepted** - 2026-12-22
+
+## Background
+
+A city's water comes from 150 m³-a-day river pumps and 80 m³-a-day wells. River pumps share
+30% of a month's river flow, so a dry month cuts them all, and wells draw the aquifer down
+faster than rain refills it. A city of 25,000 already outgrows the river, and a city of millions
+would need tens of thousands of pumps. The user approved a table of larger sources on
+2026-12-22.
+
+## Context
+
+- A resident uses about 0.4 m³ a day, homes and workplaces together.
+- The game's tariffs read as US dollars: water sells at 1.4 a m³ and electricity at 0.18 a kWh.
+  The power table ([ADR-058](./ADR-058-large-power-supplies-and-how-they-deliver.md)) prices
+  supplies at real cost, so water does too.
+- Real treatment plants cost about 1,300 per m³ a day of capacity for a small module, falling
+  to about 400 for the largest works. Buenos Aires draws 5–6 million m³ a day from the estuary
+  through three plants.
+- Lines cap what they carry: a water main 30,000 m³ a day a segment, a trunk main 300,000.
+  A building meets the lines at one node, so its output leaves over the segments at that node.
+- [ADR-036](./ADR-036-seasonal-climate-and-water-sources.md) makes the estuary an unlimited
+  intake: a coastal source draws its whole capacity whatever the river does.
+
+## Decision
+
+### The sources
+
+Costs are spread over a 40-year life (60 for a dam) at 6%, with plants running 80% full and
+electricity bought at 0.14 a kWh. Payback is the build cost over a year's margin at 1.4 a m³ and
+80% use.
+
+| Source                           | m³ a day       | Build                        | Run per m³   | Total per m³ | Land               | Payback   | In a drought            |
+| -------------------------------- | -------------- | ---------------------------- | ------------ | ------------ | ------------------ | --------- | ----------------------- |
+| River pump (today)               | 150            | 12,000, at once              | upkeep 600   | —            | 2×2 on the bank    | —         | shares the river        |
+| Well (today)                     | 80             | 9,000, at once               | upkeep 300   | —            | 1×1                | —         | follows the aquifer     |
+| Estuary plant, starter module    | 10,000         | 13 M, 6 months               | 0.15 + 0.06  | 0.45         | 4×4 on the coast   | 3.7 years | unaffected              |
+| Estuary plant, small             | 25,000         | 25 M, 1 year                 | 0.12 + 0.06  | 0.41         | 6×6 on the coast   | 2.8 years | unaffected              |
+| Estuary plant, large             | 250,000        | 137 M, 2 years               | 0.07 + 0.06  | 0.25         | 16×16 on the coast | 1.5 years | unaffected              |
+| Estuary waterworks               | 1,000,000      | 400 M, 4 years in two halves | 0.05 + 0.06  | 0.20         | 30×30 on the coast | 1.1 years | unaffected              |
+| Regional supply, 50,000 (10 km)  | 50,000         | 13 M, 1 year                 | buys at 0.60 | 0.69         | right of way + 4×4 | 1.2 years | the province cuts ≤ 20% |
+| Regional supply, 200,000 (10 km) | 200,000        | 33 M, 1.5 years              | buys at 0.60 | 0.66         | right of way + 4×4 | 0.7 years | the province cuts ≤ 20% |
+| River reservoir                  | 2 M m³ stored  | 12 M, 2 years                | 0.03         | 0.40         | ~70 ha flooded     | ~4 years  | built for it            |
+| Storage tank                     | holds 5,000 m³ | 2 M, 3 months                | —            | —            | 4×4                | —         | covers a few days       |
+
+- **Estuary plants** draw from the sea beside them, with power for treatment and pumping at
+  0.4 kWh a m³. Their monthly upkeep is the operation and maintenance at 80% use. They need the
+  same pumping technology as today's pump, so a city can build one from the start.
+- **Today's pumps and wells keep their prices.** They are a fifteenth of a real small work's
+  cost per m³, which keeps a new city's start cheap; the user chose to keep it.
+- **Regional supply** comes from the province by aqueduct, under an agreement
+  ([ADR-031](./ADR-031-agreements-between-governments.md)). The trunk main is priced by its
+  length from the map's edge; the price per m³ is the agreement's. In a regional drought the
+  province delivers up to 20% less.
+- **The river reservoir** floods land the player picks. Before confirming, the game shows the
+  area and everything it would drown, and says so when homes are among them. It fills in wet
+  months and raises the river pumps' allowance in dry ones.
+- **The storage tank** adds no water. It covers hourly peaks and a few days' outage.
+
+### The waterworks in two halves
+
+The waterworks are placed as their first half: 30×30, 500,000 m³ a day, 200 M and two years.
+Once it works, the player expands it into the full works for the other 200 M and two more years.
+While the second half is built, the first keeps supplying at its own output; when it is done,
+the works deliver 1,000,000 m³ a day. The full works cannot be placed new.
+
+A building type names the type it grows into as its `expansion`. An upgrade to that type leaves
+the building working as it is, marks it `expanding`, and a scheduled event turns it into the new
+type when the construction days are up.
+
+### Delivery
+
+- The large plant's 250,000 m³ a day fits one trunk main.
+- The waterworks are a major supply under
+  [ADR-058](./ADR-058-large-power-supplies-and-how-they-deliver.md): they meet the lines at
+  every node along their edge, so their output leaves over every trunk main that touches them.
+  Four trunk mains carry the full works. Until major supplies deliver along their edge, the
+  works deliver what the mains at their one node carry.
+
+### Saves
+
+Saves move to version 48. An existing game gains the estuary plants in its content and keeps
+every pump and well as it was.
+
+## Consequences
+
+### Positive
+
+- A coastal city grows past 25,000 without depending on the river's month.
+- Four waterworks supply ten million residents, about Buenos Aires' own arrangement.
+- Water is cheap to run and costly to build, which makes the waterworks a decision to plan
+  years ahead.
+
+### Negative
+
+- A city without a coast relies on regional supply or a reservoir, both slower or dearer.
+- The starter module is a large outlay for a town of 25,000: about a few months of its budget.
+
+### Neutral
+
+- Plants pay back within 1–4 years at 1.4 a m³, so the tariff could fall to about 0.8 with
+  plants still paying back in 3–6 years.
+
+## Alternatives Considered
+
+### A water tunnel design
+
+A third water design carrying 1.5 million m³ a day would let the works leave one node. Delivery
+along a major supply's edge solves the same limit for power and water with one rule.
+
+### Repricing pumps and wells to real cost
+
+About 150,000 and 100,000 would match real small works, but would change every early game.
+
+## References
+
+- [ADR-031](./ADR-031-agreements-between-governments.md),
+  [ADR-036](./ADR-036-seasonal-climate-and-water-sources.md),
+  [ADR-040](./ADR-040-sanitation-and-stormwater-as-a-utility.md),
+  [ADR-058](./ADR-058-large-power-supplies-and-how-they-deliver.md).
+
+## Notes
+
+The user approved the table on 2026-12-22: estuary plants first (the starter module, small,
+large and the waterworks in two halves over four years), then regional supply by agreement with
+the province, then the tank and the reservoir, each shipped on its own; pumps and wells at
+today's prices.
