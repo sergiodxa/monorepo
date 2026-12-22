@@ -21,7 +21,7 @@ import type { WasteReport } from "./waste";
 
 import { explainTransit } from "./bus-advice";
 import { message } from "./messages";
-import { REPUTE_NOTICED } from "./service-pull";
+import { CARE_WEIGHT, REPUTE_NOTICED, SCHOOL_WEIGHT, WASTE_WEIGHT } from "./service-pull";
 
 /** Why a zoned lot stays empty, checked in this order: the first that applies is its reason. */
 export type LotBlock = "no-road" | "site" | "no-demand" | "electricity" | "water" | "funds";
@@ -554,13 +554,7 @@ function explainMigration(report: MigrationReport): Message[] {
 		);
 	}
 	if (report.departures > 0 && departure.cause === "services-missing") {
-		messages.push(
-			message("migration.left.services-missing", {
-				people: report.departures,
-				school: report.services.school,
-				care: report.services.care,
-			}),
-		);
+		messages.push(servicesDeparture(report.departures, report.services));
 	}
 	if (report.departures > 0 && departure.cause === "priced-out") {
 		messages.push(
@@ -799,6 +793,23 @@ function explainCare(care: CareShortfall): Message[] {
 	if (care.blocked > 0)
 		messages.push(message("migration.services.care-blocked", { kind, units: care.blocked }));
 	return messages;
+}
+
+/**
+ * Why families left for want of services: uncollected waste when it weighs more than schools
+ * and care together, else schools and care.
+ */
+function servicesDeparture(people: number, services: ServiceAccess): Message {
+	let waste = WASTE_WEIGHT * (1 - services.clean);
+	let schooling = SCHOOL_WEIGHT * (1 - services.school) + CARE_WEIGHT * (1 - services.care);
+	if (waste > schooling) {
+		return message("migration.left.waste-uncollected", { people, dirty: 1 - services.clean });
+	}
+	return message("migration.left.services-missing", {
+		people,
+		school: services.school,
+		care: services.care,
+	});
 }
 
 /** Years of room left at which the city hears a landfill or dump is filling. */

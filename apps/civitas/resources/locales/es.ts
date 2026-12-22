@@ -1521,6 +1521,8 @@ export default {
 					"Se fueron {$people} personas: {$unemployed} desocupados, con {$savings} de ahorro por hogar contra {$livingCost} por mes para vivir.",
 				"services-missing":
 					"Se fueron {$people} personas por falta de escuelas y salud: el {$school} de los alumnos tiene banco y se da el {$care} de la atención que hace falta. Construí y dotá de personal escuelas y centros de salud cerca de las casas.",
+				"waste-uncollected":
+					"Se fueron {$people} personas, cansadas de la basura que se junta en la calle: el {$dirty} de los vecinos vive entre residuos que nadie recoge.",
 			},
 			services: {
 				"no-school-in-reach":

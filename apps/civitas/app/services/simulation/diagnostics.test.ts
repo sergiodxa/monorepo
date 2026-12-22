@@ -468,7 +468,7 @@ describe("school reach", () => {
 				pricedOut: [0, 0, 0, 0, 0, 0, 0, 0],
 				scarcity: 1,
 			},
-			services: { school: 1, care: 1, weight: 0, pull: 1, leaving: 0 },
+			services: { school: 1, care: 1, clean: 1, weight: 0, pull: 1, leaving: 0 },
 			unreached: { pupils, buses },
 		};
 	}
@@ -513,12 +513,28 @@ describe("school reach", () => {
 		).toBe(false);
 	});
 
+	test("names uncollected waste when it, rather than schools and care, sends families away", () => {
+		let left = (clean: number, school: number) => {
+			let migration = report(0, false);
+			migration.departures = 12;
+			migration.departure.cause = "services-missing";
+			migration.services = { ...migration.services, school, clean };
+			return explain({ ...emptyDiagnostics(), migration })
+				.filter((each) => each.id.startsWith("migration.left."))
+				.map((each) => each.id);
+		};
+
+		expect(left(0.2, 1)).toEqual(["migration.left.waste-uncollected"]);
+		expect(left(0.9, 0.5)).toEqual(["migration.left.services-missing"]);
+	});
+
 	test("warns that word of missing schools is spreading before arrivals fall", () => {
 		let spreading = (school: number, heard: number) => {
 			let migration = report(0, false);
 			migration.services = {
 				school,
 				care: 1,
+				clean: 1,
 				weight: 0.9,
 				pull: 1 - 0.9 * 0.7 * (1 - heard),
 				leaving: 0,

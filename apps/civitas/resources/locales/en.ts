@@ -1487,6 +1487,8 @@ export default {
 					"{$people} people left: {$unemployed} unemployed, with {$savings} saved per household against {$livingCost} a month to live.",
 				"services-missing":
 					"{$people} people left for want of schools and care: {$school} of pupils have a seat and {$care} of the care needed is given. Build and staff schools and clinics within reach of homes.",
+				"waste-uncollected":
+					"{$people} people left, tired of rubbish piling up in the street: {$dirty} of residents live among waste nobody collects.",
 			},
 			services: {
 				"no-school-in-reach":

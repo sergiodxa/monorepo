@@ -21,6 +21,9 @@ export const SCHOOL_WEIGHT = 0.5;
 /** How much of the pull a city giving none of the care needed loses at full weight. */
 export const CARE_WEIGHT = 0.3;
 
+/** How much of the pull a city buried in its own uncollected waste loses at full weight. */
+export const WASTE_WEIGHT = 0.2;
+
 /** Share of homes a week that leave a city with no school or care at all, at full weight. */
 export const SERVICE_DEPARTURE_SHARE = 0.002;
 
@@ -34,6 +37,7 @@ export const FELT_RULES = {
 	scale: 3_000,
 	school: 0.7,
 	care: 0.45,
+	waste: 0.15,
 	departure: 0.015,
 	/** Share of the pull a city keeps however short its services: work still draws newcomers. */
 	floor: 0.25,
@@ -50,6 +54,8 @@ export const REPUTE_NOTICED = 0.02;
 export interface ServiceAccess {
 	school: number;
 	care: number;
+	/** Residents' share living clear of uncollected waste: 1 in a clean city or one without waste. */
+	clean: number;
 	/** From 0 for an empty city towards 1 as it grows past `SERVICE_PULL_SCALE`. */
 	weight: number;
 	/** The share of arrivals a city keeps for its services: 1 with every pupil seated and all care given. */
@@ -100,22 +106,26 @@ function careHeard(care: Stats["healthcare"]): number {
 /**
  * The city's access to schools and care as shares, never as counts, so a city of any size is
  * judged the same way; a city with nobody needing a service has full access to it. With `felt`
- * rules the pull and departures follow `repute`, what the region has heard, not today's shares.
+ * rules the pull and departures follow `repute`, what the region has heard, not today's shares;
+ * uncollected waste is seen on the street, so `clean` counts as it is today under both rules.
  */
 export function serviceAccess(
 	stats: Pick<Stats, "education" | "healthcare">,
 	residents: number,
 	rules: GameSettings["missingServices"] = "light",
 	repute?: ServiceRepute,
+	clean = 1,
 ): ServiceAccess {
 	let { school, care } = currentAccess(stats);
 	if (rules === "light") {
 		care = careAccess(stats.healthcare);
 		let weight = residents <= 0 ? 0 : residents / (residents + SERVICE_PULL_SCALE);
-		let lacking = SCHOOL_WEIGHT * (1 - school) + CARE_WEIGHT * (1 - care);
+		let lacking =
+			SCHOOL_WEIGHT * (1 - school) + CARE_WEIGHT * (1 - care) + WASTE_WEIGHT * (1 - clean);
 		return {
 			school,
 			care,
+			clean,
 			weight,
 			pull: 1 - weight * lacking,
 			leaving: weight * lacking * SERVICE_DEPARTURE_SHARE,
@@ -124,21 +134,30 @@ export function serviceAccess(
 	let heard = repute ?? { school, care };
 	let squared = residents <= 0 ? 0 : residents * residents;
 	let weight = squared / (squared + FELT_RULES.scale * FELT_RULES.scale);
-	let lacking = feltLacking(heard);
+	let lacking = feltLacking(heard, clean);
 	return {
 		school,
 		care,
+		clean,
 		weight,
 		pull: Math.max(FELT_RULES.floor, 1 - weight * lacking),
 		leaving: weight * lacking * FELT_RULES.departure,
 		repute: heard,
-		settling: Math.max(FELT_RULES.floor, 1 - weight * feltLacking({ school, care })),
+		settling: Math.max(FELT_RULES.floor, 1 - weight * feltLacking({ school, care }, clean)),
 	};
 }
 
-/** Share of the pull lost at full weight for the shares families believe in, under felt rules. */
-function feltLacking(shares: ServiceRepute): number {
-	return Math.min(1, FELT_RULES.school * (1 - shares.school) + FELT_RULES.care * (1 - shares.care));
+/**
+ * Share of the pull lost at full weight for the shares families believe in and the waste they
+ * see, under felt rules.
+ */
+function feltLacking(shares: ServiceRepute, clean: number): number {
+	return Math.min(
+		1,
+		FELT_RULES.school * (1 - shares.school) +
+			FELT_RULES.care * (1 - shares.care) +
+			FELT_RULES.waste * (1 - clean),
+	);
 }
 
 /**

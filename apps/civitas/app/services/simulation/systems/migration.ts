@@ -32,6 +32,7 @@ import { housingCapacity } from "../indicators";
 import { roundCentavos, toCentavos, toUnits } from "../money";
 import { policyFor } from "../policies";
 import { currentAccess, nextRepute, serviceAccess } from "../service-pull";
+import { dirtShare, wasteCollected } from "../waste";
 
 /** Runs weekly, after utilities and before demographics and the census. */
 export const migration: System = {
@@ -63,7 +64,8 @@ export const migration: System = {
 				repute = nextRepute(world.data.serviceRepute, currentAccess(stats));
 				world.data.serviceRepute = repute;
 			}
-			let services = serviceAccess(stats, totalPopulation(cohorts), felt, repute);
+			let clean = wasteCollected(world) ? 1 - dirtShare(world) : 1;
+			let services = serviceAccess(stats, totalPopulation(cohorts), felt, repute, clean);
 			let expected =
 				offer === null ? 0 : movers * rules.arrivalShare * choosing * services.pull * offer.size;
 			let arrivals = Math.min(Math.max(0, room), stochasticRound(expected, random));

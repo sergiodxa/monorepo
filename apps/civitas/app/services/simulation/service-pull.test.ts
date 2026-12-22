@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { currentAccess, FELT_RULES, nextRepute, serviceAccess } from "./service-pull";
+import { currentAccess, FELT_RULES, nextRepute, serviceAccess, WASTE_WEIGHT } from "./service-pull";
 
 /** Stats with `seated` of 100 pupils in school and `given` of 100 units of care given. */
 function stats(seated: number, given: number) {
@@ -19,6 +19,18 @@ function stats(seated: number, given: number) {
 }
 
 describe("service access", () => {
+	test("a large city buried in uncollected waste loses arrivals and homes, as it sees them today", () => {
+		let clean = serviceAccess(stats(100, 100), 1_000_000, "light", undefined, 1);
+		let dirty = serviceAccess(stats(100, 100), 1_000_000, "light", undefined, 0);
+		let felt = serviceAccess(stats(100, 100), 1_000_000, "felt", { school: 1, care: 1 }, 0);
+
+		expect(clean).toMatchObject({ clean: 1, pull: 1, leaving: 0 });
+		expect(dirty.pull).toBeCloseTo(1 - WASTE_WEIGHT, 3);
+		expect(dirty.leaving).toBeGreaterThan(0);
+		expect(felt.pull).toBeCloseTo(1 - FELT_RULES.waste, 3);
+		expect(felt.leaving).toBeCloseTo(FELT_RULES.waste * FELT_RULES.departure, 5);
+	});
+
 	test("a city with every pupil seated and all care given keeps every arrival and every home", () => {
 		expect(serviceAccess(stats(100, 100), 1_000_000)).toMatchObject({ pull: 1, leaving: 0 });
 	});

@@ -760,6 +760,7 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"renewal.worth-it": ["treasury.renovation-pays"],
 	"finance.running-cost": ["treasury.running-cost"],
 	"waste.backlog": ["planning.waste-uncollected"],
+	"migration.left.waste-uncollected": [],
 	"waste.site-filling": ["planning.site-filling"],
 	"transit.corridor": ["streets.bus-suggested"],
 	"transit.no-corridor": ["streets.bus-none"],
