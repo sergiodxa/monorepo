@@ -223,11 +223,23 @@ Water producers draw from a source, `waterSource` on the type
   grid, their upkeep covers running at 80% use, and one trunk main carries a large plant's
   output. River pumps and wells stay the cheap start.
 
+- **River reservoirs** (`build-reservoir`, [ADR-059](../../../docs/adr/civitas/ADR-059-bulk-water-sources.md)): a government marks out
+  land beside the river (not the sea or open water), and an embankment rings it, holding water
+  4 m above its lowest ground. It costs 6 per m³ it holds (70 ha holding 2 M m³ costs about
+  12 M), takes two years and 5,000 a month in upkeep, and must hold at least 100,000 m³ on at
+  most 20,000 tiles (200 ha). `surveyReservoir` reports before building what it holds, costs and
+  releases a day through a dry season, and every building, road and line it would drown; the
+  build is refused with `floods-homes` while homes are among them, until the command carries
+  `floodHomes: true`. Each month, when river pumps want more than the river allows, reservoirs
+  release what they hold, no faster than a full basin over 90 days, raising the pumps'
+  allowance; otherwise they refill from what the pumps leave plus a tenth of the river's flow.
+
 Open ground is counted by scanning the map once a month, and wells' draw reaches the aquifer a
 month later. Why? names the river (`utility.river`) once river intakes could take 70% of what it allows in a dry month (or this month, when that is less), so the warning holds in wet months too.
 
 **Firm supply** (`water-sources.ts`): developers plan new buildings on the water a dry month
-delivers. River intakes count for their share of the river's firm allowance, what it allows with
+delivers. River intakes count for their share of the river's firm allowance plus every working
+reservoir's dry-season release (`firmRiver`), what it allows with
 half its driest normal month's rain (about 2,340 m³ a day on the default river), wells for what
 the aquifer yields today, and estuary intakes in full. A city on river water alone stops growing
 near 8,600 residents on the default river until the player adds wells, an estuary intake or an estuary water plant. The hourly supply
