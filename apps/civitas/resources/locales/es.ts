@@ -653,6 +653,12 @@ export default {
 			"largest-outflow": "Mayor egreso: {$amount} en {$reason}, pagados por {$account}.",
 			"largest-inflow": "Mayor ingreso: {$amount} en {$reason}, cobrados por {$account}.",
 		},
+		reliability: {
+			month:
+				"Edificios en condición {$buildings}, calles en {$roads}. Mantenimiento pagado: {$paid} de {$needed} necesarios. {$failures} fallas este mes, {$outOfService} aún fuera de servicio.",
+			"plant-failed": "Se rompió un {$building}; su reparación costó {$cost}.",
+			"road-failed": "El tramo {$segment} falló y se cerró por reparaciones que costaron {$cost}.",
+		},
 		command: {
 			"unknown-actor": "No hay ningún gobierno llamado {$actor}.",
 			"unknown-building-type": "No hay ningún tipo de edificio llamado {$building}.",
@@ -753,6 +759,12 @@ export default {
 			rent: "alquileres",
 			"revenue-sharing": "coparticipación",
 			upkeep: "mantenimiento",
+			maintenance: "mantenimiento preventivo",
+			repair: "reparaciones",
+			"backup-fuel": "combustible de respaldo",
+			"ground-rent": "canon del suelo",
+			"lease-premium": "primas de tierra",
+			"lease-renewal": "renovaciones de concesión",
 			wages: "sueldos",
 			water: "agua",
 			"water-imports": "agua importada",

@@ -120,12 +120,35 @@ export interface EconomyReport {
 	outflows: Flow[];
 }
 
+/** One asset that failed this month and what its repair cost its owner. */
+export interface FailureRecord {
+	asset: "building" | "road-segment";
+	id: string;
+	/** The building type or road design. */
+	kind: string;
+	/** In centavos. */
+	cost: number;
+}
+
+/** The month's wear, maintenance and breakdowns, as the reliability system closed it. */
+export interface ReliabilityReport {
+	/** Assets with a condition, and their mean condition in thousandths. */
+	buildings: { count: number; condition: number };
+	roads: { count: number; condition: number };
+	/** Public maintenance paid and needed this month, in centavos; the gap is the backlog. */
+	maintenance: { paid: number; needed: number };
+	failures: FailureRecord[];
+	/** Plants and road segments still out of service at the month's close. */
+	outOfService: { buildings: number; roads: number };
+}
+
 /** Every system's latest record; a system that has not run yet holds its empty value. */
 export interface Diagnostics {
 	development: DevelopmentReport[];
 	migration: MigrationReport | null;
 	utilities: UtilityReport[];
 	economy: EconomyReport | null;
+	reliability: ReliabilityReport | null;
 }
 
 /** The records and what they tell a player, as catalogue messages. */
@@ -135,7 +158,7 @@ export interface DiagnosticsSummary extends Diagnostics {
 
 /** Records before any system has run. */
 export function emptyDiagnostics(): Diagnostics {
-	return { development: [], migration: null, utilities: [], economy: null };
+	return { development: [], migration: null, utilities: [], economy: null, reliability: null };
 }
 
 /**
@@ -152,6 +175,9 @@ export function explain(diagnostics: Diagnostics): Message[] {
 	if (diagnostics.migration !== null) messages.push(...explainMigration(diagnostics.migration));
 	for (let report of diagnostics.utilities) messages.push(...explainUtility(report));
 	if (diagnostics.economy !== null) messages.push(...explainEconomy(diagnostics.economy));
+	if (diagnostics.reliability !== null) {
+		messages.push(...explainReliability(diagnostics.reliability));
+	}
 	return messages;
 }
 
@@ -252,6 +278,28 @@ function explainEconomy(report: EconomyReport): Message[] {
 	let [inflow] = report.inflows;
 	if (outflow !== undefined) messages.push(message("economy.largest-outflow", { ...outflow }));
 	if (inflow !== undefined) messages.push(message("economy.largest-inflow", { ...inflow }));
+	return messages;
+}
+
+/** The month's upkeep of public assets, then each failure and its repair bill. */
+function explainReliability(report: ReliabilityReport): Message[] {
+	let messages: Message[] = [
+		message("reliability.month", {
+			buildings: report.buildings.condition / 1000,
+			roads: report.roads.condition / 1000,
+			paid: report.maintenance.paid,
+			needed: report.maintenance.needed,
+			failures: report.failures.length,
+			outOfService: report.outOfService.buildings + report.outOfService.roads,
+		}),
+	];
+	for (let failure of report.failures) {
+		messages.push(
+			failure.asset === "building"
+				? message("reliability.plant-failed", { building: failure.kind, cost: failure.cost })
+				: message("reliability.road-failed", { segment: failure.id, cost: failure.cost }),
+		);
+	}
 	return messages;
 }
 

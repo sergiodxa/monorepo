@@ -88,6 +88,27 @@ describe("reliability", () => {
 		expect(closures("off")).toBe(0);
 	});
 
+	test("each month's report sums condition, maintenance and every failure with its repair", () => {
+		let sim = createSmallWorld(
+			{ settings: { ...DEFAULT_SETTINGS, failures: "frequent" } },
+			{ trackChanges: false },
+		);
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		let failures = 0;
+		for (let month = 1; month <= 24; month++) {
+			sim.advanceTo(month * MONTH);
+			let { reliability, messages } = sim.diagnostics();
+			expect(reliability?.buildings.count).toBeGreaterThan(0);
+			expect(reliability?.maintenance.paid).toBe(reliability?.maintenance.needed);
+			expect(messages.filter((each) => each.id === "reliability.month")).toHaveLength(1);
+			for (let failure of reliability?.failures ?? []) {
+				expect(failure.cost).toBeGreaterThan(0);
+				failures += 1;
+			}
+		}
+		expect(failures).toBeGreaterThan(0);
+	});
+
 	test("routes go around a closed segment until its repair is done", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		layoutStarterCity(sim);

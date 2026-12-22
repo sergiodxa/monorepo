@@ -8,7 +8,8 @@
  */
 
 import type { BuildingCategory } from "../catalog";
-import type { Durability, FailureProfile } from "../reliability";
+import type { ReliabilityReport } from "../diagnostics";
+import type { Condition, Durability, FailureProfile } from "../reliability";
 import type { RoadSegment } from "../road-graph";
 import type { System, SystemContext } from "../system";
 import type { Building } from "../types";
@@ -85,13 +86,20 @@ export const reliability: System = {
 		settle(ctx) {
 			let { world } = ctx;
 			let wear = world.data.config.settings.wear !== "off";
+			let report: ReliabilityReport = {
+				buildings: { count: 0, condition: FULL_CONDITION },
+				roads: { count: 0, condition: FULL_CONDITION },
+				maintenance: { paid: 0, needed: 0 },
+				failures: [],
+				outOfService: { buildings: 0, roads: 0 },
+			};
 			for (let building of world.buildings()) {
 				if (building.status !== "operating") continue;
 				let type = world.content.buildings[building.type];
 				let durability = type === undefined ? undefined : BUILDING_DURABILITY[type.category];
 				if (durability === undefined) continue;
 				let replacement = figuresOf(building, world.content).constructionCost;
-				let coverage = maintain(world, building.owner, replacement);
+				let coverage = maintain(world, building.owner, replacement, report);
 				let rate = wear
 					? wearRate(durability, { utilisation: 1, coverage, preventiveEffect: PREVENTIVE_EFFECT })
 					: 0;
@@ -101,13 +109,13 @@ export const reliability: System = {
 					rate,
 				});
 			}
-			for (let building of world.buildings()) checkFailure(ctx, building);
+			for (let building of world.buildings()) checkFailure(ctx, building, report);
 			for (let segment of Object.values(world.data.roads.segments)) {
 				let design = ROAD_DESIGNS[segment.design];
 				let capacity = design === undefined ? 0 : directionCapacity(design);
 				let utilisation = capacity > 0 ? segment.flow / capacity : 0;
 				let account = world.data.governments[segment.owner]?.account ?? segment.owner;
-				let coverage = maintain(world, account, segmentReplacement(world, segment));
+				let coverage = maintain(world, account, segmentReplacement(world, segment), report);
 				let rate = wear
 					? wearRate(ROAD_DURABILITY, {
 							utilisation,
@@ -120,8 +128,10 @@ export const reliability: System = {
 					asset: { type: "road-segment", id: segment.id },
 					rate,
 				});
-				checkRoadFailure(ctx, segment, account);
+				checkRoadFailure(ctx, segment, account, report);
 			}
+			summarise(world, report);
+			world.report("reliability", report);
 		},
 	},
 };
@@ -132,7 +142,7 @@ export const reliability: System = {
  * another's. A failure is repaired at once at the owner's cost, and takes the plant out of
  * service for the repair's days unless the game's repairs are instant.
  */
-function checkFailure(ctx: SystemContext, building: Building) {
+function checkFailure(ctx: SystemContext, building: Building, report: ReliabilityReport) {
 	let { world } = ctx;
 	let now = world.data.time;
 	let settings = world.data.config.settings;
@@ -152,6 +162,7 @@ function checkFailure(ctx: SystemContext, building: Building) {
 	let replacement = figuresOf(building, world.content).constructionCost;
 	let cost = toCentavos(repairCost(condition, restored, replacement, REPAIR_SHARE));
 	world.transfer(building.owner, world.data.city.external, cost, "repair");
+	report.failures.push({ asset: "building", id: building.id, kind: building.type, cost });
 	ctx.request("condition", {
 		kind: "restore",
 		asset: { type: "building", id: building.id },
@@ -167,7 +178,12 @@ function checkFailure(ctx: SystemContext, building: Building) {
  * its hazard scaled by its length. A failure is repaired at the owner's cost and closes the
  * segment for the repair's days unless the game's repairs are instant.
  */
-function checkRoadFailure(ctx: SystemContext, segment: RoadSegment, account: string) {
+function checkRoadFailure(
+	ctx: SystemContext,
+	segment: RoadSegment,
+	account: string,
+	report: ReliabilityReport,
+) {
 	let { world } = ctx;
 	let now = world.data.time;
 	let settings = world.data.config.settings;
@@ -186,6 +202,7 @@ function checkRoadFailure(ctx: SystemContext, segment: RoadSegment, account: str
 		repairCost(condition, restored, segmentReplacement(world, segment), REPAIR_SHARE),
 	);
 	world.transfer(account, world.data.city.external, cost, "repair");
+	report.failures.push({ asset: "road-segment", id: segment.id, kind: segment.design, cost });
 	ctx.request("condition", {
 		kind: "restore",
 		asset: { type: "road-segment", id: segment.id },
@@ -201,7 +218,12 @@ function checkRoadFailure(ctx: SystemContext, segment: RoadSegment, account: str
  * its need that was met. A government pays the share its maintenance budget funds, as far as
  * its treasury allows; private owners maintain from their upkeep and always meet the need.
  */
-function maintain(world: World, account: string, replacement: number): number {
+function maintain(
+	world: World,
+	account: string,
+	replacement: number,
+	report: ReliabilityReport,
+): number {
 	let government = Object.values(world.data.governments).find((each) => each.account === account);
 	if (government === undefined) return 1;
 	let enacted = government.policies["asset-maintenance"];
@@ -215,6 +237,8 @@ function maintain(world: World, account: string, replacement: number): number {
 		Math.round(need * funded),
 		"maintenance",
 	);
+	report.maintenance.paid += paid;
+	report.maintenance.needed += need;
 	return paid / need;
 }
 
@@ -225,4 +249,25 @@ function segmentReplacement(world: World, segment: RoadSegment): number {
 	if (design === undefined || street === undefined) return 0;
 	let perTile = (world.data.config.prices.road * design.costPerMeter) / street.costPerMeter;
 	return Math.max(1, segment.via.length) * perTile;
+}
+
+/** Fills the report's average conditions and what stands out of service at the month's close. */
+function summarise(world: World, report: ReliabilityReport) {
+	let now = world.data.time;
+	let buildings = world.buildings().filter((building) => building.condition !== undefined);
+	let segments = Object.values(world.data.roads.segments);
+	let worn = segments.filter((segment) => segment.condition !== undefined);
+	report.buildings = { count: buildings.length, condition: averageCondition(buildings, now) };
+	report.roads = { count: worn.length, condition: averageCondition(worn, now) };
+	report.outOfService = {
+		buildings: world.buildings().filter((building) => (building.outage?.until ?? 0) > now).length,
+		roads: segments.filter((segment) => (segment.outage?.until ?? 0) > now).length,
+	};
+}
+
+/** The mean condition of assets that have one, in whole thousandths; full with none. */
+function averageCondition(assets: ReadonlyArray<{ condition?: Condition }>, now: number): number {
+	if (assets.length === 0) return FULL_CONDITION;
+	let total = assets.reduce((sum, asset) => sum + conditionAt(asset.condition!, now), 0);
+	return Math.round(total / assets.length);
 }

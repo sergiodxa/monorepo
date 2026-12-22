@@ -643,6 +643,12 @@ export default {
 			"largest-outflow": "Largest outflow: {$account} paid {$amount} in {$reason}.",
 			"largest-inflow": "Largest inflow: {$account} received {$amount} in {$reason}.",
 		},
+		reliability: {
+			month:
+				"Buildings at {$buildings} condition, roads at {$roads}. Maintenance paid {$paid} of {$needed} needed. {$failures} failures this month, {$outOfService} still out of service.",
+			"plant-failed": "A {$building} broke down; its repair cost {$cost}.",
+			"road-failed": "Road segment {$segment} failed and closed for repairs costing {$cost}.",
+		},
 		command: {
 			"unknown-actor": "There is no government called {$actor}.",
 			"unknown-building-type": "There is no building type called {$building}.",
@@ -741,6 +747,12 @@ export default {
 			rent: "rent",
 			"revenue-sharing": "revenue sharing",
 			upkeep: "upkeep",
+			maintenance: "maintenance",
+			repair: "repairs",
+			"backup-fuel": "backup fuel",
+			"ground-rent": "ground rent",
+			"lease-premium": "land premiums",
+			"lease-renewal": "lease renewals",
 			wages: "wages",
 			water: "water",
 			"water-imports": "water imports",
