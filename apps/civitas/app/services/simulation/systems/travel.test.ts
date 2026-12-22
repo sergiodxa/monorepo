@@ -65,4 +65,24 @@ describe("travel", () => {
 		expect(restored.snapshot()).toEqual(sim.snapshot());
 		expect(travelSkims(restored.world).minutes).toEqual(travelSkims(sim.world).minutes);
 	});
+
+	test("a measurement finishes within one and a half rounds however often roads change", () => {
+		let sim = Simulation.create({ seed: "travel" }, { trackChanges: false });
+		layoutGridCity(sim, { columns: 8, rows: 3 });
+		sim.advanceTo(sim.time + HOUR);
+		let first = sim.world.data.travel?.measured;
+		let districts = sim.world.data.travel?.next?.sources.length ?? 0;
+		let row = Math.floor(sim.world.data.config.height / 2) + 20;
+		for (let hour = 0; hour < 1.5 * districts + 1; hour++) {
+			sim.execute({
+				type: "build-road",
+				actor: sim.player,
+				from: { x: 4 + hour, y: row },
+				to: { x: 4 + hour, y: row + 1 },
+				lines: [],
+			});
+			sim.advanceTo(sim.time + HOUR);
+		}
+		expect(sim.world.data.travel?.measured).not.toBe(first);
+	});
 });

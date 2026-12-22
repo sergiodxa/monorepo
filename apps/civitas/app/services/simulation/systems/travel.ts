@@ -30,9 +30,10 @@ export const travel: System = {
 };
 
 /**
- * One hour of measuring. A first measurement is used at once; a road network that changed size
- * while less than half its districts were measured restarts from a fresh snapshot, so a new road
- * reaches travel times within about one measurement's time.
+ * One hour of measuring. A first measurement is used at once. A road network that changed size
+ * while less than half its districts were measured restarts the measurement from a fresh
+ * snapshot, once, so a new road shows within about one measurement and every measurement ends
+ * within one and a half, however often roads change.
  */
 export function advanceTravel(world: World) {
 	if (!rollingTravel(world)) {
@@ -47,7 +48,9 @@ export function advanceTravel(world: World) {
 	let next = state.next;
 	let count = next?.sources.length ?? 0;
 	let changed = next !== null && (next.segments !== segments || next.nodes !== nodes);
-	if (next === null || (changed && state.cursor * 2 < count)) {
+	let restart = changed && state.cursor * 2 < count && state.restarted !== true;
+	if (next === null || restart) {
+		state.restarted = restart ? true : undefined;
 		next = travelSnapshot(world);
 		state.next = next;
 		state.cursor = 0;
@@ -61,4 +64,5 @@ export function advanceTravel(world: World) {
 	state.measured = next;
 	state.next = null;
 	state.cursor = 0;
+	state.restarted = undefined;
 }

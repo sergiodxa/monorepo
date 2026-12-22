@@ -1671,4 +1671,6 @@ export interface TravelState {
 	measured: TravelSnapshot | null;
 	next: TravelSnapshot | null;
 	cursor: number;
+	/** Whether the measurement under way already restarted for a road change; it restarts once. */
+	restarted?: boolean;
 }
