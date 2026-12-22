@@ -66,6 +66,37 @@ describe("trends", () => {
 		expect(electricity?.supply).toHaveLength(electricity?.values.length ?? -1);
 		expect(electricity?.latest).toMatch(/^\d[\d,]* of \d[\d,]* kW$/);
 	});
+
+	test("add the fuel market from the first month with fuel priced, and say who paid", () => {
+		let { simulation } = runCity(1);
+		let [month] = simulation.snapshot().history;
+		let unpriced = { ...month!, fuel: undefined };
+		let priced = (oil: number, households: number) => ({
+			...month!,
+			fuel: {
+				oil,
+				pump: 1.25,
+				electricShare: 0.1,
+				spending: { households, businesses: 50_000, treasury: 25_000 },
+			},
+		});
+
+		let lines = trends(ENGLISH, [unpriced, priced(70, 100_000), priced(84, 200_000)]);
+		let byId = (id: string) => lines.find((line) => line.id === id);
+
+		expect(byId("oil")?.values).toEqual([70, 84]);
+		expect(byId("pump")?.latest).toBe("$1.25 a litre");
+		expect(byId("fuelSpending")?.values).toEqual([1_750, 2_750]);
+		expect(byId("fuelSpending")?.detail).toBe("Households $2,000 · shops $500 · city $250");
+		expect(byId("electricShare")).toMatchObject({ domain: [0, 1], latest: "10%" });
+	});
+
+	test("leave the fuel market out of a city that never priced fuel", () => {
+		let { simulation } = runCity(1);
+		let history = simulation.snapshot().history.map((record) => ({ ...record, fuel: undefined }));
+
+		expect(trends(ENGLISH, history).map((line) => line.id)).not.toContain("oil");
+	});
 });
 
 describe("the mirror's history", () => {

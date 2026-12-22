@@ -2701,6 +2701,11 @@ function Trends(handle: Handle<{ view: WorldView; locale: Locale }>) {
 						<span>{trend.label}</span>
 						<span mix={css({ opacity: "0.8" })}>{trend.latest}</span>
 					</div>
+					{trend.detail === undefined ? null : (
+						<span data-trend-detail mix={css({ fontSize: "0.75rem", opacity: "0.7" })}>
+							{trend.detail}
+						</span>
+					)}
 					{trend.values.length === 0 ? null : (
 						<div mix={css({ position: "relative" })}>
 							{trend.supply === null ? null : (

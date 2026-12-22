@@ -669,6 +669,13 @@ export default {
 		jobCount: "{$count} jobs",
 		usage: "{$demand} of {$supply}",
 		supply: "{$label}: supply",
+		oil: "Oil",
+		perBarrel: "{$price} a barrel",
+		pump: "Fuel at the pump",
+		perLitre: "{$price} a litre",
+		fuelSpending: "Monthly fuel spending",
+		fuelPayers: "Households {$households} · shops {$businesses} · city {$treasury}",
+		electricShare: "Electric cars",
 	},
 	capacity: {
 		noRoad:
