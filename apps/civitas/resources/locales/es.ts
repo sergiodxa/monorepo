@@ -547,6 +547,9 @@ export default {
 		exposureCare: "El aire sucio y el ruido enferman",
 		wages: "Salarios",
 		vacancyRents: "Alquileres con viviendas vacías",
+		cityLimits: "Dónde puede construir la ciudad",
+		landPurchase: "Precio del suelo fuera de los límites",
+		mapSize: "Mapa",
 		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
@@ -616,6 +619,18 @@ export default {
 			flat: "Iguales en todos los puestos",
 		},
 		vacancyRents: { fall: "Bajan hasta que se llenan", hold: "Se mantienen en su nivel" },
+		cityLimits: {
+			open: "En cualquier parte del mapa",
+			province: "Dentro de sus límites, comprando tierra a la provincia",
+			neighbours: "Dentro de sus límites, comprando tierra a la provincia y a sus vecinos",
+		},
+		landPurchase: { full: "Precio completo", half: "Mitad de precio" },
+		mapSize: {
+			full: "Buenos Aires a tamaño real, 14 × 14 km",
+			large: "Grande, 10 × 10 km",
+			medium: "Mediano, 5 × 5 km",
+			classic: "Pueblo, 1,3 × 1 km",
+		},
 		growthPace: {
 			fixed: "Fijo: la demanda de afuera no cambia",
 			slow: "Lento",
@@ -1302,6 +1317,8 @@ export default {
 			"ground-too-soft":
 				"El suelo de acá soporta como máximo {$limit} kPa aun con pilotes, y este edificio carga {$load} kPa.",
 			"no-waterside-lot": "Ninguna parte del terreno toca el agua.",
+			"outside-limits":
+				"Este terreno está fuera de los límites de la ciudad. Compráselo a la provincia antes de construir, o cruzalo con una avenida, una línea o una toma.",
 			"outside-jurisdiction": "Esto está fuera de la jurisdicción de {$government}.",
 			"area-not-whole-tiles": "Elegí un área de parcelas enteras.",
 			"not-a-tile": "Elegí una parcela del mapa.",
@@ -1395,6 +1412,7 @@ export default {
 			"water-imports": "agua importada",
 			"advance-repayment": "devolución de adelantos",
 			"co-funding": "cofinanciamiento de obras",
+			"right-of-way": "servidumbres de paso",
 			development: "costos de desarrollo",
 			"education-payment": "pagos a escuelas",
 			"electricity-imports": "electricidad importada",

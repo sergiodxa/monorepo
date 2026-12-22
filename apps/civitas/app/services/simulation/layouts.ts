@@ -21,6 +21,7 @@ import { ROAD, TERRAIN } from "./catalog";
 import { CommandRejected } from "./commands";
 import { elevationAt, isSea } from "./elevation";
 import { neighbors, rectEdgeNeighbors, rectTiles, tileKey } from "./geometry";
+import { insideLimits } from "./limits";
 import { message } from "./messages";
 
 /** The layouts a headless run can found its city with. */
@@ -119,11 +120,14 @@ export function buildStarterUtilities(
 	return buildWatersidePump(sim);
 }
 
+/** The road a starter town lays where it must cross land beyond its limits. */
+const CROSSING_DESIGN = "avenue-4";
+
 /**
- * Lays a street from the existing roads to the nearest lot beside water a pump fits on, and
+ * Lays a street from the city's roads to the nearest lot beside water a pump fits on, and
  * places the pump there; with `coast`, only a lot beside the sea, so the pump draws on the
  * estuary rather than the river. The search walks only land a street can climb, nearest first in
- * a fixed order, so one map always gets the same pump.
+ * a fixed order, so one map always gets the same pump; beyond the city's limits it lays an avenue.
  */
 export function buildWatersidePump(
 	sim: Simulation,
@@ -160,7 +164,9 @@ function buildReached(
 		let from = run[0];
 		let to = run[run.length - 1];
 		if (from === undefined || to === undefined) continue;
-		let road = sim.execute({ type: "build-road", actor: sim.player, from, to });
+		let crossing = run.some((tile) => !insideLimits(sim.world, tile));
+		let design = crossing ? CROSSING_DESIGN : undefined;
+		let road = sim.execute({ type: "build-road", actor: sim.player, from, to, design });
 		if (isFailure(road)) return road;
 	}
 	return place(sim, building, found.lot);
@@ -185,7 +191,7 @@ function findReachedLot(sim: Simulation, building: string, coast: boolean): Reac
 	let queue: Point[] = [];
 	for (let y = 0; y < transport.height; y++) {
 		for (let x = 0; x < transport.width; x++) {
-			if (transport.get({ x, y }) === ROAD.none) continue;
+			if (transport.get({ x, y }) === ROAD.none || !insideLimits(sim.world, { x, y })) continue;
 			queue.push({ x, y });
 			previous.set(tileKey({ x, y }), null);
 		}
@@ -194,6 +200,8 @@ function findReachedLot(sim: Simulation, building: string, coast: boolean): Reac
 		let tile = queue[head];
 		if (tile === undefined) break;
 		for (let lot of lotsBeside(tile, type.width, type.height)) {
+			let edge = rectEdgeNeighbors({ ...lot, width: type.width, height: type.height });
+			if (!edge.some((next) => terrain.get(next) === TERRAIN.water)) continue;
 			let command: Command = {
 				type: "place-building",
 				actor: sim.player,

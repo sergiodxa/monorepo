@@ -45,10 +45,25 @@ export type LayerName =
 	| "zoning"
 	| "density"
 	| "transport"
-	| "soil";
+	| "soil"
+	| "territory";
 
-/** The layers a save holds; the transport layer is painted from the saved roads on restore. */
-export type SavedLayerName = Exclude<LayerName, "transport">;
+/**
+ * The layers every save holds; the transport layer is painted from the saved roads on restore,
+ * and the territory layer is saved only by a world with city limits.
+ */
+export type SavedLayerName = Exclude<LayerName, "transport" | "territory">;
+
+/**
+ * Which territory each tile belongs to, for a world whose city has limits: the territory layer
+ * holds each tile's index into `territories`. A world without it is open, every tile the city's.
+ */
+export interface CityLimits {
+	territories: string[];
+}
+
+/** The settings of a save from before the city had limits. */
+type SettingsBeforeLimits = Omit<GameSettings, "cityLimits" | "landPurchase" | "mapSize">;
 
 /** What a new world is generated from; the same config always generates the same world. */
 export interface WorldConfig {
@@ -489,7 +504,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 48;
+	version: 49;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -501,7 +516,9 @@ export interface WorldState {
 	nextId: number;
 	nextEventSeq: number;
 	random: Record<string, RandomState>;
-	layers: Record<SavedLayerName, LayerData>;
+	layers: Record<SavedLayerName, LayerData> & { territory?: LayerData };
+	/** The territories of a world whose city has limits; none in an open world. */
+	limits?: CityLimits;
 	roads: Roads;
 	/** Every utility network's lines, apart from the roads they usually run under. */
 	utilities: Utilities;
@@ -698,22 +715,29 @@ export interface WorldStateV35 extends Omit<
 	};
 }
 
+/** A save from before the city had limits, played on the whole of its map. */
+export interface WorldStateV48 extends Omit<WorldState, "version" | "config"> {
+	version: 48;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeLimits };
+}
+
 /** A save from before the estuary water plants. */
-export interface WorldStateV47 extends Omit<WorldState, "version"> {
+export interface WorldStateV47 extends Omit<WorldState, "version" | "config"> {
 	version: 47;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeLimits };
 }
 
 /** A save from before rents fell in a city with many empty homes. */
 export interface WorldStateV46 extends Omit<WorldState, "version" | "config"> {
 	version: 46;
-	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "vacancyRents"> };
+	config: Omit<WorldConfig, "settings"> & { settings: Omit<SettingsBeforeLimits, "vacancyRents"> };
 }
 
 /** A save from before jobs paid for the qualification they use. */
 export interface WorldStateV45 extends Omit<WorldState, "version" | "config"> {
 	version: 45;
 	config: Omit<WorldConfig, "settings"> & {
-		settings: Omit<GameSettings, "wages" | "vacancyRents">;
+		settings: Omit<SettingsBeforeLimits, "wages" | "vacancyRents">;
 	};
 }
 
@@ -721,7 +745,7 @@ export interface WorldStateV45 extends Omit<WorldState, "version" | "config"> {
 export interface WorldStateV44 extends Omit<WorldState, "version" | "config"> {
 	version: 44;
 	config: Omit<WorldConfig, "settings"> & {
-		settings: Omit<GameSettings, "exposureCare" | "wages" | "vacancyRents">;
+		settings: Omit<SettingsBeforeLimits, "exposureCare" | "wages" | "vacancyRents">;
 	};
 }
 
@@ -729,7 +753,10 @@ export interface WorldStateV44 extends Omit<WorldState, "version" | "config"> {
 export interface WorldStateV43 extends Omit<WorldState, "version" | "config"> {
 	version: 43;
 	config: Omit<WorldConfig, "settings"> & {
-		settings: Omit<GameSettings, "missingServices" | "exposureCare" | "wages" | "vacancyRents">;
+		settings: Omit<
+			SettingsBeforeLimits,
+			"missingServices" | "exposureCare" | "wages" | "vacancyRents"
+		>;
 	};
 }
 
@@ -1162,7 +1189,7 @@ export interface WorldStateV17 extends Omit<
 > {
 	version: 17;
 	content: Omit<ContentSet, "densities">;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 }
 
 /** A save from before schools and clinics belonged to providers. */
@@ -1191,7 +1218,7 @@ export interface WorldStateV16 extends Omit<
 > {
 	version: 16;
 	content: Omit<ContentSet, "densities">;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 }
 
 /** A save from before it embedded its content: it plays by the core pack. */
@@ -1219,7 +1246,7 @@ export interface WorldStateV15 extends Omit<
 	| "exportMarket"
 > {
 	version: 15;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 }
 
 /** A save from before taxes were assigned to the governments that levy them and shared. */
@@ -1252,7 +1279,7 @@ export interface WorldStateV14 extends Omit<
 	version: 14;
 	config: SavedConfigV14;
 	governments: Record<string, Omit<Government, "levies">>;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 }
 
 /** A save from before the climate drew each month's weather. */
@@ -1286,7 +1313,7 @@ export interface WorldStateV13 extends Omit<
 	version: 13;
 	config: SavedConfigV13;
 	governments: Record<string, Omit<Government, "levies">>;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 }
 
 /** A save from before governments could borrow. */
@@ -1321,7 +1348,7 @@ export interface WorldStateV12 extends Omit<
 	version: 12;
 	config: SavedConfigV13;
 	governments: Record<string, Omit<Government, "levies">>;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 }
 
 /** A save from before residents held qualifications. */
@@ -1357,7 +1384,7 @@ export interface WorldStateV11 extends Omit<
 	version: 11;
 	config: SavedConfigV13;
 	governments: Record<string, Omit<Government, "levies">>;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 	population: Record<string, Omit<Demographics, "qualified">>;
 }
 
@@ -1395,7 +1422,7 @@ export interface WorldStateV10 extends Omit<
 	version: 10;
 	config: SavedConfigV13;
 	governments: Record<string, Omit<Government, "levies">>;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 	meter: UtilityMeter;
 	population: Record<string, Omit<Demographics, "qualified">>;
 }
@@ -1434,7 +1461,7 @@ export interface WorldStateV9 extends Omit<
 	version: 9;
 	config: SavedConfigV13;
 	governments: Record<string, Omit<Government, "policies" | "levies">>;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 	meter: UtilityMeter;
 	population: Record<string, Omit<Demographics, "qualified">>;
 }
@@ -1473,7 +1500,7 @@ export interface WorldStateV8 extends Omit<
 	version: 8;
 	config: SavedConfigV8;
 	governments: Record<string, Omit<Government, "policies" | "levies">>;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 	meter: UtilityMeter;
 	population: Record<string, Omit<Demographics, "qualified">>;
 }
@@ -1513,7 +1540,7 @@ export interface WorldStateV7 extends Omit<
 	version: 7;
 	config: SavedConfigV7;
 	governments: Record<string, Omit<Government, "policies" | "levies">>;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 	meter: UtilityMeter;
 	population: Record<string, Omit<Demographics, "qualified">>;
 }
@@ -1557,7 +1584,7 @@ export interface WorldStateV6 extends Omit<
 	version: 6;
 	config: SavedConfigV6;
 	governments: Record<string, Omit<Government, "policies" | "levies">>;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 	meter: UtilityMeter;
 	population: Record<string, Omit<Demographics, "qualified">>;
 	stats: Omit<Stats, "inboundCommuters">;
@@ -1599,7 +1626,7 @@ export interface WorldStateV5 extends Omit<
 	version: 5;
 	config: SavedConfigV6;
 	governments: Record<string, Omit<Government, "policies" | "levies">>;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 	meter: UtilityMeter;
 	population: Record<string, Omit<Demographics, "qualified">>;
 	stats: Omit<Stats, "inboundCommuters">;
@@ -1642,7 +1669,7 @@ export interface WorldStateV4 extends Omit<
 	version: 4;
 	config: SavedConfigV6;
 	governments: Record<string, Omit<Government, "policies" | "levies">>;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 	meter: UtilityMeter;
 	population: Record<string, Omit<Demographics, "qualified">>;
 	stats: Omit<Stats, "inboundCommuters">;
@@ -1688,7 +1715,7 @@ export interface WorldStateV3 extends Omit<
 	version: 3;
 	config: SavedConfigV3;
 	governments: Record<string, Omit<Government, "policies" | "levies">>;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 	meter: UtilityMeter;
 	population: Record<string, Omit<Demographics, "qualified">>;
 	stats: Omit<Stats, "inboundCommuters">;
@@ -1734,7 +1761,7 @@ export interface WorldStateV2 extends Omit<
 	version: 2;
 	config: SavedConfigV2;
 	governments: Record<string, Omit<Government, "policies" | "levies">>;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 	meter: UtilityMeter;
 	population: Record<string, Omit<Demographics, "qualified">>;
 	stats: Omit<Stats, "inboundCommuters">;
@@ -1780,7 +1807,7 @@ export interface WorldStateV1 extends Omit<
 	version: 1;
 	config: SavedConfigV1;
 	governments: Record<string, Omit<Government, "policies" | "levies">>;
-	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	layers: Record<Exclude<LayerName, "soil" | "density" | "territory">, LayerData>;
 	meter: UtilityMeter;
 	population: Record<string, Omit<Demographics, "qualified">>;
 	stats: Omit<Stats, "inboundCommuters">;
@@ -1789,6 +1816,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV48
 	| WorldStateV47
 	| WorldStateV46
 	| WorldStateV45

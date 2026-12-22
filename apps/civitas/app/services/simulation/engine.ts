@@ -14,7 +14,7 @@ import { isFailure, success } from "@sdxc/result";
 import type { ContentSet } from "~/app/services/content/load";
 
 import type { WorldChange } from "./changes";
-import type { Command, CommandRejected } from "./commands";
+import type { Command, CommandPlan, CommandRejected } from "./commands";
 import type { DiagnosticsSummary } from "./diagnostics";
 import type { Point } from "./geometry";
 import type { Scenario } from "./scenario";
@@ -114,6 +114,8 @@ export const OWNERS: Owners = { condition, construction, land, population, provi
 export interface CommandReceipt {
 	cost: number;
 	tiles: Point[];
+	/** The part of `cost` paid for crossing land outside the actor's jurisdiction. */
+	rightOfWay?: number;
 	/** The bill the command became, when it waits for a chamber's vote. */
 	bill?: string;
 }
@@ -209,7 +211,7 @@ export class Simulation {
 	preview(command: Command): Result<CommandReceipt, CommandRejected> {
 		let planned = planCommand(this.#world, command);
 		if (isFailure(planned)) return planned;
-		return success({ cost: planned.data.cost, tiles: planned.data.tiles });
+		return success(receiptOf(planned.data));
 	}
 
 	/**
@@ -224,7 +226,7 @@ export class Simulation {
 	execute(command: Command): Result<CommandReceipt, CommandRejected> {
 		let executed = executeCommand(this.#world, command);
 		if (isFailure(executed)) return executed;
-		return success({ cost: executed.data.cost, tiles: executed.data.tiles });
+		return success(receiptOf(executed.data));
 	}
 
 	/**
@@ -319,4 +321,10 @@ function handleEvent(world: World, event: ScheduledEvent) {
 	building.status = "operating";
 	delete building.completesAt;
 	world.touchBuilding(building);
+}
+
+/** What a planned command reports: its cost, its tiles and any right of way within the cost. */
+function receiptOf(plan: CommandPlan): CommandReceipt {
+	let { cost, tiles, rightOfWay } = plan;
+	return { cost, tiles, ...(rightOfWay === undefined ? {} : { rightOfWay }) };
 }

@@ -95,7 +95,27 @@ export interface GameSettings {
 	 * hold rents at the level.
 	 */
 	vacancyRents: "fall" | "hold";
+	/**
+	 * Where the city may build: `open` on the whole map; `province` within its limits, adding land
+	 * bought from the province; `neighbours` also from neighbouring municipalities that agree.
+	 */
+	cityLimits: "open" | "province" | "neighbours";
+	/** What land bought to extend the city's limits costs: `half` asks half its price. */
+	landPurchase: "full" | "half";
+	/** The map a new game is founded on; a world's own size is in its config. */
+	mapSize: MapSize;
 }
+
+/** The maps a new game may be founded on, by tiles of 10 m along each side. */
+export type MapSize = "full" | "large" | "medium" | "classic";
+
+/** Each map size's tiles across and down: the full map is real Buenos Aires at 10 m a tile. */
+export const MAP_SIZES: Readonly<Record<MapSize, { width: number; height: number }>> = {
+	full: { width: 1_420, height: 1_420 },
+	large: { width: 1_024, height: 1_024 },
+	medium: { width: 512, height: 512 },
+	classic: { width: 128, height: 96 },
+};
 
 /** The settings a player chooses, with the preset's name kept apart. */
 export type SettingKey = Exclude<keyof GameSettings, "preset">;
@@ -201,6 +221,9 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("exposureCare", "services", "ADR-035", ["counted", "ignored"]),
 	choice("wages", "economy", "ADR-051", ["qualified", "flat"]),
 	choice("vacancyRents", "land", "ADR-051", ["fall", "hold"]),
+	choice("cityLimits", "land", "ADR-055", ["open", "province", "neighbours"]),
+	choice("landPurchase", "land", "ADR-055", ["full", "half"]),
+	choice("mapSize", "land", "ADR-055", ["full", "large", "medium", "classic"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -246,11 +269,15 @@ const REALISTIC: GameSettings = {
 	exposureCare: "counted",
 	wages: "qualified",
 	vacancyRents: "fall",
+	cityLimits: "neighbours",
+	landPurchase: "full",
+	mapSize: "full",
 };
 
 /**
- * The PRESETS a new game offers. Relaxed softens every system's surprises and asks 40% of land's
- * value; Sandbox also gives the player every government and switches surprises and wear off.
+ * The PRESETS a new game offers. Relaxed softens every system's surprises, asks 40% of land's
+ * value and sells land beyond the limits at half price from the province alone; Sandbox also
+ * gives the player every government and the whole map, and switches surprises and wear off.
  */
 export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 	realistic: REALISTIC,
@@ -270,6 +297,8 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		missingServices: "light",
 		weather: "steady",
 		resourceDiscovery: "revealed",
+		cityLimits: "province",
+		landPurchase: "half",
 	},
 	sandbox: {
 		...REALISTIC,
@@ -294,6 +323,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		gas: "off",
 		housingPressure: "off",
 		missingServices: "light",
+		cityLimits: "open",
 	},
 };
 

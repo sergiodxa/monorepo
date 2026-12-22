@@ -23,6 +23,7 @@ import type { Point, Rect } from "./geometry";
 import type { LayerData } from "./layer";
 import type { Roads, RoadSegment } from "./road-graph";
 import type { Scenario } from "./scenario";
+import type { MapSize } from "./settings";
 import type { SoilGround } from "./soil";
 import type {
 	Ledger,
@@ -85,6 +86,7 @@ import type {
 	WorldStateV45,
 	WorldStateV46,
 	WorldStateV47,
+	WorldStateV48,
 } from "./types";
 import type {
 	Utilities,
@@ -108,6 +110,7 @@ import { neighbors, rectTiles, tileKey } from "./geometry";
 import { aquifersFor, BUENOS_AIRES_AQUIFERS, BUENOS_AIRES_RIVER, riverMonth } from "./hydrology";
 import { TileLayer } from "./layer";
 import { nextSession } from "./legislature";
+import { startArea, surroundingTerritory } from "./limits";
 import { toCentavos } from "./money";
 import { enactAtFounding } from "./policies";
 import { emptyQualified, seedQualified } from "./qualifications";
@@ -116,7 +119,7 @@ import { BUENOS_AIRES_DEPOSITS, depositsFor } from "./resources";
 import { emptyRoads, NetworkGraph, paintRoads, RoadGraph, traceRoads } from "./road-graph";
 import { ARGENTINA } from "./scenario";
 import { noExams } from "./school-roll";
-import { DEFAULT_SETTINGS, PRESETS } from "./settings";
+import { DEFAULT_SETTINGS, MAP_SIZES, PRESETS } from "./settings";
 import { generateSoil } from "./soil";
 import { generateTerrain } from "./terrain";
 import {
@@ -143,6 +146,9 @@ export const LAYER_NAMES: ReadonlyArray<SavedLayerName> = [
 	"soil",
 	"density",
 ];
+
+/** The share of the map's width the regional highway runs in from the west, where the first town begins. */
+export const HIGHWAY_SHARE = 0.25;
 
 /** A 128 by 96 tile map of 10 m tiles, hour-long ticks, and modest regional links. */
 export const DEFAULT_CONFIG: WorldConfig = {
@@ -281,7 +287,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 44) return migrateState(migrateV44(state));
 	if (state.version === 45) return migrateState(migrateV45(state));
 	if (state.version === 46) return migrateState(migrateV46(state));
-	if (state.version === 47) return migrateV47(state);
+	if (state.version === 47) return migrateState(migrateV47(state));
+	if (state.version === 48) return migrateV48(state);
 	return state;
 }
 
@@ -368,6 +375,7 @@ const FIELD_REPAIRS: {
 	neighbourhoods: () => [],
 	exportMarket: (state) => ({ jobs: state.config.connections.industrialMarket }),
 	serviceRepute: "optional",
+	limits: "optional",
 };
 
 /**
@@ -744,7 +752,7 @@ function migrateV46(state: WorldStateV46): WorldStateV47 {
  * Version 47 had no estuary water plants: the save's content takes the core pack's water types,
  * so the plants become available to build and its pumps and wells stand on as they were.
  */
-function migrateV47(state: WorldStateV47): WorldState {
+function migrateV47(state: WorldStateV47): WorldStateV48 {
 	let core = coreContent().buildings;
 	let buildings = { ...state.content.buildings };
 	for (let [id, type] of Object.entries(core)) {
@@ -752,6 +760,29 @@ function migrateV47(state: WorldStateV47): WorldState {
 			buildings[id] = structuredClone(type);
 	}
 	return { ...state, version: 48, content: { ...state.content, buildings } };
+}
+
+/**
+ * Version 48 had no city limits: the migrated game keeps its whole map open, so everything on it
+ * stays the city's, and names the map size nearest its own.
+ */
+function migrateV48(state: WorldStateV48): WorldState {
+	let settings = {
+		...state.config.settings,
+		cityLimits: "open" as const,
+		landPurchase: "full" as const,
+		mapSize: nearestMapSize(state.config.width, state.config.height),
+	};
+	return { ...state, version: 49, config: { ...state.config, settings } };
+}
+
+/** The map size whose area is nearest a map of `width` by `height` tiles. */
+function nearestMapSize(width: number, height: number): MapSize {
+	let area = width * height;
+	let sizes = Object.entries(MAP_SIZES) as Array<[MapSize, { width: number; height: number }]>;
+	let gap = ([, size]: [MapSize, { width: number; height: number }]) =>
+		Math.abs(Math.log(size.width * size.height) - Math.log(area));
+	return sizes.reduce((best, entry) => (gap(entry) < gap(best) ? entry : best))[0];
 }
 
 /**
@@ -1105,6 +1136,7 @@ export class World {
 			density: new TileLayer(config.width, config.height),
 			transport: new TileLayer(config.width, config.height),
 			soil: new TileLayer(config.width, config.height),
+			territory: new TileLayer(config.width, config.height),
 		};
 		let random = new Map<string, SeededRandom>();
 		let root = createRandom(config.seed);
@@ -1206,10 +1238,22 @@ export class World {
 
 		enactAtFounding({ governments, territories }, playable.id, scenario.policies ?? []);
 
+		let highwayEnd = { x: Math.floor(config.width * HIGHWAY_SHARE), y: highwayRow };
+		let start = startArea(config.width, config.height, highwayEnd);
+		let limited =
+			config.settings.cityLimits !== "open" &&
+			(start.width < config.width || start.height < config.height);
+		let around = surroundingTerritory(territories, playable.id, Object.values(aggregates));
+		let limits = limited ? { territories: [playable.id, around] } : undefined;
+		if (limits !== undefined) {
+			layers.territory = new TileLayer(config.width, config.height, 1);
+			for (let tile of rectTiles(start)) layers.territory.set(tile, 0);
+		}
+
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 48,
+				version: 49,
 				config,
 				content,
 				time: 0,
@@ -1264,6 +1308,7 @@ export class World {
 				floods: [],
 				neighbourhoods: [],
 				exportMarket: { jobs: config.connections.industrialMarket },
+				...(limits === undefined ? {} : { limits }),
 			},
 			layers,
 			random,
@@ -1282,7 +1327,7 @@ export class World {
 			world.random("climate"),
 		);
 
-		let highwayLength = Math.floor(config.width * 0.25);
+		let highwayLength = highwayEnd.x;
 		let highway = Array.from({ length: highwayLength }, (_, x) => ({ x, y: highwayRow }));
 		for (let tile of highway) world.setTile("transport", tile, ROAD.highway);
 		let lineOwner = roadOwner(world.data, ROAD.highway);
@@ -1318,7 +1363,11 @@ export class World {
 		) as Record<SavedLayerName, TileLayer>;
 		let transport = new TileLayer(copy.config.width, copy.config.height);
 		paintRoads(copy.roads, transport);
-		let layers = { ...saved, transport };
+		let territory =
+			copy.layers.territory === undefined
+				? new TileLayer(copy.config.width, copy.config.height)
+				: TileLayer.fromJSON(copy.layers.territory);
+		let layers = { ...saved, transport, territory };
 		let random = new Map(
 			Object.entries(copy.random).map(([name, saved]) => [name, restoreRandom(saved)]),
 		);
@@ -1334,6 +1383,7 @@ export class World {
 		let layers = Object.fromEntries(
 			LAYER_NAMES.map((name) => [name, this.layers[name].toJSON()]),
 		) as WorldState["layers"];
+		if (this.data.limits !== undefined) layers.territory = this.layers.territory.toJSON();
 		return structuredClone({ ...this.data, random, layers });
 	}
 

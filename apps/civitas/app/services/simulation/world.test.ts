@@ -193,6 +193,9 @@ const LOCAL_TAXES: GameSettings = { ...DEFAULT_SETTINGS, taxAssignment: "local" 
  */
 const WITHOUT_REGION: Scenario = { ...ARGENTINA, aggregates: [], policies: [], chambers: [] };
 
+/** The limits a save from before them plays with: its whole small map open. */
+const OPEN_MAP = { cityLimits: "open", landPurchase: "full", mapSize: "classic" } as const;
+
 /**
  * A new world as a save from before housing pressure resumes: rent burden moves nobody, and its
  * roads wear by the rules it was played with.
@@ -208,6 +211,9 @@ function unpressured(state: WorldState): WorldState {
 		exposureCare: "ignored" as const,
 		wages: "flat" as const,
 		vacancyRents: "hold" as const,
+		cityLimits: "open" as const,
+		landPurchase: "full" as const,
+		mapSize: "classic" as const,
 	};
 	return { ...state, config: { ...state.config, settings } };
 }
@@ -225,6 +231,9 @@ function unopposed(state: WorldState): WorldState {
 		exposureCare: "ignored" as const,
 		wages: "flat" as const,
 		vacancyRents: "hold" as const,
+		cityLimits: "open" as const,
+		landPurchase: "full" as const,
+		mapSize: "classic" as const,
 	};
 	return { ...state, config: { ...state.config, settings } };
 }
@@ -243,6 +252,9 @@ function byDecree(state: WorldState): WorldState {
 		exposureCare: "ignored" as const,
 		wages: "flat" as const,
 		vacancyRents: "hold" as const,
+		cityLimits: "open" as const,
+		landPurchase: "full" as const,
+		mapSize: "classic" as const,
 	};
 	return { ...state, config: { ...state.config, settings }, chambers: {} };
 }
@@ -317,23 +329,39 @@ describe("migrateState", () => {
 
 	test("a version 46 save keeps rents at their level however many homes stand empty", () => {
 		let fresh = createSmallWorld().snapshot();
-		let { vacancyRents: _vacancyRents, ...settings } = fresh.config.settings;
+		let {
+			cityLimits: _limits,
+			landPurchase: _purchase,
+			mapSize: _size,
+			vacancyRents: _vacancyRents,
+			...settings
+		} = fresh.config.settings;
 		let save: WorldStateV46 = { ...fresh, version: 46, config: { ...fresh.config, settings } };
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, vacancyRents: "hold" } },
+			config: { ...fresh.config, settings: { ...settings, vacancyRents: "hold", ...OPEN_MAP } },
 		});
 	});
 
 	test("a version 45 save keeps paying every job the same wage", () => {
 		let fresh = createSmallWorld().snapshot();
-		let { wages: _wages, vacancyRents: _vacancyRents, ...settings } = fresh.config.settings;
+		let {
+			cityLimits: _limits,
+			landPurchase: _purchase,
+			mapSize: _size,
+			wages: _wages,
+			vacancyRents: _vacancyRents,
+			...settings
+		} = fresh.config.settings;
 		let save: WorldStateV45 = { ...fresh, version: 45, config: { ...fresh.config, settings } };
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, wages: "flat", vacancyRents: "hold" } },
+			config: {
+				...fresh.config,
+				settings: { ...settings, wages: "flat", vacancyRents: "hold", ...OPEN_MAP },
+			},
 		});
 	});
 
@@ -419,6 +447,9 @@ describe("migrateState", () => {
 				exposureCare: "ignored",
 				wages: "flat",
 				vacancyRents: "hold",
+				cityLimits: "open",
+				landPurchase: "full",
+				mapSize: "classic",
 			},
 		});
 		expect(migrated.layers).toEqual(fresh.layers);
@@ -480,6 +511,9 @@ describe("migrateState", () => {
 				exposureCare: "ignored",
 				wages: "flat",
 				vacancyRents: "hold",
+				cityLimits: "open",
+				landPurchase: "full",
+				mapSize: "classic",
 			},
 		});
 		expect(migrated.weather.rainfallAnomaly).toBe(0);
@@ -525,6 +559,9 @@ describe("migrateState", () => {
 				exposureCare: "ignored",
 				wages: "flat",
 				vacancyRents: "hold",
+				cityLimits: "open",
+				landPurchase: "full",
+				mapSize: "classic",
 			},
 		});
 		expect(migrated.history).toEqual([]);
@@ -565,6 +602,9 @@ describe("migrateState", () => {
 				exposureCare: "ignored",
 				wages: "flat",
 				vacancyRents: "hold",
+				cityLimits: "open",
+				landPurchase: "full",
+				mapSize: "classic",
 			},
 		});
 		expect(migrated.stats.inboundCommuters).toBe(0);
@@ -697,14 +737,27 @@ describe("migrateState", () => {
 
 	test("a version 44 save keeps care need untouched by dirty air and noise", () => {
 		let fresh = createSmallWorld().snapshot();
-		let { exposureCare: _exposure, wages: _wages, ...settings } = fresh.config.settings;
+		let {
+			cityLimits: _limits,
+			landPurchase: _purchase,
+			mapSize: _size,
+			exposureCare: _exposure,
+			wages: _wages,
+			...settings
+		} = fresh.config.settings;
 		let save: WorldStateV44 = { ...fresh, version: 44, config: { ...fresh.config, settings } };
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...settings, exposureCare: "ignored", wages: "flat", vacancyRents: "hold" },
+				settings: {
+					...settings,
+					exposureCare: "ignored",
+					wages: "flat",
+					vacancyRents: "hold",
+					...OPEN_MAP,
+				},
 			},
 		});
 	});
@@ -716,6 +769,9 @@ describe("migrateState", () => {
 			exposureCare: _exposure,
 			wages: _wages,
 			vacancyRents: _vacancyRents,
+			cityLimits: _limits,
+			landPurchase: _purchase,
+			mapSize: _size,
 			...settings
 		} = fresh.config.settings;
 		let save: WorldStateV43 = { ...fresh, version: 43, config: { ...fresh.config, settings } };
@@ -730,6 +786,9 @@ describe("migrateState", () => {
 					exposureCare: "ignored",
 					wages: "flat",
 					vacancyRents: "hold",
+					cityLimits: "open",
+					landPurchase: "full",
+					mapSize: "classic",
 				},
 			},
 		});
@@ -755,6 +814,9 @@ describe("migrateState", () => {
 					exposureCare: "ignored",
 					wages: "flat",
 					vacancyRents: "hold",
+					cityLimits: "open",
+					landPurchase: "full",
+					mapSize: "classic",
 				},
 			},
 		});
@@ -777,6 +839,9 @@ describe("migrateState", () => {
 					exposureCare: "ignored",
 					wages: "flat",
 					vacancyRents: "hold",
+					cityLimits: "open",
+					landPurchase: "full",
+					mapSize: "classic",
 				},
 			},
 		});

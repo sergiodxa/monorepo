@@ -52,7 +52,7 @@ function setup() {
 	let clock = new FakeClock();
 	let messages: WorkerMessage[] = [];
 	let host = new SimulationHost((message) => messages.push(message), clock);
-	host.handle({ type: "init", config: { seed: "host-test" } });
+	host.handle({ type: "init", config: { seed: "host-test", width: 128, height: 96 } });
 	return { clock, messages, host };
 }
 
@@ -77,7 +77,11 @@ describe("SimulationHost", () => {
 	test("founds a developed scenario when init names one", () => {
 		let messages: WorkerMessage[] = [];
 		let host = new SimulationHost((message) => messages.push(message), new FakeClock());
-		host.handle({ type: "init", config: { seed: "host-test" }, scenario: "buenos-aires" });
+		host.handle({
+			type: "init",
+			config: { seed: "host-test", width: 128, height: 96 },
+			scenario: "buenos-aires",
+		});
 
 		let [snapshot] = messages;
 		expect(snapshot?.type).toBe("snapshot");
@@ -197,7 +201,10 @@ describe("SimulationHost", () => {
 	test("lets a sandbox game act as any government", () => {
 		let messages: WorkerMessage[] = [];
 		let host = new SimulationHost((message) => messages.push(message), new FakeClock());
-		host.handle({ type: "init", config: { seed: "host-test", settings: PRESETS.sandbox } });
+		host.handle({
+			type: "init",
+			config: { seed: "host-test", width: 128, height: 96, settings: PRESETS.sandbox },
+		});
 		messages.length = 0;
 
 		host.handle({
@@ -385,7 +392,7 @@ describe("SimulationHost failures", () => {
 
 		host.handle({ type: "init", save: rest as WorldState });
 		host.handle({ type: "step", ticks: 1 });
-		host.handle({ type: "init", config: { seed: "after" } });
+		host.handle({ type: "init", config: { seed: "after", width: 128, height: 96 } });
 
 		expect(messages[0]).toMatchObject({
 			type: "failed",
@@ -409,7 +416,7 @@ describe("binary saves", () => {
 			new FakeClock(),
 			engine,
 		);
-		host.handle({ type: "init", config: { seed: "host-bytes" } });
+		host.handle({ type: "init", config: { seed: "host-bytes", width: 128, height: 96 } });
 		host.handle({ type: "step", ticks });
 		host.handle({ type: "save", id: 1 });
 		host.handle({ type: "save-bytes", id: 2 });
@@ -454,7 +461,7 @@ describe("binary saves", () => {
 		await vi.waitFor(() => {
 			if (messages.length === 0) throw new Error("waiting");
 		});
-		host.handle({ type: "init", config: { seed: "after" } });
+		host.handle({ type: "init", config: { seed: "after", width: 128, height: 96 } });
 
 		expect(messages[0]).toMatchObject({
 			type: "failed",
@@ -469,7 +476,7 @@ describe("binary saves", () => {
 		let host = new SimulationHost((message) => messages.push(message), new FakeClock());
 
 		host.handle({ type: "init", saveBytes: bytes });
-		host.handle({ type: "init", config: { seed: "newer" } });
+		host.handle({ type: "init", config: { seed: "newer", width: 128, height: 96 } });
 		await new Promise((resolve) => setTimeout(resolve, 50));
 
 		expect(messages.map((message) => message.type)).toEqual(["snapshot"]);

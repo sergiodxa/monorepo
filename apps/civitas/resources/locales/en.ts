@@ -532,6 +532,9 @@ export default {
 		exposureCare: "Dirty air and noise make people ill",
 		wages: "Wages",
 		vacancyRents: "Rents when homes stand empty",
+		cityLimits: "Where the city may build",
+		landPurchase: "Price of land beyond the city limits",
+		mapSize: "Map",
 		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
@@ -592,6 +595,18 @@ export default {
 		exposureCare: { counted: "Over the years", ignored: "Never" },
 		wages: { qualified: "By the qualification each job uses", flat: "The same for every job" },
 		vacancyRents: { fall: "Fall until homes fill", hold: "Stay at their level" },
+		cityLimits: {
+			open: "Anywhere on the map",
+			province: "Within its limits, buying land from the province",
+			neighbours: "Within its limits, buying land from the province and its neighbours",
+		},
+		landPurchase: { full: "Full price", half: "Half price" },
+		mapSize: {
+			full: "Buenos Aires at full size, 14 × 14 km",
+			large: "Large, 10 × 10 km",
+			medium: "Medium, 5 × 5 km",
+			classic: "Small town, 1.3 × 1 km",
+		},
 		growthPace: {
 			fixed: "Fixed: outside demand stays the same",
 			slow: "Slow",
@@ -1272,6 +1287,8 @@ export default {
 			"ground-too-soft":
 				"The ground here carries at most {$limit} kPa even on piles, and this building presses {$load} kPa.",
 			"no-waterside-lot": "No part of the site touches water.",
+			"outside-limits":
+				"This land is outside the city's limits. Buy it from the province before building, or cross it with an avenue, a line or an intake.",
 			"outside-jurisdiction": "This is outside {$government}'s jurisdiction.",
 			"area-not-whole-tiles": "Pick an area of whole tiles.",
 			"not-a-tile": "Pick a tile on the map.",
@@ -1365,6 +1382,7 @@ export default {
 			"water-imports": "water imports",
 			"advance-repayment": "advance repayments",
 			"co-funding": "co-funding of works",
+			"right-of-way": "rights of way",
 			development: "development costs",
 			"education-payment": "school payments",
 			"electricity-imports": "electricity imports",

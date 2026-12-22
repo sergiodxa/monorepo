@@ -23,6 +23,7 @@ import { householdsMap } from "./housing";
 import { refuseUncontrolled } from "./institutions";
 import { landValueAt, landValueMap } from "./land-value";
 import { neighbourhoodLabels } from "./neighbourhoods";
+import { DEFAULT_SETTINGS, MAP_SIZES } from "./settings";
 import { restoreState } from "./start";
 
 /** Where the host reads the time and schedules its next frame. */
@@ -259,7 +260,7 @@ export class SimulationHost {
 			if (message.save === undefined && message.scenario !== undefined) {
 				return this.#found(message.scenario, message.config ?? {});
 			}
-			if (message.save === undefined) return Simulation.create(message.config ?? {});
+			if (message.save === undefined) return Simulation.create(sized(message.config ?? {}));
 			let started = restoreState(message.save);
 			if (!isFailure(started)) return started.data;
 			let { invariant, message: detail } = started.error;
@@ -283,7 +284,7 @@ export class SimulationHost {
 			this.#fail({ code: "crashed", time: null, detail: `No core scenario ${id}` });
 			return null;
 		}
-		let founded = foundScenario(config, scenario, { content });
+		let founded = foundScenario(sized(config), scenario, { content });
 		if (!isFailure(founded)) return founded.data;
 		this.#fail({ code: "crashed", time: null, detail: describeError(founded.error) });
 		return null;
@@ -337,8 +338,16 @@ function toResult(id: number, outcome: ReturnType<Simulation["preview"]>): Resul
 			},
 		};
 	}
-	let { cost, tiles, bill } = outcome.data;
-	return { type: "result", id, ok: true, cost, tiles, ...(bill === undefined ? {} : { bill }) };
+	let { cost, tiles, bill, rightOfWay } = outcome.data;
+	return {
+		type: "result",
+		id,
+		ok: true,
+		cost,
+		tiles,
+		...(bill === undefined ? {} : { bill }),
+		...(rightOfWay === undefined ? {} : { rightOfWay }),
+	};
 }
 
 /** A thrown value as text a bug report can carry: its name, message and the stack's first lines. */
@@ -348,4 +357,14 @@ function describeError(error: unknown): string {
 	return stack === ""
 		? `${error.name}: ${error.message}`
 		: `${error.name}: ${error.message}\n${stack}`;
+}
+
+/**
+ * A new game's config with the map its settings ask for, unless it names its own size; a game
+ * without settings gets the default map.
+ */
+function sized(config: Partial<WorldConfig>): Partial<WorldConfig> {
+	if (config.width !== undefined || config.height !== undefined) return config;
+	let size = MAP_SIZES[(config.settings ?? DEFAULT_SETTINGS).mapSize];
+	return { ...config, ...size };
 }

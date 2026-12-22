@@ -69,6 +69,8 @@ export interface ResultMessage {
 	id: number;
 	ok: boolean;
 	cost?: number;
+	/** The part of `cost` paid for crossing land outside the city's jurisdiction. */
+	rightOfWay?: number;
 	/** The tiles the command touches, which the page highlights as its ghost. */
 	tiles?: Point[];
 	/** The bill an accepted command became, when it waits for a chamber's vote. */

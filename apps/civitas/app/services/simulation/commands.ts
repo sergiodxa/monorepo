@@ -33,6 +33,7 @@ import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geom
 import { fiscalState, RECOVERY_MONTHS } from "./governance";
 import { housingCapacity, population } from "./indicators";
 import { platZoned } from "./land";
+import { governs, hasLimits, rightOfWay, territoryAt } from "./limits";
 import { message } from "./messages";
 import { toCentavos } from "./money";
 import { nameIsFree, report as reportNeighbourhood } from "./neighbourhoods";
@@ -172,6 +173,7 @@ export type RejectionCode =
 	| "private-building-type"
 	| "out-of-bounds"
 	| "outside-jurisdiction"
+	| "outside-limits"
 	| "occupied"
 	| "unbuildable-terrain"
 	| "insufficient-funds"
@@ -255,6 +257,8 @@ export interface CommandPlan {
 	cost: number;
 	/** The tiles the command touches, which a renderer highlights while previewing it. */
 	tiles: Point[];
+	/** The part of `cost` paid for crossing land outside the actor's jurisdiction. */
+	rightOfWay?: number;
 	apply: () => void;
 }
 
@@ -371,7 +375,8 @@ function planPlacement(
 			message("command.city-too-small", { building: type.id, population: needed }),
 		);
 	}
-	let site = checkSite(world, government, footprint, type.site);
+	let crossing = type.waterSource === "intake" && type.scale !== "major";
+	let site = checkSite(world, government, footprint, type.site, crossing);
 	if (isFailure(site)) return site;
 	let deposit = checkDeposit(world, type, footprint);
 	if (isFailure(deposit)) return deposit;
@@ -380,13 +385,17 @@ function planPlacement(
 	);
 	let funds = checkWorkFunds(world, government, cost, command.funding);
 	if (isFailure(funds)) return funds;
+	let charges = crossingCharges(world, government, rectTiles(footprint), funds.data.own);
+	if (isFailure(charges)) return charges;
 	let technology = construction.technology;
 
 	return success({
-		cost: funds.data.own,
+		cost: funds.data.own + charges.data.total,
+		...rightOfWayOf(charges.data),
 		tiles: [...rectTiles(footprint)],
 		apply: () => {
 			payWork(world, government, cost, funds.data.contributions);
+			payRightOfWay(world, government, charges.data);
 			startConstruction(world, type, footprint, government.account, technology);
 		},
 	});
@@ -411,8 +420,9 @@ function planRoad(
 	let path = [...orthogonalPath(command.from, command.to)];
 	let tiles: Point[] = [];
 	let steep = checkRoadGradient(world, path);
+	let crossing = roadOfDesign(design.id) !== ROAD.street;
 	for (let tile of path) {
-		let inside = checkJurisdiction(world, government, { ...tile, width: 1, height: 1 });
+		let inside = checkJurisdiction(world, government, { ...tile, width: 1, height: 1 }, crossing);
 		if (isFailure(inside)) return inside;
 		if (world.layers.transport.get(tile) !== ROAD.none) continue;
 		if (world.layers.terrain.get(tile) === TERRAIN.water) {
@@ -434,13 +444,17 @@ function planRoad(
 	let cost = toCentavos(tiles.length * perTile);
 	let funds = checkWorkFunds(world, government, cost, command.funding);
 	if (isFailure(funds)) return funds;
+	let charges = crossingCharges(world, government, tiles, funds.data.own);
+	if (isFailure(charges)) return charges;
 	let road = roadOfDesign(design.id);
 
 	return success({
-		cost: funds.data.own,
+		cost: funds.data.own + charges.data.total,
+		...rightOfWayOf(charges.data),
 		tiles,
 		apply: () => {
 			payWork(world, government, cost, funds.data.contributions);
+			payRightOfWay(world, government, charges.data);
 			world.setRoads(tiles, road);
 			for (let line of lines.data) {
 				world.setUtilities(line.network, tiles, line.design.id, government.id);
@@ -900,7 +914,7 @@ function planDemolition(
 	command: Extract<Command, { type: "demolish" }>,
 ): Result<CommandPlan, CommandRejected> {
 	let tile = { x: command.x, y: command.y };
-	let inside = checkJurisdiction(world, government, { ...tile, width: 1, height: 1 });
+	let inside = checkJurisdiction(world, government, { ...tile, width: 1, height: 1 }, true);
 	if (isFailure(inside)) return inside;
 
 	let building = world.buildingAt(tile);
@@ -1031,7 +1045,7 @@ function planLine(
 	let layer = world.utilityLayer(network);
 	let tiles: Point[] = [];
 	for (let tile of orthogonalPath(command.from, command.to)) {
-		let inside = checkJurisdiction(world, government, { ...tile, width: 1, height: 1 });
+		let inside = checkJurisdiction(world, government, { ...tile, width: 1, height: 1 }, true);
 		if (isFailure(inside)) return inside;
 		if (layer.get(tile) !== 0) continue;
 		let water = world.layers.terrain.get(tile) === TERRAIN.water;
@@ -1049,12 +1063,16 @@ function planLine(
 	let cost = toCentavos(tiles.length * roadPrice(world, design.data.costPerMeter));
 	let funds = checkWorkFunds(world, government, cost, command.funding);
 	if (isFailure(funds)) return funds;
+	let charges = crossingCharges(world, government, tiles, funds.data.own);
+	if (isFailure(charges)) return charges;
 	let chosen = design.data.id;
 	return success({
-		cost: funds.data.own,
+		cost: funds.data.own + charges.data.total,
+		...rightOfWayOf(charges.data),
 		tiles,
 		apply: () => {
 			payWork(world, government, cost, funds.data.contributions);
+			payRightOfWay(world, government, charges.data);
 			world.setUtilities(network, tiles, chosen, government.id);
 		},
 	});
@@ -1754,12 +1772,13 @@ export function checkSite(
 	government: Government | null,
 	footprint: Rect,
 	site?: SiteRequirements,
+	crossing = false,
 ): Result<true, CommandRejected> {
 	if (!rectInside(world.bounds, footprint)) {
 		return reject("out-of-bounds", message("command.out-of-map", {}));
 	}
 	if (government !== null) {
-		let inside = checkJurisdiction(world, government, footprint);
+		let inside = checkJurisdiction(world, government, footprint, crossing);
 		if (isFailure(inside)) return inside;
 	}
 	for (let tile of rectTiles(footprint)) {
@@ -1850,44 +1869,78 @@ function checkRoadGradient(world: World, path: Point[]): Result<true, CommandRej
 }
 
 /**
- * Whether every tile of `area` lies within the government's jurisdiction on the map: its own
- * territory's tiles and those of every territory inside it, so a nation governs the mapped city.
+ * The tiles of `area` outside the government's jurisdiction, which only a network `crossing` the
+ * land may use, paying a right of way; any other work there is refused, and a city told that the
+ * land lies beyond its limits.
  */
 function checkJurisdiction(
 	world: World,
 	government: Government,
 	area: Rect,
-): Result<true, CommandRejected> {
+	crossing = false,
+): Result<Point[], CommandRejected> {
 	if (!rectInside(world.bounds, area))
 		return reject("out-of-bounds", message("command.out-of-map", {}));
-	let mapped = mappedBounds(world, government.jurisdiction);
+	let verdicts = new Map<string, boolean>();
+	let crossed: Point[] = [];
 	for (let tile of rectTiles(area)) {
-		let tileRect = { ...tile, width: 1, height: 1 };
-		if (mapped.some((bounds) => rectInside(bounds, tileRect))) continue;
+		let territory = territoryAt(world, tile);
+		let governed = verdicts.get(territory) ?? governs(world, government, territory);
+		verdicts.set(territory, governed);
+		if (governed) continue;
+		if (crossing) {
+			crossed.push(tile);
+			continue;
+		}
+		if (hasLimits(world) && governs(world, government, world.municipality)) {
+			return reject("outside-limits", message("command.outside-limits", { x: tile.x, y: tile.y }));
+		}
 		return reject(
 			"outside-jurisdiction",
 			message("command.outside-jurisdiction", { government: government.id }),
 		);
 	}
-	return success(true);
+	return success(crossed);
 }
 
-/** The map bounds of `territory` and of every territory whose chain of parents reaches it. */
-function mappedBounds(world: World, territory: string): Rect[] {
-	let bounds: Rect[] = [];
-	for (let candidate of Object.values(world.data.territories)) {
-		if (candidate.bounds === undefined) continue;
-		let seen = new Set<string>();
-		for (let id: string | null = candidate.id; id !== null && !seen.has(id);) {
-			if (id === territory) {
-				bounds.push(candidate.bounds);
-				break;
-			}
-			seen.add(id);
-			id = world.data.territories[id]?.parent ?? null;
-		}
+/** A network's right of way, in centavos per land holder's account, and their total. */
+interface CrossingCharges {
+	payments: Array<{ account: string; amount: number }>;
+	total: number;
+}
+
+/**
+ * What a network on `tiles` owes the holders of land it crosses outside the government's
+ * jurisdiction, refused when the government cannot pay it beside the work's own `cost`.
+ */
+function crossingCharges(
+	world: World,
+	government: Government,
+	tiles: Iterable<Point>,
+	cost: number,
+): Result<CrossingCharges, CommandRejected> {
+	let payments: CrossingCharges["payments"] = [];
+	for (let [holder, pesos] of rightOfWay(world, government, tiles)) {
+		let account = world.data.governments[holder]?.account;
+		if (account !== undefined) payments.push({ account, amount: toCentavos(pesos) });
 	}
-	return bounds;
+	let total = payments.reduce((sum, payment) => sum + payment.amount, 0);
+	if (total === 0) return success({ payments, total });
+	let funds = checkFunds(world, government, cost + total);
+	if (isFailure(funds)) return funds;
+	return success({ payments, total });
+}
+
+/** A plan's right of way, reported only when it crosses land outside the actor's jurisdiction. */
+function rightOfWayOf(charges: CrossingCharges): { rightOfWay?: number } {
+	return charges.total === 0 ? {} : { rightOfWay: charges.total };
+}
+
+/** Pays each land holder its right of way. */
+function payRightOfWay(world: World, government: Government, charges: CrossingCharges) {
+	for (let payment of charges.payments) {
+		world.transfer(government.account, payment.account, payment.amount, "right-of-way");
+	}
 }
 
 /**

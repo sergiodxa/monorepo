@@ -2,9 +2,9 @@
 
 ## Status
 
-**Proposed** - 2026-12-22
+**Accepted** - 2026-12-22
 
-Points marked **(play)** change how the game plays; the coordinator takes them to the user.
+The user approved the rules as written, points marked **(play)** included.
 
 ## Background
 
@@ -36,8 +36,9 @@ does not own, and what a locked map costs the engine.
 The whole map is generated at founding and drawn from the first minute; land outside the city's
 limits is shown dimmed. The city starts owning **a start area of 2 × 2 blocks (128 × 128 tiles,
 1.6 km²)**, a little larger than today's 128 × 96 map, so early games feel the same. It is placed
-where the regional highway enters the map and snapped to the block grid, so its edges meet the
-parcels beside it.
+around the end of the regional highway, where the first town begins, and snapped to the block
+grid, so its edges meet the parcels beside it; the highway runs in to it across the province's
+land.
 
 ### Every tile belongs to a territory
 
