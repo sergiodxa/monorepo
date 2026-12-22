@@ -1335,6 +1335,7 @@
 
 /* Kudos: a heart that fills when given. The count's space is held, so nothing moves as it loads. */
 .chapter-kudos {
+	position: relative;
 	margin-top: 32px;
 	text-align: center;
 	scroll-margin-block: 40vh;
@@ -1408,12 +1409,11 @@
 	transition: scale 1.6s ease-out;
 }
 
-/* The small hearts a held button lets out, over the page and out of the way of every tap. */
+/* The small hearts a held button lets out, scrolling with it and out of the way of every tap. */
 .kudos-hearts {
-	position: fixed;
+	position: absolute;
 	inset: 0;
-	z-index: 20;
-	overflow: clip;
+	z-index: 1;
 	color: var(--st-accent);
 	pointer-events: none;
 }

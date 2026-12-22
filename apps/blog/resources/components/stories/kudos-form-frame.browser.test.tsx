@@ -14,6 +14,7 @@ import { renderToStream } from "remix/component/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { READER_KUDOS_MAX } from "~/config/kudos";
+import STYLES from "~/resources/css/stories.css?raw";
 
 import { KudosForm } from "./kudos-form";
 import { KudosFormFrame } from "./kudos-form-frame";
@@ -37,7 +38,12 @@ function fragment(count: number, given: number): Promise<string> {
 /** Hydrates a page framing the button, whose reloads `answer` resolves. */
 async function mount(answer: (body: FormData) => Promise<string>): Promise<HTMLButtonElement> {
 	document.body.innerHTML = await new Response(
-		renderToStream(<Frame src={ACTION} />, { resolveFrame: () => fragment(4, 0) }),
+		renderToStream(
+			<section class="chapter-kudos">
+				<Frame src={ACTION} />
+			</section>,
+			{ resolveFrame: () => fragment(4, 0) },
+		),
 	).text();
 	app = run({
 		loadModule: () => KudosFormFrame,
@@ -118,6 +124,26 @@ describe("KudosFormFrame", () => {
 		await hold(document.querySelector("button")!, 50);
 		expect(answer.mock.calls[2]![0].get("kudos")).toBe("remove");
 		await vi.waitFor(() => expect(document.querySelector(".kudos-hearts")).toBeNull(), 4000);
+	});
+
+	test("keeps the small hearts beside the button as the page scrolls", async () => {
+		let button = await mount(() => fragment(5, 1));
+		let styles = document.createElement("style");
+		styles.textContent = STYLES;
+		document.body.appendChild(styles);
+		document.body.style.paddingBlock = "2000px";
+		scrollTo(0, 1800);
+		await hold(button, 600);
+		let layer = document.querySelector(".kudos-hearts")!;
+		let apart = () =>
+			layer.getBoundingClientRect().top -
+			document.querySelector(".kudos-heart")!.getBoundingClientRect().top;
+		let before = apart();
+		let top = layer.getBoundingClientRect().top;
+		scrollBy(0, 200);
+		expect(layer.getBoundingClientRect().top).toBeCloseTo(top - 200, 0);
+		expect(apart()).toBeCloseTo(before, 0);
+		document.body.style.paddingBlock = "";
 	});
 
 	test("puts the count back when the kudos of a hold fail to send", async () => {

@@ -30,14 +30,17 @@ function between(min: number, max: number): number {
 	return min + Math.random() * (max - min);
 }
 
-/** The layer over the page that small hearts float in, there only while any do. */
-function heartLayer(): Element {
-	let layer = document.querySelector(".kudos-hearts");
+/**
+ * The layer small hearts float in, there only while any do. It sits in the kudos section, past
+ * the frame, so hearts scroll with the button and outlive the frame's reload.
+ */
+function heartLayer(section: Element): Element {
+	let layer = section.querySelector(".kudos-hearts");
 	if (layer === null) {
 		layer = document.createElement("div");
 		layer.className = "kudos-hearts";
 		layer.setAttribute("aria-hidden", "true");
-		document.body.appendChild(layer);
+		section.appendChild(layer);
 	}
 	return layer;
 }
@@ -48,12 +51,15 @@ function heartLayer(): Element {
  */
 function popHeart(heart: Element) {
 	if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-	let layer = heartLayer();
+	let section = heart.closest(".chapter-kudos");
+	if (section === null) return;
+	let layer = heartLayer(section);
 	if (layer.childElementCount >= MAX_HEARTS) return;
 	let box = heart.getBoundingClientRect();
+	let origin = layer.getBoundingClientRect();
 	let piece = document.createElement("span");
-	piece.style.left = `${box.left + box.width / 2}px`;
-	piece.style.top = `${box.top + box.height / 2}px`;
+	piece.style.left = `${box.left - origin.left + box.width / 2}px`;
+	piece.style.top = `${box.top - origin.top + box.height / 2}px`;
 	piece.appendChild(heart.querySelector("svg")!.cloneNode(true));
 	layer.appendChild(piece);
 
