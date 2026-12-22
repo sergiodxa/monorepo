@@ -299,6 +299,8 @@ export interface Stats {
 		capacity: number;
 		students: number;
 		enrolled: number;
+		/** Pupils without a seat: no school within reach, or every reachable one full. */
+		unmet: ServiceShortfall;
 		/**
 		 * The month's per-student payments: the pupils enrolled when the month began, and how many
 		 * of them a government paid a private school for.
@@ -306,7 +308,7 @@ export interface Stats {
 		funding: { enrolled: number; funded: number };
 	};
 	/** Care staffed clinics can give, the care residents need, and the care they received. */
-	healthcare: { capacity: number; demand: number; treated: number };
+	healthcare: { capacity: number; demand: number; treated: number; unmet: ServiceShortfall };
 }
 
 /** Whole centavos moved last month and this month, per account and reason; positive is income. */
@@ -613,4 +615,10 @@ export interface Provider {
 	buildings: string[];
 	/** Minutes since the founding at which it opened. */
 	founded: number;
+}
+
+/** People a school or clinic did not serve, by why: none within reach, or every one reached full. */
+export interface ServiceShortfall {
+	unreached: number;
+	full: number;
 }

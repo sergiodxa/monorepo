@@ -7,11 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Site } from "../catchment";
 import type { System } from "../system";
 import type { Provider } from "../types";
 import type { World } from "../world";
 
 import { DAY, MONTH } from "../calendar";
+import { reach } from "../catchment";
 import { AGE_BANDS, splitByProfile, stochasticRound, students } from "../demography";
 import { efficiency } from "../indicators";
 import { toCentavos } from "../money";
@@ -42,7 +44,12 @@ export interface Schooling {
 	teachers: number;
 	/** Share of seats with a teacher, 1 when no school needs one. */
 	staffed: number;
+	/** Each operating school and the seats its teachers can teach. */
+	sites: Site[];
 }
+
+/** The longest trip to school, in minutes by road, that pupils make. */
+export const SCHOOL_TRAVEL_MINUTES = 40;
 
 /**
  * Seats schools can teach: every operating school's seats, scaled by the share of its
@@ -50,14 +57,14 @@ export interface Schooling {
  * every school.
  */
 export function schooling(world: World): Schooling {
-	let seats = 0;
+	let open: Site[] = [];
 	let teachersNeeded = 0;
 	for (let building of world.buildings()) {
 		let capabilities = capabilitiesOf(building, world.content);
 		let capacity = capabilities.education ?? 0;
 		if (capacity === 0) continue;
 		let running = efficiency(building, world.content);
-		seats += capacity * running;
+		open.push({ building, capacity: capacity * running });
 		teachersNeeded += (capabilities.jobs ?? 0) * TEACHING_SHARE * running;
 	}
 	let residents = world.data.population[world.municipality];
@@ -67,7 +74,9 @@ export function schooling(world: World): Schooling {
 		world.data.config.settings.staffing === "any" || teachersNeeded === 0
 			? 1
 			: Math.min(1, teachers / teachersNeeded);
-	return { seats: Math.floor(seats * staffed), teachersNeeded, teachers, staffed };
+	let sites = open.map((site) => ({ ...site, capacity: Math.floor(site.capacity * staffed) }));
+	let seats = sites.reduce((sum, site) => sum + site.capacity, 0);
+	return { seats, teachersNeeded, teachers, staffed, sites };
 }
 
 /** Each school provider and the seats its buildings teach, before staffing. */
@@ -125,10 +134,17 @@ export const education: System = {
 		allocate({ world, request }) {
 			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 			let pupils = Math.floor(students(cohorts));
-			let { seats, staffed } = schooling(world);
-			let enrolled = Math.min(seats, pupils);
+			let { seats, staffed, sites } = schooling(world);
+			let access = reach(world, pupils, sites, SCHOOL_TRAVEL_MINUTES);
+			let enrolled = access.served;
 			let { funding } = world.data.stats.education;
-			world.data.stats.education = { capacity: seats, students: pupils, enrolled, funding };
+			world.data.stats.education = {
+				capacity: seats,
+				students: pupils,
+				enrolled,
+				unmet: { unreached: access.unmet["no-reachable-provider"], full: access.unmet.full },
+				funding,
+			};
 			if (world.data.time % MONTH !== 0 || pupils === 0) return;
 
 			let share = enrolled / pupils;

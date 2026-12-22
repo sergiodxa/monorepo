@@ -120,6 +120,35 @@ describe("providers", () => {
 	});
 });
 
+describe("access", () => {
+	test("pupils and patients with no road to a school or clinic go unserved, and say why", () => {
+		let world = cityWithServices(true);
+		let home = serviceBuilding(world, "school", 0);
+		home.type = "house";
+		home.x = world.data.config.width - 1;
+		home.y = world.data.config.height - 1;
+		home.residents = 10_000;
+		let context = contextFor(world);
+
+		education.phases.allocate?.(context);
+		healthcare.phases.allocate?.(context);
+
+		let { education: schools, healthcare: clinics } = world.data.stats;
+		expect(schools.enrolled).toBe(0);
+		expect(schools.unmet).toEqual({ unreached: schools.students, full: 0 });
+		expect(clinics.treated).toBe(0);
+		expect(clinics.unmet.unreached).toBe(clinics.demand);
+	});
+
+	test("while nobody is housed, every school and clinic is within reach", () => {
+		let world = cityWithServices(true);
+		education.phases.allocate?.(contextFor(world));
+
+		expect(world.data.stats.education.enrolled).toBe(300);
+		expect(world.data.stats.education.unmet.full).toBe(world.data.stats.education.students - 300);
+	});
+});
+
 describe("per-student funding", () => {
 	test("pays private schools once per enrolled pupil, and public ones nothing", () => {
 		let world = cityWithServices(true);

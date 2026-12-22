@@ -7,11 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Site } from "../catchment";
 import type { System } from "../system";
 import type { World } from "../world";
 
 import { DAY, MONTH } from "../calendar";
 import { careNeedByBand, totalNeed, urgentNeed } from "../care";
+import { reach } from "../catchment";
 import { AGE_BANDS, healthcareNeed, stochasticRound } from "../demography";
 import { efficiency } from "../indicators";
 import { emptyQualified, qualifiedWorkers } from "../qualifications";
@@ -33,7 +35,12 @@ export interface Care {
 	staff: number;
 	/** Share of clinical positions filled, 1 when no clinic needs staff. */
 	staffed: number;
+	/** Each operating clinic and the care its staff can give. */
+	sites: Site[];
 }
+
+/** The longest trip to a clinic, in minutes by road, that patients make. */
+export const CLINIC_TRAVEL_MINUTES = 60;
 
 /**
  * Care clinics can give: every operating clinic's capacity, scaled by the share of its clinical
@@ -41,14 +48,14 @@ export interface Care {
  * clinic.
  */
 export function clinicCare(world: World): Care {
-	let capacity = 0;
+	let open: Site[] = [];
 	let staffNeeded = 0;
 	for (let building of world.buildings()) {
 		let capabilities = capabilitiesOf(building, world.content);
 		let care = capabilities.healthcare ?? 0;
 		if (care === 0) continue;
 		let running = efficiency(building, world.content);
-		capacity += care * running;
+		open.push({ building, capacity: care * running });
 		staffNeeded += (capabilities.jobs ?? 0) * CLINICAL_SHARE * running;
 	}
 	let qualified = world.data.population[world.municipality]?.qualified ?? emptyQualified(0);
@@ -59,7 +66,9 @@ export function clinicCare(world: World): Care {
 		world.data.config.settings.staffing === "any" || staffNeeded === 0
 			? 1
 			: Math.min(1, staff / staffNeeded);
-	return { capacity: Math.floor(capacity * staffed), staffNeeded, staff, staffed };
+	let sites = open.map((site) => ({ ...site, capacity: Math.floor(site.capacity * staffed) }));
+	let capacity = sites.reduce((sum, site) => sum + site.capacity, 0);
+	return { capacity, staffNeeded, staff, staffed, sites };
 }
 
 /** Runs daily, after census; untreated urgent care takes its toll on the first day of a month. */
@@ -75,14 +84,12 @@ export const healthcare: System = {
 		declare({ world, request }) {
 			request("providers", { kind: "sync", service: "health" });
 			if (world.data.time % MONTH !== 0) return;
-			let { capacity, demand } = world.data.stats.healthcare;
-			if (demand === 0) return;
+			let { demand, treated } = world.data.stats.healthcare;
+			if (demand === 0 || !Number.isFinite(treated)) return;
 			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 			let urgent = urgentNeed(careNeedByBand(cohorts));
 			let deaths = stochasticRound(
-				(totalNeed(urgent) / 12) *
-					(1 - Math.min(capacity, demand) / demand) *
-					UNTREATED_URGENT_FATALITY,
+				(totalNeed(urgent) / 12) * (1 - treated / demand) * UNTREATED_URGENT_FATALITY,
 				world.random("healthcare"),
 			);
 			if (deaths === 0) return;
@@ -91,8 +98,14 @@ export const healthcare: System = {
 		allocate({ world }) {
 			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 			let demand = Math.round(healthcareNeed(cohorts));
-			let { capacity } = clinicCare(world);
-			world.data.stats.healthcare = { capacity, demand, treated: Math.min(capacity, demand) };
+			let { capacity, sites } = clinicCare(world);
+			let access = reach(world, demand, sites, CLINIC_TRAVEL_MINUTES);
+			world.data.stats.healthcare = {
+				capacity,
+				demand,
+				treated: access.served,
+				unmet: { unreached: access.unmet["no-reachable-provider"], full: access.unmet.full },
+			};
 		},
 	},
 	invariants: [
