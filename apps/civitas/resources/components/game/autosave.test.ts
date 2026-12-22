@@ -22,8 +22,10 @@ import {
 	readAutosave,
 	writeAutosave,
 	writeViewState,
+	saveErrorText,
 } from "./autosave";
-import { localSaveStore } from "./save-store";
+import { localeFor } from "./language";
+import { localSaveStore, savedFromFile } from "./save-store";
 
 /** A storage held in memory, which refuses writes once `full` is set. */
 function memoryStorage(): AutosaveStorage & LegacyStorage & { full: boolean } {
@@ -50,14 +52,14 @@ describe("autosave", () => {
 		let storage = memoryStorage();
 		let simulation = Simulation.create({ seed: "autosave-test", width: 32, height: 24 });
 		simulation.advance(50);
-		let file = saveFile("dev", simulation.snapshot());
+		let file = savedFromFile(saveFile("dev", simulation.snapshot()));
 
 		await writeAutosave(localSaveStore(storage), file);
 		writeViewState(storage, VIEW);
 		let restored = await readAutosave(localSaveStore(storage), storage);
 
-		expect(restored?.file.engine).toBe("dev");
-		expect(restored?.file.state.time).toBe(simulation.snapshot().time);
+		expect(restored?.saved.engine).toBe("dev");
+		expect(restored?.saved.time).toBe(simulation.snapshot().time);
 		expect(restored?.view).toEqual(VIEW);
 	});
 
@@ -65,7 +67,7 @@ describe("autosave", () => {
 		let storage = memoryStorage();
 		await writeAutosave(
 			localSaveStore(storage),
-			saveFile("dev", Simulation.create({ seed: "autosave-test" }).snapshot()),
+			savedFromFile(saveFile("dev", Simulation.create({ seed: "autosave-test" }).snapshot())),
 		);
 		writeViewState(storage, { ...VIEW, dismissedHint: "residential,no-road" });
 
@@ -83,7 +85,7 @@ describe("autosave", () => {
 		let storage = memoryStorage();
 		await writeAutosave(
 			localSaveStore(storage),
-			saveFile("dev", Simulation.create({ seed: "autosave-test" }).snapshot()),
+			savedFromFile(saveFile("dev", Simulation.create({ seed: "autosave-test" }).snapshot())),
 		);
 		storage.setItem(AUTOSAVE_VIEW_KEY, "{not json");
 
@@ -96,10 +98,21 @@ describe("autosave", () => {
 
 		let result = await writeAutosave(
 			localSaveStore(storage),
-			saveFile("dev", Simulation.create({ seed: "autosave-test" }).snapshot()),
+			savedFromFile(saveFile("dev", Simulation.create({ seed: "autosave-test" }).snapshot())),
 		);
 
 		expect(result.status).toBe("failure");
+	});
+});
+
+describe("saveErrorText", () => {
+	test("a browser out of room says so in plain words; any other refusal gives its reason", () => {
+		let locale = localeFor("es");
+		let full = new DOMException("The quota has been exceeded.", "QuotaExceededError");
+		expect(saveErrorText(locale, full)).toBe(
+			"no queda lugar en este navegador para guardar; liberá espacio en el disco o borrá datos de otros sitios",
+		);
+		expect(saveErrorText(locale, new Error("disk on fire"))).toBe("disk on fire");
 	});
 });
 

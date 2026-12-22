@@ -33,8 +33,8 @@ export interface EngineWorker {
 
 /** What `openEngine` needs from the page. */
 export interface OpenEngineOptions {
-	/** The save the game resumes, or null for a new game. */
-	save: SaveFile | null;
+	/** The save the game resumes, by the engine it names, or null for a new game. */
+	save: Pick<SaveFile, "engine"> | null;
 	/** True while developing, when new games run on the page's own build. */
 	dev: boolean;
 	/** Starts the worker at an archived bundle's path, or the page's own build for null. */

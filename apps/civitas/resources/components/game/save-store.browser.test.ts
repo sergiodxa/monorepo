@@ -1,7 +1,7 @@
 /**
- * The save store on a real browser's IndexedDB: a city saved to localStorage the way the game
- * did before is moved across and its old copy removed only once read back identical; an
- * unreadable, unwritten or mismatched copy keeps the old save, and the newer of two copies wins.
+ * The save store on a real browser's IndexedDB: the engine's binary save round-trips there and in
+ * the localStorage fallback, a refused write keeps the slot's last save, and a city saved the old
+ * way is moved across only once read back identical, the newer of two copies winning.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,10 +16,17 @@ import type { WorkerMessage } from "~/app/services/simulation/protocol";
 import { saveFile } from "~/app/services/engines/catalog";
 import { SimulationHost } from "~/app/services/simulation/host";
 
-import type { SaveStore } from "./save-store";
+import type { Saved, SaveStore } from "./save-store";
 
 import { readAutosave } from "./autosave";
-import { LEGACY_KEYS, moveLegacySaves, openSaveStore } from "./save-store";
+import {
+	LEGACY_KEYS,
+	localSaveStore,
+	moveLegacySaves,
+	openSaveStore,
+	savedFromBytes,
+	savedFromFile,
+} from "./save-store";
 
 let databases: string[] = [];
 
@@ -56,6 +63,60 @@ function buenosAires(hours = 0): SaveFile {
 	return saveFile("dev", saved.state);
 }
 
+/** The Buenos Aires start as the engine's binary save, which it encodes off the page. */
+async function buenosAiresBytes(): Promise<Saved> {
+	let messages: WorkerMessage[] = [];
+	let clock = { now: () => 0, schedule: () => () => {} };
+	let host = new SimulationHost((message) => messages.push(message), clock);
+	host.handle({ type: "init", config: { seed: "save-store" }, scenario: "buenos-aires" } as never);
+	host.handle({ type: "save-bytes", id: 1 });
+	await expect.poll(() => messages.some((message) => message.type === "saved-bytes")).toBe(true);
+	let answer = messages.find((message) => message.type === "saved-bytes");
+	if (answer?.type !== "saved-bytes") throw new Error("The engine did not save");
+	let saved = savedFromBytes(answer.bytes, 0);
+	if (saved === null) throw new Error("The engine's binary save did not read");
+	return saved;
+}
+
+describe("openSaveStore", () => {
+	test("keeps the engine's binary save as it was written", async () => {
+		let store = await freshStore();
+		let saved = await buenosAiresBytes();
+		expect((await store.write("autosave", saved)).status).toBe("success");
+		let read = await store.read("autosave");
+		expect(read?.engine).toBe("dev");
+		if (read === null || !("saveBytes" in read.restore) || !("saveBytes" in saved.restore)) {
+			return expect.fail("The slot lost its binary save");
+		}
+		expect([...read.restore.saveBytes]).toEqual([...saved.restore.saveBytes]);
+	});
+
+	test("a write the browser refuses keeps the slot's last save", async () => {
+		let store = await freshStore();
+		let first = savedFromFile(buenosAires());
+		await store.write("save", first);
+		let unstorable = { ...first, restore: { save: { ...buenosAires(1).state, refuse: () => 0 } } };
+
+		let written = await store.write("save", unstorable as unknown as Saved);
+
+		expect(written.status).toBe("failure");
+		expect(JSON.stringify(await store.read("save"))).toBe(JSON.stringify(first));
+	});
+});
+
+describe("localSaveStore", () => {
+	test("keeps a binary save as text and reads the same bytes back", async () => {
+		let store = localSaveStore(localStorage);
+		let saved = await buenosAiresBytes();
+		await store.write("save", saved);
+		let read = await store.read("save");
+		if (read === null || !("saveBytes" in read.restore) || !("saveBytes" in saved.restore)) {
+			return expect.fail("The slot lost its binary save");
+		}
+		expect([...read.restore.saveBytes]).toEqual([...saved.restore.saveBytes]);
+	});
+});
+
 describe("moveLegacySaves", () => {
 	test("moves a real save from localStorage and resumes it, removing the old copy", async () => {
 		let store = await freshStore();
@@ -65,7 +126,7 @@ describe("moveLegacySaves", () => {
 		expect(await moveLegacySaves(store, localStorage)).toEqual({ autosave: "moved" });
 		expect(localStorage.getItem(LEGACY_KEYS.autosave)).toBeNull();
 		let resumed = await readAutosave(store, localStorage);
-		expect(JSON.stringify(resumed?.file)).toBe(JSON.stringify(file));
+		expect(JSON.stringify(resumed?.saved)).toBe(JSON.stringify(savedFromFile(file)));
 		expect(await moveLegacySaves(store, localStorage)).toEqual({});
 	});
 
@@ -93,7 +154,7 @@ describe("moveLegacySaves", () => {
 		let other = buenosAires(1);
 		let written = false;
 		let mismatched: SaveStore = {
-			read: async () => (written ? other : null),
+			read: async () => (written ? savedFromFile(other) : null),
 			write: async () => {
 				written = true;
 				return success(null);
@@ -108,15 +169,15 @@ describe("moveLegacySaves", () => {
 		let early = buenosAires();
 		let later = buenosAires(1);
 
-		await store.write("autosave", later);
+		await store.write("autosave", savedFromFile(later));
 		localStorage.setItem(LEGACY_KEYS.autosave, JSON.stringify(early));
 		expect(await moveLegacySaves(store, localStorage)).toEqual({ autosave: "kept-newer" });
-		expect((await store.read("autosave"))?.state.time).toBe(later.state.time);
+		expect((await store.read("autosave"))?.time).toBe(later.state.time);
 		expect(localStorage.getItem(LEGACY_KEYS.autosave)).toBeNull();
 
-		await store.write("save", early);
+		await store.write("save", savedFromFile(early));
 		localStorage.setItem(LEGACY_KEYS.save, JSON.stringify(later));
 		expect(await moveLegacySaves(store, localStorage)).toEqual({ save: "moved" });
-		expect((await store.read("save"))?.state.time).toBe(later.state.time);
+		expect((await store.read("save"))?.time).toBe(later.state.time);
 	});
 });

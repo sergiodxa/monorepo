@@ -99,7 +99,7 @@ export function readSaveFile(value: unknown): SaveFile | null {
  * naming `dev` run on the page's own build.
  */
 export function chooseEngine(
-	save: SaveFile | null,
+	save: Pick<SaveFile, "engine"> | null,
 	options: { dev: boolean; archive?: ReadonlyArray<ArchivedEngine> },
 ): Result<EngineChoice, EngineError> {
 	let archive = options.archive ?? ARCHIVED_ENGINES;

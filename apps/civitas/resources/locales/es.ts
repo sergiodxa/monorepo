@@ -141,15 +141,20 @@ export default {
 		newCity: "Nueva ciudad",
 		map: "Mapa de la ciudad",
 	},
+	saves: {
+		unreadable: "el guardado que mandó el motor no se pudo leer",
+		full: "no queda lugar en este navegador para guardar; liberá espacio en el disco o borrá datos de otros sitios",
+	},
 	autosave: {
 		saved: "Guardado · {$date}",
-		failed: "No se pudo guardar automáticamente, el juego sigue: {$error}",
+		failed:
+			"No se pudo guardar automáticamente; el juego sigue y el último guardado quedó como estaba: {$error}",
 		saving: "Guardando…",
 		retry: "No se pudo guardar: {$error}. Tocá para reintentar.",
 	},
 	notice: {
 		saved: "Guardada el {$date}",
-		saveFailed: "No se pudo guardar: {$error}",
+		saveFailed: "No se pudo guardar; tu último guardado quedó como estaba: {$error}",
 		refused: "Rechazado",
 		founded: "Fundaste una ciudad nueva · {$rules}",
 		noSave: "Todavía no hay ninguna ciudad guardada",

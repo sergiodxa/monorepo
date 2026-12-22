@@ -137,15 +137,19 @@ export default {
 		newCity: "New city",
 		map: "City map",
 	},
+	saves: {
+		unreadable: "the engine's save came back unreadable",
+		full: "this browser has no room left for saves; free disk space or clear other sites' data",
+	},
 	autosave: {
 		saved: "Saved · {$date}",
-		failed: "Could not autosave, play goes on: {$error}",
+		failed: "Autosave failed, so play goes on and the last save is kept as it was: {$error}",
 		saving: "Saving…",
 		retry: "Couldn't save: {$error}. Click to try again.",
 	},
 	notice: {
 		saved: "Saved at {$date}",
-		saveFailed: "Could not save: {$error}",
+		saveFailed: "Could not save, so your last save is kept as it was: {$error}",
 		refused: "Refused",
 		founded: "Founded a new city · {$rules}",
 		noSave: "There is no saved city yet",

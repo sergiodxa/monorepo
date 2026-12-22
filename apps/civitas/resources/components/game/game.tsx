@@ -15,7 +15,6 @@ import { Button, Callout, Disclosure, Label, NumberField, Select, ToggleButton }
 import { Sparkline } from "@sdxc/ui/app";
 import { clientEntry, css, on, ref } from "remix/component";
 
-import type { SaveFile } from "~/app/services/engines/catalog";
 import type { EngineSession } from "~/app/services/engines/session";
 import type { DensityTier, ZoneName } from "~/app/services/simulation/catalog";
 import type { Command } from "~/app/services/simulation/commands";
@@ -51,7 +50,7 @@ import type { Facts as FactRows } from "./inspector";
 import type { KeyAction } from "./keys";
 import type { Language, Locale } from "./language";
 import type { Ghost, Overlays } from "./renderer";
-import type { SaveStore } from "./save-store";
+import type { Saved, SaveStore } from "./save-store";
 import type { Tool } from "./tools";
 import type { WorldView } from "./view";
 
@@ -71,6 +70,7 @@ import {
 	COMMAND_SAVE_DELAY_MS,
 	monthTurned,
 	readAutosave,
+	saveErrorText,
 	writeAutosave,
 	writeViewState,
 } from "./autosave";
@@ -133,7 +133,13 @@ import { averageElevation, cssColor, legendStops } from "./relief";
 import { categoryColor, drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
 import { readRoadCommand, roadLoad } from "./road";
-import { localSaveStore, moveLegacySaves, openSaveStore } from "./save-store";
+import {
+	localSaveStore,
+	moveLegacySaves,
+	openSaveStore,
+	savedFromBytes,
+	savedFromFile,
+} from "./save-store";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import {
 	PLACEABLE_TYPES,
@@ -280,6 +286,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let drawnRevision = -1;
 	let panelTimer: ReturnType<typeof setTimeout> | undefined;
 	let autosaves = new Set<number>();
+	/** The game minute each save request was made at, which a binary save's header leaves out. */
+	let saveTimes = new Map<number, number>();
 	/** The saved cities; refuses writes until `resume` has opened the store. */
 	let saves: SaveStore = UNOPENED_SAVES;
 	let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -358,11 +366,24 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		clearTimeout(autosaveTimer);
 		autosaveTimer = undefined;
 		if (session === null || view === null) return;
-		let id = requests.reserve();
-		autosaves.add(id);
+		autosaves.add(askSave());
 		saveState = "saving";
-		send({ type: "save", id });
 		writeViewState(localStorage, { camera, speed, overlays, dismissedHint });
+	}
+
+	/**
+	 * Asks the engine for the city to save, as its compressed binary save where it writes one, so
+	 * the page never holds a copy of the state; returns the request's id.
+	 */
+	function askSave(): number {
+		let id = requests.reserve();
+		if (view !== null) saveTimes.set(id, view.time);
+		send(
+			session?.features.has("save-bytes") === true
+				? { type: "save-bytes", id }
+				: { type: "save", id },
+		);
+		return id;
 	}
 
 	/** What the saved mark says: when the city last saved, that it is saving, or why it could not. */
@@ -405,39 +426,58 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		} else {
 			restoreView = autosave.view;
 			playing = true;
-			autosavedAt = autosave.file.state.time;
-			void begin(autosave.file, { type: "init", save: autosave.file.state });
+			autosavedAt = autosave.saved.time;
+			void begin(autosave.saved, { type: "init", ...autosave.saved.restore });
 		}
 	}
 
 	/** Writes the autosave and marks the bar saved, or failed with the storage's reason. */
-	async function storeAutosave(file: SaveFile) {
-		let written = await writeAutosave(saves, file);
+	async function storeAutosave(saved: Saved) {
+		let written = await writeAutosave(saves, saved);
 		if (written.status === "success") {
-			autosavedAt = file.state.time;
+			autosavedAt = saved.time;
 			saveState = "saved";
 		} else {
 			saveState = "failed";
-			saveError = written.error.message;
+			saveError = saveErrorText(locale, written.error);
 			notice = {
 				ok: false,
-				text: () => locale.t("autosave.failed", { error: written.error.message }),
+				text: () => locale.t("autosave.failed", { error: saveErrorText(locale, written.error) }),
 			};
 		}
 		void handle.update();
 	}
 
 	/** Writes the player's own save and says so, or why it could not be kept. */
-	async function storeSave(file: SaveFile) {
-		let written = await saves.write("save", file);
+	async function storeSave(saved: Saved) {
+		let written = await saves.write("save", saved);
 		notice =
 			written.status === "success"
-				? { ok: true, text: () => locale.t("notice.saved", { date: locale.date(file.state.time) }) }
+				? { ok: true, text: () => locale.t("notice.saved", { date: locale.date(saved.time) }) }
 				: {
 						ok: false,
-						text: () => locale.t("notice.saveFailed", { error: written.error.message }),
+						text: () =>
+							locale.t("notice.saveFailed", { error: saveErrorText(locale, written.error) }),
 					};
 		void handle.update();
+	}
+
+	/** Keeps a city the engine sent: in the autosave slot when an autosave asked for it. */
+	function keep(id: number, saved: Saved | null) {
+		let autosaving = autosaves.delete(id);
+		saveTimes.delete(id);
+		if (saved === null) {
+			if (autosaving) {
+				saveState = "failed";
+				saveError = locale.t("saves.unreadable");
+			}
+			notice = {
+				ok: false,
+				text: () => locale.t("notice.saveFailed", { error: locale.t("saves.unreadable") }),
+			};
+			return void handle.update();
+		}
+		void (autosaving ? storeAutosave(saved) : storeSave(saved));
 	}
 
 	/** Posts a message to the running engine once there is one. */
@@ -450,7 +490,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 * engine keeps going until the new one is ready, so a refused save leaves the current city
 	 * playing; only the latest call wins when several overlap.
 	 */
-	async function begin(save: SaveFile | null, init: ClientMessage): Promise<boolean> {
+	async function begin(save: { engine: string } | null, init: ClientMessage): Promise<boolean> {
 		let attempt = ++opening;
 		founded = [];
 		matters = new Map();
@@ -491,7 +531,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 * The last saved city as a save file naming its engine, or null when there is none or it no
 	 * longer parses. Its state may be an older save version; the engine migrates it on restore.
 	 */
-	function readSave(): Promise<SaveFile | null> {
+	function readSave(): Promise<Saved | null> {
 		return saves.read("save");
 	}
 
@@ -590,17 +630,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			askLandValueAt();
 			return void handle.update();
 		}
-		if (message.type === "households" || message.type === "saved-bytes") {
-			return;
-		}
-		if (message.type === "saved" && autosaves.delete(message.id)) {
-			if (session === null) return;
-			void storeAutosave(session.saveFile(message.state));
-			return;
+		if (message.type === "households") return;
+		if (message.type === "saved-bytes") {
+			let time = saveTimes.get(message.id) ?? view?.time ?? 0;
+			return keep(message.id, savedFromBytes(message.bytes, time));
 		}
 		if (message.type === "saved") {
-			if (session !== null) void storeSave(session.saveFile(message.state));
-			return;
+			if (session === null) return;
+			return keep(message.id, savedFromFile(session.saveFile(message.state)));
 		}
 		if (message.type === "failed") {
 			stop(message.failure);
@@ -942,7 +979,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			return void handle.update();
 		}
 		saveOnSnapshot = true;
-		let started = await begin(save, { type: "init", save: save.state });
+		let started = await begin(save, { type: "init", ...save.restore });
 		if (!started) {
 			saveOnSnapshot = false;
 			return;
@@ -953,7 +990,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			ok: true,
 			text: () =>
 				locale.t("notice.loaded", {
-					date: locale.date(save.state.time),
+					date: locale.date(save.time),
 					engine: engineLabel(locale, save.engine),
 				}),
 		};
@@ -967,8 +1004,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let autosave = await readAutosave(saves, localStorage);
 		if (autosave === null) return load();
 		restoreView = autosave.view;
-		autosavedAt = autosave.file.state.time;
-		let started = await begin(autosave.file, { type: "init", save: autosave.file.state });
+		autosavedAt = autosave.saved.time;
+		let started = await begin(autosave.saved, { type: "init", ...autosave.saved.restore });
 		if (!started) return;
 		playing = true;
 		selection = null;
@@ -976,8 +1013,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			ok: true,
 			text: () =>
 				locale.t("notice.loaded", {
-					date: locale.date(autosave.file.state.time),
-					engine: engineLabel(locale, autosave.file.engine),
+					date: locale.date(autosave.saved.time),
+					engine: engineLabel(locale, autosave.saved.engine),
 				}),
 		};
 		void handle.update();
@@ -995,6 +1032,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		clearTimeout(autosaveTimer);
 		autosaveTimer = undefined;
 		autosaves.clear();
+		saveTimes.clear();
 		void handle.update();
 	}
 
@@ -1838,10 +1876,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 									type="button"
 									size="sm"
 									variant="outline"
-									mix={[
-										css({ justifyContent: "flex-start" }),
-										on("click", () => send({ type: "save", id: requests.reserve() })),
-									]}
+									mix={[css({ justifyContent: "flex-start" }), on("click", () => void askSave())]}
 								>
 									{t("toolbar.save")}
 								</Button>

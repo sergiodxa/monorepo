@@ -1,5 +1,5 @@
 /**
- * The autosave slot: the running city's save file in the save store, apart from the player's
+ * The autosave slot: the running city's save in the save store, apart from the player's
  * manual save, and the page's own state (camera, speed, overlays) in localStorage so a reload
  * continues where the player was looking. Writes report failure, so a full storage never stops play.
  *
@@ -11,14 +11,14 @@ import type { Result } from "@sdxc/result";
 
 import { failure, success } from "@sdxc/result";
 
-import type { SaveFile } from "~/app/services/engines/catalog";
 import type { Speed } from "~/app/services/simulation/protocol";
 
 import { MONTH } from "~/app/services/simulation/calendar";
 
 import type { Camera } from "./camera";
+import type { Locale } from "./language";
 import type { Overlays } from "./renderer";
-import type { SaveStore } from "./save-store";
+import type { Saved, SaveStore } from "./save-store";
 
 /** Where the page's view of the autosaved city is kept, apart from the world. */
 export const AUTOSAVE_VIEW_KEY = "civitas:autosave:view";
@@ -43,7 +43,7 @@ export interface ViewState {
 
 /** What the autosave slot holds: the city, and how the player was looking at it when present. */
 export interface Autosave {
-	file: SaveFile;
+	saved: Saved;
 	view: ViewState | null;
 }
 
@@ -76,15 +76,15 @@ export async function readAutosave(
 	saves: SaveStore,
 	storage: AutosaveStorage,
 ): Promise<Autosave | null> {
-	let file = await saves.read("autosave");
-	if (file === null) return null;
+	let saved = await saves.read("autosave");
+	if (saved === null) return null;
 	let view = parse(storage.getItem(AUTOSAVE_VIEW_KEY));
-	return { file, view: isViewState(view) ? view : null };
+	return { saved, view: isViewState(view) ? view : null };
 }
 
 /** Writes the city to the autosave slot, reporting a storage error such as a full quota. */
-export function writeAutosave(saves: SaveStore, file: SaveFile): Promise<Result<null, Error>> {
-	return saves.write("autosave", file);
+export function writeAutosave(saves: SaveStore, saved: Saved): Promise<Result<null, Error>> {
+	return saves.write("autosave", saved);
 }
 
 /** Writes how the player is looking at the city; small and synchronous, so safe while unloading. */
@@ -95,6 +95,15 @@ export function writeViewState(storage: AutosaveStorage, view: ViewState): Resul
 	} catch (error) {
 		return failure(error instanceof Error ? error : new Error(String(error)));
 	}
+}
+
+/**
+ * Why a save could not be kept, in the player's words: a browser out of room says so plainly,
+ * any other refusal gives the browser's own reason.
+ */
+export function saveErrorText(locale: Locale, error: Error): string {
+	if (error.name === "QuotaExceededError") return locale.t("saves.full");
+	return error.message;
 }
 
 /** Whether the clock crossed into a new month between two minutes of the game's time. */

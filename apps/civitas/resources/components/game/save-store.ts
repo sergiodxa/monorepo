@@ -1,7 +1,7 @@
 /**
  * Where cities are kept between visits: two slots, the autosave and the player's own save, in
- * IndexedDB, whose quota grows with the disk, so a large city fits. Saves from before live in
- * localStorage; `moveLegacySaves` copies each across and removes the old one only once read back.
+ * IndexedDB, as the engine's compressed binary save where it writes one, so a large city fits and
+ * saves without a copy of its state on the page. Saves from before move from localStorage.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,8 +12,10 @@ import type { Result } from "@sdxc/result";
 import { failure, success } from "@sdxc/result";
 
 import type { SaveFile } from "~/app/services/engines/catalog";
+import type { SavedWorldState } from "~/app/services/simulation/types";
 
 import { readSaveFile } from "~/app/services/engines/catalog";
+import { readSaveHeader } from "~/app/services/engines/save-bytes";
 
 /** The two places a city is saved. */
 export type Slot = "autosave" | "save";
@@ -36,10 +38,64 @@ export interface LegacyStorage {
 	removeItem(key: string): void;
 }
 
+/**
+ * A saved city: the engine that wrote it, the game minute it was saved at, and what an `init`
+ * message takes to restore it, the engine's binary save or, from an engine without one, its state.
+ */
+export interface Saved {
+	engine: string;
+	time: number;
+	restore: { saveBytes: Uint8Array } | { save: SavedWorldState };
+}
+
+/** A JSON save file as a saved city. */
+export function savedFromFile(file: SaveFile): Saved {
+	return { engine: file.engine, time: file.state.time, restore: { save: file.state } };
+}
+
+/**
+ * A binary save the engine wrote at game minute `time` as a saved city, or null when its header
+ * does not read, so a corrupt answer is never stored over a good save.
+ */
+export function savedFromBytes(bytes: Uint8Array, time: number): Saved | null {
+	let header = readSaveHeader(bytes);
+	if (header === null) return null;
+	return { engine: header.engine, time, restore: { saveBytes: bytes } };
+}
+
+/** A binary save as the store keeps it; a JSON save file is kept as it is, format 1. */
+interface BinaryRecord {
+	format: 2;
+	engine: string;
+	time: number;
+	bytes: Uint8Array;
+}
+
+/** What the store writes for `saved`. */
+function recordOf(saved: Saved): BinaryRecord | SaveFile {
+	if ("saveBytes" in saved.restore) {
+		return { format: 2, engine: saved.engine, time: saved.time, bytes: saved.restore.saveBytes };
+	}
+	return { format: 1, engine: saved.engine, state: saved.restore.save };
+}
+
+/** A stored record as a saved city, or null when it is neither kind of record. */
+function savedOf(value: unknown): Saved | null {
+	if (typeof value === "object" && value !== null && (value as { format?: unknown }).format === 2) {
+		let { engine, time, bytes } = value as Partial<BinaryRecord>;
+		if (typeof engine !== "string" || typeof time !== "number") return null;
+		if (!(bytes instanceof Uint8Array) || readSaveHeader(bytes) === null) return null;
+		return { engine, time, restore: { saveBytes: bytes } };
+	}
+	let file = readSaveFile(value);
+	return file === null ? null : savedFromFile(file);
+}
+
 /** The saved cities: a read returns null for an empty slot or one that no longer parses. */
 export interface SaveStore {
-	read(slot: Slot): Promise<SaveFile | null>;
-	write(slot: Slot, file: SaveFile): Promise<Result<null, Error>>;
+	read(slot: Slot): Promise<Saved | null>;
+	/** Replaces the slot; on any failure, a full quota included, the slot keeps what it held. */
+	write(slot: Slot, saved: Saved): Promise<Result<null, Error>>;
 }
 
 /** `error` as an `Error`. */
@@ -66,7 +122,8 @@ function committed(transaction: IDBTransaction): Promise<void> {
 
 /**
  * The slots in IndexedDB, or an error when the browser refuses the database (some private
- * windows do). Writes to one slot commit in the order they were made.
+ * windows do). Writes to one slot commit in the order they were made, and the connection closes
+ * when another page upgrades or deletes the database, so that page never waits on this one.
  */
 export async function openSaveStore(
 	name: string = SAVES_DATABASE,
@@ -81,20 +138,21 @@ export async function openSaveStore(
 	} catch (error) {
 		return failure(asError(error));
 	}
+	database.addEventListener("versionchange", () => database.close());
 	return success({
 		async read(slot) {
 			try {
 				let transaction = database.transaction(SAVES_STORE, "readonly");
 				let value = await settled(transaction.objectStore(SAVES_STORE).get(slot));
-				return readSaveFile(value);
+				return savedOf(value);
 			} catch {
 				return null;
 			}
 		},
-		async write(slot, file) {
+		async write(slot, saved) {
 			try {
 				let transaction = database.transaction(SAVES_STORE, "readwrite");
-				transaction.objectStore(SAVES_STORE).put(file, slot);
+				transaction.objectStore(SAVES_STORE).put(recordOf(saved), slot);
 				await committed(transaction);
 				return success(null);
 			} catch (error) {
@@ -105,8 +163,8 @@ export async function openSaveStore(
 }
 
 /**
- * The slots kept in localStorage as JSON, for a browser that refuses IndexedDB, so the game
- * still saves there, within its smaller quota.
+ * The slots kept in localStorage as JSON, a binary save as base64 text, for a browser that
+ * refuses IndexedDB, so the game still saves there, within its smaller quota.
  */
 export function localSaveStore(
 	storage: LegacyStorage & { setItem(key: string, value: string): void },
@@ -116,20 +174,41 @@ export function localSaveStore(
 			let text = storage.getItem(LEGACY_KEYS[slot]);
 			if (text === null) return null;
 			try {
-				return readSaveFile(JSON.parse(text));
+				let value: unknown = JSON.parse(text);
+				let bytes = (value as { bytes?: unknown } | null)?.bytes;
+				if (typeof bytes === "string") value = { ...(value as object), bytes: fromBase64(bytes) };
+				return savedOf(value);
 			} catch {
 				return null;
 			}
 		},
-		async write(slot, file) {
+		async write(slot, saved) {
 			try {
-				storage.setItem(LEGACY_KEYS[slot], JSON.stringify(file));
+				let record = recordOf(saved);
+				let text = JSON.stringify(
+					record.format === 2 ? { ...record, bytes: toBase64(record.bytes) } : record,
+				);
+				storage.setItem(LEGACY_KEYS[slot], text);
 				return success(null);
 			} catch (error) {
 				return failure(asError(error));
 			}
 		},
 	};
+}
+
+/** `bytes` as base64 text. */
+function toBase64(bytes: Uint8Array): string {
+	let text = "";
+	for (let start = 0; start < bytes.length; start += 0x8000) {
+		text += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+	}
+	return btoa(text);
+}
+
+/** Base64 `text` as bytes. */
+function fromBase64(text: string): Uint8Array {
+	return Uint8Array.from(atob(text), (character) => character.charCodeAt(0));
 }
 
 /** What happened to one slot's old copy in localStorage. */
@@ -168,14 +247,15 @@ async function moveOne(
 	}
 	if (file === null) return "unreadable";
 	let current = await store.read(slot);
-	if (current !== null && current.state.time >= file.state.time) {
+	if (current !== null && current.time >= file.state.time) {
 		storage.removeItem(LEGACY_KEYS[slot]);
 		return "kept-newer";
 	}
-	let written = await store.write(slot, file);
+	let saved = savedFromFile(file);
+	let written = await store.write(slot, saved);
 	if (written.status === "failure") return "failed";
 	let copy = await store.read(slot);
-	if (copy === null || JSON.stringify(copy) !== JSON.stringify(file)) return "failed";
+	if (copy === null || JSON.stringify(copy) !== JSON.stringify(saved)) return "failed";
 	storage.removeItem(LEGACY_KEYS[slot]);
 	return "moved";
 }
