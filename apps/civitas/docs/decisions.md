@@ -161,6 +161,8 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
 - The stages of national-infrastructure.md §19, from utility networks to aggregate foreign
   countries.
 - The preferred models for healthcare, education and buildings.
+- Advisors who speak for the city and replace the Why? panel —
+  [ADR-048](../../../docs/adr/civitas/ADR-048-advisors-speak-for-the-city.md) (proposed).
 - A world oil price, fuel costs and the electric share of vehicles —
   [ADR-045](../../../docs/adr/civitas/ADR-045-world-oil-price-fuel-costs-and-the-electric-share.md)
   (proposed; the price and fuel modules are built, not yet in play).
