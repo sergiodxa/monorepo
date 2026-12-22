@@ -36,7 +36,7 @@ import { fiscalState, RECOVERY_MONTHS } from "./governance";
 import { housingCapacity, population } from "./indicators";
 import { platZoned } from "./land";
 import { parcelOnOffer } from "./land-sales";
-import { governs, hasLimits, rightOfWay, territoryAt, territoryIndex } from "./limits";
+import { governs, hasLimits, rightOfWay, territoryAt } from "./limits";
 import { message } from "./messages";
 import { toCentavos } from "./money";
 import { nameIsFree, report as reportNeighbourhood } from "./neighbourhoods";
@@ -184,8 +184,11 @@ export type Command =
 	| { type: "contract-provider"; actor: string; provider: string; operator: "public" | "private" }
 	/** Gives a neighbourhood a name of the player's choosing, which the city never replaces. */
 	| { type: "rename-neighbourhood"; actor: string; neighbourhood: string; name: string }
-	/** Buys a parcel beyond the city's limits from the province, which sells it at once. */
-	| { type: "buy-land"; actor: string; parcel: string };
+	/**
+	 * Proposes a cession of a parcel beyond the city's limits at its asking price, paid at once or
+	 * over `months` instalments; the seller answers by its rule and the land changes hands on yes.
+	 */
+	| { type: "buy-land"; actor: string; parcel: string; months?: number };
 
 /** Why a command was refused. */
 export type RejectionCode =
@@ -2168,19 +2171,31 @@ function planLandPurchase(
 	if (parcel === undefined || limits === undefined || seller === undefined) {
 		return reject("not-on-offer", message("command.not-on-offer", { parcel: command.parcel }));
 	}
-	let funds = checkFunds(world, government, parcel.price);
+	let months = command.months ?? 1;
+	if (!Number.isSafeInteger(months) || months < 1 || months > MAX_AGREEMENT_MONTHS) {
+		return reject(
+			"invalid-agreement",
+			message("command.invalid-agreement", { maxMonths: MAX_AGREEMENT_MONTHS }),
+		);
+	}
+	let first = months === 1 ? parcel.price : Math.floor(parcel.price / months);
+	let funds = checkFunds(world, government, first);
 	if (isFailure(funds)) return funds;
 	let { width } = world.data.config;
 	let tiles = parcel.tiles.map((index) => ({ x: index % width, y: Math.floor(index / width) }));
-	let price = parcel.price;
+	let terms = {
+		from: seller.id,
+		to: government.id,
+		territory: parcel.territory,
+		tiles: parcel.tiles,
+		price: parcel.price,
+		asking: parcel.price,
+		months,
+	};
 	return success({
-		cost: price,
+		cost: first,
 		tiles,
-		apply: () => {
-			world.transfer(government.account, seller.account, price, "land-purchase");
-			let index = territoryIndex(limits, government.jurisdiction);
-			world.setTiles("territory", tiles, index);
-		},
+		apply: () => void proposeAgreement(world, government.id, seller.id, "cession", terms),
 	});
 }
 

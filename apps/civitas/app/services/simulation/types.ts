@@ -62,6 +62,11 @@ export type SavedLayerName = Exclude<LayerName, "transport" | "territory">;
  */
 export interface CityLimits {
 	territories: string[];
+	/**
+	 * The middle of the land the city started with, from which neighbours' bands and their cores
+	 * are measured; absent where no neighbour borders the city.
+	 */
+	centre?: { x: number; y: number };
 }
 
 /** The settings of a save from before residents had children at today's rates. */

@@ -14,10 +14,19 @@ import type { Command } from "./commands";
 import type { Rect } from "./geometry";
 import type { GameSettings } from "./settings";
 
+import { agreementsOf, proposeAgreement } from "./agreements";
+import { MONTH } from "./calendar";
 import { TERRAIN } from "./catalog";
 import { Simulation } from "./engine";
-import { parcelsOnOffer } from "./land-sales";
-import { insideLimits, RURAL_LAND_PRICE } from "./limits";
+import { NEIGHBOUR_TAX_YEARS, parcelsOnOffer } from "./land-sales";
+import {
+	inNeighbourCore,
+	insideLimits,
+	NEIGHBOUR_BAND_KM,
+	NEIGHBOUR_CORE_KM,
+	RURAL_LAND_PRICE,
+	territoryAt,
+} from "./limits";
 import { toCentavos } from "./money";
 import { PRESETS } from "./settings";
 
@@ -192,5 +201,117 @@ describe("buying a parcel", () => {
 		}
 		expect(inside()).toBe(true);
 		expect(purchases).toBeLessThanOrEqual(4);
+	});
+});
+
+/** A realistic game on the full map, a month in so neighbours have paid taxes, funds topped up. */
+function fullMap(): Simulation {
+	let sim = Simulation.create({
+		seed: "limits",
+		width: 1420,
+		height: 1420,
+		settings: PRESETS.realistic,
+	});
+	sim.advanceTo(MONTH + 1);
+	let account = sim.world.data.governments[CITY]?.account ?? "";
+	let held = sim.world.data.accounts[account];
+	if (held !== undefined) held.balance = toCentavos(10_000_000_000);
+	return sim;
+}
+
+/** Hands the city every dry tile on the row west of its centre out to `reach` tiles away. */
+function reachWest(sim: Simulation, reach: number) {
+	let centre = sim.world.data.limits?.centre ?? { x: 0, y: 0 };
+	let row = Array.from({ length: reach }, (_, step) => ({ x: centre.x - step, y: centre.y }));
+	sim.world.setTiles("territory", row, 0);
+	return centre;
+}
+
+describe("neighbouring cities", () => {
+	test("a realistic game gives its neighbours the land beyond a ring the province keeps", () => {
+		let sim = Simulation.create({
+			seed: "limits",
+			width: 1420,
+			height: 1420,
+			settings: PRESETS.realistic,
+		});
+		let centre = sim.world.data.limits?.centre;
+		if (centre === undefined) throw new Error("No neighbours laid");
+		let band = NEIGHBOUR_BAND_KM * 100;
+		expect(territoryAt(sim.world, { x: centre.x - band + 5, y: centre.y })).toBe("t-ar-ba");
+		expect(territoryAt(sim.world, { x: centre.x - band - 5, y: centre.y })).toBe("t-ar-ba-oeste");
+		expect(territoryAt(sim.world, { x: centre.x - 50, y: centre.y - band - 50 })).toMatch(
+			/t-ar-ba-(norte|oeste)/,
+		);
+		let relaxed = Simulation.create({
+			seed: "limits",
+			width: 1420,
+			height: 1420,
+			settings: PRESETS.relaxed,
+		});
+		expect(relaxed.world.data.limits?.centre).toBeUndefined();
+		expect(territoryAt(relaxed.world, { x: 0, y: 0 })).toBe("t-ar-ba");
+	});
+
+	test("a neighbour cedes its outskirts for ten years of their taxes, through the province", () => {
+		let sim = fullMap();
+		reachWest(sim, NEIGHBOUR_BAND_KM * 100);
+		let offer = offers(sim).find((parcel) => parcel.territory === "t-ar-ba-oeste");
+		if (offer === undefined) throw new Error("No neighbour parcel on offer");
+		expect(offer.sellerKind).toBe("municipality");
+		expect(offer.seller).toBe(PROVINCE);
+		expect(offer.price).toBeGreaterThan(toCentavos(offer.area * RURAL_LAND_PRICE));
+		expect(NEIGHBOUR_TAX_YEARS).toBe(10);
+
+		expect(isSuccess(sim.execute(buy(offer.id)))).toBe(true);
+		let cession = agreementsOf(sim.world.data, CITY)[0];
+		expect(cession).toMatchObject({ kind: "cession", status: "ended", endReason: "completed" });
+		expect(cession?.response?.reason).toBe("meets-asking");
+		let tile = pointOf(sim, offer.tiles[0] ?? 0);
+		expect(insideLimits(sim.world, tile)).toBe(true);
+	});
+
+	test("a neighbour's built-up core is never on offer, and a cession of it is refused", () => {
+		let sim = fullMap();
+		let centre = reachWest(sim, NEIGHBOUR_CORE_KM * 100 - 1);
+		let core = { x: centre.x - NEIGHBOUR_CORE_KM * 100 - 2, y: centre.y };
+		expect(inNeighbourCore(sim.world, core)).toBe(true);
+		let reaching = offers(sim).filter((parcel) =>
+			parcel.tiles.some((index) => inNeighbourCore(sim.world, pointOf(sim, index))),
+		);
+		expect(reaching).toEqual([]);
+		let { width } = sim.world.data.config;
+		let refused = proposeAgreement(sim.world, CITY, PROVINCE, "cession", {
+			from: PROVINCE,
+			to: CITY,
+			territory: "t-ar-ba-oeste",
+			tiles: [core.y * width + core.x],
+			price: toCentavos(1_000_000_000),
+			asking: 0,
+			months: 1,
+		});
+		expect(refused.status).toBe("rejected");
+		expect(refused.response?.reason).toBe("core-land");
+		expect(insideLimits(sim.world, core)).toBe(false);
+	});
+});
+
+describe("paying in instalments", () => {
+	test("the land changes hands at once and the price is paid over the months agreed", () => {
+		let sim = game();
+		let parcel = offers(sim)[0];
+		if (parcel === undefined) throw new Error("No parcel on offer");
+		let bought = sim.execute({ type: "buy-land", actor: CITY, parcel: parcel.id, months: 4 });
+
+		expect(isSuccess(bought) && bought.data.cost).toBe(Math.floor(parcel.price / 4));
+		expect(insideLimits(sim.world, pointOf(sim, parcel.tiles[0] ?? 0))).toBe(true);
+		let cession = agreementsOf(sim.world.data, CITY)[0];
+		expect(cession).toMatchObject({ kind: "cession", status: "active", monthsPaid: 1 });
+		sim.advanceTo(3 * MONTH + 1);
+		expect(sim.world.data.agreements[cession?.id ?? ""]).toMatchObject({
+			status: "ended",
+			monthsPaid: 4,
+			shortfall: 0,
+		});
 	});
 });

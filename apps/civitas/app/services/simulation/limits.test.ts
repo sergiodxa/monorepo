@@ -76,7 +76,7 @@ describe("the start", () => {
 		expect(Math.max(...ys)).toBeGreaterThan(highwayEnd.y);
 		expect(Math.min(...xs) % 64).toBe(0);
 		expect(Math.min(...ys) % 64).toBe(0);
-		expect(territoryAt(sim.world, { x: 0, y: 0 })).toBe("t-ar-ba");
+		expect(territoryAt(game(512, PRESETS.relaxed).world, { x: 0, y: 0 })).toBe("t-ar-ba");
 	});
 
 	test("the land figure counts dry land inside the limits and what is still free", () => {

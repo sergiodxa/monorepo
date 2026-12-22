@@ -55,7 +55,8 @@ describe("city limits", () => {
 		let view = limited();
 		let city = firstOn(view, view.height / 2, 0);
 		expect(holderOf(view, city)).toBeNull();
-		expect(holderOf(view, { x: 0, y: 0 })).toBe(view.limits![1]!.name);
+		expect(holderOf(view, firstOn(view, view.height / 2, 1))).toBe(view.limits![1]!.name);
+		expect(holderOf(view, { x: 0, y: 0 })).toBe("Conurbano Norte");
 	});
 
 	test("repaints when a tile changes hands", () => {

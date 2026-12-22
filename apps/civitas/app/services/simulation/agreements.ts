@@ -12,6 +12,7 @@ import type { World } from "./world";
 
 import { controlledGovernments } from "./control";
 import { lastMonthBudget } from "./governance";
+import { inNeighbourCore, territoryIndex } from "./limits";
 
 /** A monthly payment from one government to another, for a fixed number of months. */
 export interface TransferTerms {
@@ -28,6 +29,28 @@ export interface TransferTerms {
  */
 export interface AgreementKinds {
 	transfer: TransferTerms;
+	cession: CessionTerms;
+}
+
+/**
+ * Land handed from one government's territory to another's, for a price paid at once or in
+ * monthly instalments; the land changes hands as soon as the cession is accepted.
+ */
+export interface CessionTerms {
+	/** The government ceding the land, paid the price. */
+	from: string;
+	/** The government receiving it, which pays. */
+	to: string;
+	/** The territory the land belonged to: the seller's own, or a city it governs. */
+	territory: string;
+	/** Each tile as `y × width + x`. */
+	tiles: number[];
+	/** Centavos in all. */
+	price: number;
+	/** What the seller asked, in centavos; the price must reach it. */
+	asking: number;
+	/** Instalments, 1 for a single payment on acceptance. */
+	months: number;
 }
 
 /** A kind of agreement. */
@@ -37,7 +60,14 @@ export type AgreementKind = keyof AgreementKinds;
  * Why a party accepted or rejected a proposal. A simulated payee takes any funds; a simulated
  * payer pays only out of last month's surplus; a party the player controls answers for itself.
  */
-export type ResponseReason = "receives-funds" | "surplus-covers" | "no-surplus" | "player";
+export type ResponseReason =
+	| "receives-funds"
+	| "surplus-covers"
+	| "no-surplus"
+	| "meets-asking"
+	| "below-asking"
+	| "core-land"
+	| "player";
 
 /** A party's answer to a proposal, with the measurement its rule compared, in centavos. */
 export interface AgreementResponse {
@@ -96,7 +126,58 @@ export const AGREEMENT_RULES: { readonly [Kind in AgreementKind]: AgreementRules
 			if (agreement.monthsPaid >= months) complete(world, agreement);
 		},
 	},
+	cession: {
+		respond: cessionResponse,
+		start(world, agreement) {
+			let { to, tiles } = agreement.terms;
+			let limits = world.data.limits;
+			let jurisdiction = world.data.governments[to]?.jurisdiction;
+			if (limits !== undefined && jurisdiction !== undefined) {
+				let { width } = world.data.config;
+				let points = tiles.map((index) => ({ x: index % width, y: Math.floor(index / width) }));
+				world.setTiles("territory", points, territoryIndex(limits, jurisdiction));
+			}
+			payInstalment(world, agreement);
+		},
+		settle: payInstalment,
+	},
 };
+
+/**
+ * How a seller answers a cession: never for a neighbouring city's built-up core, and otherwise
+ * when the price reaches what it asked.
+ */
+function cessionResponse(world: World, agreement: AgreementOf<"cession">): AgreementResponse {
+	let by = agreement.counterparty;
+	let { price, asking, tiles } = agreement.terms;
+	let { width } = world.data.config;
+	let core = tiles.some((index) =>
+		inNeighbourCore(world, { x: index % width, y: Math.floor(index / width) }),
+	);
+	if (core) return { by, accepted: false, reason: "core-land" };
+	let accepted = price >= asking;
+	return {
+		by,
+		accepted,
+		reason: accepted ? "meets-asking" : "below-asking",
+		measured: price,
+		threshold: asking,
+	};
+}
+
+/**
+ * Pays the next instalment of a cession, the last one carrying what rounding left, and ends it
+ * once the whole price is paid.
+ */
+function payInstalment(world: World, agreement: AgreementOf<"cession">): void {
+	let { from, to, price, months } = agreement.terms;
+	if (agreement.monthsPaid >= months) return complete(world, agreement);
+	let instalment = Math.floor(price / months);
+	let last = agreement.monthsPaid === months - 1;
+	let amount = last ? price - instalment * (months - 1) : instalment;
+	pay(world, agreement, to, from, amount, "land-purchase");
+	if (agreement.monthsPaid >= months) complete(world, agreement);
+}
 
 /**
  * How a simulated counterparty answers a transfer: as payee it accepts, and as payer it accepts

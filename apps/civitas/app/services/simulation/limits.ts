@@ -8,6 +8,7 @@
  */
 
 import type { Point, Rect } from "./geometry";
+import type { TileLayer } from "./layer";
 import type { AggregateCity } from "./region";
 import type { CityLimits, Government, Territory } from "./types";
 import type { World } from "./world";
@@ -193,6 +194,71 @@ function findCoast(world: World): InlandCoast | null {
 		direction: DIRECTIONS[sector] ?? "east",
 		kilometres: Math.round((best.distance * TILE_AREA ** 0.5) / 100) / 10,
 	};
+}
+
+/** Kilometres from the city's first land where neighbouring municipalities' outskirts begin. */
+export const NEIGHBOUR_BAND_KM = 3;
+
+/** Kilometres from the city's first land where a neighbour's built-up core begins. */
+export const NEIGHBOUR_CORE_KM = 6;
+
+/** Kilometres within which a city around the playable one borders it on the map. */
+const NEIGHBOUR_REACH_KM = 60;
+
+/** Metres along one tile's side. */
+const TILE_METRES = 10;
+
+/**
+ * Gives each neighbouring city the dry land in its direction beyond `NEIGHBOUR_BAND_KM` from
+ * `centre`, whichever city lies closest in angle, so the province keeps a ring of open land
+ * around the city and its neighbours the land past it. Returns whether any band was laid.
+ */
+export function layNeighbourBands(
+	territory: TileLayer,
+	terrain: TileLayer,
+	limits: CityLimits,
+	centre: Point,
+	aggregates: ReadonlyArray<AggregateCity>,
+): boolean {
+	let near = aggregates.filter(
+		(aggregate) => Math.hypot(aggregate.position.x, aggregate.position.y) <= NEIGHBOUR_REACH_KM,
+	);
+	if (near.length === 0) return false;
+	let angles = near.map((aggregate) => ({
+		index: territoryIndex(limits, aggregate.territory),
+		angle: Math.atan2(aggregate.position.y, aggregate.position.x),
+	}));
+	let band = (NEIGHBOUR_BAND_KM * 1000) / TILE_METRES;
+	for (let y = 0; y < territory.height; y++) {
+		for (let x = 0; x < territory.width; x++) {
+			let dx = x - centre.x;
+			let dy = y - centre.y;
+			if (Math.hypot(dx, dy) < band) continue;
+			if (terrain.get({ x, y }) === TERRAIN.water) continue;
+			let angle = Math.atan2(dy, dx);
+			let nearest = angles.reduce((best, each) =>
+				angleBetween(each.angle, angle) < angleBetween(best.angle, angle) ? each : best,
+			);
+			territory.set({ x, y }, nearest.index);
+		}
+	}
+	return true;
+}
+
+/** The angle between two directions, in radians from 0 to π. */
+function angleBetween(a: number, b: number): number {
+	let gap = Math.abs(a - b) % (2 * Math.PI);
+	return gap > Math.PI ? 2 * Math.PI - gap : gap;
+}
+
+/** Whether `tile` lies in a neighbouring municipality's built-up core, which it never cedes. */
+export function inNeighbourCore(world: World, tile: Point): boolean {
+	let centre = world.data.limits?.centre;
+	if (centre === undefined) return false;
+	let kind = world.data.territories[territoryAt(world, tile)]?.kind;
+	if (kind !== "aggregate-city") return false;
+	let core = (NEIGHBOUR_CORE_KM * 1000) / TILE_METRES;
+	return Math.hypot(tile.x - centre.x, tile.y - centre.y) >= core;
 }
 
 /** The index `territory` holds in the territory layer, added to the limits when it is new. */

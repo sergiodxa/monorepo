@@ -28,6 +28,7 @@ import type { SoilGround } from "./soil";
 import type {
 	Ledger,
 	Account,
+	CityLimits,
 	Building,
 	LayerName,
 	SavedLayerName,
@@ -118,7 +119,7 @@ import { neighbors, rectTiles, tileKey } from "./geometry";
 import { aquifersFor, BUENOS_AIRES_AQUIFERS, BUENOS_AIRES_RIVER, riverMonth } from "./hydrology";
 import { TileLayer } from "./layer";
 import { nextSession } from "./legislature";
-import { START_AREA_TILES, startArea, surroundingTerritory } from "./limits";
+import { layNeighbourBands, START_AREA_TILES, startArea, surroundingTerritory } from "./limits";
 import { toCentavos } from "./money";
 import { NEIGHBOURHOOD_BLOCK_TILES } from "./neighbourhoods";
 import { enactAtFounding } from "./policies";
@@ -1400,10 +1401,26 @@ export class World {
 			config.settings.cityLimits !== "open" &&
 			(start.width < config.width || start.height < config.height);
 		let around = surroundingTerritory(territories, playable.id, Object.values(aggregates));
-		let limits = limited ? { territories: [playable.id, around] } : undefined;
+		let limits: CityLimits | undefined = limited
+			? { territories: [playable.id, around] }
+			: undefined;
 		if (limits !== undefined) {
 			layers.territory = new TileLayer(config.width, config.height, 1);
 			for (let tile of rectTiles(start)) layers.territory.set(tile, 0);
+			let centre = {
+				x: Math.floor(start.x + start.width / 2),
+				y: Math.floor(start.y + start.height / 2),
+			};
+			if (config.settings.cityLimits === "neighbours") {
+				let laid = layNeighbourBands(
+					layers.territory,
+					layers.terrain,
+					limits,
+					centre,
+					Object.values(aggregates),
+				);
+				if (laid) limits.centre = centre;
+			}
 		}
 
 		let roadTile = { x: 0, y: highwayRow };
