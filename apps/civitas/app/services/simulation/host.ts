@@ -19,6 +19,7 @@ import type { WorldConfig } from "./types";
 import { Simulation } from "./engine";
 import { floodRisk } from "./flood-risk";
 import { foundScenario } from "./founding";
+import { householdsMap } from "./housing";
 import { refuseUncontrolled } from "./institutions";
 import { landValueAt, landValueMap } from "./land-value";
 import { restoreState } from "./start";
@@ -150,6 +151,13 @@ export class SimulationHost {
 		if (message.type === "land-value-at") {
 			let value = landValueAt(simulation.world, message.point, message.use);
 			return this.#post({ type: "land-value-at", id: message.id, value });
+		}
+		if (message.type === "households") {
+			return this.#post({
+				type: "households",
+				id: message.id,
+				map: householdsMap(simulation.world),
+			});
 		}
 		if (message.type === "save-bytes") return void this.#saveBytes(simulation, message.id);
 		this.#post({ type: "saved", id: message.id, state: simulation.snapshot() });

@@ -68,6 +68,8 @@ export interface GameSettings {
 	 * let them grow with it at a capped yearly rate; saves from before it play `fixed`.
 	 */
 	growthPace: "fixed" | "slow" | "normal" | "fast";
+	/** How hard rent burden pushes households to cheaper homes and out of the city. */
+	housingPressure: "full" | "soft" | "off";
 }
 
 /** The settings a player chooses, with the preset's name kept apart. */
@@ -167,6 +169,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("growthPace", "economy", "ADR-054", ["fixed", "slow", "normal", "fast"]),
 	choice("internet", "infrastructure", "ADR-044", ["on", "off"]),
 	choice("gas", "infrastructure", "ADR-044", ["on", "off"]),
+	choice("housingPressure", "land", "ADR-051", ["full", "soft", "off"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -205,6 +208,7 @@ const REALISTIC: GameSettings = {
 	internet: "on",
 	gas: "on",
 	growthPace: "fixed",
+	housingPressure: "full",
 };
 
 /**
@@ -224,6 +228,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		reservePrice: 0.4,
 		retireTechnology: "never",
 		failures: "rare",
+		housingPressure: "soft",
 		weather: "steady",
 		resourceDiscovery: "revealed",
 	},
@@ -248,6 +253,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		staffing: "any",
 		internet: "off",
 		gas: "off",
+		housingPressure: "off",
 	},
 };
 

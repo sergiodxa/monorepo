@@ -10,7 +10,7 @@
 import type { Owner } from "./system";
 import type { PopulationFlow } from "./types";
 
-import { AGE_BANDS, drawByProfile, removeByProfile } from "./demography";
+import { AGE_BANDS, drawByProfile, removeByProfile, totalPopulation } from "./demography";
 import {
 	addToBand,
 	awardQualification,
@@ -19,16 +19,33 @@ import {
 	qualificationMix,
 	withdrawFromBand,
 } from "./qualifications";
+import { BUENOS_AIRES_MIX, reconcileClasses, splitByClass } from "./social-classes";
 
 /** What the population owner is asked to do, always to the player's city's cohorts. */
 export type PopulationRequest =
-	/** Adds `count` people split across the age bands by `profile`, booked under `flow`. */
-	| { kind: "add"; count: number; profile: ReadonlyArray<number>; flow: PopulationFlow }
+	/**
+	 * Adds `count` people split across the age bands by `profile` and across the social classes
+	 * by `classes` (the starting mix when omitted), booked under `flow`.
+	 */
+	| {
+			kind: "add";
+			count: number;
+			profile: ReadonlyArray<number>;
+			flow: PopulationFlow;
+			classes?: ReadonlyArray<number>;
+	  }
 	/**
 	 * Takes up to `count` people out by `profile`, falling back to whoever is left when a band
-	 * runs out, booked under `flow`.
+	 * runs out, and from the classes by `classes` (as the city's own mix when omitted), booked
+	 * under `flow`.
 	 */
-	| { kind: "remove"; count: number; profile: ReadonlyArray<number>; flow: PopulationFlow }
+	| {
+			kind: "remove";
+			count: number;
+			profile: ReadonlyArray<number>;
+			flow: PopulationFlow;
+			classes?: ReadonlyArray<number>;
+	  }
 	/**
 	 * Applies a month of births, deaths and ageing: `deaths` leave each band, `ageing` moves from
 	 * each band to the next with their qualifications, and `births` join the youngest band.
@@ -65,7 +82,8 @@ export const population: Owner<PopulationRequest, number> = {
 		if (residents === undefined) return 0;
 		let { cohorts } = residents;
 		residents.qualified ??= emptyQualified(cohorts.length);
-		let { qualified } = residents;
+		residents.classes ??= splitByClass(totalPopulation(cohorts), BUENOS_AIRES_MIX);
+		let { qualified, classes } = residents;
 		if (request.kind === "qualify") {
 			let { band, from, to, count } = request;
 			return awardQualification(cohorts, qualified, band, from, to, count);
@@ -83,6 +101,8 @@ export const population: Owner<PopulationRequest, number> = {
 					world.random("arrival-qualifications"),
 				);
 			}
+			addClasses(classes, splitByClass(request.count, request.classes ?? BUENOS_AIRES_MIX));
+			reconcileClasses(classes, totalPopulation(cohorts), BUENOS_AIRES_MIX);
 			world.recordPopulation(request.flow, request.count);
 			return request.count;
 		}
@@ -100,6 +120,8 @@ export const population: Owner<PopulationRequest, number> = {
 				cohorts[index] = count;
 				withdrawFromBand(cohorts, qualified, index, left, world.random("leaver-qualifications"));
 			}
+			takeClasses(classes, removed, request.classes ?? classes);
+			reconcileClasses(classes, totalPopulation(cohorts), BUENOS_AIRES_MIX);
 			world.recordPopulation(request.flow, removed);
 			return removed;
 		}
@@ -124,8 +146,35 @@ export const population: Owner<PopulationRequest, number> = {
 			);
 		}
 		addToBand(cohorts, qualified, 0, request.births, {});
+		let mix = [...classes];
+		takeClasses(classes, died, mix);
+		addClasses(classes, splitByClass(request.births, mix));
+		reconcileClasses(classes, totalPopulation(cohorts), BUENOS_AIRES_MIX);
 		world.recordPopulation("births", request.births);
 		world.recordPopulation("deaths", died);
 		return 0;
 	},
 };
+
+/** Adds `parts` to the class counts. */
+function addClasses(classes: number[], parts: ReadonlyArray<number>) {
+	for (let [index, count] of parts.entries()) classes[index] = (classes[index] ?? 0) + count;
+}
+
+/**
+ * Takes `count` people from the classes by `weights`, never more than a class holds; a shortfall
+ * comes from whichever classes still hold people, so exactly `count` leave while any remain.
+ */
+function takeClasses(classes: number[], count: number, weights: ReadonlyArray<number>) {
+	let left = count;
+	for (let [index, part] of splitByClass(count, weights).entries()) {
+		let taken = Math.min(part, classes[index] ?? 0);
+		classes[index] = (classes[index] ?? 0) - taken;
+		left -= taken;
+	}
+	for (let index = 0; index < classes.length && left > 0; index++) {
+		let taken = Math.min(left, classes[index] ?? 0);
+		classes[index] = (classes[index] ?? 0) - taken;
+		left -= taken;
+	}
+}

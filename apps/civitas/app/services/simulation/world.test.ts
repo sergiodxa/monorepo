@@ -54,6 +54,7 @@ import type {
 	WorldStateV35,
 	WorldStateV36,
 	WorldStateV37,
+	WorldStateV38,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -169,9 +170,19 @@ const LOCAL_TAXES: GameSettings = { ...DEFAULT_SETTINGS, taxAssignment: "local" 
  */
 const WITHOUT_REGION: Scenario = { ...ARGENTINA, aggregates: [], policies: [], chambers: [] };
 
+/** A new world as a save from before housing pressure resumes: rent burden moves nobody. */
+function unpressured(state: WorldState): WorldState {
+	let settings = { ...state.config.settings, housingPressure: "off" as const };
+	return { ...state, config: { ...state.config, settings } };
+}
+
 /** A new world as a save from before opposition bills resumes: only the player proposes. */
 function unopposed(state: WorldState): WorldState {
-	let settings = { ...state.config.settings, opposition: "silent" as const };
+	let settings = {
+		...state.config.settings,
+		opposition: "silent" as const,
+		housingPressure: "off" as const,
+	};
 	return { ...state, config: { ...state.config, settings } };
 }
 
@@ -181,6 +192,7 @@ function byDecree(state: WorldState): WorldState {
 		...state.config.settings,
 		legislature: "decree" as const,
 		opposition: "silent" as const,
+		housingPressure: "off" as const,
 	};
 	return { ...state, config: { ...state.config, settings }, chambers: {} };
 }
@@ -554,7 +566,7 @@ describe("migrateState", () => {
 		};
 
 		expect(migrateState(save)).toEqual({
-			...fresh,
+			...unpressured(fresh),
 			governance: { ...fresh.governance, fiscal: {} },
 		});
 	});
@@ -564,7 +576,18 @@ describe("migrateState", () => {
 		let { fiscal: _fiscal, ...governance } = fresh.governance;
 		let save: WorldStateV34 = { ...fresh, version: 34, governance };
 
-		expect(migrateState(save)).toEqual(fresh);
+		expect(migrateState(save)).toEqual(unpressured(fresh));
+	});
+
+	test("a version 38 save keeps housing pressure off, so rents move nobody", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { housingPressure: _pressure, ...settings } = fresh.config.settings;
+		let save: WorldStateV38 = { ...fresh, version: 38, config: { ...fresh.config, settings } };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.config.settings.housingPressure).toBe("off");
+		expect(migrated).toEqual(unpressured(fresh));
 	});
 
 	test("a version 37 save names no neighbourhoods until the month turns", () => {
@@ -575,7 +598,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(migrated).toEqual(fresh);
+		expect(migrated).toEqual(unpressured(fresh));
 	});
 
 	test("a version 36 save plays on at a fixed pace, with its configured market", () => {
@@ -588,7 +611,7 @@ describe("migrateState", () => {
 
 		expect(migrated.config.settings.growthPace).toBe("fixed");
 		expect(migrated.exportMarket).toEqual({ jobs: fresh.config.connections.industrialMarket });
-		expect(migrated).toEqual(fresh);
+		expect(migrated).toEqual(unpressured(fresh));
 	});
 
 	test("a version 33 save keeps the opposition silent, its blocs ready to propose", () => {

@@ -14,8 +14,10 @@ import type { World } from "./world";
 
 import { DAY, HOUR, MONTH } from "./calendar";
 import { healthcareNeed, MIGRANT_PROFILE, participation, students } from "./demography";
+import { homeRent, rentBurden } from "./housing";
 import { efficiency, households } from "./indicators";
 import { dwellingRentPerSquareMeter } from "./land-value";
+import { AFFORDABLE_BURDEN, classIncome, RENT_SHARE } from "./social-classes";
 import { capabilitiesOf } from "./technology";
 
 /** One household's month in currency units, with the figures it follows from. */
@@ -70,6 +72,44 @@ export function residentHousehold(world: World): HouseholdBudget | null {
 }
 
 /**
+ * The budget of a household of social class `index` (poorest first): its class's income, the
+ * rent of the homes its class lives in, or for a newcomer the vacant homes it can afford under
+ * 30% of that income, and the city's bills and service shortfalls. Null with no such home.
+ */
+export function householdBudget(
+	world: World,
+	index: number,
+	arriving: boolean,
+): HouseholdBudget | null {
+	let income = classIncome(world.data.config.prices.wage, index);
+	let count = (building: Building): number => {
+		if (!arriving)
+			return Math.ceil(classShare(building, index) * households(building, world.content));
+		let vacant = vacantDwellings(building, world.content);
+		if (vacant === 0) return 0;
+		return rentBurden(world, homeRent(world, building), index) <= AFFORDABLE_BURDEN ? vacant : 0;
+	};
+	let employment = 1;
+	if (!arriving) {
+		let { laborForce, employed, commuters } = world.data.stats;
+		employment = laborForce === 0 ? 0 : (employed + commuters) / laborForce;
+	}
+	let shared = budget(world, count, MIGRANT_PROFILE, employment, arriving, RENT_SHARE[index] ?? 1);
+	if (shared === null) return null;
+	let rate = world.data.governments[world.data.player.government]?.taxRates.income ?? 0;
+	let incomeTax = income * rate;
+	let { rent, bills, schooling, healthcare, recreation } = shared;
+	let value = income - incomeTax - rent - bills - schooling - healthcare + recreation;
+	return { ...shared, wages: income, incomeTax, value };
+}
+
+/** The share of a building's residents in class `index`. */
+function classShare(building: Building, index: number): number {
+	if (building.residents === 0) return 0;
+	return (building.classes?.[index] ?? 0) / building.residents;
+}
+
+/**
  * The share of the households able to move who choose the city: a logistic in the log of what
  * they keep in the city over the region's income, so at parity half choose each, a household
  * keeping nothing never comes, and `elasticity` sets how fast the share turns.
@@ -91,7 +131,8 @@ export function vacantDwellings(building: Building, content: ContentSet): number
 /**
  * The average household over the dwellings `count` picks in each building, with members in the
  * `mix` age shares and `employment` of its workers in work. `joining` counts the household's own
- * members in the service queues, as a newcomer adds to them and a resident is already in them.
+ * members in the service queues, as a newcomer adds to them and a resident is already in them,
+ * and `rentShare` is the part of each home's rent the household carries.
  */
 function budget(
 	world: World,
@@ -99,6 +140,7 @@ function budget(
 	mix: ReadonlyArray<number>,
 	employment: number,
 	joining: boolean,
+	rentShare = 1,
 ): HouseholdBudget | null {
 	let { prices } = world.data.config;
 	let dwellings = 0;
@@ -111,7 +153,11 @@ function budget(
 		let capabilities = capabilitiesOf(building, world.content);
 		dwellings += taken;
 		size += taken * ((capabilities.housing ?? 0) / (capabilities.dwellings ?? 1));
-		rent += taken * (capabilities.dwellingArea ?? 0) * dwellingRentPerSquareMeter(world, building);
+		rent +=
+			taken *
+			(capabilities.dwellingArea ?? 0) *
+			dwellingRentPerSquareMeter(world, building) *
+			rentShare;
 		bills += taken * dwellingBills(world, building);
 	}
 	if (dwellings === 0) return null;

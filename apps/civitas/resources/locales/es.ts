@@ -178,6 +178,29 @@ export default {
 		industrial: "industrial",
 		mixed: "de uso mixto",
 	},
+	housing: {
+		people: "Habitantes por clase",
+		burden: "Alquiler como parte del ingreso",
+		unhoused: "Sin vivienda accesible cerca del trabajo",
+		moved: "Se mudaron a una vivienda más barata este mes",
+		vacancy: "Viviendas vacías",
+		scarcity: "Alquileres en alza por falta de viviendas",
+		reason: {
+			unhoused:
+				"{$count} personas no encontraron vivienda libre por menos del 30% de su ingreso cerca del trabajo",
+			scarcity: "Los alquileres están un {$percent}% más altos porque solo el {$vacancy}% de las viviendas está vacío",
+		},
+	},
+	socialClasses: {
+		"extreme-lower": "Clase baja extrema",
+		lower: "Clase baja",
+		working: "Clase trabajadora",
+		"lower-middle": "Clase media baja",
+		middle: "Clase media",
+		"upper-middle": "Clase media alta",
+		"new-rich": "Clase alta, nuevos ricos",
+		traditional: "Clase alta tradicional",
+	},
 	city: {
 		housing: "Viviendas",
 		housingValue: "lugar para {$count} personas",
@@ -386,6 +409,7 @@ export default {
 		resourceDiscovery: "Recursos naturales",
 		sewerRequirement: "Cloacas obligatorias",
 		staffing: "Personal de escuelas y centros de salud",
+		housingPressure: "Los alquileres obligan a mudarse",
 		internet: "Red de internet",
 		gas: "Red de gas",
 		growthPace: "Crecimiento de la ciudad",
@@ -435,6 +459,11 @@ export default {
 			nowhere: "En ningún lado",
 		},
 		staffing: { qualified: "Habitantes calificados", any: "Cualquiera" },
+		housingPressure: {
+			full: "Por encima del 30% del ingreso",
+			soft: "Por encima del 40% del ingreso",
+			off: "Nunca",
+		},
 		internet: { on: "Las calles tienden fibra", off: "Apagada" },
 		gas: {
 			on: "Las calles tienden caños de gas",

@@ -12,6 +12,7 @@ import type { Command, RejectionCode, RejectionDetail } from "./commands";
 import type { DiagnosticsSummary } from "./diagnostics";
 import type { FloodRisk } from "./flood-risk";
 import type { Point } from "./geometry";
+import type { HouseholdsMap } from "./housing";
 import type { LandUse, LandValue, LandValueMap } from "./land-value";
 import type { Message } from "./messages";
 import type { SavedWorldState, WorldConfig, WorldState } from "./types";
@@ -57,7 +58,9 @@ export type ClientMessage =
 	/** Asks a use's land value on every 40 m cell, answered by `land-value` with the same `id`. */
 	| { type: "land-value"; id: number; use: LandUse }
 	/** Asks what one place is worth and why, answered by `land-value-at` with the same `id`. */
-	| { type: "land-value-at"; id: number; point: Point; use: LandUse };
+	| { type: "land-value-at"; id: number; point: Point; use: LandUse }
+	/** Asks where each social class lives, answered by `households` with the same `id`. */
+	| { type: "households"; id: number };
 
 /** The worker's answer to a `command` or `preview`. */
 export interface ResultMessage {
@@ -94,6 +97,8 @@ export type WorkerMessage =
 	| { type: "land-value"; id: number; map: LandValueMap }
 	/** One place's land value with every effect that raises or lowers it, largest first. */
 	| { type: "land-value-at"; id: number; value: LandValue }
+	/** Residents per class and their median rent burden in every district. */
+	| { type: "households"; id: number; map: HouseholdsMap }
 	/** The engine stopped, paused, and answers nothing more until the next `init`. */
 	| { type: "failed"; failure: EngineFailure };
 

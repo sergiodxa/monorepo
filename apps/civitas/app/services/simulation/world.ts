@@ -75,6 +75,7 @@ import type {
 	WorldStateV35,
 	WorldStateV36,
 	WorldStateV37,
+	WorldStateV38,
 } from "./types";
 import type {
 	Utilities,
@@ -261,7 +262,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 34) return migrateState(migrateV34(state));
 	if (state.version === 35) return migrateState(migrateV35(state));
 	if (state.version === 36) return migrateState(migrateV36(state));
-	if (state.version === 37) return migrateV37(state);
+	if (state.version === 37) return migrateState(migrateV37(state));
+	if (state.version === 38) return migrateV38(state);
 	return state;
 }
 
@@ -625,8 +627,17 @@ function migrateV36(state: WorldStateV36): WorldStateV37 {
 /**
  * Version 37 named no neighbourhoods; the city names its own at the next month's start.
  */
-function migrateV37(state: WorldStateV37): WorldState {
+function migrateV37(state: WorldStateV37): WorldStateV38 {
 	return { ...state, version: 38, neighbourhoods: [] };
+}
+
+/**
+ * Version 38 kept no rule for rent burden: households never moved for it and rents never rose
+ * for scarcity, so the migrated game keeps housing pressure off, which its player may switch on.
+ */
+function migrateV38(state: WorldStateV38): WorldState {
+	let settings = { ...state.config.settings, housingPressure: "off" as const };
+	return { ...state, version: 39, config: { ...state.config, settings } };
 }
 
 /**
@@ -1083,7 +1094,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 38,
+				version: 39,
 				config,
 				content,
 				time: 0,

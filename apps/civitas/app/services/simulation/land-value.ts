@@ -237,8 +237,8 @@ function valueOf(world: World, grid: Grid, point: Point, use: LandUse): number {
 
 /**
  * The monthly rent a m² of dwelling in `building` asks: the city's rent level raised by the
- * land value for homes where it stands, so a home near jobs and parks costs more than one by a
- * factory at the edge.
+ * land value for homes where it stands and by the scarcity of vacant homes at the last census,
+ * so a home near jobs and parks costs more than one by a factory, and more again when none is free.
  */
 export function dwellingRentPerSquareMeter(world: World, building: Rect): number {
 	let centre = {
@@ -246,7 +246,8 @@ export function dwellingRentPerSquareMeter(world: World, building: Rect): number
 		y: building.y + Math.floor(building.height / 2),
 	};
 	let value = valueOf(world, current(world), centre, "homes");
-	return world.data.config.prices.rentPerSquareMeter * (1 + value);
+	let scarcity = world.data.stats.housing?.scarcity ?? 1;
+	return world.data.config.prices.rentPerSquareMeter * (1 + value) * scarcity;
 }
 
 /** The use a zone's land is valued for. */

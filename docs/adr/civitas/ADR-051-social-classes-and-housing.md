@@ -1,0 +1,269 @@
+# ADR-051: Social Classes and Where They Can Afford to Live
+
+## Status
+
+**Accepted** - 2026-12-22
+
+## Background
+
+Rent follows land value since
+[ADR-047](./ADR-047-land-value-from-what-is-nearby.md): a home near jobs, parks and the river
+costs more than one beside a factory at the edge. The city still has one averaged household on
+one wage, so nobody is poorer than anybody else and nobody is ever priced out.
+
+The user expects people who earn less to move away gradually as an area gets dearer. They
+defined eight social classes, from extreme poverty to traditional wealth:
+
+- A class is more than a wage: it is income, how stable the work is, savings or wealth, and
+  housing.
+- People move between classes over years.
+- Extreme poverty is something the city causes and the player can reduce.
+
+## Context
+
+- **Qualifications** set wages: each has a `wageFactor` on the base wage. Residents hold them by
+  age band, city-wide (`QualifiedPopulation`). Jobs ask for a qualification.
+- **Households** are counted per building (`residents`, dwellings let). Their budget is an average
+  over the homes they hold.
+- **Migration** compares household budgets (`arrivingHousehold`, `residentHousehold`: wages −
+  rent − bills − schooling − healthcare) with the region's, and owns every departure.
+- **Rent** per home is the rent level × (1 + land value for homes) × floor area. Rent flows to the
+  businesses that own homes.
+- **Governments** keep approval and a chamber, so a class's demands can reach politics later.
+
+## Decision
+
+### Eight classes
+
+Income is per household per month, as a multiple of the **basic basket** (`basket`). This is
+the monthly cost of food, goods and services a household needs, which Argentina's statistics use
+for the poverty line. Its food-only part, 0.54 of it in the City's own baskets, is the indigence line. Wealth is in months
+of the household's own income.
+
+| #   | Class              | Income (× basket)       | Wealth                              | Work                                            | Housing                                                       |
+| --- | ------------------ | ----------------------- | ----------------------------------- | ----------------------------------------------- | ------------------------------------------------------------- |
+| 1   | Extreme lower      | below 0.54 (indigence)  | none                                | none, or occasional informal                    | overcrowded, informal settlement without services, or no home |
+| 2   | Lower              | 0.54–1                  | none                                | informal or temporary, often support            | shared or substandard rooms, social housing                   |
+| 3   | Working            | 1–1.6                   | under 2 months                      | manual, plant, transport, services              | low-rise rented, social housing, the cheapest flats           |
+| 4   | Lower middle       | 1.6–2.5                 | 2–6 months                          | technicians, junior admin, small self-employed  | rented flats, modest owned homes                              |
+| 5   | Middle             | 2.5–5                   | 6–24 months                         | professionals, teachers, officials, shopkeepers | owned or rented flats in good areas                           |
+| 6   | Upper middle       | 5–12                    | 2–10 years                          | established professionals, managers             | large flats and houses in the best areas                      |
+| 7   | Upper, new rich    | above 12                | above 10 years, from their own work | owners, top executives                          | towers and houses at the top of land value                    |
+| 8   | Upper, traditional | any, mostly from assets | inherited, above 30 years           | assets, little salary                           | the oldest prime homes; owns land and buildings others rent   |
+
+Classes 7 and 8 earn alike. What sets 8 apart is wealth held over generations, and the land and
+buildings it owns, not a salary.
+
+### How a household's class is decided
+
+- **Income** comes from work. That is each earner's job wage (its qualification's `wageFactor`),
+  or nothing when out of work. Support adds to it: a lower household gets the transfers its
+  government pays.
+- **Stability:** the share of earners in formal work. Informal jobs pay less and end without
+  notice. The informal share grows when unqualified jobs are scarce.
+- **Wealth:** savings a household builds from what is left after rent, the basket and taxes,
+  and spends when income falls.
+- **Class 2 to 6** is set by income and stable work alone: a young doctor with no savings is
+  upper middle. Savings only protect a household from falling: it keeps its class while they
+  cover the gap.
+- **Class 7 and 8** are set by wealth: 7 by wealth the household earned, 8 by wealth inherited.
+- **Class 1** is the end of a path, as the next section describes, never one bad month.
+
+### Moving between classes, over years
+
+Every month a share of each class is checked, so moving is gradual and deterministic in
+aggregate:
+
+- **Up:** steady formal work for 12 months, a qualification gained, savings past the next
+  floor. Class 6 reaches 7 through business income, as the owners of the city's businesses.
+- **Down:** losing a job, a rent burden over 30% that eats savings, support withdrawn. A household
+  whose savings reach zero while its income is under its class floor drops a class.
+- **Traditional (8):** a class-7 household joins only after 25 years in it, which is one
+  generation. Its wealth moves by under 1% a year, so it falls only through many bad years.
+
+### Housing and rent
+
+- A class's **rent burden** is rent over its monthly income. In Realistic, over 30% it is stretched, and over
+  50% it cannot pay.
+- Each month 5% of stretched and 20% of unable households look to move. They take the cheapest
+  vacant home in reach that they can afford under 30%, nearest first: in another building, within
+  45 minutes of their earners' jobs at peak hour. These moves inside the city belong to housing.
+- A household that finds nothing under 30% steps down, in this order, before it leaves:
+  1. a home it can pay at up to 40% of income, spending savings on the difference;
+  2. a smaller home, fewer m²;
+  3. a home farther out, up to 75 minutes from work.
+- Only then is it counted, per class, as **unhoused within reach**. Then either:
+  - **migration** removes it as a departure with cause `priced-out`, booking its savings like any
+    other departure, when it has savings or the region pays better;
+  - or, when it can pay nowhere and has no savings or support left, it reaches class 1, sharing
+    a home (overcrowding) or settling informally (step 3).
+
+  Departures thus happen in one place and are never counted twice.
+
+- **Scarcity:** the rent level is `rent × (1 + 0.5 × max(0, 1 − vacancy / 5%))`, so at most ×1.5.
+  A city with no empty homes asks up to 50% more, and building homes or raising density visibly
+  eases rents. The rent flow to businesses stays as it is; where that money goes belongs to the
+  credit and investors work.
+
+### What migration reads
+
+- `householdBudget(world, class)` gives a class's monthly budget: wages at its qualification
+  mix, rent at the asking level with scarcity, bills, schooling and healthcare. Migration decides
+  arrivals per class against the region's reference income for that class. Each class's arrivals
+  are capped by the vacant homes it can afford and the open jobs at its wage tier.
+- The arrival report gains a `classes` breakdown.
+- Stats give each class's **median rent burden**, and the city's, so Why? and the growth curves
+  can name housing cost when it binds.
+
+### Extreme poverty is the city's result
+
+- Class 1 grows from what the city lacks: affordable homes, unqualified jobs and support. It
+  shows as:
+  - **overcrowding:** more people in a home than it has room for;
+  - **informal settlements:** homes built on land nobody zoned, without water, electricity or a
+    street;
+  - **people without a home.**
+- The player reduces it with social housing, services reaching settlements (upgrading), jobs and
+  support. Upgrading a settlement turns it into a neighbourhood with services, and its people
+  stay.
+- Reports carry the exact reason, for example "1,200 people without a home: no vacant home under
+  30% of their income within reach of work". The advisors voice it in their own indirect words.
+- A settlement's effect on land value is only what it physically lacks (a paved street,
+  drainage), never who lives there.
+
+### What each class does differently
+
+| Class | Shops and goods            | Schools and clinics  | Travel                | Asks of the government                                           |
+| ----- | -------------------------- | -------------------- | --------------------- | ---------------------------------------------------------------- |
+| 1–2   | basics, local              | public only          | walking, bus          | housing, support, services                                       |
+| 3–4   | basics, some durable goods | public, some private | bus, train, motorbike | jobs, transport fares, public schools and clinics                |
+| 5     | broad                      | mixed                | car or transit        | safety, schools, transit, taxes                                  |
+| 6–7   | broad, luxury              | private              | car                   | safety, low taxes, roads                                         |
+| 8     | luxury, imported           | private              | car, chauffeur        | low taxes, property rights; sways approval and the chamber later |
+
+### The start and arrivals
+
+- The starting mix follows public figures for the City of Buenos Aires:
+  - INDEC's Permanent Household Survey (EPH) for poverty and indigence;
+  - the City's statistics office (IDECBA) for income strata;
+  - UCA's Observatory of Argentine Social Debt for informality.
+
+  | Class | Share | Basis                                                                                                       |
+  | ----- | ----: | ----------------------------------------------------------------------------------------------------------- |
+  | 1     |  4.5% | IDECBA, indigent households                                                                                 |
+  | 2     | 12.8% | IDECBA, poor not indigent                                                                                   |
+  | 3     | 18.6% | IDECBA, vulnerable and fragile middle, 1–1.59 CBT                                                           |
+  | 4     | 20.8% | derived: IDECBA's middle class (1.59–5.09 CBT, 53.5%) split at 2.5 CBT, spread evenly on a log-income scale |
+  | 5     | 32.7% | derived the same way                                                                                        |
+  | 6     |  8.7% | derived: IDECBA's well-off (5.09 CBT and up, 10.6%) less classes 7 and 8                                    |
+  | 7     |  1.0% | assumed: a Pareto tail with α = 2 above 5.09 CBT puts 18% of the well-off above 12 CBT                      |
+  | 8     |  0.9% | assumed: half of that tail, unsourced                                                                       |
+
+  Sources, all read in the documents themselves:
+  - IDECBA, IR 2060, _Indigencia y pobreza por ingresos y estratificación, 2do. trimestre de 2026_,
+    September 2026: the household strata above, of 1,379,000 households. Its vulnerable and fragile
+    figures are indicative, with a coefficient of variation of 10–20%.
+  - IDECBA, IR 2078, _Líneas de pobreza y Canastas de consumo, noviembre de 2026_, December 2026:
+    the stratum cut-offs, with the food basket at 0.54 CBT and 4 CT at 5.09 CBT for a family of four.
+  - INDEC, _Incidencia de la pobreza y la indigencia en 31 aglomerados urbanos, primer semestre de
+    2026_, 24 September 2026: 8.9% of the City's households poor and 1.7% indigent. INDEC values the
+    poverty line with a regional basket cheaper than the City's, so the mix follows IDECBA.
+  - Informality: UCA-ODSA (_La informalidad laboral, la nueva "normalidad"_, May 2026) gives only
+    national figures (54.5% of workers unregistered); for the City, IDECBA IR 2081 (third quarter of 2026) gives 26.7% of employees without pension deductions. No UCA figure for the City was read.
+
+  **Unverified:** the split of the middle class at 2.5 CBT, the share above 12 CBT and the split
+  between classes 7 and 8 have no source yet. EPH income deciles would settle the first two.
+
+- New arrivals bring the region's mix, weighted by what draws each class. Unqualified jobs and
+  cheap homes draw classes 2–3, and professional jobs draw 5–6.
+
+### Scale: what state is kept
+
+Eight classes × age bands × qualifications per building would be about 1,000 numbers a
+building, far past the budget. The kept state:
+
+- **Per building:** households per class, 8 integers. 10 million residents in about 300,000
+  buildings is 2.4 million integers, about 10 MB.
+- **Per district:** overcrowding, informal homes and people without a home.
+- **City-wide:**
+  - class × qualification (8 × about 10);
+  - class × age band;
+  - savings per class;
+  - the formal share per class.
+
+  Movement uses these matrices, and the per-building counts follow.
+
+A building therefore knows how many households of each class live there, and the city knows
+what each class's people hold. A building does not know its residents' ages or qualifications,
+which no system needs at that grain.
+
+### Presets
+
+| Preset    | Stretched at | Unable at | Moving each month (stretched / unable) | Scarcity term | Class movement |
+| --------- | -----------: | --------: | -------------------------------------: | ------------: | -------------- |
+| Realistic |          30% |       50% |                               5% / 20% |    up to +50% | full           |
+| Relaxed   |          40% |       65% |                             2.5% / 10% |    up to +25% | half as fast   |
+| Sandbox   |          off |       off |                                      0 |           off | off            |
+
+### Steps
+
+1. **Classes and housing:**
+   - per-building class counts and the starting mix;
+   - rent burden, moves within the city and unhoused-within-reach counts for migration;
+   - scarcity, `householdBudget`, median rent burdens;
+   - the census and a `households` map view.
+2. **Movement between classes:**
+   - savings, stability and moves up and down;
+   - the traditional class;
+   - each class's shopping, schools and clinics, and travel.
+3. **Informal settlements and support:**
+   - overcrowding, informal settlements and people without a home;
+   - support transfers, social housing and upgrading;
+   - demands on the government, and class 8 in politics, with civitas-gov.
+
+### Politics (step 3, with civitas-gov)
+
+- **Approval groups:** approval is computed per (age band × class) group, weighted by headcount ×
+  `influence`. Influence is 1 for every class except 8. Expectations are kept per class, so a
+  class used to good service judges a cut harder.
+- **Housing provides, for each class:**
+  - adults per age band;
+  - its own outcomes for income, employment, affordability and unserved school and clinic
+    places;
+  - its weights over components, from the demands table above.
+- **New components** (safety, fares, taxes, roads, property rights) join as their systems measure
+  them. Taxes are measured by governance, as the tax burden on the class's households.
+- **The chamber:** class 8 sways vote shares at elections through its influence-weighted approval
+  of the executive, not through seats or a separate lobbying mechanic.
+- **Support:**
+  - is a law in the policy catalog: `social-support/transfers`, with an amount per household per
+    month, the classes it reaches (1–2 by default) and a monthly ceiling;
+  - is paid from the enacting government's account under the ledger reason `social-support`,
+    scaled pro rata when the ceiling or the treasury binds;
+  - `social-support/none` is the default, and `social-support/in-kind` (subsidised housing) comes
+    later.
+
+### Step 1 as built
+
+- `housingPressure` is a game setting: `full` in Realistic, `soft` in Relaxed, `off` in Sandbox
+  and in every game saved before it existed.
+- A household's class is a label in step 1: the starting mix sets it, arrivals bring the
+  Buenos Aires mix, births follow their parents' classes. Step 2 moves people between classes
+  from the jobs they hold.
+- Each class earns the middle of its band (classes 7 and 8: 18 baskets), and the basket is one
+  month's wage. Classes 1 and 2 carry a third and a half of a home's rent, since they live in
+  rooms of shared homes; step 3 turns that into overcrowding.
+- Scarcity moves the rent level gradually: up by at most 2 points a month and down by 5, so a
+  city that fills up sees rents climb over about two years rather than overnight.
+- Burdens are measured at each month's start; moves and unhoused households are counted for
+  the month. Placement walks homes dearest first, richest class first, so its cost grows with
+  homes only on days when someone looks for one.
+
+- Migration (civitas-experiments) takes a budget per class and owns `priced-out` departures.
+  Qualifications and wages (civitas-services) decide each household's income. Approval and the
+  chamber (civitas-gov) take class demands in step 3.
+- A building gains eight counts, so saves move one version. Old saves split their residents by
+  the city's wage mix.
+- Moving runs over vacant homes by district with the travel skims already computed, so its cost
+  grows with the number of districts, not of buildings.
+- Step 1 lands after civitas-experiments' growth curves, so their figures stay comparable.

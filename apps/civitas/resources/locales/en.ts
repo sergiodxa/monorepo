@@ -174,6 +174,28 @@ export default {
 		industrial: "industrial",
 		mixed: "mixed use",
 	},
+	housing: {
+		people: "Residents by class",
+		burden: "Rent as a share of income",
+		unhoused: "No affordable home within reach of work",
+		moved: "Moved to a cheaper home this month",
+		vacancy: "Homes standing empty",
+		scarcity: "Rents raised by a shortage of homes",
+		reason: {
+			unhoused: "{$count} people found no vacant home under 30% of their income within reach of work",
+			scarcity: "Rents are {$percent}% higher because only {$vacancy}% of homes stand empty",
+		},
+	},
+	socialClasses: {
+		"extreme-lower": "Extreme lower class",
+		lower: "Lower class",
+		working: "Working class",
+		"lower-middle": "Lower middle class",
+		middle: "Middle class",
+		"upper-middle": "Upper middle class",
+		"new-rich": "Upper class, new rich",
+		traditional: "Upper class, traditional",
+	},
 	city: {
 		housing: "Homes",
 		housingValue: "room for {$count} people",
@@ -378,6 +400,7 @@ export default {
 		resourceDiscovery: "Natural resources",
 		sewerRequirement: "Sewers needed",
 		staffing: "Staff schools and clinics with",
+		housingPressure: "Rents push households to move",
 		internet: "Internet network",
 		gas: "Gas network",
 		growthPace: "City growth",
@@ -427,6 +450,11 @@ export default {
 			nowhere: "Nowhere",
 		},
 		staffing: { qualified: "Qualified residents", any: "Anyone" },
+		housingPressure: {
+			full: "Above 30% of income",
+			soft: "Above 40% of income",
+			off: "Never",
+		},
 		internet: { on: "Streets lay fibre", off: "Off" },
 		gas: { on: "Streets lay gas mains", off: "Off: buildings heat with power" },
 		growthPace: {

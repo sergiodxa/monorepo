@@ -473,6 +473,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (
 			message.type === "land-value" ||
 			message.type === "land-value-at" ||
+			message.type === "households" ||
 			message.type === "saved-bytes"
 		) {
 			return;

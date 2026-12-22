@@ -1,5 +1,5 @@
 /**
- * The daily census: places residents in homes and workers in jobs, sends the workers local jobs
+ * The daily census: houses residents by social class and places workers in jobs, sends the workers local jobs
  * cannot absorb to regional jobs outside, fills the jobs residents leave open with workers from
  * the region, so every resident has a home and every filled job a worker.
  *
@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ContentSet } from "~/app/services/content/load";
 
 import type { System } from "../system";
 import type { Building } from "../types";
@@ -16,6 +15,7 @@ import type { World } from "../world";
 import { DAY } from "../calendar";
 import { laborForce, splitByProfile, totalPopulation } from "../demography";
 import { connectionsOf } from "../growth";
+import { placeResidents } from "../housing";
 import { effectiveJobs, housingCapacity, RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { capabilitiesOf } from "../technology";
 
@@ -25,6 +25,7 @@ export const census: System = {
 	interval: DAY,
 	owns: [
 		"buildings.*.residents",
+		"buildings.*.classes",
 		"buildings.*.workers",
 		"stats.population",
 		"stats.housingCapacity",
@@ -34,12 +35,13 @@ export const census: System = {
 		"stats.commuters",
 		"stats.inboundCommuters",
 		"stats.unemployed",
+		"stats.housing",
 	],
 	phases: {
 		allocate({ world }) {
 			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 			let residents = totalPopulation(cohorts);
-			assign(world, residents, "residents", (building) => homeCapacity(building, world.content));
+			let housing = placeResidents(world, residents);
 
 			let labor = laborForce(cohorts);
 			let positions = openPositions(world, residents);
@@ -59,6 +61,7 @@ export const census: System = {
 			stats.commuters = commuters;
 			stats.inboundCommuters = inbound;
 			stats.unemployed = labor - employed - commuters;
+			stats.housing = housing;
 		},
 	},
 	invariants: [
@@ -108,12 +111,6 @@ function openPositions(world: World, residents: number): Map<string, number> {
 	return positions;
 }
 
-/** Residents a building houses: its homes, once it operates with a road to the region. */
-function homeCapacity(building: Building, content: ContentSet): number {
-	if (building.status !== "operating" || !building.connected) return 0;
-	return capabilitiesOf(building, content).housing ?? 0;
-}
-
 /**
  * Spreads `total` people over every building in proportion to `weight`, so the parts sum to the
  * total exactly, a building weighing 0 holds nobody, and none holds more than its weight.
@@ -121,7 +118,7 @@ function homeCapacity(building: Building, content: ContentSet): number {
 function assign(
 	world: World,
 	total: number,
-	field: "residents" | "workers",
+	field: "workers",
 	weight: (building: Building) => number,
 ) {
 	let buildings = world.buildings();

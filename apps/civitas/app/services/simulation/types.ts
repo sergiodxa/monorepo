@@ -251,6 +251,8 @@ export interface Building {
 	/** The share of its electricity and water demand being met, each between 0 and 1. */
 	service: { electricity: number; water: number };
 	residents: number;
+	/** Its residents by social class, poorest first, summing to `residents`. */
+	classes?: number[];
 	workers: number;
 	/**
 	 * The technologies it was built with, which scale its type's figures for good. A building
@@ -275,6 +277,30 @@ export interface ExternalConnection {
 	tile: Point;
 }
 
+/** The census's view of housing by social class, each list indexed poorest class first. */
+export interface HousingStats {
+	/** Residents of each class. */
+	people: number[];
+	/**
+	 * Each class's median rent over household income, weighted by its residents and measured at
+	 * the month's start; 0 when empty.
+	 */
+	burden: number[];
+	/** The median burden over every resident. */
+	cityBurden: number;
+	/**
+	 * Residents of each class who found no home they could afford within reach of work this month,
+	 * housed for now where they were or wherever room was left; migration decides who leaves.
+	 */
+	unhoused: number[];
+	/** Residents of each class who moved to a cheaper home within the city this month. */
+	moved: number[];
+	/** The share of the city's dwellings standing vacant. */
+	vacancy: number;
+	/** The rent level's multiple from scarcity of homes. */
+	scarcity: number;
+}
+
 /** Residents of one territory, counted by the age bands in `AGE_BANDS`. */
 export interface Demographics {
 	cohorts: number[];
@@ -283,6 +309,11 @@ export interface Demographics {
 	 * under the most advanced qualification they hold. The rest of a band is unqualified.
 	 */
 	qualified: Record<string, number[]>;
+	/**
+	 * Residents by social class, poorest first, summing to the cohorts. A save from before classes
+	 * has none, and the population owner splits its residents by the starting mix.
+	 */
+	classes?: number[];
 }
 
 /** An event the scheduler runs at a set minute, ordered by `at` then `seq`. */
@@ -327,6 +358,8 @@ export interface Stats {
 	 */
 	exposure?: Exposure;
 	unemployed: number;
+	/** Where each class lives and what its rent costs it; none before the first census. */
+	housing?: HousingStats;
 	electricity: UtilityStats;
 	water: UtilityStats;
 	/** How many residents (residential) or jobs (commercial, industrial) the market would absorb. */
@@ -429,7 +462,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 38;
+	version: 39;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -616,6 +649,12 @@ export interface WorldStateV35 extends Omit<
 	governance: Omit<Governance, "fiscal"> & {
 		fiscal: Record<string, Omit<FiscalState, "capital" | "deficitMonths">>;
 	};
+}
+
+/** A save from before housing pressure was a setting. */
+export interface WorldStateV38 extends Omit<WorldState, "version" | "config"> {
+	version: 38;
+	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "housingPressure"> };
 }
 
 /** A save from before neighbourhoods had names. */
@@ -1619,6 +1658,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV38
 	| WorldStateV37
 	| WorldStateV36
 	| WorldStateV35

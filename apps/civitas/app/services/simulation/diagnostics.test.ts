@@ -190,9 +190,9 @@ describe("migration diagnostics", () => {
 
 	test("reports departures for a better-paid region with the lead and the cost of moving", () => {
 		let sim = laidOut({}, true);
-		sim.advanceTo(6 * MONTH);
+		sim.advanceTo(3 * MONTH);
 		sim.world.data.config.migration.referenceIncome = 20_000;
-		sim.advanceTo(6 * MONTH + WEEK);
+		sim.advanceTo(3 * MONTH + WEEK);
 
 		let report = sim.diagnostics().migration;
 		expect(report?.departure.cause).toBe("region-pays-better");
