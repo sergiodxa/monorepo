@@ -190,7 +190,11 @@ export default {
 		arterial: "vía arterial",
 		freeway: "autopista",
 	},
-	statuses: { construction: "en construcción", operating: "en funcionamiento" },
+	statuses: {
+		construction: "en construcción",
+		operating: "en funcionamiento",
+		renovating: "en renovación",
+	},
 	legend: {
 		label: "Referencia de alturas",
 		title: "Altura sobre el nivel del mar",
@@ -455,7 +459,6 @@ export default {
 			"health-coordination": "Qué plan de salud paga primero",
 			"health-advances": "Cuentas de salud impagas",
 			"grade-progression": "Pasar de grado",
-			"grade-progression": "Pasar de grado",
 		},
 		catalog: {
 			"utility-tariffs": {
@@ -534,23 +537,6 @@ export default {
 						"Todos los alumnos pasan de grado cada año, digan lo que digan sus exámenes.",
 				},
 			},
-			"grade-progression": {
-				strict: {
-					name: "Aprobar cada materia",
-					description:
-						"Los alumnos pasan de grado solo si cada materia obligatoria llega a la nota de aprobación; el resto repite, después de clases de apoyo.",
-				},
-				compensatory: {
-					name: "Aprobar con el promedio",
-					description:
-						"Los alumnos pasan de grado si su promedio llega a la nota de aprobación, así una materia fuerte compensa una débil. Es la regla cuando no hay nada vigente.",
-				},
-				automatic: {
-					name: "Promoción automática",
-					description:
-						"Todos los alumnos pasan de grado cada año, digan lo que digan sus exámenes.",
-				},
-			},
 			"health-coverage": {
 				"universal-public-insurance": {
 					name: "Seguro público universal",
@@ -607,7 +593,6 @@ export default {
 			monthlyInterest: "Interés mensual",
 			writeOffYears: "Se condona después de",
 			pass: "Nota de aprobación",
-			pass: "Nota de aprobación",
 		},
 		units: {
 			share: "% del precio",
@@ -617,7 +602,6 @@ export default {
 			"currency/month": "$ por mes",
 			"share-of-need": "% de lo que necesitan los activos",
 			years: "años más tarde",
-			score: "puntos sobre 100",
 			score: "puntos sobre 100",
 		},
 	},

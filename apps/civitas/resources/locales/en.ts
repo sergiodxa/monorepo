@@ -184,7 +184,11 @@ export default {
 		arterial: "arterial road",
 		freeway: "freeway",
 	},
-	statuses: { construction: "under construction", operating: "operating" },
+	statuses: {
+		construction: "under construction",
+		operating: "operating",
+		renovating: "being renovated",
+	},
 	legend: {
 		label: "Height key",
 		title: "Height above sea level",
@@ -448,7 +452,6 @@ export default {
 			"health-coordination": "Which health plan pays first",
 			"health-advances": "Unpaid care bills",
 			"grade-progression": "Moving up a grade",
-			"grade-progression": "Moving up a grade",
 		},
 		catalog: {
 			"utility-tariffs": {
@@ -526,22 +529,6 @@ export default {
 					description: "Every pupil moves up a grade each year, whatever their exams say.",
 				},
 			},
-			"grade-progression": {
-				strict: {
-					name: "Pass every subject",
-					description:
-						"Pupils move up a grade only when each required subject reaches the pass mark; the rest repeat, after some remedial classes.",
-				},
-				compensatory: {
-					name: "Pass on average",
-					description:
-						"Pupils move up when their average across subjects reaches the pass mark, so a strong subject makes up for a weak one. This is the rule when nothing is in force.",
-				},
-				automatic: {
-					name: "Automatic promotion",
-					description: "Every pupil moves up a grade each year, whatever their exams say.",
-				},
-			},
 			"health-coverage": {
 				"universal-public-insurance": {
 					name: "Universal public insurance",
@@ -598,7 +585,6 @@ export default {
 			monthlyInterest: "Monthly interest",
 			writeOffYears: "Written off after",
 			pass: "Pass mark",
-			pass: "Pass mark",
 		},
 		units: {
 			share: "% of the price",
@@ -608,7 +594,6 @@ export default {
 			"currency/month": "$ a month",
 			"share-of-need": "% of what assets need",
 			years: "years later",
-			score: "points out of 100",
 			score: "points out of 100",
 		},
 	},
