@@ -90,6 +90,11 @@ const BUILDING_COLORS: Readonly<Record<ColoredCategory, string>> = {
 	port: "#5f6b78",
 };
 
+/** A category's building fill, so the page's other readouts of a category match the map. */
+export function categoryColor(category: ColoredCategory): string {
+	return BUILDING_COLORS[category];
+}
+
 /** Label ink for each category, dark on light fills. */
 const LABEL_COLORS: Readonly<Record<ColoredCategory, string>> = {
 	residential: "#ffffff",

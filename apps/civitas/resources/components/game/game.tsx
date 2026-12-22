@@ -10,6 +10,17 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import {
+	LandmarkIcon,
+	LayersIcon,
+	LayoutGridIcon,
+	MountainIcon,
+	MousePointer2Icon,
+	PauseIcon,
+	RouteIcon,
+	SettingsIcon,
+	ZapIcon,
+} from "@sdxc/icons";
+import {
 	Button,
 	Callout,
 	Disclosure,
@@ -24,6 +35,7 @@ import { clientEntry, css, on, ref } from "remix/component";
 
 import type { SaveFile } from "~/app/services/engines/catalog";
 import type { EngineSession } from "~/app/services/engines/session";
+import type { ZoneName } from "~/app/services/simulation/catalog";
 import type { Command } from "~/app/services/simulation/commands";
 import type { LotBlock } from "~/app/services/simulation/diagnostics";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
@@ -44,6 +56,7 @@ import type { ViewState } from "./autosave";
 import type { Camera, Viewport } from "./camera";
 import type { Names } from "./engine-messages";
 import type { Language, Locale } from "./language";
+import type { RailCategory } from "./rail";
 import type { Ghost, Overlays } from "./renderer";
 import type { Tool } from "./tools";
 import type { WorldView } from "./view";
@@ -64,17 +77,31 @@ import { accountName, say } from "./engine-messages";
 import { engineFailureText, engineLabel, engineNote } from "./engine-version";
 import { depthToWater, waterTable } from "./groundwater";
 import { findStall } from "./growth";
+import {
+	DemandMeter,
+	RAIL_WIDTH,
+	Rail,
+	RailAction,
+	RailDivider,
+	RailFlyout,
+	STATUS_HEIGHT,
+	Stat,
+	StatusBar,
+	ToolRow,
+	hudSurface,
+} from "./hud";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { buildingName, messageOr } from "./names";
 import { NewCityDialog } from "./new-city-dialog";
 import { readSettings, rulesLabel, settingLabel } from "./new-game";
 import { PoliciesPanel } from "./policies-panel";
 import { mechanismName, policyName, readPolicyCommand } from "./policy";
+import { PACE_KEYS, RAIL_CATEGORIES, TOOL_KEYS, actionForKey, categoryOf } from "./rail";
 import { averageElevation, cssColor, elevationAt, isSea, legendStops } from "./relief";
-import { drawScene, groundOf } from "./renderer";
+import { categoryColor, drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
 import { readRoadCommand, roadLoad } from "./road";
-import { PLACEABLE_TYPES, ZONE_TOOLS, commandFor, isDragTool, plannedTiles } from "./tools";
+import { PLACEABLE_TYPES, commandFor, isDragTool, plannedTiles } from "./tools";
 import { trends } from "./trends";
 import {
 	applyChanges,
@@ -160,6 +187,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let framed = false;
 	let tool: Tool = "inspect";
 	let speed: Speed = 0;
+	/** The pace pausing returns to, the last one the player ran. */
+	let resumeSpeed: Speed = 1;
 	let overlays: Overlays = { electricity: false, water: false, zoning: true };
 	let selection: Point | null = null;
 	let hover: Point | null = null;
@@ -531,6 +560,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** Sets how fast time runs. */
 	function setSpeed(next: Speed) {
 		speed = next;
+		if (next > 0) resumeSpeed = next;
 		send({ type: "set-speed", speed });
 		void handle.update();
 	}
@@ -667,7 +697,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			event.preventDefault();
 			spaceHeld = event.type === "keydown";
 		}
-		if (event.type !== "keydown" || event.key !== "Escape") return;
+		if (event.type === "keydown" && event.key !== "Escape") return pressKey(event);
+		if (event.type !== "keydown") return;
 		if (grading !== null) return cancelGrade();
 		if (drag !== null) {
 			drag = null;
@@ -675,6 +706,31 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			return preview();
 		}
 		deselect();
+	}
+
+	/** Picks a tool or changes the pace for a bound key, while no dialog is open. */
+	function pressKey(event: KeyboardEvent) {
+		if (view === null || document.querySelector("dialog[open]") !== null) return;
+		let action = actionForKey(event);
+		if (action === null) return;
+		event.preventDefault();
+		if (action.kind === "tool") return choose(action.tool);
+		if (action.kind === "pause") return setSpeed(speed === 0 ? resumeSpeed : 0);
+		let next = Math.max(0, Math.min(SPEEDS.length, speed + action.by));
+		setSpeed(next as Speed);
+	}
+
+	/**
+	 * Picks the tool a rail row or button names, with the road design a road row carries, and
+	 * closes the flyout it was picked from.
+	 */
+	function pickFromRail(event: MouseEvent) {
+		if (!(event.target instanceof Element)) return;
+		let row = event.target.closest<HTMLElement>("[data-tool]");
+		if (row === null) return;
+		if (row.dataset.design !== undefined) roadDesign = row.dataset.design;
+		choose(row.dataset.tool as Tool);
+		row.closest<HTMLElement>("[popover]")?.hidePopover();
 	}
 
 	/** Clears the selection, which brings the city's own panels back to the top. */
@@ -826,239 +882,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		return (
 			<div
 				mix={css({
-					display: "grid",
-					gridTemplateColumns: "minmax(0, 1fr) 24rem",
-					gridTemplateRows: "auto minmax(0, 1fr)",
+					position: "relative",
 					blockSize: "100dvh",
+					overflow: "hidden",
 					fontSize: "0.8125rem",
 				})}
 			>
-				<header
-					mix={css({
-						gridColumn: "1 / -1",
-						display: "flex",
-						flexWrap: "wrap",
-						alignItems: "center",
-						gap: "0.75rem 1rem",
-						padding: "0.5rem 0.75rem",
-						borderBlockEnd: "1px solid var(--ui-border, #ccc)",
-					})}
-				>
-					<strong mix={css({ fontSize: "1rem" })}>{title}</strong>
-					<ToolGroup label={locale.t("toolbar.tools")}>
-						<ToolButton tool="inspect" active={tool} choose={choose}>
-							{locale.t("toolbar.inspect")}
-						</ToolButton>
-						<ToolButton tool="road" active={tool} choose={choose}>
-							{locale.t("toolbar.road")}
-						</ToolButton>
-						<label
-							mix={[
-								css({ display: "flex", alignItems: "center", gap: "0.375rem" }),
-								on("change", (event) => {
-									roadDesign = (event.target as HTMLSelectElement).value;
-									previewKey = "";
-									void handle.update();
-								}),
-							]}
-						>
-							<span
-								mix={css({
-									position: "absolute",
-									width: "1px",
-									height: "1px",
-									overflow: "hidden",
-									clipPath: "inset(50%)",
-								})}
-							>
-								{locale.t("toolbar.roadDesign")}
-							</span>
-							<Select name="roadDesign">
-								{Object.keys(ROAD_DESIGNS).map((id) => (
-									<Select.Option key={id} value={id} selected={id === roadDesign}>
-										{designName(locale, id)}
-									</Select.Option>
-								))}
-							</Select>
-						</label>
-						<ToolButton
-							tool="grade"
-							active={tool}
-							choose={choose}
-							title={locale.t("toolbar.gradeTitle")}
-						>
-							{locale.t("toolbar.grade")}
-						</ToolButton>
-						<ToolButton tool="demolish" active={tool} choose={choose}>
-							{locale.t("toolbar.demolish")}
-						</ToolButton>
-					</ToolGroup>
-					<ToolGroup label={locale.t("toolbar.zone")}>
-						{ZONE_TOOLS.map((zone) => (
-							<ToolButton
-								key={zone.zone}
-								tool={`zone:${zone.zone}`}
-								active={tool}
-								choose={choose}
-								title={locale.t(`zones.${zone.zone}.name`)}
-							>
-								{locale.t(`zones.${zone.zone}.label`)}
-							</ToolButton>
-						))}
-					</ToolGroup>
-					<ToolGroup label={locale.t("toolbar.build")}>
-						{PLACEABLE_TYPES.map((type) => (
-							<ToolButton
-								key={type.id}
-								tool={`build:${type.id}`}
-								active={tool}
-								choose={choose}
-								title={locale.t("toolbar.buildTitle", {
-									name: buildingName(locale, type.id),
-									cost: locale.money(type.constructionCost),
-								})}
-							>
-								{buildingName(locale, type.id)}
-							</ToolButton>
-						))}
-					</ToolGroup>
-					<ToolGroup label={locale.t("toolbar.time")}>
-						<ToggleButton
-							type="button"
-							size="sm"
-							variant="outline"
-							aria-pressed={speed === 0}
-							mix={on("click", () => setSpeed(0))}
-						>
-							{locale.t("toolbar.pause")}
-						</ToggleButton>
-						{SPEEDS.map((value) => (
-							<ToggleButton
-								key={value}
-								type="button"
-								size="sm"
-								variant="outline"
-								aria-pressed={speed === value}
-								aria-label={locale.t("toolbar.speed", { speed: value })}
-								mix={on("click", () => setSpeed(value))}
-							>
-								{">".repeat(value)}
-							</ToggleButton>
-						))}
-					</ToolGroup>
-					<ToolGroup label={locale.t("toolbar.overlays")}>
-						<ToggleButton
-							type="button"
-							size="sm"
-							variant="outline"
-							aria-pressed={overlays.zoning}
-							mix={on("click", () => toggle("zoning"))}
-						>
-							{locale.t("toolbar.zoning")}
-						</ToggleButton>
-						<ToggleButton
-							type="button"
-							size="sm"
-							variant="outline"
-							aria-pressed={overlays.electricity}
-							mix={on("click", () => toggle("electricity"))}
-						>
-							{locale.t("toolbar.electricity")}
-						</ToggleButton>
-						<ToggleButton
-							type="button"
-							size="sm"
-							variant="outline"
-							aria-pressed={overlays.water}
-							mix={on("click", () => toggle("water"))}
-						>
-							{locale.t("toolbar.water")}
-						</ToggleButton>
-						<ToggleButton
-							type="button"
-							size="sm"
-							variant="outline"
-							aria-pressed={overlays.traffic === true}
-							mix={on("click", () => toggle("traffic"))}
-						>
-							{locale.t("toolbar.traffic")}
-						</ToggleButton>
-						<ToggleButton
-							type="button"
-							size="sm"
-							variant="outline"
-							aria-pressed={overlays.groundwater === true}
-							mix={on("click", () => toggle("groundwater"))}
-						>
-							{locale.t("toolbar.groundwater")}
-						</ToggleButton>
-						{session?.features.has("flood-risk") === true ? (
-							<ToggleButton
-								type="button"
-								size="sm"
-								variant="outline"
-								aria-pressed={overlays.flood === true}
-								mix={on("click", () => toggle("flood"))}
-							>
-								{locale.t("toolbar.flood")}
-							</ToggleButton>
-						) : null}
-						{overlays.flood === true ? (
-							<ToggleButton
-								type="button"
-								size="sm"
-								variant="outline"
-								aria-pressed={overlays.hundredYear === true}
-								title={locale.t("toolbar.hundredYearTitle")}
-								mix={on("click", () => toggle("hundredYear"))}
-							>
-								{locale.t("toolbar.hundredYear")}
-							</ToggleButton>
-						) : null}
-					</ToolGroup>
-					<ToolGroup label={locale.t("toolbar.city")}>
-						<Button
-							type="button"
-							size="sm"
-							variant="outline"
-							mix={on("click", () => send({ type: "save", id: requests.reserve() }))}
-						>
-							{locale.t("toolbar.save")}
-						</Button>
-						<Button type="button" size="sm" variant="ghost" mix={on("click", () => void load())}>
-							{locale.t("toolbar.load")}
-						</Button>
-						<Button
-							type="button"
-							size="sm"
-							variant="ghost"
-							commandfor={NEW_CITY_DIALOG}
-							command="show-modal"
-						>
-							{locale.t("toolbar.newCity")}
-						</Button>
-					</ToolGroup>
-					<label
-						mix={[
-							css({ display: "flex", alignItems: "center", gap: "0.375rem" }),
-							on("change", (event) => speak((event.target as HTMLSelectElement).value as Language)),
-						]}
-					>
-						{locale.t("language.label")}
-						<Select name="language">
-							{LANGUAGES.map((language) => (
-								<Select.Option
-									key={language}
-									value={language}
-									selected={language === locale.language}
-								>
-									{locale.t(`language.${language}`)}
-								</Select.Option>
-							))}
-						</Select>
-					</label>
-				</header>
-				<div mix={css({ position: "relative", minBlockSize: "0", overflow: "hidden" })}>
+				<div mix={css({ position: "absolute", inset: "0" })}>
 					<canvas
 						aria-label={locale.t("toolbar.map")}
 						mix={[
@@ -1076,8 +906,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						role="status"
 						mix={css({
 							position: "absolute",
-							insetInline: "0.75rem",
-							insetBlockEnd: "0.75rem",
+							insetInlineStart: "0.75rem",
+							insetInlineEnd: `calc(${RAIL_WIDTH} + 0.75rem)`,
+							insetBlockEnd: `calc(${STATUS_HEIGHT} + 0.75rem)`,
 							display: "grid",
 							gap: "0.25rem",
 							justifyItems: "start",
@@ -1131,14 +962,23 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					{view === null ? null : <Legend view={view} locale={locale} />}
 				</div>
 				<aside
-					mix={css({
-						overflowY: "auto",
-						padding: "0.75rem",
-						display: "grid",
-						alignContent: "start",
-						gap: "1rem",
-						borderInlineStart: "1px solid var(--ui-border, #ccc)",
-					})}
+					mix={[
+						hudSurface(),
+						css({
+							position: "absolute",
+							insetBlockStart: "0.75rem",
+							insetInlineStart: "0.75rem",
+							maxBlockSize: `calc(100% - ${STATUS_HEIGHT} - 1.5rem)`,
+							inlineSize: `min(22rem, calc(100% - ${RAIL_WIDTH} - 1.5rem))`,
+							overflowY: "auto",
+							padding: "0.75rem",
+							display: "grid",
+							alignContent: "start",
+							gap: "1rem",
+							borderRadius: "0.75rem",
+							zIndex: "1",
+						}),
+					]}
 				>
 					{view === null ? (
 						<StartingState refusal={refusal} locale={locale} />
@@ -1167,11 +1007,6 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								</Disclosure>
 								<CareBills view={view} locale={locale} />
 								<EngineNote engine={session?.engine ?? DEV_ENGINE} locale={locale} />
-								{autosavedAt === null ? null : (
-									<p mix={css({ margin: "0", fontSize: "0.75rem", opacity: "0.7" })}>
-										{locale.t("autosave.saved", { date: locale.month(autosavedAt) })}
-									</p>
-								)}
 							</Panel>
 							<GrowthHint view={view} locale={locale} />
 							{session?.features.has("diagnostics") === true ? (
@@ -1192,6 +1027,248 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						</>
 					)}
 				</aside>
+				<div mix={[css({ display: "contents" }), on("click", (event) => pickFromRail(event))]}>
+					<Rail label={locale.t("rail.label")}>
+						<RailAction
+							tool="inspect"
+							label={locale.t("toolbar.inspect")}
+							icon={<MousePointer2Icon size={18} />}
+							pressed={tool === "inspect"}
+							shortcut={TOOL_KEYS.inspect}
+						/>
+						{RAIL_CATEGORIES.map((category) => (
+							<RailFlyout
+								key={category.id}
+								id={`rail-${category.id}`}
+								label={locale.t(`rail.${category.id}`)}
+								icon={railIcon(category.id)}
+								active={categoryOf(tool) === category.id}
+							>
+								{category.id === "transport"
+									? Object.entries(ROAD_DESIGNS).map(([id, design]) => (
+											<ToolRow
+												key={id}
+												tool="road"
+												design={id}
+												name={designName(locale, id)}
+												price={locale.t("rail.perMeter", {
+													price: locale.price(design.costPerMeter),
+												})}
+												shortcut={id === roadDesign ? TOOL_KEYS.road : undefined}
+												active={tool === "road" && id === roadDesign}
+											/>
+										))
+									: category.tools.map((entry) => (
+											<ToolRow
+												key={entry}
+												tool={entry}
+												name={toolName(locale, entry)}
+												price={toolPrice(locale, entry)}
+												shortcut={TOOL_KEYS[entry]}
+												active={tool === entry}
+											/>
+										))}
+							</RailFlyout>
+						))}
+						<RailDivider />
+						<RailFlyout
+							id="rail-overlays"
+							label={locale.t("rail.overlays")}
+							icon={<LayersIcon size={18} />}
+						>
+							<div mix={css({ display: "grid", gap: "0.25rem" })}>
+								{OVERLAY_TOGGLES.filter(
+									(overlay) =>
+										(overlay !== "flood" || session?.features.has("flood-risk") === true) &&
+										(overlay !== "hundredYear" || overlays.flood === true),
+								).map((overlay) => (
+									<ToggleButton
+										key={overlay}
+										type="button"
+										size="sm"
+										variant="ghost"
+										aria-pressed={overlays[overlay] === true}
+										title={
+											overlay === "hundredYear" ? locale.t("toolbar.hundredYearTitle") : undefined
+										}
+										mix={[
+											css({ justifyContent: "flex-start" }),
+											on("click", () => toggle(overlay)),
+										]}
+									>
+										{locale.t(`toolbar.${overlay}`)}
+									</ToggleButton>
+								))}
+							</div>
+						</RailFlyout>
+						<RailFlyout
+							id="rail-options"
+							label={locale.t("rail.options")}
+							icon={<SettingsIcon size={18} />}
+						>
+							<div mix={css({ display: "grid", gap: "0.25rem" })}>
+								<Button
+									type="button"
+									size="sm"
+									variant="ghost"
+									mix={[
+										css({ justifyContent: "flex-start" }),
+										on("click", () => send({ type: "save", id: requests.reserve() })),
+									]}
+								>
+									{locale.t("toolbar.save")}
+								</Button>
+								<Button
+									type="button"
+									size="sm"
+									variant="ghost"
+									mix={[css({ justifyContent: "flex-start" }), on("click", () => void load())]}
+								>
+									{locale.t("toolbar.load")}
+								</Button>
+								<Button
+									type="button"
+									size="sm"
+									variant="ghost"
+									commandfor={NEW_CITY_DIALOG}
+									command="show-modal"
+									mix={css({ justifyContent: "flex-start" })}
+								>
+									{locale.t("toolbar.newCity")}
+								</Button>
+								<label
+									mix={[
+										css({
+											display: "flex",
+											alignItems: "center",
+											justifyContent: "space-between",
+											gap: "0.5rem",
+											padding: "0.25rem 0.5rem",
+										}),
+										on("change", (event) =>
+											speak((event.target as HTMLSelectElement).value as Language),
+										),
+									]}
+								>
+									{locale.t("language.label")}
+									<Select name="language">
+										{LANGUAGES.map((language) => (
+											<Select.Option
+												key={language}
+												value={language}
+												selected={language === locale.language}
+											>
+												{locale.t(`language.${language}`)}
+											</Select.Option>
+										))}
+									</Select>
+								</label>
+							</div>
+						</RailFlyout>
+					</Rail>
+				</div>
+				<StatusBar label={locale.t("status.label")}>
+					<strong
+						mix={css({
+							fontSize: "0.875rem",
+							maxInlineSize: "16rem",
+							overflow: "hidden",
+							textOverflow: "ellipsis",
+							flexShrink: "0",
+						})}
+					>
+						{view === null ? title : (view.governments[view.player]?.name ?? title)}
+					</strong>
+					{view === null ? null : (
+						<>
+							<Stat label={locale.t("city.population")}>
+								{locale.integer(view.stats.population)}
+							</Stat>
+							<Stat label={locale.t("city.treasury")}>
+								{signedMoney(locale, treasuryBalance(view))}
+							</Stat>
+							<Stat label={locale.t("city.date")}>{locale.date(view.time)}</Stat>
+						</>
+					)}
+					<div
+						role="group"
+						aria-label={locale.t("toolbar.time")}
+						mix={css({ display: "flex", gap: "0.125rem" })}
+					>
+						<ToggleButton
+							type="button"
+							size="sm"
+							variant="ghost"
+							aria-pressed={speed === 0}
+							aria-label={locale.t("toolbar.pause")}
+							title={`${locale.t("toolbar.pause")} (${PACE_KEYS.pause})`}
+							mix={on("click", () => setSpeed(0))}
+						>
+							<PauseIcon size={16} />
+						</ToggleButton>
+						{SPEEDS.map((value) => (
+							<ToggleButton
+								key={value}
+								type="button"
+								size="sm"
+								variant="ghost"
+								aria-pressed={speed === value}
+								aria-label={locale.t("toolbar.speed", { speed: value })}
+								title={locale.t("status.speedTitle", {
+									speed: value,
+									slower: PACE_KEYS.slower,
+									faster: PACE_KEYS.faster,
+								})}
+								mix={[
+									css({ fontVariantNumeric: "tabular-nums" }),
+									on("click", () => setSpeed(value)),
+								]}
+							>
+								{`${value}×`}
+							</ToggleButton>
+						))}
+					</div>
+					{view === null ? null : (
+						<DemandMeter
+							label={locale.t("status.demand", {
+								homes: locale.integer(view.stats.demand.residential),
+								commerce: locale.integer(view.stats.demand.commercial),
+								industry: locale.integer(view.stats.demand.industrial),
+							})}
+							bars={[
+								{
+									key: "residential",
+									letter: locale.t("status.homesLetter"),
+									value: view.stats.demand.residential,
+									color: categoryColor("residential"),
+								},
+								{
+									key: "commercial",
+									letter: locale.t("status.commerceLetter"),
+									value: view.stats.demand.commercial,
+									color: categoryColor("commercial"),
+								},
+								{
+									key: "industrial",
+									letter: locale.t("status.industryLetter"),
+									value: view.stats.demand.industrial,
+									color: categoryColor("industrial"),
+								},
+							]}
+						/>
+					)}
+					{autosavedAt === null ? null : (
+						<span
+							mix={css({
+								marginInlineStart: "auto",
+								fontSize: "0.75rem",
+								color: "var(--ui-neutral-fg-muted, #666)",
+							})}
+						>
+							{locale.t("autosave.saved", { date: locale.month(autosavedAt) })}
+						</span>
+					)}
+				</StatusBar>
 				<div mix={[css({ display: "contents" }), on("submit", (event) => foundCity(event))]}>
 					<NewCityDialog id={NEW_CITY_DIALOG} locale={locale} replacing={playing} />
 				</div>
@@ -1200,44 +1277,45 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	};
 });
 
-/** A labelled row of toolbar controls. */
-function ToolGroup(handle: Handle<{ label: string; children: RemixNode }>) {
-	return () => (
-		<div
-			role="group"
-			aria-label={handle.props.label}
-			mix={css({ display: "flex", flexWrap: "wrap", gap: "0.25rem" })}
-		>
-			{handle.props.children}
-		</div>
-	);
+/** The overlays the rail's view flyout toggles, in its order. */
+const OVERLAY_TOGGLES: ReadonlyArray<keyof Overlays> = [
+	"zoning",
+	"electricity",
+	"water",
+	"traffic",
+	"groundwater",
+	"flood",
+	"hundredYear",
+];
+
+/** The icon on each rail category's button. */
+function railIcon(category: RailCategory): RemixNode {
+	switch (category) {
+		case "land":
+			return <MountainIcon size={18} />;
+		case "zones":
+			return <LayoutGridIcon size={18} />;
+		case "transport":
+			return <RouteIcon size={18} />;
+		case "utilities":
+			return <ZapIcon size={18} />;
+		case "services":
+			return <LandmarkIcon size={18} />;
+	}
 }
 
-/** A tool's button, pressed while it is the active tool. */
-function ToolButton(
-	handle: Handle<{
-		tool: Tool;
-		active: Tool;
-		choose: (tool: Tool) => void;
-		title?: string;
-		children: string;
-	}>,
-) {
-	return () => {
-		let { active, children, choose, title, tool } = handle.props;
-		return (
-			<ToggleButton
-				type="button"
-				size="sm"
-				variant="outline"
-				title={title}
-				aria-pressed={active === tool}
-				mix={on("click", () => choose(tool))}
-			>
-				{children}
-			</ToggleButton>
-		);
-	};
+/** A tool's name in its flyout. */
+function toolName(locale: Locale, tool: Tool): string {
+	if (tool.startsWith("zone:")) return locale.t(`zones.${tool.slice(5) as ZoneName}.name`);
+	if (tool.startsWith("build:")) return buildingName(locale, tool.slice(6));
+	return locale.t(`toolbar.${tool as "inspect" | "road" | "grade" | "demolish"}`);
+}
+
+/** A building tool's price in its flyout; other tools cost by the area they cover. */
+function toolPrice(locale: Locale, tool: Tool): string | undefined {
+	if (!tool.startsWith("build:")) return undefined;
+	let type = PLACEABLE_TYPES.find((candidate) => candidate.id === tool.slice(6));
+	return type === undefined ? undefined : locale.money(type.constructionCost);
 }
 
 /** A one-line report over the map, red for a refusal. */
@@ -1741,7 +1819,7 @@ function Legend(handle: Handle<{ view: WorldView; locale: Locale }>) {
 				mix={css({
 					position: "absolute",
 					insetBlockStart: "0.75rem",
-					insetInlineEnd: "0.75rem",
+					insetInlineEnd: `calc(${RAIL_WIDTH} + 0.75rem)`,
 					margin: "0",
 					padding: "0.5rem 0.625rem",
 					borderRadius: "0.5rem",

@@ -17,7 +17,7 @@ import type { Message } from "./messages";
 import type { Owner } from "./system";
 import type { Building } from "./types";
 
-import { CommandRejected, checkSite, foundationCost, startConstruction } from "./commands";
+import { CommandRejected, checkSite, startConstruction } from "./commands";
 import { message } from "./messages";
 import { toCentavos } from "./money";
 import { constructionFigures } from "./technology";
@@ -65,9 +65,7 @@ export const construction: Owner<ConstructionRequest, ConstructionAnswer> = {
 				message("command.technology-unavailable", { building: type.id }),
 			);
 		}
-		let cost = toCentavos(
-			construction.figures.constructionCost + foundationCost(world, request.footprint, type.site),
-		);
+		let cost = toCentavos(construction.figures.constructionCost);
 		if (world.balance(request.actor) < cost) {
 			return refuse(
 				"insufficient-funds",

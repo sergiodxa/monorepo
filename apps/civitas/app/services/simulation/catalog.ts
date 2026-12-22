@@ -90,11 +90,6 @@ export interface SiteRequirements {
 	coastal?: boolean;
 	/** A tile beside the footprint must be water of any kind: sea, river or lake. */
 	waterside?: boolean;
-	/**
-	 * kPa the building presses on the ground. Where the weakest soil under the footprint bears
-	 * less, construction pays for deep foundations by that soil's cost per m².
-	 */
-	load?: number;
 }
 
 /** A building type: its look, its physical footprint, who builds it and what it can do. */
@@ -147,7 +142,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 40,
 		developer: "zone",
 		zones: [ZONE.residential],
-		site: { load: 40, maxSlope: 2 },
+		site: { maxSlope: 2 },
 		capabilities: {
 			housing: 6,
 			dwellings: 2,
@@ -169,7 +164,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 300,
 		developer: "zone",
 		zones: [ZONE.residential],
-		site: { load: 100, maxSlope: 1 },
+		site: { maxSlope: 1 },
 		capabilities: {
 			housing: 60,
 			dwellings: 24,
@@ -206,7 +201,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 500,
 		developer: "zone",
 		zones: [ZONE.commercial],
-		site: { load: 100, maxSlope: 1 },
+		site: { maxSlope: 1 },
 		capabilities: { jobs: 45, electricityDemand: 45, waterDemand: 4, cooling: 5 },
 	},
 	mixedUse: {
@@ -221,7 +216,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 280,
 		developer: "zone",
 		zones: [ZONE.mixed],
-		site: { load: 100, maxSlope: 1 },
+		site: { maxSlope: 1 },
 		capabilities: {
 			housing: 30,
 			dwellings: 12,
@@ -259,7 +254,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 900,
 		developer: "zone",
 		zones: [ZONE.industrial],
-		site: { load: 100, maxSlope: 1 },
+		site: { maxSlope: 1 },
 		capabilities: { jobs: 60, electricityDemand: 150, waterDemand: 20, exportsPerWorker: 2_100 },
 	},
 	school: {

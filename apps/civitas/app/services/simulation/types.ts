@@ -27,7 +27,7 @@ import type { GameSettings } from "./settings";
 import type { RevenueSharingRule } from "./sharing";
 
 /** The tile layers every world carries, each one byte per tile. */
-export type LayerName = "terrain" | "elevation" | "vegetation" | "zoning" | "transport" | "soil";
+export type LayerName = "terrain" | "elevation" | "vegetation" | "zoning" | "transport";
 
 /** The layers a save holds; the transport layer is painted from the saved roads on restore. */
 export type SavedLayerName = Exclude<LayerName, "transport">;
@@ -382,7 +382,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 24;
+	version: 23;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -479,13 +479,7 @@ export interface MonthlyRecord {
 }
 
 /** A save from before the cities around the playable one were simulated. */
-/** A save from before soil: its layers hold no soil classes. */
-export interface WorldStateV23 extends Omit<WorldState, "version" | "layers"> {
-	version: 23;
-	layers: Record<Exclude<SavedLayerName, "soil">, LayerData>;
-}
-
-export interface WorldStateV22 extends Omit<WorldStateV23, "version" | "aggregates"> {
+export interface WorldStateV22 extends Omit<WorldState, "version" | "aggregates"> {
 	version: 22;
 }
 
@@ -512,7 +506,7 @@ export interface WorldStateV18 extends Omit<WorldStateV19, "version" | "governan
 /** A save from before roads were a graph of segments: it holds the transport layer instead. */
 export interface WorldStateV17 extends Omit<WorldStateV18, "version" | "layers" | "roads"> {
 	version: 17;
-	layers: Record<Exclude<LayerName, "soil">, LayerData>;
+	layers: Record<LayerName, LayerData>;
 }
 
 /** A save from before schools and clinics belonged to providers. */
@@ -636,7 +630,6 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
-	| WorldStateV23
 	| WorldStateV22
 	| WorldStateV21
 	| WorldStateV20

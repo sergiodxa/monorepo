@@ -21,7 +21,6 @@ import type { Diagnostics } from "./diagnostics";
 import type { Point, Rect } from "./geometry";
 import type { Roads, RoadSegment } from "./road-graph";
 import type { Scenario } from "./scenario";
-import type { SoilGround } from "./soil";
 import type {
 	Ledger,
 	Account,
@@ -58,7 +57,6 @@ import type {
 	WorldStateV20,
 	WorldStateV21,
 	WorldStateV22,
-	WorldStateV23,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -79,7 +77,6 @@ import { emptyRoads, paintRoads, RoadGraph, traceRoads } from "./road-graph";
 import { ARGENTINA } from "./scenario";
 import { noExams } from "./school-roll";
 import { DEFAULT_SETTINGS, PRESETS } from "./settings";
-import { generateSoil } from "./soil";
 import { generateTerrain } from "./terrain";
 
 /** Every layer a save holds, in the order they are generated and saved. */
@@ -88,7 +85,6 @@ export const LAYER_NAMES: ReadonlyArray<SavedLayerName> = [
 	"elevation",
 	"vegetation",
 	"zoning",
-	"soil",
 ];
 
 /** A 128 by 96 tile map of 10 m tiles, hour-long ticks, and modest regional links. */
@@ -201,41 +197,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 19) return migrateState(migrateV19(state));
 	if (state.version === 20) return migrateState(migrateV20(state));
 	if (state.version === 21) return migrateState(migrateV21(state));
-	if (state.version === 22) return migrateState(migrateV22(state));
-	if (state.version === 23) return migrateV23(state);
+	if (state.version === 22) return migrateV22(state);
 	return state;
-}
-
-/**
- * Version 23 had no soil: the save's own map gets the soil a new world of the same seed and
- * ground would, on the same `soil` stream, so graded ground keeps its natural class.
- */
-function migrateV23(state: WorldStateV23): WorldState {
-	let { width, height, seed, elevationStep } = state.config;
-	let terrain = TileLayer.fromJSON(state.layers.terrain);
-	let elevation = TileLayer.fromJSON(state.layers.elevation);
-	let soil = new TileLayer(width, height);
-	let stream = createRandom(`${seed}:soil`);
-	generateSoil(groundOf(terrain, elevation, elevationStep), stream, (point, code) =>
-		soil.set(point, code),
-	);
-	return {
-		...state,
-		version: 24,
-		layers: { ...state.layers, soil: soil.toJSON() },
-		random: { ...state.random, soil: stream.state() },
-	};
-}
-
-/** What soil generation reads of a map's terrain and heights. */
-function groundOf(terrain: TileLayer, elevation: TileLayer, step: number): SoilGround {
-	return {
-		width: terrain.width,
-		height: terrain.height,
-		elevation: (point) => elevation.get(point) * step,
-		isWater: (point) => terrain.get(point) === TERRAIN.water,
-		isSand: (point) => terrain.get(point) === TERRAIN.sand,
-	};
 }
 
 /**
@@ -274,7 +237,7 @@ function migrateV18(state: WorldStateV18): WorldStateV19 {
 }
 
 /** Version 22 simulated no city around the playable one, so it resumes with none. */
-function migrateV22(state: WorldStateV22): WorldStateV23 {
+function migrateV22(state: WorldStateV22): WorldState {
 	return { ...state, version: 23, aggregates: {} };
 }
 
@@ -612,7 +575,6 @@ export class World {
 			vegetation: new TileLayer(config.width, config.height),
 			zoning: new TileLayer(config.width, config.height),
 			transport: new TileLayer(config.width, config.height),
-			soil: new TileLayer(config.width, config.height),
 		};
 		let random = new Map<string, SeededRandom>();
 		let root = createRandom(config.seed);
@@ -714,7 +676,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 24,
+				version: 23,
 				config,
 				content,
 				time: 0,
@@ -760,11 +722,6 @@ export class World {
 			random,
 		);
 		world.#random.set("root", root);
-		generateSoil(
-			groundOf(layers.terrain, layers.elevation, config.elevationStep),
-			world.random("soil"),
-			(point, code) => layers.soil.set(point, code),
-		);
 		world.data.weather = drawWeather(
 			config.climate,
 			config.settings,
