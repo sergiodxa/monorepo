@@ -402,7 +402,7 @@ Diff.Toolbar = function DiffToolbar(handle: Handle<Diff.ToolbarProps>) {
  * 	commentHref={(path, side, line) => `?comment=${path}:${side}${line}`} labels={labels}>
  * 	<OptimisticToggle … />
  * </Diff.File>
- * @example <Diff.File path="dist/app.js" status="modified" additions={9000} deletions={8800} load={<LazyFrame src={`/diff/${sha}/dist/app.js`} />} labels={labels} />
+ * @example <Diff.File path="dist/app.js" status="modified" additions={9000} deletions={8800} load={<Frame src={`/diff/${sha}/dist/app.js`} loading="lazy" fallback={<a href="?load=dist/app.js">Load diff</a>} />} labels={labels} />
  */
 Diff.File = function DiffFile<T>(handle: Handle<Diff.FileProps<T>>) {
 	return () => {
