@@ -846,7 +846,7 @@ utility networks are not modelled yet.
 Residents judge their governments each month in the respond phase, before governance
 (`opinion.ts`, [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md), step 1).
 Approval, from 0 to 1, is the share of adults satisfied with seven outcomes against what they
-have come to expect: disposable income per household, employment, rent affordability,
+have come to expect (the streets against good repair): disposable income per household, employment, rent affordability,
 electricity and water service, school seats and clinic care, and, in games that judge them, the
 streets they drive.
 
@@ -860,13 +860,16 @@ streets they drive.
   city, by what each took.
 - **Weights**: adult bands count by population, each weighing the outcomes by `BAND_WEIGHTS`:
   the young care more about schools, the old about clinics.
-- **Streets** (under `streetsOpinion: judged`): residents judge the share of last month's
-  driving that ran on streets in good repair. Each road segment counts by how much it was driven,
-  less the speed its potholes take away, and a closed segment counts as fully lost, so busy
-  streets weigh most and a repaired one counts as good again at once. Each government answers for
-  the streets it owns, whose repaving its maintenance budget pays, weighted by its share of the
-  city's driving. The component weighs `residents / (residents + 20,000)` of its full weight
-  (`STREETS_SCALE`): about a tenth at 2,000 residents, half at 20,000.
+- **Streets** (under `streetsOpinion: judged`): residents judge last month's driving on each
+  government's own streets against streets in good repair, always, so they never get used to
+  potholes. Each road segment counts by how much it was driven: a smooth street counts nothing, a
+  potholed one half and more as its potholes slow traffic, a broken or closed one all of it. What
+  residents remember moves halfway to the streets as they are now every 3 months
+  (`STREETS_MEMORY_MONTHS`), so the cost builds over months and repairs win it back over a few.
+  Up to 5% of driving on bad streets costs nothing (`STREETS_TOLERANCE`), and dissatisfaction
+  peaks at 50%. Each government answers in full for the streets it owns, whose repaving its
+  maintenance budget pays. Streets nearly all potholed cost about 5 points of approval in a town
+  of 2,000, 10 at 20,000 and 15 at 100,000 residents or more.
 
 `opinion` keeps the city's expectations and each government's last approval, and each judged
 government reaches the page monthly as an `opinion` change with its breakdown.
