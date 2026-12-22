@@ -28,7 +28,7 @@ The [Delta demo](/showcase/delta/demo) is a code host built this way; open a fil
 
 `CodeView` renders one island for its line menu and selection, and `Diff` one for the `+`
 buttons, drag-to-select and copy buttons of every file it holds. Map both in the browser entry,
-the way [Load content as readers reach it](/docs/building-remix-apps/load-content-as-readers-reach-it#register-the-client-entry)
+the way [Build the interface with remix/component](/docs/building-remix-apps/interface-with-remix-ui#load-the-islands-of-a-package)
 maps a package island:
 
 ```typescript {% title="config/client-modules.ts" %}
@@ -201,7 +201,7 @@ let view = ctx.url.searchParams.get("diff") === "split" ? "split" : "unified";
 Each card collapses with a native `<details>`, and rows sit in chunks the browser skips laying
 out until they near the screen, so a long change scrolls like a short one. For a file too large
 to draw up front, pass `load`: the card renders closed with that content in place of its
-lines, such as a `LazyFrame` that fetches the hunks when opened.
+lines, such as a `<Frame loading="lazy">` that fetches the hunks when opened.
 
 ## Comment on a line
 

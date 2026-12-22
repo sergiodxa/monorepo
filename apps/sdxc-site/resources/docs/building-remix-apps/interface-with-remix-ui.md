@@ -327,6 +327,43 @@ export const CopyLink = clientEntry(
 The client bootstrap that loads islands is `remix/component`'s own; see Remix's
 [hydration guide](https://github.com/remix-run/remix/blob/main/packages/ui/docs/hydration.md).
 
+## Load the islands of a package
+
+A component from a package can hold an island too. The server names it by a bare specifier such as
+`@sdxc/ui/app/filter-bar`, and an `import.meta.glob` over the app's own directories cannot reach
+into `node_modules`, so list those in an explicit map keyed by that specifier:
+
+```typescript {% title="config/client-modules.ts" %}
+export const PACKAGE_MODULES: Record<string, () => Promise<unknown>> = {
+	"@sdxc/ui/app/filter-bar": () => import("@sdxc/ui/app/filter-bar"),
+};
+
+export const CLIENT_MODULES = import.meta.glob([
+	"!../**/*.server.*",
+	"!../**/*.test.*",
+	"../resources/**/*.{ts,tsx}",
+]);
+```
+
+```typescript {% title="bootstrap/browser.ts" %}
+import { run } from "remix/component";
+
+import { CLIENT_MODULES, PACKAGE_MODULES } from "~/config/client-modules";
+
+run({
+	async loadModule(moduleUrl, exportName) {
+		let pathname = new URL(moduleUrl, location.origin).pathname;
+		let load = PACKAGE_MODULES[moduleUrl] ?? CLIENT_MODULES[`..${pathname}`];
+		if (!load) throw new Error(`Unknown client entry module: ${moduleUrl}`);
+		return Reflect.get((await load()) as object, exportName);
+	},
+});
+```
+
+> [!WARNING]
+> Miss this step and nothing fails loudly: the page renders, the island never mounts, and every
+> reader gets the version without script.
+
 ## Test what the server renders
 
 A test renders the dialog with `renderToString` from `remix/component/server` and checks that

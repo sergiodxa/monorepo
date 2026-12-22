@@ -137,7 +137,7 @@ form control, so your island reads the reader's choice by its `name`.
 ## Map the islands
 
 Each player renders one island. Map the modules you use in the browser entry, as
-[Load content as readers reach it](/docs/building-remix-apps/load-content-as-readers-reach-it#register-the-client-entry)
+[Build the interface with remix/component](/docs/building-remix-apps/interface-with-remix-ui#load-the-islands-of-a-package)
 shows:
 
 ```typescript {% title="config/client-modules.ts" %}

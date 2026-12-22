@@ -380,7 +380,7 @@ and stands down for keys typed into a field.
 > [!NOTE]
 > The browser entry has to know this module, or the box never hydrates and the dialog stays a
 > plain form. The `import.meta.glob` over `resources/` in
-> [Load content as readers reach it](/docs/building-remix-apps/load-content-as-readers-reach-it#register-the-client-entry)
+> [Build the interface with remix/component](/docs/building-remix-apps/interface-with-remix-ui#load-the-islands-of-a-package)
 > already covers it.
 
 ## Render the full results page

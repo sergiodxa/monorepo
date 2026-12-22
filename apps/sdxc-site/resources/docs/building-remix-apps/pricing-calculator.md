@@ -177,7 +177,7 @@ replaces one still in flight, so the bill always matches what the fields show. T
 button stays, and still works.
 
 Map the island in the browser entry, as
-[Load content as readers reach it](/docs/building-remix-apps/load-content-as-readers-reach-it#register-the-client-entry)
+[Build the interface with remix/component](/docs/building-remix-apps/interface-with-remix-ui#load-the-islands-of-a-package)
 shows:
 
 ```typescript {% title="config/client-modules.ts" %}
