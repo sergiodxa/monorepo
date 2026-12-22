@@ -519,13 +519,20 @@ year's close and reports `stats.higherEducation`:
   institute's upkeep and payroll (`education-grant`) and lecturers come from the region;
   a smaller town pays for its own, and its lecturers are the teachers its schools leave.
 - **National universities** (3,000 students, 210 posts) teach four five-year programmes:
-  engineering (`engineer`, 30% of entrants), economics and law (`professional`, 50%), computing
-  (`computing-graduate`, 14%) and the exact sciences (`scientist`, 6%). A scientist can fill any
-  post asking for the secondary sciences track, and about one working-age arrival in five
-  hundred already holds the qualification. A third of each year's
-  secondary graduates apply, and a class graduates 44% of its entrants.
-- **Students who move**, under `studentMigration: counted`: applicants with no university seat
-  within an hour leave to study (`leftToStudy`) and up to 40% come back on graduating while jobs
+  engineering (`engineer`, 27% of university applicants), economics and law (`professional`,
+  45%), computing (`computing-graduate`, 13%) and the exact sciences (`scientist`, 5%). A
+  scientist can fill any post asking for the secondary sciences track, and about one
+  working-age arrival in five hundred already holds the qualification. A third of each year's
+  secondary graduates apply, and a five-year class graduates 44% of its entrants.
+- **Faculties of medicine** (1,200 students, 120 posts, 1.6 M) teach medicine in six years and
+  award `physician`, from the biology and sciences tracks and general secondary; 10% of
+  university applicants want it. Medicine is taught at the bedside: a faculty seats nobody while
+  the city runs no hospital ward, and no more than three students for each resident physician.
+  Clinical posts health buildings leave open count as jobs asking for physicians (40%) and
+  nurses (60%), so a city short of clinical staff keeps the ones it trains and brings back those
+  who trained away.
+- **Students who move**, under `studentMigration: counted`: applicants with no seat within an hour in
+  the programme they want leave to study (`leftToStudy`) and up to 40% come back on graduating while jobs
   asking for their degree stand open (`returned`); a university fills up to 60% of its free
   first-year seats with students from the region, as far as half the city's free beds hold them
   (`regional`); and its graduates beyond the jobs asking for their degree leave at 60%
