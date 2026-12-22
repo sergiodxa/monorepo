@@ -141,6 +141,7 @@ export const PACKAGES_WITHOUT_COMMAND_LINES: readonly string[] = [
 	"rate-limit",
 	"response",
 	"result",
+	"rolling-cookie-middleware",
 	"rss",
 	"saml",
 	"sample",
