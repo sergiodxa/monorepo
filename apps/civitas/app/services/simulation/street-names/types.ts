@@ -18,8 +18,8 @@ export interface StreetNameGroup {
 }
 
 /**
- * One country's street names. Every name is unique across its groups, so a city never names two
- * streets alike until the list runs out and numbered streets take over.
+ * One country's street names. Every name is unique across its groups, so suggestions never repeat
+ * a name until the list runs out.
  */
 export interface StreetNameList {
 	/** ISO 3166-1 alpha-2 code, lowercase. */

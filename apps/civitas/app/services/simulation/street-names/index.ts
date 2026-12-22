@@ -1,6 +1,6 @@
 /**
- * The street name lists by country. A city draws from its country's list, and a country without
- * one names its streets by number.
+ * The street name lists by country: names a player may give a numbered street, drawn from its
+ * country's list when it offers a suggestion.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
