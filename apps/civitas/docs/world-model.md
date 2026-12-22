@@ -181,6 +181,17 @@ in a year and make technologies available or retire them: `present` (2015), `nea
   retired is refused as `technology-unavailable`, for governments and developers alike, so
   diesel generators stop being built in 2045.
 - **Older buildings** carry no record and read their type's figures unchanged.
+- **Renovation**: the `renovate` command re-records a standing building's technologies with what
+  new construction would record today. Its owner, or a government holding its category's power
+  over a public building, pays the highest renovation share among the added technologies times
+  the type's construction cost under them (`renovation`); a solar farm from before 2030 gains
+  tracking panels for 35% of the new price. A type with construction days is `renovating` for
+  that long and works again when `renovation-complete` fires.
+- **Renewal**: each month the `renewal` system lists the government buildings whose renovation
+  repays itself within 10 years (`PAYBACK_YEARS`), counting upkeep, bills and output at the
+  scenario's tariffs, in `diagnostics().renewal`. Under the `asset-renewal` policy they wait for
+  approval (`on-approval`, the rule when none is in force) or are renovated at once while the
+  treasury can pay (`automatic`).
 
 ## Population
 
@@ -313,6 +324,8 @@ Mechanisms: `utility-tariffs`, under the `infrastructure` power, the healthcare 
 | -------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `utility-tariffs/flat`                                                                 | decree    | `electricityTariff` (0.18 a kWh), `waterTariff` (1.4 a m³), the scenario's prices by default                                                              |
 | `utility-tariffs/cross-subsidy`                                                        | law       | the two tariffs, plus `householdShare` (0–1, default 0.5) and `businessMultiplier` (1–5, default 1.5)                                                     |
+| `asset-renewal/on-approval`                                                            | —         | public buildings worth renovating wait for approval; the rule when none is in force                                                                       |
+| `asset-renewal/automatic`                                                              | —         | public buildings worth renovating are renovated at once while the treasury can pay                                                                        |
 | `asset-maintenance/full`                                                               | —         | funds all the maintenance assets need; the rule when none is in force                                                                                     |
 | `asset-maintenance/budget`                                                             | —         | `funded` (1, from 0 to 1.5): the share of assets' maintenance need a government pays                                                                      |
 | `school-funding/public-provision`                                                      | —         | none; public schools funded by their owner, the rule when no policy is in force                                                                           |

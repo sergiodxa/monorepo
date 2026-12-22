@@ -99,6 +99,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   [ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md) (through step 5); developed
   starts founded from openings, population, balances or a saved state, checked whole —
   [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md) (steps 1–7).
+- Renovating a building to today's technologies, and a monthly list of public buildings whose
+  renovation repays itself, approved or automatic —
+  [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md).
 - Land leased from the nation per building site, with premiums, ground rent and renewal unless
   the zoning changed — [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md) (first slice).
 - Roads saved as a graph of segments with stable ids, built by design, owned, tolled and handed
