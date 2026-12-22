@@ -15,13 +15,14 @@ import type { World } from "../world";
 import { MONTH } from "../calendar";
 import { serviceCredit } from "../developer-credit";
 import { payDividends } from "../dividends";
-import { dieselPrice, gasPrice } from "../fuel";
+import { commutingLitres, dieselPrice, freightLitres, gasPrice } from "../fuel";
 import { nextExportJobs } from "../growth";
 import { householdSpending } from "../households";
 import { monthlyRent } from "../indicators";
 import { dwellingRentPerSquareMeter } from "../land-value";
-import { roundCentavos, toCentavos } from "../money";
+import { roundCentavos, toCentavos, toUnits } from "../money";
 import { utilityTariff } from "../policies";
+import { monthlyVehicleKm } from "../road-wear";
 import { collectTax } from "../taxes";
 import { basicWage, typeWage, wageRates } from "../wages";
 
@@ -81,13 +82,16 @@ export const economy: System = {
 			let before = world.balance(households);
 			bill(world, municipality);
 			let billsPaid = before - world.balance(households);
-			let disposable = wages - rentPaid - taxPaid - billsPaid;
-			revenue += world.transfer(
+			let fuelPaid = payCommutingFuel(world, 1 - inboundShare);
+			let disposable = wages - rentPaid - taxPaid - billsPaid - fuelPaid;
+			let sales = world.transfer(
 				households,
 				businesses,
 				roundCentavos(householdSpending(disposable, world.balance(households))),
 				"consumption",
 			);
+			revenue += sales;
+			payFreightFuel(world, sales);
 			collectTax(world, businesses, revenue, "business");
 			serviceCredit(world);
 
@@ -158,6 +162,36 @@ function bill(world: World, utility: string) {
 	for (let [account, litres] of Object.entries(meter.dieselLitres ?? {})) {
 		world.transfer(account, external, toCentavos(litres * diesel), "generation-fuel");
 	}
+}
+
+/**
+ * Households pay for the fuel residents' cars burned on last month's commutes, at the local
+ * fuel price; `residentShare` of the city's car-km is theirs, the rest regional commuters'.
+ * @returns Centavos paid.
+ */
+function payCommutingFuel(world: World, residentShare: number): number {
+	if (world.data.config.settings.vehicleFuel !== "bought") return 0;
+	let carKm = 0;
+	for (let segment of Object.values(world.data.roads.segments)) {
+		carKm += monthlyVehicleKm(world, segment);
+	}
+	let { fuel, city } = world.data;
+	let litres = commutingLitres(carKm * residentShare, fuel?.electricShare ?? 0);
+	let price = dieselPrice(fuel?.wholesale);
+	return world.transfer(
+		city.households,
+		city.external,
+		toCentavos(litres * price),
+		"commuting-fuel",
+	);
+}
+
+/** Shops pay for the fuel their freight burned delivering `sales` centavos of goods. */
+function payFreightFuel(world: World, sales: number) {
+	if (world.data.config.settings.vehicleFuel !== "bought") return;
+	let { fuel, city } = world.data;
+	let cost = freightLitres(toUnits(sales)) * dieselPrice(fuel?.wholesale);
+	world.transfer(city.businesses, city.external, toCentavos(cost), "freight-fuel");
 }
 
 /** Flows the monthly economy record lists in each direction. */

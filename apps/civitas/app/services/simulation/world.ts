@@ -89,6 +89,7 @@ import type {
 	WorldStateV48,
 	WorldStateV49,
 	WorldStateV50,
+	WorldStateV51,
 } from "./types";
 import type {
 	Utilities,
@@ -311,7 +312,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 47) return migrateState(migrateV47(state));
 	if (state.version === 48) return migrateState(migrateV48(state));
 	if (state.version === 49) return migrateState(migrateV49(state));
-	if (state.version === 50) return migrateV50(state);
+	if (state.version === 50) return migrateState(migrateV50(state));
+	if (state.version === 51) return migrateV51(state);
 	return state;
 }
 
@@ -816,9 +818,15 @@ function migrateV49(state: WorldStateV49): WorldStateV50 {
 }
 
 /** Version 50 bought fuel at the base oil price: the migrated game keeps it steady. */
-function migrateV50(state: WorldStateV50): WorldState {
+function migrateV50(state: WorldStateV50): WorldStateV51 {
 	let settings = { ...state.config.settings, oilMarket: "steady" as const };
 	return { ...state, version: 51, config: { ...state.config, settings } };
+}
+
+/** Version 51 let cars and freight run on free fuel: the migrated game keeps it free. */
+function migrateV51(state: WorldStateV51): WorldState {
+	let settings = { ...state.config.settings, vehicleFuel: "free" as const };
+	return { ...state, version: 52, config: { ...state.config, settings } };
 }
 
 /** The map size whose area is nearest a map of `width` by `height` tiles. */
@@ -1298,7 +1306,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 51,
+				version: 52,
 				config,
 				content,
 				time: 0,

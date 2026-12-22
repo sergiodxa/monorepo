@@ -80,6 +80,11 @@ export interface GameSettings {
 	 * the shocks; saves from before it play `steady`.
 	 */
 	oilMarket: "steady" | "normal" | "volatile";
+	/**
+	 * Whether households buy the fuel their cars burn commuting and shops the fuel their freight
+	 * burns; saves from before it play with both free.
+	 */
+	vehicleFuel: "bought" | "free";
 	/** Whether diesel generators buy the fuel they burn; saves from before it play with it free. */
 	generationFuel: "bought" | "free";
 	/** Whether residents judge the state of the streets they drive; saves from before it leave them out. */
@@ -230,6 +235,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("housingPressure", "land", "ADR-051", ["full", "soft", "off"]),
 	choice("oilMarket", "economy", "ADR-045", ["steady", "normal", "volatile"]),
 	choice("generationFuel", "economy", "ADR-045", ["bought", "free"]),
+	choice("vehicleFuel", "economy", "ADR-045", ["bought", "free"]),
 	choice("streetsOpinion", "government", "ADR-029", ["judged", "ignored"]),
 	choice("missingServices", "services", "ADR-034", ["felt", "light"]),
 	choice("exposureCare", "services", "ADR-035", ["counted", "ignored"]),
@@ -281,6 +287,7 @@ const REALISTIC: GameSettings = {
 	housingPressure: "full",
 	oilMarket: "normal",
 	generationFuel: "bought",
+	vehicleFuel: "bought",
 	streetsOpinion: "judged",
 	missingServices: "felt",
 	exposureCare: "counted",

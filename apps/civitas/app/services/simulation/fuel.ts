@@ -108,11 +108,26 @@ export const GAS_PRICE_AT_BASE_OIL = 0.3;
 /** The local wholesale price per litre at the base world price, fully passed through. */
 export const BASE_WHOLESALE = wholesaleTarget(OIL_BASE_PRICE);
 
+/** The share of shops' sales their freight's fuel costs at the base fuel price. */
+export const FREIGHT_FUEL_SHARE = 0.02;
+
 /** The world oil market and the local wholesale fuel price that follows it, as the save holds them. */
 export interface FuelState {
 	oil: OilState;
 	/** Currency units per litre before tax and subsidy, moving toward the world level each month. */
 	wholesale: number;
+	/** The share of residents' cars that are electric, from 0 to 1; absent is none. */
+	electricShare?: number;
+}
+
+/** Litres residents' cars burn driving `carKm`, the electric share of them burning none. */
+export function commutingLitres(carKm: number, electricShare: number): number {
+	return carKm * (1 - electricShare) * LITRES_PER_KM;
+}
+
+/** Litres shops' freight burns delivering `sales` worth of goods, at the base share of their cost. */
+export function freightLitres(sales: number): number {
+	return (sales * FREIGHT_FUEL_SHARE) / BASE_WHOLESALE;
 }
 
 /** The market at the base price, fully passed through, as a new world or an older save starts. */

@@ -65,6 +65,7 @@ import type {
 	WorldStateV46,
 	WorldStateV49,
 	WorldStateV50,
+	WorldStateV51,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -202,6 +203,7 @@ const OPEN_MAP = {
 	mapSize: "classic",
 	studentMigration: "ignored",
 	oilMarket: "steady",
+	vehicleFuel: "free",
 } as const;
 
 /**
@@ -222,6 +224,7 @@ function unpressured(state: WorldState): WorldState {
 		cityLimits: "open" as const,
 		studentMigration: "ignored" as const,
 		oilMarket: "steady" as const,
+		vehicleFuel: "free" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -244,6 +247,7 @@ function unopposed(state: WorldState): WorldState {
 		cityLimits: "open" as const,
 		studentMigration: "ignored" as const,
 		oilMarket: "steady" as const,
+		vehicleFuel: "free" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -267,6 +271,7 @@ function byDecree(state: WorldState): WorldState {
 		cityLimits: "open" as const,
 		studentMigration: "ignored" as const,
 		oilMarket: "steady" as const,
+		vehicleFuel: "free" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -341,14 +346,28 @@ describe("migrateState", () => {
 		return { ...state, version: 2, config: { ...config, prices: older } };
 	}
 
+	test("a version 51 save keeps cars and freight on free fuel", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { vehicleFuel: _vehicleFuel, ...settings } = fresh.config.settings;
+		let save: WorldStateV51 = { ...fresh, version: 51, config: { ...fresh.config, settings } };
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, vehicleFuel: "free" } },
+		});
+	});
+
 	test("a version 50 save keeps the world oil price steady", () => {
 		let fresh = createSmallWorld().snapshot();
-		let { oilMarket: _oilMarket, ...settings } = fresh.config.settings;
+		let { oilMarket: _oilMarket, vehicleFuel: _vehicleFuel, ...settings } = fresh.config.settings;
 		let save: WorldStateV50 = { ...fresh, version: 50, config: { ...fresh.config, settings } };
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, oilMarket: "steady" } },
+			config: {
+				...fresh.config,
+				settings: { ...settings, oilMarket: "steady", vehicleFuel: "free" },
+			},
 		});
 	});
 
@@ -370,6 +389,7 @@ describe("migrateState", () => {
 					studentMigration: "ignored",
 					universityFunding: "nation",
 					oilMarket: "steady",
+					vehicleFuel: "free",
 				},
 			},
 		});
@@ -498,6 +518,7 @@ describe("migrateState", () => {
 				cityLimits: "open",
 				studentMigration: "ignored",
 				oilMarket: "steady",
+				vehicleFuel: "free",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -564,6 +585,7 @@ describe("migrateState", () => {
 				cityLimits: "open",
 				studentMigration: "ignored",
 				oilMarket: "steady",
+				vehicleFuel: "free",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -614,6 +636,7 @@ describe("migrateState", () => {
 				cityLimits: "open",
 				studentMigration: "ignored",
 				oilMarket: "steady",
+				vehicleFuel: "free",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -659,6 +682,7 @@ describe("migrateState", () => {
 				cityLimits: "open",
 				studentMigration: "ignored",
 				oilMarket: "steady",
+				vehicleFuel: "free",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -845,6 +869,7 @@ describe("migrateState", () => {
 					cityLimits: "open",
 					studentMigration: "ignored",
 					oilMarket: "steady",
+					vehicleFuel: "free",
 					landPurchase: "full",
 					mapSize: "classic",
 				},
@@ -875,6 +900,7 @@ describe("migrateState", () => {
 					cityLimits: "open",
 					studentMigration: "ignored",
 					oilMarket: "steady",
+					vehicleFuel: "free",
 					landPurchase: "full",
 					mapSize: "classic",
 				},
@@ -902,6 +928,7 @@ describe("migrateState", () => {
 					cityLimits: "open",
 					studentMigration: "ignored",
 					oilMarket: "steady",
+					vehicleFuel: "free",
 					landPurchase: "full",
 					mapSize: "classic",
 				},

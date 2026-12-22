@@ -9,10 +9,19 @@
  */
 
 import type { System } from "../system";
+import type { World } from "../world";
 
 import { MONTH } from "../calendar";
-import { initialFuel, nextWholesale } from "../fuel";
+import {
+	ELECTRIC_AVAILABILITY,
+	electricTarget,
+	initialFuel,
+	nextElectricShare,
+	nextWholesale,
+} from "../fuel";
 import { nextOilMonth } from "../oil";
+import { utilityTariff } from "../policies";
+import { BUENOS_AIRES_ERA_TABLE, yearAt } from "../technology";
 
 /** Moves the oil price and the local fuel price one month, from the seeded `oil` stream. */
 export const fuel: System = {
@@ -23,17 +32,28 @@ export const fuel: System = {
 		publish({ world }) {
 			let { settings } = world.data.config;
 			let current = world.data.fuel ?? initialFuel();
-			if (settings.oilMarket === "steady" && world.data.fuel === undefined) return;
+			let buyers = settings.vehicleFuel === "bought";
+			if (settings.oilMarket === "steady" && !buyers && world.data.fuel === undefined) return;
 			let { state } = nextOilMonth(
 				current.oil,
 				world.random("fuel"),
 				settings.oilMarket,
 				world.data.time,
 			);
-			world.data.fuel = { oil: state, wholesale: nextWholesale(current.wholesale, state.price) };
+			let wholesale = nextWholesale(current.wholesale, state.price);
+			let share = current.electricShare ?? 0;
+			let electricShare = buyers ? nextElectricShare(share, newCarTarget(world, wholesale)) : share;
+			world.data.fuel = { oil: state, wholesale, electricShare };
 		},
 	},
 	invariants: [
+		{
+			name: "electric-share-within-fleet",
+			watch: () => (world) => {
+				let share = world.data.fuel?.electricShare ?? 0;
+				return share >= 0 && share <= 1 ? [] : [`electric share ${share} outside 0 to 1`];
+			},
+		},
 		{
 			name: "fuel-prices-finite",
 			watch: () => (world) => {
@@ -46,3 +66,15 @@ export const fuel: System = {
 		},
 	],
 };
+
+/**
+ * The share of new cars residents buy electric this month: what the era offers, weighed by what a
+ * km costs at the pump against the household electricity tariff.
+ */
+function newCarTarget(world: World, pump: number): number {
+	let { config, city, time } = world.data;
+	let year = yearAt(config.settings.startYear, time);
+	let era = BUENOS_AIRES_ERA_TABLE.filter((entry) => entry.from <= year).at(-1)?.era ?? "";
+	let tariff = utilityTariff(world.data, world.municipality, city.households, "electricity");
+	return electricTarget(pump, tariff, ELECTRIC_AVAILABILITY[era] ?? 0);
+}

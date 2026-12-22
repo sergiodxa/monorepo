@@ -561,6 +561,7 @@ export default {
 		gas: "Red de gas",
 		oilMarket: "Precio mundial del petróleo",
 		generationFuel: "Generadores diésel",
+		vehicleFuel: "Autos y transporte de carga",
 		streetsOpinion: "Los vecinos juzgan las calles",
 		missingServices: "Un pueblo sin escuelas ni salud",
 		exposureCare: "El aire sucio y el ruido enferman",
@@ -630,6 +631,10 @@ export default {
 		},
 		oilMarket: { steady: "Estable", normal: "Oscila, con crisis", volatile: "Volátil" },
 		generationFuel: {
+			bought: "Compran el combustible que queman",
+			free: "Funcionan con combustible gratis",
+		},
+		vehicleFuel: {
 			bought: "Compran el combustible que queman",
 			free: "Funcionan con combustible gratis",
 		},
@@ -1425,6 +1430,8 @@ export default {
 			"generation-fuel": "combustible de generación",
 			"electricity-contracts": "contratos de electricidad",
 			"generation-gas": "gas de generación",
+			"commuting-fuel": "combustible de viajes al trabajo",
+			"freight-fuel": "combustible del transporte de carga",
 			"car-repairs": "arreglos de autos",
 			patching: "bacheo",
 			resurfacing: "repavimentación",
