@@ -13,7 +13,8 @@ import { Simulation } from "~/app/services/simulation/engine";
 
 import {
 	INLAND_WATER_COLOR,
-	averageElevation,
+	gradeHeight,
+	snapHeight,
 	SEA_COLOR,
 	contourInterval,
 	contourSegments,
@@ -129,13 +130,22 @@ describe("on a map", () => {
 		expect(segments[0]).toEqual([4, 0, 4, 1]);
 	});
 
-	test("averages an area's land height to a whole elevation step, skipping water", () => {
+	test("levels to the height of the tile where the drag starts, whatever the area holds", () => {
 		let view = flatView();
 		view.layers.elevation.set({ x: 1, y: 1 }, 8);
-		view.layers.terrain.set({ x: 2, y: 1 }, TERRAIN.water);
-		view.layers.elevation.set({ x: 2, y: 1 }, 0);
+		view.layers.elevation.set({ x: 2, y: 1 }, 3);
 
-		expect(averageElevation(view, { x: 0, y: 1, width: 3, height: 1 })).toBe(14);
+		expect(gradeHeight(view, { x: 1, y: 1 })).toBe(8 * view.elevationStep);
+		expect(gradeHeight(view, { x: 2, y: 1 })).toBe(3 * view.elevationStep);
+	});
+
+	test("rounds a typed height to the step the engine builds, within the map's range", () => {
+		let view = flatView();
+		let step = view.elevationStep;
+
+		expect(snapHeight(view, step * 7 + step * 0.6)).toBe(step * 8);
+		expect(snapHeight(view, step * 7 + step * 0.4)).toBe(step * 7);
+		expect(snapHeight(view, -12)).toBe(0);
 	});
 
 	test("marks the legend in whole metres across the range", () => {

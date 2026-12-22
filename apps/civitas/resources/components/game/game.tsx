@@ -182,7 +182,7 @@ import {
 	toolDetail,
 	toolPurpose,
 } from "./rail";
-import { averageElevation, cssColor, legendStops } from "./relief";
+import { cssColor, gradeHeight, legendStops, snapHeight } from "./relief";
 import { categoryColor, drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
 import { feederEnd, ReservoirPanel } from "./reservoir-panel";
@@ -996,7 +996,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 
 	/**
 	 * The command the active tool would make with the pointer at `hover`. Grading levels to the
-	 * picked area's height while the player edits it, and to the dragged area's mean before that.
+	 * picked area's height while the player edits it, and to the drag's start tile before that.
 	 */
 	function plannedCommand(world: WorldView, hover: Point): Command | null {
 		if (tool === "grade" && grading !== null) {
@@ -1007,14 +1007,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		if (connecting !== null) return { ...connecting.command, connect: true };
 		let anchor = drag?.kind === "tool" ? drag.anchor : hover;
-		let area = rectFromCorners(anchor, hover);
-		return toolCommand(world, anchor, hover, averageElevation(world, area));
+		return toolCommand(world, anchor, hover, gradeHeight(world, anchor));
 	}
 
-	/** Re-checks the pending grade at the height the player typed. */
+	/** Re-checks the pending grade at the buildable height nearest the one the player typed. */
 	function setGradeElevation(value: number) {
-		if (grading === null || !Number.isFinite(value)) return;
-		grading = { ...grading, elevation: value };
+		if (grading === null || view === null || !Number.isFinite(value)) return;
+		grading = { ...grading, elevation: snapHeight(view, value) };
 		previewKey = "";
 		hover ??= { x: grading.area.x, y: grading.area.y };
 		preview();
@@ -1694,7 +1693,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		if (tool === "grade") {
 			let area = rectFromCorners(anchor, finished.current);
-			grading = { area, elevation: averageElevation(view, area) };
+			grading = { area, elevation: gradeHeight(view, anchor) };
 			previewKey = "";
 			preview();
 			return void handle.update();
@@ -2217,12 +2216,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						<label mix={css({ display: "flex", alignItems: "center", gap: "0.375rem" })}>
 							{t("grade.levelTo", { width: grading.area.width, height: grading.area.height })}
 							<input
+								key={`${grading.area.x},${grading.area.y},${grading.area.width},${grading.area.height}`}
 								type="number"
+								data-grade-height
 								step={view.elevationStep}
-								value={String(grading.elevation)}
+								defaultValue={String(grading.elevation)}
 								mix={[
 									css({ inlineSize: "4.5rem", padding: "0.125rem 0.25rem" }),
 									on("input", (event) => setGradeElevation(Number(event.currentTarget.value))),
+									on("change", (event) => {
+										if (grading !== null) event.currentTarget.value = String(grading.elevation);
+									}),
 								]}
 							/>
 							{t("grade.metres")}

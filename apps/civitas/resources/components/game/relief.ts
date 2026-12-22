@@ -7,10 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Rect } from "~/app/services/simulation/geometry";
+import type { Point, Rect } from "~/app/services/simulation/geometry";
 
 import { TERRAIN } from "~/app/services/simulation/catalog";
-import { SEA_LEVEL } from "~/app/services/simulation/elevation";
+import { SEA_LEVEL, levelFor } from "~/app/services/simulation/elevation";
 
 import type { WorldView } from "./view";
 
@@ -61,21 +61,19 @@ export function isSea(view: WorldView, x: number, y: number): boolean {
 }
 
 /**
- * The mean land height of `area` in metres, rounded to a whole elevation step: where the grade
- * tool starts, so levelling an area moves as little earth as it can.
+ * The height the grade tool levels to: that of the tile where the drag starts, so pressing on
+ * some ground and dragging extends its level across the area.
  */
-export function averageElevation(view: WorldView, area: Rect): number {
-	let total = 0;
-	let count = 0;
-	for (let y = area.y; y < area.y + area.height; y++) {
-		for (let x = area.x; x < area.x + area.width; x++) {
-			if (view.layers.terrain.get({ x, y }) === TERRAIN.water) continue;
-			total += elevationAt(view, x, y);
-			count++;
-		}
-	}
-	if (count === 0) return 0;
-	return Math.round(total / count / view.elevationStep) * view.elevationStep;
+export function gradeHeight(view: WorldView, start: Point): number {
+	return elevationAt(view, start.x, start.y);
+}
+
+/**
+ * `metres` rounded to the height the engine can build, a whole elevation step within the map's
+ * range, so the price and the notice name the level the ground actually takes.
+ */
+export function snapHeight(view: WorldView, metres: number): number {
+	return levelFor(metres, view.elevationStep) * view.elevationStep;
 }
 
 /** The range of land heights on the map, `{ min: 0, max: 0 }` for a map without land. */
