@@ -1,0 +1,34 @@
+{
+	"name": "@sdxc/confetti",
+	"version": "0.0.1",
+	"description": "Confetti for the browser: a full-page burst or one from an element, with custom shapes and colors and a remix/component",
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./ui": "./src/ui.tsx"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@sdxc/color": "workspace:*",
+		"@sdxc/random": "workspace:*",
+		"@sdxc/result": "workspace:*"
+	},
+	"devDependencies": {
+		"@remix-run/component": "1.5.0",
+		"canvas-confetti": "1.9.4",
+		"react": "19.3.1",
+		"react-confetti": "6.4.0",
+		"react-dom": "19.3.1"
+	},
+	"peerDependencies": {
+		"@remix-run/component": "^1.5.0"
+	},
+	"peerDependenciesMeta": {
+		"@remix-run/component": {
+			"optional": true
+		}
+	}
+}
